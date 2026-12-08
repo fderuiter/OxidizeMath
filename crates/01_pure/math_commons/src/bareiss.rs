@@ -59,6 +59,7 @@ where
     if n == 0 {
         return Ok(R::one());
     }
+    assert!(mat.len() >= n, "matrix row count must be at least n");
     let mut prev_pivot = R::one();
     let mut neg_sign = false;
 
@@ -92,12 +93,26 @@ where
 }
 
 /// Checked `i128` wrapper error for [`BareissRing`] integer determinants.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum IntBareissError {
     /// Arithmetic overflow during multiplication, subtraction, or negation.
+    #[error("Integer Bareiss elimination overflowed i128")]
     Overflow,
     /// Division by zero or non-exact division.
+    #[error("Integer Bareiss elimination encountered zero or non-exact division")]
     InvalidDivision,
+}
+
+impl math_diagnostics::Diagnostic for IntBareissError {
+    fn severity(&self) -> math_diagnostics::Severity {
+        math_diagnostics::Severity::Error
+    }
+
+    fn visit_fields(&self, visitor: &mut dyn math_diagnostics::DiagnosticVisitor) {
+        visitor.record_str("error_type", "IntBareissError");
+        visitor.record_display("description", self);
+    }
 }
 
 impl BareissRing<IntBareissError> for i128 {

@@ -31,18 +31,19 @@ fn wcag_contrast_on_black(color: egui::Color32) -> f64 {
 
 #[test]
 fn test_non_autonomous_ode_clock_sine_decay_and_duffing_forcing() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        custom_coupled: false,
-        method: IntegrationMethod::RungeKutta4,
-        dt: 0.05,
-        total_time: 10.0,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.custom.custom_coupled = false;
+        __ode.params.method = IntegrationMethod::RungeKutta4;
+        __ode.params.dt = 0.05;
+        __ode.params.total_time = 10.0;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode
     };
-    tool.math_input.set_expression("-k * y * sin(t)");
-    tool.math_input.set_param("k", 1.0);
+    tool.custom.math_input.set_expression("-k * y * sin(t)");
+    tool.custom.math_input.set_param("k", 1.0);
     tool.recalculate();
 
     assert_eq!(tool.time_series.len(), 201);
@@ -69,20 +70,22 @@ fn test_non_autonomous_ode_clock_sine_decay_and_duffing_forcing() {
     assert!((final_y - (10.0_f64.cos() - 1.0).exp()).abs() < 1e-4);
 
     // Duffing forced oscillator from rest: advancing cos(w * t) reverses forcing sign across half-periods.
-    let mut duffing = OdeSolverTool {
-        preset: OdePreset::Custom,
-        custom_coupled: true,
-        dt: 0.02,
-        total_time: 12.0,
-        ic_y0: 0.0,
-        ic_v0: 0.0,
-        ..Default::default()
+    let mut duffing = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.custom.custom_coupled = true;
+        __ode.params.dt = 0.02;
+        __ode.params.total_time = 12.0;
+        __ode.params.ic_y0 = 0.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode
     };
     duffing
+        .custom
         .coupled_bank
         .set_expressions(&["v", "-c * v - a * y - b * y^3 + f * cos(w * t)"]);
     for (k, v) in [("c", 0.15), ("a", 0.0), ("b", 0.0), ("f", 1.0), ("w", 2.0)] {
-        duffing.coupled_bank.set_param(k, v);
+        duffing.custom.coupled_bank.set_param(k, v);
     }
     duffing.recalculate();
     let has_pos_v = duffing.v_series.iter().any(|&v| v > 0.15);
@@ -96,15 +99,19 @@ fn test_non_autonomous_ode_clock_sine_decay_and_duffing_forcing() {
 #[test]
 fn test_phase_portrait_quiver_slice_updates_and_multi_solver_projection() {
     // 1D non-autonomous quiver updates with t_slice on -k * y * sin(t)
-    let mut scalar_tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        custom_coupled: false,
-        view_mode: PlotViewMode::PhasePortrait,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        ..Default::default()
+    let mut scalar_tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.custom.custom_coupled = false;
+        __ode.phase.view_mode = PlotViewMode::PhasePortrait;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode
     };
-    scalar_tool.math_input.set_expression("-k * y * sin(t)");
+    scalar_tool
+        .custom
+        .math_input
+        .set_expression("-k * y * sin(t)");
     scalar_tool.recalculate();
     scalar_tool.set_t_slice(0.0);
     let (_, tips_t0) = scalar_tool.quiver_vectors();
@@ -113,17 +120,19 @@ fn test_phase_portrait_quiver_slice_updates_and_multi_solver_projection() {
     assert_ne!(tips_t0.as_slice(), tips_t_pi2.as_slice());
 
     // 2D coupled quiver updates with t_slice on Duffing f * cos(w * t)
-    let mut duffing = OdeSolverTool {
-        preset: OdePreset::Custom,
-        custom_coupled: true,
-        view_mode: PlotViewMode::PhasePortrait,
-        ..Default::default()
+    let mut duffing = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.custom.custom_coupled = true;
+        __ode.phase.view_mode = PlotViewMode::PhasePortrait;
+        __ode
     };
     duffing
+        .custom
         .coupled_bank
         .set_expressions(&["v", "-c * v - a * y - b * y^3 + f * cos(w * t)"]);
     for (k, v) in [("c", 0.2), ("a", 1.0), ("b", 0.5), ("f", 2.5), ("w", 1.0)] {
-        duffing.coupled_bank.set_param(k, v);
+        duffing.custom.coupled_bank.set_param(k, v);
     }
     duffing.recalculate();
     duffing.set_t_slice(0.0);
@@ -133,18 +142,19 @@ fn test_phase_portrait_quiver_slice_updates_and_multi_solver_projection() {
     assert_ne!(d_tips_0.as_slice(), d_tips_pi.as_slice());
 
     // Multi-solver 2D Phase Portrait: Euler spirals outward vs RK4 closed orbit
-    let mut osc = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        view_mode: PlotViewMode::PhasePortrait,
-        dt: 0.08,
-        total_time: 12.0,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        ic_v0: 0.0,
-        ..Default::default()
+    let mut osc = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.phase.view_mode = PlotViewMode::PhasePortrait;
+        __ode.params.dt = 0.08;
+        __ode.params.total_time = 12.0;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode
     };
     osc.set_comparison_mode(true);
-    let orbits = osc.projected_comparison_orbits();
+    let orbits = super::phase::projected_comparison_orbits(&osc);
     assert_eq!(orbits.len(), 3);
     let rk4_pts = &orbits
         .iter()
@@ -193,12 +203,13 @@ fn key_press_event(key: egui::Key) -> egui::Event {
 
 #[test]
 fn test_phase_canvas_click_and_keyboard_seeding_with_accessibility() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        view_mode: PlotViewMode::PhasePortrait,
-        ic_y0: 1.0,
-        ic_v0: 0.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.phase.view_mode = PlotViewMode::PhasePortrait;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode
     };
     tool.recalculate();
 
@@ -230,13 +241,14 @@ fn test_phase_canvas_click_and_keyboard_seeding_with_accessibility() {
     send_primary_click(&ctx, &raw, click_pos, &mut tool);
     assert!(tool.focused_canvas_id().is_some());
     let mut fw = SimulationFramework::new("analysis");
-    fw.active_tool = Some(Box::new(OdeSolverTool {
-        focused_canvas: tool.focused_canvas_id(),
-        ..Default::default()
+    fw.active_tool = Some(Box::new({
+        let mut __ode = OdeSolverTool::default();
+        __ode.phase.focused_canvas = tool.focused_canvas_id();
+        __ode
     }));
     assert_eq!(fw.focused_canvas_id(), tool.focused_canvas_id());
     assert_eq!(tool.snapshot_manager.history_len(), 1);
-    let seeded_after_click = (tool.ic_y0, tool.ic_v0);
+    let seeded_after_click = (tool.params.ic_y0, tool.params.ic_v0);
 
     let mut key_input = raw;
     key_input.events.extend([
@@ -246,21 +258,24 @@ fn test_phase_canvas_click_and_keyboard_seeding_with_accessibility() {
     ]);
     let _ = ctx.run(key_input, |ctx| tool.show(ctx));
 
-    assert!(tool.ic_y0 > seeded_after_click.0 && tool.ic_v0 > seeded_after_click.1);
+    assert!(tool.params.ic_y0 > seeded_after_click.0 && tool.params.ic_v0 > seeded_after_click.1);
     assert_eq!(tool.snapshot_manager.history_len(), 2);
-    assert_eq!(tool.projected_snapshot_orbits().len(), 2);
+    assert_eq!(super::phase::projected_snapshot_orbits(&tool).len(), 2);
 }
 
 #[test]
 fn test_ode_regime_cartographer_regimes_contour_and_zero_alloc() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        custom_coupled: true,
-        ic_y0: 1.5,
-        ic_v0: 0.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.custom.custom_coupled = true;
+        __ode.params.ic_y0 = 1.5;
+        __ode.params.ic_v0 = 0.0;
+        __ode
     };
-    tool.coupled_bank.set_expressions(&["v", "-k * y - c * v"]);
+    tool.custom
+        .coupled_bank
+        .set_expressions(&["v", "-k * y - c * v"]);
     tool.recalculate();
 
     let cart = OdeRegimeCartographer::from_tool(&tool, ("k", "c"));
@@ -299,14 +314,17 @@ fn test_ode_regime_cartographer_regimes_contour_and_zero_alloc() {
 
 #[test]
 fn test_ode_regime_cartographer_progressive_passes_and_teleport() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        custom_coupled: true,
-        ic_y0: 1.5,
-        ic_v0: 0.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.custom.custom_coupled = true;
+        __ode.params.ic_y0 = 1.5;
+        __ode.params.ic_v0 = 0.0;
+        __ode
     };
-    tool.coupled_bank.set_expressions(&["v", "-k * y - c * v"]);
+    tool.custom
+        .coupled_bank
+        .set_expressions(&["v", "-k * y - c * v"]);
     tool.recalculate();
     let cart = OdeRegimeCartographer::from_tool(&tool, ("k", "c"));
 
@@ -345,14 +363,14 @@ fn test_ode_regime_cartographer_progressive_passes_and_teleport() {
         y_val: 0.75,
         regime_label: "Underdamped Spiral (c² < 4k)",
     });
-    assert!((tool.param_k - 3.25).abs() < 1e-9);
-    assert_eq!(tool.coupled_bank.params_map().get("c"), Some(&0.75));
+    assert!((tool.params.param_k - 3.25).abs() < 1e-9);
+    assert_eq!(tool.custom.coupled_bank.params_map().get("c"), Some(&0.75));
     assert_eq!(tool.snapshot_manager.history_len(), 1);
 }
 
 fn populate_vdp_snapshots(tool: &mut OdeSolverTool) {
-    tool.dt = 0.02;
-    tool.total_time = 20.0;
+    tool.params.dt = 0.02;
+    tool.params.total_time = 20.0;
     tool.set_t_slice(1.25);
     tool.atlas.set_axis_keys("mu", "dt").unwrap();
     tool.recalculate();
@@ -391,7 +409,7 @@ fn test_export_url_state_omits_snapshots_under_1200b_and_roundtrips_starter() {
             .downcast_mut::<OdeSolverTool>()
             .unwrap();
         assert_eq!(tool.view_mode(), PlotViewMode::PhasePortrait);
-        assert!(tool.custom_coupled);
+        assert!(tool.custom.custom_coupled);
         populate_vdp_snapshots(tool);
         let full_file_json = tool.export_preset_json().expect("full file export");
         assert!(full_file_json.contains("snapshot_manager") && full_file_json.len() > 20_000);
@@ -468,7 +486,7 @@ fn test_set_view_mode_exits_planar_phase_plane_mode_cleanly() {
     assert!(tool.is_phase_plane_active() && !tool.is_2d_phase_portrait());
     tool.set_view_mode(PlotViewMode::TimeSeries);
     assert!(!tool.is_phase_plane_active() && tool.view_mode() == PlotViewMode::TimeSeries);
-    tool.phase_plane_mode = true;
+    tool.phase.phase_plane_mode = true;
     assert!(tool.is_phase_plane_active());
     tool.set_view_mode(PlotViewMode::PhasePortrait);
     assert!(!tool.is_phase_plane_active() && tool.is_2d_phase_portrait());
@@ -480,10 +498,11 @@ fn test_ode_regime_cartographer_symplectic_methods_zero_alloc() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     for method in IntegrationMethod::ALL {
-        let tool = OdeSolverTool {
-            preset: OdePreset::HarmonicOscillator,
-            method,
-            ..Default::default()
+        let tool = {
+            let mut __ode = OdeSolverTool::default();
+            __ode.params.preset = OdePreset::HarmonicOscillator;
+            __ode.params.method = method;
+            __ode
         };
         let cart = OdeRegimeCartographer::from_tool(&tool, ("k", "c"));
         let (cell, _) =

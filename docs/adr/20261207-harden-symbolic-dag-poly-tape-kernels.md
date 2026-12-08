@@ -29,4 +29,4 @@ Following the introduction of `engine_symbolic` and unified `ReverseTape` differ
 ## Consequences
 
 - **Positive**: All 21 defects are resolved while preserving `#![no_std]` + `alloc` compatibility, `Certified` public signatures in `pure_math` and `math_commons`, and zero-allocation `VerifiedEngine::run_verified` hot-loop invariants.
-- **Neutral**: Additive public API additions (`Instruction::TeeLocal`/`LoadLocal`, `CompiledExpr::from_instructions`, defaulted `EuclideanDomain` hooks, `VolumetricRadianceNeRF::try_backward`, and `Transformer::backward_all_on_workspace` with `*GradsMut` views) are recorded in [`api_baseline.json`](../../apps/unified_verification/api_baseline.json).
+- **Neutral**: Additive public API additions (`Instruction::TeeLocal`/`LoadLocal`, `CompiledExpr::from_instructions`, defaulted `EuclideanDomain` hooks, `VolumetricRadianceNeRF::try_backward`, and `Transformer::backward_all_on_workspace` with `*GradsMut` views) are recorded in [`api_baseline.json`](../../apps/unified_verification/api_baseline).

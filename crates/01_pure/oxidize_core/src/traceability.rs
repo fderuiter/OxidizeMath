@@ -22,7 +22,7 @@ pub use debt_floors::{
 pub use manifest::{
     LeanProofBinding, TraceabilityManifestPayload, TraceabilityReport, VerificationCertificate,
 };
-pub use maturity::{EXPECTED_WORKSPACE_CRATES, MaturityRegistry};
+pub use maturity::MaturityRegistry;
 pub use proof_digest::{
     CANONICAL_PYRAMID_TIERS, CERTIFIED_SOLVER_COUNT, ProofDigestError, collect_lean4_proof_digests,
     collect_lean4_proof_theorems, extract_lean_theorem_names, sha256_hex, strip_lean_comments,
@@ -295,9 +295,17 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
             &mut report,
         );
 
+        let opt_out_rules = self.read_opt_out_rules(papers_dir).await;
         let mut active_files = HashSet::new();
-        self.gather_active_files(code_dirs, &mut active_files, cache)
-            .await?;
+        let mut inherited_opt_outs = HashMap::new();
+        self.gather_active_files(
+            code_dirs,
+            &mut active_files,
+            &mut inherited_opt_outs,
+            &opt_out_rules,
+            cache,
+        )
+        .await?;
 
         let mut code_files: Vec<String> = active_files.into_iter().collect();
         code_files.sort();
@@ -306,6 +314,7 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
             code_files,
             &registered_modules,
             &registry_links,
+            &inherited_opt_outs,
             &mut report,
             auto_fix,
             cache,
@@ -318,11 +327,34 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
         Ok(report)
     }
 
+    async fn read_opt_out_rules(&self, papers_dir: &str) -> Vec<debt_floors::OptOutAllowRule> {
+        let norm_papers = crate::path_utils::normalize_path(papers_dir);
+        let parent = norm_papers.rsplit_once('/').map_or("", |(dir, _)| dir);
+        let candidate = if parent.is_empty() {
+            "verification_whitelist.toml".to_string()
+        } else {
+            format!("{parent}/verification_whitelist.toml")
+        };
+        if let Ok(Some(content)) = self.read_optional_file(&candidate).await {
+            return debt_floors::parse_verify_suite_opt_outs_toml(&content);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            debt_floors::load_workspace_opt_out_rules()
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            Vec::new()
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
     async fn process_code_files(
         &self,
         code_files: Vec<String>,
         registered_modules: &HashSet<String>,
         registry_links: &HashMap<String, String>,
+        inherited_opt_outs: &HashMap<String, String>,
         report: &mut TraceabilityReport,
         auto_fix: bool,
         cache: &mut AstCache,
@@ -332,6 +364,7 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
                 file,
                 registered_modules,
                 registry_links,
+                inherited_opt_outs,
                 report,
                 auto_fix,
                 cache,
@@ -341,11 +374,13 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn process_single_file(
         &self,
         file: String,
         registered_modules: &HashSet<String>,
         registry_links: &HashMap<String, String>,
+        inherited_opt_outs: &HashMap<String, String>,
         report: &mut TraceabilityReport,
         auto_fix: bool,
         cache: &mut AstCache,
@@ -400,12 +435,14 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
         };
 
         let ast = cache.get(&key).and_then(|entry| entry.ast.as_ref());
+        let inherited = inherited_opt_outs.get(&norm_file).cloned();
         analysis::analyze_parsed_ast(
             &norm_file,
             ast,
             is_module,
             &final_citations,
             registered_modules,
+            inherited,
             report,
         );
         Ok(())

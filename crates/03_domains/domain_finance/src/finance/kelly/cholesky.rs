@@ -17,6 +17,7 @@ pub(crate) fn cholesky_into_flat(
     chol_flat: &mut [f64],
 ) -> Result<(), KellyError> {
     let nn = n * n;
+    debug_assert!(sym_flat.len() >= nn && chol_flat.len() >= nn);
     for i in 0..n {
         sym_flat[mat_idx(i, i, n)] = covariance[(i, i)];
         for j in (i + 1)..n {
@@ -33,6 +34,7 @@ pub(crate) fn cholesky_into_flat(
             return Err(KellyError::NotPositiveDefinite);
         }
     }
+    debug_assert!(chol_flat[..nn].iter().all(|v| v.is_finite()));
     Ok(())
 }
 
@@ -44,6 +46,7 @@ pub(super) fn cholesky_solve_flat(
     out: &mut [f64],
     n: usize,
 ) -> Result<(), KellyError> {
+    debug_assert!(chol_flat.len() >= n * n && rhs.len() >= n && out.len() >= n);
     for i in 0..n {
         let diag = chol_flat[mat_idx(i, i, n)];
         if !diag.is_finite() || diag <= CHOL_PIVOT_TOL {

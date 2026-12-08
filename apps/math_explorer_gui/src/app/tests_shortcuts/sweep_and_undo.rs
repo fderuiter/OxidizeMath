@@ -122,7 +122,7 @@ fn ode_param_k_and_runs(app: &MathExplorerApp, analysis_idx: usize) -> (f64, usi
         .unwrap()
         .downcast_ref::<crate::tabs::analysis::ode::OdeSolverTool>()
         .unwrap();
-    (tool.param_k, tool.snapshot_manager.history_runs().len())
+    (tool.param_k(), tool.snapshot_manager.history_runs().len())
 }
 
 #[cfg(feature = "pure_math")]
@@ -317,16 +317,7 @@ fn test_single_layout_ctrl_z_and_ctrl_y_across_all_explorer_tabs_and_strip_short
     let mut frame = eframe::Frame::_new_kittest();
     let mods = shortcut_mods();
 
-    #[cfg(all(
-        feature = "ai",
-        feature = "applied",
-        feature = "biology",
-        feature = "climate",
-        feature = "epidemiology",
-        feature = "physics",
-        feature = "pure_math"
-    ))]
-    assert_eq!(app.tabs.len(), 33);
+    assert_eq!(app.tabs.len(), crate::tabs::sorted_tab_descriptors().len());
     app.set_layout(ViewportLayout::Single);
     let _ = step_events(&ctx, &mut app, &mut frame, Vec::new());
     for tab_idx in 0..app.tabs.len() {

@@ -634,6 +634,9 @@
       "signature": "pub use crate :: ast :: ShaderEmitError"
     },
     {
+      "signature": "pub use crate :: bareiss :: IntBareissError"
+    },
+    {
       "signature": "pub use crate :: transforms :: TransformError"
     },
     {

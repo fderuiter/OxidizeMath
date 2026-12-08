@@ -53,6 +53,9 @@ all-features = true
 [package.metadata.oxidize]
 tier = "04_bindings"
 release_role = "vendored"
+wasm_target = true
+theory_verified = false
+security_required = false
 
 [features]
 default = []

@@ -30,4 +30,4 @@ Containment invariants enforced by NetworkEpidemicModel and NetworkPropagationTo
 ## Consequences
 - **Positive**: `NetworkEpidemicModel::step_with_rng`, `set_node_vaccinated`, `set_edge_quarantined`, and `active_degree_moments` execute with zero dynamic memory allocations under `VerifiedAllocator`.
 - **Positive**: Users and educators can share deterministic seeded URLs and launch reproducible hub-vaccination and bridge-cut challenges with live $R_0$, extinction probability, and final outbreak size analytics.
-- **Neutral**: Public API additions in `crates/domain_epidemiology/src/epidemiology/networks.rs` are recorded in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) and re-exported automatically through `math_explorer::epidemiology::networks`.
+- **Neutral**: Public API additions in `crates/domain_epidemiology/src/epidemiology/networks.rs` are recorded in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) and re-exported automatically through `math_explorer::epidemiology::networks`.

@@ -19,7 +19,7 @@ doctest_floor_exempt_crates = [
 "math_explorer_gui:src/tabs/mod.rs" = 1
 
 [doc_verification.min_src_doctests]
-# Ratcheted per-crate executable src/ doctest floors across all 28 non-exempt library crates
+# Ratcheted per-crate executable src/ doctest floors across all 29 non-exempt library crates
 "diagnostics" = 2
 "domain_ai" = 8
 "domain_applied" = 25
@@ -29,6 +29,7 @@ doctest_floor_exempt_crates = [
 "domain_epidemiology" = 6
 "domain_finance" = 45
 "domain_medicine" = 9
+"domain_or" = 1
 "domain_physics" = 54
 "engine_diffeq" = 3
 "engine_linalg" = 9
@@ -50,6 +51,7 @@ doctest_floor_exempt_crates = [
 "scientific_verification" = 2
 "verified_engine" = 5
 "verified_engine_macros" = 6
+"workspace_manifest" = 1
 
 [entropy_guard]
 scan_paths = [
@@ -68,7 +70,6 @@ scan_paths = [
 target_extensions = ["rs", "toml", "yml", "yaml", "json", "sh", "js", "html"]
 allowlist = [
     "unified_verification:src/entropy_guard/tests.rs",
-    "unified_verification:api_baseline.json",
     "unified_verification:api_baseline/",
 ]
 
@@ -92,34 +93,6 @@ min_verified_assertion_density = 0.40
 min_total_production_density = 0.0160
 min_verified_production_density = 0.0490
 min_test_assertion_density = 3.00
-unverified_modules = [
-    "diagnostics",
-    "engine_diffeq",
-    "engine_linalg",
-    "engine_opt",
-    "engine_pde",
-    "engine_spectral",
-    "engine_symbolic",
-    "federated_registry",
-    "markdown_tests",
-    "math_commons",
-    "math_diagnostics",
-    "math_explorer",
-    "math_explorer_gui",
-    "math_memory",
-    "math_rng",
-    "math_scalars",
-    "oxidize-cli",
-    "oxidize_core",
-    "oxidize_wasm",
-    "oxidizemath",
-    "scientific_metadata",
-    "scientific_verification",
-    "unified_verification",
-    "verified_engine",
-    "verified_engine_macros",
-    "xtask",
-]
 
 [[verify_suite.opt_outs]]
 path = "math_memory:src/"
@@ -362,60 +335,25 @@ dependency = "getrandom"
 reason = "Activates the getrandom js backend feature on wasm32-unknown-unknown for rand without direct Rust imports"
 
 [verification_debt]
-# Non-domain infrastructure, tooling, facade, GUI, and vendored crates exempt from theory_verification!
-exempt_crates = [
-    "diagnostics",
-    "egui_plot",
-    "engine_diffeq",
-    "engine_linalg",
-    "engine_opt",
-    "engine_pde",
-    "engine_spectral",
-    "engine_symbolic",
-    "federated_registry",
-    "markdown_tests",
-    "math_commons",
-    "math_diagnostics",
-    "math_explorer",
-    "math_explorer_gui",
-    "math_memory",
-    "math_rng",
-    "math_scalars",
-    "oxidize-cli",
-    "oxidize_core",
-    "oxidize_wasm",
-    "oxidizemath",
-    "scientific_metadata",
-    "scientific_verification",
-    "unified_verification",
-    "verified_engine",
-    "verified_engine_macros",
-    "xtask",
-]
 max_opt_outs_per_file = 1
 min_verified_density = 0.300
 min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 690
-"infrastructure" = 2
-"metadata" = 2
-"no_std_engine" = 32
-"tests" = 249
+"gui_tool" = 10534
+"infrastructure" = 47
+"metadata" = 22
+"no_std_engine" = 512
+"tests" = 51
 
 [verification_debt.crate_opt_out_caps]
-"math_memory" = 7
-"math_rng" = 14
-"engine_linalg" = 15
-"domain_biology" = 1
-"domain_epidemiology" = 1
-"domain_physics" = 2
-"math_commons" = 2
-"pure_math" = 12
-"scientific_metadata" = 2
-"egui_plot" = 1
-"math_explorer_gui" = 919
+"math_memory" = 152
+"math_rng" = 159
+"engine_linalg" = 201
+"pure_math" = 4
+"scientific_metadata" = 22
+"math_explorer_gui" = 10601
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2
@@ -473,16 +411,6 @@ allowed_licenses = [
     "Zlib",
 ]
 max_duplicate_crate_families = 38
-required_security_crates = [
-    "domain_ai",
-    "domain_applied",
-    "domain_biology",
-    "domain_climate",
-    "domain_engineering",
-    "domain_epidemiology",
-    "domain_physics",
-    "pure_math",
-]
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2024-0436"

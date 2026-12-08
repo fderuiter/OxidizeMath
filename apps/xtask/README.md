@@ -10,7 +10,7 @@ The `xtask` binary (`apps/xtask`) implements the cargo-xtask automation pattern 
 
 | Command | Operational Role | Status |
 |---|---|---|
-| `check-api-drift` | Validates public API surface against `api_baseline.json` and per-crate `api_baseline/<crate>.json` shards. | Active |
+| `check-api-drift` | Validates public API surface against per-crate `api_baseline/<crate>.json` shards discovered dynamically for workspace library crates. | Active |
 | `check-benches` | Builds and runs all workspace benchmark targets in test mode (`cargo test --workspace --benches --all-features`). | Active |
 | `check-cargo-docs` | Verifies workspace documentation builds with `--all-features` and zero warnings. | Active |
 | `check-certificate` | Verifies declarative `verification_trust.json` (`interval_bounds`, `lean4_proof_bindings`, `lean4_proof_digests`), ratcheted `[verify_suite]` quality floors, and dynamic `Verification_Certificate.json` emission (`--output-cert <path>` and `--write-trust` supported). | Active |
@@ -21,12 +21,13 @@ The `xtask` binary (`apps/xtask`) implements the cargo-xtask automation pattern 
 | `check-file-lengths` | Verifies the 500-line source file limit across first-party crates. | Active |
 | `check-markdown-links` | Checks all internal relative Markdown documentation links. | Active |
 | `check-maturity` | Verifies workspace compile health plus `Experimental`, `Validated`, and `Certified` (`Tier6_Formal` Lean 4 theorem binding) qualification gates against `traceability.toml`. | Active |
-| `check-no-std` | Dynamically discovers all `#![no_std]` workspace library crates and verifies `thumbv7em-none-eabihf` bare-metal `--lib` compilation, `-D warnings` rustdoc, host tests, doctests, and `std`/`alloc`-free `serde` dependency graphs across `default`, `--no-default-features`, `alloc`, and `serde`. | Active |
+| `check-no-std` | Dynamically discovers all `#![no_std]` workspace library crates, audits every non-`std` feature leg via `cargo tree -e normal`, runs unification-safe batched `thumbv7em-none-eabihf` bare-metal `--lib` checks with an allocator-free `rustc` binary metadata probe, `-D warnings` rustdoc, and combined host tests/doctests (`-p`/`--package` and `--skip-std-default-docs` supported). | Active |
 | `check-profiles` | Verifies Cargo `[profile.release]` (`opt-level = 3`, `overflow-checks = true`) and `[profile.wasm-release]` (`inherits = "release"`, `opt-level = "z"`), `[workspace.package].version` inheritance/bounds, absence of `[package.metadata.packager].version`, `README.md` parity, and member `[lints]` inheritance. | Active |
 | `check-release-tag` | Verifies `refs/tags/v*` / `RELEASE_TAG` parity against `[workspace.package].version` and emits WiX pre-release version mappings. | Active |
 | `check-security` | Verifies `Cargo.lock` registry sources, SHA-256 checksums, duplicate crate family ceilings, external SPDX licenses, audited OSV advisories, and Tier 5 `tests/security_*.rs` suites across all eight math crates. | Active |
 | `check-staged-duplicates` | Checks for duplicated patterns in git staging (non-blocking helper). | Active |
 | `check-vulnerabilities` | Scans workspace dependencies for known OSV vulnerabilities. | Active |
+| `ci-detect-changes` | Emits JSON domain feature matrix, cache-seed feature, WiX pre-release metadata, and scoped CI change flags (`--github-output` supported). | Active |
 | `compile-papers` | Compiles all 32 academic papers with multi-pass TeXLive `pdflatex` and `bibtex`, emits archive and GitHub Pages HTML catalogs (`index.html` and `pages-index.html`), and packages `papers-bundle.tar.gz` (generating `<target_dir>/verification/Verification_Certificate.json` when needed or staging `--cert-path <path>`) with `SHA256SUMS`. | Active |
 | `lint-all` | Runs the full PR verification suite (formatting, single-pass batched static & AST checks across profiles, ADRs, file lengths, workflows, crate docs, AST clones, API drift, traceability, entropy, policy audit, and `verification_trust.json` / `[verify_suite]` floors, plus host & WASM clippy, rustdoc, doctests, markdown links, and security gates). | Active |
 | `lint-push` | Runs offline pre-push gates (`.githooks/pre-push`) across pushed commits: reverse-dependent host Clippy, web-reachable `wasm32-unknown-unknown` Clippy, `verify-records`, `traceability`, and `check-certificate` (escalating root config edits to `--workspace`). | Active |
@@ -46,7 +47,7 @@ The `xtask` binary (`apps/xtask`) implements the cargo-xtask automation pattern 
 
 | Command | Operational Role | Status |
 |---|---|---|
-| `regenerate-baseline` | Regenerates `apps/unified_verification/api_baseline.json` and per-crate `apps/unified_verification/api_baseline/<crate>.json` shards. | Maintenance |
+| `regenerate-baseline` | Regenerates per-crate `apps/unified_verification/api_baseline/<crate>.json` shards for all discovered library crates. | Maintenance |
 | `setup` | Configures `.githooks/pre-commit` and `.githooks/pre-push` (`0755` executable permissions) first, then (unless `--hooks-only`) probes pinned Lean 4 (`elan`, `lean`, `lake` `4.14.0`, enforceable with `--lean`), adds `wasm32-unknown-unknown`, checks `wasm-bindgen` `0.2.130`, `trunk`, `brotli`, and Playwright Chromium prerequisites (warning by default or enforcing with `--web`), and runs `cargo check --workspace` (unless `--check-only`). | Maintenance |
 
 ---

@@ -77,7 +77,7 @@ fn test_bose_einstein_mu_ge_e_triggers_stat_mech_error_and_framework_rollback() 
     // Running a frame triggers SimulationFramework rollback guard while preserving last_valid_snapshot
     let _ = ctx.run(test_screen(), |c| fw.show(c, "solid_state"));
     assert!(fw.is_diverged);
-    assert!(fw.last_valid_snapshot.is_some());
+    assert!(fw.last_valid_snapshot().is_some());
 
     // Clamp parameters resolves the singularity cleanly
     let clamped = fw

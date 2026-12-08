@@ -24,31 +24,31 @@ fn has_interactive_ui_input(ctx: &egui::Context) -> bool {
 impl SimulationFramework {
     pub(super) fn render_search_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            let text_edit =
-                egui::TextEdit::singleline(&mut self.search_query).hint_text("🔍 Filter tools...");
+            let text_edit = egui::TextEdit::singleline(&mut self.session.search_query)
+                .hint_text("🔍 Filter tools...");
             let response = ui.add(text_edit);
-            if !self.search_query.is_empty()
+            if !self.session.search_query.is_empty()
                 && ui
                     .button("❌")
                     .accessible_hover_text("Clear search")
                     .clicked()
             {
-                self.search_query.clear();
+                self.session.search_query.clear();
             }
-            if !self.search_query.is_empty()
+            if !self.session.search_query.is_empty()
                 && response.has_focus()
                 && ui
                     .ctx()
                     .input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
             {
-                self.search_query.clear();
+                self.session.search_query.clear();
             }
         });
     }
 
     #[allow(clippy::too_many_lines)]
     pub(super) fn render_filtered_tools(&mut self, ui: &mut egui::Ui) {
-        let query = self.search_query.trim().to_lowercase();
+        let query = self.session.search_query.trim().to_lowercase();
         let filtered_tools: Vec<(usize, &&'static ToolMetadata)> = if query.is_empty() {
             self.available_tools.iter().enumerate().collect()
         } else {
@@ -68,7 +68,9 @@ impl SimulationFramework {
                 .collect()
         };
         let count = filtered_tools.len();
-        if self.last_announced_count != Some(count) || self.last_announced_query != query {
+        if self.session.last_announced_count != Some(count)
+            || self.session.last_announced_query != query
+        {
             if !query.is_empty() {
                 let msg = if count == 1 {
                     "1 tool matches filter".to_string()
@@ -77,20 +79,20 @@ impl SimulationFramework {
                 };
                 crate::accessibility::announce_live_status(ui.ctx(), msg);
             }
-            self.last_announced_count = Some(count);
-            self.last_announced_query = query;
+            self.session.last_announced_count = Some(count);
+            self.session.last_announced_query = query;
         }
         if filtered_tools.is_empty() {
-            ui.label(format!("No tools match '{}'", self.search_query));
+            ui.label(format!("No tools match '{}'", self.session.search_query));
             if ui.button("Clear search").clicked() {
-                self.search_query.clear();
+                self.session.search_query.clear();
             }
         } else {
             let mut tool_to_select = None;
             let mut open_portal_for_tool = None;
             for &(i, meta) in &filtered_tools {
                 ui.horizontal_wrapped(|ui| {
-                    let is_selected = self.selected_tool_index == Some(i);
+                    let is_selected = self.session.selected_tool_index == Some(i);
                     if ui
                         .selectable_label(is_selected, meta.display_name)
                         .clicked()
@@ -181,31 +183,31 @@ impl SimulationFramework {
     ) {
         match selected {
             Some(crate::starter_gallery::GallerySelection::Starter(card)) => {
-                let _ = self.launch_starter_card(&card);
+                let _ = crate::framework::state_guard::rollback::launch_starter_card(self, &card);
                 is_open = false;
                 ctx.request_repaint();
             }
             Some(crate::starter_gallery::GallerySelection::Story(story)) => {
-                let _ = self.launch_story(story, 0);
-                self.flush_hud_announcements(ctx);
+                let _ = crate::framework::story_hud::launch_story(self, story, 0);
+                crate::framework::story_hud::flush_hud_announcements(self, ctx);
                 is_open = false;
                 ctx.request_repaint();
             }
             Some(crate::starter_gallery::GallerySelection::Challenge(ch)) => {
-                let _ = self.launch_challenge_by_id(ch.id, Some(ctx));
+                let _ = crate::framework::challenge::launch_challenge_by_id(self, ch.id, Some(ctx));
                 is_open = false;
                 ctx.request_repaint();
             }
             Some(crate::starter_gallery::GallerySelection::GoalChallenge(goal)) => {
-                let _ = self.launch_challenge(goal);
-                self.flush_hud_announcements(ctx);
+                let _ = crate::framework::story_hud::launch_challenge(self, goal);
+                crate::framework::story_hud::flush_hud_announcements(self, ctx);
                 is_open = false;
                 ctx.request_repaint();
             }
             None => {}
         }
         self.show_starter_gallery = is_open;
-        self.sync_starter_gallery_state(ctx, id_source);
+        crate::framework::overlay_sync::sync_starter_gallery_state(self, ctx, id_source);
     }
 
     pub(super) fn show_starter_gallery_if_open(&mut self, ctx: &egui::Context, id_source: &str) {
@@ -227,7 +229,7 @@ impl SimulationFramework {
                     crate::starter_gallery::get_challenge_cards_for_domain(id_source),
                 )
             };
-        let modal_source = format!("{id_source}_{}", self.instance_id);
+        let modal_source = format!("{id_source}_{}", self.session.instance_id);
         if crate::starter_gallery::try_defer_starter_gallery(
             ctx,
             id_source,
@@ -264,8 +266,11 @@ impl SimulationFramework {
         egui_plot::clear_last_plot_primitives();
         let interactive_input = has_interactive_ui_input(&ctx);
         if interactive_input {
-            self.rev_cache.untracked_tool_revision =
-                self.rev_cache.untracked_tool_revision.wrapping_add(1);
+            self.session.rev_cache.untracked_tool_revision = self
+                .session
+                .rev_cache
+                .untracked_tool_revision
+                .wrapping_add(1);
         }
         let sweep_mut_before = crate::reflective_ui::slider::live_sweep_mutation_count(&ctx);
 
@@ -275,10 +280,12 @@ impl SimulationFramework {
             egui::TopBottomPanel::top(banner_id).show_inside(ui, |ui| {
                 if let Some(action) = render_state_guard_banner(
                     ui,
-                    self.diagnostic_report.as_ref(),
-                    self.last_valid_snapshot.is_some(),
+                    self.recovery.diagnostic_report.as_ref(),
+                    self.recovery.last_valid_snapshot.is_some(),
                 ) {
-                    self.handle_state_guard_action(action);
+                    crate::framework::state_guard::rollback::handle_state_guard_action(
+                        self, action,
+                    );
                     ui.ctx().request_repaint();
                 }
             });
@@ -287,22 +294,29 @@ impl SimulationFramework {
         // Update global input mode
         ctx.input(|i| {
             if i.any_touches() || i.multi_touch().is_some() {
-                self.input_mode = InputMode::Touch;
+                self.session.input_mode = InputMode::Touch;
             } else if i.pointer.is_moving() && !i.any_touches() {
-                self.input_mode = InputMode::Mouse;
+                self.session.input_mode = InputMode::Mouse;
             }
         });
-        let inst_portal = egui::Id::new(("SHOW_THEORY_PORTAL_INST", id_source, self.instance_id));
-        let challenge_active = self.active_challenge.is_some()
-            || matches!(self.challenge_hud.mode, ChallengeHudMode::Challenge { .. });
-        let is_touch = self.input_mode == InputMode::Touch;
+        let inst_portal = egui::Id::new((
+            "SHOW_THEORY_PORTAL_INST",
+            id_source,
+            self.session.instance_id,
+        ));
+        let challenge_active = self.challenge.active_challenge.is_some()
+            || matches!(
+                self.challenge.challenge_hud.mode,
+                ChallengeHudMode::Challenge { .. }
+            );
+        let is_touch = self.session.input_mode == InputMode::Touch;
         ctx.data_mut(|d| {
-            d.insert_temp(egui::Id::new("INPUT_MODE"), self.input_mode);
+            d.insert_temp(egui::Id::new("INPUT_MODE"), self.session.input_mode);
             d.insert_temp(egui::Id::new("INPUT_MODE_TOUCH"), is_touch);
             d.insert_temp(egui::Id::new("CURRENT_THEORY_PORTAL_INST_ID"), inst_portal);
             d.insert_temp(
                 egui::Id::new("SCOPED_ANIMATED_SLIDER_OWNER"),
-                self.instance_id,
+                self.session.instance_id,
             );
             d.insert_temp(
                 egui::Id::new("FRAMEWORK_CHALLENGE_ACTIVE"),
@@ -310,16 +324,16 @@ impl SimulationFramework {
             );
         });
 
-        self.sync_overlays_before_frame(&ctx, id_source);
-        self.poll_active_gif_export(&ctx);
-        self.begin_frame_audio_bridge(&ctx);
-        self.show_export_action_bar(ui, id_source);
-        self.show_challenge_hud(ui, id_source);
-        self.render_challenge_hud_panel(ui, &ctx, id_source);
+        crate::framework::overlay_sync::sync_overlays_before_frame(self, &ctx, id_source);
+        crate::framework::export_gif_job::poll_active_gif_export(self, &ctx);
+        crate::framework::audio_sync::begin_frame_audio_bridge(self, &ctx);
+        crate::framework::export_ui::show_export_action_bar(self, ui, id_source);
+        crate::framework::challenge_hud::show_challenge_hud(self, ui, id_source);
+        crate::framework::story_hud::banner::render_challenge_hud_panel(self, ui, &ctx, id_source);
         self.show_side_panel(ui, id_source);
-        self.show_theory_portal(ui, id_source);
-        self.show_framework_atlas_panel(ui, id_source);
-        self.begin_plot_scope(&ctx);
+        crate::framework::theory_portal::show_theory_portal(self, ui, id_source);
+        crate::framework::atlas_host::show_framework_atlas_panel(self, ui, id_source);
+        crate::framework::plot_persistence::begin_plot_scope(self, &ctx);
         if !self.is_diverged {
             self.cache_valid_snapshot();
             if let Some(tool) = &mut self.active_tool {
@@ -330,35 +344,144 @@ impl SimulationFramework {
                 crate::audio::notify_solver_diverged();
                 ctx.request_repaint();
             } else {
-                let _ = self.evaluate_challenge_predicates(Some(&ctx));
+                let _ =
+                    crate::framework::story_hud::evaluate_challenge_predicates(self, Some(&ctx));
             }
         } else if let Some(tool) = &mut self.active_tool {
             // Solver execution halted: keep last valid plot data active in egui_plot
-            if let Some(ref snapshot) = self.last_valid_snapshot {
+            if let Some(ref snapshot) = self.recovery.last_valid_snapshot {
                 egui_plot::clear_last_plot_datasets();
                 egui_plot::clear_last_plot_primitives();
                 egui_plot::append_last_plot_shared_datasets(&snapshot.plot_datasets);
             }
             tool.show_inside(ui);
         }
-        self.end_plot_scope(&ctx);
+        crate::framework::plot_persistence::end_plot_scope(self, &ctx);
         if !interactive_input
             && crate::reflective_ui::slider::live_sweep_mutation_count(&ctx) > sweep_mut_before
         {
-            self.rev_cache.untracked_tool_revision =
-                self.rev_cache.untracked_tool_revision.wrapping_add(1);
+            self.session.rev_cache.untracked_tool_revision = self
+                .session
+                .rev_cache
+                .untracked_tool_revision
+                .wrapping_add(1);
         }
         ctx.data_mut(|d| {
             d.remove::<egui::Id>(egui::Id::new("CURRENT_THEORY_PORTAL_INST_ID"));
             d.remove::<u64>(egui::Id::new("SCOPED_ANIMATED_SLIDER_OWNER"));
             d.remove::<bool>(egui::Id::new("FRAMEWORK_CHALLENGE_ACTIVE"));
         });
-        self.show_export_modal_dialog(&ctx, id_source);
-        self.show_code_export_modal_dialog(&ctx, id_source);
+        crate::framework::export_modal_host::show_export_modal_dialog(self, &ctx, id_source);
+        crate::framework::code_export_modal::show_code_export_modal_dialog(self, &ctx, id_source);
         self.show_starter_gallery_if_open(&ctx, id_source);
-        self.sync_overlays_after_frame(&ctx, id_source);
-        self.finish_frame_audio_bridge(&ctx);
+        crate::framework::overlay_sync::sync_overlays_after_frame(self, &ctx, id_source);
+        crate::framework::audio_sync::finish_frame_audio_bridge(self, &ctx);
 
         self.dispatch_pending_exports_with_ctx(&ctx);
+    }
+
+    pub fn new(domain: &str) -> Self {
+        super::overlay_sync::new(domain)
+    }
+
+    pub fn set_suspended(&mut self, suspended: bool) {
+        super::overlay_sync::set_suspended(self, suspended);
+    }
+
+    #[must_use]
+    pub const fn is_suspended(&self) -> bool {
+        super::overlay_sync::is_suspended(self)
+    }
+
+    pub fn sync_counterfactual_snapshot(&mut self) {
+        super::overlay_sync::sync_counterfactual_snapshot(self);
+    }
+
+    pub fn dispatch_branch_action(&mut self, action: super::BranchControlAction) -> bool {
+        super::overlay_sync::dispatch_branch_action(self, action)
+    }
+
+    pub fn active_tool_supports_atlas(&self) -> bool {
+        super::atlas_host::active_tool_supports_atlas(self)
+    }
+
+    pub fn set_parameter_atlas_visible(&mut self, visible: bool) {
+        super::atlas_host::set_parameter_atlas_visible(self, visible);
+    }
+
+    #[must_use]
+    pub const fn is_audio_muted(&self) -> bool {
+        super::audio_sync::is_audio_muted(self)
+    }
+
+    pub fn unmute_audio_with_gesture(&mut self) {
+        super::audio_sync::unmute_audio_with_gesture(self);
+    }
+
+    pub fn mute_audio(&mut self) {
+        super::audio_sync::mute_audio(self);
+    }
+
+    pub fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
+        super::audio_sync::set_acoustic_settings(self, settings);
+    }
+
+    pub fn state_revision(&self) -> u64 {
+        super::history_ui::state_revision(self)
+    }
+
+    pub fn history_revision(&self) -> u64 {
+        super::history_ui::history_revision(self)
+    }
+
+    pub(crate) fn restore_overlay_chrome(&mut self, portal: bool, gallery: bool) {
+        super::history_ui::restore_overlay_chrome(self, portal, gallery);
+    }
+
+    pub fn reset_active_tool_manual_bounds(&mut self) {
+        super::plot_persistence::reset_active_tool_manual_bounds(self);
+    }
+
+    pub fn clear_challenge_hud(&mut self) {
+        super::story_hud::clear_challenge_hud(self);
+    }
+
+    pub fn open_ast_sandbox(&mut self, formula: &str) {
+        super::story_hud::open_ast_sandbox(self, formula);
+    }
+
+    pub fn resync_active_hud_callouts(&mut self) {
+        super::story_hud::resync_active_hud_callouts(self);
+    }
+
+    pub fn launch_story(
+        &mut self,
+        story: &'static crate::starter_gallery::PresetStoryMetadata,
+        step_index: usize,
+    ) -> Result<(), String> {
+        super::story_hud::launch_story(self, story, step_index)
+    }
+
+    pub fn step_story(&mut self, step_index: usize) -> Result<(), String> {
+        super::story_hud::step_story(self, step_index)
+    }
+
+    pub fn launch_challenge(
+        &mut self,
+        challenge: &'static crate::starter_gallery::GoalChallengeMetadata,
+    ) -> Result<(), String> {
+        super::story_hud::launch_challenge(self, challenge)
+    }
+
+    pub fn reset_active_challenge(&mut self) -> Result<(), String> {
+        super::story_hud::reset_active_challenge(self)
+    }
+
+    pub fn evaluate_challenge_predicates(&mut self, ctx: Option<&egui::Context>) -> Option<bool> {
+        super::story_hud::evaluate_challenge_predicates(self, ctx)
+    }
+
+    pub fn flush_hud_announcements(&mut self, ctx: &egui::Context) {
+        super::story_hud::flush_hud_announcements(self, ctx);
     }
 }

@@ -51,8 +51,8 @@ fn test_quad_focus_click_routes_domain_bar() {
     );
     assert_eq!(app.focused_pane, 2);
     domain_bar::select_tab(&mut app, &ctx, 1);
-    assert_eq!(app.pane_tabs[2], 1);
-    assert_eq!(app.pane_tabs[0], 0);
+    assert_eq!(app.layout.pane_tabs[2], 1);
+    assert_eq!(app.layout.pane_tabs[0], 0);
 }
 
 #[test]
@@ -90,8 +90,8 @@ fn test_quad_typing_focus_routes_command_palette() {
         }],
     );
     assert_eq!(app.focused_pane, 3);
-    app.command_palette.open();
-    app.command_palette.query = "NetworkPropagationTool".to_string();
+    app.chrome.command_palette.open();
+    app.chrome.command_palette.query = "NetworkPropagationTool".to_string();
     run_screen_events(&ctx, &mut app, Vec::new());
     let enter = egui::Event::Key {
         key: egui::Key::Enter,
@@ -101,8 +101,8 @@ fn test_quad_typing_focus_routes_command_palette() {
         modifiers: egui::Modifiers::NONE,
     };
     run_screen_events(&ctx, &mut app, vec![enter]);
-    assert_eq!(app.pane_tabs[3], epi_idx);
-    assert_eq!(app.pane_tabs[0], 0);
+    assert_eq!(app.layout.pane_tabs[3], epi_idx);
+    assert_eq!(app.layout.pane_tabs[0], 0);
     let tool_name = app
         .pane_tab(3)
         .unwrap()
@@ -208,8 +208,8 @@ fn test_select_primary_tab_preserves_focused_secondary_pane() {
 
     domain_bar::select_primary_tab(&mut app, &ctx, 2);
     assert_eq!(app.selected_tab, 2);
-    assert_eq!(app.pane_tabs[0], 2);
-    assert_eq!(app.pane_tabs[1], 1);
+    assert_eq!(app.layout.pane_tabs[0], 2);
+    assert_eq!(app.layout.pane_tabs[1], 1);
     assert_eq!(app.focused_pane, 1);
 }
 
@@ -229,12 +229,12 @@ fn test_pre_render_swap_panes_does_not_leak_stale_catalog_state() {
             .load_state(r#"{"n":1000.0,"i0":10.0,"beta":4.25,"gamma":0.1,"duration":100.0}"#);
     }
     app.selected_tab = other_idx;
-    app.secondary_tab = epi_idx;
+    app.layout.secondary_tab = epi_idx;
     app.set_layout(ViewportLayout::SplitHorizontal);
     app.swap_panes();
 
     assert_eq!(app.selected_tab, epi_idx);
-    assert_eq!(app.secondary_tab, other_idx);
+    assert_eq!(app.layout.secondary_tab, other_idx);
     assert!(!pane_tool_state(&mut app, 0).contains("\"beta\":4.25"));
 }
 

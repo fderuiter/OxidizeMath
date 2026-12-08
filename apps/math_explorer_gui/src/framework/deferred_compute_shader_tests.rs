@@ -33,16 +33,6 @@ pub(super) fn verify_compute_shader_capability(
     true
 }
 
-pub(super) fn assert_expected_compute_shader_count(actual: usize) {
-    let expected = usize::from(cfg!(feature = "biology"))
-        + usize::from(cfg!(feature = "physics")) * 2
-        + usize::from(cfg!(feature = "pure_math")) * 2;
-    assert_eq!(
-        actual, expected,
-        "Expected {expected} compute_shader-capable tools"
-    );
-}
-
 #[test]
 fn test_deferred_wgsl_compute_file_and_clipboard_exports_across_five_domain_tools() {
     let compute_ids = [

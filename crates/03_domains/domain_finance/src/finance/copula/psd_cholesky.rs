@@ -20,6 +20,8 @@ pub(super) fn factor_psd_cholesky_in_workspace(
     workspace: &mut (impl SolverWorkspace + ?Sized),
 ) -> Result<(), CopulaError> {
     let nn = n * n;
+    debug_assert!(sym_row.len() >= nn && lower.len() >= nn);
+    debug_assert!(psd_tol.is_finite() && psd_tol >= 0.0);
     cholesky_semidefinite(
         &sym_row[..nn],
         &mut lower[..nn],

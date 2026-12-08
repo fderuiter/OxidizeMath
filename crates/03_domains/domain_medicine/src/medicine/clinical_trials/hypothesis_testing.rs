@@ -78,6 +78,8 @@ impl<'a> HypothesisTest<(&'a GroupData, &'a GroupData)> for TTestIndependent {
         let margin = t_crit * se_diff;
         let diff = mean1 - mean2;
         let ci = (diff - margin, diff + margin);
+        debug_assert!(dof > 0.0 && pooled_var >= 0.0);
+        debug_assert!(p_value.is_nan() || (0.0..=1.0).contains(&p_value));
 
         Ok(TestResult {
             statistic: t_stat,
@@ -98,6 +100,7 @@ impl ChiSquare2x2 {
     /// Constructs a Pearson $\chi^2$ test ($\text{df} = 1$) at significance level `alpha`.
     #[verified_engine::verified]
     pub fn new(alpha: f64) -> Self {
+        debug_assert!(alpha.is_finite());
         Self { alpha }
     }
 }

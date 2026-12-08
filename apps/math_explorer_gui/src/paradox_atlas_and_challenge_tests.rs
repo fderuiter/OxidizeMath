@@ -427,10 +427,10 @@ fn test_live_ast_sandbox_custom_bounds_and_controller_teleport_clamping() {
         .unwrap();
     braess_fw.open_ast_sandbox("price_of_anarchy > 1.10 && wardrop_latency > closed_latency");
     let _ = braess_fw.evaluate_challenge_predicates(None);
-    assert_eq!(braess_fw.challenge_hud.sandbox.last_eval, Ok(true));
+    assert_eq!(braess_fw.challenge_hud().sandbox.last_eval, Ok(true));
     braess_fw.open_ast_sandbox("price_of_anarchy <= 1.005");
     let _ = braess_fw.evaluate_challenge_predicates(None);
-    assert_eq!(braess_fw.challenge_hud.sandbox.last_eval, Ok(false));
+    assert_eq!(braess_fw.challenge_hud().sandbox.last_eval, Ok(false));
 
     let mut simpson_fw = SimulationFramework::new("clinical_trials");
     simpson_fw
@@ -438,17 +438,15 @@ fn test_live_ast_sandbox_custom_bounds_and_controller_teleport_clamping() {
         .unwrap();
     simpson_fw.open_ast_sandbox("pooled_rr > 1.15 && mild_rr < 0.80");
     let _ = simpson_fw.evaluate_challenge_predicates(None);
-    assert_eq!(simpson_fw.challenge_hud.sandbox.last_eval, Ok(true));
+    assert_eq!(simpson_fw.challenge_hud().sandbox.last_eval, Ok(true));
 
     let ctx = egui::Context::default();
     let mut kelly_fw = SimulationFramework::new("financial_math");
     assert!(kelly_fw.select_tool_by_name("ParrondoParadoxTool"));
     kelly_fw.set_parameter_atlas_visible(true);
     {
-        let tool_ref = kelly_fw.active_tool.as_deref().unwrap();
         kelly_fw
-            .atlas_host
-            .ensure_controller_for(tool_ref)
+            .ensure_active_atlas_controller_mut()
             .unwrap()
             .set_axis_keys("p_a_base", "epsilon")
             .unwrap();
@@ -458,10 +456,7 @@ fn test_live_ast_sandbox_custom_bounds_and_controller_teleport_clamping() {
             kelly_fw.show_inside(ui, "financial_math");
         });
     });
-    let ctrl = kelly_fw
-        .atlas_host
-        .ensure_controller_for(kelly_fw.active_tool.as_deref().unwrap())
-        .unwrap();
+    let ctrl = kelly_fw.ensure_active_atlas_controller_mut().unwrap();
     let low = ctrl.teleport_to(Some(&ctx), -99.0, -99.0).unwrap();
     let high = ctrl.teleport_to(Some(&ctx), 99.0, 99.0).unwrap();
     assert!((low.x_val - 0.35).abs() < 1e-9 && (low.y_val - (-0.02)).abs() < 1e-9);

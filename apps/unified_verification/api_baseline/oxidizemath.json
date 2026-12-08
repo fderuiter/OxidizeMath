@@ -192,6 +192,9 @@
       "signature": "pub use math_commons :: error :: GlslError"
     },
     {
+      "signature": "pub use math_commons :: error :: IntBareissError"
+    },
+    {
       "signature": "pub use math_commons :: error :: LexError"
     },
     {

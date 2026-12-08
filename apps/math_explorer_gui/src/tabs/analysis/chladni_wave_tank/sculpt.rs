@@ -79,47 +79,48 @@ pub(crate) fn rasterize_stroke_onto_mask(
 
 impl ChladniWaveTankTool {
     pub(crate) fn apply_sculpt_stroke(&mut self, stroke: BrushStroke) {
-        rasterize_stroke_onto_mask(&mut self.sculpt_mask, GRID_SIZE, GRID_SIZE, &stroke);
-        self.state.sculpt_rle = encode_bounded_sculpt_rle(&self.sculpt_mask, GRID_SIZE, GRID_SIZE);
+        rasterize_stroke_onto_mask(&mut self.sculpt.sculpt_mask, GRID_SIZE, GRID_SIZE, &stroke);
+        self.state.sculpt_rle =
+            encode_bounded_sculpt_rle(&self.sculpt.sculpt_mask, GRID_SIZE, GRID_SIZE);
         self.rebuild_masks();
         self.solver.reset_detector();
-        self.analysis_dirty = true;
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.analysis_dirty = true;
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
     }
 
     pub(crate) fn clear_sculpt_mask(&mut self) {
-        self.sculpt_mask.fill(0);
+        self.sculpt.sculpt_mask.fill(0);
         self.state.sculpt_rle.clear();
         self.rebuild_masks();
         self.solver.reset_detector();
-        self.analysis_dirty = true;
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.analysis_dirty = true;
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
     }
 
     pub(super) fn draw_sculpt_controls(&mut self, ui: &mut egui::Ui) {
         ui.label("Canvas Interaction & Luthiery Brush:");
         ui.horizontal_wrapped(|ui| {
-            let is_driver = !self.brush_kit.is_sculpting() && !self.pickup_drag_mode;
+            let is_driver = !self.sculpt.brush_kit.is_sculpting() && !self.sculpt.pickup_drag_mode;
             if ui.selectable_label(is_driver, "🎯 Driver").clicked() {
-                self.brush_kit.interaction_mode = BrushInteractionMode::Pan;
-                self.pickup_drag_mode = false;
+                self.sculpt.brush_kit.interaction_mode = BrushInteractionMode::Pan;
+                self.sculpt.pickup_drag_mode = false;
             }
-            let is_pickup = !self.brush_kit.is_sculpting() && self.pickup_drag_mode;
+            let is_pickup = !self.sculpt.brush_kit.is_sculpting() && self.sculpt.pickup_drag_mode;
             if ui.selectable_label(is_pickup, "🎙 Pickup").clicked() {
-                self.brush_kit.interaction_mode = BrushInteractionMode::Pan;
-                self.pickup_drag_mode = true;
+                self.sculpt.brush_kit.interaction_mode = BrushInteractionMode::Pan;
+                self.sculpt.pickup_drag_mode = true;
             }
             if ui
-                .selectable_label(self.brush_kit.is_sculpting(), "🖌 Sculpt")
+                .selectable_label(self.sculpt.brush_kit.is_sculpting(), "🖌 Sculpt")
                 .clicked()
             {
-                self.brush_kit.interaction_mode = BrushInteractionMode::Sculpt;
-                self.pickup_drag_mode = false;
+                self.sculpt.brush_kit.interaction_mode = BrushInteractionMode::Sculpt;
+                self.sculpt.pickup_drag_mode = false;
             }
         });
 
-        if self.brush_kit.is_sculpting() {
-            let role_label = match self.brush_kit.mode {
+        if self.sculpt.brush_kit.is_sculpting() {
+            let role_label = match self.sculpt.brush_kit.mode {
                 BrushMode::Solid | BrushMode::ZeroFluxWall => "Clamp",
                 BrushMode::PotentialBarrier => "Spruce Rib",
                 BrushMode::VelocityJet | BrushMode::PotentialStep => "Fast Channel",
@@ -136,10 +137,12 @@ impl ChladniWaveTankTool {
                         (BrushMode::PotentialWell, "Slow GRIN Lens"),
                         (BrushMode::Erase, "Erase"),
                     ] {
-                        ui.selectable_value(&mut self.brush_kit.mode, mode, label);
+                        ui.selectable_value(&mut self.sculpt.brush_kit.mode, mode, label);
                     }
                 });
-            ui.add(egui::Slider::new(&mut self.brush_kit.radius, 1.0..=12.0).text("Brush R"));
+            ui.add(
+                egui::Slider::new(&mut self.sculpt.brush_kit.radius, 1.0..=12.0).text("Brush R"),
+            );
         }
         if !self.state.sculpt_rle.is_empty() && ui.small_button("Clear Sculpt").clicked() {
             self.clear_sculpt_mask();
@@ -203,7 +206,7 @@ impl ChladniWaveTankTool {
             return (None, false, None);
         }
         let max_c = (GRID_SIZE - 1) as f64;
-        let step = self.brush_kit.cursor_step;
+        let step = self.sculpt.brush_kit.cursor_step;
         let mut msg = None;
         let mut moved = false;
         for (key, dx, dy) in [
@@ -213,39 +216,43 @@ impl ChladniWaveTankTool {
             (Key::ArrowDown, 0.0, -step[1]),
         ] {
             if i.consume_key(Modifiers::SHIFT, key) {
-                self.brush_kit.cursor_pos[0] += 3.0 * dx;
-                self.brush_kit.cursor_pos[1] += 3.0 * dy;
+                self.sculpt.brush_kit.cursor_pos[0] += 3.0 * dx;
+                self.sculpt.brush_kit.cursor_pos[1] += 3.0 * dy;
                 moved = true;
             } else if i.consume_key(Modifiers::NONE, key) {
-                self.brush_kit.cursor_pos[0] += dx;
-                self.brush_kit.cursor_pos[1] += dy;
+                self.sculpt.brush_kit.cursor_pos[0] += dx;
+                self.sculpt.brush_kit.cursor_pos[1] += dy;
                 moved = true;
             }
         }
         if moved {
-            self.brush_kit.cursor_pos[0] = self.brush_kit.cursor_pos[0].clamp(0.0, max_c);
-            self.brush_kit.cursor_pos[1] = self.brush_kit.cursor_pos[1].clamp(0.0, max_c);
+            self.sculpt.brush_kit.cursor_pos[0] =
+                self.sculpt.brush_kit.cursor_pos[0].clamp(0.0, max_c);
+            self.sculpt.brush_kit.cursor_pos[1] =
+                self.sculpt.brush_kit.cursor_pos[1].clamp(0.0, max_c);
             msg = Some(format!(
                 "Brush reticle at ({:.0}, {:.0}), mode {}",
-                self.brush_kit.cursor_pos[0],
-                self.brush_kit.cursor_pos[1],
-                self.brush_kit.mode.label()
+                self.sculpt.brush_kit.cursor_pos[0],
+                self.sculpt.brush_kit.cursor_pos[1],
+                self.sculpt.brush_kit.mode.label()
             ));
         }
         for (key, delta) in [(Key::OpenBracket, -1.0), (Key::CloseBracket, 1.0)] {
             if i.consume_key(Modifiers::NONE, key) {
-                self.brush_kit.radius = (self.brush_kit.radius + delta)
-                    .clamp(self.brush_kit.min_radius, self.brush_kit.max_radius);
-                msg = Some(format!("Brush radius {:.1}", self.brush_kit.radius));
+                self.sculpt.brush_kit.radius = (self.sculpt.brush_kit.radius + delta).clamp(
+                    self.sculpt.brush_kit.min_radius,
+                    self.sculpt.brush_kit.max_radius,
+                );
+                msg = Some(format!("Brush radius {:.1}", self.sculpt.brush_kit.radius));
             }
         }
         let stamped = i
             .consume_key(Modifiers::NONE, Key::Space)
             .then_some(BrushStroke {
-                start: self.brush_kit.cursor_pos,
-                end: self.brush_kit.cursor_pos,
-                radius: self.brush_kit.radius,
-                mode: self.brush_kit.mode,
+                start: self.sculpt.brush_kit.cursor_pos,
+                end: self.sculpt.brush_kit.cursor_pos,
+                radius: self.sculpt.brush_kit.radius,
+                mode: self.sculpt.brush_kit.mode,
                 drag_vector: [0.0, 0.0],
             });
         let pulsed = i.consume_key(Modifiers::NONE, Key::Enter);
@@ -261,21 +268,21 @@ impl ChladniWaveTankTool {
         let (primary, secondary) =
             ctx.input(|i| (i.pointer.primary_down(), i.pointer.secondary_down()));
         let active_mode = if primary {
-            Some(self.brush_kit.mode)
+            Some(self.sculpt.brush_kit.mode)
         } else if secondary {
             Some(BrushMode::Erase)
         } else {
             None
         };
         let Some(mode) = active_mode else {
-            self.last_brush_grid_pos = None;
+            self.sculpt.last_brush_grid_pos = None;
             return;
         };
         if !(response.hovered() || response.dragged())
             || rect.width() <= 1.0
             || rect.height() <= 1.0
         {
-            self.last_brush_grid_pos = None;
+            self.sculpt.last_brush_grid_pos = None;
             return;
         }
         if let Some(pos) = response.interact_pointer_pos() {
@@ -284,13 +291,13 @@ impl ChladniWaveTankTool {
             let gy = ((1.0 - (pos.y - rect.top()) / rect.height()) as f64 * (GRID_SIZE as f64))
                 .clamp(0.0, (GRID_SIZE - 1) as f64);
             let curr = [gx, gy];
-            let prev = self.last_brush_grid_pos.unwrap_or(curr);
-            self.brush_kit.cursor_pos = curr;
-            self.last_brush_grid_pos = Some(curr);
+            let prev = self.sculpt.last_brush_grid_pos.unwrap_or(curr);
+            self.sculpt.brush_kit.cursor_pos = curr;
+            self.sculpt.last_brush_grid_pos = Some(curr);
             let stroke = BrushStroke {
                 start: prev,
                 end: curr,
-                radius: self.brush_kit.radius,
+                radius: self.sculpt.brush_kit.radius,
                 mode,
                 drag_vector: [curr[0] - prev[0], curr[1] - prev[1]],
             };
@@ -306,16 +313,17 @@ impl ChladniWaveTankTool {
         response: &egui::Response,
         rect: Rect,
     ) {
-        if !self.brush_kit.is_sculpting() || !(response.has_focus() || response.hovered()) {
+        if !self.sculpt.brush_kit.is_sculpting() || !(response.has_focus() || response.hovered()) {
             return;
         }
         let stroke = focus_ring_stroke(ui.visuals(), ui.visuals().extreme_bg_color);
         let inv = 1.0 / (GRID_SIZE as f32);
-        let cx = rect.left() + ((self.brush_kit.cursor_pos[0] as f32) + 0.5) * inv * rect.width();
-        let cy =
-            rect.bottom() - ((self.brush_kit.cursor_pos[1] as f32) + 0.5) * inv * rect.height();
+        let cx =
+            rect.left() + ((self.sculpt.brush_kit.cursor_pos[0] as f32) + 0.5) * inv * rect.width();
+        let cy = rect.bottom()
+            - ((self.sculpt.brush_kit.cursor_pos[1] as f32) + 0.5) * inv * rect.height();
         let center = Pos2::new(cx, cy);
-        let px_radius = ((self.brush_kit.radius as f32) * inv * rect.width()).max(4.0);
+        let px_radius = ((self.sculpt.brush_kit.radius as f32) * inv * rect.width()).max(4.0);
         let clipped = painter.with_clip_rect(rect);
         clipped.add(Shape::circle_stroke(center, px_radius, stroke));
         let arm = 4.5_f32;

@@ -466,6 +466,9 @@
   ],
   "domain_ai:src/ai/lorahub/mod.rs": [
     {
+      "signature": "pub enum LoraError"
+    },
+    {
       "signature": "pub use ensemble :: LoraEnsemble"
     },
     {
@@ -1656,10 +1659,10 @@
       "signature": "pub enum AIError"
     },
     {
-      "signature": "pub enum LoraError"
+      "signature": "pub type Result < T > = math_commons :: error :: MathResult < T >"
     },
     {
-      "signature": "pub type Result < T > = math_commons :: error :: MathResult < T >"
+      "signature": "pub use crate :: ai :: lorahub :: LoraError"
     }
   ],
   "domain_ai:src/lib.rs": [

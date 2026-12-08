@@ -59,7 +59,9 @@ pub fn unconstrained_min_variance(
     {
         *wi = one_i / inv.c;
     }
-    Ok(build_allocation(spec, &weights, risk_free_rate))
+    let alloc = build_allocation(spec, &weights, risk_free_rate);
+    debug_assert!(alloc.volatility.is_finite() && alloc.volatility >= 0.0);
+    Ok(alloc)
 }
 
 /// Solves for the unconstrained minimum-variance portfolio achieving `target_return`
@@ -94,7 +96,9 @@ pub fn unconstrained_target_return(
     {
         *wi = lambda_mu * mu_i + lambda_one * one_i;
     }
-    Ok(build_allocation(spec, &weights, risk_free_rate))
+    let alloc = build_allocation(spec, &weights, risk_free_rate);
+    debug_assert!(alloc.volatility.is_finite() && alloc.volatility >= 0.0);
+    Ok(alloc)
 }
 
 /// Solves for the unconstrained maximum-Sharpe tangency portfolio

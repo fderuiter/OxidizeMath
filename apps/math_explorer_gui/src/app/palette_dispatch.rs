@@ -11,7 +11,7 @@ use eframe::egui;
 impl MathExplorerApp {
     /// Opens the global cross-domain `StarterGallery` modal overlay.
     pub fn open_starter_gallery(&mut self, ctx: &egui::Context) {
-        self.command_palette.close();
+        self.chrome.command_palette.close();
         self.close_pane_starter_galleries(ctx);
         self.show_starter_gallery = true;
         crate::accessibility::announce_live_status(ctx, "Starter template gallery opened");
@@ -33,7 +33,7 @@ impl MathExplorerApp {
             }
         }
         for pane_idx in 1..4 {
-            if let Some(slot) = self.pane_slots.slot_mut(pane_idx) {
+            if let Some(slot) = self.layout.pane_slots.slot_mut(pane_idx) {
                 if let Some((_, ref mut tab)) = slot.active {
                     let slug = tab.url_slug().to_string();
                     if let Some(fw) = tab.framework_mut() {
@@ -150,7 +150,7 @@ impl MathExplorerApp {
         let cur_tab = if pane_idx == 0 {
             self.active_primary_tab_index()
         } else {
-            self.pane_tabs.get(pane_idx).copied().unwrap_or(0)
+            self.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0)
         };
         if cur_tab != target_tab {
             self.select_pane_tab(ctx, pane_idx, target_tab);
@@ -193,7 +193,7 @@ impl MathExplorerApp {
         let cur_tab = if pane_idx == 0 {
             self.active_primary_tab_index()
         } else {
-            self.pane_tabs.get(pane_idx).copied().unwrap_or(0)
+            self.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0)
         };
         if cur_tab != target_tab {
             self.select_pane_tab(ctx, pane_idx, target_tab);
@@ -214,7 +214,7 @@ impl MathExplorerApp {
 
     /// Renders the global `CommandPalette` and executes any returned selection on `focused_pane`.
     pub(super) fn apply_command_palette_selection(&mut self, ctx: &egui::Context) {
-        if let Some(selection) = self.command_palette.show(ctx, &self.tabs) {
+        if let Some(selection) = self.chrome.command_palette.show(ctx, &self.tabs) {
             self.execute_palette_selection(ctx, selection);
         }
     }
@@ -302,8 +302,10 @@ impl MathExplorerApp {
                     fw.toggle_theory_portal_with_ctx(ctx);
                 }
             }
-            A::ToggleDiagnosticsPanel => self.show_diagnostics_panel = !self.show_diagnostics_panel,
-            A::ToggleKeyboardShortcuts => self.show_help_menu = !self.show_help_menu,
+            A::ToggleDiagnosticsPanel => {
+                self.diagnostics.show_diagnostics_panel = !self.diagnostics.show_diagnostics_panel
+            }
+            A::ToggleKeyboardShortcuts => self.chrome.show_help_menu = !self.chrome.show_help_menu,
             A::SetThemeDark => self.apply_palette_theme(ctx, ThemeMode::Dark),
             A::SetThemeLight => self.apply_palette_theme(ctx, ThemeMode::Light),
             A::SetThemeHighContrast => self.apply_palette_theme(ctx, ThemeMode::HighContrast),
@@ -338,13 +340,13 @@ impl MathExplorerApp {
             A::FocusPreviousPane => super::viewport::focus::cycle_focused_pane(self, ctx, true),
             A::FocusPane(idx) => super::viewport::focus::focus_pane_interactive(self, ctx, *idx),
             A::ToggleLinkPlotAxes => {
-                self.set_link_plot_axes(Some(ctx), !self.compare_sync.link_axes);
+                self.set_link_plot_axes(Some(ctx), !self.layout.compare_sync.link_axes);
             }
             A::ToggleLinkPlotCursors => {
-                self.set_link_plot_cursors(Some(ctx), !self.compare_sync.link_cursors);
+                self.set_link_plot_cursors(Some(ctx), !self.layout.compare_sync.link_cursors);
             }
             A::ToggleSyncPlayback => {
-                self.set_sync_playback(Some(ctx), !self.compare_sync.sync_playback);
+                self.set_sync_playback(Some(ctx), !self.layout.compare_sync.sync_playback);
             }
             _ => return false,
         }
@@ -386,7 +388,7 @@ impl MathExplorerApp {
                 A::CopyShadertoyShader => {
                     fw.queue_shader_clipboard_export(ExportFormat::GlslShadertoy);
                 }
-                A::ImportPresetJson => fw.preset_dialog.trigger_import(),
+                A::ImportPresetJson => fw.preset_dialog_mut().trigger_import(),
                 A::ExportPresetJson => fw.trigger_palette_preset_export(),
                 A::ResetParameters => {
                     fw.reset_parameters();

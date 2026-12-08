@@ -84,92 +84,104 @@ impl FrameworkAtlasHost {
     }
 }
 
-impl SimulationFramework {
-    /// Returns whether the active tool exposes a framework-hosted 2D parameter atlas.
-    #[must_use]
-    pub fn active_tool_supports_atlas(&self) -> bool {
-        self.active_tool
-            .as_ref()
-            .is_some_and(|t| !t.atlas_axis_pairs().is_empty())
-    }
+/// Returns whether the active tool exposes a framework-hosted 2D parameter atlas.
+#[must_use]
+pub(in crate::framework) fn active_tool_supports_atlas(fw: &SimulationFramework) -> bool {
+    fw.active_tool
+        .as_ref()
+        .is_some_and(|t| !t.atlas_axis_pairs().is_empty())
+}
 
-    /// Opens or closes the framework-hosted 2D parameter atlas for the active tool.
-    pub fn set_parameter_atlas_visible(&mut self, visible: bool) {
-        self.atlas_host.set_visible(visible);
-        if let Some(tool) = self.active_tool.as_deref() {
-            let _ = self.atlas_host.ensure_controller_for(tool);
-        }
+/// Opens or closes the framework-hosted 2D parameter atlas for the active tool.
+pub(in crate::framework) fn set_parameter_atlas_visible(
+    fw: &mut SimulationFramework,
+    visible: bool,
+) {
+    fw.session.atlas_host.set_visible(visible);
+    if let Some(tool) = fw.active_tool.as_deref() {
+        let _ = fw.session.atlas_host.ensure_controller_for(tool);
     }
+}
 
-    pub(super) fn render_atlas_bar_toggle(&mut self, ui: &mut egui::Ui) {
-        let Some(tool) = self.active_tool.as_deref() else {
-            return;
-        };
-        if tool.atlas_axis_pairs().is_empty() {
-            return;
-        }
-        let is_open = self.atlas_host.is_visible();
-        let label = if is_open {
-            "🗺 Hide 2D Atlas"
-        } else {
-            "🗺 2D Atlas"
-        };
-        let btn = ui.selectable_label(is_open, label).accessible_hover_text(
-            "Toggle progressive 2D parameter-space regime explorer and click-to-teleport map",
-        );
-        if btn.clicked() {
-            let next = !is_open;
-            self.atlas_host.set_visible(next);
-            let _ = self.atlas_host.ensure_controller_for(tool);
-        }
+pub(in crate::framework) fn render_atlas_bar_toggle(
+    fw: &mut SimulationFramework,
+    ui: &mut egui::Ui,
+) {
+    let Some(tool) = fw.active_tool.as_deref() else {
+        return;
+    };
+    if tool.atlas_axis_pairs().is_empty() {
+        return;
     }
-
-    pub(super) fn show_framework_atlas_panel(&mut self, ui: &mut egui::Ui, id_source: &str) {
-        if !self.active_tool_supports_atlas() || !self.atlas_host.is_visible() {
-            return;
-        }
-        let panel_id = scoped_panel_id(ui, format!("{id_source}_parameter_atlas"));
-        let mut teleported = false;
-        egui::TopBottomPanel::bottom(panel_id)
-            .resizable(true)
-            .default_height(285.0)
-            .min_height(190.0)
-            .max_height(430.0)
-            .show_inside(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt(("framework_atlas_scroll", id_source, self.instance_id))
-                    .show(ui, |ui| {
-                        teleported = self.render_framework_atlas_contents(ui, id_source);
-                    });
-            });
-        if teleported {
-            self.bump_framework_revision();
-        }
+    let is_open = fw.session.atlas_host.is_visible();
+    let label = if is_open {
+        "🗺 Hide 2D Atlas"
+    } else {
+        "🗺 2D Atlas"
+    };
+    let btn = ui.selectable_label(is_open, label).accessible_hover_text(
+        "Toggle progressive 2D parameter-space regime explorer and click-to-teleport map",
+    );
+    if btn.clicked() {
+        let next = !is_open;
+        fw.session.atlas_host.set_visible(next);
+        let _ = fw.session.atlas_host.ensure_controller_for(tool);
     }
+}
 
-    fn render_framework_atlas_contents(&mut self, ui: &mut egui::Ui, id_source: &str) -> bool {
-        let Some(tool) = self.active_tool.as_deref_mut() else {
-            return false;
-        };
-        let Some(ctrl) = self.atlas_host.ensure_controller_for(tool) else {
-            return false;
-        };
-        let axis_keys = ctrl.axis_keys();
-        let (ax, ay) = tool.active_atlas_coords(axis_keys);
-        let sig = tool.atlas_context_signature(axis_keys);
-        let salt = format!("fw_atlas_{id_source}_{}", self.instance_id);
-        let ev = ctrl.show_panel(ui, &salt, ax, ay, sig, |keys| {
-            tool.build_atlas_cartographer(keys)
-                .expect("tool with non-empty atlas_axis_pairs must build a cartographer")
+pub(in crate::framework) fn show_framework_atlas_panel(
+    fw: &mut SimulationFramework,
+    ui: &mut egui::Ui,
+    id_source: &str,
+) {
+    if !active_tool_supports_atlas(fw) || !fw.session.atlas_host.is_visible() {
+        return;
+    }
+    let panel_id = scoped_panel_id(ui, format!("{id_source}_parameter_atlas"));
+    let mut teleported = false;
+    egui::TopBottomPanel::bottom(panel_id)
+        .resizable(true)
+        .default_height(285.0)
+        .min_height(190.0)
+        .max_height(430.0)
+        .show_inside(ui, |ui| {
+            egui::ScrollArea::vertical()
+                .id_salt(("framework_atlas_scroll", id_source, fw.session.instance_id))
+                .show(ui, |ui| {
+                    teleported = render_framework_atlas_contents(fw, ui, id_source);
+                });
         });
-        if !ctrl.is_visible() {
-            self.atlas_host.set_visible(false);
-        }
-        let Some(teleport) = ev else {
-            return false;
-        };
-        tool.apply_atlas_teleport(teleport);
-        ui.ctx().request_repaint();
-        true
+    if teleported {
+        fw.bump_framework_revision();
     }
+}
+
+pub(in crate::framework) fn render_framework_atlas_contents(
+    fw: &mut SimulationFramework,
+    ui: &mut egui::Ui,
+    id_source: &str,
+) -> bool {
+    let Some(tool) = fw.active_tool.as_deref_mut() else {
+        return false;
+    };
+    let Some(ctrl) = fw.session.atlas_host.ensure_controller_for(tool) else {
+        return false;
+    };
+    let axis_keys = ctrl.axis_keys();
+    let (ax, ay) = tool.active_atlas_coords(axis_keys);
+    let sig = tool.atlas_context_signature(axis_keys);
+    let salt = format!("fw_atlas_{id_source}_{}", fw.session.instance_id);
+    let ev = ctrl.show_panel(ui, &salt, ax, ay, sig, |keys| {
+        tool.build_atlas_cartographer(keys)
+            .expect("tool with non-empty atlas_axis_pairs must build a cartographer")
+    });
+    if !ctrl.is_visible() {
+        fw.session.atlas_host.set_visible(false);
+    }
+    let Some(teleport) = ev else {
+        return false;
+    };
+    tool.apply_atlas_teleport(teleport);
+    ui.ctx().request_repaint();
+    true
 }

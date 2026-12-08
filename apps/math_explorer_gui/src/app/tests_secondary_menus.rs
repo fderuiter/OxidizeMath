@@ -183,8 +183,8 @@ fn test_primary_module_each_domain_shows_only_belonging_modules() {
 
     assert_eq!(
         discovered_modules.len(),
-        33,
-        "All 33 simulation modules must appear under their academic domain"
+        app.tabs.len(),
+        "All instantiated simulation modules must appear under their academic domain"
     );
 }
 
@@ -215,7 +215,7 @@ fn test_primary_module_selection_indicator_and_aria_announcement() {
         .position(|t| t.name() == "Fluid Dynamics")
         .unwrap();
     assert_eq!(app.selected_tab, expected_idx);
-    assert_eq!(app.pane_tabs[0], expected_idx);
+    assert_eq!(app.layout.pane_tabs[0], expected_idx);
 
     let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
     assert_eq!(aria_msg.as_deref(), Some("Switched to tab Fluid Dynamics"));
@@ -291,8 +291,8 @@ fn test_pane_assignments_quad_grid_categorized_by_domain() {
         .iter()
         .position(|t| t.name() == "Morphogenesis")
         .unwrap();
-    assert_eq!(app.pane_tabs[3], morph_idx);
-    assert_eq!(app.pane_tabs[0], 0);
+    assert_eq!(app.layout.pane_tabs[3], morph_idx);
+    assert_eq!(app.layout.pane_tabs[0], 0);
     let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
     assert_eq!(
         aria_msg.as_deref(),
@@ -372,9 +372,12 @@ fn test_split_viewport_pane_header_flyout_assigns_biology_module() {
         .iter()
         .position(|t| t.name() == "Morphogenesis")
         .unwrap();
-    assert_eq!(app.pane_tabs[1], morph_idx);
-    assert_eq!(app.secondary_tab, morph_idx);
-    assert_eq!(app.pane_tabs[0], 0, "Left pane must remain unchanged");
+    assert_eq!(app.layout.pane_tabs[1], morph_idx);
+    assert_eq!(app.layout.secondary_tab, morph_idx);
+    assert_eq!(
+        app.layout.pane_tabs[0], 0,
+        "Left pane must remain unchanged"
+    );
     assert_eq!(app.selected_tab, 0, "Primary tab must remain unchanged");
 
     let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));

@@ -176,7 +176,12 @@ fn test_live_graph_edit_propagates_across_layouts_and_interventions() {
             pane_tool_mut::<GraphEditorTool>(&mut app, 0).upsert_weighted_edge(hub_a, added, 1.0)
         );
         run_app_frame(&ctx, &mut app);
-        let expected_n = app.sim_bus.latest_graph().expect("bus graph").node_count();
+        let expected_n = app
+            .buses
+            .sim_bus
+            .latest_graph()
+            .expect("bus graph")
+            .node_count();
         assert_eq!(
             pane_tool_ref::<NetworkMetricsTool>(&mut app, 1).active_node_count(),
             expected_n

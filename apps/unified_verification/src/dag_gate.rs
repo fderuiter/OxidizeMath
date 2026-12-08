@@ -11,20 +11,6 @@ use oxidize_core::workspace::{ReleaseRole, TierKind, resolve_transitive_workspac
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-const SINGLE_DOMAIN_FEATURES: &[&str] = &[
-    "pure_math",
-    "ai",
-    "applied",
-    "biology",
-    "climate",
-    "engineering",
-    "epidemiology",
-    "finance",
-    "medicine",
-    "or",
-    "physics",
-];
-
 const FEATURE_ISOLATED_PACKAGES: &[&str] = &["oxidizemath", "math_explorer", "math_explorer_gui"];
 
 const FORBIDDEN_DOMAIN_AND_APP_DEPS: &[(&str, &str)] = &[
@@ -287,13 +273,15 @@ fn detect_cycles<'a>(
 }
 
 fn collect_candidate_domain_features(model: &WorkspaceManifestModel) -> BTreeSet<String> {
-    let mut feats: BTreeSet<String> = SINGLE_DOMAIN_FEATURES
-        .iter()
-        .map(|s| (*s).to_string())
-        .collect();
+    let mut feats = BTreeSet::new();
     for pkg in model.packages_by_name.values() {
         if let Some(fm) = pkg.metadata.facade_module.as_deref() {
             feats.insert(fm.to_string());
+        } else if pkg.metadata.tier == Some(TierKind::Domains03)
+            && let Some(stripped) = pkg.name.strip_prefix("domain_")
+            && !stripped.is_empty()
+        {
+            feats.insert(stripped.to_string());
         }
     }
     feats

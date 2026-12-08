@@ -62,6 +62,12 @@ fn audit_staged_file_full(
     matched_missing_docs_keys: &mut HashSet<String>,
     cache: &mut oxidize_core::traceability::AstCache,
 ) -> bool {
+    let inherited = gui_opt_out::is_math_explorer_gui_src_file(file_path, ctx.package_name)
+        .then(|| {
+            let verify_suite = ctx.whitelist.verify_suite.clone().unwrap_or_default();
+            crate::opt_out_scope::resolve_inherited_opt_out(path, &verify_suite, cache)
+        })
+        .flatten();
     let Some(ast) = cache.get_or_load_fs(path).and_then(|e| e.ast.as_ref()) else {
         return true;
     };
@@ -79,7 +85,12 @@ fn audit_staged_file_full(
         ok = false;
     }
 
-    if !gui_opt_out::audit_headless_gui_opt_out(ast, file_path, ctx.package_name) {
+    if !gui_opt_out::audit_headless_gui_opt_out_with_inherited(
+        ast,
+        file_path,
+        ctx.package_name,
+        inherited.as_deref(),
+    ) {
         ok = false;
     }
 

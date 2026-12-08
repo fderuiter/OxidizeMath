@@ -8,8 +8,8 @@ pub use engine_pde::PdeError;
 pub use engine_spectral::SpectralError;
 pub use engine_symbolic::SymbolicError;
 pub use math_commons::error::{
-    EvalError, GlslError, LexError, MathCommonsError, MathError, MathResult, ParseError,
-    ShaderEmitError,
+    EvalError, GlslError, IntBareissError, LexError, MathCommonsError, MathError, MathResult,
+    ParseError, ShaderEmitError,
 };
 pub use math_memory::ArenaError;
 pub use math_rng::{QmcError, RngError};
@@ -97,6 +97,8 @@ pub enum Error {
     Opt(OptError),
     /// AST-to-GLSL transpilation error.
     Glsl(GlslError),
+    /// Exact integer Bareiss determinant error.
+    IntBareiss(IntBareissError),
     /// AST lexer error.
     Lex(LexError),
     /// Foundational `#![no_std]` linear algebra engine error.

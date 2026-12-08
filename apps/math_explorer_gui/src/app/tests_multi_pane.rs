@@ -50,19 +50,19 @@ fn test_multi_pane_independent_tab_assignment() {
 
     app.set_pane_tab(0, 0);
     app.set_pane_tab(1, 1);
-    assert_eq!(app.pane_tabs[0], 0);
-    assert_eq!(app.pane_tabs[1], 1);
+    assert_eq!(app.layout.pane_tabs[0], 0);
+    assert_eq!(app.layout.pane_tabs[1], 1);
     assert_eq!(app.selected_tab, 0);
 
     // Switch pane 0 and verify selected_tab synchronizes
     app.set_pane_tab(0, 1);
-    assert_eq!(app.pane_tabs[0], 1);
+    assert_eq!(app.layout.pane_tabs[0], 1);
     assert_eq!(app.selected_tab, 1);
 
     // Switch pane 1 and verify pane 0 remains unchanged
     app.set_pane_tab(1, 0);
-    assert_eq!(app.pane_tabs[1], 0);
-    assert_eq!(app.pane_tabs[0], 1);
+    assert_eq!(app.layout.pane_tabs[1], 0);
+    assert_eq!(app.layout.pane_tabs[0], 1);
 }
 
 #[test]
@@ -164,9 +164,9 @@ fn test_multi_pane_session_envelope_serialization_and_restore() {
     app2.load_state_from_json(&json_str);
 
     assert_eq!(app2.viewport_layout, ViewportLayout::SplitHorizontal);
-    assert_eq!(app2.pane_tabs[0], 0);
+    assert_eq!(app2.layout.pane_tabs[0], 0);
     if app1.tabs.len() > 1 {
-        assert_eq!(app2.pane_tabs[1], 1);
+        assert_eq!(app2.layout.pane_tabs[1], 1);
     }
 }
 
@@ -187,9 +187,9 @@ fn test_legacy_session_deserialization_defaults_to_single() {
     app.load_state_from_json(legacy_json);
 
     assert_eq!(app.viewport_layout, ViewportLayout::Single);
-    assert!(app.pane_tabs.len() >= 4);
+    assert!(app.layout.pane_tabs.len() >= 4);
     assert_eq!(app.selected_tab, 1);
-    assert_eq!(app.pane_tabs[0], 1);
+    assert_eq!(app.layout.pane_tabs[0], 1);
 }
 
 #[test]
@@ -312,12 +312,12 @@ fn test_quad_grid_selection_overrides_active_split_layout() {
     // Activate dual horizontal split
     app.set_layout(ViewportLayout::SplitHorizontal);
     assert_eq!(app.viewport_layout, ViewportLayout::SplitHorizontal);
-    assert_eq!(app.split_layout_mode, SplitLayoutMode::Horizontal);
+    assert_eq!(app.layout.split_layout_mode, SplitLayoutMode::Horizontal);
 
     // Select quad grid preset - must immediately transition to 4 quadrants
     app.set_layout(ViewportLayout::QuadGrid);
     assert_eq!(app.viewport_layout, ViewportLayout::QuadGrid);
-    assert_eq!(app.split_layout_mode, SplitLayoutMode::Single);
+    assert_eq!(app.layout.split_layout_mode, SplitLayoutMode::Single);
 
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 800.0));
     let output = ctx.run(
@@ -389,10 +389,10 @@ fn test_legacy_saved_state_restores_split_ratio_and_layout() {
     app.load_state_from_json(legacy_json);
 
     assert_eq!(app.viewport_layout, ViewportLayout::SplitHorizontal);
-    assert_eq!(app.split_layout_mode, SplitLayoutMode::Horizontal);
+    assert_eq!(app.layout.split_layout_mode, SplitLayoutMode::Horizontal);
     assert!((app.split_ratio - 0.65).abs() < 1e-4);
-    assert_eq!(app.pane_tabs[0], 0);
-    assert_eq!(app.pane_tabs[1], 1);
+    assert_eq!(app.layout.pane_tabs[0], 0);
+    assert_eq!(app.layout.pane_tabs[1], 1);
 }
 
 fn generate_verification_screenshot(path: &str, _title: &str, labels: &[&str]) {

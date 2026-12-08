@@ -166,141 +166,139 @@ fn draw_poincare_boundaries_and_labels(
     }
 }
 
-impl OdeSolverTool {
-    fn set_poincare_point(&mut self, tau: f64, delta: f64) -> bool {
-        if !tau.is_finite() || !delta.is_finite() {
-            return false;
-        }
-        let clamped_tau = tau.clamp(-10.0, 10.0);
-        let clamped_delta = delta.clamp(-10.0, 25.0);
-        self.preset = OdePreset::LinearSystem2D;
-        self.matrix_a = companion_matrix_from_trace_det(clamped_tau, clamped_delta);
-        self.phase_plane_mode = true;
-        true
+fn set_poincare_point(tool: &mut OdeSolverTool, tau: f64, delta: f64) -> bool {
+    if !tau.is_finite() || !delta.is_finite() {
+        return false;
     }
+    let clamped_tau = tau.clamp(-10.0, 10.0);
+    let clamped_delta = delta.clamp(-10.0, 25.0);
+    tool.params.preset = OdePreset::LinearSystem2D;
+    tool.params.matrix_a = companion_matrix_from_trace_det(clamped_tau, clamped_delta);
+    tool.phase.phase_plane_mode = true;
+    true
+}
 
-    /// Applies a $(\tau, \Delta)$ coordinate from the Poincaré map, setting $A = [[0, 1], [-\Delta, \tau]]$,
-    /// activating `LinearSystem2D` + phase-plane mode, and recalculating trajectories immediately.
-    #[cfg(test)]
-    pub fn apply_poincare_point(&mut self, tau: f64, delta: f64) {
-        if self.set_poincare_point(tau, delta) {
-            self.recalculate();
-        }
+/// Applies a $(\tau, \Delta)$ coordinate from the Poincaré map, setting $A = [[0, 1], [-\Delta, \tau]]$,
+/// activating `LinearSystem2D` + phase-plane mode, and recalculating trajectories immediately.
+#[cfg(test)]
+pub fn apply_poincare_point(tool: &mut OdeSolverTool, tau: f64, delta: f64) {
+    if set_poincare_point(tool, tau, delta) {
+        tool.recalculate();
     }
+}
 
-    /// Returns the active $(\tau, \Delta)$ pair for the current 2D linear or harmonic system.
-    #[must_use]
-    pub fn current_trace_det(&self) -> (f64, f64) {
-        if self.preset == OdePreset::HarmonicOscillator {
-            (0.0, self.param_k)
-        } else {
-            trace_det_from_matrix(self.matrix_a)
-        }
+/// Returns the active $(\tau, \Delta)$ pair for the current 2D linear or harmonic system.
+#[must_use]
+pub fn current_trace_det(tool: &OdeSolverTool) -> (f64, f64) {
+    if tool.params.preset == OdePreset::HarmonicOscillator {
+        (0.0, tool.params.param_k)
+    } else {
+        trace_det_from_matrix(tool.params.matrix_a)
     }
+}
 
-    pub(super) fn render_matrix_inputs(&mut self, ui: &mut egui::Ui) -> bool {
-        let mut changed = false;
-        ui.label("Matrix A (x' = A·x):");
-        egui::Grid::new("ode_matrix_a_grid")
-            .num_columns(2)
-            .spacing([8.0, 4.0])
-            .show(ui, |ui| {
-                changed |= ui
-                    .add(
-                        egui::DragValue::new(&mut self.matrix_a[0][0])
-                            .prefix("a11: ")
-                            .speed(0.05)
-                            .range(-10.0..=10.0),
-                    )
-                    .changed();
-                changed |= ui
-                    .add(
-                        egui::DragValue::new(&mut self.matrix_a[0][1])
-                            .prefix("a12: ")
-                            .speed(0.05)
-                            .range(-10.0..=10.0),
-                    )
-                    .changed();
-                ui.end_row();
-                changed |= ui
-                    .add(
-                        egui::DragValue::new(&mut self.matrix_a[1][0])
-                            .prefix("a21: ")
-                            .speed(0.05)
-                            .range(-10.0..=10.0),
-                    )
-                    .changed();
-                changed |= ui
-                    .add(
-                        egui::DragValue::new(&mut self.matrix_a[1][1])
-                            .prefix("a22: ")
-                            .speed(0.05)
-                            .range(-10.0..=10.0),
-                    )
-                    .changed();
-                ui.end_row();
-            });
-        changed
-    }
-
-    pub(super) fn render_poincare_minimap(&mut self, ui: &mut egui::Ui) -> bool {
-        let mut changed = false;
-        ui.add_space(8.0);
-        ui.heading("Poincaré (τ, Δ) Map");
-        let (tau, delta) = self.current_trace_det();
-        let regime = classify_equilibrium(tau, delta);
-        let eig_str = format_eigenvalues(tau, delta);
-
-        ui.group(|ui| {
-            render_copyable_metric(ui, "Regime", regime.label());
-            render_copyable_metric(ui, "τ / Δ", &format!("{tau:.2} / {delta:.2}"));
-            render_copyable_metric(ui, "Eigenvalues", &eig_str);
+pub(super) fn render_matrix_inputs(tool: &mut OdeSolverTool, ui: &mut egui::Ui) -> bool {
+    let mut changed = false;
+    ui.label("Matrix A (x' = A·x):");
+    egui::Grid::new("ode_matrix_a_grid")
+        .num_columns(2)
+        .spacing([8.0, 4.0])
+        .show(ui, |ui| {
+            changed |= ui
+                .add(
+                    egui::DragValue::new(&mut tool.params.matrix_a[0][0])
+                        .prefix("a11: ")
+                        .speed(0.05)
+                        .range(-10.0..=10.0),
+                )
+                .changed();
+            changed |= ui
+                .add(
+                    egui::DragValue::new(&mut tool.params.matrix_a[0][1])
+                        .prefix("a12: ")
+                        .speed(0.05)
+                        .range(-10.0..=10.0),
+                )
+                .changed();
+            ui.end_row();
+            changed |= ui
+                .add(
+                    egui::DragValue::new(&mut tool.params.matrix_a[1][0])
+                        .prefix("a21: ")
+                        .speed(0.05)
+                        .range(-10.0..=10.0),
+                )
+                .changed();
+            changed |= ui
+                .add(
+                    egui::DragValue::new(&mut tool.params.matrix_a[1][1])
+                        .prefix("a22: ")
+                        .speed(0.05)
+                        .range(-10.0..=10.0),
+                )
+                .changed();
+            ui.end_row();
         });
+    changed
+}
 
-        let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
-        let text_color = ui.visuals().text_color();
-        let mut picked: Option<[f64; 2]> = None;
+pub(super) fn render_poincare_minimap(tool: &mut OdeSolverTool, ui: &mut egui::Ui) -> bool {
+    let mut changed = false;
+    ui.add_space(8.0);
+    ui.heading("Poincaré (τ, Δ) Map");
+    let (tau, delta) = current_trace_det(tool);
+    let regime = classify_equilibrium(tau, delta);
+    let eig_str = format_eigenvalues(tau, delta);
 
-        Plot::new("ode_poincare_minimap")
-            .height(185.0)
-            .allow_zoom(false)
-            .allow_drag(false)
-            .allow_scroll(false)
-            .allow_boxed_zoom(false)
-            .include_x(-MINIMAP_TAU_BOUND)
-            .include_x(MINIMAP_TAU_BOUND)
-            .include_y(MINIMAP_DELTA_MIN)
-            .include_y(MINIMAP_DELTA_MAX)
-            .x_axis_label(r"\tau")
-            .y_axis_label(r"\Delta")
-            .show(ui, |plot_ui| {
-                draw_poincare_boundaries_and_labels(plot_ui, &palette, text_color);
+    ui.group(|ui| {
+        render_copyable_metric(ui, "Regime", regime.label());
+        render_copyable_metric(ui, "τ / Δ", &format!("{tau:.2} / {delta:.2}"));
+        render_copyable_metric(ui, "Eigenvalues", &eig_str);
+    });
 
-                let marker_tau = tau.clamp(-MINIMAP_TAU_BOUND, MINIMAP_TAU_BOUND);
-                let marker_delta = delta.clamp(MINIMAP_DELTA_MIN, MINIMAP_DELTA_MAX);
-                plot_ui.points(
-                    Points::new(r"(\tau, \Delta)", vec![[marker_tau, marker_delta]])
-                        .radius(5.5_f32)
-                        .color(palette.series_color(0)),
-                );
+    let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
+    let text_color = ui.visuals().text_color();
+    let mut picked: Option<[f64; 2]> = None;
 
-                let resp = plot_ui.response();
-                if resp.clicked() || resp.dragged() {
-                    if let Some(pt) = plot_ui.pointer_coordinate() {
-                        if pt.x.is_finite() && pt.y.is_finite() {
-                            picked = Some([
-                                pt.x.clamp(-MINIMAP_TAU_BOUND, MINIMAP_TAU_BOUND),
-                                pt.y.clamp(MINIMAP_DELTA_MIN, MINIMAP_DELTA_MAX),
-                            ]);
-                        }
+    Plot::new("ode_poincare_minimap")
+        .height(185.0)
+        .allow_zoom(false)
+        .allow_drag(false)
+        .allow_scroll(false)
+        .allow_boxed_zoom(false)
+        .include_x(-MINIMAP_TAU_BOUND)
+        .include_x(MINIMAP_TAU_BOUND)
+        .include_y(MINIMAP_DELTA_MIN)
+        .include_y(MINIMAP_DELTA_MAX)
+        .x_axis_label(r"\tau")
+        .y_axis_label(r"\Delta")
+        .show(ui, |plot_ui| {
+            draw_poincare_boundaries_and_labels(plot_ui, &palette, text_color);
+
+            let marker_tau = tau.clamp(-MINIMAP_TAU_BOUND, MINIMAP_TAU_BOUND);
+            let marker_delta = delta.clamp(MINIMAP_DELTA_MIN, MINIMAP_DELTA_MAX);
+            plot_ui.points(
+                Points::new(r"(\tau, \Delta)", vec![[marker_tau, marker_delta]])
+                    .radius(5.5_f32)
+                    .color(palette.series_color(0)),
+            );
+
+            let resp = plot_ui.response();
+            if resp.clicked() || resp.dragged() {
+                if let Some(pt) = plot_ui.pointer_coordinate() {
+                    if pt.x.is_finite() && pt.y.is_finite() {
+                        picked = Some([
+                            pt.x.clamp(-MINIMAP_TAU_BOUND, MINIMAP_TAU_BOUND),
+                            pt.y.clamp(MINIMAP_DELTA_MIN, MINIMAP_DELTA_MAX),
+                        ]);
                     }
                 }
-            });
+            }
+        });
 
-        if let Some([new_tau, new_delta]) = picked {
-            changed |= self.set_poincare_point(new_tau, new_delta);
-        }
-
-        changed
+    if let Some([new_tau, new_delta]) = picked {
+        changed |= set_poincare_point(tool, new_tau, new_delta);
     }
+
+    changed
 }

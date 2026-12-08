@@ -147,7 +147,7 @@ fn test_trace_series_arc_clone_is_constant_time() {
 #[test]
 fn test_framework_save_state_embeds_raw_value_without_inner_escaping() {
     let mut framework = SimulationFramework::new("analysis");
-    framework.saved_tool_states.insert(
+    framework.persistence.saved_tool_states.insert(
         "Inactive Custom Tool".to_string(),
         r#"{"alpha":1.5,"label":"wave \"A\""}"#.to_string(),
     );
@@ -162,6 +162,7 @@ fn test_framework_save_state_embeds_raw_value_without_inner_escaping() {
     restored.load_state(&saved);
     assert_eq!(
         restored
+            .persistence
             .saved_tool_states
             .get("Inactive Custom Tool")
             .map(String::as_str),
@@ -174,6 +175,7 @@ fn test_framework_save_state_embeds_raw_value_without_inner_escaping() {
     legacy_restored.load_state(legacy_json);
     assert_eq!(
         legacy_restored
+            .persistence
             .saved_tool_states
             .get("LegacyTool")
             .map(String::as_str),
@@ -196,10 +198,8 @@ fn assert_post_idle_divergence_detection(
     assert!(!framework.is_diverged());
 
     if let Some(active) = framework.active_tool.as_mut() {
-        let nan_ode = OdeSolverTool {
-            param_k: f64::NAN,
-            ..Default::default()
-        };
+        let mut nan_ode = OdeSolverTool::default();
+        nan_ode.set_param_k(f64::NAN);
         *active = Box::new(SaveStateTrapTool {
             inner: nan_ode,
             save_calls: Arc::clone(save_calls),

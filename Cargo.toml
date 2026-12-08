@@ -7,6 +7,7 @@ members = [
     "crates/00_foundation/scientific_metadata",
     "crates/00_foundation/verified_engine_macros",
     "crates/00_foundation/verified_engine",
+    "crates/00_foundation/workspace_manifest",
     "crates/01_pure/diagnostics",
     "crates/01_pure/federated_registry",
     "crates/01_pure/oxidize_core",
@@ -87,7 +88,6 @@ rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] 
 serde = { version = "1.0.228", default-features = false, features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["raw_value"] }
 serde-saphyr = "2.1.1"
-statrs = { version = "0.18.0", default-features = false, features = ["rand"] }
 syn = { version = "2.0.117", features = ["full", "fold", "visit-mut", "visit"] }
 thiserror = "2.0.18"
 toml = "1.1.2"

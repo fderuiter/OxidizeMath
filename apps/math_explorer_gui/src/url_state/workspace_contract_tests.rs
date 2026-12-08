@@ -62,17 +62,17 @@ fn configure_multi_pane_case(app: &mut MathExplorerApp, layout: ViewportLayout, 
     if layout == ViewportLayout::QuadGrid {
         app.set_pane_tab(2, quantum_idx);
         app.set_pane_tab(3, climate_idx);
-        app.quad_split_ratios = (0.38, 0.66);
+        app.set_quad_split_ratios((0.38, 0.66));
     } else {
         app.split_ratio = 0.63;
     }
     app.focused_pane = focused;
-    app.compare_sync = ComparisonSyncConfig {
+    app.set_compare_sync(ComparisonSyncConfig {
         link_axes: true,
         link_cursors: focused % 2 == 1,
         sync_playback: true,
         link_topology: focused >= 2,
-    };
+    });
 
     assert!(app.tabs[chaos_idx].select_tool_by_name("FractalViewer"));
     app.tabs[chaos_idx]
@@ -141,7 +141,7 @@ fn test_all_8_multi_pane_focus_cases_roundtrip_url_storage_and_webgl_recovery() 
             .unwrap());
         assert_eq!(url_app.viewport_layout, layout);
         assert_eq!(url_app.focused_pane, focused);
-        assert_eq!(url_app.compare_sync, source_app.compare_sync);
+        assert_eq!(url_app.compare_sync(), source_app.compare_sync());
         assert_eq!(pane_tool_state(&url_app, 0), expected_pane0);
         assert_eq!(pane_tool_state(&url_app, 1), expected_pane1);
 
@@ -229,7 +229,7 @@ fn test_atomic_multi_pane_ws_failure_preserves_layout_focus_and_panes() {
     // Layout, focus, ratios, and all 4 panes must remain 100% untouched!
     assert_eq!(app.viewport_layout, ViewportLayout::QuadGrid);
     assert_eq!(app.focused_pane, 2);
-    assert_eq!(app.quad_split_ratios, (0.38, 0.66));
+    assert_eq!(app.quad_split_ratios(), (0.38, 0.66));
     assert_eq!(pane_tool_state(&app, 0), before_pane0);
     assert_eq!(pane_tool_state(&app, 1), before_pane1);
 
@@ -446,12 +446,12 @@ fn test_multi_pane_workspace_url_preserves_guided_story_step_and_ast_challenge()
         .apply_share_location_strings(&ws_frag, "", None)
         .unwrap());
     assert!(matches!(
-        restored.tabs[fluid_idx].framework().unwrap().challenge_hud.mode,
+        restored.tabs[fluid_idx].framework().unwrap().challenge_hud().mode,
         crate::framework::ChallengeHudMode::Story { story: s, step_index, .. }
             if s.id == "dalembert_to_kutta_lift" && step_index == target_step
     ));
     assert!(matches!(
-        restored.pane_tab(1).unwrap().framework().unwrap().challenge_hud.mode,
+        restored.pane_tab(1).unwrap().framework().unwrap().challenge_hud().mode,
         crate::framework::ChallengeHudMode::Challenge { challenge: c, .. } if c.id == "kelly_ruin_trap"
     ));
 }
@@ -490,8 +490,8 @@ fn test_linked_pipeline_custom_ratio_ws_fallback_and_popstate_undo() {
     enqueue_browser_navigation_for_test(&ws_linked, "");
     target.poll_share_shortcut_and_clipboard(&ctx);
     assert_eq!(target.viewport_layout, ViewportLayout::SplitHorizontal);
-    assert_eq!(target.pipeline_dag.links(), source.pipeline_dag.links());
+    assert_eq!(target.pipeline_dag().links(), source.pipeline_dag().links());
     target.undo();
     assert_eq!(target.viewport_layout, ViewportLayout::Single);
-    assert!(target.pipeline_dag.is_empty());
+    assert!(target.pipeline_dag().is_empty());
 }

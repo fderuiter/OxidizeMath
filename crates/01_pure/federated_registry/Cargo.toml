@@ -8,6 +8,10 @@ tier = "01_pure"
 release_role = "internal"
 facade_role = "none"
 traceability = false
+maturity = "Validated"
+wasm_target = true
+theory_verified = false
+security_required = false
 
 [dependencies]
 diagnostics = { path = "../diagnostics" }

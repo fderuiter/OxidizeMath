@@ -15,6 +15,16 @@ Tier 3 vertical domain crate (`crates/03_domains/domain_finance`) providing veri
 - `finance::market_pricing`: Bookmaker overround removal (multiplicative, additive, power, Shin), `+EV` evaluation, Dutching, hedging, and spread/total middles.
 - `finance::elo` & `finance::glicko2`: Competitive rating systems with validated parameter domains.
 
+### Quickstart Example
+
+```rust
+# use domain_finance::__doctest_facade as oxidizemath;
+use oxidizemath::finance::kelly::kelly_fraction_decimal;
+
+let f = kelly_fraction_decimal(0.55, 2.0).unwrap();
+assert!((f - 0.10).abs() < 1e-12);
+```
+
 ## 2. Developer Instructions
 
 Run the crate's unit, integration, and zero-allocation verification tests:

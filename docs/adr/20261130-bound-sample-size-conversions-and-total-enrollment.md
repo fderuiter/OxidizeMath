@@ -19,7 +19,7 @@ In Tier 3 [`domain_applied`](../../crates/03_domains/domain_applied/README.md) (
 ## Decision
 
 1. **Harden `domain_applied::applied::clinical_trials::sample_size`**:
-   - Reject non-finite `alpha`, `power`, `delta`, `sigma`, `p1`, and `p2`, as well as non-positive `delta` or `sigma`, with `ClinicalTrialError::InvalidData` while preserving existing `Result<usize, ClinicalTrialError>` signatures in [`api_baseline.json`](../../apps/unified_verification/api_baseline.json).
+   - Reject non-finite `alpha`, `power`, `delta`, `sigma`, `p1`, and `p2`, as well as non-positive `delta` or `sigma`, with `ClinicalTrialError::InvalidData` while preserving existing `Result<usize, ClinicalTrialError>` signatures in [`api_baseline.json`](../../apps/unified_verification/api_baseline).
    - Route both calculators through `checked_per_group_sample_size(n)`, verifying `n.is_finite() && n >= 0.0`, guarding `ceiled <= (usize::MAX / 2) as f64` prior to `as usize`, and requiring `usize_n.checked_mul(2).is_some()` so both 64-bit (`2^63` upward float rounding) and `wasm32` (`2^31 - 1`) targets strictly enforce representable two-arm totals.
    - Fall back to `2.0 * (sigma / delta).powi(2) * z_term` when `sigma.powi(2)` or `delta.powi(2)` overflows or underflows on extreme well-conditioned scales.
 

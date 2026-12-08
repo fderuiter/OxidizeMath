@@ -187,6 +187,7 @@ pub(crate) fn active_framework_tool_tier(
     tool: &dyn InteractiveTool,
 ) -> MaturityTier {
     let active_meta: Option<&ToolMetadata> = framework
+        .session
         .selected_tool_index
         .and_then(|idx| framework.available_tools.get(idx).copied());
     let tool_id = active_meta.map_or_else(|| tool.name(), |m| m.id);

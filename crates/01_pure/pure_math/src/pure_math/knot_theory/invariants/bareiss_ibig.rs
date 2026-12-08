@@ -59,6 +59,7 @@ pub(super) fn reduced_burau_matrix_ibig(
             }
         }
     }
+    debug_assert_eq!(mat.len(), dim);
     Ok(mat)
 }
 
@@ -97,6 +98,7 @@ pub(super) fn bareiss_laurent_det(
     mat: &mut [Vec<LaurentPolynomial<IBig>>],
 ) -> Result<LaurentPolynomial<IBig>, KnotError> {
     let n = mat.len();
+    debug_assert!(mat.iter().all(|row| row.len() == n));
     bareiss_determinant_in_place(mat, n)
 }
 

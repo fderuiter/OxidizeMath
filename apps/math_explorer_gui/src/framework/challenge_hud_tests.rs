@@ -124,7 +124,7 @@ fn test_story_transitions_announce_each_step_once_and_pause_on_diverged() {
         find_challenge_by_id("kutta_joukowski_lift", Some("fluid_dynamics")).expect("challenge");
     fw.launch_challenge(challenge)
         .expect("launches lift challenge");
-    let baseline = fw.baseline_tool_state.clone();
+    let baseline = fw.persistence.baseline_tool_state.clone();
     fw.is_diverged = true;
     assert_eq!(fw.evaluate_challenge_predicates(Some(&ctx)), None);
     fw.reset_parameters();
@@ -134,7 +134,7 @@ fn test_story_transitions_announce_each_step_once_and_pause_on_diverged() {
         baseline
     );
     assert!(matches!(
-        fw.challenge_hud.mode,
+        fw.challenge.challenge_hud.mode,
         ChallengeHudMode::Challenge { .. }
     ));
 }
@@ -158,7 +158,7 @@ fn test_url_hydration_for_challenge_and_story_and_unknown_id_warning_toast() {
         .expect("framework tab");
     assert_eq!(tab.active_tool_id(), Some("BankrollGrowthTool"));
     assert!(matches!(
-        tab.challenge_hud.mode,
+        tab.challenge.challenge_hud.mode,
         ChallengeHudMode::Challenge { challenge, .. } if challenge.id == "kelly_ruin_trap"
     ));
 

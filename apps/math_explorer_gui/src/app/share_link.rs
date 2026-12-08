@@ -103,7 +103,8 @@ impl MathExplorerApp {
         restored_from_storage: bool,
     ) -> bool {
         if restored_from_storage && is_browser_location_self_synced(hash, search) {
-            self.url_sync
+            self.chrome
+                .url_sync
                 .mark_synced(self.current_url_signature(), Some(hash.to_string()));
             return true;
         }
@@ -142,7 +143,8 @@ impl MathExplorerApp {
     }
 
     pub(super) fn record_invalid_share_url(&mut self, err: String, ctx: Option<&egui::Context>) {
-        self.url_sync
+        self.chrome
+            .url_sync
             .suppress_initial_overwrite(self.current_url_signature());
         let warning = format!("Invalid shared simulation link ignored: {err}");
         self.session_manager.set_toast(warning.clone(), true);
@@ -162,7 +164,7 @@ impl MathExplorerApp {
     #[cfg(test)]
     #[must_use]
     pub(crate) fn url_sync_last_fragment_for_test(&self) -> Option<&str> {
-        self.url_sync.last_synced_fragment()
+        self.chrome.url_sync.last_synced_fragment()
     }
 
     /// Drains queued `hashchange`/`popstate` navigations, registers `Ctrl+Shift+L` / `Cmd+Shift+L`
@@ -198,8 +200,8 @@ impl MathExplorerApp {
         self.poll_share_clipboard_status(ctx);
 
         let pointer_or_sweep_active = ctx.input(|i| i.pointer.any_down())
-            || self.is_dragging_divider
-            || self.dragging_quad_axes != (false, false)
+            || self.layout.is_dragging_divider
+            || self.layout.dragging_quad_axes != (false, false)
             || crate::reflective_ui::slider::has_active_sweeps(ctx);
         let now = crate::web_io::PlatformInstant::now();
         self.poll_url_sync_at(ctx, pointer_or_sweep_active, now);
@@ -212,7 +214,7 @@ impl MathExplorerApp {
         pointer_down: bool,
         now: crate::web_io::PlatformInstant,
     ) {
-        let mut sync = std::mem::take(&mut self.url_sync);
+        let mut sync = std::mem::take(&mut self.chrome.url_sync);
         let sig = self.current_url_signature();
         let remaining = sync.poll_with_now(
             sig,
@@ -221,7 +223,7 @@ impl MathExplorerApp {
             Duration::from_millis(URL_SYNC_DEBOUNCE_MS),
             || self.encode_current_share_fragment(),
         );
-        self.url_sync = sync;
+        self.chrome.url_sync = sync;
         if let Some(wait) = remaining {
             ctx.request_repaint_after(wait.max(Duration::from_millis(16)));
         }

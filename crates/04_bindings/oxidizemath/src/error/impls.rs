@@ -222,6 +222,7 @@ impl Error {
             Self::Fit(err) => Some(InnerErrorRef::Domain(err)),
             Self::Opt(err) => Some(InnerErrorRef::Domain(err)),
             Self::Glsl(err) => Some(InnerErrorRef::Domain(err)),
+            Self::IntBareiss(err) => Some(InnerErrorRef::Domain(err)),
             Self::Lex(err) => Some(InnerErrorRef::Domain(err)),
             Self::Linalg(err) => Some(InnerErrorRef::Domain(err)),
             Self::Math(err) => Some(InnerErrorRef::Domain(err)),

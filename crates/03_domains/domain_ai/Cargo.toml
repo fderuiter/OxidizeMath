@@ -10,6 +10,10 @@ facade_role = "domain"
 facade_module = "ai"
 traceability = true
 math_contract = true
+maturity = "Validated"
+wasm_target = true
+theory_verified = true
+security_required = true
 
 [dependencies]
 bytemuck = { workspace = true, features = ["derive"] }

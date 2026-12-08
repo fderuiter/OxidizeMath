@@ -6,7 +6,8 @@ mod tests {
     fn test_simulation_framework_search_initialization() {
         let framework = SimulationFramework::new("chaos");
         assert_eq!(
-            framework.search_query, "",
+            framework.search_query(),
+            "",
             "search_query should initialize to empty string"
         );
     }
@@ -16,8 +17,8 @@ mod tests {
         let mut framework = SimulationFramework::new("chaos");
         let initial_count = framework.available_tools.len();
 
-        framework.search_query = "Fractal".to_string();
-        let query = framework.search_query.trim().to_lowercase();
+        *framework.search_query_mut() = "Fractal".to_string();
+        let query = framework.search_query().trim().to_lowercase();
         let filtered_count = framework
             .available_tools
             .iter()
@@ -30,15 +31,15 @@ mod tests {
 
         assert!(filtered_count <= initial_count);
 
-        framework.search_query.clear();
-        assert_eq!(framework.search_query, "");
+        framework.search_query_mut().clear();
+        assert_eq!(framework.search_query(), "");
     }
 
     #[test]
     fn test_non_matching_search_query() {
         let mut framework = SimulationFramework::new("chaos");
-        framework.search_query = "non_existent_tool_xyz_123".to_string();
-        let query = framework.search_query.trim().to_lowercase();
+        *framework.search_query_mut() = "non_existent_tool_xyz_123".to_string();
+        let query = framework.search_query().trim().to_lowercase();
         let filtered_count = framework
             .available_tools
             .iter()
@@ -56,17 +57,17 @@ mod tests {
     fn test_framework_default_tool_selection() {
         let framework = SimulationFramework::new("analysis");
         if !framework.available_tools.is_empty() {
-            assert_eq!(framework.selected_tool_index, Some(0));
+            assert_eq!(framework.selected_tool_index(), Some(0));
             assert!(framework.active_tool.is_some());
         } else {
-            assert_eq!(framework.selected_tool_index, None);
+            assert_eq!(framework.selected_tool_index(), None);
             assert!(framework.active_tool.is_none());
         }
 
         // Test empty domain edge case
         let empty_framework = SimulationFramework::new("non_existent_domain_xyz");
         assert!(empty_framework.available_tools.is_empty());
-        assert_eq!(empty_framework.selected_tool_index, None);
+        assert_eq!(empty_framework.selected_tool_index(), None);
         assert!(empty_framework.active_tool.is_none());
     }
 
@@ -89,7 +90,7 @@ mod tests {
 
         // Reset active_tool to None to simulate quick-start landing page state
         framework.active_tool = None;
-        framework.selected_tool_index = None;
+        framework.set_selected_tool_index(None);
 
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_quick_start");
@@ -97,7 +98,7 @@ mod tests {
 
         if !framework.available_tools.is_empty() {
             framework.select_tool(0);
-            assert_eq!(framework.selected_tool_index, Some(0));
+            assert_eq!(framework.selected_tool_index(), Some(0));
             assert!(framework.active_tool.is_some());
         }
     }
@@ -116,7 +117,7 @@ mod tests {
 
         assert!(framework2.show_theory_portal);
         if !framework.available_tools.is_empty() {
-            assert_eq!(framework2.selected_tool_index, Some(0));
+            assert_eq!(framework2.selected_tool_index(), Some(0));
             assert!(framework2.active_tool.is_some());
         }
     }
@@ -173,7 +174,7 @@ mod tests {
         framework.reset_parameters();
         assert_eq!(
             framework.active_tool.as_ref().and_then(|t| t.save_state()),
-            framework.baseline_tool_state
+            framework.baseline_tool_state().clone()
         );
     }
 

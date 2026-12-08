@@ -13,6 +13,16 @@ Tier 3 vertical domain crate (`crates/03_domains/domain_medicine`) providing ver
 - `medicine::pharmacokinetics`: One- and two-compartment oral/IV dosing kinetics, multi-dose superposition regimens, and closed-loop EKF pharmacokinetic digital twins.
 - `medicine::freesurfer`: FreeSurfer cortical surface parsing, symmetric white-to-pial thickness, spherical registration, and mass-univariate vertex GLM inference.
 
+### Quickstart Example
+
+```rust
+# use domain_medicine::__doctest_facade as oxidizemath;
+use oxidizemath::medicine::clinical_trials::sample_size::calculate_sample_size_means;
+
+let n_per_group = calculate_sample_size_means(0.05, 0.80, 0.5, 1.0).unwrap();
+assert!(n_per_group >= 60);
+```
+
 ## 2. Developer Instructions
 
 Run the crate's unit and integration test suites:

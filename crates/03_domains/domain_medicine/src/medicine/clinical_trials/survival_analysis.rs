@@ -89,6 +89,7 @@ pub fn kaplan_meier(observations: &[Observation]) -> Vec<TimePoint> {
         if n_events > 0 {
             current_survival *= 1.0 - (n_events as f64 / n_at_risk as f64);
         }
+        debug_assert!((0.0..=1.0).contains(&current_survival));
 
         curve.push(TimePoint {
             time: t,
@@ -100,6 +101,7 @@ pub fn kaplan_meier(observations: &[Observation]) -> Vec<TimePoint> {
         n_at_risk -= n_events + n_censored;
     }
 
+    debug_assert_eq!(n_at_risk, 0);
     curve
 }
 

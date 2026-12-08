@@ -5,13 +5,14 @@ use crate::framework::InteractiveTool;
 
 #[test]
 fn test_ode_solver_method_selection_and_accuracy_ordering() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Exponential,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        dt: 0.1,
-        total_time: 1.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Exponential;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.dt = 0.1;
+        __ode.params.total_time = 1.0;
+        __ode
     };
 
     // 1. RungeKutta4
@@ -48,14 +49,15 @@ fn test_ode_solver_method_selection_and_accuracy_ordering() {
 
 #[test]
 fn test_ode_multi_solver_comparison_mode_overlays() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        ic_v0: 0.0,
-        dt: 0.05,
-        total_time: 5.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode.params.dt = 0.05;
+        __ode.params.total_time = 5.0;
+        __ode
     };
 
     assert!(!tool.comparison_mode());
@@ -102,13 +104,14 @@ fn test_ode_multi_solver_comparison_mode_overlays() {
 
 #[test]
 fn test_ode_discrepancy_metrics_calculation() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Exponential,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        dt: 0.1,
-        total_time: 2.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Exponential;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.dt = 0.1;
+        __ode.params.total_time = 2.0;
+        __ode
     };
 
     tool.set_comparison_mode(true);
@@ -138,14 +141,15 @@ fn test_ode_discrepancy_metrics_calculation() {
 
 #[test]
 fn test_symplectic_solvers_preserve_harmonic_oscillator_amplitude() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        ic_v0: 0.0,
-        dt: 0.25,
-        total_time: 100.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode.params.dt = 0.25;
+        __ode.params.total_time = 100.0;
+        __ode
     };
 
     tool.set_method(IntegrationMethod::RungeKutta4);
@@ -232,16 +236,17 @@ fn test_ode_comparison_reuses_active_trajectory_with_exact_parity_across_methods
 
     let start = PlatformInstant::now();
     for active_method in IntegrationMethod::ALL {
-        let mut tool = OdeSolverTool {
-            preset: OdePreset::HarmonicOscillator,
-            method: active_method,
-            param_k: 2.5,
-            ic_y0: 1.2,
-            ic_v0: -0.4,
-            dt: 0.02,
-            total_time: 4.0,
-            comparison_mode: true,
-            ..Default::default()
+        let mut tool = {
+            let mut __ode = OdeSolverTool::default();
+            __ode.params.preset = OdePreset::HarmonicOscillator;
+            __ode.params.method = active_method;
+            __ode.params.param_k = 2.5;
+            __ode.params.ic_y0 = 1.2;
+            __ode.params.ic_v0 = -0.4;
+            __ode.params.dt = 0.02;
+            __ode.params.total_time = 4.0;
+            __ode.analysis.comparison_mode = true;
+            __ode
         };
         tool.recalculate();
 

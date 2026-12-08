@@ -10,6 +10,10 @@ facade_role = "domain"
 facade_module = "finance"
 traceability = true
 math_contract = true
+maturity = "Validated"
+wasm_target = true
+theory_verified = true
+security_required = true
 
 [dependencies]
 engine_linalg = { path = "../../02_engines/engine_linalg", features = ["nalgebra"] }

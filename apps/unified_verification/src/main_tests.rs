@@ -404,33 +404,33 @@ fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
     let base_debt = loaded
         .verification_debt
         .expect("[verification_debt] present");
+    let eval = |cfg: &whitelist::debt::VerificationDebtConfig| {
+        whitelist::debt::evaluate_opt_out_caps(
+            cfg,
+            &suite_metrics.opt_outs,
+            &suite_metrics.opted_out_prod_funcs,
+        )
+    };
     assert!(
-        whitelist::debt::evaluate_opt_out_caps(&base_debt, &suite_metrics.opt_outs).is_empty(),
+        eval(&base_debt).is_empty(),
         "calibrated workspace opt_out caps must pass cleanly"
     );
 
     let mut tighter_reason = base_debt.clone();
     *tighter_reason.opt_out_reasons.get_mut("gui_tool").unwrap() -= 1;
-    assert!(
-        !whitelist::debt::evaluate_opt_out_caps(&tighter_reason, &suite_metrics.opt_outs)
-            .is_empty()
-    );
+    assert!(!eval(&tighter_reason).is_empty());
 
     let mut tighter_crate = base_debt.clone();
     *tighter_crate
         .crate_opt_out_caps
         .get_mut("math_explorer_gui")
         .unwrap() -= 1;
-    assert!(
-        !whitelist::debt::evaluate_opt_out_caps(&tighter_crate, &suite_metrics.opt_outs).is_empty()
-    );
+    assert!(!eval(&tighter_crate).is_empty());
 
     let mut tighter_file = base_debt;
     *tighter_file
         .file_opt_out_caps
         .get_mut("math_explorer_gui:src/tabs/paradox_lab/mod.rs")
         .unwrap() = 2;
-    assert!(
-        !whitelist::debt::evaluate_opt_out_caps(&tighter_file, &suite_metrics.opt_outs).is_empty()
-    );
+    assert!(!eval(&tighter_file).is_empty());
 }

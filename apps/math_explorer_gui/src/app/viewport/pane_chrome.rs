@@ -43,10 +43,10 @@ fn render_header_sync_menu(
     ui: &mut egui::Ui,
     header_width: f32,
 ) {
-    let any_active = app.compare_sync.link_axes
-        || app.compare_sync.link_cursors
-        || app.compare_sync.sync_playback
-        || app.compare_sync.link_topology;
+    let any_active = app.layout.compare_sync.link_axes
+        || app.layout.compare_sync.link_cursors
+        || app.layout.compare_sync.sync_playback
+        || app.layout.compare_sync.link_topology;
     let btn_label = match (header_width >= 480.0, any_active) {
         (true, true) => "🔗 Sync •",
         (true, false) => "🔗 Sync",
@@ -209,7 +209,7 @@ pub(super) fn render_pane_header(
         header_ui.visuals().widgets.noninteractive.bg_fill,
     );
 
-    let assigned_tab_idx = app.pane_tabs.get(pane_idx).copied().unwrap_or(0);
+    let assigned_tab_idx = app.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0);
     let current_tab_name = app
         .tabs
         .get(assigned_tab_idx)
@@ -275,8 +275,8 @@ fn render_pipeline_source_menu(
     let my_tool = app.pane_active_tool_id(pane_idx);
     let accepts = tool_accepted_streams(my_tool.as_deref());
     let produces = tool_produced_stream(my_tool.as_deref());
-    let upstream = app.pipeline_dag.upstream_for(pane_idx);
-    let feeds_downstream = app.pipeline_dag.has_downstream(pane_idx);
+    let upstream = app.buses.pipeline_dag.upstream_for(pane_idx);
+    let feeds_downstream = app.buses.pipeline_dag.has_downstream(pane_idx);
     if accepts.is_empty() && produces.is_none() && upstream.is_none() && !feeds_downstream {
         return;
     }
@@ -320,7 +320,7 @@ fn render_pipeline_menu_entries(
 ) {
     let labels = app.viewport_layout.pane_labels();
     let pane_count = app.viewport_layout.pane_count();
-    let active_up = app.pipeline_dag.upstream_for(pane_idx);
+    let active_up = app.buses.pipeline_dag.upstream_for(pane_idx);
     if let Some(prod) = tool_produced_stream(my_tool) {
         menu_ui.colored_label(palette.success, format!("Publishes live {}", prod.label()));
         menu_ui.separator();
@@ -348,7 +348,7 @@ fn render_pipeline_menu_entries(
         let src_lbl = labels.get(src_idx).copied().unwrap_or("Pane");
         let src_tool = app.pane_active_tool_id(src_idx);
         let compat = compatible_stream_kind(src_tool.as_deref(), my_tool);
-        let cyclic = app.pipeline_dag.would_create_cycle(src_idx, pane_idx);
+        let cyclic = app.buses.pipeline_dag.would_create_cycle(src_idx, pane_idx);
         let is_selected = active_up.is_some_and(|l| l.from_pane == src_idx);
         if render_pipeline_candidate_row(menu_ui, src_lbl, compat, cyclic, is_selected, palette) {
             action = Some(Some(src_idx));
@@ -413,7 +413,7 @@ pub(super) fn render_pane_content(
     content_ui.expand_to_include_rect(content_rect);
     content_ui.set_clip_rect(content_rect);
 
-    let assigned_tab_idx = app.pane_tabs.get(pane_idx).copied().unwrap_or(0);
+    let assigned_tab_idx = app.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0);
     ctx.data_mut(|d| {
         d.insert_temp(egui::Id::new(focus::CURRENT_RENDERING_PANE_KEY), pane_idx);
         d.insert_temp(egui::Id::new(CURRENT_PANE_RECT_KEY), content_rect);
@@ -422,7 +422,12 @@ pub(super) fn render_pane_content(
             assigned_tab_idx,
         );
     });
-    stage_pane_inputs(ctx, pane_idx, &app.pipeline_dag, &app.dataflow_bus);
+    stage_pane_inputs(
+        ctx,
+        pane_idx,
+        &app.buses.pipeline_dag,
+        &app.buses.dataflow_bus,
+    );
     crate::reflective_ui::slider::begin_pane_sweep_scope(ctx, pane_idx);
     egui_plot::clear_last_plot_datasets();
     focus::with_pane_scoped_input(ctx, pane_idx, || {
@@ -436,7 +441,12 @@ pub(super) fn render_pane_content(
     });
     egui_plot::clear_last_plot_datasets();
     crate::reflective_ui::slider::merge_pane_sweep_flags(ctx, pane_idx);
-    commit_pane_outputs(ctx, pane_idx, &app.pipeline_dag, &mut app.dataflow_bus);
+    commit_pane_outputs(
+        ctx,
+        pane_idx,
+        &app.buses.pipeline_dag,
+        &mut app.buses.dataflow_bus,
+    );
     ctx.data_mut(|d| {
         d.remove::<usize>(egui::Id::new(focus::CURRENT_RENDERING_PANE_KEY));
         d.remove::<egui::Rect>(egui::Id::new(CURRENT_PANE_RECT_KEY));

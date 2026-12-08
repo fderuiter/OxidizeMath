@@ -12,7 +12,9 @@ pub fn normal_pdf(x: f64, mean: f64, std_dev: f64) -> f64 {
         return f64::NAN;
     }
     let z = (x - mean) / std_dev;
-    (-0.5 * z * z).exp() / (std_dev * (2.0 * PI).sqrt())
+    let pdf = (-0.5 * z * z).exp() / (std_dev * (2.0 * PI).sqrt());
+    debug_assert!(pdf >= 0.0);
+    pdf
 }
 
 /// Cumulative distribution function of $\mathcal{N}(\mu, \sigma^2)$.
@@ -23,7 +25,9 @@ pub fn normal_cdf(x: f64, mean: f64, std_dev: f64) -> f64 {
         return f64::NAN;
     }
     let z = (x - mean) / std_dev;
-    0.5 * erfc(-z * FRAC_1_SQRT_2)
+    let cdf = 0.5 * erfc(-z * FRAC_1_SQRT_2);
+    debug_assert!((0.0..=1.0).contains(&cdf));
+    cdf
 }
 
 /// Inverse CDF (quantile function) of $\mathcal{N}(\mu, \sigma^2)$ for $p \in (0, 1)$.
@@ -39,7 +43,9 @@ pub fn normal_inverse_cdf(p: f64, mean: f64, std_dev: f64) -> f64 {
     if p >= 1.0 {
         return f64::INFINITY;
     }
-    mean - SQRT_2 * std_dev * erfc_inv(2.0 * p)
+    let q = mean - SQRT_2 * std_dev * erfc_inv(2.0 * p);
+    debug_assert!(q.is_finite());
+    q
 }
 
 /// Cumulative distribution function of $\chi^2_\nu$ at `x`.
@@ -52,7 +58,9 @@ pub fn chi_squared_cdf(x: f64, dof: f64) -> f64 {
     if x <= 0.0 {
         return 0.0;
     }
-    reg_lower_incomplete_gamma(0.5 * dof, 0.5 * x)
+    let cdf = reg_lower_incomplete_gamma(0.5 * dof, 0.5 * x);
+    debug_assert!((0.0..=1.0).contains(&cdf));
+    cdf
 }
 
 /// Cumulative distribution function of Student's $t_\nu$ distribution at `t`.
@@ -64,7 +72,9 @@ pub fn students_t_cdf(t: f64, dof: f64) -> f64 {
     }
     let x = dof / (t * t + dof);
     let ib = reg_incomplete_beta(0.5 * dof, 0.5, x);
-    if t >= 0.0 { 1.0 - 0.5 * ib } else { 0.5 * ib }
+    let cdf = if t >= 0.0 { 1.0 - 0.5 * ib } else { 0.5 * ib };
+    debug_assert!((0.0..=1.0).contains(&cdf));
+    cdf
 }
 
 /// Inverse CDF (quantile function) of Student's $t_\nu$ distribution via bracketed bisection.
@@ -96,5 +106,6 @@ pub fn students_t_inverse_cdf(p: f64, dof: f64) -> f64 {
         }
     }
     let val = 0.5 * (lo + hi);
+    debug_assert!(val >= 0.0 && val.is_finite());
     if neg { -val } else { val }
 }

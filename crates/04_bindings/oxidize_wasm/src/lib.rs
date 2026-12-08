@@ -125,8 +125,38 @@ pub fn sdk_version() -> String {
 }
 
 #[cfg(target_arch = "wasm32")]
+mod js_bridge {
+    use wasm_bindgen::prelude::*;
+
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = Error)]
+        pub(super) type JsError;
+
+        #[wasm_bindgen(constructor, js_class = "Error")]
+        pub(super) fn new(message: &str) -> JsError;
+
+        #[wasm_bindgen(method, setter, js_class = "Error", js_name = name)]
+        pub(super) fn set_name(this: &JsError, name: &str);
+
+        #[wasm_bindgen(js_name = Object)]
+        pub(super) type JsObject;
+
+        #[wasm_bindgen(constructor, js_class = "Object")]
+        pub(super) fn new() -> JsObject;
+
+        #[wasm_bindgen(catch, js_namespace = Reflect, js_name = set)]
+        pub(super) fn reflect_set(
+            target: &JsValue,
+            key: &JsValue,
+            val: &JsValue,
+        ) -> Result<bool, JsValue>;
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
 pub(crate) fn error_to_js_value(err: &WasmSdkError) -> JsValue {
-    let js_err = js_sys::Error::new(&err.to_string());
+    let js_err = js_bridge::JsError::new(&err.to_string());
     js_err.set_name(&err.error_type);
     let sev = match err.severity {
         math_diagnostics::Severity::Info => "Info",
@@ -134,31 +164,31 @@ pub(crate) fn error_to_js_value(err: &WasmSdkError) -> JsValue {
         math_diagnostics::Severity::Error => "Error",
         math_diagnostics::Severity::Fatal => "Fatal",
     };
-    let fields_obj = js_sys::Object::new();
+    let fields_obj: JsValue = js_bridge::JsObject::new().into();
     for field in &err.fields {
-        let _ = js_sys::Reflect::set(
+        let _ = js_bridge::reflect_set(
             &fields_obj,
             &JsValue::from_str(&field.key),
             &JsValue::from_str(&field.value),
         );
     }
     let obj: JsValue = js_err.into();
-    let _ = js_sys::Reflect::set(
+    let _ = js_bridge::reflect_set(
         &obj,
         &JsValue::from_str("code"),
         &JsValue::from_str(err.code),
     );
-    let _ = js_sys::Reflect::set(
+    let _ = js_bridge::reflect_set(
         &obj,
         &JsValue::from_str("errorType"),
         &JsValue::from_str(&err.error_type),
     );
-    let _ = js_sys::Reflect::set(
+    let _ = js_bridge::reflect_set(
         &obj,
         &JsValue::from_str("severity"),
         &JsValue::from_str(sev),
     );
-    let _ = js_sys::Reflect::set(&obj, &JsValue::from_str("fields"), &fields_obj);
+    let _ = js_bridge::reflect_set(&obj, &JsValue::from_str("fields"), &fields_obj);
     obj
 }
 

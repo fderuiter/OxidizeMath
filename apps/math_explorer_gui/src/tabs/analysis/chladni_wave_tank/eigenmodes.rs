@@ -305,7 +305,7 @@ impl ChladniWaveTankTool {
             GRID_SIZE,
             &self.solver.wall_mask,
         );
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
         self.refresh_analysis_outputs();
     }
 

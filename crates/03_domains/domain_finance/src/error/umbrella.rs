@@ -32,6 +32,9 @@ pub enum FinanceError {
     /// Markowitz mean-variance portfolio optimization error.
     #[error(transparent)]
     Portfolio(#[from] PortfolioError),
+    /// Pre-allocated `#![no_std]` byte-arena workspace error.
+    #[error(transparent)]
+    Arena(#[from] math_memory::ArenaError),
 }
 
 impl Diagnostic for FinanceError {
@@ -45,6 +48,7 @@ impl Diagnostic for FinanceError {
             Self::Kelly(err) => err.severity(),
             Self::MarketPricing(err) => err.severity(),
             Self::Portfolio(err) => err.severity(),
+            Self::Arena(err) => err.severity(),
         }
     }
 
@@ -58,6 +62,7 @@ impl Diagnostic for FinanceError {
             Self::Kelly(err) => err.visit_fields(visitor),
             Self::MarketPricing(err) => err.visit_fields(visitor),
             Self::Portfolio(err) => err.visit_fields(visitor),
+            Self::Arena(err) => err.visit_fields(visitor),
         }
         visitor.record_str("domain", "domain_finance");
     }

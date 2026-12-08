@@ -118,7 +118,7 @@ fn test_save_gif_restores_tool_immediately_and_preserves_sinks_and_announcements
         ..Default::default()
     };
     fw.export_gif_frames = 6;
-    fw.export_gif_fps = 20;
+    fw.export.export_gif_fps = 20;
 
     let temp_dir = std::env::temp_dir().join(format!("oxidize_gif_sink_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&temp_dir);
@@ -341,7 +341,7 @@ fn wasm_framework_encodes_one_gif_frame_per_repaint_and_cancels_cleanly() {
         ..Default::default()
     };
     fw.export_gif_frames = 4;
-    fw.export_gif_fps = 10;
+    fw.export.export_gif_fps = 10;
 
     let ctx = egui::Context::default();
     let _ = ctx.run(screen_raw(), |c| {

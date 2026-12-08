@@ -300,7 +300,11 @@ fn verify_tool_snapshot_gate_and_rollback(
 ) {
     let mut fw = SimulationFramework::new(domain);
     assert!(fw.select_tool_by_name(tool_id), "Select {tool_id}");
-    let valid_baseline = fw.baseline_tool_state.clone().expect("baseline expected");
+    let valid_baseline = fw
+        .persistence
+        .baseline_tool_state
+        .clone()
+        .expect("baseline expected");
 
     if tool_id == "FractalViewer" {
         fw.active_tool
@@ -339,7 +343,7 @@ fn verify_tool_snapshot_gate_and_rollback(
         );
     }
 
-    fw.last_valid_snapshot = Some(StateSnapshot {
+    fw.recovery.last_valid_snapshot = Some(StateSnapshot {
         tool_state: Some(invalid_snapshot_json.to_string()),
         plot_datasets: vec![(
             "BadPlot".to_string(),
@@ -349,7 +353,7 @@ fn verify_tool_snapshot_gate_and_rollback(
         timestamp: crate::web_io::PlatformInstant::now(),
     });
     fw.is_diverged = true;
-    fw.diagnostic_report = Some(DiagnosticReport::new(0.1, 3, "param", "diverged"));
+    fw.recovery.diagnostic_report = Some(DiagnosticReport::new(0.1, 3, "param", "diverged"));
 
     assert!(fw.rollback_step_back(), "rollback_step_back for {tool_id}");
     assert!(!fw.is_diverged());

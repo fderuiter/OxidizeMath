@@ -68,16 +68,20 @@ impl ChladniWaveTankTool {
                     ui.selectable_value(&mut selected, p, p.label());
                 }
             });
-        if selected != self.state.preset && self.active_challenge.is_none() {
+        if selected != self.state.preset && self.playback.active_challenge.is_none() {
             self.apply_preset(selected);
         }
 
         ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
-            let play_label = if self.paused { "▶ Play" } else { "⏸ Pause" };
+            let play_label = if self.playback.paused {
+                "▶ Play"
+            } else {
+                "⏸ Pause"
+            };
             if ui.button(play_label).clicked() {
-                self.paused = !self.paused;
-                if self.paused {
+                self.playback.paused = !self.playback.paused;
+                if self.playback.paused {
                     crate::audio::notify_playback_paused();
                 }
             }
@@ -100,7 +104,7 @@ impl ChladniWaveTankTool {
             }
             let _ = self.atlas.show_toggle_button(ui);
         });
-        if self.active_challenge.is_some() {
+        if self.playback.active_challenge.is_some() {
             ui.small(
                 "🔒 Challenge active: Center-pinned Neumann square plate (D = 0.0004) locked.",
             );
@@ -151,17 +155,17 @@ impl ChladniWaveTankTool {
         let param_changed = self.draw_pde_parameter_drags(ui);
         if domain_dirty {
             self.enforce_chladni_challenge_locks();
-            self.state_rev = self.state_rev.wrapping_add(1);
+            self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
             self.rebuild_domain_and_warmup(8);
         } else if mask_dirty {
             self.enforce_chladni_challenge_locks();
-            self.state_rev = self.state_rev.wrapping_add(1);
+            self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
             self.rebuild_masks();
-            self.analysis_dirty = true;
+            self.playback.analysis_dirty = true;
         } else if param_changed {
             self.enforce_chladni_challenge_locks();
-            self.state_rev = self.state_rev.wrapping_add(1);
-            self.analysis_dirty = true;
+            self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
+            self.playback.analysis_dirty = true;
         }
     }
 
@@ -283,8 +287,8 @@ impl ChladniWaveTankTool {
         );
         if changed {
             self.enforce_chladni_challenge_locks();
-            self.state_rev = self.state_rev.wrapping_add(1);
-            self.analysis_dirty = true;
+            self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
+            self.playback.analysis_dirty = true;
             self.solver.reset_detector();
         }
         if !self.state.line_source {
@@ -331,13 +335,13 @@ impl ChladniWaveTankTool {
             .changed()
         {
             self.solver.reset_detector();
-            self.state_rev = self.state_rev.wrapping_add(1);
+            self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
         }
         if self.state.barrier_enabled != prev_bar || self.state.lens_enabled != prev_lens {
-            self.state_rev = self.state_rev.wrapping_add(1);
+            self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
             self.rebuild_domain_and_warmup(16);
         } else if mask_changed {
-            self.state_rev = self.state_rev.wrapping_add(1);
+            self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
             self.rebuild_masks();
             self.solver.reset_detector();
         }
@@ -380,7 +384,7 @@ impl ChladniWaveTankTool {
             vis_changed |= self.draw_secondary_plot_selector(ui);
         });
         if vis_changed {
-            self.state_rev = self.state_rev.wrapping_add(1);
+            self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
             self.refresh_analysis_outputs();
         }
         ui.separator();
@@ -431,13 +435,17 @@ impl ChladniWaveTankTool {
         render_copyable_metric(
             ui,
             "Courant / Substeps",
-            &format!("{cfl:.3} ({}x)", self.last_substeps),
+            &format!("{cfl:.3} ({}x)", self.playback.last_substeps),
         );
-        render_copyable_metric(ui, "Step Budget", &format!("{:.2} ms", self.last_step_ms));
+        render_copyable_metric(
+            ui,
+            "Step Budget",
+            &format!("{:.2} ms", self.playback.last_step_ms),
+        );
         render_copyable_metric(
             ui,
             "Dominant 2D FFT |k|",
-            &format!("{:.2}", self.dominant_peak.k_radial),
+            &format!("{:.2}", self.spectral.dominant_peak.k_radial),
         );
         if self.state.barrier_enabled && self.state.wave_speed > 0.0 {
             let lam = self.state.wave_speed / self.state.driver_frequency.max(1.0e-3);
@@ -446,7 +454,8 @@ impl ChladniWaveTankTool {
             let dy = young_double_slit_fringe_spacing(lam, self.state.slit_separation, screen_d);
             render_copyable_metric(ui, "Young Fringe Δy", &format!("{dy:.2} cells"));
         } else if self.state.lens_enabled {
-            let (gain, fwhm) = super::refractive::detector_focal_metrics(&self.detector_buf);
+            let (gain, fwhm) =
+                super::refractive::detector_focal_metrics(&self.spectral.detector_buf);
             render_copyable_metric(
                 ui,
                 "Focal Gain / FWHM",

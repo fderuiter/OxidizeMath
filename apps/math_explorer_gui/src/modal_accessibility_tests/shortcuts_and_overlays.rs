@@ -41,14 +41,17 @@ fn assert_shortcut_blocked_over_modal(
 ) {
     let out = run_app(ctx, app, vec![ev]);
     assert!(
-        !app.command_palette.is_open,
+        !app.command_palette_mut().is_open,
         "Ctrl+K must be blocked over modal"
     );
     assert!(
-        !app.show_help_menu,
+        !app.show_help_menu(),
         "Ctrl+/ and ? must be blocked over modal"
     );
-    assert!(!app.show_diagnostics_panel, "Ctrl+Shift+D must be blocked");
+    assert!(
+        !app.show_diagnostics_panel(),
+        "Ctrl+Shift+D must be blocked"
+    );
     assert!(
         copied_texts(&out).is_empty(),
         "Ctrl+Shift+L must be blocked"
@@ -191,10 +194,10 @@ fn test_keyboard_shortcuts_displays_all_14_global_commands_from_slash_question_a
     // 1. Open via Ctrl+/ (Cmd+/ on macOS)
     let _ = run_app(&ctx, &mut app, vec![key_evt(Key::Slash, cmd_mods())]);
     let out_slash = run_app(&ctx, &mut app, Vec::new());
-    assert!(app.show_help_menu);
+    assert!(app.show_help_menu());
     assert_all_global_commands_registered_and_rendered(&ctx, &mut app, &out_slash);
     let _ = run_app(&ctx, &mut app, vec![key_evt(Key::Escape, Modifiers::NONE)]);
-    assert!(!app.show_help_menu);
+    assert!(!app.show_help_menu());
 
     // 2. Open via `?`
     let _ = run_app(
@@ -203,10 +206,10 @@ fn test_keyboard_shortcuts_displays_all_14_global_commands_from_slash_question_a
         vec![key_evt(Key::Questionmark, Modifiers::NONE)],
     );
     let out_q = run_app(&ctx, &mut app, Vec::new());
-    assert!(app.show_help_menu);
+    assert!(app.show_help_menu());
     assert_all_global_commands_registered_and_rendered(&ctx, &mut app, &out_q);
     let _ = run_app(&ctx, &mut app, vec![key_evt(Key::Escape, Modifiers::NONE)]);
-    assert!(!app.show_help_menu);
+    assert!(!app.show_help_menu());
 
     // 3. Open via Help -> Keyboard Shortcuts menu
     #[cfg(not(target_os = "macos"))]
@@ -223,7 +226,7 @@ fn test_keyboard_shortcuts_displays_all_14_global_commands_from_slash_question_a
         let _ = click_pos(&ctx, &mut app, item_pos);
         let _ = run_app(&ctx, &mut app, Vec::new());
         let out_menu = run_app(&ctx, &mut app, Vec::new());
-        assert!(app.show_help_menu);
+        assert!(app.show_help_menu());
         assert_all_global_commands_registered_and_rendered(&ctx, &mut app, &out_menu);
     }
 }
@@ -246,7 +249,7 @@ fn test_command_palette_full_app_close_button_covered_guard_and_selected_pane_fo
     assert_eq!(ctx.memory(|m| m.focused()), Some(prior_focus));
 
     // Open CommandPalette and verify Close button dismisses and restores prior_focus
-    app.command_palette.open();
+    app.command_palette_mut().open();
     let _ = run_app(&ctx, &mut app, Vec::new());
     let out_open = run_app(&ctx, &mut app, Vec::new());
     let &(close_node, close_rect) = find_ak_nodes(&out_open, accesskit::Role::Button, "Close")
@@ -254,14 +257,14 @@ fn test_command_palette_full_app_close_button_covered_guard_and_selected_pane_fo
         .expect("Command Palette must expose a keyboard-accessible Close button");
     let _ = close_node;
     let _ = click_pos(&ctx, &mut app, close_rect.center());
-    assert!(!app.command_palette.is_open);
+    assert!(!app.command_palette_mut().is_open);
     assert_eq!(ctx.memory(|m| m.focused()), Some(prior_focus));
 
     // Reopen CommandPalette, cover it with Keyboard Shortcuts, verify covered palette ignores Enter/ArrowDown
-    app.command_palette.open();
-    app.command_palette.query = "fluid".to_string();
+    app.command_palette_mut().open();
+    app.command_palette_mut().query = "fluid".to_string();
     let _ = run_app(&ctx, &mut app, Vec::new());
-    app.show_help_menu = true;
+    app.set_show_help_menu(true);
     let _ = run_app(&ctx, &mut app, Vec::new());
     let _ = run_app(
         &ctx,
@@ -272,21 +275,22 @@ fn test_command_palette_full_app_close_button_covered_guard_and_selected_pane_fo
         ],
     );
     assert!(
-        app.command_palette.is_open,
+        app.command_palette_mut().is_open,
         "Covered CommandPalette must ignore Enter"
     );
     assert_eq!(
-        app.command_palette.selected_index, 0,
+        app.command_palette_mut().selected_index,
+        0,
         "Covered CommandPalette must ignore ArrowDown"
     );
 
     // Close covering help modal, then press Enter on CommandPalette while Pane 1 is targeted
-    app.show_help_menu = false;
+    app.set_show_help_menu(false);
     app.focus_pane(1);
     let _ = run_app(&ctx, &mut app, Vec::new());
     let _ = run_app(&ctx, &mut app, vec![key_evt(Key::Enter, Modifiers::NONE)]);
     let _ = run_app(&ctx, &mut app, Vec::new());
-    assert!(!app.command_palette.is_open);
+    assert!(!app.command_palette_mut().is_open);
     assert_eq!(app.focused_pane, 1);
     assert!(app
         .pane_tab(1)
@@ -356,19 +360,15 @@ fn test_theory_context_portal_close_button_escape_and_focus_return_across_all_27
         .enumerate()
         .filter_map(|(i, t)| t.framework().map(|_| i))
         .collect();
-    #[cfg(all(
-        feature = "ai",
-        feature = "applied",
-        feature = "biology",
-        feature = "climate",
-        feature = "epidemiology",
-        feature = "physics",
-        feature = "pure_math"
-    ))]
+    let expected_fw_tabs = probe_app
+        .tabs
+        .iter()
+        .filter(|t| t.url_slug() != "traceability")
+        .count();
     assert_eq!(
         fw_tab_indices.len(),
-        32,
-        "Expected all 32 SimulationFramework tabs to be registered"
+        expected_fw_tabs,
+        "Every non-traceability tab must expose SimulationFramework"
     );
     for tab_idx in fw_tab_indices {
         verify_theory_portal_in_tab(tab_idx);

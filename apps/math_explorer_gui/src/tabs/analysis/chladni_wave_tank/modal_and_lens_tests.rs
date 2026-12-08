@@ -147,7 +147,7 @@ fn test_refractive_luneburg_and_grin_gain_vs_biconvex_and_courant_scaling() {
         biconvex.advance_physics_step();
     }
     biconvex.refresh_analysis_outputs();
-    let (bi_gain, bi_fwhm) = detector_focal_metrics(&biconvex.detector_buf);
+    let (bi_gain, bi_fwhm) = detector_focal_metrics(&biconvex.spectral.detector_buf);
     assert!(
         (2.2..=2.8).contains(&bi_gain),
         "Expected biconvex focal gain ~2.49x, got {bi_gain:.3}"
@@ -165,7 +165,7 @@ fn test_refractive_luneburg_and_grin_gain_vs_biconvex_and_courant_scaling() {
             lens.advance_physics_step();
         }
         lens.refresh_analysis_outputs();
-        let (gain, fwhm) = detector_focal_metrics(&lens.detector_buf);
+        let (gain, fwhm) = detector_focal_metrics(&lens.spectral.detector_buf);
         assert!(
             gain >= 3.3,
             "Expected formula '{expr}' focal gain >= 3.3x at x = 92, got {gain:.3}"

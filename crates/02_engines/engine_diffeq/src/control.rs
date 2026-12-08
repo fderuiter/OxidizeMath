@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "no_std_engine"))]
 // [cite:engine_diffeq]
 //! Shared `#![no_std]` closed-loop plant telemetry and actuation-shaping primitives.
 

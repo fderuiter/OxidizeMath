@@ -9,6 +9,9 @@ tier = "04_bindings"
 release_role = "internal"
 facade_role = "none"
 traceability = false
+wasm_target = false
+theory_verified = false
+security_required = false
 
 [dependencies]
 domain_ai = { path = "../../03_domains/domain_ai" }

@@ -330,7 +330,7 @@ pub(super) fn init_startup_theme(
     }
     app.theme.apply_to_context(&cc.egui_ctx);
     sync_document_theme(app.theme);
-    app.last_synced_theme = Some(app.theme);
+    app.chrome.last_synced_theme = Some(app.theme);
     restored_from_storage
 }
 
@@ -345,9 +345,9 @@ pub(crate) fn sync_theme_with_storage(
     if ctx.theme() != target_egui_theme || ctx.style().visuals != target_visuals {
         app.theme.apply_to_context(ctx);
     }
-    if app.last_synced_theme != Some(app.theme) {
+    if app.chrome.last_synced_theme != Some(app.theme) {
         sync_document_theme(app.theme);
-        app.last_synced_theme = Some(app.theme);
+        app.chrome.last_synced_theme = Some(app.theme);
         if let Some(storage) = storage {
             use eframe::App as _;
             app.save(storage);

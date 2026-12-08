@@ -1,8 +1,8 @@
 # ADR: Promote Core Solvers to Tier 2 Engines and Split Vertical Domains (`domain_finance`, `domain_medicine`)
 
-- **Date**: 2026-12-07
-- **Status**: Accepted
-- **Workspace Release**: `0.5.0`
+## Status
+
+Accepted — 2026-12-07 (Workspace Release `0.5.0`)
 
 ## Context
 

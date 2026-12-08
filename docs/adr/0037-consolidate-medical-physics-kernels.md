@@ -13,7 +13,7 @@ Within [`crates/domain_physics/src/physics/medical/`](../../crates/03_domains/do
 3. **Relative percentage error (`spatial_accuracy_error` and `percentage_error`)**: Implemented separately in `evaluation.rs` (guarding `|measured| < TOLERANCE_STANDARD` with `0.0`) and `optical_motion/validation.rs` (returning `f64::INFINITY` when `measured == 0.0`).
 4. **Weighted average height (`weighted_average_height`)**: Duplicated verbatim across [`optical_motion/processing.rs`](../../crates/03_domains/domain_physics/src/physics/medical/optical_motion/processing.rs) and [`radar_gating/surface.rs`](../../crates/03_domains/domain_engineering/src/engineering/radar/surface.rs).
 
-All eight public functions and their parameter names are locked by [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) under `check-api-drift`.
+All eight public functions and their parameter names are locked by [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) under `check-api-drift`.
 
 ## Decision
 

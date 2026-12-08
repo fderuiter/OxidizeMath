@@ -42,17 +42,18 @@ fn test_ode_caps_sync_work_across_primary_comparison_and_sensitivity_at_max_step
     clear_test_announcements();
 
     let formula = multi_node_scalar_ode_expr();
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        method: IntegrationMethod::RungeKutta4,
-        dt: 0.0005,
-        total_time: 100.0,
-        ic_y0: 1.0,
-        comparison_mode: true,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.params.method = IntegrationMethod::RungeKutta4;
+        __ode.params.dt = 0.0005;
+        __ode.params.total_time = 100.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.analysis.comparison_mode = true;
+        __ode
     };
-    tool.math_input.set_expression(&formula);
-    assert!(tool.math_input.is_valid());
+    tool.custom.math_input.set_expression(&formula);
+    assert!(tool.custom.math_input.is_valid());
     let inst_cost = tool.rhs_instruction_cost();
     assert!(
         inst_cost >= 120,
@@ -75,9 +76,9 @@ fn test_ode_caps_sync_work_across_primary_comparison_and_sensitivity_at_max_step
         primary_steps.saturating_mul(4).saturating_mul(inst_cost) <= MAX_ODE_SYNC_INSTRUCTIONS,
         "primary trajectory exceeded instruction budget: steps={primary_steps}, inst={inst_cost}"
     );
-    assert!(tool.budget_state.primary_notice.is_some());
-    assert!(tool.budget_state.comparison_notice.is_some());
-    assert!(tool.sensitivity_engine.budget_notice().is_some());
+    assert!(tool.analysis.budget_state.primary_notice.is_some());
+    assert!(tool.analysis.budget_state.comparison_notice.is_some());
+    assert!(tool.analysis.sensitivity_engine.budget_notice().is_some());
 
     // Comparison snapshots must share aligned timestamps and finite discrepancies.
     assert_eq!(tool.comparison_manager().len(), 3);
@@ -147,22 +148,23 @@ fn assert_ode_budget_ui_and_export(tool: &mut OdeSolverTool) {
 
 #[test]
 fn test_ode_coupled_and_seeded_orbits_respect_sync_instruction_budget() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        custom_coupled: true,
-        phase_plane_mode: true,
-        dt: 0.0005,
-        total_time: 100.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.custom.custom_coupled = true;
+        __ode.phase.phase_plane_mode = true;
+        __ode.params.dt = 0.0005;
+        __ode.params.total_time = 100.0;
+        __ode
     };
     let dy = "v + 0.01*sin(t) + 0.01*cos(2*t) + 0.01*sin(3*t) + 0.01*cos(4*t) + 0.01*sin(5*t)";
     let dv = "-k*y - c*v + 0.01*sin(6*t) + 0.01*cos(7*t) + 0.01*sin(8*t) + 0.01*cos(9*t)";
-    tool.coupled_bank.set_expressions(&[dy, dv]);
-    assert!(tool.coupled_bank.is_valid());
+    tool.custom.coupled_bank.set_expressions(&[dy, dv]);
+    assert!(tool.custom.coupled_bank.is_valid());
     for idx in 0..8 {
         tool.seed_orbit([0.5 + 0.1 * idx as f64, -0.4 + 0.1 * idx as f64]);
     }
-    let orbit_count = 1 + tool.seeded_trajectories.len();
+    let orbit_count = 1 + tool.phase.seeded_trajectories.len();
     assert_eq!(orbit_count, 9);
     let steps_each = tool.y_series.len().saturating_sub(1);
     let total_inst = orbit_count
@@ -173,7 +175,7 @@ fn test_ode_coupled_and_seeded_orbits_respect_sync_instruction_budget() {
         total_inst <= MAX_ODE_SYNC_INSTRUCTIONS,
         "combined primary + 8 seeded orbits exceeded instruction cap: {total_inst}"
     );
-    assert!(tool.budget_state.primary_notice.is_some());
+    assert!(tool.analysis.budget_state.primary_notice.is_some());
 }
 
 #[test]
@@ -218,8 +220,8 @@ fn test_url_4096b_and_2mib_state_payloads_reject_abusive_formulas_and_bound_hydr
     let mut hydrated = OdeSolverTool::default();
     let res = hydrated.try_load_state(&state_json);
     assert!(res.is_err());
-    assert_eq!(hydrated.preset, OdePreset::Exponential);
-    assert!(hydrated.math_input.is_valid());
+    assert_eq!(hydrated.params.preset, OdePreset::Exponential);
+    assert!(hydrated.custom.math_input.is_valid());
 
     // 3. Valid multi-node formula within 4,096-byte URL cap at MAX_ODE_STEPS hydrates rapidly under budget.
     let valid_heavy = multi_node_scalar_ode_expr();
@@ -264,13 +266,13 @@ fn test_ode_rejects_balanced_and_planar_payloads_atomically_and_bounds_255_node_
         ),
     ] {
         assert!(tool.try_load_state(&bad_state).is_err());
-        assert_eq!(tool.preset, OdePreset::Exponential);
+        assert_eq!(tool.params.preset, OdePreset::Exponential);
         assert_eq!(tool.view_mode(), PlotViewMode::PhasePortrait);
         assert!((tool.t_slice() - 2.5).abs() < 1e-12);
         assert_eq!(tool.atlas.axis_keys(), ("r", "cap_k"));
         assert!(tool.atlas.is_visible());
-        assert!(tool.math_input.is_valid() && tool.planar_x_input.is_valid());
-        assert!(tool.coupled_bank.is_valid());
+        assert!(tool.custom.math_input.is_valid() && tool.custom.planar_x_input.is_valid());
+        assert!(tool.custom.coupled_bank.is_valid());
     }
 
     assert_255_node_ode_budget_atlas_and_png(&mut tool, |t, keys| {
@@ -320,20 +322,21 @@ fn test_builtin_ode_presets_unscaled_and_replicator_symbolic_validation() {
         OdePreset::LogisticGrowth,
         OdePreset::LinearSystem2D,
     ] {
-        let mut tool = OdeSolverTool {
-            preset,
-            dt: 0.0005,
-            total_time: 100.0,
-            comparison_mode: true,
-            ..Default::default()
+        let mut tool = {
+            let mut __ode = OdeSolverTool::default();
+            __ode.params.preset = preset;
+            __ode.params.dt = 0.0005;
+            __ode.params.total_time = 100.0;
+            __ode.analysis.comparison_mode = true;
+            __ode
         };
         tool.recalculate();
         assert!(
-            tool.budget_state.primary_notice.is_none(),
+            tool.analysis.budget_state.primary_notice.is_none(),
             "built-in preset {preset:?} must not trigger primary budget scaling"
         );
         assert!(
-            tool.budget_state.comparison_notice.is_none(),
+            tool.analysis.budget_state.comparison_notice.is_none(),
             "built-in preset {preset:?} must not trigger comparison budget scaling"
         );
     }
@@ -380,16 +383,17 @@ fn test_symplectic_solvers_respect_primary_and_comparison_instruction_budgets() 
         IntegrationMethod::ImplicitMidpoint,
         IntegrationMethod::GaussLegendre4,
     ] {
-        let mut tool = OdeSolverTool {
-            preset: OdePreset::Custom,
-            method,
-            dt: 0.0005,
-            total_time: 100.0,
-            ic_y0: 1.0,
-            comparison_mode: true,
-            ..Default::default()
+        let mut tool = {
+            let mut __ode = OdeSolverTool::default();
+            __ode.params.preset = OdePreset::Custom;
+            __ode.params.method = method;
+            __ode.params.dt = 0.0005;
+            __ode.params.total_time = 100.0;
+            __ode.params.ic_y0 = 1.0;
+            __ode.analysis.comparison_mode = true;
+            __ode
         };
-        tool.math_input.set_expression(&formula);
+        tool.custom.math_input.set_expression(&formula);
         tool.recalculate();
         let inst_cost = tool.rhs_instruction_cost();
         let stages = super::budget::stages_for_method(method);

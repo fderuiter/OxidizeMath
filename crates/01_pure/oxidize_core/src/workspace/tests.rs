@@ -65,6 +65,10 @@ facade_role = "domain"
 facade_module = "physics"
 traceability = true
 math_contract = true
+maturity = "Validated"
+wasm_target = true
+theory_verified = true
+security_required = true
 "#;
     let parsed = parse_oxidize_metadata(manifest).unwrap();
     assert_eq!(parsed.tier, Some(TierKind::Domains03));
@@ -73,6 +77,10 @@ math_contract = true
     assert_eq!(parsed.facade_module.as_deref(), Some("physics"));
     assert_eq!(parsed.traceability, Some(true));
     assert_eq!(parsed.math_contract, Some(true));
+    assert_eq!(parsed.maturity, Some(MaturityLevel::Validated));
+    assert_eq!(parsed.wasm_target, Some(true));
+    assert_eq!(parsed.theory_verified, Some(true));
+    assert_eq!(parsed.security_required, Some(true));
     assert_eq!(parse_oxidize_metadata_std(manifest), parsed);
 }
 

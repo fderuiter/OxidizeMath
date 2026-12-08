@@ -132,9 +132,9 @@ impl MathExplorerApp {
     }
 
     pub(crate) fn wants_non_canvas_keyboard_input(&self, ctx: &egui::Context) -> bool {
-        if self.command_palette.is_open
+        if self.chrome.command_palette.is_open
             || self.show_starter_gallery
-            || self.show_help_menu
+            || self.chrome.show_help_menu
             || egui::Popup::is_any_open(ctx)
             || egui_plot::active_top_modal_layer(ctx).is_some()
         {

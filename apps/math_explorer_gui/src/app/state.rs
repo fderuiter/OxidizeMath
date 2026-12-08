@@ -203,14 +203,14 @@ impl AppState {
         let selected_tab_name = app.tabs.get(app.selected_tab).map(|t| t.name().to_string());
         let secondary_tab_name = app
             .tabs
-            .get(app.secondary_tab)
+            .get(app.layout.secondary_tab)
             .map(|t| t.name().to_string());
-        let mut pane_tabs = app.pane_tabs.clone();
+        let mut pane_tabs = app.layout.pane_tabs.clone();
         if !pane_tabs.is_empty() {
             pane_tabs[0] = app.selected_tab;
         }
         if pane_tabs.len() > 1 && app.viewport_layout != ViewportLayout::QuadGrid {
-            pane_tabs[1] = app.secondary_tab;
+            pane_tabs[1] = app.layout.secondary_tab;
         }
         let pane_tab_names = pane_tabs
             .iter()
@@ -225,31 +225,31 @@ impl AppState {
         Self {
             selected_tab: app.selected_tab,
             selected_tab_name,
-            show_info: app.show_info,
-            show_warnings: app.show_warnings,
-            show_errors: app.show_errors,
-            show_diagnostics_panel: app.show_diagnostics_panel,
+            show_info: app.diagnostics.show_info,
+            show_warnings: app.diagnostics.show_warnings,
+            show_errors: app.diagnostics.show_errors,
+            show_diagnostics_panel: app.diagnostics.show_diagnostics_panel,
             theme: app.theme,
             tab_states,
             split_layout_mode,
-            secondary_tab: app.secondary_tab,
+            secondary_tab: app.layout.secondary_tab,
             secondary_tab_name,
             split_ratio: app.split_ratio.clamp(0.20, 0.80),
             quad_split_ratios: (
-                app.quad_split_ratios.0.clamp(0.20, 0.80),
-                app.quad_split_ratios.1.clamp(0.20, 0.80),
+                app.layout.quad_split_ratios.0.clamp(0.20, 0.80),
+                app.layout.quad_split_ratios.1.clamp(0.20, 0.80),
             ),
             viewport_layout,
             pane_tabs,
             pane_tab_names,
             focused_pane: app.active_focused_pane(),
             pane_tab_states: app.extract_pane_tab_states(),
-            compare_sync: app.compare_sync,
-            data_bus: app.data_bus.clone(),
+            compare_sync: app.layout.compare_sync,
+            data_bus: app.buses.data_bus.clone(),
             pipeline_links: if viewport_layout == ViewportLayout::Single {
                 Vec::new()
             } else {
-                app.pipeline_dag.links().to_vec()
+                app.buses.pipeline_dag.links().to_vec()
             },
         }
     }
@@ -262,7 +262,7 @@ impl AppState {
                 ViewportLayout::SplitVertical => SplitLayoutMode::Vertical,
             }
         } else {
-            app.split_layout_mode
+            app.layout.split_layout_mode
         };
         let viewport_layout = if app.viewport_layout != ViewportLayout::Single {
             app.viewport_layout
@@ -278,25 +278,25 @@ impl AppState {
 
     /// Restores serialized state into the provided `MathExplorerApp` instance.
     pub fn apply(self, app: &mut super::MathExplorerApp) {
-        app.show_info = self.show_info;
-        app.show_warnings = self.show_warnings;
-        app.show_errors = self.show_errors;
-        app.show_diagnostics_panel = self.show_diagnostics_panel;
+        app.diagnostics.show_info = self.show_info;
+        app.diagnostics.show_warnings = self.show_warnings;
+        app.diagnostics.show_errors = self.show_errors;
+        app.diagnostics.show_diagnostics_panel = self.show_diagnostics_panel;
         app.theme = self.theme;
-        app.split_layout_mode = self.split_layout_mode;
+        app.layout.split_layout_mode = self.split_layout_mode;
         app.split_ratio = self.split_ratio.clamp(0.20, 0.80);
-        app.quad_split_ratios = (
+        app.layout.quad_split_ratios = (
             self.quad_split_ratios.0.clamp(0.20, 0.80),
             self.quad_split_ratios.1.clamp(0.20, 0.80),
         );
         app.viewport_layout = self.viewport_layout;
-        app.compare_sync = self.compare_sync;
-        app.data_bus = self.data_bus.clone();
+        app.layout.compare_sync = self.compare_sync;
+        app.buses.data_bus = self.data_bus.clone();
 
         if app.viewport_layout == ViewportLayout::Single
-            && app.split_layout_mode != SplitLayoutMode::Single
+            && app.layout.split_layout_mode != SplitLayoutMode::Single
         {
-            app.viewport_layout = match app.split_layout_mode {
+            app.viewport_layout = match app.layout.split_layout_mode {
                 SplitLayoutMode::Horizontal => ViewportLayout::SplitHorizontal,
                 SplitLayoutMode::Vertical => ViewportLayout::SplitVertical,
                 SplitLayoutMode::Single => ViewportLayout::Single,
@@ -319,11 +319,12 @@ impl AppState {
         if active_panes <= 1
             || self.pipeline_links.is_empty()
             || app
+                .buses
                 .pipeline_dag
                 .restore_links(&self.pipeline_links, active_panes)
                 .is_err()
         {
-            app.pipeline_dag.clear();
+            app.buses.pipeline_dag.clear();
         }
         app.prune_incompatible_pipeline_links();
         app.sync_viewport_visibility();
@@ -383,31 +384,35 @@ impl AppState {
 
     fn apply_pane_indices_and_focus(&self, app: &mut super::MathExplorerApp) {
         app.selected_tab = self.resolve_saved_pane_tab(0, self.selected_tab, app);
-        app.secondary_tab = self.resolve_saved_pane_tab(1, self.secondary_tab, app);
+        app.layout.secondary_tab = self.resolve_saved_pane_tab(1, self.secondary_tab, app);
 
         let raw_panes = if self.pane_tabs.is_empty() {
-            vec![app.selected_tab, app.secondary_tab, 2, 3]
+            vec![app.selected_tab, app.layout.secondary_tab, 2, 3]
         } else {
             self.pane_tabs.clone()
         };
-        app.pane_tabs = raw_panes
+        app.layout.pane_tabs = raw_panes
             .into_iter()
             .enumerate()
             .map(|(i, raw)| self.resolve_saved_pane_tab(i, raw, app))
             .collect();
-        while app.pane_tabs.len() < 4 {
-            let next_idx = app.pane_tabs.len().min(app.tabs.len().saturating_sub(1));
-            app.pane_tabs.push(next_idx);
+        while app.layout.pane_tabs.len() < 4 {
+            let next_idx = app
+                .layout
+                .pane_tabs
+                .len()
+                .min(app.tabs.len().saturating_sub(1));
+            app.layout.pane_tabs.push(next_idx);
         }
         if app.viewport_layout == ViewportLayout::Single {
-            app.pane_tabs[0] = app.selected_tab;
+            app.layout.pane_tabs[0] = app.selected_tab;
             app.focused_pane = 0;
         } else {
-            if let Some(&first) = app.pane_tabs.first() {
+            if let Some(&first) = app.layout.pane_tabs.first() {
                 app.selected_tab = first;
             }
-            if let Some(&second) = app.pane_tabs.get(1) {
-                app.secondary_tab = second;
+            if let Some(&second) = app.layout.pane_tabs.get(1) {
+                app.layout.secondary_tab = second;
             }
             let max_pane = app.viewport_layout.pane_count().saturating_sub(1);
             app.focused_pane = self.focused_pane.min(max_pane);

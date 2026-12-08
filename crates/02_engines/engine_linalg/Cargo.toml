@@ -11,6 +11,10 @@ release_role = "release"
 facade_role = "engine"
 traceability = true
 math_contract = true
+maturity = "Experimental"
+wasm_target = true
+theory_verified = false
+security_required = false
 
 [features]
 default = []

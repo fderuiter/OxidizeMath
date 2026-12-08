@@ -1,8 +1,9 @@
 use super::storage::{
-    BaselineManifest, FORMAT_VERSION, SHARDS_DIR_NAME, load_baseline_strict, write_sharded_baseline,
+    load_baseline_shards_lenient, load_baseline_shards_strict, write_sharded_baseline,
 };
 use super::*;
 use crate::utils::test_utils::TempTestDir;
+use std::collections::BTreeSet;
 
 fn write_test_file(root: &Path, rel: &str, content: &str) {
     let path = root.join(rel);
@@ -13,7 +14,7 @@ fn write_test_file(root: &Path, rel: &str, content: &str) {
 }
 
 #[test]
-fn test_regenerate_writes_v2_manifest_and_prunes_removed_crate_shards() {
+fn test_regenerate_writes_shards_without_manifest_and_prunes_removed_crate_shards() {
     let ws = TempTestDir::new("api_baseline_shards_prune");
     write_test_file(
         &ws,
@@ -34,19 +35,17 @@ fn test_regenerate_writes_v2_manifest_and_prunes_removed_crate_shards() {
     }
 
     regenerate_baseline_in_dir(&ws, false).unwrap();
-    let manifest_path = resolve_baseline_path(&ws);
-    let raw_manifest = fs::read_to_string(&manifest_path).unwrap();
-    let manifest: BaselineManifest = serde_json::from_str(&raw_manifest).unwrap();
-    assert_eq!(manifest.format_version, FORMAT_VERSION);
-    assert_eq!(manifest.shards_dir, SHARDS_DIR_NAME);
-    assert_eq!(
-        manifest.crates,
-        vec!["alpha".to_string(), "beta".to_string()]
-    );
-
-    let shards_dir = manifest_path.parent().unwrap().join(SHARDS_DIR_NAME);
+    let shards_dir = resolve_baseline_shards_dir(&ws);
     assert!(shards_dir.join("alpha.json").is_file());
     assert!(shards_dir.join("beta.json").is_file());
+    assert!(
+        !shards_dir
+            .parent()
+            .unwrap()
+            .join("api_baseline.json")
+            .exists(),
+        "api_baseline.json must no longer be generated"
+    );
 
     fs::remove_dir_all(ws.join("crates/beta")).unwrap();
     write_test_file(
@@ -58,15 +57,16 @@ fn test_regenerate_writes_v2_manifest_and_prunes_removed_crate_shards() {
     assert!(shards_dir.join("alpha.json").is_file());
     assert!(!shards_dir.join("beta.json").exists());
 
-    let loaded = load_baseline_strict(&manifest_path).unwrap();
+    let expected = BTreeSet::from(["alpha".to_string()]);
+    let loaded = load_baseline_shards_strict(&shards_dir, &expected).unwrap();
     assert!(loaded.contains_key("alpha:src/lib.rs"));
     assert!(!loaded.contains_key("beta:src/lib.rs"));
 }
 
 #[test]
-fn test_strict_loader_rejects_missing_listed_and_unlisted_orphan_shards() {
+fn test_strict_loader_rejects_missing_and_orphan_shards() {
     let dir = TempTestDir::new("api_baseline_strict_shards");
-    let manifest_path = dir.join("api_baseline.json");
+    let shards_dir = dir.join("api_baseline");
     let mut apis = BTreeMap::new();
     apis.insert(
         "alpha:src/lib.rs".to_string(),
@@ -75,24 +75,31 @@ fn test_strict_loader_rejects_missing_listed_and_unlisted_orphan_shards() {
             deprecation_expires: None,
         }],
     );
-    write_sharded_baseline(&manifest_path, &apis).unwrap();
-    assert_eq!(load_baseline_strict(&manifest_path).unwrap(), apis);
+    write_sharded_baseline(&shards_dir, &apis).unwrap();
+    let expected = BTreeSet::from(["alpha".to_string()]);
+    assert_eq!(
+        load_baseline_shards_strict(&shards_dir, &expected).unwrap(),
+        apis
+    );
 
-    let shards_dir = dir.join(SHARDS_DIR_NAME);
     fs::write(shards_dir.join("orphan.json"), "{}\n").unwrap();
-    let orphan_err = load_baseline_strict(&manifest_path).unwrap_err().join("\n");
+    let orphan_err = load_baseline_shards_strict(&shards_dir, &expected)
+        .unwrap_err()
+        .join("\n");
     assert!(orphan_err.contains("Unlisted orphan API baseline shard"));
 
     fs::remove_file(shards_dir.join("orphan.json")).unwrap();
     fs::remove_file(shards_dir.join("alpha.json")).unwrap();
-    let missing_err = load_baseline_strict(&manifest_path).unwrap_err().join("\n");
+    let missing_err = load_baseline_shards_strict(&shards_dir, &expected)
+        .unwrap_err()
+        .join("\n");
     assert!(missing_err.contains("Missing or unreadable API baseline shard"));
 }
 
 #[test]
-fn test_strict_loader_rejects_cross_crate_entry_and_supports_legacy_v1_map() {
-    let dir = TempTestDir::new("api_baseline_cross_and_v1");
-    let manifest_path = dir.join("api_baseline.json");
+fn test_strict_loader_rejects_cross_crate_entry_and_lenient_loads_directory() {
+    let dir = TempTestDir::new("api_baseline_cross_crate");
+    let shards_dir = dir.join("api_baseline");
     let mut apis = BTreeMap::new();
     apis.insert(
         "alpha:src/lib.rs".to_string(),
@@ -101,7 +108,8 @@ fn test_strict_loader_rejects_cross_crate_entry_and_supports_legacy_v1_map() {
             deprecation_expires: None,
         }],
     );
-    write_sharded_baseline(&manifest_path, &apis).unwrap();
+    write_sharded_baseline(&shards_dir, &apis).unwrap();
+    assert_eq!(load_baseline_shards_lenient(&shards_dir), apis);
 
     let mut mismatched = BTreeMap::new();
     mismatched.insert(
@@ -112,14 +120,13 @@ fn test_strict_loader_rejects_cross_crate_entry_and_supports_legacy_v1_map() {
         }],
     );
     fs::write(
-        dir.join(SHARDS_DIR_NAME).join("alpha.json"),
+        shards_dir.join("alpha.json"),
         serde_json::to_string_pretty(&mismatched).unwrap(),
     )
     .unwrap();
-    let mismatch_err = load_baseline_strict(&manifest_path).unwrap_err().join("\n");
+    let expected = BTreeSet::from(["alpha".to_string()]);
+    let mismatch_err = load_baseline_shards_strict(&shards_dir, &expected)
+        .unwrap_err()
+        .join("\n");
     assert!(mismatch_err.contains("mismatched entry"));
-
-    let v1_path = dir.join("legacy_v1.json");
-    fs::write(&v1_path, serde_json::to_string_pretty(&apis).unwrap()).unwrap();
-    assert_eq!(load_baseline_strict(&v1_path).unwrap(), apis);
 }

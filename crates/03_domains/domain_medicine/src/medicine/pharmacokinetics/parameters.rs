@@ -34,25 +34,25 @@ impl PKParameters {
                 f
             )));
         }
-        if d < 0.0 {
+        if !d.is_finite() || d < 0.0 {
             return Err(PharmacokineticsError::InvalidParameter(format!(
                 "Dose d={} must be non-negative",
                 d
             )));
         }
-        if ka <= 0.0 {
+        if !ka.is_finite() || ka <= 0.0 {
             return Err(PharmacokineticsError::InvalidParameter(format!(
                 "Absorption rate ka={} must be positive",
                 ka
             )));
         }
-        if ke <= 0.0 {
+        if !ke.is_finite() || ke <= 0.0 {
             return Err(PharmacokineticsError::InvalidParameter(format!(
                 "Elimination rate ke={} must be positive",
                 ke
             )));
         }
-        if v <= 0.0 {
+        if !v.is_finite() || v <= 0.0 {
             return Err(PharmacokineticsError::InvalidParameter(format!(
                 "Volume of distribution v={} must be positive",
                 v

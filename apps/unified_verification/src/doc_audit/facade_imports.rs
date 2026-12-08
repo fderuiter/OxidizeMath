@@ -156,19 +156,16 @@ pub(super) fn check_markdown_facade_imports_with_regex(
     for (idx, line) in content.lines().enumerate() {
         let trimmed = line.trim();
         if let Some(after_ticks) = trimmed.strip_prefix("```") {
-            if !in_fence {
-                in_fence = true;
-                is_rust = is_rust_code_fence(after_ticks);
-            } else {
-                in_fence = false;
-                is_rust = false;
-            }
+            is_rust = !in_fence && is_rust_code_fence(after_ticks);
+            in_fence = !in_fence;
             continue;
         }
-        if !in_fence || !is_rust {
-            continue;
-        }
-        if trimmed.starts_with("# ") || trimmed == "#" || trimmed.starts_with("//") {
+        if !in_fence
+            || !is_rust
+            || trimmed.starts_with("# ")
+            || trimmed == "#"
+            || trimmed.starts_with("//")
+        {
             continue;
         }
         let code_part = trimmed.split("//").next().unwrap_or(trimmed);
@@ -211,13 +208,8 @@ pub(super) fn check_rustdoc_facade_imports_with_regexes(
         };
         let doc_line = caps.get(1).map_or("", |m| m.as_str()).trim();
         if let Some(after_ticks) = doc_line.strip_prefix("```") {
-            if !in_fence {
-                in_fence = true;
-                is_rust = is_rust_code_fence(after_ticks);
-            } else {
-                in_fence = false;
-                is_rust = false;
-            }
+            is_rust = !in_fence && is_rust_code_fence(after_ticks);
+            in_fence = !in_fence;
             continue;
         }
         if !in_fence || !is_rust {
@@ -464,35 +456,36 @@ mod tests {
     #[test]
     fn rustdoc_and_adr_exclusion_work_end_to_end() {
         let dir = crate::utils::test_utils::create_temp_test_dir("facade_import_hygiene");
-        let adr_dir = dir.join("docs/adr");
-        let arch_dir = dir.join("docs/architecture");
-        let dom_src = dir.join("crates/03_domains/domain_ai/src");
-        let ex_dir = dir.join("apps/oxidize-cli/examples");
-        fs::create_dir_all(&adr_dir).unwrap();
-        fs::create_dir_all(&arch_dir).unwrap();
-        fs::create_dir_all(&dom_src).unwrap();
-        fs::create_dir_all(&ex_dir).unwrap();
-
-        fs::write(
-            adr_dir.join("0001-legacy.md"),
-            "```rust\nuse domain_ai::ai::transformer::Encoder;\n```\n",
-        )
-        .unwrap();
-        fs::write(
-            arch_dir.join("guide.md"),
-            "```rust\nuse domain_climate::climate::cera::Cera;\n```\n",
-        )
-        .unwrap();
-        fs::write(
-            dom_src.join("lib.rs"),
-            "//! ```rust\n//! use pure_math::pure_math::number_theory;\n//! ```\n",
-        )
-        .unwrap();
-        fs::write(
-            ex_dir.join("demo.rs"),
-            "use nalgebra::DMatrix;\nfn main() {}\n",
-        )
-        .unwrap();
+        let (adr_dir, arch_dir, dom_src, ex_dir) = (
+            dir.join("docs/adr"),
+            dir.join("docs/architecture"),
+            dir.join("crates/03_domains/domain_ai/src"),
+            dir.join("apps/oxidize-cli/examples"),
+        );
+        for d in [&adr_dir, &arch_dir, &dom_src, &ex_dir] {
+            fs::create_dir_all(d).unwrap();
+        }
+        let writes = [
+            (
+                adr_dir.join("0001-legacy.md"),
+                "```rust\nuse domain_ai::ai::transformer::Encoder;\n```\n",
+            ),
+            (
+                arch_dir.join("guide.md"),
+                "```rust\nuse domain_climate::climate::cera::Cera;\n```\n",
+            ),
+            (
+                dom_src.join("lib.rs"),
+                "//! ```rust\n//! use pure_math::pure_math::number_theory;\n//! ```\n",
+            ),
+            (
+                ex_dir.join("demo.rs"),
+                "use nalgebra::DMatrix;\nfn main() {}\n",
+            ),
+        ];
+        for (path, body) in writes {
+            fs::write(path, body).unwrap();
+        }
 
         let violations = audit_facade_import_hygiene(&dir);
         assert_eq!(violations.len(), 3, "Violations: {violations:?}");

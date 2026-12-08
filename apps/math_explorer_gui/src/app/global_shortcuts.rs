@@ -57,13 +57,13 @@ impl MathExplorerApp {
     /// Returns `true` when any foreground modal dialog or popup menu currently holds focus.
     pub(crate) fn has_active_modal_or_popup(&self, ctx: &egui::Context) -> bool {
         is_context_modal_or_popup_open(ctx)
-            || self.command_palette.is_open
-            || self.show_help_menu
+            || self.chrome.command_palette.is_open
+            || self.chrome.show_help_menu
             || self.show_starter_gallery
     }
 
     pub(crate) fn can_trigger_command_palette_shortcut(&self, ctx: &egui::Context) -> bool {
-        if egui::Popup::is_any_open(ctx) || self.show_help_menu {
+        if egui::Popup::is_any_open(ctx) || self.chrome.show_help_menu {
             return false;
         }
         let palette_layer = egui::LayerId::new(
@@ -77,14 +77,17 @@ impl MathExplorerApp {
         match egui_plot::active_top_modal_layer(ctx) {
             None => true,
             Some(layer) => {
-                (self.command_palette.is_open && layer == palette_layer)
+                (self.chrome.command_palette.is_open && layer == palette_layer)
                     || (self.show_starter_gallery && layer == gallery_layer)
             }
         }
     }
 
     pub(crate) fn can_trigger_starter_gallery_shortcut(&self, ctx: &egui::Context) -> bool {
-        if egui::Popup::is_any_open(ctx) || self.command_palette.is_open || self.show_help_menu {
+        if egui::Popup::is_any_open(ctx)
+            || self.chrome.command_palette.is_open
+            || self.chrome.show_help_menu
+        {
             return false;
         }
         let gallery_layer = egui::LayerId::new(
@@ -99,7 +102,7 @@ impl MathExplorerApp {
 
     pub(crate) fn can_trigger_help_shortcut(&self, ctx: &egui::Context) -> bool {
         if egui::Popup::is_any_open(ctx)
-            || self.command_palette.is_open
+            || self.chrome.command_palette.is_open
             || self.show_starter_gallery
         {
             return false;
@@ -110,7 +113,7 @@ impl MathExplorerApp {
         );
         match egui_plot::active_top_modal_layer(ctx) {
             None => true,
-            Some(layer) => self.show_help_menu && layer == help_layer,
+            Some(layer) => self.chrome.show_help_menu && layer == help_layer,
         }
     }
 
@@ -131,11 +134,11 @@ impl MathExplorerApp {
             None,
             palette_allowed,
         ) {
-            if !self.command_palette.is_open {
+            if !self.chrome.command_palette.is_open {
                 self.show_starter_gallery = false;
             }
-            self.command_palette.toggle();
-            let msg = if self.command_palette.is_open {
+            self.chrome.command_palette.toggle();
+            let msg = if self.chrome.command_palette.is_open {
                 "Command palette opened"
             } else {
                 "Command palette closed"
@@ -208,8 +211,8 @@ impl MathExplorerApp {
                     || i.consume_key(egui::Modifiers::SHIFT, egui::Key::Questionmark)
             });
         if slash_triggered || question_triggered {
-            self.show_help_menu = !self.show_help_menu;
-            let msg = if self.show_help_menu {
+            self.chrome.show_help_menu = !self.chrome.show_help_menu;
+            let msg = if self.chrome.show_help_menu {
                 "Keyboard shortcuts opened"
             } else {
                 "Keyboard shortcuts closed"
@@ -229,8 +232,8 @@ impl MathExplorerApp {
             None,
             no_modal_or_popup,
         ) {
-            self.show_diagnostics_panel = !self.show_diagnostics_panel;
-            let msg = if self.show_diagnostics_panel {
+            self.diagnostics.show_diagnostics_panel = !self.diagnostics.show_diagnostics_panel;
+            let msg = if self.diagnostics.show_diagnostics_panel {
                 "Issues & Diagnostics panel opened"
             } else {
                 "Issues & Diagnostics panel closed"
@@ -252,18 +255,18 @@ impl MathExplorerApp {
             }
         }
         if has_error_or_fatal {
-            self.show_diagnostics_panel = true;
+            self.diagnostics.show_diagnostics_panel = true;
         }
-        self.diagnostic_events.extend(new_events);
+        self.diagnostics.diagnostic_events.extend(new_events);
 
-        if self.show_diagnostics_panel {
+        if self.diagnostics.show_diagnostics_panel {
             ui_panels::render_issues_panel(
                 ctx,
-                &mut self.diagnostic_events,
-                &mut self.show_errors,
-                &mut self.show_warnings,
-                &mut self.show_info,
-                &mut self.show_diagnostics_panel,
+                &mut self.diagnostics.diagnostic_events,
+                &mut self.diagnostics.show_errors,
+                &mut self.diagnostics.show_warnings,
+                &mut self.diagnostics.show_info,
+                &mut self.diagnostics.show_diagnostics_panel,
             );
         }
     }
@@ -272,18 +275,18 @@ impl MathExplorerApp {
         if self.viewport_layout != ViewportLayout::Single {
             self.sync_layout();
             self.viewport_layout
-        } else if self.split_layout_mode != super::SplitLayoutMode::Single {
-            let layout = match self.split_layout_mode {
+        } else if self.layout.split_layout_mode != super::SplitLayoutMode::Single {
+            let layout = match self.layout.split_layout_mode {
                 super::SplitLayoutMode::Horizontal => ViewportLayout::SplitHorizontal,
                 super::SplitLayoutMode::Vertical => ViewportLayout::SplitVertical,
                 super::SplitLayoutMode::Single => ViewportLayout::Single,
             };
             self.viewport_layout = layout;
-            if !self.pane_tabs.is_empty() {
-                self.pane_tabs[0] = self.selected_tab;
+            if !self.layout.pane_tabs.is_empty() {
+                self.layout.pane_tabs[0] = self.selected_tab;
             }
-            if self.pane_tabs.len() > 1 {
-                self.pane_tabs[1] = self.secondary_tab;
+            if self.layout.pane_tabs.len() > 1 {
+                self.layout.pane_tabs[1] = self.layout.secondary_tab;
             }
             self.sync_viewport_visibility();
             layout

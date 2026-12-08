@@ -55,6 +55,7 @@ impl AllocationStrategy for SimpleRandomizer {
                 assignments.push(Group::Control);
             }
         }
+        debug_assert_eq!(assignments.len(), n_subjects);
         Ok(assignments)
     }
 }
@@ -78,6 +79,7 @@ impl BlockRandomizer {
                 "Block size must be even for 1:1 allocation.".to_string(),
             ));
         }
+        debug_assert!(block_size.is_multiple_of(2));
         Ok(Self { block_size })
     }
 }

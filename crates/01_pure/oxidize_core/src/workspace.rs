@@ -3,22 +3,15 @@
 #[cfg(feature = "ast-analysis")]
 #[path = "workspace_graph.rs"]
 mod workspace_graph;
-#[path = "workspace_meta.rs"]
-mod workspace_meta;
-#[path = "workspace_wasm.rs"]
-mod workspace_wasm;
 
 #[cfg(feature = "ast-analysis")]
 pub use workspace_graph::{compute_gui_snapshot_code_dirs, resolve_transitive_workspace_deps};
-pub use workspace_meta::{
-    FacadeRole, OxidizeMetadata, ReleaseRole, TierKind, WorkspacePackageMeta,
-    discover_workspace_packages_std, parse_oxidize_metadata_std, parse_package_name_std,
-    parse_patched_crates_std,
-};
-pub use workspace_wasm::{
-    HOST_ONLY_WORKSPACE_PACKAGES, WasmCrateSpec, WasmTestTargetKind, WorkspaceError,
-    build_wasm_cargo_test_invocations, discover_wasm_crates, find_package_member_path_std,
-    parse_workspace_members_std,
+pub use workspace_manifest::{
+    FacadeRole, MaturityLevel, OxidizeMetadata, ReleaseRole, TierKind, WasmCrateSpec,
+    WasmTestTargetKind, WorkspaceError, WorkspacePackageMeta, build_wasm_cargo_test_invocations,
+    discover_wasm_crates, discover_workspace_packages_std, find_package_member_path_std,
+    is_root_escalation_path, parse_oxidize_metadata_std, parse_package_name_std,
+    parse_patched_crates_std, parse_workspace_members_std,
 };
 
 use std::fs;
@@ -54,7 +47,7 @@ pub fn find_workspace_root_from(start: &Path) -> Option<PathBuf> {
             return Some(dir.to_path_buf());
         }
     }
-    workspace_wasm::find_workspace_root(base)
+    workspace_manifest::find_workspace_root(base)
 }
 
 /// Locates the workspace root directory relative to the current working directory.
@@ -77,7 +70,7 @@ pub fn find_workspace_root() -> Option<PathBuf> {
     {
         return Some(root);
     }
-    workspace_wasm::find_workspace_root(Path::new("."))
+    workspace_manifest::find_workspace_root(Path::new("."))
 }
 
 /// Discovers workspace members from `Cargo.toml` manifests.
@@ -130,48 +123,29 @@ pub fn parse_oxidize_metadata(content: &str) -> Result<OxidizeMetadata, Workspac
     else {
         return Ok(OxidizeMetadata::default());
     };
-    let tier = meta_table
-        .get("tier")
-        .and_then(toml::Value::as_str)
-        .and_then(TierKind::parse_str);
-    let release_role = meta_table
-        .get("release_role")
-        .and_then(toml::Value::as_str)
-        .and_then(ReleaseRole::parse_str);
-    let facade_role = meta_table
-        .get("facade_role")
-        .and_then(toml::Value::as_str)
-        .and_then(FacadeRole::parse_str)
-        .unwrap_or_default();
-    let facade_module = meta_table
-        .get("facade_module")
-        .and_then(toml::Value::as_str)
-        .map(String::from);
-    let traceability = meta_table
-        .get("traceability")
-        .and_then(toml::Value::as_bool);
-    let traceability_subdir = meta_table
-        .get("traceability_subdir")
-        .and_then(toml::Value::as_str)
-        .map(String::from);
-    let math_contract = meta_table
-        .get("math_contract")
-        .and_then(toml::Value::as_bool);
+    let get_str = |k: &str| meta_table.get(k).and_then(toml::Value::as_str);
+    let get_bool = |k: &str| meta_table.get(k).and_then(toml::Value::as_bool);
     Ok(OxidizeMetadata {
-        tier,
-        release_role,
-        facade_role,
-        facade_module,
-        traceability,
-        traceability_subdir,
-        math_contract,
+        tier: get_str("tier").and_then(TierKind::parse_str),
+        release_role: get_str("release_role").and_then(ReleaseRole::parse_str),
+        facade_role: get_str("facade_role")
+            .and_then(FacadeRole::parse_str)
+            .unwrap_or_default(),
+        facade_module: get_str("facade_module").map(String::from),
+        traceability: get_bool("traceability"),
+        traceability_subdir: get_str("traceability_subdir").map(String::from),
+        math_contract: get_bool("math_contract"),
+        maturity: get_str("maturity").and_then(MaturityLevel::parse_str),
+        wasm_target: get_bool("wasm_target"),
+        theory_verified: get_bool("theory_verified"),
+        security_required: get_bool("security_required"),
     })
 }
 
 /// Parses `[package.metadata.oxidize]` from a `Cargo.toml` manifest string.
 #[cfg(not(feature = "ast-analysis"))]
 pub fn parse_oxidize_metadata(content: &str) -> Result<OxidizeMetadata, WorkspaceError> {
-    validate_toml_bracket_balance(content)?;
+    workspace_manifest::validate_toml_bracket_balance(content)?;
     Ok(parse_oxidize_metadata_std(content))
 }
 
@@ -238,63 +212,10 @@ pub fn parse_workspace_members(content: &str) -> Result<Vec<String>, WorkspaceEr
     Ok(members)
 }
 
-#[cfg(not(feature = "ast-analysis"))]
-fn validate_toml_bracket_balance(content: &str) -> Result<(), WorkspaceError> {
-    let mut bracket_depth: i32 = 0;
-    let mut in_double = false;
-    let mut in_single = false;
-    let mut in_comment = false;
-    let mut escaped = false;
-
-    for ch in content.chars() {
-        if ch == '\n' {
-            in_comment = false;
-            escaped = false;
-            continue;
-        }
-        if in_comment {
-            continue;
-        }
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if ch == '\\' && in_double {
-            escaped = true;
-            continue;
-        }
-        if ch == '"' && !in_single {
-            in_double = !in_double;
-        } else if ch == '\'' && !in_double {
-            in_single = !in_single;
-        } else if !in_double && !in_single {
-            if ch == '#' {
-                in_comment = true;
-            } else if ch == '[' {
-                bracket_depth += 1;
-            } else if ch == ']' {
-                bracket_depth -= 1;
-                if bracket_depth < 0 {
-                    return Err(WorkspaceError::InvalidManifestSyntax(
-                        "unmatched ']'".to_string(),
-                    ));
-                }
-            }
-        }
-    }
-
-    if in_double || in_single || bracket_depth != 0 {
-        return Err(WorkspaceError::InvalidManifestSyntax(
-            "malformed TOML syntax".to_string(),
-        ));
-    }
-    Ok(())
-}
-
 /// Parses the `workspace.members` array from a TOML string.
 #[cfg(not(feature = "ast-analysis"))]
 pub fn parse_workspace_members(content: &str) -> Result<Vec<String>, WorkspaceError> {
-    validate_toml_bracket_balance(content)?;
+    workspace_manifest::validate_toml_bracket_balance(content)?;
     parse_workspace_members_std(content)
 }
 

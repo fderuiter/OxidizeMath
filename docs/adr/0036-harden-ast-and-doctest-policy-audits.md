@@ -30,4 +30,4 @@ Accepted (extends [ADR 0019](0019-purge-dead-code-bypasses.md), [ADR 0027](0027-
 
 ## Consequences
 - **Positive**: `test-policy-audit`, `batch-static`, and `lint-staged` enforce zero unused dependencies across all Cargo dependency tables and zero Clippy group, `impl`/`trait`, macro, or short-function bypasses across all first-party crates while preserving legitimate doctest/integration-test consumers (`thiserror` in `diagnostics` and `approx` in `verified_engine` and `math_explorer`).
-- **Neutral**: Public mathematical API signatures in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) remain unchanged.
+- **Neutral**: Public mathematical API signatures in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) remain unchanged.

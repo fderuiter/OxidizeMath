@@ -97,7 +97,7 @@ fn test_legacy_and_named_session_restoration_across_single_split_and_quad() {
         "Chaos Theory"
     );
     assert_eq!(
-        split_dst.tabs[split_dst.secondary_tab].name(),
+        split_dst.tabs[split_dst.layout.secondary_tab].name(),
         "Number Theory"
     );
 }
@@ -134,7 +134,10 @@ fn test_quad_grid_session_restoration_by_tab_name() {
     quad_dst.load_state_from_json(&quad_json);
     assert_eq!(quad_dst.viewport_layout, ViewportLayout::QuadGrid);
     for (p, expected) in target_names.iter().enumerate() {
-        assert_eq!(quad_dst.tabs[quad_dst.pane_tabs[p]].name(), *expected);
+        assert_eq!(
+            quad_dst.tabs[quad_dst.layout.pane_tabs[p]].name(),
+            *expected
+        );
     }
 }
 
@@ -166,7 +169,7 @@ fn test_palette_executes_actions_and_presets_directly() {
         &ctx,
         PaletteSelection::command(PaletteAction::ToggleLinkPlotAxes),
     );
-    assert!(app.compare_sync.link_axes);
+    assert!(app.layout.compare_sync.link_axes);
 
     #[cfg(feature = "pure_math")]
     {
@@ -181,7 +184,10 @@ fn test_palette_executes_actions_and_presets_directly() {
             .unwrap();
         app.focus_pane(1);
         app.execute_palette_selection(&ctx, PaletteSelection::preset(analysis_idx, preset));
-        assert_eq!(app.tabs[app.pane_tabs[1]].name(), "Analysis & Calculus");
+        assert_eq!(
+            app.tabs[app.layout.pane_tabs[1]].name(),
+            "Analysis & Calculus"
+        );
         let pane1_state = app.pane_tab(1).and_then(|t| t.save_state()).unwrap();
         assert!(pane1_state.contains("LogisticGrowth"));
     }
@@ -353,7 +359,7 @@ fn test_explore_catalog_button_and_shortcut_on_standalone_traceability_tab() {
         .position(|t| t.url_slug() == "traceability")
         .expect("Traceability tab must exist");
     app.selected_tab = trace_idx;
-    app.pane_tabs[0] = trace_idx;
+    app.layout.pane_tabs[0] = trace_idx;
 
     ak.step(&ctx, &mut app, &mut frame, Vec::new());
     let explore_pos = ak
@@ -395,7 +401,7 @@ fn test_explore_catalog_button_and_shortcut_on_standalone_traceability_tab() {
     assert!(app.show_starter_gallery);
     ak.step(&ctx, &mut app, &mut frame, key_event(egui::Key::K, cmd));
     assert!(!app.show_starter_gallery);
-    assert!(app.command_palette.is_open);
+    assert!(app.chrome.command_palette.is_open);
 }
 
 #[cfg(all(feature = "physics", feature = "biology"))]
@@ -414,7 +420,7 @@ fn test_per_tab_starter_gallery_prefilters_domain_and_expands_all_domains_with_a
         .position(|t| t.url_slug() == "mri")
         .expect("MRI tab must exist");
     app.selected_tab = mri_idx;
-    app.pane_tabs[0] = mri_idx;
+    app.layout.pane_tabs[0] = mri_idx;
     app.tabs[mri_idx]
         .framework_mut()
         .expect("MRI framework")

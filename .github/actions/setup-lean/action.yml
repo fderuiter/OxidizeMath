@@ -1,0 +1,54 @@
+name: Setup Lean 4 Toolchain
+description: Cache and install the pinned Lean 4 elan toolchain with Windows cygpath support and optionally build proofs.
+
+inputs:
+  toolchain-file:
+    description: Path to the Lean toolchain file relative to the workspace root.
+    required: false
+    default: proofs/lean-toolchain
+  build-proofs:
+    description: Run lake build inside proofs/ after installing the toolchain when set to 'true'.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Cache Lean 4 elan toolchain
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.elan
+        key: ${{ runner.os }}-${{ runner.arch }}-elan-${{ hashFiles(inputs.toolchain-file) }}
+
+    - name: Set up Lean 4 toolchain and build proofs
+      shell: bash
+      env:
+        RUNNER_OS_NAME: ${{ runner.os }}
+        TOOLCHAIN_FILE: ${{ inputs.toolchain-file }}
+        BUILD_PROOFS: ${{ inputs.build-proofs }}
+      run: |
+        set -euo pipefail
+        TOOLCHAIN="$(tr -d '\r\n' < "$TOOLCHAIN_FILE")"
+        RAW_HOME="${USERPROFILE:-${HOME:-}}"
+        # Git Bash on Windows splits PATH on ':', so a "C:/..." entry is unusable there.
+        # cygpath turns USERPROFILE into a POSIX path (/c/Users/...) that PATH can hold.
+        if command -v cygpath >/dev/null 2>&1; then
+          ELAN_BIN="$(cygpath -u "$RAW_HOME")/.elan/bin"
+        else
+          ELAN_BIN="${RAW_HOME}/.elan/bin"
+        fi
+        export PATH="${ELAN_BIN}:${PATH}"
+        if ! command -v elan >/dev/null 2>&1; then
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --no-modify-path --default-toolchain "$TOOLCHAIN"
+          rm -f /tmp/elan-init.sh
+        fi
+        elan toolchain install "$TOOLCHAIN"
+        if [ "${RUNNER_OS_NAME:-}" = "Windows" ]; then
+          printf '%s\\.elan\\bin\n' "${RAW_HOME//\//\\}" >> "$GITHUB_PATH"
+        else
+          printf '%s\n' "$ELAN_BIN" >> "$GITHUB_PATH"
+        fi
+        if [ "${BUILD_PROOFS:-true}" = "true" ]; then
+          (cd proofs && lake build)
+        fi

@@ -80,6 +80,7 @@ pub fn calculate_sample_size_means(
     } else {
         2.0 * (sigma / delta).powi(2) * z_term
     };
+    debug_assert!(z_term >= 0.0);
 
     checked_per_group_sample_size(n)
 }
@@ -130,6 +131,7 @@ pub fn calculate_sample_size_proportions(
     let variance_term = p1 * (1.0 - p1) + p2 * (1.0 - p2);
     let z_term = (z_alpha + z_beta).powi(2);
     let effect_sq = (p1 - p2).powi(2);
+    debug_assert!(variance_term >= 0.0 && effect_sq > 0.0);
 
     let n = (variance_term * z_term) / effect_sq;
     checked_per_group_sample_size(n)
@@ -163,7 +165,9 @@ pub fn calculate_power_means(
     let noncentrality = delta.abs() * (n_per_group as f64 / (2.0 * sigma * sigma)).sqrt();
     let power = normal_cdf(noncentrality - z_alpha, 0.0, 1.0)
         + normal_cdf(-noncentrality - z_alpha, 0.0, 1.0);
-    Ok(power.clamp(0.0, 1.0))
+    let clamped = power.clamp(0.0, 1.0);
+    debug_assert!((0.0..=1.0).contains(&clamped));
+    Ok(clamped)
 }
 
 /// Calculates the achieved two-sided statistical power for comparing two proportions
@@ -204,7 +208,9 @@ pub fn calculate_power_proportions(
     let noncentrality = (p1 - p2).abs() * ((n_per_group as f64) / variance_term).sqrt();
     let power = normal_cdf(noncentrality - z_alpha, 0.0, 1.0)
         + normal_cdf(-noncentrality - z_alpha, 0.0, 1.0);
-    Ok(power.clamp(0.0, 1.0))
+    let clamped = power.clamp(0.0, 1.0);
+    debug_assert!((0.0..=1.0).contains(&clamped));
+    Ok(clamped)
 }
 
 #[cfg(test)]

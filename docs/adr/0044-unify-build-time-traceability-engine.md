@@ -21,4 +21,4 @@ Accepted (extends [ADR 0007](0007-consolidate-workspace-discovery.md), [ADR 0011
 ## Consequences
 - **Positive**: Removes ~700 lines of duplicate Rust/TOML/JSON parsing logic while guaranteeing identical `TraceabilityReport` outputs across build-time web/desktop snapshots and live native scans.
 - **Positive**: Preserves Cargo incremental cache validity by emitting forward-slash `cargo:rerun-if-changed` directives strictly for existing files and directories.
-- **Neutral**: Host-only `[build-dependencies]` leave WebAssembly runtime dependencies unchanged within the 3 MiB compressed bundle budget, and [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) records the new `oxidize_core::traceability` public items.
+- **Neutral**: Host-only `[build-dependencies]` leave WebAssembly runtime dependencies unchanged within the 3 MiB compressed bundle budget, and [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) records the new `oxidize_core::traceability` public items.

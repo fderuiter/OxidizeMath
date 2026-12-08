@@ -25,7 +25,9 @@ fn ln_gamma_ge_half(x: f64) -> f64 {
         sum += c / (z + i as f64);
     }
     let t = z + 7.5;
-    0.5 * (2.0 * PI).ln() + (z + 0.5) * t.ln() - t + sum.ln()
+    let out = 0.5 * (2.0 * PI).ln() + (z + 0.5) * t.ln() - t + sum.ln();
+    debug_assert!(t > 0.0 && out.is_finite());
+    out
 }
 
 /// Natural logarithm of the Gamma function $\ln\Gamma(x)$ for $x > 0$ via the Lanczos approximation.
@@ -42,7 +44,9 @@ pub fn ln_gamma(x: f64) -> f64 {
         }
         return PI.ln() - s.abs().ln() - ln_gamma_ge_half(1.0 - x);
     }
-    ln_gamma_ge_half(x)
+    let out = ln_gamma_ge_half(x);
+    debug_assert!(x >= 0.5 && out.is_finite());
+    out
 }
 
 /// Gamma Function $\Gamma(x) = \int_0^\infty t^{x-1} e^{-t} dt$.
@@ -59,28 +63,36 @@ pub fn gamma_function(x: f64) -> f64 {
         let s = (PI * x).sin();
         return PI / (s * ln_gamma_ge_half(1.0 - x).exp());
     }
-    ln_gamma(x).exp()
+    let out = ln_gamma(x).exp();
+    debug_assert!(out >= 0.0);
+    out
 }
 
 /// Natural logarithm of the Beta function $\ln B(a, b) = \ln\Gamma(a) + \ln\Gamma(b) - \ln\Gamma(a + b)$.
 #[must_use]
 #[verified_engine::verified]
 pub fn ln_beta(a: f64, b: f64) -> f64 {
-    ln_gamma(a) + ln_gamma(b) - ln_gamma(a + b)
+    let out = ln_gamma(a) + ln_gamma(b) - ln_gamma(a + b);
+    debug_assert!(a <= 0.0 || b <= 0.0 || !out.is_nan());
+    out
 }
 
 /// Beta Function $B(m, n) = \int_0^1 t^{m-1} (1-t)^{n-1} dt$.
 #[must_use]
 #[verified_engine::verified]
 pub fn beta_function(m: f64, n: f64) -> f64 {
-    ln_beta(m, n).exp()
+    let out = ln_beta(m, n).exp();
+    debug_assert!(out.is_nan() || out >= 0.0);
+    out
 }
 
 /// Computes factorial using Gamma function: $n! = \Gamma(n + 1)$.
 #[must_use]
 #[verified_engine::verified]
 pub fn factorial(n: u64) -> f64 {
-    gamma_function(n as f64 + 1.0)
+    let out = gamma_function(n as f64 + 1.0);
+    debug_assert!(out >= 1.0);
+    out
 }
 
 #[verified_engine::verified]
@@ -128,7 +140,9 @@ fn erfc_nonneg(x: f64) -> f64 {
             break;
         }
     }
-    ((-x2).exp() * x / PI.sqrt() * h).clamp(0.0, 2.0)
+    let out = ((-x2).exp() * x / PI.sqrt() * h).clamp(0.0, 2.0);
+    debug_assert!((0.0..=2.0).contains(&out));
+    out
 }
 
 /// Complementary error function $\operatorname{erfc}(x) = \frac{2}{\sqrt{\pi}} \int_x^\infty e^{-t^2} dt$.
@@ -138,11 +152,13 @@ pub fn erfc(x: f64) -> f64 {
     if x.is_nan() {
         return f64::NAN;
     }
-    if x < 0.0 {
+    let out = if x < 0.0 {
         2.0 - erfc_nonneg(-x)
     } else {
         erfc_nonneg(x)
-    }
+    };
+    debug_assert!((0.0..=2.0).contains(&out));
+    out
 }
 
 #[verified_engine::verified]
@@ -192,11 +208,13 @@ pub fn erfc_inv(y: f64) -> f64 {
     if y == 1.0 {
         return 0.0;
     }
-    if y > 1.0 {
+    let out = if y > 1.0 {
         -erfc_inv_unit(2.0 - y)
     } else {
         erfc_inv_unit(y)
-    }
+    };
+    debug_assert!(out.is_finite());
+    out
 }
 
 /// Regularized lower incomplete gamma function $P(a, x) = \frac{1}{\Gamma(a)} \int_0^x t^{a-1} e^{-t} dt$.
@@ -310,9 +328,11 @@ pub fn reg_incomplete_beta(a: f64, b: f64, x: f64) -> f64 {
         return 1.0;
     }
     let bt = (ln_gamma(a + b) - ln_gamma(a) - ln_gamma(b) + a * x.ln() + b * (1.0 - x).ln()).exp();
-    if x < (a + 1.0) / (a + b + 2.0) {
+    let out = if x < (a + 1.0) / (a + b + 2.0) {
         (bt * betacf(a, b, x) / a).clamp(0.0, 1.0)
     } else {
         (1.0_f64 - bt * betacf(b, a, 1.0 - x) / b).clamp(0.0, 1.0)
-    }
+    };
+    debug_assert!((0.0..=1.0).contains(&out));
+    out
 }

@@ -9,6 +9,10 @@ tier = "04_bindings"
 release_role = "release"
 facade_role = "facade"
 traceability = true
+maturity = "Validated"
+wasm_target = true
+theory_verified = false
+security_required = false
 
 [dependencies]
 math_commons = { path = "../../01_pure/math_commons" }

@@ -203,6 +203,7 @@ fn test_verification_gates() {
         "check-profiles",
         "check-release-tag",
         "check-security",
+        "ci-detect-changes",
         "lint-workflows",
         "check-docs",
         "check-cargo-docs",
@@ -334,13 +335,20 @@ fn test_wasm_test_and_smoke_ci_parity() {
     let build_pos = ci_yaml
         .find("trunk build --release")
         .expect("ci.yml must build web app with trunk");
+    let sdk_opt_pos = ci_yaml
+        .find("-Oz --enable-bulk-memory")
+        .expect("ci.yml must optimize oxidize_wasm_bg.wasm with wasm-opt");
+    let sdk_budget_pos = ci_yaml
+        .find("scripts/verify_wasm_budget.sh --sdk target/wasm-sdk-pkg 256000")
+        .expect("ci.yml must enforce 256000-byte --sdk budget");
     let smoke_pos = ci_yaml
         .find("cargo run -p xtask -- test-wasm --skip-build")
         .expect("ci.yml must run xtask test-wasm gate");
     let upload_pos = ci_yaml
         .find("name: Upload Web Dist Artifact")
         .expect("ci.yml must upload wasm_web_dist artifact");
-    assert!(smoke_pos > build_pos && smoke_pos < upload_pos);
+    assert!(sdk_opt_pos > build_pos && sdk_budget_pos > sdk_opt_pos);
+    assert!(smoke_pos > sdk_budget_pos && smoke_pos < upload_pos);
 }
 
 #[test]
@@ -353,10 +361,7 @@ fn test_xtask_check_maturity_rejects_unproven_certified_claims() {
     let _ = fs::remove_dir_all(&temp_dir);
     fs::create_dir_all(&temp_dir).unwrap();
 
-    let cera_bad = base_toml.replace(
-        "cera_framework = \"Experimental\"",
-        "cera_framework = \"Certified\"",
-    );
+    let cera_bad = format!("{base_toml}\n[crates]\ncera_framework = \"Certified\"\n");
     let cera_path = temp_dir.join("cera_certified.toml");
     fs::write(&cera_path, cera_bad).unwrap();
 
@@ -379,10 +384,7 @@ fn test_xtask_check_maturity_rejects_unproven_certified_claims() {
         "xtask check-maturity must fail when cera claims Certified"
     );
 
-    let fav_bad = base_toml.replace(
-        "favoritism = \"Experimental\"",
-        "favoritism = \"Certified\"",
-    );
+    let fav_bad = format!("{base_toml}\n[crates]\nfavoritism = \"Certified\"\n");
     let fav_path = temp_dir.join("favoritism_certified.toml");
     fs::write(&fav_path, fav_bad).unwrap();
 
@@ -437,8 +439,7 @@ fn test_ci_scoped_change_path_filters() {
         .replace("\r\n", "\n");
     let root_toml =
         fs::read_to_string(ws_root.join("Cargo.toml")).expect("failed to read Cargo.toml");
-    let (step, blocks) = crate::ci_filter_tests::extract_detect_changes_step(&ci_yaml);
-    crate::ci_filter_tests::assert_detect_changes_invariants(&ci_yaml, &step);
-    crate::ci_filter_tests::assert_workspace_members_parity(&blocks, &root_toml);
-    crate::ci_filter_tests::assert_scoped_triggers_and_skips(&blocks);
+    crate::ci_filter_tests::assert_detect_changes_invariants(&ci_yaml);
+    crate::ci_filter_tests::assert_workspace_members_parity(&root_toml);
+    crate::ci_filter_tests::assert_scoped_triggers_and_skips();
 }
