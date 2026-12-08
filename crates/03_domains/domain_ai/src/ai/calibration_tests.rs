@@ -1,3 +1,4 @@
+// [cite:supervised_calibration]
 use super::*;
 use verified_engine::engine::VerifiedEngine;
 

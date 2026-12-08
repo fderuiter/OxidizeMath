@@ -317,6 +317,7 @@ fn test_reinforce_timeout_truncation_bootstrap_and_20x20_bellman_convergence() {
 }
 
 #[test]
+#[verified_engine::verified]
 fn test_reinforce_labyrinth_500_episodes_and_grid_dimension_mismatch_guards() {
     // 8x8 switchback labyrinth matching grid_world_labyrinth_maze (learning_rate = 0.25)
     let mut labyrinth = SculptedGridMdp::new(8, 8, 0.95, 0.0);
