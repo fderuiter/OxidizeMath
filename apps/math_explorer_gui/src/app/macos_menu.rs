@@ -64,9 +64,19 @@ fn build_appearance_menu() -> Submenu {
         true,
         None,
     );
+    let speech_item = MenuItem::with_id(
+        MenuId::new("appearance_browser_speech"),
+        "Toggle Browser Speech",
+        true,
+        None,
+    );
     appearance_menu.append(&dark_item).unwrap();
     appearance_menu.append(&light_item).unwrap();
     appearance_menu.append(&hc_item).unwrap();
+    appearance_menu
+        .append(&PredefinedMenuItem::separator())
+        .unwrap();
+    appearance_menu.append(&speech_item).unwrap();
     appearance_menu
 }
 
@@ -157,6 +167,10 @@ fn handle_palette_theme_event(app: &mut MathExplorerApp, ctx: &egui::Context, id
         "theme_high_contrast" => {
             app.theme = ThemeMode::HighContrast;
             app.theme.apply_to_context(ctx);
+        }
+        "appearance_browser_speech" => {
+            let next = !crate::audio::is_browser_speech_enabled();
+            crate::audio::set_browser_speech_enabled(ctx, next);
         }
         "view_toggle_diagnostics" => {
             app.diagnostics.show_diagnostics_panel = !app.diagnostics.show_diagnostics_panel;

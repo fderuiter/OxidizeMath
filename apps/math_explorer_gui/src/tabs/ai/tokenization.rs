@@ -2,7 +2,7 @@ use crate::accessibility::AccessibleHoverText;
 use crate::framework::{ExportCapabilities, ExportCell, ExportTable, InteractiveTool};
 use eframe::egui;
 use math_explorer::ai::transformer::tokenization::{
-    CharTokenizer, PseudoEmbedding, Tokenizer, WordTokenizer,
+    BpeTokenizer, PseudoEmbedding, Tokenizer, WordTokenizer,
 };
 
 /// A simple struct to represent a token and its pseudo-embedding
@@ -35,7 +35,7 @@ impl Default for TokenizationTool {
 impl TokenizationTool {
     fn recalculate_tokens(&mut self) {
         let raw_tokens = if self.use_subword {
-            CharTokenizer.tokenize(&self.input_text)
+            BpeTokenizer::default().tokenize(&self.input_text)
         } else {
             WordTokenizer.tokenize(&self.input_text)
         };
@@ -55,7 +55,7 @@ impl TokenizationTool {
 
     fn strategy_label(&self) -> &'static str {
         if self.use_subword {
-            "character"
+            "bpe"
         } else {
             "word"
         }
@@ -118,7 +118,7 @@ impl TokenizationTool {
                             .radio_value(&mut self.use_subword, false, "Word/Punctuation")
                             .changed();
                         changed |= ui
-                            .radio_value(&mut self.use_subword, true, "Character-level")
+                            .radio_value(&mut self.use_subword, true, "Subword (BPE)")
                             .changed();
                     });
                 });
@@ -304,7 +304,7 @@ inventory::submit! {
 impl scientific_metadata::theory::TheoryDescribable for TokenizationTool {
     fn theory_description(&self) -> String {
         let mode = if self.use_subword {
-            "Character/subword"
+            "Subword (BPE)"
         } else {
             "Word"
         };

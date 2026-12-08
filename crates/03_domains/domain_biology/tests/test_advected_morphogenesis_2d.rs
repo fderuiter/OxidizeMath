@@ -218,3 +218,65 @@ fn test_advected_spatial_schnakenberg_mask_with_zero_allocations() {
     let right_u = sys.u()[flatten_2d_index(w - 4, h / 2, w)];
     assert!((left_u - right_u).abs() > 1e-4);
 }
+
+#[test]
+fn test_walled_wind_tunnel_conserves_tracer_mass_and_prevents_unpinned_emitter_drain() {
+    let (w, h) = (24, 16);
+    let n = w * h;
+    let mut masked =
+        FiniteDifference2D::new(Dimension(w), Dimension(h), StepSize(1.0), StepSize(1.0))
+            .with_mask();
+    let wall_x = w / 2;
+    for y in 0..h {
+        masked.mask.set(wall_x, y, ReactionCellRole::ZeroFluxWall);
+    }
+    masked.mask.set(4, h / 2, ReactionCellRole::EmitterU);
+
+    let mut sys = TuringSystem::new_with_kinetics(
+        Dimension(n),
+        DiffusionCoeff(0.08),
+        DiffusionCoeff(0.12),
+        ZeroKinetics,
+        masked,
+    );
+    for y in 0..h {
+        for x in 0..w {
+            let idx = flatten_2d_index(x, y, w);
+            if sys.diffusion.mask.get(x, y) == ReactionCellRole::Free {
+                sys.u_mut()[idx] = if x < wall_x { 0.9 } else { 0.2 };
+                sys.v_mut()[idx] = if x < wall_x {
+                    0.4 + 0.05 * x as f64
+                } else {
+                    0.7
+                };
+            }
+        }
+    }
+    let free_v_mass = |v: &[f64], roles: &[u8]| -> f64 {
+        (0..n)
+            .filter(|&i| roles[i] == ReactionCellRole::Free as u8)
+            .map(|i| v[i])
+            .sum()
+    };
+    let right_u_mass = |u: &[f64]| -> f64 {
+        (0..h)
+            .flat_map(|y| ((wall_x + 1)..w).map(move |x| flatten_2d_index(x, y, w)))
+            .map(|i| u[i])
+            .sum()
+    };
+    let (v_mass0, right_u0) = (
+        free_v_mass(sys.v(), sys.diffusion.mask.roles()),
+        right_u_mass(sys.u()),
+    );
+    let (ux, uy) = (vec![0.18; n], vec![0.06; n]);
+    let ((), metrics) = VerifiedEngine::run_verified(|| {
+        for _ in 0..200 {
+            sys.step_advected(0.25, &ux, &uy);
+        }
+    });
+    assert!(metrics.function_calls > 0);
+    let v_drift = (free_v_mass(sys.v(), sys.diffusion.mask.roles()) - v_mass0).abs() / v_mass0;
+    let u_drift = (right_u_mass(sys.u()) - right_u0).abs() / right_u0;
+    assert!(v_drift < 1e-12, "Unpinned v drained at EmitterU: {v_drift}");
+    assert!(u_drift < 1e-12, "Sealed wind-tunnel u drifted: {u_drift}");
+}

@@ -270,3 +270,50 @@ fn nerf_chunked_backward_over_256_rays_and_try_backward() {
         Err(SymbolicError::DimensionMismatch { .. })
     ));
 }
+
+#[test]
+#[verified_engine::verified]
+fn nerf_chunked_backward_512_rays_trait_try_backward_and_fd_parity() {
+    use crate::ai::sds::rendering::{Ray, RayBundle};
+    use crate::ai::sds::training::{DifferentiableNeRF, VolumetricRadianceNeRF};
+    use nalgebra::Vector3;
+
+    let mut nerf = VolumetricRadianceNeRF::new(4, 0.5, 2.0, 2, 29);
+    let rays: Vec<Ray> = (0..512)
+        .map(|i| Ray {
+            origin: Vector3::new(0.0, 0.0, -1.0),
+            direction: Vector3::new((i as f64) * 5e-4 - 0.128, -0.04, 1.0).normalize(),
+        })
+        .collect();
+    let bundle = RayBundle {
+        rays,
+        width: 32,
+        height: 16,
+    };
+    let img_grad_vec: Vec<f64> = (0..512 * 3)
+        .map(|i| ((i % 11) as f64 - 5.0) * 0.05)
+        .collect();
+    let img_grad_mat = DMatrix::from_column_slice(512 * 3, 1, &img_grad_vec);
+
+    let grads = DifferentiableNeRF::try_backward(&nerf, &bundle, &img_grad_mat)
+        .expect("512-ray trait try_backward succeeds");
+    assert!(grads.norm() > 0.0);
+    assert!(grads.iter().all(|v| v.is_finite()));
+
+    let eps = 1e-6_f64;
+    for idx in [0, 7, nerf.params.len() - 1] {
+        let orig = nerf.params[idx];
+        nerf.params[idx] = orig + eps;
+        let lp = eval_nerf_midpoint_loss(&nerf, &bundle, &img_grad_vec);
+        nerf.params[idx] = orig - eps;
+        let lm = eval_nerf_midpoint_loss(&nerf, &bundle, &img_grad_vec);
+        nerf.params[idx] = orig;
+        let fd = (lp - lm) / (2.0 * eps);
+        let denom = fd.abs().max(grads[idx].abs()).max(1e-8);
+        let rel = (grads[idx] - fd).abs() / denom;
+        assert!(rel < 1e-5, "512-ray param[{idx}] rel_err = {rel:e}");
+    }
+
+    let bad_grad = DMatrix::zeros(3, 1);
+    assert!(DifferentiableNeRF::try_backward(&nerf, &bundle, &bad_grad).is_err());
+}

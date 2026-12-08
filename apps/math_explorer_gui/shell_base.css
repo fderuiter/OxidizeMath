@@ -29,6 +29,24 @@ canvas {
     box-shadow: inset 0 0 0 4px var(--shell-canvas-focus-inner);
 }
 
+.accesskit-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 10;
+}
+
+.accesskit-node {
+    position: fixed;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+    background: transparent;
+}
+
 .sr-only {
     position: absolute;
     width: 1px;

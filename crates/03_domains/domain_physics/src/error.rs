@@ -275,7 +275,7 @@ pub enum StatMechError {
         /// Single-particle state energy $\varepsilon$.
         energy: f64,
         /// Physical constraint violated (e.g. Bose-Einstein $\mu > \varepsilon$).
-        reason: String,
+        reason: &'static str,
     },
     /// 2D Ginzburg-Landau grid dimensions overflowed addressable capacity.
     #[error("2D Ginzburg-Landau grid dimensions overflowed usize ({width}x{height})")]

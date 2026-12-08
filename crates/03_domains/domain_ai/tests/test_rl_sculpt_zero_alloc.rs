@@ -5,8 +5,11 @@ use domain_ai::ai::reinforcement_learning::{
     ALL_MOVES, BellmanSolution, DenseRlWorkspace, GridCellRole, GridState, GridWorldEnv,
     MarkovDecisionProcess, Move, Policy, SculptedGridMdp, TabularGridPolicy, TabularQAgent,
     compute_softmax_pg_delta, flush_reinforce_episode_in_place, move_to_index,
-    softmax_action_probs, step_softmax_pg_into, step_tabular_q_into,
+    policy_gradient_step_into, softmax_action_probs, step_softmax_pg_into, step_tabular_q_into,
+    try_step_softmax_pg_into, try_step_tabular_q_into,
 };
+use domain_ai::error::AIError;
+use math_commons::error::MathError;
 use math_commons::primitives::UnitInterval;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
@@ -172,10 +175,10 @@ fn test_1000_steps_dense_rl_workspace_zero_heap_allocations() {
     let eps = UnitInterval::new(0.15).unwrap();
     let pg_lr = UnitInterval::new(0.05).unwrap();
 
-    let delta = compute_softmax_pg_delta([0.0; 4], Move::Right, 2.0, pg_lr);
-    assert!(delta[3] > 0.0);
-
-    let (finite_ok, _metrics) = VerifiedEngine::run_verified(|| {
+    let ((finite_ok, delta, pg_slice_out), metrics) = VerifiedEngine::run_verified(|| {
+        let delta = compute_softmax_pg_delta([0.0; 4], Move::Right, 2.0, pg_lr);
+        let mut pg_out = [0.0_f64; 4];
+        policy_gradient_step_into(2.0, &[-0.25, -0.25, -0.25, 0.75], pg_lr, &mut pg_out);
         let mut all_finite = true;
         for _ in 0..1_000 {
             let out_q = step_tabular_q_into(&mdp, &mut ws_q, alpha, eps);
@@ -185,8 +188,11 @@ fn test_1000_steps_dense_rl_workspace_zero_heap_allocations() {
                 && out_pg.td_error.is_finite()
                 && out_pg.state_value.is_finite();
         }
-        all_finite
+        (all_finite, delta, pg_out)
     });
+    assert_eq!(metrics.heap_allocations, 0);
+    assert!(delta[3] > 0.0);
+    assert!((delta[3] - pg_slice_out[3]).abs() < 1e-12);
     assert!(finite_ok);
     assert!(ws_q.episodes_completed > 0);
     assert!(ws_pg.episodes_completed > 0);
@@ -227,7 +233,7 @@ fn test_reinforce_discounted_batch_equivalence_and_no_q_table_fabrication() {
         expected_theta_s1[k] += lr * (gamma * gamma * adv2 * (ind_right - p1));
     }
     let critic_lr = lr * 0.5;
-    let expected_v0 = 0.8 + critic_lr * (adv0 + adv1);
+    let expected_v0 = 0.8 + critic_lr * (adv0 + adv1) / 2.0;
     let expected_v1 = 1.4 + critic_lr * adv2;
 
     let (last_adv, _metrics) =
@@ -308,4 +314,60 @@ fn test_reinforce_timeout_truncation_bootstrap_and_20x20_bellman_convergence() {
         max_residual < 1e-6,
         "Expected Bellman residual near 0.0, got {max_residual}"
     );
+}
+
+#[test]
+fn test_reinforce_labyrinth_500_episodes_and_grid_dimension_mismatch_guards() {
+    // 8x8 switchback labyrinth matching grid_world_labyrinth_maze (learning_rate = 0.25)
+    let mut labyrinth = SculptedGridMdp::new(8, 8, 0.95, 0.0);
+    for &(wx, wy) in &[
+        (2, 0),
+        (2, 1),
+        (2, 2),
+        (2, 3),
+        (2, 4),
+        (5, 3),
+        (5, 4),
+        (5, 5),
+        (5, 6),
+        (5, 7),
+    ] {
+        labyrinth.set_cell_role(GridState { x: wx, y: wy }, GridCellRole::SolidWall);
+    }
+    labyrinth.set_cell_role(GridState { x: 5, y: 2 }, GridCellRole::Trap);
+    labyrinth.set_cell_role(GridState { x: 2, y: 5 }, GridCellRole::Trap);
+
+    let mut ws_lab = DenseRlWorkspace::new(8, 8, 256, Some(42));
+    let lr_lab = UnitInterval::new(0.25).unwrap();
+    while ws_lab.episodes_completed < 500 {
+        let out = step_softmax_pg_into(&labyrinth, &mut ws_lab, lr_lab);
+        assert!(out.td_error.is_finite() && out.state_value.is_finite());
+    }
+    assert!(ws_lab.is_finite_state());
+
+    // 10x10 GridWorld across 500 episodes at learning_rate = 0.20
+    let mdp10 = SculptedGridMdp::default_with_traps(10, 10, 0.95);
+    let mut ws10 = DenseRlWorkspace::new(10, 10, 256, Some(77));
+    let lr10 = UnitInterval::new(0.20).unwrap();
+    while ws10.episodes_completed < 500 {
+        let out = step_softmax_pg_into(&mdp10, &mut ws10, lr10);
+        assert!(out.td_error.is_finite() && out.state_value.is_finite());
+    }
+    assert!(ws10.is_finite_state());
+
+    // Mismatched 8x8 MDP vs 5x5 workspace: fallible returns DimensionMismatch, infallible never panics
+    let mut ws_small = DenseRlWorkspace::new(5, 5, 64, Some(11));
+    let alpha = UnitInterval::new(0.1).unwrap();
+    let eps = UnitInterval::new(0.1).unwrap();
+    assert!(matches!(
+        try_step_tabular_q_into(&labyrinth, &mut ws_small, alpha, eps),
+        Err(AIError::Math(MathError::DimensionMismatch { .. }))
+    ));
+    assert!(matches!(
+        try_step_softmax_pg_into(&labyrinth, &mut ws_small, lr_lab),
+        Err(AIError::Math(MathError::DimensionMismatch { .. }))
+    ));
+    let noop_q = step_tabular_q_into(&labyrinth, &mut ws_small, alpha, eps);
+    let noop_pg = step_softmax_pg_into(&labyrinth, &mut ws_small, lr_lab);
+    assert!(!noop_q.episode_finished && !noop_pg.episode_finished);
 }

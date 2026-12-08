@@ -1,4 +1,5 @@
 // [cite:engine_diffeq]
+pub use crate::ogata::{HawkesEvent, HawkesParams, OgataThinningSolver};
 pub use math_commons::math_kernel::types::ssa_sample_event;
 
 #[cfg(test)]

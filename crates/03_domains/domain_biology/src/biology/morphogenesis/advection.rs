@@ -40,28 +40,33 @@ impl<const N: usize, K: ReactionKinetics<N>, D: AdvectedSpatialDiffusion<N>>
             self.next_state = TuringState::new(n);
         }
 
-        let state_slices: [&[f64]; N] =
-            std::array::from_fn(|i| self.state.concentrations[i].as_slice());
-        let mut next_slices: [&mut [f64]; N] = std::array::from_fn(|_| &mut [] as &mut [f64]);
-        let mut iter = self.next_state.concentrations.iter_mut();
-        for slice in &mut next_slices {
-            if let Some(vec) = iter.next() {
-                *slice = vec.as_mut_slice();
+        let (substeps, sub_dt) =
+            self.diffusion
+                .explicit_advected_substep_plan(dt, self.diffusion_coeffs, ux, uy);
+        for _ in 0..substeps {
+            let state_slices: [&[f64]; N] =
+                std::array::from_fn(|i| self.state.concentrations[i].as_slice());
+            let mut next_slices: [&mut [f64]; N] = std::array::from_fn(|_| &mut [] as &mut [f64]);
+            let mut iter = self.next_state.concentrations.iter_mut();
+            for slice in &mut next_slices {
+                if let Some(vec) = iter.next() {
+                    *slice = vec.as_mut_slice();
+                }
             }
+
+            self.diffusion.step_advected_fused(
+                state_slices,
+                next_slices,
+                ux,
+                uy,
+                sub_dt,
+                self.diffusion_coeffs,
+                &self.kinetics,
+            );
+
+            std::mem::swap(&mut self.state, &mut self.next_state);
+            self.time += sub_dt;
         }
-
-        self.diffusion.step_advected_fused(
-            state_slices,
-            next_slices,
-            ux,
-            uy,
-            dt,
-            self.diffusion_coeffs,
-            &self.kinetics,
-        );
-
-        std::mem::swap(&mut self.state, &mut self.next_state);
-        self.time += dt;
         Ok(())
     }
 

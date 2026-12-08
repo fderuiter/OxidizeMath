@@ -1,0 +1,233 @@
+//! Strict `VerifiedAllocator` zero-allocation proofs for all `domain_cs` hot-loop solvers.
+
+use domain_cs::cs::CsScratch;
+use domain_cs::cs::coding::{
+    crc32_ieee, hamming_secded_decode, hamming_secded_encode, ldpc_decode_min_sum_in_place,
+    polar_decode_sc_in_place, polar_encode_in_place, rans_decode_in_place, rans_encode_in_place,
+    reed_solomon_decode_in_place, reed_solomon_encode_in_place, tans_decode_in_place,
+    tans_encode_in_place,
+};
+use domain_cs::cs::cryptography::{
+    BilinearPairingCurve, MlDsaSecurityLevel, MlKemVariant, PairingPoint, ecdsa_p256_public_key,
+    ecdsa_p256_sign, ecdsa_p256_verify, ed25519_public_key, ed25519_sign, ed25519_verify,
+    ml_dsa_keygen_in_place, ml_dsa_sign_in_place, ml_dsa_verify_in_place, ml_kem_decaps_in_place,
+    ml_kem_encaps_derand_in_place, ml_kem_keygen_derand_in_place, tate_pairing_with_distortion,
+};
+use domain_cs::cs::formal_verification::{
+    CtlNode, DfaView, DiffConstraint, Gate, KripkeView, LtlProperty, SatStatus, SmtStatus,
+    check_ctl_in_place, check_ltl_in_place, dfa_is_empty_in_place, solve_diff_logic_in_place,
+    solve_sat_in_place, tseitin_encode_in_place,
+};
+use domain_cs::error::CsDomainError;
+use verified_engine::allocator::VerifiedAllocator;
+use verified_engine::engine::VerifiedEngine;
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
+
+fn run_ecc_pairing_zero_alloc() -> Result<(), CsDomainError> {
+    let sk_ec = [0x1234_5678_9ABC_DEF1, 0x0F0E_0D0C_0B0A_0908, 1, 0];
+    let pk_ec = ecdsa_p256_public_key(&sk_ec)?;
+    let sig_ec = ecdsa_p256_sign(&sk_ec, b"p256")?;
+    ecdsa_p256_verify(&pk_ec, b"p256", &sig_ec)?;
+
+    let pk_ed = ed25519_public_key(&sk_ec)?;
+    let sig_ed = ed25519_sign(&sk_ec, b"ed25519")?;
+    ed25519_verify(&pk_ed, b"ed25519", &sig_ed)?;
+
+    let curve = BilinearPairingCurve::new(59, 5)?;
+    let pt = PairingPoint::from_fp(25, 30, 59);
+    let _e = tate_pairing_with_distortion(&curve, pt, pt)?;
+    Ok(())
+}
+
+fn run_crypto_zero_alloc(scratch: &mut CsScratch) -> Result<(), CsDomainError> {
+    let sizes = MlKemVariant::MlKem512.sizes();
+    let mut ek = [0_u8; 800];
+    let mut dk = [0_u8; 1632];
+    let mut ct = [0_u8; 768];
+    let mut ss_enc = [0_u8; 32];
+    let mut ss_dec = [0_u8; 32];
+    let d = [0x11_u8; 32];
+    let z = [0x22_u8; 32];
+    let m = [0x33_u8; 32];
+    ml_kem_keygen_derand_in_place(
+        MlKemVariant::MlKem512,
+        &d,
+        &z,
+        &mut ek[..sizes.ek_bytes],
+        &mut dk[..sizes.dk_bytes],
+        scratch,
+    )?;
+    ml_kem_encaps_derand_in_place(
+        MlKemVariant::MlKem512,
+        &ek,
+        &m,
+        &mut ct,
+        &mut ss_enc,
+        scratch,
+    )?;
+    ml_kem_decaps_in_place(MlKemVariant::MlKem512, &dk, &ct, &mut ss_dec, scratch)?;
+    assert_eq!(ss_enc, ss_dec);
+
+    let dsa_sz = MlDsaSecurityLevel::MlDsa44.sizes();
+    let mut pk = [0_u8; 32 + 4 * 4 * 256];
+    let mut sk = [0_u8; 96 + 4 * 12 * 256];
+    let mut sig = [0_u8; 32 + 4 * 4 * 256];
+    ml_dsa_keygen_in_place(
+        MlDsaSecurityLevel::MlDsa44,
+        &d,
+        &mut pk[..dsa_sz.pk_bytes],
+        &mut sk[..dsa_sz.sk_bytes],
+        scratch,
+    )?;
+    ml_dsa_sign_in_place(
+        MlDsaSecurityLevel::MlDsa44,
+        &sk,
+        b"zero-alloc",
+        &mut sig[..dsa_sz.sig_bytes],
+        scratch,
+    )?;
+    ml_dsa_verify_in_place(
+        MlDsaSecurityLevel::MlDsa44,
+        &pk,
+        b"zero-alloc",
+        &sig,
+        scratch,
+    )?;
+    run_ecc_pairing_zero_alloc()
+}
+
+fn run_coding_zero_alloc(scratch: &mut CsScratch) -> Result<(), CsDomainError> {
+    assert_eq!(crc32_ieee(b"123456789"), 0xCBF4_3926);
+    let cw = hamming_secded_encode(0x0D)?;
+    assert_eq!(hamming_secded_decode(cw ^ 4)?.data, 0x0D);
+
+    let mut rs_cw = [0_u8; 12];
+    reed_solomon_encode_in_place(b"OXIDIZE!", 4, &mut rs_cw, scratch)?;
+    rs_cw[1] ^= 0xAA;
+    rs_cw[5] ^= 0x55;
+    let rs_rep = reed_solomon_decode_in_place(&mut rs_cw, 4, scratch)?;
+    assert_eq!(rs_rep.errors_corrected, 2);
+    assert_eq!(&rs_cw[..8], b"OXIDIZE!");
+
+    let row_ptr = [0_usize, 3, 6];
+    let col_idx = [0_usize, 1, 2, 1, 2, 3];
+    let llrs = [4.0, -0.5, 4.0, 4.0];
+    let mut ldpc_out = [0_u8; 4];
+    let rep =
+        ldpc_decode_min_sum_in_place(&llrs, 2, &row_ptr, &col_idx, 10, &mut ldpc_out, scratch)?;
+    assert!(rep.converged);
+
+    let frozen = [1_u8, 1, 1, 0, 1, 0, 0, 0];
+    let info = [1_u8, 0, 1, 1];
+    let mut p_cw = [0_u8; 8];
+    polar_encode_in_place(&info, &frozen, &mut p_cw)?;
+    let mut p_llrs = [0.0_f64; 8];
+    for i in 0..8 {
+        p_llrs[i] = if p_cw[i] == 0 { 5.0 } else { -5.0 };
+    }
+    let mut p_dec = [0_u8; 4];
+    polar_decode_sc_in_place(&p_llrs, &frozen, &mut p_dec, scratch)?;
+    assert_eq!(p_dec, info);
+
+    let freqs = [16_u16, 8, 4, 4];
+    let syms = [0_u8, 1, 0, 2, 3, 0, 0, 1];
+    let mut rans_buf = [0_u8; 64];
+    let rmeta = rans_encode_in_place(&syms, &freqs, 5, &mut rans_buf)?;
+    let mut r_out = [0_u8; 8];
+    rans_decode_in_place(&rans_buf, rmeta, &freqs, 5, &mut r_out, scratch)?;
+    assert_eq!(r_out, syms);
+
+    let mut tans_buf = [0_u8; 64];
+    let tmeta = tans_encode_in_place(&syms, &freqs, 5, &mut tans_buf, scratch)?;
+    let mut t_out = [0_u8; 8];
+    tans_decode_in_place(&tans_buf, tmeta, &freqs, 5, &mut t_out, scratch)?;
+    assert_eq!(t_out, syms);
+    Ok(())
+}
+
+fn run_formal_zero_alloc(scratch: &mut CsScratch) -> Result<(), CsDomainError> {
+    let gates = [Gate::Input, Gate::Input, Gate::Xor(0, 1)];
+    let mut lits = [0_i32; 32];
+    let mut offs = [0_usize; 16];
+    let sum = tseitin_encode_in_place(&gates, 2, &mut lits, &mut offs)?;
+    let mut model = [0_i8; 3];
+    let st = solve_sat_in_place(
+        sum.num_vars,
+        &lits[..sum.num_lits],
+        &offs[..=sum.num_clauses],
+        64,
+        &mut model,
+        scratch,
+    )?;
+    assert_eq!(st, SatStatus::Sat);
+
+    let dcs = [
+        DiffConstraint {
+            x: 0,
+            y: 1,
+            bound: 2,
+        },
+        DiffConstraint {
+            x: 1,
+            y: 0,
+            bound: -1,
+        },
+    ];
+    let mut vals = [0_i64; 2];
+    assert_eq!(
+        solve_diff_logic_in_place(2, &dcs, &mut vals, scratch)?,
+        SmtStatus::Sat
+    );
+
+    let dfa = DfaView {
+        num_states: 2,
+        alphabet_size: 2,
+        start: 0,
+        transitions: &[0, 1, 1, 0],
+        accepting: &[0, 1],
+    };
+    assert!(!dfa_is_empty_in_place(&dfa, scratch)?);
+
+    let kripke = KripkeView {
+        num_states: 2,
+        row_ptr: &[0, 1, 2],
+        col_idx: &[1, 0],
+        labels: &[1, 3],
+        initial: &[1, 0],
+    };
+    let ctl = [CtlNode::Atom(0), CtlNode::Ag(0)];
+    let mut sat_s = [0_u8; 2];
+    assert!(check_ctl_in_place(&kripke, &ctl, 1, &mut sat_s, scratch)?);
+    let mut wit = [0_usize; 4];
+    let ltl = check_ltl_in_place(&kripke, LtlProperty::Globally(1), &mut wit, scratch)?;
+    assert!(ltl.holds);
+    Ok(())
+}
+
+#[test]
+fn test_all_domain_cs_hot_loops_zero_heap_allocations() {
+    let mut scratch = CsScratch::with_capacity(512 * 1024);
+    let (res, metrics) = VerifiedEngine::run_verified(|| {
+        run_crypto_zero_alloc(&mut scratch)?;
+        run_coding_zero_alloc(&mut scratch)?;
+        run_formal_zero_alloc(&mut scratch)?;
+        Ok::<(), CsDomainError>(())
+    });
+
+    assert!(
+        res.is_ok(),
+        "All zero-alloc CS solvers must succeed: {res:?}"
+    );
+    assert_eq!(
+        metrics.heap_allocations, 0,
+        "Expected 0 heap allocations across all domain_cs hot loops, got {}",
+        metrics.heap_allocations
+    );
+    assert_eq!(
+        metrics.allocated_bytes, 0,
+        "Expected 0 heap bytes across all domain_cs hot loops, got {}",
+        metrics.allocated_bytes
+    );
+}

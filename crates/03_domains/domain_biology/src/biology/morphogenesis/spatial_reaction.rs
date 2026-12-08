@@ -148,13 +148,14 @@ impl ReactionModel for SpatialSchnakenbergKinetics {
 
     #[verified_engine::verified]
     fn add_reaction_batch(&self, state: &ChemicalState, rates: &mut ChemicalState) {
-        if state.num_species() < 2 {
+        if state.num_species() < 2 || rates.num_species() < 2 {
             return;
         }
         let u_vec = state.species(0);
         let v_vec = state.species(1);
-        let n = state.grid_size();
-        let (rates_u, rates_v) = rates.grid.as_mut_slice().split_at_mut(n);
+        let rates_stride = rates.grid_size();
+        let n = state.grid_size().min(rates_stride);
+        let (rates_u, rates_v) = rates.grid.as_mut_slice().split_at_mut(rates_stride);
         for i in 0..n {
             let out = self.reaction_at(i, [u_vec[i], v_vec[i]]);
             rates_u[i] += out[0];
@@ -277,5 +278,30 @@ mod tests {
         sys_lb.v_mut().fill(0.9);
         sys_lb.step(0.01);
         assert!((sys_lb.u()[0] - sys_lb.u()[n - 1]).abs() > 1e-6);
+    }
+
+    #[test]
+    fn test_add_reaction_batch_guards_single_species_and_uses_rates_stride() {
+        let kin = SpatialSchnakenbergKinetics::new(0.1, 0.9, 8);
+        let mut state = ChemicalState::new(2, 4);
+        state.species_mut(0).fill(1.0);
+        state.species_mut(1).fill(0.5);
+
+        let mut single_rates = ChemicalState::new(1, 4);
+        kin.add_reaction_batch(&state, &mut single_rates);
+        assert!(single_rates.species(0).iter().all(|&x| x == 0.0));
+
+        let mut wider_rates = ChemicalState::new(2, 6);
+        kin.add_reaction_batch(&state, &mut wider_rates);
+        let expected =
+            <SpatialSchnakenbergKinetics as ReactionKinetics<2>>::reaction(&kin, [1.0, 0.5]);
+        for i in 0..4 {
+            assert!((wider_rates.species(0)[i] - expected[0]).abs() < 1e-12);
+            assert!((wider_rates.species(1)[i] - expected[1]).abs() < 1e-12);
+        }
+        for i in 4..6 {
+            assert_eq!(wider_rates.species(0)[i], 0.0);
+            assert_eq!(wider_rates.species(1)[i], 0.0);
+        }
     }
 }

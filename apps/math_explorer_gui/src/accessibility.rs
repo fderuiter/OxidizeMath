@@ -1,3 +1,7 @@
+/// AccessKit-to-DOM overlay projection and action-request bridge.
+pub mod dom_overlay;
+#[cfg(target_arch = "wasm32")]
+pub(crate) mod dom_overlay_wasm;
 /// `Accessibility & Speech` popover UI and top-bar trigger controls.
 pub mod popover;
 /// Opt-in, gain-linked speech synthesis controller with live-alert ducking.
@@ -48,32 +52,31 @@ impl TwinSlotLiveRegion {
 
     /// Alternates to the sibling slot, clears the previous slot, and populates the new active slot.
     pub fn dispatch(&mut self, message: &str) -> usize {
+        self.dispatch_with_priority(message, false)
+    }
+
+    /// Dispatches `message` to either the polite or assertive twin-slot channel while updating
+    /// the unified `active_slot`/`slots` view for callers inspecting the latest announcement.
+    pub fn dispatch_with_priority(&mut self, message: &str, is_assertive: bool) -> usize {
         let next_slot = 1 - self.active_slot;
         self.slots[self.active_slot].clear();
         self.slots[next_slot] = message.to_string();
         self.active_slot = next_slot;
-        next_slot
-    }
 
-    /// Dispatches a message to its dedicated polite or assertive twin-slot channel
-    /// while keeping combined `active_slot`/`slots` synchronized.
-    pub fn dispatch_with_priority(&mut self, message: &str, assertive: bool) -> usize {
-        self.dispatch(message);
-        if assertive {
-            let next = 1 - self.assertive_active_slot;
+        if is_assertive {
+            let next_a = 1 - self.assertive_active_slot;
             self.assertive_slots[self.assertive_active_slot].clear();
-            self.assertive_slots[next] = message.to_string();
-            self.assertive_active_slot = next;
+            self.assertive_slots[next_a] = message.to_string();
+            self.assertive_active_slot = next_a;
             self.assertive_seq = self.assertive_seq.wrapping_add(1);
-            next
         } else {
-            let next = 1 - self.polite_active_slot;
+            let next_p = 1 - self.polite_active_slot;
             self.polite_slots[self.polite_active_slot].clear();
-            self.polite_slots[next] = message.to_string();
-            self.polite_active_slot = next;
+            self.polite_slots[next_p] = message.to_string();
+            self.polite_active_slot = next_p;
             self.polite_seq = self.polite_seq.wrapping_add(1);
-            next
         }
+        next_slot
     }
 
     /// Returns the active polite channel message (empty if none dispatched).
@@ -224,6 +227,38 @@ pub fn sync_context_live_messages(ctx: &eframe::egui::Context, clear_keys: bool)
             }
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if !clear_keys {
+        mount_native_accesskit_live_nodes(ctx);
+    }
+}
+
+/// Mounts persistent `Role::Status` (`Live::Polite`) and `Role::Alert` (`Live::Assertive`)
+/// atomic live nodes in the native `AccessKit` tree backed by [`TwinSlotLiveRegion`].
+#[cfg(not(target_arch = "wasm32"))]
+pub fn mount_native_accesskit_live_nodes(ctx: &eframe::egui::Context) {
+    let (polite_slots, assertive_slots) =
+        with_live_region(|r| (r.polite_slots.clone(), r.assertive_slots.clone()));
+    for (idx, text) in polite_slots.iter().enumerate() {
+        let id = eframe::egui::Id::new(("oxidize_accesskit_live_polite", idx));
+        ctx.accesskit_node_builder(id, |builder| {
+            builder.set_role(eframe::egui::accesskit::Role::Status);
+            builder.set_live(eframe::egui::accesskit::Live::Polite);
+            builder.set_live_atomic();
+            builder.set_label(text.as_str());
+            builder.set_value(text.as_str());
+        });
+    }
+    for (idx, text) in assertive_slots.iter().enumerate() {
+        let id = eframe::egui::Id::new(("oxidize_accesskit_live_assertive", idx));
+        ctx.accesskit_node_builder(id, |builder| {
+            builder.set_role(eframe::egui::accesskit::Role::Alert);
+            builder.set_live(eframe::egui::accesskit::Live::Assertive);
+            builder.set_live_atomic();
+            builder.set_label(text.as_str());
+            builder.set_value(text.as_str());
+        });
+    }
 }
 
 thread_local! {
@@ -258,7 +293,7 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
         let active = r.dispatch_with_priority(message, is_assertive);
-        let _ = active;
+        let _ = &r.slots[active];
     });
 
     if let Some(window) = web_sys::window() {
@@ -309,7 +344,8 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
     speech::notify_live_announcement(is_assertive);
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
-        let _ = r.dispatch_with_priority(message, is_assertive);
+        let active = r.dispatch_with_priority(message, is_assertive);
+        let _ = &r.slots[active];
     });
     #[cfg(test)]
     TEST_ANNOUNCEMENTS.with(|a| {

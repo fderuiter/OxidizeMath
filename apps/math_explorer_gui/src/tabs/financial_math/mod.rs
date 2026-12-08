@@ -7,6 +7,8 @@ pub mod bankroll_ensemble;
 pub mod bankroll_growth;
 pub mod bet_size;
 pub mod correlated_risk;
+#[cfg(feature = "finance")]
+pub mod derivatives_surface;
 pub mod market_devig;
 pub mod market_execution;
 pub mod markowitz;
@@ -16,6 +18,8 @@ pub mod portfolio_workbench;
 pub mod tail_risk;
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(feature = "finance")]
+pub mod yield_microstructure;
 
 pub struct FinancialMathTab {
     framework: crate::framework::SimulationFramework,
@@ -69,10 +73,10 @@ inventory::submit! {
         display_name: "Financial Math",
         academic_domain: crate::app::AcademicDomain::PureMath,
         legacy_aliases: &[],
-        module_tokens: &["engine_diffeq"],
+        module_tokens: &["finance", "domain_finance", "quantitative_finance", "engine_diffeq"],
         order: 24,
         build: || Box::new(FinancialMathTab::default()),
     }
 }
 
-// [cite:clinical_trials_statistics]
+// [cite:quantitative_finance]

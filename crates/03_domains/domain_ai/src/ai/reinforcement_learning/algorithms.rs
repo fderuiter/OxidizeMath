@@ -120,7 +120,6 @@ where
 
     /// Selects an action using the injected strategy.
     /// This method uses the internal owned RNG.
-    #[verified_engine::verified]
     pub fn select_action(&mut self, state: &S, available_actions: &[A]) -> Option<A> {
         let q_values: Vec<f64> = available_actions
             .iter()
@@ -212,25 +211,42 @@ where
     }
 }
 
+/// Zero-allocation Policy Gradient Update (REINFORCE rule sketch) written into `out`.
+///
+/// Computes $\Delta\theta_i = \alpha \, G_t \, (\nabla \ln \pi(a_t \mid s_t, \theta))_i$
+/// for `i < grad_log_pi.len().min(out.len())`.
+#[verified_engine::verified]
+pub fn policy_gradient_step_into(
+    return_gt: f64,
+    grad_log_pi: &[f64],
+    learning_rate: UnitInterval,
+    out: &mut [f64],
+) {
+    let count = grad_log_pi.len().min(out.len());
+    let scale = learning_rate.value() * return_gt;
+    for (dst, &g) in out[..count].iter_mut().zip(grad_log_pi[..count].iter()) {
+        *dst = scale * g;
+    }
+}
+
 /// Policy Gradient Update (REINFORCE rule sketch).
 /// $\theta \leftarrow \theta + \alpha \gamma^t G_t \nabla \ln \pi(a_t | s_t, \theta)$
 ///
 /// This function calculates the gradient component for a single step.
 /// * `return_gt`: The cumulative return $G_t$.
 /// * `grad_log_pi`: The gradient of the log probability of the action taken.
-#[verified_engine::verified]
 pub fn policy_gradient_step(
     return_gt: f64,
     grad_log_pi: &[f64],
     learning_rate: UnitInterval,
 ) -> Vec<f64> {
-    grad_log_pi
-        .iter()
-        .map(|g| learning_rate.value() * return_gt * g)
-        .collect()
+    let mut out = vec![0.0; grad_log_pi.len()];
+    policy_gradient_step_into(return_gt, grad_log_pi, learning_rate, &mut out);
+    out
 }
 
 pub use super::rollouts::{
     RlStepOutcome, compute_softmax_pg_delta, flush_reinforce_episode_in_place,
-    softmax_action_probs, step_softmax_pg_into, step_tabular_q_into,
+    softmax_action_probs, step_softmax_pg_into, step_tabular_q_into, try_step_softmax_pg_into,
+    try_step_tabular_q_into,
 };

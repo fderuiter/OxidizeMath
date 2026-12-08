@@ -13,10 +13,11 @@ use crate::async_sim::atlas::{
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use math_explorer::biology::lenia::{
-    evaluate_lenia_probe_32_preseeded, fft_2d_forward_32, fft_2d_inverse_32,
-    precompute_probe_kernel_hat_32, seed_probe_species_32, CompiledGrowthRule, CompiledKernelRule,
-    GrowthParams, LeniaProbeOutcome, LeniaProbeSpec, LeniaSpecies, MAX_KERNEL_RADIUS,
-    MAX_KERNEL_RINGS, MAX_LENIA_RULE_PARAMS, MIN_KERNEL_RADIUS, PROBE_CELLS, PROBE_STEPS,
+    evaluate_lenia_probe_32, evaluate_lenia_probe_32_preseeded, fft_2d_forward_32,
+    fft_2d_inverse_32, precompute_probe_kernel_hat_32, seed_probe_species_32, CompiledGrowthRule,
+    CompiledKernelRule, GrowthParams, LeniaProbeOutcome, LeniaProbeSpec, LeniaSpecies,
+    MAX_KERNEL_RADIUS, MAX_KERNEL_RINGS, MAX_LENIA_RULE_PARAMS, MIN_KERNEL_RADIUS, PROBE_CELLS,
+    PROBE_STEPS,
 };
 use num_complex::Complex;
 use scientific_metadata::theory::ParameterConstraint;
@@ -181,7 +182,7 @@ fn precompute_invariant_kernel_hat(
     inp: &CartographerBuildInput<'_>,
     ring_slice: &[f64],
 ) -> Option<[Complex<f64>; PROBE_CELLS]> {
-    (inp.axis_keys.0 != "radius" && inp.axis_keys.1 != "radius").then(|| {
+    (inp.axis_keys.0 != "radius" && inp.axis_keys.1 != "radius" && inp.radius <= 16.0).then(|| {
         let mut k_hat = [Complex::new(0.0, 0.0); PROBE_CELLS];
         let spec = LeniaProbeSpec {
             species: inp.species,
@@ -388,9 +389,15 @@ impl RegimeCartographer for LeniaCartographer {
             .as_ref()
             .map(|rule| (rule, rule.params()));
 
+        let sweeps_radius = self.axes.x.key == "radius" || self.axes.y.key == "radius";
+        let seed_radius = if sweeps_radius {
+            radius
+        } else {
+            self.seed_radius
+        };
         let spec = LeniaProbeSpec {
             species: self.species,
-            seed_radius: self.seed_radius,
+            seed_radius,
             kernel_radius: radius,
             ring_weights: &self.ring_weights[..self.ring_count],
             growth: GrowthParams::new(mu, sigma),
@@ -398,12 +405,16 @@ impl RegimeCartographer for LeniaCartographer {
             custom_growth: custom_g,
             custom_kernel: custom_k,
         };
-        let summary = evaluate_lenia_probe_32_preseeded(
-            &spec,
-            &self.initial_state,
-            self.initial_mass,
-            self.precomputed_kernel_hat.as_ref(),
-        );
+        let summary = if sweeps_radius || seed_radius > 16.0 || radius > 16.0 {
+            evaluate_lenia_probe_32(&spec)
+        } else {
+            evaluate_lenia_probe_32_preseeded(
+                &spec,
+                &self.initial_state,
+                self.initial_mass,
+                self.precomputed_kernel_hat.as_ref(),
+            )
+        };
         AtlasCell {
             regime: LeniaRegime::from_probe(summary.outcome) as u8,
             primary: summary.final_mass,
