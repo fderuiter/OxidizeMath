@@ -29,6 +29,7 @@ ai = ["pure_math", "oxidizemath/ai"]
 analytics = ["pure_math", "oxidizemath/analytics"]
 biology = ["pure_math", "oxidizemath/biology"]
 climate = ["pure_math", "oxidizemath/climate"]
+cs = ["pure_math", "oxidizemath/cs"]
 economics = ["pure_math", "oxidizemath/economics"]
 engineering = ["pure_math", "oxidizemath/engineering"]
 epidemiology = ["pure_math", "oxidizemath/epidemiology"]
@@ -72,7 +73,7 @@ required-features = ["ai"]
 
 [[example]]
 name = "profile_isosurface"
-required-features = ["applied"]
+required-features = ["cs"]
 
 [[example]]
 name = "cera_demo"
@@ -96,7 +97,7 @@ required-features = ["engineering", "physics"]
 
 [[example]]
 name = "isosurface_torus"
-required-features = ["applied"]
+required-features = ["cs"]
 
 [[example]]
 name = "bench_evolution"

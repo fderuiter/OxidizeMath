@@ -25,7 +25,7 @@ pub use domain_analytics::error::{
 };
 
 #[cfg(feature = "applied")]
-pub use domain_applied::error::{AppliedError, IsosurfaceError, VoxelGridError};
+pub use domain_applied::error::AppliedError;
 
 #[cfg(feature = "biology")]
 pub use domain_biology::error::{
@@ -35,7 +35,10 @@ pub use domain_biology::error::{
 #[cfg(feature = "climate")]
 pub use domain_climate::error::ClimateError;
 #[cfg(feature = "cs")]
-pub use domain_cs::error::{CodingError, CryptoError, CsDomainError, FormalVerificationError};
+pub use domain_cs::error::{
+    CodingError, CryptoError, CsDomainError, DspError, FormalVerificationError, IsosurfaceError,
+    StreamingError, SystemsError, VisionError, VoxelGridError,
+};
 #[cfg(feature = "economics")]
 pub use domain_economics::error::{
     EconometricsError, EconomicsError, MacroeconomicsError, SocialChoiceError, TimeSeriesError,
@@ -189,11 +192,36 @@ define_facade_error! {
         /// CNC manufacturing and UART serial calculator error.
         #[cfg(feature = "engineering")]
         Hardware(HardwareError),
+
+        /// Computer Science domain crate umbrella error.
+        #[cfg(feature = "cs")]
+        CsDomain(CsDomainError),
+        /// Post-quantum cryptography, signature, or bilinear pairing error.
+        #[cfg(feature = "cs")]
+        Crypto(CryptoError),
+        /// Channel error-correction or entropy coding error.
+        #[cfg(feature = "cs")]
+        Coding(CodingError),
+        /// Digital signal processing error.
+        #[cfg(feature = "cs")]
+        Dsp(DspError),
+        /// SAT, SMT, automata, or temporal model-checking error.
+        #[cfg(feature = "cs")]
+        FormalVerification(FormalVerificationError),
         /// Isosurface extraction error.
-        #[cfg(feature = "applied")]
+        #[cfg(feature = "cs")]
         Isosurface(IsosurfaceError),
+        /// Sublinear streaming sketch or filter error.
+        #[cfg(feature = "cs")]
+        Streaming(StreamingError),
+        /// Distributed systems or queueing network error.
+        #[cfg(feature = "cs")]
+        Systems(SystemsError),
+        /// Computer vision registration or epipolar geometry error.
+        #[cfg(feature = "cs")]
+        Vision(VisionError),
         /// Volumetric voxel grid construction error.
-        #[cfg(feature = "applied")]
+        #[cfg(feature = "cs")]
         VoxelGrid(VoxelGridError),
 
         /// Quantitative finance crate umbrella error.
@@ -257,19 +285,6 @@ define_facade_error! {
         #[cfg(feature = "climate")]
         Climate(ClimateError),
 
-        /// Computer Science crate umbrella error.
-        #[cfg(feature = "cs")]
-        CsDomain(CsDomainError),
-        /// Post-quantum cryptography, signature, or bilinear pairing error.
-        #[cfg(feature = "cs")]
-        Crypto(CryptoError),
-        /// Channel error-correction or entropy coding error.
-        #[cfg(feature = "cs")]
-        Coding(CodingError),
-        /// SAT, SMT, automata, or temporal model-checking error.
-        #[cfg(feature = "cs")]
-        FormalVerification(FormalVerificationError),
-
         /// Computational economics crate umbrella error.
         #[cfg(feature = "economics")]
         Economics(EconomicsError),
@@ -285,7 +300,6 @@ define_facade_error! {
         /// Social choice (voting, matching, Shapley) error.
         #[cfg(feature = "economics")]
         SocialChoice(SocialChoiceError),
-
         /// Epidemiology crate umbrella error.
         #[cfg(feature = "epidemiology")]
         EpidemiologyDomain(EpidemiologyDomainError),

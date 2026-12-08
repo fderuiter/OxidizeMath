@@ -93,7 +93,19 @@
   ],
   "engine_spectral:src/discrete_fft.rs": [
     {
+      "signature": "impl FastFourierTransform { pub fn ensure_capacity (& mut self , _ : usize) -> Result < () , TransformError > }"
+    },
+    {
+      "signature": "impl FastFourierTransform { pub fn forward_into (& mut self , _ : & [Complex64] , _ : & mut [Complex64] ,) -> Result < () , TransformError > }"
+    },
+    {
+      "signature": "impl FastFourierTransform { pub fn inverse_into (& mut self , _ : & [Complex64] , _ : & mut [Complex64] ,) -> Result < () , TransformError > }"
+    },
+    {
       "signature": "impl FastFourierTransform { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl FastFourierTransform { pub fn with_capacity (_ : usize) -> Self }"
     },
     {
       "signature": "pub struct FastFourierTransform"
@@ -297,10 +309,22 @@
       "signature": "pub use windows :: WindowKind"
     },
     {
+      "signature": "pub use windows :: blackman_harris_periodic_weight"
+    },
+    {
+      "signature": "pub use windows :: blackman_harris_weight"
+    },
+    {
       "signature": "pub use windows :: blackman_periodic_weight"
     },
     {
       "signature": "pub use windows :: blackman_weight"
+    },
+    {
+      "signature": "pub use windows :: hamming_periodic_weight"
+    },
+    {
+      "signature": "pub use windows :: hamming_weight"
     },
     {
       "signature": "pub use windows :: hann_periodic_weight"
@@ -309,7 +333,16 @@
       "signature": "pub use windows :: hann_weight"
     },
     {
+      "signature": "pub use windows :: kaiser_weight"
+    },
+    {
+      "signature": "pub use windows :: try_apply_kaiser_window_inplace"
+    },
+    {
       "signature": "pub use windows :: try_apply_window_inplace"
+    },
+    {
+      "signature": "pub use windows :: try_fill_kaiser_window"
     },
     {
       "signature": "pub use windows :: try_fill_window"
@@ -423,10 +456,22 @@
       "signature": "pub enum WindowKind"
     },
     {
+      "signature": "pub fn blackman_harris_periodic_weight < T : RealField > (_ : usize , _ : usize) -> T"
+    },
+    {
+      "signature": "pub fn blackman_harris_weight < T : RealField > (_ : usize , _ : usize) -> T"
+    },
+    {
       "signature": "pub fn blackman_periodic_weight < T : RealField > (_ : usize , _ : usize) -> T"
     },
     {
       "signature": "pub fn blackman_weight < T : RealField > (_ : usize , _ : usize) -> T"
+    },
+    {
+      "signature": "pub fn hamming_periodic_weight < T : RealField > (_ : usize , _ : usize) -> T"
+    },
+    {
+      "signature": "pub fn hamming_weight < T : RealField > (_ : usize , _ : usize) -> T"
     },
     {
       "signature": "pub fn hann_periodic_weight < T : RealField > (_ : usize , _ : usize) -> T"
@@ -435,7 +480,16 @@
       "signature": "pub fn hann_weight < T : RealField > (_ : usize , _ : usize) -> T"
     },
     {
+      "signature": "pub fn kaiser_weight < T : RealField > (_ : usize , _ : usize , _ : T) -> T"
+    },
+    {
+      "signature": "pub fn try_apply_kaiser_window_inplace < T : RealField > (_ : T , _ : & mut [T] ,) -> Result < () , SpectralError >"
+    },
+    {
       "signature": "pub fn try_apply_window_inplace < T : RealField > (_ : WindowKind , _ : & mut [T] ,) -> Result < () , SpectralError >"
+    },
+    {
+      "signature": "pub fn try_fill_kaiser_window < T : RealField > (_ : T , _ : & mut [T] ,) -> Result < () , SpectralError >"
     },
     {
       "signature": "pub fn try_fill_window < T : RealField > (_ : WindowKind , _ : & mut [T] ,) -> Result < () , SpectralError >"

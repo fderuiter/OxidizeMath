@@ -9,11 +9,11 @@ use crate::camera::Camera3D;
 use crate::volumetric_scene::VolumeCutFilter;
 use eframe::egui;
 use egui_plot::PlotPoint;
-use math_explorer::applied::isosurface::{
-    extract_capped_isosurface, extract_capped_isosurface_into, CutPlaneCap, VoxelGrid,
-};
 use math_explorer::biology::diffusion::FiniteDifference3D;
 use math_explorer::biology::morphogenesis::{SchnakenbergKinetics, TuringSystem};
+use math_explorer::cs::geometry::isosurface::{
+    extract_capped_isosurface, extract_capped_isosurface_into, CutPlaneCap, VoxelGrid,
+};
 use math_explorer::math_kernel::types::flatten_3d_index;
 #[cfg(test)]
 use oxidize_core::mesh::export_mesh_to_obj_string;
