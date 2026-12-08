@@ -19,6 +19,20 @@ impl LoraStateDict {
         }
     }
 
+    /// Creates an empty `LoraStateDict` with preallocated bucket capacity.
+    #[verified_engine::verified(alloc_ok = "constructor")]
+    pub(crate) fn with_capacity(capacity: usize) -> Self {
+        Self {
+            tensors: HashMap::with_capacity(capacity),
+        }
+    }
+
+    /// Returns the number of tensor entries stored in the state dictionary.
+    #[verified_engine::verified]
+    pub(crate) fn len(&self) -> usize {
+        self.tensors.len()
+    }
+
     /// Inserts a tensor into the state dictionary.
     #[verified_engine::verified]
     pub fn insert(&mut self, key: String, tensor: DMatrix<f64>) {

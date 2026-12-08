@@ -184,3 +184,97 @@ fn test_compose_low_rank_adapters_huang_2023() {
         LoraError::TensorShapeMismatch
     );
 }
+
+#[test]
+fn test_compose_low_rank_adapters_multi_tile_matches_reference() {
+    let rank = 4;
+    let dim = 1_200; // 4,800 elements > 4,096-element L1 tile
+    let weights = [0.25, -0.5, 0.75];
+    let mut a_mats = Vec::with_capacity(weights.len());
+    let mut b_mats = Vec::with_capacity(weights.len());
+
+    for m in 0..weights.len() {
+        let a_data: Vec<f64> = (0..(rank * dim))
+            .map(|i| ((i * 5 + m * 11) % 19) as f64 * 0.1 - 0.9)
+            .collect();
+        let b_data: Vec<f64> = (0..(dim * rank))
+            .map(|i| ((i * 3 + m * 7) % 17) as f64 * 0.1 - 0.8)
+            .collect();
+        a_mats.push(DMatrix::from_vec(rank, dim, a_data));
+        b_mats.push(DMatrix::from_vec(dim, rank, b_data));
+    }
+
+    let comp = compose_low_rank_adapters(&a_mats, &b_mats, &weights)
+        .expect("multi-tile low-rank composition must succeed");
+
+    for idx in 0..(rank * dim) {
+        let exp_a = a_mats[0].as_slice()[idx] * weights[0]
+            + a_mats[1].as_slice()[idx] * weights[1]
+            + a_mats[2].as_slice()[idx] * weights[2];
+        let exp_b = b_mats[0].as_slice()[idx] * weights[0]
+            + b_mats[1].as_slice()[idx] * weights[1]
+            + b_mats[2].as_slice()[idx] * weights[2];
+        assert_eq!(comp.a.as_slice()[idx].to_bits(), exp_a.to_bits());
+        assert_eq!(comp.b.as_slice()[idx].to_bits(), exp_b.to_bits());
+    }
+    assert_eq!(comp.delta_w.shape(), (dim, dim));
+    assert_relative_eq!(
+        comp.delta_w[(0, 0)],
+        (&comp.b * &comp.a)[(0, 0)],
+        epsilon = 1e-12
+    );
+}
+
+#[test]
+fn test_compose_low_rank_adapters_edge_cases_and_errors() {
+    let a0 = DMatrix::from_row_slice(2, 3, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    let b0 = DMatrix::from_row_slice(2, 2, &[1.0, 0.0, 0.0, 1.0]);
+
+    let single =
+        compose_low_rank_adapters(std::slice::from_ref(&a0), std::slice::from_ref(&b0), &[2.0])
+            .expect("single-module composition");
+    assert_relative_eq!(single.a, &a0 * 2.0, epsilon = 1e-12);
+    assert_relative_eq!(single.b, &b0 * 2.0, epsilon = 1e-12);
+
+    let zero_comp = compose_low_rank_adapters(
+        &[DMatrix::zeros(0, 3), DMatrix::zeros(0, 3)],
+        &[DMatrix::zeros(2, 0), DMatrix::zeros(2, 0)],
+        &[0.4, 0.6],
+    )
+    .expect("zero-rank composition");
+    assert_eq!(zero_comp.a.shape(), (0, 3));
+    assert_eq!(zero_comp.b.shape(), (2, 0));
+    assert_eq!(zero_comp.delta_w.shape(), (2, 3));
+
+    assert_eq!(
+        compose_low_rank_adapters(&[], &[], &[]).unwrap_err(),
+        LoraError::EmptyEnsemble
+    );
+    assert_eq!(
+        compose_low_rank_adapters(std::slice::from_ref(&a0), std::slice::from_ref(&b0), &[])
+            .unwrap_err(),
+        LoraError::EmptyWeights
+    );
+    assert_eq!(
+        compose_low_rank_adapters(
+            std::slice::from_ref(&a0),
+            std::slice::from_ref(&b0),
+            &[0.5, 0.5]
+        )
+        .unwrap_err(),
+        LoraError::WeightModuleMismatch
+    );
+    assert_eq!(
+        compose_low_rank_adapters(
+            &[a0.clone(), DMatrix::zeros(2, 4)],
+            &[b0.clone(), b0.clone()],
+            &[0.5, 0.5]
+        )
+        .unwrap_err(),
+        LoraError::TensorShapeMismatch
+    );
+    assert!(matches!(
+        compose_low_rank_adapters(&[a0], &[b0], &[f64::NAN]),
+        Err(LoraError::InvalidParameter(_))
+    ));
+}

@@ -1,7 +1,7 @@
 //! Derivative-free Nelder-Mead and proximal `FISTA` weight optimization for [`LoraEnsemble`].
 
 use super::ensemble::LoraEnsemble;
-use super::strategies::{CombinationStrategy, ObjectiveStrategy};
+use super::strategies::{CombinationStrategy, ObjectiveStrategy, combine_weighted_slices_tiled};
 use super::types::LoraStateDict;
 use crate::error::LoraError;
 use engine_linalg::nalgebra::{DMatrix, DVector};
@@ -75,7 +75,7 @@ fn validate_lora_opt_config(
     let mut keys: Vec<String> = modules[0].iter().map(|(k, _)| k.clone()).collect();
     keys.sort();
     for m in modules.iter().skip(1) {
-        if m.iter().count() != keys.len() {
+        if m.len() != keys.len() {
             return Err(LoraError::KeyMismatch);
         }
         for key in &keys {
@@ -127,8 +127,8 @@ pub fn compose_low_rank_adapters(
     if b_shape.1 != a_shape.0 {
         return Err(LoraError::TensorShapeMismatch);
     }
-    let mut a_merged = DMatrix::zeros(a_shape.0, a_shape.1);
-    let mut b_merged = DMatrix::zeros(b_shape.0, b_shape.1);
+    let mut a_slices = Vec::with_capacity(a_matrices.len());
+    let mut b_slices = Vec::with_capacity(b_matrices.len());
     for ((a_i, b_i), &w) in a_matrices.iter().zip(b_matrices.iter()).zip(weights.iter()) {
         if a_i.shape() != a_shape || b_i.shape() != b_shape {
             return Err(LoraError::TensorShapeMismatch);
@@ -136,9 +136,13 @@ pub fn compose_low_rank_adapters(
         if !w.is_finite() {
             return Err(LoraError::InvalidParameter("weights must be finite"));
         }
-        a_merged += a_i * w;
-        b_merged += b_i * w;
+        a_slices.push(a_i.as_slice());
+        b_slices.push(b_i.as_slice());
     }
+    let mut a_merged = DMatrix::zeros(a_shape.0, a_shape.1);
+    let mut b_merged = DMatrix::zeros(b_shape.0, b_shape.1);
+    combine_weighted_slices_tiled(&a_slices, weights, a_merged.as_mut_slice());
+    combine_weighted_slices_tiled(&b_slices, weights, b_merged.as_mut_slice());
     let delta_w = &b_merged * &a_merged;
     Ok(LowRankComposition {
         a: a_merged,
@@ -331,7 +335,7 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
         config: &LoraWeightOptConfig,
     ) -> Result<LoraWeightOptResult, LoraError> {
         let keys = validate_lora_opt_config(&self.modules, lambda, config)?;
-        if target.iter().count() != keys.len() {
+        if target.len() != keys.len() {
             return Err(LoraError::KeyMismatch);
         }
         let mut total_rows = 0usize;
