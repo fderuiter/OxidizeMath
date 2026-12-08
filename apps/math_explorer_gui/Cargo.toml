@@ -158,6 +158,7 @@ web-sys = { workspace = true, features = [
     "GainNode",
     "HtmlCollection",
     "HtmlInputElement",
+    "HtmlTextAreaElement",
     "InputEvent",
     "KeyboardEvent",
     "MediaQueryList",

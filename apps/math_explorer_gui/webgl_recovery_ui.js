@@ -43,21 +43,54 @@
         }
     }
 
-    function setCanvasInertForRecovery(canvas, isInert) {
-        if (!canvas) {
+    function toggleElementInert(el, isInert) {
+        if (!el) {
             return;
         }
         if (isInert) {
-            canvas.inert = true;
-            canvas.setAttribute('inert', '');
-            canvas.setAttribute('aria-hidden', 'true');
-            if (document.activeElement === canvas && typeof canvas.blur === 'function') {
+            el.inert = true;
+            el.setAttribute('inert', '');
+            el.setAttribute('aria-hidden', 'true');
+        } else {
+            el.inert = false;
+            el.removeAttribute('inert');
+            el.removeAttribute('aria-hidden');
+        }
+    }
+
+    function setCanvasInertForRecovery(canvas, isInert) {
+        const host =
+            (canvas && canvas.parentElement && canvas.parentElement.id === 'canvas_host'
+                ? canvas.parentElement
+                : null) ||
+            (typeof document !== 'undefined' && typeof document.getElementById === 'function'
+                ? document.getElementById('canvas_host')
+                : null);
+        if (!canvas && !host) {
+            return;
+        }
+        toggleElementInert(canvas, isInert);
+        toggleElementInert(host, isInert);
+        const shadowRoot = host && host.shadowRoot ? host.shadowRoot : null;
+        const treeRoot =
+            shadowRoot && typeof shadowRoot.getElementById === 'function'
+                ? shadowRoot.getElementById('a11y_tree_root')
+                : null;
+        toggleElementInert(treeRoot, isInert);
+        if (isInert) {
+            if (canvas && document.activeElement === canvas && typeof canvas.blur === 'function') {
                 canvas.blur();
             }
-        } else {
-            canvas.inert = false;
-            canvas.removeAttribute('inert');
-            canvas.removeAttribute('aria-hidden');
+            if (
+                shadowRoot &&
+                shadowRoot.activeElement &&
+                typeof shadowRoot.activeElement.blur === 'function'
+            ) {
+                shadowRoot.activeElement.blur();
+            }
+            if (host && document.activeElement === host && typeof host.blur === 'function') {
+                host.blur();
+            }
         }
     }
 

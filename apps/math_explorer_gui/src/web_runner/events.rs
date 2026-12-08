@@ -378,12 +378,16 @@ pub(crate) fn handle_key_event(
     };
     runner.input.raw.modifiers = modifiers;
     if let Some(key) = translate_key(&key_str) {
-        if matches!(
-            key,
-            egui::Key::Tab | egui::Key::Backspace | egui::Key::Space
-        ) || (modifiers.command && matches!(key, egui::Key::K | egui::Key::S | egui::Key::O))
+        let is_plain_tab =
+            key == egui::Key::Tab && !modifiers.ctrl && !modifiers.alt && !modifiers.mac_cmd;
+        if is_plain_tab
+            || matches!(key, egui::Key::Backspace | egui::Key::Space)
+            || (modifiers.command && matches!(key, egui::Key::K | egui::Key::S | egui::Key::O))
         {
             ev.prevent_default();
+        }
+        if pressed && is_plain_tab {
+            runner.a11y_dom.set_host_focused(true);
         }
         runner.input.raw.events.push(egui::Event::Key {
             key,
@@ -406,7 +410,6 @@ fn install_window_lifecycle_listeners(
     handles: &mut Vec<ListenerHandle>,
 ) -> Result<(), JsValue> {
     let win_target: EventTarget = window.clone().into();
-    let canvas_target: EventTarget = canvas.clone().into();
 
     let core_resize = Rc::clone(core);
     handles.push(add_listener(
@@ -434,20 +437,7 @@ fn install_window_lifecycle_listeners(
         }
     })?);
 
-    let core_focus = Rc::clone(core);
-    handles.push(add_listener(
-        &canvas_target,
-        "focus",
-        move |_: FocusEvent| {
-            if let Ok(mut guard) = core_focus.try_borrow_mut() {
-                if let Some(runner) = guard.as_mut() {
-                    runner.input.set_focus(true);
-                    runner.a11y_dom.set_host_focused(true);
-                    runner.request_repaint();
-                }
-            }
-        },
-    )?);
+    super::a11y_dom_events::install_host_focus_listeners(window, canvas, core, handles)?;
 
     let core_hide = Rc::clone(core);
     handles.push(add_listener(

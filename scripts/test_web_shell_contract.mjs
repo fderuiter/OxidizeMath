@@ -33,6 +33,7 @@ const scripts = {
   shellStorage: fs.readFileSync(path.join(guiDir, 'shell_storage.js'), 'utf8'),
   errorCatalog: fs.readFileSync(path.join(guiDir, 'error_catalog.js'), 'utf8'),
   bootstrapFallback: fs.readFileSync(path.join(guiDir, 'bootstrap_fallback.js'), 'utf8'),
+  webglRecoveryUi: fs.readFileSync(path.join(guiDir, 'webgl_recovery_ui.js'), 'utf8'),
 };
 
 function createFakeElement(id = '', tag = 'div') {
@@ -305,4 +306,43 @@ function runScript(ctx, code, filename) {
   assert.equal(metaTheme.getAttribute('content'), '#ffffff');
 }
 
-console.log('[PASS] test_web_shell_contract.mjs: all 14 traps, network default parity, standalone fallback, copy lookup, theme sync, and Safe Mode quarantine verified.');
+// 5. Shadow DOM host & a11y_tree_root inertness during WebGL recovery / error overlays
+{
+  const { ctx, sandbox, elementsById } = createBrowserSandbox();
+  const canvas = elementsById.get(contractJson.dom_ids.canvas);
+  const host = createFakeElement('canvas_host', 'div');
+  const treeRoot = createFakeElement('a11y_tree_root', 'div');
+  let shadowActiveBlurred = false;
+  let canvasBlurred = false;
+  canvas.blur = () => { canvasBlurred = true; };
+  const activeShadowControl = { blur() { shadowActiveBlurred = true; } };
+  host.shadowRoot = {
+    activeElement: activeShadowControl,
+    getElementById(id) { return id === 'a11y_tree_root' ? treeRoot : null; },
+  };
+  canvas.parentElement = host;
+  elementsById.set('canvas_host', host);
+  sandbox.document.activeElement = canvas;
+
+  runScript(ctx, scripts.webglRecoveryUi, 'webgl_recovery_ui.js');
+  const recoveryUi = sandbox.__mathExplorerRecoveryUi;
+  assert.ok(recoveryUi, 'window.__mathExplorerRecoveryUi must be defined');
+
+  recoveryUi.setCanvasInertForRecovery(canvas, true);
+  for (const el of [canvas, host, treeRoot]) {
+    assert.equal(el.inert, true, `${el.id} must have inert=true`);
+    assert.equal(el.getAttribute('inert'), '', `${el.id} must have inert attribute`);
+    assert.equal(el.getAttribute('aria-hidden'), 'true', `${el.id} must have aria-hidden="true"`);
+  }
+  assert.equal(canvasBlurred, true, 'Focused canvas must be blurred when inert');
+  assert.equal(shadowActiveBlurred, true, 'Focused shadow DOM control must be blurred when inert');
+
+  recoveryUi.setCanvasInertForRecovery(canvas, false);
+  for (const el of [canvas, host, treeRoot]) {
+    assert.equal(el.inert, false, `${el.id} must clear inert=false`);
+    assert.equal(el.hasAttribute('inert'), false, `${el.id} must remove inert attribute`);
+    assert.equal(el.hasAttribute('aria-hidden'), false, `${el.id} must remove aria-hidden attribute`);
+  }
+}
+
+console.log('[PASS] test_web_shell_contract.mjs: all 14 traps, network default parity, standalone fallback, copy lookup, theme sync, Safe Mode quarantine, and Shadow DOM inertness verified.');
