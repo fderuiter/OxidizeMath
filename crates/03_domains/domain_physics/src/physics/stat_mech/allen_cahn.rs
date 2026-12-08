@@ -24,9 +24,9 @@ pub fn try_ginzburg_landau_free_energy_2d(
     kappa: f64,
     bc: BoundaryCondition,
 ) -> Result<f64, StatMechError> {
-    let total = width.checked_mul(height).ok_or(MathError::NumericalError {
-        reason: "2D Ginzburg-Landau grid dimensions overflowed usize",
-    })?;
+    let total = width
+        .checked_mul(height)
+        .ok_or(StatMechError::GridDimensionsOverflow { width, height })?;
     if phi.len() < total {
         return Err(PdeError::BufferTooSmall {
             buffer: "phi",

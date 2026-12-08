@@ -309,7 +309,12 @@ fn run_staged_profile_and_length_gates(
     } else {
         existing_staged
             .iter()
-            .filter(|p| p.ends_with(".rs") || p.ends_with(".js"))
+            .filter(|p| {
+                p.ends_with(".rs")
+                    || p.ends_with(".js")
+                    || p.ends_with(".html")
+                    || p.ends_with(".css")
+            })
             .cloned()
             .collect()
     };

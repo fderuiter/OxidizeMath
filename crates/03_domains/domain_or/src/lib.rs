@@ -26,17 +26,13 @@ pub mod prelude {
 pub mod __doctest_facade {
     /// Doctest error re-exports.
     pub mod error {
-        pub use crate::error::{
-            InventoryError, NetworkFlowError, OrDomainError, RoutingError, SchedulingError,
-        };
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::error::*;
         pub use engine_opt::error::OptError;
     }
     /// Doctest prelude re-exports.
     pub mod prelude {
-        pub use crate::error::{
-            InventoryError, NetworkFlowError, OrDomainError, RoutingError, SchedulingError,
-        };
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::prelude::*;
     }
     pub use crate::or;

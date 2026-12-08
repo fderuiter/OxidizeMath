@@ -1,47 +1,65 @@
 #!/usr/bin/env bash
-# Stage precomputed traceability manifest, local paper artifacts (when present),
-# favicon, and exact WASM byte size into Trunk's web distribution directory.
+# Stage precomputed traceability manifest, generated shell contract data, local paper artifacts
+# (when present), favicon, exact WASM byte sizes, and content-derived Service Worker cache digest.
 set -euo pipefail
 
 STAGING_DIR="${1:-${TRUNK_STAGING_DIR:-apps/math_explorer_gui/dist}}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BOOTSTRAP_JS="$STAGING_DIR/bootstrap.js"
+SW_JS="$STAGING_DIR/sw.js"
 
-MANIFEST_SRC=""
-for cand in \
-    "${CARGO_TARGET_DIR:-}/wasm32-unknown-unknown/wasm-release/traceability_manifest.json" \
-    "${CARGO_TARGET_DIR:-}/wasm32-unknown-unknown/release/traceability_manifest.json" \
-    "${CARGO_TARGET_DIR:-}/wasm32-unknown-unknown/debug/traceability_manifest.json" \
-    "${CARGO_TARGET_DIR:-}/traceability_manifest.json" \
-    "$REPO_ROOT/target/wasm32-unknown-unknown/wasm-release/traceability_manifest.json" \
-    "$REPO_ROOT/target/wasm32-unknown-unknown/release/traceability_manifest.json" \
-    "$REPO_ROOT/target/wasm32-unknown-unknown/debug/traceability_manifest.json" \
-    "$REPO_ROOT/target/traceability_manifest.json"; do
-    if [ -n "$cand" ] && [ -f "$cand" ]; then
-        MANIFEST_SRC="$cand"
-        break
-    fi
-done
-if [ -z "$MANIFEST_SRC" ]; then
-    for out_cand in \
-        "${CARGO_TARGET_DIR:-}"/wasm32-unknown-unknown/wasm-release/build/math_explorer_gui-*/out/traceability_manifest.json \
-        "${CARGO_TARGET_DIR:-}"/wasm32-unknown-unknown/release/build/math_explorer_gui-*/out/traceability_manifest.json \
-        "${CARGO_TARGET_DIR:-}"/wasm32-unknown-unknown/debug/build/math_explorer_gui-*/out/traceability_manifest.json \
-        "$REPO_ROOT"/target/wasm32-unknown-unknown/wasm-release/build/math_explorer_gui-*/out/traceability_manifest.json \
-        "$REPO_ROOT"/target/wasm32-unknown-unknown/release/build/math_explorer_gui-*/out/traceability_manifest.json \
-        "$REPO_ROOT"/target/wasm32-unknown-unknown/debug/build/math_explorer_gui-*/out/traceability_manifest.json; do
-        if [ -f "$out_cand" ]; then
-            MANIFEST_SRC="$out_cand"
-            break
+find_cargo_artifact() {
+    local filename="$1"
+    local cand=""
+    for cand in \
+        "${CARGO_TARGET_DIR:-}/wasm32-unknown-unknown/wasm-release/${filename}" \
+        "${CARGO_TARGET_DIR:-}/wasm32-unknown-unknown/release/${filename}" \
+        "${CARGO_TARGET_DIR:-}/wasm32-unknown-unknown/debug/${filename}" \
+        "${CARGO_TARGET_DIR:-}/${filename}" \
+        "$REPO_ROOT/target/wasm32-unknown-unknown/wasm-release/${filename}" \
+        "$REPO_ROOT/target/wasm32-unknown-unknown/release/${filename}" \
+        "$REPO_ROOT/target/wasm32-unknown-unknown/debug/${filename}" \
+        "$REPO_ROOT/target/debug/${filename}" \
+        "$REPO_ROOT/target/release/${filename}" \
+        "$REPO_ROOT/target/${filename}"; do
+        if [ -n "$cand" ] && [ -f "$cand" ]; then
+            printf '%s\n' "$cand"
+            return 0
         fi
     done
-fi
+    local out_cand=""
+    for out_cand in \
+        "${CARGO_TARGET_DIR:-}"/wasm32-unknown-unknown/wasm-release/build/math_explorer_gui-*/out/"${filename}" \
+        "${CARGO_TARGET_DIR:-}"/wasm32-unknown-unknown/release/build/math_explorer_gui-*/out/"${filename}" \
+        "${CARGO_TARGET_DIR:-}"/wasm32-unknown-unknown/debug/build/math_explorer_gui-*/out/"${filename}" \
+        "$REPO_ROOT"/target/wasm32-unknown-unknown/wasm-release/build/math_explorer_gui-*/out/"${filename}" \
+        "$REPO_ROOT"/target/wasm32-unknown-unknown/release/build/math_explorer_gui-*/out/"${filename}" \
+        "$REPO_ROOT"/target/wasm32-unknown-unknown/debug/build/math_explorer_gui-*/out/"${filename}" \
+        "$REPO_ROOT"/target/debug/build/math_explorer_gui-*/out/"${filename}" \
+        "$REPO_ROOT"/target/release/build/math_explorer_gui-*/out/"${filename}"; do
+        if [ -f "$out_cand" ]; then
+            printf '%s\n' "$out_cand"
+            return 0
+        fi
+    done
+    return 1
+}
+
+MANIFEST_SRC="$(find_cargo_artifact traceability_manifest.json || true)"
 if [ -z "$MANIFEST_SRC" ]; then
     echo "Error: traceability_manifest.json not found in Cargo target directory" >&2
     exit 1
 fi
 cp -f "$MANIFEST_SRC" "$STAGING_DIR/traceability_manifest.json"
+
+CONTRACT_JS_SRC="$(find_cargo_artifact shell_contract_data.js || true)"
+if [ -n "$CONTRACT_JS_SRC" ]; then
+    cp -f "$CONTRACT_JS_SRC" "$STAGING_DIR/shell_contract_data.js"
+elif [ ! -f "$STAGING_DIR/shell_contract_data.js" ]; then
+    echo "Error: shell_contract_data.js not found in Cargo target directory" >&2
+    exit 1
+fi
 
 if [ -d "$REPO_ROOT/papers/output" ]; then
     shopt -s nullglob
@@ -98,6 +116,60 @@ if [ -f "$BOOTSTRAP_JS" ] && [ "$wasm_size" -gt 0 ]; then
         }
         { print }
     ' "$BOOTSTRAP_JS" > "${BOOTSTRAP_JS}.tmp" && mv "${BOOTSTRAP_JS}.tmp" "$BOOTSTRAP_JS"
+fi
+
+compute_sha256() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum | awk '{print $1}'
+    else
+        shasum -a 256 | awk '{print $1}'
+    fi
+}
+
+if [ -f "$SW_JS" ]; then
+    shell_files=(
+        index.html
+        shell_themes.css
+        shell_base.css
+        shell_recovery.css
+        shell_a11y.css
+        shell_contract_data.js
+        shell_storage.js
+        error_catalog.js
+        webgl_recovery_ui.js
+        reload.js
+        bootstrap_fallback.js
+        bootstrap_stream.js
+        bootstrap.js
+        initializer.js
+        site.webmanifest
+    )
+    shell_digest="$(
+        {
+            for rel in "${shell_files[@]}"; do
+                if [ -f "$STAGING_DIR/$rel" ]; then
+                    printf 'FILE:%s\n' "$rel"
+                    cat "$STAGING_DIR/$rel"
+                    printf '\n'
+                fi
+            done
+            printf 'FILE:sw.js\n'
+            awk '
+                /^const SHELL_CACHE_NAME = / {
+                    print "const SHELL_CACHE_NAME = '\''math-explorer-shell-__DIGEST__'\'';"
+                    next
+                }
+                { print }
+            ' "$SW_JS"
+        } | compute_sha256 | cut -c1-16
+    )"
+    awk -v cache_name="math-explorer-shell-${shell_digest}" '
+        /^const SHELL_CACHE_NAME = / {
+            print "const SHELL_CACHE_NAME = '\''" cache_name "'\'';"
+            next
+        }
+        { print }
+    ' "$SW_JS" > "${SW_JS}.tmp" && mv "${SW_JS}.tmp" "$SW_JS"
 fi
 
 bash "$SCRIPT_DIR/compress_dist.sh" "$STAGING_DIR" js html css svg webmanifest json

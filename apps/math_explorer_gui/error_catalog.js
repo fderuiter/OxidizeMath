@@ -2,109 +2,98 @@
 // for pre-boot asset/compile errors and post-boot WebAssembly runtime panics/rejections.
 'use strict';
 {
-    const STARTUP_ASSET_PATTERN =
-        /(?:^|\/)(shell_storage\.js|error_catalog\.js|webgl_recovery_ui\.js|reload\.js|bootstrap_fallback\.js|bootstrap_stream\.js|bootstrap\.js|initializer\.js|math_explorer_gui\.js|math_explorer_gui_bg\.wasm)(?:[?#]|$)/i;
+    const CONTRACT =
+        (typeof window !== 'undefined' && window.__mathExplorerContract) || {};
+    const DEFAULT_CATEGORY = CONTRACT.default_category || 'network';
+    const DOM_IDS = CONTRACT.dom_ids || {};
 
-    const ERROR_CATEGORIES = {
-        network: {
-            title: 'Network Error Loading Math Explorer',
-            message:
-                'Math Explorer could not finish downloading its WebAssembly application files. Your connection may have been interrupted or the server returned an error.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Check your internet connection and verify that firewalls, proxies, or content blockers allow .js and .wasm requests.',
-                'Select Reload Page below (or perform a hard refresh) to retry downloading the application.',
-                'If the server is temporarily unavailable, wait a moment and reload.',
-            ],
-            alert:
-                'Network error loading Math Explorer. Check your internet connection and select Reload Page to retry.',
-        },
-        compile: {
-            title: 'WebAssembly Startup Error',
-            message:
-                'Your browser downloaded the application bundle, but failed to compile, instantiate, or start the WebAssembly module. Cached files may be incomplete or incompatible.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Select Reload Page or perform a hard refresh (Ctrl+Shift+R / Cmd+Shift+R) to bypass stale or corrupted cached files.',
-                'Ensure you are using a current release of Chrome, Edge, Firefox, or Safari with WebAssembly enabled.',
-                'Verify that browser security extensions or enterprise policies do not block WebAssembly execution.',
-            ],
-            alert:
-                'WebAssembly startup error. Cached files may be corrupted. Select Reload Page to retry.',
-        },
-        runtime: {
-            title: 'Application Runtime Error',
-            message:
-                'Math Explorer encountered an unexpected runtime error or WebAssembly panic and halted safely to protect your session. Reload the page or reset your saved workspace below to recover.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Select Reload Page below to restart the simulation engine with your current URL.',
-                'If a saved workspace exists, select Download Saved Workspace (.mws) to back up your parameters before resetting.',
-                'If the crash repeats immediately on startup, select Reset Workspace & Reload to quarantine local state and start cleanly.',
-            ],
-            alert:
-                'Application runtime error. Math Explorer halted safely after an unexpected WebAssembly error. Select Reload Page or Reset Workspace and Reload to recover.',
-        },
-        isolation: {
-            title: 'Browser Isolation & Shared Memory Unavailable',
-            message:
-                'Math Explorer encountered an operation requiring SharedArrayBuffer or cross-origin isolation that is unavailable or blocked in this browser context.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Open Math Explorer over HTTPS or localhost in a standard browser window rather than a restricted embedded WebView.',
-                'Allow site data, Service Workers, and standard WebAssembly memory features for this origin.',
-                'Disable extensions or enterprise policies that strip isolation headers or block SharedArrayBuffer, then select Reload Page.',
-            ],
-            alert:
-                'Browser isolation or SharedArrayBuffer is unavailable. Adjust browser settings and select Reload Page.',
-        },
-        timeout: {
-            title: 'Startup Timed Out',
-            message:
-                'Loading Math Explorer stalled without progress before startup could complete. The network transfer may have frozen or stopped responding.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Confirm your network connection is active and not waiting on a captive portal or VPN.',
-                'Select Reload Page below to restart the WebAssembly download cleanly.',
-                'If you are on a slow or metered connection, pause competing downloads and try again.',
-            ],
-            alert:
-                'Loading Math Explorer timed out due to a stalled transfer. Select Reload Page to retry.',
-        },
-        webgl: {
-            title: 'WebGL Initialization Failed',
-            message:
-                'Math Explorer requires WebGL and hardware acceleration to render mathematics and interactive simulations. Your browser was unable to initialize a WebGL rendering context.',
-            heading: 'Enable Hardware Acceleration & WebGL',
-            steps: [],
-            alert:
-                'WebGL initialization failed. Please enable hardware acceleration in your browser settings.',
-        },
-    };
+    function escapeRegex(text) {
+        return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
 
-    const COMPILE_TIMEOUT_COPY = {
-        title: 'Startup Timed Out',
+    function buildAssetPattern(assets) {
+        const list =
+            Array.isArray(assets) && assets.length > 0
+                ? assets
+                : [
+                      'shell_contract_data.js',
+                      'shell_storage.js',
+                      'error_catalog.js',
+                      'webgl_recovery_ui.js',
+                      'reload.js',
+                      'bootstrap_fallback.js',
+                      'bootstrap_stream.js',
+                      'bootstrap.js',
+                      'initializer.js',
+                      'math_explorer_gui.js',
+                      'math_explorer_gui_bg.wasm',
+                  ];
+        return new RegExp('(?:^|\\/)(' + list.map(escapeRegex).join('|') + ')(?:[?#]|$)', 'i');
+    }
+
+    function buildTrapPattern(tokens) {
+        const list =
+            Array.isArray(tokens) && tokens.length > 0
+                ? tokens
+                : [
+                      'webassembly.runtimeerror',
+                      'runtimeerror',
+                      'unreachable',
+                      'panicked at',
+                      'thread panicked',
+                      'index out of bounds',
+                      'integer overflow',
+                      'attempt to divide by zero',
+                      'unwrap()` on an',
+                      'memory access out of bounds',
+                      'call_indirect to a null',
+                      'indirect call signature mismatch',
+                      'stack overflow',
+                      'maximum call stack size exceeded',
+                  ];
+        return new RegExp(list.map(escapeRegex).join('|'), 'i');
+    }
+
+    const STARTUP_ASSET_PATTERN = buildAssetPattern(
+        CONTRACT.shell_paths && CONTRACT.shell_paths.startup_assets,
+    );
+
+    const FALLBACK_NETWORK_COPY = {
+        title: 'Network Error Loading Math Explorer',
         message:
-            'Math Explorer finished downloading its application bundle, but WebAssembly compilation or graphics initialization timed out before startup could complete.',
+            'Math Explorer could not finish downloading its WebAssembly application files. Your connection may have been interrupted or the server returned an error.',
         heading: 'Recovery Steps',
         steps: [
-            'Select Reload Page below to retry compiling WebAssembly and initializing WebGL.',
-            'Close memory-intensive browser tabs or background applications if your device is low on CPU or memory.',
-            'Verify that browser extensions or security policies are not stalling WebAssembly compilation or WebGL context creation.',
+            'Check your internet connection and verify that firewalls, proxies, or content blockers allow .js and .wasm requests.',
+            'Select Reload Page below (or perform a hard refresh) to retry downloading the application.',
+            'If the server is temporarily unavailable, wait a moment and reload.',
         ],
         alert:
-            'Math Explorer timed out during WebAssembly compilation or graphics initialization. Select Reload Page to retry.',
+            'Network error loading Math Explorer. Check your internet connection and select Reload Page to retry.',
     };
 
+    const ERROR_CATEGORIES =
+        CONTRACT.error_categories && typeof CONTRACT.error_categories === 'object'
+            ? CONTRACT.error_categories
+            : { network: FALLBACK_NETWORK_COPY };
+
+    const COMPILE_TIMEOUT_COPY =
+        CONTRACT.compile_timeout_copy || ERROR_CATEGORIES.timeout || FALLBACK_NETWORK_COPY;
+
+    const rawWebglLost = CONTRACT.webgl_context_lost_copy || {};
     const WEBGL_CONTEXT_LOST_COPY = {
-        title: 'WebGL Graphics Context Lost',
+        title: rawWebglLost.title || 'WebGL Graphics Context Lost',
         message:
-            'Your browser lost its WebGL graphics context and could not restore hardware rendering automatically. Your workspace state is preserved—select Reload Page to resume or download a workspace backup (.mws) below.',
+            rawWebglLost.message ||
+            'Your browser lost its WebGL graphics context and could not restore hardware rendering automatically.',
         blockedStorageMessage:
-            'Your browser lost its WebGL graphics context and blocked local storage writes. Select Download Saved Workspace (.mws) below before reloading so you do not lose your session.',
+            rawWebglLost.blocked_storage_message ||
+            'Your browser lost its WebGL graphics context and blocked local storage writes.',
         alert:
+            rawWebglLost.alert ||
             'WebGL graphics context lost and could not be restored automatically. Select Reload Page to recover.',
         blockedStorageAlert:
+            rawWebglLost.blocked_storage_alert ||
             'WebGL graphics context lost and browser storage blocked saving. Download your saved workspace envelope before selecting Reload Page.',
     };
 
@@ -117,8 +106,7 @@
     const FIREFOX_INTERNAL_ERROR_PATTERN =
         /internalerror|out of memory|too much recursion|allocation size overflow/i;
 
-    const RUNTIME_TRAP_PATTERN =
-        /webassembly\.runtimeerror|runtimeerror|unreachable|panicked at|thread panicked|index out of bounds|integer overflow|attempt to divide by zero|unwrap\(\)` on an|memory access out of bounds|call_indirect to a null|indirect call signature mismatch|stack overflow|maximum call stack size exceeded/i;
+    const RUNTIME_TRAP_PATTERN = buildTrapPattern(CONTRACT.runtime_trap_tokens);
 
     function formatReason(reason) {
         if (!reason) {
@@ -207,6 +195,24 @@
         return RUNTIME_TRAP_PATTERN.test(text);
     }
 
+    function isCompileOrLinkFailure(reason, text) {
+        if (isFirefoxInternalError(reason, text)) {
+            return true;
+        }
+        if (
+            typeof WebAssembly !== 'undefined' &&
+            (reason instanceof WebAssembly.CompileError || reason instanceof WebAssembly.LinkError)
+        ) {
+            return true;
+        }
+        if (reason instanceof SyntaxError) {
+            return true;
+        }
+        return /compileerror|linkerror|magic word|magic number|webassembly\.instantiate|webassembly\.compile|integrity|content security policy/i.test(
+            text,
+        );
+    }
+
     function classifyError(reason, resourceUrl, context) {
         const ctx = context && typeof context === 'object' ? context : {};
         const text = formatReason(reason);
@@ -248,25 +254,7 @@
         ) {
             return 'compile';
         }
-        return hasFailedResourceStatus() ? 'network' : 'network';
-    }
-
-    function isCompileOrLinkFailure(reason, text) {
-        if (isFirefoxInternalError(reason, text)) {
-            return true;
-        }
-        if (
-            typeof WebAssembly !== 'undefined' &&
-            (reason instanceof WebAssembly.CompileError || reason instanceof WebAssembly.LinkError)
-        ) {
-            return true;
-        }
-        if (reason instanceof SyntaxError) {
-            return true;
-        }
-        return /compileerror|linkerror|magic word|magic number|webassembly\.instantiate|webassembly\.compile|integrity|content security policy/i.test(
-            text,
-        );
+        return DEFAULT_CATEGORY;
     }
 
     function selectCategoryConfig(resolvedCategory, detailText, state) {
@@ -283,14 +271,14 @@
                 message: st.storageWriteBlocked
                     ? WEBGL_CONTEXT_LOST_COPY.blockedStorageMessage
                     : WEBGL_CONTEXT_LOST_COPY.message,
-                heading: ERROR_CATEGORIES.webgl.heading,
+                heading: (ERROR_CATEGORIES.webgl && ERROR_CATEGORIES.webgl.heading) || 'Enable Hardware Acceleration & WebGL',
                 steps: [],
                 alert: st.storageWriteBlocked
                     ? WEBGL_CONTEXT_LOST_COPY.blockedStorageAlert
                     : WEBGL_CONTEXT_LOST_COPY.alert,
             };
         }
-        return ERROR_CATEGORIES[resolvedCategory] || ERROR_CATEGORIES.network;
+        return ERROR_CATEGORIES[resolvedCategory] || ERROR_CATEGORIES[DEFAULT_CATEGORY] || FALLBACK_NETWORK_COPY;
     }
 
     function enrichFailureReason(reason, resourceUrl) {
@@ -336,7 +324,7 @@
 
     function mergeDuplicateHttpErrorDetails(details) {
         const extraDetail = formatReason(details);
-        const detailsEl = extraDetail ? document.getElementById('error_details') : null;
+        const detailsEl = extraDetail ? document.getElementById(DOM_IDS.error_details || 'error_details') : null;
         if (!detailsEl) {
             return;
         }
@@ -348,6 +336,7 @@
     }
 
     window.__mathExplorerErrors = {
+        DEFAULT_CATEGORY: DEFAULT_CATEGORY,
         ERROR_CATEGORIES: ERROR_CATEGORIES,
         formatReason: formatReason,
         findFailedStartupResource: findFailedStartupResource,

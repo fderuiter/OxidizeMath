@@ -14,12 +14,14 @@ pub mod prelude {
 pub mod __doctest_facade {
     /// Doctest error re-exports.
     pub mod error {
-        pub use crate::error::{AIError, LoraError};
+        pub use crate::error::*;
+        pub use ::pure_math::__doctest_facade::error::Result;
         pub use ::pure_math::__doctest_facade::error::*;
     }
     /// Doctest prelude re-exports.
     pub mod prelude {
-        pub use crate::error::{AIError, LoraError};
+        pub use crate::error::*;
+        pub use ::pure_math::__doctest_facade::prelude::Result;
         pub use ::pure_math::__doctest_facade::prelude::*;
     }
     /// Historical `applied` shim for doctests.

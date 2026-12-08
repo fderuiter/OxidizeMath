@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "default_category": "network",
+  "error_categories": {
+    "network": {
+      "title": "Network Error Loading Math Explorer",
+      "message": "Math Explorer could not finish downloading its WebAssembly application files. Your connection may have been interrupted or the server returned an error.",
+      "heading": "Recovery Steps",
+      "steps": [
+        "Check your internet connection and verify that firewalls, proxies, or content blockers allow .js and .wasm requests.",
+        "Select Reload Page below (or perform a hard refresh) to retry downloading the application.",
+        "If the server is temporarily unavailable, wait a moment and reload."
+      ],
+      "alert": "Network error loading Math Explorer. Check your internet connection and select Reload Page to retry."
+    },
+    "compile": {
+      "title": "WebAssembly Startup Error",
+      "message": "Your browser downloaded the application bundle, but failed to compile, instantiate, or start the WebAssembly module. Cached files may be incomplete or incompatible.",
+      "heading": "Recovery Steps",
+      "steps": [
+        "Select Reload Page or perform a hard refresh (Ctrl+Shift+R / Cmd+Shift+R) to bypass stale or corrupted cached files.",
+        "Ensure you are using a current release of Chrome, Edge, Firefox, or Safari with WebAssembly enabled.",
+        "Verify that browser security extensions or enterprise policies do not block WebAssembly execution."
+      ],
+      "alert": "WebAssembly startup error. Cached files may be corrupted. Select Reload Page to retry."
+    },
+    "runtime": {
+      "title": "Application Runtime Error",
+      "message": "Math Explorer encountered an unexpected runtime error or WebAssembly panic and halted safely to protect your session. Reload the page or reset your saved workspace below to recover.",
+      "heading": "Recovery Steps",
+      "steps": [
+        "Select Reload Page below to restart the simulation engine with your current URL.",
+        "If a saved workspace exists, select Download Saved Workspace (.mws) to back up your parameters before resetting.",
+        "If the crash repeats immediately on startup, select Reset Workspace & Reload to quarantine local state and start cleanly."
+      ],
+      "alert": "Application runtime error. Math Explorer halted safely after an unexpected WebAssembly error. Select Reload Page or Reset Workspace and Reload to recover."
+    },
+    "isolation": {
+      "title": "Browser Isolation & Shared Memory Unavailable",
+      "message": "Math Explorer encountered an operation requiring SharedArrayBuffer or cross-origin isolation that is unavailable or blocked in this browser context.",
+      "heading": "Recovery Steps",
+      "steps": [
+        "Open Math Explorer over HTTPS or localhost in a standard browser window rather than a restricted embedded WebView.",
+        "Allow site data, Service Workers, and standard WebAssembly memory features for this origin.",
+        "Disable extensions or enterprise policies that strip isolation headers or block SharedArrayBuffer, then select Reload Page."
+      ],
+      "alert": "Browser isolation or SharedArrayBuffer is unavailable. Adjust browser settings and select Reload Page."
+    },
+    "timeout": {
+      "title": "Startup Timed Out",
+      "message": "Loading Math Explorer stalled without progress before startup could complete. The network transfer may have frozen or stopped responding.",
+      "heading": "Recovery Steps",
+      "steps": [
+        "Confirm your network connection is active and not waiting on a captive portal or VPN.",
+        "Select Reload Page below to restart the WebAssembly download cleanly.",
+        "If you are on a slow or metered connection, pause competing downloads and try again."
+      ],
+      "alert": "Loading Math Explorer timed out due to a stalled transfer. Select Reload Page to retry."
+    },
+    "webgl": {
+      "title": "WebGL Initialization Failed",
+      "message": "Math Explorer requires WebGL and hardware acceleration to render mathematics and interactive simulations. Your browser was unable to initialize a WebGL rendering context.",
+      "heading": "Enable Hardware Acceleration & WebGL",
+      "steps": [],
+      "alert": "WebGL initialization failed. Please enable hardware acceleration in your browser settings."
+    }
+  },
+  "compile_timeout_copy": {
+    "title": "Startup Timed Out",
+    "message": "Math Explorer finished downloading its application bundle, but WebAssembly compilation or graphics initialization timed out before startup could complete.",
+    "heading": "Recovery Steps",
+    "steps": [
+      "Select Reload Page below to retry compiling WebAssembly and initializing WebGL.",
+      "Close memory-intensive browser tabs or background applications if your device is low on CPU or memory.",
+      "Verify that browser extensions or security policies are not stalling WebAssembly compilation or WebGL context creation."
+    ],
+    "alert": "Math Explorer timed out during WebAssembly compilation or graphics initialization. Select Reload Page to retry."
+  },
+  "webgl_context_lost_copy": {
+    "title": "WebGL Graphics Context Lost",
+    "message": "Your browser lost its WebGL graphics context and could not restore hardware rendering automatically. Your workspace state is preserved—select Reload Page to resume or download a workspace backup (.mws) below.",
+    "blocked_storage_message": "Your browser lost its WebGL graphics context and blocked local storage writes. Select Download Saved Workspace (.mws) below before reloading so you do not lose your session.",
+    "alert": "WebGL graphics context lost and could not be restored automatically. Select Reload Page to recover.",
+    "blocked_storage_alert": "WebGL graphics context lost and browser storage blocked saving. Download your saved workspace envelope before selecting Reload Page."
+  },
+  "webgl_status_messages": {
+    "loss": "WebGL graphics context lost. Attempting automatic restoration; your workspace is preserved.",
+    "restored": "WebGL graphics context restored. Simulation workspace resumed."
+  },
+  "runtime_trap_tokens": [
+    "webassembly.runtimeerror",
+    "runtimeerror",
+    "unreachable",
+    "panicked at",
+    "thread panicked",
+    "index out of bounds",
+    "integer overflow",
+    "attempt to divide by zero",
+    "unwrap()` on an",
+    "memory access out of bounds",
+    "call_indirect to a null",
+    "indirect call signature mismatch",
+    "stack overflow",
+    "maximum call stack size exceeded"
+  ],
+  "dom_ids": {
+    "canvas": "the_canvas_id",
+    "loading_indicator": "loading_indicator",
+    "loading_title": "loading_title",
+    "loading_subtitle": "loading_subtitle",
+    "loading_progress": "loading_progress",
+    "loading_bytes": "loading_bytes",
+    "error_container": "error_container",
+    "error_title": "error_title",
+    "error_message": "error_message",
+    "error_recovery_steps": "error_recovery_steps",
+    "error_recovery_heading": "error_recovery_heading",
+    "error_recovery_list": "error_recovery_list",
+    "webgl_instructions": "webgl_instructions",
+    "error_details": "error_details",
+    "reload_button": "webgl_reload_button",
+    "reset_workspace_button": "reset_workspace_button",
+    "download_workspace_button": "download_workspace_button",
+    "webgl_recovery_overlay": "webgl_recovery_overlay",
+    "webgl_recovery_title": "webgl_recovery_title",
+    "webgl_recovery_subtitle": "webgl_recovery_subtitle",
+    "webgl_recovery_reload_button": "webgl_recovery_reload_button",
+    "webgl_recovery_download_button": "webgl_recovery_download_button",
+    "safe_mode_banner": "safe_mode_banner",
+    "safe_mode_heading": "safe_mode_heading",
+    "safe_mode_message": "safe_mode_message",
+    "safe_mode_download_button": "safe_mode_download_button",
+    "safe_mode_reset_button": "safe_mode_reset_button",
+    "safe_mode_dismiss_button": "safe_mode_dismiss_button",
+    "aria_live_polite": "aria-live-polite",
+    "aria_live_polite_slot_0": "aria-live-polite-slot-0",
+    "aria_live_polite_slot_1": "aria-live-polite-slot-1",
+    "aria_live_assertive": "aria-live-assertive",
+    "aria_live_assertive_slot_0": "aria-live-assertive-slot-0",
+    "aria_live_assertive_slot_1": "aria-live-assertive-slot-1"
+  },
+  "storage_keys": {
+    "app": "app",
+    "boot_sentinel": "math_explorer_boot_sentinel",
+    "quarantined_app": "math_explorer_quarantined_app",
+    "safe_mode": "math_explorer_safe_mode",
+    "default_recovery_filename": "math-explorer-recovery.mws",
+    "default_quarantine_filename": "math-explorer-quarantined-workspace.mws"
+  },
+  "themes": {
+    "dark": {
+      "data_theme": "dark",
+      "color_scheme": "dark",
+      "theme_color": "#121214"
+    },
+    "light": {
+      "data_theme": "light",
+      "color_scheme": "light",
+      "theme_color": "#f8f8f8"
+    },
+    "high_contrast": {
+      "data_theme": "high-contrast",
+      "color_scheme": "dark",
+      "theme_color": "#000000"
+    }
+  },
+  "globals": {
+    "boot": "__mathExplorerBoot",
+    "wasm_bindings": "wasmBindings"
+  },
+  "shell_paths": {
+    "stylesheets": [
+      "shell_themes.css",
+      "shell_base.css",
+      "shell_recovery.css",
+      "shell_a11y.css"
+    ],
+    "startup_assets": [
+      "shell_contract_data.js",
+      "shell_storage.js",
+      "error_catalog.js",
+      "webgl_recovery_ui.js",
+      "reload.js",
+      "bootstrap_fallback.js",
+      "bootstrap_stream.js",
+      "bootstrap.js",
+      "initializer.js",
+      "math_explorer_gui.js",
+      "math_explorer_gui_bg.wasm"
+    ],
+    "core_sw_paths": [
+      "./",
+      "./index.html",
+      "./shell_themes.css",
+      "./shell_base.css",
+      "./shell_recovery.css",
+      "./shell_a11y.css",
+      "./shell_contract_data.js",
+      "./shell_storage.js",
+      "./error_catalog.js",
+      "./webgl_recovery_ui.js",
+      "./reload.js",
+      "./bootstrap_fallback.js",
+      "./bootstrap_stream.js",
+      "./bootstrap.js",
+      "./initializer.js",
+      "./sw.js"
+    ],
+    "optional_sw_paths": [
+      "./site.webmanifest",
+      "./favicon.ico",
+      "./favicon.svg",
+      "./32x32.png",
+      "./180x180.png"
+    ],
+    "sw_cache_prefix": "math-explorer-shell-"
+  }
+}

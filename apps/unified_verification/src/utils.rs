@@ -90,7 +90,7 @@ pub fn check_file_lengths_with_warnings(
 
     for path in collect_files_by_extensions(
         members,
-        &["rs", "js"],
+        &["rs", "js", "html", "css"],
         &["target", "egui_plot", "dist", "node_modules"],
     ) {
         if let Ok(content) = fs::read_to_string(&path) {
@@ -274,5 +274,23 @@ mod tests {
         let violations = check_file_lengths(&members);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].contains("too_long.js"));
+    }
+
+    #[test]
+    fn test_check_file_lengths_enforces_html_and_css_and_ignores_dist() {
+        let dir = test_utils::TempTestDir::new("test_web_shell_lengths");
+        let long_html = "<div></div>\n".repeat(501);
+        let long_css = ".x { color: red; }\n".repeat(501);
+        fs::write(dir.join("too_long.html"), &long_html).unwrap();
+        fs::write(dir.join("too_long.css"), &long_css).unwrap();
+        fs::create_dir_all(dir.join("dist")).unwrap();
+        fs::write(dir.join("dist/index.html"), &long_html).unwrap();
+        fs::write(dir.join("dist/shell.css"), &long_css).unwrap();
+
+        let members = vec![dir.to_string_lossy().to_string()];
+        let violations = check_file_lengths(&members);
+        assert_eq!(violations.len(), 2, "Violations: {:?}", violations);
+        assert!(violations.iter().any(|v| v.contains("too_long.html")));
+        assert!(violations.iter().any(|v| v.contains("too_long.css")));
     }
 }

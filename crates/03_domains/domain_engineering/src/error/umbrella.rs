@@ -1,7 +1,7 @@
 use super::{BatteryError, HardwareError, RadarError};
-use engine_diffeq::{DiffeqError, KalmanError};
+use engine_diffeq::KalmanError;
 use engine_linalg::LinalgError;
-use engine_opt::error::{FitError, OptError, PdeError};
+use engine_opt::error::{FitError, OptError};
 use engine_spectral::SpectralError;
 use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
@@ -38,18 +38,12 @@ pub enum EngineeringDomainError {
     /// Foundational `#![no_std]` optimization, control, DP, MFG, and Nash engine error.
     #[error("{0}")]
     Opt(#[from] OptError),
-    /// Foundational `#![no_std]` differential-equation solver error.
-    #[error("{0}")]
-    Diffeq(#[from] DiffeqError),
     /// Foundational `#![no_std]` Kalman filter tracking error.
     #[error("{0}")]
     Kalman(#[from] KalmanError),
     /// Foundational `#![no_std]` linear algebra engine error.
     #[error("{0}")]
     Linalg(#[from] LinalgError),
-    /// Foundational `#![no_std]` partial-differential-equation solver error.
-    #[error("{0}")]
-    Pde(#[from] PdeError),
     /// Foundational `#![no_std]` spectral and wavelet transform engine error.
     #[error("{0}")]
     Spectral(#[from] SpectralError),
@@ -146,10 +140,8 @@ impl EngineeringDomainError {
             Self::MathCommons(err) => err,
             Self::Fit(err) => err,
             Self::Opt(err) => err,
-            Self::Diffeq(err) => err,
             Self::Kalman(err) => err,
             Self::Linalg(err) => err,
-            Self::Pde(err) => err,
             Self::Spectral(err) => err,
             Self::PureMath(err) => err,
         }

@@ -1,10 +1,12 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 const INDEX_HTML: &str = include_str!("../index.html");
+const SHELL_THEMES_CSS: &str = include_str!("../shell_themes.css");
+const SHELL_BASE_CSS: &str = include_str!("../shell_base.css");
+const SHELL_RECOVERY_CSS: &str = include_str!("../shell_recovery.css");
+const SHELL_A11Y_CSS: &str = include_str!("../shell_a11y.css");
 const RELOAD_JS: &str = concat!(
     include_str!("../shell_storage.js"),
-    "\n",
-    include_str!("../error_catalog.js"),
     "\n",
     include_str!("../webgl_recovery_ui.js"),
     "\n",
@@ -164,182 +166,87 @@ fn test_loading_indicator_progress_and_byte_counter() {
 }
 
 #[test]
-fn test_adaptive_shell_theme_media_queries() {
-    for rule in [
-        "@media (prefers-color-scheme: light)",
-        "@media (prefers-contrast: more)",
-        "@media (forced-colors: active)",
-        "html[data-theme] .spinner",
-        "html .spinner",
-        "html .brand-mark",
-        "html .brand-badge",
-        "html .brand-axes",
-        "html .brand-wave",
-        "html .brand-node",
-        "border-color: GrayText;",
-        "border-top-color: Highlight;",
-        "background-color: ButtonFace;",
-        "color: ButtonText;",
-    ] {
-        assert!(
-            INDEX_HTML.contains(rule),
-            "index.html stylesheet must define adaptive theme rule: {rule}"
-        );
-    }
-}
-
-#[test]
-fn test_media_queries_scoped_to_not_data_theme_and_contrast_precedence() {
-    let light_pos = INDEX_HTML
+fn test_external_css_uses_custom_properties_and_adaptive_theme_cascade() {
+    let light_pos = SHELL_THEMES_CSS
         .find("@media (prefers-color-scheme: light)")
-        .expect("light media query must exist");
-    let contrast_pos = INDEX_HTML
+        .expect("light media query must exist in shell_themes.css");
+    let contrast_pos = SHELL_THEMES_CSS
         .find("@media (prefers-contrast: more)")
-        .expect("prefers-contrast media query must exist");
-    let dark_theme_pos = INDEX_HTML
+        .expect("prefers-contrast media query must exist in shell_themes.css");
+    let dark_theme_pos = SHELL_THEMES_CSS
         .find("html[data-theme=\"dark\"]")
-        .expect("dark data-theme block must exist");
-    let reduced_motion_pos = INDEX_HTML
-        .find("@media (prefers-reduced-motion: reduce)")
-        .expect("prefers-reduced-motion media query must exist");
-    let high_contrast_pos = INDEX_HTML[..reduced_motion_pos]
-        .rfind("html[data-theme=\"high-contrast\"]")
-        .expect("high-contrast data-theme block must exist");
-    let forced_pos = INDEX_HTML
-        .find("@media (forced-colors: active)")
-        .expect("forced-colors media query must exist");
-    let forced_reduced_pos = INDEX_HTML
-        .find("@media (forced-colors: active) and (prefers-reduced-motion: reduce)")
-        .expect("forced-colors reduced-motion media query must exist");
+        .expect("dark data-theme block must exist in shell_themes.css");
+    let light_theme_pos = SHELL_THEMES_CSS
+        .find("html[data-theme=\"light\"]")
+        .expect("light data-theme block must exist in shell_themes.css");
+    let hc_theme_pos = SHELL_THEMES_CSS
+        .find("html[data-theme=\"high-contrast\"]")
+        .expect("high-contrast data-theme block must exist in shell_themes.css");
 
     assert!(
-        light_pos < contrast_pos
-            && contrast_pos < dark_theme_pos
-            && high_contrast_pos < forced_pos
-            && forced_pos < reduced_motion_pos
-            && reduced_motion_pos < forced_reduced_pos,
-        "@media (forced-colors: active) must follow all html[data-theme] blocks and precede reduced-motion"
+        dark_theme_pos < light_pos
+            && light_pos < contrast_pos
+            && contrast_pos < light_theme_pos
+            && light_theme_pos < hc_theme_pos,
+        "shell_themes.css must order dark defaults, :not([data-theme]) media queries, then explicit light/high-contrast overrides"
     );
-    let light_block = &INDEX_HTML[light_pos..contrast_pos];
-    let contrast_block = &INDEX_HTML[contrast_pos..dark_theme_pos];
-    let forced_reduced_block = &INDEX_HTML[forced_reduced_pos..];
-
-    for selector in [
-        "html:not([data-theme])",
-        "html:not([data-theme]) body",
-        "html:not([data-theme]) #loading_indicator",
-        "html:not([data-theme]) #error_container",
-        "html:not([data-theme]) .spinner",
-    ] {
-        assert!(
-            light_block.contains(selector),
-            "light media block must scope selector: {selector}"
-        );
-        assert!(
-            contrast_block.contains(selector),
-            "prefers-contrast media block must scope selector: {selector}"
-        );
-    }
     assert!(
-        forced_reduced_block.contains("html .spinner")
-            && forced_reduced_block.contains("html[data-theme] .spinner"),
-        "forced-colors reduced-motion block must match html .spinner and html[data-theme] .spinner"
+        SHELL_THEMES_CSS[light_pos..contrast_pos].contains("html:not([data-theme])")
+            && SHELL_THEMES_CSS[contrast_pos..light_theme_pos].contains("html:not([data-theme])"),
+        "shell_themes.css media queries must scope to html:not([data-theme])"
+    );
+    assert!(
+        SHELL_THEMES_CSS.contains("--shell-bg:")
+            && SHELL_BASE_CSS.contains("var(--shell-bg)")
+            && SHELL_RECOVERY_CSS.contains("var(--shell-fg)"),
+        "external shell CSS must share CSS custom properties from shell_themes.css"
+    );
+    assert!(
+        SHELL_A11Y_CSS.contains("@media (forced-colors: active)")
+            && SHELL_A11Y_CSS.contains("@media (prefers-reduced-motion: reduce)")
+            && SHELL_A11Y_CSS
+                .contains("@media (forced-colors: active) and (prefers-reduced-motion: reduce)"),
+        "shell_a11y.css must define forced-colors and prefers-reduced-motion overrides"
+    );
+    assert!(
+        SHELL_A11Y_CSS.contains(".spinner") && SHELL_A11Y_CSS.contains("animation: none"),
+        "shell_a11y.css must halt .spinner animation under prefers-reduced-motion"
     );
 }
 
 #[test]
-fn test_explicit_data_theme_selectors_and_theme_color_tokens() {
-    for selector in [
-        "html[data-theme=\"dark\"]",
-        "html[data-theme=\"dark\"] body",
-        "html[data-theme=\"dark\"] #loading_indicator",
-        "html[data-theme=\"dark\"] #error_container",
-        "html[data-theme=\"dark\"] .spinner",
-        "html[data-theme=\"light\"]",
-        "html[data-theme=\"light\"] body",
-        "html[data-theme=\"light\"] #loading_indicator",
-        "html[data-theme=\"light\"] #error_container",
-        "html[data-theme=\"light\"] .spinner",
-        "html[data-theme=\"high-contrast\"]",
-        "html[data-theme=\"high-contrast\"] body",
-        "html[data-theme=\"high-contrast\"] #loading_indicator",
-        "html[data-theme=\"high-contrast\"] #error_container",
-        "html[data-theme=\"high-contrast\"] .spinner",
+fn test_index_html_theme_color_meta_matches_web_shell_contract() {
+    use crate::web_shell_contract as contract;
+
+    for hex in [
+        contract::THEME_DARK_COLOR_HEX,
+        contract::THEME_LIGHT_COLOR_HEX,
+        contract::THEME_HIGH_CONTRAST_COLOR_HEX,
     ] {
+        let token = format!("content=\"{hex}\"");
         assert!(
-            INDEX_HTML.contains(selector),
-            "index.html must define explicit override selector: {selector}"
+            INDEX_HTML.contains(&token),
+            "index.html head must declare contract theme-color token: {token}"
         );
     }
-
-    for token in [
-        "content=\"#121214\"",
-        "content=\"#f8f8f8\"",
-        "content=\"#000000\"",
-    ] {
-        assert!(
-            INDEX_HTML.contains(token),
-            "index.html head must declare theme-color token: {token}"
-        );
-    }
-}
-
-#[test]
-fn test_reload_js_syncs_saved_theme_from_local_storage_safely() {
-    for required in [
-        "window.localStorage",
-        "getItem('app')",
-        "JSON.parse",
-        "try {",
-        "catch (_err)",
-        "schema_version",
-        "app_state",
-        "dataset.theme",
-        "color-scheme",
-        "meta[name=\"theme-color\"]",
-        "#121214",
-        "#f8f8f8",
-        "#000000",
-        "high-contrast",
-    ] {
-        assert!(
-            RELOAD_JS.contains(required),
-            "reload.js must include pre-boot theme synchronization contract: {required}"
-        );
-    }
-}
-
-#[test]
-fn test_prefers_reduced_motion_halts_spinner() {
-    let media_pos = INDEX_HTML
-        .find("@media (prefers-reduced-motion: reduce)")
-        .expect("index.html must include @media (prefers-reduced-motion: reduce) styles");
-    let style_end = INDEX_HTML[media_pos..]
-        .find("</style>")
-        .expect("</style> tag must exist")
-        + media_pos;
-    let reduced_motion_block = &INDEX_HTML[media_pos..style_end];
-
-    assert!(
-        reduced_motion_block.contains(".spinner")
-            && reduced_motion_block.contains("animation: none"),
-        "prefers-reduced-motion block must disable .spinner animation"
-    );
 }
 
 #[test]
 fn test_prerendered_twin_slot_live_regions() {
+    use crate::web_shell_contract as contract;
+
     for id in [
-        "id=\"aria-live-polite\"",
-        "id=\"aria-live-polite-slot-0\"",
-        "id=\"aria-live-polite-slot-1\"",
-        "id=\"aria-live-assertive\"",
-        "id=\"aria-live-assertive-slot-0\"",
-        "id=\"aria-live-assertive-slot-1\"",
+        contract::DOM_ID_ARIA_LIVE_POLITE,
+        contract::DOM_ID_ARIA_LIVE_POLITE_SLOT_0,
+        contract::DOM_ID_ARIA_LIVE_POLITE_SLOT_1,
+        contract::DOM_ID_ARIA_LIVE_ASSERTIVE,
+        contract::DOM_ID_ARIA_LIVE_ASSERTIVE_SLOT_0,
+        contract::DOM_ID_ARIA_LIVE_ASSERTIVE_SLOT_1,
     ] {
+        let attr = format!("id=\"{id}\"");
         assert!(
-            INDEX_HTML.contains(id),
-            "index.html must pre-render twin-slot live region node {id}"
+            INDEX_HTML.contains(&attr),
+            "index.html must pre-render twin-slot live region node {attr}"
         );
     }
 }
@@ -367,22 +274,27 @@ fn test_error_container_supports_categories_and_webgl_instructions() {
         "id=\"error_title\"",
         "id=\"error_message\"",
         "id=\"error_recovery_steps\"",
+        "id=\"error_recovery_heading\"",
         "id=\"error_recovery_list\"",
         "id=\"webgl_instructions\"",
         "id=\"error_details\"",
-        "data-error-category=\"network\"",
-        "data-error-category=\"compile\"",
-        "data-error-category=\"timeout\"",
     ] {
         assert!(
             INDEX_HTML.contains(required),
             "index.html must include {required} for multi-category error recovery"
         );
     }
+    for cat in ["network", "compile", "timeout", "isolation", "runtime"] {
+        let sel = format!("#error_container[data-error-category=\"{cat}\"] #error_recovery_steps");
+        assert!(
+            SHELL_RECOVERY_CSS.contains(&sel),
+            "shell_recovery.css must display #error_recovery_steps for {cat}"
+        );
+    }
 }
 
 #[test]
-fn test_webgl_recovery_overlay_and_theme_synchronization() {
+fn test_webgl_recovery_overlay_and_canvas_inert_synchronization() {
     let overlay_start = INDEX_HTML
         .find("id=\"webgl_recovery_overlay\"")
         .expect("#webgl_recovery_overlay must exist in index.html");
@@ -419,18 +331,9 @@ fn test_webgl_recovery_overlay_and_theme_synchronization() {
             && WEBGL_RECOVERY_BRIDGE_RS.contains("remove_attribute(\"inert\")"),
         "reload.js and webgl_recovery/bridge.rs must toggle canvas inert and aria-hidden"
     );
-
-    for theme_selector in [
-        "html:not([data-theme]) #webgl_recovery_overlay",
-        "html[data-theme=\"dark\"] #webgl_recovery_overlay",
-        "html[data-theme=\"light\"] #webgl_recovery_overlay",
-        "html[data-theme=\"high-contrast\"] #webgl_recovery_overlay",
-        "html[data-theme=\"light\"] .secondary-btn",
-        "html[data-theme=\"high-contrast\"] .secondary-btn",
-    ] {
-        assert!(
-            INDEX_HTML.contains(theme_selector),
-            "index.html must synchronize recovery UI selector: {theme_selector}"
-        );
-    }
+    assert!(
+        SHELL_RECOVERY_CSS.contains("#webgl_recovery_overlay")
+            && SHELL_RECOVERY_CSS.contains(".secondary-btn"),
+        "shell_recovery.css must style #webgl_recovery_overlay and .secondary-btn"
+    );
 }
