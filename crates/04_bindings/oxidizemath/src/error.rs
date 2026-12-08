@@ -40,8 +40,9 @@ pub use domain_epidemiology::error::{
 
 #[cfg(feature = "finance")]
 pub use domain_finance::error::{
-    CopulaError, EloError, FinanceError, Glicko2Error, MarketPricingError, OptionPricingError,
-    PortfolioError,
+    CopulaError, EloError, FinanceError, Glicko2Error, ImpliedVolError, MarketPricingError,
+    MicrostructureError, OptionPricingError, PortfolioError, RoughVolError, VolSurfaceError,
+    YieldCurveError,
 };
 
 #[cfg(feature = "medicine")]
@@ -172,6 +173,21 @@ define_facade_error! {
         /// Black-Scholes-Merton option pricing error.
         #[cfg(feature = "finance")]
         OptionPricing(OptionPricingError),
+        /// Implied volatility inversion error.
+        #[cfg(feature = "finance")]
+        ImpliedVol(ImpliedVolError),
+        /// Rough volatility Volterra kernel error.
+        #[cfg(feature = "finance")]
+        RoughVol(RoughVolError),
+        /// Fourier or SABR volatility surface error.
+        #[cfg(feature = "finance")]
+        VolSurface(VolSurfaceError),
+        /// Affine yield curve or short-rate model error.
+        #[cfg(feature = "finance")]
+        YieldCurve(YieldCurveError),
+        /// Limit order book or market microstructure error.
+        #[cfg(feature = "finance")]
+        Microstructure(MicrostructureError),
         /// Markowitz portfolio optimization error.
         #[cfg(feature = "finance")]
         Portfolio(PortfolioError),
