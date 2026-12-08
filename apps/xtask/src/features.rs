@@ -1,16 +1,16 @@
-use crate::gates::run_cmd;
+use crate::gates::{resolve_workspace_root, run_cmd};
+use std::path::Path;
+use workspace_manifest::{FacadeRole, discover_workspace_packages_std};
 
-pub(crate) const DOMAIN_FEATURES: &[&str] = &[
-    "pure_math",
-    "applied",
-    "ai",
-    "biology",
-    "climate",
-    "engineering",
-    "epidemiology",
-    "or",
-    "physics",
-];
+/// Discovers domain facade feature names from `[package.metadata.oxidize]` in workspace member order.
+pub(crate) fn discover_domain_features(ws_root: &Path) -> Vec<String> {
+    discover_workspace_packages_std(ws_root)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|pkg| pkg.metadata.facade_role == FacadeRole::Domain)
+        .filter_map(|pkg| pkg.metadata.facade_module)
+        .collect()
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum FeatureSelector {
@@ -70,10 +70,11 @@ impl FeatureSelector {
 
 pub(crate) fn parse_selectors(args: &[String]) -> Vec<FeatureSelector> {
     if args.is_empty() {
-        let mut selectors = Vec::with_capacity(DOMAIN_FEATURES.len() + 2);
+        let domain_features = discover_domain_features(&resolve_workspace_root());
+        let mut selectors = Vec::with_capacity(domain_features.len() + 2);
         selectors.push(FeatureSelector::CoreOnly);
-        for feature in DOMAIN_FEATURES {
-            selectors.push(FeatureSelector::Features(vec![(*feature).to_string()]));
+        for feature in domain_features {
+            selectors.push(FeatureSelector::Features(vec![feature]));
         }
         selectors.push(FeatureSelector::AllFeatures);
         return selectors;
@@ -338,8 +339,10 @@ mod tests {
             );
         }
 
+        let discovered = discover_domain_features(&crate::gates::resolve_workspace_root());
+        assert!(!discovered.is_empty(), "must discover domain features");
         let default_sweep = parse_selectors(&[]);
-        assert_eq!(default_sweep.len(), DOMAIN_FEATURES.len() + 2);
+        assert_eq!(default_sweep.len(), discovered.len() + 2);
         assert_eq!(default_sweep.first(), Some(&FeatureSelector::CoreOnly));
         assert_eq!(default_sweep.last(), Some(&FeatureSelector::AllFeatures));
     }

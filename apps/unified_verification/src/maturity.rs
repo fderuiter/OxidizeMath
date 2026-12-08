@@ -93,7 +93,11 @@ pub fn check_maturity(args: &[String]) -> bool {
                 eprintln!("Failed to read custom registry file: {path}");
                 return false;
             };
-            custom_registry = Some(MaturityRegistry::parse_toml_str(&content));
+            let mut reg = MaturityRegistry::parse_toml_str(&content);
+            if reg.crates.is_empty() {
+                reg.populate_crates_from_workspace(Path::new("."));
+            }
+            custom_registry = Some(reg);
             idx += 2;
             continue;
         }

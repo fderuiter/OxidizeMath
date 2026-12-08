@@ -2718,6 +2718,7 @@ dependencies = [
  "thiserror 2.0.21",
  "verified_engine",
  "verified_engine_macros",
+ "workspace_manifest",
 ]
 
 [[package]]
@@ -3522,6 +3523,7 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
  "web-sys",
+ "workspace_manifest",
 ]
 
 [[package]]
@@ -4831,6 +4833,7 @@ dependencies = [
  "ureq",
  "verified_engine",
  "walkdir",
+ "workspace_manifest",
 ]
 
 [[package]]
@@ -5784,6 +5787,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
+name = "workspace_manifest"
+version = "0.1.0"
+
+[[package]]
 name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5855,6 +5862,9 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 [[package]]
 name = "xtask"
 version = "0.1.0"
+dependencies = [
+ "workspace_manifest",
+]
 
 [[package]]
 name = "yoke"

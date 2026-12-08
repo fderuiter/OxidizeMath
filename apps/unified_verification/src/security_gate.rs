@@ -52,19 +52,30 @@ fn load_security_policy(
         ));
     }
     let parsed = load_whitelist_strict(Some(target_path), &[] as &[&Path])?;
-    let Some(cfg) = parsed.security else {
+    let Some(mut cfg) = parsed.security else {
         return Err(format!(
             "[!] {} is missing required `[security]` table",
             target_path.display()
         ));
     };
+    if cfg.required_security_crates.is_empty()
+        && let Ok(packages) = workspace_manifest::discover_workspace_packages_std(ws_root)
+    {
+        let mut derived: Vec<String> = packages
+            .into_iter()
+            .filter(workspace_manifest::WorkspacePackageMeta::is_security_required)
+            .map(|p| p.package_name)
+            .collect();
+        derived.sort();
+        cfg.required_security_crates = derived;
+    }
     if cfg.allowed_sources.is_empty()
         || cfg.allowed_licenses.is_empty()
         || cfg.required_security_crates.is_empty()
         || cfg.max_duplicate_crate_families.is_none()
     {
         return Err(format!(
-            "[!] `[security]` in {} must specify allowed_sources, allowed_licenses, max_duplicate_crate_families, and required_security_crates",
+            "[!] `[security]` in {} must specify allowed_sources, allowed_licenses, max_duplicate_crate_families, and at least one security_required crate",
             target_path.display()
         ));
     }

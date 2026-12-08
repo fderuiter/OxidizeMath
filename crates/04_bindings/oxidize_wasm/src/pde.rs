@@ -8,6 +8,7 @@ use engine_pde::{
     try_fft_2d_inplace,
 };
 use math_commons::math_kernel::types::{StepSize, flatten_3d_index};
+use math_scalars::ComplexField;
 use wasm_bindgen::prelude::*;
 
 /// Maximum total grid cells supported by a single `WasmPdeWorkspace` (`2,097,152` = `128^3`).
@@ -129,9 +130,9 @@ impl WasmPdeWorkspace {
             for y in 0..ny {
                 for x in 0..nx {
                     let idx = flatten_3d_index(x, y, z, nx, ny);
-                    let phase = (0.65 * (x as f64)).sin()
-                        * (0.65 * (y as f64)).cos()
-                        * (0.45 * (z as f64)).cos();
+                    let phase = <f64 as ComplexField>::sin(0.65 * (x as f64))
+                        * <f64 as ComplexField>::cos(0.65 * (y as f64))
+                        * <f64 as ComplexField>::cos(0.45 * (z as f64));
                     self.u_curr[idx] = (u0 + amp * phase).max(0.0);
                     self.v_curr[idx] = (v0 - 0.5 * amp * phase).max(0.0);
                 }

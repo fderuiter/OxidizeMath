@@ -56,9 +56,7 @@ pub(crate) fn resolve_inherited_opt_out(
     if is_dedicated_test_path(file_path) || !is_within_src_tree(file_path) {
         return None;
     }
-    let Some(entry) = cache.get_or_load_fs(file_path) else {
-        return None;
-    };
+    let entry = cache.get_or_load_fs(file_path)?;
     if !oxidize_core::traceability::TraceabilityEngine::<oxidize_core::vfs::DefaultVfs>::extract_citations(&entry.content).is_empty() {
         return None;
     }

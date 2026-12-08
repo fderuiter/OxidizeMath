@@ -34,4 +34,4 @@ Prior to this decision, 0D stochastic differential equation (SDE) integrators, u
 
 - **Positive**: `engine_diffeq` and `engine_pde` compile cleanly under `--no-default-features` (`#![no_std]`), `--no-default-features --features alloc`, native `std`, and `wasm32-unknown-unknown` while executing stepping loops with zero heap allocations under `VerifiedAllocator`.
 - **Positive**: Both Kirchhoff-Love plate bending (`wave_2d.rs`) and conserved 2D Cahn-Hilliard solvers share a single verified Biharmonic operator on `StencilOperators`, and staggered-face conserved-flux noise guarantees discrete mass conservation.
-- **Trade-offs**: Workspace member count increases from 20 to 22 crates, reflected in [`system_overview.md`](../architecture/system_overview.md) and [`api_baseline.json`](../../apps/unified_verification/api_baseline.json).
+- **Trade-offs**: Workspace member count increases from 20 to 22 crates, reflected in [`system_overview.md`](../architecture/system_overview.md) and [`api_baseline.json`](../../apps/unified_verification/api_baseline).

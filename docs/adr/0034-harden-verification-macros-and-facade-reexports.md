@@ -29,4 +29,4 @@ Four soundness, diagnostic, and dependency-hygiene defects existed across [`crat
 ## Consequences
 - **Positive**: All 13 compile-time failure modes across `#[verified]`, `#[derive(Theory)]`, and `#[embed_theory]` produce deterministic, plain-text `rustc` errors underlined at the exact offending AST token with zero proc-macro panics.
 - **Positive**: Delegating trait implementations remain covered by the 60-statement limit, runtime `ComplexityMetrics` tracking, and `AstVisitor` verification metrics, and downstream callers can use all verification macros exclusively through `math_explorer` or `verified_engine`.
-- **Neutral**: Regenerated [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) to record the intentional public facade re-exports in `verified_engine` and `math_explorer`.
+- **Neutral**: Regenerated [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) to record the intentional public facade re-exports in `verified_engine` and `math_explorer`.

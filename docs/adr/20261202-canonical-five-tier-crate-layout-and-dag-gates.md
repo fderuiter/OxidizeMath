@@ -17,7 +17,7 @@ To compensate for these transitional paths, `apps/unified_verification` carried 
 ## Decision
 
 1. **Canonical `TierKind::Pure01` (`"01_pure"`)**:
-   - Replace `TierKind::Core01` (`"01_core"`) with `TierKind::Pure01` (`"01_pure"`) in [crates/01_pure/oxidize_core/src/workspace_meta.rs](../../crates/01_pure/oxidize_core/src/workspace_meta.rs) and update path matchers in [crates/01_pure/oxidize_core/src/traceability/maturity.rs](../../crates/01_pure/oxidize_core/src/traceability/maturity.rs).
+   - Replace `TierKind::Core01` (`"01_core"`) with `TierKind::Pure01` (`"01_pure"`) in [crates/01_pure/oxidize_core/src/workspace_meta.rs](../../crates/00_foundation/workspace_manifest/src/metadata.rs) and update path matchers in [crates/01_pure/oxidize_core/src/traceability/maturity.rs](../../crates/01_pure/oxidize_core/src/traceability/maturity.rs).
 2. **Physical Crate Relocations**:
    - Relocate `diagnostics`, `federated_registry`, `oxidize_core`, `math_commons`, and `pure_math` into `crates/01_pure/<pkg>` with `[package.metadata.oxidize] tier = "01_pure"`, removing `crates/01_core/`.
    - Relocate `egui_plot` into [crates/04_bindings/egui_plot](../../crates/04_bindings/egui_plot/Cargo.toml) with `[package.metadata.oxidize] tier = "04_bindings"` and `release_role = "vendored"`, updating `[patch.crates-io]` in root [Cargo.toml](../../Cargo.toml).

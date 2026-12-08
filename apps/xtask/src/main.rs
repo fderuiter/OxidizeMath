@@ -1,4 +1,5 @@
 #![doc = include_str!("../README.md")]
+mod ci_matrix;
 mod features;
 mod gates;
 mod markdown_links;
@@ -54,6 +55,7 @@ fn dispatch_command(cmd: &str, rest: &[String]) {
         "check-file-lengths" => gates::check_file_lengths(),
         "check-duplicates" => gates::check_duplicates(),
         "check-api-drift" => gates::check_api_drift(),
+        "ci-detect-changes" | "ci-matrix" => ci_matrix::ci_detect_changes(rest),
         "check-markdown-links" => check_markdown_links(),
         "check-dag" => gates::check_dag(),
         "check-maturity" => gates::check_maturity(rest),
@@ -117,6 +119,9 @@ fn print_check_gates_help() {
 }
 
 fn print_workflow_gates_help() {
+    println!(
+        "  ci-detect-changes        - Emit JSON domain feature matrix, cache seed, WiX version, and scoped CI change flags"
+    );
     println!(
         "  compile-papers           - Compile academic papers with TeXLive (pdflatex and BibTeX)"
     );

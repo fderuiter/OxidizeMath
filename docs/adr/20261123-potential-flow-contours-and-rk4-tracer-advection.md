@@ -18,5 +18,5 @@ Accepted (extends [ADR 0016](0016-ode-multi-solver-comparative-overlays.md), [AD
 
 ## Consequences
 - **Positive**: `PotentialFlowField::stream_function`, `FluidParticleSystem`, and `conservation::Euler` power live iso-$\psi$ contours, stagnation markers, animated `RungeKutta4` dye streaks, and Bernoulli/convective probe telemetry without `atan2` branch-cut artifacts or duplicated GUI marching-squares solvers.
-- **Positive**: Every source file remains within the 500-line ceiling and every verified kernel remains within the 60-statement / 60-line limit, synchronized in [`api_baseline.json`](../../apps/unified_verification/api_baseline.json).
+- **Positive**: Every source file remains within the 500-line ceiling and every verified kernel remains within the 60-statement / 60-line limit, synchronized in [`api_baseline.json`](../../apps/unified_verification/api_baseline).
 - **Neutral**: Existing `PotentialFlowState` JSON presets remain backward-compatible via `#[serde(default)]` fields while preserving `#[serde(deny_unknown_fields)]` validation.

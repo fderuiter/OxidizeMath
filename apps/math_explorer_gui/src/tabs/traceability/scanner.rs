@@ -268,21 +268,34 @@ impl VirtualFileSystem for RootedVfs {
     }
 }
 
-// Standalone workspace crates outside `math_explorer_gui`'s transitive dependency
-// graph (`compute_gui_snapshot_code_dirs`), excluded so native live workspace
-// scans match the build-time `traceability_manifest.json` snapshot.
 #[cfg(not(target_arch = "wasm32"))]
-/// Workspace crates outside the GUI's dependency closure, which the build-time snapshot
-/// (`build_snapshot.rs`) never scans. `oxidize_wasm` is the standalone npm SDK.
-const HOST_ONLY_WORKSPACE_CRATES: &[&str] = &[
-    "markdown_tests",
-    "math_explorer",
-    "oxidize_wasm",
-    "scientific_verification",
-    "unified_verification",
-    "verified_engine",
-    "verified_engine_macros",
-];
+fn compiled_gui_enabled_features() -> std::collections::BTreeSet<String> {
+    option_env!("OXIDIZE_GUI_ENABLED_FEATURES")
+        .unwrap_or("")
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn compute_allowed_gui_scan_dirs(base_dir: &str) -> Option<std::collections::BTreeSet<String>> {
+    let ws_root = if !base_dir.is_empty() {
+        let p = PathBuf::from(base_dir);
+        oxidize_core::workspace::find_workspace_root_from(&p).or_else(canonical_workspace_root)
+    } else {
+        canonical_workspace_root()
+    }?;
+    let enabled = compiled_gui_enabled_features();
+    let dirs = oxidize_core::workspace::compute_gui_snapshot_code_dirs(
+        &ws_root,
+        "math_explorer_gui",
+        &enabled,
+    )
+    .ok()?;
+    (!dirs.is_empty()).then(|| dirs.into_iter().collect())
+}
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) async fn execute_workspace_scan<V: VirtualFileSystem>(
@@ -291,13 +304,18 @@ pub(super) async fn execute_workspace_scan<V: VirtualFileSystem>(
 ) -> Result<oxidize_core::traceability::TraceabilityReport, String> {
     let engine = oxidize_core::traceability::TraceabilityEngine::new(vfs);
     let (discovered_dirs, papers_dir) = engine.discover_workspace_dirs(&base_dir).await;
+    let allowed_gui_dirs = compute_allowed_gui_scan_dirs(&base_dir);
     let filtered_dirs: Vec<&str> = discovered_dirs
         .iter()
         .map(String::as_str)
         .filter(|dir| {
-            !HOST_ONLY_WORKSPACE_CRATES.iter().any(|host_crate| {
-                *dir == format!("{host_crate}/src") || dir.ends_with(&format!("/{host_crate}/src"))
-            })
+            let norm = dir.trim_start_matches("./");
+            match &allowed_gui_dirs {
+                Some(allowed) => {
+                    allowed.contains(norm) || allowed.iter().any(|a| norm.ends_with(a))
+                }
+                None => true,
+            }
         })
         .collect();
     engine

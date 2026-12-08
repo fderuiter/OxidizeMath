@@ -22,7 +22,7 @@ pub use debt_floors::{
 pub use manifest::{
     LeanProofBinding, TraceabilityManifestPayload, TraceabilityReport, VerificationCertificate,
 };
-pub use maturity::{EXPECTED_WORKSPACE_CRATES, MaturityRegistry};
+pub use maturity::MaturityRegistry;
 pub use proof_digest::{
     CANONICAL_PYRAMID_TIERS, CERTIFIED_SOLVER_COUNT, ProofDigestError, collect_lean4_proof_digests,
     collect_lean4_proof_theorems, extract_lean_theorem_names, sha256_hex, strip_lean_comments,

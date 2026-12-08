@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 36 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 37 workspace crates:
 
 ```mermaid
 graph TD
@@ -97,10 +97,11 @@ graph TD
         Meta[scientific_metadata]
         Macros[verified_engine_macros]
         Engine[verified_engine]
+        WsManifest[workspace_manifest]
     end
 
-    Xtask -.-> Verify
-    Verify -.-> SciVerify & CoreCrate
+    Xtask -.-> Verify & WsManifest
+    Verify -.-> SciVerify & CoreCrate & WsManifest
     SciVerify -.-> AI & Phys & Bio & App & Clim & Eng & Epi & Pure & Pde & Opt & Commons & CoreCrate & Engine
     MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & Registry & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Rng & Scalars
 
@@ -132,7 +133,7 @@ graph TD
     Commons --> Mem & Scalars & Rng & MathDiag & Engine
     Registry --> Diag
     Diag --> MathDiag
-    CoreCrate --> Mem & Scalars & Rng & Meta & Engine
+    CoreCrate --> Mem & Scalars & Rng & Meta & Engine & WsManifest
     Rng --> Scalars & MathDiag
     Scalars --> Mem & MathDiag
     Mem --> MathDiag
@@ -149,7 +150,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 36 member crates declared in `Cargo.toml`:
+The workspace contains all 37 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -160,6 +161,7 @@ The workspace contains all 36 member crates declared in `Cargo.toml`:
 | `crates/00_foundation/scientific_metadata` | Theory descriptors and citation metadata | [scientific_metadata](../../crates/00_foundation/scientific_metadata/README.md) |
 | `crates/00_foundation/verified_engine_macros` | Attribute macros (`#[theory]`, `#[verified]`, `#[embed_theory]`) | [verified_engine_macros](../../crates/00_foundation/verified_engine_macros/README.md) |
 | `crates/00_foundation/verified_engine` | Zero-allocation runtime and execution tracking | [zero_allocation_runtime](zero_allocation_runtime.md) |
+| `crates/00_foundation/workspace_manifest` | Zero-dependency pure-`std` workspace manifest, metadata, dependency graph, and WASM discovery crate | [workspace_manifest](../../crates/00_foundation/workspace_manifest/README.md) |
 | `crates/01_pure/diagnostics` | Static analysis diagnostics and reporting | [diagnostics](../../crates/01_pure/diagnostics/README.md) |
 | `crates/01_pure/federated_registry` | Distributed model discovery and registration | [federated_registry](../../crates/01_pure/federated_registry/README.md) |
 | `crates/01_pure/oxidize_core` | Core utilities, file systems, and traceability | [oxidize_core](../../crates/01_pure/oxidize_core/README.md) |

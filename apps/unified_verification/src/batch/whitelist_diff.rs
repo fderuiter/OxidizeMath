@@ -62,21 +62,7 @@ pub(crate) fn is_staged_whitelist_debt_only(repo_dir: &Path) -> bool {
 }
 
 pub(crate) fn is_root_escalation_path(path: &str) -> bool {
-    matches!(
-        path,
-        "Cargo.toml"
-            | "Cargo.lock"
-            | "traceability.toml"
-            | "rust-toolchain.toml"
-            | "rust-toolchain"
-            | ".clippy.toml"
-            | "clippy.toml"
-            | ".rustfmt.toml"
-            | "rustfmt.toml"
-            | crate::whitelist::WHITELIST_FILE_NAME
-            | crate::report::trust::TRUST_FILE_NAME
-    ) || path.starts_with(".cargo/")
-        || path.starts_with("proofs/")
+    workspace_manifest::is_root_escalation_path(path)
 }
 
 pub(crate) fn select_touched_members(
