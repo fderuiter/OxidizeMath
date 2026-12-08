@@ -36,6 +36,8 @@ mod export_modal_host;
 mod export_persistence;
 mod export_preset_ui;
 mod export_queue;
+#[cfg(test)]
+mod persistence_extras_tests;
 mod substates;
 #[cfg(all(test, feature = "physics"))]
 pub(crate) use export_queue::deferred_export_tests;
@@ -85,6 +87,7 @@ mod pane_scope;
 ))]
 mod perf_guard_tests;
 mod persistence;
+mod persistence_extras;
 pub mod playback;
 #[cfg(test)]
 mod playback_tests;

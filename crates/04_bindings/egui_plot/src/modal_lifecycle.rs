@@ -248,6 +248,10 @@ impl ModalLifecycle {
 
         let modal_id = self.id;
         let frame = self.frame.unwrap_or_else(|| Frame::window(&ctx.style()));
+        let frame_margin = frame.total_margin();
+        let viewport = ctx.content_rect();
+        let max_inner_w = (viewport.width() - frame_margin.sum().x - 16.0).max(120.0);
+        let max_inner_h = (viewport.height() - frame_margin.sum().y - 16.0).max(100.0);
         let mut modal = Modal::new(modal_id).frame(frame);
         if let Some(color) = self.backdrop_color {
             modal = modal.backdrop_color(color);
@@ -268,11 +272,16 @@ impl ModalLifecycle {
             let modal_res = modal.show(ctx, |ui| {
                 self.render_modal_body(
                     ui,
-                    state_id,
-                    just_opened,
-                    initial_focus_applied,
-                    prior_focus,
-                    can_receive_keys,
+                    ModalBodyParams {
+                        modal_id,
+                        state_id,
+                        just_opened,
+                        initial_focus_applied,
+                        prior_focus,
+                        is_top_modal: can_receive_keys,
+                        max_inner_w,
+                        max_inner_h,
+                    },
                     add_contents,
                 )
             });
@@ -305,47 +314,59 @@ impl ModalLifecycle {
     fn render_modal_body<R>(
         self,
         ui: &mut Ui,
-        state_id: Id,
-        just_opened: bool,
-        initial_focus_applied: bool,
-        prior_focus: Option<Id>,
-        is_top_modal: bool,
+        params: ModalBodyParams,
         add_contents: impl FnOnce(&mut Ui, &mut ModalFrameContext) -> R,
     ) -> (R, bool) {
-        let apply_initial_focus = !initial_focus_applied && !ui.is_sizing_pass();
+        let apply_initial_focus = !params.initial_focus_applied && !ui.is_sizing_pass();
         if apply_initial_focus {
-            if let Some(prev) = prior_focus {
+            if let Some(prev) = params.prior_focus {
                 ui.memory_mut(|m| m.surrender_focus(prev));
             }
             ui.memory_mut(|m| m.move_focus(FocusDirection::Next));
-        } else if just_opened && let Some(prev) = prior_focus {
+        } else if params.just_opened
+            && let Some(prev) = params.prior_focus
+        {
             ui.memory_mut(|m| m.surrender_focus(prev));
         }
 
+        let effective_max_w = self
+            .max_width
+            .map_or(params.max_inner_w, |m| m.min(params.max_inner_w));
+        let effective_max_h = self
+            .max_height
+            .map_or(params.max_inner_h, |h| h.min(params.max_inner_h));
         if let Some(w) = self.default_width {
-            ui.set_min_width(w);
+            ui.set_min_width(w.min(effective_max_w));
         }
-        if let Some(max_w) = self.max_width {
-            ui.set_max_width(max_w);
-        }
-        if let Some(max_h) = self.max_height {
-            ui.set_max_height(max_h);
-        }
+        ui.set_max_width(effective_max_w);
+        ui.set_max_height(effective_max_h);
+
+        let top_y = ui.cursor().top();
         if let Some(heading) = self.title {
-            ui.heading(heading);
+            ui.add(egui::Label::new(heading.heading()).wrap());
             ui.separator();
         }
+        let header_h = (ui.cursor().top() - top_y).max(0.0);
+        let body_max_h = (effective_max_h - header_h).max(64.0);
 
         let mut frame_ctx = ModalFrameContext {
             just_opened: apply_initial_focus,
-            is_top_modal,
+            is_top_modal: params.is_top_modal,
             close_requested: false,
         };
-        let output = add_contents(ui, &mut frame_ctx);
+        let output = egui::ScrollArea::vertical()
+            .id_salt(params.modal_id.with("lifecycle_scroll"))
+            .max_height(body_max_h)
+            .auto_shrink([true, true])
+            .show(ui, |ui| {
+                ui.set_max_width(effective_max_w);
+                add_contents(ui, &mut frame_ctx)
+            })
+            .inner;
 
         if apply_initial_focus {
             ui.memory_mut(|m| m.move_focus(FocusDirection::None));
-            Self::mark_initial_focus_applied(ui.ctx(), state_id);
+            Self::mark_initial_focus_applied(ui.ctx(), params.state_id);
             ui.ctx().request_repaint();
         }
 
@@ -465,4 +486,15 @@ impl ModalLifecycle {
             ctx.memory_mut(|m| m.request_focus(prev_id));
         }
     }
+}
+
+struct ModalBodyParams {
+    modal_id: Id,
+    state_id: Id,
+    just_opened: bool,
+    initial_focus_applied: bool,
+    prior_focus: Option<Id>,
+    is_top_modal: bool,
+    max_inner_w: f32,
+    max_inner_h: f32,
 }

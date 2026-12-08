@@ -1635,7 +1635,9 @@ def run_offline_sw_shell_recovery_check(
                 if (!shellCacheName) return false;
                 const cache = await caches.open(shellCacheName);
                 const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
+                const hasWasm = keys.some((p) => p.endsWith('.wasm'));
                 return (
+                    hasWasm &&
                     keys.includes('/index.html') &&
                     keys.includes('/shell_themes.css') &&
                     keys.includes('/shell_base.css') &&
@@ -1649,11 +1651,48 @@ def run_offline_sw_shell_recovery_check(
                     keys.includes('/bootstrap_fallback.js') &&
                     keys.includes('/bootstrap_stream.js') &&
                     keys.includes('/bootstrap.js') &&
-                    keys.includes('/initializer.js')
+                    keys.includes('/initializer.js') &&
+                    keys.includes('/math_explorer_gui.js') &&
+                    keys.includes('/traceability_manifest.json') &&
+                    keys.includes('/site.webmanifest') &&
+                    keys.includes('/favicon.svg') &&
+                    keys.includes('/32x32.png') &&
+                    keys.includes('/128x128.png') &&
+                    keys.includes('/192x192.png') &&
+                    keys.includes('/256x256.png') &&
+                    keys.includes('/512x512.png') &&
+                    keys.includes('/512x512-maskable.png')
                 );
             }""",
-            timeout=10_000,
+            timeout=15_000,
         )
+
+        # Verify captive-portal HTML response for a JS asset does not poison SHELL_CACHE_NAME.
+        def _poison_reload_js(route):
+            route.fulfill(
+                status=200,
+                content_type="text/html; charset=utf-8",
+                body="<!doctype html><html><body>Captive Portal</body></html>",
+            )
+
+        context.route("**/reload.js", _poison_reload_js)
+        try:
+            cached_ct = page.evaluate(
+                """async () => {
+                    await fetch('/reload.js', { cache: 'no-store' }).catch(() => {});
+                    const names = await caches.keys();
+                    const shellCacheName = names.find((n) => n.startsWith('math-explorer-shell-'));
+                    const cache = await caches.open(shellCacheName);
+                    const hit = await cache.match('/reload.js');
+                    return hit ? (hit.headers.get('content-type') || '') : '';
+                }"""
+            )
+            if "text/html" in cached_ct.lower():
+                raise AssertionError(
+                    f"[offline_sw_shell_recovery] Captive-portal text/html poisoned /reload.js in cache: {cached_ct!r}"
+                )
+        finally:
+            context.unroute("**/reload.js", _poison_reload_js)
 
         offline_statuses: dict[str, list[int]] = {}
         page.on(
@@ -1670,18 +1709,95 @@ def run_offline_sw_shell_recovery_check(
                 f"[offline_sw_shell_recovery] Expected HTTP 200 shell navigation from SHELL_CACHE_NAME, got {doc_resp.status if doc_resp else None}"
             )
 
-        verify_error_recovery(page, "offline_sw_shell_recovery", EXPECTED_FAULTS["network"])
-        wasm_codes = offline_statuses.get("/math_explorer_gui_bg.wasm", [])
-        if 503 not in wasm_codes:
+        expect(page.locator("#loading_indicator")).to_be_hidden(timeout=20_000)
+        expect(page.locator("#error_container")).to_be_hidden()
+
+        wasm_hits = [
+            codes for path, codes in offline_statuses.items() if path.endswith(".wasm") and 200 in codes
+        ]
+        if not wasm_hits:
             raise AssertionError(
-                f"[offline_sw_shell_recovery] Expected HTTP 503 for uncached .wasm offline, observed: {offline_statuses}"
+                f"[offline_sw_shell_recovery] Expected HTTP 200 for stamped .wasm offline, observed: {offline_statuses}"
             )
+        if 200 not in offline_statuses.get("/math_explorer_gui.js", []):
+            raise AssertionError(
+                f"[offline_sw_shell_recovery] Expected HTTP 200 for /math_explorer_gui.js offline, observed: {offline_statuses}"
+            )
+
+        offline_asset_results = page.evaluate(
+            """async () => {
+                const paths = [
+                    '/traceability_manifest.json',
+                    '/site.webmanifest',
+                    '/favicon.svg',
+                    '/32x32.png',
+                    '/128x128.png',
+                    '/192x192.png',
+                    '/256x256.png',
+                    '/512x512.png',
+                    '/512x512-maskable.png',
+                ];
+                const out = {};
+                for (const p of paths) {
+                    const r = await fetch(p);
+                    out[p] = r.status;
+                }
+                return out;
+            }"""
+        )
+        bad_assets = {k: v for k, v in offline_asset_results.items() if v != 200}
+        if bad_assets:
+            raise AssertionError(
+                f"[offline_sw_shell_recovery] Expected HTTP 200 for all offline manifest/icon assets, failed: {bad_assets}"
+            )
+
+        # Verify HTML overlay reflow at compact 640x512 and 320x256 viewports.
+        for vp in [{"width": 640, "height": 512}, {"width": 320, "height": 256}]:
+            page.set_viewport_size(vp)
+            page.evaluate(
+                """() => {
+                    const c = document.getElementById('the_canvas_id');
+                    c.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+                }"""
+            )
+            expect(page.locator("#webgl_recovery_overlay")).to_be_visible()
+            geom = page.evaluate(
+                """() => {
+                    const heading = document.getElementById('webgl_recovery_title');
+                    const dl = document.getElementById('webgl_recovery_download_button');
+                    const hRect = heading.getBoundingClientRect();
+                    dl.scrollIntoView({ block: 'nearest' });
+                    const dlRect = dl.getBoundingClientRect();
+                    return {
+                        headingTop: hRect.top,
+                        dlBottom: dlRect.bottom,
+                        dlHeight: dlRect.height,
+                        innerHeight: window.innerHeight,
+                    };
+                }"""
+            )
+            if geom["headingTop"] < -1.0:
+                raise AssertionError(
+                    f"[offline_sw_shell_recovery] #webgl_recovery_title clipped above viewport at {vp}: {geom}"
+                )
+            if geom["dlHeight"] <= 0 or geom["dlBottom"] > geom["innerHeight"] + 2.0:
+                raise AssertionError(
+                    f"[offline_sw_shell_recovery] #webgl_recovery_download_button unreachable at {vp}: {geom}"
+                )
+            page.evaluate(
+                """() => {
+                    const c = document.getElementById('the_canvas_id');
+                    c.dispatchEvent(new Event('webglcontextrestored'));
+                }"""
+            )
+
         assert_zero_csp_violations("offline_sw_shell_recovery", csp_violations)
 
         if screenshot_path is not None:
+            page.set_viewport_size({"width": 1280, "height": 800})
             page.screenshot(path=str(screenshot_path))
         print(
-            "[PASS] offline_sw_shell_recovery: cached shell 200, uncached .wasm 503, #error_container active"
+            "[PASS] offline_sw_shell_recovery: stamped offline boot 200, captive-portal rejected, compact overlay reflow verified"
         )
     finally:
         context.close()

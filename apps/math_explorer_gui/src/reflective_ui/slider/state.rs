@@ -121,8 +121,22 @@ pub fn load_slider_state(
         })
 }
 
+const SLIDER_ID_REGISTRY_KEY: &str = "ANIMATED_SLIDER_ID_REGISTRY";
+
+fn register_persisted_slider_id(ctx: &egui::Context, id: egui::Id) {
+    ctx.data_mut(|d| {
+        let key = egui::Id::new(SLIDER_ID_REGISTRY_KEY);
+        let mut ids = d.get_temp::<Vec<egui::Id>>(key).unwrap_or_default();
+        if !ids.contains(&id) {
+            ids.push(id);
+            d.insert_temp(key, ids);
+        }
+    });
+}
+
 /// Persists [`AnimatedSliderState`] for `id` in `egui` memory.
 pub fn save_slider_state(ctx: &egui::Context, id: egui::Id, state: AnimatedSliderState) {
+    register_persisted_slider_id(ctx, id);
     ctx.data_mut(|d| d.insert_persisted(id, state));
 }
 
@@ -135,7 +149,53 @@ pub fn load_slider_settings(ctx: &egui::Context, id: egui::Id) -> AnimatedSlider
 
 /// Persists [`AnimatedSliderSettings`] for `id` in `egui` memory.
 pub fn save_slider_settings(ctx: &egui::Context, id: egui::Id, settings: AnimatedSliderSettings) {
+    register_persisted_slider_id(ctx, id);
     ctx.data_mut(|d| d.insert_persisted(id.with("slider_settings"), settings));
+}
+
+/// Snapshot of persisted [`AnimatedSliderState`] and [`AnimatedSliderSettings`] entries
+/// captured from an `egui::Context` before WebGL teardown and restored onto the fresh context.
+#[cfg(any(target_arch = "wasm32", test))]
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SliderRecoverySnapshot {
+    /// Active/persisted playback states keyed by scoped slider `egui::Id`.
+    pub states: Vec<(egui::Id, AnimatedSliderState)>,
+    /// Custom bound/step/speed overrides keyed by scoped slider `egui::Id`.
+    pub settings: Vec<(egui::Id, AnimatedSliderSettings)>,
+}
+
+/// Captures all persisted [`AnimatedSliderState`] and [`AnimatedSliderSettings`] from `ctx`.
+#[cfg(any(target_arch = "wasm32", test))]
+#[must_use]
+pub fn capture_slider_recovery_snapshot(ctx: &egui::Context) -> SliderRecoverySnapshot {
+    let ids = ctx
+        .data(|d| d.get_temp::<Vec<egui::Id>>(egui::Id::new(SLIDER_ID_REGISTRY_KEY)))
+        .unwrap_or_default();
+    let mut snapshot = SliderRecoverySnapshot::default();
+    ctx.data_mut(|d| {
+        for id in ids {
+            if let Some(state) = d.get_persisted::<AnimatedSliderState>(id) {
+                snapshot.states.push((id, state));
+            }
+            if let Some(settings) =
+                d.get_persisted::<AnimatedSliderSettings>(id.with("slider_settings"))
+            {
+                snapshot.settings.push((id, settings));
+            }
+        }
+    });
+    snapshot
+}
+
+/// Restores previously captured [`SliderRecoverySnapshot`] entries onto a fresh `egui::Context`.
+#[cfg(any(target_arch = "wasm32", test))]
+pub fn restore_slider_recovery_snapshot(ctx: &egui::Context, snapshot: &SliderRecoverySnapshot) {
+    for &(id, state) in &snapshot.states {
+        save_slider_state(ctx, id, state);
+    }
+    for &(id, settings) in &snapshot.settings {
+        save_slider_settings(ctx, id, settings);
+    }
 }
 
 /// Per-frame animated slider sweep counters stored in `egui::Context` temporary memory.

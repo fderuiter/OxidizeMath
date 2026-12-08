@@ -6,6 +6,8 @@ use std::collections::HashMap;
 
 mod presets;
 pub use presets::*;
+#[cfg(test)]
+mod offline_fallback_tests;
 pub(crate) mod proof_panel;
 mod scanner;
 mod web_snapshot;
@@ -178,7 +180,9 @@ impl TraceabilityTab {
 
         #[cfg(target_arch = "wasm32")]
         wasm_bindgen_futures::spawn_local(async move {
-            match web_snapshot::fetch_web_traceability().await {
+            match web_snapshot::resolve_web_fetch_with_embedded_fallback(
+                web_snapshot::fetch_web_traceability().await,
+            ) {
                 Ok((report, cert)) => {
                     let _ = cert_tx.send(cert);
                     let _ = tx.send(Ok(report));

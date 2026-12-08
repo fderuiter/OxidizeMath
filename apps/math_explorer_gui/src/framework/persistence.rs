@@ -1,5 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use super::persistence_extras::{
+    capture_framework_extras, restore_framework_extras, SerializedAtlasHost, SerializedChallengeHud,
+};
 use super::*;
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -112,6 +115,10 @@ fn deserialize_tool_states<'de, D: Deserializer<'de>>(
     deserializer.deserialize_map(ToolStatesVisitor)
 }
 
+fn is_false(v: &bool) -> bool {
+    !*v
+}
+
 #[derive(Serialize)]
 struct FrameworkStateSerialize<'a> {
     selected_tool_index: Option<usize>,
@@ -121,6 +128,14 @@ struct FrameworkStateSerialize<'a> {
     tool_states: RawToolStates<'a>,
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     plot_states: &'a plot_persistence::SavedPlotStatesMap,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    active_challenge: Option<&'a str>,
+    #[serde(skip_serializing_if = "is_false")]
+    challenge_was_passed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    challenge_hud: Option<SerializedChallengeHud>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    atlas_host: Option<SerializedAtlasHost>,
 }
 
 #[derive(Deserialize)]
@@ -137,6 +152,14 @@ struct FrameworkStateDeserialize {
         deserialize_with = "plot_persistence::deserialize_plot_states"
     )]
     plot_states: plot_persistence::SavedPlotStatesMap,
+    #[serde(default)]
+    active_challenge: Option<String>,
+    #[serde(default)]
+    challenge_was_passed: bool,
+    #[serde(default)]
+    challenge_hud: Option<SerializedChallengeHud>,
+    #[serde(default)]
+    atlas_host: Option<SerializedAtlasHost>,
 }
 
 fn tool_json_eq(a: &str, b: &str) -> bool {
@@ -169,6 +192,10 @@ pub(crate) fn framework_json_semantically_eq(a: &str, b: &str) -> bool {
     da.selected_tool_index == db.selected_tool_index
         && da.selected_tool_name == db.selected_tool_name
         && da.plot_states == db.plot_states
+        && da.active_challenge == db.active_challenge
+        && da.challenge_was_passed == db.challenge_was_passed
+        && da.challenge_hud == db.challenge_hud
+        && da.atlas_host == db.atlas_host
         && da.tool_states.len() == db.tool_states.len()
         && da
             .tool_states
@@ -258,6 +285,7 @@ impl SimulationFramework {
             .selected_tool_index
             .and_then(|idx| self.available_tools.get(idx).map(|meta| meta.id));
 
+        let extras = capture_framework_extras(self);
         let state = FrameworkStateSerialize {
             selected_tool_index: self.session.selected_tool_index,
             selected_tool_name,
@@ -270,6 +298,10 @@ impl SimulationFramework {
                     .map(|(name, json)| (*name, json.as_ref())),
             },
             plot_states: &self.persistence.saved_plot_states,
+            active_challenge: extras.active_challenge,
+            challenge_was_passed: extras.challenge_was_passed,
+            challenge_hud: extras.challenge_hud,
+            atlas_host: extras.atlas_host,
         };
         serde_json::to_string(&state).ok()
     }
@@ -318,6 +350,13 @@ impl SimulationFramework {
         } else {
             self.select_tool(idx);
         }
+        restore_framework_extras(
+            self,
+            state.active_challenge.as_deref(),
+            state.challenge_was_passed,
+            state.challenge_hud,
+            state.atlas_host,
+        );
     }
 
     fn reload_existing_active_tool(&mut self, idx: usize) {
