@@ -79,8 +79,58 @@ pub fn evaluate_ula_gain(
     (steered.norm() / count.max(1) as f64).clamp(0.0, 1.0)
 }
 
+/// Bit-exact key of all state fields that affect synthesized MIMO chirp snapshots.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct SnapshotFingerprint {
+    primary: [u64; 3],
+    secondary: [u64; 3],
+    bandwidth_ghz: u64,
+    steering_deg: u64,
+    num_antennas: usize,
+    samples_per_chirp: usize,
+    snapshots: usize,
+    noise_sigma: u64,
+    rng_seed: u64,
+}
+
+impl SnapshotFingerprint {
+    fn from_state(state: &RadarGatingState) -> Self {
+        Self {
+            primary: [
+                state.primary_target.x_m.to_bits(),
+                state.primary_target.y_m.to_bits(),
+                state.primary_target.rcs.to_bits(),
+            ],
+            secondary: [
+                state.secondary_target.x_m.to_bits(),
+                state.secondary_target.y_m.to_bits(),
+                state.secondary_target.rcs.to_bits(),
+            ],
+            bandwidth_ghz: state.bandwidth_ghz.to_bits(),
+            steering_deg: state.steering_deg.to_bits(),
+            num_antennas: state.num_antennas,
+            samples_per_chirp: state.samples_per_chirp,
+            snapshots: state.snapshots,
+            noise_sigma: state.noise_sigma.to_bits(),
+            rng_seed: state.rng_seed,
+        }
+    }
+}
+
+/// Reusable `MusicEstimator` cache avoiding repeated allocations and redundant eigensolves.
+#[derive(Default)]
+pub struct MusicEstimatorCache {
+    estimator: Option<MusicEstimator>,
+    samples_per_chirp: usize,
+    snapshots: usize,
+    fingerprint: Option<SnapshotFingerprint>,
+}
+
 /// Computes synchronized Coarse FFT, CZT zoom, and MUSIC super-resolution spectra.
-pub fn compute_range_spectra(state: &RadarGatingState) -> SpectralSnapshot {
+pub fn compute_range_spectra(
+    state: &RadarGatingState,
+    music_cache: &mut MusicEstimatorCache,
+) -> SpectralSnapshot {
     let fmcw = build_fmcw_config(state);
     let wavelength = fmcw.wavelength();
     let spacing = 0.5 * wavelength;
@@ -124,7 +174,8 @@ pub fn compute_range_spectra(state: &RadarGatingState) -> SpectralSnapshot {
 
     let coarse_fft = compute_coarse_fft_profile(first_chirp, &fmcw, win_start, win_end);
     let czt_zoom = compute_czt_profile(first_chirp, &fmcw, sample_rate, win_start, win_end, state);
-    let music_pseudospectrum = compute_music_profile(&snapshots, &fmcw, win_start, win_end, state);
+    let music_pseudospectrum =
+        compute_music_profile(&snapshots, &fmcw, win_start, win_end, state, music_cache);
 
     let coarse_peak_count = count_prominent_peaks(&coarse_fft, 0.25, 0.08);
     let music_peak_count = count_prominent_peaks(&music_pseudospectrum, 0.22, 0.10);
@@ -217,16 +268,34 @@ fn compute_music_profile(
     win_start: f64,
     win_end: f64,
     state: &RadarGatingState,
+    cache: &mut MusicEstimatorCache,
 ) -> Vec<[f64; 2]> {
     let bins = state.sweep_bins.max(2);
     let step_range = (win_end - win_start) / (bins - 1) as f64;
-    let Ok(mut estimator) = MusicEstimator::new(state.samples_per_chirp, snapshots.len(), 2) else {
+    let fingerprint = SnapshotFingerprint::from_state(state);
+    let dims_match = cache.estimator.is_some()
+        && cache.samples_per_chirp == state.samples_per_chirp
+        && cache.snapshots == snapshots.len();
+    if !dims_match {
+        let Ok(est) = MusicEstimator::new(state.samples_per_chirp, snapshots.len(), 2) else {
+            return Vec::new();
+        };
+        cache.estimator = Some(est);
+        cache.samples_per_chirp = state.samples_per_chirp;
+        cache.snapshots = snapshots.len();
+        cache.fingerprint = None;
+    }
+    let Some(estimator) = cache.estimator.as_mut() else {
         return Vec::new();
     };
-    for snap in snapshots {
-        if estimator.add_snapshot(snap).is_err() {
-            return Vec::new();
+    if cache.fingerprint != Some(fingerprint) {
+        for snap in snapshots {
+            if estimator.add_snapshot(snap).is_err() {
+                cache.fingerprint = None;
+                return Vec::new();
+            }
         }
+        cache.fingerprint = Some(fingerprint);
     }
     let Ok(spec) = estimator.compute_spectrum(win_start, win_end, step_range, fmcw.bandwidth, C)
     else {

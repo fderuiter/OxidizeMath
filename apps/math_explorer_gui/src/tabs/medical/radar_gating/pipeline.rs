@@ -7,7 +7,9 @@ use super::challenge::{
     fast_cv_from_tracking_filter, should_trigger_scheduled_cough, step_physical_beam_delay,
     GEOGRAPHIC_MISS_CEILING_MM,
 };
-use super::spectra::{build_fmcw_config, compute_range_spectra, SpectralSnapshot};
+use super::spectra::{
+    build_fmcw_config, compute_range_spectra, MusicEstimatorCache, SpectralSnapshot,
+};
 use super::state::RadarGatingState;
 use crate::tabs::medical::link_bus::GatingTelemetry;
 use math_explorer::physics::medical::evaluation::{
@@ -37,6 +39,7 @@ const CHIRP_SUBSTEPS: usize = 8;
 pub struct RadarPipeline {
     /// Cached range-domain spectra updated when RF or spatial parameters change.
     pub spectra: SpectralSnapshot,
+    music_cache: MusicEstimatorCache,
     /// Verified `EllipticalFilter` pre-warmed beyond `window_size + 1` capacity.
     pub clutter_filter: EllipticalFilter,
     /// Verified `PhaseUnwrapper` converting IQ slow-time phase into displacement.
@@ -123,6 +126,7 @@ impl RadarPipeline {
         );
         let mut pipeline = Self {
             spectra: SpectralSnapshot::default(),
+            music_cache: MusicEstimatorCache::default(),
             clutter_filter: EllipticalFilter::new(state.clutter_window as f64),
             phase_unwrapper: PhaseUnwrapper::new(wavelength_m),
             chest_surface: None,
@@ -164,13 +168,13 @@ impl RadarPipeline {
 
     /// Recomputes spectra, fits `BiQuadraticSurface`, warms up `EllipticalFilter`, and seeds history.
     pub fn rebuild_all(&mut self, state: &RadarGatingState) {
-        self.spectra = compute_range_spectra(state);
+        self.spectra = compute_range_spectra(state, &mut self.music_cache);
         self.rebuild_time_domain(state);
     }
 
     /// Recomputes only the spatial range spectra (`Coarse FFT`, `CZT`, `MUSIC`).
     pub fn refresh_spectra_only(&mut self, state: &RadarGatingState) {
-        self.spectra = compute_range_spectra(state);
+        self.spectra = compute_range_spectra(state, &mut self.music_cache);
         let fmcw = build_fmcw_config(state);
         self.wavelength_m = fmcw.wavelength();
     }
@@ -425,12 +429,12 @@ impl RadarPipeline {
 
     /// Current cumulative LINAC beam-on duty cycle in `[0.0, 100.0]` percent.
     pub fn duty_cycle_percent(&self) -> f64 {
-        ratio_pct(self.active_frames, self.total_frames)
+        100.0 * (self.active_frames as f64) / (self.total_frames.max(1) as f64)
     }
 
     /// Cumulative delayed physical LINAC beam-on duty cycle in `[0.0, 100.0]` percent.
     pub fn physical_duty_cycle_percent(&self) -> f64 {
-        ratio_pct(self.physical_active_frames, self.total_frames)
+        100.0 * (self.physical_active_frames as f64) / (self.total_frames.max(1) as f64)
     }
 
     /// Injects a deterministic `+10 mm` cough impulse lasting `0.45 s`.
@@ -477,21 +481,12 @@ fn respiratory_displacement_m(t_s: f64, state: &RadarGatingState, cough_timer_s:
     base + cough
 }
 
-fn ratio_pct(active: u64, total: u64) -> f64 {
-    if total == 0 {
-        0.0
-    } else {
-        100.0 * (active as f64) / (total as f64)
-    }
-}
-
 fn push_ring<T: Copy>(buf: &mut [T], item: T) {
-    let len = buf.len();
-    if len > 1 {
-        buf.copy_within(1..len, 0);
+    if buf.len() > 1 {
+        buf.copy_within(1.., 0);
     }
-    if len > 0 {
-        buf[len - 1] = item;
+    if let Some(last) = buf.last_mut() {
+        *last = item;
     }
 }
 
