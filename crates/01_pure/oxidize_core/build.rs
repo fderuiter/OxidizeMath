@@ -1,33 +1,9 @@
-//! Stages workspace `traceability.toml` into `OUT_DIR` via ancestor root discovery.
+//! Stages workspace `traceability.toml` and crate maturity metadata into `OUT_DIR`.
 
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-
-fn has_workspace_section(manifest_path: &Path) -> bool {
-    let Ok(content) = fs::read_to_string(manifest_path) else {
-        return false;
-    };
-    content.lines().any(|raw| {
-        let line = raw.split('#').next().unwrap_or("").trim();
-        line == "[workspace]"
-    })
-}
-
-fn find_workspace_root(start: &Path) -> Option<PathBuf> {
-    let resolved = fs::canonicalize(start).unwrap_or_else(|_| start.to_path_buf());
-    for ancestor in resolved.ancestors() {
-        if has_workspace_section(&ancestor.join("Cargo.toml")) {
-            return Some(ancestor.to_path_buf());
-        }
-    }
-    for ancestor in start.ancestors() {
-        if has_workspace_section(&ancestor.join("Cargo.toml")) {
-            return Some(ancestor.to_path_buf());
-        }
-    }
-    None
-}
+use workspace_manifest::{discover_workspace_packages_std, find_workspace_root};
 
 fn write_if_changed(path: &Path, content: &[u8]) {
     if let Ok(existing) = fs::read(path)
@@ -38,7 +14,28 @@ fn write_if_changed(path: &Path, content: &[u8]) {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).expect("Failed to create OUT_DIR parent directory");
     }
-    fs::write(path, content).expect("Failed to write staged traceability.toml");
+    fs::write(path, content).expect("Failed to write staged traceability artifact");
+}
+
+fn generate_crate_maturities_toml(ws_root: &Path) -> String {
+    let mut out = String::from("[crates]\n");
+    if let Ok(packages) = discover_workspace_packages_std(ws_root) {
+        let mut entries: Vec<(String, &'static str)> = packages
+            .into_iter()
+            .filter_map(|pkg| {
+                let member_manifest = ws_root.join(&pkg.member_path).join("Cargo.toml");
+                println!("cargo:rerun-if-changed={}", member_manifest.display());
+                pkg.metadata
+                    .maturity
+                    .map(|m| (pkg.package_name, m.as_str()))
+            })
+            .collect();
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+        for (name, tier) in entries {
+            out.push_str(&format!("{name} = \"{tier}\"\n"));
+        }
+    }
+    out
 }
 
 fn main() {
@@ -48,13 +45,22 @@ fn main() {
     );
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR must be set by Cargo"));
     let dest = out_dir.join("traceability.toml");
+    let maturities_dest = out_dir.join("crate_maturities.toml");
 
     if let Some(ws_root) = find_workspace_root(&manifest_dir) {
+        println!(
+            "cargo:rerun-if-changed={}",
+            ws_root.join("Cargo.toml").display()
+        );
         let registry_path = ws_root.join("traceability.toml");
         println!("cargo:rerun-if-changed={}", registry_path.display());
         let bytes = fs::read(&registry_path).unwrap_or_default();
         write_if_changed(&dest, &bytes);
+
+        let maturities = generate_crate_maturities_toml(&ws_root);
+        write_if_changed(&maturities_dest, maturities.as_bytes());
     } else {
-        write_if_changed(&dest, b"[links]\n[crates]\n[modules]\n");
+        write_if_changed(&dest, b"[links]\n[modules]\n");
+        write_if_changed(&maturities_dest, b"[crates]\n");
     }
 }

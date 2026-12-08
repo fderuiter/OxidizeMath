@@ -84,27 +84,47 @@ fn test_preset_json_validity() {
     }
 }
 
-#[cfg(all(
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
 #[test]
 fn test_all_registered_tools_have_starter_presets() {
     let tools: Vec<&'static ToolMetadata> = inventory::iter::<ToolMetadata>.into_iter().collect();
-    assert_eq!(tools.len(), 117, "Expected 117 registered tools");
-
     let presets: Vec<&'static StarterPresetMetadata> = inventory::iter::<StarterPresetMetadata>
         .into_iter()
         .collect();
-    assert_eq!(
+
+    let mut seen_tools = std::collections::HashSet::new();
+    for tool in &tools {
+        assert!(
+            seen_tools.insert((tool.domain, tool.id)),
+            "Duplicate ToolMetadata registration ({}, {})",
+            tool.domain,
+            tool.id
+        );
+    }
+
+    let mut seen_presets = std::collections::HashSet::new();
+    for preset in &presets {
+        assert!(
+            seen_presets.insert((preset.domain, preset.id)),
+            "Duplicate StarterPresetMetadata registration ({}, {})",
+            preset.domain,
+            preset.id
+        );
+        if let Some(tool_name) = preset.tool_name {
+            assert!(
+                seen_tools.contains(&(preset.domain, tool_name)),
+                "StarterPresetMetadata '{}' references unregistered tool '{}' in domain '{}'",
+                preset.id,
+                tool_name,
+                preset.domain
+            );
+        }
+    }
+
+    assert!(
+        presets.len() >= tools.len(),
+        "Expected at least one starter preset per registered tool ({} presets for {} tools)",
         presets.len(),
-        228,
-        "Expected 228 registered starter presets"
+        tools.len()
     );
 
     for tool in &tools {
@@ -173,15 +193,6 @@ fn test_starter_cards_for_all_registered_domains() {
     }
 }
 
-#[cfg(all(
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
 fn perturb_first_number(val: &mut serde_json::Value) -> bool {
     match val {
         serde_json::Value::Number(num) => {
@@ -217,15 +228,6 @@ fn perturb_first_number(val: &mut serde_json::Value) -> bool {
     }
 }
 
-#[cfg(all(
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
 fn verify_tool_preset_mutation(tool_meta: &ToolMetadata, preset: &StarterPresetMetadata) {
     let payload = preset.generate_preset();
     let mut target_tool = (tool_meta.build)();
@@ -276,25 +278,15 @@ fn verify_tool_preset_mutation(tool_meta: &ToolMetadata, preset: &StarterPresetM
     );
 }
 
-#[cfg(all(
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
 #[test]
 fn test_all_57_starter_presets_apply_and_mutate_perturbed_states() {
     let tools: Vec<&'static ToolMetadata> = inventory::iter::<ToolMetadata>.into_iter().collect();
     let presets: Vec<&'static StarterPresetMetadata> = inventory::iter::<StarterPresetMetadata>
         .into_iter()
         .collect();
-    assert_eq!(
-        presets.len(),
-        228,
-        "Expected 228 StarterPresetMetadata entries"
+    assert!(
+        presets.len() >= tools.len(),
+        "Expected at least one starter preset per registered tool"
     );
 
     for preset in presets {
@@ -310,25 +302,15 @@ fn test_all_57_starter_presets_apply_and_mutate_perturbed_states() {
     }
 }
 
-#[cfg(all(
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
 #[test]
 fn test_all_52_interactive_tools_serialize_and_restore_non_default_state() {
     let tools: Vec<&'static ToolMetadata> = inventory::iter::<ToolMetadata>.into_iter().collect();
     let presets: Vec<&'static StarterPresetMetadata> = inventory::iter::<StarterPresetMetadata>
         .into_iter()
         .collect();
-    assert_eq!(
-        tools.len(),
-        117,
-        "Expected 117 InteractiveTool registrations"
+    assert!(
+        presets.len() >= tools.len(),
+        "Expected at least one starter preset per registered tool"
     );
 
     for tool_meta in tools {

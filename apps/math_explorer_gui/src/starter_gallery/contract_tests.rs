@@ -56,7 +56,13 @@ fn test_all_57_starter_cards_launch_and_sync_framework_state() {
     let presets: Vec<&'static StarterPresetMetadata> = inventory::iter::<StarterPresetMetadata>
         .into_iter()
         .collect();
-    assert_eq!(presets.len(), 228);
+    let tool_count = inventory::iter::<ToolMetadata>.into_iter().count();
+    assert!(
+        presets.len() >= tool_count,
+        "Expected at least one starter preset per registered tool ({} presets for {} tools)",
+        presets.len(),
+        tool_count
+    );
 
     for preset in presets {
         let json = preset.generate_preset();

@@ -58,11 +58,12 @@ impl Default for VerifySuiteConfig {
 }
 
 impl VerifySuiteConfig {
-    /// Returns `true` when `member` is explicitly listed as an allowed non-domain unverified crate.
+    /// Returns `true` when `member` is exempt from requiring `theory_verification!`
+    /// (via explicit test override in `unverified_modules`, or `[package.metadata.oxidize].theory_verified = false`).
     pub fn is_unverified_module_allowed(&self, member: &str) -> bool {
         let norm_member = member.replace('\\', "/");
         let clean_member = norm_member.trim_start_matches("./").trim_end_matches('/');
-        self.unverified_modules.iter().any(|allowed| {
+        if self.unverified_modules.iter().any(|allowed| {
             let norm_allowed = allowed.replace('\\', "/");
             let clean_allowed = norm_allowed.trim_start_matches("./").trim_end_matches('/');
             if clean_allowed == clean_member
@@ -73,7 +74,23 @@ impl VerifySuiteConfig {
             }
             super::expand_package_pattern(clean_allowed)
                 .is_some_and(|exp| exp.trim_end_matches('/') == clean_member)
-        })
+        }) {
+            return true;
+        }
+        if !self.unverified_modules.is_empty() {
+            return false;
+        }
+        let ws_root = crate::manifest_cache::workspace_root_dir();
+        if let Ok(packages) = workspace_manifest::discover_workspace_packages_std(&ws_root)
+            && let Some(pkg) = packages.iter().find(|p| {
+                p.member_path == clean_member
+                    || p.package_name == clean_member
+                    || clean_member.ends_with(&format!("/{}", p.package_name))
+            })
+        {
+            return !pkg.is_theory_verified();
+        }
+        false
     }
 
     /// Returns `true` when `(file, reason)` matches an authorized `[[verify_suite.opt_outs]]` rule.

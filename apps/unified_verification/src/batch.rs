@@ -359,18 +359,11 @@ fn check_staged_trust_and_floors(
     true
 }
 
-pub(crate) fn run_batch_staged_for_paths_in_dir(
+fn compute_staged_scope(
     repo_dir: &Path,
     all_staged: &[String],
-    existing_staged: &[String],
     workspace_members: &[String],
-    cache: &mut AstCache,
-) -> bool {
-    if all_staged.is_empty() {
-        return true;
-    }
-
-    let mut passed = crate::records::verify_records_in_dir_opts(repo_dir, None, None, true);
+) -> (bool, bool, Vec<String>) {
     let whitelist_staged = all_staged
         .iter()
         .any(|p| p == crate::whitelist::WHITELIST_FILE_NAME);
@@ -390,6 +383,23 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
             .collect();
         select_touched_members(&non_wl, workspace_members)
     };
+    (whitelist_staged, escalate, touched)
+}
+
+pub(crate) fn run_batch_staged_for_paths_in_dir(
+    repo_dir: &Path,
+    all_staged: &[String],
+    existing_staged: &[String],
+    workspace_members: &[String],
+    cache: &mut AstCache,
+) -> bool {
+    if all_staged.is_empty() {
+        return true;
+    }
+
+    let mut passed = crate::records::verify_records_in_dir_opts(repo_dir, None, None, true);
+    let (whitelist_staged, escalate, touched) =
+        compute_staged_scope(repo_dir, all_staged, workspace_members);
     let mut mcache = crate::manifest_cache::ManifestCache::new();
 
     if !workspace_members.is_empty() && !crate::dag_gate::check_dag_in_dir(repo_dir) {

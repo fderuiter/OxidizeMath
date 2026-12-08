@@ -155,6 +155,13 @@ impl VirtualFileSystem for BuildSnapshotVfs {
 }
 
 fn active_code_dirs(vfs: &BuildSnapshotVfs) -> Vec<String> {
+    let feat_csv: String = vfs
+        .enabled_features
+        .iter()
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(",");
+    println!("cargo:rustc-env=OXIDIZE_GUI_ENABLED_FEATURES={feat_csv}");
     let dirs = compute_gui_snapshot_code_dirs(
         &vfs.ws_root_abs,
         "math_explorer_gui",

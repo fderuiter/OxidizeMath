@@ -27,7 +27,7 @@ Prior to this decision, three classes of architectural coupling prevented isolat
 
 3. **Fail-Closed `check-dag` Verification Gate & Topology Sync**:
    - Add `check-dag` (`apps/unified_verification/src/dag_gate.rs`) to `unified_verification` (`check-dag`, `batch-static`, `batch-staged`) and `xtask` (`check-dag`, `lint-staged`, `lint-all`), enforcing `apps -> 04_bindings -> 03_domains -> 02_engines -> 01_pure -> 00_foundation`, zero peer `domain_*` edges, zero runtime-to-tooling edges (exempting `xtask`, `unified_verification`, and `markdown_tests` as sources), and `<= 1` `domain_*` package per single-domain feature closure.
-   - Update [`docs/architecture/system_overview.md`](../architecture/system_overview.md) and regenerate [`apps/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json).
+   - Update [`docs/architecture/system_overview.md`](../architecture/system_overview.md) and regenerate [`apps/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline).
 
 ## Consequences
 

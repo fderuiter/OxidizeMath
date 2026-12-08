@@ -2,15 +2,18 @@
 name = "xtask"
 version = "0.1.0"
 edition = "2024"
-build = "build.rs"
 
 [package.metadata.oxidize]
 tier = "apps"
 release_role = "internal"
 facade_role = "none"
 traceability = false
+wasm_target = false
+theory_verified = false
+security_required = false
 
 [dependencies]
+workspace_manifest = { path = "../../crates/00_foundation/workspace_manifest" }
 
 [lints]
 workspace = true

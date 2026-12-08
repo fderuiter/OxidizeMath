@@ -19,4 +19,4 @@ Accepted (extends [ADR 0004](0004-unified-verification-dependency-audit.md) and 
 
 ## Consequences
 - **Positive**: Downstream SDK consumers and `math_explorer_gui` gain exact $K = -1$ conformal geometry, Gauss-Bonnet area verification, Coxeter tilings, and chaotic twin-ray Lyapunov separation $\ln(\delta_t / \delta_0)$ with zero post-initialization heap allocations in simulation and drag hot paths.
-- **Neutral**: Expanding the `pure_math` public API updates [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) and increments the registered `InteractiveTool` (`77`) and `StarterPresetMetadata` (`111`) inventory totals.
+- **Neutral**: Expanding the `pure_math` public API updates [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) and increments the registered `InteractiveTool` (`77`) and `StarterPresetMetadata` (`111`) inventory totals.
