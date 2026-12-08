@@ -46,6 +46,23 @@ pub struct Interval {
 }
 
 impl Interval {
+    #[inline]
+    const fn entire() -> Self {
+        Self {
+            lo: f64::NEG_INFINITY,
+            hi: f64::INFINITY,
+        }
+    }
+
+    #[inline]
+    fn from_bounds_or_entire(lo: f64, hi: f64) -> Self {
+        if lo <= hi {
+            Self { lo, hi }
+        } else {
+            Self::entire()
+        }
+    }
+
     /// Constructs a validated closed interval `[lo, hi]` when both bounds are finite and `lo <= hi`.
     #[verified_engine::verified]
     pub fn new(lo: f64, hi: f64) -> Result<Self, MathError> {
@@ -137,6 +154,13 @@ impl Interval {
     #[must_use]
     #[verified_engine::verified]
     pub fn midpoint(&self) -> f64 {
+        if self.lo.is_infinite() && self.hi.is_infinite() {
+            return if self.lo.is_sign_negative() != self.hi.is_sign_negative() {
+                0.0
+            } else {
+                self.lo
+            };
+        }
         let mid = (0.5 * self.lo + 0.5 * self.hi).clamp(self.lo, self.hi);
         debug_assert!(mid >= self.lo && mid <= self.hi);
         mid
@@ -175,6 +199,9 @@ impl Interval {
     /// Clamps the interval into `[min_bound, max_bound]`, returning `None` if completely outside.
     #[must_use]
     pub fn clamp_domain(self, min_bound: f64, max_bound: f64) -> Option<Self> {
+        if min_bound.is_nan() || max_bound.is_nan() || min_bound > max_bound {
+            return None;
+        }
         let (lo, hi) = (self.lo.max(min_bound), self.hi.min(max_bound));
         (lo <= hi).then_some(Self { lo, hi })
     }
@@ -256,10 +283,12 @@ impl Interval {
             self.hi / rhs.lo,
             self.hi / rhs.hi,
         );
+        if c0.is_nan() || c1.is_nan() || c2.is_nan() || c3.is_nan() {
+            return Ok(Self::entire());
+        }
         let lo = ulp_down_1(c0.min(c1).min(c2).min(c3));
         let hi = ulp_up_1(c0.max(c1).max(c2).max(c3));
-        assert!(lo <= hi);
-        Ok(Self { lo, hi })
+        Ok(Self::from_bounds_or_entire(lo, hi))
     }
 
     /// Outward-rounded principal square root $\sqrt{x}$ for non-negative intervals (`self.lo >= 0.0`).
@@ -311,16 +340,28 @@ impl Interval {
     #[must_use]
     #[verified_engine::verified]
     pub fn cos(self) -> Self {
-        if self.hi - self.lo >= TAU {
+        if !self.lo.is_finite() || !self.hi.is_finite() || self.hi - self.lo >= TAU {
             return Self { lo: -1.0, hi: 1.0 };
         }
         let (c_lo, c_hi) = (libm::cos(self.lo), libm::cos(self.hi));
         let mut lo = ulp_down_2(c_lo.min(c_hi)).max(-1.0);
         let mut hi = ulp_up_2(c_lo.max(c_hi)).min(1.0);
-        if libm::ceil(self.lo / TAU) * TAU <= self.hi + 1e-15 {
+        let i_tau = Self {
+            lo: TAU,
+            hi: TAU.next_up(),
+        };
+        let i_pi = Self {
+            lo: PI,
+            hi: PI.next_up(),
+        };
+        if let Ok(q) = self.checked_div(i_tau)
+            && libm::ceil(q.lo) <= libm::floor(q.hi)
+        {
             hi = 1.0;
         }
-        if libm::ceil((self.lo - PI) / TAU) * TAU + PI <= self.hi + 1e-15 {
+        if let Ok(m) = (self - i_pi).checked_div(i_tau)
+            && libm::ceil(m.lo) <= libm::floor(m.hi)
+        {
             lo = -1.0;
         }
         debug_assert!(lo <= hi && lo >= -1.0 && hi <= 1.0);
@@ -331,11 +372,14 @@ impl Interval {
     #[must_use]
     #[verified_engine::verified]
     pub fn sin(self) -> Self {
-        let shifted = Self {
-            lo: ulp_down_1(self.lo - FRAC_PI_2),
-            hi: ulp_up_1(self.hi - FRAC_PI_2),
+        if !self.lo.is_finite() || !self.hi.is_finite() {
+            return Self { lo: -1.0, hi: 1.0 };
+        }
+        let i_frac_pi_2 = Self {
+            lo: FRAC_PI_2,
+            hi: FRAC_PI_2.next_up(),
         };
-        shifted.cos()
+        (self - i_frac_pi_2).cos()
     }
 }
 
@@ -357,8 +401,7 @@ impl Add for Interval {
     #[verified_engine::verified]
     fn add(self, rhs: Self) -> Self::Output {
         let (lo, hi) = (ulp_down_1(self.lo + rhs.lo), ulp_up_1(self.hi + rhs.hi));
-        assert!(lo <= hi);
-        Self { lo, hi }
+        Self::from_bounds_or_entire(lo, hi)
     }
 }
 
@@ -367,8 +410,7 @@ impl Sub for Interval {
     #[verified_engine::verified]
     fn sub(self, rhs: Self) -> Self::Output {
         let (lo, hi) = (ulp_down_1(self.lo - rhs.hi), ulp_up_1(self.hi - rhs.lo));
-        assert!(lo <= hi);
-        Self { lo, hi }
+        Self::from_bounds_or_entire(lo, hi)
     }
 }
 
@@ -382,10 +424,12 @@ impl Mul for Interval {
             self.hi * rhs.lo,
             self.hi * rhs.hi,
         );
+        if p0.is_nan() || p1.is_nan() || p2.is_nan() || p3.is_nan() {
+            return Self::entire();
+        }
         let lo = ulp_down_1(p0.min(p1).min(p2).min(p3));
         let hi = ulp_up_1(p0.max(p1).max(p2).max(p3));
-        assert!(lo <= hi);
-        Self { lo, hi }
+        Self::from_bounds_or_entire(lo, hi)
     }
 }
 
