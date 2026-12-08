@@ -1,7 +1,6 @@
 //! Comprehensive demonstration of all sports analytics modules.
 
 use oxidizemath::error::Result;
-use oxidizemath::nalgebra::{DMatrix, DVector};
 use oxidizemath::pure_math::statistics::{
     copula::{
         Correlation, CorrelationMatrix, Probability, price_correlated_parlay,
@@ -22,6 +21,7 @@ use oxidizemath::pure_math::statistics::{
     zip_regression::{Count, ZipDistribution, ZipParams},
 };
 use oxidizemath::rng::OxidizeRng;
+use oxidizemath::{DenseMatrix, DenseVector};
 
 fn demo_zip_regression() -> Result<()> {
     println!("1. ZIP REGRESSION - Player Block Modeling");
@@ -71,11 +71,7 @@ fn demo_copula() -> Result<()> {
         Probability::new(0.50)?,
         Probability::new(0.60)?,
     ];
-    let corr_3 = CorrelationMatrix::new(DMatrix::from_row_slice(
-        3,
-        3,
-        &[1.0, 0.50, 0.25, 0.50, 1.0, 0.35, 0.25, 0.35, 1.0],
-    ))?;
+    let corr_3 = CorrelationMatrix::equicorrelated(3, Correlation::new(0.35)?)?;
     let priced = price_correlated_parlay(&legs_3, &corr_3)?;
     let smoke = std::env::var("MATH_EXPLORER_SMOKE")
         .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
@@ -138,7 +134,7 @@ fn demo_markov_chain() -> Result<()> {
         StateType::Absorbing,
         StateType::Absorbing,
     ];
-    let p = DMatrix::from_row_slice(
+    let p = DenseMatrix::from_row_slice(
         4,
         4,
         &[
@@ -146,7 +142,7 @@ fn demo_markov_chain() -> Result<()> {
         ],
     );
     let chain = MarkovChain::new(p, states)?;
-    let rewards = DVector::from_vec(vec![3.0, 0.0]);
+    let rewards = DenseVector::from_vec(vec![3.0, 0.0]);
     let epv = chain.expected_possession_value(&rewards)?;
     println!("   State 0 EPV: {:.2} points", epv[0]);
     println!("   State 1 EPV: {:.2} points", epv[1]);

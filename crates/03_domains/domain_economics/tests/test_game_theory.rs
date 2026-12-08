@@ -8,7 +8,8 @@ use domain_economics::economics::game_theory::mean_field::{
 };
 use domain_economics::economics::game_theory::mechanism_design::distribution::Uniform;
 use domain_economics::economics::game_theory::mechanism_design::optimal_reserve_price;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::DVector;
+use engine_linalg::{DenseMatrix, DenseVector};
 use std::num::NonZeroUsize;
 
 #[test]
@@ -53,9 +54,9 @@ fn test_mean_field_integration() {
 #[test]
 #[verified_engine::verified]
 fn test_evolutionary_integration() {
-    let payoff = DMatrix::from_row_slice(2, 2, &[3.0, 0.0, 5.0, 1.0]); // Prisoner's Dilemma-ish
+    let payoff = DenseMatrix::from_row_slice(2, 2, &[3.0, 0.0, 5.0, 1.0]); // Prisoner's Dilemma-ish
     let system = ReplicatorDynamics::new(payoff).unwrap();
-    let traj = system.simulate(DVector::from_vec(vec![0.5, 0.5]), 1.0, 0.1);
+    let traj = system.simulate(DenseVector::from_vec(vec![0.5, 0.5]), 1.0, 0.1);
     assert!(!traj.is_empty());
 }
 

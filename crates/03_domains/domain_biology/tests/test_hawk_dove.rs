@@ -2,7 +2,7 @@
 #[cfg(test)]
 mod tests {
     use domain_biology::biology::evolution::HawkDovePopulation;
-    use engine_linalg::nalgebra::DVector;
+    use engine_linalg::DenseVector as DVector;
     use pure_math::pure_math::analysis::ode::RungeKutta4;
 
     #[test]

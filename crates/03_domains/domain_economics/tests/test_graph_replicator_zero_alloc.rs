@@ -4,7 +4,7 @@
 use domain_economics::economics::game_theory::evolutionary::{
     FitnessStrategy, GraphReplicatorFitness, GraphUpdateRule,
 };
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 

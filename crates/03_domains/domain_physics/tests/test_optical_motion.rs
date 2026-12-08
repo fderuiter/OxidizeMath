@@ -20,7 +20,7 @@ use domain_physics::physics::medical::{
         },
     },
 };
-use engine_linalg::nalgebra::Point3;
+use engine_linalg::Point3;
 use pure_math::pure_math::differential_geometry::mean_vertex_height;
 use std::f64::consts::PI;
 use verified_engine::allocator::VerifiedAllocator;

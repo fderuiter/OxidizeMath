@@ -1,6 +1,6 @@
 //! Integration tests for autoencoder.
 use domain_climate::climate::autoencoder::Autoencoder;
-use engine_linalg::nalgebra::DVector;
+use engine_linalg::DenseVector as DVector;
 use pure_math::pure_math::analysis::optimization::{SGD, Trainable};
 
 #[test]

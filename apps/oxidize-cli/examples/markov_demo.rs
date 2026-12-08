@@ -1,12 +1,12 @@
 //! Comprehensive example demonstrating Markov Chain models.
 
-use oxidizemath::nalgebra::{DMatrix, DVector};
 use oxidizemath::pure_math::statistics::markov::TimeIndex;
 use oxidizemath::pure_math::statistics::markov::ctmc::ContinuousMarkovChain;
 use oxidizemath::pure_math::statistics::markov::dtmc::{MarkovChain, StateType};
 use oxidizemath::pure_math::statistics::markov::hmm::HiddenMarkovModel;
 use oxidizemath::pure_math::statistics::markov::tensor::TransitionTensor;
 use oxidizemath::rng::OxidizeRng;
+use oxidizemath::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 fn demo_epv() {
     println!("1. Expected Possession Value (DTMC with Rewards)");
