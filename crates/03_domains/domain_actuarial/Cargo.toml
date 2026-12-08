@@ -2,6 +2,7 @@
 name = "domain_actuarial"
 version.workspace = true
 edition = "2024"
+license.workspace = true
 description = "Zero-allocation #![no_std] actuarial mathematics crate for life contingencies, collective risk, loss reserving, credibility, and extreme value theory"
 
 [package.metadata.oxidize]
