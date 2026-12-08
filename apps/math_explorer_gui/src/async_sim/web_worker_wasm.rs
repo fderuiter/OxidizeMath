@@ -1,6 +1,7 @@
 //! Browser `wasm32` `Blob` Web Worker + `SharedArrayBuffer` / transferable `ArrayBuffer` backend
 //! for [`super::VolumetricWorkerBridge`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{
     select_wasm_transport, step_schnakenberg_3d_f32, PlatformInstant, VolumetricStepJob,
     WebWorkerCapabilities, WorkerTransportMode,

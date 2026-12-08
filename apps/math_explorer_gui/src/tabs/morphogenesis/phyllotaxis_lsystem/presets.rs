@@ -75,6 +75,7 @@ impl GuiDivergencePreset {
     }
 
     /// Human-readable label.
+    #[verified_engine::verified]
     pub fn label(self) -> &'static str {
         self.to_domain().label()
     }

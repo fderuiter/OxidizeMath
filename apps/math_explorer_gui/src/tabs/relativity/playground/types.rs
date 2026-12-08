@@ -14,6 +14,7 @@ pub(super) const fn default_fan_spread() -> f64 {
     2.4
 }
 
+#[verified_engine::verified]
 pub(super) fn is_zero_f64(v: &f64) -> bool {
     v.abs() <= 1e-12
 }

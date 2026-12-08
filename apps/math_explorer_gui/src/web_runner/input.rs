@@ -1,5 +1,6 @@
 //! Browser input state accumulation and key/pointer/touch/wheel translation to `egui::RawInput`.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui;
 
 /// Accumulates DOM input events between animation frames.

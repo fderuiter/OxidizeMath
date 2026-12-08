@@ -1,5 +1,6 @@
 //! Cross-platform AccessKit-to-DOM projection, action-request queue, and `egui::Plugin` bridge.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[cfg(any(target_arch = "wasm32", test))]
 use eframe::egui;
 #[cfg(any(target_arch = "wasm32", test))]

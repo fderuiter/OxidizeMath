@@ -96,6 +96,7 @@ pub struct StudioComputedModel {
 }
 
 impl StudioComputedModel {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn empty() -> Self {
         let link_3d = figure_eight_knot(2.0, 24).expect("default fallback link");
         Self {

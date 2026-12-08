@@ -1,8 +1,6 @@
 //! Custom PTV/OAR raster contour sculpting, compact RLE mask codecs,
 //! `dice_similarity_coefficient` evaluation, and vector boundary extraction.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{
     voxel_coord_cm, IMRT_GRID_DIM, IMRT_OAR_CENTER, IMRT_OAR_RADIUS_CM, IMRT_PHANTOM_SIZE_CM,
     IMRT_TUMOR_CENTER, IMRT_TUMOR_RADIUS_CM, IMRT_VOXEL_COUNT,
@@ -58,6 +56,7 @@ pub fn rebuild_indices_from_masks(
 
 /// Maps phantom plot coordinates `(x_cm, y_cm)` in `[-10.0, 10.0]^2` to integer grid indices `(gx, gy)`.
 #[must_use]
+#[verified_engine::verified]
 pub fn plot_cm_to_grid(pt: [f64; 2]) -> (i32, i32) {
     let step = IMRT_PHANTOM_SIZE_CM / IMRT_GRID_DIM as f64;
     let max_idx = (IMRT_GRID_DIM - 1) as i32;

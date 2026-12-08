@@ -50,6 +50,7 @@ struct WasmWorkerLoop {
 }
 
 impl WasmWorkerLoop {
+    #[verified_engine::verified]
     fn tick_epoch_slice(&mut self) -> bool {
         let epoch = current_frame_epoch();
         if self.last_ticked_epoch == epoch {

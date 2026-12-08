@@ -117,6 +117,7 @@ pub fn recompute_vertex_normals(
 
 /// Builds the complete [`ManifoldGeometry`] for `cfg` and `sandbox`, respecting `MAX_MANIFOLD_VERTICES`.
 #[must_use]
+#[verified_engine::verified]
 pub fn build_manifold_geometry(
     cfg: &RiemannianStudioConfig,
     sandbox: &CustomSurfaceSandbox,

@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{
     CheckpointRing, SimCommand, SimStateSender, SimWorkerState, SimulationRunner, WorkerStatusEvent,
 };
@@ -12,6 +10,7 @@ pub(super) enum FrameTickOutcome {
     Disconnected,
 }
 
+#[verified_engine::verified]
 pub(super) fn make_worker_ring<R: SimulationRunner + ?Sized>(runner: &R) -> Option<CheckpointRing> {
     let stride = runner.checkpoint_stride()?;
     let mut ring = CheckpointRing::new(stride);

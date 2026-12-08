@@ -1,5 +1,6 @@
 //! UI controls, contour/disk/box rendering, `TheoryDescribable`, and starter presets
 //! for [`super::nonlinear_tool::ConstrainedContourTool`].
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:pure_math]
 
 use super::clip_line_to_box;

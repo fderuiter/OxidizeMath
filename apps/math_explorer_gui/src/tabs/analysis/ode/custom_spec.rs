@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Zero-allocation compiled bytecode ODE specifications for scalar `y' = f(t, y)` and
 //! coupled `(y', v') = (f(t, y, v), g(t, y, v))` custom systems.
 
@@ -13,6 +11,7 @@ use std::collections::{BTreeMap, HashMap};
 
 /// Default coupled 2-state ODE bank (`y' = f(t, y, v)`, `v' = g(t, y, v)`).
 #[must_use]
+#[verified_engine::verified]
 pub fn default_coupled_ode_bank() -> CoupledExpressionBank {
     CoupledExpressionBank::new(&["t", "y", "v"], &[("y'", "v"), ("v'", "-k * y - c * v")])
         .with_param_range(-5.0..=5.0, 1.0)

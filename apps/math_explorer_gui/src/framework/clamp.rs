@@ -18,6 +18,7 @@ const UI_ONLY_KEYS: &[&str] = &[
     "fixed_callout_offsets",
 ];
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn is_non_finite_str(s: &str) -> bool {
     matches!(
         s.trim(),

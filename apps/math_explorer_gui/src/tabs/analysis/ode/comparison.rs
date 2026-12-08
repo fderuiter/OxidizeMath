@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 #[cfg(test)]
 use super::poincare_map::DEFAULT_MATRIX_A;
 use super::systems::{
@@ -47,6 +45,7 @@ pub struct OdeSimSpec<'a> {
 
 impl OdeSimSpec<'_> {
     #[must_use]
+    #[verified_engine::verified]
     pub fn has_second_state(&self) -> bool {
         self.preset.is_2d()
             || (self.preset == OdePreset::Custom

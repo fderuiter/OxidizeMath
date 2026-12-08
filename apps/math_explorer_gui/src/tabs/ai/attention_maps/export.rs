@@ -1,10 +1,9 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::{ExportCell, ExportTable};
 use nalgebra::DMatrix;
 
 use super::AttentionMapsTool;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn matrix_to_table(name: &str, matrix: &DMatrix<f64>) -> ExportTable {
     let mut headers = Vec::with_capacity(matrix.ncols() + 1);
     headers.push("row".to_string());

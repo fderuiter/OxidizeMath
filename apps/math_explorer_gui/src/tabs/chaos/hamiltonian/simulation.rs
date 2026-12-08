@@ -1,7 +1,5 @@
 //! Zero-allocation symplectic stepping and cubic-Hermite Poincaré section capture.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{
     GhostComparator, HamiltonianChaosLab, HamiltonianModelKind, OrbitSlot, SymplecticSolverChoice,
     FRAME_BUDGET_MS, MAX_ORBITS, MAX_SECTION_POINTS, MAX_TRAIL_POINTS,
@@ -67,6 +65,7 @@ impl HamiltonianChaosLab {
     }
 
     /// Clamps `dt`, `energy`, `steps_per_frame`, and `cursor_qp` into valid finite bounds.
+    #[verified_engine::verified]
     pub fn clamp_model_parameters(&mut self) {
         if !self.dt.is_finite() {
             self.dt = 0.015;

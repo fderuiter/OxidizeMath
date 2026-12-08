@@ -32,6 +32,7 @@ pub struct AcousticSettings {
 }
 
 impl Default for AcousticSettings {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             gain: DEFAULT_AUDIO_GAIN,

@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::app::{SharedSimulationBus, TopologySource};
 use crate::framework::math_input::{MathExpressionInputBar, ParameterSliderBank};
 use crate::framework::{CalloutManager, CalloutSpec, InteractiveTool};

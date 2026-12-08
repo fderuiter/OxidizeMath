@@ -1,6 +1,7 @@
 //! Presets module providing shared Serde JSON envelope helpers, dialog state,
 //! and configuration models for Math Explorer simulation tools.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use federated_registry::Severity;
 use serde::{Deserialize, Serialize};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};

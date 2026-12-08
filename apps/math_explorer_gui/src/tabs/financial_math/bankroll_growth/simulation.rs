@@ -99,50 +99,8 @@ fn finite_quarter_growth_rate(wager: &QuarterLineWager, stake_fraction: f64) -> 
     -20.0
 }
 
-fn ln_factorial(n: usize) -> f64 {
-    let mut acc = 0.0;
-    for k in 2..=n {
-        acc += (k as f64).ln();
-    }
-    acc
-}
-
 pub(crate) fn homogeneous_slate_growth_rate(wager: &PushWager, k: usize, game_f: f64) -> f64 {
-    if game_f <= 0.0 {
-        return 0.0;
-    }
-    let (pw, pp, pl) = (wager.p_win(), wager.p_push(), wager.p_loss());
-    let net_b = wager.odds().net_profit_multiplier();
-    let lnf_k = ln_factorial(k);
-    let mut sum = 0.0;
-    for nw in 0..=k {
-        if nw > 0 && pw <= 0.0 {
-            continue;
-        }
-        for np in 0..=(k - nw) {
-            let nl = k - nw - np;
-            if (np > 0 && pp <= 0.0) || (nl > 0 && pl <= 0.0) {
-                continue;
-            }
-            let ln_c = lnf_k - ln_factorial(nw) - ln_factorial(np) - ln_factorial(nl);
-            let ln_p = (if nw > 0 { (nw as f64) * pw.ln() } else { 0.0 })
-                + (if np > 0 { (np as f64) * pp.ln() } else { 0.0 })
-                + (if nl > 0 { (nl as f64) * pl.ln() } else { 0.0 });
-            let prob = (ln_c + ln_p).exp();
-            let wealth = 1.0 + game_f * ((nw as f64) * net_b - (nl as f64));
-            if wealth <= 0.0 && prob > 0.0 {
-                return -20.0;
-            }
-            if prob > 0.0 {
-                sum += prob * wealth.ln();
-            }
-        }
-    }
-    if sum.is_finite() {
-        sum
-    } else {
-        -20.0
-    }
+    math_explorer::pure_math::statistics::kelly::homogeneous_slate_growth_rate(wager, k, game_f)
 }
 
 fn settle_push_step(bankroll: f64, frac: f64, net_b: f64, outcome: PushOutcome) -> f64 {

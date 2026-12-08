@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:pure_math]
 // [cite:math_commons]
 

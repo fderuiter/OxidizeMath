@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Domain mask assembly, physics stepping, and spectral/contour analysis refresh for [`super::ChladniWaveTankTool`].
 
 use math_explorer::pure_math::analysis::pde::wave_2d::{
@@ -10,6 +8,7 @@ use math_explorer::pure_math::analysis::pde::wave_2d::{
 use super::{eigenmodes, presets, sculpt, ChladniWaveTankTool, TankPreset, GRID_SIZE};
 
 impl ChladniWaveTankTool {
+    #[verified_engine::verified]
     pub(crate) fn apply_preset(&mut self, preset: TankPreset) {
         self.sculpt.sculpt_mask.fill(0);
         self.state = presets::default_state_for_preset(preset);

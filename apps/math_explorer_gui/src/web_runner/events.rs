@@ -1,5 +1,6 @@
 //! DOM event listener management and ResizeObserver hooks for the custom WASM runner.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui;
 use std::cell::RefCell;
 use std::rc::Rc;

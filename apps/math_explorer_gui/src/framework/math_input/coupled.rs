@@ -1,6 +1,7 @@
 //! Coupled multi-equation expression bank sharing a single [`ParameterSliderBank`]
 //! and synchronized [`CompiledExpr`] parameter indices across $N$ equations.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{MathExpressionInputBar, ParameterSliderBank, MAX_SYNTHESIZED_PARAMS};
 use eframe::egui;
 use math_commons::ast::{

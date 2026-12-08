@@ -4,6 +4,7 @@
 //! Opt-in state is deliberately excluded from [`crate::audio::AcousticSettings`] so presets
 //! and share URLs never trigger unsolicited `speechSynthesis` utterances.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use std::cell::RefCell;
 
 /// Minimum supported speech playback rate multiplier.

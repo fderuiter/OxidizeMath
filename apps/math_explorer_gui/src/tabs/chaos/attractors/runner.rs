@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::flow::{AttractorMode, CompiledFlowJob};
 use super::serde_vec3;
 use super::twin::{is_vec_finite, step_flow_vec, TwinConfig, TwinRunnerState};
@@ -44,6 +42,7 @@ pub struct AttractorSharedParams {
 }
 
 impl Default for AttractorSharedParams {
+    #[verified_engine::verified]
     fn default() -> Self {
         Self {
             sigma: 10.0,

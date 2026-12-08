@@ -1,7 +1,5 @@
 //! Serializable configuration, parameter bounds, and cross-domain starter presets for `ClosedLoopControlTool`.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::ToolStateBounds;
 
 /// Dynamical plant available in the closed-loop observer-controller workbench.
@@ -132,6 +130,7 @@ pub struct ClosedLoopState {
 }
 
 impl Default for ClosedLoopState {
+    #[verified_engine::verified]
     fn default() -> Self {
         Self {
             sensor_noise: 0.25,

@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{SessionLifecycleState, WorkspaceSessionManager};
 use crate::app::MathExplorerApp;
 use eframe::egui;

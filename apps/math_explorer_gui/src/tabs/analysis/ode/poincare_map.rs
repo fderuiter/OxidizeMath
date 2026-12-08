@@ -8,6 +8,8 @@ use crate::presets::OdePreset;
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui::{self, Align2, Color32};
 use egui_plot::{Line, LineStyle, Plot, PlotPoint, PlotPoints, Points, Text};
+use math_explorer::pure_math::algebra::linear_algebra::{canonical::CompanionMatrix, eigen};
+use nalgebra::DMatrix;
 
 /// Tolerance around $\tau = 0$ (for $\Delta > 0$) classified as a neutral [`EquilibriumRegime::Center`].
 pub const CENTER_TRACE_TOLERANCE: f64 = 1e-2;
@@ -65,15 +67,17 @@ impl EquilibriumRegime {
 /// Computes trace $\tau = \text{tr}(A)$ and determinant $\Delta = \det(A)$ of a $2 \times 2$ matrix.
 #[must_use]
 pub fn trace_det_from_matrix(a: [[f64; 2]; 2]) -> (f64, f64) {
-    let tau = a[0][0] + a[1][1];
-    let delta = a[0][0] * a[1][1] - a[0][1] * a[1][0];
-    (tau, delta)
+    let mat = DMatrix::from_row_slice(2, 2, &[a[0][0], a[0][1], a[1][0], a[1][1]]);
+    (mat.trace(), mat.determinant())
 }
 
 /// Builds the rational canonical companion matrix $A = [[0, 1], [-\Delta, \tau]]$ realizing $(\tau, \Delta)$.
 #[must_use]
 pub fn companion_matrix_from_trace_det(tau: f64, delta: f64) -> [[f64; 2]; 2] {
-    [[0.0, 1.0], [-delta, tau]]
+    let mat = CompanionMatrix::new(vec![delta, -tau])
+        .to_matrix()
+        .transpose();
+    [[mat[(0, 0)], mat[(0, 1)]], [mat[(1, 0)], mat[(1, 1)]]]
 }
 
 /// Classifies the equilibrium at trace $\tau$ and determinant $\Delta$.
@@ -96,20 +100,27 @@ pub fn classify_equilibrium(tau: f64, delta: f64) -> EquilibriumRegime {
     }
 }
 
-/// Formats the eigenvalue pair $\lambda_{1,2} = \frac{\tau \pm \sqrt{\tau^2 - 4\Delta}}{2}$.
+/// Formats the eigenvalue pair $\lambda_{1,2} = \frac{\tau \pm \sqrt{\tau^2 - 4\Delta}}{2}$
+/// via `CompanionMatrix` and `eigen::try_matrix_eigenvalues`.
 #[must_use]
 pub fn format_eigenvalues(tau: f64, delta: f64) -> String {
-    let disc = tau * tau - 4.0 * delta;
-    if disc >= 0.0 {
-        let root = disc.sqrt();
-        let l1 = 0.5 * (tau + root);
-        let l2 = 0.5 * (tau - root);
-        format!("{l1:.3}, {l2:.3}")
-    } else {
-        let re = 0.5 * tau;
-        let im = 0.5 * (-disc).sqrt();
-        format!("{re:.3} ± {im:.3}i")
+    let mat = CompanionMatrix::new(vec![delta, -tau]).to_matrix();
+    if let Ok(eigs) = eigen::try_matrix_eigenvalues(&mat) {
+        if eigs.len() == 2 {
+            if eigs[0].im.abs() <= 1.0e-12 && eigs[1].im.abs() <= 1.0e-12 {
+                let (l1, l2) = if eigs[0].re >= eigs[1].re {
+                    (eigs[0].re, eigs[1].re)
+                } else {
+                    (eigs[1].re, eigs[0].re)
+                };
+                return format!("{l1:.3}, {l2:.3}");
+            }
+            let re = eigs[0].re;
+            let im = eigs[0].im.abs();
+            return format!("{re:.3} ± {im:.3}i");
+        }
     }
+    format!("{:.3}, {:.3}", 0.5 * tau, 0.5 * tau)
 }
 
 fn regime_label_anchors() -> [(EquilibriumRegime, [f64; 2]); 6] {

@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::url_state::{decode_base64url, encode_base64url};
 
 /// Maximum `base64url` string length accepted for an RLE raster mask (`<= URL_JSON_BOUNDS`).
@@ -13,6 +11,7 @@ const RLE_MAGIC: [u8; 2] = *b"RM";
 const RLE_VERSION: u8 = 1;
 const HEADER_LEN: usize = 7;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn push_uleb128(mut value: usize, out: &mut Vec<u8>) {
     for _ in 0..5 {
         let mut byte = (value & 0x7F) as u8;

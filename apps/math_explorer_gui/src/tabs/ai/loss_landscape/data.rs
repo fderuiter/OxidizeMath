@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::MathExpressionInputBar;
 
 pub const DEFAULT_TARGET_EXPR: &str = "2 * x + 1";
@@ -34,6 +32,7 @@ impl LossMetric {
 
     #[inline]
     #[must_use]
+    #[verified_engine::verified]
     pub fn point_loss(self, residual: f64, huber_delta: f64) -> f64 {
         match self {
             Self::Mse => residual * residual,

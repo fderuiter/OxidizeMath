@@ -1,7 +1,5 @@
 //! Physics evaluation pipeline for `QuantumStatsPhononTool`.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{QuantumStatsMetrics, QuantumStatsMode, QuantumStatsPhononTool};
 use math_explorer::physics::solid_state::magnetism::{
     calculate_heisenberg_energy, magnon_dispersion,
@@ -32,6 +30,7 @@ impl QuantumStatsPhononTool {
     ///
     /// When `stats_mode == QuantumStatsMode::BoseEinstein` and $\mu \ge E$, records structured
     /// `StatMechError` guidance and preserves the last valid finite curve buffers for rollback.
+    #[verified_engine::verified]
     pub fn recalculate(&mut self) {
         let temp = Kelvin::new(self.temperature_k);
         let mu = ElectronVolts::new(self.chemical_potential_ev);

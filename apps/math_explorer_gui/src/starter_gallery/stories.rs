@@ -1,8 +1,6 @@
 //! Declarative metadata and federated `inventory` registries for multi-step guided stories
 //! and playable AST target challenges across `SimulationFramework` tools.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{StarterCard, StarterPresetMetadata};
 use crate::framework::CalloutSpec;
 
@@ -43,6 +41,7 @@ pub struct PresetStoryMetadata {
 }
 
 impl PartialEq for PresetStoryMetadata {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id && self.domain == other.domain && self.tool_name == other.tool_name
     }

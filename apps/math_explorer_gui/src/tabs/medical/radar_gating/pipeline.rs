@@ -1,7 +1,5 @@
 //! Preallocated zero-allocation respiratory, clutter, phase, Kalman, and LINAC gating pipeline.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 pub use super::challenge::FastCvKalman;
 use super::challenge::{
     fast_cv_from_tracking_filter, should_trigger_scheduled_cough, step_physical_beam_delay,
@@ -108,6 +106,7 @@ pub struct RadarPipeline {
 
 impl RadarPipeline {
     /// Allocates all ring buffers up front and warms up filters from `state`.
+    #[verified_engine::verified]
     pub fn new(state: &RadarGatingState) -> Self {
         let fmcw = build_fmcw_config(state);
         let wavelength_m = fmcw.wavelength();

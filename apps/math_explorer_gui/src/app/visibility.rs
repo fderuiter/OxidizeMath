@@ -6,6 +6,7 @@ use super::{MathExplorerApp, SplitLayoutMode, ViewportLayout};
 impl MathExplorerApp {
     /// Resolves the effective [`ViewportLayout`], honoring legacy `split_layout_mode` overrides.
     #[must_use]
+    #[verified_engine::verified]
     pub(super) fn effective_viewport_layout(&self) -> ViewportLayout {
         if self.viewport_layout != ViewportLayout::Single {
             self.viewport_layout

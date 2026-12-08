@@ -5,6 +5,7 @@
 //! file-picker helpers from [`egui_plot::export`], and centralizes `mpsc`-backed
 //! open, save-as, and direct-save file operations for native (`rfd`) and WebAssembly targets.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::time::Duration;

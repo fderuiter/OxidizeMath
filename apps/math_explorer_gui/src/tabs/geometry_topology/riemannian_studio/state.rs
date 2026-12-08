@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Configuration, manifold topology, PDE regime, and strict serde schema for [`super::RiemannianPdeStudio`].
 
 use super::super::custom_surface::SurfaceType;
@@ -89,6 +87,7 @@ pub enum PdeRegime {
 impl PdeRegime {
     /// Regimes available under the active Cargo feature set.
     #[must_use]
+    #[verified_engine::verified]
     pub fn available_regimes() -> &'static [Self] {
         #[cfg(all(feature = "biology", feature = "medicine"))]
         {

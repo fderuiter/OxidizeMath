@@ -1,5 +1,6 @@
 //! 2D Constrained Nonlinear Optimization Workbench (`ConstrainedContourTool`) comparing
 //! `LbfgsBSolver`, `ProjectedGradientSolver`, `AugmentedLagrangianSolver`, and `NelderMeadSolver`.
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:pure_math]
 
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};

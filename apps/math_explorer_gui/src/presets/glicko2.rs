@@ -89,6 +89,7 @@ pub const MAX_TOURNAMENT_PLAYERS: usize = 64;
 /// Maximum number of completed or target rating periods permitted in presets.
 pub const MAX_TOURNAMENT_PERIODS: usize = 64;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn validate_players(players: &[Glicko2PlayerPreset]) -> Result<(), String> {
     if players.len() < 2 || players.len() > MAX_TOURNAMENT_PLAYERS {
         return Err(format!(

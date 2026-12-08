@@ -1,5 +1,6 @@
 //! Interactive 3D Knot, Artin Braid, Reidemeister Isotopy, and Laurent Skein Studio.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:knot_braid_topology]
 
 mod model;

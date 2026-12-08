@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::atlas::WAVE_ATLAS_AXIS_PAIRS;
 use super::presets::{
     compute_tunneling_observables_slice, WavePotentialPreset, DEFAULT_CUSTOM_EXPR, DEFAULT_DT,
@@ -14,6 +12,7 @@ use crate::async_sim::SimWorkerState;
 use math_explorer::physics::quantum::state_norm_squared;
 use std::hash::{Hash, Hasher};
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn default_x0() -> f64 {
     DEFAULT_X0
 }

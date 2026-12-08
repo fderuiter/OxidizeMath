@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::{ExportCell, ExportTable};
 use math_commons::math_kernel::types::flatten_2d_index;
 
@@ -7,6 +5,7 @@ use super::counterfactual::{active_morphogen_slice, MorphogenesisSnapshotData};
 use super::MorphogenesisTool;
 
 impl MorphogenesisTool {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn worker_morphogenesis_table(&self, width: usize, height: usize) -> Option<ExportTable> {
         let num_cells = width * height;
         let snap = self.worker.latest_snapshot()?;

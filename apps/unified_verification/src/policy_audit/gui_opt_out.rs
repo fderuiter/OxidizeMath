@@ -17,32 +17,12 @@ const UI_CRATE_ROOTS: &[&str] = &[
     "web_sys",
 ];
 
-const GUI_FRAMEWORK_MODULES: &[&str] = &[
-    "accessibility",
-    "app",
-    "async_sim",
-    "audio",
-    "camera",
-    "command_palette",
-    "framework",
-    "presets",
-    "starter_gallery",
-    "url_state",
-    "volumetric_scene",
-    "web_io",
-    "webgl_recovery",
-];
-
 fn is_ui_crate_root(ident: &str) -> bool {
     UI_CRATE_ROOTS.contains(&ident)
 }
 
-fn is_gui_framework_module(ident: &str) -> bool {
-    GUI_FRAMEWORK_MODULES.contains(&ident)
-}
-
 fn is_gui_tab_trait_ident(ident: &str) -> bool {
-    matches!(ident, "ExplorerTab" | "TabDescriptor")
+    matches!(ident, "ExplorerTab" | "TabDescriptor" | "InteractiveTool")
 }
 
 /// Returns `true` when `file_path` (or `package_name` + `src/`) targets `math_explorer_gui/src/`.
@@ -98,13 +78,17 @@ impl UiImportDetector {
             return;
         }
         if segs[0] == "crate"
-            && segs.len() >= 2
-            && (is_gui_framework_module(segs[1].as_str())
-                || (segs[1] == "tabs"
-                    && segs.len() >= 3
-                    && is_gui_tab_trait_ident(segs[2].as_str())))
+            && segs.len() >= 3
+            && ((segs[1] == "tabs" && matches!(segs[2].as_str(), "ExplorerTab" | "TabDescriptor"))
+                || (segs[1] == "framework" && segs[2] == "InteractiveTool"))
         {
             self.has_ui_reference = true;
+        }
+        if segs.len() >= 2 && is_gui_tab_trait_ident(segs[segs.len() - 1].as_str()) {
+            let root = segs[0].as_str();
+            if root == "crate" && matches!(segs[1].as_str(), "tabs" | "framework") {
+                self.has_ui_reference = true;
+            }
         }
     }
 
@@ -198,7 +182,8 @@ pub(crate) fn audit_headless_gui_opt_out(
 }
 
 /// Rejects explicit or inherited `opt_out = "gui_tool"` on headless files inside
-/// `math_explorer_gui/src/` that lack UI imports.
+/// `math_explorer_gui/src/` that lack direct UI imports, and fails closed on unannotated
+/// non-test production files inside `math_explorer_gui/src/`.
 pub(crate) fn audit_headless_gui_opt_out_with_inherited(
     ast: &syn::File,
     file_path: &str,
@@ -208,20 +193,46 @@ pub(crate) fn audit_headless_gui_opt_out_with_inherited(
     if !is_math_explorer_gui_src_file(file_path, package_name) {
         return true;
     }
+    let is_dedicated_test =
+        oxidize_traceability::ast_visitor::is_dedicated_test_path(std::path::Path::new(file_path));
     let mut finder = GuiOptOutAttrFinder {
         first_gui_tool_line: None,
     };
     finder.visit_file(ast);
     let line = match finder.first_gui_tool_line {
         Some(line) => line,
-        None if inherited_opt_out == Some("gui_tool")
-            && !oxidize_traceability::ast_visitor::is_dedicated_test_path(
-                std::path::Path::new(file_path),
-            ) =>
-        {
+        None if inherited_opt_out == Some("gui_tool") && !is_dedicated_test => {
+            let mut visitor =
+                oxidize_traceability::ast_visitor::AstVisitor::with_scope(false, None);
+            syn::visit::Visit::visit_file(&mut visitor, ast);
+            if visitor.verified_funcs > 0 || visitor.total_funcs == 0 {
+                return true;
+            }
             1
         }
-        None => return true,
+        None => {
+            if is_dedicated_test {
+                return true;
+            }
+            let mut visitor = oxidize_traceability::ast_visitor::AstVisitor::with_scope(
+                false,
+                inherited_opt_out.map(str::to_string),
+            );
+            syn::visit::Visit::visit_file(&mut visitor, ast);
+            let unopted_funcs = visitor.total_funcs.saturating_sub(visitor.opted_out_funcs);
+            if unopted_funcs > 0 && visitor.verified_funcs == 0 && !visitor.opted_out {
+                let fn_line = visitor
+                    .first_unverified_fn
+                    .as_ref()
+                    .map_or(1, |(_, l)| (*l).max(1));
+                let loc = crate::ast_helpers::format_file_line(file_path, fn_line);
+                println!(
+                    "[!] Unannotated production file detected inside `math_explorer_gui/src/` at {loc}\n  Hint: Promote headless math into Tier 1-3 crates, annotate helper functions with `#[verified_engine::verified]`, or add `#![cfg_attr(any(), verified(opt_out = \"gui_tool\"))]` if this file directly imports UI crates/traits."
+                );
+                return false;
+            }
+            return true;
+        }
     };
 
     let mut detector = UiImportDetector {

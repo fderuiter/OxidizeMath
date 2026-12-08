@@ -1,5 +1,6 @@
 //! Dual-backend Web Audio sonification coordinator, `.wav` export ring buffer, and fault hooks.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod backend;
 pub mod controller;
 pub mod fourier;

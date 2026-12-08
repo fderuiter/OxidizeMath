@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Curvature-modulated polyphonic [`SonificationFrame`] synthesis for [`super::RiemannianPdeStudio`].
 
 use super::mesh_gen::ManifoldGeometry;
@@ -12,6 +10,7 @@ use crate::audio::frame::{
 /// Synthesizes a stack-resident [`SonificationFrame`] from the active manifold curvature,
 /// scalar PDE state, and wavefront velocity without heap allocations.
 #[must_use]
+#[verified_engine::verified]
 pub fn synthesize_manifold_frame(
     geom: &ManifoldGeometry,
     engine: &RiemannianSimulationEngine,

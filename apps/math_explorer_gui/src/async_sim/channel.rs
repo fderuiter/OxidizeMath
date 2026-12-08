@@ -3,6 +3,7 @@
 //! Stores only the newest unread [`StateSnapshot`] in a single overwriteable slot while
 //! preserving every [`WorkerStatusEvent`] and [`DiagnosticReport`] in an unbounded FIFO queue.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{StateSnapshot, TimelineMetadata, WorkerStatusEvent};
 use crate::framework::recovery::DiagnosticReport;
 use std::collections::VecDeque;

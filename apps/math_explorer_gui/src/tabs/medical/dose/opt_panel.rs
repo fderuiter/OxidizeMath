@@ -1,5 +1,6 @@
 //! Constrained `L-BFGS-B` fluence solver and clinical Tumor-RMSE vs OAR-Max Pareto trade-off
 //! workbench panel for [`super::DoseCalculationTool`].
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:medical]
 // [cite:pure_math]
 

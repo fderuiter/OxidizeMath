@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::advection::{MorphoWindTunnel, MorphogenesisAdvectionState};
 use super::brush::{apply_mask_rle_to_kinetics, apply_morpho_cells_to_system, MorphoBrushMode};
 pub use super::counterfactual::MorphogenesisSnapshotData as MorphoSnapshotData;
@@ -52,6 +50,7 @@ pub struct MorphogenesisKineticsRunner {
 }
 
 impl FiniteStateGuard for MorphogenesisKineticsRunner {
+    #[verified_engine::verified]
     fn is_finite_state(&self) -> bool {
         let b_ok = self.system.u().iter().all(|&x| x.is_finite())
             && self.system.v().iter().all(|&x| x.is_finite());

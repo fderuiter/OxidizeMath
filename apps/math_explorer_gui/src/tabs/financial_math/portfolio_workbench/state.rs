@@ -35,6 +35,7 @@ pub enum WorkbenchView {
 }
 
 impl WorkbenchView {
+    #[verified_engine::verified]
     pub fn label(self) -> &'static str {
         match self {
             Self::KellyFrontier => "Kelly & VaR/CVaR",

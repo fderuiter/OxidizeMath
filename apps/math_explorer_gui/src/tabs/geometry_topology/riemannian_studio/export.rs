@@ -11,6 +11,7 @@ use oxidize_core::mesh::{ColoredMesh, Mesh, Point3D, VertexColor};
 
 /// Maps a finite vertex scalar field onto RGB [`VertexColor`] entries.
 #[must_use]
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub fn map_scalar_field_to_colors(values: &[f64]) -> Vec<VertexColor> {
     let mut min_v = f64::INFINITY;
     let mut max_v = f64::NEG_INFINITY;

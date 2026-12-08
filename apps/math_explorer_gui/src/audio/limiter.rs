@@ -1,7 +1,5 @@
 //! `f32::tanh` soft-clipping sample limiter and `<= 20 ms` `PlatformInstant` gain ramp envelope.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::web_io::PlatformInstant;
 
 /// Maximum permitted silence ramp duration in milliseconds (`20 ms` acceptance bound).
@@ -13,6 +11,7 @@ pub const SILENCE_RAMP_DURATION_SECS: f32 = 0.015;
 /// Soft-clips a raw audio sample into `(-1.0, 1.0)` via `f32::tanh`, zeroing non-finite inputs.
 #[inline]
 #[must_use]
+#[verified_engine::verified]
 pub fn soft_clip_sample(sample: f32) -> f32 {
     if !sample.is_finite() {
         return 0.0;

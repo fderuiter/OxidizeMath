@@ -1,5 +1,6 @@
 //! Side-panel controls and topological invariant readouts for `KnotBraidStudioTool`.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:knot_braid_topology]
 
 use super::model::{DiagramEditOp, StudioFamily};

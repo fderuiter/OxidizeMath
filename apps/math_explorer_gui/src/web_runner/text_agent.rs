@@ -1,5 +1,6 @@
 //! Hidden `<input>` IME and mobile virtual keyboard agent for the custom WASM runner.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui;
 use std::cell::Cell;
 use wasm_bindgen::{JsCast, JsValue};

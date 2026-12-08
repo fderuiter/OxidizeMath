@@ -33,6 +33,7 @@ pub enum OddsFormat {
 }
 
 /// Jumps `american_odds` across the invalid `(-100.0, 100.0)` moneyline dead zone during scrubs.
+#[verified_engine::verified]
 pub(crate) fn skip_american_dead_zone(prev: f64, next: f64) -> f64 {
     let clamped = next.clamp(AMERICAN_ODDS_MIN, AMERICAN_ODDS_MAX);
     if clamped.abs() >= 100.0 {

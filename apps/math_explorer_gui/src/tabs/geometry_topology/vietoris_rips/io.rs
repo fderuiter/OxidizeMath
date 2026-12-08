@@ -1,7 +1,5 @@
 //! Bounded client-side `.csv`, `.tsv`, and `.json` point-cloud import and persistence interval export.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::{ToolStateBounds, MAX_JSON_NESTING_DEPTH};
 use crate::web_io::{
     spawn_open_file_dialog, spawn_save_as_file_dialog, strip_utf8_bom, OpenDialogConfig,
@@ -47,6 +45,7 @@ pub struct IntervalExportRow {
 }
 
 impl From<&RipsInterval> for IntervalExportRow {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn from(iv: &RipsInterval) -> Self {
         Self {
             dimension: iv.dimension,

@@ -1,5 +1,6 @@
 //! Three-state push settlement and drawdown-constrained ensemble helpers for [`super::BankrollEnsembleLab`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{
     sorted_percentile, BankrollEnsembleLab, MAX_ENSEMBLE_BETS, MIN_POSITIVE_WEALTH,
     PUSH_PREVIEW_PATH_COUNT,

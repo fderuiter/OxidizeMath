@@ -1,5 +1,6 @@
 //! Unified accessible playback transport widget for continuous and episodic simulations.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[path = "playback_audio.rs"]
 mod audio;
 #[path = "playback_helpers.rs"]

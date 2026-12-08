@@ -1,5 +1,6 @@
 //! `egui_glow` WebGL2/WebGL1 painter and DPR-aware canvas sizing for the custom WASM runner.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui;
 use egui_glow::glow;
 use std::sync::Arc;

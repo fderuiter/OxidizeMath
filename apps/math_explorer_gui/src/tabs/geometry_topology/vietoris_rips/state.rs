@@ -1,7 +1,5 @@
 //! State enums and bounded JSON/URL serialization for 2D, N-D, and 3D `VietorisRipsTool` modes.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::plots::PersistencePlotMode;
 use super::presets::{generate_preset_points, GeneratorDescriptor};
 use super::{CloudSource, VietorisRipsTool, MAX_CHAOS_LANDMARKS, MAX_VIETORIS_RIPS_POINTS};
@@ -76,6 +74,7 @@ pub struct VrChaosConfig {
 
 impl VrChaosConfig {
     /// Validates finite numeric bounds on Lorenz and Takens parameters.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn validate(&self) -> Result<(), String> {
         if !self.sigma.is_finite() || !(0.0..=50.0).contains(&self.sigma) {
             return Err(format!("sigma out of [0.0, 50.0]: {}", self.sigma));

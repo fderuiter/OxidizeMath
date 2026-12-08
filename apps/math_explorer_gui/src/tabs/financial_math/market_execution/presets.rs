@@ -1,7 +1,5 @@
 //! Starter Gallery presets for [`super::MarketExecutionTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::starter_gallery::StarterPresetMetadata;
 
 const PRESET_DUTCHING_JSON: &str = r#"{

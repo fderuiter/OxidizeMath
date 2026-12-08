@@ -269,6 +269,7 @@ pub struct WebGpuFormulaStepSpec<'a> {
 
 /// Computes `ceil(dim / tile)` workgroup counts along each 3D axis (`>= 1`).
 #[must_use]
+#[verified_engine::verified]
 pub const fn compute_workgroup_counts(dims: [u32; 3], workgroup_size: [u32; 3]) -> [u32; 3] {
     let wx = workgroup_size[0];
     let wy = workgroup_size[1];

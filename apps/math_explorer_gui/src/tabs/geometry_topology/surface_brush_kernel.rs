@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Front-facing 3D triangle raycast picking and bounded CSR geodesic Gaussian brush kernel.
 
 use super::surface_brush::{BrushPolarity, GeodesicBrushStroke, SurfaceBrushHit};
@@ -8,6 +6,7 @@ use math_explorer::pure_math::differential_geometry::CotangentLaplacian;
 
 /// Picks the frontmost front-facing vertex hit by a 2D projected plot ray `pointer_xy`.
 #[must_use]
+#[verified_engine::verified]
 pub fn pick_front_facing_vertex(
     camera: &Camera3D,
     positions: &[[f64; 3]],

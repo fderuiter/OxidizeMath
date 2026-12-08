@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! `128^3` (`2,097,152`-voxel) WebGPU compute & off-main-thread Web Worker volumetric runner
 //! with GPU-resident ping-pong/basis buffers, WGSL extraction downsampling, and host/worker fallback.
 
@@ -65,6 +64,7 @@ pub struct WebGpuVolumetricRunner {
 }
 
 impl Default for WebGpuVolumetricRunner {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             adapter_status: probe_webgpu_adapter_status(),

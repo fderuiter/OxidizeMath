@@ -17,6 +17,7 @@ use math_explorer::biology::neuroscience::CorticalSheetRunner;
 #[cfg(feature = "biology")]
 use math_explorer::math_kernel::types::Dimension;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(super) fn seed_heat_field(geom: &ManifoldGeometry, out: &mut [f64]) {
     for (idx, pos) in geom.positions.iter().enumerate() {
         out[idx] = pos[2] + 0.65 * (-2.5 * ((pos[0] - 0.8).powi(2) + pos[1].powi(2))).exp();

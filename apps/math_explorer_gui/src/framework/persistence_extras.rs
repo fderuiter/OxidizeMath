@@ -1,7 +1,7 @@
 //! Serializable snapshots and bounded restore helpers for [`SimulationFramework`] challenges,
 //! Guided Story / AST Challenge HUD, AST sandbox, and 2D parameter atlas host state.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
 use super::story_hud::{ChallengeHudMode, CompiledGoalPredicate};
 use super::SimulationFramework;

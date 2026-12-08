@@ -1,7 +1,5 @@
 //! Cooperative background `SimulationRunner` and snapshot payload for `ClosedLoopControlTool`.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::controllers::{Q_ACTION_BINS, Q_STATE_BINS};
 use super::pipeline::{ClosedLoopPipeline, MAX_RETURN_HISTORY};
 use super::state::ClosedLoopState;
@@ -39,6 +37,7 @@ pub struct ClosedLoopRunner {
 
 impl ClosedLoopRunner {
     /// Creates a background training runner seeded from the current tool configuration and learned weights.
+    #[verified_engine::verified]
     pub fn from_state_and_pipeline(cfg: ClosedLoopState, src: &ClosedLoopPipeline) -> Self {
         let mut runner_cfg = cfg;
         runner_cfg.warmup_episodes = 0;

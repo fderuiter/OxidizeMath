@@ -1,8 +1,6 @@
 //! Unified client-side Markov Sequence & Reliability Workbench (`MarkovSequenceWorkbenchTool`).
 // [cite:clinical_trials_statistics]
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::presets::{
     AbsorbingDtmcWorkbenchConfig, CtmcWorkbenchConfig, DtmcStateKind, HmmWorkbenchConfig,
     MarkovWorkbenchMode, MarkovWorkbenchPresetConfig,
@@ -142,6 +140,7 @@ pub struct MarkovSequenceWorkbenchTool {
     pub(crate) io_state: state::WorkbenchIoState,
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(crate) fn market_regime_hmm_config() -> HmmWorkbenchConfig {
     HmmWorkbenchConfig {
         state_names: vec!["Bull".into(), "Bear".into(), "Sideways".into()],

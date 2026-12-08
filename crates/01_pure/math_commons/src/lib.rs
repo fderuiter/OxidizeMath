@@ -13,6 +13,8 @@ pub mod bareiss;
 pub mod constants;
 /// Shared numerical and bounds diagnostic error types.
 pub mod error;
+/// Pure `#![no_std]` 2D covariance ellipse contour and 3D grid subsampling geometry helpers.
+pub mod geometry;
 /// Colormap gradients and strongly typed grid/step primitives.
 pub mod math_kernel;
 /// Zero-allocation point-of-interest detection (extrema, roots, inflections, intersections).

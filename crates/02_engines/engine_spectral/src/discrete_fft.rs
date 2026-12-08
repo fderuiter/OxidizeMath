@@ -123,6 +123,48 @@ impl FastFourierTransform {
             .try_ensure_capacity(req)
             .map_err(|_| TransformError::InvalidDimension)
     }
+
+    /// Evaluates the forward 1D DFT in place on `buffer` with zero heap allocations for
+    /// power-of-two lengths (and reusing the internal [`OwnedByteArena`] for non-radix-2 lengths).
+    ///
+    /// ## Mathematical Formulation
+    /// Replaces $x_n$ with $X_k = \sum_{n=0}^{N-1} x_n e^{-2\pi i k n / N}$ for $k \in \{0, \dots, N-1\}$.
+    ///
+    /// ## Complexity
+    /// - **Time**: $\mathcal{O}(N \log N)$ ($N \log_2 N$ butterfly half-steps for power-of-two $N$).
+    /// - **Space**: $\mathcal{O}(1)$ extra heap allocations on radix-2 inputs; $\mathcal{O}(N)$ arena scratch otherwise.
+    ///
+    /// ## Error Bounds & Conditioning
+    /// Relative backward error is bounded by $\mathcal{O}(\varepsilon_{\text{mach}} \log N)$.
+    ///
+    /// # Examples
+    /// ```rust
+    /// use engine_spectral::FastFourierTransform;
+    /// use math_scalars::Complex64;
+    ///
+    /// let mut fft = FastFourierTransform::new();
+    /// let mut buf = [Complex64::new(0.0, 0.0); 8];
+    /// buf[0] = Complex64::new(1.0, 0.0);
+    /// fft.forward_in_place(&mut buf).unwrap();
+    /// assert!((buf[3].re - 1.0).abs() < 1.0e-12);
+    /// ```
+    #[verified_engine::verified]
+    pub fn forward_in_place(&mut self, buffer: &mut [Complex64]) -> Result<(), TransformError> {
+        let len = buffer.len();
+        if len == 0 {
+            return Err(TransformError::EmptyInput);
+        }
+        let req = fft_1d_workspace_bytes::<f64>(len);
+        if req > self.arena.byte_capacity() {
+            self.arena
+                .try_ensure_capacity(req)
+                .map_err(|_| TransformError::InvalidDimension)?;
+        }
+        self.arena.reset();
+        try_fft_1d_inplace(buffer, &mut self.arena).map_err(map_spectral_to_transform_error)?;
+        debug_assert_eq!(buffer.len(), len);
+        Ok(())
+    }
 }
 
 impl Default for FastFourierTransform {
@@ -162,5 +204,36 @@ impl SpectralTransform for FastFourierTransform {
             .map_err(map_spectral_to_transform_error)?;
         debug_assert_eq!(buffer.len(), len);
         Ok(buffer)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::f64::consts::TAU;
+
+    #[test]
+    fn forward_in_place_n64_matches_forward_with_zero_allocs() {
+        let n = 64usize;
+        let mut fft = FastFourierTransform::new();
+        let signal: Vec<Complex64> = (0..n)
+            .map(|k| {
+                let t = (k as f64) / (n as f64);
+                Complex64::new((TAU * 3.0 * t).cos() + 0.5 * (TAU * 7.0 * t).sin(), 0.0)
+            })
+            .collect();
+        let expected = fft.forward(&signal).expect("forward N=64");
+        let mut buf = signal.clone();
+        // Warm workspace once, then assert zero heap allocations during forward_in_place.
+        fft.forward_in_place(&mut buf).expect("warmup N=64");
+        buf.copy_from_slice(&signal);
+        verified_engine::allocator::reset_thread_alloc_stats();
+        fft.forward_in_place(&mut buf)
+            .expect("in-place N=64 succeeds");
+        let (allocs, _) = verified_engine::allocator::thread_alloc_stats();
+        assert_eq!(allocs, 0, "forward_in_place must perform 0 heap allocs");
+        for (got, exp) in buf.iter().zip(expected.iter()) {
+            assert!((got - exp).norm() < 1.0e-11);
+        }
     }
 }

@@ -1,5 +1,6 @@
 //! Incremental `accesskit_consumer` tree diffing and Shadow DOM patch/action translation.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use accesskit_consumer::{Node, Tree, TreeChangeHandler};
 use eframe::egui::accesskit::{
     Action, ActionData, ActionRequest, Live, NodeId, Rect, Role, Toggled, TreeUpdate,

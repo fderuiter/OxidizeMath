@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::custom_spec::default_ode_custom_params;
 use super::phase_plane::{DEFAULT_PLANAR_X_EXPR, DEFAULT_PLANAR_Y_EXPR, DEFAULT_QUIVER_GRID};
 use super::poincare_map::DEFAULT_MATRIX_A;
@@ -10,6 +8,7 @@ use math_explorer::pure_math::analysis::ode::IntegrationMethod;
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn default_true() -> bool {
     true
 }

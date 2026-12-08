@@ -82,6 +82,8 @@
 //! - `thickness`: Zero-allocation CSR `FlatSpatialGrid`, `SpatialGrid`, `ThicknessWorkspace`, and cortical thickness estimation.
 //! - `glm`: Ordinary least squares parameter estimation and contrast `t_statistic` evaluation.
 
+/// Synthetic T1 cortical MRI volume generation, Potts MRF sampling, and cohort GLM evaluation.
+pub mod cohort_glm;
 /// Vertex-wise ordinary least-squares general linear model (`GLM`) and contrast $t$-statistics.
 pub mod glm;
 /// Multi-label Gaussian Bayesian classification and 6-connected Potts MRF ICM segmentation.
@@ -92,6 +94,11 @@ pub mod surface;
 pub mod thickness;
 
 // Re-export public items preserving baseline compatibility and exposing upgraded kernels
+pub use cohort_glm::{
+    CORTICAL_MRI_DIMS, CORTICAL_MRI_ORIGIN_MM, CORTICAL_MRI_VOXEL_MM, CORTICAL_SEMI_AXES_MM,
+    default_t1_tissue_classes, evaluate_cohort_glm, gyral_and_atrophy_pattern,
+    neighbor_label_counts, sample_gm_posteriors_on_cortex, synthesize_cortical_mri_and_truth,
+};
 pub use glm::{
     GlmDesignQr, estimate_beta, estimate_beta_with_workspace, glm_workspace_bytes, t_statistic,
     t_statistic_with_workspace,

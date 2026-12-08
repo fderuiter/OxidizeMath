@@ -5,8 +5,6 @@
 //! predict and test confounded relative-risk reversals ($RR_1 < 1, RR_2 < 1$
 //! yet $RR_{\text{pooled}} > 1$).
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::randomization_schedule::{
     build_deterministic_stratum_schedule, build_stratified_schedule_from_map,
     SubjectAllocationRecord,
@@ -54,6 +52,7 @@ pub struct TableCounts {
 
 impl TableCounts {
     /// Checks that all four cells are strictly positive (`>= 1`).
+    #[verified_engine::verified]
     pub fn has_valid_nonzero_cells(self) -> bool {
         self.treat_event >= 1
             && self.treat_no_event >= 1

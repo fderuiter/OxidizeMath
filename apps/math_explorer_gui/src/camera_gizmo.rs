@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::Camera3D;
 use crate::accessibility::AccessibleHoverText;
 use eframe::egui;

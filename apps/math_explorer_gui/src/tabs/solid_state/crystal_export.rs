@@ -7,6 +7,7 @@ use oxidize_core::mesh::{
 };
 
 impl CrystalViewer {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub(super) fn build_crystal_colored_mesh(&self) -> Result<ColoredMesh, String> {
         if !self.lattice_constant.is_finite() || self.lattice_constant <= 0.0 {
             return Err("Lattice constant must be finite and positive.".to_string());

@@ -6818,12 +6818,44 @@
       "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
     }
   ],
+  "pure_math:src/pure_math/statistics/monte_carlo/benchmarks.rs": [
+    {
+      "signature": "impl MonteCarloBenchmarkKind { pub const fn control_mean (self) -> f64 }"
+    },
+    {
+      "signature": "impl MonteCarloBenchmarkKind { pub fn exact_value (self) -> f64 }"
+    },
+    {
+      "signature": "pub enum MonteCarloBenchmarkKind"
+    },
+    {
+      "signature": "pub fn evaluate_benchmark_control (_ : MonteCarloBenchmarkKind , _ : & [f64]) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub fn evaluate_benchmark_iid (_ : MonteCarloBenchmarkKind , _ : & [f64]) -> f64"
+    },
+    {
+      "signature": "pub fn evaluate_benchmark_snis (_ : MonteCarloBenchmarkKind , _ : & [f64] , _ : f64) -> (f64 , f64)"
+    }
+  ],
   "pure_math:src/pure_math/statistics/monte_carlo/error.rs": [
     {
       "signature": "pub enum MonteCarloError"
     }
   ],
   "pure_math:src/pure_math/statistics/monte_carlo/mod.rs": [
+    {
+      "signature": "pub use benchmarks :: MonteCarloBenchmarkKind"
+    },
+    {
+      "signature": "pub use benchmarks :: evaluate_benchmark_control"
+    },
+    {
+      "signature": "pub use benchmarks :: evaluate_benchmark_iid"
+    },
+    {
+      "signature": "pub use benchmarks :: evaluate_benchmark_snis"
+    },
     {
       "signature": "pub use error :: MonteCarloError"
     },

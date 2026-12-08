@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::framework::{InputMode, InteractiveTool};
 use eframe::egui;
 use math_explorer::ai::transformer::{Decoder, Encoder, Transformer};

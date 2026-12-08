@@ -5,6 +5,7 @@
 //! [`MAX_PORTFOLIO_ASSETS`] (`16`) correlated assets with zero heap allocations in
 //! [`MarkowitzFrontierTool::evaluate_in_place`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod plots;
 mod state;
 

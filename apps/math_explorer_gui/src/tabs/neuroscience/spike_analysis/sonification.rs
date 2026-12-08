@@ -1,8 +1,6 @@
 //! Zero-allocation Hodgkin-Huxley spike-train sonification and preset state helpers for
 //! [`crate::tabs::neuroscience::spike_analysis::SpikeAnalysisTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::SpikeAnalysisTool;
 use crate::audio::mappings::spike_analysis_frame;
 use crate::audio::{AcousticSettings, SonificationFrame};
@@ -25,6 +23,7 @@ struct SpikeAnalysisState {
 }
 
 impl SpikeAnalysisTool {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub(super) fn serialize_state(&self) -> Option<String> {
         serde_json::to_string(&SpikeAnalysisState {
             input_current: self.input_current,
