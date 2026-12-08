@@ -1,4 +1,5 @@
 use super::SpatialDiffusion;
+use engine_pde::FusedStencilStepper;
 use math_commons::math_kernel::types::StepSize;
 
 /// A 1D Finite Difference implementation using a 3-point stencil.
@@ -19,13 +20,26 @@ use math_commons::math_kernel::types::StepSize;
 pub struct FiniteDifference1D {
     /// Grid spacing.
     pub dx: StepSize,
+    stepper: FusedStencilStepper,
 }
 
 impl FiniteDifference1D {
     /// Creates a new 1D finite difference strategy.
     #[verified_engine::verified]
     pub fn new(dx: StepSize) -> Self {
-        Self { dx }
+        Self {
+            dx,
+            stepper: FusedStencilStepper::new(dx),
+        }
+    }
+
+    #[inline]
+    fn cached_stepper(&self) -> FusedStencilStepper {
+        if self.stepper.ops.dx == self.dx {
+            self.stepper
+        } else {
+            FusedStencilStepper::new(self.dx)
+        }
     }
 }
 
@@ -38,8 +52,7 @@ impl crate::biology::reaction_diffusion::DiffusionModel for FiniteDifference1D {
         coeffs: &[f64],
     ) {
         let n_species = state.num_species();
-        let dx_sq = *self.dx * *self.dx;
-        let inv_dx_sq = 1.0 / dx_sq;
+        let inv_dx_sq = self.cached_stepper().ops.inv_dx_sq;
 
         for (s, d) in coeffs.iter().enumerate().take(n_species) {
             let u = state.species(s);
@@ -50,11 +63,9 @@ impl crate::biology::reaction_diffusion::DiffusionModel for FiniteDifference1D {
     }
 }
 
-use engine_pde::FusedStencilStepper;
-
 impl<const N: usize> SpatialDiffusion<N> for FiniteDifference1D {
     fn stepper(&self) -> FusedStencilStepper {
-        FusedStencilStepper::new(self.dx)
+        self.cached_stepper()
     }
 
     #[verified_engine::verified]
@@ -74,17 +85,17 @@ impl<const N: usize> SpatialDiffusion<N> for FiniteDifference1D {
             return;
         }
 
-        SpatialDiffusion::<N>::stepper(self).step_1d_coupled_neumann(
+        self.cached_stepper().step_1d_coupled_neumann(
             n,
             state,
             next_state,
             dt,
             1.0, // Forward time
-            |i, _prev, curr, _next, ops| {
+            |i, prev, curr, next, ops| {
                 let mut rhs = [0.0; N];
                 let rates = kinetics.reaction_at(i, curr);
                 for s in 0..N {
-                    let d2u = ops.central_diff_2nd(_prev[s], curr[s], _next[s]);
+                    let d2u = ops.central_diff_2nd(prev[s], curr[s], next[s]);
                     rhs[s] = coeffs[s] * d2u + rates[s];
                 }
                 rhs
@@ -106,8 +117,7 @@ impl<const N: usize> SpatialDiffusion<N> for FiniteDifference1D {
             return;
         }
 
-        let dx_sq = *self.dx * *self.dx;
-        let inv_dx_sq = 1.0 / dx_sq;
+        let inv_dx_sq = self.cached_stepper().ops.inv_dx_sq;
 
         // Precompute coefficients
         let mut d_inv_dx_sq = [0.0; N];

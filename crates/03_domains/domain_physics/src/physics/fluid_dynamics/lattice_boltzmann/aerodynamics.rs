@@ -183,6 +183,10 @@ pub fn inject_velocity_jet<C: CollisionModel<9, D2Q9>>(
         (jet_ux, jet_uy)
     };
 
+    if !clamped_ux.is_finite() || !clamped_uy.is_finite() {
+        solver.state.is_finite = false;
+    }
+
     let r = radius.max(1);
     let r_sq = r * r;
     let w = solver.width() as i32;
@@ -191,14 +195,13 @@ pub fn inject_velocity_jet<C: CollisionModel<9, D2Q9>>(
     for y in (cy - r)..=(cy + r) {
         for x in (cx - r)..=(cx + r) {
             if x >= 0 && x < w && y >= 0 && y < h && (x - cx).pow(2) + (y - cy).pow(2) <= r_sq {
-                let ux_idx = (y as usize, x as usize);
-                if !solver.state.obstacles[ux_idx] {
-                    let rho = solver.state.rho[ux_idx].clamp(0.85, 1.15);
-                    solver.state.ux[ux_idx] = clamped_ux;
-                    solver.state.uy[ux_idx] = clamped_uy;
+                let idx = solver.state.cell_index(x as usize, y as usize);
+                if !solver.state.obstacles[idx] {
+                    let rho = solver.state.rho[idx].clamp(0.85, 1.15);
+                    solver.state.ux[idx] = clamped_ux;
+                    solver.state.uy[idx] = clamped_uy;
                     let eq = D2Q9::equilibrium(rho, clamped_ux, clamped_uy);
-                    solver.state.f[ux_idx] = eq;
-                    solver.state.f_new[ux_idx] = eq;
+                    solver.state.set_f_both(idx, eq);
                 }
             }
         }
@@ -219,11 +222,15 @@ pub fn apply_outflow_right_boundary<C: CollisionModel<9, D2Q9>>(
     let src_x = width - 2;
     let dst_x = width - 1;
     for y in 0..height {
-        if !solver.state.obstacles[(y, dst_x)] && !solver.state.obstacles[(y, src_x)] {
-            solver.state.f[(y, dst_x)] = solver.state.f[(y, src_x)];
-            solver.state.rho[(y, dst_x)] = solver.state.rho[(y, src_x)];
-            solver.state.ux[(y, dst_x)] = solver.state.ux[(y, src_x)];
-            solver.state.uy[(y, dst_x)] = solver.state.uy[(y, src_x)];
+        let src_idx = solver.state.cell_index(src_x, y);
+        let dst_idx = solver.state.cell_index(dst_x, y);
+        if !solver.state.obstacles[dst_idx] && !solver.state.obstacles[src_idx] {
+            for plane in &mut solver.state.f {
+                plane[dst_idx] = plane[src_idx];
+            }
+            solver.state.rho[dst_idx] = solver.state.rho[src_idx];
+            solver.state.ux[dst_idx] = solver.state.ux[src_idx];
+            solver.state.uy[dst_idx] = solver.state.uy[src_idx];
         }
     }
 }
@@ -246,7 +253,7 @@ pub fn try_compute_vorticity_into<C: CollisionModel<9, D2Q9>>(
     solver: &LatticeBoltzmannD2Q9<C>,
     out_vorticity: &mut [f64],
 ) -> Result<(), crate::error::FluidError> {
-    use math_commons::math_kernel::types::Dimension;
+    use math_commons::math_kernel::types::{Dimension, flatten_2d_index};
     let width = solver.width();
     let height = solver.height();
     let total = width
@@ -265,15 +272,25 @@ pub fn try_compute_vorticity_into<C: CollisionModel<9, D2Q9>>(
         return Ok(());
     }
 
+    let ux = &solver.state.ux;
+    let uy = &solver.state.uy;
+    let obstacles = &solver.state.obstacles;
     for y in 1..(height - 1) {
+        let row = flatten_2d_index(0, y, width);
+        let prev = flatten_2d_index(0, y - 1, width);
+        let next = flatten_2d_index(0, y + 1, width);
+        let ux_prev = &ux[prev..prev + width];
+        let ux_next = &ux[next..next + width];
+        let uy_row = &uy[row..row + width];
+        let obs_row = &obstacles[row..row + width];
+        let out_row = &mut out_vorticity[row..row + width];
         for x in 1..(width - 1) {
-            let idx = y * width + x;
-            if solver.state.obstacles[(y, x)] {
+            if obs_row[x] {
                 continue;
             }
-            let duy_dx = 0.5 * (solver.get_velocity(x + 1, y).1 - solver.get_velocity(x - 1, y).1);
-            let dux_dy = 0.5 * (solver.get_velocity(x, y + 1).0 - solver.get_velocity(x, y - 1).0);
-            out_vorticity[idx] = duy_dx - dux_dy;
+            let duy_dx = 0.5 * (uy_row[x + 1] - uy_row[x - 1]);
+            let dux_dy = 0.5 * (ux_next[x] - ux_prev[x]);
+            out_row[x] = duy_dx - dux_dy;
         }
     }
     debug_assert_eq!(out_vorticity.len(), total);
@@ -303,6 +320,7 @@ pub fn compute_aerodynamic_coefficients<C: CollisionModel<9, D2Q9>>(
     ref_length: f64,
     y_margin: usize,
 ) -> AerodynamicCoefficients {
+    use math_commons::math_kernel::types::flatten_2d_index;
     let width = solver.width();
     let height = solver.height();
     if width < 3 || height <= 2 * y_margin {
@@ -311,6 +329,8 @@ pub fn compute_aerodynamic_coefficients<C: CollisionModel<9, D2Q9>>(
 
     let cx = D2Q9::directions_x();
     let cy = D2Q9::directions_y();
+    const CX_F: [f64; 9] = [0.0, 1.0, 0.0, -1.0, 0.0, 1.0, -1.0, -1.0, 1.0];
+    const CY_F: [f64; 9] = [0.0, 0.0, 1.0, 0.0, -1.0, 1.0, 1.0, -1.0, -1.0];
     let mut fx = 0.0;
     let mut fy = 0.0;
 
@@ -318,20 +338,28 @@ pub fn compute_aerodynamic_coefficients<C: CollisionModel<9, D2Q9>>(
     let y_end = height.saturating_sub(y_margin.max(1));
 
     for y in y_start..y_end {
+        let has_nearby_obs = solver.state.row_has_obstacle[y]
+            || solver.state.row_has_obstacle[y - 1]
+            || solver.state.row_has_obstacle[y + 1];
+        if !has_nearby_obs {
+            continue;
+        }
+        let row = flatten_2d_index(0, y, width);
         for x in 2..(width - 1) {
-            if solver.state.obstacles[(y, x)] {
+            let idx = row + x;
+            if solver.state.obstacles[idx] {
                 continue;
             }
-            let f_fluid = solver.state.f[(y, x)];
             for k in 1..9 {
-                let nb_x = (x as i32 + cx[k]) as usize;
-                let nb_y = (y as i32 + cy[k]) as usize;
-                if nb_y >= y_start && nb_y < y_end && solver.state.obstacles[(nb_y, nb_x)] {
-                    // Bounce-back reflects outgoing momentum c_k * f_k into -c_k * f_k,
-                    // transferring 2 * f_k * c_k from fluid to solid across link k.
-                    let impulse = 2.0 * f_fluid[k];
-                    fx += impulse * f64::from(cx[k]);
-                    fy += impulse * f64::from(cy[k]);
+                let nb_x = (x as isize + cx[k] as isize) as usize;
+                let nb_y = (y as isize + cy[k] as isize) as usize;
+                if nb_y >= y_start
+                    && nb_y < y_end
+                    && solver.state.obstacles[flatten_2d_index(nb_x, nb_y, width)]
+                {
+                    let impulse = 2.0 * solver.state.f[k][idx];
+                    fx += impulse * CX_F[k];
+                    fy += impulse * CY_F[k];
                 }
             }
         }
