@@ -11,19 +11,22 @@ html, body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
+.canvas-host {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
 canvas {
     display: block;
     width: 100%;
     height: 100%;
 }
 
-#the_canvas_id:focus-visible:not([data-internal-focus="true"]) {
-    outline: var(--shell-canvas-focus-outline, 2px solid #f59e0b) !important;
-    outline-offset: -2px !important;
-}
-
-#the_canvas_id[data-internal-focus="true"]:focus-visible {
-    outline: none !important;
+#the_canvas_id:focus-visible {
+    outline: 3px solid var(--shell-canvas-focus-outline);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 4px var(--shell-canvas-focus-inner);
 }
 
 .accesskit-overlay {

@@ -22,10 +22,11 @@ doctest_floor_exempt_crates = [
 # Ratcheted per-crate executable src/ doctest floors across all 29 non-exempt library crates
 "diagnostics" = 2
 "domain_ai" = 8
-"domain_applied" = 21
+"domain_applied" = 12
 "domain_biology" = 12
 "domain_climate" = 5
 "domain_cs" = 6
+"domain_economics" = 9
 "domain_engineering" = 3
 "domain_epidemiology" = 6
 "domain_finance" = 45

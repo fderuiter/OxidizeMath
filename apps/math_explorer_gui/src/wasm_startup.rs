@@ -1,5 +1,5 @@
 //! WebAssembly pre-boot/post-boot DOM synchronization, boot sentinel clearing,
-//! Safe Mode detection, and `eframe::WebRunner` startup completion helpers.
+//! Safe Mode detection, and custom `web_runner::WebRunner` startup completion helpers.
 
 #[cfg(any(target_arch = "wasm32", test))]
 use crate::web_shell_contract;
@@ -344,7 +344,7 @@ pub(crate) fn finish_wasm_startup(
     doc: &web_sys::Document,
     window: Option<&web_sys::Window>,
     canvas: &web_sys::HtmlCanvasElement,
-    runner: eframe::WebRunner,
+    runner: crate::web_runner::WebRunner,
     start_res: Result<(), wasm_bindgen::JsValue>,
 ) {
     use wasm_bindgen::JsCast;
@@ -388,7 +388,7 @@ pub(crate) fn finish_wasm_startup(
             runner.destroy();
             let err_msg = format!("{err:?}");
             let is_runtime_trap = panic_summary.is_some() || is_runtime_trap_message(&err_msg);
-            eprintln!("Failed to start eframe WebRunner: {err_msg}");
+            eprintln!("Failed to start custom WebRunner: {err_msg}");
             if is_runtime_trap {
                 let detail = panic_summary
                     .filter(|s| !s.is_empty())

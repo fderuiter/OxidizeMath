@@ -29,6 +29,16 @@ mod wasm_fonts;
 mod workspace_url;
 mod workspace_url_pipeline;
 
+#[cfg(all(
+    test,
+    any(
+        feature = "ai",
+        feature = "applied",
+        feature = "biology",
+        feature = "physics"
+    )
+))]
+mod test_accessors;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -169,6 +179,7 @@ pub(in crate::app) struct AppDiagnosticsState {
 
 pub(in crate::app) struct AppChromeState {
     pub(in crate::app) show_help_menu: bool,
+    pub(in crate::app) show_accessibility_popover: bool,
     pub(in crate::app) last_synced_theme: Option<ThemeMode>,
     pub(in crate::app) command_palette: CommandPalette,
     pub(in crate::app) url_sync: crate::url_state::UrlSyncController,
@@ -236,6 +247,7 @@ impl Default for MathExplorerApp {
             },
             chrome: AppChromeState {
                 show_help_menu: false,
+                show_accessibility_popover: false,
                 last_synced_theme: Some(ThemeMode::Dark),
                 command_palette: CommandPalette::default(),
                 url_sync: crate::url_state::UrlSyncController::default(),
@@ -424,10 +436,13 @@ impl eframe::App for MathExplorerApp {
         self.render_top_chrome_and_viewports(ctx, frame);
 
         ui_panels::render_help_window(ctx, &mut self.chrome.show_help_menu);
+        let pop = &mut self.chrome.show_accessibility_popover;
+        crate::accessibility::popover::render_accessibility_popover(ctx, pop);
         self.render_global_starter_gallery(ctx);
         self.apply_command_palette_selection(ctx);
         self.sync_viewport_visibility();
         crate::accessibility::sync_context_live_messages(ctx, false);
+        crate::accessibility::emit_live_region_accesskit_nodes(ctx);
 
         self.last_frame_had_input =
             state::has_frame_input(ctx) || crate::reflective_ui::slider::has_sweep_mutation(ctx);
@@ -455,44 +470,5 @@ impl eframe::App for MathExplorerApp {
     #[cfg(target_arch = "wasm32")]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
-    }
-}
-
-#[cfg(all(
-    test,
-    any(
-        feature = "ai",
-        feature = "applied",
-        feature = "biology",
-        feature = "physics"
-    )
-))]
-impl MathExplorerApp {
-    pub(crate) fn command_palette_mut(&mut self) -> &mut CommandPalette {
-        &mut self.chrome.command_palette
-    }
-    pub(crate) fn set_show_help_menu(&mut self, open: bool) {
-        self.chrome.show_help_menu = open;
-    }
-    pub(crate) fn show_diagnostics_panel(&self) -> bool {
-        self.diagnostics.show_diagnostics_panel
-    }
-    pub(crate) fn pane_tabs(&self) -> &[usize] {
-        &self.layout.pane_tabs
-    }
-    pub(crate) fn quad_split_ratios(&self) -> (f32, f32) {
-        self.layout.quad_split_ratios
-    }
-    pub(crate) fn set_quad_split_ratios(&mut self, ratios: (f32, f32)) {
-        self.layout.quad_split_ratios = ratios;
-    }
-    pub(crate) fn compare_sync(&self) -> ComparisonSyncConfig {
-        self.layout.compare_sync
-    }
-    pub(crate) fn set_compare_sync(&mut self, cfg: ComparisonSyncConfig) {
-        self.layout.compare_sync = cfg;
-    }
-    pub(crate) fn pipeline_dag(&self) -> &PanePipelineDag {
-        &self.buses.pipeline_dag
     }
 }

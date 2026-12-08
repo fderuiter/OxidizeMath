@@ -15,9 +15,9 @@ security_required = false
 
 [dependencies]
 domain_ai = { path = "../../03_domains/domain_ai" }
-domain_applied = { path = "../../03_domains/domain_applied" }
 domain_biology = { path = "../../03_domains/domain_biology" }
 domain_climate = { path = "../../03_domains/domain_climate" }
+domain_economics = { path = "../../03_domains/domain_economics" }
 domain_engineering = { path = "../../03_domains/domain_engineering" }
 domain_epidemiology = { path = "../../03_domains/domain_epidemiology" }
 domain_finance = { path = "../../03_domains/domain_finance" }

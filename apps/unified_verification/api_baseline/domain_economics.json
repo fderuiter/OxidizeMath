@@ -1,0 +1,863 @@
+{
+  "domain_economics:src/economics/econometrics/count.rs": [
+    {
+      "signature": "pub fn fit_zip_count_em (_ : Vec < Count > , _ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < ZipInferenceResult , EconometricsError >"
+    },
+    {
+      "signature": "pub fn fit_zip_count_mle (_ : Vec < Count > , _ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < ZipInferenceResult , EconometricsError >"
+    },
+    {
+      "signature": "pub struct ZipInferenceResult"
+    }
+  ],
+  "domain_economics:src/economics/econometrics/did.rs": [
+    {
+      "signature": "pub fn fit_twfe_did (_ : usize , _ : usize , _ : & [f64] , _ : & [f64] , _ : Option < & DMatrix < f64 > > , _ : CovarianceType ,) -> Result < DidResult , EconometricsError >"
+    },
+    {
+      "signature": "pub struct DidResult"
+    }
+  ],
+  "domain_economics:src/economics/econometrics/iv_gmm.rs": [
+    {
+      "signature": "pub fn fit_2sls (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : CovarianceType ,) -> Result < TwoSlsResult , EconometricsError >"
+    },
+    {
+      "signature": "pub fn fit_gmm (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DVector < f64 > ,) -> Result < GmmResult , EconometricsError >"
+    },
+    {
+      "signature": "pub struct GmmResult"
+    },
+    {
+      "signature": "pub struct TwoSlsResult"
+    }
+  ],
+  "domain_economics:src/economics/econometrics/mod.rs": [
+    {
+      "signature": "pub use count :: ZipInferenceResult"
+    },
+    {
+      "signature": "pub use count :: fit_zip_count_em"
+    },
+    {
+      "signature": "pub use count :: fit_zip_count_mle"
+    },
+    {
+      "signature": "pub use did :: DidResult"
+    },
+    {
+      "signature": "pub use did :: fit_twfe_did"
+    },
+    {
+      "signature": "pub use iv_gmm :: GmmResult"
+    },
+    {
+      "signature": "pub use iv_gmm :: TwoSlsResult"
+    },
+    {
+      "signature": "pub use iv_gmm :: fit_2sls"
+    },
+    {
+      "signature": "pub use iv_gmm :: fit_gmm"
+    },
+    {
+      "signature": "pub use ols :: CovarianceType"
+    },
+    {
+      "signature": "pub use ols :: OlsResult"
+    },
+    {
+      "signature": "pub use ols :: fit_ols"
+    },
+    {
+      "signature": "pub use ols :: fit_ols_with_workspace"
+    }
+  ],
+  "domain_economics:src/economics/econometrics/ols.rs": [
+    {
+      "signature": "pub enum CovarianceType"
+    },
+    {
+      "signature": "pub fn f_upper_tail_p (_ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn fit_ols (_ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : CovarianceType ,) -> Result < OlsResult , EconometricsError >"
+    },
+    {
+      "signature": "pub fn fit_ols_with_workspace (_ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : CovarianceType , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < OlsResult , EconometricsError >"
+    },
+    {
+      "signature": "pub fn student_t_two_sided_p (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct OlsResult"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/equilibrium.rs": [
+    {
+      "signature": "impl < F : Fn (f64) -> f64 > ScalarBestResponse < F > { pub fn is_scalar_in_image (& self , _ : f64 , _ : f64) -> bool }"
+    },
+    {
+      "signature": "impl < F : Fn (f64) -> f64 > ScalarBestResponse < F > { pub fn new (_ : F , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn new (_ : Vec < f64 > , _ : Vec < f64 >) -> Self }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn project (& self , _ : & DVector < f64 >) -> Result < DVector < f64 > , GameTheoryError > }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn project_in_place (& self , _ : & mut DVector < f64 >) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn project_into (& self , _ : & DVector < f64 > , _ : & mut DVector < f64 > ,) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn try_new (_ : Vec < f64 > , _ : Vec < f64 >) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "pub fn is_fixed_point < C : Correspondence > (_ : & C , _ : & DVector < f64 >) -> bool"
+    },
+    {
+      "signature": "pub struct BestResponseCorrespondence"
+    },
+    {
+      "signature": "pub struct BoxSet"
+    },
+    {
+      "signature": "pub struct ScalarBestResponse < F >"
+    },
+    {
+      "signature": "pub trait ConvexSet"
+    },
+    {
+      "signature": "pub trait ConvexSet { fn contains (& self , _ : & DVector < f64 >) -> bool }"
+    },
+    {
+      "signature": "pub trait ConvexSet { fn is_convex (& self) -> bool }"
+    },
+    {
+      "signature": "pub trait Correspondence"
+    },
+    {
+      "signature": "pub trait Correspondence { fn is_in_image (& self , _ : & DVector < f64 > , _ : & DVector < f64 >) -> bool }"
+    },
+    {
+      "signature": "pub use braess :: *"
+    },
+    {
+      "signature": "pub use engine_opt :: nash :: BimatrixNashStats"
+    },
+    {
+      "signature": "pub use engine_opt :: nash :: PolymatrixConfig"
+    },
+    {
+      "signature": "pub use engine_opt :: nash :: PolymatrixNashStats"
+    },
+    {
+      "signature": "pub use nash_solvers :: BimatrixBestResponse"
+    },
+    {
+      "signature": "pub use nash_solvers :: bimatrix_nash_workspace_len"
+    },
+    {
+      "signature": "pub use nash_solvers :: polymatrix_nash_workspace_len"
+    },
+    {
+      "signature": "pub use nash_solvers :: solve_bimatrix_nash_into"
+    },
+    {
+      "signature": "pub use nash_solvers :: solve_polymatrix_nash_into"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/equilibrium/nash_solvers.rs": [
+    {
+      "signature": "impl < 'a > BimatrixBestResponse < 'a > { pub fn unilateral_regret (& self , _ : & [f64] , _ : & [f64]) -> f64 }"
+    },
+    {
+      "signature": "pub const fn bimatrix_nash_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn polymatrix_nash_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn solve_bimatrix_nash_into (_ : & [f64] , _ : & [f64] , _ : usize , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < BimatrixNashStats , OptError >"
+    },
+    {
+      "signature": "pub fn solve_polymatrix_nash_into (_ : & [usize] , _ : & [f64] , _ : & PolymatrixConfig , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < PolymatrixNashStats , OptError >"
+    },
+    {
+      "signature": "pub struct BimatrixBestResponse < 'a >"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/evolutionary/graph_replicator.rs": [
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn base_payoff_matrix (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn effective_payoff_matrix (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn from_csr (_ : DMatrix < f64 > , _ : usize , _ : & [usize] , _ : GraphUpdateRule ,) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn mean_active_degree (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn new (_ : DMatrix < f64 > , _ : f64 , _ : GraphUpdateRule ,) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn set_mean_active_degree (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn update_rule (& self) -> GraphUpdateRule }"
+    },
+    {
+      "signature": "pub const MIN_REGULARIZED_GRAPH_DEGREE : f64"
+    },
+    {
+      "signature": "pub enum GraphUpdateRule"
+    },
+    {
+      "signature": "pub fn mean_active_degree_from_csr (_ : usize , _ : & [usize]) -> f64"
+    },
+    {
+      "signature": "pub struct GraphReplicatorFitness"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/evolutionary/graph_replicator_system.rs": [
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn evolve (& mut self , _ : usize , _ : f64) }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn from_population_mean (_ : usize , _ : & DMatrix < f64 > , _ : & [(usize , usize , f64)] , _ : & [f64] ,) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn mean_frequencies (& self , _ : & mut [f64]) }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn new (_ : usize , _ : & DMatrix < f64 > , _ : & [(usize , usize , f64)] , _ : & [f64] ,) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn node_state (& self , _ : usize) -> & [f64] }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn num_nodes (& self) -> usize }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn num_strategies (& self) -> usize }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn step (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn try_evolve (& mut self , _ : usize , _ : f64) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn try_step (& mut self , _ : f64) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "pub struct GraphReplicatorSystem"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/evolutionary/mod.rs": [
+    {
+      "signature": "pub use graph_replicator :: GraphReplicatorFitness"
+    },
+    {
+      "signature": "pub use graph_replicator :: GraphUpdateRule"
+    },
+    {
+      "signature": "pub use graph_replicator :: MIN_REGULARIZED_GRAPH_DEGREE"
+    },
+    {
+      "signature": "pub use graph_replicator :: mean_active_degree_from_csr"
+    },
+    {
+      "signature": "pub use graph_replicator_system :: GraphReplicatorSystem"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: FitnessStrategy"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: MatrixPayoff"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: ReplicatorDynamics"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: replicator"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: strategies"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: traits"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/mean_field/mod.rs": [
+    {
+      "signature": "pub use physics :: Hamiltonian"
+    },
+    {
+      "signature": "pub use physics :: QuadraticHamiltonian"
+    },
+    {
+      "signature": "pub use solver :: FixedPointSolver"
+    },
+    {
+      "signature": "pub use solver :: MFGSolver"
+    },
+    {
+      "signature": "pub use solver :: mfg_workspace_len"
+    },
+    {
+      "signature": "pub use types :: Density"
+    },
+    {
+      "signature": "pub use types :: MFGConfig"
+    },
+    {
+      "signature": "pub use types :: MFGConfigBuilder"
+    },
+    {
+      "signature": "pub use types :: Position"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/mean_field/physics.rs": [
+    {
+      "signature": "impl QuadraticHamiltonian { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct QuadraticHamiltonian"
+    },
+    {
+      "signature": "pub trait Hamiltonian"
+    },
+    {
+      "signature": "pub trait Hamiltonian { fn derivative (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait Hamiltonian { fn evaluate (& self , _ : f64) -> f64 }"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/mean_field/solver.rs": [
+    {
+      "signature": "impl < H : Hamiltonian > FixedPointSolver < H > { pub fn new_with_hamiltonian (_ : usize , _ : H) -> Self }"
+    },
+    {
+      "signature": "impl < H : Hamiltonian > FixedPointSolver < H > { pub fn solve_into (& self , _ : & MFGConfig , _ : & impl Fn (Position , Density) -> f64 , _ : & impl Fn (Position , Density) -> f64 , _ : & impl Fn (Position) -> f64 , _ : & mut [f64] , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < MfgStats , OptError > }"
+    },
+    {
+      "signature": "impl < H : Hamiltonian > FixedPointSolver < H > { pub fn with_mann_damping (self , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl FixedPointSolver < QuadraticHamiltonian > { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn mfg_workspace_len (_ : & MFGConfig) -> usize"
+    },
+    {
+      "signature": "pub struct FixedPointSolver < H : Hamiltonian >"
+    },
+    {
+      "signature": "pub trait MFGSolver"
+    },
+    {
+      "signature": "pub trait MFGSolver { fn solve (& self , _ : & MFGConfig , _ : & impl Fn (Position , Density) -> f64 , _ : & impl Fn (Position , Density) -> f64 , _ : & impl Fn (Position) -> f64 ,) -> (DMatrix < f64 > , DMatrix < f64 >) }"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/mean_field/types.rs": [
+    {
+      "signature": "impl < T , G , TS , S > MFGConfigBuilder < WithoutViscosity , T , G , TS , S > { pub fn viscosity (self , _ : f64) -> MFGConfigBuilder < WithViscosity , T , G , TS , S > }"
+    },
+    {
+      "signature": "impl < V , G , TS , S > MFGConfigBuilder < V , WithoutTimeHorizon , G , TS , S > { pub fn time_horizon (self , _ : f64) -> MFGConfigBuilder < V , WithTimeHorizon , G , TS , S > }"
+    },
+    {
+      "signature": "impl < V , T , G , S > MFGConfigBuilder < V , T , G , WithoutTimeSteps , S > { pub fn time_steps (self , _ : NonZeroUsize ,) -> MFGConfigBuilder < V , T , G , WithTimeSteps , S > }"
+    },
+    {
+      "signature": "impl < V , T , G , TS > MFGConfigBuilder < V , T , G , TS , WithoutSpaceBounds > { pub fn space_bounds (self , _ : f64 , _ : f64 ,) -> Result < MFGConfigBuilder < V , T , G , TS , WithSpaceBounds > , GameTheoryError > }"
+    },
+    {
+      "signature": "impl < V , T , TS , S > MFGConfigBuilder < V , T , WithoutGridPoints , TS , S > { pub fn grid_points (self , _ : NonZeroUsize ,) -> MFGConfigBuilder < V , T , WithGridPoints , TS , S > }"
+    },
+    {
+      "signature": "impl MFGConfigBuilder < WithViscosity , WithTimeHorizon , WithGridPoints , WithTimeSteps , WithSpaceBounds > { pub fn build (self) -> Result < MFGConfig , GameTheoryError > }"
+    },
+    {
+      "signature": "impl MFGConfigBuilder < WithoutViscosity , WithoutTimeHorizon , WithoutGridPoints , WithoutTimeSteps , WithoutSpaceBounds , > { pub fn new () -> Self }"
+    },
+    {
+      "signature": "pub struct Density"
+    },
+    {
+      "signature": "pub struct MFGConfig"
+    },
+    {
+      "signature": "pub struct MFGConfigBuilder < V , T , G , TS , S >"
+    },
+    {
+      "signature": "pub struct Position"
+    },
+    {
+      "signature": "pub struct WithGridPoints"
+    },
+    {
+      "signature": "pub struct WithSpaceBounds"
+    },
+    {
+      "signature": "pub struct WithTimeHorizon"
+    },
+    {
+      "signature": "pub struct WithTimeSteps"
+    },
+    {
+      "signature": "pub struct WithViscosity"
+    },
+    {
+      "signature": "pub struct WithoutGridPoints"
+    },
+    {
+      "signature": "pub struct WithoutSpaceBounds"
+    },
+    {
+      "signature": "pub struct WithoutTimeHorizon"
+    },
+    {
+      "signature": "pub struct WithoutTimeSteps"
+    },
+    {
+      "signature": "pub struct WithoutViscosity"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/mechanism_design.rs": [
+    {
+      "signature": "pub fn optimal_reserve_price < D : ValuationDistribution > (_ : & D , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn optimal_reserve_price_with_solver < D : ValuationDistribution , S : RootFinder > (_ : & D , _ : f64 , _ : f64 , _ : & S ,) -> Result < f64 , AnalysisError >"
+    },
+    {
+      "signature": "pub fn simulate_optimal_revenue < D : ValuationDistribution > (_ : & D , _ : usize , _ : usize ,) -> f64"
+    },
+    {
+      "signature": "pub fn simulate_optimal_revenue_stats < D : ValuationDistribution > (_ : & D , _ : usize , _ : usize ,) -> Result < MonteCarloEstimate , MonteCarloError >"
+    },
+    {
+      "signature": "pub fn simulate_optimal_revenue_stats_with_rng < D : ValuationDistribution , R : Rng + ? Sized > (_ : & D , _ : usize , _ : usize , _ : f64 , _ : & mut R ,) -> Result < MonteCarloEstimate , MonteCarloError >"
+    },
+    {
+      "signature": "pub fn simulate_optimal_revenue_with_rng < D : ValuationDistribution , R : Rng + ? Sized > (_ : & D , _ : usize , _ : usize , _ : & mut R ,) -> f64"
+    },
+    {
+      "signature": "pub trait ValuationDistribution : Continuous < f64 , f64 > + ContinuousCDF < f64 , f64 > + Distribution < f64 > + RandDistribution < f64 >"
+    },
+    {
+      "signature": "pub trait ValuationDistribution { fn virtual_valuation (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub use distribution :: Continuous"
+    },
+    {
+      "signature": "pub use distribution :: ContinuousCDF"
+    },
+    {
+      "signature": "pub use distribution :: Distribution"
+    },
+    {
+      "signature": "pub use ironing :: BimodalMixture"
+    },
+    {
+      "signature": "pub use ironing :: IronedVirtualValuation"
+    },
+    {
+      "signature": "pub use ironing :: ironed_optimal_reserve"
+    },
+    {
+      "signature": "pub use quadrature :: *"
+    },
+    {
+      "signature": "pub use rand :: distributions :: Distribution as RandDistribution"
+    }
+  ],
+  "domain_economics:src/economics/game_theory/vcg.rs": [
+    {
+      "signature": "pub fn solve_vcg_combinatorial (_ : usize , _ : & [Vec < f64 >] ,) -> Result < VcgOutcome , GameTheoryError >"
+    },
+    {
+      "signature": "pub fn solve_vcg_unit_demand (_ : & [Vec < f64 >]) -> Result < VcgOutcome , GameTheoryError >"
+    },
+    {
+      "signature": "pub struct VcgOutcome"
+    }
+  ],
+  "domain_economics:src/economics/macroeconomics/dsge.rs": [
+    {
+      "signature": "pub enum BlanchardKahnStatus"
+    },
+    {
+      "signature": "pub fn solve_dsge_bk (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < DsgeSolution , MacroeconomicsError >"
+    },
+    {
+      "signature": "pub struct DsgeSolution"
+    }
+  ],
+  "domain_economics:src/economics/macroeconomics/hank.rs": [
+    {
+      "signature": "pub fn filter_dsge_states (_ : DsgeKalmanModel , _ : DVector < f64 > , _ : DMatrix < f64 > , _ : & [DVector < f64 >] ,) -> Result < Vec < DVector < f64 > > , MacroeconomicsError >"
+    },
+    {
+      "signature": "pub fn solve_aiyagari_equilibrium (_ : & AiyagariConfig ,) -> Result < HankEquilibrium , MacroeconomicsError >"
+    },
+    {
+      "signature": "pub struct AiyagariConfig"
+    },
+    {
+      "signature": "pub struct DsgeKalmanModel"
+    },
+    {
+      "signature": "pub struct HankEquilibrium"
+    }
+  ],
+  "domain_economics:src/economics/macroeconomics/mod.rs": [
+    {
+      "signature": "pub use dsge :: BlanchardKahnStatus"
+    },
+    {
+      "signature": "pub use dsge :: DsgeSolution"
+    },
+    {
+      "signature": "pub use dsge :: solve_dsge_bk"
+    },
+    {
+      "signature": "pub use hank :: AiyagariConfig"
+    },
+    {
+      "signature": "pub use hank :: DsgeKalmanModel"
+    },
+    {
+      "signature": "pub use hank :: HankEquilibrium"
+    },
+    {
+      "signature": "pub use hank :: filter_dsge_states"
+    },
+    {
+      "signature": "pub use hank :: solve_aiyagari_equilibrium"
+    }
+  ],
+  "domain_economics:src/economics/mod.rs": [
+    {
+      "signature": "pub use crate :: error"
+    }
+  ],
+  "domain_economics:src/economics/social_choice/cooperative.rs": [
+    {
+      "signature": "pub fn shapley_values (_ : usize , _ : & [f64] ,) -> Result < Vec < f64 > , SocialChoiceError >"
+    }
+  ],
+  "domain_economics:src/economics/social_choice/matching.rs": [
+    {
+      "signature": "pub fn gale_shapley (_ : & [Vec < usize >] , _ : & [Vec < usize >] ,) -> Result < StableMatching , SocialChoiceError >"
+    },
+    {
+      "signature": "pub fn is_stable_matching (_ : & StableMatching , _ : & [Vec < usize >] , _ : & [Vec < usize >] ,) -> bool"
+    },
+    {
+      "signature": "pub struct StableMatching"
+    }
+  ],
+  "domain_economics:src/economics/social_choice/mod.rs": [
+    {
+      "signature": "pub use cooperative :: shapley_values"
+    },
+    {
+      "signature": "pub use matching :: StableMatching"
+    },
+    {
+      "signature": "pub use matching :: gale_shapley"
+    },
+    {
+      "signature": "pub use matching :: is_stable_matching"
+    },
+    {
+      "signature": "pub use voting :: BordaResult"
+    },
+    {
+      "signature": "pub use voting :: IrvResult"
+    },
+    {
+      "signature": "pub use voting :: SchulzeResult"
+    },
+    {
+      "signature": "pub use voting :: borda_count"
+    },
+    {
+      "signature": "pub use voting :: condorcet_matrix"
+    },
+    {
+      "signature": "pub use voting :: condorcet_winner"
+    },
+    {
+      "signature": "pub use voting :: instant_runoff"
+    },
+    {
+      "signature": "pub use voting :: schulze_method"
+    }
+  ],
+  "domain_economics:src/economics/social_choice/voting.rs": [
+    {
+      "signature": "pub fn borda_count (_ : & [Vec < usize >] , _ : usize ,) -> Result < BordaResult , SocialChoiceError >"
+    },
+    {
+      "signature": "pub fn condorcet_matrix (_ : & [Vec < usize >] , _ : usize ,) -> Result < Vec < Vec < usize > > , SocialChoiceError >"
+    },
+    {
+      "signature": "pub fn condorcet_winner (_ : & [Vec < usize >] , _ : usize ,) -> Result < Option < usize > , SocialChoiceError >"
+    },
+    {
+      "signature": "pub fn instant_runoff (_ : & [Vec < usize >] , _ : usize ,) -> Result < IrvResult , SocialChoiceError >"
+    },
+    {
+      "signature": "pub fn schulze_method (_ : & [Vec < usize >] , _ : usize ,) -> Result < SchulzeResult , SocialChoiceError >"
+    },
+    {
+      "signature": "pub struct BordaResult"
+    },
+    {
+      "signature": "pub struct IrvResult"
+    },
+    {
+      "signature": "pub struct SchulzeResult"
+    }
+  ],
+  "domain_economics:src/economics/time_series/garch.rs": [
+    {
+      "signature": "pub fn filter_garch11_variance (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Vec < f64 > , TimeSeriesError >"
+    },
+    {
+      "signature": "pub fn fit_arch (_ : & [f64] , _ : usize) -> Result < ArchEstimate , TimeSeriesError >"
+    },
+    {
+      "signature": "pub fn fit_garch11 (_ : & [f64]) -> Result < Garch11Estimate , TimeSeriesError >"
+    },
+    {
+      "signature": "pub fn garch11_log_likelihood (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , TimeSeriesError >"
+    },
+    {
+      "signature": "pub struct ArchEstimate"
+    },
+    {
+      "signature": "pub struct Garch11Estimate"
+    }
+  ],
+  "domain_economics:src/economics/time_series/mod.rs": [
+    {
+      "signature": "pub use garch :: ArchEstimate"
+    },
+    {
+      "signature": "pub use garch :: Garch11Estimate"
+    },
+    {
+      "signature": "pub use garch :: filter_garch11_variance"
+    },
+    {
+      "signature": "pub use garch :: fit_arch"
+    },
+    {
+      "signature": "pub use garch :: fit_garch11"
+    },
+    {
+      "signature": "pub use garch :: garch11_log_likelihood"
+    },
+    {
+      "signature": "pub use var :: VarEstimate"
+    },
+    {
+      "signature": "pub use var :: fevd"
+    },
+    {
+      "signature": "pub use var :: fit_var"
+    },
+    {
+      "signature": "pub use var :: svar_cholesky_irf"
+    }
+  ],
+  "domain_economics:src/economics/time_series/var.rs": [
+    {
+      "signature": "impl VarEstimate { pub fn companion_matrix (& self) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "pub fn fevd (_ : & VarEstimate , _ : usize) -> Result < Vec < DMatrix < f64 > > , TimeSeriesError >"
+    },
+    {
+      "signature": "pub fn fit_var (_ : & DMatrix < f64 > , _ : usize) -> Result < VarEstimate , TimeSeriesError >"
+    },
+    {
+      "signature": "pub fn svar_cholesky_irf (_ : & VarEstimate , _ : usize ,) -> Result < Vec < DMatrix < f64 > > , TimeSeriesError >"
+    },
+    {
+      "signature": "pub struct VarEstimate"
+    }
+  ],
+  "domain_economics:src/error.rs": [
+    {
+      "signature": "pub enum EconometricsError"
+    },
+    {
+      "signature": "pub enum MacroeconomicsError"
+    },
+    {
+      "signature": "pub enum SocialChoiceError"
+    },
+    {
+      "signature": "pub enum TimeSeriesError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: GameTheoryError"
+    },
+    {
+      "signature": "pub use umbrella :: EconomicsError"
+    }
+  ],
+  "domain_economics:src/error/umbrella.rs": [
+    {
+      "signature": "pub enum EconomicsError"
+    }
+  ],
+  "domain_economics:src/lib.rs": [
+    {
+      "signature": "pub mod __doctest_facade"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod applied { pub use crate :: economics :: game_theory } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod applied }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_diffeq :: DiffeqError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_diffeq :: KalmanError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_linalg :: LinalgError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: OptError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_pde :: PdeError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use crate :: economics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use engine_diffeq }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use engine_linalg }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use engine_opt }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use engine_pde }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: bootstrap }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_memory }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_scalars }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: pure_math }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: qmc }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+    },
+    {
+      "signature": "pub mod prelude"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: economics :: * }"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: error :: * }"
+    }
+  ]
+}

@@ -7,7 +7,6 @@
 //!
 //! - **Control & Engineering**: `engineering`.
 //! - **Social Science (Satire)**: `favoritism`.
-//! - **Game Theory & Mechanism Design**: `game_theory`.
 //! - **General Algorithms**: `algorithms`.
 
 /// Closed-loop stabilization and UPO control primitives (`upo_control`).
@@ -16,9 +15,6 @@ pub mod engineering;
 /// A satirical yet rigorously implemented model to calculate a "Favoritism Score"
 /// for children based on wealth, social utility, and proximity.
 pub mod favoritism;
-
-/// Applied Game Theory, including Mean Field Games and Evolutionary Dynamics.
-pub mod game_theory;
 
 /// General purpose algorithms, including Sorting and other utility structures.
 pub mod algorithms;

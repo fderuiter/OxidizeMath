@@ -59,19 +59,20 @@ pub mod applied {
     //! # Example
     //!
     //! ```rust
-    //! use oxidizemath::applied::algorithms::sorting::radix_sort_u32;
+    //! use oxidizemath::applied::algorithms::sorting::radix_sort;
     //!
-    //! let mut data = [42_u32, 7, 19, 3];
-    //! radix_sort_u32(&mut data);
-    //! assert_eq!(data, [3, 7, 19, 42]);
+    //! let result = radix_sort(&[42_u64, 7, 19, 3]);
+    //! assert_eq!(result.sorted_data, vec![3, 7, 19, 42]);
     //! ```
     #[cfg(feature = "ai")]
     pub use ::domain_ai::ai::{grpo, lorahub};
-    pub use ::domain_applied::applied::{algorithms, error, favoritism, game_theory};
+    pub use ::domain_applied::applied::{algorithms, error, favoritism};
     #[cfg(feature = "biology")]
     pub use ::domain_biology::biology::cannibalism;
     #[cfg(feature = "cs")]
     pub use ::domain_cs::cs::geometry::isosurface;
+    #[cfg(feature = "economics")]
+    pub use ::domain_economics::economics::game_theory;
     #[cfg(feature = "engineering")]
     pub use ::domain_engineering::engineering::battery_degradation;
     #[cfg(feature = "finance")]
@@ -100,6 +101,9 @@ pub use domain_climate::climate;
 
 #[cfg(feature = "cs")]
 pub use domain_cs::cs;
+
+#[cfg(feature = "economics")]
+pub use domain_economics::economics;
 
 #[cfg(feature = "engineering")]
 pub use domain_engineering::engineering;

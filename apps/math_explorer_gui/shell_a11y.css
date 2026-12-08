@@ -173,11 +173,12 @@
         border-color: Highlight;
     }
 
-    html #the_canvas_id:focus-visible:not([data-internal-focus="true"]),
-    html:not([data-theme]) #the_canvas_id:focus-visible:not([data-internal-focus="true"]),
-    html[data-theme] #the_canvas_id:focus-visible:not([data-internal-focus="true"]) {
-        outline: 2px solid Highlight !important;
-        outline-offset: -2px !important;
+    html #the_canvas_id:focus-visible,
+    html:not([data-theme]) #the_canvas_id:focus-visible,
+    html[data-theme] #the_canvas_id:focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: -3px;
+        box-shadow: none;
     }
 }
 

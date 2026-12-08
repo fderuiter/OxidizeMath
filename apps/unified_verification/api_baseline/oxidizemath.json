@@ -81,6 +81,21 @@
       "signature": "pub use domain_cs :: error :: VoxelGridError"
     },
     {
+      "signature": "pub use domain_economics :: error :: EconometricsError"
+    },
+    {
+      "signature": "pub use domain_economics :: error :: EconomicsError"
+    },
+    {
+      "signature": "pub use domain_economics :: error :: MacroeconomicsError"
+    },
+    {
+      "signature": "pub use domain_economics :: error :: SocialChoiceError"
+    },
+    {
+      "signature": "pub use domain_economics :: error :: TimeSeriesError"
+    },
+    {
       "signature": "pub use domain_engineering :: error :: BatteryError"
     },
     {
@@ -395,13 +410,13 @@
       "signature": "pub mod applied { pub use domain_applied :: applied :: favoritism }"
     },
     {
-      "signature": "pub mod applied { pub use domain_applied :: applied :: game_theory }"
-    },
-    {
       "signature": "pub mod applied { pub use domain_biology :: biology :: cannibalism }"
     },
     {
       "signature": "pub mod applied { pub use domain_cs :: cs :: geometry :: isosurface }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_economics :: economics :: game_theory }"
     },
     {
       "signature": "pub mod applied { pub use domain_engineering :: engineering :: battery_degradation }"
@@ -516,6 +531,9 @@
     },
     {
       "signature": "pub use domain_cs :: cs"
+    },
+    {
+      "signature": "pub use domain_economics :: economics"
     },
     {
       "signature": "pub use domain_engineering :: engineering"

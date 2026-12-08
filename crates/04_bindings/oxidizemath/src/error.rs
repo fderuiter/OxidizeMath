@@ -33,6 +33,10 @@ pub use domain_cs::error::{
     CodingError, CryptoError, CsDomainError, DspError, FormalVerificationError, IsosurfaceError,
     StreamingError, SystemsError, VisionError, VoxelGridError,
 };
+#[cfg(feature = "economics")]
+pub use domain_economics::error::{
+    EconometricsError, EconomicsError, MacroeconomicsError, SocialChoiceError, TimeSeriesError,
+};
 #[cfg(feature = "engineering")]
 pub use domain_engineering::error::{
     BatteryError, EngineeringDomainError, HardwareError, RadarError,
@@ -255,6 +259,21 @@ define_facade_error! {
         #[cfg(feature = "climate")]
         Climate(ClimateError),
 
+        /// Computational economics crate umbrella error.
+        #[cfg(feature = "economics")]
+        Economics(EconomicsError),
+        /// Econometrics (`OLS`, `2SLS`, `GMM`, `DiD`, `ZIP`) error.
+        #[cfg(feature = "economics")]
+        Econometrics(EconometricsError),
+        /// Time series (`VAR`, `SVAR`, `FEVD`, `ARCH`, `GARCH`) error.
+        #[cfg(feature = "economics")]
+        TimeSeries(TimeSeriesError),
+        /// Macroeconomics (`DSGE`, `HANK`, `Aiyagari`) error.
+        #[cfg(feature = "economics")]
+        Macroeconomics(MacroeconomicsError),
+        /// Social choice (voting, matching, Shapley) error.
+        #[cfg(feature = "economics")]
+        SocialChoice(SocialChoiceError),
         /// Epidemiology crate umbrella error.
         #[cfg(feature = "epidemiology")]
         EpidemiologyDomain(EpidemiologyDomainError),
