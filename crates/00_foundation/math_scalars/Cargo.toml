@@ -2,6 +2,7 @@
 name = "math_scalars"
 version.workspace = true
 edition = "2024"
+license.workspace = true
 description = "Tier 0 no_std algebraic scalar hierarchy, 0-ULP libm IEEE-754 kernels, dual numbers, and solver workspace primitives."
 
 [package.metadata.oxidize]
@@ -33,7 +34,7 @@ num-traits = { workspace = true, default-features = false }
 serde = { workspace = true, optional = true }
 
 [dev-dependencies]
-serde_json = { workspace = true, default-features = false, features = ["alloc", "float_roundtrip"] }
+serde_json = { workspace = true, default-features = false, features = ["alloc"] }
 verified_engine = { path = "../verified_engine" }
 
 [lints]

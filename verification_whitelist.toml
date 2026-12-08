@@ -417,7 +417,8 @@ allowed_licenses = [
     "Unlicense",
     "Zlib",
 ]
-max_duplicate_crate_families = 38
+max_duplicate_crate_families = 36
+max_host_duplicate_crate_families = 12
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2024-0436"
