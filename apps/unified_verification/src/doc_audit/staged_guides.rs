@@ -128,7 +128,9 @@ pub fn audit_staged_facade_import_hygiene(
                     &patterns.forbidden_re,
                 ));
             }
-        } else if is_domain_src_rs_rel(workspace_root, rel, &domain_dirs) {
+        } else if is_domain_src_rs_rel(workspace_root, rel, &domain_dirs)
+            || is_domain_src_rs_rel(workspace_root, rel, &facade_cli_dirs)
+        {
             if let Ok(content) = fs::read_to_string(&full_path) {
                 violations.extend(check_rustdoc_facade_imports_with_regexes(
                     &full_path,
@@ -169,6 +171,22 @@ fn is_gui_facade_or_cli_rs_rel(rel: &str) -> bool {
             || rel.contains("math_explorer/examples/")
             || rel.contains("oxidize-cli/src/")
             || rel.contains("oxidize-cli/examples/"))
+}
+
+fn collect_staged_non_vendored_rs(
+    workspace_root: &Path,
+    existing_staged: &[String],
+) -> Vec<PathBuf> {
+    existing_staged
+        .iter()
+        .map(|p| p.replace('\\', "/"))
+        .filter(|p| {
+            let rel = normalize_rel(p);
+            rel.ends_with(".rs") && !has_excluded_segment(rel) && rel.contains("/src/")
+        })
+        .map(|p| workspace_root.join(normalize_rel(&p)))
+        .filter(|p| p.is_file())
+        .collect()
 }
 
 fn collect_staged_gui_rs(workspace_root: &Path, existing_staged: &[String]) -> Vec<PathBuf> {
@@ -280,11 +298,16 @@ fn audit_staged_static_doc_gates(
     workspace_root: &Path,
     staged_md: &[PathBuf],
     staged_gui_rs: &[PathBuf],
+    staged_src_rs: &[PathBuf],
     overview_touched: bool,
     model: Option<&WorkspaceManifestModel>,
     violations: &mut Vec<String>,
 ) {
-    if staged_md.is_empty() && staged_gui_rs.is_empty() && !overview_touched {
+    if staged_md.is_empty()
+        && staged_gui_rs.is_empty()
+        && staged_src_rs.is_empty()
+        && !overview_touched
+    {
         return;
     }
     let approved_caps = super::static_gates::load_approved_ignore_fences(workspace_root);
@@ -320,6 +343,16 @@ fn audit_staged_static_doc_gates(
                 rs_path,
                 &src,
                 &binary_pkgs,
+            ));
+        }
+    }
+    for rs_path in staged_src_rs {
+        if let Ok(src) = fs::read_to_string(rs_path) {
+            violations.extend(super::rs_fences::check_rs_skip_fences(
+                rs_path,
+                workspace_root,
+                &src,
+                &approved_caps,
             ));
         }
     }
@@ -413,6 +446,7 @@ pub fn audit_staged_guides_and_manifests(
     let staged_md = collect_staged_active_md(workspace_root, existing_staged);
     let staged_ex = collect_staged_example_rs(workspace_root, existing_staged);
     let staged_gui_rs = collect_staged_gui_rs(workspace_root, existing_staged);
+    let staged_src_rs = collect_staged_non_vendored_rs(workspace_root, existing_staged);
     let has_staged = |pred: fn(&str) -> bool| all_staged.iter().any(|p| pred(normalize_rel(p)));
     let catalog_touched = has_staged(is_staged_catalog_path);
     let overview_touched = has_staged(|r| r == "docs/architecture/system_overview.md");
@@ -436,6 +470,7 @@ pub fn audit_staged_guides_and_manifests(
         workspace_root,
         &staged_md,
         &staged_gui_rs,
+        &staged_src_rs,
         overview_touched,
         m_ref,
         &mut violations,

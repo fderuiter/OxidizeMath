@@ -306,9 +306,12 @@ pub fn audit_facade_import_hygiene(workspace_root: &Path) -> Vec<String> {
         }
     }
 
-    for dom_dir in discover_domain_dirs(workspace_root) {
+    for src_dir in discover_domain_dirs(workspace_root)
+        .into_iter()
+        .chain(discover_facade_and_cli_dirs(workspace_root))
+    {
         let mut rs_files = Vec::new();
-        collect_files_with_ext(&dom_dir.join("src"), "rs", &mut rs_files);
+        collect_files_with_ext(&src_dir.join("src"), "rs", &mut rs_files);
         for rs_path in rs_files {
             if let Ok(content) = fs::read_to_string(&rs_path) {
                 violations.extend(check_rustdoc_facade_imports_with_regexes(

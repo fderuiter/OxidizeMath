@@ -9,9 +9,51 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+/// Hash-consed symbolic DAG engine over [`SolverWorkspace`].
+///
+/// # Example
+///
+/// ```rust
+/// use engine_symbolic::dag_workspace_bytes;
+///
+/// assert!(dag_workspace_bytes(16) >= 256);
+/// ```
 pub mod dag;
+/// Typed `#![no_std]` symbolic DAG, polynomial, and reverse-AD error diagnostics.
 pub mod error;
+/// Zero-allocation `#![no_std]` univariate polynomial algebra over [`SolverWorkspace`].
+///
+/// # Example
+///
+/// ```rust
+/// use engine_symbolic::{poly_degree, poly_derivative_into, poly_eval_horner};
+///
+/// // p(x) = 1 + 2x + 3x^2
+/// let p = [1.0_f64, 2.0, 3.0];
+/// assert_eq!(poly_degree(&p, 1e-12), Some(2));
+/// assert!((poly_eval_horner(&p, 2.0) - 17.0).abs() < 1e-12);
+/// let mut dp = [0.0_f64; 2];
+/// let len = poly_derivative_into(&p, &mut dp, 1e-12).expect("derivative");
+/// assert_eq!(len, 2);
+/// assert!((dp[0] - 2.0).abs() < 1e-12);
+/// assert!((dp[1] - 6.0).abs() < 1e-12);
+/// ```
 pub mod poly;
+/// Flat Wengert reverse-mode automatic differentiation tape over [`SolverWorkspace`].
+///
+/// # Example
+///
+/// ```rust
+/// use engine_symbolic::{TapeCapacity, tape_workspace_bytes};
+///
+/// let cap = TapeCapacity {
+///     vars: 32,
+///     ops: 16,
+///     meta_indices: 16,
+///     meta_scalars: 16,
+/// };
+/// assert!(tape_workspace_bytes::<f64>(cap) > 0);
+/// ```
 pub mod tape;
 
 pub use dag::{ArenaDag, DagFunc1, DagFunc2, DagOp, MAX_DAG_DEPTH, NodeId, dag_workspace_bytes};

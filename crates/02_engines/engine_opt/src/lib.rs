@@ -6,12 +6,53 @@
 extern crate alloc;
 
 /// Multi-period Almgren-Chriss optimal market execution over projected `MPC`.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_opt::{AlmgrenChrissConfig, almgren_chriss_analytical_trajectory_into};
+///
+/// let cfg = AlmgrenChrissConfig {
+///     initial_inventory: 100.0,
+///     horizon_time: 1.0,
+///     volatility: 0.2,
+///     risk_aversion: 1e-4,
+///     temporary_impact: 0.05,
+///     max_trade_per_period: f64::INFINITY,
+/// };
+/// let mut inv = [0.0_f64; 5];
+/// let cost = almgren_chriss_analytical_trajectory_into(&cfg, 4, &mut inv)
+///     .expect("analytical trajectory");
+/// assert!(cost.is_finite());
+/// assert!((inv[0] - cfg.initial_inventory).abs() < 1e-12);
+/// assert!(inv[4].abs() < 1e-9);
+/// ```
 pub mod almgren_chriss;
 /// Finite-horizon backward induction and infinite-horizon Howard policy iteration (`lu_solve`) solvers.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_opt::dp_finite_workspace_len;
+///
+/// assert!(dp_finite_workspace_len(4, 2) > 0);
+/// ```
 pub mod dp;
 /// Typed `#![no_std]` curve-fitting, optimal-control, dynamic-programming, MFG, and Nash error diagnostics.
 pub mod error;
 /// Stack-allocated polynomial and damped Levenberg-Marquardt curve-fitting solvers.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_opt::fit::{FitModel, fit_model};
+///
+/// let xs = [0.0_f64, 1.0, 2.0, 3.0];
+/// let ys = [1.0_f64, 3.0, 5.0, 7.0];
+/// let fit = fit_model(&(&xs[..], &ys[..]), FitModel::Linear, false).expect("linear fit");
+/// assert!((fit.eval(2.5) - 6.0).abs() < 1e-12);
+/// assert!(fit.r_squared > 0.999_999);
+/// ```
 pub mod fit;
 /// Single-shooting box-projected iterative LQR (`iLQR`) solvers.
 pub mod ilqr;

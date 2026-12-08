@@ -19,11 +19,13 @@ use std::path::Path;
 pub mod cargo_cli_checks;
 mod cargo_cli_parser;
 pub mod catalog_and_guide_checks;
+pub mod doctest_floors;
 pub mod facade_imports;
 mod manifest_dag_checks;
 pub mod manifest_model;
 pub mod math_contracts;
 mod math_contracts_parser;
+pub mod rs_fences;
 pub mod staged_guides;
 pub mod static_gates;
 pub mod toml_dep_checks;
@@ -185,24 +187,18 @@ pub fn check_content_thresholds(
 
     let mut violations = Vec::new();
     let lines: Vec<&str> = content.lines().collect();
-    let line_count = lines.len();
-
-    if line_count < MIN_README_LINES {
+    if lines.len() < MIN_README_LINES {
         violations.push(format!(
-            "{}: README.md content below minimum threshold (has {} lines, minimum required is {})",
+            "{}: README.md content below minimum threshold (has {} lines, minimum required is {MIN_README_LINES})",
             readme_path.display(),
-            line_count,
-            MIN_README_LINES
+            lines.len()
         ));
     }
-
     for (prefix, full_name) in MANDATORY_HEADINGS {
-        let has_heading = lines.iter().any(|l| l.trim().starts_with(prefix));
-        if !has_heading {
+        if !lines.iter().any(|l| l.trim().starts_with(prefix)) {
             violations.push(format!(
-                "{}: README.md missing mandatory architectural heading '{}'",
-                readme_path.display(),
-                full_name
+                "{}: README.md missing mandatory architectural heading '{full_name}'",
+                readme_path.display()
             ));
         }
     }
@@ -390,6 +386,10 @@ fn run_doc_audit_in_base(
         );
     }
 
+    report.extend(doctest_floors::audit_crate_src_doctest_floors(
+        workspace_root,
+        members,
+    ));
     report.extend(facade_imports::audit_facade_import_hygiene(workspace_root));
     report.extend(facade_imports::audit_workspace_guides_and_manifests(
         workspace_root,
@@ -432,6 +432,10 @@ pub fn run_staged_doc_audit(
                 audit_crate_with_patterns(member, &crate_dir, is_allowlisted, &patterns).violations,
             );
         }
+        report.extend(doctest_floors::audit_crate_src_doctest_floors(
+            &workspace_root,
+            touched_members,
+        ));
     }
 
     report.extend(staged_guides::audit_staged_facade_import_hygiene(
