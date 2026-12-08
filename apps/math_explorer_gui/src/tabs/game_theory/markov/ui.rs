@@ -4,6 +4,10 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{MarkovScenario, MarkovSequenceWorkbenchTool};
+use crate::accessibility::{
+    attach_accessible_label, labeled_combo_box, register_panel_resize_splitter,
+    register_scroll_area_a11y,
+};
 use crate::app::SemanticPalette;
 use crate::presets::{
     MarkovWorkbenchMode, MAX_BAUM_WELCH_ITERATIONS, MAX_OBSERVATION_SEQUENCE_LEN,
@@ -43,7 +47,7 @@ fn normalize_row_preserving_edit(row: &mut [f64], edited_col: usize) {
 impl MarkovSequenceWorkbenchTool {
     pub(super) fn show_side_controls(&mut self, ui: &mut egui::Ui) {
         let palette = SemanticPalette::from_visuals(ui.visuals());
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             ui.heading("Markov Sequence & Reliability");
             ui.label(
                 egui::RichText::new(format!("Compute: {:.2} ms", self.last_compute_ms))
@@ -69,15 +73,17 @@ impl MarkovSequenceWorkbenchTool {
             }
 
             ui.separator();
-            ui.label(egui::RichText::new("Reference Scenarios").strong());
             let mut chosen = self.selected_scenario;
-            egui::ComboBox::from_id_salt("markov_scenario_combo")
-                .selected_text(chosen.label())
-                .show_ui(ui, |ui| {
+            labeled_combo_box(
+                ui,
+                egui::RichText::new("Reference Scenarios").strong(),
+                egui::ComboBox::from_id_salt("markov_scenario_combo").selected_text(chosen.label()),
+                |ui| {
                     for sc in MarkovScenario::ALL {
                         ui.selectable_value(&mut chosen, sc, sc.label());
                     }
-                });
+                },
+            );
             if chosen != self.selected_scenario || ui.button("Load Selected Scenario").clicked() {
                 let _ = self.load_scenario(chosen);
             }
@@ -92,6 +98,7 @@ impl MarkovSequenceWorkbenchTool {
                 MarkovWorkbenchMode::AbsorbingDtmc => self.show_dtmc_controls(ui, palette),
             }
         });
+        register_scroll_area_a11y(ui.ctx(), scroll.id, "Markov controls", true, false);
     }
 
     fn show_io_controls(&mut self, ui: &mut egui::Ui, palette: SemanticPalette) {
@@ -195,9 +202,8 @@ impl MarkovSequenceWorkbenchTool {
                 .text("Sim Steps"),
             )
             .changed();
-        changed |= ui
-            .add(egui::DragValue::new(&mut self.config.rng_seed).prefix("Seed: "))
-            .changed();
+        let seed_dv = egui::DragValue::new(&mut self.config.rng_seed).prefix("Seed: ");
+        changed |= attach_accessible_label(ui.add(seed_dv), "RNG Seed").changed();
         if ui.button("🎲 Simulate Sequence").clicked() {
             let _ = self.simulate_hmm_sequence();
         }
@@ -319,16 +325,26 @@ impl MarkovSequenceWorkbenchTool {
 
     pub(super) fn show_bottom_dock(&mut self, parent_ui: &mut egui::Ui) {
         let bottom_id = crate::framework::scoped_panel_id(parent_ui, "markov_workbench_bottom");
-        egui::TopBottomPanel::bottom(bottom_id)
+        let panel_resp = egui::TopBottomPanel::bottom(bottom_id)
             .resizable(true)
             .default_height(175.0)
             .show_inside(parent_ui, |ui| {
-                egui::ScrollArea::both().show(ui, |ui| match self.config.mode {
+                let scroll = egui::ScrollArea::both().show(ui, |ui| match self.config.mode {
                     MarkovWorkbenchMode::Hmm => self.show_hmm_matrix_dock(ui),
                     MarkovWorkbenchMode::Ctmc => self.show_ctmc_matrix_dock(ui),
                     MarkovWorkbenchMode::AbsorbingDtmc => self.show_dtmc_matrix_dock(ui),
                 });
+                register_scroll_area_a11y(ui.ctx(), scroll.id, "Markov matrix dock", true, true);
             });
+        register_panel_resize_splitter(
+            parent_ui.ctx(),
+            bottom_id,
+            "Resize Markov matrix dock",
+            egui::accesskit::Orientation::Horizontal,
+            panel_resp.response.rect.height(),
+            80.0,
+            600.0,
+        );
     }
 
     fn show_hmm_matrix_dock(&mut self, ui: &mut egui::Ui) {
@@ -346,13 +362,19 @@ impl MarkovSequenceWorkbenchTool {
                 for i in 0..n {
                     ui.label(&self.config.hmm.state_names[i]);
                     for j in 0..n {
-                        if ui
-                            .add(
+                        let cell_label = format!(
+                            "Transition {} to {}",
+                            self.config.hmm.state_names[i], self.config.hmm.state_names[j]
+                        );
+                        if crate::accessibility::attach_accessible_label(
+                            ui.add(
                                 egui::DragValue::new(&mut self.config.hmm.transitions[i][j])
                                     .speed(0.01)
                                     .range(0.0..=1.0),
-                            )
-                            .changed()
+                            ),
+                            cell_label,
+                        )
+                        .changed()
                         {
                             normalize_row_preserving_edit(&mut self.config.hmm.transitions[i], j);
                             changed = true;
@@ -387,13 +409,18 @@ impl MarkovSequenceWorkbenchTool {
                     for j in 0..n {
                         if i == j {
                             ui.label(format!("{:.3}", self.config.ctmc.generator[i][i]));
-                        } else if ui
-                            .add(
+                        } else if crate::accessibility::attach_accessible_label(
+                            ui.add(
                                 egui::DragValue::new(&mut self.config.ctmc.generator[i][j])
                                     .speed(0.05)
                                     .range(0.0..=100.0),
-                            )
-                            .changed()
+                            ),
+                            format!(
+                                "Generator rate {} to {}",
+                                self.config.ctmc.state_names[i], self.config.ctmc.state_names[j]
+                            ),
+                        )
+                        .changed()
                         {
                             let off_sum: f64 = self.config.ctmc.generator[i]
                                 .iter()
@@ -434,13 +461,18 @@ impl MarkovSequenceWorkbenchTool {
                     for j in 0..n {
                         if is_abs {
                             ui.label(format!("{:.2}", self.config.dtmc.transition_matrix[i][j]));
-                        } else if ui
-                            .add(
+                        } else if crate::accessibility::attach_accessible_label(
+                            ui.add(
                                 egui::DragValue::new(&mut self.config.dtmc.transition_matrix[i][j])
                                     .speed(0.01)
                                     .range(0.0..=1.0),
-                            )
-                            .changed()
+                            ),
+                            format!(
+                                "Transition {} to {}",
+                                self.config.dtmc.state_names[i], self.config.dtmc.state_names[j]
+                            ),
+                        )
+                        .changed()
                         {
                             normalize_row_preserving_edit(
                                 &mut self.config.dtmc.transition_matrix[i],

@@ -233,7 +233,7 @@ impl ChladniWaveTankTool {
     }
 
     fn draw_bravais_controls(&mut self, ui: &mut egui::Ui) {
-        egui::ComboBox::from_id_salt("chladni_bravais_kind")
+        let combo = egui::ComboBox::from_id_salt("chladni_bravais_kind")
             .selected_text(self.metamaterial.lattice_kind.label())
             .show_ui(ui, |ui| {
                 for kind in [
@@ -244,6 +244,7 @@ impl ChladniWaveTankTool {
                     ui.selectable_value(&mut self.metamaterial.lattice_kind, kind, kind.label());
                 }
             });
+        crate::accessibility::attach_accessible_label(combo.response, "Bravais Lattice Kind");
         ui.add(
             egui::Slider::new(&mut self.metamaterial.lattice_constant, 12.0..=30.0)
                 .text("Lattice a"),
@@ -282,9 +283,11 @@ impl ChladniWaveTankTool {
                 }
             }
         });
-        if ui
-            .text_edit_singleline(&mut self.metamaterial.ast_formula)
-            .changed()
+        if crate::accessibility::attach_accessible_label(
+            ui.text_edit_singleline(&mut self.metamaterial.ast_formula),
+            "Live AST Refractive Formula n(x, y)",
+        )
+        .changed()
         {
             self.metamaterial.recompile_ast();
             mask_dirty = self.metamaterial.ast_enabled;

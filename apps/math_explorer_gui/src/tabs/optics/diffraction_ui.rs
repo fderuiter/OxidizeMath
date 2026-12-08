@@ -11,14 +11,13 @@ use math_explorer::physics::optics::{CriticalPointKind, AIRY_FIRST_ZERO_J1};
 use super::diffraction_tool::{FraunhoferDiffractionTool, SCREEN_SIDE};
 use super::presets::{ApertureChoice, OpticsColormap};
 use crate::app::SemanticPalette;
-use crate::framework::bounded_drag_value;
 use crate::reflective_ui::render_copyable_metric;
 
 impl FraunhoferDiffractionTool {
     pub(super) fn draw_controls_panel(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "optics_diffraction_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Diffraction Controls");
                 ui.separator();
                 let mut dirty = self.draw_aperture_and_palette_selectors(ui);
@@ -44,16 +43,25 @@ impl FraunhoferDiffractionTool {
                 ui.separator();
                 self.draw_diffraction_readouts(ui);
             });
+            crate::accessibility::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll.id,
+                "Diffraction controls",
+                true,
+                false,
+            );
         });
     }
 
     fn draw_aperture_and_palette_selectors(&mut self, ui: &mut egui::Ui) -> bool {
         let mut dirty = false;
-        ui.label("Aperture Geometry:");
         let prev_ap = self.state.aperture;
-        egui::ComboBox::from_id_salt("fraunhofer_aperture")
-            .selected_text(self.state.aperture.label())
-            .show_ui(ui, |ui| {
+        crate::accessibility::labeled_combo_box(
+            ui,
+            "Aperture Geometry:",
+            egui::ComboBox::from_id_salt("fraunhofer_aperture")
+                .selected_text(self.state.aperture.label()),
+            |ui| {
                 for ap in [
                     ApertureChoice::SingleSlit,
                     ApertureChoice::MultiSlitGrating,
@@ -61,14 +69,17 @@ impl FraunhoferDiffractionTool {
                 ] {
                     ui.selectable_value(&mut self.state.aperture, ap, ap.label());
                 }
-            });
+            },
+        );
         dirty |= self.state.aperture != prev_ap;
 
-        ui.label("Screen Colormap:");
         let prev_cm = self.state.colormap;
-        egui::ComboBox::from_id_salt("fraunhofer_colormap")
-            .selected_text(self.state.colormap.label())
-            .show_ui(ui, |ui| {
+        crate::accessibility::labeled_combo_box(
+            ui,
+            "Screen Colormap:",
+            egui::ComboBox::from_id_salt("fraunhofer_colormap")
+                .selected_text(self.state.colormap.label()),
+            |ui| {
                 for cm in [
                     OpticsColormap::PerceptualThermal,
                     OpticsColormap::SpectralDispersion,
@@ -76,40 +87,41 @@ impl FraunhoferDiffractionTool {
                 ] {
                     ui.selectable_value(&mut self.state.colormap, cm, cm.label());
                 }
-            });
+            },
+        );
         dirty | (self.state.colormap != prev_cm)
     }
 
     fn draw_geometry_drags(&mut self, ui: &mut egui::Ui) -> bool {
         let mut dirty = false;
         ui.horizontal(|ui| {
-            ui.label("Wavelength λ (nm):");
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.wavelength_nm,
-                    380.0..=720.0,
-                    2.0,
-                ))
-                .changed();
+            dirty |= crate::accessibility::labeled_bounded_drag_value(
+                ui,
+                "Wavelength λ (nm):",
+                &mut self.state.wavelength_nm,
+                380.0..=720.0,
+                2.0,
+            )
+            .changed();
         });
         dirty |= self.draw_aperture_specific_drags(ui);
         ui.horizontal(|ui| {
-            ui.label("Screen L (m):");
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.screen_distance_m,
-                    0.1..=5.0,
-                    0.05,
-                ))
-                .changed();
-            ui.label("Span θ (rad):");
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.half_angle_rad,
-                    0.01..=0.60,
-                    0.005,
-                ))
-                .changed();
+            dirty |= crate::accessibility::labeled_bounded_drag_value(
+                ui,
+                "Screen L (m):",
+                &mut self.state.screen_distance_m,
+                0.1..=5.0,
+                0.05,
+            )
+            .changed();
+            dirty |= crate::accessibility::labeled_bounded_drag_value(
+                ui,
+                "Span θ (rad):",
+                &mut self.state.half_angle_rad,
+                0.01..=0.60,
+                0.005,
+            )
+            .changed();
         });
         dirty
     }
@@ -119,52 +131,54 @@ impl FraunhoferDiffractionTool {
         match self.state.aperture {
             ApertureChoice::SingleSlit => {
                 ui.horizontal(|ui| {
-                    ui.label("Slit Width a (μm):");
-                    dirty |= ui
-                        .add(bounded_drag_value(
-                            &mut self.state.slit_width_um,
-                            0.5..=40.0,
-                            0.2,
-                        ))
-                        .changed();
+                    dirty |= crate::accessibility::labeled_bounded_drag_value(
+                        ui,
+                        "Slit Width a (μm):",
+                        &mut self.state.slit_width_um,
+                        0.5..=40.0,
+                        0.2,
+                    )
+                    .changed();
                 });
             }
             ApertureChoice::MultiSlitGrating => {
                 ui.horizontal(|ui| {
-                    ui.label("Width a (μm):");
-                    dirty |= ui
-                        .add(bounded_drag_value(
-                            &mut self.state.slit_width_um,
-                            0.5..=40.0,
-                            0.2,
-                        ))
-                        .changed();
-                    ui.label("Pitch d (μm):");
-                    dirty |= ui
-                        .add(bounded_drag_value(
-                            &mut self.state.slit_pitch_um,
-                            1.0..=80.0,
-                            0.2,
-                        ))
-                        .changed();
+                    dirty |= crate::accessibility::labeled_bounded_drag_value(
+                        ui,
+                        "Width a (μm):",
+                        &mut self.state.slit_width_um,
+                        0.5..=40.0,
+                        0.2,
+                    )
+                    .changed();
+                    dirty |= crate::accessibility::labeled_bounded_drag_value(
+                        ui,
+                        "Pitch d (μm):",
+                        &mut self.state.slit_pitch_um,
+                        1.0..=80.0,
+                        0.2,
+                    )
+                    .changed();
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Slits N:");
-                    dirty |= ui
-                        .add(egui::DragValue::new(&mut self.state.slit_count).range(2..=16))
-                        .changed();
+                    dirty |= crate::accessibility::labeled_drag_value(
+                        ui,
+                        "Slits N:",
+                        egui::DragValue::new(&mut self.state.slit_count).range(2..=16),
+                    )
+                    .changed();
                 });
             }
             ApertureChoice::CircularAiry => {
                 ui.horizontal(|ui| {
-                    ui.label("Diameter D (μm):");
-                    dirty |= ui
-                        .add(bounded_drag_value(
-                            &mut self.state.airy_diameter_um,
-                            1.0..=60.0,
-                            0.5,
-                        ))
-                        .changed();
+                    dirty |= crate::accessibility::labeled_bounded_drag_value(
+                        ui,
+                        "Diameter D (μm):",
+                        &mut self.state.airy_diameter_um,
+                        1.0..=60.0,
+                        0.5,
+                    )
+                    .changed();
                 });
             }
         }

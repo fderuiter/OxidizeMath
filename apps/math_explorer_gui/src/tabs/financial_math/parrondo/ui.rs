@@ -137,14 +137,14 @@ impl ParrondoParadoxTool {
         });
 
         ui.horizontal(|ui| {
-            ui.label("Custom (A/B):");
-            let resp = ui
-                .add(
-                    egui::TextEdit::singleline(&mut self.schedule_input)
-                        .desired_width(120.0)
-                        .char_limit(16),
-                )
-                .accessible_hover_text("Enter 1 to 16 steps using characters A and B.");
+            let resp = crate::accessibility::labeled_controls::labeled_text_edit(
+                ui,
+                "Custom (A/B):",
+                egui::TextEdit::singleline(&mut self.schedule_input)
+                    .desired_width(120.0)
+                    .char_limit(16),
+            )
+            .accessible_hover_text("Enter 1 to 16 steps using characters A and B.");
             if resp.changed() {
                 let candidate = self.schedule_input.clone();
                 changed |= self.apply_schedule_text(&candidate);
@@ -160,11 +160,13 @@ impl ParrondoParadoxTool {
         let mut changed = false;
         ui.label("OxidizeRng Ensemble");
         ui.horizontal(|ui| {
-            ui.label("Deterministic Seed:");
-            changed |= ui
-                .add(egui::DragValue::new(&mut self.seed).range(0..=1_000_000))
-                .accessible_hover_text("Deterministic OxidizeRng 64-bit seed.")
-                .changed();
+            changed |= crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "Deterministic Seed:",
+                egui::DragValue::new(&mut self.seed).range(0..=1_000_000),
+            )
+            .accessible_hover_text("Deterministic OxidizeRng 64-bit seed.")
+            .changed();
         });
         changed |= ui
             .add(

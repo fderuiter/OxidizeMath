@@ -163,10 +163,12 @@ impl WinRatioStressTesterTool {
                 )
                 .changed();
             ui.horizontal(|ui| {
-                ui.label("Seed:");
-                changed |= ui
-                    .add(egui::DragValue::new(&mut self.seed).speed(1.0))
-                    .changed();
+                changed |= crate::accessibility::labeled_controls::labeled_drag_value(
+                    ui,
+                    "Seed:",
+                    egui::DragValue::new(&mut self.seed).speed(1.0),
+                )
+                .changed();
             });
         });
         changed

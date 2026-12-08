@@ -12,6 +12,29 @@ use crate::framework::bounded_drag_value;
 use eframe::egui;
 use egui_plot::{Legend, Line, LineStyle, MarkerShape, Plot, PlotPoints, Points, VLine};
 
+fn draw_initial_coords_row(ui: &mut egui::Ui, x0: &mut f64, y0: &mut f64, z0: &mut f64) -> bool {
+    use crate::accessibility::labeled_controls::attach_accessible_label;
+    let mut changed = false;
+    ui.label("Initial Coordinates (x₀, y₀, z₀):");
+    ui.horizontal(|ui| {
+        for (val, prefix, label) in [
+            (x0, "x₀: ", "Initial x0 coordinate"),
+            (y0, "y₀: ", "Initial y0 coordinate"),
+            (z0, "z₀: ", "Initial z0 coordinate"),
+        ] {
+            changed |= attach_accessible_label(
+                ui.add(
+                    bounded_drag_value(val, MIN_INITIAL_COORD..=MAX_INITIAL_COORD, 0.1)
+                        .prefix(prefix),
+                ),
+                label,
+            )
+            .changed();
+        }
+    });
+    changed
+}
+
 impl AttractorPlotter {
     pub(super) fn draw_initial_and_twin_controls(
         &mut self,
@@ -24,45 +47,24 @@ impl AttractorPlotter {
                 let mut x0 = self.twin_cfg.initial_state.x;
                 let mut y0 = self.twin_cfg.initial_state.y;
                 let mut z0 = self.twin_cfg.initial_state.z;
-                let mut changed = false;
-
-                ui.label("Initial Coordinates (x₀, y₀, z₀):");
-                ui.horizontal(|ui| {
-                    changed |= ui
-                        .add(
-                            bounded_drag_value(&mut x0, MIN_INITIAL_COORD..=MAX_INITIAL_COORD, 0.1)
-                                .prefix("x₀: "),
-                        )
-                        .changed();
-                    changed |= ui
-                        .add(
-                            bounded_drag_value(&mut y0, MIN_INITIAL_COORD..=MAX_INITIAL_COORD, 0.1)
-                                .prefix("y₀: "),
-                        )
-                        .changed();
-                    changed |= ui
-                        .add(
-                            bounded_drag_value(&mut z0, MIN_INITIAL_COORD..=MAX_INITIAL_COORD, 0.1)
-                                .prefix("z₀: "),
-                        )
-                        .changed();
-                });
+                let mut changed = draw_initial_coords_row(ui, &mut x0, &mut y0, &mut z0);
 
                 changed |= ui
                     .checkbox(&mut self.twin_cfg.enabled, "Perturbed Twin Trajectory")
                     .changed();
 
-                changed |= ui
-                    .add_enabled(
-                        self.twin_cfg.enabled,
-                        egui::Slider::new(
-                            &mut self.twin_cfg.epsilon,
-                            MIN_TWIN_EPSILON..=MAX_TWIN_EPSILON,
+                ui.add_enabled_ui(self.twin_cfg.enabled, |ui| {
+                    changed |= ui
+                        .add(
+                            egui::Slider::new(
+                                &mut self.twin_cfg.epsilon,
+                                MIN_TWIN_EPSILON..=MAX_TWIN_EPSILON,
+                            )
+                            .logarithmic(true)
+                            .text("Perturbation ε"),
                         )
-                        .logarithmic(true)
-                        .text("Perturbation ε"),
-                    )
-                    .changed();
+                        .changed();
+                });
 
                 if changed {
                     self.twin_cfg.initial_state.x = x0;

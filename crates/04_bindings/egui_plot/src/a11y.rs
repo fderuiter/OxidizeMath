@@ -213,7 +213,7 @@ pub(crate) fn lock_horizontal_arrows_for_tab(ctx: &Context, id: Id) {
 
 /// Renders a keyboard-focusable `Role::Tab` button with `aria-selected` state,
 /// horizontal arrow key locking for `TabList` roving, and a `>= 3:1` focus ring.
-pub(crate) fn focusable_tab_button(ui: &mut Ui, selected: bool, label: &str) -> Response {
+pub fn focusable_tab_button(ui: &mut Ui, selected: bool, label: &str) -> Response {
     let response = focusable_action_button(ui, true, Button::selectable(selected, label), None);
     let enabled = ui.is_enabled();
     let owned = label.to_owned();
@@ -288,7 +288,7 @@ pub(crate) fn status_message_label(ui: &mut Ui, msg: &str, is_err: bool) -> Resp
 }
 
 /// Handles `ArrowLeft`/`ArrowRight` roving selection across a rendered `Role::TabList`.
-pub(crate) fn step_tablist_on_arrow_keys(ui: &Ui, tab_responses: &[Response]) -> Option<usize> {
+pub fn step_tablist_on_arrow_keys(ui: &Ui, tab_responses: &[Response]) -> Option<usize> {
     let n = tab_responses.len();
     if n < 2 {
         return None;
@@ -317,7 +317,7 @@ pub(crate) fn step_tablist_on_arrow_keys(ui: &Ui, tab_responses: &[Response]) ->
     Some(next)
 }
 
-pub(crate) fn set_accesskit_bounds(ctx: &Context, id: Id, rect: Rect) {
+pub fn set_accesskit_bounds(ctx: &Context, id: Id, rect: Rect) {
     ctx.accesskit_node_builder(id, |builder| {
         builder.set_bounds(egui::accesskit::Rect {
             x0: f64::from(rect.min.x),

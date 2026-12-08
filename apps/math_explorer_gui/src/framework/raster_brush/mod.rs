@@ -30,7 +30,7 @@ pub fn draw_brush_palette_controls(
     max_radius: usize,
 ) {
     ui.add(eframe::egui::Slider::new(&mut state.radius, 0..=max_radius).text("Brush Radius"));
-    eframe::egui::ComboBox::from_id_salt(format!("{id_prefix}_stencil"))
+    let stencil_inner = eframe::egui::ComboBox::from_id_salt(format!("{id_prefix}_stencil"))
         .selected_text(state.stencil.label())
         .show_ui(ui, |ui| {
             for candidate in BrushStencil::ALL {
@@ -42,13 +42,15 @@ pub fn draw_brush_palette_controls(
                 }
             }
         });
-    ui.small("Stencil Shape");
-    eframe::egui::ComboBox::from_id_salt(format!("{id_prefix}_symmetry"))
+    let stencil_lbl = ui.small("Stencil Shape");
+    let _ = stencil_inner.response.labelled_by(stencil_lbl.id);
+    let sym_inner = eframe::egui::ComboBox::from_id_salt(format!("{id_prefix}_symmetry"))
         .selected_text(state.symmetry.label())
         .show_ui(ui, |ui| {
             for sym in SymmetryMode::ALL {
                 ui.selectable_value(&mut state.symmetry, sym, sym.label());
             }
         });
-    ui.small("Symmetry");
+    let sym_lbl = ui.small("Symmetry");
+    let _ = sym_inner.response.labelled_by(sym_lbl.id);
 }

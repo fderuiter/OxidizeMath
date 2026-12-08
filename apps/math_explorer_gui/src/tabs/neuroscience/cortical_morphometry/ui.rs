@@ -25,24 +25,26 @@ impl CorticalMorphometryTool {
     }
 
     fn draw_surface_and_overlay_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label("Scalar Heatmap Overlay:");
-        egui::ComboBox::from_id_salt("cortical_overlay_combo")
+        let overlay_label = ui.label("Scalar Heatmap Overlay:");
+        let overlay_combo = egui::ComboBox::from_id_salt("cortical_overlay_combo")
             .selected_text(self.overlay_mode.label())
             .show_ui(ui, |ui| {
                 for mode in CorticalOverlayMode::ALL {
                     ui.selectable_value(&mut self.overlay_mode, mode, mode.label());
                 }
             });
+        overlay_combo.response.labelled_by(overlay_label.id);
 
         ui.add_space(4.0);
-        ui.label("Cortical Boundary Surface:");
-        egui::ComboBox::from_id_salt("cortical_surface_combo")
+        let surface_label = ui.label("Cortical Boundary Surface:");
+        let surface_combo = egui::ComboBox::from_id_salt("cortical_surface_combo")
             .selected_text(self.surface_mode.label())
             .show_ui(ui, |ui| {
                 for mode in SurfaceDisplayMode::ALL {
                     ui.selectable_value(&mut self.surface_mode, mode, mode.label());
                 }
             });
+        surface_combo.response.labelled_by(surface_label.id);
 
         ui.add_space(4.0);
         ui.add(egui::Slider::new(&mut self.inflation, 0.0..=1.0).text("Cortical Inflation"))

@@ -220,3 +220,6 @@ fn test_physics_raster_tools_receive_tab_focus_and_alt_text() {
         "2D Abelian Sandpile Lattice & Recurrent Crystal",
     );
 }
+
+#[path = "canvas_accessibility_modal_tests.rs"]
+mod modal_and_tool_audit_tests;

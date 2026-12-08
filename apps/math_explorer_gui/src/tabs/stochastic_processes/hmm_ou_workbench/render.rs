@@ -55,10 +55,12 @@ impl HmmOuWorkbenchTool {
             CalibrationMode::OuExactAndCalibration => self.render_ou_sliders(ui),
         };
         ui.horizontal(|ui| {
-            ui.label("Seed:");
-            changed |= ui
-                .add(egui::DragValue::new(&mut self.seed).range(0..=1_000_000))
-                .changed();
+            changed |= crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "Seed:",
+                egui::DragValue::new(&mut self.seed).range(0..=1_000_000),
+            )
+            .changed();
         });
         if changed {
             self.recompute_all();

@@ -18,7 +18,7 @@ pub fn render_issues_panel(
     show_info: &mut bool,
     show_panel: &mut bool,
 ) {
-    egui::TopBottomPanel::bottom("issues_panel")
+    let panel_resp = egui::TopBottomPanel::bottom("issues_panel")
         .resizable(true)
         .min_height(100.0)
         .show(ctx, |ui| {
@@ -102,6 +102,15 @@ pub fn render_issues_panel(
                 }
             });
         });
+    crate::accessibility::labeled_controls::register_panel_resize_splitter(
+        ctx,
+        egui::Id::new("issues_panel"),
+        "Issues & Diagnostics panel resize handle",
+        egui::accesskit::Orientation::Horizontal,
+        panel_resp.response.rect.height(),
+        100.0,
+        ctx.content_rect().height().max(100.0),
+    );
 }
 
 fn group_commands_by_context(

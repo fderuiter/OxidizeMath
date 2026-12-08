@@ -690,14 +690,16 @@ fn render_custom_fit_controls(ui: &mut Ui, access_state: &mut AccessState) {
     }
     if access_state.fit_model == Some(FitType::Custom) {
         ui.add_space(4.0);
-        ui.label(RichText::new("Formula y = f(x) (up to 6 params):").small());
-        ui.add(
+        let _ = crate::a11y_controls::labeled_text_edit(
+            ui,
+            RichText::new("Formula y = f(x) (up to 6 params):").small(),
             egui::TextEdit::singleline(&mut access_state.custom_fit_formula)
                 .desired_width(210.0)
                 .font(egui::TextStyle::Monospace),
         );
-        ui.label(RichText::new("Initial Seeds (optional CSV):").small());
-        ui.add(
+        let _ = crate::a11y_controls::labeled_text_edit(
+            ui,
+            RichText::new("Initial Seeds (optional CSV):").small(),
             egui::TextEdit::singleline(&mut access_state.custom_fit_seeds_text)
                 .hint_text("e.g. 1.0, 0.5, 0.0")
                 .desired_width(210.0),

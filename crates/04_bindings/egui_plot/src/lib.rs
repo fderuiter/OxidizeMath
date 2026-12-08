@@ -10,6 +10,7 @@
 )]
 
 pub mod a11y;
+pub mod a11y_controls;
 mod axis;
 pub mod commands;
 pub mod csv_import;
@@ -26,6 +27,7 @@ mod items;
 mod latex;
 mod legend;
 mod memory;
+mod modal_a11y;
 mod modal_lifecycle;
 mod plot_overlays;
 mod plot_ui;
@@ -1361,25 +1363,26 @@ impl<'a> Plot<'a> {
         let x_axis_responses = x_axis_widgets
             .iter()
             .map(|widget| {
-                let axis_response = ui.allocate_rect(widget.rect, Sense::drag());
-                if allow_axis_zoom_drag.x {
-                    axis_response.on_hover_cursor(CursorIcon::ResizeHorizontal)
-                } else {
-                    axis_response
-                }
+                a11y_controls::allocate_plot_axis_response(
+                    ui,
+                    widget.rect,
+                    allow_axis_zoom_drag.x,
+                    true,
+                    widget.hints.label.text(),
+                )
             })
             .collect::<Vec<_>>();
 
         let y_axis_responses = y_axis_widgets
             .iter()
             .map(|widget| {
-                let axis_response = ui.allocate_rect(widget.rect, Sense::drag());
-
-                if allow_axis_zoom_drag.y {
-                    axis_response.on_hover_cursor(CursorIcon::ResizeVertical)
-                } else {
-                    axis_response
-                }
+                a11y_controls::allocate_plot_axis_response(
+                    ui,
+                    widget.rect,
+                    allow_axis_zoom_drag.y,
+                    false,
+                    widget.hints.label.text(),
+                )
             })
             .collect::<Vec<_>>();
 

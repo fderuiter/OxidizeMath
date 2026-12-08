@@ -138,10 +138,12 @@ impl DtmcTensorWorkbenchTool {
             .add(egui::Slider::new(&mut self.mc_steps, MIN_MC_STEPS..=MAX_MC_STEPS).text("Steps"))
             .changed();
         ui.horizontal(|ui| {
-            ui.label("Seed:");
-            changed |= ui
-                .add(egui::DragValue::new(&mut self.seed).range(0..=1_000_000))
-                .changed();
+            changed |= crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "Seed:",
+                egui::DragValue::new(&mut self.seed).range(0..=1_000_000),
+            )
+            .changed();
         });
         changed
     }

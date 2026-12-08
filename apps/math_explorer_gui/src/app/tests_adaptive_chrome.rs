@@ -415,6 +415,11 @@ fn assert_quad_swap_and_rotation_ops(app: &mut MathExplorerApp) {
     assert_eq!(app.focused_pane, 0);
 }
 
+fn is_viewport_split_divider(n: &egui::accesskit::Node) -> bool {
+    n.role() == egui::accesskit::Role::Splitter
+        && n.label().is_some_and(|l| l.contains("split divider"))
+}
+
 #[test]
 fn test_quad_grid_2d_splitters_serde_and_four_pane_swap_and_rotate() {
     let _guard = crate::reflective_ui::tests::lock_test_mutex();
@@ -434,7 +439,7 @@ fn test_quad_grid_2d_splitters_serde_and_four_pane_swap_and_rotate() {
         .unwrap()
         .nodes
         .iter()
-        .filter(|(_, n)| n.role() == egui::accesskit::Role::Splitter)
+        .filter(|(_, n)| is_viewport_split_divider(n))
         .count();
     assert_eq!(splitter_count, 2);
 

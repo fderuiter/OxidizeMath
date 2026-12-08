@@ -398,8 +398,8 @@ pub fn render_rl_sculpt_toolbar(
 ) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        ui.label("Maze:");
-        egui::ComboBox::from_id_salt((id_salt, "rl_maze_preset"))
+        let maze_label = ui.label("Maze:");
+        let maze_combo = egui::ComboBox::from_id_salt((id_salt, "rl_maze_preset"))
             .selected_text(preset.label())
             .show_ui(ui, |ui| {
                 for candidate in RlMazePreset::ALL {
@@ -412,6 +412,7 @@ pub fn render_rl_sculpt_toolbar(
                     }
                 }
             });
+        maze_combo.response.labelled_by(maze_label.id);
     });
 
     ui.horizontal_wrapped(|ui| {
@@ -427,8 +428,11 @@ pub fn render_rl_sculpt_toolbar(
     });
 
     ui.horizontal(|ui| {
-        ui.label("Brush r:");
-        ui.add(egui::Slider::new(&mut brush_kit.radius, 0.5..=3.5).step_by(1.0));
+        ui.add(
+            egui::Slider::new(&mut brush_kit.radius, 0.5..=3.5)
+                .step_by(1.0)
+                .text("Brush r"),
+        );
     });
 
     if ui

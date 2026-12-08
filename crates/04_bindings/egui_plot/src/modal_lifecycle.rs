@@ -247,6 +247,7 @@ impl ModalLifecycle {
             Self::record_open_frame(ctx, self.id, state_id, pass_nr);
 
         let modal_id = self.id;
+        crate::modal_a11y::ensure_modal_isolation_plugin(ctx);
         let frame = self.frame.unwrap_or_else(|| Frame::window(&ctx.style()));
         let frame_margin = frame.total_margin();
         let viewport = ctx.content_rect();
@@ -256,7 +257,6 @@ impl ModalLifecycle {
         if let Some(color) = self.backdrop_color {
             modal = modal.backdrop_color(color);
         }
-
         let modal_layer = LayerId::new(Order::Foreground, modal_id);
         if just_opened || !initial_focus_applied {
             ctx.move_to_top(modal_layer);
@@ -266,7 +266,6 @@ impl ModalLifecycle {
         }
         let cur_top_layer = active_top_modal_layer(ctx);
         let is_top_or_first = cur_top_layer == Some(modal_layer) || cur_top_layer.is_none();
-
         let (output, should_dismiss) = with_unmasked_top_modal_input(ctx, modal_id, || {
             let can_receive_keys = is_top_or_first && !Popup::is_any_open(ctx);
             let modal_res = modal.show(ctx, |ui| {

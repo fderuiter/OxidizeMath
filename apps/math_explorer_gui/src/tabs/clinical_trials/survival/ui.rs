@@ -17,18 +17,32 @@ pub fn show_survival_inside(tool: &mut SurvivalAnalysisTool, ui: &mut egui::Ui) 
     tool.poll_io(ui.ctx());
     let panel_id = crate::framework::scoped_panel_id(ui, "survival_input_panel");
     crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_sidebar(tool, ui);
         });
+        crate::accessibility::register_scroll_area_a11y(
+            ui.ctx(),
+            scroll.id,
+            "Survival cohort sidebar",
+            true,
+            false,
+        );
     });
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_km_plot(tool, ui);
             ui.add_space(8.0);
             ui.separator();
             render_risk_set_table(tool, ui);
         });
+        crate::accessibility::register_scroll_area_a11y(
+            ui.ctx(),
+            scroll.id,
+            "Survival analysis workspace",
+            true,
+            false,
+        );
     });
 }
 
@@ -85,24 +99,28 @@ fn render_cohort_preset_buttons(tool: &mut SurvivalAnalysisTool, ui: &mut egui::
 }
 
 fn render_cohort_text_inputs(tool: &mut SurvivalAnalysisTool, ui: &mut egui::Ui) -> bool {
-    let mut changed = ui
-        .add(
+    let mut changed = crate::accessibility::attach_accessible_label(
+        ui.add(
             egui::TextEdit::multiline(&mut tool.input_text)
                 .desired_width(f32::INFINITY)
                 .desired_rows(11),
-        )
-        .changed();
+        ),
+        "Survival Cohort CSV/TSV Data",
+    )
+    .changed();
 
     egui::CollapsingHeader::new("Optional Separate Control Arm (time, event)")
         .default_open(!tool.control_text.is_empty())
         .show(ui, |ui| {
-            changed |= ui
-                .add(
+            changed |= crate::accessibility::attach_accessible_label(
+                ui.add(
                     egui::TextEdit::multiline(&mut tool.control_text)
                         .desired_width(f32::INFINITY)
                         .desired_rows(5),
-                )
-                .changed();
+                ),
+                "Separate Control Arm Cohort Data",
+            )
+            .changed();
             if !tool.control_text.is_empty() && ui.button("Clear Separate Control").clicked() {
                 tool.control_text.clear();
                 changed = true;
@@ -283,7 +301,7 @@ fn render_risk_set_table(tool: &SurvivalAnalysisTool, ui: &mut egui::Ui) {
         ui.label("No valid survival observations to tabulate.");
         return;
     }
-    egui::ScrollArea::vertical()
+    let scroll = egui::ScrollArea::vertical()
         .id_salt("km_risk_set_scroll")
         .max_height(210.0)
         .show(ui, |ui| {
@@ -311,6 +329,13 @@ fn render_risk_set_table(tool: &SurvivalAnalysisTool, ui: &mut egui::Ui) {
                     }
                 });
         });
+    crate::accessibility::register_scroll_area_a11y(
+        ui.ctx(),
+        scroll.id,
+        "Risk-set table",
+        true,
+        false,
+    );
 }
 
 // [cite:clinical_trials_statistics]

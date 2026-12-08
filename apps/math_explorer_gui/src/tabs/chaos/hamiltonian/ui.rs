@@ -56,9 +56,9 @@ impl HamiltonianChaosLab {
     }
 
     fn render_model_and_solver_selectors(&mut self, ui: &mut egui::Ui) {
-        ui.label("Conservative System:");
+        let model_label = ui.label("Conservative System:");
         let prev_model = self.model;
-        egui::ComboBox::from_id_salt("hamiltonian_model_selector")
+        let model_combo = egui::ComboBox::from_id_salt("hamiltonian_model_selector")
             .selected_text(self.model.label())
             .show_ui(ui, |ui| {
                 for candidate in [
@@ -69,15 +69,16 @@ impl HamiltonianChaosLab {
                     ui.selectable_value(&mut self.model, candidate, candidate.label());
                 }
             });
+        model_combo.response.labelled_by(model_label.id);
         if self.model != prev_model {
             let chosen = self.model;
             self.switch_model(chosen);
         }
 
         ui.add_space(4.0);
-        ui.label("Symplectic Integrator:");
+        let solver_label = ui.label("Symplectic Integrator:");
         let prev_solver = self.solver;
-        egui::ComboBox::from_id_salt("hamiltonian_solver_selector")
+        let solver_combo = egui::ComboBox::from_id_salt("hamiltonian_solver_selector")
             .selected_text(self.solver.label())
             .show_ui(ui, |ui| {
                 for candidate in [
@@ -93,6 +94,7 @@ impl HamiltonianChaosLab {
                     });
                 }
             });
+        solver_combo.response.labelled_by(solver_label.id);
         if self.solver != prev_solver {
             self.state_rev = self.state_rev.wrapping_add(1);
         }

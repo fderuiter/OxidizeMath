@@ -185,15 +185,16 @@ impl InteractiveTool for TurbulenceTool {
 
             ui.separator();
             ui.heading("Fluid Properties");
-            ui.label("Density (kg/m³)");
-            ui.add(
+            crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "Density (kg/m³)",
                 egui::DragValue::new(&mut self.density)
                     .speed(10.0)
                     .range(0.0..=20000.0),
             );
-
-            ui.label("Dynamic Viscosity (Pa·s)");
-            ui.add(
+            crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "Dynamic Viscosity (Pa·s)",
                 egui::DragValue::new(&mut self.dynamic_viscosity)
                     .speed(0.0001)
                     .range(1e-6..=10.0),
@@ -201,18 +202,20 @@ impl InteractiveTool for TurbulenceTool {
 
             ui.separator();
             ui.heading("Flow Parameters");
-            ui.label("Velocity (m/s)");
-            ui.add(
+            crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "Velocity (m/s)",
                 egui::DragValue::new(&mut self.velocity)
                     .speed(0.1)
                     .range(0.0..=1000.0),
             );
-
-            ui.label(match self.geometry {
+            let length_label = match self.geometry {
                 Geometry::Pipe => "Diameter (m)",
                 Geometry::FlatPlate => "Length (m)",
-            });
-            ui.add(
+            };
+            crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                length_label,
                 egui::DragValue::new(&mut self.length)
                     .speed(0.01)
                     .range(0.0..=100.0),

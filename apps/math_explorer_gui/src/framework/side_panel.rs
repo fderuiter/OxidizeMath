@@ -230,6 +230,21 @@ impl PaneSidePanel {
                 content_h = ch;
                 Some(out)
             });
+        if self.resizable {
+            let splitter_label = match self.side {
+                Side::Left => "Left side panel resize handle",
+                Side::Right => "Right side panel resize handle",
+            };
+            crate::accessibility::labeled_controls::register_panel_resize_splitter(
+                ctx,
+                self.id,
+                splitter_label,
+                egui::accesskit::Orientation::Vertical,
+                inner.response.rect.width(),
+                min_outer,
+                outer_max,
+            );
+        }
         record_panel_metrics(
             ctx,
             PaneSidePanelRecord {
@@ -350,6 +365,13 @@ fn render_expanded_contents<R>(
     if scroll_out.content_size.y > scroll_out.inner_rect.height() {
         let _ = ctx.animate_bool_with_time(scroll_out.id.with("v"), true, 0.0);
     }
+    crate::accessibility::labeled_controls::register_scroll_area_a11y(
+        ctx,
+        scroll_out.id,
+        "Side panel",
+        true,
+        false,
+    );
 
     let used_h = (child_ui.min_rect().max.y - bounded.min.y).clamp(0.0, bounded.height());
     ui.advance_cursor_after_rect(egui::Rect::from_min_size(

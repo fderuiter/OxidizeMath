@@ -352,14 +352,18 @@ pub fn render_topology_source_bar(
     let mut changed = false;
 
     ui.horizontal_wrapped(|ui| {
-        ui.label("Topology Source:");
         let prev = *source;
-        egui::ComboBox::from_id_salt((id_salt, "topology_source_combo"))
-            .selected_text(source.label())
-            .show_ui(ui, |ui| {
+        let combo = egui::ComboBox::from_id_salt((id_salt, "topology_source_combo"))
+            .selected_text(source.label());
+        let _ = crate::accessibility::labeled_controls::labeled_combo_box(
+            ui,
+            "Topology Source:",
+            combo,
+            |ui| {
                 ui.selectable_value(source, TopologySource::SharedBus, "Shared Bus");
                 ui.selectable_value(source, TopologySource::LocalPreset, "Local Preset");
-            });
+            },
+        );
         if *source != prev {
             changed = true;
             let msg = match *source {

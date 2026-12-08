@@ -22,20 +22,37 @@ fn upper_index(n: usize, r: usize, c: usize) -> usize {
 
 impl MarkowitzFrontierTool {
     pub(super) fn render_workspace(&mut self, ui: &mut egui::Ui) {
-        egui::SidePanel::left("markowitz_controls")
+        let side_id = egui::Id::new("markowitz_controls");
+        let panel_resp = egui::SidePanel::left(side_id)
             .resizable(true)
             .default_width(305.0)
             .show_inside(ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
+                let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                     if self.render_controls(ui) {
                         self.recompute();
                     }
                 });
+                crate::accessibility::register_scroll_area_a11y(
+                    ui.ctx(),
+                    scroll.id,
+                    "Markowitz controls",
+                    true,
+                    false,
+                );
             });
+        crate::accessibility::register_panel_resize_splitter(
+            ui.ctx(),
+            side_id,
+            "Resize Markowitz controls panel",
+            egui::accesskit::Orientation::Vertical,
+            panel_resp.response.rect.width(),
+            160.0,
+            600.0,
+        );
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
             let palette = SemanticPalette::from_visuals(ui.visuals());
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 self.render_summary_banner(ui, &palette);
                 ui.add_space(6.0);
                 self.render_frontier_plot(ui, &palette);
@@ -44,6 +61,13 @@ impl MarkowitzFrontierTool {
                 ui.add_space(6.0);
                 self.render_weights_table(ui);
             });
+            crate::accessibility::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll.id,
+                "Markowitz workspace",
+                true,
+                false,
+            );
         });
     }
 
@@ -67,11 +91,11 @@ impl MarkowitzFrontierTool {
         }
         ui.label("Risk-Free Rate (r_f):");
         changed |= ui
-            .add(egui::Slider::new(&mut self.risk_free_rate, 0.0..=0.15))
+            .add(egui::Slider::new(&mut self.risk_free_rate, 0.0..=0.15).text("r_f"))
             .changed();
         ui.label("Max Per-Asset Weight Cap (u_i):");
         changed |= ui
-            .add(egui::Slider::new(&mut self.max_asset_weight, min_cap..=1.0))
+            .add(egui::Slider::new(&mut self.max_asset_weight, min_cap..=1.0).text("u_i"))
             .changed();
 
         ui.separator();
@@ -120,20 +144,24 @@ impl MarkowitzFrontierTool {
                 ui.end_row();
                 for i in 0..self.expected_returns.len() {
                     ui.label(&self.asset_names[i]);
-                    changed |= ui
-                        .add(
+                    changed |= crate::accessibility::attach_accessible_label(
+                        ui.add(
                             egui::DragValue::new(&mut self.expected_returns[i])
                                 .speed(0.002)
                                 .range(-0.25..=0.50),
-                        )
-                        .changed();
-                    changed |= ui
-                        .add(
+                        ),
+                        format!("{} Expected Return", self.asset_names[i]),
+                    )
+                    .changed();
+                    changed |= crate::accessibility::attach_accessible_label(
+                        ui.add(
                             egui::DragValue::new(&mut self.volatilities[i])
                                 .speed(0.002)
                                 .range(0.01..=0.90),
-                        )
-                        .changed();
+                        ),
+                        format!("{} Volatility σ", self.asset_names[i]),
+                    )
+                    .changed();
                     ui.end_row();
                 }
             });
@@ -154,7 +182,7 @@ impl MarkowitzFrontierTool {
                     for c in (r + 1)..n {
                         let idx = upper_index(n, r, c);
                         ui.horizontal(|ui| {
-                            ui.small(format!(
+                            let corr_lbl = ui.small(format!(
                                 "{} × {}:",
                                 self.asset_names[r], self.asset_names[c]
                             ));
@@ -164,6 +192,7 @@ impl MarkowitzFrontierTool {
                                         .speed(0.01)
                                         .range(-0.95..=0.95),
                                 )
+                                .labelled_by(corr_lbl.id)
                                 .changed();
                         });
                     }

@@ -21,9 +21,16 @@ pub(crate) fn show_pharmacokinetics_inside(tool: &mut PharmacokineticsTool, ui: 
     PaneSidePanel::left(panel_id)
         .default_width(360.0)
         .show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                 render_sidebar_contents(tool, ui);
             });
+            crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll_out.id,
+                "Pharmacokinetics controls",
+                true,
+                false,
+            );
         });
 
     egui::CentralPanel::default().show_inside(ui, |ui| {

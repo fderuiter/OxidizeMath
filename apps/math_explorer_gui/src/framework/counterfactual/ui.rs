@@ -159,7 +159,8 @@ fn render_delta_perturbation_widget(
     if enabled {
         let slider = egui::Slider::new(&mut mag, MIN_PERTURBATION_DELTA..=MAX_PERTURBATION_DELTA)
             .logarithmic(true)
-            .custom_formatter(|n, _| format!("{n:.1e}"));
+            .custom_formatter(|n, _| format!("{n:.1e}"))
+            .text("δx");
         let slider_resp = ui.add(slider).accessible_hover_text(
             "State perturbation magnitude δx in [1e-8, 1.0] applied on fork",
         );

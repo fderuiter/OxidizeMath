@@ -377,15 +377,16 @@ impl MorphogenesisTool {
 
     pub(crate) fn draw_brush_section(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.separator();
-        ui.label("Chemical & Mask Brush");
+        let brush_label = ui.label("Chemical & Mask Brush");
         let prev_mode = self.brush_mode;
-        egui::ComboBox::from_id_salt("morpho_brush_mode")
+        let brush_combo = egui::ComboBox::from_id_salt("morpho_brush_mode")
             .selected_text(self.brush_mode.label())
             .show_ui(ui, |ui| {
                 for mode in MorphoBrushMode::ALL {
                     ui.selectable_value(&mut self.brush_mode, mode, mode.label());
                 }
             });
+        brush_combo.response.labelled_by(brush_label.id);
         if self.brush_mode != prev_mode {
             self.sculpt_microfluidic_layer = false;
         }

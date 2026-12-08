@@ -7,7 +7,7 @@ use super::pipeline::ClosedLoopPipeline;
 use super::state::{ClosedLoopState, ControllerKind, PlantKind};
 use super::ClosedLoopControlTool;
 use crate::app::theme::SemanticPalette;
-use crate::framework::{bounded_drag_value, PaneSidePanel, PlaybackAction, PlaybackTransport};
+use crate::framework::{PaneSidePanel, PlaybackAction, PlaybackTransport};
 use eframe::egui::{self, Color32, RichText};
 use egui_plot::{HLine, Legend, Line, LineStyle, Plot, PlotPoints, Polygon};
 
@@ -446,8 +446,10 @@ fn drag_f64_row(
     speed: f64,
 ) -> bool {
     ui.horizontal(|ui| {
-        ui.label(label);
-        ui.add(bounded_drag_value(value, range, speed)).changed()
+        crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+            ui, label, value, range, speed,
+        )
+        .changed()
     })
     .inner
 }

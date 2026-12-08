@@ -3,7 +3,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::accessibility::AccessibleHoverText;
+use crate::accessibility::{
+    attach_accessible_label, register_scroll_area_a11y, AccessibleHoverText,
+};
 use crate::framework::{bounded_drag_value, ExportCapabilities, InteractiveTool, ToolStateBounds};
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
@@ -120,7 +122,7 @@ impl WinRatioWorkbenchTool {
             self.cohort_text = content;
             self.recalculate();
         }
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             self.render_view_and_io_controls(ui);
             ui.separator();
             if self.active_view == WinRatioView::CohortWaterfall {
@@ -130,6 +132,7 @@ impl WinRatioWorkbenchTool {
             }
             self.render_status_and_metrics(ui);
         });
+        register_scroll_area_a11y(ui.ctx(), scroll.id, "Win ratio controls", true, false);
     }
 
     fn render_view_and_io_controls(&mut self, ui: &mut egui::Ui) {
@@ -202,11 +205,11 @@ impl WinRatioWorkbenchTool {
         for (idx, spec) in self.tier_specs.iter_mut().take(active_n).enumerate() {
             changed |= Self::render_single_tier_editor(ui, idx, spec);
         }
-        ui.label("Cohort Data (arm, tier1, tier2, ...):");
+        let cohort_lbl = ui.label("Cohort Data (arm, tier1, tier2, ...):");
         let edit = egui::TextEdit::multiline(&mut self.cohort_text)
             .desired_width(f32::INFINITY)
             .desired_rows(8);
-        if ui.add(edit).changed() || changed {
+        if ui.add(edit).labelled_by(cohort_lbl.id).changed() || changed {
             self.recalculate();
         }
     }
@@ -215,11 +218,10 @@ impl WinRatioWorkbenchTool {
         let mut changed = false;
         ui.push_id(idx, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label(format!("T{}:", idx + 1));
-                changed |= ui
-                    .add(egui::TextEdit::singleline(&mut spec.label).desired_width(110.0))
-                    .changed();
-                egui::ComboBox::from_id_salt("cmp_kind")
+                let lbl = ui.label(format!("T{}:", idx + 1));
+                let te = egui::TextEdit::singleline(&mut spec.label).desired_width(110.0);
+                changed |= ui.add(te).labelled_by(lbl.id).changed();
+                let combo = egui::ComboBox::from_id_salt("cmp_kind")
                     .selected_text(spec.kind.label())
                     .show_ui(ui, |ui| {
                         for kind in [
@@ -232,13 +234,13 @@ impl WinRatioWorkbenchTool {
                                 .changed();
                         }
                     });
+                attach_accessible_label(combo.response, format!("Tier {} Comparator", idx + 1));
                 if spec.kind == TierComparatorKind::Threshold {
-                    changed |= ui
-                        .add(
-                            bounded_drag_value(&mut spec.threshold, 0.0..=10_000.0, 0.5)
-                                .prefix("τ="),
-                        )
-                        .changed();
+                    let dv =
+                        bounded_drag_value(&mut spec.threshold, 0.0..=10_000.0, 0.5).prefix("τ=");
+                    let r = ui.add(dv);
+                    changed |=
+                        attach_accessible_label(r, format!("Tier {} Threshold", idx + 1)).changed();
                 }
             });
         });

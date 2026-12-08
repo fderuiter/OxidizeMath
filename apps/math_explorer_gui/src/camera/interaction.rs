@@ -341,8 +341,7 @@ impl Camera3D {
     /// Renders side-panel controls for yaw, pitch, zoom, projection mode, and view reset.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         let prev = *self;
-        ui.label("Yaw");
-        ui.drag_angle(&mut self.yaw);
+        crate::accessibility::labeled_controls::labeled_drag_angle(ui, "Yaw", &mut self.yaw);
         self.yaw = if self.yaw.is_finite() {
             self.yaw
                 .clamp(-CAMERA_3D_MAX_ANGLE_RAD, CAMERA_3D_MAX_ANGLE_RAD)
@@ -350,8 +349,7 @@ impl Camera3D {
             prev.yaw
         };
 
-        ui.label("Pitch");
-        ui.drag_angle(&mut self.pitch);
+        crate::accessibility::labeled_controls::labeled_drag_angle(ui, "Pitch", &mut self.pitch);
         self.pitch = if self.pitch.is_finite() {
             self.pitch
                 .clamp(-CAMERA_3D_MAX_ANGLE_RAD, CAMERA_3D_MAX_ANGLE_RAD)

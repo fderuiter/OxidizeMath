@@ -136,7 +136,10 @@ fn test_quad_grid_and_single_layouts_do_not_expose_split_sash() {
             .map_or(0, |ak| {
                 ak.nodes
                     .iter()
-                    .filter(|(_, n)| n.role() == egui::accesskit::Role::Splitter)
+                    .filter(|(_, n)| {
+                        n.role() == egui::accesskit::Role::Splitter
+                            && n.label().is_some_and(|l| l.contains("split divider"))
+                    })
                     .count()
             });
         match layout {
@@ -305,7 +308,10 @@ fn test_accesskit_splitter_role_value_and_widget_info() {
     let (_, node) = ak
         .nodes
         .iter()
-        .find(|(_, n)| n.role() == egui::accesskit::Role::Splitter)
+        .find(|(_, n)| {
+            n.role() == egui::accesskit::Role::Splitter
+                && n.label().is_some_and(|l| l.contains("split divider"))
+        })
         .expect("Split sash AccessKit Splitter node must exist");
 
     assert_eq!(node.role(), egui::accesskit::Role::Splitter);
@@ -348,7 +354,10 @@ fn test_accesskit_splitter_actions_update_ratio_and_announce() {
         .and_then(|ak| {
             ak.nodes
                 .iter()
-                .find(|(_, n)| n.role() == egui::accesskit::Role::Splitter)
+                .find(|(_, n)| {
+                    n.role() == egui::accesskit::Role::Splitter
+                        && n.label().is_some_and(|l| l.contains("split divider"))
+                })
                 .map(|(id, _)| *id)
         })
         .expect("Splitter node must exist");

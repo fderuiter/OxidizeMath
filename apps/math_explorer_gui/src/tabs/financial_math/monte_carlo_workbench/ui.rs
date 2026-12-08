@@ -123,11 +123,13 @@ impl MonteCarloWorkbenchTool {
     fn render_seed_and_action_row(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
         ui.horizontal(|ui| {
-            ui.label("OxidizeRng Seed:");
-            changed |= ui
-                .add(egui::DragValue::new(&mut self.seed).range(0..=1_000_000))
-                .accessible_hover_text("Deterministic 64-bit OxidizeRng seed.")
-                .changed();
+            changed |= crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "OxidizeRng Seed:",
+                egui::DragValue::new(&mut self.seed).range(0..=1_000_000),
+            )
+            .accessible_hover_text("Deterministic 64-bit OxidizeRng seed.")
+            .changed();
         });
 
         ui.horizontal_wrapped(|ui| {
