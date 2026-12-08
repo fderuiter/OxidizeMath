@@ -1,6 +1,7 @@
 // [cite:math_commons]
 #[cfg(feature = "alloc")]
 pub use crate::ast::{EvalError, GlslError, LexError, ParseError, ShaderEmitError};
+pub use crate::bareiss::IntBareissError;
 use crate::math_kernel::types::Dimension;
 pub use crate::transforms::TransformError;
 pub use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};

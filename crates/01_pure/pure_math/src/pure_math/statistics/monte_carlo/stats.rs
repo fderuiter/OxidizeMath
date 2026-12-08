@@ -1,7 +1,7 @@
 //! Calibrated summary statistics, normal quantiles, and Kong effective sample size helpers.
 
 use super::MonteCarloError;
-use statrs::function::erf::{erfc, erfc_inv};
+use crate::pure_math::special_functions::gamma_beta::{erfc, erfc_inv};
 
 /// Evaluates the standard normal cumulative distribution function $\Phi(z)$ without heap allocation.
 #[inline]

@@ -97,15 +97,17 @@ pub use ::pure_math::pure_math::{
 
 /// Statistical modeling, competitive ranking, decision theory, and Almgren-Chriss market execution.
 pub mod statistics {
+    #[cfg(feature = "finance")]
+    pub use ::domain_finance::finance::{black_scholes, copula, elo, glicko2, kelly};
     pub use ::pure_math::pure_math::statistics::{
-        black_scholes, bootstrap, calibration, copula, elo, glicko2, kelly, markov, match_models,
-        monte_carlo, ou_process, poisson, qmc, queueing, regression, risk, ruin, tda, validation,
-        zip_regression,
+        bootstrap, calibration, markov, match_models, monte_carlo, ou_process, poisson, qmc,
+        queueing, regression, risk, ruin, tda, validation, wager_types, zip_regression,
     };
 
     /// Zero-allocation bookmaker overround removal, `+EV` valuation, Dutching, hedging, and Almgren-Chriss execution.
     pub mod market_pricing {
-        pub use ::pure_math::pure_math::statistics::market_pricing::{
+        #[cfg(feature = "finance")]
+        pub use ::domain_finance::finance::market_pricing::{
             AllMethodsEvReport, ArbitrageReport, DevigMetadata, DevigMethod, DutchingMode,
             DutchingReport, EvEvaluation, HedgeMode, HedgeReport, MAX_MARKET_OUTCOMES,
             MarketOverround, MarketPricingError, MiddleReport, SimplexViolationDiagnostic, booksum,
@@ -124,7 +126,8 @@ pub mod statistics {
 
         /// Spread/total middles, live/futures hedging, and multi-period Almgren-Chriss optimal execution.
         pub mod execution {
-            pub use ::pure_math::pure_math::statistics::market_pricing::execution::*;
+            #[cfg(feature = "finance")]
+            pub use ::domain_finance::finance::market_pricing::execution::*;
             pub use engine_opt::almgren_chriss::{
                 AlmgrenChrissConfig, almgren_chriss_analytical_trajectory_into,
                 almgren_chriss_workspace_len, solve_almgren_chriss_mpc_into,

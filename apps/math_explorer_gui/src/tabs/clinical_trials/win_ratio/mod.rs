@@ -15,13 +15,13 @@ use std::sync::OnceLock;
 
 use eframe::egui;
 use egui_plot::ExportPrimitive;
-use math_explorer::applied::win_ratio::censoring::TierCount;
-use math_explorer::applied::win_ratio::power_sweep::{
+use math_explorer::medicine::win_ratio::censoring::TierCount;
+use math_explorer::medicine::win_ratio::power_sweep::{
     run_power_sweep_into, run_weibull_power_sweep, PowerSweepConfig, PowerSweepReport,
     PowerSweepWorkspace, MAX_ARM_SIZE, MAX_SWEEP_REPLICATES, MAX_SWEEP_STEPS,
 };
-use math_explorer::applied::win_ratio::simulation::{win_ratio_parameter, SimulationParams};
-use math_explorer::applied::win_ratio::u_statistic::UnmatchedWinRatioSummary;
+use math_explorer::medicine::win_ratio::simulation::{win_ratio_parameter, SimulationParams};
+use math_explorer::medicine::win_ratio::u_statistic::UnmatchedWinRatioSummary;
 
 use self::cohort_io::{
     evaluate_loaded_cohort, restore_persisted_cohort, snapshot_uploaded_cohort,

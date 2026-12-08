@@ -14,8 +14,8 @@ use math_explorer::applied::engineering::{
 pub use math_explorer::applied::engineering::{
     positive_control_fraction, quantize_bin, PlantStepOutput, LORENZ_UPO_STEPS,
 };
-use math_explorer::applied::pharmacokinetics::{PkClosedLoopConfig, PkClosedLoopTwin};
 use math_explorer::epidemiology::compartmental::{SEIRModel, SEIRState};
+use math_explorer::medicine::pharmacokinetics::{PkClosedLoopConfig, PkClosedLoopTwin};
 use math_explorer::nalgebra::Vector3;
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
 use math_explorer::pure_math::analysis::ode::{RungeKutta4, TimeStepper};

@@ -1,8 +1,8 @@
 # ADR 20261207: Core `#![no_std]` ODE/PDE Engines, Boundary Shims, and Tier 1 Numerical Repairs
 
-- **Date**: 2026-12-07
-- **Status**: Accepted
-- **Scope**: `engine_diffeq`, `engine_pde`, `pure_math`, `domain_physics`, `oxidize_wasm`, `oxidizemath`, `math_explorer_gui`
+## Status
+
+Accepted — 2026-12-07 (`engine_diffeq`, `engine_pde`, `pure_math`, `domain_physics`, `oxidize_wasm`, `oxidizemath`, `math_explorer_gui`)
 
 ## Context
 

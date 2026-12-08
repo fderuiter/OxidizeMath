@@ -34,6 +34,8 @@ domain_biology = { path = "../../03_domains/domain_biology", optional = true }
 domain_climate = { path = "../../03_domains/domain_climate", optional = true }
 domain_engineering = { path = "../../03_domains/domain_engineering", optional = true }
 domain_epidemiology = { path = "../../03_domains/domain_epidemiology", optional = true }
+domain_finance = { path = "../../03_domains/domain_finance", optional = true }
+domain_medicine = { path = "../../03_domains/domain_medicine", optional = true }
 domain_or = { path = "../../03_domains/domain_or", optional = true }
 nalgebra = { workspace = true, optional = true }
 num-complex = { workspace = true, optional = true }
@@ -62,6 +64,8 @@ biology = ["pure_math", "dep:domain_biology"]
 climate = ["pure_math", "dep:domain_climate"]
 engineering = ["pure_math", "dep:domain_engineering"]
 epidemiology = ["pure_math", "dep:domain_epidemiology"]
+finance = ["pure_math", "dep:domain_finance"]
+medicine = ["pure_math", "dep:domain_medicine"]
 or = ["pure_math", "dep:domain_or"]
 physics = ["pure_math", "dep:domain_physics"]
 serde = [

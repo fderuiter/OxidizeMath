@@ -14,7 +14,7 @@ mod tests;
 use super::clinical_io::ClinicalIoState;
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
 use eframe::egui;
-use math_explorer::applied::clinical_trials::survival_analysis::{
+use math_explorer::medicine::clinical_trials::survival_analysis::{
     kaplan_meier, kaplan_meier_bootstrap, log_rank_test, try_estimate_hazard_ratio,
     BootstrapSurvivalPoint, LogRankResult, Observation, TimePoint,
 };

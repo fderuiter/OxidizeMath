@@ -4,7 +4,7 @@
 
 use super::mesh_gen::{cortical_shell_point_and_thickness, ManifoldGeometry};
 use super::state::{FreeSurferOverlayKind, ManifoldKind, RiemannianStudioConfig};
-use math_explorer::applied::freesurfer::{
+use math_explorer::medicine::freesurfer::{
     bayesian_classification, cortical_thickness, cortical_thickness_batch, estimate_beta,
     evolve_surface, external_energy, internal_energy, t_statistic, Surface,
 };
