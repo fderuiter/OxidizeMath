@@ -9,6 +9,7 @@ mod euclid;
 pub mod laurent;
 mod laurent_checked;
 mod laurent_ops;
+mod subresultant;
 
 pub use laurent::{LaurentError, LaurentPolynomial, MAX_LAURENT_SPAN};
 

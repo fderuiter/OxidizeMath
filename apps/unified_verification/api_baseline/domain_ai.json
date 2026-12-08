@@ -1367,6 +1367,9 @@
   ],
   "domain_ai:src/ai/transformer/tape_grad.rs": [
     {
+      "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn backward_all_on_workspace < W : SolverWorkspace + ? Sized > (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & mut W , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [EncoderLayerGradsMut < '_ >] , _ : & mut [DecoderLayerGradsMut < '_ >] ,) -> Result < () , SymbolicError > }"
+    },
+    {
       "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn backward_on_workspace < W : SolverWorkspace + ? Sized > (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & mut W , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , SymbolicError > }"
     },
     {
@@ -1386,6 +1389,18 @@
     },
     {
       "signature": "pub struct MhaTapeHandles"
+    },
+    {
+      "signature": "pub use super :: tape_grad_layers :: DecoderLayerGradsMut"
+    },
+    {
+      "signature": "pub use super :: tape_grad_layers :: EncoderLayerGradsMut"
+    },
+    {
+      "signature": "pub use super :: tape_grad_layers :: FfnGradsMut"
+    },
+    {
+      "signature": "pub use super :: tape_grad_layers :: MhaGradsMut"
     }
   ],
   "domain_ai:src/ai/transformer/tokenization.rs": [

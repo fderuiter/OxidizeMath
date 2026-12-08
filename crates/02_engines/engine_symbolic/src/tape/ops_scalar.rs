@@ -135,10 +135,10 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
         self.record_unary(x, s, s * (T::ONE - s))
     }
 
-    /// Records softplus $\ln(1 + e^x)$ stabilized against positive overflow.
+    /// Records softplus $\ln(1 + e^x)$ stabilized against positive overflow and negative underflow.
     pub fn softplus(&mut self, x: TapeVar) -> Result<TapeVar, SymbolicError> {
         let vx = self.check_var(x)?;
-        let val = vx.max(T::ZERO) + (T::ONE + (-vx.abs()).exp()).ln();
+        let val = vx.max(T::ZERO) + (-vx.abs()).exp().ln_1p();
         let sig = if vx >= T::ZERO {
             T::ONE / (T::ONE + (-vx).exp())
         } else {
@@ -158,8 +158,11 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
     /// Records real power $x^p$ for constant exponent $p$.
     pub fn powf(&mut self, x: TapeVar, exp: T) -> Result<TapeVar, SymbolicError> {
         let vx = self.check_var(x)?;
-        let val = vx.powf(exp);
-        let dx = exp * vx.powf(exp - T::ONE);
+        let (val, dx) = if exp == T::ZERO {
+            (T::ONE, T::ZERO)
+        } else {
+            (vx.powf(exp), exp * vx.powf(exp - T::ONE))
+        };
         self.record_unary(x, val, dx)
     }
 
