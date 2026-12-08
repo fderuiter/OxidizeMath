@@ -80,11 +80,11 @@ pub use gl4::GaussLegendre4Stepper;
 pub use jump::ssa_sample_event;
 #[cfg(feature = "nalgebra")]
 pub use kalman::{KalmanFilter, KalmanFilterBuilder, KalmanModel, KalmanSystem};
-pub use math_commons::math_kernel::types::ScalarWorkspace;
 #[cfg(feature = "alloc")]
 pub use math_memory::OwnedByteArena;
 pub use math_memory::{ArenaCheckpoint, ArenaError, ByteArena, ByteCursor, SolverWorkspace};
 pub use math_rng::{BASE_SEED, OxidizeRng};
+pub use math_scalars::{RealField, ScalarWorkspace};
 pub use milstein::MilsteinSolver;
 pub use ode_explicit::{EulerStepper, HeunStepper, Rk4Stepper, try_hermite_interpolate};
 #[cfg(feature = "linalg")]

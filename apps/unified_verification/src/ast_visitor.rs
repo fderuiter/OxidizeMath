@@ -187,7 +187,7 @@ pub(crate) fn format_clone_findings(
             .as_deref()
             .map_or_else(|| "<module-scope>".to_string(), |f| format!("fn `{f}`"));
         findings.push(format!(
-            "[!] Code Clone Detected: 2D Grid Indexing pattern at {loc} ({scope})\n  Hint: Replace manual `row * width + col` indexing with `math_commons::math_kernel::types::flatten_2d_index`."
+            "[!] Code Clone Detected: 2D Grid Indexing pattern at {loc} ({scope})\n  Hint: Replace manual `row * width + col` indexing with `math_scalars::flatten_2d_index`."
         ));
     }
     for (fn_name, line) in color_clones {
@@ -280,6 +280,7 @@ pub fn run_clone_detector_with_cache(
             })
             .collect();
     cache.preload_sources(&scan_paths);
+    let mut cross_file_acc = cross_file_clones::CrossFileCloneAccumulator::default();
     for path in &scan_paths {
         if let Some(ast) = cache.get_or_load_fs(path).and_then(|e| e.ast.as_ref()) {
             let findings = detect_clones_in_ast(path, ast);
@@ -287,8 +288,14 @@ pub fn run_clone_detector_with_cache(
                 println!("{msg}");
             }
             flags_found += findings.len();
+            cross_file_acc.record_file(path, ast);
         }
     }
+    let cross_file_findings = cross_file_acc.finish();
+    for msg in &cross_file_findings {
+        println!("{msg}");
+    }
+    flags_found += cross_file_findings.len();
 
     println!("Clone detector finished. Flagged {} patterns.", flags_found);
     flags_found == 0
@@ -451,6 +458,8 @@ pub fn run_ast_visitor() -> bool {
     println!("AST visitor finished. Flagged {} patterns.", flags_found);
     true // Non-blocking for third-party crates
 }
+
+mod cross_file_clones;
 
 #[cfg(test)]
 mod tests;

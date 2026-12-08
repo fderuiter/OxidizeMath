@@ -10,6 +10,8 @@ pub use math_memory::{ArenaCheckpoint, ArenaError, ByteArena, ByteCursor, Solver
 
 #[path = "sampling.rs"]
 mod sampling;
+#[path = "scalars_bridge.rs"]
+mod scalars_bridge;
 pub use sampling::{
     fill_standard_normal, sample_open_unit, sample_standard_normal, sample_standard_normal_pair,
     ssa_sample_event,
@@ -80,7 +82,7 @@ impl DerefMut for Dimension {
 /// ```
 #[inline(always)]
 pub fn flatten_2d_index(x: usize, y: usize, width: usize) -> usize {
-    y * width + x
+    math_scalars::flatten_2d_index(x, y, width)
 }
 
 /// Converts a 3D coordinate `(x, y, z)` into a 1D flat index in `(z * height + y) * width + x` order.
@@ -94,7 +96,7 @@ pub fn flatten_2d_index(x: usize, y: usize, width: usize) -> usize {
 /// ```
 #[inline(always)]
 pub fn flatten_3d_index(x: usize, y: usize, z: usize, width: usize, height: usize) -> usize {
-    (z * height + y) * width + x
+    math_scalars::flatten_3d_index(x, y, z, width, height)
 }
 
 /// `#![no_std]` Tier 0 real floating-point scalar contract for deterministic ODE, SDE, PDE, and SPDE solvers.

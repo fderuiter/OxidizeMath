@@ -119,23 +119,11 @@ impl NetworkEpidemicModelBuilder {
         col_idx: &[usize],
     ) -> Result<Self, NetworkModelError> {
         let num_nodes = self.num_nodes.ok_or(NetworkModelError::InvalidNodeCount)?;
-        if row_ptr.len() != num_nodes + 1
-            || row_ptr.first().copied() != Some(0)
-            || row_ptr[num_nodes] != col_idx.len()
-        {
-            return Err(NetworkModelError::AdjacencyMismatch);
-        }
+        math_scalars::validate_csr_structure(num_nodes, num_nodes, row_ptr, col_idx)
+            .map_err(|_| NetworkModelError::AdjacencyMismatch)?;
         let mut adj = vec![Vec::new(); num_nodes];
         for (u, row) in adj.iter_mut().enumerate() {
-            let start = row_ptr[u];
-            let end = row_ptr[u + 1];
-            if start > end {
-                return Err(NetworkModelError::AdjacencyMismatch);
-            }
-            for &v in &col_idx[start..end] {
-                if v >= num_nodes {
-                    return Err(NetworkModelError::AdjacencyMismatch);
-                }
+            for &v in &col_idx[row_ptr[u]..row_ptr[u + 1]] {
                 if u != v && !row.contains(&v) {
                     row.push(v);
                 }

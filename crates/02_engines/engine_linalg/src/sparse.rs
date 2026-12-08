@@ -5,7 +5,7 @@
 
 use crate::scalar::Scalar;
 use crate::types::{LinalgError, check_all_finite};
-use math_scalars::CompensatedDot;
+use math_scalars::{CompensatedDot, CsrError, validate_csr_slices};
 
 /// Immutable `#![no_std]` Compressed Sparse Row (CSR) matrix view over caller slices.
 #[derive(Copy, Clone, Debug)]
@@ -26,23 +26,13 @@ impl<'a, T: Scalar> CsrMatrixView<'a, T> {
         col_ind: &'a [usize],
         values: &'a [T],
     ) -> Result<Self, LinalgError> {
-        if row_ptr.len() != nrows + 1 || col_ind.len() != values.len() {
-            return Err(LinalgError::DimensionMismatch);
-        }
-        if row_ptr[0] != 0 || row_ptr[nrows] != values.len() {
-            return Err(LinalgError::InvalidInput);
-        }
-        for r in 0..nrows {
-            if row_ptr[r] > row_ptr[r + 1] {
-                return Err(LinalgError::InvalidInput);
+        validate_csr_slices(nrows, ncols, row_ptr, col_ind, values).map_err(|err| match err {
+            CsrError::DimensionMismatch => LinalgError::DimensionMismatch,
+            CsrError::NonFiniteValue => LinalgError::InvalidInput,
+            CsrError::InvalidRowPtr | CsrError::ColumnOutOfBounds { .. } => {
+                LinalgError::InvalidInput
             }
-        }
-        for &col in col_ind {
-            if col >= ncols {
-                return Err(LinalgError::InvalidInput);
-            }
-        }
-        check_all_finite(values)?;
+        })?;
         Ok(Self {
             nrows,
             ncols,
@@ -86,6 +76,14 @@ impl<'a, T: Scalar> CsrMatrixView<'a, T> {
     #[inline]
     pub const fn values(&self) -> &'a [T] {
         self.values
+    }
+
+    /// Returns `(col_indices, values)` slices for `row` (`row < self.nrows()`).
+    #[inline]
+    pub fn row_entries(&self, row: usize) -> (&'a [usize], &'a [T]) {
+        let start = self.row_ptr[row];
+        let end = self.row_ptr[row + 1];
+        (&self.col_ind[start..end], &self.values[start..end])
     }
 
     /// Computes the sparse matrix-vector product $y = A x$ with zero allocations.

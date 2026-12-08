@@ -66,73 +66,17 @@ pub struct GraphSpinSystem {
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-fn sanitize_edges(num_nodes: usize, edges: &[(usize, usize, f64)]) -> Vec<(usize, usize, f64)> {
-    let mut clean: Vec<(usize, usize, f64)> = Vec::with_capacity(edges.len());
-    for &(u, v, w) in edges {
-        if u >= num_nodes || v >= num_nodes || u == v || !w.is_finite() {
-            continue;
-        }
-        let (a, b) = if u < v { (u, v) } else { (v, u) };
-        if let Some(existing) = clean.iter_mut().find(|(ea, eb, _)| *ea == a && *eb == b) {
-            existing.2 = w;
-        } else {
-            clean.push((a, b, w));
-        }
-    }
-    clean
-}
-
-#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn build_csr(
     num_nodes: usize,
     edges: &[(usize, usize, f64)],
 ) -> (Vec<usize>, Vec<usize>, Vec<f64>, usize) {
-    let clean = sanitize_edges(num_nodes, edges);
-    let mut degrees = vec![0usize; num_nodes];
-    for &(u, v, _) in &clean {
-        degrees[u] += 1;
-        degrees[v] += 1;
-    }
-
-    let mut row_ptr = vec![0usize; num_nodes + 1];
-    for i in 0..num_nodes {
-        row_ptr[i + 1] = row_ptr[i] + degrees[i];
-    }
-
-    let total_directed = row_ptr[num_nodes];
-    let mut col_idx = vec![0usize; total_directed];
-    let mut weights = vec![0.0_f64; total_directed];
-    let mut cursors = row_ptr[..num_nodes].to_vec();
-
-    for &(u, v, w) in &clean {
-        let cu = cursors[u];
-        col_idx[cu] = v;
-        weights[cu] = w;
-        cursors[u] += 1;
-
-        let cv = cursors[v];
-        col_idx[cv] = u;
-        weights[cv] = w;
-        cursors[v] += 1;
-    }
-
-    (row_ptr, col_idx, weights, clean.len())
+    let csr = math_scalars::build_undirected_csr_last_wins(num_nodes, edges);
+    (csr.row_ptr, csr.col_ind, csr.values, csr.unique_edges)
 }
 
 #[verified_engine::verified]
 fn count_csr_undirected_edges(n_nodes: usize, row_ptr: &[usize], col_idx: &[usize]) -> usize {
-    let mut upper = 0usize;
-    let mut asymmetric = 0usize;
-    for u in 0..n_nodes {
-        for &v in &col_idx[row_ptr[u]..row_ptr[u + 1]] {
-            if v > u {
-                upper += 1;
-            } else if v < u && !col_idx[row_ptr[v]..row_ptr[v + 1]].contains(&u) {
-                asymmetric += 1;
-            }
-        }
-    }
-    upper + asymmetric
+    math_scalars::csr_count_undirected_edges(n_nodes, row_ptr, col_idx)
 }
 
 #[verified_engine::verified]
@@ -147,28 +91,11 @@ fn validate_csr_inputs(
             reason: "CSR graph exceeds maximum spin system bounds",
         });
     }
-    if row_ptr.len() != n_nodes + 1 || row_ptr.first().copied() != Some(0) {
-        return Err(MathError::NumericalError {
-            reason: "CSR row_ptr must have length n_nodes + 1 starting at 0",
-        });
-    }
-    if row_ptr[n_nodes] != col_idx.len() || col_idx.len() != weights.len() {
-        return Err(MathError::NumericalError {
-            reason: "CSR col_idx and weights lengths must match row_ptr[n_nodes]",
-        });
-    }
-    for u in 0..n_nodes {
-        if row_ptr[u] > row_ptr[u + 1] {
-            return Err(MathError::NumericalError {
-                reason: "CSR row_ptr must be monotonically non-decreasing",
-            });
-        }
-    }
-    if col_idx.iter().any(|&v| v >= n_nodes) || weights.iter().any(|w| !w.is_finite()) {
-        return Err(MathError::NumericalError {
-            reason: "CSR column indices must be < n_nodes and weights must be finite",
-        });
-    }
+    engine_linalg::CsrMatrixView::new(n_nodes, n_nodes, row_ptr, col_idx, weights).map_err(
+        |_| MathError::NumericalError {
+            reason: "CSR graph slices failed structural or finiteness validation",
+        },
+    )?;
     Ok(())
 }
 

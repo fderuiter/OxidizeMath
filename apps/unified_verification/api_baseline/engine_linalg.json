@@ -660,6 +660,9 @@
       "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub fn new (_ : usize , _ : usize , _ : & 'a [usize] , _ : & 'a [usize] , _ : & 'a [T] ,) -> Result < Self , LinalgError > }"
     },
     {
+      "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub fn row_entries (& self , _ : usize) -> (& 'a [usize] , & 'a [T]) }"
+    },
+    {
       "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub fn spmv (& self , _ : & [T] , _ : & mut [T]) -> Result < () , LinalgError > }"
     },
     {

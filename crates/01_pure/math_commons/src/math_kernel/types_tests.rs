@@ -131,3 +131,37 @@ fn test_box_muller_moments_and_open_unit_bounds() {
     let s0: f32 = sample_standard_normal(&mut rng);
     assert!(p0.is_finite() && p1.is_finite() && s0.is_finite());
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_math_scalars_workspace_zero_copy_roundtrip() {
+    use super::{Dimension, GridIndex, StepSize};
+
+    let h = StepSize(0.25);
+    let h_ms: math_scalars::StepSize = h.into();
+    assert_eq!(*h_ms, 0.25);
+    assert_eq!(StepSize::from(h_ms), h);
+
+    let idx = GridIndex(7);
+    let idx_ms: math_scalars::GridIndex = idx.into();
+    assert_eq!(GridIndex::from(idx_ms), idx);
+
+    let dim = Dimension(16);
+    let dim_ms: math_scalars::Dimension = dim.into();
+    assert_eq!(Dimension::from(dim_ms), dim);
+
+    let mut backing = [1.0_f64, 2.0, 3.0, 4.0];
+    let ptr = backing.as_ptr();
+    let mut ws = ScalarWorkspace::new(&mut backing);
+    {
+        let mut ms_ws = ws.as_math_scalars();
+        assert_eq!(ms_ws.as_slice().as_ptr(), ptr);
+        let head = ms_ws.take_slice(2);
+        head[0] = 99.0;
+    }
+    let ms_owned: math_scalars::ScalarWorkspace<'_, f64> = ws.into();
+    assert_eq!(ms_owned.as_slice().as_ptr(), ptr);
+    let ws_back: ScalarWorkspace<'_, f64> = ms_owned.into();
+    assert_eq!(ws_back.as_slice().as_ptr(), ptr);
+    assert_eq!(ws_back.as_slice()[0], 99.0);
+}

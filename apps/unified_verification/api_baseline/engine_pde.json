@@ -41,6 +41,9 @@
       "signature": "impl BoundaryCondition { pub const fn is_dirichlet (self) -> bool }"
     },
     {
+      "signature": "impl BoundaryCondition { pub const fn to_grid_boundary (self) -> GridBoundary < f64 > }"
+    },
+    {
       "signature": "impl BoundaryCondition { pub fn sample_1d (self , _ : & [f64] , _ : usize , _ : usize) -> (f64 , f64 , f64) }"
     },
     {
@@ -271,9 +274,6 @@
       "signature": "pub use fused_stepper :: FusedStencilStepper"
     },
     {
-      "signature": "pub use math_commons :: math_kernel :: types :: ScalarWorkspace"
-    },
-    {
       "signature": "pub use math_memory :: ArenaCheckpoint"
     },
     {
@@ -296,6 +296,15 @@
     },
     {
       "signature": "pub use math_rng :: OxidizeRng"
+    },
+    {
+      "signature": "pub use math_scalars :: GridBoundary"
+    },
+    {
+      "signature": "pub use math_scalars :: RealField"
+    },
+    {
+      "signature": "pub use math_scalars :: ScalarWorkspace"
     },
     {
       "signature": "pub use poisson :: PoissonMethod"
@@ -526,70 +535,31 @@
   ],
   "engine_pde:src/stencil/eval.rs": [
     {
-      "signature": "impl StencilOperators { pub fn grad_sq_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition) -> f64 }"
+      "signature": "impl StencilOperators { pub fn try_gradient_1d_generic < T : RealField > (& self , _ : & [T] , _ : usize , _ : usize , _ : GridBoundary < T > ,) -> Result < T , PdeError > }"
     },
     {
-      "signature": "impl StencilOperators { pub fn grad_sq_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> f64 }"
+      "signature": "impl StencilOperators { pub fn try_gradient_2d_generic < T : RealField > (& self , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize , _ : GridBoundary < T > ,) -> Result < (T , T) , PdeError > }"
     },
     {
-      "signature": "impl StencilOperators { pub fn gradient_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition) -> f64 }"
+      "signature": "impl StencilOperators { pub fn try_gradient_3d_generic < T : RealField > (& self , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : GridBoundary < T > ,) -> Result < (T , T , T) , PdeError > }"
     },
     {
-      "signature": "impl StencilOperators { pub fn gradient_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> (f64 , f64) }"
+      "signature": "impl StencilOperators { pub fn try_laplacian_1d_generic < T : RealField > (& self , _ : & [T] , _ : usize , _ : usize , _ : GridBoundary < T > ,) -> Result < T , PdeError > }"
     },
     {
-      "signature": "impl StencilOperators { pub fn gradient_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> (f64 , f64 , f64) }"
+      "signature": "impl StencilOperators { pub fn try_laplacian_2d_generic < T : RealField > (& self , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize , _ : GridBoundary < T > ,) -> Result < T , PdeError > }"
     },
     {
-      "signature": "impl StencilOperators { pub fn laplacian_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition) -> f64 }"
+      "signature": "impl StencilOperators { pub fn try_laplacian_3d_generic < T : RealField > (& self , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : GridBoundary < T > ,) -> Result < T , PdeError > }"
     },
     {
-      "signature": "impl StencilOperators { pub fn laplacian_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> f64 }"
+      "signature": "impl StencilOperators { pub fn try_upwind_1d_generic < T : RealField > (& self , _ : & [T] , _ : usize , _ : usize , _ : T , _ : GridBoundary < T > ,) -> Result < T , PdeError > }"
     },
     {
-      "signature": "impl StencilOperators { pub fn laplacian_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> f64 }"
+      "signature": "impl StencilOperators { pub fn try_upwind_2d_generic < T : RealField > (& self , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize , _ : (T , T) , _ : GridBoundary < T > ,) -> Result < T , PdeError > }"
     },
     {
-      "signature": "impl StencilOperators { pub fn try_grad_sq_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_grad_sq_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_gradient_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_gradient_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < (f64 , f64) , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_gradient_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < (f64 , f64 , f64) , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_laplacian_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_laplacian_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_laplacian_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_upwind_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_upwind_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : (f64 , f64) , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn try_upwind_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : (f64 , f64 , f64) , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn upwind_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : BoundaryCondition ,) -> f64 }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn upwind_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : (f64 , f64) , _ : BoundaryCondition ,) -> f64 }"
-    },
-    {
-      "signature": "impl StencilOperators { pub fn upwind_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : (f64 , f64 , f64) , _ : BoundaryCondition ,) -> f64 }"
+      "signature": "impl StencilOperators { pub fn try_upwind_3d_generic < T : RealField > (& self , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : (T , T , T) , _ : GridBoundary < T > ,) -> Result < T , PdeError > }"
     }
   ],
   "engine_pde:src/wave_verlet.rs": [

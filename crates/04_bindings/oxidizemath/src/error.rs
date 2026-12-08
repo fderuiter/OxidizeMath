@@ -13,7 +13,7 @@ pub use math_commons::error::{
 };
 pub use math_memory::ArenaError;
 pub use math_rng::{QmcError, RngError};
-pub use math_scalars::ScalarError;
+pub use math_scalars::{CsrError, ScalarError};
 
 #[cfg(feature = "ai")]
 pub use domain_ai::error::{AIError, LoraError};
@@ -113,6 +113,8 @@ define_facade_error! {
         Math(MathError),
         /// Foundational `math_commons` umbrella error.
         MathCommons(MathCommonsError),
+        /// Foundational `math_scalars` CSR validation error.
+        Csr(CsrError),
         /// Foundational `math_scalars` error.
         Scalar(ScalarError),
         /// AST parser error.

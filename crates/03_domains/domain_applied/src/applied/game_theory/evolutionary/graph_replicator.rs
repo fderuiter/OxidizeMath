@@ -31,23 +31,7 @@ pub enum GraphUpdateRule {
 #[must_use]
 #[verified_engine::verified]
 pub fn mean_active_degree_from_csr(n_nodes: usize, row_ptr: &[usize]) -> f64 {
-    if n_nodes == 0 || row_ptr.len() < n_nodes + 1 {
-        return 0.0;
-    }
-    let mut active_nodes = 0usize;
-    let mut degree_sum = 0usize;
-    for i in 0..n_nodes {
-        let deg = row_ptr[i + 1].saturating_sub(row_ptr[i]);
-        if deg > 0 {
-            active_nodes += 1;
-            degree_sum += deg;
-        }
-    }
-    if active_nodes == 0 {
-        0.0
-    } else {
-        (degree_sum as f64) / (active_nodes as f64)
-    }
+    math_scalars::csr_mean_active_degree(n_nodes, row_ptr)
 }
 
 #[verified_engine::verified]
