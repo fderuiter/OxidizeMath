@@ -156,6 +156,7 @@ fn test_immediate_storage_writes_on_switch_undo_redo_and_session_open() {
     assert_eq!(ctx.style().visuals, ThemeMode::HighContrast.visuals());
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_high_contrast_light_renders_wcag_showcase_png() {
     let out = crate::test_isolation::unique_temp_artifact_path("high_contrast_light_preview.png");

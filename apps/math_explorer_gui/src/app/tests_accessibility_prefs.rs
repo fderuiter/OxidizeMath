@@ -327,7 +327,7 @@ fn test_abelian_sandpile_starts_paused_under_reduced_motion() {
         .is_zero());
 }
 
-#[cfg(feature = "physics")]
+#[cfg(all(feature = "physics", not(target_arch = "wasm32")))]
 #[test]
 fn test_render_turbulence_and_shortcuts_modal_png() {
     use crate::framework::InteractiveTool;
