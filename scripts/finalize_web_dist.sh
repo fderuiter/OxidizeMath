@@ -127,6 +127,42 @@ compute_sha256() {
 }
 
 if [ -f "$SW_JS" ]; then
+    stamped_bundle_files=()
+    for rel in math_explorer_gui.js traceability_manifest.json; do
+        if [ -f "$STAGING_DIR/$rel" ]; then
+            stamped_bundle_files+=("$rel")
+        fi
+    done
+    shopt -s nullglob
+    for wf in "$STAGING_DIR"/*.wasm; do
+        if [ -f "$wf" ]; then
+            stamped_bundle_files+=("$(basename "$wf")")
+        fi
+    done
+    shopt -u nullglob
+
+    stamped_js_entries=""
+    for rel in "${stamped_bundle_files[@]}"; do
+        stamped_js_entries="${stamped_js_entries}    './${rel}',\n"
+    done
+    if [ -n "$stamped_js_entries" ]; then
+        awk -v entries="$stamped_js_entries" '
+            /^const STAMPED_BUNDLE_PATHS = \[/ {
+                print "const STAMPED_BUNDLE_PATHS = ["
+                printf "%s", entries
+                in_block = 1
+                next
+            }
+            in_block && /^\];$/ {
+                print "];"
+                in_block = 0
+                next
+            }
+            in_block { next }
+            { print }
+        ' "$SW_JS" > "${SW_JS}.tmp" && mv "${SW_JS}.tmp" "$SW_JS"
+    fi
+
     shell_files=(
         index.html
         shell_themes.css
@@ -143,6 +179,16 @@ if [ -f "$SW_JS" ]; then
         bootstrap.js
         initializer.js
         site.webmanifest
+        favicon.ico
+        favicon.svg
+        32x32.png
+        128x128.png
+        180x180.png
+        192x192.png
+        256x256.png
+        512x512.png
+        512x512-maskable.png
+        "${stamped_bundle_files[@]}"
     )
     shell_digest="$(
         {

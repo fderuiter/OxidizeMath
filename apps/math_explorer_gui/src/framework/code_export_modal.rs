@@ -97,7 +97,7 @@ pub(in crate::framework) fn render_code_modal_contents(
     );
     ui.add_space(6.0);
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.selectable_value(
             &mut fw.export.code_export_tab,
             CodeExportTab::Latex,
@@ -277,9 +277,10 @@ pub(in crate::framework) fn render_code_modal_footer(
 }
 
 fn render_readonly_code_box(ui: &mut egui::Ui, salt: &str, code: &str) {
+    let max_h = (ui.ctx().content_rect().height() * 0.40).clamp(80.0, 240.0);
     egui::ScrollArea::vertical()
         .id_salt(salt)
-        .max_height(240.0)
+        .max_height(max_h)
         .show(ui, |ui| {
             let mut preview = code.to_string();
             ui.add(

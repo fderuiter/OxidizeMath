@@ -210,7 +210,8 @@ impl CommandPalette {
                 if frame_ctx.is_top_modal {
                     selected_item = self.handle_navigation_and_enter(ui.ctx(), &filtered_items);
                 }
-                ui.set_width(560.0);
+                let target_w = ui.available_width().min(560.0);
+                ui.set_width(target_w);
                 let mut close_clicked = false;
                 ui.vertical(|ui| {
                     close_clicked =

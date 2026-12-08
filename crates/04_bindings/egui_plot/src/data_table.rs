@@ -892,7 +892,7 @@ fn render_data_table_modal_series(
 ) {
     let shared_x = series.len() > 1 && series_share_x(series);
     let allow_csv_import = data_table_allows_csv_import(ctx, plot_id);
-    let max_w = (ctx.content_rect().width() - 48.0).clamp(360.0, 740.0);
+    let max_w = (ctx.content_rect().width() - 48.0).clamp(200.0, 740.0);
     ModalLifecycle::new(plot_id.with("data_table_modal"))
         .title(window_title)
         .default_width(520.0_f32.min(max_w))

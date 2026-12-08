@@ -7,18 +7,45 @@ use super::history_bridge::{
     has_share_query_params, normalize_hash_fragment, record_self_synced_fragment,
 };
 use eframe::egui;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 #[cfg(target_arch = "wasm32")]
 const SELF_SYNC_STATE_FLAG: &str = "__oxidize_self_sync";
 #[cfg(target_arch = "wasm32")]
 const SELF_SYNC_FRAGMENT_KEY: &str = "fragment";
+#[cfg(target_arch = "wasm32")]
+const SELF_SYNC_TIMESTAMP_MS_KEY: &str = "synced_at_ms";
+#[cfg(target_arch = "wasm32")]
+const SELF_SYNC_REVISION_KEY: &str = "revision";
+
+static SELF_SYNC_REVISION: AtomicU64 = AtomicU64::new(0);
+
+/// Returns the latest monotonic self-sync revision recorded by this session.
+#[must_use]
+pub fn current_self_sync_revision() -> u64 {
+    SELF_SYNC_REVISION.load(Ordering::Relaxed)
+}
+
+/// Ensures the session self-sync revision counter is at least `floor` (e.g. after loading storage).
+pub fn bump_self_sync_revision_floor(floor: u64) {
+    let _ = SELF_SYNC_REVISION.fetch_max(floor, Ordering::Relaxed);
+}
+
+/// Metadata recovered from `History.state` when the current URL was self-synced by this tab.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SelfSyncHistoryMetadata {
+    /// Monotonic self-sync revision written when `History.replaceState` updated the URL.
+    pub revision: Option<u64>,
+    /// Epoch milliseconds written when `History.replaceState` updated the URL.
+    pub synced_at_ms: Option<i64>,
+}
 
 #[cfg(test)]
 std::thread_local! {
     static LAST_COPIED_SHARE_URL: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
     static MOCK_WEB_BASE_URL: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
     static LAST_REPLACED_BROWSER_FRAGMENT: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
-    static MOCK_SELF_SYNCED_FRAGMENT: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    static MOCK_SELF_SYNCED_STATE: std::cell::RefCell<Option<(String, SelfSyncHistoryMetadata)>> = const { std::cell::RefCell::new(None) };
     static MOCK_BROWSER_LOCATION: std::cell::RefCell<Option<(String, String)>> = const { std::cell::RefCell::new(None) };
 }
 
@@ -49,10 +76,25 @@ pub fn with_mock_browser_location<R>(hash: &str, search: &str, f: impl FnOnce() 
 /// Temporarily simulates `History.state` self-sync metadata for `fragment` in native unit tests.
 #[cfg(test)]
 pub fn with_mock_self_synced_fragment<R>(fragment: &str, f: impl FnOnce() -> R) -> R {
+    with_mock_self_synced_metadata(fragment, None, None, f)
+}
+
+/// Temporarily simulates `History.state` self-sync metadata with explicit `(revision, synced_at_ms)`.
+#[cfg(test)]
+pub fn with_mock_self_synced_metadata<R>(
+    fragment: &str,
+    revision: Option<u64>,
+    synced_at_ms: Option<i64>,
+    f: impl FnOnce() -> R,
+) -> R {
     let norm = normalize_hash_fragment(fragment);
-    MOCK_SELF_SYNCED_FRAGMENT.with(|slot| *slot.borrow_mut() = Some(norm));
+    let meta = SelfSyncHistoryMetadata {
+        revision,
+        synced_at_ms,
+    };
+    MOCK_SELF_SYNCED_STATE.with(|slot| *slot.borrow_mut() = Some((norm, meta)));
     let out = f();
-    MOCK_SELF_SYNCED_FRAGMENT.with(|slot| *slot.borrow_mut() = None);
+    MOCK_SELF_SYNCED_STATE.with(|slot| *slot.borrow_mut() = None);
     out
 }
 
@@ -113,7 +155,11 @@ fn retain_non_share_query(search: &str) -> String {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn build_self_sync_history_state(hash_part: &str) -> wasm_bindgen::JsValue {
+fn build_self_sync_history_state(
+    hash_part: &str,
+    revision: u64,
+    synced_at_ms: i64,
+) -> wasm_bindgen::JsValue {
     let state_obj = js_sys::Object::new();
     let _ = js_sys::Reflect::set(
         &state_obj,
@@ -125,6 +171,16 @@ fn build_self_sync_history_state(hash_part: &str) -> wasm_bindgen::JsValue {
         &wasm_bindgen::JsValue::from_str(SELF_SYNC_FRAGMENT_KEY),
         &wasm_bindgen::JsValue::from_str(hash_part),
     );
+    let _ = js_sys::Reflect::set(
+        &state_obj,
+        &wasm_bindgen::JsValue::from_str(SELF_SYNC_REVISION_KEY),
+        &wasm_bindgen::JsValue::from_f64(revision as f64),
+    );
+    let _ = js_sys::Reflect::set(
+        &state_obj,
+        &wasm_bindgen::JsValue::from_str(SELF_SYNC_TIMESTAMP_MS_KEY),
+        &wasm_bindgen::JsValue::from_f64(synced_at_ms as f64),
+    );
     state_obj.into()
 }
 
@@ -133,6 +189,7 @@ fn build_self_sync_history_state(hash_part: &str) -> wasm_bindgen::JsValue {
 pub fn replace_browser_url_fragment(fragment: &str) -> Result<(), String> {
     let hash_part = normalize_hash_fragment(fragment);
     record_self_synced_fragment(&hash_part);
+    let revision = SELF_SYNC_REVISION.fetch_add(1, Ordering::Relaxed) + 1;
 
     #[cfg(test)]
     LAST_REPLACED_BROWSER_FRAGMENT.with(|slot| *slot.borrow_mut() = Some(hash_part.clone()));
@@ -148,41 +205,41 @@ pub fn replace_browser_url_fragment(fragment: &str) -> Result<(), String> {
         let search = location.search().unwrap_or_default();
         let clean_query = retain_non_share_query(&search);
         let next_url = format!("{pathname}{clean_query}{hash_part}");
-        let state_val = build_self_sync_history_state(&hash_part);
+        let synced_at_ms = js_sys::Date::now() as i64;
+        let state_val = build_self_sync_history_state(&hash_part, revision, synced_at_ms);
         history
             .replace_state_with_url(&state_val, "", Some(&next_url))
             .map_err(|_| "History.replaceState failed".to_string())?;
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = revision;
     Ok(())
 }
 
-/// Returns `true` when `History.state` proves that `(hash, search)` was written by this tab's own
+/// Reads `History.state` self-sync metadata when `(hash, search)` was written by this tab's own
 /// `History::replaceState` synchronization rather than an external user navigation.
 #[must_use]
-pub fn is_browser_location_self_synced(hash: &str, search: &str) -> bool {
+pub fn read_self_synced_history_metadata(
+    hash: &str,
+    search: &str,
+) -> Option<SelfSyncHistoryMetadata> {
     if has_share_query_params(search) {
-        return false;
+        return None;
     }
     let normalized = normalize_hash_fragment(hash);
 
     #[cfg(test)]
-    if let Some(mock_frag) = MOCK_SELF_SYNCED_FRAGMENT.with(|slot| slot.borrow().clone()) {
-        return mock_frag == normalized;
+    if let Some((mock_frag, meta)) = MOCK_SELF_SYNCED_STATE.with(|slot| slot.borrow().clone()) {
+        return (mock_frag == normalized).then_some(meta);
     }
 
     #[cfg(target_arch = "wasm32")]
     {
-        let Some(window) = web_sys::window() else {
-            return false;
-        };
-        let Ok(history) = window.history() else {
-            return false;
-        };
-        let Ok(state) = history.state() else {
-            return false;
-        };
+        let window = web_sys::window()?;
+        let history = window.history().ok()?;
+        let state = history.state().ok()?;
         if state.is_null() || state.is_undefined() || !state.is_object() {
-            return false;
+            return None;
         }
         let is_self = js_sys::Reflect::get(
             &state,
@@ -191,7 +248,7 @@ pub fn is_browser_location_self_synced(hash: &str, search: &str) -> bool {
         .ok()
         .is_some_and(|v| v.as_bool() == Some(true) || v.as_string().as_deref() == Some("1"));
         if !is_self {
-            return false;
+            return None;
         }
         let recorded = js_sys::Reflect::get(
             &state,
@@ -199,14 +256,44 @@ pub fn is_browser_location_self_synced(hash: &str, search: &str) -> bool {
         )
         .ok()
         .and_then(|v| v.as_string());
-        recorded.as_deref() == Some(normalized.as_str())
+        if recorded.as_deref() != Some(normalized.as_str()) {
+            return None;
+        }
+        let revision = js_sys::Reflect::get(
+            &state,
+            &wasm_bindgen::JsValue::from_str(SELF_SYNC_REVISION_KEY),
+        )
+        .ok()
+        .and_then(|v| v.as_f64())
+        .filter(|n| n.is_finite() && *n >= 0.0)
+        .map(|n| n as u64);
+        let synced_at_ms = js_sys::Reflect::get(
+            &state,
+            &wasm_bindgen::JsValue::from_str(SELF_SYNC_TIMESTAMP_MS_KEY),
+        )
+        .ok()
+        .and_then(|v| v.as_f64())
+        .filter(|n| n.is_finite())
+        .map(|n| n as i64);
+        Some(SelfSyncHistoryMetadata {
+            revision,
+            synced_at_ms,
+        })
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _ = normalized;
-        false
+        None
     }
+}
+
+/// Returns `true` when `History.state` proves that `(hash, search)` was written by this tab's own
+/// `History::replaceState` synchronization rather than an external user navigation.
+#[cfg(test)]
+#[must_use]
+pub fn is_browser_location_self_synced(hash: &str, search: &str) -> bool {
+    read_self_synced_history_metadata(hash, search).is_some()
 }
 
 /// Resolves a full shareable web URL (`https://...#tab=...`) from a `#tab=...` fragment:

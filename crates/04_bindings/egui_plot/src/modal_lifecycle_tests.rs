@@ -339,4 +339,65 @@ fn test_legend_checkbox_toggles_via_space_and_enter_keys() {
     );
 }
 
+#[test]
+fn test_modal_lifecycle_clamps_to_compact_viewports_and_scrolls_footer() {
+    for (w, h) in [(640.0_f32, 512.0_f32), (320.0_f32, 256.0_f32)] {
+        let ctx = Context::default();
+        let mut open = true;
+        let mut modal_rect = Rect::NOTHING;
+        let mut footer_rect = Rect::NOTHING;
+        let viewport = Rect::from_min_size(Pos2::ZERO, vec2(w, h));
+        let raw = RawInput {
+            screen_rect: Some(viewport),
+            ..Default::default()
+        };
+
+        for _ in 0..3 {
+            let _ = ctx.run(raw.clone(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |_ui| {
+                    ModalLifecycle::new("compact_reflow_modal")
+                        .title("Export Scientific Workspace & Diagnostics")
+                        .default_width(600.0)
+                        .max_width(680.0)
+                        .show(ctx, &mut open, |ui, frame_ctx| {
+                            for i in 0..24 {
+                                ui.label(format!("Configuration row {i} with details"));
+                            }
+                            let close_resp = ui.button("Confirm & Close");
+                            footer_rect = close_resp.rect;
+                            if close_resp.clicked() {
+                                frame_ctx.close();
+                            }
+                        });
+                });
+                if let Some(area) = ctx.memory(|m| m.area_rect(Id::new("compact_reflow_modal"))) {
+                    modal_rect = area;
+                }
+            });
+        }
+
+        assert!(
+            modal_rect.width() <= w + 1.0,
+            "modal width {} exceeded viewport width {} at ({w}x{h})",
+            modal_rect.width(),
+            w
+        );
+        assert!(
+            modal_rect.height() <= h + 1.0,
+            "modal height {} exceeded viewport height {} at ({w}x{h})",
+            modal_rect.height(),
+            h
+        );
+        assert!(
+            modal_rect.top() >= -1.0 && modal_rect.left() >= -1.0,
+            "modal origin {:?} clipped outside viewport ({w}x{h})",
+            modal_rect.min
+        );
+        assert!(
+            footer_rect.height() > 0.0,
+            "footer button must lay out inside vertical ScrollArea at ({w}x{h})"
+        );
+    }
+}
+
 mod masking;

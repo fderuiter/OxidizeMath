@@ -234,10 +234,13 @@ impl WebRunner {
         Ok(())
     }
 
-    /// Borrows the running [`MathExplorerApp`] mutably (used by WebGL context recovery).
-    pub(crate) fn with_app_mut<R>(&self, f: impl FnOnce(&mut MathExplorerApp) -> R) -> Option<R> {
+    /// Borrows the running [`MathExplorerApp`] and its [`egui::Context`] mutably (used by WebGL recovery).
+    pub(crate) fn with_app_and_ctx_mut<R>(
+        &self,
+        f: impl FnOnce(&mut MathExplorerApp, &egui::Context) -> R,
+    ) -> Option<R> {
         let mut guard = self.core.try_borrow_mut().ok()?;
-        guard.as_mut().map(|c| f(&mut c.app))
+        guard.as_mut().map(|c| f(&mut c.app, &c.egui_ctx))
     }
 
     /// Returns `true` if a panic was captured during the session.

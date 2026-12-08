@@ -1,5 +1,6 @@
 mod io;
 mod persistence;
+pub(crate) mod quota;
 #[cfg(any(target_arch = "wasm32", test))]
 pub(crate) mod recovery;
 pub(crate) mod shortcuts;
@@ -42,6 +43,10 @@ pub struct WorkspaceSessionManager {
     pub(crate) lifecycle_state: SessionLifecycleState,
     /// Number of consecutive quiescent frames observed during history restoration.
     pub(crate) quiescent_frames: usize,
+    /// RFC 3339 timestamp (epoch ms) from the last `WorkspaceEnvelope` loaded from storage.
+    pub(super) last_loaded_storage_timestamp_ms: Option<i64>,
+    /// Monotonic revision from the last `WorkspaceEnvelope` loaded from storage.
+    pub(super) last_loaded_storage_revision: Option<u64>,
 }
 
 impl Default for WorkspaceSessionManager {
@@ -59,6 +64,8 @@ impl Default for WorkspaceSessionManager {
             last_committed_fingerprint: None,
             lifecycle_state: SessionLifecycleState::Idle,
             quiescent_frames: 0,
+            last_loaded_storage_timestamp_ms: None,
+            last_loaded_storage_revision: None,
         }
     }
 }
@@ -76,7 +83,16 @@ impl WorkspaceSessionManager {
         self.lifecycle_state
     }
 
-    /// Returns a reference to the active workspace file path if set.
+    /// Returns `(storage_revision, timestamp_ms)` from the most recently loaded storage envelope.
+    #[must_use]
+    pub(crate) fn storage_freshness(&self) -> (Option<u64>, Option<i64>) {
+        (
+            self.last_loaded_storage_revision,
+            self.last_loaded_storage_timestamp_ms,
+        )
+    }
+
+    /// Returns the active workspace file path if set.
     pub fn active_file_path(&self) -> Option<&PathBuf> {
         self.active_file_path.as_ref()
     }
