@@ -19,9 +19,11 @@ Tier 3 vertical domain crate (`crates/03_domains/domain_finance`) providing veri
 
 ```rust
 # use domain_finance::__doctest_facade as oxidizemath;
-use oxidizemath::finance::kelly::kelly_fraction_decimal;
+use oxidizemath::finance::kelly::{Odds, UnitInterval, kelly_fraction};
 
-let f = kelly_fraction_decimal(0.55, 2.0).unwrap();
+let prob = UnitInterval::new(0.55).unwrap();
+let odds = Odds::new(2.0).unwrap();
+let f = kelly_fraction(&prob, &odds).unwrap().value();
 assert!((f - 0.10).abs() < 1e-12);
 ```
 
