@@ -91,6 +91,14 @@ impl_error_from!(@cfg "epidemiology":
     NetworkModelError => NetworkModel,
 );
 
+impl_error_from!(@cfg "or":
+    OrDomainError => OrDomain,
+    RoutingError => Routing,
+    NetworkFlowError => NetworkFlow,
+    SchedulingError => Scheduling,
+    InventoryError => Inventory,
+);
+
 impl_error_from!(@cfg "physics":
     PhysicsError => Physics,
     ChaosError => Chaos,
