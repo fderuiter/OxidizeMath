@@ -4,8 +4,10 @@ use super::phase_plane::{DEFAULT_QUIVER_GRID, MAX_QUIVER_GRID, MAX_SEEDED_ORBITS
 use super::poincare_map::DEFAULT_MATRIX_A;
 use super::systems::default_coupled_ode_bank;
 use super::OdeSolverTool;
+#[cfg(test)]
 use crate::framework::recovery::{render_recovery_banner, FiniteStateGuard, RecoveryAction};
 use crate::presets::OdePreset;
+#[cfg(test)]
 use eframe::egui;
 
 /// Halves `dt` (floored at `1e-6`) and clamps `total_time` within `MAX_ODE_STEPS`.
@@ -162,15 +164,23 @@ fn preset_params_finite(tool: &OdeSolverTool) -> bool {
     }
 }
 
+/// Checks whether the user-configurable input parameters of [`OdeSolverTool`] are finite.
+pub(super) fn has_finite_ode_parameters(tool: &OdeSolverTool) -> bool {
+    tool.params.dt.is_finite()
+        && tool.params.total_time.is_finite()
+        && tool.params.ic_y0.is_finite()
+        && tool.phase.t_slice.is_finite()
+        && preset_params_finite(tool)
+        && tool
+            .phase
+            .seeded_ic
+            .iter()
+            .all(|pt| pt[0].is_finite() && pt[1].is_finite())
+}
+
 /// Checks whether an [`OdeSolverTool`] is in a completely finite numerical state.
 pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
-    if tool.analysis.diverged
-        || !tool.params.dt.is_finite()
-        || !tool.params.total_time.is_finite()
-        || !tool.params.ic_y0.is_finite()
-        || !tool.phase.t_slice.is_finite()
-        || !preset_params_finite(tool)
-        || !are_seeded_orbits_finite(tool)
+    if tool.analysis.diverged || !has_finite_ode_parameters(tool) || !are_seeded_orbits_finite(tool)
     {
         return false;
     }
@@ -316,23 +326,6 @@ pub fn render_recovery_ui(
 ) {
     if let Some(action) = render_recovery_banner(ui, FiniteStateGuard::diagnostic_report(tool)) {
         apply_recovery_action(tool, action, changed, plot_points_y, plot_points_v);
-        tool.run_sensitivity_analysis(false);
-    }
-}
-
-pub(super) fn render_recovery_ui_in_place(
-    ui: &mut egui::Ui,
-    tool: &mut super::OdeSolverTool,
-    changed: &mut bool,
-) {
-    if let Some(action) = render_recovery_banner(ui, FiniteStateGuard::diagnostic_report(tool)) {
-        match action {
-            RecoveryAction::AutoScaleStepSize => FiniteStateGuard::auto_scale_step_size(tool),
-            RecoveryAction::ClampParameters => FiniteStateGuard::clamp_parameters(tool),
-            RecoveryAction::ResetParameters => FiniteStateGuard::reset_parameters(tool),
-        }
-        *changed = true;
-        tool.sync_series_cache();
         tool.run_sensitivity_analysis(false);
     }
 }

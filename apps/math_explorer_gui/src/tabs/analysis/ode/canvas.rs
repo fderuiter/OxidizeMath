@@ -34,7 +34,20 @@ impl InteractiveTool for OdeSolverTool {
     }
 
     fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
+        recovery::has_finite_ode_parameters(self)
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        let applied = crate::framework::apply_guard_recovery(self, action);
+        if applied {
+            self.sync_series_cache();
+            self.run_sensitivity_analysis(false);
+        }
+        applied
     }
 
     fn focused_canvas_id(&self) -> Option<egui::Id> {
@@ -387,10 +400,6 @@ impl OdeSolverTool {
             super::phase::PlotViewMode::PhasePortrait => "Slope Field & Trajectory",
         };
         ui.heading(heading);
-
-        if FiniteStateGuard::diverged(self) {
-            recovery::render_recovery_ui_in_place(ui, self, changed);
-        }
 
         let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
         if self.phase.view_mode == super::phase::PlotViewMode::PhasePortrait {

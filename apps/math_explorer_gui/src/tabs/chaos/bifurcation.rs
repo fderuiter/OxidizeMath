@@ -327,7 +327,19 @@ impl InteractiveTool for BifurcationDiagram {
             && r_bounds.contains(&self.selected_r)
             && self.x0.is_finite()
             && x0_bounds.contains(&self.x0)
-            && !self.custom_diverged
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        self.custom_diverged.then(|| {
+            crate::framework::DiagnosticReport::new(
+                0.0,
+                self.steps,
+                "custom_map",
+                self.custom_eval_error
+                    .clone()
+                    .unwrap_or_else(|| "Custom map diverged outside finite bounds.".to_string()),
+            )
+        })
     }
 
     fn clamp_parameters(&mut self) -> bool {

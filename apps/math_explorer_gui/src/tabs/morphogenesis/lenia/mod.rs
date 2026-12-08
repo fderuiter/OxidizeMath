@@ -161,6 +161,7 @@ impl LeniaTool {
 
     /// Re-seeds the active species spatial pattern while preserving current custom kernel/growth sliders.
     pub fn reseed_current_genome(&mut self) {
+        self.diagnostic = None;
         self.rng = OxidizeRng::new(self.rng_seed);
         if self.engine.width() != self.grid_size || self.engine.height() != self.grid_size {
             self.engine = LeniaEngine::new(
@@ -297,7 +298,15 @@ impl InteractiveTool for LeniaTool {
     }
 
     fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
+        self.parameters_within_safe_bounds()
+    }
+
+    fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
 
     fn observables(&self) -> Vec<(&'static str, f64)> {

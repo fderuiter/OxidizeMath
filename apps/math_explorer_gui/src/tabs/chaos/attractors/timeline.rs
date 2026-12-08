@@ -4,12 +4,11 @@
 
 use super::flow::AttractorMode;
 use super::{AttractorPlotter, AttractorRunner, AttractorSnapshot, SolverExecutionState};
-use crate::async_sim::ui::WorkerFaultAction;
 use crate::async_sim::{
     CheckpointParams, CheckpointPayload, SimCommand, SimulationRunner, StateSnapshot,
     TimeTravelCheckpoint,
 };
-use crate::framework::recovery::DiagnosticReport;
+use crate::framework::recovery::{DiagnosticReport, RecoveryAction};
 use crate::framework::PlaybackAction;
 use eframe::egui;
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
@@ -18,11 +17,31 @@ use oxidize_core::rng::OxidizeRng;
 use std::sync::Arc;
 
 impl AttractorPlotter {
-    pub(super) fn apply_fault_action(&mut self, action: WorkerFaultAction, ctx: &egui::Context) {
-        use crate::framework::recovery::RecoveryAction;
+    pub(super) fn attractor_divergence_status(&self) -> Option<DiagnosticReport> {
+        if let SolverExecutionState::Diverged {
+            invalid_vec,
+            diverged_at_step,
+        } = self.execution_state
+        {
+            return Some(DiagnosticReport::new(
+                diverged_at_step as f64 * self.dt,
+                diverged_at_step,
+                "state",
+                format!(
+                    "Non-finite attractor coordinates [{:.2}, {:.2}, {:.2}]",
+                    invalid_vec.x, invalid_vec.y, invalid_vec.z
+                ),
+            ));
+        }
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    pub(super) fn apply_attractor_recovery(&mut self, action: RecoveryAction) -> bool {
         match action {
-            WorkerFaultAction::Reset => self.reset(),
-            WorkerFaultAction::Recovery(RecoveryAction::AutoScaleStepSize) => {
+            RecoveryAction::AutoScaleStepSize => {
                 self.dt = if self.dt.is_finite() {
                     (self.dt * 0.5).max(0.001)
                 } else {
@@ -30,7 +49,7 @@ impl AttractorPlotter {
                 };
                 self.reset();
             }
-            WorkerFaultAction::Recovery(RecoveryAction::ClampParameters) => {
+            RecoveryAction::ClampParameters => {
                 self.system.sigma = if self.system.sigma.is_finite() {
                     self.system.sigma.clamp(0.0, 50.0)
                 } else {
@@ -53,12 +72,11 @@ impl AttractorPlotter {
                 };
                 self.reset();
             }
-            WorkerFaultAction::ResetParameters
-            | WorkerFaultAction::Recovery(RecoveryAction::ResetParameters) => {
+            RecoveryAction::ResetParameters => {
                 self.reset_parameters();
             }
         }
-        ctx.request_repaint();
+        true
     }
 
     pub(super) fn handle_transport_action(&mut self, action: PlaybackAction, ctx: &egui::Context) {

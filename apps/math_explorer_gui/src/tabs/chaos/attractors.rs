@@ -374,7 +374,23 @@ impl InteractiveTool for AttractorPlotter {
     }
 
     fn has_finite_parameters(&self) -> bool {
-        !self.diverged() && self.is_finite_state()
+        let lorenz_ok = self.mode != AttractorMode::Lorenz
+            || (self.system.sigma.is_finite()
+                && self.system.rho.is_finite()
+                && self.system.beta.is_finite());
+        self.twin_cfg.is_finite()
+            && lorenz_ok
+            && self.dt.is_finite()
+            && self.tube_radius.is_finite()
+            && self.flow_bank.param_slice().iter().all(|x| x.is_finite())
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        self.attractor_divergence_status()
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        self.apply_attractor_recovery(action)
     }
 
     fn save_state(&self) -> Option<String> {

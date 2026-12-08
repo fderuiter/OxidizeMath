@@ -261,23 +261,8 @@ impl GalacticOrbitSimulator {
 
 impl FiniteStateGuard for GalacticOrbitSimulator {
     fn is_finite_state(&self) -> bool {
-        let c = &self.cfg;
-        [
-            c.distance_mpc,
-            c.gas_fraction,
-            c.disk_scale_kpc,
-            c.halo_log10_mass,
-            c.halo_scale_kpc,
-            c.halo_concentration,
-            c.dt_myr,
-            c.tidal_tangential_ratio,
-        ]
-        .into_iter()
-        .all(f64::is_finite)
-            && c.dt_myr > 0.0
-            && c.audio.validate().is_ok()
-            && is_valid_bh_config(&c.central_bh)
-            && c.lens_overlay.is_valid()
+        InteractiveTool::has_finite_parameters(self)
+            && self.cfg.lens_overlay.is_valid()
             && self.system.particles().iter().all(|p| {
                 p.x_kpc.is_finite()
                     && p.y_kpc.is_finite()
@@ -325,7 +310,28 @@ impl InteractiveTool for GalacticOrbitSimulator {
         self.revision
     }
     fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
+        let c = &self.cfg;
+        [
+            c.distance_mpc,
+            c.gas_fraction,
+            c.disk_scale_kpc,
+            c.halo_log10_mass,
+            c.halo_scale_kpc,
+            c.halo_concentration,
+            c.dt_myr,
+            c.tidal_tangential_ratio,
+        ]
+        .into_iter()
+        .all(f64::is_finite)
+            && c.dt_myr > 0.0
+            && c.audio.validate().is_ok()
+            && is_valid_bh_config(&c.central_bh)
+    }
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
     fn clamp_parameters(&mut self) -> bool {
         FiniteStateGuard::clamp_parameters(self);

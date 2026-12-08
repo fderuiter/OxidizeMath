@@ -254,7 +254,26 @@ impl InteractiveTool for RotationCurveExplorer {
         self.revision
     }
     fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
+        let c = &self.cfg;
+        [
+            c.distance_mpc,
+            c.abs_magnitude_v,
+            c.gas_fraction,
+            c.disk_scale_kpc,
+            c.halo_log10_mass,
+            c.halo_scale_kpc,
+            c.halo_concentration,
+            c.max_radius_kpc,
+        ]
+        .into_iter()
+        .all(f64::is_finite)
+            && c.relativity.is_valid()
+    }
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
     fn clamp_parameters(&mut self) -> bool {
         FiniteStateGuard::clamp_parameters(self);

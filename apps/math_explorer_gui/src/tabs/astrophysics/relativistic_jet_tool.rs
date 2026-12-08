@@ -256,7 +256,28 @@ impl InteractiveTool for RelativisticJetBeamingLab {
         ExportCapabilities::plot()
     }
     fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
+        let c = &self.cfg;
+        [
+            c.bulk_beta,
+            c.viewing_angle_deg,
+            c.disk_r_over_rs,
+            c.disk_inclination_deg,
+            c.electron_index_p,
+            c.electron_log10_gamma,
+            c.upstream_log10_ub,
+            c.adiabatic_index,
+            c.intrinsic_signal_counts,
+            c.background_counts_off,
+            c.exposure_ratio,
+        ]
+        .into_iter()
+        .all(f64::is_finite)
+    }
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
     fn clamp_parameters(&mut self) -> bool {
         FiniteStateGuard::clamp_parameters(self);

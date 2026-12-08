@@ -329,7 +329,14 @@ impl InteractiveTool for CorticalMorphometryTool {
             && (0.0..=30.0).contains(&self.mri_noise_level)
             && (0.0..=1.5).contains(&self.atrophy_effect_mm)
             && self.camera.is_valid()
-            && self.cache.are_meshes_finite()
+    }
+
+    fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
 
     fn clamp_parameters(&mut self) -> bool {

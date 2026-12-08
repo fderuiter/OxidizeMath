@@ -100,6 +100,8 @@ mod plot_persistence_session_tests;
 mod plot_persistence_tests;
 pub mod raster_brush;
 pub mod recovery;
+#[cfg(all(test, feature = "physics", feature = "biology", feature = "ai"))]
+mod recovery_centralization_tests;
 #[cfg(test)]
 mod recovery_tests;
 #[cfg(any(feature = "physics", feature = "pure_math"))]
@@ -224,6 +226,14 @@ pub trait InteractiveTool {
     /// Direct numeric parameter finiteness hook without JSON serialization.
     fn has_finite_parameters(&self) -> bool {
         true
+    }
+    /// Reports active runtime solver divergence or worker fault state without JSON serialization.
+    fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
+        None
+    }
+    /// Applies a framework-dispatched recovery action directly on the tool, returning `true` when handled.
+    fn apply_runtime_recovery(&mut self, _action: RecoveryAction) -> bool {
+        false
     }
     /// Named scalar observables exposed to the Challenge HUD and `math_commons::ast` evaluator.
     fn observables(&self) -> Vec<(&'static str, f64)> {

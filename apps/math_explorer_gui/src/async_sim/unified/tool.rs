@@ -144,12 +144,26 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
         self.stepped_snapshot = None;
     }
 
+    pub(super) fn sync_or_recover_command(
+        &mut self,
+        cmd: Option<SimCommand>,
+    ) -> Result<bool, crate::async_sim::SimCommandError> {
+        let params = Arc::clone(&self.params);
+        let sculpt = Arc::clone(&self.sculpt_state);
+        let formula = Arc::clone(&self.shared_formula);
+        let obstacle_rle = Arc::clone(&self.obstacle_rle);
+        self.controller.sync_or_recover(cmd, || {
+            UnifiedSimRunner::<M>::with_shared_and_obstacles(params, sculpt, formula, obstacle_rle)
+        })
+    }
+
     pub(super) fn refresh_paused_simulation(&mut self, ctx: Option<&egui::Context>) {
-        if self.controller.state().is_ready() {
+        let recovered = self.sync_or_recover_command(None).unwrap_or(false);
+        if recovered || self.controller.state().is_ready() {
             self.clear_stepped_state();
-            let _ = self.controller.send_command(SimCommand::Custom(
+            let _ = self.sync_or_recover_command(Some(SimCommand::Custom(
                 super::SYNC_PARAMETERS_COMMAND.to_string(),
-            ));
+            )));
             self.dirty = true;
             if let Some(c) = ctx {
                 c.request_repaint();
@@ -168,7 +182,7 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
         *self.obstacle_rle.write().unwrap_or_else(|e| e.into_inner()) = None;
         self.clear_stepped_state();
         for cmd in commands {
-            let _ = self.controller.send_command(cmd);
+            let _ = self.sync_or_recover_command(Some(cmd));
         }
         self.dirty = true;
         if let Some(ext) = &self.ui_extension {
@@ -327,10 +341,18 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
                     .is_none_or(|v| v.is_finite() && (c.min..=c.max).contains(v))
             })
             && formula_ok
-            && !matches!(
-                self.controller.state(),
-                crate::async_sim::SimWorkerState::Faulted
-            )
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.controller.state(),
+            self.controller.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        self.handle_recovery_action(action, None);
+        true
     }
 
     fn save_state(&self) -> Option<String> {

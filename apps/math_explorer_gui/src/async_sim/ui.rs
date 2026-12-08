@@ -69,6 +69,24 @@ fn render_fault_frame(
     chosen
 }
 
+/// Returns a structured `DiagnosticReport` when a worker is faulted or carries a diagnostic.
+pub fn worker_divergence_status(
+    state: SimWorkerState,
+    report: Option<&DiagnosticReport>,
+) -> Option<DiagnosticReport> {
+    if let Some(diag) = report {
+        return Some(diag.clone());
+    }
+    state.is_faulted().then(|| {
+        DiagnosticReport::new(
+            0.0,
+            0,
+            "worker",
+            "Background simulation worker faulted or disconnected.",
+        )
+    })
+}
+
 /// Renders a fault banner when a simulation worker is in `SimWorkerState::Faulted`
 /// or carries a solver `DiagnosticReport`.
 pub fn render_worker_fault_banner(

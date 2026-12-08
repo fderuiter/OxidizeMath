@@ -375,7 +375,8 @@ fn test_custom_ast_map_divergence_triggers_state_guard_rollback() {
         tool.math_input.set_expression("x^2 + 100");
         tool.recompute();
         assert!(tool.custom_eval_error.is_some());
-        assert!(!tool.has_finite_parameters());
+        assert!(tool.has_finite_parameters());
+        assert!(tool.runtime_divergence_status().is_some());
     }
     let _ = ctx.run(screen_input(Vec::new()), |c| fw.show(c, "chaos"));
     assert!(fw.is_diverged());
