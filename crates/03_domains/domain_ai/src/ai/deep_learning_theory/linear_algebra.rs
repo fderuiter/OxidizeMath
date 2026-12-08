@@ -1,4 +1,4 @@
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use rand::distributions::{Distribution, Uniform};
 
 /// Represents a scalar value (x \in \mathbb{R}).

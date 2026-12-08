@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
+use engine_linalg::Vec3 as Vector3;
 use math_explorer::pure_math::differential_geometry::surface::ParametricSurface;
-use nalgebra::Vector3;
 use oxidize_core::mesh::{Mesh, Point3D};
 use std::f64::consts::{PI, TAU};
 

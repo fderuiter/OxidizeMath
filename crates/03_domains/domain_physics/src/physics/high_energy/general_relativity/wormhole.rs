@@ -1,6 +1,6 @@
 //! Zero-tidal-force traversable Morris-Thorne wormhole (`StaticMetric<3>`) and 3D embeddings.
 
-use nalgebra::{SMatrix, SVector};
+use math_scalars::{StaticMat as SMatrix, StaticVec as SVector};
 use pure_math::pure_math::tensor::{StaticMetric, TensorError};
 
 use crate::error::HighEnergyError;
@@ -106,28 +106,25 @@ impl MorrisThorneWormhole {
 
 impl StaticMetric<3> for MorrisThorneWormhole {
     #[verified_engine::verified]
-    fn metric_at(&self, point: &SVector<f64, 3>) -> Result<SMatrix<f64, 3, 3>, TensorError> {
+    fn metric_at(&self, point: &SVector<f64, 3>) -> Result<SMatrix<f64, 3>, TensorError> {
         if !self.is_regular_at(point) {
             return Err(TensorError::SingularMetric);
         }
         let l = point[1];
         let r2 = self.throat_radius * self.throat_radius + l * l;
-        Ok(SMatrix::<f64, 3, 3>::new(
+        Ok(SMatrix::<f64, 3>::new(
             -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, r2,
         ))
     }
 
     #[verified_engine::verified]
-    fn inverse_metric_at(
-        &self,
-        point: &SVector<f64, 3>,
-    ) -> Result<SMatrix<f64, 3, 3>, TensorError> {
+    fn inverse_metric_at(&self, point: &SVector<f64, 3>) -> Result<SMatrix<f64, 3>, TensorError> {
         if !self.is_regular_at(point) {
             return Err(TensorError::SingularMetric);
         }
         let l = point[1];
         let r2 = self.throat_radius * self.throat_radius + l * l;
-        Ok(SMatrix::<f64, 3, 3>::new(
+        Ok(SMatrix::<f64, 3>::new(
             -1.0,
             0.0,
             0.0,
@@ -141,19 +138,16 @@ impl StaticMetric<3> for MorrisThorneWormhole {
     }
 
     #[verified_engine::verified]
-    fn christoffel_at(
-        &self,
-        point: &SVector<f64, 3>,
-    ) -> Result<[SMatrix<f64, 3, 3>; 3], TensorError> {
+    fn christoffel_at(&self, point: &SVector<f64, 3>) -> Result<[SMatrix<f64, 3>; 3], TensorError> {
         if !self.is_regular_at(point) {
             return Err(TensorError::SingularMetric);
         }
         let l = point[1];
         let r2 = self.throat_radius * self.throat_radius + l * l;
-        let gamma_t = SMatrix::<f64, 3, 3>::zeros();
-        let mut gamma_l = SMatrix::<f64, 3, 3>::zeros();
+        let gamma_t = SMatrix::<f64, 3>::zeros();
+        let mut gamma_l = SMatrix::<f64, 3>::zeros();
         gamma_l[(2, 2)] = -l;
-        let mut gamma_phi = SMatrix::<f64, 3, 3>::zeros();
+        let mut gamma_phi = SMatrix::<f64, 3>::zeros();
         let ratio = l / r2;
         gamma_phi[(1, 2)] = ratio;
         gamma_phi[(2, 1)] = ratio;

@@ -5,10 +5,10 @@
 
 use crate::ai::sds::rendering::{NeRFModel, RayBundle};
 use crate::ai::sds::training::DifferentiableNeRF;
+use engine_linalg::nalgebra::{DMatrix, Vector3};
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity, TapeSlice, tape_workspace_bytes};
 use math_memory::{OwnedByteArena, SolverWorkspace};
 use math_scalars::{ComplexField, RealField};
-use nalgebra::{DMatrix, Vector3};
 
 /// Concrete differentiable Neural Radiance Field $(\mathbf{x}, \mathbf{d}) \mapsto (\sigma, \mathbf{c})$
 /// trained end-to-end via [`ReverseTape::volume_ray_march`].

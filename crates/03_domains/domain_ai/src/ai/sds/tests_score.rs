@@ -1,6 +1,6 @@
 use crate::ai::sds::score::classifier_free_guidance;
 use approx::assert_relative_eq;
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 #[test]
 #[verified_engine::verified]

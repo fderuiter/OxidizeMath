@@ -2,7 +2,7 @@
 //! and exact 10,000-step log-domain Viterbi decoding equivalence.
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::statistics::markov::hmm::{
     BaumWelchConfig, BaumWelchWorkspace, HiddenMarkovModel, ViterbiWorkspace,

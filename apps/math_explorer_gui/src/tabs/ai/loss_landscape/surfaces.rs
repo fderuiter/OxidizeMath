@@ -6,7 +6,7 @@
 pub use super::evaluator::SurfaceEvaluator;
 use crate::camera::Camera3D;
 use eframe::egui::{self, Color32};
-use nalgebra::Vector2;
+use engine_linalg::Vec2 as Vector2;
 
 pub const MAX_SCULPT_BUMPS: usize = 32;
 pub const SCULPT_AMP_MIN: f64 = -20.0;

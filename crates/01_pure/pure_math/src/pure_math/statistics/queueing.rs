@@ -2,7 +2,7 @@
 //! truncated CTMC generator construction, and zero-allocation event trajectories.
 
 use crate::pure_math::statistics::markov::ctmc::ContinuousMarkovChain;
-use nalgebra::DMatrix;
+use math_scalars::DenseMatrix as DMatrix;
 use oxidize_core::rng::OxidizeRng;
 use rand::Rng;
 use thiserror::Error;

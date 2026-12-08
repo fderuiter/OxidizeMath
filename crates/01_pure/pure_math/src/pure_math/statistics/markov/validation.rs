@@ -1,7 +1,7 @@
 use crate::error::MarkovError;
 /// Type alias `Result` used across this module.
 pub type Result<T> = std::result::Result<T, MarkovError>;
-use nalgebra::{DMatrix, DVector, RealField};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector, RealField};
 use num_traits::ToPrimitive;
 
 /// Validates that a matrix is row-stochastic.
@@ -9,7 +9,7 @@ use num_traits::ToPrimitive;
 pub fn validate_stochastic_matrix<T: RealField + Copy + ToPrimitive>(
     matrix: &DMatrix<T>,
 ) -> Result<()> {
-    let tolerance = T::from_f64(math_commons::registry::TOLERANCE_HIGH).unwrap();
+    let tolerance = T::from_f64(math_commons::registry::TOLERANCE_HIGH);
     let one = T::one();
     let zero = T::zero();
 
@@ -17,20 +17,14 @@ pub fn validate_stochastic_matrix<T: RealField + Copy + ToPrimitive>(
         for j in 0..matrix.ncols() {
             let p = matrix[(i, j)];
             if !p.is_finite() || p < zero || p > one {
-                return Err(MarkovError::InvalidProbability {
-                    value: p.to_f64().unwrap_or(f64::NAN),
-                });
+                return Err(MarkovError::InvalidProbability { value: p.to_f64() });
             }
         }
 
         let row_sum: T = matrix.row(i).iter().fold(zero, |acc, &x| acc + x);
         if (row_sum - one).abs() > tolerance {
             return Err(MarkovError::NotStochastic {
-                reason: format!(
-                    "Row {} sums to {} instead of 1.0",
-                    i,
-                    row_sum.to_f64().unwrap_or(f64::NAN)
-                ),
+                reason: format!("Row {} sums to {} instead of 1.0", i, row_sum.to_f64()),
             });
         }
     }
@@ -43,25 +37,20 @@ pub fn validate_stochastic_matrix<T: RealField + Copy + ToPrimitive>(
 pub fn validate_probability_vector<T: RealField + Copy + ToPrimitive>(
     vec: &DVector<T>,
 ) -> Result<()> {
-    let tolerance = T::from_f64(math_commons::registry::TOLERANCE_HIGH).unwrap();
+    let tolerance = T::from_f64(math_commons::registry::TOLERANCE_HIGH);
     let one = T::one();
     let zero = T::zero();
 
     for &p in vec.iter() {
         if !p.is_finite() || p < zero || p > one {
-            return Err(MarkovError::InvalidProbability {
-                value: p.to_f64().unwrap_or(f64::NAN),
-            });
+            return Err(MarkovError::InvalidProbability { value: p.to_f64() });
         }
     }
 
     let sum: T = vec.iter().fold(zero, |acc, &x| acc + x);
     if (sum - one).abs() > tolerance {
         return Err(MarkovError::NotStochastic {
-            reason: format!(
-                "Vector sums to {} instead of 1.0",
-                sum.to_f64().unwrap_or(f64::NAN)
-            ),
+            reason: format!("Vector sums to {} instead of 1.0", sum.to_f64()),
         });
     }
 
@@ -73,7 +62,7 @@ pub fn validate_probability_vector<T: RealField + Copy + ToPrimitive>(
 pub fn validate_generator_matrix<T: RealField + Copy + ToPrimitive>(
     generator: &DMatrix<T>,
 ) -> Result<()> {
-    let tolerance = T::from_f64(math_commons::registry::TOLERANCE_HIGH).unwrap();
+    let tolerance = T::from_f64(math_commons::registry::TOLERANCE_HIGH);
     let zero = T::zero();
 
     for i in 0..generator.nrows() {
@@ -90,11 +79,7 @@ pub fn validate_generator_matrix<T: RealField + Copy + ToPrimitive>(
         let row_sum: T = generator.row(i).iter().fold(zero, |acc, &x| acc + x);
         if row_sum.abs() > tolerance {
             return Err(MarkovError::InvalidGenerator {
-                reason: format!(
-                    "Row {} sums to {} instead of 0.0",
-                    i,
-                    row_sum.to_f64().unwrap_or(f64::NAN)
-                ),
+                reason: format!("Row {} sums to {} instead of 0.0", i, row_sum.to_f64()),
             });
         }
 
@@ -105,7 +90,7 @@ pub fn validate_generator_matrix<T: RealField + Copy + ToPrimitive>(
                     "Diagonal element G[{},{}] = {} must be non-positive",
                     i,
                     i,
-                    generator[(i, i)].to_f64().unwrap_or(f64::NAN)
+                    generator[(i, i)].to_f64()
                 ),
             });
         }
@@ -120,7 +105,7 @@ pub fn validate_generator_matrix<T: RealField + Copy + ToPrimitive>(
                             "Off-diagonal element G[{},{}] = {} must be non-negative",
                             i,
                             j,
-                            rate.to_f64().unwrap_or(f64::NAN)
+                            rate.to_f64()
                         ),
                     });
                 }

@@ -237,7 +237,7 @@ fn test_schwarzschild_and_halo_lensing_jacobians_shadow_and_caustics_zero_alloc(
         tangential_critical_radius_kpc,
     };
     use domain_physics::physics::high_energy::general_relativity::SchwarzschildBlackHole;
-    use nalgebra::Vector2;
+    use engine_linalg::nalgebra::Vector2;
 
     let bh = SchwarzschildBlackHole::new(1.0e8 * math_commons::constants::SOLAR_MASS)
         .expect("valid black hole");

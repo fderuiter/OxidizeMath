@@ -1,4 +1,4 @@
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 use serde::de::{self, SeqAccess, Visitor};
 use serde::ser::SerializeSeq;
 use serde::{Deserializer, Serializer};

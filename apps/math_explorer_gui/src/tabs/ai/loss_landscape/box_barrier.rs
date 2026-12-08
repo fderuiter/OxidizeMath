@@ -11,8 +11,8 @@ use crate::camera::Scene3DBuilder;
 use crate::framework::enforce_ordered_drag_range;
 use eframe::egui::{self, Stroke};
 use egui_plot::{Line, LineStyle, MarkerShape, PlotPoints, PlotUi, Points};
+use engine_linalg::nalgebra::Point3;
 use math_explorer::pure_math::analysis::optimization::project_box_in_place;
-use nalgebra::Point3;
 
 /// Optional 2D box-constraint barrier configuration for [`LossLandscapeTool`].
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]

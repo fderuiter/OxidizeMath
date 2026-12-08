@@ -9,7 +9,7 @@
 //!
 //! Note: This differs from standard mathematical spherical conventions.
 
-use nalgebra::{Point3, Rotation3, Translation3};
+use engine_linalg::{Mat3, Point3, Vec3};
 
 /// A raw detection point in spherical/sensor space.
 #[derive(Debug, Clone, Copy)]
@@ -72,15 +72,15 @@ impl AngleFftConfig {
 #[derive(Debug, Clone)]
 pub struct SensorToPatientTransform {
     /// Rotation matrix ($R_{3\times3}$).
-    pub rotation: Rotation3<f64>,
+    pub rotation: Mat3<f64>,
     /// Translation vector ($T_{3\times1}$).
-    pub translation: Translation3<f64>,
+    pub translation: Vec3<f64>,
 }
 
 impl SensorToPatientTransform {
     /// Creates a new transformation from a rotation and translation.
     #[verified_engine::verified]
-    pub fn new(rotation: Rotation3<f64>, translation: Translation3<f64>) -> Self {
+    pub fn new(rotation: Mat3<f64>, translation: Vec3<f64>) -> Self {
         Self {
             rotation,
             translation,
@@ -92,7 +92,7 @@ impl SensorToPatientTransform {
     /// $$ P_P = R \cdot P_S + T $$
     #[verified_engine::verified]
     pub fn transform_point(&self, point_sensor: &Point3<f64>) -> Point3<f64> {
-        self.translation * (self.rotation * point_sensor)
+        Point3::from_coords(self.rotation * point_sensor.coords + self.translation)
     }
 }
 

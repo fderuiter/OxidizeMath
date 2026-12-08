@@ -110,7 +110,7 @@ pub fn recompute_kelly(
 fn eval_scaled_frontier(
     weights: &[f64],
     mu: &[f64],
-    cov: &math_explorer::nalgebra::DMatrix<f64>,
+    cov: &engine_linalg::nalgebra::DMatrix<f64>,
     r: f64,
 ) -> Vec<PlotPoint> {
     let mut scaled = vec![0.0; mu.len()];
@@ -130,7 +130,7 @@ fn eval_scaled_frontier(
 fn populate_kelly_frontiers(
     out: &mut KellyEngineCache,
     mu: &[f64],
-    cov: &math_explorer::nalgebra::DMatrix<f64>,
+    cov: &engine_linalg::nalgebra::DMatrix<f64>,
     r: f64,
 ) {
     if let Some(ref cov_sol) = out.cov_kelly {
@@ -154,7 +154,7 @@ fn populate_tail_metrics(
     out: &mut KellyEngineCache,
     state: &PortfolioWorkbenchState,
     mu: &[f64],
-    cov: &math_explorer::nalgebra::DMatrix<f64>,
+    cov: &engine_linalg::nalgebra::DMatrix<f64>,
     imported: Option<&ImportedDatasetSummary>,
 ) {
     let Ok(spec) = PortfolioHorizonSpec::new(state.risk_free_rate, state.bankroll, state.horizon)

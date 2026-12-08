@@ -7,10 +7,10 @@ use crate::async_sim::atlas::{
     RegimeCartographer,
 };
 use eframe::egui;
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use math_explorer::physics::chaos::metrics::lorenz_lyapunov;
 use math_explorer::pure_math::analysis::ode::{RungeKutta4, SolverExt};
-use nalgebra::Vector3;
 use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};

@@ -1,4 +1,4 @@
-use nalgebra::{DMatrix, Matrix4, Vector3};
+use engine_linalg::nalgebra::{DMatrix, Matrix4, Vector3};
 use rand::Rng;
 use std::f64::consts::PI;
 
@@ -142,7 +142,9 @@ pub fn try_generate_ray_bundle(
     let aspect_ratio = width as f64 / height as f64;
     let half_height = (fov_y / 2.0).tan();
     let half_width = aspect_ratio * half_height;
-    let origin = pose.transform_point(&nalgebra::Point3::origin()).coords;
+    let origin = pose
+        .transform_point(&engine_linalg::nalgebra::Point3::origin())
+        .coords;
 
     for x in 0..width {
         for y in 0..height {

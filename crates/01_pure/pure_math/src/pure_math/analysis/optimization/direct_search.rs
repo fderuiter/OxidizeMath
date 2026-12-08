@@ -2,7 +2,7 @@
 //! vertex buffers and zero heap allocations inside [`NelderMeadSolver::solve_with_workspace`].
 
 use super::OptimizationError;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Configuration for [`NelderMeadSolver`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -228,10 +228,10 @@ fn step_nelder_mead_simplex<F: FnMut(&[f64]) -> f64>(
 ///
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::DVector;
+/// use math_explorer::math_scalars::DenseVector;
 /// use math_explorer::pure_math::analysis::optimization::{NelderMeadConfig, NelderMeadSolver};
 ///
-/// let x0 = DVector::from_vec(vec![-1.2, 1.0]);
+/// let x0 = DenseVector::from_vec(vec![-1.2, 1.0]);
 /// let sol = NelderMeadSolver::new(NelderMeadConfig::default())
 ///     .solve(|x| (1.0 - x[0]).powi(2) + 100.0 * (x[1] - x[0] * x[0]).powi(2), &x0)
 ///     .unwrap();

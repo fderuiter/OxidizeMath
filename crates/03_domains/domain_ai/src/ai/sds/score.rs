@@ -1,4 +1,4 @@
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 /// Module 3.1: Text Encoding
 /// Input: Text Prompt y.

@@ -1,6 +1,6 @@
 //! Integration tests for autoencoder.
 use domain_climate::climate::autoencoder::Autoencoder;
-use nalgebra::DVector;
+use engine_linalg::nalgebra::DVector;
 use pure_math::pure_math::analysis::optimization::{SGD, Trainable};
 
 #[test]
@@ -101,7 +101,7 @@ fn test_autoencoder_gradient_finite_difference() {
 #[verified_engine::verified]
 fn test_conv_layer_analytical_gradient() {
     use domain_climate::climate::autoencoder::ConvLayer;
-    use nalgebra::DMatrix;
+    use engine_linalg::nalgebra::DMatrix;
 
     let mut layer = ConvLayer::new(2, 3);
     layer.kernel.fill(0.2);
@@ -136,7 +136,7 @@ fn test_conv_layer_analytical_gradient() {
 #[verified_engine::verified]
 fn test_conv_layer_edge_cases() {
     use domain_climate::climate::autoencoder::ConvLayer;
-    use nalgebra::DMatrix;
+    use engine_linalg::nalgebra::DMatrix;
 
     let mut layer = ConvLayer::new(2, 3);
     let initial_kernel = layer.kernel.clone();

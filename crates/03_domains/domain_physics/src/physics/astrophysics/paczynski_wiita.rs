@@ -27,7 +27,6 @@
 use std::f64::consts::FRAC_PI_2;
 
 use math_commons::constants::{C, SOLAR_MASS};
-use nalgebra::SVector;
 use pure_math::pure_math::tensor::christoffel_symbols_fixed;
 
 use crate::error::HighEnergyError;
@@ -232,7 +231,7 @@ pub fn validate_christoffel_radial_connection(
         6.0
     };
     let r = ratio * rs;
-    let point = SVector::<f64, 4>::new(0.0, r, FRAC_PI_2, 0.0);
+    let point = math_scalars::StaticVec::<f64, 4>::new(0.0, r, FRAC_PI_2, 0.0);
     let gammas =
         christoffel_symbols_fixed(bh, &point).map_err(|_| HighEnergyError::InvalidRadius {
             radius: r,

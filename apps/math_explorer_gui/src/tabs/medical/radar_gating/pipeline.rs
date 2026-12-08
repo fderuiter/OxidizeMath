@@ -10,6 +10,7 @@ use super::spectra::{
 };
 use super::state::RadarGatingState;
 use crate::tabs::medical::link_bus::GatingTelemetry;
+use engine_linalg::Point3;
 use math_explorer::physics::medical::evaluation::{
     pearson_correlation, root_mean_square_error, spatial_accuracy_error,
 };
@@ -19,7 +20,6 @@ use math_explorer::physics::medical::radar_gating::{
     BeamState, BiQuadraticSurface, ConstantVelocityModel, EllipticalFilter, GatingLogic,
     PhaseUnwrapper, TrackingFilter,
 };
-use nalgebra::Point3;
 use num_complex::Complex;
 use oxidize_core::rng::{sample_closed_open, OxidizeRng};
 use std::f64::consts::PI;

@@ -1,6 +1,7 @@
 //! Thin twin-plant adapters (`LorenzSystem`, `SEIRModel`, `PkClosedLoopTwin`) over `domain_applied`.
 
 use super::state::{ClosedLoopState, PlantKind};
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::applied::algorithms::kalman::{
     seir_rhs_and_jac, FastEkf, LorenzKalmanModel, SeirKalmanModel,
 };
@@ -16,7 +17,6 @@ pub use math_explorer::applied::engineering::{
 };
 use math_explorer::epidemiology::compartmental::{SEIRModel, SEIRState};
 use math_explorer::medicine::pharmacokinetics::{PkClosedLoopConfig, PkClosedLoopTwin};
-use math_explorer::nalgebra::Vector3;
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
 use math_explorer::pure_math::analysis::ode::{RungeKutta4, TimeStepper};
 use math_explorer::rng::{sample_standard_normal_f64, OxidizeRng};
@@ -132,12 +132,14 @@ impl LorenzPlantTwin {
         self.controlled.step_with(&mut self.solver_ctrl, dt);
         self.uncontrolled.step_with(&mut self.solver_open, dt);
         self.time += dt;
+        let ctrl_v = self.controlled.state.vec;
+        let open_v = self.uncontrolled.state.vec;
         observe_and_score_upo_step(
             &mut self.ekf,
             &self.upo_points,
             &self.upo_vel,
-            self.controlled.state.vec,
-            self.uncontrolled.state.vec,
+            engine_linalg::Vec3::new(ctrl_v.x, ctrl_v.y, ctrl_v.z),
+            engine_linalg::Vec3::new(open_v.x, open_v.y, open_v.z),
             self.time,
             delta_rho,
             u_max,

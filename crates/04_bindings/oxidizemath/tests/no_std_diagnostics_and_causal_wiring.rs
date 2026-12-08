@@ -209,7 +209,7 @@ mod full_domain_wiring {
 
     struct FailingOptimizer;
 
-    impl<T: oxidizemath::nalgebra::RealField + Copy>
+    impl<T: oxidizemath::prelude::RealField + Copy>
         oxidizemath::pure_math::analysis::optimization::Optimizer<
             T,
             (
@@ -224,8 +224,8 @@ mod full_domain_wiring {
                 usize,
                 oxidizemath::pure_math::analysis::optimization::ParamType,
             ),
-            _param: &mut oxidizemath::nalgebra::DMatrix<T>,
-            _grad: &oxidizemath::nalgebra::DMatrix<T>,
+            _param: &mut oxidizemath::DenseMatrix<T>,
+            _grad: &oxidizemath::DenseMatrix<T>,
         ) -> Result<(), oxidizemath::error::OptimizationError> {
             Err(oxidizemath::error::OptimizationError::ConversionError)
         }
@@ -236,8 +236,8 @@ mod full_domain_wiring {
                 usize,
                 oxidizemath::pure_math::analysis::optimization::ParamType,
             ),
-            _param: &mut oxidizemath::nalgebra::DVector<T>,
-            _grad: &oxidizemath::nalgebra::DVector<T>,
+            _param: &mut oxidizemath::DenseVector<T>,
+            _grad: &oxidizemath::DenseVector<T>,
         ) -> Result<(), oxidizemath::error::OptimizationError> {
             Err(oxidizemath::error::OptimizationError::ConversionError)
         }
@@ -245,6 +245,7 @@ mod full_domain_wiring {
 
     #[test]
     fn ai_optimization_methods_convert_into_ai_error_via_question_mark() {
+        use oxidizemath::DenseVector;
         use oxidizemath::ai::deep_learning_theory::cycle::TrainingLoop;
         use oxidizemath::ai::deep_learning_theory::model::{Trainable, TwoLayerMLP};
         use oxidizemath::nalgebra::DVector;
@@ -252,8 +253,8 @@ mod full_domain_wiring {
         let run_mlp = || -> Result<(), AIError> {
             let mut mlp = TwoLayerMLP::new(2, 3, 2);
             let mut opt = FailingOptimizer;
-            let x = DVector::from_vec(vec![1.0, 0.5]);
-            let grad = DVector::from_vec(vec![0.1, -0.1]);
+            let x = DenseVector::from_vec(vec![1.0, 0.5]);
+            let grad = DenseVector::from_vec(vec![0.1, -0.1]);
             mlp.backward_update(&x, &grad, &mut opt)?;
             Ok(())
         };
@@ -269,9 +270,10 @@ mod full_domain_wiring {
 
     #[test]
     fn climate_optimization_methods_convert_into_climate_error_via_question_mark() {
+        use oxidizemath::DenseVector;
         use oxidizemath::climate::autoencoder::{Autoencoder, ConvLayer};
         use oxidizemath::climate::predictor::Predictor;
-        use oxidizemath::nalgebra::{DMatrix, DVector};
+        use oxidizemath::nalgebra::DMatrix;
         use oxidizemath::pure_math::analysis::optimization::Trainable;
 
         let check_conv = || -> Result<DMatrix<f32>, ClimateError> {
@@ -284,16 +286,16 @@ mod full_domain_wiring {
         let check_ae = || -> Result<(), ClimateError> {
             let mut ae = Autoencoder::new(2, 3);
             let mut opt = FailingOptimizer;
-            let x = DVector::from_element(2, 1.0_f32);
-            let g = DVector::from_element(2, 0.5_f32);
+            let x = DenseVector::from_element(2, 1.0_f32);
+            let g = DenseVector::from_element(2, 0.5_f32);
             ae.backward_update(&x, &g, &mut opt)?;
             Ok(())
         };
         let check_pred = || -> Result<(), ClimateError> {
             let mut pred = Predictor::new(4, 2);
             let mut opt = FailingOptimizer;
-            let x = DVector::from_element(4, 1.0_f32);
-            let g = DVector::from_element(2, 0.5_f32);
+            let x = DenseVector::from_element(4, 1.0_f32);
+            let g = DenseVector::from_element(2, 0.5_f32);
             pred.backward_update(&x, &g, &mut opt)?;
             Ok(())
         };
@@ -398,7 +400,7 @@ mod full_domain_wiring {
 
     #[test]
     fn physics_general_relativity_static_metric_methods_convert_via_question_mark() {
-        use oxidizemath::nalgebra::SVector;
+        use oxidizemath::engine_linalg::StaticVec as SVector;
         use oxidizemath::physics::high_energy::general_relativity::{
             KerrEquatorialMetric, MorrisThorneWormhole, SchwarzschildBlackHole,
         };

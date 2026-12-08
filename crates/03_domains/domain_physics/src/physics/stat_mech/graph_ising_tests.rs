@@ -1,5 +1,5 @@
 use super::*;
-use nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
 use verified_engine::engine::VerifiedEngine;
 

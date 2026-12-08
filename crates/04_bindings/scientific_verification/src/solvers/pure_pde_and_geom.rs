@@ -1,7 +1,7 @@
 use crate::mms::{SolverCertificate, ols_convergence_order};
+use engine_linalg::{Point3, StaticVec as SVector};
 use engine_pde::FusedStencilStepper;
 use math_commons::math_kernel::types::{StepSize, flatten_2d_index};
-use nalgebra::{Point3, SVector};
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::analysis::integration::Trapezoidal;
 use pure_math::pure_math::analysis::ode::{ArrayState, RungeKutta4};

@@ -20,8 +20,8 @@ pub mod __doctest_facade {
     }
     pub use crate::climate;
     pub use ::pure_math::__doctest_facade::{
-        ast, constants, diagnostics, math_kernel, math_types, mesh, nalgebra, num_complex,
-        petgraph, poi, primitives, pure_math, rand, registry, rng, series, wigner,
+        ast, constants, diagnostics, math_kernel, math_types, mesh, num_complex, petgraph, poi,
+        primitives, pure_math, rand, registry, rng, series, wigner,
     };
 }
 

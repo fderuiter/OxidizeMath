@@ -3,7 +3,7 @@
 mod tests {
     use super::super::model::HiddenMarkovModel;
     use approx::assert_relative_eq;
-    use nalgebra::{DMatrix, DVector};
+    use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
     #[test]
     #[verified_engine::verified]

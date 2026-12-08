@@ -1,7 +1,7 @@
 // [cite:chaos_theory]
 //! Continuous Chaos (The Lorenz System)
 
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 use pure_math::pure_math::analysis::ode::{OdeSystem, Solver, TimeStepper};
 use scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;

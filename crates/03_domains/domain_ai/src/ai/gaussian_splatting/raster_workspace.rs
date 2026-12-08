@@ -3,9 +3,9 @@
 // [cite:gaussian_splatting]
 
 use bytemuck::{Pod, Zeroable};
+use engine_linalg::nalgebra::Vector3;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
-use nalgebra::Vector3;
 
 /// Edge length (in pixels) of each square CPU rasterization tile (`16 × 16 = 256` pixels).
 pub const SPLAT_TILE_DIM: usize = 16;

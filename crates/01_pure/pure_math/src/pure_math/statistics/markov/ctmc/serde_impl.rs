@@ -3,7 +3,7 @@
 
 use super::ContinuousMarkovChain;
 use crate::pure_math::statistics::markov::validation::{matrix_to_rows, rows_to_matrix};
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 use serde::ser::SerializeStruct;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};

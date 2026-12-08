@@ -4,7 +4,7 @@
 
 use super::KnotError;
 use crate::pure_math::algebra::BraidWord;
-use nalgebra::Point3;
+use math_scalars::Point3;
 use std::f64::consts::TAU;
 
 /// A collection of smooth closed 3D curves representing a knot (`components.len() == 1`)

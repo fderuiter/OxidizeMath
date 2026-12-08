@@ -175,6 +175,18 @@ impl<'a, T: Scalar> DenseView<'a, T> {
         Ok(Self { data, nrows, ncols })
     }
 
+    /// Borrows an owned [`math_scalars::DenseMatrix`] as an immutable row-major [`DenseView`].
+    #[cfg(feature = "alloc")]
+    #[inline]
+    #[must_use]
+    pub fn from_matrix(mat: &'a math_scalars::DenseMatrix<T>) -> Self {
+        Self {
+            data: mat.as_slice(),
+            nrows: mat.nrows(),
+            ncols: mat.ncols(),
+        }
+    }
+
     /// Number of rows.
     #[inline]
     pub const fn nrows(&self) -> usize {

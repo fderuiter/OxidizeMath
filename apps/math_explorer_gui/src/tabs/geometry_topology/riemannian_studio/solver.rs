@@ -334,7 +334,7 @@ impl RiemannianSimulationEngine {
                 .get_mut(gi)
                 .and_then(|r| r.get_mut(gj))
             {
-                *slot = nalgebra::Point3::new(
+                *slot = engine_linalg::Point3::new(
                     geom.positions[v][0],
                     geom.positions[v][1],
                     geom.positions[v][2],

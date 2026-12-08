@@ -3,13 +3,13 @@ use super::kspace_types::{
     KSpaceMaskPreset, MriKSpaceSharedParams, MriKSpaceToolState, PhantomPreset, ISOCHROMAT_COUNT,
     MAX_TRAJECTORY_POINTS, STUDIO_FOV_METERS,
 };
+use engine_linalg::nalgebra::{DMatrix, Vector3};
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::physics::mri::bloch::BlochSimulator;
 use math_explorer::physics::mri::proton;
 use math_explorer::physics::mri::reconstruction::Fft2dWorkspace;
 use math_explorer::physics::mri::scanner::{accumulated_phase, k_space_coordinate};
 use math_explorer::pure_math::analysis::ode::{RungeKutta4, TimeStepper};
-use nalgebra::{DMatrix, Vector3};
 use num_complex::Complex;
 use std::collections::VecDeque;
 use std::f64::consts::PI;

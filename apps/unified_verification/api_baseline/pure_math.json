@@ -199,6 +199,45 @@
       "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: series :: Sample2D } }"
     },
     {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: DenseMatrix } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: DenseVector } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Mat2 } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Mat3 } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Mat4 } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Point2 } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Point3 } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Quat } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: StaticMat } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: StaticVec } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Vec2 } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Vec3 } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Vec4 } }"
+    },
+    {
       "signature": "pub mod __doctest_facade { pub mod prelude { pub use nalgebra :: DMatrix } }"
     },
     {
@@ -670,13 +709,13 @@
       "signature": "impl CompanionMatrix { pub fn new (_ : Vec < f64 >) -> Self }"
     },
     {
-      "signature": "impl CompanionMatrix { pub fn to_matrix (& self) -> DMatrix < f64 > }"
+      "signature": "impl CompanionMatrix { pub fn to_matrix (& self) -> DenseMatrix < f64 > }"
     },
     {
       "signature": "impl JordanBlock { pub fn new (_ : Complex < f64 > , _ : usize) -> Self }"
     },
     {
-      "signature": "impl JordanBlock { pub fn to_matrix (& self) -> DMatrix < Complex < f64 > > }"
+      "signature": "impl JordanBlock { pub fn to_matrix (& self) -> DenseMatrix < Complex < f64 > > }"
     },
     {
       "signature": "pub struct CompanionMatrix"
@@ -2298,19 +2337,22 @@
       "signature": "pub trait Optimizer < T : RealField + Copy , Key = u64 > { fn update_matrix (& mut self , _ : Key , _ : & mut DMatrix < T > , _ : & DMatrix < T > ,) -> Result < () , OptimizationError > }"
     },
     {
+      "signature": "pub trait Optimizer < T : RealField + Copy , Key = u64 > { fn update_slice (& mut self , _ : Key , _ : (usize , usize) , _ : & mut [T] , _ : & [T] ,) -> Result < () , OptimizationError > }"
+    },
+    {
       "signature": "pub trait Optimizer < T : RealField + Copy , Key = u64 > { fn update_vector (& mut self , _ : Key , _ : & mut DVector < T > , _ : & DVector < T > ,) -> Result < () , OptimizationError > }"
     },
     {
-      "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 >"
+      "signature": "pub trait Trainable < T : math_scalars :: RealField + Copy = f64 >"
     },
     {
-      "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn backward_update (& mut self , _ : & nalgebra :: DVector < T > , _ : & nalgebra :: DVector < T > , _ : & mut dyn ModelOptimizer < T > ,) -> Result < () , OptimizationError > }"
+      "signature": "pub trait Trainable < T : math_scalars :: RealField + Copy = f64 > { fn backward_update (& mut self , _ : & math_scalars :: DenseVector < T > , _ : & math_scalars :: DenseVector < T > , _ : & mut dyn ModelOptimizer < T > ,) -> Result < () , OptimizationError > }"
     },
     {
-      "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn forward (& self , _ : & nalgebra :: DVector < T >) -> nalgebra :: DVector < T > }"
+      "signature": "pub trait Trainable < T : math_scalars :: RealField + Copy = f64 > { fn forward (& self , _ : & math_scalars :: DenseVector < T >) -> math_scalars :: DenseVector < T > }"
     },
     {
-      "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn input_dim (& self) -> Option < usize > }"
+      "signature": "pub trait Trainable < T : math_scalars :: RealField + Copy = f64 > { fn input_dim (& self) -> Option < usize > }"
     }
   ],
   "pure_math:src/pure_math/analysis/optimization/lp.rs": [
@@ -8483,7 +8525,7 @@
       "signature": "pub fn christoffel_symbols (_ : & impl Metric , _ : & DVector < f64 > ,) -> Result < Vec < DMatrix < f64 > > , TensorError >"
     },
     {
-      "signature": "pub fn christoffel_symbols_fixed < M : StaticMetric < N > + ? Sized , const N : usize > (_ : & M , _ : & SVector < f64 , N > ,) -> Result < [SMatrix < f64 , N , N > ; N] , TensorError >"
+      "signature": "pub fn christoffel_symbols_fixed < M : StaticMetric < N > + ? Sized , const N : usize > (_ : & M , _ : & SVector < f64 , N > ,) -> Result < [SMatrix < f64 , N > ; N] , TensorError >"
     }
   ],
   "pure_math:src/pure_math/tensor/differentiation.rs": [
@@ -8639,13 +8681,13 @@
   ],
   "pure_math:src/pure_math/tensor/static_metric.rs": [
     {
-      "signature": "impl < F , const N : usize > StaticRiemannianMetric < F , N > where F : Fn (& SVector < f64 , N >) -> Result < SMatrix < f64 , N , N > , TensorError > , { pub fn new (_ : F) -> Self }"
+      "signature": "impl < F , const N : usize > StaticRiemannianMetric < F , N > where F : Fn (& SVector < f64 , N >) -> Result < SMatrix < f64 , N > , TensorError > , { pub fn new (_ : F) -> Self }"
     },
     {
       "signature": "impl TwoSphereMetric { pub fn new (_ : f64) -> Result < Self , TensorError > }"
     },
     {
-      "signature": "pub fn static_christoffel_symbols < M : StaticMetric < N > + ? Sized , const N : usize > (_ : & M , _ : & SVector < f64 , N > ,) -> Result < [SMatrix < f64 , N , N > ; N] , TensorError >"
+      "signature": "pub fn static_christoffel_symbols < M : StaticMetric < N > + ? Sized , const N : usize > (_ : & M , _ : & SVector < f64 , N > ,) -> Result < [SMatrix < f64 , N > ; N] , TensorError >"
     },
     {
       "signature": "pub struct StaticRiemannianMetric < F , const N : usize >"
@@ -8657,16 +8699,16 @@
       "signature": "pub trait StaticMetric < const N : usize >"
     },
     {
-      "signature": "pub trait StaticMetric < const N : usize > { fn christoffel_at (& self , _ : & SVector < f64 , N > ,) -> Result < [SMatrix < f64 , N , N > ; N] , TensorError > where Self : Sized , }"
+      "signature": "pub trait StaticMetric < const N : usize > { fn christoffel_at (& self , _ : & SVector < f64 , N >) -> Result < [SMatrix < f64 , N > ; N] , TensorError > where Self : Sized , }"
     },
     {
-      "signature": "pub trait StaticMetric < const N : usize > { fn inverse_metric_at (& self , _ : & SVector < f64 , N > ,) -> Result < SMatrix < f64 , N , N > , TensorError > }"
+      "signature": "pub trait StaticMetric < const N : usize > { fn inverse_metric_at (& self , _ : & SVector < f64 , N >) -> Result < SMatrix < f64 , N > , TensorError > }"
     },
     {
       "signature": "pub trait StaticMetric < const N : usize > { fn is_regular_at (& self , _ : & SVector < f64 , N >) -> bool }"
     },
     {
-      "signature": "pub trait StaticMetric < const N : usize > { fn metric_at (& self , _ : & SVector < f64 , N >) -> Result < SMatrix < f64 , N , N > , TensorError > }"
+      "signature": "pub trait StaticMetric < const N : usize > { fn metric_at (& self , _ : & SVector < f64 , N >) -> Result < SMatrix < f64 , N > , TensorError > }"
     },
     {
       "signature": "pub trait StaticMetric < const N : usize > { fn metric_norm (& self , _ : & SVector < f64 , N > , _ : & SVector < f64 , N > ,) -> Result < f64 , TensorError > }"

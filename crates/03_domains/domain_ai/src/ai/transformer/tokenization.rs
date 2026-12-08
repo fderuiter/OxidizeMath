@@ -1,4 +1,4 @@
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};

@@ -1,5 +1,5 @@
 // Utility functions and traits for AI modules.
-use nalgebra::{DMatrix, RowDVector};
+use engine_linalg::nalgebra::{DMatrix, RowDVector};
 
 /// An extension trait for `DMatrix` to allow broadcasting addition of a row vector.
 pub trait AddRowVector {

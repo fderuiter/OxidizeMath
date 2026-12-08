@@ -12,7 +12,7 @@
 use crate::error::MarkovError;
 /// Type alias `Result` used across this module.
 pub type Result<T> = std::result::Result<T, MarkovError>;
-use nalgebra::{DMatrix, DVector, RealField};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector, RealField};
 use num_traits::ToPrimitive;
 
 /// Mean first-passage / hitting times solver.
@@ -50,9 +50,9 @@ pub use types::StateType;
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
 /// use math_explorer::pure_math::statistics::markov::dtmc::{MarkovChain, StateType};
-/// use math_explorer::nalgebra::DMatrix;
+/// use math_explorer::math_scalars::DenseMatrix;
 ///
-/// let transition_matrix = DMatrix::from_row_slice(3, 3, &[
+/// let transition_matrix = DenseMatrix::from_row_slice(3, 3, &[
 ///     0.7, 0.2, 0.1,
 ///     0.3, 0.5, 0.2,
 ///     0.0, 0.0, 1.0,
@@ -141,7 +141,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
         state_types: &[StateType],
     ) -> Result<()> {
         let n = transition_matrix.nrows();
-        let tolerance = T::from_f64(math_commons::registry::TOLERANCE_HIGH).unwrap();
+        let tolerance = T::from_f64(math_commons::registry::TOLERANCE_HIGH);
         for (i, &state_type) in state_types.iter().enumerate() {
             if state_type == StateType::Absorbing {
                 for j in 0..n {
@@ -154,8 +154,8 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
                                 i,
                                 i,
                                 j,
-                                actual.to_f64().unwrap_or(f64::NAN),
-                                expected.to_f64().unwrap_or(f64::NAN)
+                                actual.to_f64(),
+                                expected.to_f64()
                             ),
                         });
                     }
@@ -302,7 +302,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
 
         while power > 0 {
             if power % 2 == 1 {
-                result *= &base;
+                result = &result * &base;
             }
             base = &base * &base;
             power /= 2;

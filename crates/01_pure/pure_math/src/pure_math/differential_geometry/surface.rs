@@ -1,6 +1,6 @@
 // [cite:modular_polynomials_review]
 use math_commons::ast::CompiledExpr;
-use nalgebra::{Matrix2, Point3, Vector3};
+use math_scalars::{Mat2 as Matrix2, Point3, Vec3 as Vector3};
 
 /// Maximum inline parameter slots stored on compiled [`ParametricSurface`] evaluators.
 pub const MAX_SURFACE_PARAMS: usize = 6;

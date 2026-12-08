@@ -1,7 +1,7 @@
 //! Schwarzschild spacetime metric, orbital potentials, Flamm paraboloid, and twin clock dilation.
 
 use math_commons::constants::{C, G};
-use nalgebra::{SMatrix, SVector, Vector4};
+use math_scalars::{StaticMat as SMatrix, StaticVec as SVector, Vec4 as Vector4};
 use pure_math::pure_math::tensor::{
     GeodesicStepStatus, LorentzianConnection4D, SchwarzschildConnection4D, StaticMetric,
     TensorError,
@@ -448,33 +448,27 @@ pub fn combined_clock_rate(
 
 impl StaticMetric<4> for SchwarzschildBlackHole {
     #[verified_engine::verified]
-    fn metric_at(&self, point: &SVector<f64, 4>) -> Result<SMatrix<f64, 4, 4>, TensorError> {
+    fn metric_at(&self, point: &SVector<f64, 4>) -> Result<SMatrix<f64, 4>, TensorError> {
         let conn = self
             .connection_4d()
             .map_err(|_| TensorError::SingularMetric)?;
-        conn.metric_tensor(point)
+        StaticMetric::metric_at(&conn, point)
     }
 
     #[verified_engine::verified]
-    fn inverse_metric_at(
-        &self,
-        point: &SVector<f64, 4>,
-    ) -> Result<SMatrix<f64, 4, 4>, TensorError> {
+    fn inverse_metric_at(&self, point: &SVector<f64, 4>) -> Result<SMatrix<f64, 4>, TensorError> {
         let conn = self
             .connection_4d()
             .map_err(|_| TensorError::SingularMetric)?;
-        conn.inverse_metric_tensor(point)
+        StaticMetric::inverse_metric_at(&conn, point)
     }
 
     #[verified_engine::verified]
-    fn christoffel_at(
-        &self,
-        point: &SVector<f64, 4>,
-    ) -> Result<[SMatrix<f64, 4, 4>; 4], TensorError> {
+    fn christoffel_at(&self, point: &SVector<f64, 4>) -> Result<[SMatrix<f64, 4>; 4], TensorError> {
         let conn = self
             .connection_4d()
             .map_err(|_| TensorError::SingularMetric)?;
-        conn.christoffel_tensors(point)
+        StaticMetric::christoffel_at(&conn, point)
     }
 
     #[verified_engine::verified]
@@ -482,6 +476,6 @@ impl StaticMetric<4> for SchwarzschildBlackHole {
         let Ok(conn) = self.connection_4d() else {
             return false;
         };
-        conn.is_outside_horizon(point)
+        StaticMetric::is_regular_at(&conn, point)
     }
 }

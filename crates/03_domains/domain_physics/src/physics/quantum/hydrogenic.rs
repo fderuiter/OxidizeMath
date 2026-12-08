@@ -7,8 +7,8 @@ use crate::physics::quantum::schrodinger::{
 };
 use crate::physics::quantum::types::{QuantumOperator, QuantumState};
 use core::f64::consts::FRAC_1_SQRT_2;
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use math_commons::math_kernel::types::flatten_3d_index;
-use nalgebra::{DMatrix, DVector};
 use num_complex::Complex;
 use pure_math::pure_math::special_functions::legendre::real_spherical_harmonic;
 use pure_math::pure_math::special_functions::polynomials::associated_laguerre;

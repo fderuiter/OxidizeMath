@@ -4,7 +4,7 @@ use bytemuck::{Pod, Zeroable};
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 
 /// Type alias `Result` used across this module.
@@ -102,8 +102,6 @@ impl<T: RealField + Copy + Pod + Zeroable> ViterbiWorkspace<T> {
 #[inline]
 fn neg_infinity<T: RealField + Copy>() -> T {
     T::from_f64(f64::NEG_INFINITY)
-        .or_else(T::min_value)
-        .unwrap_or_else(|| T::zero().ln())
 }
 
 #[inline]
@@ -312,11 +310,11 @@ impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
     /// ```
     /// # use pure_math::__doctest_facade as math_explorer;
     /// use math_explorer::pure_math::statistics::markov::hmm::HiddenMarkovModel;
-    /// use math_explorer::nalgebra::{DMatrix, DVector};
+    /// use math_explorer::math_scalars::{DenseMatrix, DenseVector};
     ///
-    /// let initial = DVector::from_vec(vec![0.5, 0.5]);
-    /// let transitions = DMatrix::from_row_slice(2, 2, &[0.7, 0.3, 0.4, 0.6]);
-    /// let emissions = DMatrix::from_row_slice(2, 2, &[0.7, 0.3, 0.2, 0.8]);
+    /// let initial = DenseVector::from_vec(vec![0.5, 0.5]);
+    /// let transitions = DenseMatrix::from_row_slice(2, 2, &[0.7, 0.3, 0.4, 0.6]);
+    /// let emissions = DenseMatrix::from_row_slice(2, 2, &[0.7, 0.3, 0.2, 0.8]);
     /// let hmm = HiddenMarkovModel::new(initial, transitions, emissions).unwrap();
     /// assert_eq!(hmm.viterbi(&[1, 0]).unwrap(), vec![1, 0]);
     /// ```

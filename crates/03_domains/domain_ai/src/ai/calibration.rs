@@ -24,11 +24,11 @@
 //! ```
 
 use bytemuck::{Pod, Zeroable};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
 use math_commons::primitives::UnitInterval;
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
-use nalgebra::{DMatrix, DVector};
 
 use crate::error::AIError;
 

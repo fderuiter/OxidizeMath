@@ -2,7 +2,7 @@
 
 use super::{MarkovChain, Result};
 use crate::error::MarkovError;
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 use std::collections::VecDeque;
 
@@ -33,7 +33,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
             });
         }
 
-        let eps = T::from_f64(1e-15).unwrap();
+        let eps = T::from_f64(1e-15);
         if self.transition_matrix[(state, state)] > eps {
             return Ok(1);
         }

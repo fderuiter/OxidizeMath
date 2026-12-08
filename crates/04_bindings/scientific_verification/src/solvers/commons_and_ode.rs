@@ -1,6 +1,6 @@
 use crate::mms::{SolverCertificate, ols_convergence_order};
+use engine_linalg::Vec2;
 use engine_opt::fit::{WeightedOlsAccum, solve_dense_small};
-use nalgebra::Vector2;
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::analysis::momentum_dynamics::{
     HamiltonianLeapfrog2D, LangevinBaoab2D, PhasePoint2D,
@@ -198,7 +198,7 @@ fn certify_symplectic_1d_solvers() -> Vec<SolverCertificate> {
 
 fn certify_momentum_2d_solvers() -> Result<Vec<SolverCertificate>, String> {
     let t_end = 0.8_f64;
-    let q_exact = Vector2::new(t_end.cos(), 0.5 * t_end.sin());
+    let q_exact = Vec2::new(t_end.cos(), 0.5 * t_end.sin());
     let dts = [0.04_f64, 0.02, 0.01];
     let (mut e_lf, mut e_ba) = ([0.0; 3], [0.0; 3]);
     let lf = HamiltonianLeapfrog2D::new(1.0, 0.0);
@@ -206,7 +206,7 @@ fn certify_momentum_2d_solvers() -> Result<Vec<SolverCertificate>, String> {
     let mut rng = OxidizeRng::from_seed(77);
     for (k, &dt) in dts.iter().enumerate() {
         let steps = (t_end / dt).round() as usize;
-        let mut st_lf = PhasePoint2D::new(Vector2::new(1.0, 0.0), Vector2::new(0.0, 0.5));
+        let mut st_lf = PhasePoint2D::new(Vec2::new(1.0, 0.0), Vec2::new(0.0, 0.5));
         let mut st_ba = st_lf;
         for _ in 0..steps {
             lf.step_with_kinetic(&mut st_lf, &mut |q| q, &mut |p| p, dt)

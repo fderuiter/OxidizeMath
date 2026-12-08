@@ -74,8 +74,8 @@ fn test_potts_mrf_denoises_heavy_t1_noise() {
 #[test]
 fn test_evaluate_cohort_glm_preserves_well_conditioned_contrasts() {
     use super::phantom::evaluate_cohort_glm;
+    use engine_linalg::nalgebra::{DMatrix, DVector};
     use math_explorer::medicine::freesurfer::glm::{estimate_beta, t_statistic};
-    use math_explorer::nalgebra::{DMatrix, DVector};
 
     let thickness = [2.8_f64, 2.5, 3.1, 2.2];
     let weights = [0.2_f64, 0.8, 0.5, 1.0];

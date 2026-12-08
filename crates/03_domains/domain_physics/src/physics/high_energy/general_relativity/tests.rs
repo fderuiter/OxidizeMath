@@ -4,7 +4,7 @@ use std::f64::consts::{FRAC_PI_2, FRAC_PI_3, PI};
 
 use approx::assert_relative_eq;
 use math_commons::constants::SOLAR_MASS;
-use nalgebra::SVector;
+use math_scalars::StaticVec as SVector;
 use pure_math::pure_math::analysis::ode::{ArrayState, RungeKutta4};
 use pure_math::pure_math::tensor::{
     GeodesicState, GeodesicStepStatus, GeodesicSystem, StaticMetric, static_christoffel_symbols,
@@ -88,7 +88,7 @@ fn test_schwarzschild_and_kerr_christoffel_match_numerical_within_1e_6() {
     for r in [2.3, 4.0, 8.5] {
         let pt = SVector::<f64, 4>::new(0.5, r, FRAC_PI_2, 1.1);
         let prod = kerr.inverse_metric_at(&pt).unwrap() * kerr.metric_at(&pt).unwrap();
-        assert!((prod - nalgebra::SMatrix::<f64, 4, 4>::identity()).norm() < 1e-12);
+        assert!((prod - math_scalars::StaticMat::<f64, 4>::identity()).norm() < 1e-12);
         let exact = kerr.christoffel_at(&pt).unwrap();
         let approx = static_christoffel_symbols(&kerr, &pt).unwrap();
         for mu in 0..4 {

@@ -5,7 +5,7 @@
 use super::KnotError;
 use super::curves::ClosedLink3D;
 use math_commons::math_kernel::types::flatten_2d_index;
-use nalgebra::Point3;
+use math_scalars::Point3;
 use std::f64::consts::PI;
 
 /// 2-point Gauss-Legendre nodes on $[0, 1]$: $\frac{1}{2} \mp \frac{1}{2\sqrt{3}}$.

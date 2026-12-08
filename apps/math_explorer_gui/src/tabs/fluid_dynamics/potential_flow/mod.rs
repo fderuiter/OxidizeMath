@@ -10,12 +10,12 @@ use eframe::egui;
 use egui_plot::PlotPoint;
 #[cfg(test)]
 use egui_plot::PlotPoints;
+use engine_linalg::nalgebra::Vector2;
 use math_explorer::physics::fluid_dynamics::{
     potential_flow::{Doublet, FlowElement, PotentialFlowField, Source, UniformFlow, Vortex},
     solver::{PotentialTracerSystem, TracerProbeReadout},
     types::FluidProperties,
 };
-use nalgebra::Vector2;
 use std::collections::VecDeque;
 
 mod cache;

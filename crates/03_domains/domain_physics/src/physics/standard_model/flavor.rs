@@ -1,6 +1,6 @@
 //! Flavor Physics deals with quark mixing via the CKM matrix.
 
-use nalgebra::Matrix3;
+use engine_linalg::nalgebra::Matrix3;
 use num_complex::Complex;
 
 /// Constructs the Cabibbo-Kobayashi-Maskawa (CKM) Matrix.

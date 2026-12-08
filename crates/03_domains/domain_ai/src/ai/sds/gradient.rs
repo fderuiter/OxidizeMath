@@ -1,4 +1,4 @@
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 /// Module 4.1: Residual Calculation
 /// Input: Predicted Noise (final), Added Noise epsilon (from Module 2.3).

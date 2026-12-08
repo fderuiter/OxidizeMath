@@ -2,7 +2,7 @@ use super::model::HiddenMarkovModel;
 use crate::error::MarkovError;
 /// Type alias `Result` used across this module.
 pub type Result<T> = std::result::Result<T, MarkovError>;
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 
 impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
@@ -32,17 +32,15 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
         let mut observations = Vec::with_capacity(length);
 
         // Sample initial state
-        let initial_dist = WeightedIndex::new(
-            self.initial
-                .iter()
-                .map(|&x| x.to_f64().unwrap_or(0.0))
-                .collect::<Vec<_>>(),
-        )
-        .map_err(|_| {
-            crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {
-                reason: "Failed to create initial distribution",
-            })
-        })?;
+        let initial_dist =
+            WeightedIndex::new(self.initial.iter().map(|&x| x.to_f64()).collect::<Vec<_>>())
+                .map_err(|_| {
+                    crate::error::MarkovError::Math(
+                        math_commons::error::MathError::NumericalError {
+                            reason: "Failed to create initial distribution",
+                        },
+                    )
+                })?;
         let mut current_state = initial_dist.sample(rng);
         states.push(current_state);
 
@@ -51,7 +49,7 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
             .emissions
             .row(current_state)
             .iter()
-            .map(|&x| x.to_f64().unwrap_or(0.0))
+            .map(|&x| x.to_f64())
             .collect();
         let emission_dist = WeightedIndex::new(&emission_weights).map_err(|_| {
             crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {
@@ -67,7 +65,7 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
                 .transitions
                 .row(current_state)
                 .iter()
-                .map(|&x| x.to_f64().unwrap_or(0.0))
+                .map(|&x| x.to_f64())
                 .collect();
             let transition_dist = WeightedIndex::new(&transition_weights).map_err(|_| {
                 crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {
@@ -82,7 +80,7 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
                 .emissions
                 .row(current_state)
                 .iter()
-                .map(|&x| x.to_f64().unwrap_or(0.0))
+                .map(|&x| x.to_f64())
                 .collect();
             let emission_dist = WeightedIndex::new(&emission_weights).map_err(|_| {
                 crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {

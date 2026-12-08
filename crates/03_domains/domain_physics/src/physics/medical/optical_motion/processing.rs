@@ -4,7 +4,7 @@
 
 use engine_spectral::{SpectralError, cross_correlate_workspace_bytes, try_estimate_time_delay};
 use math_memory::{ByteArena, OwnedByteArena};
-use nalgebra::Point3;
+use math_scalars::Point3;
 use pure_math::pure_math::differential_geometry::mean_vertex_height;
 
 /// Calculates the Weighted Average Height (WAH) for a set of vertices.

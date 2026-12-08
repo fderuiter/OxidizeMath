@@ -1,7 +1,7 @@
 use crate::framework::{CoupledExpressionBank, MAX_SYNTHESIZED_PARAMS};
+use engine_linalg::nalgebra::Vector3;
 use math_commons::ast::CompiledExpr;
 use math_explorer::pure_math::analysis::ode::{rk4_step_copy, OdeSystem};
-use nalgebra::Vector3;
 
 pub const DEFAULT_FLOW_EXPRS: [&str; 3] = ["-y - z", "x + a * y", "b + z * (x - c)"];
 

@@ -3,10 +3,10 @@
 // [cite:engine_symbolic]
 
 use super::{Predictor, PredictorModel};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity, TapeSlice, tape_workspace_bytes};
 use math_memory::{OwnedByteArena, SolverWorkspace};
 use math_scalars::{ComplexField, RealField};
-use nalgebra::{DMatrix, DVector};
 use pure_math::pure_math::analysis::optimization::{
     ModelOptimizer as Optimizer, OptimizationError, ParamType, Trainable,
 };
@@ -116,17 +116,17 @@ impl Predictor {
 
 impl Trainable<f32> for Predictor {
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    fn forward(&self, x: &DVector<f32>) -> DVector<f32> {
+    fn forward(&self, x: &engine_linalg::DenseVector<f32>) -> engine_linalg::DenseVector<f32> {
         let x_mat = DMatrix::from_row_slice(1, x.len(), x.as_slice());
         let out = PredictorModel::forward(self, &x_mat);
-        DVector::from_column_slice(out.as_slice())
+        engine_linalg::DenseVector::from_slice(out.as_slice())
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn backward_update(
         &mut self,
-        x: &DVector<f32>,
-        loss_grad: &DVector<f32>,
+        x: &engine_linalg::DenseVector<f32>,
+        loss_grad: &engine_linalg::DenseVector<f32>,
         optimizer: &mut dyn Optimizer<f32>,
     ) -> Result<(), OptimizationError> {
         let cap = self.tape_capacity();
@@ -169,8 +169,18 @@ impl Trainable<f32> for Predictor {
             })?;
         }
         for i in (0..5).rev() {
-            optimizer.update_matrix((i, ParamType::Weight), &mut self.layers[i].kernel, &dw[i])?;
-            optimizer.update_vector((i, ParamType::Bias), &mut self.layers[i].bias, &db[i])?;
+            optimizer.update_slice(
+                (i, ParamType::Weight),
+                self.layers[i].kernel.shape(),
+                self.layers[i].kernel.as_mut_slice(),
+                dw[i].as_slice(),
+            )?;
+            optimizer.update_slice(
+                (i, ParamType::Bias),
+                (self.layers[i].bias.len(), 1),
+                self.layers[i].bias.as_mut_slice(),
+                db[i].as_slice(),
+            )?;
         }
         Ok(())
     }

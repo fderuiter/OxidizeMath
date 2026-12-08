@@ -1,7 +1,7 @@
 use crate::error::MarkovError;
 /// Type alias `Result` used across this module.
 pub type Result<T> = std::result::Result<T, MarkovError>;
-use nalgebra::{DMatrix, DVector, RealField};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector, RealField};
 use num_traits::ToPrimitive;
 use verified_engine::Theory;
 
@@ -29,19 +29,19 @@ use verified_engine::Theory;
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
 /// use math_explorer::pure_math::statistics::markov::hmm::HiddenMarkovModel;
-/// use math_explorer::nalgebra::{DMatrix, DVector};
+/// use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 ///
 /// // Two hidden states: "Cold" (0) and "Hot" (1)
 /// // Two observations: "Miss" (0) and "Make" (1)
 ///
-/// let initial = DVector::from_vec(vec![0.5, 0.5]);
+/// let initial = DenseVector::from_vec(vec![0.5, 0.5]);
 ///
-/// let transitions = DMatrix::from_row_slice(2, 2, &[
+/// let transitions = DenseMatrix::from_row_slice(2, 2, &[
 ///     0.7, 0.3,  // Cold → Cold/Hot
 ///     0.4, 0.6,  // Hot → Cold/Hot
 /// ]);
 ///
-/// let emissions = DMatrix::from_row_slice(2, 2, &[
+/// let emissions = DenseMatrix::from_row_slice(2, 2, &[
 ///     0.7, 0.3,  // Cold: P(Miss)=0.7, P(Make)=0.3
 ///     0.2, 0.8,  // Hot: P(Miss)=0.2, P(Make)=0.8
 /// ]);

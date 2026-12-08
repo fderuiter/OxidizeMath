@@ -15,6 +15,10 @@ const FEATURE_ISOLATED_PACKAGES: &[&str] = &["oxidizemath", "math_explorer", "ma
 
 const FORBIDDEN_DOMAIN_AND_APP_DEPS: &[(&str, &str)] = &[
     (
+        "nalgebra",
+        "Use Tier 0/2 `engine_linalg` native types (`DenseMatrix`, `DenseVector`, `Vec2`/`Vec3`/`Vec4`, `Point2`/`Point3`, `Mat2`/`Mat3`/`Mat4`, `Quat`) or `engine_linalg::nalgebra` instead of depending directly on `nalgebra`.",
+    ),
+    (
         "rustfft",
         "Route FFT operations through `engine_spectral` instead of depending directly on `rustfft`.",
     ),
@@ -22,17 +26,6 @@ const FORBIDDEN_DOMAIN_AND_APP_DEPS: &[(&str, &str)] = &[
         "statrs",
         "Use `pure_math` (`special_functions::gamma_beta`, `statistics::distributions`) instead of depending directly on `statrs`.",
     ),
-];
-
-const LEGACY_DIRECT_NALGEBRA_ALLOWLIST: &[&str] = &[
-    "domain_ai",
-    "domain_applied",
-    "domain_biology",
-    "domain_climate",
-    "domain_engineering",
-    "domain_epidemiology",
-    "domain_physics",
-    "math_explorer_gui",
 ];
 
 /// Logical runtime tier in the strict downward five-tier hierarchy (`04_bindings -> ... -> 00_foundation`), plus `apps`.
@@ -219,14 +212,6 @@ fn audit_external_dependency_policy(model: &WorkspaceManifestModel, violations: 
                         pkg.member_dir, pkg.name
                     ));
                 }
-            }
-            if deps.iter().any(|d| d == "nalgebra")
-                && !LEGACY_DIRECT_NALGEBRA_ALLOWLIST.contains(&pkg.name.as_str())
-            {
-                violations.push(format!(
-                    "[DAG] {}/Cargo.toml ([{section}]): `{}` (tier `{tier_label}`) must not add a new direct `nalgebra` dependency.\n  Remediation: Depend on `engine_linalg` (or `engine_linalg::nalgebra`) instead of adding direct `nalgebra` in `03_domains` or `apps`.",
-                    pkg.member_dir, pkg.name
-                ));
             }
         }
     }

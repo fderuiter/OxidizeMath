@@ -4,7 +4,7 @@ use super::projection::{
     sanitize_scale_multiplier,
 };
 use super::structs::{Gaussian2D, Scene};
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 
 /// Number of real Spherical Harmonics coefficients for degrees 0 through 3 ($(3 + 1)^2 = 16$).
 pub const SH_NUM_COEFFS: usize = 16;

@@ -3,7 +3,7 @@
 use crate::ai::activations::softmax_row_wise;
 use crate::ai::transformer::traits::AttentionMechanism;
 use crate::error::AIError;
-use nalgebra::{DMatrix, DMatrixView};
+use engine_linalg::nalgebra::{DMatrix, DMatrixView};
 use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
 
 /// Computes the Scaled Dot-Product Attention from strided matrix views.

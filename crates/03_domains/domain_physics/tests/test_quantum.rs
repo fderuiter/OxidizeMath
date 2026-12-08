@@ -5,7 +5,7 @@ use domain_physics::physics::quantum::{
     construct_1d_hamiltonian, dft_operator, evolve_state, evolve_state_in_place,
     gaussian_wavepacket, sigma_x, sigma_y, sigma_z, state_norm_squared, time_evolution_operator,
 };
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use num_complex::Complex;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;

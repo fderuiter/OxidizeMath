@@ -3,7 +3,7 @@
 
 use super::*;
 use approx::assert_relative_eq;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 #[test]
 fn test_active_set_qp_equality_inequality_and_infeasible_detection() {

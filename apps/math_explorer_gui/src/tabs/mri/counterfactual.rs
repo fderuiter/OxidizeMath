@@ -5,10 +5,10 @@ use crate::framework::{
     l2_distance_3d, mri_transverse_echo_gain, sanitize_perturbation_delta, DivergenceSnapshot,
     DomainInterventionDelta, SeparationTracker,
 };
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::physics::mri::bloch::{rotating_frame_effective_field, BlochSimulator};
 use math_explorer::physics::mri::proton;
 use math_explorer::pure_math::analysis::ode::{RungeKutta4, TimeStepper};
-use nalgebra::Vector3;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 

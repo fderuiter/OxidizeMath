@@ -8,7 +8,7 @@ use crate::error::MarkovError;
 use bytemuck::{Pod, Zeroable};
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 
 fn validate_bw_inputs<T: RealField + Copy + ToPrimitive>(
@@ -60,9 +60,7 @@ pub(super) fn run_forward_into<T: RealField + Copy + ToPrimitive + Pod>(
 ) -> T {
     let n = hmm.num_states;
     let zero = T::zero();
-    let neg_inf = T::from_f64(f64::NEG_INFINITY)
-        .or_else(T::min_value)
-        .unwrap_or_else(|| zero.ln());
+    let neg_inf = T::from_f64(f64::NEG_INFINITY);
     let alpha_reg = ws.alpha;
     let scales_reg = ws.scales;
     let mut cur = ws.arena.raw_cursor();

@@ -4,8 +4,8 @@
 
 use super::data::LossMetric;
 use super::surfaces::{LandscapeSurface, SculptBump};
+use engine_linalg::Vec2 as Vector2;
 use math_commons::ast::CompiledExpr;
-use nalgebra::Vector2;
 
 const CUSTOM_FD_STEP: f64 = 1e-5;
 

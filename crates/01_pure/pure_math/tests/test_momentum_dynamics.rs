@@ -1,7 +1,7 @@
 //! Integration tests verifying zero heap allocations, symplectic energy conservation,
 //! Rosenbrock slingshots, and Rastrigin thermal hopping for 2D momentum engines.
 
-use nalgebra::Vector2;
+use math_scalars::Vec2 as Vector2;
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::analysis::evolution::EvolutionEngine;
 use pure_math::pure_math::analysis::momentum_dynamics::{

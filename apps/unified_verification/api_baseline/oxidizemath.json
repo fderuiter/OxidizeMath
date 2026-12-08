@@ -641,6 +641,39 @@
       "signature": "pub use math_scalars"
     },
     {
+      "signature": "pub use math_scalars :: DenseMatrix"
+    },
+    {
+      "signature": "pub use math_scalars :: DenseVector"
+    },
+    {
+      "signature": "pub use math_scalars :: Mat2"
+    },
+    {
+      "signature": "pub use math_scalars :: Mat3"
+    },
+    {
+      "signature": "pub use math_scalars :: Mat4"
+    },
+    {
+      "signature": "pub use math_scalars :: Point2"
+    },
+    {
+      "signature": "pub use math_scalars :: Point3"
+    },
+    {
+      "signature": "pub use math_scalars :: Quat"
+    },
+    {
+      "signature": "pub use math_scalars :: Vec2"
+    },
+    {
+      "signature": "pub use math_scalars :: Vec3"
+    },
+    {
+      "signature": "pub use math_scalars :: Vec4"
+    },
+    {
       "signature": "pub use nalgebra"
     },
     {
@@ -751,10 +784,34 @@
       "signature": "pub use math_scalars :: ComplexField"
     },
     {
+      "signature": "pub use math_scalars :: DenseMatrix"
+    },
+    {
+      "signature": "pub use math_scalars :: DenseVector"
+    },
+    {
       "signature": "pub use math_scalars :: Dual"
     },
     {
       "signature": "pub use math_scalars :: Field"
+    },
+    {
+      "signature": "pub use math_scalars :: Mat2"
+    },
+    {
+      "signature": "pub use math_scalars :: Mat3"
+    },
+    {
+      "signature": "pub use math_scalars :: Mat4"
+    },
+    {
+      "signature": "pub use math_scalars :: Point2"
+    },
+    {
+      "signature": "pub use math_scalars :: Point3"
+    },
+    {
+      "signature": "pub use math_scalars :: Quat"
     },
     {
       "signature": "pub use math_scalars :: RealField"
@@ -767,6 +824,15 @@
     },
     {
       "signature": "pub use math_scalars :: Scalar"
+    },
+    {
+      "signature": "pub use math_scalars :: Vec2"
+    },
+    {
+      "signature": "pub use math_scalars :: Vec3"
+    },
+    {
+      "signature": "pub use math_scalars :: Vec4"
     },
     {
       "signature": "pub use nalgebra :: DMatrix"
@@ -835,6 +901,39 @@
   "oxidizemath:src/pure_math_facade.rs": [
     {
       "signature": "pub mod algebra"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: cholesky_factor_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: cholesky_solve_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: least_squares_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: lu_determinant_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: lu_inverse_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: pseudoinverse_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: real_eigenvalues_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: solve_linear_system_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: svd_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: symmetric_eigen_dense } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: dense_ops :: tikhonov_solve_dense } }"
     },
     {
       "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: decomposition } }"
