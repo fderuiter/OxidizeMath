@@ -41,7 +41,7 @@ pub fn render_workspace_history_buttons(ui: &mut egui::Ui) {
     let min_size = if touch_mode {
         egui::vec2(44.0, 44.0)
     } else {
-        egui::Vec2::ZERO
+        egui::vec2(24.0, 24.0)
     };
 
     let undo_btn = egui::Button::new("↩ Undo").min_size(min_size);

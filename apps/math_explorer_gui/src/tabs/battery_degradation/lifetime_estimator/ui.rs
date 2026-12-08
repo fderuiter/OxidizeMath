@@ -285,7 +285,11 @@ fn render_single_segment_editor(
             if kind != seg.kind {
                 *seg = DutySegmentSpec::from_kind(kind);
             }
-            if can_remove && ui.small_button("✕").clicked() {
+            if can_remove
+                && ui
+                    .add(egui::Button::new("✕").min_size(egui::vec2(24.0, 24.0)))
+                    .clicked()
+            {
                 remove = true;
             }
         });

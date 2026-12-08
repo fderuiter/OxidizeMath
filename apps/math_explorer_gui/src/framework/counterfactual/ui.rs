@@ -60,7 +60,7 @@ impl<'a> CounterfactualTransport<'a> {
         let btn_min = if touch {
             egui::vec2(44.0, 44.0)
         } else {
-            egui::vec2(0.0, 26.0)
+            egui::vec2(24.0, 26.0)
         };
         let mut action = None;
         ui.horizontal_wrapped(|ui| {
@@ -237,7 +237,7 @@ fn render_divergence_copy_button(
 ) {
     ui.colored_label(palette.muted_text, "── B (Active)  ╌╌ A (Ghost)");
     let copy_resp = ui
-        .small_button("📋 Copy")
+        .add(egui::Button::new("📋 Copy").min_size(egui::vec2(24.0, 24.0)))
         .accessible_hover_text("Copy all live divergence metrics to clipboard");
     if copy_resp.clicked() {
         ui.ctx()

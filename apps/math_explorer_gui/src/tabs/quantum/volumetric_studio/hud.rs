@@ -66,7 +66,7 @@ fn draw_top_left_nav_pill(
                     }
                     ui.separator();
                     if ui
-                        .small_button("Recenter")
+                        .add(egui::Button::new("Recenter").min_size(egui::vec2(24.0, 24.0)))
                         .accessible_hover_text("Reset 3D camera orbit, pan, and zoom (R)")
                         .clicked()
                     {
@@ -126,7 +126,12 @@ fn draw_top_right_bounds_and_projection(
                                 .color(palette.muted_text),
                         );
                         if ui
-                            .small_button(egui::RichText::new(proj_label).monospace().size(10.5))
+                            .add(
+                                egui::Button::new(
+                                    egui::RichText::new(proj_label).monospace().size(10.5),
+                                )
+                                .min_size(egui::vec2(24.0, 24.0)),
+                            )
                             .accessible_hover_text(
                                 "Toggle 3D camera projection (Perspective / Parallel)",
                             )

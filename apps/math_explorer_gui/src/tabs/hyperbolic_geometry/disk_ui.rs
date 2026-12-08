@@ -128,7 +128,10 @@ impl HyperbolicDiskTool {
                 (8, 3, "{8,3}"),
                 (3, 7, "{3,7}"),
             ] {
-                if ui.small_button(label).clicked() {
+                if ui
+                    .add(egui::Button::new(label).min_size(egui::vec2(24.0, 24.0)))
+                    .clicked()
+                {
                     let _ = self.apply_schlafli(lp, lq, self.depth);
                 }
             }

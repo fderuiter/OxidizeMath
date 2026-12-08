@@ -106,7 +106,7 @@ impl SimulationFramework {
                         meta.display_name,
                     );
                     let tool_help_btn = ui
-                        .add(egui::Button::new("❓").small())
+                        .add(egui::Button::new("❓").min_size(egui::vec2(24.0, 24.0)))
                         .accessible_hover_text_with(|| {
                             format!("Open Theory Context Portal for {}", meta.display_name)
                         });
@@ -137,7 +137,7 @@ impl SimulationFramework {
                 ui.horizontal(|ui| {
                     ui.heading("Tools");
                     let help_btn = ui
-                        .add(egui::Button::new("❓").small())
+                        .add(egui::Button::new("❓").min_size(egui::vec2(24.0, 24.0)))
                         .accessible_hover_text("Toggle Theory Context Portal");
                     if help_btn.clicked() {
                         self.show_theory_portal = !self.show_theory_portal;

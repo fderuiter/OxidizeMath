@@ -6972,4 +6972,6 @@ mod memo_tests;
 #[cfg(test)]
 mod modal_lifecycle_tests;
 #[cfg(test)]
+mod pointer_target_tests;
+#[cfg(test)]
 mod snapshot_tests;

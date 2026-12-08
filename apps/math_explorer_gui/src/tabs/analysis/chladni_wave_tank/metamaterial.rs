@@ -275,7 +275,10 @@ impl ChladniWaveTankTool {
                     "1.0 + 1.5 * exp(-180.0 * (x - 0.36)^2) + 1.5 * exp(-180.0 * (x - 0.52)^2)",
                 ),
             ] {
-                if ui.small_button(label).clicked() {
+                if ui
+                    .add(egui::Button::new(label).min_size(egui::vec2(24.0, 24.0)))
+                    .clicked()
+                {
                     self.metamaterial.ast_enabled = true;
                     self.metamaterial.set_ast_formula(expr);
                     mask_dirty = true;
@@ -291,7 +294,10 @@ impl ChladniWaveTankTool {
         }
         if let Some(err) = &self.metamaterial.ast_error {
             ui.colored_label(SemanticPalette::from_visuals(ui.visuals()).error, err);
-        } else if ui.small_button("Bake AST to URL RLE").clicked() {
+        } else if ui
+            .add(egui::Button::new("Bake AST to URL RLE").min_size(egui::vec2(24.0, 24.0)))
+            .clicked()
+        {
             self.stamp_ast_potential_to_sculpt();
         }
         if mask_dirty {
@@ -309,7 +315,10 @@ impl ChladniWaveTankTool {
             egui::Slider::new(&mut self.metamaterial.optical_omega_e, 2.0..=50.0)
                 .text("Einstein ω_E"),
         );
-        if ui.small_button("Show Phonon ω(|k|)").clicked() {
+        if ui
+            .add(egui::Button::new("Show Phonon ω(|k|)").min_size(egui::vec2(24.0, 24.0)))
+            .clicked()
+        {
             self.state.secondary_plot = SecondaryPlotMode::PhononDispersion;
         }
         let cv = debye_heat_capacity_low_temp(self.metamaterial.debye_temp_ratio, 1.0, 1.0, 1.0);

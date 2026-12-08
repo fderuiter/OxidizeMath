@@ -186,7 +186,11 @@ impl ChladniWaveTankTool {
                 }
             });
         mask_dirty |= self.state.clamp_layout != prev_clamp;
-        if !self.state.custom_clamps.is_empty() && ui.small_button("Clear Custom Pins").clicked() {
+        if !self.state.custom_clamps.is_empty()
+            && ui
+                .add(egui::Button::new("Clear Custom Pins").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+        {
             self.state.custom_clamps.clear();
             mask_dirty = true;
         }
@@ -275,7 +279,10 @@ impl ChladniWaveTankTool {
             &mut self.state.driver_x,
             &mut self.state.driver_y,
         );
-        if ui.small_button("🎯 Lock Mode").clicked() {
+        if ui
+            .add(egui::Button::new("🎯 Lock Mode").min_size(egui::vec2(24.0, 24.0)))
+            .clicked()
+        {
             let ctx = ui.ctx().clone();
             let _ = self.snap_to_nearest_eigenmode(Some(&ctx));
         }
@@ -371,7 +378,10 @@ impl ChladniWaveTankTool {
                 .changed();
         });
         ui.horizontal(|ui| {
-            if ui.small_button("Reseed Sand").clicked() {
+            if ui
+                .add(egui::Button::new("Reseed Sand").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+            {
                 self.state.rng_seed = self.state.rng_seed.wrapping_add(1);
                 self.sand.reseed(
                     self.state.rng_seed,

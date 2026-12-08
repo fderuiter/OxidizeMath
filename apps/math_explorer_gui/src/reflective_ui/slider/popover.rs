@@ -85,7 +85,7 @@ pub(super) fn render_settings_popover(
         was_open || settings.has_overrides(),
         &gear_label,
     );
-    let gear_resp = ui.add(egui::Button::new("⚙").small());
+    let gear_resp = ui.add(egui::Button::new("⚙").min_size(egui::vec2(24.0, 24.0)));
     gear_resp.widget_info({
         let gear_info = gear_info.clone();
         move || gear_info.clone()
@@ -132,7 +132,7 @@ fn render_popover_contents(
     ui.separator();
     ui.horizontal(|ui| {
         if ui
-            .small_button("Reset defaults")
+            .add(egui::Button::new("Reset defaults").min_size(egui::vec2(24.0, 24.0)))
             .accessible_hover_text("Reset slider bounds, step, speed, and sweep mode")
             .clicked()
         {

@@ -180,7 +180,7 @@ pub(super) fn render_default_tool_inside<T: InteractiveTool + ?Sized>(
         ui.horizontal(|ui| {
             ui.heading(tool.name());
             let help_btn = ui
-                .add(egui::Button::new("❓").small())
+                .add(egui::Button::new("❓").min_size(egui::vec2(24.0, 24.0)))
                 .accessible_hover_text(format!("Toggle Theory Context Portal for {}", tool.name()));
             if help_btn.clicked() {
                 let ctx = ui.ctx();

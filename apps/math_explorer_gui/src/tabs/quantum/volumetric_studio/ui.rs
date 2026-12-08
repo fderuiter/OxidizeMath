@@ -188,7 +188,10 @@ impl VolumetricFieldStudioTool {
         ui.label("Quick Orbital States:");
         ui.horizontal_wrapped(|ui| {
             for &(label, s1, s2, mix, iso) in PRESETS {
-                if ui.small_button(label).clicked() {
+                if ui
+                    .add(egui::Button::new(label).min_size(egui::vec2(24.0, 24.0)))
+                    .clicked()
+                {
                     self.apply_orbital_quick_preset(s1, s2, mix, iso);
                     c = true;
                 }

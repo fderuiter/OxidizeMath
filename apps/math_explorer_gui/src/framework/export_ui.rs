@@ -175,7 +175,7 @@ pub(in crate::framework) fn render_action_bar_gif_progress(
         format!("⏳ Encoding GIF frame {completed}/{total}..."),
     );
     if ui
-        .small_button("⏹ Cancel GIF")
+        .add(egui::Button::new("⏹ Cancel GIF").min_size(egui::vec2(24.0, 24.0)))
         .accessible_hover_text("Cancel active GIF animation export")
         .clicked()
     {
@@ -211,7 +211,7 @@ pub(in crate::framework) fn render_action_bar_export_status(
                 if !fw.show_export_modal && !fw.export.show_code_export_modal {
                     wrapped_colored_label(ui, palette.success, format!("✓ {}", status.message));
                     if ui
-                        .small_button("✖")
+                        .add(egui::Button::new("✖").min_size(egui::vec2(24.0, 24.0)))
                         .accessible_hover_text("Dismiss notification")
                         .clicked()
                     {
@@ -228,7 +228,7 @@ pub(in crate::framework) fn render_action_bar_export_status(
             };
             wrapped_colored_label(ui, err_color, format!("⚠️ {}", status.message));
             if ui
-                .small_button("✖")
+                .add(egui::Button::new("✖").min_size(egui::vec2(24.0, 24.0)))
                 .accessible_hover_text("Dismiss warning")
                 .clicked()
             {

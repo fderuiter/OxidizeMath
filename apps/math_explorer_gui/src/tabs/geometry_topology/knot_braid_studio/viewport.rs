@@ -167,10 +167,16 @@ impl KnotBraidStudioTool {
         let colors = diagram_theme_colors(ui.visuals());
         ui.horizontal(|ui| {
             ui.strong("2D Planar Diagram (Under-Crossing Gaps)");
-            if ui.small_button("Next Crossing").clicked() {
+            if ui
+                .add(egui::Button::new("Next Crossing").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+            {
                 let _ = self.handle_diagram_key(egui::Key::ArrowRight);
             }
-            if ui.small_button("Next Arc").clicked() {
+            if ui
+                .add(egui::Button::new("Next Arc").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+            {
                 let _ = self.handle_diagram_key(egui::Key::S);
             }
         });
