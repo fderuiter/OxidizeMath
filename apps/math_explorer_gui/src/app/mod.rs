@@ -296,6 +296,7 @@ impl MathExplorerApp {
         wasm_fonts::install_compact_fonts(&cc.egui_ctx);
         let mut app = Self::default();
         let restored = theme::init_startup_theme(&mut app, cc);
+        crate::url_state::install_browser_history_listeners(&cc.egui_ctx);
         let safe_mode = crate::is_safe_mode_quarantine_active();
         let hydrated = if safe_mode {
             false

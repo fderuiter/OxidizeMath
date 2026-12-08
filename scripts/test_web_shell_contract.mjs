@@ -41,25 +41,40 @@ const scripts = {
 function createFakeElement(id = '', tag = 'div') {
   const attrs = new Map();
   const children = [];
+  const listeners = new Map();
   let text = '';
-  return {
+  const el = {
     id,
     tagName: tag.toUpperCase(),
     dataset: {},
     style: {},
     hidden: false,
     children,
+    parentNode: null,
     setAttribute(k, v) { attrs.set(k, String(v)); },
     getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
     removeAttribute(k) { attrs.delete(k); },
     hasAttribute(k) { return attrs.has(k); },
-    appendChild(child) { children.push(child); return child; },
+    appendChild(child) { child.parentNode = el; children.push(child); return child; },
+    removeChild(child) {
+      const idx = children.indexOf(child);
+      if (idx >= 0) children.splice(idx, 1);
+      child.parentNode = null;
+      return child;
+    },
     replaceChildren(...nodes) { children.length = 0; children.push(...nodes); },
-    addEventListener() {},
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    click() {
+      for (const fn of listeners.get('click') || []) fn();
+    },
     focus() {},
     get textContent() { return text; },
     set textContent(v) { text = String(v); },
   };
+  return el;
 }
 
 function createBrowserSandbox(initialStorage = {}) {
@@ -96,6 +111,7 @@ function createBrowserSandbox(initialStorage = {}) {
     addEventListener() {},
   };
 
+  const downloadedBlobs = [];
   const sandbox = {
     window: null,
     document,
@@ -103,7 +119,13 @@ function createBrowserSandbox(initialStorage = {}) {
     console,
     navigator: { userAgent: 'NodeContractTest' },
     location: { reload() {}, href: 'http://localhost/' },
-    URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
+    URL: {
+      createObjectURL: (blob) => {
+        downloadedBlobs.push(blob);
+        return `blob:test-${downloadedBlobs.length}`;
+      },
+      revokeObjectURL() {},
+    },
     Blob: class FakeBlob { constructor(parts, opts) { this.parts = parts; this.opts = opts; } },
     Event: class FakeEvent { constructor(type) { this.type = type; } },
     setTimeout: () => 1,
@@ -112,7 +134,7 @@ function createBrowserSandbox(initialStorage = {}) {
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   const ctx = vm.createContext(sandbox);
-  return { ctx, sandbox, storageMap, docElement, metaTheme, metaColorScheme, elementsById };
+  return { ctx, sandbox, storageMap, docElement, metaTheme, metaColorScheme, elementsById, downloadedBlobs };
 }
 
 function runScript(ctx, code, filename) {
@@ -347,7 +369,73 @@ function runScript(ctx, code, filename) {
   }
 }
 
-// 6. Service Worker (sw.js) immediate header streaming, async cache.put, and captive-portal defense
+// 6. Safe Mode banner reads QUARANTINE_APP_KEY exclusively while resolveStoredWorkspace preserves crash boundary order
+{
+  const quarantinedPayload = JSON.stringify({
+    schema_version: '1.0.0',
+    app_version: '0.4.0',
+    timestamp: '2026-01-01T00:00:00Z',
+    app_state: { theme: 'Dark', selected_tab: 3 },
+  });
+  const blankSafeModeAutosave = JSON.stringify({
+    schema_version: '1.0.0',
+    app_version: '0.4.0',
+    timestamp: '2026-01-02T00:00:00Z',
+    app_state: { theme: 'Dark', selected_tab: 0 },
+  });
+  const { ctx, sandbox, storageMap, elementsById, downloadedBlobs } = createBrowserSandbox({
+    [contractJson.storage_keys.app]: quarantinedPayload,
+    [contractJson.storage_keys.boot_sentinel]: JSON.stringify({ stage: 'wasm_init', ts: 1 }),
+  });
+
+  runScript(ctx, scripts.contractData, 'shell_contract_data.js');
+  runScript(ctx, scripts.shellStorage, 'shell_storage.js');
+
+  const storage = sandbox.__mathExplorerShell;
+  assert.ok(storage.checkAndQuarantineAbortedBoot(), 'Aborted boot must enter Safe Mode');
+  // Simulate Safe Mode autosave writing a blank workspace to APP_STORAGE_KEY
+  storageMap.set(contractJson.storage_keys.app, blankSafeModeAutosave);
+
+  assert.equal(storage.readQuarantinedWorkspace(), quarantinedPayload);
+  storage.syncSafeModeBanner(null, false);
+  const dlBtn = elementsById.get(contractJson.dom_ids.safe_mode_download_button);
+  const resetBtn = elementsById.get(contractJson.dom_ids.safe_mode_reset_button);
+  assert.equal(dlBtn.hidden, false, 'Download button must be visible when QUARANTINE_APP_KEY has data');
+  assert.equal(resetBtn.hidden, false, 'Discard button must be visible when QUARANTINE_APP_KEY has data');
+
+  dlBtn.click();
+  assert.equal(downloadedBlobs.length, 1, 'Clicking Safe Mode download must trigger one blob download');
+  assert.equal(
+    downloadedBlobs[0].parts.join(''),
+    quarantinedPayload,
+    'Safe Mode download must export QUARANTINE_APP_KEY instead of APP_STORAGE_KEY autosave',
+  );
+
+  // Crash error boundary resolver still prefers in-memory > APP_STORAGE_KEY > QUARANTINE_APP_KEY
+  assert.deepEqual({ ...storage.resolveStoredWorkspace('{"in_memory":true}') }, {
+    payload: '{"in_memory":true}',
+    isQuarantined: false,
+  });
+  assert.deepEqual({ ...storage.resolveStoredWorkspace('') }, {
+    payload: blankSafeModeAutosave,
+    isQuarantined: false,
+  });
+  storageMap.delete(contractJson.storage_keys.app);
+  assert.deepEqual({ ...storage.resolveStoredWorkspace('') }, {
+    payload: quarantinedPayload,
+    isQuarantined: true,
+  });
+
+  // Manual reset on an empty workspace: QUARANTINE_APP_KEY empty, APP_STORAGE_KEY later populated by autosave
+  storageMap.delete(contractJson.storage_keys.quarantined_app);
+  storageMap.set(contractJson.storage_keys.app, blankSafeModeAutosave);
+  assert.equal(storage.readQuarantinedWorkspace(), '');
+  storage.syncSafeModeBanner(null, false);
+  assert.equal(dlBtn.hidden, true, 'Download button must stay hidden when QUARANTINE_APP_KEY is empty');
+  assert.equal(resetBtn.hidden, true, 'Discard button must stay hidden when QUARANTINE_APP_KEY is empty');
+}
+
+// 7. Service Worker (sw.js) immediate header streaming, async cache.put, and captive-portal defense
 async function runServiceWorkerAndBootstrapStreamTests() {
   assert.equal(
     /\.arrayBuffer\s*\(/.test(scripts.sw),
@@ -445,7 +533,7 @@ async function runServiceWorkerAndBootstrapStreamTests() {
     return { dispatchFetch, cacheEntries, cachePutLog };
   }
 
-  // 6a. Immediate header resolution & async cache.put on streamed .wasm
+  // 7a. Immediate header resolution & async cache.put on streamed .wasm
   {
     let streamController = null;
     const chunk1 = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
@@ -502,7 +590,7 @@ async function runServiceWorkerAndBootstrapStreamTests() {
     assert.equal(sw.cacheEntries.get(wasmUrl).bytes.byteLength, totalLength);
   }
 
-  // 6b. Captive-portal HTML and corrupt .wasm magic-byte rejection without poisoning cache
+  // 7b. Captive-portal HTML and corrupt .wasm magic-byte rejection without poisoning cache
   {
     const goodWasmBytes = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
     const goodJsBytes = new TextEncoder().encode('console.log("ok");');
@@ -576,7 +664,7 @@ async function runServiceWorkerAndBootstrapStreamTests() {
     assert.deepEqual(sw.cacheEntries.get(wasmUrl).bytes, goodWasmBytes);
   }
 
-  // 6c. bootstrap_stream.js fetchWasmWithProgress receives incremental chunks through sw.js
+  // 7c. bootstrap_stream.js fetchWasmWithProgress receives incremental chunks through sw.js
   {
     const { ctx, sandbox } = createBrowserSandbox();
     sandbox.Response = Response;
