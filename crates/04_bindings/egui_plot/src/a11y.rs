@@ -8,8 +8,7 @@ pub mod tooltip;
 
 use egui::{
     Button, Color32, Context, EventFilter, FocusDirection, Id, Key, Modifiers, PopupAnchor, Pos2,
-    Rect, Response, RichText, Sense, Stroke, StrokeKind, Tooltip, Ui, UiBuilder, WidgetInfo,
-    WidgetType,
+    Rect, Response, Sense, Stroke, StrokeKind, Tooltip, Ui, UiBuilder, WidgetInfo, WidgetType,
 };
 
 use self::tooltip::is_tooltip_area_hovered;
@@ -190,11 +189,18 @@ pub(crate) fn lock_horizontal_arrows_for_tab(ctx: &Context, id: Id) {
 /// Renders a keyboard-focusable `Role::Tab` button with `aria-selected` state,
 /// horizontal arrow key locking for `TabList` roving, and a `>= 3:1` focus ring.
 pub(crate) fn focusable_tab_button(ui: &mut Ui, selected: bool, label: &str) -> Response {
-    let response = focusable_action_button(ui, true, Button::selectable(selected, label), None);
+    let visual_job = crate::latex::parse_plot_label_to_layout_job(
+        label,
+        egui::TextStyle::Button,
+        ui,
+        ui.visuals().text_color(),
+    );
+    let response =
+        focusable_action_button(ui, true, Button::selectable(selected, visual_job), None);
     let enabled = ui.is_enabled();
-    let owned = label.to_owned();
+    let spoken = crate::latex::format_math_for_speech(label);
     response.widget_info({
-        let info_label = owned.clone();
+        let info_label = spoken.clone();
         move || {
             WidgetInfo::selected(
                 WidgetType::SelectableLabel,
@@ -206,7 +212,7 @@ pub(crate) fn focusable_tab_button(ui: &mut Ui, selected: bool, label: &str) -> 
     });
     response.ctx.accesskit_node_builder(response.id, |builder| {
         builder.set_role(egui::accesskit::Role::Tab);
-        builder.set_label(owned);
+        builder.set_label(spoken);
         builder.set_selected(selected);
         builder.clear_toggled();
     });
@@ -575,7 +581,7 @@ pub(crate) fn format_critical_point_live_summary(
         index + 1,
         total,
         poi.kind.label(),
-        poi.series_summary(),
+        crate::latex::format_math_for_speech(&poi.series_summary()),
     )
 }
 
@@ -611,13 +617,13 @@ pub(crate) fn show_critical_point_tooltip(
 }
 
 fn format_point_tooltip_summary(title: &str, body_lines: &[(String, bool)]) -> String {
-    let mut parts: Vec<&str> = Vec::with_capacity(body_lines.len() + 1);
+    let mut parts: Vec<String> = Vec::with_capacity(body_lines.len() + 1);
     if !title.is_empty() {
-        parts.push(title);
+        parts.push(crate::latex::format_math_for_speech(title));
     }
     for (line, _) in body_lines {
         if !line.is_empty() {
-            parts.push(line.as_str());
+            parts.push(crate::latex::format_math_for_speech(line));
         }
     }
     parts.join(", ")
@@ -639,18 +645,28 @@ fn paint_anchored_point_popup(
     tooltip.popup = tooltip.popup.width(tooltip_width);
     tooltip.gap(12.0).show(|ui| {
         ui.set_max_width(tooltip_width);
+        let text_color = ui.visuals().text_color();
+        let strong_color = ui.visuals().strong_text_color();
         if !title.is_empty() {
-            ui.label(RichText::new(title).strong());
+            let title_job = crate::latex::parse_plot_label_to_layout_job(
+                title,
+                egui::TextStyle::Body,
+                ui,
+                strong_color,
+            );
+            ui.label(title_job);
             if !body_lines.is_empty() {
                 ui.add_space(2.0);
             }
         }
         for (line, monospace) in body_lines {
-            if *monospace {
-                ui.label(RichText::new(line).monospace());
+            let style = if *monospace {
+                egui::TextStyle::Monospace
             } else {
-                ui.label(line);
-            }
+                egui::TextStyle::Body
+            };
+            let line_job = crate::latex::parse_prose_with_inline_math(line, style, ui, text_color);
+            ui.label(line_job);
         }
     });
 }

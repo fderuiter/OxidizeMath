@@ -280,10 +280,10 @@ pub fn announce_status(message: &str) {
 /// Dispatches a `"polite"` or `"assertive"` message to the WAI-ARIA twin-slot live region.
 #[cfg(target_arch = "wasm32")]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
+    let spoken = egui_plot::format_math_for_speech(message);
     #[cfg(test)]
     TEST_ANNOUNCEMENTS.with(|a| {
-        a.borrow_mut()
-            .push((message.to_string(), priority.to_string()));
+        a.borrow_mut().push((spoken.clone(), priority.to_string()));
     });
 
     let is_assertive =
@@ -292,7 +292,7 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
 
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
-        let active = r.dispatch_with_priority(message, is_assertive);
+        let active = r.dispatch_with_priority(&spoken, is_assertive);
         let _ = &r.slots[active];
     });
 
@@ -324,7 +324,7 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
             }
 
             if let Some(active_slot) = document.get_element_by_id(&active_id) {
-                active_slot.set_text_content(Some(message));
+                active_slot.set_text_content(Some(&spoken));
             }
         }
     }
@@ -339,18 +339,18 @@ pub fn announce_status(message: &str) {
 /// Dispatches a `"polite"` or `"assertive"` status message to the thread-local [`TwinSlotLiveRegion`].
 #[cfg(not(target_arch = "wasm32"))]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
+    let spoken = egui_plot::format_math_for_speech(message);
     let is_assertive =
         priority.eq_ignore_ascii_case("assertive") || priority.eq_ignore_ascii_case("alert");
     speech::notify_live_announcement(is_assertive);
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
-        let active = r.dispatch_with_priority(message, is_assertive);
+        let active = r.dispatch_with_priority(&spoken, is_assertive);
         let _ = &r.slots[active];
     });
     #[cfg(test)]
     TEST_ANNOUNCEMENTS.with(|a| {
-        a.borrow_mut()
-            .push((message.to_string(), priority.to_string()));
+        a.borrow_mut().push((spoken, priority.to_string()));
     });
 }
 

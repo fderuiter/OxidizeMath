@@ -8,7 +8,7 @@ use super::{LossLandscapeTool, LOSS_MIN_SPAN, LOSS_PARAM_MAX_BOUND, LOSS_PARAM_M
 use crate::app::SemanticPalette;
 use crate::camera::Scene3DBuilder;
 use crate::framework::enforce_ordered_drag_range;
-use eframe::egui::{self, RichText, Stroke};
+use eframe::egui::{self, Stroke};
 use egui_plot::{Line, LineStyle, MarkerShape, PlotPoints, PlotUi, Points};
 use math_explorer::pure_math::analysis::optimization::project_box_in_place;
 use nalgebra::Point3;
@@ -115,7 +115,13 @@ impl BoxBarrierConfig {
             .checkbox(&mut self.enabled, "2D Box-Constraint Barrier")
             .changed();
         if self.enabled {
-            ui.small(RichText::new("Clamps racers onto [w_min, w_max] × [b_min, b_max]").italics());
+            let clamp_job = egui_plot::parse_prose_with_inline_math(
+                "Clamps racers onto [w_min, w_max] × [b_min, b_max]",
+                egui::TextStyle::Small,
+                ui,
+                ui.visuals().weak_text_color(),
+            );
+            ui.label(clamp_job);
             let [mut w0, mut w1] = self.w_bounds;
             if LossLandscapeTool::draw_ordered_bound_pair(ui, "Barrier w Bounds", &mut w0, &mut w1)
             {

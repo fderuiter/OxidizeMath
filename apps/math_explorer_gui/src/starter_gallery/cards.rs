@@ -64,7 +64,12 @@ fn render_card_header(
         let text_w = (card_width - 42.0).max(56.0);
         ui.vertical(|ui| {
             ui.set_max_width(text_w);
-            ui.add(egui::Label::new(egui::RichText::new(title).strong().size(15.0)).wrap());
+            let title_job = egui_plot::parse_prose_with_font(
+                title,
+                egui::FontId::proportional(15.0),
+                ui.visuals().strong_text_color(),
+            );
+            ui.add(egui::Label::new(title_job).wrap());
             ui.horizontal_wrapped(|ui| {
                 let cat = egui::RichText::new(format!("[{category}]"))
                     .small()
@@ -105,9 +110,11 @@ pub(super) fn render_starter_card(
                     card_width,
                 );
                 ui.add_space(8.0);
-                let desc = egui::RichText::new(card.description)
-                    .size(12.0)
-                    .color(ui.visuals().text_color());
+                let desc = egui_plot::parse_prose_with_font(
+                    card.description,
+                    egui::FontId::proportional(12.0),
+                    ui.visuals().text_color(),
+                );
                 ui.add(egui::Label::new(desc).wrap());
                 ui.add_space(10.0);
                 let launch_btn = egui::Button::new(format!("{verb} {}", card.title)).truncate();
@@ -151,18 +158,24 @@ pub(super) fn render_challenge_card(
                     card_width,
                 );
                 ui.add_space(6.0);
-                let desc = egui::RichText::new(card.description)
-                    .size(12.0)
-                    .color(ui.visuals().text_color());
+                let desc = egui_plot::parse_prose_with_font(
+                    card.description,
+                    egui::FontId::proportional(12.0),
+                    ui.visuals().text_color(),
+                );
                 ui.add(egui::Label::new(desc).wrap());
                 ui.add_space(4.0);
-                let locked = egui::RichText::new(format!("🔒 {}", card.locked_inputs))
-                    .size(11.0)
-                    .color(palette.muted_text);
+                let locked = egui_plot::parse_prose_with_font(
+                    &format!("🔒 {}", card.locked_inputs),
+                    egui::FontId::proportional(11.0),
+                    palette.muted_text,
+                );
                 ui.add(egui::Label::new(locked).wrap());
-                let target = egui::RichText::new(format!("🎯 {}", card.target_summary))
-                    .size(11.0)
-                    .color(palette.accent);
+                let target = egui_plot::parse_prose_with_font(
+                    &format!("🎯 {}", card.target_summary),
+                    egui::FontId::proportional(11.0),
+                    palette.accent,
+                );
                 ui.add(egui::Label::new(target).wrap());
                 ui.add_space(8.0);
                 let launch_btn = egui::Button::new(format!("🎯 Start {}", card.title)).truncate();

@@ -35,8 +35,18 @@ impl AccessibleHoverText for Response {
             &self,
             || {
                 let widget_text = text_fn().into();
-                let plain = widget_text.text().to_owned();
-                (widget_text, plain)
+                let raw = widget_text.text().to_owned();
+                let spoken = egui_plot::format_math_for_speech(&raw);
+                let visual = match widget_text {
+                    WidgetText::LayoutJob(_) | WidgetText::Galley(_) => widget_text,
+                    _ => {
+                        let style = self.ctx.style();
+                        let font_id = eframe::egui::TextStyle::Body.resolve(&style);
+                        let color = style.visuals.text_color();
+                        WidgetText::from(egui_plot::parse_prose_with_font(&raw, font_id, color))
+                    }
+                };
+                (visual, spoken)
             },
             super::announce_tooltip_status,
         );
@@ -57,10 +67,16 @@ impl AccessibleTheoryHover for Response {
         show_accessible_widget_tooltip(
             &self,
             || {
-                (
-                    WidgetText::from(theory.theory_description()),
-                    theory.phonetic_description(),
-                )
+                let style = self.ctx.style();
+                let font_id = eframe::egui::TextStyle::Body.resolve(&style);
+                let color = style.visuals.text_color();
+                let visual = WidgetText::from(egui_plot::parse_prose_with_font(
+                    &theory.theory_description(),
+                    font_id,
+                    color,
+                ));
+                let spoken = egui_plot::format_math_for_speech(&theory.phonetic_description());
+                (visual, spoken)
             },
             super::announce_tooltip_status,
         );
