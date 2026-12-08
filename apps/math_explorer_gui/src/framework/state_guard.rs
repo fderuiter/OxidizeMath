@@ -358,17 +358,26 @@ impl SimulationFramework {
         &mut self.persistence.baseline_tool_state
     }
 
-    #[cfg(test)]
+    #[cfg(all(
+        test,
+        any(feature = "applied", feature = "biology", feature = "physics")
+    ))]
     pub(crate) fn step_counter(&self) -> usize {
         self.recovery.step_counter
     }
 
-    #[cfg(test)]
+    #[cfg(all(
+        test,
+        any(feature = "applied", feature = "biology", feature = "physics")
+    ))]
     pub(crate) fn audio_controller(&self) -> &crate::audio::AudioEngineController {
         &self.session.audio_controller
     }
 
-    #[cfg(test)]
+    #[cfg(all(
+        test,
+        any(feature = "applied", feature = "biology", feature = "physics")
+    ))]
     pub(crate) fn audio_controller_mut(&mut self) -> &mut crate::audio::AudioEngineController {
         &mut self.session.audio_controller
     }
@@ -393,17 +402,26 @@ impl SimulationFramework {
         self.session.selected_tool_index = idx;
     }
 
-    #[cfg(test)]
+    #[cfg(all(
+        test,
+        any(feature = "applied", feature = "biology", feature = "physics")
+    ))]
     pub(crate) fn challenge_hud(&self) -> &super::ChallengeHudState {
         &self.challenge.challenge_hud
     }
 
-    #[cfg(test)]
+    #[cfg(all(
+        test,
+        any(feature = "applied", feature = "biology", feature = "physics")
+    ))]
     pub(crate) fn branch_engine_mut(&mut self) -> &mut super::CounterfactualBranchEngine {
         &mut self.recovery.branch_engine
     }
 
-    #[cfg(test)]
+    #[cfg(all(
+        test,
+        any(feature = "applied", feature = "biology", feature = "physics")
+    ))]
     pub(crate) fn ensure_active_atlas_controller_mut(
         &mut self,
     ) -> Option<&mut crate::async_sim::atlas::ParameterAtlasController> {

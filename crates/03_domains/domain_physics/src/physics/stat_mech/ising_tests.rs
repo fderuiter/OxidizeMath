@@ -249,3 +249,29 @@ fn test_1x8_ring_canonical_energy_and_zero_temp_quench_agreement() {
     single.evolve(20, 0.0, j, 1.0);
     assert_eq!(single.get(0, 0), 1);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_pinned_site_invariance_across_even_and_odd_grids() {
+    let j = 1.0;
+    let h = -1.5;
+    let t_high = 25.0 * j / KB;
+    for &(w, h_dim) in &[(10, 10), (16, 12), (9, 9), (11, 7)] {
+        let mut lattice = SpinLattice::new(w, h_dim, Some((w * 31 + h_dim) as u64));
+        let coords = [(0, 0), (w - 1, 0), (0, h_dim - 1), (w / 2, h_dim / 2)];
+        for (k, &(x, y)) in coords.iter().enumerate() {
+            let spin = if k % 2 == 0 { 1 } else { -1 };
+            lattice.set(x, y, spin);
+            lattice.set_pinned(x, y, true);
+        }
+        lattice.evolve(w * h_dim * 25 + 17, t_high, j, h);
+        for _ in 0..200 {
+            lattice.metropolis_step(t_high, j, h);
+        }
+        for (k, &(x, y)) in coords.iter().enumerate() {
+            let expected = if k % 2 == 0 { 1 } else { -1 };
+            assert_eq!(lattice.get(x, y), expected);
+            assert!(lattice.is_pinned(x, y));
+        }
+    }
+}

@@ -3,17 +3,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::YieldMicrostructureTool;
+use crate::app::palette::SemanticPalette;
 use eframe::egui;
 use egui_plot::{Legend, Line, Plot, PlotPoints};
-
-const COLOR_VASICEK: egui::Color32 = egui::Color32::from_rgb(56, 189, 248);
-const COLOR_CIR: egui::Color32 = egui::Color32::from_rgb(16, 185, 129);
-const COLOR_HW: egui::Color32 = egui::Color32::from_rgb(168, 85, 247);
-const COLOR_FWD: egui::Color32 = egui::Color32::from_rgb(245, 158, 11);
-const COLOR_BID: egui::Color32 = egui::Color32::from_rgb(16, 185, 129);
-const COLOR_ASK: egui::Color32 = egui::Color32::from_rgb(239, 68, 68);
-const COLOR_PNL: egui::Color32 = egui::Color32::from_rgb(59, 130, 246);
-const COLOR_AC: egui::Color32 = egui::Color32::from_rgb(245, 158, 11);
 
 impl YieldMicrostructureTool {
     pub(super) fn render_workspace(&mut self, ui: &mut egui::Ui) {
@@ -24,7 +16,8 @@ impl YieldMicrostructureTool {
             self.recompute();
         }
         if let Some(err) = &self.last_error {
-            ui.colored_label(egui::Color32::from_rgb(239, 68, 68), err);
+            let pal = SemanticPalette::from_visuals(ui.visuals());
+            ui.colored_label(pal.error, err);
         }
         ui.add_space(6.0);
         self.render_kpi_strip(ui);
@@ -35,15 +28,12 @@ impl YieldMicrostructureTool {
     }
 
     fn render_header_strip(&self, ui: &mut egui::Ui) {
+        let pal = SemanticPalette::from_visuals(ui.visuals());
         ui.horizontal_wrapped(|ui| {
             ui.heading("Yield Curves & Hawkes Microstructure");
             ui.separator();
             let feller_ok = self.feller_ratio >= 1.0;
-            let feller_color = if feller_ok {
-                egui::Color32::from_rgb(16, 185, 129)
-            } else {
-                egui::Color32::from_rgb(245, 158, 11)
-            };
+            let feller_color = if feller_ok { pal.success } else { pal.warning };
             ui.colored_label(
                 feller_color,
                 format!(
@@ -58,11 +48,7 @@ impl YieldMicrostructureTool {
             );
             ui.separator();
             let hawkes_ok = self.hawkes_branching < 1.0;
-            let hawkes_color = if hawkes_ok {
-                egui::Color32::from_rgb(16, 185, 129)
-            } else {
-                egui::Color32::from_rgb(239, 68, 68)
-            };
+            let hawkes_color = if hawkes_ok { pal.success } else { pal.error };
             ui.colored_label(
                 hawkes_color,
                 format!("Hawkes Branching: {:.2}", self.hawkes_branching),
@@ -172,6 +158,7 @@ impl YieldMicrostructureTool {
     }
 
     fn render_yield_curve_plot(&mut self, ui: &mut egui::Ui) {
+        let pal = SemanticPalette::from_visuals(ui.visuals());
         Plot::new("affine_yield_curves_plot")
             .height(240.0)
             .legend(Legend::default())
@@ -183,12 +170,12 @@ impl YieldMicrostructureTool {
                         "Vasicek Spot Yield",
                         PlotPoints::Borrowed(&self.vasicek_yield_pts),
                     )
-                    .color(COLOR_VASICEK)
+                    .color(pal.series[0])
                     .width(2.0_f32),
                 );
                 plot_ui.line(
                     Line::new("CIR Spot Yield", PlotPoints::Borrowed(&self.cir_yield_pts))
-                        .color(COLOR_CIR)
+                        .color(pal.series[2])
                         .width(2.2_f32),
                 );
                 plot_ui.line(
@@ -196,7 +183,7 @@ impl YieldMicrostructureTool {
                         "Hull-White Spot Yield",
                         PlotPoints::Borrowed(&self.hw_yield_pts),
                     )
-                    .color(COLOR_HW)
+                    .color(pal.series[4])
                     .width(2.0_f32),
                 );
                 plot_ui.line(
@@ -204,7 +191,7 @@ impl YieldMicrostructureTool {
                         "CIR Instantaneous Forward",
                         PlotPoints::Borrowed(&self.cir_forward_pts),
                     )
-                    .color(COLOR_FWD)
+                    .color(pal.series[5])
                     .style(egui_plot::LineStyle::Dashed { length: 6.0_f32 }),
                 );
                 self.callout_manager.render_on_plot(plot_ui);
@@ -212,6 +199,7 @@ impl YieldMicrostructureTool {
     }
 
     fn render_microstructure_plots(&self, ui: &mut egui::Ui) {
+        let pal = SemanticPalette::from_visuals(ui.visuals());
         ui.columns(2, |cols| {
             Plot::new("hawkes_l2_book_depth_plot")
                 .height(220.0)
@@ -221,12 +209,12 @@ impl YieldMicrostructureTool {
                 .show(&mut cols[0], |plot_ui| {
                     plot_ui.line(
                         Line::new("Bid Depth", PlotPoints::Borrowed(&self.bid_depth_pts))
-                            .color(COLOR_BID)
+                            .color(pal.success)
                             .width(2.2_f32),
                     );
                     plot_ui.line(
                         Line::new("Ask Depth", PlotPoints::Borrowed(&self.ask_depth_pts))
-                            .color(COLOR_ASK)
+                            .color(pal.error)
                             .width(2.2_f32),
                     );
                 });
@@ -242,7 +230,7 @@ impl YieldMicrostructureTool {
                             "Avellaneda-Stoikov PnL",
                             PlotPoints::Borrowed(&self.mm_pnl_pts),
                         )
-                        .color(COLOR_PNL)
+                        .color(pal.series[0])
                         .width(2.0_f32),
                     );
                     plot_ui.line(
@@ -250,7 +238,7 @@ impl YieldMicrostructureTool {
                             "Almgren-Chriss Remaining %",
                             PlotPoints::Borrowed(&self.ac_schedule_pts),
                         )
-                        .color(COLOR_AC)
+                        .color(pal.series[5])
                         .width(2.0_f32),
                     );
                 });

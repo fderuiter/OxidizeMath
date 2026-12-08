@@ -5,9 +5,9 @@
 
 use super::MathExplorerApp;
 use crate::url_state::{
-    install_browser_history_listeners, is_browser_location_self_synced,
-    parse_workspace_or_share_location, read_browser_location_parts, UrlStateSignature,
-    URL_SYNC_DEBOUNCE_MS,
+    install_browser_history_listeners, parse_workspace_or_share_location,
+    read_browser_location_parts, read_self_synced_history_metadata, SelfSyncHistoryMetadata,
+    UrlStateSignature, URL_SYNC_DEBOUNCE_MS,
 };
 use eframe::egui;
 use federated_registry::Severity;
@@ -95,6 +95,28 @@ impl MathExplorerApp {
         false
     }
 
+    fn should_prefer_storage_over_self_synced_url(&self, meta: &SelfSyncHistoryMetadata) -> bool {
+        let (storage_rev, storage_ts_ms) = self.session_manager.storage_freshness();
+        if let (Some(url_rev), Some(s_rev)) = (meta.revision, storage_rev) {
+            if url_rev > s_rev {
+                return false;
+            }
+        }
+        if let (Some(url_ts), Some(s_ts)) = (meta.synced_at_ms, storage_ts_ms) {
+            if url_ts > s_ts {
+                return false;
+            }
+        }
+        if meta.revision.is_some()
+            && storage_rev.is_none()
+            && meta.synced_at_ms.is_some()
+            && storage_ts_ms.is_none()
+        {
+            return false;
+        }
+        true
+    }
+
     pub(crate) fn hydrate_startup_location_strings(
         &mut self,
         hash: &str,
@@ -102,11 +124,15 @@ impl MathExplorerApp {
         ctx: Option<&egui::Context>,
         restored_from_storage: bool,
     ) -> bool {
-        if restored_from_storage && is_browser_location_self_synced(hash, search) {
-            self.chrome
-                .url_sync
-                .mark_synced(self.current_url_signature(), Some(hash.to_string()));
-            return true;
+        if restored_from_storage {
+            if let Some(meta) = read_self_synced_history_metadata(hash, search) {
+                if self.should_prefer_storage_over_self_synced_url(&meta) {
+                    self.chrome
+                        .url_sync
+                        .mark_synced(self.current_url_signature(), Some(hash.to_string()));
+                    return true;
+                }
+            }
         }
         let prev_state = restored_from_storage.then(|| self.get_app_state());
         let parsed = match parse_workspace_or_share_location(hash, search) {
@@ -248,5 +274,60 @@ pub(super) fn render_file_share_menu_item(
     {
         app.copy_current_share_link(ctx);
         ui.close();
+    }
+}
+
+#[cfg(test)]
+mod freshness_tests {
+    use crate::app::MathExplorerApp;
+    use crate::url_state::{with_mock_self_synced_metadata, SelfSyncHistoryMetadata};
+
+    #[test]
+    fn test_newer_url_revision_or_timestamp_overrides_stale_storage() {
+        let mut app = MathExplorerApp::default();
+        app.session_manager.last_loaded_storage_revision = Some(4);
+        app.session_manager.last_loaded_storage_timestamp_ms = Some(2_000);
+
+        let newer_rev = SelfSyncHistoryMetadata {
+            revision: Some(5),
+            synced_at_ms: Some(1_000),
+        };
+        assert!(!app.should_prefer_storage_over_self_synced_url(&newer_rev));
+
+        app.session_manager.last_loaded_storage_revision = None;
+        app.session_manager.last_loaded_storage_timestamp_ms = Some(4_000);
+        let newer_ts = SelfSyncHistoryMetadata {
+            revision: None,
+            synced_at_ms: Some(5_000),
+        };
+        assert!(!app.should_prefer_storage_over_self_synced_url(&newer_ts));
+
+        app.session_manager.last_loaded_storage_revision = Some(5);
+        app.session_manager.last_loaded_storage_timestamp_ms = Some(5_000);
+        let same_or_newer_storage = SelfSyncHistoryMetadata {
+            revision: Some(5),
+            synced_at_ms: Some(5_000),
+        };
+        assert!(app.should_prefer_storage_over_self_synced_url(&same_or_newer_storage));
+    }
+
+    #[test]
+    fn test_hydrate_startup_location_loads_newer_tab_url_over_older_storage() {
+        let mut app = MathExplorerApp::default();
+        app.session_manager.last_loaded_storage_revision = Some(2);
+        app.session_manager.last_loaded_storage_timestamp_ms = Some(1_000);
+        let initial_tab = app.selected_tab;
+        let target_tab = app
+            .tabs
+            .iter()
+            .position(|t| t.url_slug() != app.tabs[initial_tab].url_slug())
+            .expect("at least two tabs");
+        let target_slug = app.tabs[target_tab].url_slug().to_string();
+        let frag = format!("#tab={target_slug}");
+
+        with_mock_self_synced_metadata(&frag, Some(4), Some(2_000), || {
+            app.hydrate_startup_location_strings(&frag, "", None, true);
+        });
+        assert_eq!(app.selected_tab, target_tab);
     }
 }

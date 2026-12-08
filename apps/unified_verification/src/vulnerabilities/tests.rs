@@ -1,5 +1,6 @@
 use super::lockfile::{
     check_lockfile_sources_and_duplicates, check_metadata_licenses_json, evaluate_spdx_expression,
+    parse_cargo_tree_external_packages,
 };
 use super::*;
 use crate::whitelist::{IgnoredAdvisoryEntry, SecurityConfig};
@@ -264,6 +265,7 @@ fn test_lockfile_source_checksum_and_duplicate_ceilings() {
         allowed_sources: vec!["registry+https://github.com/rust-lang/crates.io-index".to_string()],
         allowed_licenses: vec!["MIT".to_string()],
         max_duplicate_crate_families: Some(1),
+        max_host_duplicate_crate_families: None,
         required_security_crates: vec!["pure_math".to_string()],
         ignored_advisories: Vec::new(),
     };
@@ -330,12 +332,19 @@ fn test_spdx_expression_and_metadata_license_checks() {
 
     let ok_meta = serde_json::json!({
         "packages": [
-            { "name": "internal", "version": "0.1.0", "source": null, "license": null },
+            { "name": "internal", "version": "0.1.0", "source": null, "license": "MIT" },
             { "name": "serde", "version": "1.0.0", "source": "registry+https://github.com/rust-lang/crates.io-index", "license": "MIT OR Apache-2.0" }
         ]
     });
     let allow_vec = vec!["MIT".to_string(), "Apache-2.0".to_string()];
-    assert_eq!(check_metadata_licenses_json(&ok_meta, &allow_vec), Ok(1));
+    assert_eq!(check_metadata_licenses_json(&ok_meta, &allow_vec), Ok(2));
+
+    let missing_ws_license = serde_json::json!({
+        "packages": [
+            { "name": "internal", "version": "0.1.0", "source": null, "license": null }
+        ]
+    });
+    assert!(check_metadata_licenses_json(&missing_ws_license, &allow_vec).is_err());
 
     let copyleft_meta = serde_json::json!({
         "packages": [
@@ -343,4 +352,30 @@ fn test_spdx_expression_and_metadata_license_checks() {
         ]
     });
     assert!(check_metadata_licenses_json(&copyleft_meta, &allow_vec).is_err());
+}
+
+#[test]
+fn test_active_graph_filters_unactivated_packages_and_parses_cargo_tree() {
+    let meta = serde_json::json!({
+        "workspace_members": ["ws#0.1.0"],
+        "resolve": {
+            "nodes": [
+                { "id": "ws#0.1.0", "deps": [{ "pkg": "active#1.0.0" }] },
+                { "id": "active#1.0.0", "deps": [] },
+                { "id": "glam#0.14.0", "deps": [] }
+            ]
+        },
+        "packages": [
+            { "id": "ws#0.1.0", "name": "ws", "version": "0.1.0", "source": null },
+            { "id": "active#1.0.0", "name": "active", "version": "1.0.0", "source": "registry+https://github.com/rust-lang/crates.io-index" },
+            { "id": "glam#0.14.0", "name": "glam", "version": "0.14.0", "source": "registry+https://github.com/rust-lang/crates.io-index" }
+        ]
+    });
+    let active = extract_active_crates_io_packages_from_metadata(&meta);
+    assert_eq!(active, vec![("active".to_string(), "1.0.0".to_string())]);
+
+    let tree_stdout = "oxidizemath v0.5.0 (/app/OxidizeMath/crates/04_bindings/oxidizemath)\nserde v1.0.229\nserde v1.0.229 (*)\n";
+    let parsed = parse_cargo_tree_external_packages(tree_stdout);
+    assert_eq!(parsed.len(), 1);
+    assert!(parsed.contains(&("serde".to_string(), "1.0.229".to_string())));
 }

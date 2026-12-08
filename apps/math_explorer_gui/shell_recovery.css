@@ -5,7 +5,8 @@
     display: none;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    overflow-y: auto;
     background-color: var(--shell-overlay-bg);
     backdrop-filter: blur(6px);
     color: var(--shell-fg);
@@ -29,7 +30,7 @@
     position: fixed;
     inset: 0;
     display: none;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     background-color: var(--shell-error-backdrop);
     backdrop-filter: blur(8px);
@@ -41,6 +42,7 @@
 }
 
 .error-card {
+    margin: auto;
     background-color: var(--shell-card-bg);
     border: var(--shell-card-border);
     border-radius: 12px;
@@ -53,6 +55,18 @@
     align-items: center;
     text-align: center;
     box-sizing: border-box;
+}
+
+@media (max-width: 480px), (max-height: 360px) {
+    #loading_indicator,
+    #webgl_recovery_overlay,
+    #error_container {
+        padding: 12px;
+    }
+
+    .error-card {
+        padding: 16px;
+    }
 }
 
 .error-icon-wrapper {

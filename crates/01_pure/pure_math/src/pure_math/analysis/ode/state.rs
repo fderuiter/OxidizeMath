@@ -1,6 +1,45 @@
 use super::traits::VectorOperations;
-use nalgebra::{DVector, Vector2, Vector3};
 use std::ops::{Add, AddAssign, Mul, MulAssign};
+
+#[verified_engine::verified]
+pub(super) fn fused_rk4_stage1_slice(
+    acc: &mut [f64],
+    stage: &mut [f64],
+    y_n: &[f64],
+    k: &[f64],
+    acc_scale: f64,
+    stage_scale: f64,
+) {
+    for (((a, s), &y), &kv) in acc
+        .iter_mut()
+        .zip(stage.iter_mut())
+        .zip(y_n.iter())
+        .zip(k.iter())
+    {
+        *a = y + kv * acc_scale;
+        *s = y + kv * stage_scale;
+    }
+}
+
+#[verified_engine::verified]
+pub(super) fn fused_rk4_accum_prepare_slice(
+    acc: &mut [f64],
+    stage: &mut [f64],
+    y_n: &[f64],
+    k: &[f64],
+    acc_scale: f64,
+    stage_scale: f64,
+) {
+    for (((a, s), &y), &kv) in acc
+        .iter_mut()
+        .zip(stage.iter_mut())
+        .zip(y_n.iter())
+        .zip(k.iter())
+    {
+        *a += kv * acc_scale;
+        *s = y + kv * stage_scale;
+    }
+}
 
 /// A wrapper around `Vec<f64>` that implements `VectorOperations`.
 /// Use this when you need a heap-allocated state vector.
@@ -79,6 +118,53 @@ impl VectorOperations for VecState {
         for ((dst, src), oth) in self.0.iter_mut().zip(source.0.iter()).zip(other.0.iter()) {
             *dst = *src + *oth * scale;
         }
+    }
+
+    #[verified_engine::verified]
+    fn rk4_stage1_init(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        if self.0.len() != y_n.0.len() {
+            self.0.resize(y_n.0.len(), 0.0);
+        }
+        if stage_out.0.len() != y_n.0.len() {
+            stage_out.0.resize(y_n.0.len(), 0.0);
+        }
+        fused_rk4_stage1_slice(
+            &mut self.0,
+            &mut stage_out.0,
+            &y_n.0,
+            &k.0,
+            acc_scale,
+            stage_scale,
+        );
+    }
+
+    #[verified_engine::verified]
+    fn rk4_stage_accum_prepare(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        if stage_out.0.len() != y_n.0.len() {
+            stage_out.0.resize(y_n.0.len(), 0.0);
+        }
+        fused_rk4_accum_prepare_slice(
+            &mut self.0,
+            &mut stage_out.0,
+            &y_n.0,
+            &k.0,
+            acc_scale,
+            stage_scale,
+        );
     }
 
     #[verified_engine::verified]
@@ -198,6 +284,44 @@ impl<const N: usize> VectorOperations for ArrayState<N> {
     }
 
     #[verified_engine::verified]
+    fn rk4_stage1_init(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        fused_rk4_stage1_slice(
+            &mut self.0,
+            &mut stage_out.0,
+            &y_n.0,
+            &k.0,
+            acc_scale,
+            stage_scale,
+        );
+    }
+
+    #[verified_engine::verified]
+    fn rk4_stage_accum_prepare(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        fused_rk4_accum_prepare_slice(
+            &mut self.0,
+            &mut stage_out.0,
+            &y_n.0,
+            &k.0,
+            acc_scale,
+            stage_scale,
+        );
+    }
+
+    #[verified_engine::verified]
     fn as_f64_slice(&self) -> Option<&[f64]> {
         Some(&self.0)
     }
@@ -205,106 +329,5 @@ impl<const N: usize> VectorOperations for ArrayState<N> {
     #[verified_engine::verified]
     fn as_f64_slice_mut(&mut self) -> Option<&mut [f64]> {
         Some(&mut self.0)
-    }
-}
-
-// Implementations for nalgebra types
-
-impl VectorOperations for Vector2<f64> {
-    #[verified_engine::verified]
-    fn scale_add(&mut self, other: &Self, scale: f64) {
-        *self += other * scale;
-    }
-
-    #[verified_engine::verified]
-    fn copy_from(&mut self, other: &Self) {
-        *self = *other;
-    }
-
-    #[verified_engine::verified]
-    fn copy_from_scaled(&mut self, source: &Self, other: &Self, scale: f64) {
-        *self = *source + *other * scale;
-    }
-
-    #[verified_engine::verified]
-    fn as_f64_slice(&self) -> Option<&[f64]> {
-        Some(self.as_slice())
-    }
-
-    #[verified_engine::verified]
-    fn as_f64_slice_mut(&mut self) -> Option<&mut [f64]> {
-        Some(self.as_mut_slice())
-    }
-}
-
-impl VectorOperations for Vector3<f64> {
-    #[verified_engine::verified]
-    fn scale_add(&mut self, other: &Self, scale: f64) {
-        *self += other * scale;
-    }
-
-    #[verified_engine::verified]
-    fn copy_from(&mut self, other: &Self) {
-        *self = *other;
-    }
-
-    #[verified_engine::verified]
-    fn copy_from_scaled(&mut self, source: &Self, other: &Self, scale: f64) {
-        *self = *source + *other * scale;
-    }
-
-    #[verified_engine::verified]
-    fn as_f64_slice(&self) -> Option<&[f64]> {
-        Some(self.as_slice())
-    }
-
-    #[verified_engine::verified]
-    fn as_f64_slice_mut(&mut self) -> Option<&mut [f64]> {
-        Some(self.as_mut_slice())
-    }
-}
-
-impl VectorOperations for DVector<f64> {
-    #[verified_engine::verified]
-    fn scale_add(&mut self, other: &Self, scale: f64) {
-        // Use slice iteration to avoid temporary allocations from 'other * scale'
-        // This assumes DVector storage is contiguous which it is for standard DVector.
-        for (a, b) in self.as_mut_slice().iter_mut().zip(other.as_slice().iter()) {
-            *a += b * scale;
-        }
-    }
-
-    #[verified_engine::verified(
-        allow_recursion = "delegates trait copy_from to inherent Matrix::copy_from"
-    )]
-    fn copy_from(&mut self, other: &Self) {
-        self.copy_from(other);
-    }
-
-    #[verified_engine::verified]
-    fn copy_from_scaled(&mut self, source: &Self, other: &Self, scale: f64) {
-        if self.len() != source.len() {
-            self.copy_from(source);
-            self.scale_add(other, scale);
-            return;
-        }
-        for ((dst, src), oth) in self
-            .as_mut_slice()
-            .iter_mut()
-            .zip(source.as_slice().iter())
-            .zip(other.as_slice().iter())
-        {
-            *dst = *src + *oth * scale;
-        }
-    }
-
-    #[verified_engine::verified]
-    fn as_f64_slice(&self) -> Option<&[f64]> {
-        Some(self.as_slice())
-    }
-
-    #[verified_engine::verified]
-    fn as_f64_slice_mut(&mut self) -> Option<&mut [f64]> {
-        Some(self.as_mut_slice())
     }
 }

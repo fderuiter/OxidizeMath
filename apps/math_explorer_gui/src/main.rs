@@ -60,8 +60,8 @@ mod telemetry;
 pub mod url_state;
 #[cfg(all(
     feature = "ai",
-    feature = "applied",
     feature = "biology",
+    feature = "cs",
     feature = "physics"
 ))]
 pub mod volumetric_scene;

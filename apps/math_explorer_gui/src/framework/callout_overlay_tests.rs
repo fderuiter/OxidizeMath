@@ -125,6 +125,7 @@ fn test_workspace_envelope_serialization() {
         history_undo_stack: Vec::new(),
         history_redo_stack: Vec::new(),
         callout_manager: Some(manager),
+        storage_revision: None,
     };
 
     let json = serde_json::to_string(&legacy_envelope).expect("Serialize legacy envelope");

@@ -1,7 +1,7 @@
-//! Tier 5 numerical security suite for `domain_applied`: `checked_mul` overflow, zero/unit
+//! Tier 5 numerical security suite for `domain_cs`: `checked_mul` overflow, zero/unit
 //! dimensions, `NaN`/`±Inf` rejection, and IEEE-754 subnormal stability under `VerifiedEngine::run_verified`.
 
-use domain_applied::applied::isosurface::{
+use domain_cs::cs::geometry::isosurface::{
     IsosurfaceWorkspace, Mesh, Point3D, VoxelGrid, extract_capped_isosurface,
     extract_isosurface_into,
 };

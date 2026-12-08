@@ -20,7 +20,7 @@ use crate::async_sim::webgpu::{
     GpuPulseSpec, WebGpuComputeDispatcher, WebGpuDispatcherState, MAX_PULSES_PER_SUBMIT,
 };
 use crate::web_io::PlatformInstant;
-use math_explorer::applied::isosurface::VoxelGrid;
+use math_explorer::cs::geometry::isosurface::VoxelGrid;
 use math_explorer::physics::quantum::{
     HydrogenicSuperposition3D, OrbitalQuantumNumbers, QuantumFieldObservable,
 };

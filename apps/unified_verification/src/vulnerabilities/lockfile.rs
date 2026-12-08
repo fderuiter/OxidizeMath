@@ -210,7 +210,7 @@ pub(crate) fn evaluate_spdx_expression(expr: &str, allowed: &BTreeSet<&str>) -> 
     }
 }
 
-/// Audits `cargo metadata --format-version 1` JSON so every external crate satisfies `allowed_licenses`.
+/// Audits `cargo metadata --format-version 1` JSON so every workspace member and external crate satisfies `allowed_licenses`.
 pub(crate) fn check_metadata_licenses_json(
     meta: &serde_json::Value,
     allowed_licenses: &[String],
@@ -232,10 +232,13 @@ pub(crate) fn check_metadata_licenses_json(
     let mut violations = Vec::new();
 
     for pkg in packages {
-        if pkg.get("source").is_none_or(serde_json::Value::is_null) {
-            continue;
-        }
         checked += 1;
+        let is_workspace_member = pkg.get("source").is_none_or(serde_json::Value::is_null);
+        let kind = if is_workspace_member {
+            "Workspace crate"
+        } else {
+            "External crate"
+        };
         let name = pkg
             .get("name")
             .and_then(serde_json::Value::as_str)
@@ -250,11 +253,11 @@ pub(crate) fn check_metadata_licenses_json(
             .unwrap_or("");
         if license.trim().is_empty() {
             violations.push(format!(
-                "[!] External crate {name} {version} is missing an SPDX `license` field"
+                "[!] {kind} {name} {version} is missing an SPDX `license` field"
             ));
         } else if !evaluate_spdx_expression(license, &allowed) {
             violations.push(format!(
-                "[!] Disallowed SPDX license `{license}` on external crate {name} {version}"
+                "[!] Disallowed SPDX license `{license}` on {kind} {name} {version}"
             ));
         }
     }
@@ -266,7 +269,7 @@ pub(crate) fn check_metadata_licenses_json(
     }
 }
 
-/// Runs `cargo metadata --format-version 1 --locked` in `workspace_root` and validates external licenses.
+/// Runs `cargo metadata --format-version 1 --locked` in `workspace_root` and validates workspace and external licenses.
 pub(crate) fn check_metadata_licenses(
     workspace_root: &Path,
     allowed_licenses: &[String],
@@ -286,4 +289,113 @@ pub(crate) fn check_metadata_licenses(
     let meta: serde_json::Value = serde_json::from_slice(&output.stdout)
         .map_err(|e| vec![format!("[!] Failed to parse `cargo metadata` JSON: {e}")])?;
     check_metadata_licenses_json(&meta, allowed_licenses)
+}
+
+/// Parses external `(name, version)` pairs from `cargo tree --format "{p}" --prefix none` output.
+pub(crate) fn parse_cargo_tree_external_packages(stdout: &str) -> BTreeSet<(String, String)> {
+    let mut external = BTreeSet::new();
+    for line in stdout.lines() {
+        let mut parts = line.split_whitespace();
+        let Some(name) = parts.next() else {
+            continue;
+        };
+        let Some(ver_token) = parts.next() else {
+            continue;
+        };
+        let Some(version) = ver_token.strip_prefix('v') else {
+            continue;
+        };
+        let is_local_path =
+            parts.any(|tok| tok.starts_with("(/") || tok.starts_with('(') && tok.contains(":\\"));
+        if !is_local_path {
+            external.insert((name.to_string(), version.to_string()));
+        }
+    }
+    external
+}
+
+fn run_cargo_tree_external(
+    workspace_root: &Path,
+    all_targets: bool,
+) -> Result<BTreeSet<(String, String)>, String> {
+    let mut args = vec![
+        "tree",
+        "--workspace",
+        "--edges",
+        "normal,build,dev",
+        "--format",
+        "{p}",
+        "--prefix",
+        "none",
+        "--locked",
+    ];
+    if all_targets {
+        args.push("--target");
+        args.push("all");
+    }
+    let output = Command::new("cargo")
+        .current_dir(workspace_root)
+        .args(&args)
+        .output()
+        .map_err(|e| format!("[!] Failed to spawn `cargo tree`: {e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("[!] `cargo tree` failed: {}", stderr.trim()));
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    Ok(parse_cargo_tree_external_packages(&stdout))
+}
+
+/// Counts duplicate crate families in the compiled host graph and enforces `max_host_duplicates`.
+pub(crate) fn check_host_duplicate_crate_families(
+    workspace_root: &Path,
+    max_host_duplicates: usize,
+) -> Result<usize, Vec<String>> {
+    let external = run_cargo_tree_external(workspace_root, false).map_err(|e| vec![e])?;
+    let mut versions_by_crate: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (name, version) in external {
+        versions_by_crate.entry(name).or_default().insert(version);
+    }
+    let duplicate_families = versions_by_crate
+        .values()
+        .filter(|versions| versions.len() > 1)
+        .count();
+    if duplicate_families > max_host_duplicates {
+        return Err(vec![format!(
+            "[!] Compiled host dependency graph has {duplicate_families} duplicate crate families, exceeding ceiling {max_host_duplicates}"
+        )]);
+    }
+    Ok(duplicate_families)
+}
+
+/// Collects active crates.io `(name, version)` pairs across all workspace targets, excluding unactivated `Cargo.lock` entries.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn collect_active_crates_io_packages(
+    workspace_root: &Path,
+) -> Result<Vec<(String, String)>, String> {
+    let active_external = run_cargo_tree_external(workspace_root, true)?;
+    let lock_path = workspace_root.join("Cargo.lock");
+    let content = fs::read_to_string(&lock_path)
+        .map_err(|e| format!("[!] Failed to read {}: {e}", lock_path.display()))?;
+    let parsed: Value = toml::from_str(&content)
+        .map_err(|e| format!("[!] Failed to parse {}: {e}", lock_path.display()))?;
+    let mut crates_io_set = BTreeSet::new();
+    if let Some(packages) = parsed.get("package").and_then(Value::as_array) {
+        for pkg in packages {
+            let source = pkg.get("source").and_then(Value::as_str).unwrap_or("");
+            if !source.contains("crates.io") {
+                continue;
+            }
+            if let (Some(name), Some(version)) = (
+                pkg.get("name").and_then(Value::as_str),
+                pkg.get("version").and_then(Value::as_str),
+            ) {
+                let key = (name.to_string(), version.to_string());
+                if active_external.contains(&key) {
+                    crates_io_set.insert(key);
+                }
+            }
+        }
+    }
+    Ok(crates_io_set.into_iter().collect())
 }

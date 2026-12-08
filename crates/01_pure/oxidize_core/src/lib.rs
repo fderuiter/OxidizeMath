@@ -58,6 +58,11 @@ pub fn verify_module_registered(module_name: &str) -> bool {
 }
 
 #[cfg(test)]
+#[global_allocator]
+static TEST_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
+    verified_engine::allocator::VerifiedAllocator;
+
+#[cfg(test)]
 mod verify_module_tests {
     use super::verify_module_registered;
 

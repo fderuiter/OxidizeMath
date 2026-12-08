@@ -26,7 +26,7 @@ fn boot_api(window: Option<&web_sys::Window>) -> Option<JsValue> {
 
 pub(super) fn persist_envelope_to_local_storage(
     window: Option<&web_sys::Window>,
-    envelope_json: &str,
+    snapshot: &crate::app::session::WorkspaceRecoverySnapshot,
 ) -> bool {
     let Some(win) = window else {
         return false;
@@ -34,7 +34,21 @@ pub(super) fn persist_envelope_to_local_storage(
     let Ok(Some(storage)) = win.local_storage() else {
         return false;
     };
-    storage.set_item(eframe::APP_KEY, envelope_json).is_ok()
+    if storage
+        .set_item(eframe::APP_KEY, &snapshot.envelope_json)
+        .is_ok()
+    {
+        return true;
+    }
+    let rev = Some(crate::url_state::current_self_sync_revision());
+    crate::app::session::quota::persist_envelope_with_quota_retry(
+        &snapshot.app_state,
+        &snapshot.undo_stack,
+        &snapshot.redo_stack,
+        rev,
+        |json| storage.set_item(eframe::APP_KEY, json).is_ok(),
+    )
+    .is_some()
 }
 
 pub(super) fn set_canvas_inert(doc: &web_sys::Document, inert: bool) {

@@ -61,7 +61,7 @@ fn test_boltzmann_j_scaling_and_antiferromagnetic_staggered_snapshot() {
         }
     }
     let snap = runner_afm.get_snapshot();
-    assert_eq!(snap.custom_data.len(), 2);
+    assert_eq!(snap.custom_data.len(), 5);
     assert!(
         (snap.custom_data[0] - 1.0).abs() < 1e-6,
         "Expected staggered magnetization +1.0 for checkerboard J < 0, got {}",

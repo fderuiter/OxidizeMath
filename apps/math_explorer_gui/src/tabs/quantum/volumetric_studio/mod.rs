@@ -44,6 +44,7 @@ pub struct VolumetricFieldStudioTool {
     /// Formula bar & synthesized `ParameterSliderBank` for `FieldSourceMode::CustomImplicitAst`.
     pub ast_controller: CustomAstFieldController,
     pub(super) implicit_ui: ImplicitFormulaUi,
+    pub(super) splat_image_pair: crate::volumetric_scene::RecycledColorImagePair,
     pub(super) splat_texture: Option<egui::TextureHandle>,
     pub(super) splat_dirty: bool,
     pub(super) last_step_tick: PlatformInstant,
@@ -62,6 +63,9 @@ impl Default for VolumetricFieldStudioTool {
             webgpu_runner: WebGpuVolumetricRunner::default(),
             ast_controller,
             implicit_ui,
+            splat_image_pair: crate::volumetric_scene::RecycledColorImagePair::new(
+                crate::volumetric_scene::SPLAT_GRID_SIZE,
+            ),
             splat_texture: None,
             splat_dirty: true,
             last_step_tick: PlatformInstant::now(),

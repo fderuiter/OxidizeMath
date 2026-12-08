@@ -1,4 +1,4 @@
-use super::{GameTheoryError, IsosurfaceError, KalmanError, VoxelGridError};
+use super::{GameTheoryError, KalmanError};
 use engine_linalg::LinalgError;
 use engine_opt::error::{FitError, OptError};
 use math_commons::error::{
@@ -16,12 +16,6 @@ use thiserror::Error;
 #[non_exhaustive]
 #[derive(Debug, Error)]
 pub enum AppliedError {
-    /// Isosurface extraction error.
-    #[error("{0}")]
-    Isosurface(#[from] IsosurfaceError),
-    /// Volumetric voxel grid construction error.
-    #[error("{0}")]
-    VoxelGrid(#[from] VoxelGridError),
     /// Foundational mathematical kernel error.
     #[error("{0}")]
     Math(#[from] MathError),
@@ -177,8 +171,6 @@ impl AppliedError {
     #[verified_engine::verified]
     fn as_diagnostic(&self) -> &dyn Diagnostic {
         match self {
-            Self::Isosurface(err) => err,
-            Self::VoxelGrid(err) => err,
             Self::Math(err) => err,
             Self::MathCommons(err) => err,
             Self::Fit(err) => err,

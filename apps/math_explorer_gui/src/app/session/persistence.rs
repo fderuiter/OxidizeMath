@@ -176,6 +176,7 @@ impl WorkspaceSessionManager {
     }
 
     /// Serializes a compact `WorkspaceEnvelope` (including undo/redo stacks) for `eframe::Storage`.
+    #[cfg(test)]
     pub fn create_compact_envelope(&self, app_state: AppState) -> String {
         let envelope = self.build_envelope_struct(app_state);
         serde_json::to_string(&envelope).unwrap_or_default()
@@ -190,6 +191,7 @@ impl WorkspaceSessionManager {
             history_undo_stack: self.undo_stack.clone(),
             history_redo_stack: self.redo_stack.clone(),
             callout_manager: None,
+            storage_revision: Some(crate::url_state::current_self_sync_revision()),
         }
     }
 
@@ -224,6 +226,14 @@ impl WorkspaceSessionManager {
             }
             self.undo_stack = envelope.history_undo_stack;
             self.redo_stack = envelope.history_redo_stack;
+            self.last_loaded_storage_timestamp_ms =
+                chrono::DateTime::parse_from_rfc3339(&envelope.timestamp)
+                    .ok()
+                    .map(|dt| dt.timestamp_millis());
+            self.last_loaded_storage_revision = envelope.storage_revision;
+            if let Some(rev) = envelope.storage_revision {
+                crate::url_state::bump_self_sync_revision_floor(rev);
+            }
             self.last_committed_state = Some(app_state.clone());
             self.last_committed_fingerprint = None;
             self.set_is_restoring(true);
@@ -234,6 +244,8 @@ impl WorkspaceSessionManager {
             validate_app_state_bounds(&state)?;
             self.undo_stack.clear();
             self.redo_stack.clear();
+            self.last_loaded_storage_timestamp_ms = None;
+            self.last_loaded_storage_revision = None;
             self.last_committed_state = Some(state.clone());
             self.last_committed_fingerprint = None;
             self.set_is_restoring(true);
@@ -441,13 +453,22 @@ impl WorkspaceSessionManager {
 }
 
 impl MathExplorerApp {
-    /// Persists a compact `WorkspaceEnvelope` (including undo/redo stacks) to `eframe::Storage`.
+    /// Persists a compact `WorkspaceEnvelope` (including undo/redo stacks) to `eframe::Storage`,
+    /// retrying with halved undo/redo stacks when storage quota rejects the full payload.
     pub(crate) fn save_envelope_to_storage(&mut self, storage: &mut dyn eframe::Storage) {
         self.clear_active_pane_caches();
-        let envelope_json = self
-            .session_manager
-            .create_compact_envelope(self.get_app_state());
-        storage.set_string(eframe::APP_KEY, envelope_json);
+        let app_state = self.get_app_state();
+        let rev = Some(crate::url_state::current_self_sync_revision());
+        let _ = super::quota::persist_envelope_with_quota_retry(
+            &app_state,
+            &self.session_manager.undo_stack,
+            &self.session_manager.redo_stack,
+            rev,
+            |json| {
+                storage.set_string(eframe::APP_KEY, json.to_string());
+                storage.get_string(eframe::APP_KEY).as_deref() == Some(json)
+            },
+        );
     }
 
     /// Parses and restores either a `WorkspaceEnvelope` or legacy `AppState` JSON payload,

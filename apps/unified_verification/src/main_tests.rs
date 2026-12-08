@@ -411,9 +411,10 @@ fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
             &suite_metrics.opted_out_prod_funcs,
         )
     };
+    let violations = eval(&base_debt);
     assert!(
-        eval(&base_debt).is_empty(),
-        "calibrated workspace opt_out caps must pass cleanly"
+        violations.is_empty(),
+        "calibrated workspace opt_out caps must pass cleanly: {violations:#?}"
     );
 
     let mut tighter_reason = base_debt.clone();

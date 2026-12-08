@@ -413,3 +413,42 @@ fn test_opaque_dark_splat_retains_alpha_and_perspective_culls_behind_camera() {
         "Opaque dark splat must retain accumulated alpha > 180, got {max_alpha}"
     );
 }
+
+#[test]
+fn test_refresh_cache_hit_skips_sync_density_counts_and_reuses_arc_buffers() {
+    let ctx = egui::Context::default();
+    let mut tool = GaussianSplattingTool::default();
+    let _ = ctx.run(test_input(Vec::new()), |sub_ctx| {
+        tool.refresh_projection_and_raster(sub_ctx);
+    });
+    assert!(tool.texture.is_some());
+
+    // Sentinel counts must survive a cache-hit refresh untouched (proving sync_density_counts was not called)
+    let sentinel = DensityActionCounts {
+        split: 99,
+        clone: 88,
+        keep: 77,
+        prune: 66,
+    };
+    tool.cached_counts = sentinel;
+    let _ = ctx.run(test_input(Vec::new()), |sub_ctx| {
+        tool.refresh_projection_and_raster(sub_ctx);
+    });
+    assert_eq!(tool.cached_counts, sentinel);
+
+    // Steady-state texture uploads must recycle both Arc<ColorImage> buffers in place via Arc::make_mut
+    let ptr0 = std::sync::Arc::as_ptr(&tool.image_pair.buffers[0]);
+    let ptr1 = std::sync::Arc::as_ptr(&tool.image_pair.buffers[1]);
+    let pix0 = tool.image_pair.buffers[0].pixels.as_ptr();
+    let pix1 = tool.image_pair.buffers[1].pixels.as_ptr();
+    for step in 0..4 {
+        tool.camera.yaw += 0.1 * ((step + 1) as f32);
+        let _ = ctx.run(test_input(Vec::new()), |sub_ctx| {
+            tool.refresh_projection_and_raster(sub_ctx);
+        });
+    }
+    assert_eq!(std::sync::Arc::as_ptr(&tool.image_pair.buffers[0]), ptr0);
+    assert_eq!(std::sync::Arc::as_ptr(&tool.image_pair.buffers[1]), ptr1);
+    assert_eq!(tool.image_pair.buffers[0].pixels.as_ptr(), pix0);
+    assert_eq!(tool.image_pair.buffers[1].pixels.as_ptr(), pix1);
+}

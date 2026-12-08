@@ -11,7 +11,7 @@ use crate::volumetric_scene::{
     MAX_DYNAMIC_SPLATS,
 };
 use math_explorer::ai::gaussian_splatting::Gaussian3D;
-use math_explorer::applied::isosurface::{
+use math_explorer::cs::geometry::isosurface::{
     extract_capped_isosurface, CentralDifferenceEstimator, CutPlaneCap, VoxelGrid,
 };
 use nalgebra::{Point3, Vector3};

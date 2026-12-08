@@ -1,7 +1,7 @@
-// Lightweight post-boot app-shell Service Worker for Math Explorer GUI.
-// Caches only lightweight shell HTML/JS/metadata (excluding the multi-MB .wasm bundle)
-// while honoring fresh HTTP cache entries on normal navigations so offline reloads
-// render #error_container cleanly instead of failing navigation with net::ERR_FAILED.
+// Post-boot app-shell + runtime bundle Service Worker for Math Explorer GUI.
+// Caches shell HTML/CSS/JS, stamped .wasm/JS/manifest bundle assets, and PWA icons
+// (while excluding .pdf papers) with Content-Type and \0asm magic-byte validation
+// before cache.put so offline PWA reloads serve HTTP 200 without HTML cache poisoning.
 const SHELL_CACHE_NAME = 'math-explorer-shell-v1';
 const SHELL_CACHE_PREFIX = 'math-explorer-shell-';
 
@@ -24,16 +24,27 @@ const CORE_SHELL_PATHS = [
     './sw.js',
 ];
 
+const STAMPED_BUNDLE_PATHS = [
+    './math_explorer_gui.js',
+    './math_explorer_gui_bg.wasm',
+    './traceability_manifest.json',
+];
+
 const OPTIONAL_SHELL_PATHS = [
     './site.webmanifest',
     './favicon.ico',
     './favicon.svg',
     './32x32.png',
+    './128x128.png',
     './180x180.png',
+    './192x192.png',
+    './256x256.png',
+    './512x512.png',
+    './512x512-maskable.png',
 ];
 
 const SHELL_PATH_SET = new Set(
-    CORE_SHELL_PATHS.concat(OPTIONAL_SHELL_PATHS).map((relPath) =>
+    CORE_SHELL_PATHS.concat(STAMPED_BUNDLE_PATHS, OPTIONAL_SHELL_PATHS).map((relPath) =>
         relPath.replace(/^\.\//, '')
     )
 );
@@ -62,14 +73,60 @@ function isShellAssetPath(relPath) {
     if (relPath === null) {
         return false;
     }
-    if (
-        /\.wasm$/i.test(relPath) ||
-        /\.pdf$/i.test(relPath) ||
-        /(^|\/)math_explorer_gui\.js$/i.test(relPath)
-    ) {
+    if (/\.pdf$/i.test(relPath)) {
         return false;
     }
     return SHELL_PATH_SET.has(relPath);
+}
+
+async function isCacheableResponse(relPath, response, isNavigate) {
+    if (!response || !response.ok || response.type === 'opaque') {
+        return false;
+    }
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (isNavigate || isShellNavigationPath(relPath)) {
+        return contentType.includes('text/html');
+    }
+    if (/\.wasm$/i.test(relPath)) {
+        if (!contentType.includes('application/wasm')) {
+            return false;
+        }
+        try {
+            const buf = await response.clone().arrayBuffer();
+            const bytes = new Uint8Array(buf);
+            return (
+                bytes.length >= 4 &&
+                bytes[0] === 0x00 &&
+                bytes[1] === 0x61 &&
+                bytes[2] === 0x73 &&
+                bytes[3] === 0x6d
+            );
+        } catch (_err) {
+            return false;
+        }
+    }
+    if (/\.js$/i.test(relPath)) {
+        return contentType.includes('javascript') || contentType.includes('ecmascript');
+    }
+    if (/\.css$/i.test(relPath)) {
+        return contentType.includes('text/css');
+    }
+    if (/\.json$/i.test(relPath)) {
+        return contentType.includes('application/json') || contentType.includes('text/json');
+    }
+    if (/\.webmanifest$/i.test(relPath)) {
+        return contentType.includes('manifest+json') || contentType.includes('application/json');
+    }
+    if (/\.svg$/i.test(relPath)) {
+        return contentType.includes('image/svg+xml');
+    }
+    if (/\.png$/i.test(relPath)) {
+        return contentType.includes('image/png');
+    }
+    if (/\.ico$/i.test(relPath)) {
+        return contentType.includes('icon') || contentType.includes('image/ico');
+    }
+    return false;
 }
 
 function buildOfflineUnavailableResponse() {
@@ -83,33 +140,27 @@ function buildOfflineUnavailableResponse() {
     });
 }
 
-async function precacheShell() {
-    const cache = await caches.open(SHELL_CACHE_NAME);
-    const base = scopeBaseUrl();
-
-    for (const relPath of CORE_SHELL_PATHS) {
+async function precachePathList(cache, base, paths) {
+    for (const relPath of paths) {
         const targetUrl = new URL(relPath, base).href;
+        const normalized = relPath.replace(/^\.\//, '');
         try {
             const response = await fetch(targetUrl);
-            if (response && response.ok) {
+            if (await isCacheableResponse(normalized, response, isShellNavigationPath(normalized))) {
                 await cache.put(targetUrl, response);
             }
         } catch (_err) {
             // Best-effort during install; runtime fetch populates cache on online loads
         }
     }
+}
 
-    for (const relPath of OPTIONAL_SHELL_PATHS) {
-        const targetUrl = new URL(relPath, base).href;
-        try {
-            const response = await fetch(targetUrl);
-            if (response && response.ok) {
-                await cache.put(targetUrl, response);
-            }
-        } catch (_err) {
-            // Optional icon/manifest errors never block service worker installation
-        }
-    }
+async function precacheShell() {
+    const cache = await caches.open(SHELL_CACHE_NAME);
+    const base = scopeBaseUrl();
+    await precachePathList(cache, base, CORE_SHELL_PATHS);
+    await precachePathList(cache, base, STAMPED_BUNDLE_PATHS);
+    await precachePathList(cache, base, OPTIONAL_SHELL_PATHS);
 }
 
 self.addEventListener('install', (event) => {
@@ -132,14 +183,14 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-async function handleShellOrNavigateFetch(request, isNavigate) {
+async function handleShellOrNavigateFetch(request, isNavigate, relPath) {
     const cacheKey = isNavigate
         ? indexCacheKey()
         : new URL(request.url).origin + new URL(request.url).pathname;
 
     try {
         const networkResponse = await fetch(request);
-        if (networkResponse && networkResponse.ok) {
+        if (await isCacheableResponse(relPath, networkResponse, isNavigate)) {
             try {
                 const cache = await caches.open(SHELL_CACHE_NAME);
                 await cache.put(cacheKey, networkResponse.clone());
@@ -194,7 +245,7 @@ self.addEventListener('fetch', (event) => {
         isShellNavigationPath(relPath);
 
     if (isShellNavigate || isShellAssetPath(relPath)) {
-        event.respondWith(handleShellOrNavigateFetch(request, isShellNavigate));
+        event.respondWith(handleShellOrNavigateFetch(request, isShellNavigate, relPath));
         return;
     }
 

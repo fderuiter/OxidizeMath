@@ -630,6 +630,7 @@ pub fn show_export_modal(
     crate::modal_lifecycle::ModalLifecycle::new(modal_id)
         .title(config.window_title)
         .default_width(380.0)
+        .max_width(420.0)
         .show(ctx, &mut modal_open, |ui, frame_ctx| {
             ui.label(egui::RichText::new(MODAL_HEADER_TEXT).strong());
             ui.separator();

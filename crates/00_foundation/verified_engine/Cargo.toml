@@ -2,6 +2,7 @@
 name = "verified_engine"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "00_foundation"
@@ -20,7 +21,7 @@ runtime-metrics = ["verified_engine_macros/runtime-metrics"]
 
 [dependencies]
 scientific_metadata = { path = "../scientific_metadata", default-features = false }
-serde = { workspace = true, features = ["derive"], optional = true }
+serde = { workspace = true, optional = true }
 verified_engine_macros = { version = "0.1.0", path = "../verified_engine_macros" }
 
 [dev-dependencies]

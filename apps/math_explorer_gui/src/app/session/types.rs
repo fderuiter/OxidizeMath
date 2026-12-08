@@ -71,4 +71,7 @@ pub struct WorkspaceEnvelope {
     /// Persisted plot callout annotations.
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "callouts")]
     pub callout_manager: Option<crate::framework::CalloutManager>,
+    /// Monotonic revision counter persisted with browser storage saves for URL freshness checks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage_revision: Option<u64>,
 }

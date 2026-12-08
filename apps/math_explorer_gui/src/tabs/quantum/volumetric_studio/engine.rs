@@ -18,9 +18,9 @@ use crate::volumetric_scene::{
     extract_voxel_splats_into, presets::seed_3d_turing_gyroid, project_and_rasterize_workspace,
     VolumetricSplatWorkspace, MAX_DYNAMIC_SPLATS,
 };
-use math_explorer::applied::isosurface::{IsosurfaceWorkspace, Point3D, VoxelGrid};
 use math_explorer::biology::diffusion::FiniteDifference3D;
 use math_explorer::biology::morphogenesis::{DiffusionCoeff, SchnakenbergKinetics, TuringSystem};
+use math_explorer::cs::geometry::isosurface::{IsosurfaceWorkspace, Point3D, VoxelGrid};
 use math_explorer::math_kernel::types::{Dimension, StepSize};
 use math_explorer::physics::quantum::{HydrogenicSuperposition3D, OrbitalQuantumNumbers};
 use math_explorer::pure_math::special_functions::legendre::legendre_p_associated;

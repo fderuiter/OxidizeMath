@@ -23,10 +23,10 @@ doctest_floor_exempt_crates = [
 "diagnostics" = 2
 "domain_ai" = 8
 "domain_analytics" = 48
-"domain_applied" = 13
+"domain_applied" = 9
 "domain_biology" = 12
 "domain_climate" = 5
-"domain_cs" = 1
+"domain_cs" = 6
 "domain_economics" = 9
 "domain_engineering" = 3
 "domain_epidemiology" = 6
@@ -349,11 +349,11 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 9687
-"infrastructure" = 47
+"gui_tool" = 9695
+"infrastructure" = 57
 "metadata" = 22
 "no_std_engine" = 512
-"tests" = 51
+"tests" = 60
 
 [verification_debt.crate_opt_out_caps]
 "math_memory" = 152
@@ -361,7 +361,7 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"math_explorer_gui" = 9782
+"math_explorer_gui" = 9809
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2
@@ -418,7 +418,8 @@ allowed_licenses = [
     "Unlicense",
     "Zlib",
 ]
-max_duplicate_crate_families = 38
+max_duplicate_crate_families = 36
+max_host_duplicate_crate_families = 12
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2024-0436"

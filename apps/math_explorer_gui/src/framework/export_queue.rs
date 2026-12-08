@@ -382,7 +382,7 @@ impl SimulationFramework {
         super::challenge::exit_active_challenge(self, ctx);
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "physics"))]
     pub(crate) fn copy_active_share_link(&mut self, ctx: &egui::Context) {
         super::url_share::copy_active_share_link(self, ctx);
     }

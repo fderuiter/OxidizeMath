@@ -120,18 +120,10 @@ pub fn load_local_certificate(base_dir: &str) -> Option<VerificationCertificate>
 
 /// Returns the compile-time precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
 pub(crate) fn embedded_traceability_report() -> Result<TraceabilityReport, String> {
-    static REPORT_CACHE: OnceLock<Result<TraceabilityReport, String>> = OnceLock::new();
-    REPORT_CACHE
-        .get_or_init(|| {
-            const MANIFEST_JSON: &str =
-                include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
-            parse_manifest_json(MANIFEST_JSON).map(|(report, _)| report)
-        })
-        .clone()
+    embedded_traceability().map(|(report, _)| report)
 }
 
-/// Returns the compile-time precomputed traceability report and certificate for packaged desktop runs.
-#[cfg(not(target_arch = "wasm32"))]
+/// Returns the compile-time precomputed traceability report and certificate on native and `wasm32`.
 pub(super) fn embedded_traceability(
 ) -> Result<(TraceabilityReport, Option<VerificationCertificate>), String> {
     static CACHE: OnceLock<Result<(TraceabilityReport, Option<VerificationCertificate>), String>> =
@@ -475,5 +467,29 @@ fn render_matrix_section(
                 }
             });
         });
+    }
+}
+
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) fn resolve_web_fetch_with_embedded_fallback(
+    fetch_res: Result<
+        (
+            oxidize_traceability::traceability::TraceabilityReport,
+            Option<VerificationCertificate>,
+        ),
+        String,
+    >,
+) -> Result<
+    (
+        oxidize_traceability::traceability::TraceabilityReport,
+        Option<VerificationCertificate>,
+    ),
+    String,
+> {
+    match fetch_res {
+        Ok(pair) => Ok(pair),
+        Err(fetch_err) => embedded_traceability_report()
+            .map(|report| (report, embedded_traceability().ok().and_then(|(_, c)| c)))
+            .map_err(|_| fetch_err),
     }
 }

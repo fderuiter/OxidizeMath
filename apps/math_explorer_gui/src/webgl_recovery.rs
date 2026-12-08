@@ -167,9 +167,10 @@ fn on_context_lost(event: &web_sys::Event, runtime_rc: &Rc<RefCell<RecoveryRunti
         let epoch = rt.epoch;
         let runner = rt.active_runner.take();
         if let Some(ref active) = runner {
-            if let Some(snap) = active.with_app_mut(|app| app.capture_recovery_snapshot()) {
-                let blocked =
-                    !persist_envelope_to_local_storage(window.as_ref(), &snap.envelope_json);
+            if let Some(snap) = active
+                .with_app_and_ctx_mut(|app, ctx| app.capture_recovery_snapshot_with_ctx(Some(ctx)))
+            {
+                let blocked = !persist_envelope_to_local_storage(window.as_ref(), &snap);
                 rt.saved_snapshot = Some(snap);
                 rt.storage_blocked = blocked;
             }

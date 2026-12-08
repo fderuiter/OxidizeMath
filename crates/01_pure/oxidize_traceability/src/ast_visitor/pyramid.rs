@@ -20,15 +20,21 @@ pub struct FormalProofMacroBinding {
     pub line: usize,
 }
 
-pub(super) fn classify_verification_macro(name: &str) -> Option<&'static str> {
-    match name {
-        "theory_verification" | "mms_convergence_verification" => Some("Tier1_Convergence"),
-        "property_invariant_verification" => Some("Tier2_Property"),
-        "golden_fixture_verification" => Some("Tier3_Golden"),
-        "stochastic_signature_verification" => Some("Tier4_Stochastic"),
-        "interval_enclosure_verification" => Some("Tier5_Interval"),
-        "formal_proof_verification" => Some("Tier6_Formal"),
-        _ => None,
+pub(super) fn classify_verification_macro_ident(ident: &syn::Ident) -> Option<&'static str> {
+    if ident == "theory_verification" || ident == "mms_convergence_verification" {
+        Some("Tier1_Convergence")
+    } else if ident == "property_invariant_verification" {
+        Some("Tier2_Property")
+    } else if ident == "golden_fixture_verification" {
+        Some("Tier3_Golden")
+    } else if ident == "stochastic_signature_verification" {
+        Some("Tier4_Stochastic")
+    } else if ident == "interval_enclosure_verification" {
+        Some("Tier5_Interval")
+    } else if ident == "formal_proof_verification" {
+        Some("Tier6_Formal")
+    } else {
+        None
     }
 }
 
@@ -36,11 +42,10 @@ pub(super) fn record_verification_macro(visitor: &mut AstVisitor, node: &ItemMac
     let Some(ident) = node.mac.path.segments.last().map(|s| &s.ident) else {
         return;
     };
-    let name = ident.to_string();
-    let Some(pyramid_tier) = classify_verification_macro(&name) else {
+    let Some(pyramid_tier) = classify_verification_macro_ident(ident) else {
         return;
     };
-    let is_stochastic = name == "stochastic_signature_verification";
+    let is_stochastic = ident == "stochastic_signature_verification";
     let contract_kind = if is_stochastic {
         "Stochastic"
     } else {
@@ -63,7 +68,7 @@ pub(super) fn record_verification_macro(visitor: &mut AstVisitor, node: &ItemMac
         return;
     };
 
-    if name == "formal_proof_verification" {
+    if ident == "formal_proof_verification" {
         visitor.formal_proof_bindings.push(FormalProofMacroBinding {
             module: module_name.clone(),
             proof: parsed.proof_path.unwrap_or_default(),

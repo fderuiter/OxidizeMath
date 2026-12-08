@@ -3,23 +3,28 @@ mod debt;
 mod maturity;
 mod pyramid;
 mod vacuous;
+mod visit_impl;
 
 pub use attrs::{attrs_mark_test_fn, attrs_require_cfg_test, extract_opt_out_reasons_from_attr};
 pub use debt::collect_ast_file_debt;
 pub use pyramid::FormalProofMacroBinding;
 
-use attrs::{
-    attrs_require_cfg_test_filtered, count_block_assertions, extract_opt_outs_filtered,
-    non_fn_impl_item_attrs, non_fn_item_attrs, non_fn_trait_item_attrs, scan_attributes,
-};
+use attrs::{attrs_require_cfg_test_filtered, extract_opt_outs_filtered, scan_attributes};
 pub(crate) use maturity::ZeroAllocTargetTracker;
-use maturity::{FileEvidenceScanner, collect_item_maturity_decls};
 use scientific_metadata::theory::MaturityTier;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
-use syn::visit::{self, Visit};
-use syn::{Attribute, ImplItem, ImplItemFn, Item, ItemFn, ItemMacro, TraitItem, TraitItemFn};
+use syn::Attribute;
 use vacuous::span_line;
+
+/// Out-of-line module declaration (`mod foo;` or `#[path = "..."] mod foo;`) discovered in an AST.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExternalSubmodule {
+    /// Declared module identifier.
+    pub ident: String,
+    /// Optional explicit `#[path = "..."]` attribute value.
+    pub custom_path: Option<String>,
+}
 
 /// Returns the first file-level inner `opt_out` reason declared on `ast`, if any.
 pub fn file_level_opt_out_reason(ast: &syn::File) -> Option<String> {
@@ -120,15 +125,30 @@ pub struct AstVisitor {
     pub opted_out_prod_reasons: BTreeMap<String, usize>,
     /// Out-of-line child module identifiers (`mod foo;`) discovered in the file.
     pub active_submodules: Vec<String>,
+    /// Structured out-of-line child module declarations including optional `#[path = "..."]`.
+    pub external_submodules: Vec<ExternalSubmodule>,
     /// Whether the active scope is opted out of verification tracking (`opt_out`).
     pub opted_out: bool,
     /// Ordered list of `opt_out` reason strings encountered across file and item attributes.
     pub opt_outs: Vec<String>,
     /// Non-test function identifiers ending with `_legacy` discovered in the AST.
     pub legacy_funcs: Vec<String>,
+    /// Functions without `#[verified]` or any explicit/enclosing `opt_out` scope.
+    pub unscoped_unverified_funcs: usize,
+    /// Non-test production functions without `#[verified]` or any explicit/enclosing `opt_out` scope.
+    pub unscoped_unverified_prod_funcs: usize,
     in_opt_out_scope: bool,
     active_opt_out_reason: Option<String>,
     in_test_scope: bool,
+    fn_assert_stack: Vec<usize>,
+}
+
+struct FnScopeGuard {
+    prev_opt: bool,
+    prev_reason: Option<String>,
+    prev_test: bool,
+    is_verified: bool,
+    fn_in_test: bool,
 }
 
 impl Default for AstVisitor {
@@ -190,12 +210,16 @@ impl AstVisitor {
             opted_out_prod_funcs: 0,
             opted_out_prod_reasons: BTreeMap::new(),
             active_submodules: Vec::new(),
+            external_submodules: Vec::new(),
             opted_out: has_inherited,
             opt_outs: Vec::new(),
             legacy_funcs: Vec::new(),
+            unscoped_unverified_funcs: 0,
+            unscoped_unverified_prod_funcs: 0,
             in_opt_out_scope: has_inherited,
             active_opt_out_reason: inherited_opt_out,
             in_test_scope: initial_test_scope,
+            fn_assert_stack: Vec::new(),
         }
     }
 
@@ -206,16 +230,21 @@ impl AstVisitor {
         self.verified_modules.push(name);
     }
 
-    fn accumulate_fn_counts(
+    fn record_zero_alloc_call(&mut self) {
+        self.has_zero_alloc_call = true;
+        if self.has_global_allocator {
+            self.has_zero_alloc_proof = true;
+        }
+    }
+
+    fn accumulate_fn_entry(
         &mut self,
-        assert_count: usize,
         effective_opt_out: bool,
         has_semantic: bool,
         is_verified: bool,
         fn_in_test: bool,
     ) {
         self.total_funcs += 1;
-        self.total_asserts += assert_count;
         if effective_opt_out {
             self.opted_out_funcs += 1;
         } else {
@@ -226,31 +255,39 @@ impl AstVisitor {
         }
         if is_verified {
             self.verified_funcs += 1;
-            self.verified_asserts += assert_count;
         }
         if fn_in_test {
             self.test_funcs += 1;
-            self.test_asserts += assert_count;
             if is_verified {
                 self.verified_test_funcs += 1;
-                self.verified_test_asserts += assert_count;
             }
         } else {
             self.prod_funcs += 1;
-            self.prod_asserts += assert_count;
             if is_verified {
                 self.verified_prod_funcs += 1;
+            }
+        }
+    }
+
+    fn accumulate_fn_asserts(&mut self, assert_count: usize, is_verified: bool, fn_in_test: bool) {
+        self.total_asserts += assert_count;
+        if is_verified {
+            self.verified_asserts += assert_count;
+        }
+        if fn_in_test {
+            self.test_asserts += assert_count;
+            if is_verified {
+                self.verified_test_asserts += assert_count;
+            }
+        } else {
+            self.prod_asserts += assert_count;
+            if is_verified {
                 self.verified_prod_asserts += assert_count;
             }
         }
     }
 
-    fn record_fn_metrics(
-        &mut self,
-        fn_ident: &syn::Ident,
-        attrs: &[Attribute],
-        assert_count: usize,
-    ) -> (bool, bool, Option<String>) {
+    fn enter_fn_scope(&mut self, fn_ident: &syn::Ident, attrs: &[Attribute]) -> FnScopeGuard {
         let fn_name = fn_ident.to_string();
         let fn_in_test = self.in_test_scope || attrs_mark_test_fn(attrs);
         if !fn_in_test && fn_name.ends_with("_legacy") {
@@ -267,6 +304,12 @@ impl AstVisitor {
 
         let is_verified = scanned.is_verified && !fn_has_opt_out;
         let effective_opt_out = fn_has_opt_out || (self.in_opt_out_scope && !is_verified);
+        if !fn_has_opt_out && !self.in_opt_out_scope && !is_verified {
+            self.unscoped_unverified_funcs += 1;
+            if !fn_in_test {
+                self.unscoped_unverified_prod_funcs += 1;
+            }
+        }
         let child_opt_out_scope = self.in_opt_out_scope || fn_has_opt_out;
         let child_reason = fn_reason.or_else(|| self.active_opt_out_reason.clone());
         if !fn_in_test && effective_opt_out {
@@ -282,52 +325,45 @@ impl AstVisitor {
             self.first_unverified_fn = Some((fn_name, span_line(fn_ident.span())));
         }
 
-        self.accumulate_fn_counts(
-            assert_count,
+        self.accumulate_fn_entry(
             effective_opt_out,
             scanned.has_semantic,
             is_verified,
             fn_in_test,
         );
-        (child_opt_out_scope, fn_in_test, child_reason)
-    }
-}
-
-impl<'ast> Visit<'ast> for AstVisitor {
-    fn visit_file(&mut self, node: &'ast syn::File) {
-        let reasons = extract_opt_outs_filtered(&node.attrs, true, false);
-        if let Some(first_reason) = reasons.first().cloned() {
-            self.opted_out = true;
-            self.in_opt_out_scope = true;
-            self.active_opt_out_reason = Some(first_reason);
-            self.opt_outs.extend(reasons);
-        }
-        if attrs_require_cfg_test_filtered(&node.attrs, true, false) {
-            self.in_test_scope = true;
-        }
-        let mut scanner = FileEvidenceScanner::default();
-        scanner.visit_file(node);
-        self.has_global_allocator |= scanner.has_global_allocator;
-        self.has_zero_alloc_call |= scanner.has_zero_alloc_call;
-        self.has_zero_alloc_proof = self.has_global_allocator && self.has_zero_alloc_call;
-        self.has_seeded_rng |= scanner.has_seeded_rng;
-        self.has_unseeded_rng |= scanner.has_unseeded_rng;
-        self.has_golden_fixture |= scanner.has_golden_fixture;
-        self.maturity_asserts += scanner.maturity_asserts;
-
-        visit::visit_file(self, node);
-    }
-
-    fn visit_item(&mut self, node: &'ast Item) {
-        let Some(attrs) = non_fn_item_attrs(node) else {
-            visit::visit_item(self, node);
-            return;
+        let guard = FnScopeGuard {
+            prev_opt: self.in_opt_out_scope,
+            prev_reason: self.active_opt_out_reason.clone(),
+            prev_test: self.in_test_scope,
+            is_verified,
+            fn_in_test,
         };
-        let allow_inner = matches!(node, Item::Mod(m) if m.content.is_some());
+        self.in_opt_out_scope = child_opt_out_scope;
+        self.active_opt_out_reason = child_reason;
+        self.in_test_scope = fn_in_test;
+        self.fn_assert_stack.push(0);
+        guard
+    }
+
+    fn exit_fn_scope(&mut self, guard: FnScopeGuard) {
+        let assert_count = self.fn_assert_stack.pop().unwrap_or(0);
+        self.accumulate_fn_asserts(assert_count, guard.is_verified, guard.fn_in_test);
+        self.in_opt_out_scope = guard.prev_opt;
+        self.active_opt_out_reason = guard.prev_reason;
+        self.in_test_scope = guard.prev_test;
+    }
+
+    fn push_attr_scope(
+        &mut self,
+        attrs: &[Attribute],
+        allow_inner: bool,
+    ) -> (bool, Option<String>, bool) {
+        let prev = (
+            self.in_opt_out_scope,
+            self.active_opt_out_reason.clone(),
+            self.in_test_scope,
+        );
         let reasons = extract_opt_outs_filtered(attrs, allow_inner, true);
-        let prev_opt = self.in_opt_out_scope;
-        let prev_reason = self.active_opt_out_reason.clone();
-        let prev_test = self.in_test_scope;
         if let Some(first_reason) = reasons.first().cloned() {
             self.in_opt_out_scope = true;
             self.active_opt_out_reason = Some(first_reason);
@@ -336,130 +372,13 @@ impl<'ast> Visit<'ast> for AstVisitor {
         if attrs_require_cfg_test_filtered(attrs, allow_inner, true) {
             self.in_test_scope = true;
         }
-        if !self.in_test_scope {
-            collect_item_maturity_decls(node, &mut self.declared_item_maturities);
-        }
-        visit::visit_item(self, node);
-        self.in_opt_out_scope = prev_opt;
-        self.active_opt_out_reason = prev_reason;
-        self.in_test_scope = prev_test;
+        prev
     }
 
-    fn visit_impl_item(&mut self, node: &'ast ImplItem) {
-        let Some(attrs) = non_fn_impl_item_attrs(node) else {
-            visit::visit_impl_item(self, node);
-            return;
-        };
-        let reasons = extract_opt_outs_filtered(attrs, false, true);
-        let prev_opt = self.in_opt_out_scope;
-        let prev_reason = self.active_opt_out_reason.clone();
-        let prev_test = self.in_test_scope;
-        if let Some(first_reason) = reasons.first().cloned() {
-            self.in_opt_out_scope = true;
-            self.active_opt_out_reason = Some(first_reason);
-            self.opt_outs.extend(reasons);
-        }
-        if attrs_require_cfg_test_filtered(attrs, false, true) {
-            self.in_test_scope = true;
-        }
-        visit::visit_impl_item(self, node);
-        self.in_opt_out_scope = prev_opt;
-        self.active_opt_out_reason = prev_reason;
-        self.in_test_scope = prev_test;
-    }
-
-    fn visit_trait_item(&mut self, node: &'ast TraitItem) {
-        let Some(attrs) = non_fn_trait_item_attrs(node) else {
-            visit::visit_trait_item(self, node);
-            return;
-        };
-        let reasons = extract_opt_outs_filtered(attrs, false, true);
-        let prev_opt = self.in_opt_out_scope;
-        let prev_reason = self.active_opt_out_reason.clone();
-        let prev_test = self.in_test_scope;
-        if let Some(first_reason) = reasons.first().cloned() {
-            self.in_opt_out_scope = true;
-            self.active_opt_out_reason = Some(first_reason);
-            self.opt_outs.extend(reasons);
-        }
-        if attrs_require_cfg_test_filtered(attrs, false, true) {
-            self.in_test_scope = true;
-        }
-        visit::visit_trait_item(self, node);
-        self.in_opt_out_scope = prev_opt;
-        self.active_opt_out_reason = prev_reason;
-        self.in_test_scope = prev_test;
-    }
-
-    fn visit_item_mod(&mut self, node: &'ast syn::ItemMod) {
-        if !self.in_test_scope && !attrs_require_cfg_test(&node.attrs) && node.content.is_none() {
-            self.active_submodules.push(node.ident.to_string());
-        }
-        visit::visit_item_mod(self, node);
-    }
-
-    fn visit_item_macro(&mut self, node: &'ast ItemMacro) {
-        pyramid::record_verification_macro(self, node);
-        visit::visit_item_macro(self, node);
-    }
-
-    fn visit_item_fn(&mut self, node: &'ast ItemFn) {
-        let asserts = count_block_assertions(&node.block);
-        let prev_opt = self.in_opt_out_scope;
-        let prev_reason = self.active_opt_out_reason.clone();
-        let prev_test = self.in_test_scope;
-        let (eff_opt, eff_test, eff_reason) =
-            self.record_fn_metrics(&node.sig.ident, &node.attrs, asserts);
-        self.in_opt_out_scope = eff_opt;
-        self.active_opt_out_reason = eff_reason;
-        self.in_test_scope = eff_test;
-        visit::visit_item_fn(self, node);
-        self.in_opt_out_scope = prev_opt;
-        self.active_opt_out_reason = prev_reason;
-        self.in_test_scope = prev_test;
-    }
-
-    fn visit_impl_item_fn(&mut self, node: &'ast ImplItemFn) {
-        let asserts = count_block_assertions(&node.block);
-        let prev_opt = self.in_opt_out_scope;
-        let prev_reason = self.active_opt_out_reason.clone();
-        let prev_test = self.in_test_scope;
-        let (eff_opt, eff_test, eff_reason) =
-            self.record_fn_metrics(&node.sig.ident, &node.attrs, asserts);
-        self.in_opt_out_scope = eff_opt;
-        self.active_opt_out_reason = eff_reason;
-        self.in_test_scope = eff_test;
-        visit::visit_impl_item_fn(self, node);
-        self.in_opt_out_scope = prev_opt;
-        self.active_opt_out_reason = prev_reason;
-        self.in_test_scope = prev_test;
-    }
-
-    fn visit_trait_item_fn(&mut self, node: &'ast TraitItemFn) {
-        let name = node.sig.ident.to_string();
-        let Some(ref block) = node.default else {
-            let fn_in_test = self.in_test_scope || attrs_mark_test_fn(&node.attrs);
-            if !fn_in_test && name.ends_with("_legacy") {
-                self.legacy_funcs.push(name);
-            }
-            self.opt_outs
-                .extend(extract_opt_outs_filtered(&node.attrs, false, true));
-            visit::visit_trait_item_fn(self, node);
-            return;
-        };
-        let asserts = count_block_assertions(block);
-        let prev_opt = self.in_opt_out_scope;
-        let prev_reason = self.active_opt_out_reason.clone();
-        let prev_test = self.in_test_scope;
-        let (eff_opt, eff_test, eff_reason) =
-            self.record_fn_metrics(&node.sig.ident, &node.attrs, asserts);
-        self.in_opt_out_scope = eff_opt;
-        self.active_opt_out_reason = eff_reason;
-        self.in_test_scope = eff_test;
-        visit::visit_trait_item_fn(self, node);
-        self.in_opt_out_scope = prev_opt;
-        self.active_opt_out_reason = prev_reason;
-        self.in_test_scope = prev_test;
+    fn pop_attr_scope(&mut self, prev: (bool, Option<String>, bool)) {
+        self.in_opt_out_scope = prev.0;
+        self.active_opt_out_reason = prev.1;
+        self.in_test_scope = prev.2;
     }
 }
 

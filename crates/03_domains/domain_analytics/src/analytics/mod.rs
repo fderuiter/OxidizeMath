@@ -10,15 +10,12 @@
 
 /// Leslie/Lefkovitch projection matrices, Euler-Lotka solvers, and SVD Lee-Carter mortality.
 pub mod demography;
-/// Venue-adjusted Elo ratings, batch schedules, and fair market converters.
 pub mod elo;
 /// Satirical Unified Favoritism Theory (`Experimental`) socio-mathematical model.
 pub mod favoritism;
 /// Glicko-2 rating system with rating deviation and volatility tracking.
 pub mod glicko2;
-/// Bookmaker overround removal, `+EV`, arbitrage, Dutching, middling, and hedging.
 pub mod market_pricing;
-/// 2D score grids, Poisson/bivariate-Poisson/Dixon-Coles match models, and MLE calibration.
 pub mod match_models;
 /// Prime-limit tuning lattices, Tonnetz operators, Bjorklund rhythms, and Plomp-Levelt roughness.
 pub mod music_theory;

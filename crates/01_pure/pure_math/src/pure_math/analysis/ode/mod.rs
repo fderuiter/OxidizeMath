@@ -14,6 +14,7 @@ mod implicit_newton_gl4;
 pub mod macros;
 /// Submodule providing `model` types, traits, and algorithms.
 pub mod model;
+mod nalgebra_state;
 /// Submodule providing `solvers` types, traits, and algorithms.
 pub mod solvers;
 /// Submodule providing `state` types, traits, and algorithms.
@@ -21,6 +22,8 @@ pub mod state;
 /// Submodule providing `stepper` types, traits, and algorithms.
 pub mod stepper;
 pub mod symplectic;
+/// Submodule providing `tiled` L1-cache-resident slice RK4 integration.
+pub mod tiled;
 /// Submodule providing `traits` types, traits, and algorithms.
 pub mod traits;
 
@@ -75,10 +78,14 @@ pub use implicit_midpoint::{ImplicitMidpoint, MAX_FIXED_POINT_ITERS};
 pub use model::OdeModel;
 pub use solvers::{Euler, Heun, RungeKutta4};
 pub use state::{ArrayState, VecState};
-pub use stepper::TimeStepper;
+pub use stepper::{SplitTimeStepper, TimeStepper, rk4_step_copy};
 pub use symplectic::{GaussLegendre4, StormerVerlet, SymplecticMethod, Yoshida4};
+pub use tiled::{SliceOdeSystem, TiledRungeKutta4};
 pub use traits::{
     HamiltonianSystem, OdeSystem, SeparableHamiltonian, Solver, SolverExt, VectorOperations,
 };
+
+#[cfg(test)]
+mod fused_tiled_tests;
 
 // [cite:graph_parameters_rust]

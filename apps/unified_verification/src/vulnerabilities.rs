@@ -4,13 +4,15 @@ pub(crate) mod lockfile;
 use crate::whitelist::{
     IgnoredAdvisoryEntry, WORKSPACE_WHITELIST_CANDIDATES, load_whitelist_strict,
 };
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(test, not(target_arch = "wasm32")))]
+use std::collections::{BTreeMap, BTreeSet};
+#[cfg(all(test, not(target_arch = "wasm32")))]
 use std::fs;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 use toml::Value;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -20,13 +22,11 @@ pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn check_osv_vulnerabilities() -> bool {
-    check_osv_vulnerabilities_with_path_and_url(
-        Path::new("Cargo.lock"),
-        "https://api.osv.dev/v1/querybatch",
-    )
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    check_osv_vulnerabilities_in_workspace(&ws_root, "https://api.osv.dev/v1/querybatch")
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 pub fn check_osv_vulnerabilities_with_path_and_url(lock_path: &Path, osv_url: &str) -> bool {
     check_osv_vulnerabilities_with_path_url_and_timeout(lock_path, osv_url, REQUEST_TIMEOUT)
 }
@@ -43,9 +43,27 @@ pub(crate) fn load_ignored_advisories_from_whitelist(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+fn build_osv_queries(
+    packages: &[(String, String)],
+) -> (Vec<serde_json::Value>, Vec<(String, String)>) {
+    let mut queries = Vec::with_capacity(packages.len());
+    let mut pkg_names = Vec::with_capacity(packages.len());
+    for (name, version) in packages {
+        queries.push(serde_json::json!({
+            "package": {
+                "name": name,
+                "ecosystem": "crates.io"
+            },
+            "version": version
+        }));
+        pkg_names.push((name.clone(), version.clone()));
+    }
+    (queries, pkg_names)
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
 fn extract_crates_io_packages(parsed: &Value) -> (Vec<serde_json::Value>, Vec<(String, String)>) {
-    let mut queries = Vec::new();
-    let mut pkg_names = Vec::new();
+    let mut pkgs = Vec::new();
 
     if let Some(packages) = parsed.get("package").and_then(|p| p.as_array()) {
         for pkg in packages {
@@ -55,20 +73,94 @@ fn extract_crates_io_packages(parsed: &Value) -> (Vec<serde_json::Value>, Vec<(S
             ) {
                 let source = pkg.get("source").and_then(|s| s.as_str()).unwrap_or("");
                 if source.contains("crates.io") {
-                    queries.push(ureq::json!({
-                        "package": {
-                            "name": name,
-                            "ecosystem": "crates.io"
-                        },
-                        "version": version
-                    }));
-                    pkg_names.push((name.to_string(), version.to_string()));
+                    pkgs.push((name.to_string(), version.to_string()));
                 }
             }
         }
     }
 
-    (queries, pkg_names)
+    build_osv_queries(&pkgs)
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+fn collect_active_metadata_node_ids(meta: &serde_json::Value) -> BTreeSet<String> {
+    let mut active = BTreeSet::new();
+    let Some(nodes) = meta
+        .get("resolve")
+        .and_then(|r| r.get("nodes"))
+        .and_then(serde_json::Value::as_array)
+    else {
+        return active;
+    };
+    let mut by_id: BTreeMap<&str, &serde_json::Value> = BTreeMap::new();
+    for node in nodes {
+        if let Some(id) = node.get("id").and_then(serde_json::Value::as_str) {
+            by_id.insert(id, node);
+        }
+    }
+    let mut queue: Vec<String> = meta
+        .get("workspace_members")
+        .and_then(serde_json::Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(serde_json::Value::as_str)
+                .map(ToString::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    while let Some(id) = queue.pop() {
+        if !active.insert(id.clone()) {
+            continue;
+        }
+        if let Some(deps) = by_id
+            .get(id.as_str())
+            .and_then(|n| n.get("deps"))
+            .and_then(serde_json::Value::as_array)
+        {
+            for dep in deps {
+                if let Some(pkg_id) = dep.get("pkg").and_then(serde_json::Value::as_str)
+                    && !active.contains(pkg_id)
+                {
+                    queue.push(pkg_id.to_string());
+                }
+            }
+        }
+    }
+    active
+}
+
+/// Extracts active crates.io `(name, version)` pairs from `cargo metadata --format-version 1` JSON.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn extract_active_crates_io_packages_from_metadata(
+    meta: &serde_json::Value,
+) -> Vec<(String, String)> {
+    let active_ids = collect_active_metadata_node_ids(meta);
+    let Some(packages) = meta.get("packages").and_then(serde_json::Value::as_array) else {
+        return Vec::new();
+    };
+    let mut seen = BTreeSet::new();
+    for pkg in packages {
+        let Some(id) = pkg.get("id").and_then(serde_json::Value::as_str) else {
+            continue;
+        };
+        if !active_ids.is_empty() && !active_ids.contains(id) {
+            continue;
+        }
+        let source = pkg
+            .get("source")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("");
+        if !source.contains("crates.io") {
+            continue;
+        }
+        if let (Some(name), Some(version)) = (
+            pkg.get("name").and_then(serde_json::Value::as_str),
+            pkg.get("version").and_then(serde_json::Value::as_str),
+        ) {
+            seen.insert((name.to_string(), version.to_string()));
+        }
+    }
+    seen.into_iter().collect()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -77,10 +169,10 @@ fn query_osv_batch(
     osv_url: &str,
     queries: &[serde_json::Value],
 ) -> Option<serde_json::Value> {
-    let req_body = ureq::json!({ "queries": queries });
-    let res = match agent
+    let req_body = serde_json::json!({ "queries": queries });
+    let mut res = match agent
         .post(osv_url)
-        .set("Content-Type", "application/json")
+        .header("Content-Type", "application/json")
         .send_json(req_body)
     {
         Ok(r) => r,
@@ -90,15 +182,16 @@ fn query_osv_batch(
         }
     };
 
-    if res.status() < 200 || res.status() >= 300 {
+    let status = res.status().as_u16();
+    if !(200..300).contains(&status) {
         eprintln!(
             "Remote vulnerability database returned HTTP status {}",
-            res.status()
+            status
         );
         return None;
     }
 
-    match res.into_json() {
+    match res.body_mut().read_json() {
         Ok(j) => Some(j),
         Err(e) => {
             eprintln!("Failed to deserialize OSV response JSON: {}", e);
@@ -108,6 +201,57 @@ fn query_osv_batch(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+fn execute_osv_batches(
+    queries: &[serde_json::Value],
+    pkg_names: &[(String, String)],
+    osv_url: &str,
+    timeout: Duration,
+    allowlist: &[IgnoredAdvisoryEntry],
+) -> bool {
+    if queries.is_empty() {
+        return true;
+    }
+    let config = ureq::Agent::config_builder()
+        .timeout_global(Some(timeout))
+        .http_status_as_error(false)
+        .build();
+    let agent: ureq::Agent = config.into();
+    let mut all_passed = true;
+
+    for (query_chunk, pkg_chunk) in queries.chunks(BATCH_SIZE).zip(pkg_names.chunks(BATCH_SIZE)) {
+        let Some(res_json) = query_osv_batch(&agent, osv_url, query_chunk) else {
+            return false;
+        };
+
+        if !parse_advisories_with_allowlist(&res_json, pkg_chunk, allowlist) {
+            all_passed = false;
+        }
+    }
+
+    all_passed
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn check_osv_vulnerabilities_in_workspace(ws_root: &Path, osv_url: &str) -> bool {
+    let allowlist = match load_ignored_advisories_from_whitelist(None) {
+        Ok(entries) => entries,
+        Err(err) => {
+            eprintln!("Failed to load security advisory allowlist: {err}");
+            return false;
+        }
+    };
+    let active_pkgs = match lockfile::collect_active_crates_io_packages(ws_root) {
+        Ok(pkgs) => pkgs,
+        Err(err) => {
+            eprintln!("{err}");
+            return false;
+        }
+    };
+    let (queries, pkg_names) = build_osv_queries(&active_pkgs);
+    execute_osv_batches(&queries, &pkg_names, osv_url, REQUEST_TIMEOUT, &allowlist)
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
 pub fn check_osv_vulnerabilities_with_path_url_and_timeout(
     lock_path: &Path,
     osv_url: &str,
@@ -138,24 +282,7 @@ pub fn check_osv_vulnerabilities_with_path_url_and_timeout(
     };
 
     let (queries, pkg_names) = extract_crates_io_packages(&parsed);
-    if queries.is_empty() {
-        return true;
-    }
-
-    let agent: ureq::Agent = ureq::AgentBuilder::new().timeout(timeout).build();
-    let mut all_passed = true;
-
-    for (query_chunk, pkg_chunk) in queries.chunks(BATCH_SIZE).zip(pkg_names.chunks(BATCH_SIZE)) {
-        let Some(res_json) = query_osv_batch(&agent, osv_url, query_chunk) else {
-            return false;
-        };
-
-        if !parse_advisories_with_allowlist(&res_json, pkg_chunk, &allowlist) {
-            all_passed = false;
-        }
-    }
-
-    all_passed
+    execute_osv_batches(&queries, &pkg_names, osv_url, timeout, &allowlist)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -212,10 +339,7 @@ pub fn check_osv_vulnerabilities() -> bool {
 }
 
 #[cfg(target_arch = "wasm32")]
-pub fn check_osv_vulnerabilities_with_path_and_url(
-    _lock_path: &std::path::Path,
-    _osv_url: &str,
-) -> bool {
+pub fn check_osv_vulnerabilities_in_workspace(_ws_root: &std::path::Path, _osv_url: &str) -> bool {
     true
 }
 

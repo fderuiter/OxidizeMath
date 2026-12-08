@@ -58,13 +58,15 @@ mod workspace_tests;
 
 pub use base64url::{decode as decode_base64url, encode as encode_base64url};
 pub use browser::{
-    build_share_url_from_fragment, copy_share_url_to_clipboard, is_browser_location_self_synced,
-    read_browser_location_parts, replace_browser_url_fragment,
+    build_share_url_from_fragment, bump_self_sync_revision_floor, copy_share_url_to_clipboard,
+    current_self_sync_revision, read_browser_location_parts, read_self_synced_history_metadata,
+    replace_browser_url_fragment, SelfSyncHistoryMetadata,
 };
 #[cfg(test)]
 pub use browser::{
-    last_replaced_browser_fragment, take_last_copied_share_url, with_mock_browser_location,
-    with_mock_self_synced_fragment, with_mock_web_base_url,
+    is_browser_location_self_synced, last_replaced_browser_fragment, take_last_copied_share_url,
+    with_mock_browser_location, with_mock_self_synced_fragment, with_mock_self_synced_metadata,
+    with_mock_web_base_url,
 };
 pub use codec::{
     encode_share_fragment, encode_share_fragment_with_challenge, encode_share_fragment_with_hud,

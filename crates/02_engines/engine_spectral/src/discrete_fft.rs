@@ -61,6 +61,61 @@ impl FastFourierTransform {
         }
     }
 
+    /// Creates a processor with preallocated scratch arena for transforms up to `max_len`.
+    #[must_use]
+    #[verified_engine::verified(alloc_ok = "constructor")]
+    pub fn with_capacity(max_len: usize) -> Self {
+        let mut fft = Self::new();
+        let _ = fft.ensure_capacity(max_len);
+        fft
+    }
+
+    /// Preallocates internal scratch arena for transforms of length up to `max_len`.
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn ensure_capacity(&mut self, max_len: usize) -> Result<(), TransformError> {
+        self.ensure_scratch(max_len)
+    }
+
+    /// Computes the forward 1D FFT of `input` into caller-owned `output` with **zero heap allocations**
+    /// once [`Self::ensure_capacity`] has been called for `input.len()`.
+    #[verified_engine::verified]
+    pub fn forward_into(
+        &mut self,
+        input: &[Complex64],
+        output: &mut [Complex64],
+    ) -> Result<(), TransformError> {
+        let len = input.len();
+        if len == 0 {
+            return Err(TransformError::EmptyInput);
+        }
+        if output.len() != len {
+            return Err(TransformError::InvalidDimension);
+        }
+        self.arena.reset();
+        output.copy_from_slice(input);
+        try_fft_1d_inplace(output, &mut self.arena).map_err(map_spectral_to_transform_error)
+    }
+
+    /// Computes the normalized inverse 1D FFT of `input` into caller-owned `output` with **zero heap allocations**
+    /// once [`Self::ensure_capacity`] has been called for `input.len()`.
+    #[verified_engine::verified]
+    pub fn inverse_into(
+        &mut self,
+        input: &[Complex64],
+        output: &mut [Complex64],
+    ) -> Result<(), TransformError> {
+        let len = input.len();
+        if len == 0 {
+            return Err(TransformError::EmptyInput);
+        }
+        if output.len() != len {
+            return Err(TransformError::InvalidDimension);
+        }
+        self.arena.reset();
+        output.copy_from_slice(input);
+        try_ifft_1d_inplace(output, &mut self.arena).map_err(map_spectral_to_transform_error)
+    }
+
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn ensure_scratch(&mut self, n: usize) -> Result<(), TransformError> {
         let req = fft_1d_workspace_bytes::<f64>(n);

@@ -138,7 +138,7 @@ graph TD
     Bio --> Pde & Spec & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
     App --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
     Clim --> Sym & Pure & Commons & CoreCrate & MathDiag & Engine
-    Cs --> Pure & Meta & Mem & Rng & Scalars & MathDiag & Engine
+    Cs --> Linalg & Spec & Pure & Commons & CoreCrate & Scalars & Rng & Mem & MathDiag & Engine
     Econ --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
     Eng --> DiffEq & Opt & Linalg & Spec & Pure & Commons & Mem & MathDiag & Engine
     Epi --> Linalg & Pure & Commons & CoreCrate & MathDiag & Engine
@@ -201,10 +201,10 @@ The workspace contains all 43 member crates declared in `Cargo.toml`:
 | `crates/02_engines/engine_symbolic` | `#![no_std]` hash-consed `ByteArena` DAG, univariate polynomial algebra, and flat Wengert `ReverseTape` AD | [engine_symbolic](../../crates/02_engines/engine_symbolic/README.md) |
 | `crates/03_domains/domain_ai` | Neural networks, transformers, and RL models | [domain_ai](../../crates/03_domains/domain_ai/README.md) |
 | `crates/03_domains/domain_analytics` | Rankings, psychometrics, demography, stylometry, music theory, and sports/market analytics | [domain_analytics](../../crates/03_domains/domain_analytics/README.md) |
-| `crates/03_domains/domain_applied` | Clinical trials, portfolio QP, mean-field games, isosurfaces | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
+| `crates/03_domains/domain_applied` | Control plants and applied algorithms | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
 | `crates/03_domains/domain_biology` | Neuroscience, morphogenesis, and kinetics | [domain_biology](../../crates/03_domains/domain_biology/README.md) |
 | `crates/03_domains/domain_climate` | Climate modeling and CERA framework | [cera_framework](cera_framework.md) |
-| `crates/03_domains/domain_cs` | Post-quantum cryptography, error-correcting & entropy coding, and SAT/SMT/automata/temporal verification | [domain_cs](../../crates/03_domains/domain_cs/README.md) |
+| `crates/03_domains/domain_cs` | 3D geometry/isosurfaces, computer vision, DSP, streaming sketches, distributed systems, post-quantum cryptography, error-correcting & entropy coding, and SAT/SMT/automata/temporal verification | [domain_cs](../../crates/03_domains/domain_cs/README.md) |
 | `crates/03_domains/domain_economics` | Econometrics, time series, DSGE/HANK macroeconomics, game theory, mechanism design, and social choice | [domain_economics](../../crates/03_domains/domain_economics/README.md) |
 | `crates/03_domains/domain_engineering` | FMCW/MUSIC radar, battery degradation, and CNC/UART calculators | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
 | `crates/03_domains/domain_epidemiology` | Compartmental disease transmission models | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |

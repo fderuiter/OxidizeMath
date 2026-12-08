@@ -3,7 +3,7 @@ name = "oxidize_wasm"
 version.workspace = true
 edition = "2024"
 description = "Standalone zero-allocation WebAssembly and TypeScript numerical SDK for OxidizeMath engines"
-license = "AGPL-3.0-or-later"
+license.workspace = true
 
 [lib]
 crate-type = ["cdylib", "rlib"]

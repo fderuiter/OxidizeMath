@@ -12,6 +12,8 @@ pub mod proof_digest;
 pub mod qualification;
 #[cfg(feature = "ast-analysis")]
 mod runner;
+#[cfg(feature = "ast-analysis")]
+mod summary;
 
 #[cfg(feature = "ast-analysis")]
 pub use cache::{AstCache, CachedRustFile};
@@ -43,6 +45,8 @@ pub use runner::{
     run_workspace_traceability_with_cache,
 };
 pub use scientific_metadata::theory::MaturityTier;
+#[cfg(feature = "ast-analysis")]
+pub use summary::FileAstSummary;
 
 use crate::vfs::VirtualFileSystem;
 #[cfg(feature = "ast-analysis")]
@@ -145,7 +149,10 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
         }))
     }
 
-    async fn read_optional_file(&self, path: &str) -> Result<Option<String>, std::io::Error> {
+    pub(super) async fn read_optional_file(
+        &self,
+        path: &str,
+    ) -> Result<Option<String>, std::io::Error> {
         match self.vfs.read_to_string(path).await {
             Ok(content) => Ok(Some(content)),
             Err(err)
@@ -158,22 +165,6 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
             }
             Err(err) => Err(err),
         }
-    }
-
-    pub(super) async fn load_cached_optional(
-        &self,
-        norm_path: &str,
-        cache: &mut AstCache,
-    ) -> Result<bool, std::io::Error> {
-        let key = AstCache::normalize_key(norm_path);
-        if cache.get(&key).is_some() {
-            return Ok(true);
-        }
-        if let Some(content) = self.read_optional_file(norm_path).await? {
-            cache.insert_source(key, content);
-            return Ok(true);
-        }
-        Ok(false)
     }
 
     /// Discovers workspace code directories declared with `traceability = true` in
@@ -387,14 +378,13 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
     ) -> Result<(), std::io::Error> {
         let norm_file = crate::path_utils::normalize_path(&file);
         let key = AstCache::normalize_key(&norm_file);
-        if cache.get(&key).is_none() {
+        if !cache.has_entry_or_summary(&key) {
             let content = self.vfs.read_to_string(&norm_file).await?;
-            cache.insert_source(key.clone(), content);
+            cache.summarize_sources_batch(vec![(key.clone(), content)]);
         }
         if cache
-            .get(&key)
-            .and_then(|entry| entry.ast.as_ref())
-            .is_some_and(|ast| crate::ast_visitor::attrs_require_cfg_test(&ast.attrs))
+            .get_or_compute_summary(&key)
+            .is_some_and(|summary| summary.requires_cfg_test)
         {
             return Ok(());
         }
@@ -405,15 +395,15 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
             || norm_file.ends_with("lib.rs");
 
         let citations = cache
-            .get(&key)
-            .map(|entry| analysis::extract_citations_with_lines(&entry.content))
+            .get_summary(&key)
+            .map(|summary| summary.citations.clone())
             .unwrap_or_default();
 
         let final_citations = if auto_fix {
-            let mut updated = cache
-                .get(&key)
-                .map(|entry| entry.content.clone())
-                .unwrap_or_default();
+            let mut updated = match cache.get_source_text(&key) {
+                Some(text) => text.to_string(),
+                None => self.vfs.read_to_string(&norm_file).await?,
+            };
             let (file_modified, resolved) = analysis::fix_and_collect_citations(
                 &norm_file,
                 &mut updated,
@@ -428,23 +418,25 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
                     .write_to_file(&norm_file, updated.as_bytes())
                     .await?;
                 cache.insert_source(key.clone(), updated);
+                let _ = cache.get_or_compute_summary(&key);
             }
             resolved
         } else {
             analysis::collect_valid_citations(&norm_file, citations, registered_modules, report)
         };
 
-        let ast = cache.get(&key).and_then(|entry| entry.ast.as_ref());
-        let inherited = inherited_opt_outs.get(&norm_file).cloned();
-        analysis::analyze_parsed_ast(
-            &norm_file,
-            ast,
-            is_module,
-            &final_citations,
-            registered_modules,
-            inherited,
-            report,
-        );
+        let inherited = inherited_opt_outs.get(&norm_file).map(String::as_str);
+        if let Some(summary) = cache.get_or_compute_summary(&key) {
+            analysis::analyze_file_summary(
+                &norm_file,
+                summary,
+                is_module,
+                &final_citations,
+                registered_modules,
+                inherited,
+                report,
+            );
+        }
         Ok(())
     }
 }

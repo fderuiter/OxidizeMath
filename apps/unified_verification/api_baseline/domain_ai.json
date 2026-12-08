@@ -383,6 +383,18 @@
       "signature": "pub use projection :: project_scene_with_pixel_spacing_into"
     },
     {
+      "signature": "pub use raster_workspace :: SPLAT_TILE_DIM"
+    },
+    {
+      "signature": "pub use raster_workspace :: SplatRasterGrid"
+    },
+    {
+      "signature": "pub use raster_workspace :: SplatRasterWorkspace"
+    },
+    {
+      "signature": "pub use rasterizer :: rasterize_gaussians_into"
+    },
+    {
       "signature": "pub use rendering :: MAX_SPLAT_ALPHA"
     },
     {
@@ -481,6 +493,67 @@
     },
     {
       "signature": "pub struct SplatCameraProjection"
+    }
+  ],
+  "domain_ai:src/ai/gaussian_splatting/raster_workspace.rs": [
+    {
+      "signature": "impl SplatRasterGrid { pub const fn pixel_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl SplatRasterGrid { pub const fn tile_cols (& self) -> usize }"
+    },
+    {
+      "signature": "impl SplatRasterGrid { pub const fn tile_rows (& self) -> usize }"
+    },
+    {
+      "signature": "impl SplatRasterGrid { pub fn centered_viewport (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : [f64 ; 2] ,) -> Self }"
+    },
+    {
+      "signature": "impl SplatRasterGrid { pub fn is_valid (& self) -> bool }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub const fn active_height (& self) -> usize }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub const fn active_width (& self) -> usize }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub const fn max_height (& self) -> usize }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub const fn max_splats (& self) -> usize }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub const fn max_width (& self) -> usize }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub fn ensure_capacity (& mut self , _ : usize , _ : usize , _ : usize) }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub fn pixel_rgb (& self , _ : usize , _ : usize) -> Vector3 < f64 > }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub fn pixel_rgba (& self , _ : usize , _ : usize) -> [f64 ; 4] }"
+    },
+    {
+      "signature": "impl SplatRasterWorkspace { pub fn rgba_pixels (& self) -> & [[f64 ; 4]] }"
+    },
+    {
+      "signature": "pub const SPLAT_TILE_DIM : usize"
+    },
+    {
+      "signature": "pub struct SplatRasterGrid"
+    },
+    {
+      "signature": "pub struct SplatRasterWorkspace"
+    }
+  ],
+  "domain_ai:src/ai/gaussian_splatting/rasterizer.rs": [
+    {
+      "signature": "pub fn rasterize_gaussians_into (_ : & [Gaussian2D] , _ : SplatRasterGrid , _ : & mut SplatRasterWorkspace ,)"
     }
   ],
   "domain_ai:src/ai/gaussian_splatting/rendering.rs": [

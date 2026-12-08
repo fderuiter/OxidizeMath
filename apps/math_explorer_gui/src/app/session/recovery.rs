@@ -1,12 +1,15 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{SessionLifecycleState, WorkspaceSessionManager};
 use crate::app::{AppState, MathExplorerApp};
+use crate::reflective_ui::slider::state::{
+    capture_slider_recovery_snapshot, restore_slider_recovery_snapshot, SliderRecoverySnapshot,
+};
 use eframe::egui;
 use std::path::PathBuf;
 
 /// Complete in-memory workspace snapshot captured upon WebGL context loss so an in-place
 /// `WebRunner` restart (or blocked-storage `.mws` backup download) preserves active tool
-/// parameters, multi-pane layouts, undo/redo stacks, callouts, and active file metadata.
+/// parameters, multi-pane layouts, undo/redo stacks, callouts, animated slider sweeps, and file metadata.
 #[derive(Clone, Debug)]
 pub(crate) struct WorkspaceRecoverySnapshot {
     pub app_state: AppState,
@@ -14,6 +17,7 @@ pub(crate) struct WorkspaceRecoverySnapshot {
     pub redo_stack: Vec<AppState>,
     pub active_file_path: Option<PathBuf>,
     pub envelope_json: String,
+    pub slider_snapshot: SliderRecoverySnapshot,
 }
 
 impl WorkspaceRecoverySnapshot {
@@ -56,7 +60,16 @@ impl WorkspaceSessionManager {
 impl MathExplorerApp {
     /// Flushes active pane caches, finalizes any continuous drag edit, and extracts a full
     /// [`WorkspaceRecoverySnapshot`] plus serialized `.mws` [`super::WorkspaceEnvelope`] JSON.
+    #[cfg(test)]
     pub(crate) fn capture_recovery_snapshot(&mut self) -> WorkspaceRecoverySnapshot {
+        self.capture_recovery_snapshot_with_ctx(None)
+    }
+
+    /// Captures a [`WorkspaceRecoverySnapshot`] including persisted `egui::Context` slider sweeps.
+    pub(crate) fn capture_recovery_snapshot_with_ctx(
+        &mut self,
+        ctx: Option<&egui::Context>,
+    ) -> WorkspaceRecoverySnapshot {
         self.clear_active_pane_caches();
         self.layout.is_dragging_divider = false;
         self.layout.dragging_quad_axes = (false, false);
@@ -65,6 +78,9 @@ impl MathExplorerApp {
         self.session_manager
             .finalize_drag_before_snapshot(&app_state);
         let envelope_json = self.session_manager.create_envelope(app_state.clone());
+        let slider_snapshot = ctx
+            .map(capture_slider_recovery_snapshot)
+            .unwrap_or_default();
 
         WorkspaceRecoverySnapshot {
             app_state,
@@ -72,11 +88,12 @@ impl MathExplorerApp {
             redo_stack: self.session_manager.redo_stack.clone(),
             active_file_path: self.session_manager.active_file_path().cloned(),
             envelope_json,
+            slider_snapshot,
         }
     }
 
     /// Restores a previously captured [`WorkspaceRecoverySnapshot`] onto a freshly constructed
-    /// [`MathExplorerApp`], preserving undo/redo history, multi-pane layout, theme sync, and URL sync.
+    /// [`MathExplorerApp`], preserving undo/redo history, multi-pane layout, slider sweeps, theme sync, and URL sync.
     pub(crate) fn restore_recovery_snapshot(
         &mut self,
         snapshot: &WorkspaceRecoverySnapshot,
@@ -86,6 +103,7 @@ impl MathExplorerApp {
         self.layout.dragging_quad_axes = (false, false);
         self.apply_app_state(snapshot.app_state.clone());
         self.session_manager.apply_recovery_snapshot(snapshot);
+        restore_slider_recovery_snapshot(ctx, &snapshot.slider_snapshot);
 
         self.theme.apply_to_context(ctx);
         crate::app::theme::sync_document_theme(self.theme);
@@ -226,5 +244,51 @@ mod tests {
                 "freshly restored IsingModelTool must allocate a new TextureHandle on the restored Context"
             );
         }
+    }
+
+    #[test]
+    fn test_capture_and_restore_recovery_snapshot_preserves_animated_slider_state() {
+        use crate::reflective_ui::slider::state::{
+            load_slider_settings, load_slider_state, save_slider_settings, save_slider_state,
+            AnimatedSliderSettings, AnimatedSliderState, SweepMode,
+        };
+
+        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+
+        let source_ctx = egui::Context::default();
+        let slider_id = egui::Id::new("recovery_test_slider_alpha");
+        let saved_state = AnimatedSliderState {
+            playing: true,
+            direction: -1.0,
+            sweep_mode: SweepMode::Increasing,
+        };
+        let saved_settings = AnimatedSliderSettings {
+            min: Some(0.0),
+            max: Some(10.0),
+            step: Some(0.1),
+            speed: Some(2.25),
+        };
+        save_slider_state(&source_ctx, slider_id, saved_state);
+        save_slider_settings(&source_ctx, slider_id, saved_settings);
+
+        let mut source_app = MathExplorerApp::default();
+        let snapshot = source_app.capture_recovery_snapshot_with_ctx(Some(&source_ctx));
+        assert!(
+            !snapshot.slider_snapshot.states.is_empty(),
+            "recovery snapshot must capture playing AnimatedSliderState"
+        );
+
+        let fresh_ctx = egui::Context::default();
+        let mut restored_app = MathExplorerApp::default();
+        restored_app.restore_recovery_snapshot(&snapshot, &fresh_ctx);
+
+        let restored_state = load_slider_state(&fresh_ctx, slider_id, SweepMode::Oscillate);
+        let restored_settings = load_slider_settings(&fresh_ctx, slider_id);
+        assert!(restored_state.playing);
+        assert!((restored_state.direction - (-1.0)).abs() < 1e-6);
+        assert_eq!(restored_state.sweep_mode, SweepMode::Increasing);
+        assert_eq!(restored_settings.speed, Some(2.25));
     }
 }

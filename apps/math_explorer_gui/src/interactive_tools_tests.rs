@@ -25,6 +25,7 @@ mod tests {
     fn check_math_and_applied_tools(ctx: &eframe::egui::Context) {
         #[cfg(feature = "pure_math")]
         {
+            #[cfg(feature = "finance")]
             crate::tabs::financial_math::tests::check_financial_math_tools(ctx);
             check_one::<crate::tabs::graph_theory::network_metrics::NetworkMetricsTool>(ctx);
             check_one::<crate::tabs::geometry_topology::vietoris_rips::VietorisRipsTool>(ctx);
@@ -377,6 +378,7 @@ mod tests {
         feature = "pure_math",
         feature = "applied",
         feature = "epidemiology",
+        feature = "finance",
         feature = "physics"
     ))]
     fn test_hoisted_domain_tools_state_roundtrip_part_2() {
