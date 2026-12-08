@@ -1,5 +1,6 @@
 //! Shared in-memory cache of Rust source files and parsed `syn::File` ASTs.
 
+use super::summary::FileAstSummary;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -14,13 +15,26 @@ fn read_sources_sequential(items: &[(String, &Path)]) -> Vec<(String, String)> {
     out
 }
 
+fn summarize_sources_sequential(items: &[(String, String)]) -> Vec<(String, FileAstSummary)> {
+    let mut out = Vec::with_capacity(items.len());
+    for (key, content) in items {
+        out.push((key.clone(), FileAstSummary::from_source(content)));
+    }
+    out
+}
+
 #[cfg(not(target_arch = "wasm32"))]
-fn read_sources_batch(pending: &[(String, &Path)]) -> Vec<(String, String)> {
-    let workers = std::thread::available_parallelism()
+fn worker_count(work_items: usize) -> usize {
+    std::thread::available_parallelism()
         .map(std::num::NonZeroUsize::get)
         .unwrap_or(4)
         .min(8)
-        .min(pending.len());
+        .min(work_items)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn read_sources_batch(pending: &[(String, &Path)]) -> Vec<(String, String)> {
+    let workers = worker_count(pending.len());
     if workers <= 1 {
         return read_sources_sequential(pending);
     }
@@ -45,6 +59,33 @@ fn read_sources_batch(pending: &[(String, &Path)]) -> Vec<(String, String)> {
     read_sources_sequential(pending)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn summarize_sources_parallel(pending: &[(String, String)]) -> Vec<(String, FileAstSummary)> {
+    let workers = worker_count(pending.len());
+    if workers <= 1 {
+        return summarize_sources_sequential(pending);
+    }
+    let chunk_size = pending.len().div_ceil(workers);
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = pending
+            .chunks(chunk_size)
+            .map(|chunk| scope.spawn(move || summarize_sources_sequential(chunk)))
+            .collect();
+        let mut out = Vec::with_capacity(pending.len());
+        for handle in handles {
+            if let Ok(part) = handle.join() {
+                out.extend(part);
+            }
+        }
+        out
+    })
+}
+
+#[cfg(target_arch = "wasm32")]
+fn summarize_sources_parallel(pending: &[(String, String)]) -> Vec<(String, FileAstSummary)> {
+    summarize_sources_sequential(pending)
+}
+
 /// Cached UTF-8 source text and optional parsed syntax tree for a Rust file.
 pub struct CachedRustFile {
     /// Raw UTF-8 source text of the Rust file.
@@ -57,6 +98,7 @@ pub struct CachedRustFile {
 #[derive(Default)]
 pub struct AstCache {
     entries: HashMap<String, CachedRustFile>,
+    summaries: HashMap<String, FileAstSummary>,
     prefetched: HashMap<String, String>,
     parse_calls: usize,
 }
@@ -104,24 +146,65 @@ impl AstCache {
         self.parse_calls
     }
 
-    /// Returns the number of cached Rust files stored in this cache.
+    /// Returns the number of unique cached Rust files stored in this cache.
     pub fn len(&self) -> usize {
-        self.entries.len()
+        let summary_only = self
+            .summaries
+            .keys()
+            .filter(|k| !self.entries.contains_key(*k))
+            .count();
+        self.entries.len() + summary_only
     }
 
     /// Returns `true` when no Rust files have been cached yet.
     pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
+        self.entries.is_empty() && self.summaries.is_empty()
     }
 
-    /// Returns an iterator over all normalized file keys currently stored in this cache.
+    /// Returns an iterator over all unique normalized file keys currently stored in this cache.
     pub fn keys(&self) -> impl Iterator<Item = &str> {
-        self.entries.keys().map(String::as_str)
+        let entry_keys = self.entries.keys().map(String::as_str);
+        let summary_only_keys = self
+            .summaries
+            .keys()
+            .filter(|k| !self.entries.contains_key(*k))
+            .map(String::as_str);
+        entry_keys.chain(summary_only_keys)
     }
 
     /// Looks up a cached Rust file by normalized key.
     pub fn get(&self, key: &str) -> Option<&CachedRustFile> {
         self.entries.get(key)
+    }
+
+    /// Returns `true` when `key` already has either a parsed [`CachedRustFile`] or a [`FileAstSummary`].
+    pub fn has_entry_or_summary(&self, key: &str) -> bool {
+        self.entries.contains_key(key) || self.summaries.contains_key(key)
+    }
+
+    /// Looks up a cached [`FileAstSummary`] by normalized key.
+    pub fn get_summary(&self, key: &str) -> Option<&FileAstSummary> {
+        self.summaries.get(key)
+    }
+
+    /// Returns the prefetched or cached raw UTF-8 source text for `key`, if available.
+    pub fn get_source_text(&self, key: &str) -> Option<&str> {
+        if let Some(entry) = self.entries.get(key) {
+            Some(&entry.content)
+        } else {
+            self.prefetched.get(key).map(String::as_str)
+        }
+    }
+
+    /// Returns a cached [`FileAstSummary`] for `key`, computing it in place from an existing
+    /// owner-thread [`CachedRustFile`] without re-parsing when necessary.
+    pub fn get_or_compute_summary(&mut self, key: &str) -> Option<&FileAstSummary> {
+        if !self.summaries.contains_key(key) {
+            let entry = self.entries.get(key)?;
+            let summary = FileAstSummary::from_parsed(&entry.content, entry.ast.as_ref());
+            self.summaries.insert(key.to_string(), summary);
+        }
+        self.summaries.get(key)
     }
 
     /// Prefetches uncached UTF-8 Rust sources from `paths` into memory without invoking `syn::parse_file`.
@@ -146,9 +229,86 @@ impl AstCache {
         }
     }
 
+    /// Summarizes a batch of `(key, content)` pairs.
+    ///
+    /// Already-parsed owner-thread `syn::File` entries are summarized in place without re-parsing.
+    /// When the cache holds no owner-thread `syn::File` entries yet, uncached sources are parsed
+    /// and summarized across scoped native worker threads, dropping `!Send` `syn::File` trees on
+    /// each worker.
+    pub fn summarize_sources_batch(&mut self, sources: Vec<(String, String)>) {
+        let mut pending: Vec<(String, String)> = Vec::new();
+        let mut queued = HashSet::new();
+        for (key, content) in sources {
+            if self.summaries.contains_key(&key) {
+                continue;
+            }
+            if let Some(entry) = self.entries.get(&key) {
+                let summary = FileAstSummary::from_parsed(&entry.content, entry.ast.as_ref());
+                self.summaries.insert(key, summary);
+                continue;
+            }
+            if queued.insert(key.clone()) {
+                pending.push((key, content));
+            }
+        }
+        if pending.is_empty() {
+            return;
+        }
+        if !self.entries.is_empty() {
+            for (key, content) in pending {
+                self.insert_source(key.clone(), content);
+                let _ = self.get_or_compute_summary(&key);
+            }
+            return;
+        }
+        let summaries = summarize_sources_parallel(&pending);
+        for (key, content) in pending {
+            self.prefetched.insert(key, content);
+        }
+        for (key, summary) in summaries {
+            self.summaries.insert(key, summary);
+            self.parse_calls += 1;
+        }
+    }
+
+    /// Reads and summarizes all uncached filesystem `paths`, using worker-local parallel parsing
+    /// on cold caches and in-place summarization for already-parsed entries.
+    pub fn summarize_files_fs<P: AsRef<Path>>(&mut self, paths: &[P]) {
+        let mut to_read: Vec<(String, &Path)> = Vec::new();
+        let mut ready_sources: Vec<(String, String)> = Vec::new();
+        let mut queued = HashSet::new();
+        for raw_path in paths {
+            let path = raw_path.as_ref();
+            let key = Self::normalize_key(path);
+            if self.summaries.contains_key(&key) {
+                continue;
+            }
+            if let Some(entry) = self.entries.get(&key) {
+                let summary = FileAstSummary::from_parsed(&entry.content, entry.ast.as_ref());
+                self.summaries.insert(key, summary);
+                continue;
+            }
+            if !queued.insert(key.clone()) {
+                continue;
+            }
+            if let Some(content) = self.prefetched.remove(&key) {
+                ready_sources.push((key, content));
+            } else {
+                to_read.push((key, path));
+            }
+        }
+        if !to_read.is_empty() {
+            ready_sources.extend(read_sources_batch(&to_read));
+        }
+        if !ready_sources.is_empty() {
+            self.summarize_sources_batch(ready_sources);
+        }
+    }
+
     /// Parses `content` once with `syn::parse_file`, stores the entry at `key`, and returns a reference to it.
     pub fn insert_source(&mut self, key: String, content: String) -> &CachedRustFile {
         self.prefetched.remove(&key);
+        self.summaries.remove(&key);
         let ast = syn::parse_file(&content).ok();
         self.parse_calls += 1;
         match self.entries.entry(key) {
@@ -175,6 +335,30 @@ impl AstCache {
                 Some(vacant.insert(CachedRustFile { content, ast }))
             }
         }
+    }
+
+    /// Returns the cached [`FileAstSummary`] for `path`, reading and summarizing once on a cache miss.
+    pub fn get_or_load_summary_fs(&mut self, path: &Path) -> Option<&FileAstSummary> {
+        let key = Self::normalize_key(path);
+        if self.summaries.contains_key(&key) {
+            return self.summaries.get(&key);
+        }
+        if self.entries.contains_key(&key) {
+            return self.get_or_compute_summary(&key);
+        }
+        let content = match self.prefetched.remove(&key) {
+            Some(prefetched) => prefetched,
+            None => std::fs::read_to_string(path).ok()?,
+        };
+        if !self.entries.is_empty() {
+            self.insert_source(key.clone(), content);
+            return self.get_or_compute_summary(&key);
+        }
+        let summary = FileAstSummary::from_source(&content);
+        self.prefetched.insert(key.clone(), content);
+        self.summaries.insert(key.clone(), summary);
+        self.parse_calls += 1;
+        self.summaries.get(&key)
     }
 }
 
