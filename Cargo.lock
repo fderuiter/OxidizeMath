@@ -1206,6 +1206,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "domain_cs"
+version = "0.5.0"
+dependencies = [
+ "math_commons",
+ "math_diagnostics",
+ "math_memory",
+ "math_rng",
+ "math_scalars",
+ "pure_math",
+ "thiserror 2.0.21",
+ "verified_engine",
+]
+
+[[package]]
 name = "domain_engineering"
 version = "0.5.0"
 dependencies = [
@@ -2737,6 +2751,7 @@ dependencies = [
  "domain_applied",
  "domain_biology",
  "domain_climate",
+ "domain_cs",
  "domain_engineering",
  "domain_epidemiology",
  "domain_finance",
@@ -3596,6 +3611,7 @@ dependencies = [
  "domain_applied",
  "domain_biology",
  "domain_climate",
+ "domain_cs",
  "domain_engineering",
  "domain_epidemiology",
  "domain_finance",

@@ -28,6 +28,8 @@ pub use domain_biology::error::{
 
 #[cfg(feature = "climate")]
 pub use domain_climate::error::ClimateError;
+#[cfg(feature = "cs")]
+pub use domain_cs::error::{CodingError, CryptoError, CsDomainError, FormalVerificationError};
 #[cfg(feature = "engineering")]
 pub use domain_engineering::error::{
     BatteryError, EngineeringDomainError, HardwareError, RadarError,
@@ -208,6 +210,19 @@ define_facade_error! {
         /// Climate modeling and representation alignment error.
         #[cfg(feature = "climate")]
         Climate(ClimateError),
+
+        /// Computer Science crate umbrella error.
+        #[cfg(feature = "cs")]
+        CsDomain(CsDomainError),
+        /// Post-quantum cryptography, signature, or bilinear pairing error.
+        #[cfg(feature = "cs")]
+        Crypto(CryptoError),
+        /// Channel error-correction or entropy coding error.
+        #[cfg(feature = "cs")]
+        Coding(CodingError),
+        /// SAT, SMT, automata, or temporal model-checking error.
+        #[cfg(feature = "cs")]
+        FormalVerification(FormalVerificationError),
 
         /// Epidemiology crate umbrella error.
         #[cfg(feature = "epidemiology")]

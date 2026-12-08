@@ -57,6 +57,18 @@
       "signature": "pub use domain_climate :: error :: ClimateError"
     },
     {
+      "signature": "pub use domain_cs :: error :: CodingError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: CryptoError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: CsDomainError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: FormalVerificationError"
+    },
+    {
       "signature": "pub use domain_engineering :: error :: BatteryError"
     },
     {
@@ -474,6 +486,9 @@
     },
     {
       "signature": "pub use domain_climate :: climate"
+    },
+    {
+      "signature": "pub use domain_cs :: cs"
     },
     {
       "signature": "pub use domain_engineering :: engineering"
