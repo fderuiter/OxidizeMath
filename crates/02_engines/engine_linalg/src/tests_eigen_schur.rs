@@ -216,3 +216,134 @@ fn promoted_nalgebra_ops_eigen_stability_and_natural_frequencies() {
     assert!(freqs.iter().any(|&f| (f - 2.0).abs() < 1.0e-10));
     assert!(freqs.iter().any(|&f| (f - 3.0).abs() < 1.0e-10));
 }
+
+#[test]
+fn francis_real_schur_converges_on_shifted_cyclic_p4_plus_1e8_i() {
+    let shift = 1.0e8_f64;
+    let a = [
+        shift, 0.0, 0.0, 1.0, //
+        1.0, shift, 0.0, 0.0, //
+        0.0, 1.0, shift, 0.0, //
+        0.0, 0.0, 1.0, shift, //
+    ];
+    let mut t = [0.0_f64; 16];
+    let mut q = [0.0_f64; 16];
+    let mut eigs = [Complex::new(0.0, 0.0); 4];
+    let mut buf = [0.0_f64; real_schur_workspace_len(4)];
+    let mut ws = LinalgWorkspace::new(&mut buf);
+    real_schur_francis(&a, 4, &mut t, Some(&mut q), &mut eigs, &mut ws).unwrap();
+
+    // Eigenvalues are shift + {1, -1, i, -i} => (z - shift)^4 == 1
+    for z in &eigs {
+        let d = *z - Complex::new(shift, 0.0);
+        let d4 = d * d * d * d;
+        assert!(
+            (d4 - Complex::new(1.0, 0.0)).modulus() < 1.0e-5,
+            "Expected fourth root of unity offset by {shift}, got {z:?}"
+        );
+    }
+    for r in 0..4 {
+        for c in 0..4 {
+            let mut qtq = 0.0_f64;
+            let mut rec = 0.0_f64;
+            for k in 0..4 {
+                qtq += q[mat_idx(k, r, 4)] * q[mat_idx(k, c, 4)];
+                for l in 0..4 {
+                    rec += q[mat_idx(r, k, 4)] * t[mat_idx(k, l, 4)] * q[mat_idx(c, l, 4)];
+                }
+            }
+            let id = if r == c { 1.0 } else { 0.0 };
+            assert!((qtq - id).abs() < 1.0e-12);
+            assert!((rec - a[mat_idx(r, c, 4)]).abs() / shift < 1.0e-12);
+        }
+    }
+}
+
+#[test]
+fn francis_real_schur_handles_extreme_scales_1e200_and_1e_200() {
+    // Dense 3x3 companion-like matrix with trace 3*scale and full Francis QR steps
+    let base = [
+        1.0_f64, -2.0, 0.5, //
+        1.5, 0.5, -1.0, //
+        -0.5, 1.0, 1.5, //
+    ];
+    let mut ref_t = [0.0_f64; 9];
+    let mut ref_eigs = [Complex::new(0.0, 0.0); 3];
+    let mut buf = [0.0_f64; real_schur_workspace_len(3)];
+    let mut ws = LinalgWorkspace::new(&mut buf);
+    real_schur_francis(&base, 3, &mut ref_t, None, &mut ref_eigs, &mut ws).unwrap();
+
+    for scale in [1.0e200_f64, 1.0e-200_f64] {
+        let mut a = [0.0_f64; 9];
+        for (dst, &src) in a.iter_mut().zip(base.iter()) {
+            *dst = src * scale;
+        }
+        let mut t = [0.0_f64; 9];
+        let mut q = [0.0_f64; 9];
+        let mut eigs = [Complex::new(0.0, 0.0); 3];
+        ws.reset();
+        real_schur_francis(&a, 3, &mut t, Some(&mut q), &mut eigs, &mut ws).unwrap();
+
+        assert!(eigs.iter().all(|z| z.re.is_finite() && z.im.is_finite()));
+        for r in &ref_eigs {
+            assert!(
+                eigs.iter()
+                    .any(|z| ((z.re / scale - r.re).hypot(z.im / scale - r.im)) < 1.0e-11),
+                "Missing scaled eigenvalue {r:?} at scale {scale:e}, got {eigs:?}"
+            );
+        }
+        for r in 0..3 {
+            for c in 0..3 {
+                let mut rec = 0.0_f64;
+                for k in 0..3 {
+                    for l in 0..3 {
+                        rec += q[mat_idx(r, k, 3)]
+                            * (t[mat_idx(k, l, 3)] / scale)
+                            * q[mat_idx(c, l, 3)];
+                    }
+                }
+                assert!((rec - base[mat_idx(r, c, 3)]).abs() < 1.0e-11);
+            }
+        }
+    }
+}
+
+#[test]
+fn hermitian_jacobi_handles_near_f64_max_and_zero_matrices() {
+    // Near-f64::MAX 2x2 Hermitian matrix: [[3s, s(1 - i)], [s(1 + i), 3s]]
+    // Eigenvalues: (3 - sqrt(2)) * s and (3 + sqrt(2)) * s
+    let s = 1.0e307_f64;
+    let a = [
+        Complex::new(3.0 * s, 0.0),
+        Complex::new(s, -s),
+        Complex::new(s, s),
+        Complex::new(3.0 * s, 0.0),
+    ];
+    let mut vals = [0.0_f64; 2];
+    let mut vecs = [Complex::new(0.0, 0.0); 4];
+    let mut buf = [0.0_f64; hermitian_eigen_workspace_len(2)];
+    let mut ws = LinalgWorkspace::new(&mut buf);
+    hermitian_eigen_jacobi(&a, 2, &mut vals, &mut vecs, 40, &mut ws).unwrap();
+
+    assert!(vals.iter().all(|v| v.is_finite()));
+    let exp0 = (3.0 - 2.0_f64.sqrt()) * s;
+    let exp1 = (3.0 + 2.0_f64.sqrt()) * s;
+    assert!((vals[0] - exp0).abs() / s < 1.0e-12);
+    assert!((vals[1] - exp1).abs() / s < 1.0e-12);
+    for r in 0..2 {
+        for c in 0..2 {
+            let mut vhv = Complex::new(0.0, 0.0);
+            for k in 0..2 {
+                vhv += vecs[mat_idx(k, r, 2)].conj() * vecs[mat_idx(k, c, 2)];
+            }
+            let id = if r == c { 1.0 } else { 0.0 };
+            assert!((vhv - Complex::new(id, 0.0)).modulus() < 1.0e-12);
+        }
+    }
+
+    // Zero Hermitian matrix guard (scale == 0.0)
+    let zero = [Complex::new(0.0_f64, 0.0); 4];
+    ws.reset();
+    hermitian_eigen_jacobi(&zero, 2, &mut vals, &mut vecs, 10, &mut ws).unwrap();
+    assert_eq!(vals, [0.0, 0.0]);
+}

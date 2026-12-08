@@ -35,9 +35,9 @@ fn load_hermitian_symmetrized<T: Scalar>(
         for c in (r + 1)..n {
             let upper = a[mat_idx(r, c, n)];
             let lower = a[mat_idx(c, r, n)];
-            let re = T::HALF * (upper.re + lower.re);
-            let im = T::HALF * (upper.im - lower.im);
-            scale = scale.max(re.hypot(im));
+            let re = T::HALF * upper.re + T::HALF * lower.re;
+            let im = T::HALF * upper.im - T::HALF * lower.im;
+            scale = scale.max(re.abs()).max(im.abs());
             let u_off = 2 * mat_idx(r, c, n);
             let l_off = 2 * mat_idx(c, r, n);
             work[u_off] = re;
@@ -225,7 +225,13 @@ pub fn hermitian_eigen_jacobi<T: Scalar>(
         return Ok(());
     }
 
-    let tol = T::DEFAULT_TOL_SCALE * T::EPSILON * scale.max(T::MIN_POSITIVE);
+    if scale > T::ZERO {
+        for slot in work.iter_mut() {
+            *slot /= scale;
+        }
+    }
+
+    let tol = T::DEFAULT_TOL_SCALE * T::EPSILON;
     let mut converged = false;
     for _ in 0..max_sweeps {
         if hermitian_jacobi_sweep(work, eigvecs, n, tol) <= tol {
@@ -237,7 +243,11 @@ pub fn hermitian_eigen_jacobi<T: Scalar>(
         return Err(LinalgError::NonConvergence);
     }
     for i in 0..n {
-        eigvals[i] = work[2 * mat_idx(i, i, n)];
+        eigvals[i] = if scale > T::ZERO {
+            work[2 * mat_idx(i, i, n)] * scale
+        } else {
+            T::ZERO
+        };
     }
     sort_eigenpairs_ascending(eigvals, eigvecs, n);
     Ok(())
