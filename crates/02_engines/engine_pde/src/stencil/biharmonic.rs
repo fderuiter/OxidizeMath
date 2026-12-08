@@ -119,7 +119,12 @@ impl StencilOperators {
         if on_edge && bc.is_dirichlet() {
             return Ok(0.0);
         }
-        let (curr, left, right, up, down) = bc.sample_2d(laplacian, width, height, x, y);
+        let lap_bc = if bc.is_dirichlet() {
+            BoundaryCondition::Dirichlet(0.0)
+        } else {
+            bc
+        };
+        let (curr, left, right, up, down) = lap_bc.sample_2d(laplacian, width, height, x, y);
         debug_assert!(x < width && y < height);
         Ok(self.central_diff_2nd_2d(curr, left, right, up, down))
     }

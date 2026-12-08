@@ -107,6 +107,9 @@ impl NelderMeadWorkspace {
 
 #[verified_engine::verified]
 fn eval_finite_guarded<F: FnMut(&[f64]) -> f64>(f: &mut F, x: &[f64]) -> f64 {
+    if !x.iter().all(|v| v.is_finite()) {
+        return 1e300;
+    }
     let val = f(x);
     if val.is_finite() { val } else { 1e300 }
 }
@@ -272,10 +275,20 @@ impl NelderMeadSolver {
             || self.config.tolerance <= 0.0
             || !self.config.initial_step.is_finite()
             || self.config.initial_step <= 0.0
+            || !self.config.alpha.is_finite()
+            || self.config.alpha <= 0.0
+            || !self.config.gamma.is_finite()
+            || self.config.gamma <= 1.0
+            || !self.config.rho.is_finite()
+            || self.config.rho <= 0.0
+            || self.config.rho >= 1.0
+            || !self.config.sigma.is_finite()
+            || self.config.sigma <= 0.0
+            || self.config.sigma >= 1.0
             || !x0.iter().all(|v| v.is_finite())
         {
             return Err(OptimizationError::InvalidInput {
-                reason: "Nelder-Mead x0, tolerance, and initial_step must be finite and positive"
+                reason: "Nelder-Mead x0 and simplex coefficients must be finite and within domain"
                     .to_owned(),
             });
         }

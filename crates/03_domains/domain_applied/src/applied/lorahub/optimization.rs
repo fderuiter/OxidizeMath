@@ -6,8 +6,7 @@ use super::types::LoraStateDict;
 use crate::error::LoraError;
 use nalgebra::{DMatrix, DVector};
 use pure_math::pure_math::analysis::optimization::{
-    L1RegularizedLeastSquares, NelderMeadConfig, NelderMeadSolver, NelderMeadWorkspace,
-    ProximalConfig,
+    NelderMeadConfig, NelderMeadSolver, NelderMeadWorkspace, soft_threshold,
 };
 
 /// Configuration for [`LoraEnsemble`] adapter weight solvers.
@@ -120,6 +119,88 @@ fn accumulate_weighted_dict_in_place(
             }
         }
     }
+}
+
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+fn solve_bounded_fista(
+    design: &DMatrix<f64>,
+    y_vec: &DVector<f64>,
+    lambda_eff: f64,
+    config: &LoraWeightOptConfig,
+) -> (Vec<f64>, usize, bool) {
+    let n = design.ncols();
+    let [w_min, w_max] = config.weight_bounds;
+    let init_w = 0.0_f64.clamp(w_min, w_max);
+    let mut w = DVector::from_element(n, init_w);
+    let mut y_ex = w.clone();
+    let mut w_prev = w.clone();
+    let mut w_cand = w.clone();
+    let mut l_curr = design.iter().map(|v| v * v).sum::<f64>().max(1e-12);
+    let mut t_curr = 1.0_f64;
+    let mut converged = false;
+    let mut iters = 0usize;
+
+    for iter in 0..config.max_iterations {
+        w_prev.copy_from(&w);
+        let res_y = design * &y_ex - y_vec;
+        let f_y = 0.5 * res_y.norm_squared();
+        let grad_y = design.transpose() * &res_y;
+        let mut eta = 0.0_f64;
+        let mut accepted = false;
+        for _ in 0..60 {
+            let step = 1.0 / l_curr;
+            let thresh = step * lambda_eff;
+            let mut quad_lin = 0.0_f64;
+            let mut diff_sq = 0.0_f64;
+            for i in 0..n {
+                let c = soft_threshold(y_ex[i] - step * grad_y[i], thresh).clamp(w_min, w_max);
+                w_cand[i] = c;
+                let d = c - y_ex[i];
+                quad_lin += grad_y[i] * d;
+                diff_sq += d * d;
+            }
+            let f_cand = 0.5 * (design * &w_cand - y_vec).norm_squared();
+            if f_cand.is_finite()
+                && f_cand <= f_y + quad_lin + 0.5 * l_curr * diff_sq + 1e-12 * (1.0 + f_y)
+            {
+                eta = step;
+                accepted = true;
+                break;
+            }
+            l_curr *= 2.0;
+        }
+        iters = iter + 1;
+        if !accepted {
+            w.copy_from(&w_prev);
+            break;
+        }
+        let mut restart_dot = 0.0_f64;
+        for i in 0..n {
+            restart_dot += (y_ex[i] - w_cand[i]) * (w_cand[i] - w_prev[i]);
+            w[i] = w_cand[i];
+        }
+        let grad_w = design.transpose() * (design * &w - y_vec);
+        let mut pg_inf = 0.0_f64;
+        for i in 0..n {
+            let p = soft_threshold(w[i] - eta * grad_w[i], eta * lambda_eff).clamp(w_min, w_max);
+            pg_inf = pg_inf.max((w[i] - p).abs() / eta);
+        }
+        if pg_inf <= config.tolerance {
+            converged = true;
+            break;
+        }
+        let (t_next, beta) = if restart_dot > 0.0 {
+            (1.0, 0.0)
+        } else {
+            let tn = 0.5 * (1.0 + (1.0 + 4.0 * t_curr * t_curr).sqrt());
+            (tn, (t_curr - 1.0) / tn)
+        };
+        for i in 0..n {
+            y_ex[i] = (w[i] + beta * (w[i] - w_prev[i])).clamp(w_min, w_max);
+        }
+        t_curr = t_next;
+    }
+    (w.iter().copied().collect(), iters, converged)
 }
 
 impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
@@ -268,26 +349,23 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
             offset += len;
         }
 
-        let lasso = L1RegularizedLeastSquares::new(lambda);
-        let x0 = DVector::zeros(n);
-        let prox_cfg = ProximalConfig {
-            max_iterations: config.max_iterations,
-            tolerance: config.tolerance,
-            step_size: None,
-        };
-        let sol = lasso
-            .solve_fista(&design, &y_vec, &x0, &prox_cfg)
-            .map_err(|e| LoraError::OptimizationFailed(e.to_string()))?;
-
-        let [w_min, w_max] = config.weight_bounds;
-        let weights: Vec<f64> = sol.x.iter().map(|w| w.clamp(w_min, w_max)).collect();
+        let lambda_eff = lambda / (n as f64);
+        let (weights, iterations, converged) =
+            solve_bounded_fista(&design, &y_vec, lambda_eff, config);
         let combined = self.combine(&weights)?;
+        let mut raw_loss = 0.0_f64;
+        for key in &keys {
+            let t_target = target.get(key).ok_or(LoraError::KeyMismatch)?;
+            let t_comb = combined.get(key).ok_or(LoraError::KeyMismatch)?;
+            raw_loss += 0.5 * (t_comb - t_target).norm_squared();
+        }
+        let objective = self.evaluate_objective(&weights, raw_loss, lambda);
         Ok(LoraWeightOptResult {
             weights,
             combined,
-            objective: sol.objective,
-            iterations: sol.iterations,
-            converged: sol.converged,
+            objective,
+            iterations,
+            converged,
         })
     }
 }
@@ -333,8 +411,16 @@ mod tests {
             .expect("FISTA LoRA weights");
         assert!(fista_res.converged);
         assert_relative_eq!(fista_res.weights[2], 0.0, epsilon = 1e-6);
-        assert_relative_eq!(fista_res.weights[0], 0.59, epsilon = 1e-4);
-        assert_relative_eq!(fista_res.weights[1], -0.29, epsilon = 1e-4);
+        assert_relative_eq!(fista_res.weights[0], 0.6 - 0.02 / 6.0, epsilon = 1e-4);
+        assert_relative_eq!(fista_res.weights[1], -0.3 + 0.02 / 6.0, epsilon = 1e-4);
+        let target_mat_fista = target.get("q_proj").unwrap();
+        let comb_mat = fista_res.combined.get("q_proj").unwrap();
+        let expected_obj = ensemble.evaluate_objective(
+            &fista_res.weights,
+            0.5 * (comb_mat - target_mat_fista).norm_squared(),
+            0.02,
+        );
+        assert_relative_eq!(fista_res.objective, expected_obj, epsilon = 1e-10);
 
         let target_mat = target.get("q_proj").unwrap().clone();
         let nm_res = ensemble
@@ -351,6 +437,42 @@ mod tests {
         assert!(nm_res.weights[2].abs() < 1e-3);
         assert!((nm_res.weights[0] - 0.595).abs() < 0.02);
         assert!((nm_res.weights[1] + 0.295).abs() < 0.02);
+    }
+
+    #[test]
+    fn test_lora_fista_projects_bounds_in_loop_and_reports_exact_objective() {
+        let mut m0 = LoraStateDict::new();
+        m0.insert(
+            "q_proj".to_string(),
+            DMatrix::from_row_slice(2, 1, &[1.0, 1.0]),
+        );
+        let mut m1 = LoraStateDict::new();
+        m1.insert(
+            "q_proj".to_string(),
+            DMatrix::from_row_slice(2, 1, &[1.0, 0.5]),
+        );
+        // Target = 0.8 * m0 + 0.2 * m1, but w_max = 0.4 forces m1 to compensate
+        let mut target = LoraStateDict::new();
+        target.insert(
+            "q_proj".to_string(),
+            DMatrix::from_row_slice(2, 1, &[1.0, 0.9]),
+        );
+        let ensemble = LoraEnsemble::new(vec![m0, m1]);
+        let cfg = LoraWeightOptConfig {
+            weight_bounds: [-0.2, 0.4],
+            ..LoraWeightOptConfig::default()
+        };
+        let res = ensemble
+            .optimize_weights_fista(&target, 0.0, &cfg)
+            .expect("bounded FISTA");
+        assert!(res.converged);
+        assert!(res.weights.iter().all(|&w| (-0.2..=0.4).contains(&w)));
+        assert_relative_eq!(res.weights[0], 0.4, epsilon = 1e-5);
+        assert_relative_eq!(res.weights[1], 0.4, epsilon = 1e-5);
+        let diff = res.combined.get("q_proj").unwrap() - target.get("q_proj").unwrap();
+        let expected_obj =
+            ensemble.evaluate_objective(&res.weights, 0.5 * diff.norm_squared(), 0.0);
+        assert_relative_eq!(res.objective, expected_obj, epsilon = 1e-10);
     }
 }
 

@@ -41,6 +41,11 @@ pub use domain_epidemiology::error::{
     EpidemiologyDomainError, EpidemiologyError, NetworkModelError,
 };
 
+#[cfg(feature = "or")]
+pub use domain_or::error::{
+    InventoryError, NetworkFlowError, OrDomainError, RoutingError, SchedulingError,
+};
+
 #[cfg(feature = "physics")]
 pub use domain_physics::error::{
     ChaosError, DoseFluenceError, FluidError, GatingError, HighEnergyError, NuclearError,
@@ -175,6 +180,22 @@ pub enum Error {
     /// Network epidemic model error.
     #[cfg(feature = "epidemiology")]
     NetworkModel(NetworkModelError),
+
+    /// Operations Research crate umbrella error.
+    #[cfg(feature = "or")]
+    OrDomain(OrDomainError),
+    /// Vehicle routing (TSP, CVRP, VRPTW) solver error.
+    #[cfg(feature = "or")]
+    Routing(RoutingError),
+    /// Network flow, assignment, knapsack, or facility location error.
+    #[cfg(feature = "or")]
+    NetworkFlow(NetworkFlowError),
+    /// Deterministic shop and project scheduling error.
+    #[cfg(feature = "or")]
+    Scheduling(SchedulingError),
+    /// Inventory control, dynamic lot-sizing, or newsvendor error.
+    #[cfg(feature = "or")]
+    Inventory(InventoryError),
 
     /// Physics crate umbrella error.
     #[cfg(feature = "physics")]

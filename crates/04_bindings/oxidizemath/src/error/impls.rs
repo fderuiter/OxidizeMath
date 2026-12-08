@@ -111,6 +111,7 @@ impl Error {
         feature = "climate",
         feature = "engineering",
         feature = "epidemiology",
+        feature = "or",
         feature = "physics"
     ))]
     #[verified_engine::verified]
@@ -144,6 +145,16 @@ impl Error {
             Self::Epidemiology(err) => Some(err),
             #[cfg(feature = "epidemiology")]
             Self::NetworkModel(err) => Some(err),
+            #[cfg(feature = "or")]
+            Self::OrDomain(err) => Some(err),
+            #[cfg(feature = "or")]
+            Self::Routing(err) => Some(err),
+            #[cfg(feature = "or")]
+            Self::NetworkFlow(err) => Some(err),
+            #[cfg(feature = "or")]
+            Self::Scheduling(err) => Some(err),
+            #[cfg(feature = "or")]
+            Self::Inventory(err) => Some(err),
             _ => None,
         }
     }
@@ -156,6 +167,7 @@ impl Error {
         feature = "climate",
         feature = "engineering",
         feature = "epidemiology",
+        feature = "or",
         feature = "physics"
     ))]
     #[verified_engine::verified]
@@ -202,6 +214,7 @@ impl Error {
                 feature = "climate",
                 feature = "engineering",
                 feature = "epidemiology",
+                feature = "or",
                 feature = "physics"
             ))]
             _ => self.domain_inner().map(InnerErrorRef::Domain),

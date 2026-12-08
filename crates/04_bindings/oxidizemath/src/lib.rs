@@ -60,6 +60,9 @@ pub use domain_engineering::engineering;
 #[cfg(feature = "epidemiology")]
 pub use domain_epidemiology::epidemiology;
 
+#[cfg(feature = "or")]
+pub use domain_or::or;
+
 #[cfg(feature = "physics")]
 pub mod physics {
     //! Classical, quantum, relativistic, statistical, and medical physics.
