@@ -32,8 +32,12 @@ pub struct TurbulenceTool {
     pub(crate) geometry: Geometry,
 
     // Visualization State
-    time: f64,
+    pub(crate) time: f64,
+    pub(crate) paused: bool,
+    last_reduced_motion: bool,
 }
+
+const TURBULENCE_STEP_DT: f64 = 0.05;
 
 impl Default for TurbulenceTool {
     fn default() -> Self {
@@ -44,11 +48,13 @@ impl Default for TurbulenceTool {
             length: 1.0,
             geometry: Geometry::Pipe,
             time: 0.0,
+            paused: false,
+            last_reduced_motion: false,
         }
     }
 }
 
-use crate::framework::InteractiveTool;
+use crate::framework::{InteractiveTool, PlaybackAction, PlaybackTransport};
 
 impl InteractiveTool for TurbulenceTool {
     fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
@@ -149,8 +155,11 @@ impl InteractiveTool for TurbulenceTool {
     #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let ctx = &ui.ctx().clone();
-        let dt = ctx.input(|i| i.stable_dt).min(0.1) as f64;
-        self.update(dt);
+        let reduced_motion = crate::app::theme::is_reduced_motion_active(ctx);
+        if reduced_motion && !self.last_reduced_motion {
+            self.paused = true;
+        }
+        self.last_reduced_motion = reduced_motion;
 
         let mut reynolds_number = 0.0;
 
@@ -172,9 +181,30 @@ impl InteractiveTool for TurbulenceTool {
             }
         };
 
+        let mut reset_this_frame = false;
         let panel_id = crate::framework::scoped_panel_id(ui, "turbulence_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
             ui.heading("Turbulence Analysis");
+            ui.separator();
+
+            if let Some(action) =
+                PlaybackTransport::in_thread("turbulence_transport", "Turbulence", !self.paused)
+                    .show(ui)
+            {
+                match action {
+                    PlaybackAction::Play => self.paused = false,
+                    PlaybackAction::Pause => self.paused = true,
+                    PlaybackAction::Step => {
+                        self.paused = true;
+                        self.update(TURBULENCE_STEP_DT);
+                    }
+                    PlaybackAction::Reset => {
+                        self.time = 0.0;
+                        reset_this_frame = true;
+                    }
+                    PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
+                }
+            }
             ui.separator();
 
             ui.label("Geometry");
@@ -303,8 +333,11 @@ impl InteractiveTool for TurbulenceTool {
                 });
         });
 
-        // Request repaint for animation
-        ctx.request_repaint();
+        if !self.paused && !reset_this_frame {
+            let dt = ctx.input(|i| i.stable_dt).min(0.1) as f64;
+            self.update(dt);
+            ctx.request_repaint();
+        }
     }
 }
 

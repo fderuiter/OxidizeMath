@@ -196,20 +196,24 @@ impl MathExplorerApp {
             None,
             help_allowed,
         );
-        CommandRegistryData::register(
-            ctx,
-            "Keyboard Shortcuts",
-            "Toggle keyboard shortcuts modal",
-            CommandTrigger::Key(egui::Key::Questionmark),
-            true,
-            "Global",
-        );
-        let question_triggered = help_allowed
-            && !ctx.wants_keyboard_input()
-            && ctx.input_mut(|i| {
-                i.consume_key(egui::Modifiers::NONE, egui::Key::Questionmark)
-                    || i.consume_key(egui::Modifiers::SHIFT, egui::Key::Questionmark)
-            });
+        let question_triggered = if self.character_shortcuts_enabled {
+            CommandRegistryData::register(
+                ctx,
+                "Keyboard Shortcuts",
+                "Toggle keyboard shortcuts modal",
+                CommandTrigger::Key(egui::Key::Questionmark),
+                true,
+                "Global",
+            );
+            help_allowed
+                && !ctx.wants_keyboard_input()
+                && ctx.input_mut(|i| {
+                    i.consume_key(egui::Modifiers::NONE, egui::Key::Questionmark)
+                        || i.consume_key(egui::Modifiers::SHIFT, egui::Key::Questionmark)
+                })
+        } else {
+            false
+        };
         if slash_triggered || question_triggered {
             self.chrome.show_help_menu = !self.chrome.show_help_menu;
             let msg = if self.chrome.show_help_menu {

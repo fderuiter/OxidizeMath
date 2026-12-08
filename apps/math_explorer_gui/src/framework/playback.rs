@@ -348,10 +348,12 @@ impl<'a> PlaybackTransport<'a> {
         } else {
             self.play_label
         };
+        let shortcuts_on = crate::app::theme::are_character_shortcuts_enabled(ui.ctx());
+        let suffix = if shortcuts_on { " (Space)" } else { "" };
         let a11y_label = if self.is_playing {
-            format!("Pause {} simulation (Space)", self.tool_name)
+            format!("Pause {} simulation{suffix}", self.tool_name)
         } else {
-            format!("Play {} simulation (Space)", self.tool_name)
+            format!("Play {} simulation{suffix}", self.tool_name)
         };
         let info = egui::WidgetInfo::selected(
             egui::WidgetType::Button,
@@ -389,7 +391,9 @@ impl<'a> PlaybackTransport<'a> {
     }
 
     fn check_keyboard_shortcuts(&self, ui: &egui::Ui) -> Option<PlaybackAction> {
-        if !super::is_pane_shortcut_allowed(ui) {
+        if !crate::app::theme::are_character_shortcuts_enabled(ui.ctx())
+            || !super::is_pane_shortcut_allowed(ui)
+        {
             return None;
         }
         if self.can_toggle
