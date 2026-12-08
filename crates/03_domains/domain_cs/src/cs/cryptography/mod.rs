@@ -1,6 +1,7 @@
 // [cite:cs]
 //! Post-quantum cryptography (`ML-KEM`, `ML-DSA`), constant-time `ECDSA`/`EdDSA`, and bilinear pairings.
 
+mod ct_ops;
 mod ed25519;
 /// Zero-allocation FIPS 202 `Keccak-f[1600]` sponge (`SHA3-256`, `SHA3-512`, `SHAKE128`, `SHAKE256`).
 pub mod keccak;
