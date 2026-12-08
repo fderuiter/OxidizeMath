@@ -378,6 +378,10 @@ impl InteractiveTool for BifurcationDiagram {
         true
     }
 
+    fn state_revision(&self) -> u64 {
+        self.state_revision_hash()
+    }
+
     fn save_state(&self) -> Option<String> {
         self.build_state_json(true)
     }

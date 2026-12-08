@@ -102,6 +102,19 @@ impl InteractiveTool for LifetimeEstimatorTool {
         ExportCapabilities::plot()
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.target_capacity,
+            self.dod,
+            self.cycles_per_day,
+            self.chemistry,
+            self.temperature,
+            self.c_rate,
+            self.exponent_z,
+            &self.duty_segments,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         let default_z = self.chemistry.to_preset().default_exponent_z();
         let custom_z = if (self.exponent_z - default_z).abs() > 1e-9 {

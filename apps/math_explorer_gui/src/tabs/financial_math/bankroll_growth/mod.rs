@@ -228,6 +228,31 @@ impl InteractiveTool for BankrollGrowthTool {
         self.callout_manager.sync_specs(callouts);
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            (
+                self.initial_bankroll,
+                self.probability,
+                self.odds,
+                self.num_bets,
+                self.stake_multiplier,
+                self.mode,
+                self.ensemble_lab.custom_fraction,
+                self.ensemble_lab.barrier_floor_ratio,
+                self.ensemble_lab.hypothesis,
+            ),
+            (
+                self.wager_model,
+                self.push_probability,
+                self.half_win_probability,
+                self.half_loss_probability,
+                self.slate_size,
+                self.drawdown_alpha,
+                self.drawdown_beta,
+            ),
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&BankrollState {
             initial_bankroll: self.initial_bankroll,

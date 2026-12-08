@@ -250,6 +250,10 @@ impl InteractiveTool for FractalViewer {
                 .all(|v| v.is_finite() && (-1.0e4..=1.0e4).contains(v))
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&self.build_state(true))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.build_state(true)).ok()
     }

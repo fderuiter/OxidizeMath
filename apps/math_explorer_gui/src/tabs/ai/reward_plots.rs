@@ -54,7 +54,7 @@ impl Default for RewardPlotsTool {
             training_steps: 100,
             show_bellman_residual: true,
             latest_audio: SonificationFrame::silent(),
-            revision: 0,
+            revision: 1,
         }
     }
 }
@@ -283,7 +283,7 @@ impl InteractiveTool for RewardPlotsTool {
         self.controller.set_suspended(suspended);
     }
     fn state_revision(&self) -> u64 {
-        self.revision
+        self.revision.max(1)
     }
     fn save_state(&self) -> Option<String> {
         self.save_preset_state()
