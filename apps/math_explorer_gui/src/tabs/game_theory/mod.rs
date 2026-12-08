@@ -57,6 +57,10 @@ impl ExplorerTab for GameTheoryTab {
 inventory::submit! {
     TabDescriptor {
         id: "game_theory",
+        display_name: "Game Theory",
+        academic_domain: crate::app::AcademicDomain::AppliedMath,
+        legacy_aliases: &[],
+        module_tokens: &["game_theory"],
         order: 30,
         build: || Box::new(GameTheoryTab::default()),
     }

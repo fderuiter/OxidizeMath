@@ -186,6 +186,9 @@ inventory::submit! {
         display_name: "Correlated Risk Scenarios",
         domain: "financial_math",
         tags: &["copula", "sgp", "ornstein-uhlenbeck", "monte-carlo", "correlation"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(CorrelatedRiskScenarioTool::default()),
     }
 }

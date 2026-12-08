@@ -455,6 +455,9 @@ inventory::submit! {
         display_name: "Replicator Dynamics",
         domain: "game_theory",
         tags: &["evolutionary", "nash equilibrium", "payoff", "hawk-dove", "simplex"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(ReplicatorDynamicsTool::default()),
     }
 }

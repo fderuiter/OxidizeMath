@@ -57,6 +57,10 @@ impl ExplorerTab for BatteryDegradationTab {
 inventory::submit! {
     TabDescriptor {
         id: "battery_degradation",
+        display_name: "Battery Degradation",
+        academic_domain: crate::app::AcademicDomain::AppliedMath,
+        legacy_aliases: &[],
+        module_tokens: &["battery_degradation"],
         order: 33,
         build: || Box::new(BatteryDegradationTab::default()),
     }

@@ -254,7 +254,7 @@ pub const PRESET_GOLDEN_SUNFLOWER: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Golden-Angle Sunflower Parastichies",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-23T00:00:00Z"
   },
   "config": {
@@ -277,7 +277,7 @@ pub const PRESET_PARAMETRIC_CANOPY: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Parametric Vascular Canopy",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-23T00:00:00Z"
   },
   "config": {
@@ -302,7 +302,7 @@ inventory::submit! {
         description: "r_n = c√n, θ_n = n·137.5078°: Opposing (21, 34) Fibonacci parastichy spirals and D0L herbaceous shoot.",
         category: "Botanical Morphogenesis",
         icon: "🌻",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("PhyllotaxisLSystemTool"),
         preset_generator: || PRESET_GOLDEN_SUNFLOWER,
     }
@@ -315,7 +315,7 @@ inventory::submit! {
         description: "A(l) → F(l)[+A(r₁l)][-A(r₂l)]: Asymmetric dichotomous vascular branching paired with Lucas noble phyllotaxis.",
         category: "Botanical Morphogenesis",
         icon: "🌿",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("PhyllotaxisLSystemTool"),
         preset_generator: || PRESET_PARAMETRIC_CANOPY,
     }

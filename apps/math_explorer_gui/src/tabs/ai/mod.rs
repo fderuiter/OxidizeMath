@@ -78,6 +78,10 @@ impl ExplorerTab for AiTab {
 inventory::submit! {
     TabDescriptor {
         id: "ai",
+        display_name: "Artificial Intelligence",
+        academic_domain: crate::app::AcademicDomain::Ai,
+        legacy_aliases: &[],
+        module_tokens: &["ai"],
         order: 60,
         build: || Box::new(AiTab::default()),
     }

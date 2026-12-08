@@ -95,12 +95,10 @@ impl Eq for GoalChallengeMetadata {}
 
 inventory::collect!(GoalChallengeMetadata);
 
-/// Returns `true` when `entry_domain` matches `requested_domain` (accounting for `biology`/`morphogenesis`).
+/// Returns `true` when `entry_domain` matches `requested_domain` (accounting for canonical aliases).
 #[must_use]
 pub fn domain_matches_gallery(entry_domain: &str, requested_domain: &str) -> bool {
-    entry_domain == requested_domain
-        || (requested_domain == "biology" && entry_domain == "morphogenesis")
-        || (requested_domain == "morphogenesis" && entry_domain == "biology")
+    crate::tab_metadata::domains_equivalent(entry_domain, requested_domain)
 }
 
 /// Returns all registered guided stories for `domain`, sorted deterministically.

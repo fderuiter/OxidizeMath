@@ -263,6 +263,9 @@ inventory::submit! {
             "game-theory",
             "population",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["computational_biology", "biology"],
+        default_priority: 1,
         build: || Box::new(EvolutionaryBiologyTool::default()),
     }
 }

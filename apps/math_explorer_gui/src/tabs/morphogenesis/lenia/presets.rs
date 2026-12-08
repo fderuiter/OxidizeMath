@@ -168,7 +168,7 @@ pub const PRESET_LENIA_ORBIUM: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Lenia Studio - Orbium Glider",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-14T00:00:00Z"
   },
   "config": {
@@ -192,7 +192,7 @@ pub const PRESET_LENIA_GEMINIUM: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Lenia Studio - Geminium Twin",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-14T00:00:00Z"
   },
   "config": {
@@ -216,7 +216,7 @@ pub const PRESET_LENIA_HYDROGEMINIUM: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Lenia Studio - Hydrogeminium Swimmer",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-14T00:00:00Z"
   },
   "config": {
@@ -366,7 +366,7 @@ inventory::submit! {
         description: "A_{t+dt} = clamp(A_t + dt·G(A_t * K)): Self-propelling continuous soliton glider on a 2D periodic torus.",
         category: "Artificial Life",
         icon: "🛸",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("LeniaTool"),
         preset_generator: || PRESET_LENIA_ORBIUM,
     }
@@ -379,7 +379,7 @@ inventory::submit! {
         description: "Three-ring spectral kernel stabilizing twin-lobed continuous organisms and lobe fission.",
         category: "Artificial Life",
         icon: "🧬",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("LeniaTool"),
         preset_generator: || PRESET_LENIA_GEMINIUM,
     }
@@ -392,7 +392,7 @@ inventory::submit! {
         description: "Multi-shell [0.5, 1.0, 0.667] concentric kernel driving rotating and wobbling continuous lifeforms.",
         category: "Artificial Life",
         icon: "🌊",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("LeniaTool"),
         preset_generator: || PRESET_LENIA_HYDROGEMINIUM,
     }

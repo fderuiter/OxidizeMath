@@ -271,6 +271,9 @@ inventory::submit! {
         display_name: "Caustics & Ray Bench",
         domain: "optics",
         tags: &["optics", "caustics", "refraction", "fresnel", "luneburg", "grin"],
+        legacy_aliases: &[],
+        module_tokens: &["geometric_optics_and_caustics", "optics"],
+        default_priority: 0,
         build: || Box::new(CausticsRayBenchTool::default()),
     }
 }
@@ -281,6 +284,9 @@ inventory::submit! {
         display_name: "Fraunhofer Diffraction Lab",
         domain: "optics",
         tags: &["optics", "diffraction", "fraunhofer", "airy", "grating", "bessel"],
+        legacy_aliases: &[],
+        module_tokens: &["geometric_optics_and_caustics", "optics"],
+        default_priority: 1,
         build: || Box::new(FraunhoferDiffractionTool::default()),
     }
 }

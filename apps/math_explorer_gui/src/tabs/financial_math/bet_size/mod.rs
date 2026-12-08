@@ -420,6 +420,9 @@ inventory::submit! {
         display_name: "Bet Size Calculator",
         domain: "financial_math",
         tags: &["kelly", "kelly criterion", "wagering", "odds", "optimal fraction"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(BetSizeCalculatorTool::default()),
     }
 }

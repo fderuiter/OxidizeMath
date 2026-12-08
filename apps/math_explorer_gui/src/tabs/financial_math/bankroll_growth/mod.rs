@@ -293,6 +293,9 @@ inventory::submit! {
         display_name: "Bankroll Growth",
         domain: "financial_math",
         tags: &["kelly", "kelly criterion", "compounding", "wealth", "drawdown"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(BankrollGrowthTool::default()),
     }
 }

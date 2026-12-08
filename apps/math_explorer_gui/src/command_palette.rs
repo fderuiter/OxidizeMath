@@ -142,19 +142,20 @@ pub(crate) fn resolve_domain_tab_index(
     tabs: &[Box<dyn crate::tabs::ExplorerTab>],
     domain: &str,
 ) -> usize {
-    if let Some(idx) = tabs.iter().position(|t| {
-        t.url_slug() == domain || (domain == "biology" && t.url_slug() == "morphogenesis")
-    }) {
+    if let Some(idx) = tabs
+        .iter()
+        .position(|t| crate::tab_metadata::domains_equivalent(t.url_slug(), domain))
+    {
         return idx;
     }
+    let canonical = crate::tab_metadata::resolve_canonical_slug(domain);
     tabs.iter()
         .position(|t| {
             let t_name = t.name().to_lowercase().replace(' ', "_");
             let t_clean = t_name.replace('&', "").replace("__", "_");
-            t_clean.contains(domain)
-                || (domain == "ai"
+            t_clean.contains(canonical)
+                || (canonical == "ai"
                     && (t.name() == "Artificial Intelligence" || t.name().starts_with("AI")))
-                || (domain == "biology" && t.name() == "Morphogenesis")
         })
         .unwrap_or(0)
 }

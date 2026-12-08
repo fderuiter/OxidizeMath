@@ -451,6 +451,9 @@ inventory::submit! {
             "contouring",
             "dosimetry",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 0,
         build: || Box::new(DoseCalculationTool::default()),
     }
 }

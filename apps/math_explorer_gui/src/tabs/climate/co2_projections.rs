@@ -107,6 +107,9 @@ inventory::submit! {
         display_name: "CO2 Projections",
         domain: "climate",
         tags: &["carbon cycle", "emissions", "greenhouse", "atmosphere", "mass balance", "climate"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(Co2ProjectionsTool::default()),
     }
 }

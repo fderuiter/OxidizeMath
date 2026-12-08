@@ -453,6 +453,9 @@ inventory::submit! {
         display_name: "Network Propagation",
         domain: "epidemiology",
         tags: &["containment", "r0", "vaccination", "quarantine", "contact network", "sir"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(NetworkPropagationTool::default()),
     }
 }

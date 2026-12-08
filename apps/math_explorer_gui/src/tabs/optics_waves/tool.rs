@@ -440,6 +440,9 @@ inventory::submit! {
             "refraction",
             "diffraction",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["geometric_optics_and_caustics", "optics"],
+        default_priority: 1,
         build: || Box::new(OpticsWaveTool::default()),
     }
 }

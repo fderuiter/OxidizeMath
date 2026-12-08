@@ -61,6 +61,10 @@ impl ExplorerTab for MedicalTab {
 inventory::submit! {
     TabDescriptor {
         id: "medical",
+        display_name: "Medical Physics",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["medical"],
         order: 15,
         build: || Box::new(MedicalTab::default()),
     }

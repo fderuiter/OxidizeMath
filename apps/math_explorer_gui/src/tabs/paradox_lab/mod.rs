@@ -88,6 +88,10 @@ impl ExplorerTab for ParadoxLabTab {
 inventory::submit! {
     TabDescriptor {
         id: "paradox_lab",
+        display_name: "Paradox Lab",
+        academic_domain: crate::app::AcademicDomain::AppliedMath,
+        legacy_aliases: &[],
+        module_tokens: &["paradox_lab", "game_theory"],
         order: 35,
         build: || Box::new(ParadoxLabTab::default()),
     }

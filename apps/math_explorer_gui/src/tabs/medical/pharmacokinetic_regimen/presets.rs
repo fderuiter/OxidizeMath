@@ -59,6 +59,9 @@ inventory::submit! {
             "dosing",
             "bateman",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["pharmacokinetics"],
+        default_priority: 1,
         build: || Box::new(PharmacokineticRegimenTool::default()),
     }
 }

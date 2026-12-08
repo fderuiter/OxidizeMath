@@ -443,6 +443,9 @@ inventory::submit! {
             "rl",
             "sonification",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(QTableInspectorTool::default()),
     }
 }

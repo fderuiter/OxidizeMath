@@ -104,7 +104,7 @@ pub fn deserialize_preset_envelope_bounded<T: for<'de> Deserialize<'de>>(
     if expected_domain.is_empty() {
         return Err(format!("Preset import not supported for {target_name}"));
     }
-    if envelope.metadata.domain != expected_domain {
+    if !crate::tab_metadata::domains_equivalent(&envelope.metadata.domain, expected_domain) {
         return Err(format!(
             "Domain mismatch: preset is for domain '{}', but active tool is '{}'",
             envelope.metadata.domain, expected_domain

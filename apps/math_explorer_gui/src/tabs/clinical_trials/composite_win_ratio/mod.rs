@@ -446,6 +446,9 @@ inventory::submit! {
             "bmi",
             "rct",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(WinRatioTool::default()),
     }
 }

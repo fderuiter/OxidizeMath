@@ -61,6 +61,10 @@ impl ExplorerTab for SolidStateTab {
 inventory::submit! {
     TabDescriptor {
         id: "solid_state",
+        display_name: "Solid State Physics",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["solid_state", "stat_mech"],
         order: 14,
         build: || Box::new(SolidStateTab::default()),
     }

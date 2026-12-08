@@ -325,6 +325,9 @@ inventory::submit! {
         display_name: "Quadratic Programming (Active-Set)",
         domain: "optimization",
         tags: &["quadratic_programming", "active_set", "kkt", "convex"],
+        legacy_aliases: &[],
+        module_tokens: &["pure_math"],
+        default_priority: 1,
         build: || Box::new(QpActiveSetTool::default()),
     }
 }

@@ -294,6 +294,9 @@ inventory::submit! {
             "hopf",
             "applied math",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["cannibalism"],
+        default_priority: 1,
         build: || Box::new(super::PopulationStructureTool::default()),
     }
 }

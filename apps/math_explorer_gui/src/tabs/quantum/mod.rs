@@ -64,6 +64,10 @@ impl ExplorerTab for QuantumTab {
 inventory::submit! {
     TabDescriptor {
         id: "quantum",
+        display_name: "Quantum Mechanics",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["quantum"],
         order: 10,
         build: || Box::new(QuantumTab::default()),
     }
