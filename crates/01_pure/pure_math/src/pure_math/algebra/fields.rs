@@ -9,6 +9,11 @@ use crate::pure_math::number_theory::primes::is_prime;
 use std::fmt;
 use std::ops::{Add, AddAssign, Div, Mul, MulAssign, Neg, Sub, SubAssign};
 
+mod montgomery;
+pub use montgomery::{
+    MontgomeryContext, MontgomeryLimbs, ct_choice_mask, ct_mod_inv_u64, ct_mod_pow_u64,
+};
+
 // ============================================================================
 // Finite Fields (Integers Modulo Prime P)
 // ============================================================================

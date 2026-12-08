@@ -35,6 +35,10 @@ pub(crate) fn check_financial_math_tools(ctx: &egui::Context) {
     smoke_check_tool::<super::tail_risk::TailRiskDrawdownTool>(ctx);
     #[cfg(feature = "finance")]
     smoke_check_tool::<super::markowitz::MarkowitzFrontierTool>(ctx);
+    #[cfg(feature = "finance")]
+    smoke_check_tool::<super::derivatives_surface::DerivativesRoughVolTool>(ctx);
+    #[cfg(feature = "finance")]
+    smoke_check_tool::<super::yield_microstructure::YieldMicrostructureTool>(ctx);
 }
 
 fn run_export_frame(framework: &mut SimulationFramework, format: ExportFormat) {
@@ -65,6 +69,10 @@ fn test_financial_math_tab_selects_market_pricing_tools() {
     assert!(tab.select_tool_by_name("Portfolio & Copula Risk Workbench"));
     #[cfg(feature = "finance")]
     assert!(tab.select_tool_by_name("Markowitz Efficient Frontier"));
+    #[cfg(feature = "finance")]
+    assert!(tab.select_tool_by_name("Derivatives & Rough Volatility"));
+    #[cfg(feature = "finance")]
+    assert!(tab.select_tool_by_name("Yield Curves & Hawkes Microstructure"));
     let saved = tab.save_state().expect("tab state serializes");
     tab.load_state(&saved);
 }
@@ -79,6 +87,8 @@ fn test_financial_math_workbenches_deferred_csv_json_png_svg_exports() {
         "PortfolioCopulaWorkbenchTool",
         "TailRiskDrawdownTool",
         "MarkowitzFrontierTool",
+        "DerivativesRoughVolTool",
+        "YieldMicrostructureTool",
     ] {
         let meta = inventory::iter::<crate::framework::ToolMetadata>
             .into_iter()
@@ -99,11 +109,17 @@ fn test_financial_math_workbenches_deferred_csv_json_png_svg_exports() {
         assert!(json.is_some_and(|s| serde_json::from_str::<serde_json::Value>(s).is_ok()));
 
         run_export_frame(&mut fw, ExportFormat::Png);
-        assert!(fw
+        let png = fw
             .export_queue
             .last_exported_bytes
             .as_deref()
-            .is_some_and(|b| b.len() > 200));
+            .expect("PNG exported");
+        assert!(png.len() > 200);
+        if id == "DerivativesRoughVolTool" {
+            let _ = std::fs::write("/tmp/derivatives_rough_vol_smile.png", png);
+        } else if id == "YieldMicrostructureTool" {
+            let _ = std::fs::write("/tmp/yield_microstructure_curves.png", png);
+        }
 
         run_export_frame(&mut fw, ExportFormat::Svg);
         assert!(fw

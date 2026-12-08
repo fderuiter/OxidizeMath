@@ -112,7 +112,7 @@ fn main() -> eframe::Result {
         "Math Explorer",
         native_options,
         Box::new(|cc| {
-            cc.egui_ctx.options_mut(|o| o.screen_reader = true);
+            cc.egui_ctx.options_mut(|o| o.screen_reader = false);
             Ok(Box::new(MathExplorerApp::new(cc)))
         }),
     )
@@ -172,7 +172,8 @@ fn main() {
                 canvas.clone(),
                 web_options,
                 Box::new(|cc| {
-                    cc.egui_ctx.options_mut(|o| o.screen_reader = true);
+                    cc.egui_ctx.options_mut(|o| o.screen_reader = false);
+                    accessibility::dom_overlay::install_accesskit_dom_overlay(&cc.egui_ctx);
                     Ok(Box::new(MathExplorerApp::new(cc)))
                 }),
             )

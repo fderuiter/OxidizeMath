@@ -71,3 +71,61 @@ fn wasm_accessibility_bridge_creates_and_alternates_dom_live_regions() {
             || assertive_slots == (String::new(), "Critical startup error".to_string())
     );
 }
+
+#[wasm_bindgen_test]
+fn wasm_dom_overlay_mirrors_accesskit_controls_and_queues_actions() {
+    use wasm_bindgen::JsCast;
+
+    let doc = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("browser document should exist");
+    if let Some(prev) = doc.get_element_by_id(dom_overlay::DOM_ID_ACCESSKIT_OVERLAY) {
+        prev.remove();
+    }
+
+    let ctx = eframe::egui::Context::default();
+    dom_overlay::install_accesskit_dom_overlay(&ctx);
+    let mut clicked = false;
+
+    let input = eframe::egui::RawInput {
+        screen_rect: Some(eframe::egui::Rect::from_min_size(
+            eframe::egui::Pos2::ZERO,
+            eframe::egui::vec2(800.0, 600.0),
+        )),
+        focused: true,
+        ..Default::default()
+    };
+
+    let _ = ctx.run(input.clone(), |ctx| {
+        eframe::egui::CentralPanel::default().show(ctx, |ui| {
+            if ui.button("Run Simulation").clicked() {
+                clicked = true;
+            }
+        });
+    });
+
+    let overlay = doc
+        .get_element_by_id(dom_overlay::DOM_ID_ACCESSKIT_OVERLAY)
+        .expect("AccessKit DOM overlay should be mounted");
+    let mirrored_btn = overlay
+        .query_selector("button[aria-label='Run Simulation']")
+        .ok()
+        .flatten()
+        .expect("Mirrored Run Simulation button should exist")
+        .dyn_into::<web_sys::HtmlElement>()
+        .expect("Mirrored node should be HtmlElement");
+    mirrored_btn.click();
+
+    let _ = ctx.run(input, |ctx| {
+        eframe::egui::CentralPanel::default().show(ctx, |ui| {
+            if ui.button("Run Simulation").clicked() {
+                clicked = true;
+            }
+        });
+    });
+    assert!(
+        clicked,
+        "Clicking mirrored DOM button must activate egui button on next frame"
+    );
+    overlay.remove();
+}

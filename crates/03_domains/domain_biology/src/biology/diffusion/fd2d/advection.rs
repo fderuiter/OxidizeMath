@@ -1,11 +1,14 @@
 //! Wall-aware 2D conservative upwind advection fused with 5-point isotropic diffusion
-//! and reaction kinetics, enforcing Patankar positivity and zero wall flux.
+//! and reaction kinetics, enforcing conservative explicit fluxes and zero wall/unpinned-emitter flux.
 
+use super::mask::{bounded_cfl_substeps, is_reflective_for_species};
 use super::{FiniteDifference2D, MaskedFiniteDifference2D, ReactionCellRole, SpatialDiffusion};
 use crate::biology::diffusion::fd2d::geometry::GeometryStrategy;
 use crate::biology::morphogenesis::reaction::ReactionKinetics;
 use engine_pde::advection_2d::upwind_advection_cell_2d;
 use math_commons::math_kernel::types::flatten_2d_index;
+
+const MAX_ADVECTED_SUBSTEPS: usize = 128;
 
 /// Extension of [`SpatialDiffusion`] supporting 2D conservative upwind advection
 /// driven by row-major horizontal (`ux`) and vertical (`uy`) velocity slices.
@@ -23,6 +26,18 @@ pub trait AdvectedSpatialDiffusion<const N: usize>: SpatialDiffusion<N> {
         coeffs: [f64; N],
         kinetics: &K,
     );
+
+    /// Returns the explicit CFL substep plan `(substeps, sub_dt)` for coupled advection-diffusion.
+    #[verified_engine::verified]
+    fn explicit_advected_substep_plan(
+        &self,
+        dt: f64,
+        coeffs: [f64; N],
+        _ux: &[f64],
+        _uy: &[f64],
+    ) -> (usize, f64) {
+        self.explicit_substep_plan(dt, coeffs)
+    }
 }
 
 #[inline(always)]
@@ -35,10 +50,18 @@ fn safe_face_vel(vel: &[f64], idx_a: usize, idx_b: usize) -> f64 {
 }
 
 #[inline(always)]
-fn masked_face_vel(roles: &[u8], vel: &[f64], idx_a: usize, idx_b: usize, in_bounds: bool) -> f64 {
+fn masked_face_vel(
+    roles: &[u8],
+    vel: &[f64],
+    idx_a: usize,
+    idx_b: usize,
+    in_bounds: bool,
+    species: usize,
+    num_species: usize,
+) -> f64 {
     if !in_bounds
-        || roles[idx_a] == ReactionCellRole::ZeroFluxWall as u8
-        || roles[idx_b] == ReactionCellRole::ZeroFluxWall as u8
+        || is_reflective_for_species(roles[idx_a], species, num_species)
+        || is_reflective_for_species(roles[idx_b], species, num_species)
     {
         0.0
     } else {
@@ -47,8 +70,15 @@ fn masked_face_vel(roles: &[u8], vel: &[f64], idx_a: usize, idx_b: usize, in_bou
 }
 
 #[inline(always)]
-fn wall_reflected(roles: &[u8], slice: &[f64], center_val: f64, nb_idx: usize) -> f64 {
-    if roles[nb_idx] == ReactionCellRole::ZeroFluxWall as u8 {
+fn wall_reflected(
+    roles: &[u8],
+    slice: &[f64],
+    center_val: f64,
+    nb_idx: usize,
+    species: usize,
+    num_species: usize,
+) -> f64 {
+    if is_reflective_for_species(roles[nb_idx], species, num_species) {
         center_val
     } else {
         slice[nb_idx]
@@ -202,21 +232,18 @@ fn step_masked_free_cell<const N: usize, K: ReactionKinetics<N>>(
     roles: &[u8],
     state: &[&[f64]; N],
     next_state: &mut [&mut [f64]; N],
+    ux: &[f64],
+    uy: &[f64],
     idx: usize,
     nb_indices: [usize; 4],
-    face_vel: [f64; 4],
+    in_bounds: [bool; 4],
     spacings: [f64; 4],
     dt: f64,
     coeffs: [f64; N],
     kinetics: &K,
 ) {
     let [idx_l, idx_r, idx_u, idx_d] = nb_indices;
-    let [u_west, u_east, v_north, v_south] = face_vel;
     let [inv_dx, inv_dy, inv_dx_sq, inv_dy_sq] = spacings;
-    let adv_out_coeff = (-u_west).max(0.0) * inv_dx
-        + u_east.max(0.0) * inv_dx
-        + (-v_north).max(0.0) * inv_dy
-        + v_south.max(0.0) * inv_dy;
 
     let mut curr = [0.0; N];
     for s in 0..N {
@@ -226,25 +253,21 @@ fn step_masked_free_cell<const N: usize, K: ReactionKinetics<N>>(
 
     for s in 0..N {
         let u_c = curr[s];
-        let u_l = wall_reflected(roles, state[s], u_c, idx_l);
-        let u_r = wall_reflected(roles, state[s], u_c, idx_r);
-        let u_u = wall_reflected(roles, state[s], u_c, idx_u);
-        let u_d = wall_reflected(roles, state[s], u_c, idx_d);
-
-        let adv_in = u_west.max(0.0) * u_l * inv_dx
-            + (-u_east).max(0.0) * u_r * inv_dx
-            + v_north.max(0.0) * u_u * inv_dy
-            + (-v_south).max(0.0) * u_d * inv_dy;
+        let u_l = wall_reflected(roles, state[s], u_c, idx_l, s, N);
+        let u_r = wall_reflected(roles, state[s], u_c, idx_r, s, N);
+        let u_u = wall_reflected(roles, state[s], u_c, idx_u, s, N);
+        let u_d = wall_reflected(roles, state[s], u_c, idx_d, s, N);
+        let fvel = [
+            masked_face_vel(roles, ux, idx_l, idx, in_bounds[0], s, N),
+            masked_face_vel(roles, ux, idx, idx_r, in_bounds[1], s, N),
+            masked_face_vel(roles, uy, idx_u, idx, in_bounds[2], s, N),
+            masked_face_vel(roles, uy, idx, idx_d, in_bounds[3], s, N),
+        ];
         let d_s = coeffs[s].max(0.0);
-        let diff_in = d_s * ((u_l + u_r) * inv_dx_sq + (u_u + u_d) * inv_dy_sq);
-        let nb_flux = diff_in + adv_in;
-        let alpha = 2.0 * dt * d_s * (inv_dx_sq + inv_dy_sq) + dt * adv_out_coeff;
-        let rate = rates[s];
-        next_state[s][idx] = if rate < 0.0 && u_c > 1e-12 {
-            (u_c + dt * nb_flux) / (1.0 + alpha + dt * (-rate / u_c))
-        } else {
-            (u_c + dt * (nb_flux + rate)) / (1.0 + alpha)
-        };
+        let diff = d_s
+            * (((u_l - u_c) + (u_r - u_c)) * inv_dx_sq + ((u_u - u_c) + (u_d - u_c)) * inv_dy_sq);
+        let adv = upwind_advection_cell_2d(u_c, [u_l, u_r, u_u, u_d], fvel, inv_dx, inv_dy);
+        next_state[s][idx] = u_c + dt * (diff + adv + rates[s]);
     }
 }
 
@@ -273,15 +296,15 @@ fn apply_masked_role_cell<const N: usize, K: ReactionKinetics<N>>(
         ReactionCellRole::EmitterU => {
             next_state[0][idx] = mask.emitter_u_level;
             for s in 1..N {
-                next_state[s][idx] = state[s][idx].clamp(0.0, 2.5);
+                next_state[s][idx] = state[s][idx];
             }
         }
         ReactionCellRole::EmitterV => {
             if N > 1 {
-                next_state[0][idx] = state[0][idx].clamp(0.0, 2.5);
+                next_state[0][idx] = state[0][idx];
                 next_state[1][idx] = mask.emitter_v_level;
                 for s in 2..N {
-                    next_state[s][idx] = state[s][idx].clamp(0.0, 2.5);
+                    next_state[s][idx] = state[s][idx];
                 }
             } else {
                 next_state[0][idx] = mask.emitter_v_level;
@@ -294,14 +317,10 @@ fn apply_masked_role_cell<const N: usize, K: ReactionKinetics<N>>(
                 flatten_2d_index(x, y.saturating_sub(1), w),
                 flatten_2d_index(x, (y + 1).min(h - 1), w),
             ];
-            let fvel = [
-                masked_face_vel(roles, ux, nb[0], idx, x > 0),
-                masked_face_vel(roles, ux, idx, nb[1], x + 1 < w),
-                masked_face_vel(roles, uy, nb[2], idx, y > 0),
-                masked_face_vel(roles, uy, idx, nb[3], y + 1 < h),
-            ];
+            let in_bounds = [x > 0, x + 1 < w, y > 0, y + 1 < h];
             step_masked_free_cell(
-                roles, state, next_state, idx, nb, fvel, spacings, dt, coeffs, kinetics,
+                roles, state, next_state, ux, uy, idx, nb, in_bounds, spacings, dt, coeffs,
+                kinetics,
             );
         }
     }
@@ -414,6 +433,40 @@ impl<const N: usize> AdvectedSpatialDiffusion<N> for MaskedFiniteDifference2D {
         MaskedFiniteDifference2D::step_advected_fused(
             self, state, next_state, ux, uy, dt, coeffs, kinetics,
         );
+    }
+
+    #[verified_engine::verified]
+    fn explicit_advected_substep_plan(
+        &self,
+        dt: f64,
+        coeffs: [f64; N],
+        ux: &[f64],
+        uy: &[f64],
+    ) -> (usize, f64) {
+        if !self.mask.has_active_cells() {
+            return (1, dt);
+        }
+        let inv_dx = 1.0 / *self.base.geometry.dx();
+        let inv_dy = 1.0 / *self.base.geometry.dy();
+        let max_d = coeffs.iter().fold(0.0_f64, |acc, &c| acc.max(c.max(0.0)));
+        let total = (*self.base.geometry.width).saturating_mul(*self.base.geometry.height);
+        let max_ux =
+            ux.iter().take(total).fold(
+                0.0_f64,
+                |acc, &v| {
+                    if v.is_finite() { acc.max(v.abs()) } else { acc }
+                },
+            );
+        let max_uy =
+            uy.iter().take(total).fold(
+                0.0_f64,
+                |acc, &v| {
+                    if v.is_finite() { acc.max(v.abs()) } else { acc }
+                },
+            );
+        let max_rate =
+            2.0 * max_d * (inv_dx * inv_dx + inv_dy * inv_dy) + max_ux * inv_dx + max_uy * inv_dy;
+        bounded_cfl_substeps(dt, max_rate, MAX_ADVECTED_SUBSTEPS)
     }
 }
 

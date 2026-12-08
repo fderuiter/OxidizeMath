@@ -34,6 +34,8 @@ pub use domain_biology::error::{
 
 #[cfg(feature = "climate")]
 pub use domain_climate::error::ClimateError;
+#[cfg(feature = "cs")]
+pub use domain_cs::error::{CodingError, CryptoError, CsDomainError, FormalVerificationError};
 #[cfg(feature = "engineering")]
 pub use domain_engineering::error::{
     BatteryError, EngineeringDomainError, HardwareError, RadarError,
@@ -45,7 +47,10 @@ pub use domain_epidemiology::error::{
 };
 
 #[cfg(feature = "finance")]
-pub use domain_finance::error::{CopulaError, FinanceError, OptionPricingError, PortfolioError};
+pub use domain_finance::error::{
+    CopulaError, FinanceError, ImpliedVolError, MicrostructureError, OptionPricingError,
+    PortfolioError, RoughVolError, VolSurfaceError, YieldCurveError,
+};
 
 #[cfg(feature = "medicine")]
 pub use domain_medicine::error::{
@@ -196,6 +201,21 @@ define_facade_error! {
         /// Black-Scholes-Merton option pricing error.
         #[cfg(feature = "finance")]
         OptionPricing(OptionPricingError),
+        /// Implied volatility inversion error.
+        #[cfg(feature = "finance")]
+        ImpliedVol(ImpliedVolError),
+        /// Rough volatility Volterra kernel error.
+        #[cfg(feature = "finance")]
+        RoughVol(RoughVolError),
+        /// Fourier or SABR volatility surface error.
+        #[cfg(feature = "finance")]
+        VolSurface(VolSurfaceError),
+        /// Affine yield curve or short-rate model error.
+        #[cfg(feature = "finance")]
+        YieldCurve(YieldCurveError),
+        /// Limit order book or market microstructure error.
+        #[cfg(feature = "finance")]
+        Microstructure(MicrostructureError),
         /// Markowitz portfolio optimization error.
         #[cfg(feature = "finance")]
         Portfolio(PortfolioError),
@@ -232,6 +252,19 @@ define_facade_error! {
         /// Climate modeling and representation alignment error.
         #[cfg(feature = "climate")]
         Climate(ClimateError),
+
+        /// Computer Science crate umbrella error.
+        #[cfg(feature = "cs")]
+        CsDomain(CsDomainError),
+        /// Post-quantum cryptography, signature, or bilinear pairing error.
+        #[cfg(feature = "cs")]
+        Crypto(CryptoError),
+        /// Channel error-correction or entropy coding error.
+        #[cfg(feature = "cs")]
+        Coding(CodingError),
+        /// SAT, SMT, automata, or temporal model-checking error.
+        #[cfg(feature = "cs")]
+        FormalVerification(FormalVerificationError),
 
         /// Epidemiology crate umbrella error.
         #[cfg(feature = "epidemiology")]

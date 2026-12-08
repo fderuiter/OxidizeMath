@@ -29,7 +29,7 @@ pub struct CanonicalThermodynamics {
 /// * `f64` - The unnormalized probability weight.
 #[verified_engine::verified]
 pub fn boltzmann_factor(energy: f64, temperature: f64) -> f64 {
-    if temperature <= 0.0 && temperature == 0.0 {
+    if !energy.is_finite() || !temperature.is_finite() || temperature <= 0.0 {
         return 0.0;
     }
     let beta = 1.0 / (KB * temperature);
@@ -48,10 +48,14 @@ pub fn boltzmann_factor(energy: f64, temperature: f64) -> f64 {
 /// * `f64` - The partition function Z.
 #[verified_engine::verified]
 pub fn calculate_partition_function(energies: &[f64], temperature: f64) -> f64 {
-    energies
-        .iter()
-        .map(|&e| boltzmann_factor(e, temperature))
-        .sum()
+    if !temperature.is_finite() || temperature <= 0.0 || energies.is_empty() {
+        return 0.0;
+    }
+    let mut z = 0.0;
+    for &e in energies {
+        z += boltzmann_factor(e, temperature);
+    }
+    z
 }
 
 /// Calculates the Helmholtz Free Energy (F).
@@ -66,10 +70,47 @@ pub fn calculate_partition_function(energies: &[f64], temperature: f64) -> f64 {
 /// * `f64` - Helmholtz Free Energy in Joules.
 #[verified_engine::verified]
 pub fn helmholtz_free_energy(partition_function: f64, temperature: f64) -> f64 {
+    if !partition_function.is_finite()
+        || partition_function <= 0.0
+        || !temperature.is_finite()
+        || temperature <= 0.0
+    {
+        return 0.0;
+    }
     -KB * temperature * partition_function.ln()
 }
 
-/// Calculates the Average Energy (Internal Energy U).
+/// Evaluates underflow-safe Helmholtz free energy $F = E_{\min} - k_B T \ln \sum_i e^{-(E_i - E_{\min}) / (k_B T)}$
+/// in Joules using log-sum-exp stabilization.
+#[verified_engine::verified]
+pub fn helmholtz_free_energy_from_energies(energies: &[f64], temperature: f64) -> f64 {
+    if energies.is_empty() || !temperature.is_finite() || temperature < 0.0 {
+        return 0.0;
+    }
+    let mut e_min = f64::INFINITY;
+    for &e in energies {
+        if !e.is_finite() {
+            return 0.0;
+        }
+        if e < e_min {
+            e_min = e;
+        }
+    }
+    if temperature <= 1e-12 {
+        return e_min;
+    }
+    let kt = KB * temperature;
+    let mut z_shifted = 0.0;
+    for &e in energies {
+        let delta = (e - e_min) / kt;
+        if delta <= 700.0 {
+            z_shifted += (-delta).exp();
+        }
+    }
+    e_min - kt * z_shifted.ln()
+}
+
+/// Calculates the Average Energy (Internal Energy U) using $E_{\min}$-shifted Boltzmann weights.
 ///
 /// Formula: U = (1/Z) * sum_i E_i * e^(-beta * E_i)
 ///
@@ -81,15 +122,37 @@ pub fn helmholtz_free_energy(partition_function: f64, temperature: f64) -> f64 {
 /// * `f64` - Internal Energy U in Joules.
 #[verified_engine::verified]
 pub fn average_energy(energies: &[f64], temperature: f64) -> f64 {
-    let z = calculate_partition_function(energies, temperature);
-    if z == 0.0 {
+    if energies.is_empty() || !temperature.is_finite() || temperature < 0.0 {
         return 0.0;
     }
-    let sum_weighted_energy: f64 = energies
-        .iter()
-        .map(|&e| e * boltzmann_factor(e, temperature))
-        .sum();
-    sum_weighted_energy / z
+    let mut e_min = f64::INFINITY;
+    for &e in energies {
+        if !e.is_finite() {
+            return 0.0;
+        }
+        if e < e_min {
+            e_min = e;
+        }
+    }
+    if temperature <= 1e-12 {
+        return e_min;
+    }
+    let kt = KB * temperature;
+    let mut z_shifted = 0.0;
+    let mut weighted_sum = 0.0;
+    for &e in energies {
+        let delta = (e - e_min) / kt;
+        if delta <= 700.0 {
+            let w = (-delta).exp();
+            z_shifted += w;
+            weighted_sum += e * w;
+        }
+    }
+    if z_shifted == 0.0 {
+        e_min
+    } else {
+        weighted_sum / z_shifted
+    }
 }
 
 /// Calculates the Entropy (S).
@@ -105,7 +168,7 @@ pub fn average_energy(energies: &[f64], temperature: f64) -> f64 {
 /// * `f64` - Entropy S in J/K.
 #[verified_engine::verified]
 pub fn entropy(internal_energy: f64, free_energy: f64, temperature: f64) -> f64 {
-    if temperature == 0.0 {
+    if !temperature.is_finite() || temperature <= 0.0 {
         return 0.0;
     }
     (internal_energy - free_energy) / temperature
@@ -232,7 +295,7 @@ pub fn canonical_thermodynamics_ev(
         return Err(StatMechError::InvalidChemicalPotential {
             chemical_potential: 0.0,
             energy: f64::NAN,
-            reason: "Canonical ensemble requires at least one finite eV microstate".to_string(),
+            reason: "Canonical ensemble requires at least one finite eV microstate",
         });
     }
     let (e_min, g0) = min_and_ground_degeneracy(energies);
@@ -312,5 +375,23 @@ mod tests {
         assert!((cryo.free_energy.as_f64() - 1.0).abs() < 1e-9);
         assert!((cryo.internal_energy.as_f64() - 1.0).abs() < 1e-9);
         assert!(cryo.entropy_ev_per_k >= 0.0 && cryo.entropy_ev_per_k.is_finite());
+    }
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_si_ensembles_negative_zero_and_cryogenic_temperatures() {
+        assert_eq!(boltzmann_factor(1.0e-20, -100.0), 0.0);
+        assert_eq!(boltzmann_factor(1.0e-20, 0.0), 0.0);
+        assert_eq!(calculate_partition_function(&[1.0e-20], -100.0), 0.0);
+
+        let levels = [-2.0e-20, -1.0e-20, 1.0e-20];
+        assert!((average_energy(&levels, 0.0) - (-2.0e-20)).abs() < 1e-34);
+        assert!((helmholtz_free_energy_from_energies(&levels, 0.0) - (-2.0e-20)).abs() < 1e-34);
+
+        let positive_levels = [1.6e-19, 1.68e-19];
+        let f_2k = helmholtz_free_energy_from_energies(&positive_levels, 2.0);
+        let u_2k = average_energy(&positive_levels, 2.0);
+        assert!(f_2k.is_finite() && (f_2k - 1.6e-19).abs() < 1e-24);
+        assert!(u_2k.is_finite() && (u_2k - 1.6e-19).abs() < 1e-24);
     }
 }

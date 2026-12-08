@@ -99,9 +99,11 @@ pub fn record_mha_on_tape<'a, T: RealField>(
     )
 }
 
+/// Records multi-head scaled dot-product attention with an optional additive attention mask
+/// on row-major sequence tensors `(L_q, d_model)` and `(L_k, d_model)`.
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
-fn record_mha_on_tape_masked<'a, T: RealField>(
+pub fn record_mha_on_tape_masked<'a, T: RealField>(
     tape: &mut ReverseTape<'a, T>,
     q_rm: TapeSlice,
     k_rm: TapeSlice,
@@ -116,6 +118,12 @@ fn record_mha_on_tape_masked<'a, T: RealField>(
     d_model: usize,
     num_heads: usize,
 ) -> Result<(MhaTapeHandles, TapeSlice), SymbolicError> {
+    if num_heads == 0 || !d_model.is_multiple_of(num_heads) {
+        return Err(SymbolicError::DimensionMismatch {
+            expected: d_model,
+            actual: num_heads,
+        });
+    }
     let d_k = d_model / num_heads;
     let w_q = tape.push_inputs(w_q_cm)?;
     let w_k = tape.push_inputs(w_k_cm)?;
@@ -314,6 +322,12 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
     ) -> Result<(), SymbolicError> {
         let (seq_src, d_model) = src.shape();
         let seq_tgt = tgt.nrows();
+        if d_src_out.len() != src.len() || d_tgt_out.len() != tgt.len() {
+            return Err(SymbolicError::DimensionMismatch {
+                expected: src.len() + tgt.len(),
+                actual: d_src_out.len() + d_tgt_out.len(),
+            });
+        }
         let mut cursor = workspace.cursor();
         let causal_mask = alloc_causal_mask(&mut cursor, seq_tgt)?;
         let cap = self.tape_capacity_inner(seq_src, seq_tgt);
@@ -394,6 +408,12 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
         }
         let (seq_src, d_model) = src.shape();
         let seq_tgt = tgt.nrows();
+        if d_src_out.len() != src.len() || d_tgt_out.len() != tgt.len() {
+            return Err(SymbolicError::DimensionMismatch {
+                expected: src.len() + tgt.len(),
+                actual: d_src_out.len() + d_tgt_out.len(),
+            });
+        }
         let mut cursor = workspace.cursor();
         let causal_mask = alloc_causal_mask(&mut cursor, seq_tgt)?;
         let cap = self.tape_capacity_inner(seq_src, seq_tgt);

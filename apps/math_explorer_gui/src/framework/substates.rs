@@ -54,6 +54,7 @@ impl Default for FrameworkPersistenceState {
 }
 
 /// Numerical recovery snapshots, cached valid datasets, and counterfactual branching state.
+#[derive(Default)]
 pub(in crate::framework) struct FrameworkRecoveryState {
     pub(in crate::framework) last_valid_snapshot: Option<StateSnapshot>,
     pub(in crate::framework) current_valid_plot_datasets: Vec<(String, egui_plot::SharedPoints)>,
@@ -63,34 +64,12 @@ pub(in crate::framework) struct FrameworkRecoveryState {
     pub(in crate::framework) branch_engine: CounterfactualBranchEngine,
 }
 
-impl Default for FrameworkRecoveryState {
-    fn default() -> Self {
-        Self {
-            last_valid_snapshot: None,
-            current_valid_plot_datasets: Vec::new(),
-            current_valid_plot_datasets_3d: Vec::new(),
-            diagnostic_report: None,
-            step_counter: 0,
-            branch_engine: CounterfactualBranchEngine::default(),
-        }
-    }
-}
-
 /// Interactive challenge HUD and completion tracking for [`super::SimulationFramework`].
+#[derive(Default)]
 pub(in crate::framework) struct FrameworkChallengeState {
     pub(in crate::framework) challenge_hud: ChallengeHudState,
     pub(in crate::framework) active_challenge: Option<&'static ChallengeMetadata>,
     pub(in crate::framework) challenge_was_passed: bool,
-}
-
-impl Default for FrameworkChallengeState {
-    fn default() -> Self {
-        Self {
-            challenge_hud: ChallengeHudState::default(),
-            active_challenge: None,
-            challenge_was_passed: false,
-        }
-    }
 }
 
 /// Tool-selection search, audio, atlas host, and frame-sync state for [`super::SimulationFramework`].

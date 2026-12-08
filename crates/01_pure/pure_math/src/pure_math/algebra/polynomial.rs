@@ -9,9 +9,15 @@ mod euclid;
 pub mod laurent;
 mod laurent_checked;
 mod laurent_ops;
+/// Slice-backed Number Theoretic Transform (NTT) and cyclotomic ring reduction.
+pub mod ntt;
 mod subresultant;
 
 pub use laurent::{LaurentError, LaurentPolynomial, MAX_LAURENT_SPAN};
+pub use ntt::{
+    MAX_NTT_LEN, cyclotomic_reduce_in_place, ntt_forward_in_place, ntt_inverse_in_place,
+    ntt_mul_negacyclic_in_place,
+};
 
 /// A polynomial with coefficients in a Ring T.
 #[derive(Clone, Debug, PartialEq, Eq)]

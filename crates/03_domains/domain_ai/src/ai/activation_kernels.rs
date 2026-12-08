@@ -5,7 +5,7 @@
 
 use nalgebra::storage::{RawStorage, RawStorageMut};
 use nalgebra::{DVector, Dim, Matrix, RealField};
-use std::f64::consts::{E, PI};
+use std::f64::consts::PI;
 
 /// Elemental Rectified Linear Unit (ReLU) scalar kernel: f(x) = max(0, x).
 #[inline]
@@ -21,11 +21,25 @@ pub(crate) fn relu_prime(x: f64) -> f64 {
     if x > 0.0 { 1.0 } else { 0.0 }
 }
 
+/// Numerically stable generic logistic sigmoid scalar kernel: $\sigma(x) = 1 / (1 + e^{-x})$.
+#[inline]
+#[verified_engine::verified]
+pub(crate) fn sigmoid_scalar<T: RealField + Copy>(x: T) -> T {
+    let zero = T::zero();
+    let one = T::one();
+    if x >= zero {
+        one / (one + (-x).exp())
+    } else {
+        let ex = x.exp();
+        ex / (one + ex)
+    }
+}
+
 /// Elemental Sigmoid scalar kernel: \sigma(x) = 1 / (1 + e^{-x}).
 #[inline]
 #[verified_engine::verified]
 pub(crate) fn sigmoid(x: f64) -> f64 {
-    1.0 / (1.0 + E.powf(-x))
+    sigmoid_scalar(x)
 }
 
 /// Derivative of Sigmoid scalar kernel: \sigma'(x) = \sigma(x) * (1 - \sigma(x)).
@@ -157,6 +171,62 @@ pub(crate) fn softmax_into<T, R1, C1, S1, R2, C2, S2>(
         }
     } else {
         dst.fill(zero);
+    }
+}
+
+/// Computes numerically stable softmax from slice `src` into `dst` with zero allocations.
+#[inline]
+#[verified_engine::verified]
+pub(crate) fn softmax_slice_into(src: &[f64], dst: &mut [f64]) {
+    if src.len() != dst.len() || src.is_empty() {
+        dst.fill(0.0);
+        return;
+    }
+    let mut pos_inf_count = 0usize;
+    let mut max_finite: Option<f64> = None;
+    for &val in src {
+        if val.is_nan() {
+            dst.fill(0.0);
+            return;
+        }
+        if val.is_finite() {
+            max_finite = Some(max_finite.map_or(val, |cur| cur.max(val)));
+        } else if val > 0.0 {
+            pos_inf_count += 1;
+        }
+    }
+    if pos_inf_count > 0 {
+        let inv = 1.0 / (pos_inf_count as f64);
+        for (&val, out) in src.iter().zip(dst.iter_mut()) {
+            *out = if !val.is_finite() && val > 0.0 {
+                inv
+            } else {
+                0.0
+            };
+        }
+        return;
+    }
+    let Some(max_val) = max_finite else {
+        dst.fill(0.0);
+        return;
+    };
+    let mut sum_exps = 0.0;
+    for (&val, out) in src.iter().zip(dst.iter_mut()) {
+        let e = if val.is_finite() {
+            (val - max_val).exp()
+        } else {
+            0.0
+        };
+        *out = e;
+        sum_exps += e;
+    }
+    if sum_exps.is_finite() && sum_exps > 0.0 {
+        let inv = 1.0 / sum_exps;
+        for out in dst.iter_mut() {
+            *out *= inv;
+        }
+    } else {
+        dst.fill(0.0);
     }
 }
 

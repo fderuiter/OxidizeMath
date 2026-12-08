@@ -277,6 +277,7 @@ impl MaturityRegistry {
         match crate_name {
             "domain_analytics" => Some("analytics"),
             "domain_biology" => Some("biology"),
+            "domain_cs" => Some("cs"),
             "domain_engineering" => Some("engineering"),
             "domain_epidemiology" => Some("epidemiology"),
             "domain_or" => Some("or"),

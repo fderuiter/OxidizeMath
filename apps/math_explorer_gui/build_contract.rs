@@ -109,7 +109,12 @@ fn push_str_slice_const(out: &mut String, cfg_attr: Option<&str>, name: &str, va
 
 fn emit_theme_and_trap_consts(out: &mut String, root: &Value) {
     let traps = req_str_array(root, "runtime_trap_tokens");
-    push_str_slice_const(out, None, "RUNTIME_TRAP_TOKENS", &traps);
+    push_str_slice_const(
+        out,
+        Some("#[cfg(any(target_arch = \"wasm32\", test))]"),
+        "RUNTIME_TRAP_TOKENS",
+        &traps,
+    );
 
     let themes = root.get("themes").expect("themes");
     for (prefix, key) in [

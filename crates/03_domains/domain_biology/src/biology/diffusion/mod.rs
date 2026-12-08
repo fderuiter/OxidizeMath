@@ -57,6 +57,13 @@ pub trait SpatialDiffusion<const N: usize> {
         kinetics: &K,
     );
 
+    /// Returns the explicit CFL substep plan `(substeps, sub_dt)` for advancing by `dt`
+    /// under diffusivities `coeffs`. Defaults to a single step `(1, dt)`.
+    #[verified_engine::verified]
+    fn explicit_substep_plan(&self, dt: f64, _coeffs: [f64; N]) -> (usize, f64) {
+        (1, dt)
+    }
+
     /// Applies the diffusion operator to the state vectors.
     ///
     /// Computes $D \nabla^2 u$ and stores the result in `out`.

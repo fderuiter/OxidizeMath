@@ -31,32 +31,29 @@ fn wcag_contrast_on_black(color: egui::Color32) -> f64 {
 
 #[test]
 fn test_non_autonomous_ode_clock_sine_decay_and_duffing_forcing() {
-    let mut tool = {
-        let mut __ode = OdeSolverTool::default();
-        __ode.params.preset = OdePreset::Custom;
-        __ode.custom.custom_coupled = false;
-        __ode.params.method = IntegrationMethod::RungeKutta4;
-        __ode.params.dt = 0.05;
-        __ode.params.total_time = 10.0;
-        __ode.params.param_k = 1.0;
-        __ode.params.ic_y0 = 1.0;
-        __ode
-    };
+    let mut tool = OdeSolverTool::default();
+    tool.params.preset = OdePreset::Custom;
+    tool.custom.custom_coupled = false;
+    tool.params.method = IntegrationMethod::RungeKutta4;
+    tool.params.dt = 0.05;
+    tool.params.total_time = 10.0;
+    tool.params.param_k = 1.0;
+    tool.params.ic_y0 = 1.0;
     tool.custom.math_input.set_expression("-k * y * sin(t)");
     tool.custom.math_input.set_param("k", 1.0);
     tool.recalculate();
 
     assert_eq!(tool.time_series.len(), 201);
-    let mut max_err = 0.0_f64;
-    for (&t, &y) in tool.time_series.iter().zip(&tool.y_series) {
-        let exact = (t.cos() - 1.0).exp();
-        max_err = max_err.max((y - exact).abs());
-    }
+    let max_err = tool
+        .time_series
+        .iter()
+        .zip(&tool.y_series)
+        .map(|(&t, &y)| (y - (t.cos() - 1.0).exp()).abs())
+        .fold(0.0_f64, f64::max);
     assert!(
         max_err < 1e-4,
         "RK4 non-autonomous y' = -k*y*sin(t) max error {max_err:.3e} exceeded 1e-4"
     );
-
     let spec = tool.build_custom_ode_spec();
     let p_map = HashMap::from([("k".to_string(), 1.0), ("y0".to_string(), 1.0)]);
     let final_y = eval_ode_final_state(
@@ -68,18 +65,13 @@ fn test_non_autonomous_ode_clock_sine_decay_and_duffing_forcing() {
         spec.as_ref(),
     );
     assert!((final_y - (10.0_f64.cos() - 1.0).exp()).abs() < 1e-4);
-
-    // Duffing forced oscillator from rest: advancing cos(w * t) reverses forcing sign across half-periods.
-    let mut duffing = {
-        let mut __ode = OdeSolverTool::default();
-        __ode.params.preset = OdePreset::Custom;
-        __ode.custom.custom_coupled = true;
-        __ode.params.dt = 0.02;
-        __ode.params.total_time = 12.0;
-        __ode.params.ic_y0 = 0.0;
-        __ode.params.ic_v0 = 0.0;
-        __ode
-    };
+    let mut duffing = OdeSolverTool::default();
+    duffing.params.preset = OdePreset::Custom;
+    duffing.custom.custom_coupled = true;
+    duffing.params.dt = 0.02;
+    duffing.params.total_time = 12.0;
+    duffing.params.ic_y0 = 0.0;
+    duffing.params.ic_v0 = 0.0;
     duffing
         .custom
         .coupled_bank
@@ -98,16 +90,12 @@ fn test_non_autonomous_ode_clock_sine_decay_and_duffing_forcing() {
 
 #[test]
 fn test_phase_portrait_quiver_slice_updates_and_multi_solver_projection() {
-    // 1D non-autonomous quiver updates with t_slice on -k * y * sin(t)
-    let mut scalar_tool = {
-        let mut __ode = OdeSolverTool::default();
-        __ode.params.preset = OdePreset::Custom;
-        __ode.custom.custom_coupled = false;
-        __ode.phase.view_mode = PlotViewMode::PhasePortrait;
-        __ode.params.param_k = 1.0;
-        __ode.params.ic_y0 = 1.0;
-        __ode
-    };
+    let mut scalar_tool = OdeSolverTool::default();
+    scalar_tool.params.preset = OdePreset::Custom;
+    scalar_tool.custom.custom_coupled = false;
+    scalar_tool.phase.view_mode = PlotViewMode::PhasePortrait;
+    scalar_tool.params.param_k = 1.0;
+    scalar_tool.params.ic_y0 = 1.0;
     scalar_tool
         .custom
         .math_input
@@ -119,14 +107,10 @@ fn test_phase_portrait_quiver_slice_updates_and_multi_solver_projection() {
     let (_, tips_t_pi2) = scalar_tool.quiver_vectors();
     assert_ne!(tips_t0.as_slice(), tips_t_pi2.as_slice());
 
-    // 2D coupled quiver updates with t_slice on Duffing f * cos(w * t)
-    let mut duffing = {
-        let mut __ode = OdeSolverTool::default();
-        __ode.params.preset = OdePreset::Custom;
-        __ode.custom.custom_coupled = true;
-        __ode.phase.view_mode = PlotViewMode::PhasePortrait;
-        __ode
-    };
+    let mut duffing = OdeSolverTool::default();
+    duffing.params.preset = OdePreset::Custom;
+    duffing.custom.custom_coupled = true;
+    duffing.phase.view_mode = PlotViewMode::PhasePortrait;
     duffing
         .custom
         .coupled_bank
@@ -141,31 +125,28 @@ fn test_phase_portrait_quiver_slice_updates_and_multi_solver_projection() {
     let (_, d_tips_pi) = duffing.quiver_vectors();
     assert_ne!(d_tips_0.as_slice(), d_tips_pi.as_slice());
 
-    // Multi-solver 2D Phase Portrait: Euler spirals outward vs RK4 closed orbit
-    let mut osc = {
-        let mut __ode = OdeSolverTool::default();
-        __ode.params.preset = OdePreset::HarmonicOscillator;
-        __ode.phase.view_mode = PlotViewMode::PhasePortrait;
-        __ode.params.dt = 0.08;
-        __ode.params.total_time = 12.0;
-        __ode.params.param_k = 1.0;
-        __ode.params.ic_y0 = 1.0;
-        __ode.params.ic_v0 = 0.0;
-        __ode
-    };
+    let mut osc = OdeSolverTool::default();
+    osc.params.preset = OdePreset::HarmonicOscillator;
+    osc.phase.view_mode = PlotViewMode::PhasePortrait;
+    osc.params.dt = 0.08;
+    osc.params.total_time = 12.0;
+    osc.params.param_k = 1.0;
+    osc.params.ic_y0 = 1.0;
+    osc.params.ic_v0 = 0.0;
     osc.set_comparison_mode(true);
     let orbits = super::phase::projected_comparison_orbits(&osc);
     assert_eq!(orbits.len(), 3);
-    let rk4_pts = &orbits
-        .iter()
-        .find(|(n, _)| n.contains("Runge-Kutta"))
-        .unwrap()
-        .1;
-    let euler_pts = &orbits.iter().find(|(n, _)| n.contains("Euler")).unwrap().1;
-    let rk4_end = rk4_pts.last().unwrap();
-    let euler_end = euler_pts.last().unwrap();
-    let rk4_r = rk4_end.x.hypot(rk4_end.y);
-    let euler_r = euler_end.x.hypot(euler_end.y);
+    let final_r = |tag: &str| {
+        let p = orbits
+            .iter()
+            .find(|(n, _)| n.contains(tag))
+            .unwrap()
+            .1
+            .last()
+            .unwrap();
+        p.x.hypot(p.y)
+    };
+    let (rk4_r, euler_r) = (final_r("Runge-Kutta"), final_r("Euler"));
     assert!(
         (rk4_r - 1.0).abs() < 1e-2 && euler_r > 1.45,
         "Expected RK4 closed orbit (r={rk4_r:.4}) vs Euler outward spiral (r={euler_r:.4})"

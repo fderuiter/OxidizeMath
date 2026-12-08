@@ -26,6 +26,7 @@ doctest_floor_exempt_crates = [
 "domain_applied" = 22
 "domain_biology" = 12
 "domain_climate" = 5
+"domain_cs" = 1
 "domain_engineering" = 3
 "domain_epidemiology" = 6
 "domain_finance" = 27

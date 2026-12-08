@@ -67,8 +67,72 @@ impl Diagnostic for crate::finance::black_scholes::OptionPricingError {
     }
 }
 
+impl Diagnostic for crate::finance::implied_vol::ImpliedVolError {
+    #[verified_engine::verified]
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    #[verified_engine::verified]
+    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        visit_named_error(visitor, "ImpliedVolError", self);
+    }
+}
+
+impl Diagnostic for crate::finance::rough_vol::RoughVolError {
+    #[verified_engine::verified]
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    #[verified_engine::verified]
+    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        visit_named_error(visitor, "RoughVolError", self);
+    }
+}
+
+impl Diagnostic for crate::finance::vol_surface::VolSurfaceError {
+    #[verified_engine::verified]
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    #[verified_engine::verified]
+    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        visit_named_error(visitor, "VolSurfaceError", self);
+    }
+}
+
+impl Diagnostic for crate::finance::yield_curves::YieldCurveError {
+    #[verified_engine::verified]
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    #[verified_engine::verified]
+    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        visit_named_error(visitor, "YieldCurveError", self);
+    }
+}
+
+impl Diagnostic for crate::finance::microstructure::MicrostructureError {
+    #[verified_engine::verified]
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    #[verified_engine::verified]
+    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        visit_named_error(visitor, "MicrostructureError", self);
+    }
+}
+
 mod umbrella;
 
-pub use crate::finance::{black_scholes::OptionPricingError, portfolio::PortfolioError};
+pub use crate::finance::{
+    black_scholes::OptionPricingError, implied_vol::ImpliedVolError,
+    microstructure::MicrostructureError, portfolio::PortfolioError, rough_vol::RoughVolError,
+    vol_surface::VolSurfaceError, yield_curves::YieldCurveError,
+};
 pub use pure_math::error::KellyError;
 pub use umbrella::FinanceError;

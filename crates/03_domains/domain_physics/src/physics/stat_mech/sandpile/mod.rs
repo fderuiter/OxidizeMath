@@ -30,7 +30,7 @@ use oxidize_core::rng::OxidizeRng;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 
-pub use algebra::SandpileElement;
+pub use algebra::{SandpileElement, TransientSandpile};
 pub use kirchhoff::{MAX_BAREISS_CELLS, SandpileError, kirchhoff_determinant_bareiss};
 pub use telemetry::{
     AvalancheObservable, AvalancheStats, AvalancheTelemetry, EXACT_AVALANCHE_BUCKET_CAP,

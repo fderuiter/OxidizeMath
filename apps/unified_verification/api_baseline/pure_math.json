@@ -429,6 +429,92 @@
     },
     {
       "signature": "pub struct Fp < const P : i64 >"
+    },
+    {
+      "signature": "pub use montgomery :: MontgomeryContext"
+    },
+    {
+      "signature": "pub use montgomery :: MontgomeryLimbs"
+    },
+    {
+      "signature": "pub use montgomery :: ct_choice_mask"
+    },
+    {
+      "signature": "pub use montgomery :: ct_mod_inv_u64"
+    },
+    {
+      "signature": "pub use montgomery :: ct_mod_pow_u64"
+    }
+  ],
+  "pure_math:src/pure_math/algebra/fields/montgomery.rs": [
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub const fn modulus (& self) -> & [u64 ; LIMBS] }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub const fn one (& self) -> MontgomeryLimbs < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn add (& self , _ : MontgomeryLimbs < LIMBS > , _ : MontgomeryLimbs < LIMBS > ,) -> MontgomeryLimbs < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn ct_inverse (& self , _ : MontgomeryLimbs < LIMBS >) -> Option < MontgomeryLimbs < LIMBS > > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn from_montgomery (& self , _ : MontgomeryLimbs < LIMBS >) -> [u64 ; LIMBS] }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn mul (& self , _ : MontgomeryLimbs < LIMBS > , _ : MontgomeryLimbs < LIMBS > ,) -> MontgomeryLimbs < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn neg (& self , _ : MontgomeryLimbs < LIMBS >) -> MontgomeryLimbs < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn new (_ : [u64 ; LIMBS]) -> Result < Self , NumberTheoryError > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn pow (& self , _ : MontgomeryLimbs < LIMBS > , _ : & [u64 ; LIMBS]) -> MontgomeryLimbs < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn square (& self , _ : MontgomeryLimbs < LIMBS >) -> MontgomeryLimbs < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn sub (& self , _ : MontgomeryLimbs < LIMBS > , _ : MontgomeryLimbs < LIMBS > ,) -> MontgomeryLimbs < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryContext < LIMBS > { pub fn to_montgomery (& self , _ : [u64 ; LIMBS]) -> MontgomeryLimbs < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryLimbs < LIMBS > { pub const fn from_raw (_ : [u64 ; LIMBS]) -> Self }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryLimbs < LIMBS > { pub const fn zero () -> Self }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryLimbs < LIMBS > { pub fn ct_eq (& self , _ : & Self) -> u64 }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryLimbs < LIMBS > { pub fn ct_is_zero (& self) -> u64 }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryLimbs < LIMBS > { pub fn ct_select (_ : Self , _ : Self , _ : u64) -> Self }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > MontgomeryLimbs < LIMBS > { pub fn ct_swap (_ : & mut Self , _ : & mut Self , _ : u64) }"
+    },
+    {
+      "signature": "pub const fn ct_choice_mask (_ : u64) -> u64"
+    },
+    {
+      "signature": "pub fn ct_mod_inv_u64 (_ : u64 , _ : u64) -> Result < u64 , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn ct_mod_pow_u64 (_ : u64 , _ : u64 , _ : u64) -> u64"
+    },
+    {
+      "signature": "pub struct MontgomeryContext < const LIMBS : usize >"
+    },
+    {
+      "signature": "pub struct MontgomeryLimbs < const LIMBS : usize >"
     }
   ],
   "pure_math:src/pure_math/algebra/group.rs": [
@@ -609,6 +695,21 @@
       "signature": "pub use fields :: Fp"
     },
     {
+      "signature": "pub use fields :: MontgomeryContext"
+    },
+    {
+      "signature": "pub use fields :: MontgomeryLimbs"
+    },
+    {
+      "signature": "pub use fields :: ct_choice_mask"
+    },
+    {
+      "signature": "pub use fields :: ct_mod_inv_u64"
+    },
+    {
+      "signature": "pub use fields :: ct_mod_pow_u64"
+    },
+    {
       "signature": "pub use group :: BraidError"
     },
     {
@@ -654,7 +755,22 @@
       "signature": "pub use polynomial :: MAX_LAURENT_SPAN"
     },
     {
+      "signature": "pub use polynomial :: MAX_NTT_LEN"
+    },
+    {
       "signature": "pub use polynomial :: Polynomial"
+    },
+    {
+      "signature": "pub use polynomial :: cyclotomic_reduce_in_place"
+    },
+    {
+      "signature": "pub use polynomial :: ntt_forward_in_place"
+    },
+    {
+      "signature": "pub use polynomial :: ntt_inverse_in_place"
+    },
+    {
+      "signature": "pub use polynomial :: ntt_mul_negacyclic_in_place"
     },
     {
       "signature": "pub use traits :: AbelianGroup"
@@ -708,6 +824,21 @@
     },
     {
       "signature": "pub use laurent :: MAX_LAURENT_SPAN"
+    },
+    {
+      "signature": "pub use ntt :: MAX_NTT_LEN"
+    },
+    {
+      "signature": "pub use ntt :: cyclotomic_reduce_in_place"
+    },
+    {
+      "signature": "pub use ntt :: ntt_forward_in_place"
+    },
+    {
+      "signature": "pub use ntt :: ntt_inverse_in_place"
+    },
+    {
+      "signature": "pub use ntt :: ntt_mul_negacyclic_in_place"
     }
   ],
   "pure_math:src/pure_math/algebra/polynomial/laurent.rs": [
@@ -806,6 +937,23 @@
     },
     {
       "signature": "pub use super :: laurent_checked :: MAX_LAURENT_SPAN"
+    }
+  ],
+  "pure_math:src/pure_math/algebra/polynomial/ntt.rs": [
+    {
+      "signature": "pub const MAX_NTT_LEN : usize"
+    },
+    {
+      "signature": "pub fn cyclotomic_reduce_in_place (_ : & [u64] , _ : u64 , _ : & mut [u64] ,) -> Result < () , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn ntt_forward_in_place (_ : & mut [u64] , _ : u64 , _ : u64 ,) -> Result < () , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn ntt_inverse_in_place (_ : & mut [u64] , _ : u64 , _ : u64 ,) -> Result < () , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn ntt_mul_negacyclic_in_place (_ : & [u64] , _ : & [u64] , _ : u64 , _ : u64 , _ : & mut [u64] , _ : & mut [u64] , _ : & mut [u64] ,) -> Result < () , NumberTheoryError >"
     }
   ],
   "pure_math:src/pure_math/algebra/traits.rs": [
@@ -2101,6 +2249,9 @@
     },
     {
       "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn forward (& self , _ : & nalgebra :: DVector < T >) -> nalgebra :: DVector < T > }"
+    },
+    {
+      "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn input_dim (& self) -> Option < usize > }"
     }
   ],
   "pure_math:src/pure_math/analysis/optimization/lp.rs": [
@@ -3810,6 +3961,12 @@
       "signature": "pub use crate :: pure_math :: elliptic_curves :: modular_fp :: tonelli_shanks_fp"
     },
     {
+      "signature": "pub use ct_ladder :: ConstantTimeWeierstrassCurve"
+    },
+    {
+      "signature": "pub use ct_ladder :: ProjectivePoint"
+    },
+    {
       "signature": "pub use fp_curve :: FpWeierstrassCurve"
     },
     {
@@ -3826,6 +3983,50 @@
     },
     {
       "signature": "pub use real_curve :: WeierstrassCurve"
+    }
+  ],
+  "pure_math:src/pure_math/elliptic_curves/weierstrass/ct_ladder.rs": [
+    {
+      "signature": "impl < const LIMBS : usize > ConstantTimeWeierstrassCurve < LIMBS > { pub const fn context (& self) -> & MontgomeryContext < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ConstantTimeWeierstrassCurve < LIMBS > { pub fn add (& self , _ : & ProjectivePoint < LIMBS > , _ : & ProjectivePoint < LIMBS > ,) -> ProjectivePoint < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ConstantTimeWeierstrassCurve < LIMBS > { pub fn double (& self , _ : & ProjectivePoint < LIMBS >) -> ProjectivePoint < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ConstantTimeWeierstrassCurve < LIMBS > { pub fn is_on_curve (& self , _ : & ProjectivePoint < LIMBS >) -> bool }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ConstantTimeWeierstrassCurve < LIMBS > { pub fn new (_ : MontgomeryContext < LIMBS > , _ : [u64 ; LIMBS] , _ : [u64 ; LIMBS] ,) -> Result < Self , EllipticCurveError > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ConstantTimeWeierstrassCurve < LIMBS > { pub fn scalar_mul (& self , _ : & ProjectivePoint < LIMBS > , _ : & [u64 ; LIMBS] ,) -> ProjectivePoint < LIMBS > }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ProjectivePoint < LIMBS > { pub fn ct_is_infinity (& self) -> u64 }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ProjectivePoint < LIMBS > { pub fn ct_select (_ : Self , _ : Self , _ : u64) -> Self }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ProjectivePoint < LIMBS > { pub fn ct_swap (_ : & mut Self , _ : & mut Self , _ : u64) }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ProjectivePoint < LIMBS > { pub fn from_affine (_ : & MontgomeryContext < LIMBS > , _ : [u64 ; LIMBS] , _ : [u64 ; LIMBS]) -> Self }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ProjectivePoint < LIMBS > { pub fn infinity (_ : & MontgomeryContext < LIMBS >) -> Self }"
+    },
+    {
+      "signature": "impl < const LIMBS : usize > ProjectivePoint < LIMBS > { pub fn to_affine (& self , _ : & MontgomeryContext < LIMBS > ,) -> Option < ([u64 ; LIMBS] , [u64 ; LIMBS]) > }"
+    },
+    {
+      "signature": "pub struct ConstantTimeWeierstrassCurve < const LIMBS : usize >"
+    },
+    {
+      "signature": "pub struct ProjectivePoint < const LIMBS : usize >"
     }
   ],
   "pure_math:src/pure_math/elliptic_curves/weierstrass/fp_curve.rs": [

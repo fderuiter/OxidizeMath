@@ -33,6 +33,7 @@ pub fn render_sonification_panel(
         ui.horizontal_wrapped(|ui| {
             ui.label(egui::RichText::new("Sonification").strong());
             render_mute_button(ui, effective_muted);
+            render_browser_speech_button(ui);
             render_wav_export_button(ui, tool_id);
         });
 
@@ -80,6 +81,7 @@ fn render_mute_button(ui: &mut egui::Ui, is_muted: bool) {
     if ui.button(label).accessible_hover_text(tip).clicked() {
         let next_muted = !is_muted;
         super::set_muted_from_user_gesture_target(next_muted);
+        super::sync_browser_speech_option(ui.ctx());
         let bridge_id = crate::framework::scoped_audio_bridge_id();
         ui.ctx().data_mut(|d| {
             if let Some(mut b) = d.get_temp::<crate::framework::ScopedAudioUiBridge>(bridge_id) {
@@ -88,6 +90,42 @@ fn render_mute_button(ui: &mut egui::Ui, is_muted: bool) {
                 d.insert_temp(bridge_id, b);
             }
         });
+    }
+}
+
+fn render_browser_speech_button(ui: &mut egui::Ui) {
+    let enabled = super::is_browser_speech_enabled();
+    let palette = SemanticPalette::from_visuals(ui.visuals());
+    let dot_color = if enabled {
+        palette.success
+    } else {
+        palette.muted_text
+    };
+    let status_label = if enabled {
+        "Browser Speech: On"
+    } else {
+        "Browser Speech: Off"
+    };
+    let mut job = egui::text::LayoutJob::default();
+    job.append(
+        "● ",
+        0.0,
+        egui::TextFormat::simple(egui::FontId::proportional(11.0), dot_color),
+    );
+    job.append(
+        status_label,
+        0.0,
+        egui::TextFormat::simple(egui::FontId::proportional(12.0), ui.visuals().text_color()),
+    );
+    let btn = egui::Button::new(job)
+        .corner_radius(egui::CornerRadius::same(12))
+        .selected(enabled);
+    if ui
+        .add(btn)
+        .accessible_hover_text("Toggle optional browser speech synthesis for widget events")
+        .clicked()
+    {
+        super::set_browser_speech_enabled(ui.ctx(), !enabled);
     }
 }
 
