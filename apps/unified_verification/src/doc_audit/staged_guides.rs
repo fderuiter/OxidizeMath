@@ -1,7 +1,7 @@
 //! Scoped documentation, facade import, and guide verification for `batch-staged`.
 
 use super::facade_imports::{
-    FALLBACK_DOMAIN_NAMES, FacadeImportPatterns, check_example_facade_imports_with_regex,
+    FacadeImportPatterns, check_example_facade_imports_with_regex,
     check_markdown_facade_imports_with_regex, check_rustdoc_facade_imports_with_regexes,
     discover_domain_dirs, discover_facade_and_cli_dirs,
 };
@@ -48,9 +48,6 @@ fn is_active_facade_guide_rel(
         || rel.starts_with("docs/")
         || rel_starts_with_any_dir(workspace_root, rel, facade_cli_dirs)
         || rel_starts_with_any_dir(workspace_root, rel, domain_dirs)
-        || FALLBACK_DOMAIN_NAMES
-            .iter()
-            .any(|c| rel.contains(&format!("/{c}/")))
 }
 
 fn is_domain_src_rs_rel(workspace_root: &Path, rel: &str, domain_dirs: &[PathBuf]) -> bool {
@@ -65,9 +62,7 @@ fn is_domain_src_rs_rel(workspace_root: &Path, rel: &str, domain_dirs: &[PathBuf
                 let norm = prefix.replace('\\', "/");
                 rel.starts_with(&format!("{norm}/src/"))
             })
-    }) || FALLBACK_DOMAIN_NAMES
-        .iter()
-        .any(|c| rel.contains(&format!("/{c}/src/")))
+    })
 }
 
 fn is_example_or_bench_rs_rel(

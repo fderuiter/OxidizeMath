@@ -19,21 +19,28 @@ fn write_if_changed(path: &Path, content: &[u8]) {
 
 fn generate_crate_maturities_toml(ws_root: &Path) -> String {
     let mut out = String::from("[crates]\n");
+    let mut facade_modules: Vec<(String, String)> = Vec::new();
     if let Ok(packages) = discover_workspace_packages_std(ws_root) {
-        let mut entries: Vec<(String, &'static str)> = packages
-            .into_iter()
-            .filter_map(|pkg| {
-                let member_manifest = ws_root.join(&pkg.member_path).join("Cargo.toml");
-                println!("cargo:rerun-if-changed={}", member_manifest.display());
-                pkg.metadata
-                    .maturity
-                    .map(|m| (pkg.package_name, m.as_str()))
-            })
-            .collect();
+        let mut entries: Vec<(String, &'static str)> = Vec::new();
+        for pkg in packages {
+            let member_manifest = ws_root.join(&pkg.member_path).join("Cargo.toml");
+            println!("cargo:rerun-if-changed={}", member_manifest.display());
+            if let Some(m) = pkg.metadata.maturity {
+                entries.push((pkg.package_name.clone(), m.as_str()));
+            }
+            if let Some(fm) = pkg.metadata.facade_module {
+                facade_modules.push((pkg.package_name, fm));
+            }
+        }
         entries.sort_by(|a, b| a.0.cmp(&b.0));
         for (name, tier) in entries {
             out.push_str(&format!("{name} = \"{tier}\"\n"));
         }
+    }
+    facade_modules.sort_by(|a, b| a.0.cmp(&b.0));
+    out.push_str("\n[facade_modules]\n");
+    for (name, module) in facade_modules {
+        out.push_str(&format!("{name} = \"{module}\"\n"));
     }
     out
 }

@@ -7,6 +7,16 @@ fn write_minimal_facade_fixture(dir: &Path, include_ai_error: bool, extra_sig: &
     let me = dir.join("math_explorer/src");
     fs::create_dir_all(&me).unwrap();
     fs::write(
+        dir.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"math_explorer\", \"crates/domain_ai\"]\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("math_explorer/Cargo.toml"),
+        "[package]\nname = \"math_explorer\"\nversion = \"0.4.0\"\n[package.metadata.oxidize]\ntier = \"04_bindings\"\nrelease_role = \"release\"\nfacade_role = \"facade\"\n",
+    )
+    .unwrap();
+    fs::write(
         me.join("lib.rs"),
         "pub mod error;\npub mod prelude;\npub use diagnostics;\npub use math_commons::{ast, constants, fit, math_kernel, poi, primitives, registry, series, wigner};\npub use domain_ai::ai;\npub use nalgebra;\npub use num_complex;\npub use oxidize_core::{mesh, rng};\npub use petgraph;\npub use ::pure_math::{math_types, pure_math};\npub use rand;\n",
     )
@@ -21,6 +31,11 @@ fn write_minimal_facade_fixture(dir: &Path, include_ai_error: bool, extra_sig: &
 
     let ai_dir = dir.join("crates/domain_ai/src/ai");
     fs::create_dir_all(&ai_dir).unwrap();
+    fs::write(
+        dir.join("crates/domain_ai/Cargo.toml"),
+        "[package]\nname = \"domain_ai\"\nversion = \"0.4.0\"\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\nfacade_role = \"domain\"\nfacade_module = \"ai\"\n",
+    )
+    .unwrap();
     fs::write(
         dir.join("crates/domain_ai/src/lib.rs"),
         "pub mod ai;\npub mod error;\n",
@@ -166,16 +181,29 @@ fn parses_signature_forms_on_first_filtered_suffix_and_deduplicates() {
         vec![item("pub fn unreachable_tool_fn()")],
     );
 
-    let ctx = FacadeContext::default_for_sigs();
+    let ctx = FacadeContext::for_test_packages(&["domain_ai", "domain_physics"], &[]);
     let (parsed, total_attempts) = build_parsed_signatures_counted(&ctx, &apis);
     assert_eq!(parsed.len(), 2);
     assert_eq!(total_attempts, 2);
 }
 
 fn write_tier2_engine_error_fixtures(dir: &Path, engines: &[(&str, &str)]) {
+    let mut members = vec![
+        "\"math_explorer\"".to_string(),
+        "\"crates/domain_ai\"".to_string(),
+    ];
     for &(engine_pkg, err_ident) in engines {
-        let eng_dir = dir.join(format!("crates/02_engines/{engine_pkg}/src"));
+        let member_rel = format!("crates/02_engines/{engine_pkg}");
+        members.push(format!("\"{member_rel}\""));
+        let eng_dir = dir.join(&member_rel).join("src");
         fs::create_dir_all(&eng_dir).unwrap();
+        fs::write(
+            dir.join(&member_rel).join("Cargo.toml"),
+            format!(
+                "[package]\nname = \"{engine_pkg}\"\nversion = \"0.4.0\"\n[package.metadata.oxidize]\ntier = \"02_engines\"\nrelease_role = \"release\"\nfacade_role = \"engine\"\n"
+            ),
+        )
+        .unwrap();
         fs::write(eng_dir.join("lib.rs"), "pub mod error;\npub mod types;\n").unwrap();
         fs::write(eng_dir.join("types.rs"), "pub struct SolverWorkspace;\n").unwrap();
         fs::write(
@@ -184,6 +212,16 @@ fn write_tier2_engine_error_fixtures(dir: &Path, engines: &[(&str, &str)]) {
         )
         .unwrap();
     }
+    fs::write(
+        dir.join("Cargo.toml"),
+        format!("[workspace]\nmembers = [{}]\n", members.join(", ")),
+    )
+    .unwrap();
+    let mut facade_lib = fs::read_to_string(dir.join("math_explorer/src/lib.rs")).unwrap();
+    for &(engine_pkg, _) in engines {
+        facade_lib.push_str(&format!("pub use {engine_pkg};\n"));
+    }
+    fs::write(dir.join("math_explorer/src/lib.rs"), facade_lib).unwrap();
 }
 
 #[test]
@@ -299,6 +337,16 @@ fn detects_unreexported_tier0_math_rng_errors_and_missing_facade_from() {
     write_minimal_facade_fixture(&dir, true, "");
     let rng_dir = dir.join("crates/00_foundation/math_rng/src");
     fs::create_dir_all(&rng_dir).unwrap();
+    fs::write(
+        dir.join("crates/00_foundation/math_rng/Cargo.toml"),
+        "[package]\nname = \"math_rng\"\nversion = \"0.4.0\"\n[package.metadata.oxidize]\ntier = \"00_foundation\"\nrelease_role = \"release\"\nfacade_role = \"foundation\"\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"math_explorer\", \"crates/domain_ai\", \"crates/00_foundation/math_rng\"]\n",
+    )
+    .unwrap();
     fs::write(rng_dir.join("lib.rs"), "pub mod scalar;\npub mod qmc;\n").unwrap();
     fs::write(
         rng_dir.join("scalar.rs"),

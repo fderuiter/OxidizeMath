@@ -1,0 +1,249 @@
+use super::*;
+use crate::metadata::{FacadeRole, OxidizeMetadata, TierKind};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+static GIT_TEST_NONCE: AtomicUsize = AtomicUsize::new(0);
+
+fn sample_crates() -> Vec<WorkspaceCrate> {
+    vec![
+        WorkspaceCrate {
+            dir: "crates/03_domains/domain_economics".to_string(),
+            package_name: "domain_economics".to_string(),
+            edition: "2024".to_string(),
+            has_lib: true,
+            has_bins: false,
+            is_proc_macro: false,
+            is_web: true,
+            metadata: OxidizeMetadata {
+                tier: Some(TierKind::Domains03),
+                facade_role: FacadeRole::Domain,
+                facade_module: Some("economics".to_string()),
+                ..OxidizeMetadata::default()
+            },
+            normal_deps: Vec::new(),
+            dev_deps: Vec::new(),
+        },
+        WorkspaceCrate {
+            dir: "crates/02_engines/engine_opt".to_string(),
+            package_name: "engine_opt".to_string(),
+            edition: "2024".to_string(),
+            has_lib: true,
+            has_bins: false,
+            is_proc_macro: false,
+            is_web: true,
+            metadata: OxidizeMetadata {
+                tier: Some(TierKind::Engines02),
+                facade_role: FacadeRole::Engine,
+                ..OxidizeMetadata::default()
+            },
+            normal_deps: Vec::new(),
+            dev_deps: Vec::new(),
+        },
+    ]
+}
+
+#[test]
+fn whitelist_min_src_doctests_and_debt_edits_are_crate_scoped() {
+    let crates = sample_crates();
+    let head = "\
+[doc_verification.min_src_doctests]
+\"domain_economics\" = 8
+\"engine_opt\" = 3
+
+[verification_debt]
+max_total_opt_outs = 10
+
+[verify_suite]
+min_total_assertion_density = 0.65
+";
+    let doctest_bump = "\
+[doc_verification.min_src_doctests]
+\"domain_economics\" = 9
+\"engine_opt\" = 3
+
+[verification_debt]
+max_total_opt_outs = 10
+
+[verify_suite]
+min_total_assertion_density = 0.65
+";
+    assert_eq!(
+        classify_whitelist_diff(head, doctest_bump, &crates),
+        ConfigDiffScope::Scoped(BTreeSet::from(["domain_economics".to_string()]))
+    );
+
+    let debt_only = "\
+[doc_verification.min_src_doctests]
+\"domain_economics\" = 8
+\"engine_opt\" = 3
+
+[verification_debt]
+max_total_opt_outs = 9
+
+[verify_suite]
+min_total_assertion_density = 0.65
+";
+    assert_eq!(
+        classify_whitelist_diff(head, debt_only, &crates),
+        ConfigDiffScope::Scoped(BTreeSet::new())
+    );
+}
+
+#[test]
+fn whitelist_global_policy_and_unknown_sections_fail_closed() {
+    let crates = sample_crates();
+    let head = "\
+[verify_suite]
+min_total_assertion_density = 0.65
+
+[security]
+max_cvss = 4.0
+
+[entropy_guard]
+scan_paths = [\"crates\"]
+";
+    assert_eq!(
+        classify_whitelist_diff(head, &head.replace("0.65", "0.70"), &crates),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_whitelist_diff(head, &head.replace("4.0", "5.0"), &crates),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_whitelist_diff(
+            head,
+            &head.replace("\"crates\"", "\"crates\", \"apps\""),
+            &crates,
+        ),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_whitelist_diff(
+            head,
+            &format!("{head}\n[unknown_policy]\nfoo = 1\n"),
+            &crates
+        ),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_whitelist_diff(
+            head,
+            &format!("{head}\n[doc_verification.min_src_doctests]\n\"nonexistent_pkg\" = 1\n"),
+            &crates,
+        ),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_whitelist_diff(head, head, &crates),
+        ConfigDiffScope::Noop
+    );
+}
+
+#[test]
+fn traceability_additive_links_and_modules_scope_to_owning_crate() {
+    let crates = sample_crates();
+    let head = "\
+[links]
+engine_opt = \"spec:engine_opt_v1\"
+
+[semver_lock]
+certified_baseline_version = \"0.5.0\"
+
+[modules]
+engine_opt = \"Validated\"
+";
+    let additive = "\
+[links]
+economics = \"spec:domain_economics_v1\"
+engine_opt = \"spec:engine_opt_v1\"
+
+[semver_lock]
+certified_baseline_version = \"0.5.0\"
+
+[modules]
+economics = \"Validated\"
+engine_opt = \"Validated\"
+";
+    assert_eq!(
+        classify_traceability_diff(head, additive, &crates),
+        ConfigDiffScope::Scoped(BTreeSet::from(["domain_economics".to_string()]))
+    );
+}
+
+#[test]
+fn traceability_modifications_removals_semver_lock_and_unknown_keys_escalate() {
+    let crates = sample_crates();
+    let head = "\
+[links]
+engine_opt = \"spec:engine_opt_v1\"
+
+[semver_lock]
+certified_baseline_version = \"0.5.0\"
+
+[modules]
+engine_opt = \"Validated\"
+";
+    assert_eq!(
+        classify_traceability_diff(head, &head.replace("0.5.0", "0.6.0"), &crates),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_traceability_diff(head, &head.replace("Validated", "Certified"), &crates),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_traceability_diff(
+            head,
+            &head.replace("engine_opt = \"spec:engine_opt_v1\"\n", ""),
+            &crates,
+        ),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_traceability_diff(
+            head,
+            &format!("{head}unknown_orphan_module = \"Validated\"\n"),
+            &crates,
+        ),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_traceability_diff(
+            head,
+            &format!("{head}\n[extra_section]\nfoo = \"bar\"\n"),
+            &crates,
+        ),
+        ConfigDiffScope::FullWorkspace
+    );
+    assert_eq!(
+        classify_traceability_diff(head, head, &crates),
+        ConfigDiffScope::Noop
+    );
+}
+
+#[test]
+fn staged_config_diff_fails_closed_when_git_show_fails() {
+    let id = GIT_TEST_NONCE.fetch_add(1, Ordering::SeqCst);
+    let dir = std::env::temp_dir().join(format!(
+        "workspace_manifest_no_git_{}_{}",
+        std::process::id(),
+        id
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join("verification_whitelist.toml"),
+        "[verification_debt]\nmax_total_opt_outs = 1\n",
+    )
+    .unwrap();
+
+    let crates = sample_crates();
+    let scope = classify_staged_config_diff(&dir, &dir, "verification_whitelist.toml", &crates);
+    let unknown_scope = classify_staged_config_diff(&dir, &dir, "Cargo.toml", &crates);
+    let missing_scope = classify_staged_config_diff(&dir, &dir, "traceability.toml", &crates);
+    let _ = fs::remove_dir_all(&dir);
+    assert_eq!(scope, ConfigDiffScope::FullWorkspace);
+    assert_eq!(unknown_scope, ConfigDiffScope::FullWorkspace);
+    assert_eq!(missing_scope, ConfigDiffScope::FullWorkspace);
+}

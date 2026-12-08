@@ -2,9 +2,7 @@ mod whitelist_diff;
 
 #[cfg(test)]
 pub(crate) use whitelist_diff::select_touched_policy_members;
-pub(crate) use whitelist_diff::{
-    is_root_escalation_path, select_touched_members, select_touched_policy_members_scoped,
-};
+pub(crate) use whitelist_diff::select_touched_policy_members_scoped;
 
 use oxidize_traceability::traceability::AstCache;
 use std::path::Path;
@@ -231,6 +229,7 @@ fn run_staged_ast_and_policy_gates(
     existing_staged: &[String],
     workspace_members: &[String],
     escalate: bool,
+    traceability_scoped: bool,
     cache: &mut AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
@@ -245,8 +244,17 @@ fn run_staged_ast_and_policy_gates(
         if !clones_ok {
             passed = false;
         }
+        let trace_paths: Vec<String> = if traceability_scoped {
+            all_staged
+                .iter()
+                .filter(|p| p.as_str() != whitelist_diff::TRACEABILITY_FILE_NAME)
+                .cloned()
+                .collect()
+        } else {
+            all_staged.to_vec()
+        };
         let trace_ok =
-            if crate::staged_traceability::requires_full_traceability(all_staged, escalate) {
+            if crate::staged_traceability::requires_full_traceability(&trace_paths, escalate) {
                 run_traceability_with_cache(false, cache)
             } else {
                 crate::staged_traceability::run_staged_traceability_with_cache(
@@ -361,33 +369,6 @@ fn check_staged_trust_and_floors(
     true
 }
 
-fn compute_staged_scope(
-    repo_dir: &Path,
-    all_staged: &[String],
-    workspace_members: &[String],
-) -> (bool, bool, Vec<String>) {
-    let whitelist_staged = all_staged
-        .iter()
-        .any(|p| p == crate::whitelist::WHITELIST_FILE_NAME);
-    let whitelist_debt_only =
-        whitelist_staged && whitelist_diff::is_staged_whitelist_debt_only(repo_dir);
-    let escalate = all_staged.iter().any(|p| {
-        !(p == crate::whitelist::WHITELIST_FILE_NAME && whitelist_debt_only)
-            && is_root_escalation_path(p)
-    });
-    let touched = if escalate {
-        workspace_members.to_vec()
-    } else {
-        let non_wl: Vec<String> = all_staged
-            .iter()
-            .filter(|p| p.as_str() != crate::whitelist::WHITELIST_FILE_NAME)
-            .cloned()
-            .collect();
-        select_touched_members(&non_wl, workspace_members)
-    };
-    (whitelist_staged, escalate, touched)
-}
-
 pub(crate) fn run_batch_staged_for_paths_in_dir(
     repo_dir: &Path,
     all_staged: &[String],
@@ -400,8 +381,7 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
     }
 
     let mut passed = crate::records::verify_records_in_dir_opts(repo_dir, None, None, true);
-    let (whitelist_staged, escalate, touched) =
-        compute_staged_scope(repo_dir, all_staged, workspace_members);
+    let scope = whitelist_diff::classify_staged_scope(repo_dir, all_staged, workspace_members);
     let mut mcache = crate::manifest_cache::ManifestCache::new();
 
     if !workspace_members.is_empty() && !crate::dag_gate::check_dag_in_dir(repo_dir) {
@@ -411,18 +391,18 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
         all_staged,
         existing_staged,
         workspace_members,
-        &touched,
-        escalate,
+        &scope.touched_members,
+        scope.escalate,
         &mut mcache,
     ) {
         passed = false;
     }
     if !workspace_members.is_empty() {
-        let doc_ok = if escalate {
+        let doc_ok = if scope.escalate {
             crate::doc_audit::run_doc_audit_for_members_with_cache(workspace_members, &[], cache)
         } else {
             crate::doc_audit::run_staged_doc_audit(
-                &touched,
+                &scope.touched_members,
                 all_staged,
                 existing_staged,
                 workspace_members,
@@ -435,7 +415,8 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
         all_staged,
         existing_staged,
         workspace_members,
-        escalate,
+        scope.escalate,
+        scope.traceability_scoped,
         cache,
         &mut mcache,
     ) {
@@ -445,7 +426,7 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
         repo_dir,
         all_staged,
         workspace_members,
-        escalate || whitelist_staged,
+        scope.escalate || scope.whitelist_full,
         cache,
     ) {
         passed = false;

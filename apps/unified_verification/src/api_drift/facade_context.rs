@@ -3,47 +3,6 @@ use oxidize_traceability::traceability::MaturityRegistry;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-const DEFAULT_REACHABLE_PKGS: &[&str] = &[
-    "oxidizemath",
-    "math_explorer",
-    "math_diagnostics",
-    "math_memory",
-    "math_rng",
-    "math_scalars",
-    "diagnostics",
-    "math_commons",
-    "engine_linalg",
-    "engine_opt",
-    "engine_diffeq",
-    "engine_pde",
-    "engine_spectral",
-    "engine_symbolic",
-    "pure_math",
-    "domain_actuarial",
-    "domain_ai",
-    "domain_analytics",
-    "domain_applied",
-    "domain_biology",
-    "domain_climate",
-    "domain_cs",
-    "domain_economics",
-    "domain_engineering",
-    "domain_epidemiology",
-    "domain_finance",
-    "domain_medicine",
-    "domain_or",
-    "domain_physics",
-];
-
-const DEFAULT_TIER2_ENGINES: &[&str] = &[
-    "engine_linalg",
-    "engine_opt",
-    "engine_diffeq",
-    "engine_pde",
-    "engine_spectral",
-    "engine_symbolic",
-];
-
 pub(crate) struct FacadeContext {
     pub has_manifest: bool,
     pub facade_dir: String,
@@ -57,10 +16,8 @@ pub(crate) struct FacadeContext {
 
 impl FacadeContext {
     pub(crate) fn from_workspace(workspace_root: &Path) -> Option<Self> {
-        if let Ok(model) = WorkspaceManifestModel::load(workspace_root) {
-            return Self::from_manifest_model(workspace_root, &model);
-        }
-        Self::fallback_without_manifest(workspace_root)
+        let model = WorkspaceManifestModel::load(workspace_root).ok()?;
+        Self::from_manifest_model(workspace_root, &model)
     }
 
     fn from_manifest_model(workspace_root: &Path, model: &WorkspaceManifestModel) -> Option<Self> {
@@ -112,53 +69,16 @@ impl FacadeContext {
         })
     }
 
-    fn fallback_without_manifest(workspace_root: &Path) -> Option<Self> {
-        let facade_dir = ["oxidizemath", "math_explorer"]
-            .into_iter()
-            .find(|d| workspace_root.join(d).join("src/lib.rs").is_file())
-            .map(str::to_string)?;
-        let facade_pkg_names: BTreeSet<String> = ["oxidizemath", "math_explorer"]
-            .into_iter()
-            .map(str::to_string)
-            .collect();
-        let reachable_pkgs: BTreeSet<String> = DEFAULT_REACHABLE_PKGS
-            .iter()
-            .map(|s| (*s).to_string())
-            .collect();
-        let tier2_engine_pkgs: BTreeSet<String> = DEFAULT_TIER2_ENGINES
-            .iter()
-            .map(|s| (*s).to_string())
-            .collect();
-        let (engine_and_domain_dirs, domain_mods, umbrella_crates) =
-            scan_fallback_dirs(workspace_root, &tier2_engine_pkgs);
-        Some(Self {
-            has_manifest: false,
-            facade_dir,
-            facade_pkg_names,
-            reachable_pkgs,
-            tier2_engine_pkgs,
-            engine_and_domain_dirs,
-            domain_mods,
-            umbrella_crates,
-        })
-    }
-
     #[cfg(test)]
-    pub(crate) fn default_for_sigs() -> Self {
+    pub(crate) fn for_test_packages(reachable: &[&str], tier2_engines: &[&str]) -> Self {
         Self {
-            has_manifest: false,
+            has_manifest: true,
             facade_dir: "oxidizemath".to_string(),
             facade_pkg_names: ["oxidizemath".to_string(), "math_explorer".to_string()]
                 .into_iter()
                 .collect(),
-            reachable_pkgs: DEFAULT_REACHABLE_PKGS
-                .iter()
-                .map(|s| (*s).to_string())
-                .collect(),
-            tier2_engine_pkgs: DEFAULT_TIER2_ENGINES
-                .iter()
-                .map(|s| (*s).to_string())
-                .collect(),
+            reachable_pkgs: reachable.iter().map(|s| (*s).to_string()).collect(),
+            tier2_engine_pkgs: tier2_engines.iter().map(|s| (*s).to_string()).collect(),
             engine_and_domain_dirs: Vec::new(),
             domain_mods: Vec::new(),
             umbrella_crates: Vec::new(),
@@ -190,50 +110,6 @@ fn collect_umbrellas_from_model(model: &WorkspaceManifestModel) -> Vec<(String, 
         umbrella_crates.push((p.name.clone(), p.member_dir.clone()));
     }
     umbrella_crates
-}
-
-type FallbackScanResult = (
-    Vec<(String, String)>,
-    Vec<(String, String)>,
-    Vec<(String, String)>,
-);
-
-fn scan_fallback_dirs(
-    workspace_root: &Path,
-    tier2_engine_pkgs: &BTreeSet<String>,
-) -> FallbackScanResult {
-    let mut engine_and_domain_dirs = Vec::new();
-    let mut domain_mods = Vec::new();
-    let mut umbrella_crates = Vec::new();
-    for root in crate::api_drift::collect_crate_roots(workspace_root) {
-        let Some(crate_dir) = root.parent().and_then(Path::parent) else {
-            continue;
-        };
-        let pkg = crate_dir
-            .file_name()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let rel_dir = crate_dir
-            .strip_prefix(workspace_root)
-            .unwrap_or(crate_dir)
-            .to_string_lossy()
-            .replace('\\', "/");
-        if tier2_engine_pkgs.contains(&pkg)
-            || pkg == "math_commons"
-            || pkg == "pure_math"
-            || pkg.starts_with("domain_")
-        {
-            engine_and_domain_dirs.push((pkg.clone(), rel_dir.clone()));
-        }
-        if pkg == "pure_math" || pkg.starts_with("domain_") {
-            let m = pkg.trim_start_matches("domain_").to_string();
-            domain_mods.push((rel_dir.clone(), m));
-            umbrella_crates.push((pkg, rel_dir));
-        } else if pkg == "math_commons" {
-            umbrella_crates.push((pkg, rel_dir));
-        }
-    }
-    (engine_and_domain_dirs, domain_mods, umbrella_crates)
 }
 
 pub(crate) fn split_api_key(key: &str) -> Option<(&str, &str)> {

@@ -292,47 +292,6 @@ fn test_root_config_edits_escalate_to_full_workspace_checks() {
     }
 }
 
-const EXPECTED_WEB_CRATES: &[&str] = &[
-    "diagnostics",
-    "domain_actuarial",
-    "domain_ai",
-    "domain_analytics",
-    "domain_applied",
-    "domain_biology",
-    "domain_climate",
-    "domain_cs",
-    "domain_economics",
-    "domain_engineering",
-    "domain_epidemiology",
-    "domain_finance",
-    "domain_medicine",
-    "domain_or",
-    "domain_physics",
-    "egui_plot",
-    "engine_diffeq",
-    "engine_linalg",
-    "engine_opt",
-    "engine_pde",
-    "engine_spectral",
-    "engine_symbolic",
-    "federated_registry",
-    "math_commons",
-    "math_diagnostics",
-    "math_explorer",
-    "math_explorer_gui",
-    "math_memory",
-    "math_rng",
-    "math_scalars",
-    "oxidize_core",
-    "oxidize_traceability",
-    "oxidize_wasm",
-    "oxidizemath",
-    "pure_math",
-    "scientific_metadata",
-    "verified_engine",
-    "workspace_manifest",
-];
-
 #[test]
 fn test_load_real_workspace_discovers_all_web_and_host_crates() {
     let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -341,30 +300,96 @@ fn test_load_real_workspace_discovers_all_web_and_host_crates() {
     let crates = load_workspace_crates(&ws_root);
     assert_eq!(crates.len(), expected_count);
 
+    let closure = workspace_manifest::compute_web_package_set(&crates);
+    let mut expected_web: Vec<&str> = crates
+        .iter()
+        .filter(|c| closure.contains(&c.package_name) && c.metadata.wasm_target != Some(false))
+        .map(|c| c.package_name.as_str())
+        .collect();
+    expected_web.sort_unstable();
+
     let mut web_names: Vec<&str> = crates
         .iter()
         .filter(|c| c.is_web)
         .map(|c| c.package_name.as_str())
         .collect();
     web_names.sort_unstable();
-    assert_eq!(web_names, EXPECTED_WEB_CRATES);
+    assert_eq!(web_names, expected_web);
+    assert!(web_names.contains(&"math_explorer_gui"));
+    assert!(web_names.contains(&"oxidize_wasm"));
 
-    for host in [
-        "markdown_tests",
-        "oxidize-cli",
-        "scientific_verification",
-        "unified_verification",
-        "verified_engine_macros",
-        "xtask",
+    for krate in &crates {
+        if matches!(
+            krate.metadata.facade_role,
+            workspace_manifest::FacadeRole::Domain
+                | workspace_manifest::FacadeRole::Engine
+                | workspace_manifest::FacadeRole::Facade
+                | workspace_manifest::FacadeRole::CompatFacade
+        ) && krate.metadata.wasm_target != Some(false)
+        {
+            assert!(
+                krate.is_web,
+                "Expected facade-participating crate `{}` to be web-reachable",
+                krate.package_name
+            );
+        }
+        if krate.metadata.wasm_target == Some(false) || krate.is_proc_macro {
+            assert!(
+                !krate.is_web,
+                "Host-only / proc-macro crate `{}` must not be marked is_web",
+                krate.package_name
+            );
+        }
+    }
+}
+
+#[test]
+fn test_scoped_config_edits_expand_only_affected_crate_and_reverse_dependents() {
+    let crates = sample_crates();
+    let wl_head = "[doc_verification.min_src_doctests]\n\"domain_physics\" = 54\n[verify_suite]\nmin_total_assertion_density = 0.65\n[security]\nmax_cvss = 4.0\n[entropy_guard]\nscan_paths = [\"crates\"]\n";
+    let tr_head = "[links]\n[semver_lock]\ncertified_baseline_version = \"0.5.0\"\n[modules]\n";
+    let tr_add = "[links]\nphysics = \"spec:domain_physics_v1\"\n[semver_lock]\ncertified_baseline_version = \"0.5.0\"\n[modules]\nphysics = \"Validated\"\n";
+
+    let wl_scope =
+        workspace_manifest::classify_whitelist_diff(wl_head, &wl_head.replace("54", "55"), &crates);
+    let tr_scope = workspace_manifest::classify_traceability_diff(tr_head, tr_add, &crates);
+    for (file, scope) in [
+        ("verification_whitelist.toml", wl_scope),
+        ("traceability.toml", tr_scope),
+    ] {
+        let workspace_manifest::ConfigDiffScope::Scoped(pkgs) = scope else {
+            panic!("Expected Scoped for {file}");
+        };
+        let staged = vec![file.to_string()];
+        let plan =
+            build_staged_plan_with_config_scope(&staged, &staged, &crates, None, false, &pkgs);
+        assert!(!plan.full_workspace);
+        for expected in ["domain_physics", "math_explorer_gui", "markdown_tests"] {
+            assert!(plan.host_clippy_packages.iter().any(|p| p == expected));
+        }
+        for excluded in ["xtask", "egui_plot"] {
+            assert!(!plan.host_clippy_packages.iter().any(|p| p == excluded));
+        }
+    }
+
+    for global_wl in [
+        wl_head.replace("0.65", "0.70"),
+        wl_head.replace("4.0", "5.0"),
+        wl_head.replace("\"crates\"", "\"crates\", \"apps\""),
     ] {
         assert!(
-            !crates
-                .iter()
-                .find(|c| c.package_name == host)
-                .unwrap()
-                .is_web
+            workspace_manifest::classify_whitelist_diff(wl_head, &global_wl, &crates)
+                .is_full_workspace()
         );
     }
+    assert!(
+        workspace_manifest::classify_traceability_diff(
+            tr_head,
+            &tr_head.replace("0.5.0", "0.6.0"),
+            &crates,
+        )
+        .is_full_workspace()
+    );
 }
 
 #[test]

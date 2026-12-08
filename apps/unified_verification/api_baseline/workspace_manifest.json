@@ -1,4 +1,21 @@
 {
+  "workspace_manifest:src/config_diff.rs": [
+    {
+      "signature": "impl ConfigDiffScope { pub const fn is_full_workspace (& self) -> bool }"
+    },
+    {
+      "signature": "pub enum ConfigDiffScope"
+    },
+    {
+      "signature": "pub fn classify_staged_config_diff (_ : & Path , _ : & Path , _ : & str , _ : & [WorkspaceCrate] ,) -> ConfigDiffScope"
+    },
+    {
+      "signature": "pub fn classify_traceability_diff (_ : & str , _ : & str , _ : & [WorkspaceCrate] ,) -> ConfigDiffScope"
+    },
+    {
+      "signature": "pub fn classify_whitelist_diff (_ : & str , _ : & str , _ : & [WorkspaceCrate] ,) -> ConfigDiffScope"
+    }
+  ],
   "workspace_manifest:src/error.rs": [
     {
       "signature": "pub enum WorkspaceError"
@@ -25,9 +42,33 @@
     },
     {
       "signature": "pub struct WorkspaceCrate"
+    },
+    {
+      "signature": "pub use crate :: config_diff :: ConfigDiffScope"
+    },
+    {
+      "signature": "pub use crate :: config_diff :: classify_staged_config_diff"
+    },
+    {
+      "signature": "pub use crate :: config_diff :: classify_traceability_diff"
+    },
+    {
+      "signature": "pub use crate :: config_diff :: classify_whitelist_diff"
     }
   ],
   "workspace_manifest:src/lib.rs": [
+    {
+      "signature": "pub use config_diff :: ConfigDiffScope"
+    },
+    {
+      "signature": "pub use config_diff :: classify_staged_config_diff"
+    },
+    {
+      "signature": "pub use config_diff :: classify_traceability_diff"
+    },
+    {
+      "signature": "pub use config_diff :: classify_whitelist_diff"
+    },
     {
       "signature": "pub use error :: WorkspaceError"
     },
