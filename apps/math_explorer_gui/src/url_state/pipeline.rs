@@ -5,7 +5,7 @@ use super::codec::{
     decode_optional_state_json, percent_encode_component, validate_url_preset_json,
     MAX_DECODED_URL_STATE_BYTES, MAX_URL_FRAGMENT_BYTES,
 };
-use crate::app::dataflow_bus::{PaneLink, PanePipelineDag, MAX_DATAFLOW_GRAPH_NODES};
+use crate::app::bus::{PaneLink, PanePipelineDag, MAX_DATAFLOW_GRAPH_NODES};
 use crate::app::ViewportLayout;
 use serde::{Deserialize, Serialize};
 

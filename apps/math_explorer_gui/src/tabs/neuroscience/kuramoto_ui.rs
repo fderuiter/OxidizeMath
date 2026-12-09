@@ -5,7 +5,7 @@
 
 use super::{NeuralDynamicsMode, NeuralNetworkVizTool, MAX_ORDER_HISTORY};
 use crate::accessibility::AccessibleHoverText;
-use crate::app::dataflow_bus::{poll_pane_graph, GraphTopologyPayload, MAX_DATAFLOW_GRAPH_NODES};
+use crate::app::bus::{poll_pane_graph, SharedGraphSnapshot, MAX_DATAFLOW_GRAPH_NODES};
 use crate::app::SemanticPalette;
 use eframe::egui::{self, Color32, Pos2};
 use egui_plot::{Line, Plot, PlotPoints};
@@ -54,14 +54,18 @@ impl NeuralNetworkVizTool {
         }
     }
 
-    /// Applies a live [`GraphTopologyPayload`], resizing buffers only when vertex count changes.
-    pub fn ingest_graph_topology(&mut self, payload: &GraphTopologyPayload) {
-        let n = payload.node_positions.len().min(MAX_DATAFLOW_GRAPH_NODES);
+    /// Applies a live [`SharedGraphSnapshot`], resizing buffers only when vertex count changes.
+    pub fn ingest_graph_topology(&mut self, payload: &SharedGraphSnapshot) {
+        let n = payload.node_count().min(MAX_DATAFLOW_GRAPH_NODES);
         if n == 0 {
             self.last_upstream_graph_rev = payload.revision;
             return;
         }
-        self.positions = payload.normalized_positions(n, 110.0);
+        self.positions = payload
+            .map_positions_to_bounds(-110.0, -110.0, 110.0, 110.0)
+            .into_iter()
+            .take(n)
+            .collect();
         if self.neurons.len() != n {
             self.neurons
                 .resize_with(n, || HodgkinHuxleyNeuron::new(-65.0));

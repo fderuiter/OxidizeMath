@@ -1,36 +1,34 @@
-//! Accessible UI controls and WCAG 2.2 AA banners for [`super::WorkspaceDataBus`] consumers.
+//! Accessible UI controls, topology source bars, and WCAG 2.2 AA banners for [`super::WorkspaceBus`] consumers.
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use super::{read_pane_sync_meta, write_pane_sync_meta};
-use crate::accessibility::{mark_tooltip_announced, AccessibleHoverText};
-#[cfg(any(
-    test,
-    all(feature = "applied", feature = "economics"),
-    feature = "biology",
-    feature = "epidemiology",
-    feature = "physics"
-))]
-use crate::app::contrasting_text_color;
-#[cfg(any(
-    test,
-    feature = "pure_math",
-    feature = "applied",
-    feature = "biology",
-    feature = "epidemiology",
-    feature = "physics"
-))]
-use crate::app::SemanticPalette;
+use super::payloads::TopologySource;
+use super::staging::WorkspaceBus;
+use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
+use crate::app::{contrasting_text_color, SemanticPalette};
 use eframe::egui;
 
-#[cfg(any(
-    test,
-    feature = "pure_math",
-    feature = "applied",
-    feature = "biology",
-    feature = "epidemiology",
-    feature = "physics"
-))]
+const PANE_SYNC_META_ID: &str = "oxidize_workspace_pane_sync_meta";
+
+/// Per-pane header sync state `[pane_idx -> (assigned_tab_idx, follow_enabled)]` and pending clicks.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct PaneGraphSyncMeta {
+    pub active_status: [Option<(usize, bool)>; 4],
+    pub pending_toggle: [Option<bool>; 4],
+}
+
+pub(crate) fn read_pane_sync_meta(ctx: &egui::Context) -> PaneGraphSyncMeta {
+    ctx.data(|d| {
+        d.get_temp::<PaneGraphSyncMeta>(egui::Id::new(PANE_SYNC_META_ID))
+            .unwrap_or_default()
+    })
+}
+
+pub(crate) fn write_pane_sync_meta(ctx: &egui::Context, meta: PaneGraphSyncMeta) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new(PANE_SYNC_META_ID), meta));
+}
+
+#[allow(dead_code)]
 fn current_pane_and_tab(ctx: &egui::Context) -> (usize, usize) {
     let pane = ctx
         .data(|d| {
@@ -48,14 +46,7 @@ fn current_pane_and_tab(ctx: &egui::Context) -> (usize, usize) {
 
 /// Synchronizes a consumer tool's `follow_workspace_graph` flag with any pane-header toggle click
 /// and records active pane capability so `pane_chrome` can surface a header toggle button.
-#[cfg(any(
-    test,
-    feature = "pure_math",
-    feature = "applied",
-    feature = "biology",
-    feature = "epidemiology",
-    feature = "physics"
-))]
+#[allow(dead_code)]
 pub fn sync_consumer_follow_flag(ctx: &egui::Context, follow: &mut bool, tool_label: &str) -> bool {
     let (pane, tab_idx) = current_pane_and_tab(ctx);
     let mut meta = read_pane_sync_meta(ctx);
@@ -73,34 +64,20 @@ pub fn sync_consumer_follow_flag(ctx: &egui::Context, follow: &mut bool, tool_la
 }
 
 /// Emits a polite live-region screen-reader announcement when workspace graph sync toggles.
-#[cfg(any(
-    test,
-    feature = "pure_math",
-    feature = "applied",
-    feature = "biology",
-    feature = "epidemiology",
-    feature = "physics"
-))]
+#[allow(dead_code)]
 pub fn announce_sync_toggle(ctx: &egui::Context, tool_label: &str, enabled: bool) {
     let msg = if enabled {
         format!("{tool_label}: Follow Workspace Graph enabled")
     } else {
         format!("{tool_label}: Follow Workspace Graph paused; retaining local graph snapshot")
     };
-    crate::accessibility::announce_live_status(ctx, &msg);
+    announce_live_status(ctx, &msg);
 }
 
 /// Renders the accessible `Follow Workspace Graph` sidebar toggle and revision status badge.
 ///
 /// Returns `true` if the user toggled the checkbox during this frame.
-#[cfg(any(
-    test,
-    feature = "pure_math",
-    feature = "applied",
-    feature = "biology",
-    feature = "epidemiology",
-    feature = "physics"
-))]
+#[allow(dead_code)]
 pub fn render_follow_workspace_toggle(
     ui: &mut egui::Ui,
     follow: &mut bool,
@@ -139,13 +116,7 @@ pub fn render_follow_workspace_toggle(
 }
 
 /// Renders a polite WCAG 2.2 AA node-budget warning banner when a shared graph exceeds `budget`.
-#[cfg(any(
-    test,
-    all(feature = "applied", feature = "economics"),
-    feature = "biology",
-    feature = "epidemiology",
-    feature = "physics"
-))]
+#[allow(dead_code)]
 pub fn render_node_budget_banner(
     ui: &mut egui::Ui,
     source_nodes: Option<usize>,
@@ -166,7 +137,7 @@ pub fn render_node_budget_banner(
     let prev = ui.ctx().data(|d| d.get_temp::<usize>(announce_key));
     if prev != Some(total) {
         ui.ctx().data_mut(|d| d.insert_temp(announce_key, total));
-        crate::accessibility::announce_live_status(ui.ctx(), &msg);
+        announce_live_status(ui.ctx(), &msg);
     }
 
     egui::Frame::group(ui.style())
@@ -224,4 +195,81 @@ pub(crate) fn render_pane_header_graph_sync(
         meta.active_status[pane_idx] = Some((assigned_tab_idx, next));
         write_pane_sync_meta(ctx, meta);
     }
+}
+
+/// Renders an accessible `Topology Source` selector with WCAG 2.2 AA status and clamping badges.
+#[allow(dead_code)]
+pub fn render_topology_source_bar(
+    ui: &mut egui::Ui,
+    id_salt: &'static str,
+    source: &mut TopologySource,
+    synced_rev: Option<u64>,
+    clamp_badge: Option<&str>,
+) -> bool {
+    let ctx = ui.ctx().clone();
+    let palette = SemanticPalette::from_visuals(ui.visuals());
+    let linked = WorkspaceBus::is_link_topology_enabled(&ctx);
+    let mut changed = false;
+
+    ui.horizontal_wrapped(|ui| {
+        let prev = *source;
+        let combo = egui::ComboBox::from_id_salt((id_salt, "topology_source_combo"))
+            .selected_text(source.label());
+        let _ = crate::accessibility::labeled_controls::labeled_combo_box(
+            ui,
+            "Topology Source:",
+            combo,
+            |ui| {
+                ui.selectable_value(source, TopologySource::SharedBus, "Shared Bus");
+                ui.selectable_value(source, TopologySource::LocalPreset, "Local Preset");
+            },
+        );
+        if *source != prev {
+            changed = true;
+            let msg = match *source {
+                TopologySource::SharedBus => "Topology source set to Shared Bus",
+                TopologySource::LocalPreset => {
+                    "Topology source set to Local Preset (opted out of shared bus)"
+                }
+            };
+            announce_live_status(&ctx, msg);
+        }
+
+        let (badge_bg, badge_txt) = match (*source, linked, synced_rev) {
+            (TopologySource::LocalPreset, _, _) => {
+                (palette.surface_fill, "Local Preset".to_string())
+            }
+            (TopologySource::SharedBus, true, Some(rev)) => {
+                (palette.info, format!("Bus rev #{rev}"))
+            }
+            (TopologySource::SharedBus, true, None) => {
+                (palette.surface_fill, "Awaiting Graph Editor".to_string())
+            }
+            (TopologySource::SharedBus, false, _) => {
+                (palette.surface_fill, "Link Topology Off".to_string())
+            }
+        };
+        paint_accessible_pill(ui, badge_bg, &badge_txt, false);
+        if let Some(clamp_msg) = clamp_badge {
+            paint_accessible_pill(ui, palette.warning, clamp_msg, true);
+        }
+    });
+
+    changed
+}
+
+#[allow(dead_code)]
+fn paint_accessible_pill(ui: &mut egui::Ui, bg: egui::Color32, text: &str, strong: bool) {
+    let fg = contrasting_text_color(bg);
+    egui::Frame::NONE
+        .fill(bg)
+        .corner_radius(4.0)
+        .inner_margin(egui::Margin::symmetric(6, 2))
+        .show(ui, |ui| {
+            let mut rt = egui::RichText::new(text).color(fg).small();
+            if strong {
+                rt = rt.strong();
+            }
+            ui.label(rt);
+        });
 }

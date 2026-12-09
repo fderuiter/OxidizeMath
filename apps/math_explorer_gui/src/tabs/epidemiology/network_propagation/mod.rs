@@ -1,24 +1,23 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 mod analytics;
-mod bus_sync;
+mod bus_adapter;
 mod canvas;
 pub mod challenge;
 mod controls;
-mod dataflow;
 mod export;
 mod presets;
 #[cfg(test)]
 mod tests;
-mod topology_sync;
 
 #[cfg(test)]
 pub(crate) use analytics::compute_network_analytics;
 use presets::NetPropState;
 
-use crate::app::data_bus::{SharedGraph, MAX_EPIDEMIC_NODE_BUDGET};
-use crate::app::dataflow_bus::MAX_DATAFLOW_GRAPH_NODES;
-use crate::app::{SharedSimulationBus, TopologySource, MAX_SHARED_GRAPH_NODES};
+use crate::app::bus::{
+    SharedGraphSnapshot, TopologySource, WorkspaceBus, MAX_DATAFLOW_GRAPH_NODES,
+    MAX_EPIDEMIC_NODE_BUDGET, MAX_SHARED_GRAPH_NODES,
+};
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use math_explorer::epidemiology::networks::{NetworkEpidemicModel, NodeState};
@@ -67,8 +66,8 @@ pub struct NetworkPropagationTool {
     pub(crate) follow_workspace_graph: bool,
     pub(crate) applied_bus_revision: u64,
     pub(super) clamped_source_nodes: Option<usize>,
-    pub(super) active_shared_graph: Option<Arc<SharedGraph>>,
-    pub(super) seeded_graph: Option<SharedGraph>,
+    pub(super) active_shared_graph: Option<Arc<SharedGraphSnapshot>>,
+    pub(super) seeded_graph: Option<SharedGraphSnapshot>,
     pub(super) pending_seed_publish: bool,
     pub(super) trace_step: usize,
     pub(super) trace_s: Vec<[f64; 2]>,
@@ -412,7 +411,7 @@ impl InteractiveTool for NetworkPropagationTool {
         self.poll_upstream_graph(&ctx);
         if !self.upstream_linked {
             self.sync_shared_topology(&ctx);
-            if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
+            if !WorkspaceBus::is_link_topology_enabled(&ctx) {
                 self.sync_from_bus(&ctx);
             }
         }

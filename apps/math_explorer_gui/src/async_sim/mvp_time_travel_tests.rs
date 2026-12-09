@@ -214,46 +214,39 @@ fn test_preset_save_state_and_ctrl_z_remain_parameter_only_after_scrubbing() {
 #[cfg(feature = "physics")]
 #[test]
 fn test_attractor_running_checkpoint_substeps_stream_live_tda_landmarks() {
-    use crate::app::dataflow_bus::{
-        commit_pane_outputs, stage_pane_inputs, PaneDataflowBus, PanePipelineDag,
-    };
+    use crate::app::bus::{PanePipelineDag, WorkspaceBus};
     use crate::app::viewport::focus::CURRENT_RENDERING_PANE_KEY;
-    use crate::app::SharedSimulationBus;
     use crate::tabs::geometry_topology::vietoris_rips::handoff::poll_live_attractor_landmarks;
 
     let ctx = egui::Context::default();
-    let sim_bus = SharedSimulationBus::from_context_or_insert(&ctx);
+    let bus = WorkspaceBus::from_context_or_insert(&ctx);
+    bus.install_with_dag(&ctx, PanePipelineDag::default(), false);
     let baseline_seq = poll_live_attractor_landmarks(&ctx, 0).map_or(0, |(seq, _)| seq);
-    let dag = PanePipelineDag::default();
-    let mut bus = PaneDataflowBus::default();
     let mut attractor = AttractorPlotter::default();
-    attractor.params.write().unwrap().sim_bus = Some(sim_bus);
+    attractor.params.write().unwrap().sim_bus = Some(bus.clone());
     attractor.worker.send_command(SimCommand::Start).unwrap();
 
-    let render_pane = |tool: &mut AttractorPlotter, bus: &mut PaneDataflowBus| {
+    let render_pane = |tool: &mut AttractorPlotter| {
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             ctx.data_mut(|d| d.insert_temp(egui::Id::new(CURRENT_RENDERING_PANE_KEY), 0usize));
-            stage_pane_inputs(ctx, 0, &dag, bus);
             egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
-            commit_pane_outputs(ctx, 0, &dag, bus);
         });
     };
 
-    render_pane(&mut attractor, &mut bus);
-    let baseline_rev = bus.latest_landmarks(0).map_or(0, |p| p.revision);
+    render_pane(&mut attractor);
+    let baseline_rev = bus.latest_pane_landmarks(0).map_or(0, |p| p.revision);
 
     let mut streamed = None;
     let mut sim_streamed = None;
     for _ in 0..400 {
-        render_pane(&mut attractor, &mut bus);
+        render_pane(&mut attractor);
         if sim_streamed.is_none() {
             sim_streamed = poll_live_attractor_landmarks(&ctx, baseline_seq);
         }
         if streamed.is_none() && attractor.step_count >= 32 {
             streamed = bus
-                .latest_landmarks(0)
-                .filter(|p| p.revision != baseline_rev)
-                .cloned();
+                .latest_pane_landmarks(0)
+                .filter(|p| p.revision != baseline_rev);
         }
         if streamed.is_some() && sim_streamed.is_some() {
             break;

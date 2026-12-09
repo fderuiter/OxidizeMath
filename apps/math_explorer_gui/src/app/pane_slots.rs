@@ -183,13 +183,13 @@ impl MathExplorerApp {
         if active_pane_count <= 1 {
             self.focused_pane = 0;
             self.buses.pipeline_dag.clear();
-            self.buses.dataflow_bus.prune_inactive(1);
+            self.buses.workspace_bus.prune_inactive(1);
         } else {
             if self.focused_pane >= active_pane_count {
                 self.focused_pane = active_pane_count - 1;
             }
             self.buses.pipeline_dag.prune_inactive(active_pane_count);
-            self.buses.dataflow_bus.prune_inactive(active_pane_count);
+            self.buses.workspace_bus.prune_inactive(active_pane_count);
         }
         self.sync_viewport_visibility();
     }
@@ -228,7 +228,7 @@ impl MathExplorerApp {
                 slot.drop_active();
             }
         }
-        self.buses.dataflow_bus.clear_pane(pane_idx);
+        self.buses.workspace_bus.clear_pane(pane_idx);
         self.prune_incompatible_pipeline_links();
     }
 

@@ -78,7 +78,7 @@ impl MathExplorerApp {
             self.layout.pane_slots.swap_secondary_slots(lo, hi);
         }
         self.buses.pipeline_dag.swap_panes(lo, hi);
-        self.buses.dataflow_bus.swap_panes(lo, hi);
+        self.buses.workspace_bus.swap_panes(lo, hi);
         self.sync_viewport_visibility();
     }
 
@@ -115,7 +115,7 @@ impl MathExplorerApp {
         let count = self.viewport_layout.pane_count();
         if count <= 1 {
             self.buses.pipeline_dag.clear();
-            self.buses.dataflow_bus.prune_inactive(1);
+            self.buses.workspace_bus.prune_inactive(1);
             return;
         }
         let tool_ids: [Option<String>; 4] = std::array::from_fn(|idx| {
@@ -134,8 +134,8 @@ impl MathExplorerApp {
         ctx: Option<&egui::Context>,
         from_pane: usize,
         to_pane: usize,
-    ) -> Result<super::DataflowStreamKind, super::dataflow_bus::DagLinkError> {
-        use super::dataflow_bus::{compatible_stream_kind, DagLinkError};
+    ) -> Result<super::DataflowStreamKind, super::bus::DagLinkError> {
+        use super::bus::{compatible_stream_kind, DagLinkError};
         let count = self.viewport_layout.pane_count();
         if from_pane >= count || to_pane >= count {
             Self::announce_pipeline_error(ctx, DagLinkError::OutOfBounds);
@@ -204,10 +204,7 @@ impl MathExplorerApp {
         true
     }
 
-    fn announce_pipeline_error(
-        ctx: Option<&egui::Context>,
-        err: super::dataflow_bus::DagLinkError,
-    ) {
+    fn announce_pipeline_error(ctx: Option<&egui::Context>, err: super::bus::DagLinkError) {
         if let Some(c) = ctx {
             crate::accessibility::announce_live_assertive_status(c, err.message());
         } else {

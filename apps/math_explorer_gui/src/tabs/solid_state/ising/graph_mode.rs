@@ -4,11 +4,10 @@
 
 use super::preset::IsingInteractionMode;
 use super::{IsingModelTool, MAX_SPATIAL_HISTORY};
-use crate::app::data_bus::ui::sync_consumer_follow_flag;
-use crate::app::data_bus::{
-    read_shared_graph, seed_shared_graph_if_empty, SharedGraph, MAX_SPIN_NODE_BUDGET,
+use crate::app::bus::{
+    read_shared_graph, seed_shared_graph_if_empty, sync_consumer_follow_flag, SharedGraphSnapshot,
+    TopologySource, WorkspaceBus, MAX_SPIN_NODE_BUDGET,
 };
-use crate::app::{SharedGraphTopology, SharedSimulationBus, TopologySource};
 use eframe::egui;
 use engine_linalg::DenseMatrix as DMatrix;
 use math_explorer::physics::stat_mech::{GraphSpinSystem, KB};
@@ -19,8 +18,8 @@ pub(super) struct GraphSpinMode {
     pub(super) follow_workspace_graph: bool,
     pub(super) applied_bus_revision: u64,
     pub(super) clamped_source_nodes: Option<usize>,
-    pub(super) active_graph: Option<Arc<SharedGraph>>,
-    pub(super) seeded_graph: Option<SharedGraph>,
+    pub(super) active_graph: Option<Arc<SharedGraphSnapshot>>,
+    pub(super) seeded_graph: Option<SharedGraphSnapshot>,
     pub(super) pending_seed_publish: bool,
     pub(super) frustrated_edges: usize,
 }
@@ -163,7 +162,7 @@ impl IsingModelTool {
             self.detach_shared_csr_graph(true);
             return;
         }
-        match SharedSimulationBus::active_graph_for(ctx, self.topology_source) {
+        match WorkspaceBus::active_graph_for(ctx, self.topology_source) {
             Some(snap) => {
                 if self.synced_bus_revision != Some(snap.revision)
                     && self.apply_shared_csr_graph(snap.clone())
@@ -179,16 +178,17 @@ impl IsingModelTool {
         }
     }
 
-    fn apply_shared_csr_graph(&mut self, snap: Arc<SharedGraphTopology>) -> bool {
+    fn apply_shared_csr_graph(&mut self, snap: Arc<SharedGraphSnapshot>) -> bool {
         let n = snap.node_count();
         if n == 0 {
             return false;
         }
+        let csr = snap.csr_view();
         let Ok(sys) = GraphSpinSystem::try_from_csr(
             n,
-            snap.sym_row_ptr.clone(),
-            snap.sym_col_idx.clone(),
-            snap.sym_weights.clone(),
+            csr.sym_row_ptr,
+            csr.sym_col_idx,
+            csr.sym_weights,
             Some(42),
         ) else {
             return false;
@@ -205,17 +205,17 @@ impl IsingModelTool {
         true
     }
 
-    pub(crate) fn apply_shared_spin_graph(&mut self, shared: &Arc<SharedGraph>) {
+    pub(crate) fn apply_shared_spin_graph(&mut self, shared: &Arc<SharedGraphSnapshot>) {
         let (clamped, orig_count) = shared.clamped_to_budget(MAX_SPIN_NODE_BUDGET);
         self.graph_mode.clamped_source_nodes = orig_count;
         self.graph_mode.applied_bus_revision = shared.revision;
-        if clamped.nodes.is_empty() {
+        if clamped.is_empty() {
             self.graph_system = None;
             self.graph_mode.active_graph = None;
             self.graph_mode.frustrated_edges = 0;
             return;
         }
-        let sys = GraphSpinSystem::new(clamped.nodes.len(), &clamped.edges, Some(42));
+        let sys = GraphSpinSystem::new(clamped.node_count(), &clamped.edges, Some(42));
         self.shared_topology = None;
         self.synced_bus_revision = None;
         self.graph_mode.active_graph = Some(clamped);

@@ -1,11 +1,11 @@
-//! Workspace data bus synchronization and starter preset for [`super::NetworkMetricsTool`].
+//! Unified workspace bus adapter and sidebar metric controls for [`super::NetworkMetricsTool`].
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{MetricType, NetworkMetricsState, NetworkMetricsTool};
-use crate::app::data_bus::ui::sync_consumer_follow_flag;
-use crate::app::data_bus::{
-    read_shared_graph, SharedGraph, SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES,
+use crate::app::bus::{
+    read_shared_graph, sync_consumer_follow_flag, SharedGraphSnapshot, TopologySource,
+    WorkspaceBus, SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES,
 };
 use crate::framework::InteractiveTool;
 use eframe::egui::{self, Pos2};
@@ -72,35 +72,38 @@ impl NetworkMetricsTool {
         }
     }
 
-    pub(crate) fn apply_shared_graph(&mut self, shared: Arc<SharedGraph>) {
+    /// Applies a canonical [`SharedGraphSnapshot`] onto the network metrics graph.
+    pub(crate) fn apply_shared_graph(&mut self, shared: Arc<SharedGraphSnapshot>) {
+        if shared.is_empty() {
+            return;
+        }
         self.graph = Graph::new();
         self.node_indices.clear();
         self.node_positions.clear();
         self.edges.clear();
 
-        for node in &shared.nodes {
-            let pos = Pos2::new(
-                50.0_f32 + node.norm_pos[0].clamp(0.0_f32, 1.0_f32) * 320.0_f32,
-                50.0_f32 + node.norm_pos[1].clamp(0.0_f32, 1.0_f32) * 280.0_f32,
-            );
-            let idx = self.graph.add_node(pos);
-            self.node_indices.insert(node.id, idx);
-            self.node_positions.insert(node.id, pos);
+        let mapped = shared.map_positions_to_bounds(50.0, 50.0, 370.0, 330.0);
+        for (idx, &orig_id) in shared.node_ids.iter().enumerate() {
+            let [x, y] = mapped[idx];
+            let pos = Pos2::new(x, y);
+            let g_idx = self.graph.add_node(pos);
+            self.node_indices.insert(orig_id, g_idx);
+            self.node_positions.insert(orig_id, pos);
         }
 
         for &(u, v, w) in &shared.edges {
-            if let (Some(nu), Some(nv)) = (shared.nodes.get(u), shared.nodes.get(v)) {
+            if let (Some(&u_id), Some(&v_id)) = (shared.node_ids.get(u), shared.node_ids.get(v)) {
                 if let (Some(&u_idx), Some(&v_idx)) =
-                    (self.node_indices.get(&nu.id), self.node_indices.get(&nv.id))
+                    (self.node_indices.get(&u_id), self.node_indices.get(&v_id))
                 {
                     let edge_w = w.abs().max(0.1);
-                    self.edges.push((nu.id, nv.id, w));
+                    self.edges.push((u_id, v_id, w));
                     self.graph.add_edge(u_idx, v_idx, edge_w);
                 }
             }
         }
 
-        self.directed = false;
+        self.directed = shared.directed;
         self.is_custom_topology = false;
         self.applied_bus_revision = shared.revision;
         self.active_shared_graph = Some(shared);
@@ -108,8 +111,29 @@ impl NetworkMetricsTool {
         self.compute_metrics();
     }
 
+    /// Synchronizes this tool's graph with `WorkspaceBus` (link-topology mode or follow-workspace mode).
+    pub fn sync_shared_topology(&mut self, ctx: &egui::Context) {
+        if let Some(snap) = WorkspaceBus::active_graph_for(ctx, self.topology_source) {
+            if self.synced_bus_revision != Some(snap.revision) {
+                let rev = snap.revision;
+                self.apply_shared_graph(snap);
+                self.synced_bus_revision = Some(rev);
+            }
+            return;
+        }
+        if self.synced_bus_revision.take().is_some() {
+            self.applied_bus_revision = 0;
+            self.active_shared_graph = None;
+            self.build_sample_graph();
+            self.bump_revision();
+        }
+        if !WorkspaceBus::is_link_topology_enabled(ctx) {
+            self.sync_from_bus(ctx);
+        }
+    }
+
     pub(super) fn sync_from_bus(&mut self, ctx: &egui::Context) {
-        if self.topology_source == crate::app::TopologySource::LocalPreset {
+        if self.topology_source == TopologySource::LocalPreset {
             if self.active_shared_graph.take().is_some() && !self.is_custom_topology {
                 self.applied_bus_revision = 0;
                 self.build_sample_graph();
@@ -131,6 +155,20 @@ impl NetworkMetricsTool {
                 self.apply_shared_graph(shared);
             }
         }
+    }
+
+    /// Returns the currently synced workspace bus revision, if active.
+    #[cfg(all(test, feature = "epidemiology"))]
+    #[must_use]
+    pub fn synced_bus_revision(&self) -> Option<u64> {
+        self.synced_bus_revision
+    }
+
+    /// Returns the number of nodes currently analyzed.
+    #[cfg(all(test, feature = "epidemiology"))]
+    #[must_use]
+    pub fn active_node_count(&self) -> usize {
+        self.node_positions.len()
     }
 
     /// Returns the active node count in the metrics graph.

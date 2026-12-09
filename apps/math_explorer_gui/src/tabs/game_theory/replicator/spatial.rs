@@ -3,11 +3,10 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::ReplicatorDynamicsTool;
-use crate::app::data_bus::ui::{
-    render_follow_workspace_toggle, render_node_budget_banner, sync_consumer_follow_flag,
-};
-use crate::app::data_bus::{
-    read_shared_graph, seed_shared_graph_if_empty, SharedGraph, MAX_GAME_NODE_BUDGET,
+use crate::app::bus::{
+    read_shared_graph, render_follow_workspace_toggle, render_node_budget_banner,
+    seed_shared_graph_if_empty, sync_consumer_follow_flag, SharedGraphSnapshot, TopologySource,
+    MAX_GAME_NODE_BUDGET,
 };
 use eframe::egui;
 use math_explorer::applied::game_theory::evolutionary::GraphReplicatorSystem;
@@ -17,8 +16,8 @@ pub(super) struct SpatialReplicatorState {
     pub(super) follow_workspace_graph: bool,
     pub(super) applied_bus_revision: u64,
     pub(super) clamped_source_nodes: Option<usize>,
-    pub(super) active_graph: Option<Arc<SharedGraph>>,
-    pub(super) seeded_graph: Option<SharedGraph>,
+    pub(super) active_graph: Option<Arc<SharedGraphSnapshot>>,
+    pub(super) seeded_graph: Option<SharedGraphSnapshot>,
     pub(super) pending_seed_publish: bool,
     pub(super) trajectory: Vec<(f64, Vec<f64>)>,
 }
@@ -78,7 +77,7 @@ impl ReplicatorDynamicsTool {
             self.spatial.trajectory.clear();
             return Ok(());
         };
-        if graph.nodes.is_empty() || self.payoff_matrix.nrows() == 0 {
+        if graph.is_empty() || self.payoff_matrix.nrows() == 0 {
             self.spatial.trajectory.clear();
             return Ok(());
         }
@@ -87,7 +86,7 @@ impl ReplicatorDynamicsTool {
         use engine_linalg::nalgebra_interop::IntoNalgebra;
         let payoff_na = self.payoff_matrix.clone().into_nalgebra();
         let mut sys = GraphReplicatorSystem::from_population_mean(
-            graph.nodes.len(),
+            graph.node_count(),
             &payoff_na,
             &graph.edges,
             &init,
@@ -123,11 +122,11 @@ impl ReplicatorDynamicsTool {
         let _ = self.try_recompute_spatial_trajectory();
     }
 
-    pub(crate) fn apply_shared_game_graph(&mut self, shared: &Arc<SharedGraph>) {
+    pub(crate) fn apply_shared_game_graph(&mut self, shared: &Arc<SharedGraphSnapshot>) {
         let (clamped, orig_count) = shared.clamped_to_budget(MAX_GAME_NODE_BUDGET);
         self.spatial.clamped_source_nodes = orig_count;
         self.spatial.applied_bus_revision = shared.revision;
-        if clamped.nodes.is_empty() {
+        if clamped.is_empty() {
             self.spatial.active_graph = None;
             self.spatial.trajectory.clear();
             return;
@@ -137,7 +136,7 @@ impl ReplicatorDynamicsTool {
     }
 
     pub(super) fn sync_spatial_from_bus(&mut self, ctx: &egui::Context) {
-        if self.topology_source == crate::app::TopologySource::LocalPreset {
+        if self.topology_source == TopologySource::LocalPreset {
             if self.spatial.applied_bus_revision != 0 && self.spatial.seeded_graph.is_none() {
                 self.spatial.applied_bus_revision = 0;
                 self.spatial.active_graph = None;

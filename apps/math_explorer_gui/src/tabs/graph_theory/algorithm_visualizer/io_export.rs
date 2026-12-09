@@ -23,8 +23,9 @@ use std::collections::BTreeMap;
 /// Serializes a [`SharedGraphTopology`] into an `AlgorithmVisualizerState` JSON payload.
 #[must_use]
 pub fn visualizer_state_json_from_shared(topo: &SharedGraphTopology) -> Option<String> {
-    let has_negative_edge = topo.edges.iter().any(|&(_, _, w)| w < 0.0);
-    let algo = if topo.directed && topo.sink_node.is_some() && !has_negative_edge {
+    let raw_edges = topo.raw_edges();
+    let has_negative_edge = raw_edges.iter().any(|&(_, _, w)| w < 0.0);
+    let algo = if topo.directed() && topo.sink_node.is_some() && !has_negative_edge {
         Algorithm::MaxFlowMinCut
     } else {
         Algorithm::Dijkstra
@@ -33,13 +34,13 @@ pub fn visualizer_state_json_from_shared(topo: &SharedGraphTopology) -> Option<S
         selected_algorithm: algo,
         start_node: topo
             .source_node
-            .or_else(|| topo.nodes.keys().next().copied()),
+            .or_else(|| topo.snapshot.node_ids.first().copied()),
         sink_node: topo.sink_node,
         playback_speed: 2.0,
         follow_workspace_graph: false,
         frozen_graph: None,
         custom_topology: Some(topo.to_compact_state()),
-        topology_source: crate::app::TopologySource::LocalPreset,
+        topology_source: crate::app::bus::TopologySource::LocalPreset,
     };
     serde_json::to_string(&state).ok()
 }
@@ -52,15 +53,15 @@ impl AlgorithmVisualizerTool {
         for (&id, &pos) in &self.node_positions {
             nodes.insert(id, (pos.x, pos.y));
         }
-        SharedGraphTopology {
-            nodes,
-            edges: self.edges.clone(),
-            directed: self.directed,
-            source_node: self.start_node,
-            sink_node: self.effective_sink_node(self.start_node),
-            edge_latencies: Vec::new(),
-            revision: self.revision.max(1),
-        }
+        SharedGraphTopology::from_nodes_edges(
+            &nodes,
+            &self.edges,
+            self.directed,
+            self.start_node,
+            self.effective_sink_node(self.start_node),
+            Vec::new(),
+            self.revision.max(1),
+        )
     }
 
     /// Replaces the active graph with a custom [`SharedGraphTopology`] and reruns the active algorithm.

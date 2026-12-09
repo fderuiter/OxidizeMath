@@ -1,5 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-use crate::app::{SharedSimulationBus, TopologySource};
+use crate::app::bus::{
+    SharedGraphSnapshot, TopologySource, WorkspaceBus, SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES,
+};
 use crate::framework::math_input::{MathExpressionInputBar, ParameterSliderBank};
 use crate::framework::{CalloutManager, CalloutSpec, InteractiveTool};
 use crate::presets::ReplicatorPresetConfig;
@@ -50,9 +52,9 @@ struct ReplicatorToolState {
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     follow_workspace_graph: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    seeded_graph: Option<crate::app::data_bus::SharedGraph>,
+    seeded_graph: Option<SharedGraphSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    frozen_graph: Option<crate::app::data_bus::SharedGraph>,
+    frozen_graph: Option<SharedGraphSnapshot>,
 }
 
 pub struct ReplicatorDynamicsTool {
@@ -116,14 +118,14 @@ impl Default for ReplicatorDynamicsTool {
 }
 
 impl ReplicatorDynamicsTool {
-    /// Synchronizes Ohtsuki-Nowak mean degree $k$ with [`SharedSimulationBus`].
+    /// Synchronizes Ohtsuki-Nowak mean degree $k$ with [`WorkspaceBus`].
     pub fn sync_shared_topology(&mut self, ctx: &egui::Context) {
-        match SharedSimulationBus::active_graph_for(ctx, self.topology_source) {
+        match WorkspaceBus::active_graph_for(ctx, self.topology_source) {
             Some(snap) => {
                 if self.synced_bus_revision != Some(snap.revision) {
+                    let mean_k = snap.csr_view().mean_active_degree;
                     self.synced_bus_revision = Some(snap.revision);
-                    self.shared_mean_degree =
-                        (snap.mean_active_degree > 0.0).then_some(snap.mean_active_degree);
+                    self.shared_mean_degree = (mean_k > 0.0).then_some(mean_k);
                     self.recompute_trajectory_preserving_playback();
                 }
             }
@@ -402,10 +404,7 @@ impl InteractiveTool for ReplicatorDynamicsTool {
         let s: ReplicatorToolState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid ReplicatorDynamicsTool state: {e}"))?;
         for g in [&s.seeded_graph, &s.frozen_graph].into_iter().flatten() {
-            g.validate(
-                crate::app::data_bus::SESSION_MAX_BUS_NODES,
-                crate::app::data_bus::SESSION_MAX_BUS_EDGES,
-            )?;
+            g.validate(SESSION_MAX_BUS_NODES, SESSION_MAX_BUS_EDGES)?;
         }
         self.apply_config(ReplicatorPresetConfig {
             payoff_matrix: s.payoff_matrix,
@@ -439,7 +438,7 @@ impl InteractiveTool for ReplicatorDynamicsTool {
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         let ctx = parent_ui.ctx().clone();
         self.sync_shared_topology(&ctx);
-        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
+        if !WorkspaceBus::is_link_topology_enabled(&ctx) {
             self.sync_spatial_from_bus(&ctx);
         }
         if self.is_playing && !self.trajectory.is_empty() {

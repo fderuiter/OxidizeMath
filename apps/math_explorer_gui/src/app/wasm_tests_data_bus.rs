@@ -1,8 +1,8 @@
 //! Headless browser `#[wasm_bindgen_test]` suite for multi-pane `WorkspaceDataBus` coupling.
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-use super::{MathExplorerApp, SharedGraph, SharedNode, ViewportLayout};
-use crate::app::data_bus::{publish_shared_graph, read_epidemic_trace};
+use super::{MathExplorerApp, ViewportLayout};
+use crate::app::bus::{publish_shared_graph, read_epidemic_trace, SharedGraphSnapshot, SharedNode};
 use crate::framework::InteractiveTool;
 use crate::tabs::epidemiology::network_propagation::NetworkPropagationTool;
 use crate::tabs::epidemiology::sir::SirTool;
@@ -70,11 +70,11 @@ fn wasm_quad_grid_and_split_multi_pane_graph_bus_propagation() {
         ..Default::default()
     };
     let _ = ctx.run(raw.clone(), |c| app.update(c, &mut frame));
-    assert!(app.buses.data_bus.graph_revision() >= 1);
+    assert!(app.buses.workspace_bus.graph_revision() >= 1);
 
     // Second frame delivers Pane 3's published graph to Panes 0..2 and settles
     let _ = ctx.run(raw, |c| app.update(c, &mut frame));
-    assert!(app.buses.data_bus.shared_graph.is_some());
+    assert!(app.buses.workspace_bus.latest_graph().is_some());
 }
 
 #[wasm_bindgen_test]
@@ -118,16 +118,16 @@ fn wasm_cross_domain_consumers_and_opt_out_isolation() {
 
     // Isolate NetworkMetricsTool while bus advances to 6 nodes
     metrics.follow_workspace_graph = false;
-    let next_graph = SharedGraph {
-        revision: 10,
-        nodes: (0..6)
+    let next_graph = SharedGraphSnapshot::from_nodes_and_edges(
+        10,
+        (0..6)
             .map(|id| SharedNode {
                 id,
                 norm_pos: [0.5_f32, 0.5_f32],
             })
             .collect(),
-        edges: vec![(0, 1, 1.0), (1, 2, 1.0)],
-    };
+        vec![(0, 1, 1.0), (1, 2, 1.0)],
+    );
     let _ = publish_shared_graph(&ctx, next_graph);
     let _ = ctx.run(egui::RawInput::default(), |c| {
         egui::CentralPanel::default().show(c, |ui| {

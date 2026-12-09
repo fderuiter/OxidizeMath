@@ -3,7 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use super::dataflow_bus::{compatible_stream_kind, PaneLink};
+use super::bus::{compatible_stream_kind, PaneLink};
 use super::{ComparisonSyncConfig, MathExplorerApp, ViewportLayout};
 use crate::tabs::ExplorerTab;
 use crate::url_state::pipeline::{

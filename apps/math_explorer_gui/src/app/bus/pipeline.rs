@@ -1,46 +1,21 @@
-//! Root-owned frame-staged `PaneDataflowBus` and cycle-checked `PanePipelineDag`.
-//!
-//! Routes typed graph topologies, 3D chaotic landmark clouds, and 2D scalar fields
-//! across multi-pane viewports without holding any mutex across `ExplorerTab::show_inside`.
+//! Cycle-checked cross-pane routing table (`PanePipelineDag`) over canonical bus streams.
 
-#[path = "dataflow_bus_staging.rs"]
-mod staging;
-
-#[cfg(any(test, feature = "epidemiology", feature = "biology"))]
-pub use staging::poll_pane_graph;
-#[cfg(any(test, feature = "physics"))]
-pub use staging::publish_pane_landmarks;
-#[cfg(any(test, feature = "biology"))]
-pub use staging::publish_pane_scalar_field;
-pub use staging::{commit_pane_outputs, stage_pane_inputs, PaneDataflowBus};
-#[cfg(any(test, feature = "pure_math"))]
-pub use staging::{poll_pane_landmarks, poll_pane_scalar_field, publish_pane_graph};
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
 use serde::{Deserialize, Serialize};
 
 /// Maximum number of viewport panes supported by `ViewportLayout::QuadGrid`.
 pub const MAX_DATAFLOW_PANES: usize = 4;
-/// Upper bound on graph vertices routed over `PaneDataflowBus` and pipeline URLs.
-pub const MAX_DATAFLOW_GRAPH_NODES: usize = 200;
-/// Upper bound on graph edges routed over `PaneDataflowBus`.
-#[cfg(any(test, feature = "pure_math"))]
-pub const MAX_DATAFLOW_GRAPH_EDGES: usize = 2_000;
-/// Upper bound on 3D landmarks routed over `PaneDataflowBus`.
-#[cfg(any(test, feature = "physics"))]
-pub const MAX_DATAFLOW_LANDMARKS: usize = 64;
-/// Upper bound per axis on 2D scalar field grids routed over `PaneDataflowBus`.
-#[cfg(any(test, feature = "biology"))]
-pub const MAX_DATAFLOW_FIELD_DIM: usize = 64;
 
-/// Typed cross-pane stream families supported by [`PaneDataflowBus`].
+/// Typed cross-pane stream families routed by [`PanePipelineDag`] over [`super::WorkspaceBus`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DataflowStreamKind {
-    /// Compact weighted graph topology (`<= 200` vertices).
+    /// Canonical weighted graph snapshot (`SharedGraphSnapshot`).
     GraphTopology,
-    /// Subsampled 3D attractor landmark cloud (`<= 64` points) and Lorenz parameters.
+    /// Canonical 3D point cloud (`SharedPointCloud3D`).
     Landmarks3D,
-    /// Row-major 2D scalar field grid (`<= 64x64` samples) and domain bounds.
+    /// Row-major 2D scalar field grid (`ScalarField2DPayload`).
     ScalarField2D,
 }
 
@@ -52,187 +27,6 @@ impl DataflowStreamKind {
             Self::Landmarks3D => "3D landmarks",
             Self::ScalarField2D => "2D scalar field",
         }
-    }
-}
-
-/// Sanitized graph topology snapshot published by `GraphEditorTool`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct GraphTopologyPayload {
-    /// Monotonic or content-addressed revision token from upstream producer.
-    pub revision: u64,
-    /// Compact `0..N` 2D canvas positions (`N <= MAX_DATAFLOW_GRAPH_NODES`).
-    pub node_positions: Vec<[f32; 2]>,
-    /// Compact `(u, v, weight)` edges with `u, v < node_positions.len()`.
-    pub edges: Vec<(usize, usize, f64)>,
-    /// Whether edges are directed arcs (`true`) or undirected couplings (`false`).
-    pub directed: bool,
-    /// Original vertex count when truncated to `MAX_DATAFLOW_GRAPH_NODES`.
-    pub truncated_from: Option<usize>,
-}
-
-impl GraphTopologyPayload {
-    /// Builds a sanitized payload enforcing the `200`-node cap and finite coordinates/weights.
-    #[cfg(any(test, feature = "pure_math"))]
-    pub fn sanitized(
-        revision: u64,
-        mut node_positions: Vec<[f32; 2]>,
-        edges: Vec<(usize, usize, f64)>,
-        directed: bool,
-    ) -> Self {
-        let truncated_from =
-            (node_positions.len() > MAX_DATAFLOW_GRAPH_NODES).then_some(node_positions.len());
-        node_positions.truncate(MAX_DATAFLOW_GRAPH_NODES);
-        for pos in &mut node_positions {
-            if !pos[0].is_finite() {
-                pos[0] = 0.0;
-            }
-            if !pos[1].is_finite() {
-                pos[1] = 0.0;
-            }
-        }
-        let n = node_positions.len();
-        let mut clean_edges = Vec::with_capacity(edges.len().min(MAX_DATAFLOW_GRAPH_EDGES));
-        for (u, v, w) in edges {
-            if clean_edges.len() >= MAX_DATAFLOW_GRAPH_EDGES {
-                break;
-            }
-            if u < n && v < n && u != v && w.is_finite() {
-                clean_edges.push((u, v, w));
-            }
-        }
-        Self {
-            revision: revision.max(1),
-            node_positions,
-            edges: clean_edges,
-            directed,
-            truncated_from,
-        }
-    }
-
-    /// Centers and scales up to `limit` vertex coordinates into `[-half_span, half_span]^2`.
-    #[cfg(any(test, feature = "biology", feature = "epidemiology"))]
-    pub fn normalized_positions(&self, limit: usize, half_span: f32) -> Vec<[f32; 2]> {
-        let count = self.node_positions.len().min(limit);
-        let raw = &self.node_positions[..count];
-        if raw.is_empty() {
-            return Vec::new();
-        }
-        let (mut min_x, mut max_x) = (f32::INFINITY, f32::NEG_INFINITY);
-        let (mut min_y, mut max_y) = (f32::INFINITY, f32::NEG_INFINITY);
-        for &[x, y] in raw {
-            min_x = min_x.min(x);
-            max_x = max_x.max(x);
-            min_y = min_y.min(y);
-            max_y = max_y.max(y);
-        }
-        let cx = 0.5 * (min_x + max_x);
-        let cy = 0.5 * (min_y + max_y);
-        let max_extent = ((max_x - min_x).max(max_y - min_y) * 0.5).max(1.0);
-        let scale = half_span / max_extent;
-        raw.iter()
-            .map(|&[x, y]| [(x - cx) * scale, (y - cy) * scale])
-            .collect()
-    }
-}
-
-/// Sanitized 3D chaotic landmark payload published by `AttractorPlotter`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct LandmarkCloud3DPayload {
-    /// Monotonic or state revision token from upstream producer.
-    pub revision: u64,
-    /// Finite 3D coordinates (`<= MAX_DATAFLOW_LANDMARKS`).
-    pub points: Vec<[f64; 3]>,
-    /// Lorenz Prandtl parameter `σ`.
-    pub sigma: f64,
-    /// Lorenz Rayleigh parameter `ρ`.
-    pub rho: f64,
-    /// Lorenz geometric parameter `β`.
-    pub beta: f64,
-    /// Integration step `dt`.
-    pub dt: f64,
-}
-
-#[cfg(any(test, feature = "physics"))]
-impl LandmarkCloud3DPayload {
-    /// Builds a sanitized 3D landmark payload capped at `MAX_DATAFLOW_LANDMARKS`.
-    pub fn sanitized(
-        revision: u64,
-        points: Vec<[f64; 3]>,
-        sigma: f64,
-        rho: f64,
-        beta: f64,
-        dt: f64,
-    ) -> Self {
-        let clean_points: Vec<[f64; 3]> = points
-            .into_iter()
-            .filter(|p| p[0].is_finite() && p[1].is_finite() && p[2].is_finite())
-            .take(MAX_DATAFLOW_LANDMARKS)
-            .collect();
-        Self {
-            revision: revision.max(1),
-            points: clean_points,
-            sigma: if sigma.is_finite() { sigma } else { 10.0 },
-            rho: if rho.is_finite() { rho } else { 28.0 },
-            beta: if beta.is_finite() { beta } else { 8.0 / 3.0 },
-            dt: if dt.is_finite() && dt > 0.0 { dt } else { 0.01 },
-        }
-    }
-}
-
-/// Sanitized 2D scalar field payload published by `MorphogenesisTool`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ScalarField2DPayload {
-    /// Monotonic or state revision token from upstream producer.
-    pub revision: u64,
-    /// Downsampled grid width (`1..=MAX_DATAFLOW_FIELD_DIM`).
-    pub width: usize,
-    /// Downsampled grid height (`1..=MAX_DATAFLOW_FIELD_DIM`).
-    pub height: usize,
-    /// Row-major finite scalar field values (`width * height`).
-    pub values: Vec<f64>,
-    /// Spatial `u` (`x`) domain bounds `[min, max]`.
-    pub u_bounds: [f64; 2],
-    /// Spatial `v` (`y`) domain bounds `[min, max]`.
-    pub v_bounds: [f64; 2],
-}
-
-#[cfg(any(test, feature = "biology"))]
-impl ScalarField2DPayload {
-    /// Downsamples a row-major `src_width * src_height` grid to `<= MAX_DATAFLOW_FIELD_DIM`.
-    pub fn from_grid_downsampled(
-        revision: u64,
-        src_width: usize,
-        src_height: usize,
-        src_values: &[f64],
-        u_bounds: [f64; 2],
-        v_bounds: [f64; 2],
-    ) -> Option<Self> {
-        if src_width == 0
-            || src_height == 0
-            || src_values.len() < src_width.saturating_mul(src_height)
-        {
-            return None;
-        }
-        let dst_w = src_width.min(MAX_DATAFLOW_FIELD_DIM);
-        let dst_h = src_height.min(MAX_DATAFLOW_FIELD_DIM);
-        let mut values = Vec::with_capacity(dst_w * dst_h);
-        for dy in 0..dst_h {
-            let sy = (dy * src_height / dst_h).min(src_height - 1);
-            for dx in 0..dst_w {
-                let sx = (dx * src_width / dst_w).min(src_width - 1);
-                let raw = src_values
-                    [math_commons::math_kernel::types::flatten_2d_index(sx, sy, src_width)];
-                values.push(if raw.is_finite() { raw } else { 0.0 });
-            }
-        }
-        Some(Self {
-            revision: revision.max(1),
-            width: dst_w,
-            height: dst_h,
-            values,
-            u_bounds,
-            v_bounds,
-        })
     }
 }
 

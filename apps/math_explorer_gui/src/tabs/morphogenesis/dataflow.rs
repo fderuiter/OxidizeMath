@@ -4,7 +4,7 @@
 
 use super::runner::MorphoSnapshotData;
 use super::MorphogenesisTool;
-use crate::app::dataflow_bus::{publish_pane_scalar_field, ScalarField2DPayload};
+use crate::app::bus::{publish_pane_scalar_field, ScalarField2DPayload};
 use crate::async_sim::StateSnapshot;
 use eframe::egui;
 

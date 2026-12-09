@@ -2,10 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use super::shared_topology::{
-    parse_topology_document, queue_topology_handoff, read_shared_topology_buffer,
-    SharedGraphTopology, TopologyHandoffTarget,
-};
+use super::shared_topology::{parse_topology_document, SharedGraphTopology, TopologyHandoffTarget};
 use crate::accessibility::{announce_live_status, AccessibleHoverText};
 use crate::web_io::{
     spawn_open_file_dialog, spawn_save_as_file_dialog, OpenDialogConfig, PlatformInstant,
@@ -158,8 +155,8 @@ impl GraphFileIoState {
                         let msg = format!(
                             "Imported {} ({} nodes, {} edges)",
                             filename,
-                            topo.nodes.len(),
-                            topo.edges.len()
+                            topo.node_count(),
+                            topo.raw_edges().len()
                         );
                         announce_live_status(ctx, msg.clone());
                         self.set_status(msg, false);
@@ -288,6 +285,76 @@ pub fn render_handoff_buttons(
         queue_topology_handoff(ui.ctx(), target, build_current());
     }
     loaded
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct PendingTopologyHandoff {
+    pub(crate) target: TopologyHandoffTarget,
+    pub(crate) topology: SharedGraphTopology,
+}
+
+const HANDOFF_KEY: &str = "graph_theory_pending_topology_handoff";
+const SHARED_BUFFER_KEY: &str = "graph_theory_shared_topology_buffer";
+
+/// Publishes a cross-tool topology handoff request in `ctx` temporary data.
+pub fn queue_topology_handoff(
+    ctx: &egui::Context,
+    target: TopologyHandoffTarget,
+    mut topology: SharedGraphTopology,
+) {
+    let prev_rev = read_shared_topology_buffer(ctx).map_or(0, |t| t.revision());
+    topology.snapshot.revision = prev_rev.wrapping_add(1).max(1);
+    ctx.data_mut(|d| {
+        d.insert_temp(egui::Id::new(SHARED_BUFFER_KEY), topology.clone());
+        d.insert_temp(
+            egui::Id::new(HANDOFF_KEY),
+            PendingTopologyHandoff { target, topology },
+        );
+    });
+    ctx.request_repaint();
+}
+
+/// Reads the latest shared topology published in `ctx`, if non-empty.
+#[must_use]
+pub fn read_shared_topology_buffer(ctx: &egui::Context) -> Option<SharedGraphTopology> {
+    ctx.data(|d| d.get_temp::<SharedGraphTopology>(egui::Id::new(SHARED_BUFFER_KEY)))
+        .filter(|t| !t.is_empty())
+}
+
+/// Synchronizes `tab_buffer` into `ctx` before rendering `GraphTheoryTab`.
+pub(crate) fn sync_shared_buffer_to_ctx(ctx: &egui::Context, tab_buffer: &SharedGraphTopology) {
+    if tab_buffer.is_empty() {
+        return;
+    }
+    let id = egui::Id::new(SHARED_BUFFER_KEY);
+    if ctx.data(|d| {
+        d.get_temp::<SharedGraphTopology>(id)
+            .is_none_or(|cur| cur.revision() < tab_buffer.revision())
+    }) {
+        ctx.data_mut(|d| d.insert_temp(id, tab_buffer.clone()));
+    }
+}
+
+/// Consumes any queued [`PendingTopologyHandoff`] for `GraphTheoryTab` to switch tools immediately.
+pub(crate) fn take_any_pending_handoff(ctx: &egui::Context) -> Option<PendingTopologyHandoff> {
+    ctx.data_mut(|d| d.remove_temp::<PendingTopologyHandoff>(egui::Id::new(HANDOFF_KEY)))
+}
+
+/// Consumes a queued [`PendingTopologyHandoff`] only if it targets `expected` (for split-pane mode).
+pub(crate) fn take_pending_handoff_for(
+    ctx: &egui::Context,
+    expected: TopologyHandoffTarget,
+) -> Option<SharedGraphTopology> {
+    let id = egui::Id::new(HANDOFF_KEY);
+    ctx.data_mut(|d| {
+        let cur = d.get_temp::<PendingTopologyHandoff>(id)?;
+        (cur.target == expected)
+            .then(|| {
+                d.remove_temp::<PendingTopologyHandoff>(id)
+                    .map(|p| p.topology)
+            })
+            .flatten()
+    })
 }
 
 // [cite:graph_parameters_rust]
