@@ -6,7 +6,7 @@ mod cholesky;
 
 use crate::error::KellyError;
 pub(crate) use cholesky::cholesky_into_flat;
-use cholesky::cholesky_solve_flat;
+use cholesky::{cholesky_solve_flat, verify_covariance_positive_definite};
 use engine_linalg::nalgebra::DMatrix;
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
 
@@ -158,20 +158,16 @@ pub fn evaluate_portfolio_kelly_metrics(
             reason: "portfolio weights must be finite",
         });
     }
-    Ok(compute_metrics_unchecked(
-        weights,
-        expected_returns,
-        covariance,
-        risk_free_rate,
-    ))
+    verify_covariance_positive_definite(covariance, n)?;
+    compute_metrics_checked(weights, expected_returns, covariance, risk_free_rate)
 }
 
-fn compute_metrics_unchecked(
+pub(crate) fn compute_metrics_checked(
     weights: &[f64],
     expected_returns: &[f64],
     covariance: &DMatrix<f64>,
     risk_free_rate: f64,
-) -> PortfolioKellyMetrics {
+) -> Result<PortfolioKellyMetrics, KellyError> {
     let (mut gross_leverage, mut net_leverage) = (0.0, 0.0);
     let (mut expected_excess_return, mut portfolio_variance) = (0.0, 0.0);
     for (i, &wi) in weights.iter().enumerate() {
@@ -185,17 +181,19 @@ fn compute_metrics_unchecked(
             .sum();
         portfolio_variance += wi * row_dot;
     }
-    let clean_var = portfolio_variance.max(0.0);
-    let excess_log_growth = expected_excess_return - 0.5 * clean_var;
-    PortfolioKellyMetrics {
+    if !portfolio_variance.is_finite() || portfolio_variance < 0.0 {
+        return Err(KellyError::NotPositiveDefinite);
+    }
+    let excess_log_growth = expected_excess_return - 0.5 * portfolio_variance;
+    Ok(PortfolioKellyMetrics {
         gross_leverage,
         net_leverage,
         expected_excess_return,
-        portfolio_variance: clean_var,
-        portfolio_volatility: clean_var.sqrt(),
+        portfolio_variance,
+        portfolio_volatility: portfolio_variance.sqrt(),
         excess_log_growth,
         total_log_growth: risk_free_rate + excess_log_growth,
-    }
+    })
 }
 
 #[doc = include_str!("../../../../../../docs/math_specs/snippets/kelly_unconstrained_covariance.md")]
@@ -227,12 +225,7 @@ pub fn solve_unconstrained_kelly_into(
     }
     cholesky_solve_flat(&chol_flat[..n * n], &excess[..n], out_weights, n)?;
 
-    Ok(compute_metrics_unchecked(
-        out_weights,
-        expected_returns,
-        covariance,
-        risk_free_rate,
-    ))
+    compute_metrics_checked(out_weights, expected_returns, covariance, risk_free_rate)
 }
 
 /// Computes the unconstrained multi-asset covariance Kelly allocation `Sigma^-1 (mu - r * 1)`.
@@ -286,12 +279,7 @@ pub fn independent_kelly_into(
     for i in 0..n {
         out_weights[i] = (expected_returns[i] - risk_free_rate) / covariance[(i, i)];
     }
-    Ok(compute_metrics_unchecked(
-        out_weights,
-        expected_returns,
-        covariance,
-        risk_free_rate,
-    ))
+    compute_metrics_checked(out_weights, expected_returns, covariance, risk_free_rate)
 }
 
 /// Computes naive independent Kelly weights `w_i = (mu_i - r) / Sigma_ii` and evaluates true correlated growth.
@@ -443,12 +431,7 @@ pub fn solve_long_only_kelly_into(
         }
     }
     run_projected_gradient_loop(covariance, n, max_gross_leverage, out_weights, workspace);
-    Ok(compute_metrics_unchecked(
-        out_weights,
-        expected_returns,
-        covariance,
-        risk_free_rate,
-    ))
+    compute_metrics_checked(out_weights, expected_returns, covariance, risk_free_rate)
 }
 
 /// Computes long-only Kelly weights via projected gradient ascent (`max_gross_leverage = Some(1.0)` for unlevered simplex).

@@ -1187,6 +1187,7 @@ name = "domain_actuarial"
 version = "0.5.0"
 dependencies = [
  "approx",
+ "engine_prob",
  "libm",
  "math_diagnostics",
  "serde",
@@ -1262,6 +1263,7 @@ name = "domain_climate"
 version = "0.5.0"
 dependencies = [
  "engine_linalg",
+ "engine_prob",
  "engine_symbolic",
  "math_commons",
  "math_diagnostics",
@@ -1302,6 +1304,7 @@ dependencies = [
  "engine_linalg",
  "engine_opt",
  "engine_pde",
+ "engine_prob",
  "math_commons",
  "math_diagnostics",
  "math_memory",
@@ -1371,7 +1374,6 @@ dependencies = [
  "proptest",
  "pure_math",
  "rand 0.8.8",
- "rand_distr",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -1388,6 +1390,7 @@ dependencies = [
  "engine_diffeq",
  "engine_linalg",
  "engine_opt",
+ "engine_prob",
  "math_commons",
  "math_diagnostics",
  "math_memory",
@@ -1703,6 +1706,23 @@ name = "engine_pde"
 version = "0.5.0"
 dependencies = [
  "engine_spectral",
+ "math_commons",
+ "math_diagnostics",
+ "math_memory",
+ "math_rng",
+ "math_scalars",
+ "rand_core 0.6.4",
+ "serde",
+ "serde_json",
+ "verified_engine",
+]
+
+[[package]]
+name = "engine_prob"
+version = "0.5.0"
+dependencies = [
+ "engine_symbolic",
+ "libm",
  "math_commons",
  "math_diagnostics",
  "math_memory",
@@ -2896,6 +2916,7 @@ dependencies = [
  "engine_linalg",
  "engine_opt",
  "engine_pde",
+ "engine_prob",
  "engine_spectral",
  "engine_symbolic",
  "federated_registry",
@@ -2983,6 +3004,7 @@ dependencies = [
  "egui_plot",
  "engine_linalg",
  "engine_opt",
+ "engine_prob",
  "engine_spectral",
  "engine_symbolic",
  "epaint_default_fonts",
@@ -3828,6 +3850,7 @@ dependencies = [
  "engine_linalg",
  "engine_opt",
  "engine_pde",
+ "engine_prob",
  "engine_spectral",
  "engine_symbolic",
  "math_commons",
@@ -4095,7 +4118,6 @@ dependencies = [
  "petgraph",
  "proptest",
  "rand 0.8.8",
- "rand_distr",
  "scientific_metadata",
  "serde",
  "serde_json",
@@ -4255,16 +4277,6 @@ name = "rand_core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
-
-[[package]]
-name = "rand_distr"
-version = "0.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32cb0b9bc82b0a0876c2dd994a7e7a2683d3e7390ca40e6886785ef0c7e3ee31"
-dependencies = [
- "num-traits",
- "rand 0.8.8",
-]
 
 [[package]]
 name = "rand_xorshift"

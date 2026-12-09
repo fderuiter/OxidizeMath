@@ -257,6 +257,9 @@
       "signature": "pub use engine_pde :: PdeError"
     },
     {
+      "signature": "pub use engine_prob :: ProbError"
+    },
+    {
       "signature": "pub use engine_spectral :: SpectralError"
     },
     {
@@ -677,6 +680,9 @@
     },
     {
       "signature": "pub use engine_pde"
+    },
+    {
+      "signature": "pub use engine_prob"
     },
     {
       "signature": "pub use engine_spectral"

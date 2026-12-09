@@ -7,10 +7,8 @@ use super::transforms::fast_norm_inv;
 use crate::error::CopulaError;
 use engine_linalg::nalgebra::DMatrix;
 use math_commons::error::MathError;
-use math_commons::math_kernel::types::Dimension;
+use math_commons::math_kernel::types::{Dimension, sample_standard_normal};
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
-use rand_distr::StandardNormal;
 
 /// Summary pricing and simulation metrics for a correlated Same Game Parlay (SGP).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -131,7 +129,7 @@ fn run_antithetic_cholesky_pairs(
         let mut pos_ok = true;
         let mut neg_ok = true;
         for i in 0..d {
-            eps[i] = rng.sample(StandardNormal);
+            eps[i] = sample_standard_normal::<f64, _>(rng);
             let mut z_i = 0.0;
             for j in 0..=i {
                 z_i += cholesky[(i, j)] * eps[j];

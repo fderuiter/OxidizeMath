@@ -40,6 +40,7 @@ pub use engine_linalg;
 pub use engine_opt;
 pub use engine_opt::fit;
 pub use engine_pde;
+pub use engine_prob;
 pub use engine_spectral;
 pub use engine_symbolic;
 pub use math_commons::{
