@@ -234,6 +234,29 @@ impl StencilOperators {
         }
     }
 
+    /// Evaluates the single-interface conservative donor-cell flux $F_{i+1/2}$ between adjacent
+    /// cells `left` ($m_i$) and `right` ($m_{i+1}$) given interface velocity `v_face` ($v_{i+1/2}$).
+    ///
+    /// $$
+    /// F_{i+1/2} = \max(v_{i+1/2}, 0)\,m_i + \min(v_{i+1/2}, 0)\,m_{i+1}
+    /// $$
+    ///
+    /// Reference: Achdou & Capuzzo-Dolcetta (2010), DOI: 10.1137/090758477;
+    /// [`docs/math_specs/engine_pde.md`](../../../../docs/math_specs/engine_pde.md).
+    ///
+    /// # Stability
+    /// Branchless monotone flux splitting preserves non-negativity under the explicit donor-cell
+    /// CFL bound and guarantees exact discrete telescoping across interior interfaces.
+    ///
+    /// # Domain of Validity
+    /// Valid for all finite interface velocities `v_face` and cell densities `left` and `right`.
+    #[inline(always)]
+    #[verified_engine::verified]
+    pub fn donor_cell_face_flux(v_face: f64, left: f64, right: f64) -> f64 {
+        let upwind = if v_face >= 0.0 { left } else { right };
+        v_face * upwind
+    }
+
     /// First-order conservative donor-cell flux divergence $(F_{i+1/2} - F_{i-1/2}) / \Delta x$
     /// for spatially varying interface velocities `v_left` ($v_{i-1/2}$) and `v_right` ($v_{i+1/2}$).
     ///
@@ -262,8 +285,8 @@ impl StencilOperators {
         next: f64,
     ) -> f64 {
         debug_assert!(self.inv_dx > 0.0);
-        let flux_left = v_left.max(0.0) * prev + v_left.min(0.0) * curr;
-        let flux_right = v_right.max(0.0) * curr + v_right.min(0.0) * next;
+        let flux_left = Self::donor_cell_face_flux(v_left, prev, curr);
+        let flux_right = Self::donor_cell_face_flux(v_right, curr, next);
         (flux_right - flux_left) * self.inv_dx
     }
 }

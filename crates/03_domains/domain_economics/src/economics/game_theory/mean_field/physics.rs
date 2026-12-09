@@ -23,6 +23,29 @@ pub trait Hamiltonian {
     /// $v = - \partial_p H(p)$.
     #[verified_engine::verified]
     fn derivative(&self, p: f64) -> f64;
+
+    /// Returns the mobility coefficient $c \ge 0$ when this Hamiltonian has exact quadratic form
+    /// $H(p) = \frac{1}{2} c p^2$, enabling the branchless closed-form Godunov fast path.
+    ///
+    /// $$
+    /// H_G(D^- u, D^+ u) = \frac{c}{2} \max\!\bigl(\max(D^- u, 0)^2,\, \min(D^+ u, 0)^2\bigr)
+    /// $$
+    ///
+    /// Reference: Achdou & Capuzzo-Dolcetta (2010), DOI: 10.1137/090758477;
+    /// [`docs/math_specs/domain_applied.md`](../../../../../../../docs/math_specs/domain_applied.md).
+    ///
+    /// # Stability
+    /// For $c \ge 0$, the closed-form formula is algebraically identical to the monotone Godunov
+    /// numerical Hamiltonian and preserves CFL monotonicity without per-cell branching.
+    ///
+    /// # Domain of Validity
+    /// Returns `Some(c)` only when $H(p) = \frac{1}{2} c p^2$ with finite $c \ge 0$; returns
+    /// `None` for general convex Hamiltonians.
+    #[inline]
+    #[verified_engine::verified]
+    fn quadratic_coeff(&self) -> Option<f64> {
+        None
+    }
 }
 
 /// Standard Quadratic Hamiltonian: $H(p) = \frac{p^2}{2m}$.
@@ -61,5 +84,15 @@ impl Hamiltonian for QuadraticHamiltonian {
     #[verified_engine::verified]
     fn derivative(&self, p: f64) -> f64 {
         p / self.mass
+    }
+
+    #[inline]
+    #[verified_engine::verified]
+    fn quadratic_coeff(&self) -> Option<f64> {
+        if self.mass.is_finite() && self.mass > 0.0 {
+            Some(1.0 / self.mass)
+        } else {
+            None
+        }
     }
 }

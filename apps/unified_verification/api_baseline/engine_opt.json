@@ -411,6 +411,9 @@
     },
     {
       "signature": "pub trait MfgHamiltonian { fn eval (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait MfgHamiltonian { fn quadratic_coeff (& self) -> Option < f64 > }"
     }
   ],
   "engine_opt:src/mpc.rs": [
