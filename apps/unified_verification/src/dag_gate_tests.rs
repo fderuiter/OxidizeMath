@@ -415,7 +415,7 @@ fn test_rejects_new_direct_nalgebra_rustfft_and_statrs_in_domains_and_apps() {
         "apps/oxidize-cli",
         "oxidize-cli",
         "apps",
-        "[dev-dependencies]\nnalgebra = \"0.34\"",
+        "[features]\nfinance = []\nmedicine = []\n\n[dev-dependencies]\nnalgebra = \"0.34\"",
     );
 
     let violations = collect_dag_violations(&tmp);

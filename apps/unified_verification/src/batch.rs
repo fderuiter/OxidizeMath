@@ -154,6 +154,11 @@ pub(crate) fn run_batch_static_with_caches(
         passed = false;
     }
 
+    println!("\n--- Static Gate 9: Tier 3 Domain Verification Coverage ---");
+    if !crate::domain_coverage::check_domain_coverage_in_dir(Path::new(".")) {
+        passed = false;
+    }
+
     passed
 }
 

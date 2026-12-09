@@ -180,7 +180,10 @@ fn test_write_certificate_only_emits_15_key_schema_without_touching_tracked_file
         },
         &VerifySuiteConfig::default(),
     );
-    assert_eq!(eval.report.certified_solvers, 55);
+    assert_eq!(
+        eval.report.certified_solvers,
+        oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT
+    );
     assert_eq!(eval.report.tier_counts.len(), 6);
     assert_eq!(eval.report.lean4_proof_bindings.len(), 6);
     let artifact_abs = tmp.join(PathBuf::from(
