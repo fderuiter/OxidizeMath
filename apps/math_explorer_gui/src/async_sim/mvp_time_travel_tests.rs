@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use super::*;
 #[cfg(all(feature = "biology", feature = "physics"))]
 use crate::async_sim::unified::UnifiedSimTool;

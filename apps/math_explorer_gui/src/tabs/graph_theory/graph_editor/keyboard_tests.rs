@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use super::tests::{dispatch_key, last_announcement, run_tool_frame};
 use super::*;
 use crate::app::{contrast_ratio, focus_outline_color, ThemeMode};

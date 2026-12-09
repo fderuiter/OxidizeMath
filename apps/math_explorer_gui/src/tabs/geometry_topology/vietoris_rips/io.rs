@@ -2,14 +2,13 @@
 
 use crate::framework::{ToolStateBounds, MAX_JSON_NESTING_DEPTH};
 use crate::web_io::{
-    spawn_open_file_dialog, spawn_save_as_file_dialog, strip_utf8_bom, OpenDialogConfig,
-    SaveAsDialogConfig,
+    spawn_open_file_dialog, spawn_save_as_file_dialog, strip_utf8_bom, FileDialogChannel,
+    OpenDialogConfig, SaveAsDialogConfig,
 };
 use math_explorer::pure_math::statistics::tda::core::{NdPointCloud, Point2D};
 use math_explorer::pure_math::statistics::tda::{
     RipsInterval, RipsPersistenceResult, MAX_TDA_DIMENSION, MAX_TDA_POINTS,
 };
-use std::sync::mpsc::{channel, Receiver};
 
 /// Maximum UTF-8 file size (`512 KiB`) accepted when importing local point clouds.
 pub const MAX_IMPORT_BYTES: usize = 524_288;
@@ -306,31 +305,28 @@ pub fn format_intervals_json(result: &RipsPersistenceResult) -> Result<String, S
 /// Asynchronous channel state for non-blocking client-side open/save file dialogs.
 #[derive(Default)]
 pub struct PendingIoTasks {
-    open_rx: Option<Receiver<Result<(String, String), String>>>,
-    save_rx: Option<Receiver<Result<String, String>>>,
+    open_rx: FileDialogChannel<Result<(String, String), String>>,
+    save_rx: FileDialogChannel<Result<String, String>>,
 }
 
 impl PendingIoTasks {
     /// Launches a local `.csv`, `.tsv`, or `.json` file picker via [`spawn_open_file_dialog`].
     pub fn trigger_point_cloud_open(&mut self) {
-        let (tx, rx) = channel();
         let cfg = OpenDialogConfig {
             filter_name: "Point Cloud (*.csv, *.tsv, *.json)",
             extensions: &["csv", "tsv", "json"],
             accept: ".csv,.tsv,.json,text/csv,text/tab-separated-values,application/json",
             read_error_prefix: "Failed to read point-cloud file",
         };
-        spawn_open_file_dialog(tx, cfg, |path| {
+        spawn_open_file_dialog(self.open_rx.start(), cfg, |path| {
             path.file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| "cloud.csv".to_string())
         });
-        self.open_rx = Some(rx);
     }
 
     /// Triggers a `.csv` download/save dialog for `result` via [`spawn_save_as_file_dialog`].
     pub fn trigger_intervals_csv_save(&mut self, result: &RipsPersistenceResult) {
-        let (tx, rx) = channel();
         let cfg = SaveAsDialogConfig {
             filter_name: "Persistence Intervals CSV (*.csv)",
             extensions: &["csv"],
@@ -339,13 +335,12 @@ impl PendingIoTasks {
         };
         let payload = format_intervals_csv(result);
         spawn_save_as_file_dialog(
-            tx,
+            self.save_rx.start(),
             cfg,
             "vietoris_rips_intervals.csv",
             payload,
             |_, name| format!("Saved persistence intervals to {name}"),
         );
-        self.save_rx = Some(rx);
     }
 
     /// Triggers a `.json` download/save dialog for `result` via [`spawn_save_as_file_dialog`].
@@ -354,7 +349,6 @@ impl PendingIoTasks {
         result: &RipsPersistenceResult,
     ) -> Result<(), String> {
         let payload = format_intervals_json(result)?;
-        let (tx, rx) = channel();
         let cfg = SaveAsDialogConfig {
             filter_name: "Persistence Intervals JSON (*.json)",
             extensions: &["json"],
@@ -362,46 +356,23 @@ impl PendingIoTasks {
             write_error_prefix: "Failed to save intervals JSON",
         };
         spawn_save_as_file_dialog(
-            tx,
+            self.save_rx.start(),
             cfg,
             "vietoris_rips_intervals.json",
             payload,
             |_, name| format!("Saved persistence intervals to {name}"),
         );
-        self.save_rx = Some(rx);
         Ok(())
     }
 
     /// Polls any completed file-open outcome without blocking the UI thread.
     pub fn poll_open(&mut self) -> Option<Result<(String, String), String>> {
-        let rx = self.open_rx.as_ref()?;
-        match rx.try_recv() {
-            Ok(outcome) => {
-                self.open_rx = None;
-                Some(outcome)
-            }
-            Err(std::sync::mpsc::TryRecvError::Empty) => None,
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                self.open_rx = None;
-                None
-            }
-        }
+        self.open_rx.poll()
     }
 
     /// Polls any completed interval-save outcome without blocking the UI thread.
     pub fn poll_save(&mut self) -> Option<Result<String, String>> {
-        let rx = self.save_rx.as_ref()?;
-        match rx.try_recv() {
-            Ok(outcome) => {
-                self.save_rx = None;
-                Some(outcome)
-            }
-            Err(std::sync::mpsc::TryRecvError::Empty) => None,
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                self.save_rx = None;
-                None
-            }
-        }
+        self.save_rx.poll()
     }
 }
 

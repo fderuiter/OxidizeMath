@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 #[cfg(feature = "analytics")]
+use crate::framework::InteractiveToolExt;
 use super::market_devig::MarketDeviggingTool;
 #[cfg(feature = "analytics")]
 use super::market_execution::{ExecutionCalculatorMode, MarketExecutionTool};
@@ -52,7 +53,7 @@ fn run_export_frame(framework: &mut SimulationFramework, format: ExportFormat) {
     };
     let _ = ctx.run(raw_input, |ctx| {
         egui_plot::clear_last_plot_datasets();
-        framework.show_export_modal = true;
+        framework.export.show_modal = true;
         framework.queue_export(format);
         framework.show(ctx, "financial_math_test");
     });
@@ -98,19 +99,19 @@ fn test_financial_math_workbenches_deferred_csv_json_png_svg_exports() {
         fw.active_tool = Some((meta.build)());
 
         run_export_frame(&mut fw, ExportFormat::Csv);
-        let csv = fw.export_queue.last_exported_content.as_deref();
+        let csv = fw.export.queue.last_exported_content.as_deref();
         assert!(
             csv.is_some_and(|s| s.lines().count() >= 5),
             "Short CSV for {id}"
         );
 
         run_export_frame(&mut fw, ExportFormat::Json);
-        let json = fw.export_queue.last_exported_content.as_deref();
+        let json = fw.export.queue.last_exported_content.as_deref();
         assert!(json.is_some_and(|s| serde_json::from_str::<serde_json::Value>(s).is_ok()));
 
         run_export_frame(&mut fw, ExportFormat::Png);
         let png = fw
-            .export_queue
+            .export.queue
             .last_exported_bytes
             .as_deref()
             .expect("PNG exported");
@@ -129,7 +130,7 @@ fn test_financial_math_workbenches_deferred_csv_json_png_svg_exports() {
 
         run_export_frame(&mut fw, ExportFormat::Svg);
         assert!(fw
-            .export_queue
+            .export.queue
             .last_exported_content
             .as_deref()
             .is_some_and(|s| s.contains("<svg")));
@@ -144,7 +145,7 @@ fn test_market_devigger_renders_1x2_and_6way_simplex_guard_with_exports() {
 
     run_export_frame(&mut framework, ExportFormat::Csv);
     let csv = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .clone()
         .expect("CSV exported");
@@ -153,7 +154,7 @@ fn test_market_devigger_renders_1x2_and_6way_simplex_guard_with_exports() {
 
     run_export_frame(&mut framework, ExportFormat::Png);
     let png = framework
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .clone()
         .expect("PNG exported");
@@ -172,7 +173,7 @@ fn test_market_devigger_renders_1x2_and_6way_simplex_guard_with_exports() {
     framework.active_tool = Some(Box::new(six_way));
     run_export_frame(&mut framework, ExportFormat::Svg);
     let svg = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .clone()
         .expect("SVG exported");
@@ -205,7 +206,7 @@ fn test_market_execution_renders_all_four_modes_and_exports_figures() {
         framework.active_tool = Some(Box::new(tool));
         run_export_frame(&mut framework, ExportFormat::Png);
         let png = framework
-            .export_queue
+            .export.queue
             .last_exported_bytes
             .clone()
             .expect("execution PNG exported");

@@ -4,6 +4,7 @@
 #![cfg(feature = "physics")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::async_sim::unified::{UnifiedModel, UnifiedSimTool};
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::recovery::FiniteStateGuard;
@@ -416,12 +417,12 @@ fn export_tool_png(tool: Box<dyn InteractiveTool>, path: &str) {
     };
     let _ = ctx.run(raw, |ctx| {
         egui_plot::clear_last_plot_datasets();
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(crate::framework::export_queue::ExportFormat::Png);
         fw.show(ctx, "brush_export_fw");
     });
     let png = fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .expect("sculpted PNG bytes");
     let pixels =

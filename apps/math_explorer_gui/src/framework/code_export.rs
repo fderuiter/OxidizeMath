@@ -137,17 +137,17 @@ pub(in crate::framework) fn copy_code_payload_to_clipboard(
     if let Some(egui_ctx) = ctx {
         egui_ctx.copy_text(content.clone());
     }
-    let res = if let Some(ref writer) = fw.export_queue.custom_clipboard_writer {
+    let res = if let Some(ref writer) = fw.export.queue.custom_clipboard_writer {
         writer(&content)
     } else {
         crate::framework::export_shader::write_system_text_clipboard(fw, label, "", &content, ctx)
     };
     match res {
         Ok(()) => {
-            fw.export_queue.last_exported_content = Some(content.clone());
-            fw.export_queue.last_clipboard_content = Some(content);
+            fw.export.queue.last_exported_content = Some(content.clone());
+            fw.export.queue.last_clipboard_content = Some(content);
             let msg = if cfg!(target_arch = "wasm32")
-                && fw.export_queue.custom_clipboard_writer.is_none()
+                && fw.export.queue.custom_clipboard_writer.is_none()
             {
                 format!("Copying {label} to clipboard...")
             } else {

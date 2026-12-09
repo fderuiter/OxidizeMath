@@ -329,28 +329,6 @@ impl InteractiveTool for FavoritismTool {
         "favoritism"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let sorted = self.sorted_children();
-        if sorted.is_empty() {
-            return Vec::new();
-        }
-        let points: Vec<[f64; 2]> = sorted
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.score.is_finite())
-            .map(|(i, c)| [i as f64, c.score])
-            .collect();
-        if points.is_empty() {
-            Vec::new()
-        } else {
-            vec![("Favoritism Scores".to_string(), points)]
-        }
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_family_list_panel(ui);
         self.render_leaderboard_panel(ui);
@@ -361,6 +339,20 @@ impl InteractiveTool for FavoritismTool {
         &self.theory
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for FavoritismTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for FavoritismTool {
     fn state_revision(&self) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.children.len().hash(&mut h);
@@ -398,5 +390,29 @@ impl InteractiveTool for FavoritismTool {
             clamp_selected_child_index(parsed.selected_child_index, self.children.len());
         self.new_child_name = parsed.new_child_name;
         Ok(())
+    }
+}
+
+impl crate::framework::ToolExporter for FavoritismTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let sorted = self.sorted_children();
+        if sorted.is_empty() {
+            return Vec::new();
+        }
+        let points: Vec<[f64; 2]> = sorted
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.score.is_finite())
+            .map(|(i, c)| [i as f64, c.score])
+            .collect();
+        if points.is_empty() {
+            Vec::new()
+        } else {
+            vec![("Favoritism Scores".to_string(), points)]
+        }
     }
 }

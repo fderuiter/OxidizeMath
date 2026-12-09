@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::atlas::{onsager_critical_temp, IsingAtlasRegime, IsingCartographer};
 use super::challenge::{
     IsingChallengeWorkspace, CHALLENGE_FERMI_PD_NUCLEATION, CHALLENGE_ISING_DROPLET_NUCLEATION,

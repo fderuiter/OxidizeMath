@@ -6,7 +6,6 @@ use crate::web_io::{spawn_save_as_file_dialog, SaveAsDialogConfig};
 use eframe::egui;
 use egui_plot::export::{copy_text_to_clipboard, escape_csv_field};
 use egui_plot::{ExportPrimitive, PlotPoint};
-use std::sync::mpsc::channel;
 
 fn to_pairs(pts: &[PlotPoint]) -> Vec<[f64; 2]> {
     pts.iter().map(|p| [p.x, p.y]).collect()
@@ -111,9 +110,7 @@ impl BetSizeCalculatorTool {
     }
 
     pub(super) fn poll_save_channel(&mut self, ctx: &egui::Context) {
-        let outcome = self.save_rx.as_ref().and_then(|rx| rx.try_recv().ok());
-        if let Some(res) = outcome {
-            self.save_rx = None;
+        if let Some(res) = self.save_rx.poll_with_repaint(ctx) {
             match res {
                 Ok(msg) => {
                     announce_live_status(ctx, &msg);
@@ -148,8 +145,7 @@ impl BetSizeCalculatorTool {
     }
 
     pub(super) fn save_sizing_file(&mut self, markdown: bool) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
+        let tx = self.save_rx.start();
         if markdown {
             spawn_save_as_file_dialog(
                 tx,

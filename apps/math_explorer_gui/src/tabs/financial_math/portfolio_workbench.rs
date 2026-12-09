@@ -2,7 +2,7 @@
 
 use crate::framework::{ExportCapabilities, InteractiveTool};
 use eframe::egui;
-use std::sync::mpsc::Receiver;
+use crate::web_io::FileDialogChannel;
 
 #[path = "portfolio_workbench/engine.rs"]
 pub(crate) mod engine;
@@ -32,8 +32,8 @@ pub struct PortfolioCopulaWorkbenchTool {
     pub(crate) copula_cache: CopulaEngineCache,
     pub(crate) ou_cache: OuEngineCache,
     pub(crate) bsm_cache: BsmEngineCache,
-    pub(crate) open_rx: Option<Receiver<Result<(String, String), String>>>,
-    pub(crate) save_rx: Option<Receiver<Result<String, String>>>,
+    pub(crate) open_rx: FileDialogChannel<Result<(String, String), String>>,
+    pub(crate) save_rx: FileDialogChannel<Result<String, String>>,
     pub(crate) io_status: Option<(String, bool)>,
 }
 
@@ -46,8 +46,8 @@ impl Default for PortfolioCopulaWorkbenchTool {
             copula_cache: CopulaEngineCache::default(),
             ou_cache: OuEngineCache::default(),
             bsm_cache: BsmEngineCache::default(),
-            open_rx: None,
-            save_rx: None,
+            open_rx: FileDialogChannel::new(),
+            save_rx: FileDialogChannel::new(),
             io_status: None,
         };
         tool.recalculate_all();
@@ -114,34 +114,33 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
         "financial_math"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.poll_io_channels(parent_ui.ctx());
+        let panel_id =
+            crate::framework::scoped_panel_id(parent_ui, "portfolio_copula_workbench_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            self.show_controls_panel(ui);
+        });
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_main_workbench(ui);
+        });
     }
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_view_datasets()
-            .into_iter()
-            .filter(|(_, pts)| !pts.is_empty())
-            .collect()
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
     }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let mut obs = Vec::with_capacity(6);
-        if let Some(ref sol) = self.kelly_cache.cov_kelly {
-            obs.push(("cov_kelly_leverage", sol.metrics.gross_leverage));
-            obs.push(("cov_kelly_excess_growth", sol.metrics.excess_log_growth));
-        }
-        if let Some(t) = self.kelly_cache.cov_sim_tail {
-            obs.push(("cvar_95_usd", t.cvar_95));
-        }
-        obs.push(("copula_crash_prob", self.copula_cache.active_crash_prob));
-        obs.push((
-            "copula_crash_multiplier",
-            self.copula_cache.crash_multiplier,
-        ));
-        obs
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
+impl crate::framework::ToolCapabilitiesMut for PortfolioCopulaWorkbenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for PortfolioCopulaWorkbenchTool {
     fn has_finite_parameters(&self) -> bool {
         self.state.has_finite_parameters()
     }
@@ -195,17 +194,37 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
         self.recalculate_all();
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.poll_io_channels(parent_ui.ctx());
-        let panel_id =
-            crate::framework::scoped_panel_id(parent_ui, "portfolio_copula_workbench_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            self.show_controls_panel(ui);
-        });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_main_workbench(ui);
-        });
+impl crate::framework::ToolChallengeHost for PortfolioCopulaWorkbenchTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let mut obs = Vec::with_capacity(6);
+        if let Some(ref sol) = self.kelly_cache.cov_kelly {
+            obs.push(("cov_kelly_leverage", sol.metrics.gross_leverage));
+            obs.push(("cov_kelly_excess_growth", sol.metrics.excess_log_growth));
+        }
+        if let Some(t) = self.kelly_cache.cov_sim_tail {
+            obs.push(("cvar_95_usd", t.cvar_95));
+        }
+        obs.push(("copula_crash_prob", self.copula_cache.active_crash_prob));
+        obs.push((
+            "copula_crash_multiplier",
+            self.copula_cache.crash_multiplier,
+        ));
+        obs
+    }
+}
+
+impl crate::framework::ToolExporter for PortfolioCopulaWorkbenchTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_view_datasets()
+            .into_iter()
+            .filter(|(_, pts)| !pts.is_empty())
+            .collect()
     }
 }
 

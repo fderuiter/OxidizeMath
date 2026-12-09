@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::web_io::PlatformInstant;
 use std::time::Duration;
@@ -347,6 +348,20 @@ impl crate::framework::InteractiveTool for MockUrlTool {
     fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
         self
     }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for MockUrlTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for MockUrlTool {
     fn save_state(&self) -> Option<String> {
         self.url_payload.clone()
     }

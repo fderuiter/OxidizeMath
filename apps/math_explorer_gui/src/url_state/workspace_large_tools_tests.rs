@@ -3,6 +3,7 @@
 #![cfg(feature = "applied")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{
     last_replaced_browser_fragment, take_last_copied_share_url, UrlSyncController,
     MAX_DECODED_URL_STATE_BYTES, MAX_DECODED_WORKSPACE_URL_BYTES, MAX_URL_FRAGMENT_BYTES,

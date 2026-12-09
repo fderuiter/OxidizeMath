@@ -4,6 +4,7 @@
 mod isolation_and_bounds;
 
 #[cfg(feature = "pure_math")]
+use crate::framework::InteractiveToolExt;
 use super::*;
 #[cfg(feature = "pure_math")]
 use crate::framework::InteractiveTool;
@@ -50,7 +51,7 @@ pub(super) fn pane_tool_ref<T: 'static>(app: &mut MathExplorerApp, pane: usize) 
     app.pane_tab_mut(pane)
         .and_then(|t| t.framework())
         .and_then(|fw| fw.active_tool.as_deref())
-        .and_then(InteractiveTool::as_any)
+        .and_then(InteractiveToolExt::as_any)
         .and_then(|a| a.downcast_ref::<T>())
         .expect("downcast pane tool ref")
 }
@@ -60,7 +61,7 @@ pub(super) fn pane_tool_mut<T: 'static>(app: &mut MathExplorerApp, pane: usize) 
     app.pane_tab_mut(pane)
         .and_then(|t| t.framework_mut())
         .and_then(|fw| fw.active_tool.as_deref_mut())
-        .and_then(InteractiveTool::as_any_mut)
+        .and_then(InteractiveToolExt::as_any_mut)
         .and_then(|a| a.downcast_mut::<T>())
         .expect("downcast pane tool mut")
 }

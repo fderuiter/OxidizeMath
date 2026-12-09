@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::io::{
     format_intervals_csv, format_intervals_json, parse_point_cloud_text, IntervalExportRow,
     MAX_IMPORT_BYTES, MAX_VIETORIS_RIPS_POINTS,

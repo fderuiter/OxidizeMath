@@ -4,6 +4,7 @@
 //! Unit and 1,000-step zero-allocation verification tests for relativistic Doppler, synchrotron
 //! beaming, and horizon-guard sonification in `relativity_astrophysics`.
 
+use crate::framework::InteractiveToolExt;
 use verified_engine::engine::VerifiedEngine;
 
 use super::frame::{WaveformPreset, LIMITER_CEILING_LINEAR};
@@ -127,7 +128,7 @@ fn verify_tool_wav_and_settings(domain: &str, tool_id: &str) {
     std::fs::create_dir_all(&sub_dir).expect("create temp wav dir");
 
     let mut fw = SimulationFramework::new(domain);
-    fw.export_queue.destination_dir = Some(sub_dir.clone());
+    fw.export.queue.destination_dir = Some(sub_dir.clone());
     assert!(fw.select_tool_by_name(tool_id) && fw.is_audio_muted());
     fw.set_acoustic_settings(custom);
 

@@ -2,6 +2,7 @@
 // [cite:hurwitz_kronecker]
 // [cite:modular_polynomials_review]
 
+use crate::framework::InteractiveToolExt;
 use super::atlas::WeierstrassRegimeCartographer;
 use super::chord_tangent_canvas::{fmt_fp_pt, fmt_real_pt};
 use super::chord_tangent_tool::{

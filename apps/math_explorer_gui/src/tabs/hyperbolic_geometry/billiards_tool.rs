@@ -137,12 +137,35 @@ impl InteractiveTool for HyperbolicBilliardsTool {
         self
     }
 
-    fn state_revision(&self) -> u64 {
-        self.revision
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_billiards_tool(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for HyperbolicBilliardsTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for HyperbolicBilliardsTool {
     fn focused_canvas_id(&self) -> Option<egui::Id> {
         self.last_canvas_id
+    }
+}
+
+impl crate::framework::ToolPersistence for HyperbolicBilliardsTool {
+    fn state_revision(&self) -> u64 {
+        self.revision
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -254,11 +277,9 @@ impl InteractiveTool for HyperbolicBilliardsTool {
         self.is_playing = false;
         self.rebuild_system(true)
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_billiards_tool(ui);
-    }
-
+impl crate::framework::ToolExporter for HyperbolicBilliardsTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -270,17 +291,11 @@ impl InteractiveTool for HyperbolicBilliardsTool {
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         egui_plot::export_primitives::datasets_to_primitives(&self.export_datasets())
     }
+}
 
+impl crate::framework::ToolStepping for HyperbolicBilliardsTool {
     fn step_simulation(&mut self) {
         self.system.step(self.step_ds);
-    }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

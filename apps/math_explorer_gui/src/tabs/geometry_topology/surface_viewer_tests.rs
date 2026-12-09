@@ -19,18 +19,18 @@ fn test_surface_viewer_deferred_obj_stl_ply_exports_and_live_announcements() {
         fw.queue_export(ExportFormat::Obj);
         fw.show(sub_ctx, "surface_obj_audit");
     });
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(all_announcements().iter().any(|(msg, prio)| {
         msg.contains("Wavefront OBJ Mesh saved successfully") && prio == "polite"
     }));
 
     clear_test_announcements();
     let _ = ctx.run(egui::RawInput::default(), |sub_ctx| {
-        fw.export_queue
+        fw.export.queue
             .push_target(ExportFormat::Obj, ExportTarget::Clipboard);
         fw.show(sub_ctx, "surface_obj_clipboard_audit");
     });
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Warning);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Warning);
     assert!(all_announcements()
         .iter()
         .any(|(_, prio)| prio == "assertive"));

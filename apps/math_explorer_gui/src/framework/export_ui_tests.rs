@@ -40,6 +40,20 @@ impl InteractiveTool for CustomExportTool {
         &self.theory
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { exporter: Some(self), stepping: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for CustomExportTool {
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolExporter for CustomExportTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let step = self.steps.load(Ordering::SeqCst) as f64;
         vec![(
@@ -58,7 +72,9 @@ impl InteractiveTool for CustomExportTool {
             ..Default::default()
         })
     }
+}
 
+impl crate::framework::ToolStepping for CustomExportTool {
     fn step_simulation(&mut self) {
         self.steps.fetch_add(1, Ordering::SeqCst);
     }
@@ -159,20 +175,20 @@ fn test_framework_custom_figure_options_and_slug_filenames() {
         steps,
     }));
 
-    assert!(!framework.show_export_modal);
+    assert!(!framework.export.show_modal);
     assert!(framework.export.export_bg_dark);
 
     super::export_modal_host::open_export_modal_for_active_tool(&mut framework);
-    assert!(framework.show_export_modal);
-    assert_eq!(framework.export_options.width, 640);
-    assert_eq!(framework.export_options.height, 480);
+    assert!(framework.export.show_modal);
+    assert_eq!(framework.export.options.width, 640);
+    assert_eq!(framework.export.options.height, 480);
     assert_eq!(
-        framework.export_options.aspect_ratio,
+        framework.export.options.aspect_ratio,
         egui_plot::export::AspectRatioOption::Free
     );
     assert!(!framework.export.export_bg_dark);
-    assert!(framework.export_options.log_x);
-    assert!(!framework.export_options.log_y);
+    assert!(framework.export.options.log_x);
+    assert!(!framework.export.options.log_y);
 
     let (png, svg, gif) =
         crate::framework::export_modal_host::export_filenames_for_tool("Custom Wave Solver");
@@ -192,7 +208,7 @@ fn test_framework_unified_modal_gif_sampling_and_close_button() {
         theory: MockTheory,
         steps: Arc::clone(&steps),
     }));
-    framework.export_gif_frames = 5;
+    framework.export.gif_frames = 5;
 
     let screen_rect = Some(egui::Rect::from_min_size(
         egui::Pos2::ZERO,
@@ -209,7 +225,7 @@ fn test_framework_unified_modal_gif_sampling_and_close_button() {
     assert!(has_ak_text(&out1, "Copy CSV"));
     let open_btn = find_ak_button_center(&out1, "Export PNG Image");
     let out_open = click_framework_button(&ctx, &mut framework, open_btn, "sim_modal_test");
-    assert!(framework.show_export_modal);
+    assert!(framework.export.show_modal);
     assert!(has_ak_text(&out_open, "Offscreen High-Res Render Settings"));
     assert!(has_ak_text(&out_open, "Target Canvas Size: 640 x 480 px"));
 
@@ -232,13 +248,13 @@ fn test_framework_unified_modal_gif_sampling_and_close_button() {
     }
     assert!(framework.active_gif_progress().is_none());
     assert_eq!(
-        framework.export_status_message.as_deref(),
+        framework.export.status_message.as_deref(),
         Some("GIF animation saved successfully.")
     );
 
     let close_btn = find_ak_button_center(&out_gif, "Close");
     let _ = click_framework_button(&ctx, &mut framework, close_btn, "sim_modal_test");
-    assert!(!framework.show_export_modal);
+    assert!(!framework.export.show_modal);
 }
 
 #[test]
@@ -246,7 +262,7 @@ fn test_framework_polls_scoped_clipboard_status_when_modal_closed() {
     let ctx = egui::Context::default();
     let mut framework_a = SimulationFramework::new("non_existent_domain_xyz");
     let framework_b = SimulationFramework::new("non_existent_domain_xyz");
-    assert!(!framework_a.show_export_modal);
+    assert!(!framework_a.export.show_modal);
 
     let scope_a = super::export_modal_host::export_modal_scope_id(&framework_a, "shared_domain");
     let scope_b = super::export_modal_host::export_modal_scope_id(&framework_b, "shared_domain");
@@ -267,7 +283,7 @@ fn test_framework_polls_scoped_clipboard_status_when_modal_closed() {
     });
 
     assert_eq!(
-        framework_a.export_status_message.as_deref(),
+        framework_a.export.status_message.as_deref(),
         Some("Copied plot image to clipboard!")
     );
     assert!(ctx
@@ -388,14 +404,14 @@ fn test_export_toast_buttons_announce_and_dismiss_on_escape() {
     }));
 
     for (is_error, expected) in [(false, "Dismiss notification"), (true, "Dismiss warning")] {
-        framework.export_queue.status = Some(crate::framework::ActionBarExportStatus {
+        framework.export.queue.status = Some(crate::framework::ActionBarExportStatus {
             message: "Toast".to_string(),
             is_error,
             expires_at_time: Some(999.0),
         });
         assert_framework_hover_and_escape(&ctx, &mut framework, "toast_a11y", "✖", expected);
     }
-    framework.export_queue.status = None;
+    framework.export.queue.status = None;
 
     framework.persistence.preset_dialog.toast_info = Some("Preset loaded".to_string());
     assert_framework_hover_and_escape(

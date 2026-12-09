@@ -2,6 +2,7 @@
 
 // [cite:graph_parameters_rust]
 
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 
 use super::*;
@@ -244,7 +245,7 @@ fn test_all_four_starter_presets_load_and_export_svg_png_csv_json() {
             .unwrap_or_else(|| panic!("Missing starter preset '{expected_title}'"));
 
         let mut framework = SimulationFramework::new("analysis");
-        framework.export_queue.destination_dir = Some(temp_dir.clone());
+        framework.export.queue.destination_dir = Some(temp_dir.clone());
         framework
             .apply_starter_card(
                 preset.title,
@@ -266,7 +267,7 @@ fn test_all_four_starter_presets_load_and_export_svg_png_csv_json() {
             framework.queue_export(fmt);
             let _ = ctx.run(raw_frame(), |ctx| framework.show(ctx, "analysis"));
             let filename = framework
-                .export_queue
+                .export.queue
                 .last_exported_filename
                 .as_ref()
                 .expect("Export filename recorded");

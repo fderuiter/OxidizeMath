@@ -261,6 +261,22 @@ impl InteractiveTool for ParetoWorkbenchTool {
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.render_pareto_inside(parent_ui);
     }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for ParetoWorkbenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for ParetoWorkbenchTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -286,6 +302,21 @@ impl InteractiveTool for ParetoWorkbenchTool {
         self.recompute();
         true
     }
+}
+
+impl crate::framework::ToolChallengeHost for ParetoWorkbenchTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("epsilon_points", self.epsilon_front.len() as f64),
+            ("weighted_points", self.weighted_front.len() as f64),
+        ]
+    }
+    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
+        self.callouts.sync_specs(specs);
+    }
+}
+
+impl crate::framework::ToolExporter for ParetoWorkbenchTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -306,14 +337,5 @@ impl InteractiveTool for ParetoWorkbenchTool {
                     .collect(),
             ),
         ]
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("epsilon_points", self.epsilon_front.len() as f64),
-            ("weighted_points", self.weighted_front.len() as f64),
-        ]
-    }
-    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
-        self.callouts.sync_specs(specs);
     }
 }

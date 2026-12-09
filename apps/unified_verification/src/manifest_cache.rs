@@ -41,32 +41,79 @@ pub(crate) fn resolve_workspace_path(rel: &str) -> PathBuf {
     resolve_workspace_path_from(&workspace_root_dir(), rel)
 }
 
-/// RAII guard that temporarily switches the working directory to [`workspace_root_dir`]
-/// when invoked from a workspace member crate directory, restoring the original directory on drop.
-pub(crate) struct WorkspaceRootGuard {
-    prev_dir: Option<PathBuf>,
+/// Explicit workspace root and discovered member list passed across verification checks
+/// without mutating process-global working directory state.
+#[derive(Clone, Debug)]
+pub struct WorkspaceContext {
+    root: PathBuf,
+    members: Vec<String>,
 }
 
-impl WorkspaceRootGuard {
-    pub(crate) fn enter() -> Self {
-        let root = workspace_root_dir();
-        if root == Path::new(".") {
-            return Self { prev_dir: None };
+impl WorkspaceContext {
+    /// Discovers the active workspace root and member list from the current directory.
+    #[must_use]
+    pub fn discover() -> Self {
+        let (root, members) = discover_workspace();
+        Self { root, members }
+    }
+
+    /// Constructs a [`WorkspaceContext`] rooted at an explicit directory path, discovering
+    /// `[workspace].members` from `<root>/Cargo.toml` when present.
+    #[must_use]
+    pub fn from_root(root: impl Into<PathBuf>) -> Self {
+        let root = root.into();
+        let members = read_workspace_members_in_dir(&root);
+        Self { root, members }
+    }
+
+    /// Constructs a [`WorkspaceContext`] with an explicit root path and member list.
+    #[must_use]
+    pub fn with_members(root: impl Into<PathBuf>, members: Vec<String>) -> Self {
+        Self {
+            root: root.into(),
+            members,
         }
-        let prev_dir = std::env::current_dir().ok();
-        if std::env::set_current_dir(&root).is_err() {
-            return Self { prev_dir: None };
-        }
-        Self { prev_dir }
+    }
+
+    /// Returns the workspace root directory.
+    #[must_use]
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// Returns the workspace member relative paths.
+    #[must_use]
+    pub fn members(&self) -> &[String] {
+        &self.members
+    }
+
+    /// Resolves a workspace-relative path against [`Self::root`].
+    #[must_use]
+    pub fn resolve(&self, rel: &str) -> PathBuf {
+        resolve_workspace_path_from(&self.root, rel)
     }
 }
 
-impl Drop for WorkspaceRootGuard {
-    fn drop(&mut self) {
-        if let Some(prev) = &self.prev_dir {
-            let _ = std::env::set_current_dir(prev);
-        }
-    }
+/// Reads `[workspace].members` from `<workspace_root>/Cargo.toml` without changing CWD.
+pub(crate) fn read_workspace_members_in_dir(workspace_root: &Path) -> Vec<String> {
+    let manifest_path = resolve_workspace_path_from(workspace_root, "Cargo.toml");
+    let Ok(content) = fs::read_to_string(&manifest_path) else {
+        return Vec::new();
+    };
+    let Ok(parsed) = toml::from_str::<toml::Value>(&content) else {
+        return Vec::new();
+    };
+    parsed
+        .get("workspace")
+        .and_then(|w| w.get("members"))
+        .and_then(toml::Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(toml::Value::as_str)
+                .map(ToString::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Cached UTF-8 source text and parsed `toml::Value` for a `Cargo.toml` manifest.

@@ -309,51 +309,24 @@ impl WinRatioWorkbenchTool {
 }
 
 impl InteractiveTool for WinRatioWorkbenchTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-    fn name(&self) -> &'static str {
-        "Win Ratio Workbench"
-    }
-    fn domain(&self) -> &'static str {
-        "clinical_trials"
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable { self }
+    fn name(&self) -> &'static str { "Win Ratio Workbench" }
+    fn domain(&self) -> &'static str { "clinical_trials" }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id)
+            .min_width(310.0)
+            .show_inside(ui, |ui| self.render_side_controls(ui));
+        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_plot(ui));
     }
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        if self.active_view == WinRatioView::WeibullSimulator {
-            if let Some(sim) = &self.weibull_eval {
-                return vec![
-                    ("Control Survival S0(t)".into(), sim.s0_curve.clone()),
-                    ("Treatment Survival S1(t)".into(), sim.s1_curve.clone()),
-                    ("Probability Win Ratio PR(t)".into(), sim.pr_curve.clone()),
-                ];
-            }
-        }
-        let Some(eval) = &self.cohort_eval else {
-            return Vec::new();
-        };
-        let map_pts = |f: fn(
-            &math_explorer::medicine::win_ratio::pair_comparison::TierOutcomeCounts,
-        ) -> usize| {
-            eval.tiers
-                .iter()
-                .enumerate()
-                .map(|(i, c)| [(i + 1) as f64, f(c) as f64])
-                .collect()
-        };
-        vec![
-            ("Treatment Wins".into(), map_pts(|c| c.wins)),
-            ("Treatment Losses".into(), map_pts(|c| c.losses)),
-            ("Unresolved Ties".into(), map_pts(|c| c.ties)),
-        ]
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.weibull_cfg.is_valid() && self.tier_specs.iter().all(TierSpec::is_valid)
-    }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
+impl crate::framework::ToolCapabilitiesMut for WinRatioWorkbenchTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } }
+impl crate::framework::ToolPersistence for WinRatioWorkbenchTool {
+    fn has_finite_parameters(&self) -> bool { self.weibull_cfg.is_valid() && self.tier_specs.iter().all(TierSpec::is_valid) }
 
     fn url_state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
@@ -412,13 +385,37 @@ impl InteractiveTool for WinRatioWorkbenchTool {
     fn state_bounds(&self) -> ToolStateBounds {
         ToolStateBounds::DEFAULT
     }
+}
+impl crate::framework::ToolExporter for WinRatioWorkbenchTool {
+    fn export_capabilities(&self) -> ExportCapabilities { ExportCapabilities::plot() }
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id)
-            .min_width(310.0)
-            .show_inside(ui, |ui| self.render_side_controls(ui));
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_plot(ui));
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        if self.active_view == WinRatioView::WeibullSimulator {
+            if let Some(sim) = &self.weibull_eval {
+                return vec![
+                    ("Control Survival S0(t)".into(), sim.s0_curve.clone()),
+                    ("Treatment Survival S1(t)".into(), sim.s1_curve.clone()),
+                    ("Probability Win Ratio PR(t)".into(), sim.pr_curve.clone()),
+                ];
+            }
+        }
+        let Some(eval) = &self.cohort_eval else {
+            return Vec::new();
+        };
+        let map_pts = |f: fn(
+            &math_explorer::medicine::win_ratio::pair_comparison::TierOutcomeCounts,
+        ) -> usize| {
+            eval.tiers
+                .iter()
+                .enumerate()
+                .map(|(i, c)| [(i + 1) as f64, f(c) as f64])
+                .collect()
+        };
+        vec![
+            ("Treatment Wins".into(), map_pts(|c| c.wins)),
+            ("Treatment Losses".into(), map_pts(|c| c.losses)),
+            ("Unresolved Ties".into(), map_pts(|c| c.ties)),
+        ]
     }
 }
 

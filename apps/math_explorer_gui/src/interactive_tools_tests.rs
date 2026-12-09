@@ -1,5 +1,7 @@
+use crate::framework::InteractiveToolExt;
 #[cfg(test)]
 mod tests {
+    use crate::framework::InteractiveToolExt;
     #[cfg(any(
         feature = "ai",
         feature = "applied",
@@ -433,7 +435,7 @@ mod tests {
             r#"{"e0":0.5,"t":1.5,"a":1.2,"hbar":1.0,"m":0.8,"show_free_electron":true}"#,
         );
         let mut crystal = crate::tabs::solid_state::crystal_viewer::CrystalViewer::default();
-        assert!(crate::framework::InteractiveTool::try_load_state(
+        assert!(crate::framework::InteractiveToolExt::try_load_state(
             &mut crystal,
             r#"{"system":"SimpleCubic","lattice_constant":3.5,"yaw":0.75,"pitch":0.25,"zoom":60.0}"#
         )

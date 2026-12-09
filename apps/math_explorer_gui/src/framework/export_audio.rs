@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::export_ui::export_action_button;
 use super::{ExportCapabilities, ExportFormat, ExportStatusSeverity, SimulationFramework};
 use crate::audio::{
@@ -52,7 +53,7 @@ pub(in crate::framework) fn dispatch_wav_export(fw: &mut SimulationFramework) {
         fw.set_export_status(ExportStatusSeverity::Warning, caps.audio_disabled_reason);
         return;
     }
-    if fw.is_diverged {
+    if fw.recovery.is_diverged {
         fw.set_export_status(
             ExportStatusSeverity::Error,
             format!("Cannot export WAV audio while {tool_name} is in a diverged state."),

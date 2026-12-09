@@ -59,10 +59,28 @@ impl InteractiveTool for CalibrationWorkbenchTool {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if ui::draw_controls_panel(ui, &mut self.config, &self.evaluation) {
+            self.recompute();
+        }
+        plots::draw_workbench_plot(ui, &self.config, &self.evaluation);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for CalibrationWorkbenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for CalibrationWorkbenchTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -81,6 +99,21 @@ impl InteractiveTool for CalibrationWorkbenchTool {
         clamped
     }
 
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.config).ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let parsed: CalibrationWorkbenchConfig = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid calibration workbench state: {e}"))?;
+        parsed.validate()?;
+        self.config = parsed;
+        self.recompute();
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolChallengeHost for CalibrationWorkbenchTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         vec![
             ("raw_brier", self.evaluation.raw_metrics.brier),
@@ -94,25 +127,11 @@ impl InteractiveTool for CalibrationWorkbenchTool {
             ("mean_crps", self.evaluation.mean_cal_crps),
         ]
     }
+}
 
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.config).ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let parsed: CalibrationWorkbenchConfig = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid calibration workbench state: {e}"))?;
-        parsed.validate()?;
-        self.config = parsed;
-        self.recompute();
-        Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if ui::draw_controls_panel(ui, &mut self.config, &self.evaluation) {
-            self.recompute();
-        }
-        plots::draw_workbench_plot(ui, &self.config, &self.evaluation);
+impl crate::framework::ToolExporter for CalibrationWorkbenchTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 }
 

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::export::{format_kelly_rows_csv, format_kelly_rows_markdown};
 use super::*;
 use crate::framework::InteractiveTool;

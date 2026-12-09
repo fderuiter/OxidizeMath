@@ -2,6 +2,7 @@
 
 //! Unit, accessibility, URL hydration, and export tests for [`super::StochasticProcessesTab`].
 
+use crate::framework::InteractiveToolExt;
 use super::ctmc_queue_workbench::state::{ContinuousModelMode, PoissonVariant};
 use super::ctmc_queue_workbench::CtmcQueueWorkbenchTool;
 use super::dtmc_workbench::state::DtmcModelPreset;
@@ -171,16 +172,16 @@ fn test_stochastic_workbenches_url_share_and_deferred_exports() {
     ] {
         assert!(tab.select_tool_by_name(tool_id));
         let fw = tab.framework_mut().expect("framework");
-        fw.export_options.width = 480;
-        fw.export_options.height = 320;
+        fw.export.options.width = 480;
+        fw.export.options.height = 320;
         for fmt in [ExportFormat::Png, ExportFormat::Svg, ExportFormat::Csv] {
             let _ = ctx.run(test_raw_input(), |c| {
                 egui_plot::clear_last_plot_datasets();
-                fw.show_export_modal = true;
+                fw.export.show_modal = true;
                 fw.queue_export(fmt);
                 fw.show(c, "stochastic_export_test");
             });
-            assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+            assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         }
     }
 }

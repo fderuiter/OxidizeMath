@@ -13,8 +13,8 @@ use crate::presets::{
     DtmcStateKind, MarkovWorkbenchMode, MarkovWorkbenchPresetConfig, MAX_OBSERVATION_SEQUENCE_LEN,
 };
 use crate::web_io::{
-    spawn_open_file_dialog, spawn_save_as_file_dialog, OpenDialogConfig, PlatformInstant,
-    SaveAsDialogConfig,
+    spawn_open_file_dialog, spawn_save_as_file_dialog, FileDialogChannel, OpenDialogConfig,
+    PlatformInstant, SaveAsDialogConfig,
 };
 use eframe::egui;
 use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
@@ -23,7 +23,6 @@ use math_explorer::pure_math::statistics::markov::{
     StateType,
 };
 use oxidize_core::rng::OxidizeRng;
-use std::sync::mpsc::{channel, Receiver};
 
 const WORKBENCH_OPEN_CONFIG: OpenDialogConfig = OpenDialogConfig {
     filter_name: "Markov Sequence, Matrix, or Preset (.csv, .json)",
@@ -48,16 +47,14 @@ const JSON_SAVE_CONFIG: SaveAsDialogConfig = SaveAsDialogConfig {
 
 #[derive(Default)]
 pub(crate) struct WorkbenchIoState {
-    open_rx: Option<Receiver<Result<(String, String), String>>>,
-    save_rx: Option<Receiver<Result<String, String>>>,
+    open_rx: FileDialogChannel<Result<(String, String), String>>,
+    save_rx: FileDialogChannel<Result<String, String>>,
     pub status_message: Option<(bool, String)>,
 }
 
 impl WorkbenchIoState {
     pub(crate) fn trigger_import_dialog(&mut self) {
-        let (tx, rx) = channel();
-        self.open_rx = Some(rx);
-        spawn_open_file_dialog(tx, WORKBENCH_OPEN_CONFIG, |p| {
+        spawn_open_file_dialog(self.open_rx.start(), WORKBENCH_OPEN_CONFIG, |p| {
             p.file_name()
                 .and_then(|s| s.to_str())
                 .unwrap_or("markov_input")
@@ -66,14 +63,18 @@ impl WorkbenchIoState {
     }
 
     pub(crate) fn trigger_save_csv(&mut self, default_filename: &str, content: String) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
-        spawn_save_as_file_dialog(tx, CSV_SAVE_CONFIG, default_filename, content, |p, fb| {
-            p.file_name()
-                .and_then(|s| s.to_str())
-                .unwrap_or(fb)
-                .to_string()
-        });
+        spawn_save_as_file_dialog(
+            self.save_rx.start(),
+            CSV_SAVE_CONFIG,
+            default_filename,
+            content,
+            |p, fb| {
+                p.file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or(fb)
+                    .to_string()
+            },
+        );
     }
 
     pub(crate) fn trigger_save_json(
@@ -83,10 +84,8 @@ impl WorkbenchIoState {
     ) {
         match content {
             Ok(payload) => {
-                let (tx, rx) = channel();
-                self.save_rx = Some(rx);
                 spawn_save_as_file_dialog(
-                    tx,
+                    self.save_rx.start(),
                     JSON_SAVE_CONFIG,
                     default_filename,
                     payload,
@@ -121,8 +120,7 @@ pub(crate) fn dmatrix_to_rows(m: &DMatrix<f64>) -> Vec<Vec<f64>> {
 
 impl MarkovSequenceWorkbenchTool {
     pub(crate) fn poll_io(&mut self, ctx: &egui::Context) {
-        if let Some(Ok(outcome)) = self.io_state.open_rx.as_ref().map(Receiver::try_recv) {
-            self.io_state.open_rx = None;
+        if let Some(outcome) = self.io_state.open_rx.poll_with_repaint(ctx) {
             let status = match outcome {
                 Ok((name, raw)) => match self.import_file_str(&raw) {
                     Ok(summary) => (false, format!("Imported {name}: {summary}")),
@@ -131,15 +129,12 @@ impl MarkovSequenceWorkbenchTool {
                 Err(err) => (true, err),
             };
             self.io_state.status_message = Some(status);
-            ctx.request_repaint();
         }
-        if let Some(Ok(outcome)) = self.io_state.save_rx.as_ref().map(Receiver::try_recv) {
-            self.io_state.save_rx = None;
+        if let Some(outcome) = self.io_state.save_rx.poll_with_repaint(ctx) {
             self.io_state.status_message = Some(match outcome {
                 Ok(saved) => (false, format!("Exported Markov artifact: {saved}")),
                 Err(err) => (true, err),
             });
-            ctx.request_repaint();
         }
     }
 

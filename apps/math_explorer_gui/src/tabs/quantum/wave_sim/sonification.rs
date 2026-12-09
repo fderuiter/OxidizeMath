@@ -1,6 +1,7 @@
 //! Periodic-wave modal sonification helpers and WAV frame sampling for [`crate::tabs::quantum::wave_sim::WaveSimulatorTool`].
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{WaveRunner, WaveSimulatorTool};
 use std::sync::{atomic::AtomicUsize, Arc};
 
@@ -93,6 +94,7 @@ impl WaveSimulatorTool {
 
 #[cfg(test)]
 mod sonification_tests {
+    use crate::framework::InteractiveToolExt;
     use super::super::{WavePotentialPreset, WaveSimulatorTool};
     use crate::framework::InteractiveTool;
 

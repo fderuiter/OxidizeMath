@@ -96,10 +96,10 @@ pub(in crate::framework) fn open_export_modal_for_active_tool(fw: &mut Simulatio
     if let Some(tool) = &fw.active_tool {
         if let Some(custom_opts) = tool.export_figure_options() {
             fw.export.export_bg_dark = custom_opts.background_color != egui::Color32::WHITE;
-            fw.export_options = custom_opts;
+            fw.export.options = custom_opts;
         }
     }
-    fw.show_export_modal = true;
+    fw.export.show_modal = true;
 }
 
 pub(in crate::framework) fn export_filenames_for_tool(tool_name: &str) -> (String, String, String) {
@@ -140,7 +140,7 @@ pub(in crate::framework) fn show_export_modal_dialog(
     id_source: &str,
 ) {
     let scope_id = export_modal_scope_id(fw, id_source);
-    fw.session.sync_state.last_modal_scope_id = Some(scope_id);
+    fw.url_sync.sync_state.last_modal_scope_id = Some(scope_id);
     poll_export_modal_clipboard_status(fw, ctx, scope_id);
 
     let tool_name = fw
@@ -157,24 +157,24 @@ pub(in crate::framework) fn show_export_modal_dialog(
         gif_filename: &gif_filename,
     };
     let status_color = fw
-        .export_status_severity
+        .export.status_severity
         .palette_color(&ctx.style().visuals);
     let gif_progress = crate::framework::export_gif_job::active_gif_progress(fw);
     let mut cancel_gif_requested = false;
     let bindings = egui_plot::export_modal::ExportModalBindings {
-        open: &mut fw.show_export_modal,
-        options: &mut fw.export_options,
+        open: &mut fw.export.show_modal,
+        options: &mut fw.export.options,
         bg_dark: &mut fw.export.export_bg_dark,
         gif_fps: &mut fw.export.export_gif_fps,
-        gif_frames: &mut fw.export_gif_frames,
-        status_message: &mut fw.export_status_message,
+        gif_frames: &mut fw.export.gif_frames,
+        status_message: &mut fw.export.status_message,
         gif_job: None,
     };
     let mut source = FrameworkExportSource {
         active_tool: &mut fw.active_tool,
-        cached_tool_name: fw.session.sync_state.datasets_owner_tool,
+        cached_tool_name: fw.url_sync.sync_state.datasets_owner_tool,
         cached_plot_datasets: &fw.recovery.current_valid_plot_datasets,
-        export_queue: &mut fw.export_queue,
+        export_queue: &mut fw.export.queue,
         gif_progress,
         cancel_gif_requested: &mut cancel_gif_requested,
         status_color,

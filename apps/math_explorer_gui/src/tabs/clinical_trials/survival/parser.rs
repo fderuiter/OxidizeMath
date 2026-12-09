@@ -102,14 +102,6 @@ fn canonicalize_arm_label(raw: &str) -> String {
     }
 }
 
-fn split_fields(line: &str) -> Vec<&str> {
-    if line.contains('\t') {
-        line.split('\t').collect()
-    } else {
-        line.split(',').collect()
-    }
-}
-
 fn parse_survival_row(
     line_idx: usize,
     parts: &[&str],
@@ -236,18 +228,19 @@ fn parse_block_into(
     all_obs: &mut Vec<Observation>,
     arm_buckets: &mut Vec<ArmBucket>,
 ) -> Result<(), String> {
-    let cleaned = crate::web_io::strip_utf8_bom(raw_text);
+    let parsed_rows = crate::csv_reader::BoundedDelimitedReader::new()
+        .with_max_rows(math_commons::registry::MAX_ITERATIONS + 2)
+        .with_max_cols(16)
+        .parse_rows(raw_text)
+        .map_err(|e| format!("{err_prefix}{e}"))?;
     let mut saw_data_row = false;
     let mut header_order: Option<ThreeColOrder> = None;
     let (mut seen_two_col, mut seen_three_col) = (false, false);
     let mut rows: Vec<(usize, Vec<&str>)> = Vec::new();
 
-    for (line_idx, raw_line) in cleaned.lines().enumerate() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let parts = split_fields(line);
+    for parsed in &parsed_rows {
+        let line_idx = parsed.line_number - 1;
+        let parts: Vec<&str> = parsed.fields.iter().map(String::as_str).collect();
         if !saw_data_row && is_header_line(&parts) {
             saw_data_row = true;
             header_order = detect_header_three_col_order(&parts);

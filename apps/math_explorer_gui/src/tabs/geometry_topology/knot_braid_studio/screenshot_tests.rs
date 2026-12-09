@@ -1,5 +1,6 @@
 //! Headless software rasterizer verification generating PNG previews of `KnotBraidStudioTool`.
 
+use crate::framework::InteractiveToolExt;
 use super::presets::{
     BORROMEAN_RINGS_PRESET_JSON, CHIRAL_TREFOIL_PRESET_JSON, FIGURE_EIGHT_ISOTOPY_PRESET_JSON,
 };

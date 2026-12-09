@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::sculpt::{
     validate_rle_mask_entries, validate_sparse_potential_entries, OBSTACLES_RLE_KEY,
 };

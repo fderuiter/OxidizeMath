@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::accessibility::{announce_live_status, AccessibleHoverText};
 use crate::app::MathExplorerApp;
 use eframe::egui;

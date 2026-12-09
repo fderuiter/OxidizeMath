@@ -1,4 +1,5 @@
 #![cfg(feature = "physics")]
+use crate::framework::InteractiveToolExt;
 use super::advection::{
     MorphogenesisAdvectionState, MAX_MORPHO_VISCOSITY, MIN_MORPHO_VISCOSITY,
     PRESET_VORTEX_WAKE_MORPHOGENESIS,
@@ -381,19 +382,19 @@ fn assert_rendered_morpho_png(tab: &mut MorphogenesisTab) {
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
     let _ = ctx.run(raw_input(1360.0, 860.0, Vec::new()), |ctx| {
-        tab.framework.show_export_modal = true;
+        tab.framework.export.show_modal = true;
         tab.framework.queue_export(ExportFormat::Png);
         CentralPanel::default()
             .frame(Frame::NONE)
             .show(ctx, |ui| tab.show_inside(ui, &mut frame));
     });
     assert_eq!(
-        tab.framework.export_status_severity,
+        tab.framework.export.status_severity,
         ExportStatusSeverity::Success
     );
     let bytes = tab
         .framework
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_ref()
         .expect("exported PNG bytes");
@@ -402,7 +403,7 @@ fn assert_rendered_morpho_png(tab: &mut MorphogenesisTab) {
         .read_info()
         .expect("decode exported PNG");
     assert!(reader.info().width > 0 && reader.info().height > 0);
-    tab.framework.show_export_modal = false;
+    tab.framework.export.show_modal = false;
 }
 
 fn setup_vortex_wake_tab_for_cfl_test() -> MorphogenesisTab {

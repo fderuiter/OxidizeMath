@@ -25,6 +25,47 @@ impl InteractiveTool for OdeSolverTool {
         "analysis"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let mut changed = false;
+        self.sync_series_cache();
+
+        let sweeps_before =
+            crate::reflective_ui::slider::current_pass_active_sweep_count(parent_ui.ctx());
+        let panel_id = crate::framework::scoped_panel_id(parent_ui, "ode_controls");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            changed |=
+                crate::tabs::analysis::ode::ui::render_sidebar_controls(self, ui, sweeps_before);
+        });
+        self.sync_series_cache();
+
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.render_plot_canvas(ui, &mut changed);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for OdeSolverTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for OdeSolverTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.phase.focused_canvas
+    }
+}
+
+impl crate::framework::ToolPersistence for OdeSolverTool {
     fn state_revision(&self) -> u64 {
         self.compute_state_revision()
     }
@@ -48,26 +89,6 @@ impl InteractiveTool for OdeSolverTool {
             self.run_sensitivity_analysis(false);
         }
         applied
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.phase.focused_canvas
-    }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot_with_code().with_compute_shader()
-    }
-
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_ode_compute_wgsl()
-    }
-
-    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
-        self.build_code_artifact()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_full_export_datasets()
     }
 
     fn save_state(&self) -> Option<String> {
@@ -95,37 +116,29 @@ impl InteractiveTool for OdeSolverTool {
         FiniteStateGuard::clamp_parameters(self);
         true
     }
+}
 
+impl crate::framework::ToolExporter for OdeSolverTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot_with_code().with_compute_shader()
+    }
+
+    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
+        self.build_ode_compute_wgsl()
+    }
+
+    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
+        self.build_code_artifact()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_full_export_datasets()
+    }
+}
+
+impl crate::framework::ToolStepping for OdeSolverTool {
     fn set_suspended(&mut self, suspended: bool) {
         self.atlas.set_suspended(suspended);
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let mut changed = false;
-        self.sync_series_cache();
-
-        let sweeps_before =
-            crate::reflective_ui::slider::current_pass_active_sweep_count(parent_ui.ctx());
-        let panel_id = crate::framework::scoped_panel_id(parent_ui, "ode_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            changed |=
-                crate::tabs::analysis::ode::ui::render_sidebar_controls(self, ui, sweeps_before);
-        });
-        self.sync_series_cache();
-
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.render_plot_canvas(ui, &mut changed);
-        });
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

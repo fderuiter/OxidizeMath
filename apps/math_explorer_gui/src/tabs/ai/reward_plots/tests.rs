@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::SimulationRunner;
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;

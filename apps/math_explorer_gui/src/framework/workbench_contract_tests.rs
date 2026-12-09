@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::async_sim::atlas::AtlasTeleportEvent;
 use crate::framework::{InteractiveTool, ToolMetadata};
 

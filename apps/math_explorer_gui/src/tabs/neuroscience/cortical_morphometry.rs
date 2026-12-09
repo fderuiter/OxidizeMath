@@ -12,6 +12,7 @@ mod scene;
 #[path = "cortical_morphometry/ui.rs"]
 mod ui;
 
+use crate::framework::InteractiveToolExt;
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
 use eframe::egui;
@@ -295,18 +296,28 @@ impl InteractiveTool for CorticalMorphometryTool {
         "neuroscience"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.draw_side_panel(ui);
+        self.draw_viewport(ui);
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_colored_mesh_3d())
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
     }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_colored_mesh_3d().map(|cm| cm.mesh))
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
+impl crate::framework::ToolCapabilitiesMut for CorticalMorphometryTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for CorticalMorphometryTool {
     fn state_revision(&self) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.full_state_fingerprint().hash(&mut h);
@@ -344,15 +355,6 @@ impl InteractiveTool for CorticalMorphometryTool {
         true
     }
 
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("mean_thickness_mm", self.cache.mean_thickness_mm),
-            ("total_energy", self.cache.total_energy),
-            ("mrf_accuracy", self.cache.mrf_accuracy),
-            ("peak_abs_t_stat", self.cache.peak_abs_t_stat),
-        ]
-    }
-
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&CorticalMorphometrySaveState {
             overlay_mode: self.overlay_mode,
@@ -377,7 +379,7 @@ impl InteractiveTool for CorticalMorphometryTool {
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let loaded: CorticalMorphometryState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid cortical morphometry state: {e}"))?;
         validate_loaded_state(&loaded)?;
@@ -409,24 +411,36 @@ impl InteractiveTool for CorticalMorphometryTool {
         self.cache.invalidate();
         Ok(())
     }
+}
 
+impl crate::framework::ToolChallengeHost for CorticalMorphometryTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("mean_thickness_mm", self.cache.mean_thickness_mm),
+            ("total_energy", self.cache.total_energy),
+            ("mrf_accuracy", self.cache.mrf_accuracy),
+            ("peak_abs_t_stat", self.cache.peak_abs_t_stat),
+        ]
+    }
+}
+
+impl crate::framework::ToolExporter for CorticalMorphometryTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
+    }
+
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_colored_mesh_3d())
+    }
+
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_colored_mesh_3d().map(|cm| cm.mesh))
+    }
+}
+
+impl crate::framework::ToolStepping for CorticalMorphometryTool {
     fn step_simulation(&mut self) {
         self.step_deformable_guarded();
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

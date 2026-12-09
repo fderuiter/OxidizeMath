@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use math_explorer::verified_engine::engine::VerifiedEngine;
 
@@ -63,7 +64,7 @@ fn optics_url_hash_roundtrip_and_state_bounds_guard() {
     assert!(bench.try_load_state(r#"{"unknown":1}"#).is_err());
     bench.state.wavelength_nm = f64::NAN;
     assert!(!bench.has_finite_parameters());
-    assert!(InteractiveTool::clamp_parameters(&mut bench));
+    assert!(InteractiveToolExt::clamp_parameters(&mut bench));
     assert!(bench.has_finite_parameters());
 
     let mut diff = FraunhoferDiffractionTool::default();
@@ -79,8 +80,8 @@ fn optics_tools_export_svg_png_csv_json_and_zero_alloc_stepping() {
     for tool_id in ["CausticsRayBenchTool", "FraunhoferDiffractionTool"] {
         let mut fw = SimulationFramework::new("optics");
         assert!(fw.select_tool_by_name(tool_id));
-        fw.export_options.width = 240;
-        fw.export_options.height = 180;
+        fw.export.options.width = 240;
+        fw.export.options.height = 180;
 
         for fmt in [
             ExportFormat::Png,
@@ -97,15 +98,15 @@ fn optics_tools_export_svg_png_csv_json_and_zero_alloc_stepping() {
                 ..Default::default()
             };
             let _ = ctx.run(raw, |ctx| {
-                fw.show_export_modal = true;
+                fw.export.show_modal = true;
                 fw.queue_export(fmt);
                 fw.show(ctx, "optics_test_export");
             });
             assert_eq!(
-                fw.export_status_severity,
+                fw.export.status_severity,
                 crate::framework::ExportStatusSeverity::Success,
                 "{tool_id} export {fmt:?} failed: {:?}",
-                fw.export_status_message
+                fw.export.status_message
             );
         }
     }

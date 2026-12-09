@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::dataflow_bus::{
     commit_pane_outputs, poll_pane_graph, poll_pane_landmarks, poll_pane_scalar_field,
     publish_pane_graph, publish_pane_landmarks, publish_pane_scalar_field, stage_pane_inputs,

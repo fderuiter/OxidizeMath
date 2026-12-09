@@ -2,9 +2,9 @@
 //! and configuration models for Math Explorer simulation tools.
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+use crate::web_io::FileDialogChannel;
 use federated_registry::Severity;
 use serde::{Deserialize, Serialize};
-use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 /// Metadata included in exported preset JSON files.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -118,9 +118,9 @@ pub fn deserialize_preset_envelope_bounded<T: for<'de> Deserialize<'de>>(
 #[derive(Default)]
 pub struct PresetDialogState {
     /// Pending channel receiver for imported file `(filename, json_content)`.
-    pub(crate) import_rx: Option<Receiver<Result<(String, String), String>>>,
+    pub(crate) import_rx: FileDialogChannel<Result<(String, String), String>>,
     /// Pending channel receiver for exported preset `filename`.
-    export_rx: Option<Receiver<Result<String, String>>>,
+    export_rx: FileDialogChannel<Result<String, String>>,
     /// Inline toast error message to show user on file import/export failure.
     pub toast_error: Option<String>,
     /// Inline toast info message to show user on file import/export success.
@@ -130,10 +130,8 @@ pub struct PresetDialogState {
 impl PresetDialogState {
     /// Spawns background thread or browser file picker dialog and returns imported JSON content over channel.
     pub fn trigger_import(&mut self) {
-        let (tx, rx) = channel();
-        self.import_rx = Some(rx);
         crate::web_io::spawn_open_file_dialog(
-            tx,
+            self.import_rx.start(),
             crate::web_io::OpenDialogConfig {
                 filter_name: "JSON Preset",
                 extensions: &["json"],
@@ -148,10 +146,8 @@ impl PresetDialogState {
 
     /// Spawns file save dialog or triggers browser download to export preset JSON string.
     pub fn trigger_export(&mut self, json_content: String, default_filename: &str) {
-        let (tx, rx) = channel();
-        self.export_rx = Some(rx);
         crate::web_io::spawn_save_as_file_dialog(
-            tx,
+            self.export_rx.start(),
             crate::web_io::SaveAsDialogConfig {
                 filter_name: "JSON Preset",
                 extensions: &["json"],
@@ -187,20 +183,10 @@ impl PresetDialogState {
 
     /// Polls pending export channel and updates toast state when an export completes.
     pub fn poll_export(&mut self) {
-        if let Some(rx) = &self.export_rx {
-            match rx.try_recv() {
-                Ok(Ok(name)) => {
-                    self.export_rx = None;
-                    self.record_toast_info(format!("Exported preset to {name}"));
-                }
-                Ok(Err(err)) => {
-                    self.export_rx = None;
-                    self.record_import_error(err);
-                }
-                Err(TryRecvError::Disconnected) => {
-                    self.export_rx = None;
-                }
-                Err(TryRecvError::Empty) => {}
+        if let Some(outcome) = self.export_rx.poll() {
+            match outcome {
+                Ok(name) => self.record_toast_info(format!("Exported preset to {name}")),
+                Err(err) => self.record_import_error(err),
             }
         }
     }
@@ -223,22 +209,13 @@ impl PresetDialogState {
     {
         self.poll_export();
         let mut loaded = false;
-        if let Some(rx) = &self.import_rx {
-            match rx.try_recv() {
-                Ok(res) => {
-                    self.import_rx = None;
-                    match res.and_then(|(name, json_str)| apply_json(&json_str).map(|()| name)) {
-                        Ok(name) => {
-                            self.record_toast_info(format!("Loaded preset from {name}"));
-                            loaded = true;
-                        }
-                        Err(err) => self.record_import_error(err),
-                    }
+        if let Some(res) = self.import_rx.poll() {
+            match res.and_then(|(name, json_str)| apply_json(&json_str).map(|()| name)) {
+                Ok(name) => {
+                    self.record_toast_info(format!("Loaded preset from {name}"));
+                    loaded = true;
                 }
-                Err(TryRecvError::Disconnected) => {
-                    self.import_rx = None;
-                }
-                Err(TryRecvError::Empty) => {}
+                Err(err) => self.record_import_error(err),
             }
         }
         loaded

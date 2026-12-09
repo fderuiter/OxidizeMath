@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::framework::{CodeArtifact, ExportCapabilities, InteractiveTool};
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
@@ -39,61 +40,6 @@ impl InteractiveTool for BeamProfilingTool {
         "medical"
     }
 
-    fn has_finite_parameters(&self) -> bool {
-        self.incident_fluence.is_finite()
-            && self.mu.is_finite()
-            && (0.0..=200.0).contains(&self.incident_fluence)
-            && (0.0..=1.0).contains(&self.mu)
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot_with_code()
-    }
-
-    fn export_code_artifact(&self) -> Option<CodeArtifact> {
-        self.build_code_artifact()
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&(self.incident_fluence, self.mu))
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&BeamProfilingState {
-            incident_fluence: self.incident_fluence,
-            mu: self.mu,
-        })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let loaded: BeamProfilingState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid BeamProfiling state: {e}"))?;
-        if !loaded.incident_fluence.is_finite() || !(0.0..=200.0).contains(&loaded.incident_fluence)
-        {
-            return Err(format!(
-                "incident_fluence out of [0.0, 200.0]: {}",
-                loaded.incident_fluence
-            ));
-        }
-        if !loaded.mu.is_finite() || !(0.0..=1.0).contains(&loaded.mu) {
-            return Err(format!("mu out of [0.0, 1.0]: {}", loaded.mu));
-        }
-        self.incident_fluence = loaded.incident_fluence;
-        self.mu = loaded.mu;
-        Ok(())
-    }
-
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "beam_profiling_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
@@ -131,6 +77,68 @@ impl InteractiveTool for BeamProfilingTool {
                 .y_axis_label("Dose (Arbitrary Units)")
                 .show(ui, |plot_ui| plot_ui.line(line));
         });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for BeamProfilingTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for BeamProfilingTool {
+    fn has_finite_parameters(&self) -> bool {
+        self.incident_fluence.is_finite()
+            && self.mu.is_finite()
+            && (0.0..=200.0).contains(&self.incident_fluence)
+            && (0.0..=1.0).contains(&self.mu)
+    }
+
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(self.incident_fluence, self.mu))
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&BeamProfilingState {
+            incident_fluence: self.incident_fluence,
+            mu: self.mu,
+        })
+        .ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let loaded: BeamProfilingState =
+            serde_json::from_str(state).map_err(|e| format!("Invalid BeamProfiling state: {e}"))?;
+        if !loaded.incident_fluence.is_finite() || !(0.0..=200.0).contains(&loaded.incident_fluence)
+        {
+            return Err(format!(
+                "incident_fluence out of [0.0, 200.0]: {}",
+                loaded.incident_fluence
+            ));
+        }
+        if !loaded.mu.is_finite() || !(0.0..=1.0).contains(&loaded.mu) {
+            return Err(format!("mu out of [0.0, 1.0]: {}", loaded.mu));
+        }
+        self.incident_fluence = loaded.incident_fluence;
+        self.mu = loaded.mu;
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolExporter for BeamProfilingTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot_with_code()
+    }
+
+    fn export_code_artifact(&self) -> Option<CodeArtifact> {
+        self.build_code_artifact()
     }
 }
 

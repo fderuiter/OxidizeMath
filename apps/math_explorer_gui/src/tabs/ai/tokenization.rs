@@ -192,16 +192,42 @@ impl InteractiveTool for TokenizationTool {
     fn name(&self) -> &'static str {
         "Tokenization & Embeddings"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::dataset_only()
-    }
-    fn export_tables(&self) -> Vec<ExportTable> {
-        self.build_embedding_table()
-    }
     fn domain(&self) -> &'static str {
         "ai"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            ui.heading("Tokenization & Input Embeddings");
+            ui.label(
+                "Explore how text is broken down into discrete tokens and mapped \
+                 to high-dimensional continuous vectors (embeddings) before entering a Transformer.",
+            );
+            ui.separator();
+            self.render_controls_panel(ui);
+            ui.add_space(10.0);
+            ui.separator();
+            self.render_tokens_panel(ui);
+            ui.add_space(10.0);
+            ui.separator();
+            self.render_embeddings_matrix(ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for TokenizationTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for TokenizationTool {
     fn state_revision(&self) -> u64 {
         crate::framework::hash_state_revision(&(&self.input_text, self.d_model, self.use_subword))
     }
@@ -227,23 +253,14 @@ impl InteractiveTool for TokenizationTool {
         self.recalculate_tokens();
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            ui.heading("Tokenization & Input Embeddings");
-            ui.label(
-                "Explore how text is broken down into discrete tokens and mapped \
-                 to high-dimensional continuous vectors (embeddings) before entering a Transformer.",
-            );
-            ui.separator();
-            self.render_controls_panel(ui);
-            ui.add_space(10.0);
-            ui.separator();
-            self.render_tokens_panel(ui);
-            ui.add_space(10.0);
-            ui.separator();
-            self.render_embeddings_matrix(ui);
-        });
+impl crate::framework::ToolExporter for TokenizationTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::dataset_only()
+    }
+    fn export_tables(&self) -> Vec<ExportTable> {
+        self.build_embedding_table()
     }
 }
 

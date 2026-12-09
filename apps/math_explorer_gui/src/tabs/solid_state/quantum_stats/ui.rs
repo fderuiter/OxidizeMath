@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{
     export, QuantumPhononView, QuantumStatsMode, QuantumStatsPhononTool, MAX_EMIN_EV, MAX_ESPAN_EV,
     MAX_EXCHANGE_MEV, MAX_K_TF, MAX_MU_EV, MAX_OPTICAL_MEV, MAX_SOUND_V, MAX_TEMP_K, MAX_THETA_D_K,

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::AttractorPlotter;
 use crate::accessibility::AccessibleTheoryHover;
 use crate::async_sim::ui::render_empty_plot_guidance;

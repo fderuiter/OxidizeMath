@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use super::presets::PredictorMode;
 use super::surfaces::{push_sculpt_bump, LandscapeSurface, SculptBump};
 use super::{LandscapeViewMode, LossLandscapeTool};
@@ -110,12 +111,12 @@ fn test_2d_and_3d_csv_json_exports_include_numeric_loss_values() {
 
     let mut fw = SimulationFramework::new("__loss_export_3d__");
     fw.active_tool = Some(Box::new(tool_3d));
-    fw.export_queue.destination_dir = Some(temp_dir.clone());
+    fw.export.queue.destination_dir = Some(temp_dir.clone());
     let _ = ctx.run(raw_frame(), |c| {
         fw.queue_export(ExportFormat::Csv);
         fw.show(c, "fw_loss_3d");
     });
-    let csv_3d = fw.export_queue.last_exported_content.clone().unwrap();
+    let csv_3d = fw.export.queue.last_exported_content.clone().unwrap();
     assert!(csv_3d.starts_with("Dataset,X,Y,Z\n"));
     assert!(csv_3d.contains("Loss Surface,-2,-1,2509"));
 
@@ -124,12 +125,12 @@ fn test_2d_and_3d_csv_json_exports_include_numeric_loss_values() {
     tool_2d.view_mode = LandscapeViewMode::Contour2D;
     let mut fw2 = SimulationFramework::new("__loss_export_2d__");
     fw2.active_tool = Some(Box::new(tool_2d));
-    fw2.export_queue.destination_dir = Some(temp_dir);
+    fw2.export.queue.destination_dir = Some(temp_dir);
     let _ = ctx.run(raw_frame(), |c| {
         fw2.queue_export(ExportFormat::Json);
         fw2.show(c, "fw_loss_2d");
     });
-    let json_2d = fw2.export_queue.last_exported_content.clone().unwrap();
+    let json_2d = fw2.export.queue.last_exported_content.clone().unwrap();
     assert!(json_2d.contains("\"b = -1.00\""));
     assert!(json_2d.contains("2509"));
 }

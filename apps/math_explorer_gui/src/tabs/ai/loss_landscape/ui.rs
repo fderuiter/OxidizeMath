@@ -2,6 +2,7 @@
 
 //! Side-panel controls for [`LossLandscapeTool`] (arena transport, empirical dataset/loss, physics, sculpting).
 
+use crate::framework::InteractiveToolExt;
 use super::arena::{RacerKind, LR_MAX, LR_MIN};
 use super::data::{LossMetric, TargetDataMode, MAX_TABLE_ROWS};
 use super::surfaces::{

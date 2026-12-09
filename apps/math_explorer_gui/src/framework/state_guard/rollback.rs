@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::StateSnapshot;
 use crate::framework::recovery::*;
 use crate::framework::SimulationFramework;
@@ -174,14 +175,14 @@ pub(in crate::framework) fn restore_snapshot_plots(
 ) {
     egui_plot::clear_last_plot_datasets();
     egui_plot::append_last_plot_shared_datasets(&plot_datasets);
-    fw.session.sync_state.datasets_owner_tool = fw
+    fw.url_sync.sync_state.datasets_owner_tool = fw
         .active_tool
         .as_ref()
         .filter(|_| !plot_datasets.is_empty())
         .map(|t| t.name());
     fw.recovery.current_valid_plot_datasets = plot_datasets;
-    fw.session.rev_cache.last_plot_capture_hash = None;
-    fw.is_diverged = false;
+    fw.url_sync.rev_cache.last_plot_capture_hash = None;
+    fw.recovery.is_diverged = false;
     fw.recovery.diagnostic_report = None;
     crate::framework::overlay_sync::sync_counterfactual_snapshot(fw);
     crate::framework::story_hud::resync_active_hud_callouts(fw);
@@ -293,9 +294,9 @@ pub(in crate::framework) fn reset_parameters(fw: &mut SimulationFramework) {
     egui_plot::clear_last_plot_datasets();
     fw.recovery.current_valid_plot_datasets.clear();
     fw.recovery.current_valid_plot_datasets_3d.clear();
-    fw.session.rev_cache.last_plot_capture_hash = None;
-    fw.session.sync_state.datasets_owner_tool = None;
-    fw.is_diverged = false;
+    fw.url_sync.rev_cache.last_plot_capture_hash = None;
+    fw.url_sync.sync_state.datasets_owner_tool = None;
+    fw.recovery.is_diverged = false;
     fw.recovery.diagnostic_report = None;
     fw.recovery.step_counter = 0;
     crate::framework::plot_persistence::reset_active_tool_manual_bounds(fw);
@@ -333,8 +334,8 @@ pub(in crate::framework) fn refresh_saved_and_snapshot_after_reset(fw: &mut Simu
     } else {
         fw.persistence.saved_tool_states.remove(tool.name());
     }
-    fw.session.rev_cache.last_snapshot_rev = (rev > 0).then_some((tool.name(), rev));
-    fw.session.rev_cache.last_snapshot_source_datasets.clear();
+    fw.url_sync.rev_cache.last_snapshot_rev = (rev > 0).then_some((tool.name(), rev));
+    fw.url_sync.rev_cache.last_snapshot_source_datasets.clear();
     let mut snap = StateSnapshot {
         tool_state: recovery_state,
         plot_datasets: Vec::new(),
@@ -347,7 +348,7 @@ pub(in crate::framework) fn refresh_saved_and_snapshot_after_reset(fw: &mut Simu
 
 pub(in crate::framework) fn sync_active_baseline(fw: &mut SimulationFramework) {
     fw.bump_framework_revision();
-    fw.is_diverged = false;
+    fw.recovery.is_diverged = false;
     fw.recovery.diagnostic_report = None;
     fw.recovery.step_counter = 0;
     crate::framework::overlay_sync::sync_counterfactual_snapshot(fw);
@@ -377,12 +378,12 @@ pub(in crate::framework) fn sync_active_baseline(fw: &mut SimulationFramework) {
     let datasets = crate::framework::persistence::capture_isolated_tool_datasets(tool.as_ref());
     let datasets_3d =
         crate::framework::persistence::capture_isolated_tool_datasets_3d(tool.as_ref());
-    fw.session.sync_state.datasets_owner_tool = Some(tool.name());
+    fw.url_sync.sync_state.datasets_owner_tool = Some(tool.name());
     fw.recovery.current_valid_plot_datasets = datasets.clone();
     fw.recovery.current_valid_plot_datasets_3d = datasets_3d;
-    fw.session.rev_cache.last_plot_capture_hash = None;
-    fw.session.rev_cache.last_snapshot_rev = (rev > 0).then_some((tool.name(), rev));
-    fw.session.rev_cache.last_snapshot_source_datasets = datasets.clone();
+    fw.url_sync.rev_cache.last_plot_capture_hash = None;
+    fw.url_sync.rev_cache.last_snapshot_rev = (rev > 0).then_some((tool.name(), rev));
+    fw.url_sync.rev_cache.last_snapshot_source_datasets = datasets.clone();
     let mut snap = StateSnapshot {
         tool_state: recovery,
         plot_datasets: datasets,

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::ShaderExportFormat;
 use std::collections::BTreeMap;
@@ -388,7 +389,7 @@ fn dispatch_framework_export(
     };
     let _ = ctx.run(raw.clone(), |c| {
         egui_plot::clear_last_plot_datasets();
-        fw.show_export_modal = fmt != crate::framework::ExportFormat::Csv;
+        fw.export.show_modal = fmt != crate::framework::ExportFormat::Csv;
         fw.queue_export(fmt);
         fw.show(c, "cm_export_fw");
     });
@@ -411,7 +412,7 @@ fn dispatch_framework_export(
         "FiniteStateGuard must not diverge on pole contours"
     );
     assert_eq!(
-        fw.export_status_severity,
+        fw.export.status_severity,
         crate::framework::ExportStatusSeverity::Success
     );
 }
@@ -438,27 +439,27 @@ fn test_finite_state_guard_and_disjoint_contour_exports_png_svg_gif_csv() {
     assert!(polyline_count > 4 * pole_tool.grid_density);
 
     let mut fw = SimulationFramework::new("__complex_mapping_export_test__");
-    fw.export_options.width = 320;
-    fw.export_options.height = 240;
-    fw.export_gif_frames = 4;
+    fw.export.options.width = 320;
+    fw.export.options.height = 240;
+    fw.export.gif_frames = 4;
     fw.active_tool = Some(Box::new(pole_tool));
 
     let ctx = egui::Context::default();
     dispatch_framework_export(&mut fw, &ctx, ExportFormat::Png);
-    let png = fw.export_queue.last_exported_bytes.as_deref().unwrap();
+    let png = fw.export.queue.last_exported_bytes.as_deref().unwrap();
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
 
     dispatch_framework_export(&mut fw, &ctx, ExportFormat::Svg);
-    let svg = fw.export_queue.last_exported_content.as_deref().unwrap();
+    let svg = fw.export.queue.last_exported_content.as_deref().unwrap();
     assert!(!svg.contains("NaN"));
     assert!(svg.matches("<polyline ").count() >= polyline_count);
 
     dispatch_framework_export(&mut fw, &ctx, ExportFormat::Gif);
-    let gif = fw.export_queue.last_exported_bytes.as_deref().unwrap();
+    let gif = fw.export.queue.last_exported_bytes.as_deref().unwrap();
     assert!(gif.starts_with(b"GIF89a"));
 
     dispatch_framework_export(&mut fw, &ctx, ExportFormat::Csv);
-    let csv = fw.export_queue.last_exported_content.as_deref().unwrap();
+    let csv = fw.export.queue.last_exported_content.as_deref().unwrap();
     assert!(csv.contains("Re(z) grid,") && csv.contains("Im(z) grid,"));
     assert!(csv.contains("\"u-contours\",") && csv.contains("\"v-contours\","));
     assert!(!csv.contains("NaN") && !csv.contains("inf"));

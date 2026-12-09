@@ -159,11 +159,11 @@ mod imp {
     }
 
     pub fn dispatch(cmd: &str, update_trust: bool) -> bool {
-        let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
+        let ws_root = crate::manifest_cache::workspace_root_dir();
         match cmd {
             "verify-tier1" | "verify-mms" => {
                 evaluate_tier_with("Tier 1 (MMS & Convergence)", || map_tier(run_tier1()))
-                    && crate::domain_coverage::check_domain_coverage_in_dir(Path::new("."))
+                    && crate::domain_coverage::check_domain_coverage_in_dir(&ws_root)
             }
             "verify-tier2" | "verify-proptest" => {
                 evaluate_tier_with("Tier 2 (Deterministic Property Sweeps)", || {
@@ -322,7 +322,6 @@ mod tests {
             "Lean 4 sorry token detected".to_string()
         )));
 
-        let _lock = crate::DIR_LOCK.lock().unwrap();
         assert!(dispatch_pyramid_cmd("verify-tier3"));
         assert!(dispatch_pyramid_cmd("verify-tier5"));
         assert!(dispatch_pyramid_cmd("verify-tier6"));

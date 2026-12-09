@@ -326,6 +326,28 @@ impl InteractiveTool for TrainingMonitorTool {
         "ai"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if self.is_training {
+            self.step();
+            ui.ctx().request_repaint();
+        }
+        self.draw_controls(ui);
+        self.draw_plots(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for TrainingMonitorTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for TrainingMonitorTool {
     fn state_revision(&self) -> u64 {
         crate::framework::hash_state_revision(&(
             self.learning_rate,
@@ -363,15 +385,6 @@ impl InteractiveTool for TrainingMonitorTool {
         self.reinit_model();
         self.is_training = parsed.is_training;
         Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if self.is_training {
-            self.step();
-            ui.ctx().request_repaint();
-        }
-        self.draw_controls(ui);
-        self.draw_plots(ui);
     }
 }
 

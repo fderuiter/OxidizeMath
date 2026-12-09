@@ -268,8 +268,8 @@ pub(in crate::framework) fn render_code_modal_footer(
         {
             close_clicked = true;
         }
-        if let Some(ref msg) = fw.export_status_message {
-            let color = fw.export_status_severity.palette_color(ui.visuals());
+        if let Some(ref msg) = fw.export.status_message {
+            let color = fw.export.status_severity.palette_color(ui.visuals());
             wrapped_colored_label(ui, color, msg.clone());
         }
     });

@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "physics")]
 
+use crate::framework::InteractiveToolExt;
 use super::{SimulationFramework, ToolMetadata};
 use crate::async_sim::unified::{UnifiedModel, UnifiedSimTool};
 use crate::tabs::fluid_dynamics::lattice_boltzmann::LbmUnified;

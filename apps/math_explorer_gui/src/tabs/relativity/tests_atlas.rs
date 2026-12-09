@@ -3,6 +3,7 @@
 //! Desktop unit tests for 2D lensing atlas zero-allocation convergence, click-to-teleport,
 //! URL round-trip persistence, and guided story / playable challenge registrations.
 
+use crate::framework::InteractiveToolExt;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, RwLock};
 

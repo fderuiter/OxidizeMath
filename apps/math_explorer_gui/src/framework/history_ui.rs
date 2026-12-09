@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{AccessibleHoverText, InputMode, SimulationFramework};
 use crate::app::session::shortcuts::{
     is_workspace_history_active, read_workspace_history_bridge, request_workspace_redo,
@@ -157,7 +158,7 @@ pub(in crate::framework) fn hash_history_fields(
     fw: &SimulationFramework,
     hasher: &mut impl Hasher,
 ) {
-    fw.session.rev_cache.framework_revision.hash(hasher);
+    fw.url_sync.rev_cache.framework_revision.hash(hasher);
     fw.session.selected_tool_index.hash(hasher);
     fw.persistence.saved_tool_states.len().hash(hasher);
     crate::framework::plot_persistence::hash_saved_plot_states(fw, hasher);
@@ -190,7 +191,7 @@ pub(in crate::framework) fn hash_history_fields(
             tool_rev.hash(hasher);
         } else {
             0_u8.hash(hasher);
-            fw.session.rev_cache.untracked_tool_revision.hash(hasher);
+            fw.url_sync.rev_cache.untracked_tool_revision.hash(hasher);
         }
     }
 }
@@ -203,6 +204,6 @@ pub(in crate::framework) fn restore_overlay_chrome(
 ) {
     fw.show_theory_portal = portal;
     fw.show_starter_gallery = gallery;
-    fw.session.sync_state.theory_portal = Some(portal);
-    fw.session.sync_state.starter_gallery = Some(gallery);
+    fw.url_sync.sync_state.theory_portal = Some(portal);
+    fw.url_sync.sync_state.starter_gallery = Some(gallery);
 }

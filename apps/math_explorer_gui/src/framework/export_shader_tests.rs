@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::*;
+use super::{ExportFormat, ExportStatusSeverity, FiniteStateGuard, InteractiveTool, InteractiveToolExt, RecoveryAction, ShaderDialect, ShaderExportFormat, SimulationFramework, ToolMetadata, ToolStateBounds};
 use crate::tabs::analysis::complex_mapping::{ComplexMappingTool, MappingFunction};
 use crate::tabs::chaos::fractals::{FractalMode, FractalViewer};
 use crate::tabs::fluid_dynamics::potential_flow::{
@@ -76,7 +76,7 @@ fn setup_fractal_shader_framework() -> (SimulationFramework, CapturedFiles, Arc<
 
     let captured_files: CapturedFiles = Arc::new(Mutex::new(Vec::new()));
     let files_sink = Arc::clone(&captured_files);
-    framework.export_queue.custom_writer = Some(Arc::new(move |name, bytes| {
+    framework.export.queue.custom_writer = Some(Arc::new(move |name, bytes| {
         files_sink
             .lock()
             .unwrap()
@@ -85,7 +85,7 @@ fn setup_fractal_shader_framework() -> (SimulationFramework, CapturedFiles, Arc<
 
     let captured_clip: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let clip_sink = Arc::clone(&captured_clip);
-    framework.export_queue.custom_clipboard_writer = Some(Arc::new(move |text| {
+    framework.export.queue.custom_clipboard_writer = Some(Arc::new(move |text| {
         clip_sink.lock().unwrap().push(text.to_string());
         Ok(())
     }));
@@ -135,7 +135,7 @@ fn test_action_bar_shader_file_and_clipboard_exports_and_live_region() {
     assert_eq!(clips.len(), 1);
     assert!(clips[0].contains("void mainImage(out vec4 fragColor, in vec2 fragCoord)"));
     assert_eq!(
-        framework.export_status_message.as_deref(),
+        framework.export.status_message.as_deref(),
         Some("Copied Shadertoy GLSL shader to clipboard!")
     );
     let live_msg = crate::accessibility::with_live_region(|r| r.slots[r.active_slot].clone());
@@ -172,10 +172,10 @@ fn test_complex_mapping_custom_ast_high_contrast_and_error_handling() {
     framework.dispatch_pending_exports_with_ctx(&ctx);
 
     assert_eq!(
-        framework.export_status_severity,
+        framework.export.status_severity,
         ExportStatusSeverity::Error
     );
-    let err_msg = framework.export_status_message.as_deref().unwrap_or("");
+    let err_msg = framework.export.status_message.as_deref().unwrap_or("");
     assert!(
         err_msg.contains("gl_FragCoord"),
         "Expected invalid GLSL identifier diagnostic, got `{err_msg}`"
@@ -222,9 +222,9 @@ fn test_compact_overflow_menu_and_non_shader_tool_warning_status() {
     let ctx = egui::Context::default();
     fw.queue_export(ExportFormat::GlslWebGl2);
     fw.dispatch_pending_exports_with_ctx(&ctx);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Warning);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Warning);
     assert!(fw
-        .export_status_message
+        .export.status_message
         .as_deref()
         .unwrap_or("")
         .contains("GLSL shader export is unavailable"));

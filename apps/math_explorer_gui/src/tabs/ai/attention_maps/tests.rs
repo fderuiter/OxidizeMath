@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use math_commons::math_kernel::types::flatten_2d_index;
 

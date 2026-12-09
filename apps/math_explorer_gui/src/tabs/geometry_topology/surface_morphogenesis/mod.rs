@@ -298,39 +298,26 @@ impl InteractiveTool for SurfaceMorphogenesisTool {
         "geometry_topology"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.draw_side_panel(ui);
+        self.draw_viewport(ui);
     }
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let Some(eng) = self.engine.as_ref() else {
-            return vec![(
-                "Morphogen Equator".to_string(),
-                vec![[0.0, 1.0], [1.0, 1.0]],
-            )];
-        };
-        let row_j = eng.nv / 2;
-        let profile: Vec<[f64; 2]> = (0..eng.nu)
-            .map(|i| {
-                let (u, _) = eng
-                    .topology
-                    .uv_at(eng.range_u, eng.range_v, eng.nu, eng.nv, i, row_j);
-                let val = eng.overlay_field(self.overlay_mode)
-                    [math_commons::math_kernel::types::flatten_2d_index(row_j, i, eng.nv)];
-                [u, val]
-            })
-            .collect();
-        vec![(self.overlay_mode.label().to_string(), profile)]
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
     }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_buckled_mesh_3d())
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_buckled_colored_mesh_3d())
-    }
+impl crate::framework::ToolCapabilitiesMut for SurfaceMorphogenesisTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
 
+impl crate::framework::ToolPersistence for SurfaceMorphogenesisTool {
     fn url_state_revision(&self) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.geometry_fingerprint().hash(&mut h);
@@ -386,20 +373,40 @@ impl InteractiveTool for SurfaceMorphogenesisTool {
         // Zero PDE steps inside try_load_state(); lazy engine rebuild deferred to step/UI/export
         self.apply_loaded_state(state)
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
+impl crate::framework::ToolExporter for SurfaceMorphogenesisTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let Some(eng) = self.engine.as_ref() else {
+            return vec![(
+                "Morphogen Equator".to_string(),
+                vec![[0.0, 1.0], [1.0, 1.0]],
+            )];
+        };
+        let row_j = eng.nv / 2;
+        let profile: Vec<[f64; 2]> = (0..eng.nu)
+            .map(|i| {
+                let (u, _) = eng
+                    .topology
+                    .uv_at(eng.range_u, eng.range_v, eng.nu, eng.nv, i, row_j);
+                let val = eng.overlay_field(self.overlay_mode)
+                    [math_commons::math_kernel::types::flatten_2d_index(row_j, i, eng.nv)];
+                [u, val]
+            })
+            .collect();
+        vec![(self.overlay_mode.label().to_string(), profile)]
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_buckled_mesh_3d())
+    }
+
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_buckled_colored_mesh_3d())
     }
 }
 

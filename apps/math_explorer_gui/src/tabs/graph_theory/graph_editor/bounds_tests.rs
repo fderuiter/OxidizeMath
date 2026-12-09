@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::SimulationFramework;
 use crate::presets::{serialize_compact_preset_envelope, PresetDialogState};
@@ -81,7 +82,7 @@ fn assert_graph_import_rejected(
         .expect("envelope");
     let mut dialog = PresetDialogState::default();
     let (tx, rx) = channel();
-    dialog.import_rx = Some(rx);
+    dialog.import_rx.attach(rx);
     tx.send(Ok(("bad_graph.json".to_string(), env.clone())))
         .unwrap();
     let loaded = dialog.poll_pending_import(|js| {

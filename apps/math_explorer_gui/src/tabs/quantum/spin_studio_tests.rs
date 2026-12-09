@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
 
 use super::spin_interaction::{b_field_visual_tip, BlochSteerTarget};

@@ -7,6 +7,7 @@ mod field_surface;
 #[path = "surface_viewer_ui.rs"]
 mod ui;
 
+use crate::framework::InteractiveToolExt;
 use super::custom_surface::{CustomSurfaceSandbox, SurfaceType};
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
 use eframe::egui;
@@ -184,25 +185,27 @@ impl InteractiveTool for SurfaceViewer {
         "geometry_topology"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.sync_live_dataflow(ui.ctx());
+        self.draw_side_panel(ui);
+        self.draw_viewport(ui);
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        let surface = self.create_surface();
-        let (u_range, v_range) = self.active_uv_domain();
-        Some(
-            super::export_utils::surface_to_mesh_with_domain_and_thickness(
-                surface.as_ref(),
-                u_range,
-                v_range,
-                self.u_resolution,
-                self.v_resolution,
-                self.wall_thickness,
-            ),
-        )
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
     }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
 
+impl crate::framework::ToolCapabilitiesMut for SurfaceViewer {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for SurfaceViewer {
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash as _, Hasher as _};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -254,7 +257,7 @@ impl InteractiveTool for SurfaceViewer {
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let loaded: SurfaceViewerState =
             serde_json::from_str(state).map_err(|e| format!("Invalid SurfaceViewer state: {e}"))?;
         validate_surface_viewer_state(&loaded)?;
@@ -287,21 +290,26 @@ impl InteractiveTool for SurfaceViewer {
         );
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.sync_live_dataflow(ui.ctx());
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
+impl crate::framework::ToolExporter for SurfaceViewer {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        let surface = self.create_surface();
+        let (u_range, v_range) = self.active_uv_domain();
+        Some(
+            super::export_utils::surface_to_mesh_with_domain_and_thickness(
+                surface.as_ref(),
+                u_range,
+                v_range,
+                self.u_resolution,
+                self.v_resolution,
+                self.wall_thickness,
+            ),
+        )
     }
 }
 

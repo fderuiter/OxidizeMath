@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::app::domain_bar::AcademicDomain;
 use crate::framework::{InteractiveTool, ToolMetadata};
 use crate::starter_gallery::StarterPresetMetadata;

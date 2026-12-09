@@ -273,45 +273,43 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
         M::domain()
     }
 
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        let base = crate::framework::ExportCapabilities::plot();
-        if M::supports_sonification() {
-            base.with_audio()
-        } else {
-            base
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let has_update = self.controller.update().is_some();
+        if has_update {
+            self.clear_stepped_state();
+            self.dirty = true;
+        }
+        self.draw_left_panel(ui);
+        self.draw_central_panel(ui);
+        if has_update
+            || matches!(
+                self.controller.state(),
+                SimWorkerState::Running | SimWorkerState::Stepping
+            )
+        {
+            ui.ctx().request_repaint();
         }
     }
 
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_unified_export_tables()
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() }
     }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        if !M::is_raster_model() {
-            if let Some(ref snap) = self.stepped_snapshot {
-                let ds = M::snapshot_datasets(snap);
-                if !ds.is_empty() {
-                    return ds;
-                }
-            }
-            if let Some(snap) = self.controller.latest_snapshot() {
-                let ds = M::snapshot_datasets(snap);
-                if !ds.is_empty() {
-                    return ds;
-                }
-            }
-        }
-        egui_plot::get_last_plot_datasets()
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
-    fn export_raster_image(&self) -> Option<ColorImage> {
-        self.build_unified_raster_export()
-    }
+impl<M: UnifiedModel> crate::framework::ToolCapabilitiesMut for UnifiedSimTool<M> {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
 
-    fn step_simulation(&mut self) {
-        self.step_unified_model();
-    }
-
+impl<M: UnifiedModel> crate::framework::ToolInputTarget for UnifiedSimTool<M> {
     fn on_brush(&mut self, ctx: &InteractionContext) {
         if let Some(stroke) = ctx.brush_stroke {
             self.dispatch_brush_stroke(stroke, Some(&ctx.response.ctx));
@@ -323,7 +321,9 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
             .focused_id
             .or_else(|| self.brush_kit.focused_plot_id())
     }
+}
 
+impl<M: UnifiedModel> crate::framework::ToolPersistence for UnifiedSimTool<M> {
     fn state_revision(&self) -> u64 {
         self.compute_unified_state_revision()
     }
@@ -362,6 +362,15 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
         self.deserialize_tool_state(state)
     }
 
+    fn clamp_parameters(&mut self) -> bool {
+        self.handle_recovery_action(
+            crate::framework::recovery::RecoveryAction::ClampParameters,
+            None,
+        )
+    }
+}
+
+impl<M: UnifiedModel> crate::framework::ToolChallengeHost for UnifiedSimTool<M> {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         let Some(ext) = &mut self.ui_extension else {
             return if let Some(id) = challenge_id {
@@ -400,22 +409,48 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
             .as_ref()
             .and_then(|ext| ext.evaluate_challenge(snap))
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl<M: UnifiedModel> crate::framework::ToolExporter for UnifiedSimTool<M> {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        let base = crate::framework::ExportCapabilities::plot();
+        if M::supports_sonification() {
+            base.with_audio()
+        } else {
+            base
+        }
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_unified_export_tables()
     }
 
-    fn clamp_parameters(&mut self) -> bool {
-        self.handle_recovery_action(
-            crate::framework::recovery::RecoveryAction::ClampParameters,
-            None,
-        )
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        if !M::is_raster_model() {
+            if let Some(ref snap) = self.stepped_snapshot {
+                let ds = M::snapshot_datasets(snap);
+                if !ds.is_empty() {
+                    return ds;
+                }
+            }
+            if let Some(snap) = self.controller.latest_snapshot() {
+                let ds = M::snapshot_datasets(snap);
+                if !ds.is_empty() {
+                    return ds;
+                }
+            }
+        }
+        egui_plot::get_last_plot_datasets()
+    }
+
+    fn export_raster_image(&self) -> Option<ColorImage> {
+        self.build_unified_raster_export()
+    }
+}
+
+impl<M: UnifiedModel> crate::framework::ToolStepping for UnifiedSimTool<M> {
+    fn step_simulation(&mut self) {
+        self.step_unified_model();
     }
 
     fn set_suspended(&mut self, suspended: bool) {
@@ -424,25 +459,9 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
             atlas.set_suspended(suspended);
         }
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let has_update = self.controller.update().is_some();
-        if has_update {
-            self.clear_stepped_state();
-            self.dirty = true;
-        }
-        self.draw_left_panel(ui);
-        self.draw_central_panel(ui);
-        if has_update
-            || matches!(
-                self.controller.state(),
-                SimWorkerState::Running | SimWorkerState::Stepping
-            )
-        {
-            ui.ctx().request_repaint();
-        }
-    }
-
+impl<M: UnifiedModel> crate::framework::ToolSonifier for UnifiedSimTool<M> {
     fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
         self.current_sonification_frame()
     }

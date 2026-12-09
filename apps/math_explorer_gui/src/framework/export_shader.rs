@@ -184,7 +184,7 @@ pub(in crate::framework) fn queue_shader_clipboard_export(
     fw: &mut SimulationFramework,
     format: ExportFormat,
 ) {
-    fw.export_queue.push_target(format, ExportTarget::Clipboard);
+    fw.export.queue.push_target(format, ExportTarget::Clipboard);
 }
 
 /// Opens the high-resolution figure export modal from a global command action.
@@ -351,17 +351,17 @@ pub(in crate::framework) fn dispatch_clipboard_text_request(
 ) {
     let label = format.label();
     let noun = format.clipboard_item_noun();
-    let res = if let Some(ref writer) = fw.export_queue.custom_clipboard_writer {
+    let res = if let Some(ref writer) = fw.export.queue.custom_clipboard_writer {
         writer(&content)
     } else {
         write_system_text_clipboard(fw, label, noun, &content, ctx)
     };
     match res {
         Ok(()) => {
-            fw.export_queue.last_exported_content = Some(content.clone());
-            fw.export_queue.last_clipboard_content = Some(content);
+            fw.export.queue.last_exported_content = Some(content.clone());
+            fw.export.queue.last_clipboard_content = Some(content);
             let msg = if cfg!(target_arch = "wasm32")
-                && fw.export_queue.custom_clipboard_writer.is_none()
+                && fw.export.queue.custom_clipboard_writer.is_none()
             {
                 format!("Copying {label} {noun} to clipboard...")
             } else {

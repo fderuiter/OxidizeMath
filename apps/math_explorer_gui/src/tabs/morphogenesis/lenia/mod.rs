@@ -265,38 +265,28 @@ impl InteractiveTool for LeniaTool {
         &self.theory
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        Vec::new()
-    }
-
-    fn export_raster_image(&self) -> Option<ColorImage> {
-        let w = self.engine.width();
-        let h = self.engine.height();
-        (w > 0 && h > 0 && self.pixels.len() == w * h).then(|| ColorImage {
-            size: [w, h],
-            pixels: self.pixels.clone(),
-            ..Default::default()
-        })
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_inspector_datasets()
-    }
-
-    fn step_simulation(&mut self) {
-        for _ in 0..2 {
-            self.step_once();
-        }
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_studio(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for LeniaTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for LeniaTool {
     fn has_finite_parameters(&self) -> bool {
         self.parameters_within_safe_bounds()
     }
@@ -309,60 +299,9 @@ impl InteractiveTool for LeniaTool {
         crate::framework::apply_guard_recovery(self, action)
     }
 
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.collect_observables()
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.sync_declarative_callouts(callouts);
-    }
-
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_active_challenge(challenge_id)
-    }
-
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
-
-    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
-        self.evaluate_active_challenge()
-    }
-
     fn clamp_parameters(&mut self) -> bool {
         FiniteStateGuard::clamp_parameters(self);
         true
-    }
-
-    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
-        atlas::LENIA_ATLAS_AXIS_PAIRS
-    }
-
-    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
-        let get = |k: &str| match k {
-            "mu" => self.mu,
-            "sigma" => self.sigma,
-            "radius" => self.radius,
-            _ => 0.0,
-        };
-        (get(axis_keys.0), get(axis_keys.1))
-    }
-
-    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
-        self.lenia_atlas_context_sig(axis_keys)
-    }
-
-    fn build_atlas_cartographer(
-        &self,
-        axis_keys: (&'static str, &'static str),
-    ) -> Option<std::sync::Arc<dyn crate::async_sim::atlas::RegimeCartographer>> {
-        Some(std::sync::Arc::new(atlas::LeniaCartographer::from_tool(
-            self, axis_keys,
-        )))
-    }
-
-    fn apply_atlas_teleport(&mut self, ev: crate::async_sim::atlas::AtlasTeleportEvent) {
-        self.handle_lenia_atlas_teleport(ev);
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -432,15 +371,92 @@ impl InteractiveTool for LeniaTool {
         self.reseed_current_genome();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolAtlasProvider for LeniaTool {
+    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
+        atlas::LENIA_ATLAS_AXIS_PAIRS
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
+        let get = |k: &str| match k {
+            "mu" => self.mu,
+            "sigma" => self.sigma,
+            "radius" => self.radius,
+            _ => 0.0,
+        };
+        (get(axis_keys.0), get(axis_keys.1))
+    }
+
+    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
+        self.lenia_atlas_context_sig(axis_keys)
+    }
+
+    fn build_atlas_cartographer(
+        &self,
+        axis_keys: (&'static str, &'static str),
+    ) -> Option<std::sync::Arc<dyn crate::async_sim::atlas::RegimeCartographer>> {
+        Some(std::sync::Arc::new(atlas::LeniaCartographer::from_tool(
+            self, axis_keys,
+        )))
+    }
+
+    fn apply_atlas_teleport(&mut self, ev: crate::async_sim::atlas::AtlasTeleportEvent) {
+        self.handle_lenia_atlas_teleport(ev);
+    }
+}
+
+impl crate::framework::ToolChallengeHost for LeniaTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.collect_observables()
+    }
+
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.sync_declarative_callouts(callouts);
+    }
+
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+        self.set_active_challenge(challenge_id)
+    }
+
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
+
+    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
+        self.evaluate_active_challenge()
+    }
+}
+
+impl crate::framework::ToolExporter for LeniaTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        Vec::new()
+    }
+
+    fn export_raster_image(&self) -> Option<ColorImage> {
+        let w = self.engine.width();
+        let h = self.engine.height();
+        (w > 0 && h > 0 && self.pixels.len() == w * h).then(|| ColorImage {
+            size: [w, h],
+            pixels: self.pixels.clone(),
+            ..Default::default()
+        })
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_inspector_datasets()
+    }
+}
+
+impl crate::framework::ToolStepping for LeniaTool {
+    fn step_simulation(&mut self) {
+        for _ in 0..2 {
+            self.step_once();
+        }
     }
 }
 

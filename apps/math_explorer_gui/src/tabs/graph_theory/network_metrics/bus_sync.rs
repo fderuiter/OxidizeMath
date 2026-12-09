@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{MetricType, NetworkMetricsState, NetworkMetricsTool};
 use crate::app::data_bus::ui::sync_consumer_follow_flag;
 use crate::app::data_bus::{

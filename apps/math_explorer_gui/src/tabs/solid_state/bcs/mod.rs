@@ -160,28 +160,29 @@ impl InteractiveTool for BcsSuperconductivityTool {
     fn domain(&self) -> &'static str {
         "solid_state"
     }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        ui::show_bcs_inside(self, parent_ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for BcsSuperconductivityTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for BcsSuperconductivityTool {
     fn state_revision(&self) -> u64 {
         self.revision
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::collect_export_datasets(self)
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("delta_t_mev", self.metrics.delta_t_mev),
-            ("delta_zero_mev", self.metrics.delta_zero_mev),
-            ("tc_kelvin", self.metrics.tc_kelvin),
-            ("universal_ratio", self.metrics.universal_ratio),
-            ("zero_bias_conductance", self.metrics.zero_bias_conductance),
-        ]
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callout_manager.sync_specs(callouts);
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -269,17 +270,30 @@ impl InteractiveTool for BcsSuperconductivityTool {
         self.revision = self.revision.wrapping_add(1).max(1);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        ui::show_bcs_inside(self, parent_ui);
+impl crate::framework::ToolChallengeHost for BcsSuperconductivityTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("delta_t_mev", self.metrics.delta_t_mev),
+            ("delta_zero_mev", self.metrics.delta_zero_mev),
+            ("tc_kelvin", self.metrics.tc_kelvin),
+            ("universal_ratio", self.metrics.universal_ratio),
+            ("zero_bias_conductance", self.metrics.zero_bias_conductance),
+        ]
     }
 
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callout_manager.sync_specs(callouts);
     }
+}
 
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for BcsSuperconductivityTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::collect_export_datasets(self)
     }
 }
 

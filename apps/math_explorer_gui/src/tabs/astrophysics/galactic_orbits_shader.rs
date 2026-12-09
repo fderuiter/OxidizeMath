@@ -3,6 +3,7 @@
 //! Standalone WGSL (`.wgsl`), GLSL (`.glsl`), WebGL2 (`#version 300 es`), and Shadertoy (`mainImage`)
 //! fragment shader generator for [`super::galactic_orbits_tool::GalacticOrbitSimulator`].
 
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, ShaderDialect};
 use math_explorer::physics::astrophysics::{decompose_rotation_curve, OrbitParticleKind};
 

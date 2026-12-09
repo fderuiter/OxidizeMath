@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use engine_linalg::nalgebra::Point3;
 
@@ -313,7 +314,7 @@ fn test_scene3d_builder_cuts_rear_over_front_overdraws_to_zero_across_five_tools
 
         let mut attractor = AttractorPlotter::default();
         for _ in 0..40 {
-            crate::framework::InteractiveTool::step_simulation(&mut attractor);
+            crate::framework::InteractiveToolExt::step_simulation(&mut attractor);
         }
         attractor.populate_scene(egui::Color32::LIGHT_BLUE);
         assert_eq!(

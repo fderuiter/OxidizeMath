@@ -2,6 +2,7 @@
 
 // [cite:advanced_linear_algebra]
 
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use math_explorer::pure_math::analysis::pde::wave_2d::{
     evaluate_eigenmode_amplitude, BoundaryMode2D, Wave2DMedium,

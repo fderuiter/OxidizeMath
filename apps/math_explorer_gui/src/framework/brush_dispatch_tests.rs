@@ -8,6 +8,7 @@
 #![cfg(feature = "biology")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::app::MathExplorerApp;
 use crate::async_sim::unified::UnifiedModel;
 use crate::async_sim::{SimCommand, SimulationRunner};
@@ -74,6 +75,19 @@ impl InteractiveTool for RecordingTool {
         &DummyTheory
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for RecordingTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for RecordingTool {
     fn on_keyboard(&mut self, ctx: &InteractionContext) {
         self.keyboard_hits += 1;
         self.last_pos = ctx.pointer_pos;

@@ -1,5 +1,6 @@
 //! Unit and visual-regression tests for one-way WebGPU retirement to clamped `48^3` CPU fallback.
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements, with_live_region};
 use crate::framework::recovery::FiniteStateGuard;

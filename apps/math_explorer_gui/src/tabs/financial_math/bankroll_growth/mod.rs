@@ -178,10 +178,25 @@ impl InteractiveTool for BankrollGrowthTool {
         "financial_math"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for BankrollGrowthTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for BankrollGrowthTool {
     fn has_finite_parameters(&self) -> bool {
         [
             self.initial_bankroll,
@@ -198,34 +213,6 @@ impl InteractiveTool for BankrollGrowthTool {
         ]
         .iter()
         .all(|v| v.is_finite())
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        if self.error_msg.is_some() {
-            return Vec::new();
-        }
-        let final_w = self
-            .active_stake_points
-            .last()
-            .map_or(self.initial_bankroll, |pt| pt.y);
-        vec![
-            ("kelly_fraction", self.kelly_f_star),
-            ("stake_multiplier", self.stake_multiplier),
-            ("stake_fraction", self.active_fraction),
-            ("expected_growth_rate", self.active_growth_rate),
-            ("expected_value", self.unit_expected_value),
-            ("final_bankroll", final_w),
-            ("ensemble_var_95", self.ensemble_lab.last_terminal_var_95),
-            ("ensemble_cvar_95", self.ensemble_lab.last_terminal_cvar_95),
-            (
-                "ensemble_underwater_duration",
-                self.ensemble_lab.last_underwater_duration as f64,
-            ),
-        ]
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callout_manager.sync_specs(callouts);
     }
 
     fn state_revision(&self) -> u64 {
@@ -298,6 +285,42 @@ impl InteractiveTool for BankrollGrowthTool {
         }
         Ok(())
     }
+}
+
+impl crate::framework::ToolChallengeHost for BankrollGrowthTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        if self.error_msg.is_some() {
+            return Vec::new();
+        }
+        let final_w = self
+            .active_stake_points
+            .last()
+            .map_or(self.initial_bankroll, |pt| pt.y);
+        vec![
+            ("kelly_fraction", self.kelly_f_star),
+            ("stake_multiplier", self.stake_multiplier),
+            ("stake_fraction", self.active_fraction),
+            ("expected_growth_rate", self.active_growth_rate),
+            ("expected_value", self.unit_expected_value),
+            ("final_bankroll", final_w),
+            ("ensemble_var_95", self.ensemble_lab.last_terminal_var_95),
+            ("ensemble_cvar_95", self.ensemble_lab.last_terminal_cvar_95),
+            (
+                "ensemble_underwater_duration",
+                self.ensemble_lab.last_underwater_duration as f64,
+            ),
+        ]
+    }
+
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callout_manager.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolExporter for BankrollGrowthTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
@@ -305,10 +328,6 @@ impl InteractiveTool for BankrollGrowthTool {
 
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
     }
 }
 

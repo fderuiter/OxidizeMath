@@ -293,6 +293,44 @@ impl InteractiveTool for StreamingSketchesTool {
         "cs"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
+        egui::TopBottomPanel::top("cs_streaming_controls").show_inside(parent_ui, |ui| {
+            self.draw_controls(ui);
+        });
+        let out = self.evaluate();
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            ui.colored_label(palette.info, egui::RichText::new(&out.headline).strong());
+            Plot::new("cs_streaming_plot")
+                .legend(Legend::default())
+                .show(ui, |plot_ui| {
+                    plot_ui.line(
+                        Line::new(out.primary_label, PlotPoints::new(out.primary))
+                            .width(2.0_f32)
+                            .color(palette.series[0]),
+                    );
+                    plot_ui.line(
+                        Line::new(out.secondary_label, PlotPoints::new(out.secondary))
+                            .width(2.0_f32)
+                            .color(palette.series[2]),
+                    );
+                });
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for StreamingSketchesTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for StreamingSketchesTool {
     fn has_finite_parameters(&self) -> bool {
         self.bloom_fpr.is_finite()
             && (0.001..=0.25).contains(&self.bloom_fpr)
@@ -338,31 +376,6 @@ impl InteractiveTool for StreamingSketchesTool {
         self.bloom_fpr = parsed.bloom_fpr;
         self.quantile_k = parsed.quantile_k.clamp(16, 256);
         Ok(())
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
-        egui::TopBottomPanel::top("cs_streaming_controls").show_inside(parent_ui, |ui| {
-            self.draw_controls(ui);
-        });
-        let out = self.evaluate();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            ui.colored_label(palette.info, egui::RichText::new(&out.headline).strong());
-            Plot::new("cs_streaming_plot")
-                .legend(Legend::default())
-                .show(ui, |plot_ui| {
-                    plot_ui.line(
-                        Line::new(out.primary_label, PlotPoints::new(out.primary))
-                            .width(2.0_f32)
-                            .color(palette.series[0]),
-                    );
-                    plot_ui.line(
-                        Line::new(out.secondary_label, PlotPoints::new(out.secondary))
-                            .width(2.0_f32)
-                            .color(palette.series[2]),
-                    );
-                });
-        });
     }
 }
 

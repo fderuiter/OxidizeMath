@@ -65,7 +65,7 @@ pub struct GaussianSplattingTool {
     pub(super) texture: Option<egui::TextureHandle>,
     cached_key: Option<RenderCacheKey>,
     pub(super) cached_counts: DensityActionCounts,
-    pub(super) export_rx: Option<std::sync::mpsc::Receiver<Result<std::path::PathBuf, String>>>,
+    pub(super) export_rx: crate::web_io::FileDialogChannel<Result<std::path::PathBuf, String>>,
     pub(super) export_status: Option<(String, bool)>,
 }
 
@@ -112,7 +112,7 @@ impl Default for GaussianSplattingTool {
             texture: None,
             cached_key: None,
             cached_counts,
-            export_rx: None,
+            export_rx: crate::web_io::FileDialogChannel::new(),
             export_status: None,
         }
     }
@@ -310,29 +310,31 @@ impl InteractiveTool for GaussianSplattingTool {
     fn name(&self) -> &'static str {
         "Gaussian Splatting"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_splat_ply()
-    }
-    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
-        Some(self.serialize_splats_ply_binary())
-    }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_lensed_figure_primitives()
-    }
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_splat_export_tables()
-    }
-    fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        Some(self.render_current_splat_image())
-    }
-    fn step_simulation(&mut self) {
-        self.camera.yaw += 0.16;
-        self.invalidate_render_cache();
-    }
     fn domain(&self) -> &'static str {
         "ai"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.draw_side_panel(parent_ui);
+        self.draw_viewport(parent_ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for GaussianSplattingTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for GaussianSplattingTool {
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -390,20 +392,30 @@ impl InteractiveTool for GaussianSplattingTool {
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.deserialize_tool_state_json(state)
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.draw_side_panel(parent_ui);
-        self.draw_viewport(parent_ui);
+impl crate::framework::ToolExporter for GaussianSplattingTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_splat_ply()
     }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
+        Some(self.serialize_splats_ply_binary())
     }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_lensed_figure_primitives()
+    }
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_splat_export_tables()
+    }
+    fn export_raster_image(&self) -> Option<egui::ColorImage> {
+        Some(self.render_current_splat_image())
+    }
+}
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolStepping for GaussianSplattingTool {
+    fn step_simulation(&mut self) {
+        self.camera.yaw += 0.16;
+        self.invalidate_render_cache();
     }
 }
 

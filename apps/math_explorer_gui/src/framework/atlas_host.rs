@@ -6,6 +6,7 @@
 //! bespoke UI wiring or extra fields in `#[serde(deny_unknown_fields)]` state structs.
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+use crate::framework::InteractiveToolExt;
 use super::{scoped_panel_id, AccessibleHoverText, InteractiveTool, SimulationFramework};
 use crate::async_sim::atlas::ParameterAtlasController;
 use eframe::egui;

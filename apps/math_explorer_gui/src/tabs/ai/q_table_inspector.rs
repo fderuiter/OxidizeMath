@@ -352,56 +352,8 @@ impl InteractiveTool for QTableInspectorTool {
     fn name(&self) -> &'static str {
         "Q-Table Inspector"
     }
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_q_table_primitives()
-    }
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_q_table_export_tables()
-    }
-    fn step_simulation(&mut self) {
-        self.step_q_table_episode();
-    }
     fn domain(&self) -> &'static str {
         "ai"
-    }
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision.max(1)
-    }
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        let Some(stroke) = ctx.brush_stroke else {
-            return;
-        };
-        if apply_rl_brush_stroke(&mut self.mdp, &stroke) {
-            self.refresh_snapshot_bellman();
-            let _ = self
-                .worker
-                .send_command(SimCommand::ApplyBrushStroke(stroke));
-            self.revision = self.revision.wrapping_add(1);
-        }
-    }
-    fn save_state(&self) -> Option<String> {
-        self.save_preset_state()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
-    }
-
-    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
-        crate::async_sim::ui::worker_divergence_status(
-            self.worker.state(),
-            self.worker.diagnostic_report(),
-        )
-    }
-
-    fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
-        self.reset();
-        true
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -428,6 +380,80 @@ impl InteractiveTool for QTableInspectorTool {
         };
         self.draw_side_panel(ui, &ctx, legend_size);
         self.draw_heatmap(ui, 60.0);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for QTableInspectorTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for QTableInspectorTool {
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        let Some(stroke) = ctx.brush_stroke else {
+            return;
+        };
+        if apply_rl_brush_stroke(&mut self.mdp, &stroke) {
+            self.refresh_snapshot_bellman();
+            let _ = self
+                .worker
+                .send_command(SimCommand::ApplyBrushStroke(stroke));
+            self.revision = self.revision.wrapping_add(1);
+        }
+    }
+}
+
+impl crate::framework::ToolPersistence for QTableInspectorTool {
+    fn state_revision(&self) -> u64 {
+        self.revision.max(1)
+    }
+    fn save_state(&self) -> Option<String> {
+        self.save_preset_state()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.try_load_preset_state(state)
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
+        self.reset();
+        true
+    }
+}
+
+impl crate::framework::ToolExporter for QTableInspectorTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_q_table_primitives()
+    }
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_q_table_export_tables()
+    }
+}
+
+impl crate::framework::ToolStepping for QTableInspectorTool {
+    fn step_simulation(&mut self) {
+        self.step_q_table_episode();
+    }
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
     }
 }
 

@@ -324,14 +324,27 @@ impl InteractiveTool for PharmacokineticsTool {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        ui::show_pharmacokinetics_inside(self, ui);
     }
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::collect_export_datasets(self)
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
     }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
 
+impl crate::framework::ToolCapabilitiesMut for PharmacokineticsTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for PharmacokineticsTool {
     fn state_bounds(&self) -> ToolStateBounds {
         ToolStateBounds::DEFAULT
     }
@@ -363,23 +376,9 @@ impl InteractiveTool for PharmacokineticsTool {
     fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
         self.load_pk_state(state, true)
     }
+}
 
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_pk_challenge(challenge_id)
-    }
-
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
-
-    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
-        self.eval_pk_challenge()
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        ui::show_pharmacokinetics_inside(self, ui);
-    }
-
+impl crate::framework::ToolAtlasProvider for PharmacokineticsTool {
     fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
         PK_ATLAS_AXIS_PAIRS
     }
@@ -403,15 +402,29 @@ impl InteractiveTool for PharmacokineticsTool {
     fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
         self.apply_pk_atlas_teleport(ev);
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolChallengeHost for PharmacokineticsTool {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+        self.set_pk_challenge(challenge_id)
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
+
+    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
+        self.eval_pk_challenge()
+    }
+}
+
+impl crate::framework::ToolExporter for PharmacokineticsTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::collect_export_datasets(self)
     }
 }
 

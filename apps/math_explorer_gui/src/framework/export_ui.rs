@@ -200,7 +200,7 @@ pub(in crate::framework) fn render_action_bar_export_status(
     let mut clear_status = false;
     let mut dismissed_by_user = false;
 
-    if let Some(ref mut status) = fw.export_queue.status {
+    if let Some(ref mut status) = fw.export.queue.status {
         let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
         if !status.is_error {
             let exp = *status.expires_at_time.get_or_insert(now + 3.0);
@@ -209,7 +209,7 @@ pub(in crate::framework) fn render_action_bar_export_status(
             } else {
                 let remaining = (exp - now).max(0.05);
                 ctx.request_repaint_after(std::time::Duration::from_secs_f64(remaining));
-                if !fw.show_export_modal && !fw.export.show_code_export_modal {
+                if !fw.export.show_modal && !fw.export.show_code_export_modal {
                     wrapped_colored_label(ui, palette.success, format!("✓ {}", status.message));
                     if ui
                         .add(egui::Button::new("✖").min_size(egui::vec2(24.0, 24.0)))
@@ -221,8 +221,8 @@ pub(in crate::framework) fn render_action_bar_export_status(
                     }
                 }
             }
-        } else if !fw.show_export_modal && !fw.export.show_code_export_modal {
-            let err_color = if fw.export_status_severity == ExportStatusSeverity::Warning {
+        } else if !fw.export.show_modal && !fw.export.show_code_export_modal {
+            let err_color = if fw.export.status_severity == ExportStatusSeverity::Warning {
                 palette.warning
             } else {
                 palette.error
@@ -240,9 +240,9 @@ pub(in crate::framework) fn render_action_bar_export_status(
     }
 
     if clear_status {
-        fw.export_queue.status = None;
+        fw.export.queue.status = None;
         if dismissed_by_user {
-            fw.export_status_message = None;
+            fw.export.status_message = None;
         }
     }
 }

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::SimulationRunner;
 use crate::framework::{InteractiveTool, SimulationFramework};
@@ -238,7 +239,7 @@ fn test_bifurcation_cobweb_orbit_and_backward_compatible_state() {
     );
 
     let x_before = tool.orbit_x;
-    <BifurcationDiagram as InteractiveTool>::step_simulation(&mut tool);
+    <BifurcationDiagram as crate::framework::ToolStepping>::step_simulation(&mut tool);
     assert_eq!(tool.orbit_step_count, 1);
     assert!((tool.orbit_x - 2.8 * x_before * (1.0 - x_before)).abs() < 1e-12);
 

@@ -77,13 +77,13 @@ pub(super) fn verify_tool_csv_and_json_exports(
 ) {
     super::run_deferred_export_frame(framework, ExportFormat::Csv, open_modal);
     assert_eq!(
-        framework.export_status_severity,
+        framework.export.status_severity,
         ExportStatusSeverity::Success,
         "Deferred CSV failed for {meta_name}: {:?}",
-        framework.export_status_message
+        framework.export.status_message
     );
     let csv = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing CSV content for {meta_name}"));
@@ -91,13 +91,13 @@ pub(super) fn verify_tool_csv_and_json_exports(
 
     super::run_deferred_export_frame(framework, ExportFormat::Json, open_modal);
     assert_eq!(
-        framework.export_status_severity,
+        framework.export.status_severity,
         ExportStatusSeverity::Success,
         "Deferred JSON failed for {meta_name}: {:?}",
-        framework.export_status_message
+        framework.export.status_message
     );
     let json = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing JSON content for {meta_name}"));

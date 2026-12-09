@@ -95,16 +95,13 @@ fn has_sequential_out_of_alphabet_index_col(
 }
 
 fn parse_hmm_observations_csv(raw: &str, symbol_names: &[String]) -> Result<Vec<usize>, String> {
+    let parsed_rows = crate::csv_reader::BoundedDelimitedReader::new().parse_rows(raw)?;
     let mut rows: Vec<(usize, Vec<&str>)> = Vec::new();
     let mut explicit_index_header = false;
     let mut checked_header = false;
 
-    for (line_idx, raw_line) in raw.lines().enumerate() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let cols: Vec<&str> = line.split(',').collect();
+    for row in &parsed_rows {
+        let cols: Vec<&str> = row.fields.iter().map(String::as_str).collect();
         if !checked_header {
             checked_header = true;
             if is_obs_csv_header(&cols, symbol_names) {
@@ -112,7 +109,7 @@ fn parse_hmm_observations_csv(raw: &str, symbol_names: &[String]) -> Result<Vec<
                 continue;
             }
         }
-        rows.push((line_idx + 1, cols));
+        rows.push((row.line_number, cols));
     }
 
     let skip_col0 = explicit_index_header
@@ -142,23 +139,19 @@ fn parse_hmm_observations_csv(raw: &str, symbol_names: &[String]) -> Result<Vec<
 }
 
 fn parse_numeric_matrix_csv(raw: &str) -> Result<Vec<Vec<f64>>, String> {
+    let parsed_rows = crate::csv_reader::BoundedDelimitedReader::new().parse_rows(raw)?;
     let mut rows = Vec::new();
-    for (line_idx, raw_line) in raw.lines().enumerate() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let cols: Vec<&str> = line.split(',').collect();
-        if line_idx == 0 && cols[0].trim().parse::<f64>().is_err() {
+    for (row_idx, parsed_row) in parsed_rows.iter().enumerate() {
+        let cols = &parsed_row.fields;
+        if row_idx == 0 && cols.first().is_some_and(|c| c.parse::<f64>().is_err()) {
             continue;
         }
         let mut row = Vec::with_capacity(cols.len());
         for col in cols {
-            let val = col.trim().parse::<f64>().map_err(|_| {
+            let val = col.parse::<f64>().map_err(|_| {
                 format!(
                     "Line {}: invalid numeric matrix entry '{}'",
-                    line_idx + 1,
-                    col.trim()
+                    parsed_row.line_number, col
                 )
             })?;
             row.push(val);

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::atlas::{WeierstrassAtlasRegime, WeierstrassRegimeCartographer};
 use super::chord_tangent_tool::{CurveFieldMode, WeierstrassPlaygroundTool};
 use super::handoff::{request_elliptic_torus_handoff, EllipticHandoffTarget, EllipticTorusHandoff};

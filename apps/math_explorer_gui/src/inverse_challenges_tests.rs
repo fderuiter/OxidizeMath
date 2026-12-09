@@ -3,6 +3,7 @@
 #![cfg(feature = "epidemiology")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::app::{MathExplorerApp, SemanticPalette, ThemeMode};
 use crate::framework::{ChallengeMetadata, SimulationFramework};
 use crate::starter_gallery::{

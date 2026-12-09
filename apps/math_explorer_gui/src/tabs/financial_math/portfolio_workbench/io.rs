@@ -75,14 +75,13 @@ fn parse_json_matrix(clean: &str) -> Result<(Vec<String>, Vec<Vec<f64>>), String
 }
 
 fn parse_csv_matrix(clean: &str) -> Result<(Vec<String>, Vec<Vec<f64>>), String> {
-    let mut lines = clean
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'));
-    let first_line = lines
-        .next()
-        .ok_or_else(|| String::from("CSV contains no rows"))?;
-    let first_cells: Vec<&str> = first_line.split(',').map(str::trim).collect();
+    let parsed_rows = crate::csv_reader::BoundedDelimitedReader::new()
+        .with_max_rows(MAX_IMPORT_ROWS + 2)
+        .parse_rows(clean)?;
+    let Some((first_row, rest_rows)) = parsed_rows.split_first() else {
+        return Err(String::from("CSV contains no rows"));
+    };
+    let first_cells: Vec<&str> = first_row.fields.iter().map(String::as_str).collect();
     let first_all_num = first_cells.iter().all(|c| c.parse::<f64>().is_ok());
 
     let mut headers = Vec::new();
@@ -92,14 +91,14 @@ fn parse_csv_matrix(clean: &str) -> Result<(Vec<String>, Vec<Vec<f64>>), String>
     if first_all_num {
         rows.push(parse_numeric_cells(&first_cells)?);
     } else {
-        headers = first_cells.iter().map(|s| (*s).to_string()).collect();
+        headers = first_row.fields.clone();
     }
 
-    for (line_idx, line) in lines.enumerate() {
+    for parsed in rest_rows {
         if rows.len() >= MAX_IMPORT_ROWS {
             return Err(format!("Return series exceeds {MAX_IMPORT_ROWS} row limit"));
         }
-        let cells: Vec<&str> = line.split(',').map(str::trim).collect();
+        let cells: Vec<&str> = parsed.fields.iter().map(String::as_str).collect();
         if rows.is_empty() && cells.len() >= 2 && cells[0].parse::<f64>().is_err() {
             skip_first_col = true;
             if headers.len() == cells.len() {
@@ -111,9 +110,9 @@ fn parse_csv_matrix(clean: &str) -> Result<(Vec<String>, Vec<Vec<f64>>), String>
         } else {
             &cells[..]
         };
-        let parsed =
-            parse_numeric_cells(slice).map_err(|e| format!("Row {}: {e}", line_idx + 2))?;
-        rows.push(parsed);
+        let parsed_nums =
+            parse_numeric_cells(slice).map_err(|e| format!("Row {}: {e}", parsed.line_number))?;
+        rows.push(parsed_nums);
     }
     validate_matrix_dims(headers, rows)
 }
@@ -296,9 +295,7 @@ impl PortfolioCopulaWorkbenchTool {
     }
 
     pub(super) fn trigger_open_returns_dialog(&mut self) {
-        let (tx, rx) = channel();
-        self.open_rx = Some(rx);
-        spawn_open_file_dialog(tx, OPEN_RETURNS_CONFIG, |path| {
+        spawn_open_file_dialog(self.open_rx.start(), OPEN_RETURNS_CONFIG, |path| {
             path.file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("returns.csv")
@@ -307,12 +304,10 @@ impl PortfolioCopulaWorkbenchTool {
     }
 
     pub(super) fn poll_io_channels(&mut self, ctx: &egui::Context) {
-        if let Some(res) = self.open_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
-            self.open_rx = None;
+        if let Some(res) = self.open_rx.poll_with_repaint(ctx) {
             self.handle_open_result(ctx, res);
         }
-        if let Some(res) = self.save_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
-            self.save_rx = None;
+        if let Some(res) = self.save_rx.poll_with_repaint(ctx) {
             match res {
                 Ok(msg) => {
                     announce_live_status(ctx, &msg);

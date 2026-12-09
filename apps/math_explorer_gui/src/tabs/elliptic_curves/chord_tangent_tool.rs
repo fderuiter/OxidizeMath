@@ -2,6 +2,7 @@
 // [cite:hurwitz_kronecker]
 // [cite:modular_polynomials_review]
 
+use crate::framework::InteractiveToolExt;
 use super::atlas::{
     build_real_and_fp_observables, default_elliptic_atlas_axes, evaluate_hasse_weil_p23,
     is_default_elliptic_atlas_axes, CHALLENGE_HASSE_WEIL_BOUNDARY_P23, ELLIPTIC_ATLAS_AXIS_PAIRS,
@@ -293,14 +294,36 @@ impl InteractiveTool for WeierstrassPlaygroundTool {
         "elliptic_curves"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
-    }
-
     fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
         self
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if self.is_playing {
+            let now = ui.input(|i| i.time);
+            if now - self.last_tick_secs >= 0.25 {
+                self.last_tick_secs = now;
+                self.step_simulation();
+            }
+            ui.ctx().request_repaint();
+        }
+        let panel_id = scoped_panel_id(ui, "weierstrass_playground_controls");
+        PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
+            ui.heading(self.name());
+            ui.separator();
+            chord_tangent_ui::render_side_panel(self, ui);
+        });
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            chord_tangent_ui::render_weierstrass_atlas_split(self, ui);
+            chord_tangent_canvas::render_interactive_canvas(self, ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
+impl crate::framework::ToolCapabilitiesMut for WeierstrassPlaygroundTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolPersistence for WeierstrassPlaygroundTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -312,6 +335,36 @@ impl InteractiveTool for WeierstrassPlaygroundTool {
             && self.state.real_qx.is_finite()
     }
 
+    fn state_bounds(&self) -> ToolStateBounds {
+        PLAYGROUND_STATE_BOUNDS
+    }
+
+    fn save_state(&self) -> Option<String> {
+        let mut out = self.state.clone();
+        let (xk, yk) = self.atlas.axis_keys();
+        out.atlas_visible = self.atlas.is_visible();
+        out.atlas_axes = [xk.to_string(), yk.to_string()];
+        serde_json::to_string(&out).ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
+        let parsed: WeierstrassPlaygroundState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid Weierstrass playground state: {e}"))?;
+        validate_playground_state(&parsed)?;
+        self.atlas
+            .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
+        self.atlas.set_visible(parsed.atlas_visible);
+        self.state = parsed;
+        if self.active_challenge.is_some() {
+            self.state.field_mode = CurveFieldMode::FiniteField;
+            self.state.prime_p = 23;
+        }
+        self.rebuild_lattice();
+        Ok(())
+    }
+}
+impl crate::framework::ToolChallengeHost for WeierstrassPlaygroundTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         let (p_pt, _) = self.current_fp_points();
         let p_ord = WeierstrassCurveFp::new(self.state.prime_p, self.state.mod_a, self.state.mod_b)
@@ -363,34 +416,15 @@ impl InteractiveTool for WeierstrassPlaygroundTool {
             evaluate_hasse_weil_p23(self.state.mod_a, self.state.mod_b, self.state.prime_p)
         })
     }
-
-    fn state_bounds(&self) -> ToolStateBounds {
-        PLAYGROUND_STATE_BOUNDS
+}
+impl crate::framework::ToolExporter for WeierstrassPlaygroundTool {
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        chord_tangent_scene::build_export_datasets(self)
     }
-
-    fn save_state(&self) -> Option<String> {
-        let mut out = self.state.clone();
-        let (xk, yk) = self.atlas.axis_keys();
-        out.atlas_visible = self.atlas.is_visible();
-        out.atlas_axes = [xk.to_string(), yk.to_string()];
-        serde_json::to_string(&out).ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let parsed: WeierstrassPlaygroundState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid Weierstrass playground state: {e}"))?;
-        validate_playground_state(&parsed)?;
-        self.atlas
-            .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
-        self.atlas.set_visible(parsed.atlas_visible);
-        self.state = parsed;
-        if self.active_challenge.is_some() {
-            self.state.field_mode = CurveFieldMode::FiniteField;
-            self.state.prime_p = 23;
-        }
-        self.rebuild_lattice();
-        Ok(())
+}
+impl crate::framework::ToolStepping for WeierstrassPlaygroundTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
     }
 
     fn step_simulation(&mut self) {
@@ -405,38 +439,6 @@ impl InteractiveTool for WeierstrassPlaygroundTool {
         };
         self.state.scalar_k = (self.state.scalar_k % max_cycle) + 1;
         self.bump_revision();
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        chord_tangent_scene::build_export_datasets(self)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if self.is_playing {
-            let now = ui.input(|i| i.time);
-            if now - self.last_tick_secs >= 0.25 {
-                self.last_tick_secs = now;
-                self.step_simulation();
-            }
-            ui.ctx().request_repaint();
-        }
-        let panel_id = scoped_panel_id(ui, "weierstrass_playground_controls");
-        PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            ui.heading(self.name());
-            ui.separator();
-            chord_tangent_ui::render_side_panel(self, ui);
-        });
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            chord_tangent_ui::render_weierstrass_atlas_split(self, ui);
-            chord_tangent_canvas::render_interactive_canvas(self, ui);
-        });
-    }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

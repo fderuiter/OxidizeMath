@@ -322,10 +322,19 @@ impl InteractiveTool for ParrondoParadoxTool {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
     }
 
+    fn show_ui(&mut self, ui: &mut egui::Ui) {
+        self.render_controls_panel(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
+impl crate::framework::ToolCapabilitiesMut for ParrondoParadoxTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolPersistence for ParrondoParadoxTool {
     fn has_finite_parameters(&self) -> bool {
         [self.p_a_base, self.p_b0_base, self.p_b1_base, self.epsilon]
             .into_iter()
@@ -384,30 +393,6 @@ impl InteractiveTool for ParrondoParadoxTool {
         h.finish().max(1)
     }
 
-    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
-        PARRONDO_ATLAS_AXIS_PAIRS
-    }
-
-    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
-        self.par_atlas_coords(axis_keys)
-    }
-
-    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
-        self.par_atlas_signature(axis_keys)
-    }
-
-    fn build_atlas_cartographer(
-        &self,
-        axis_keys: (&'static str, &'static str),
-    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
-        ParrondoCartographer::new(self, axis_keys)
-            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
-    }
-
-    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
-        self.apply_parrondo_atlas_teleport(ev);
-    }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.state_bounds().validate_json(state)?;
         let parsed: ParrondoToolState =
@@ -444,28 +429,33 @@ impl InteractiveTool for ParrondoParadoxTool {
         self.recompute_all();
         Ok(())
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
+}
+impl crate::framework::ToolAtlasProvider for ParrondoParadoxTool {
+    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
+        PARRONDO_ATLAS_AXIS_PAIRS
     }
 
-    fn show_ui(&mut self, ui: &mut egui::Ui) {
-        self.render_controls_panel(ui);
+    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
+        self.par_atlas_coords(axis_keys)
     }
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
+    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
+        self.par_atlas_signature(axis_keys)
     }
 
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_export_primitives()
+    fn build_atlas_cartographer(
+        &self,
+        axis_keys: (&'static str, &'static str),
+    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
+        ParrondoCartographer::new(self, axis_keys)
+            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
     }
 
-    fn step_simulation(&mut self) {
-        self.seed = self.seed.wrapping_add(1);
-        self.recompute_ensembles_only();
+    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
+        self.apply_parrondo_atlas_teleport(ev);
     }
-
+}
+impl crate::framework::ToolChallengeHost for ParrondoParadoxTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         let Some(ref r) = self.report else {
             return Vec::new();
@@ -481,15 +471,24 @@ impl InteractiveTool for ParrondoParadoxTool {
     fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
         self.callouts.sync_specs(specs);
     }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+}
+impl crate::framework::ToolExporter for ParrondoParadoxTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_export_datasets()
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_export_primitives()
+    }
+}
+impl crate::framework::ToolStepping for ParrondoParadoxTool {
+    fn step_simulation(&mut self) {
+        self.seed = self.seed.wrapping_add(1);
+        self.recompute_ensembles_only();
     }
 }
 

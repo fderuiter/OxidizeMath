@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{
     atlas_regime_color, atlas_scalar_color, clamp_atlas_dimensions, AtlasAxisPair, AtlasAxisSpec,
     AtlasCell, AtlasPassMeta, AtlasRenderRequest, AtlasRunner, ParameterAtlasController,

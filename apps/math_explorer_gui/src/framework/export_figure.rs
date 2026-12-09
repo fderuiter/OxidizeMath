@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use std::sync::Arc;
 
 use eframe::egui;
@@ -213,7 +214,7 @@ pub(in crate::framework) fn dispatch_png_export(fw: &mut SimulationFramework) {
         .as_ref()
         .expect("verified active tool")
         .as_ref();
-    match render_tool_png_with_fallback(tool, &fallback, &fw.export_options) {
+    match render_tool_png_with_fallback(tool, &fallback, &fw.export.options) {
         Ok(bytes) => crate::framework::export_persistence::complete_file_export(
             fw,
             ExportFormat::Png,
@@ -238,8 +239,7 @@ pub(in crate::framework) fn dispatch_png_clipboard_export(
     };
     let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
     let scope_id = fw
-        .session
-        .sync_state
+        .url_sync.sync_state
         .last_modal_scope_id
         .unwrap_or_else(|| {
             crate::framework::export_modal_host::export_modal_scope_id(fw, &fw.domain)
@@ -249,7 +249,7 @@ pub(in crate::framework) fn dispatch_png_clipboard_export(
         .as_ref()
         .expect("verified active tool")
         .as_ref();
-    match copy_tool_image_to_clipboard_scoped(tool, &fallback, &fw.export_options, ctx, scope_id) {
+    match copy_tool_image_to_clipboard_scoped(tool, &fallback, &fw.export.options, ctx, scope_id) {
         Ok(msg) => fw.set_export_status(ExportStatusSeverity::Success, msg),
         Err(err) => fw.set_export_status(
             ExportStatusSeverity::Error,
@@ -270,7 +270,7 @@ pub(in crate::framework) fn dispatch_svg_export(fw: &mut SimulationFramework) {
         .as_ref()
         .expect("verified active tool")
         .as_ref();
-    match render_tool_svg_with_fallback(tool, &fallback, &fw.export_options) {
+    match render_tool_svg_with_fallback(tool, &fallback, &fw.export.options) {
         Ok(svg) => {
             let bytes = svg.as_bytes().to_vec();
             crate::framework::export_persistence::complete_file_export(

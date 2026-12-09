@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::{ExportFormat, InteractiveTool, ShaderExportFormat, SimulationFramework};
 use crate::url_state::{encode_share_fragment, parse_share_location, validate_url_preset_json};
@@ -118,7 +119,7 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
 
     let mut fw = SimulationFramework::new("chaos");
     assert!(fw.select_tool_by_name("FractalViewer"));
-    fw.export_queue.destination_dir = Some(temp_dir.clone());
+    fw.export.queue.destination_dir = Some(temp_dir.clone());
     assert!(
         fw.active_tool
             .as_ref()
@@ -131,7 +132,7 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
     fw.queue_export(ExportFormat::Wgsl);
     let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "test_wgsl"));
     let fname_w = fw
-        .export_queue
+        .export.queue
         .last_exported_filename
         .clone()
         .expect("saved .wgsl file");
@@ -142,7 +143,7 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
     fw.queue_export(ExportFormat::Glsl);
     let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "test_glsl"));
     let fname_g = fw
-        .export_queue
+        .export.queue
         .last_exported_filename
         .clone()
         .expect("saved .glsl file");
@@ -152,7 +153,7 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
 
     let clips = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
     let clips_clone = Arc::clone(&clips);
-    fw.export_queue.custom_clipboard_writer = Some(Arc::new(move |text| {
+    fw.export.queue.custom_clipboard_writer = Some(Arc::new(move |text| {
         clips_clone.lock().unwrap().push(text.to_string());
         Ok(())
     }));
@@ -162,7 +163,7 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
     assert_eq!(captured.len(), 1);
     assert!(captured[0].contains("struct ShaderUniforms"));
     assert_eq!(
-        fw.export_queue.last_clipboard_content.as_deref(),
+        fw.export.queue.last_clipboard_content.as_deref(),
         Some(captured[0].as_str())
     );
     let _ = std::fs::remove_dir_all(&temp_dir);

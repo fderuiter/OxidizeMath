@@ -4,6 +4,7 @@
 
 // [cite:graph_parameters_rust]
 
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, EventFilter, Key, Modifiers, Pos2, Rect, Shape};
 use egui_plot::focus_ring_stroke;
 use math_explorer::math_kernel::types::flatten_2d_index;

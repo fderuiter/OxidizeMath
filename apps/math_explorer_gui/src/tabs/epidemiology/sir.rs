@@ -5,6 +5,7 @@ pub mod atlas;
 mod metadata;
 mod metrics;
 
+use crate::framework::InteractiveToolExt;
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::framework::{InteractiveTool, TraceSeries, TraceSnapshotManager};
 use crate::reflective_ui::AnimatedSlider;
@@ -364,18 +365,42 @@ impl InteractiveTool for SirTool {
         "epidemiology"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            self.sync_series_cache();
+            ui.vertical(|ui| {
+                ui.heading("Parameters");
+                let sweeps_before =
+                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx());
+                let changed = self.render_parameter_controls(ui);
+                let sweep_active =
+                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx())
+                        > sweeps_before;
+                if changed {
+                    self.record_history_and_recalculate(sweep_active);
+                }
+                metrics::render_epidemic_metrics(ui, self);
+                self.render_sir_readouts_and_atlas(ui);
+                self.render_counterfactual_bar(ui);
+                ui.separator();
+                let net_trace = crate::app::data_bus::read_epidemic_trace(ui.ctx());
+                metrics::render_simulation_plot(ui, self, net_trace.as_deref());
+                ui.add_space(6.0);
+                self.render_snapshot_bar(ui);
+                let defer_sensitivity =
+                    crate::sensitivity::is_transient_parameter_gesture(ui.ctx(), sweep_active);
+                self.evaluate_sensitivity(ui, defer_sensitivity);
+            });
+        });
     }
 
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot_with_code()
-    }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
 
-    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
-        self.build_code_artifact()
-    }
+impl crate::framework::ToolCapabilitiesMut for SirTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
 
+impl crate::framework::ToolPersistence for SirTool {
     fn state_revision(&self) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.revision.hash(&mut h);
@@ -417,25 +442,6 @@ impl InteractiveTool for SirTool {
         }
     }
 
-    fn counterfactual_snapshot(&self) -> Option<crate::framework::DivergenceSnapshot> {
-        self.cf.branch_engine.active_snapshot.clone()
-    }
-
-    fn apply_counterfactual_action(
-        &mut self,
-        action: crate::framework::BranchControlAction,
-    ) -> bool {
-        self.apply_sir_branch_action(action)
-    }
-
-    fn step_simulation(&mut self) {
-        self.step_lockstep(5);
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_sir_export_datasets()
-    }
-
     fn save_state(&self) -> Option<String> {
         self.serialize_sir_state(true)
     }
@@ -451,44 +457,40 @@ impl InteractiveTool for SirTool {
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.load_sir_state(state, false)
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for SirTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot_with_code()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
+        self.build_code_artifact()
     }
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            self.sync_series_cache();
-            ui.vertical(|ui| {
-                ui.heading("Parameters");
-                let sweeps_before =
-                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx());
-                let changed = self.render_parameter_controls(ui);
-                let sweep_active =
-                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx())
-                        > sweeps_before;
-                if changed {
-                    self.record_history_and_recalculate(sweep_active);
-                }
-                metrics::render_epidemic_metrics(ui, self);
-                self.render_sir_readouts_and_atlas(ui);
-                self.render_counterfactual_bar(ui);
-                ui.separator();
-                let net_trace = crate::app::data_bus::read_epidemic_trace(ui.ctx());
-                metrics::render_simulation_plot(ui, self, net_trace.as_deref());
-                ui.add_space(6.0);
-                self.render_snapshot_bar(ui);
-                let defer_sensitivity =
-                    crate::sensitivity::is_transient_parameter_gesture(ui.ctx(), sweep_active);
-                self.evaluate_sensitivity(ui, defer_sensitivity);
-            });
-        });
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_sir_export_datasets()
+    }
+}
+
+impl crate::framework::ToolStepping for SirTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
+    }
+
+    fn counterfactual_snapshot(&self) -> Option<crate::framework::DivergenceSnapshot> {
+        self.cf.branch_engine.active_snapshot.clone()
+    }
+
+    fn apply_counterfactual_action(
+        &mut self,
+        action: crate::framework::BranchControlAction,
+    ) -> bool {
+        self.apply_sir_branch_action(action)
+    }
+
+    fn step_simulation(&mut self) {
+        self.step_lockstep(5);
     }
 }
 

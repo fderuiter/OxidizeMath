@@ -355,6 +355,27 @@ impl InteractiveTool for VisionRegistrationTool {
         "cs"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        egui::TopBottomPanel::top("cs_vision_controls").show_inside(parent_ui, |ui| {
+            self.draw_controls(ui);
+        });
+        let out = self.evaluate();
+        self.render_workspace(parent_ui, out);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for VisionRegistrationTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for VisionRegistrationTool {
     fn has_finite_parameters(&self) -> bool {
         self.yaw_deg.is_finite()
             && self.tx.is_finite()
@@ -406,14 +427,6 @@ impl InteractiveTool for VisionRegistrationTool {
         self.estimate_scale = parsed.estimate_scale;
         self.ransac_iters = parsed.ransac_iters.clamp(8, 256);
         Ok(())
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        egui::TopBottomPanel::top("cs_vision_controls").show_inside(parent_ui, |ui| {
-            self.draw_controls(ui);
-        });
-        let out = self.evaluate();
-        self.render_workspace(parent_ui, out);
     }
 }
 

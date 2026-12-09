@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{MarkovScenario, MarkovSequenceWorkbenchTool};
 use crate::app::ThemeMode;
 use crate::framework::InteractiveTool;

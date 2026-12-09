@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::phantom::{spin_echo_weight_from_bloch, synthesize_phantom, synthesize_shepp_logan};
 use super::state::{
     decode_mask_hex, KSpaceBrushMode, KSpaceMaskFilter, KSpaceTrajectory, MriKSpaceScannerState,
@@ -319,7 +320,7 @@ fn pump_mri_gif_until_settled(ctx: &egui::Context, tab: &mut MriTab, frame: &mut
     }
     assert!(tab
         .framework
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .is_some_and(|b| b.starts_with(b"GIF89a")));
@@ -348,9 +349,9 @@ fn test_three_starter_presets_and_plot_raster_exports() {
         assert_eq!(tab.active_tool_id(), Some("MriKSpaceScannerTool"));
     }
 
-    tab.framework.export_options.width = 256;
-    tab.framework.export_options.height = 256;
-    tab.framework.export_gif_frames = 4;
+    tab.framework.export.options.width = 256;
+    tab.framework.export.options.height = 256;
+    tab.framework.export.gif_frames = 4;
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
     for fmt in [
@@ -370,7 +371,7 @@ fn test_three_starter_presets_and_plot_raster_exports() {
             pump_mri_gif_until_settled(&ctx, &mut tab, &mut frame);
         }
         assert_eq!(
-            tab.framework.export_status_severity,
+            tab.framework.export.status_severity,
             ExportStatusSeverity::Success
         );
     }

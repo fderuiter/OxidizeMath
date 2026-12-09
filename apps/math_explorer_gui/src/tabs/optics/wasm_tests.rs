@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 use super::diffraction_tool::FraunhoferDiffractionTool;
@@ -60,12 +61,12 @@ fn wasm_optics_starter_presets_url_roundtrip_and_exports() {
     ] {
         let ctx = eframe::egui::Context::default();
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
-            fw.show_export_modal = true;
+            fw.export.show_modal = true;
             fw.queue_export(fmt);
             fw.show(ctx, "wasm_optics_export");
         });
         assert_eq!(
-            fw.export_status_severity,
+            fw.export.status_severity,
             crate::framework::ExportStatusSeverity::Success
         );
     }

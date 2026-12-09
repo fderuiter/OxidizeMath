@@ -355,6 +355,27 @@ impl InteractiveTool for CodingLabTool {
         "cs"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        egui::TopBottomPanel::top("cs_coding_controls").show_inside(parent_ui, |ui| {
+            self.draw_controls(ui);
+        });
+        let summary = self.evaluate();
+        self.render_workspace(parent_ui, &summary);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for CodingLabTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for CodingLabTool {
     fn has_finite_parameters(&self) -> bool {
         self.ldpc_snr_db.is_finite()
             && (0.1..=20.0).contains(&self.ldpc_snr_db)
@@ -408,14 +429,6 @@ impl InteractiveTool for CodingLabTool {
         self.ldpc_snr_db = parsed.ldpc_snr_db;
         self.ldpc_max_iters = parsed.ldpc_max_iters;
         Ok(())
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        egui::TopBottomPanel::top("cs_coding_controls").show_inside(parent_ui, |ui| {
-            self.draw_controls(ui);
-        });
-        let summary = self.evaluate();
-        self.render_workspace(parent_ui, &summary);
     }
 }
 

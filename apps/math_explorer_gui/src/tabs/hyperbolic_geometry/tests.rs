@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use super::billiards_tool::HyperbolicBilliardsTool;
 use super::disk_tool::HyperbolicDiskTool;
 use super::HyperbolicGeometryTab;
@@ -198,15 +199,15 @@ fn test_billiards_lyapunov_stepping_and_modal_exports() {
     for format in [ExportFormat::Csv, ExportFormat::Png, ExportFormat::Svg] {
         let _ = ctx.run(viewport_input(Vec::new()), |ctx| {
             egui_plot::clear_last_plot_datasets();
-            fw.show_export_modal = true;
+            fw.export.show_modal = true;
             fw.queue_export(format);
             fw.show(ctx, "hyperbolic_geometry");
         });
         assert_eq!(
-            fw.export_status_severity,
+            fw.export.status_severity,
             ExportStatusSeverity::Success,
             "Export {format:?} failed: {:?}",
-            fw.export_status_message
+            fw.export.status_message
         );
     }
 }

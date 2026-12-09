@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::presets::OpticsWaveTheory;
 use super::runner::{
     render_wavefield_image, OpticsFrameData, OpticsSharedParams, OpticsWaveRunner, WaveRenderInput,
@@ -231,95 +232,8 @@ impl InteractiveTool for OpticsWaveTool {
         "optics_waves"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-    }
-
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
-        crate::async_sim::ui::worker_divergence_status(
-            self.worker.state(),
-            self.worker.diagnostic_report(),
-        )
-    }
-
-    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
-        crate::framework::apply_guard_recovery(self, action)
-    }
-
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_optics_export_tables()
-    }
-
-    fn export_raster_image(&self) -> Option<ColorImage> {
-        if let Some((w, h, ref px)) = self.stepped_pixels {
-            if w > 0 && h > 0 && px.len() == w * h {
-                return Some(ColorImage {
-                    size: [w, h],
-                    pixels: px.clone(),
-                    ..Default::default()
-                });
-            }
-        }
-        if let Some(ref frame) = self.latest_frame {
-            let (show_irradiance, high_contrast) = {
-                let p = self.params.read().unwrap_or_else(|e| e.into_inner());
-                (p.show_irradiance, p.high_contrast)
-            };
-            if frame.field.len() == self.grid_size * self.grid_size {
-                return Some(render_wavefield_image(WaveRenderInput {
-                    field: &frame.field,
-                    irradiance: &frame.irradiance,
-                    refractive_index: &frame.refractive_index,
-                    obstacle: &frame.obstacle,
-                    width: self.grid_size,
-                    height: self.grid_size,
-                    show_irradiance,
-                    high_contrast,
-                }));
-            }
-        }
-        if self.pixels.len() == self.grid_size * self.grid_size && !self.pixels.is_empty() {
-            return Some(ColorImage {
-                size: [self.grid_size, self.grid_size],
-                pixels: self.pixels.clone(),
-                ..Default::default()
-            });
-        }
-        let mut preview = OpticsWaveRunner::new(Arc::clone(&self.params), self.grid_size);
-        preview.step();
-        let snap = preview.get_snapshot();
-        let px = snap.pixels.read().unwrap_or_else(|e| e.into_inner());
-        Some(ColorImage {
-            size: [snap.width, snap.height],
-            pixels: px.clone(),
-            ..Default::default()
-        })
-    }
-
-    fn step_simulation(&mut self) {
-        let runner = self
-            .step_runner
-            .get_or_insert_with(|| OpticsWaveRunner::new(Arc::clone(&self.params), self.grid_size));
-        for _ in 0..4 {
-            runner.step();
-        }
-        let snap = runner.get_snapshot();
-        let px = snap.pixels.read().unwrap_or_else(|e| e.into_inner());
-        self.stepped_pixels = Some((snap.width, snap.height, px.clone()));
-        if let Some(frame) = snap
-            .structured_data
-            .and_then(|b| b.downcast::<OpticsFrameData>().ok().map(|d| *d))
-        {
-            self.latest_frame = Some(frame);
-        }
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -351,6 +265,33 @@ impl InteractiveTool for OpticsWaveTool {
         ) {
             ctx.request_repaint();
         }
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for OpticsWaveTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for OpticsWaveTool {
+    fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
 
     fn state_revision(&self) -> u64 {
@@ -440,15 +381,85 @@ impl InteractiveTool for OpticsWaveTool {
         FiniteStateGuard::clamp_parameters(self);
         true
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for OpticsWaveTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_optics_export_tables()
+    }
+
+    fn export_raster_image(&self) -> Option<ColorImage> {
+        if let Some((w, h, ref px)) = self.stepped_pixels {
+            if w > 0 && h > 0 && px.len() == w * h {
+                return Some(ColorImage {
+                    size: [w, h],
+                    pixels: px.clone(),
+                    ..Default::default()
+                });
+            }
+        }
+        if let Some(ref frame) = self.latest_frame {
+            let (show_irradiance, high_contrast) = {
+                let p = self.params.read().unwrap_or_else(|e| e.into_inner());
+                (p.show_irradiance, p.high_contrast)
+            };
+            if frame.field.len() == self.grid_size * self.grid_size {
+                return Some(render_wavefield_image(WaveRenderInput {
+                    field: &frame.field,
+                    irradiance: &frame.irradiance,
+                    refractive_index: &frame.refractive_index,
+                    obstacle: &frame.obstacle,
+                    width: self.grid_size,
+                    height: self.grid_size,
+                    show_irradiance,
+                    high_contrast,
+                }));
+            }
+        }
+        if self.pixels.len() == self.grid_size * self.grid_size && !self.pixels.is_empty() {
+            return Some(ColorImage {
+                size: [self.grid_size, self.grid_size],
+                pixels: self.pixels.clone(),
+                ..Default::default()
+            });
+        }
+        let mut preview = OpticsWaveRunner::new(Arc::clone(&self.params), self.grid_size);
+        preview.step();
+        let snap = preview.get_snapshot();
+        let px = snap.pixels.read().unwrap_or_else(|e| e.into_inner());
+        Some(ColorImage {
+            size: [snap.width, snap.height],
+            pixels: px.clone(),
+            ..Default::default()
+        })
+    }
+}
+
+impl crate::framework::ToolStepping for OpticsWaveTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+    }
+
+    fn step_simulation(&mut self) {
+        let runner = self
+            .step_runner
+            .get_or_insert_with(|| OpticsWaveRunner::new(Arc::clone(&self.params), self.grid_size));
+        for _ in 0..4 {
+            runner.step();
+        }
+        let snap = runner.get_snapshot();
+        let px = snap.pixels.read().unwrap_or_else(|e| e.into_inner());
+        self.stepped_pixels = Some((snap.width, snap.height, px.clone()));
+        if let Some(frame) = snap
+            .structured_data
+            .and_then(|b| b.downcast::<OpticsFrameData>().ok().map(|d| *d))
+        {
+            self.latest_frame = Some(frame);
+        }
     }
 }
 

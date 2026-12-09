@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
+use crate::framework::InteractiveToolExt;
 use super::atlas_host::ToolAtlasState;
 use super::state_bounds::{ToolStateBounds, MAX_SESSION_TOOL_ENTRIES};
 use super::story_hud::{AstSandboxState, ChallengeHudMode, CompiledGoalPredicate};

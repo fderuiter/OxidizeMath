@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::systems::CustomOdeSpec;
 use super::*;
 use crate::framework::InteractiveTool;

@@ -1,6 +1,7 @@
 //! Zero-allocation lattice recurrence, `DoubleBarrier` scatter latch, 2D Parameter Atlas,
 //! unsolved inverse `ChallengeMetadata`, and `QuantumTab` `observables()` contract tests.
 
+use crate::framework::InteractiveToolExt;
 use super::super::atlas::{compute_lattice_steady_transmission_from_slice, WaveCartographer};
 use super::super::challenges::{CHALLENGE_DOUBLE_BARRIER_RESONANCE, CHALLENGE_SUBBARRIER_50_SPLIT};
 use super::super::presets::{evaluate_potential_grid, GRID_POINTS, GRID_X_MAX, GRID_X_MIN};

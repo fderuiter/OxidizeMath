@@ -147,50 +147,35 @@ impl InteractiveTool for RiemannianPdeStudio {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_audio().with_3d_solid()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.draw_side_panel(ui);
+        self.draw_viewport(ui);
     }
 
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        self.current_sonification_frame()
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() }
     }
-
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.config.audio
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.config.audio = settings.sanitized();
-    }
+impl crate::framework::ToolCapabilitiesMut for RiemannianPdeStudio {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
 
-    fn sample_sonification_frames(
-        &mut self,
-        num_frames: usize,
-    ) -> Vec<crate::audio::SonificationFrame> {
-        self.ensure_initialized();
-        let count = num_frames.max(1);
-        let mut frames = Vec::with_capacity(count);
-        for _ in 0..count {
-            self.step_once();
-            if let Some(frame) = self.current_sonification_frame() {
-                frames.push(frame.sanitize());
-            }
-        }
-        frames
-    }
-
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_export_colored_mesh())
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_export_colored_mesh().map(|cm| cm.mesh))
-    }
-
+impl crate::framework::ToolInputTarget for RiemannianPdeStudio {
     fn focused_canvas_id(&self) -> Option<egui::Id> {
         self.last_canvas_id
     }
+}
 
+impl crate::framework::ToolPersistence for RiemannianPdeStudio {
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash as _, Hasher as _};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -262,24 +247,55 @@ impl InteractiveTool for RiemannianPdeStudio {
         self.engine = None;
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for RiemannianPdeStudio {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_audio().with_3d_solid()
+    }
+
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_export_colored_mesh())
+    }
+
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_export_colored_mesh().map(|cm| cm.mesh))
+    }
+}
+
+impl crate::framework::ToolStepping for RiemannianPdeStudio {
     fn step_simulation(&mut self) {
         self.step_once();
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
+impl crate::framework::ToolSonifier for RiemannianPdeStudio {
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
+        self.current_sonification_frame()
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
+        self.config.audio
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
+        self.config.audio = settings.sanitized();
+    }
+
+    fn sample_sonification_frames(
+        &mut self,
+        num_frames: usize,
+    ) -> Vec<crate::audio::SonificationFrame> {
+        self.ensure_initialized();
+        let count = num_frames.max(1);
+        let mut frames = Vec::with_capacity(count);
+        for _ in 0..count {
+            self.step_once();
+            if let Some(frame) = self.current_sonification_frame() {
+                frames.push(frame.sanitize());
+            }
+        }
+        frames
     }
 }
 

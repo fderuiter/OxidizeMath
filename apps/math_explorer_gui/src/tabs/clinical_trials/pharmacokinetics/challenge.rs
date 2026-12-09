@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::model::project_plot_y;
 use super::{AbsorptionMode, EntityMode, PharmacokineticsTool, ReleaseMode, MAX_DOSES};
 use crate::framework::{CalloutManager, ChallengeEvaluation, ChallengeMetadata, InteractiveTool};

@@ -281,16 +281,55 @@ impl InteractiveTool for ChladniWaveTankTool {
         self
     }
 
-    fn state_revision(&self) -> u64 {
-        self.playback.state_rev
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let reduced_motion = crate::app::theme::is_reduced_motion_active(parent_ui.ctx());
+        if reduced_motion && !self.playback.last_reduced_motion {
+            self.playback.paused = true;
+        }
+        self.playback.last_reduced_motion = reduced_motion;
+        if !self.playback.paused {
+            for _ in 0..self.playback.steps_per_frame {
+                self.advance_physics_step();
+            }
+            self.refresh_analysis_outputs();
+            parent_ui.ctx().request_repaint();
+        } else if self.playback.analysis_dirty {
+            self.refresh_analysis_outputs();
+        }
+        self.draw_controls_panel(parent_ui);
+        self.draw_central_workspace(parent_ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for ChladniWaveTankTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for ChladniWaveTankTool {
     fn on_brush(&mut self, ctx: &InteractionContext) {
         if let Some(stroke) = ctx.brush_stroke {
             if self.playback.active_challenge.is_none() {
                 self.apply_sculpt_stroke(stroke);
             }
         }
+    }
+}
+
+impl crate::framework::ToolPersistence for ChladniWaveTankTool {
+    fn state_revision(&self) -> u64 {
+        self.playback.state_rev
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -331,7 +370,9 @@ impl InteractiveTool for ChladniWaveTankTool {
         self.rebuild_domain_and_warmup(0);
         Ok(())
     }
+}
 
+impl crate::framework::ToolChallengeHost for ChladniWaveTankTool {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         self.set_chladni_challenge(challenge_id)
     }
@@ -351,7 +392,9 @@ impl InteractiveTool for ChladniWaveTankTool {
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.render.callout_manager.sync_specs(callouts);
     }
+}
 
+impl crate::framework::ToolExporter for ChladniWaveTankTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -367,7 +410,9 @@ impl InteractiveTool for ChladniWaveTankTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
+}
 
+impl crate::framework::ToolStepping for ChladniWaveTankTool {
     fn step_simulation(&mut self) {
         self.advance_physics_step();
         self.refresh_analysis_outputs();
@@ -375,34 +420,5 @@ impl InteractiveTool for ChladniWaveTankTool {
 
     fn set_suspended(&mut self, suspended: bool) {
         self.atlas.set_suspended(suspended);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let reduced_motion = crate::app::theme::is_reduced_motion_active(parent_ui.ctx());
-        if reduced_motion && !self.playback.last_reduced_motion {
-            self.playback.paused = true;
-        }
-        self.playback.last_reduced_motion = reduced_motion;
-        if !self.playback.paused {
-            for _ in 0..self.playback.steps_per_frame {
-                self.advance_physics_step();
-            }
-            self.refresh_analysis_outputs();
-            parent_ui.ctx().request_repaint();
-        } else if self.playback.analysis_dirty {
-            self.refresh_analysis_outputs();
-        }
-        self.draw_controls_panel(parent_ui);
-        self.draw_central_workspace(parent_ui);
     }
 }

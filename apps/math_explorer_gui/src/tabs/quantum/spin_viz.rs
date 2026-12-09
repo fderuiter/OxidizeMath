@@ -220,18 +220,36 @@ impl InteractiveTool for SpinVisualizer {
         "quantum"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if !self.paused {
+            self.step(0.05);
+            ui.ctx().request_repaint();
+        }
+
+        let ex = self.sx.expectation_value(&self.psi).re;
+        let ey = self.sy.expectation_value(&self.psi).re;
+        let ez = self.sz.expectation_value(&self.psi).re;
+
+        self.draw_controls(ui, ex, ey, ez);
+        self.draw_bloch_sphere(ui, ex, ey, ez);
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_bloch_colored_mesh_3d())
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
     }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_bloch_colored_mesh_3d().map(|cm| cm.mesh))
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
+impl crate::framework::ToolCapabilitiesMut for SpinVisualizer {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for SpinVisualizer {
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -300,11 +318,9 @@ impl InteractiveTool for SpinVisualizer {
         self.reset();
         Ok(())
     }
+}
 
-    fn step_simulation(&mut self) {
-        self.step(0.05);
-    }
-
+impl crate::framework::ToolChallengeHost for SpinVisualizer {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         let [bx, by, bz] = self.b_field;
         let b_mag = (bx * bx + by * by + bz * bz).sqrt();
@@ -319,19 +335,25 @@ impl InteractiveTool for SpinVisualizer {
             ("time", self.time),
         ]
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if !self.paused {
-            self.step(0.05);
-            ui.ctx().request_repaint();
-        }
+impl crate::framework::ToolExporter for SpinVisualizer {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
+    }
 
-        let ex = self.sx.expectation_value(&self.psi).re;
-        let ey = self.sy.expectation_value(&self.psi).re;
-        let ez = self.sz.expectation_value(&self.psi).re;
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_bloch_colored_mesh_3d())
+    }
 
-        self.draw_controls(ui, ex, ey, ez);
-        self.draw_bloch_sphere(ui, ex, ey, ez);
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_bloch_colored_mesh_3d().map(|cm| cm.mesh))
+    }
+}
+
+impl crate::framework::ToolStepping for SpinVisualizer {
+    fn step_simulation(&mut self) {
+        self.step(0.05);
     }
 }
 

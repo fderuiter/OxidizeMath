@@ -295,27 +295,26 @@ impl InteractiveTool for PhyllotaxisLSystemTool {
         &self.theory
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
-        self.build_export_primitives()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
-    }
-
-    fn step_simulation(&mut self) {
-        self.state.primordia_count = (self.state.primordia_count + 21).min(MAX_PRIMORDIA);
-        self.sync_engines();
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_studio(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for PhyllotaxisLSystemTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for PhyllotaxisLSystemTool {
     fn has_finite_parameters(&self) -> bool {
         self.state.validate().is_ok()
     }
@@ -367,15 +366,26 @@ impl InteractiveTool for PhyllotaxisLSystemTool {
         self.sync_engines();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for PhyllotaxisLSystemTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
+        self.build_export_primitives()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_export_datasets()
+    }
+}
+
+impl crate::framework::ToolStepping for PhyllotaxisLSystemTool {
+    fn step_simulation(&mut self) {
+        self.state.primordia_count = (self.state.primordia_count + 21).min(MAX_PRIMORDIA);
+        self.sync_engines();
     }
 }
 

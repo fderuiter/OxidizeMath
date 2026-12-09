@@ -114,27 +114,28 @@ impl SpinLattice {
     /// Gets the spin at (x, y).
     #[verified_engine::verified]
     pub fn get(&self, x: usize, y: usize) -> i8 {
-        self.spins[y * self.width + x]
+        self.spins[math_scalars::flatten_2d_index(y, x, self.width)]
     }
 
     /// Sets the spin at (x, y).
     #[verified_engine::verified]
     pub fn set(&mut self, x: usize, y: usize, val: i8) {
-        self.spins[y * self.width + x] = val;
+        let idx = math_scalars::flatten_2d_index(y, x, self.width);
+        self.spins[idx] = val;
     }
 
     /// Returns whether the spin site `(x, y)` is pinned against Metropolis flips.
     #[inline]
     #[verified_engine::verified]
     pub fn is_pinned(&self, x: usize, y: usize) -> bool {
-        self.pinned[y * self.width + x]
+        self.pinned[math_scalars::flatten_2d_index(y, x, self.width)]
     }
 
     /// Pins or unpins the spin site `(x, y)` in the preallocated mask.
     #[inline]
     #[verified_engine::verified]
     pub fn set_pinned(&mut self, x: usize, y: usize, is_pinned: bool) {
-        let idx = y * self.width + x;
+        let idx = math_scalars::flatten_2d_index(y, x, self.width);
         let was_pinned = self.pinned[idx];
         if was_pinned != is_pinned {
             self.pinned[idx] = is_pinned;

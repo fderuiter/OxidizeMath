@@ -4,7 +4,7 @@ use crate::framework::{ExportCapabilities, InteractiveTool};
 use eframe::egui;
 use egui_plot::PlotPoint;
 use math_explorer::pure_math::statistics::ou_process::MomentumType;
-use std::sync::mpsc::Receiver;
+use crate::web_io::FileDialogChannel;
 
 #[path = "correlated_risk/engine.rs"]
 pub(crate) mod engine;
@@ -62,7 +62,7 @@ pub struct CorrelatedRiskScenarioTool {
     pub(crate) ou_error: Option<String>,
 
     // Async file save channel & status banner
-    pub(crate) save_rx: Option<Receiver<Result<String, String>>>,
+    pub(crate) save_rx: FileDialogChannel<Result<String, String>>,
     pub(crate) io_status: Option<(String, bool)>,
 }
 
@@ -102,7 +102,7 @@ impl Default for CorrelatedRiskScenarioTool {
             ou_stats: None,
             ou_momentum: MomentumType::Normal,
             ou_error: None,
-            save_rx: None,
+            save_rx: FileDialogChannel::new(),
             io_status: None,
         };
         tool.recalculate_if_needed();
@@ -120,10 +120,32 @@ impl InteractiveTool for CorrelatedRiskScenarioTool {
     fn domain(&self) -> &'static str {
         "financial_math"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.poll_save_channel(parent_ui.ctx());
+        let panel_id = crate::framework::scoped_panel_id(parent_ui, "correlated_risk_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            self.show_controls_panel(ui);
+        });
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_main_workbench(ui);
+        });
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for CorrelatedRiskScenarioTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for CorrelatedRiskScenarioTool {
     fn has_finite_parameters(&self) -> bool {
         [
             self.prob_a,
@@ -187,16 +209,11 @@ impl InteractiveTool for CorrelatedRiskScenarioTool {
         self.apply_validated_state(parsed);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.poll_save_channel(parent_ui.ctx());
-        let panel_id = crate::framework::scoped_panel_id(parent_ui, "correlated_risk_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            self.show_controls_panel(ui);
-        });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_main_workbench(ui);
-        });
+impl crate::framework::ToolExporter for CorrelatedRiskScenarioTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 }
 

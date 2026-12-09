@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{ActionBarExportStatus, ExportStatusSeverity, SimulationFramework};
 use eframe::egui;
 use std::hash::{Hash, Hasher};
@@ -69,16 +70,15 @@ pub(in crate::framework) fn cached_untracked_url_digest(
     fw: &SimulationFramework,
     tool: &dyn super::InteractiveTool,
 ) -> u64 {
-    let current_rev = fw.session.rev_cache.untracked_tool_revision;
+    let current_rev = fw.url_sync.rev_cache.untracked_tool_revision;
     let name = tool.name();
-    if let Some(cached) = fw.session.rev_cache.untracked_url_digest.get() {
+    if let Some(cached) = fw.url_sync.rev_cache.untracked_url_digest.get() {
         if cached.tool_name == name && cached.checked_untracked_rev == current_rev {
             return cached.url_digest;
         }
     }
     let digest = compute_untracked_tool_url_digest(tool);
-    fw.session
-        .rev_cache
+    fw.url_sync.rev_cache
         .untracked_url_digest
         .set(Some(super::UntrackedUrlDigestCache {
             tool_name: name,
@@ -387,7 +387,7 @@ pub(in crate::framework) fn commit_validated_url_candidate(
     fw.session.selected_tool_index = Some(target_idx);
     fw.active_tool = Some(candidate);
     crate::framework::plot_persistence::promote_legacy_plot_keys_for_active_tool(fw);
-    fw.is_diverged = false;
+    fw.recovery.is_diverged = false;
     fw.recovery.diagnostic_report = None;
     fw.show_starter_gallery = false;
     fw.persistence.preset_dialog.toast_error = None;

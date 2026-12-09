@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::scene::{
     SplatLensConfig, SplatLensMode, VolumetricSplatPreset, CAMERA_DISTANCE, MAX_DYNAMIC_SPLATS,
     VIEWPORT_HALF_EXTENT,

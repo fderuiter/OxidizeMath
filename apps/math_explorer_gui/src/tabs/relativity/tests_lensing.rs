@@ -3,6 +3,7 @@
 //! Desktop unit tests for 2D gravitational lensing, Kerr shadow asymmetry, 1,000-step
 //! zero-allocation ray bundles + audio frames, `.wav`/`.frag` exports, and flagship PNGs.
 
+use crate::framework::InteractiveToolExt;
 use std::collections::HashSet;
 
 use eframe::egui;
@@ -78,20 +79,20 @@ fn relativity_tools_export_valid_png_svg_csv_and_glsl_artifacts() {
         let mut tab = RelativityTab::default();
         assert!(tab.select_tool_by_name(tool_id));
         let fw = tab.framework_mut().unwrap();
-        fw.export_options.width = 360;
-        fw.export_options.height = 240;
+        fw.export.options.width = 360;
+        fw.export.options.height = 240;
 
         for format in [ExportFormat::Png, ExportFormat::Svg, ExportFormat::Csv] {
             let ctx = egui::Context::default();
             let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
                 egui_plot::clear_last_plot_datasets();
-                fw.show_export_modal = true;
+                fw.export.show_modal = true;
                 fw.queue_export(format);
                 fw.show(ctx, "relativity_export_test");
             });
-            assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+            assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
             if format == ExportFormat::Png {
-                let bytes = fw.export_queue.last_exported_bytes.as_deref().unwrap();
+                let bytes = fw.export.queue.last_exported_bytes.as_deref().unwrap();
                 let px =
                     crate::framework::deferred_export_tests::decode_rgba_pixels(bytes).unwrap();
                 let colors: HashSet<[u8; 4]> = px.into_iter().collect();
@@ -124,16 +125,16 @@ fn flagship_lensing_and_slingshot_png_exports_have_distinct_palettes() {
         let fw = tab.framework_mut().unwrap();
         fw.apply_starter_card(title, Some("GeodesicPlaygroundTool"), Some(preset))
             .unwrap();
-        fw.export_options.width = 960;
-        fw.export_options.height = 600;
+        fw.export.options.width = 960;
+        fw.export.options.height = 600;
         let ctx = egui::Context::default();
         let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
             egui_plot::clear_last_plot_datasets();
-            fw.show_export_modal = true;
+            fw.export.show_modal = true;
             fw.queue_export(ExportFormat::Png);
             fw.show(ctx, "flagship_relativity_png");
         });
-        let png = fw.export_queue.last_exported_bytes.as_deref().unwrap();
+        let png = fw.export.queue.last_exported_bytes.as_deref().unwrap();
         let px = crate::framework::deferred_export_tests::decode_rgba_pixels(png).unwrap();
         let colors: HashSet<[u8; 4]> = px.into_iter().collect();
         assert!(
@@ -165,16 +166,16 @@ fn flagship_galactic_slingshot_png_export_has_distinct_palette() {
         .unwrap()
         .try_load_state(&state_json)
         .unwrap();
-    fw.export_options.width = 960;
-    fw.export_options.height = 600;
+    fw.export.options.width = 960;
+    fw.export.options.height = 600;
     let ctx = egui::Context::default();
     let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
         egui_plot::clear_last_plot_datasets();
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(ExportFormat::Png);
         fw.show(ctx, "flagship_galactic_png");
     });
-    let gal_png = fw.export_queue.last_exported_bytes.as_deref().unwrap();
+    let gal_png = fw.export.queue.last_exported_bytes.as_deref().unwrap();
     let gal_px = crate::framework::deferred_export_tests::decode_rgba_pixels(gal_png).unwrap();
     let gal_colors: HashSet<[u8; 4]> = gal_px.into_iter().collect();
     assert!(gal_colors.len() >= 4);

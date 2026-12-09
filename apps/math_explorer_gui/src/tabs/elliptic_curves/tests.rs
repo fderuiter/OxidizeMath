@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::chord_tangent_canvas::toroidal_secant_segments;
 use super::chord_tangent_tool::{CurveFieldMode, WeierstrassPlaygroundTool};
 use super::modular_invariants_tool::{ModularInvariantsTool, ModularPlotMode, ModularQSeriesKind};

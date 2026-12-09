@@ -320,17 +320,33 @@ impl InteractiveTool for RandomizationTool {
         "clinical_trials"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.simpson_lab.atlas.set_suspended(suspended);
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.io_state.poll_save("allocation schedule");
+        let panel_id = crate::framework::scoped_panel_id(ui, "randomization_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id)
+            .min_width(300.0)
+            .show_inside(ui, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| self.render_controls_panel(ui));
+            });
+        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_panel(ui));
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
     }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        build_cumulative_balance_datasets(self.active_schedule())
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
+impl crate::framework::ToolCapabilitiesMut for RandomizationTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for RandomizationTool {
     fn state_bounds(&self) -> ToolStateBounds {
         ToolStateBounds::DEFAULT
     }
@@ -396,18 +412,9 @@ impl InteractiveTool for RandomizationTool {
         }
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.io_state.poll_save("allocation schedule");
-        let panel_id = crate::framework::scoped_panel_id(ui, "randomization_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id)
-            .min_width(300.0)
-            .show_inside(ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| self.render_controls_panel(ui));
-            });
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_panel(ui));
-    }
-
+impl crate::framework::ToolChallengeHost for RandomizationTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         self.simpson_lab.observables()
     }
@@ -417,6 +424,21 @@ impl InteractiveTool for RandomizationTool {
             self.stratified_view = StratifiedView::SimpsonParadox;
         }
         self.simpson_lab.set_hud_callouts(specs);
+    }
+}
+
+impl crate::framework::ToolExporter for RandomizationTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        build_cumulative_balance_datasets(self.active_schedule())
+    }
+}
+
+impl crate::framework::ToolStepping for RandomizationTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.simpson_lab.atlas.set_suspended(suspended);
     }
 }
 

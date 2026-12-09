@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{CanvasKeyTarget, DoseCalculationTool, DoseDisplayMode};
 use crate::accessibility::{announce_live_status, register_canvas_accessibility};
 use crate::app::SemanticPalette;

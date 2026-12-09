@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::app::MathExplorerApp;
 #[cfg(all(feature = "pure_math", feature = "ai", feature = "epidemiology"))]
 use crate::app::ViewportLayout;

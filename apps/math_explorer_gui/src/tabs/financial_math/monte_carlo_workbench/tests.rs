@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{
     BootstrapStatKind, MonteCarloWorkbenchTool, WorkbenchBenchmark, WorkbenchViewMode, MAX_SAMPLES,
 };

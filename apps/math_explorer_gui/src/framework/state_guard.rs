@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::recovery::*;
 use super::SimulationFramework;
 
@@ -94,7 +95,7 @@ impl SimulationFramework {
         };
         if !self.recovery.current_valid_plot_datasets.is_empty()
             && !shared_datasets_ptr_eq(
-                &self.session.rev_cache.last_snapshot_source_datasets,
+                &self.url_sync.rev_cache.last_snapshot_source_datasets,
                 &self.recovery.current_valid_plot_datasets,
             )
             && inspect_shared_datasets_for_divergence(
@@ -103,7 +104,7 @@ impl SimulationFramework {
             )
             .is_ok()
         {
-            self.session.rev_cache.last_snapshot_source_datasets =
+            self.url_sync.rev_cache.last_snapshot_source_datasets =
                 self.recovery.current_valid_plot_datasets.clone();
             snap.plot_datasets = self.recovery.current_valid_plot_datasets.clone();
             snap.enforce_memory_budget();
@@ -113,7 +114,7 @@ impl SimulationFramework {
     /// Caches a valid parameter-only state snapshot before each simulation step/frame.
     /// Memory footprint is strictly bounded to remain at or below 2 megabytes per tool.
     pub fn cache_valid_snapshot(&mut self) {
-        if self.is_diverged {
+        if self.recovery.is_diverged {
             return;
         }
         let Some(tool) = &self.active_tool else {
@@ -126,8 +127,7 @@ impl SimulationFramework {
         let (name, rev) = (tool.name(), tool.state_revision());
         let reuse_cached_state = rev > 0
             && self
-                .session
-                .rev_cache
+                .url_sync.rev_cache
                 .last_snapshot_rev
                 .is_some_and(|(n, r)| n == name && r == rev)
             && self.recovery.last_valid_snapshot.is_some();
@@ -135,7 +135,7 @@ impl SimulationFramework {
         if reuse_cached_state
             && !self.recovery.current_valid_plot_datasets.is_empty()
             && shared_datasets_ptr_eq(
-                &self.session.rev_cache.last_snapshot_source_datasets,
+                &self.url_sync.rev_cache.last_snapshot_source_datasets,
                 &self.recovery.current_valid_plot_datasets,
             )
         {
@@ -154,13 +154,13 @@ impl SimulationFramework {
         } else {
             let saved = tool.save_recovery_state();
             if rev > 0 {
-                self.session.rev_cache.last_snapshot_rev = Some((name, rev));
+                self.url_sync.rev_cache.last_snapshot_rev = Some((name, rev));
             }
             saved
         };
 
         let datasets = self.resolve_snapshot_datasets();
-        self.session.rev_cache.last_snapshot_source_datasets = datasets.clone();
+        self.url_sync.rev_cache.last_snapshot_source_datasets = datasets.clone();
         let mut snapshot = StateSnapshot {
             tool_state,
             plot_datasets: datasets,
@@ -251,9 +251,9 @@ impl SimulationFramework {
         if has_plot_datasets {
             let capture_hash = egui_plot::last_plot_capture_hash();
             let same_capture = active_name.is_some_and(|name| {
-                self.session.rev_cache.last_plot_capture_hash == Some((name, capture_hash))
+                self.url_sync.rev_cache.last_plot_capture_hash == Some((name, capture_hash))
             }) && !self.recovery.current_valid_plot_datasets.is_empty()
-                && self.session.sync_state.datasets_owner_tool == active_name;
+                && self.url_sync.sync_state.datasets_owner_tool == active_name;
             if !same_capture {
                 let plot_datasets = egui_plot::get_last_plot_shared_datasets();
                 if !shared_datasets_ptr_eq(
@@ -263,14 +263,14 @@ impl SimulationFramework {
                     self.recovery.current_valid_plot_datasets = plot_datasets;
                 }
                 if let Some(name) = active_name {
-                    self.session.rev_cache.last_plot_capture_hash = Some((name, capture_hash));
+                    self.url_sync.rev_cache.last_plot_capture_hash = Some((name, capture_hash));
                 }
             }
-            self.session.sync_state.datasets_owner_tool = active_name;
+            self.url_sync.sync_state.datasets_owner_tool = active_name;
         } else if !tool_datasets.is_empty() {
             self.recovery.current_valid_plot_datasets = tool_datasets;
-            self.session.rev_cache.last_plot_capture_hash = None;
-            self.session.sync_state.datasets_owner_tool = active_name;
+            self.url_sync.rev_cache.last_plot_capture_hash = None;
+            self.url_sync.sync_state.datasets_owner_tool = active_name;
         }
         self.recovery.step_counter += 1;
     }
@@ -281,19 +281,19 @@ impl SimulationFramework {
     pub fn inspect_runtime_state(&mut self) -> Result<(), DiagnosticReport> {
         match self.check_captured_or_tool_divergence() {
             Ok((has_plot_datasets, tool_datasets)) => {
-                let recovered = self.is_diverged;
-                self.is_diverged = false;
+                let recovered = self.recovery.is_diverged;
+                self.recovery.is_diverged = false;
                 self.recovery.diagnostic_report = None;
                 self.commit_valid_runtime_datasets(has_plot_datasets, tool_datasets);
                 if recovered {
-                    self.session.rev_cache.last_snapshot_rev = None;
+                    self.url_sync.rev_cache.last_snapshot_rev = None;
                     self.cache_valid_snapshot();
                     crate::framework::overlay_sync::sync_counterfactual_snapshot(self);
                 }
                 Ok(())
             }
             Err(report) => {
-                if !self.is_diverged {
+                if !self.recovery.is_diverged {
                     let tool_name = self
                         .active_tool
                         .as_ref()
@@ -306,7 +306,7 @@ impl SimulationFramework {
                         &report.message,
                     );
                 }
-                self.is_diverged = true;
+                self.recovery.is_diverged = true;
                 self.recovery.diagnostic_report = Some(report.clone());
                 Err(report)
             }
@@ -315,7 +315,7 @@ impl SimulationFramework {
 
     /// Returns true if the framework is currently in a diverged state.
     pub fn is_diverged(&self) -> bool {
-        self.is_diverged
+        self.recovery.is_diverged
     }
 
     /// Returns the diagnostic report if diverged.

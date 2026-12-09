@@ -6,29 +6,21 @@ use walkdir::WalkDir;
 
 fn should_visit_entry(root: &Path, entry: &walkdir::DirEntry, excluded_dirs: &[&str]) -> bool {
     if entry.depth() == 0 {
-        if root.is_relative() {
-            let check_path = if entry.file_type().is_dir() {
-                Some(root)
-            } else {
-                root.parent()
-            };
-            if let Some(p) = check_path {
-                let norm = crate::whitelist::lossy_slash_path(p);
-                let trimmed = norm.trim_start_matches("./");
-                if trimmed
-                    .split('/')
-                    .filter(|seg| !seg.is_empty() && *seg != ".")
-                    .any(|seg| excluded_dirs.contains(&seg))
-                {
-                    return false;
-                }
+        let check_path = if entry.file_type().is_dir() {
+            Some(root)
+        } else {
+            root.parent()
+        };
+        if let Some(p) = check_path {
+            let norm = crate::whitelist::lossy_slash_path(p);
+            let trimmed = norm.trim_start_matches("./");
+            if trimmed
+                .split('/')
+                .filter(|seg| !seg.is_empty() && *seg != ".")
+                .any(|seg| excluded_dirs.contains(&seg))
+            {
+                return false;
             }
-            return true;
-        }
-        if entry.file_type().is_dir()
-            && let Some(name) = root.file_name()
-        {
-            return !excluded_dirs.contains(&name.to_string_lossy().as_ref());
         }
         return true;
     }
@@ -215,14 +207,6 @@ pub(crate) mod test_utils {
             let _ = fs::remove_dir_all(&self.0);
         }
     }
-
-    pub(crate) struct CurrentDirGuard(pub(crate) PathBuf);
-
-    impl Drop for CurrentDirGuard {
-        fn drop(&mut self) {
-            let _ = std::env::set_current_dir(&self.0);
-        }
-    }
 }
 
 #[cfg(test)]
@@ -231,8 +215,12 @@ mod tests {
 
     #[test]
     fn test_check_file_lengths() {
-        let _lock = crate::DIR_LOCK.lock().unwrap();
-        let members = vec!["crates/01_pure/pure_math".to_string()];
+        let ws_root = crate::manifest_cache::workspace_root_dir();
+        let members = vec![
+            crate::manifest_cache::resolve_workspace_path_from(&ws_root, "crates/01_pure/pure_math")
+                .to_string_lossy()
+                .into_owned(),
+        ];
         let violations = check_file_lengths(&members);
         // files should not exceed 500 lines limit in pure_math
         assert!(violations.is_empty(), "Violations: {:?}", violations);
@@ -240,7 +228,6 @@ mod tests {
 
     #[test]
     fn test_check_staged_duplicates_run() {
-        let _lock = crate::DIR_LOCK.lock().unwrap();
         // Should execute git diff without panic
         check_staged_duplicates();
     }

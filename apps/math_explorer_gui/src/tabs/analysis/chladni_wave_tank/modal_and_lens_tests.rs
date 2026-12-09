@@ -2,6 +2,7 @@
 
 // [cite:graph_parameters_rust]
 
+use crate::framework::InteractiveToolExt;
 use std::f64::consts::TAU;
 
 use eframe::egui::{vec2, Context, Pos2, RawInput, Rect};
@@ -202,7 +203,7 @@ fn verify_refractive_syntax_guard_and_sub_unity_courant() {
     }
     let _ = ctx.run(raw_frame(), |ctx| fw.show(ctx, "analysis"));
     assert!(
-        !fw.is_diverged,
+        !fw.recovery.is_diverged,
         "Transient syntax edit must not trigger FiniteStateGuard rollback"
     );
 

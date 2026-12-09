@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 use super::presets::{PRESET_CLINICAL_ISOTONIC, PRESET_ENSEMBLE_CRPS, PRESET_OVERCONFIDENT_MLP};

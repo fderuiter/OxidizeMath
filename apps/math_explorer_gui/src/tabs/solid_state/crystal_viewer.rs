@@ -3,6 +3,7 @@
 #[path = "crystal_export.rs"]
 mod crystal_export;
 
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     Camera3D, ExportCapabilities, InteractiveTool, Plot3DViewport, Scene3DBuilder,
 };
@@ -195,18 +196,33 @@ impl InteractiveTool for CrystalViewer {
         "solid_state"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.draw_side_panel(parent_ui);
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
+            self.populate_scene(palette.graph_edge, palette.axis_x);
+            let mut camera = self.camera;
+            Plot3DViewport::new("crystal_plot", 3.5).show(ui, &mut camera, |plot_ui| {
+                self.scene_builder.finish(plot_ui);
+            });
+            self.camera = camera;
+        });
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, String>> {
-        Some(self.build_crystal_colored_mesh())
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
     }
-
-    fn export_mesh_3d(&self) -> Option<Result<Mesh, String>> {
-        Some(self.build_crystal_colored_mesh().map(|cm| cm.mesh))
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
+impl crate::framework::ToolCapabilitiesMut for CrystalViewer {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for CrystalViewer {
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -226,7 +242,7 @@ impl InteractiveTool for CrystalViewer {
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let s: CrystalState =
             serde_json::from_str(state).map_err(|e| format!("Invalid CrystalViewer state: {e}"))?;
         if !s.lattice_constant.is_finite() || !(0.5..=5.0).contains(&s.lattice_constant) {
@@ -256,18 +272,19 @@ impl InteractiveTool for CrystalViewer {
         self.camera.apply_pose(camera);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.draw_side_panel(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
-            self.populate_scene(palette.graph_edge, palette.axis_x);
-            let mut camera = self.camera;
-            Plot3DViewport::new("crystal_plot", 3.5).show(ui, &mut camera, |plot_ui| {
-                self.scene_builder.finish(plot_ui);
-            });
-            self.camera = camera;
-        });
+impl crate::framework::ToolExporter for CrystalViewer {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
+    }
+
+    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, String>> {
+        Some(self.build_crystal_colored_mesh())
+    }
+
+    fn export_mesh_3d(&self) -> Option<Result<Mesh, String>> {
+        Some(self.build_crystal_colored_mesh().map(|cm| cm.mesh))
     }
 }
 

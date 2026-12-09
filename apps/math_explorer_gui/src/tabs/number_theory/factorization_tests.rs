@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use super::*;
 
 fn click_analyze_button(ctx: &egui::Context, tool: &mut FactorizationTool) {

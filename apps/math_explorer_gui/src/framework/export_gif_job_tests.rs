@@ -45,17 +45,25 @@ impl InteractiveTool for StatefulRasterTool {
         &self.theory
     }
 
-    fn show(&mut self, _ctx: &egui::Context) {}
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         ui.label(format!("Step: {}", self.step_value));
     }
 
-    fn step_simulation(&mut self) {
-        self.step_value += 1;
-        self.step_calls.fetch_add(1, Ordering::SeqCst);
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
     }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
 
+impl crate::framework::ToolCapabilitiesMut for StatefulRasterTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for StatefulRasterTool {
     fn save_state(&self) -> Option<String> {
         Some(self.step_value.to_string())
     }
@@ -66,7 +74,9 @@ impl InteractiveTool for StatefulRasterTool {
             self.restored_value.store(v, Ordering::SeqCst);
         }
     }
+}
 
+impl crate::framework::ToolExporter for StatefulRasterTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::raster_only()
     }
@@ -75,6 +85,13 @@ impl InteractiveTool for StatefulRasterTool {
         let base = ((self.step_value * 37) % 200) as u8 + 30;
         let pixels = vec![egui::Color32::from_rgb(base, 90, 220); 24 * 18];
         Some(egui::ColorImage::new([24, 18], pixels))
+    }
+}
+
+impl crate::framework::ToolStepping for StatefulRasterTool {
+    fn step_simulation(&mut self) {
+        self.step_value += 1;
+        self.step_calls.fetch_add(1, Ordering::SeqCst);
     }
 }
 
@@ -111,23 +128,23 @@ fn test_save_gif_restores_tool_immediately_and_preserves_sinks_and_announcements
         step_calls: Arc::clone(&step_calls),
         restored_value: Arc::clone(&restored),
     }));
-    fw.export_options = ExportOptions {
+    fw.export.options = ExportOptions {
         width: 320,
         height: 180,
         aspect_ratio: AspectRatioOption::SixteenNine,
         ..Default::default()
     };
-    fw.export_gif_frames = 6;
+    fw.export.gif_frames = 6;
     fw.export.export_gif_fps = 20;
 
     let temp_dir = std::env::temp_dir().join(format!("oxidize_gif_sink_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&temp_dir);
     std::fs::create_dir_all(&temp_dir).expect("create temp sink dir");
-    fw.export_queue.destination_dir = Some(temp_dir.clone());
+    fw.export.queue.destination_dir = Some(temp_dir.clone());
 
     let ctx = egui::Context::default();
     let _ = ctx.run(screen_raw(), |c| {
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(ExportFormat::Gif);
         fw.show(c, "gif_sink_domain");
     });
@@ -143,12 +160,12 @@ fn test_save_gif_restores_tool_immediately_and_preserves_sinks_and_announcements
         Some("42")
     );
     assert_eq!(fw.active_gif_progress(), Some((0, 6)));
-    assert!(fw.export_queue.last_exported_bytes.is_none());
+    assert!(fw.export.queue.last_exported_bytes.is_none());
 
     pump_gif_until_settled(&ctx, &mut fw, "gif_sink_domain");
     assert!(fw.active_gif_progress().is_none());
     assert_eq!(
-        fw.export_status_message.as_deref(),
+        fw.export.status_message.as_deref(),
         Some("GIF animation saved successfully.")
     );
     assert_decoded_sink_gif(&fw, &temp_dir);
@@ -156,7 +173,7 @@ fn test_save_gif_restores_tool_immediately_and_preserves_sinks_and_announcements
 
 fn assert_decoded_sink_gif(fw: &SimulationFramework, temp_dir: &std::path::Path) {
     let gif_bytes = fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .expect("GIF bytes recorded");
@@ -191,10 +208,10 @@ fn test_custom_writer_duplicate_guard_and_user_cancel_aborts_cleanly() {
         step_calls: Arc::clone(&step_calls),
         restored_value: Arc::clone(&restored),
     }));
-    fw.export_options.width = 640;
-    fw.export_options.height = 360;
-    fw.export_gif_frames = 15;
-    fw.export_queue.custom_writer = Some(Arc::new(move |name, bytes| {
+    fw.export.options.width = 640;
+    fw.export.options.height = 360;
+    fw.export.gif_frames = 15;
+    fw.export.queue.custom_writer = Some(Arc::new(move |name, bytes| {
         written_clone
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -211,17 +228,17 @@ fn test_custom_writer_duplicate_guard_and_user_cancel_aborts_cleanly() {
 
     // Duplicate queue_export while active must be ignored
     fw.queue_export(ExportFormat::Gif);
-    assert!(fw.export_queue.is_empty());
+    assert!(fw.export.queue.is_empty());
     assert_eq!(step_calls.load(Ordering::SeqCst), 14);
 
     // Cancel active GIF export
     assert!(fw.cancel_active_gif_export(true));
     assert!(fw.active_gif_progress().is_none());
     assert_eq!(
-        fw.export_status_message.as_deref(),
+        fw.export.status_message.as_deref(),
         Some("GIF export canceled.")
     );
-    assert!(fw.export_queue.last_exported_bytes.is_none());
+    assert!(fw.export.queue.last_exported_bytes.is_none());
     assert!(written.lock().unwrap_or_else(|e| e.into_inner()).is_empty());
 }
 
@@ -230,9 +247,9 @@ fn test_switching_tools_aborts_active_gif_job_and_prevents_stale_banners() {
     let mut fw = SimulationFramework::new("quantum");
     assert!(fw.available_tools.len() >= 2);
     fw.select_tool(0);
-    fw.export_options.width = 640;
-    fw.export_options.height = 360;
-    fw.export_gif_frames = 16;
+    fw.export.options.width = 640;
+    fw.export.options.height = 360;
+    fw.export.gif_frames = 16;
 
     let ctx = egui::Context::default();
     let _ = ctx.run(screen_raw(), |c| {
@@ -244,7 +261,7 @@ fn test_switching_tools_aborts_active_gif_job_and_prevents_stale_banners() {
     // Switch to another tool before encoding completes
     fw.select_tool(1);
     assert!(fw.active_gif_progress().is_none());
-    assert!(fw.export_status_message.is_none());
+    assert!(fw.export.status_message.is_none());
 
     for _ in 0..8 {
         #[cfg(not(target_arch = "wasm32"))]
@@ -252,8 +269,8 @@ fn test_switching_tools_aborts_active_gif_job_and_prevents_stale_banners() {
         let _ = ctx.run(screen_raw(), |c| fw.show(c, "quantum_switch_test"));
     }
     assert!(fw.active_gif_progress().is_none());
-    assert!(fw.export_status_message.is_none());
-    assert!(fw.export_queue.last_exported_bytes.is_none());
+    assert!(fw.export.status_message.is_none());
+    assert!(fw.export.queue.last_exported_bytes.is_none());
 }
 
 #[test]
@@ -334,18 +351,18 @@ fn wasm_framework_encodes_one_gif_frame_per_repaint_and_cancels_cleanly() {
         step_calls: Arc::clone(&step_calls),
         restored_value: Arc::clone(&restored),
     }));
-    fw.export_options = ExportOptions {
+    fw.export.options = ExportOptions {
         width: 160,
         height: 120,
         aspect_ratio: AspectRatioOption::FourThree,
         ..Default::default()
     };
-    fw.export_gif_frames = 4;
+    fw.export.gif_frames = 4;
     fw.export.export_gif_fps = 10;
 
     let ctx = egui::Context::default();
     let _ = ctx.run(screen_raw(), |c| {
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(ExportFormat::Gif);
         fw.show(c, "wasm_gif_domain");
     });

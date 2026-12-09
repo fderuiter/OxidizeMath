@@ -1,5 +1,5 @@
 use super::*;
-use crate::utils::test_utils::{CurrentDirGuard, TempTestDir};
+use crate::utils::test_utils::TempTestDir;
 use std::path::PathBuf;
 
 mod config;
@@ -42,7 +42,6 @@ fn test_calculate_entropy() {
 
 #[test]
 fn test_check_entropy_run() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let root = crate::manifest_cache::workspace_root_dir();
     let pure_dir =
         oxidize_traceability::workspace::find_package_member_path_std(&root, "pure_math")
@@ -54,7 +53,6 @@ fn test_check_entropy_run() {
 
 #[test]
 fn test_detect_private_keys() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_detect_private_keys");
     write_fixture(
         &dir,
@@ -72,7 +70,6 @@ fn test_detect_private_keys() {
 
 #[test]
 fn test_detect_api_tokens() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_detect_api_tokens");
     write_fixture(
         &dir,
@@ -94,7 +91,6 @@ fn test_detect_api_tokens() {
 
 #[test]
 fn test_detect_high_entropy_strings() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_detect_high_entropy");
     write_fixture(
         &dir,
@@ -108,7 +104,6 @@ fn test_detect_high_entropy_strings() {
 
 #[test]
 fn test_inline_allow_annotation_does_not_bypass_secrets_or_ast() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_inline_allow_rejected");
     write_fixture(
         &dir,
@@ -135,7 +130,6 @@ fn test_inline_allow_annotation_does_not_bypass_secrets_or_ast() {
 
 #[test]
 fn test_ignore_comments_and_non_rust_files() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_ignore_non_rust");
     write_fixture(
         &dir,
@@ -190,7 +184,6 @@ fn test_non_rust_inline_allow_annotation_rejected() {
 
 #[test]
 fn test_detect_high_entropy_in_config_and_web_files() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_web_and_config_entropy");
     write_fixture(
         &dir,
@@ -222,7 +215,6 @@ fn test_detect_high_entropy_in_config_and_web_files() {
 
 #[test]
 fn test_ignore_hex_shas_sri_digests_and_paths_urls() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_ignore_hex_sri_paths");
     write_fixture(
         &dir,
@@ -260,7 +252,6 @@ fn test_ignore_hex_shas_sri_digests_and_paths_urls() {
 
 #[test]
 fn test_ast_terminal_segment_matching_and_deterministic_identifiers() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_ast_terminal_segments");
     let clean_rs = write_fixture(
         &dir,
@@ -334,7 +325,6 @@ fn test_skip_git_and_target_dirs() {
 
 #[test]
 fn test_egui_plot_scanned_without_exclusion() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_egui_plot_scan");
     write_fixture(
         &dir,
@@ -348,7 +338,6 @@ fn test_egui_plot_scanned_without_exclusion() {
 
 #[test]
 fn test_detect_secrets_in_macro_token_streams() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_macro_secrets");
     write_fixture(
         &dir,
@@ -374,7 +363,6 @@ fn test_detect_secrets_in_macro_token_streams() {
 
 #[test]
 fn test_detect_macro_entropy_calls_and_aliases() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_macro_entropy_calls");
     write_fixture(
         &dir,
@@ -409,7 +397,6 @@ fn test_detect_macro_entropy_calls_and_aliases() {
 
 #[test]
 fn test_macro_ignores_method_calls_and_deterministic_paths() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_macro_clean_calls");
     write_fixture(
         &dir,
@@ -437,7 +424,6 @@ fn test_macro_ignores_method_calls_and_deterministic_paths() {
 
 #[test]
 fn test_scan_githooks_dotfiles_and_extensionless_files() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_dotfiles_extensionless");
     write_fixture(
         &dir,
@@ -465,7 +451,6 @@ fn test_scan_githooks_dotfiles_and_extensionless_files() {
 
 #[test]
 fn test_skip_license_files_and_binary_assets() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = create_test_dir("test_skip_license_and_binaries");
     for lic in ["LICENSE", "NOTICE", "COPYING", "LICENSE-MIT"] {
         write_fixture(

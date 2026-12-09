@@ -4,6 +4,7 @@
 //! `Orbit`/`Slingshot`/`PhotonFan` modes, photon-ring normalization, Kerr/ISCO geometry,
 //! custom AST metrics, AccessKit semantics, and `#tab=relativity` URL sharing.
 
+use crate::framework::InteractiveToolExt;
 use std::collections::HashMap;
 
 use eframe::egui;

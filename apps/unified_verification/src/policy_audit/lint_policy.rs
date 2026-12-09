@@ -60,26 +60,22 @@ pub(crate) fn attr_suppresses_missing_docs(attr: &syn::Attribute) -> bool {
 }
 
 pub(crate) fn load_too_many_lines_threshold() -> usize {
-    let candidates = [
-        PathBuf::from(".clippy.toml"),
-        crate::manifest_cache::resolve_workspace_path(".clippy.toml"),
-    ];
-    for candidate in candidates {
-        let Ok(content) = fs::read_to_string(&candidate) else {
-            continue;
-        };
-        let Ok(parsed) = toml::from_str::<toml::Value>(&content) else {
-            continue;
-        };
-        if let Some(limit) = parsed
-            .get("too-many-lines-threshold")
-            .and_then(toml::Value::as_integer)
-            .and_then(|v| usize::try_from(v).ok())
-        {
-            return limit;
-        }
-    }
-    DEFAULT_TOO_MANY_LINES_THRESHOLD
+    load_too_many_lines_threshold_in(&crate::manifest_cache::workspace_root_dir())
+}
+
+pub(crate) fn load_too_many_lines_threshold_in(ws_root: &Path) -> usize {
+    let candidate = crate::manifest_cache::resolve_workspace_path_from(ws_root, ".clippy.toml");
+    let Ok(content) = fs::read_to_string(&candidate) else {
+        return DEFAULT_TOO_MANY_LINES_THRESHOLD;
+    };
+    let Ok(parsed) = toml::from_str::<toml::Value>(&content) else {
+        return DEFAULT_TOO_MANY_LINES_THRESHOLD;
+    };
+    parsed
+        .get("too-many-lines-threshold")
+        .and_then(toml::Value::as_integer)
+        .and_then(|v| usize::try_from(v).ok())
+        .unwrap_or(DEFAULT_TOO_MANY_LINES_THRESHOLD)
 }
 
 pub(crate) fn cwd_is_member_crate_dir() -> bool {
@@ -88,11 +84,19 @@ pub(crate) fn cwd_is_member_crate_dir() -> bool {
 }
 
 pub(crate) fn resolve_member_dir(member: &str) -> PathBuf {
+    resolve_member_dir_in(&crate::manifest_cache::workspace_root_dir(), member)
+}
+
+pub(crate) fn resolve_member_dir_in(ws_root: &Path, member: &str) -> PathBuf {
     let direct = PathBuf::from(member);
-    if direct.is_absolute() || direct.join("Cargo.toml").exists() || !cwd_is_member_crate_dir() {
+    if direct.is_absolute() {
         return direct;
     }
-    crate::manifest_cache::workspace_root_dir().join(member)
+    let joined = crate::manifest_cache::resolve_workspace_path_from(ws_root, member);
+    if joined.join("Cargo.toml").exists() || ws_root != Path::new(".") {
+        return joined;
+    }
+    direct
 }
 
 pub(crate) fn is_vendored_egui_plot(member: &str) -> bool {
@@ -472,25 +476,22 @@ impl<'ast> Visit<'ast> for ClippyBypassVisitor {
 
     fn visit_attribute(&mut self, i: &'ast syn::Attribute) {
         let line = i.span().start().line;
-        match i.style {
-            syn::AttrStyle::Inner(_) => {
-                if let Some(lint) = find_suppressed_clippy_lint(i, INNER_BLOCKED_LINTS) {
-                    let scope = self.current_item.as_deref().map_or_else(
-                        || "inner `#![...]` attribute".to_string(),
-                        |it| format!("{it} inner `#![...]` attribute"),
-                    );
-                    self.report_violation(line, &scope, lint);
-                }
-            }
-            syn::AttrStyle::Outer => {
-                if let Some(lint) = find_suppressed_clippy_lint(i, BLOCKED_CLIPPY_GROUPS) {
-                    let scope = self.current_item.as_deref().map_or_else(
-                        || "item `#[...]` attribute".to_string(),
-                        |it| format!("{it} `#[...]` attribute"),
-                    );
-                    self.report_violation(line, &scope, lint);
-                }
-            }
+        let (lint, suffix) = match i.style {
+            syn::AttrStyle::Inner(_) => (
+                find_suppressed_clippy_lint(i, INNER_BLOCKED_LINTS),
+                "inner `#![...]` attribute",
+            ),
+            syn::AttrStyle::Outer => (
+                find_suppressed_clippy_lint(i, BLOCKED_CLIPPY_GROUPS),
+                "`#[...]` attribute",
+            ),
+        };
+        if let Some(lint) = lint {
+            let scope = self.current_item.as_deref().map_or_else(
+                || format!("item {suffix}"),
+                |it| format!("{it} {suffix}"),
+            );
+            self.report_violation(line, &scope, lint);
         }
         syn::visit::visit_attribute(self, i);
     }

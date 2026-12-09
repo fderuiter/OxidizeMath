@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::pipeline::SIM_DT;
 use super::state::{RadarGatingState, MAX_SAMPLES_PER_CHIRP, MAX_SNAPSHOTS, MAX_SWEEP_BINS};
 use super::{RadarGatingTool, STARTER_PRESET_JSON};

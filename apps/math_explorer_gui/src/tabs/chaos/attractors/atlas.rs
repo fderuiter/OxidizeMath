@@ -314,20 +314,16 @@ impl RegimeCartographer for AttractorCartographer {
     }
 
     fn legend_entries(&self, high_contrast: bool) -> Vec<(&'static str, egui::Color32)> {
-        [
-            AttractorRegime::EquilibriumSink,
-            AttractorRegime::PeriodicOrHopf,
-            AttractorRegime::StrangeAttractor,
-            AttractorRegime::UnboundedFlow,
-        ]
-        .into_iter()
-        .map(|r| {
-            (
-                r.label(),
-                atlas_regime_color(r as u8, 4, 0.7, high_contrast),
-            )
-        })
-        .collect()
+        crate::atlas_legend!(
+            high_contrast,
+            intensity = 0.7;
+            [
+                AttractorRegime::EquilibriumSink,
+                AttractorRegime::PeriodicOrHopf,
+                AttractorRegime::StrangeAttractor,
+                AttractorRegime::UnboundedFlow,
+            ]
+        )
     }
 
     fn overlay_contour(&self) -> Option<(&'static str, Vec<[f64; 2]>)> {

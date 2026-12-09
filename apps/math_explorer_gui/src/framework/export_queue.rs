@@ -138,7 +138,7 @@ pub(crate) type CustomClipboardWriter = Arc<dyn Fn(&str) -> Result<(), String> +
 
 /// Manages pending dataset and figure export requests deferred to the end of the rendering frame.
 #[derive(Default)]
-pub(crate) struct ExportQueue {
+pub struct ExportQueue {
     target_requests: Vec<ExportRequest>,
     /// Optional directory to directly write exported files (useful in headless/automated test runs).
     pub(crate) destination_dir: Option<PathBuf>,
@@ -233,9 +233,9 @@ impl SimulationFramework {
     ) {
         let msg = message.into();
         crate::accessibility::announce_status_with_priority(&msg, severity.aria_priority());
-        self.export_status_severity = severity;
-        self.export_status_message = Some(msg.clone());
-        self.export_queue.status = Some(ActionBarExportStatus {
+        self.export.status_severity = severity;
+        self.export.status_message = Some(msg.clone());
+        self.export.queue.status = Some(ActionBarExportStatus {
             message: msg,
             is_error: severity != ExportStatusSeverity::Success,
             expires_at_time: None,
@@ -258,20 +258,20 @@ impl SimulationFramework {
         if format == ExportFormat::Gif && self.export.gif_job.is_some() {
             return;
         }
-        self.export_queue.push(format);
+        self.export.queue.push(format);
     }
 
     /// Queues a direct CSV dataset clipboard export for deferred end-of-frame dispatch.
     pub(crate) fn queue_clipboard_export(&mut self) {
-        self.export_queue.queue_clipboard_export();
+        self.export.queue.queue_clipboard_export();
     }
 
     /// Dispatches all pending export requests with an `egui::Context` for repaint scheduling and async callbacks.
     pub(crate) fn dispatch_pending_exports_with_ctx(&mut self, ctx: &egui::Context) {
-        if self.export_queue.is_empty() {
+        if self.export.queue.is_empty() {
             return;
         }
-        let requests = self.export_queue.drain_requests();
+        let requests = self.export.queue.drain_requests();
         if self.active_tool.is_none() {
             self.set_export_status(
                 ExportStatusSeverity::Warning,

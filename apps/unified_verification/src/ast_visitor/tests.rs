@@ -25,7 +25,6 @@ fn test_clone_detector_is_a_b_plus_c() {
 
 #[test]
 fn test_run_clone_detector_execution() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     assert!(
         run_clone_detector(),
         "First-party code should pass clone detector"
@@ -116,7 +115,6 @@ fn test_target_resolution_and_metadata_extraction() {
 
 #[test]
 fn test_run_ast_visitor_execution() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     assert!(run_ast_visitor());
 }
 
@@ -232,4 +230,42 @@ fn test_cross_file_clone_detector_rejects_duplicated_build_csr_bodies() {
     );
     assert!(findings[0].contains("Cross-file normalized function clone"));
     assert!(findings[0].contains("build_csr"));
+
+    let syn::Item::Fn(fn_a) = &ast_a.items[0] else {
+        panic!("expected fn in ast_a");
+    };
+    let syn::Item::Fn(fn_b) = &ast_b.items[0] else {
+        panic!("expected fn in ast_b");
+    };
+    let hash_a = CloneDetectorVisitor::normalized_body_hash(&fn_a.sig, &fn_a.block);
+    let hash_b = CloneDetectorVisitor::normalized_body_hash(&fn_b.sig, &fn_b.block);
+    assert!(hash_a.is_some());
+    assert_eq!(
+        hash_a, hash_b,
+        "Type-2 clones with renamed locals must produce identical normalized body hashes"
+    );
+}
+
+#[test]
+fn test_clone_detector_flags_self_cols_and_self_width_2d_indexing() {
+    let src = concat!(
+        "pub struct Grid { data: Vec<f64>, cols: usize, width: usize }\n",
+        "impl Grid {\n",
+        "    pub fn at_cols(&self, row: usize, col: usize) -> f64 {\n",
+        "        self.data[row * self.cols + col]\n",
+        "    }\n",
+        "    pub fn at_width(&self, y: usize, x: usize) -> f64 {\n",
+        "        self.data[y * self.width + x]\n",
+        "    }\n",
+        "}\n",
+    );
+    let ast = syn::parse_file(src).expect("parse field-index clone test");
+    let findings = detect_clones_in_ast(Path::new("crates/demo/src/field_grid.rs"), &ast);
+    assert_eq!(
+        findings.len(),
+        2,
+        "expected both self.cols and self.width indexing patterns to be flagged: {findings:?}"
+    );
+    assert!(findings[0].contains("fn `at_cols`"));
+    assert!(findings[1].contains("fn `at_width`"));
 }

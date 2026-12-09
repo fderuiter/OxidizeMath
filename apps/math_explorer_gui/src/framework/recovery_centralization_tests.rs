@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{InteractiveTool, SimulationFramework};
 use crate::async_sim::{
     BackgroundWorker, SimCommand, SimWorkerState, SimulationRunner, StateSnapshot,
@@ -216,7 +217,7 @@ fn test_recovery_unblocks_audio_and_resumes_challenge_evaluation() {
     run_frame(&ctx, &mut fw, "mri");
     assert!(!fw.is_diverged());
 
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
     fw.recovery.diagnostic_report = Some(crate::framework::DiagnosticReport::new(
         0.0,
         1,

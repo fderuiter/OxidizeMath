@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::preset::{FermiGamePreset, IsingInteractionMode};
 use super::runner::{apply_circular_droplet, DropletSeed, MAX_DROPLET_SEEDS};
 use super::{IsingModelTool, IsingState, DEFAULT_ISING_SIZE};

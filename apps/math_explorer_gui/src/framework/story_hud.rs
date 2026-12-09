@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{CalloutSpec, SimulationFramework};
 use crate::starter_gallery::{GoalChallengeMetadata, PresetStoryMetadata};
 use eframe::egui;
@@ -410,12 +411,12 @@ pub(in crate::framework) fn reset_active_challenge(
     launch_challenge(fw, challenge)
 }
 
-/// Evaluates active AST goal challenge and AST sandbox predicates when `!self.is_diverged`.
+/// Evaluates active AST goal challenge and AST sandbox predicates when `!self.recovery.is_diverged`.
 pub(in crate::framework) fn evaluate_challenge_predicates(
     fw: &mut SimulationFramework,
     ctx: Option<&egui::Context>,
 ) -> Option<bool> {
-    if fw.is_diverged {
+    if fw.recovery.is_diverged {
         return None;
     }
     let observables = fw

@@ -50,6 +50,7 @@ pub use challenge::CHALLENGE_FABRY_PEROT_RESONANCE;
 ))]
 pub use presets::wave_parameter_label;
 #[cfg(test)]
+use crate::framework::InteractiveToolExt;
 use presets::STARTER_PRESET_JSON;
 pub use presets::{wave_parameter_constraints, WavePotentialPreset};
 pub use runner::{WaveData, WaveRunner, WaveSimConfig};
@@ -249,120 +250,8 @@ impl InteractiveTool for WaveSimulatorTool {
         "quantum"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-        self.atlas.set_suspended(suspended);
-    }
-
     fn theory(&self) -> &dyn TheoryDescribable {
         self
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-            .with_audio()
-            .with_compute_shader()
-    }
-
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_wave_compute_wgsl()
-    }
-
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        if !self.is_challenge_locked() {
-            self.apply_ui_brush_context(ctx);
-        }
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.brush_kit.focused_plot_id()
-    }
-
-    fn step_simulation(&mut self) {
-        if self.pending_slider_reset {
-            self.pending_slider_reset = false;
-            self.sync_config_and_reset(None);
-        }
-        while self.worker.update().is_some() {}
-        let shared = Arc::clone(&self.shared_config);
-        let rebuilds = Arc::clone(&self.propagator_rebuilds);
-        let runner = self
-            .export_runner
-            .get_or_insert_with(|| WaveRunner::new_with_counter(shared, rebuilds));
-        for _ in 0..self.steps_per_frame.max(1) {
-            runner.step_with_dt(self.dt);
-        }
-        self.latest_sonification = runner.sonification_frame();
-        self.export_data = Some(runner.build_wave_data());
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        if let Some(wave_data) = self.active_wave_data() {
-            return build_wave_datasets(wave_data);
-        }
-        egui_plot::get_last_plot_datasets()
-    }
-
-    fn state_revision(&self) -> u64 {
-        self.compute_state_revision()
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.parameters_are_valid()
-    }
-
-    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
-        crate::async_sim::ui::worker_divergence_status(
-            self.worker.state(),
-            self.worker.diagnostic_report(),
-        )
-    }
-
-    fn apply_runtime_recovery(&mut self, action: RecoveryAction) -> bool {
-        self.handle_recovery_action(action, None);
-        true
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_state()
-    }
-
-    fn save_recovery_state(&self) -> Option<String> {
-        self.serialize_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state)
-    }
-
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        self.deserialize_state(state)
-    }
-
-    fn clamp_parameters(&mut self) -> bool {
-        self.clamp_wave_parameters();
-        true
-    }
-
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.apply_wave_challenge(challenge_id)
-    }
-
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge.map(ActiveWaveChallenge::id)
-    }
-
-    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
-        self.evaluate_wave_challenge()
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.collect_wave_observables()
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callout_manager.sync_specs(callouts);
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -401,16 +290,135 @@ impl InteractiveTool for WaveSimulatorTool {
         }
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
+
+impl crate::framework::ToolCapabilitiesMut for WaveSimulatorTool  { fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) } fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+
+impl crate::framework::ToolInputTarget for WaveSimulatorTool {
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        if !self.is_challenge_locked() {
+            self.apply_ui_brush_context(ctx);
+        }
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.brush_kit.focused_plot_id()
+    }
+}
+
+impl crate::framework::ToolPersistence for WaveSimulatorTool {
+    fn state_revision(&self) -> u64 {
+        self.compute_state_revision()
     }
 
+    fn has_finite_parameters(&self) -> bool {
+        self.parameters_are_valid()
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, action: RecoveryAction) -> bool {
+        self.handle_recovery_action(action, None);
+        true
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.serialize_state()
+    }
+
+    fn save_recovery_state(&self) -> Option<String> {
+        self.serialize_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.deserialize_state(state)
+    }
+
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
+        self.deserialize_state(state)
+    }
+
+    fn clamp_parameters(&mut self) -> bool {
+        self.clamp_wave_parameters();
+        true
+    }
+}
+
+impl crate::framework::ToolChallengeHost for WaveSimulatorTool {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+        self.apply_wave_challenge(challenge_id)
+    }
+
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge.map(ActiveWaveChallenge::id)
+    }
+
+    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
+        self.evaluate_wave_challenge()
+    }
+
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.collect_wave_observables()
+    }
+
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callout_manager.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolExporter for WaveSimulatorTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+            .with_audio()
+            .with_compute_shader()
+    }
+
+    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
+        self.build_wave_compute_wgsl()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        if let Some(wave_data) = self.active_wave_data() {
+            return build_wave_datasets(wave_data);
+        }
+        egui_plot::get_last_plot_datasets()
+    }
+}
+
+impl crate::framework::ToolStepping for WaveSimulatorTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+        self.atlas.set_suspended(suspended);
+    }
+
+    fn step_simulation(&mut self) {
+        if self.pending_slider_reset {
+            self.pending_slider_reset = false;
+            self.sync_config_and_reset(None);
+        }
+        while self.worker.update().is_some() {}
+        let shared = Arc::clone(&self.shared_config);
+        let rebuilds = Arc::clone(&self.propagator_rebuilds);
+        let runner = self
+            .export_runner
+            .get_or_insert_with(|| WaveRunner::new_with_counter(shared, rebuilds));
+        for _ in 0..self.steps_per_frame.max(1) {
+            runner.step_with_dt(self.dt);
+        }
+        self.latest_sonification = runner.sonification_frame();
+        self.export_data = Some(runner.build_wave_data());
+    }
+}
+
+impl crate::framework::ToolSonifier for WaveSimulatorTool {
     fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
         if !self.has_finite_parameters() {
             return Some(crate::audio::SonificationFrame::silent());

@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{HeatmapView, QTableInspectorTool};
 use crate::accessibility::{register_canvas_accessibility, AccessibleHoverText};
 use crate::app::{contrasting_text_color, SemanticPalette};

@@ -228,7 +228,7 @@ pub(in crate::framework) fn cancel_active_gif_export(
     fw: &mut SimulationFramework,
     user_initiated: bool,
 ) -> bool {
-    fw.export_queue.remove_format(ExportFormat::Gif);
+    fw.export.queue.remove_format(ExportFormat::Gif);
     let Some(job) = fw.export.gif_job.take() else {
         return false;
     };
@@ -236,8 +236,8 @@ pub(in crate::framework) fn cancel_active_gif_export(
     if user_initiated {
         fw.set_export_status(ExportStatusSeverity::Warning, "GIF export canceled.");
     } else {
-        fw.export_status_message = None;
-        fw.export_queue.status = None;
+        fw.export.status_message = None;
+        fw.export.queue.status = None;
     }
     true
 }
@@ -256,9 +256,9 @@ pub(in crate::framework) fn start_gif_export(
         crate::framework::export_persistence::build_export_filename(&tool_name, ExportFormat::Gif);
     let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
     let (frames, fps, opts) = (
-        fw.export_gif_frames as usize,
+        fw.export.gif_frames as usize,
         fw.export.export_gif_fps,
-        fw.export_options.clone(),
+        fw.export.options.clone(),
     );
     let tool = fw
         .active_tool
@@ -307,9 +307,9 @@ pub(in crate::framework) fn set_gif_progress_status(
             ExportStatusSeverity::Success.aria_priority(),
         );
     }
-    fw.export_status_severity = ExportStatusSeverity::Success;
-    fw.export_status_message = Some(msg.clone());
-    fw.export_queue.status = Some(ActionBarExportStatus {
+    fw.export.status_severity = ExportStatusSeverity::Success;
+    fw.export.status_message = Some(msg.clone());
+    fw.export.queue.status = Some(ActionBarExportStatus {
         message: msg,
         is_error: false,
         expires_at_time: None,

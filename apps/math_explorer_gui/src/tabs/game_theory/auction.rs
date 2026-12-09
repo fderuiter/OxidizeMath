@@ -266,14 +266,37 @@ impl InteractiveTool for MyersonAuctionTool {
         "game_theory"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
-    }
-
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let panel_id = crate::framework::scoped_panel_id(parent_ui, "myerson_auction_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            self.show_settings_panel(ui);
+        });
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_central_plot(ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for MyersonAuctionTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for MyersonAuctionTool {
     fn state_revision(&self) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.revision.hash(&mut h);
@@ -335,48 +358,6 @@ impl InteractiveTool for MyersonAuctionTool {
         true
     }
 
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let s = &self.summary;
-        vec![
-            ("optimal_reserve", s.optimal_reserve),
-            ("expected_revenue", s.expected_revenue),
-            ("optimal_revenue", s.optimal_revenue),
-            ("mc_optimal_revenue", s.mc_optimal_revenue),
-            ("social_welfare", s.social_welfare),
-            ("trade_probability", s.trade_probability),
-            ("equilibrium_bid", s.equilibrium_bid),
-            ("candidate_utility", s.candidate_utility),
-        ]
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callout_manager.sync_specs(callouts);
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let mut datasets = vec![
-            ("Virtual Valuation J(v)".to_string(), self.jv_points.clone()),
-            (
-                "First-Price Bid b*(v)".to_string(),
-                self.first_price_points.clone(),
-            ),
-            (
-                "Second-Price Bid b(v)".to_string(),
-                self.second_price_points.clone(),
-            ),
-            (
-                "Expected Seller Revenue R(r)".to_string(),
-                self.revenue_curve.clone(),
-            ),
-            (
-                "Expected Social Welfare W(r)".to_string(),
-                self.welfare_curve.clone(),
-            ),
-        ];
-        datasets.extend(self.snapshot_manager.export_datasets());
-        datasets
-    }
-
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.export_config(true)).ok()
     }
@@ -400,6 +381,26 @@ impl InteractiveTool for MyersonAuctionTool {
             .map_err(|e| format!("Invalid MyersonAuctionTool state: {e}"))?;
         self.apply_config(cfg)
     }
+}
+
+impl crate::framework::ToolChallengeHost for MyersonAuctionTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let s = &self.summary;
+        vec![
+            ("optimal_reserve", s.optimal_reserve),
+            ("expected_revenue", s.expected_revenue),
+            ("optimal_revenue", s.optimal_revenue),
+            ("mc_optimal_revenue", s.mc_optimal_revenue),
+            ("social_welfare", s.social_welfare),
+            ("trade_probability", s.trade_probability),
+            ("equilibrium_bid", s.equilibrium_bid),
+            ("candidate_utility", s.candidate_utility),
+        ]
+    }
+
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callout_manager.sync_specs(callouts);
+    }
 
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         self.set_auction_challenge(challenge_id)
@@ -412,23 +413,37 @@ impl InteractiveTool for MyersonAuctionTool {
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
         self.eval_auction_challenge()
     }
+}
 
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for MyersonAuctionTool {
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let mut datasets = vec![
+            ("Virtual Valuation J(v)".to_string(), self.jv_points.clone()),
+            (
+                "First-Price Bid b*(v)".to_string(),
+                self.first_price_points.clone(),
+            ),
+            (
+                "Second-Price Bid b(v)".to_string(),
+                self.second_price_points.clone(),
+            ),
+            (
+                "Expected Seller Revenue R(r)".to_string(),
+                self.revenue_curve.clone(),
+            ),
+            (
+                "Expected Social Welfare W(r)".to_string(),
+                self.welfare_curve.clone(),
+            ),
+        ];
+        datasets.extend(self.snapshot_manager.export_datasets());
+        datasets
     }
+}
 
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let panel_id = crate::framework::scoped_panel_id(parent_ui, "myerson_auction_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            self.show_settings_panel(ui);
-        });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_central_plot(ui);
-        });
+impl crate::framework::ToolStepping for MyersonAuctionTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
     }
 }
 

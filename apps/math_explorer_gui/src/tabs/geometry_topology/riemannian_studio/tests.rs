@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::audio::synthesize_manifold_frame;
 use super::presets::{
     PRESET_CORTICAL_SPREADING_DEPRESSION_JSON, PRESET_FREESURFER_GLM_CONTRAST_JSON,

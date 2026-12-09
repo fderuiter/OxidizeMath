@@ -1,5 +1,6 @@
 //! Unit and zero-allocation tests for [`super::TailRiskDrawdownTool`].
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 
 #[test]

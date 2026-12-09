@@ -281,31 +281,6 @@ impl InteractiveTool for RewardPlotsTool {
         "ai"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.controller.set_suspended(suspended);
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision.max(1)
-    }
-    fn save_state(&self) -> Option<String> {
-        self.save_preset_state()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
-    }
-
-    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
-        crate::async_sim::ui::worker_divergence_status(
-            self.controller.state(),
-            self.controller.diagnostic_report(),
-        )
-    }
-
-    fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
-        self.reset();
-        true
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         if let Some(snapshot) = self.controller.update() {
@@ -333,6 +308,48 @@ impl InteractiveTool for RewardPlotsTool {
 
         self.draw_controls(ui, &ctx);
         self.draw_plot(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), stepping: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for RewardPlotsTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for RewardPlotsTool {
+    fn state_revision(&self) -> u64 {
+        self.revision.max(1)
+    }
+    fn save_state(&self) -> Option<String> {
+        self.save_preset_state()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.try_load_preset_state(state)
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.controller.state(),
+            self.controller.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
+        self.reset();
+        true
+    }
+}
+
+impl crate::framework::ToolStepping for RewardPlotsTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.controller.set_suspended(suspended);
     }
 }
 

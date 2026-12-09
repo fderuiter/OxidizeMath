@@ -317,22 +317,61 @@ impl ModularInvariantsTool {
 }
 
 impl InteractiveTool for ModularInvariantsTool {
-    fn name(&self) -> &'static str {
-        "Modular Invariants & Traces"
+    fn name(&self) -> &'static str { "Modular Invariants & Traces" }
+
+    fn domain(&self) -> &'static str { "elliptic_curves" }
+
+    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable { self }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let panel_id = scoped_panel_id(ui, "modular_invariants_controls");
+        PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
+            ui.heading(self.name());
+            ui.separator();
+            modular_invariants_ui::render_controls(self, ui);
+        });
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            modular_invariants_ui::render_modular_atlas_split(self, ui);
+            modular_invariants_ui::render_plot(self, ui);
+        });
     }
 
-    fn domain(&self) -> &'static str {
-        "elliptic_curves"
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
+impl crate::framework::ToolCapabilitiesMut for ModularInvariantsTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolPersistence for ModularInvariantsTool {
+    fn state_revision(&self) -> u64 { self.revision }
+
+    fn state_bounds(&self) -> ToolStateBounds {
+        MODULAR_STATE_BOUNDS
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
+    fn save_state(&self) -> Option<String> {
+        let mut out = self.state.clone();
+        let (xk, yk) = self.atlas.axis_keys();
+        out.atlas_visible = self.atlas.is_visible();
+        out.atlas_axes = [xk.to_string(), yk.to_string()];
+        serde_json::to_string(&out).ok()
     }
 
-    fn state_revision(&self) -> u64 {
-        self.revision
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        let parsed: ModularInvariantsState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid modular invariants state: {e}"))?;
+        validate_modular_state(&parsed)?;
+        self.atlas
+            .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
+        self.atlas.set_visible(parsed.atlas_visible);
+        self.state = parsed;
+        if self.active_challenge.is_some() {
+            self.state.inspect_prime = 23;
+        }
+        self.recompute();
+        Ok(())
     }
-
+}
+impl crate::framework::ToolChallengeHost for ModularInvariantsTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         build_real_and_fp_observables(
             false,
@@ -369,9 +408,7 @@ impl InteractiveTool for ModularInvariantsTool {
         }
     }
 
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
+    fn active_challenge_id(&self) -> Option<&'static str> { self.active_challenge }
 
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
         self.active_challenge.map(|_| {
@@ -382,61 +419,15 @@ impl InteractiveTool for ModularInvariantsTool {
             )
         })
     }
-
-    fn state_bounds(&self) -> ToolStateBounds {
-        MODULAR_STATE_BOUNDS
-    }
-
-    fn save_state(&self) -> Option<String> {
-        let mut out = self.state.clone();
-        let (xk, yk) = self.atlas.axis_keys();
-        out.atlas_visible = self.atlas.is_visible();
-        out.atlas_axes = [xk.to_string(), yk.to_string()];
-        serde_json::to_string(&out).ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let parsed: ModularInvariantsState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid modular invariants state: {e}"))?;
-        validate_modular_state(&parsed)?;
-        self.atlas
-            .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
-        self.atlas.set_visible(parsed.atlas_visible);
-        self.state = parsed;
-        if self.active_challenge.is_some() {
-            self.state.inspect_prime = 23;
-        }
-        self.recompute();
-        Ok(())
-    }
-
+}
+impl crate::framework::ToolExporter for ModularInvariantsTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         modular_invariants_ui::build_export_datasets(self)
     }
-
+}
+impl crate::framework::ToolStepping for ModularInvariantsTool {
     fn set_suspended(&mut self, suspended: bool) {
         self.atlas.set_suspended(suspended);
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let panel_id = scoped_panel_id(ui, "modular_invariants_controls");
-        PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            ui.heading(self.name());
-            ui.separator();
-            modular_invariants_ui::render_controls(self, ui);
-        });
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            modular_invariants_ui::render_modular_atlas_split(self, ui);
-            modular_invariants_ui::render_plot(self, ui);
-        });
-    }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

@@ -230,55 +230,32 @@ impl InteractiveTool for MriKSpaceTool {
         "mri"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-    }
-
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_raster_image(&self) -> Option<ColorImage> {
-        let n = self.latest.grid_size;
-        if n == 0 || self.latest.recon_rgba.len() != n * n {
-            return None;
-        }
-        Some(ColorImage {
-            size: [n, n],
-            pixels: self.latest.recon_rgba.clone(),
-            ..Default::default()
-        })
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let n = self.latest.grid_size;
-        if n == 0 || self.latest.recon_mag.len() != n * n {
-            return Vec::new();
-        }
-        let mid_r = self.config.selected_voxel[0].min(n - 1);
-        let profile: Vec<[f64; 2]> = (0..n)
-            .map(|c| {
-                [
-                    c as f64,
-                    self.latest.recon_mag[flatten_2d_index(c, mid_r, n)],
-                ]
-            })
-            .collect();
-        vec![("Reconstructed Slice Row Profile".to_string(), profile)]
-    }
-
-    fn step_simulation(&mut self) {
-        let _ = self.worker.send_command(SimCommand::Step(1));
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.show_studio_inside(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for MriKSpaceTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for MriKSpaceTool {
     fn on_brush(&mut self, ctx: &InteractionContext) {
         if let Some(pos) = ctx.pointer_pos {
             let (cx, cy) = self.map_pointer_to_grid(ctx.response.rect, pos);
@@ -323,7 +300,9 @@ impl InteractiveTool for MriKSpaceTool {
             self.sync_and_notify("sync_view");
         }
     }
+}
 
+impl crate::framework::ToolPersistence for MriKSpaceTool {
     fn state_revision(&self) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.config.flip_angle_deg.to_bits().hash(&mut h);
@@ -422,7 +401,9 @@ impl InteractiveTool for MriKSpaceTool {
         self.sync_and_notify("sync_config");
         true
     }
+}
 
+impl crate::framework::ToolChallengeHost for MriKSpaceTool {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         self.set_kspace_challenge(challenge_id)
     }
@@ -434,15 +415,50 @@ impl InteractiveTool for MriKSpaceTool {
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
         self.eval_kspace_challenge()
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for MriKSpaceTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_raster_image(&self) -> Option<ColorImage> {
+        let n = self.latest.grid_size;
+        if n == 0 || self.latest.recon_rgba.len() != n * n {
+            return None;
+        }
+        Some(ColorImage {
+            size: [n, n],
+            pixels: self.latest.recon_rgba.clone(),
+            ..Default::default()
+        })
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let n = self.latest.grid_size;
+        if n == 0 || self.latest.recon_mag.len() != n * n {
+            return Vec::new();
+        }
+        let mid_r = self.config.selected_voxel[0].min(n - 1);
+        let profile: Vec<[f64; 2]> = (0..n)
+            .map(|c| {
+                [
+                    c as f64,
+                    self.latest.recon_mag[flatten_2d_index(c, mid_r, n)],
+                ]
+            })
+            .collect();
+        vec![("Reconstructed Slice Row Profile".to_string(), profile)]
+    }
+}
+
+impl crate::framework::ToolStepping for MriKSpaceTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+    }
+
+    fn step_simulation(&mut self) {
+        let _ = self.worker.send_command(SimCommand::Step(1));
     }
 }
 

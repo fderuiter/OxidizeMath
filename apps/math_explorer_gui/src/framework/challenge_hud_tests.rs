@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{ChallengeHudMode, CompiledGoalPredicate, SimulationFramework};
 use crate::starter_gallery::{
     find_challenge_by_id, find_story_by_id, get_story_cards_for_domain,
@@ -121,10 +122,10 @@ fn test_story_transitions_announce_each_step_once_and_pause_on_diverged() {
     fw.launch_challenge(challenge)
         .expect("launches lift challenge");
     let baseline = fw.persistence.baseline_tool_state.clone();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
     assert_eq!(fw.evaluate_challenge_predicates(Some(&ctx)), None);
     fw.reset_parameters();
-    assert!(!fw.is_diverged);
+    assert!(!fw.recovery.is_diverged);
     assert_eq!(
         fw.active_tool.as_ref().and_then(|t| t.save_state()),
         baseline

@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use super::atlas::{OdeAtlasRegime, OdeRegimeCartographer};
 use super::phase::PlotViewMode;
 use super::*;

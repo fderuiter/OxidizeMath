@@ -30,11 +30,21 @@ fn is_legacy_exempt_pair(a: &str, b: &str) -> bool {
     })
 }
 
+fn fnv1a_64(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in bytes {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}
+
 #[derive(Debug, Clone)]
 struct FunctionFingerprint {
     path: String,
     fn_name: String,
     line: usize,
+    body_hash: u64,
     normalized_body: String,
 }
 
@@ -191,12 +201,20 @@ fn fingerprint_function(
         return None;
     }
 
+    let normalized_body = tokens.join(" ");
+    let body_hash = fnv1a_64(normalized_body.as_bytes());
     Some(FunctionFingerprint {
         path: path_str.to_string(),
         fn_name: sig.ident.to_string(),
         line: sig.ident.span().start().line,
-        normalized_body: tokens.join(" "),
+        body_hash,
+        normalized_body,
     })
+}
+
+#[cfg(test)]
+pub(crate) fn hash_normalized_fn_body(sig: &syn::Signature, block: &syn::Block) -> Option<u64> {
+    fingerprint_function("<synthetic>", sig, block).map(|fp| fp.body_hash)
 }
 
 struct FunctionCollector {
@@ -236,7 +254,7 @@ impl<'ast> Visit<'ast> for FunctionCollector {
 /// Accumulates normalized function fingerprints across files to detect cross-file clones.
 #[derive(Default)]
 pub(crate) struct CrossFileCloneAccumulator {
-    groups: BTreeMap<String, Vec<FunctionFingerprint>>,
+    groups: BTreeMap<(u64, String), Vec<FunctionFingerprint>>,
 }
 
 impl CrossFileCloneAccumulator {
@@ -252,7 +270,7 @@ impl CrossFileCloneAccumulator {
         collector.visit_file(ast);
         for fp in collector.fingerprints {
             self.groups
-                .entry(fp.normalized_body.clone())
+                .entry((fp.body_hash, fp.normalized_body.clone()))
                 .or_default()
                 .push(fp);
         }

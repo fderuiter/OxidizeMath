@@ -4,6 +4,7 @@
 //! `Orbit` / `Slingshot` / `PhotonFan` modes, $V_{\text{eff}}(r)$ with $\frac{1}{2}e^2$, twin worldlines,
 //! custom AST metrics, 2D lensing regime cartography, and sonification.
 
+use crate::framework::InteractiveToolExt;
 use std::collections::{BTreeMap, HashMap};
 
 use crate::async_sim::atlas::ParameterAtlasController;
@@ -267,14 +268,39 @@ impl InteractiveTool for GeodesicPlaygroundTool {
         "relativity"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
-    }
-
     fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
         self
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_tool(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for GeodesicPlaygroundTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for GeodesicPlaygroundTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.focused_canvas
+    }
+}
+
+impl crate::framework::ToolPersistence for GeodesicPlaygroundTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -311,14 +337,6 @@ impl InteractiveTool for GeodesicPlaygroundTool {
         true
     }
 
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.collect_observables()
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callouts.sync_specs(callouts);
-    }
-
     fn state_bounds(&self) -> ToolStateBounds {
         crate::url_state::URL_JSON_BOUNDS
     }
@@ -328,7 +346,7 @@ impl InteractiveTool for GeodesicPlaygroundTool {
     }
 
     fn try_load_state(&mut self, raw: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(raw)?;
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(raw)?;
         let loaded: GeodesicPlaygroundState =
             serde_json::from_str(raw).map_err(|e| format!("Invalid geodesic state JSON: {e}"))?;
         if !loaded.camera.is_valid() {
@@ -359,29 +377,21 @@ impl InteractiveTool for GeodesicPlaygroundTool {
         self.revision = self.revision.wrapping_add(1);
         Ok(())
     }
+}
 
+impl crate::framework::ToolChallengeHost for GeodesicPlaygroundTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.collect_observables()
+    }
+
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callouts.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolExporter for GeodesicPlaygroundTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot().with_audio().with_shader()
-    }
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        Some(if self.has_finite_parameters() {
-            self.build_audio_frame()
-        } else {
-            crate::audio::SonificationFrame::silent()
-        })
-    }
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.state.audio
-    }
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.state.audio = settings.sanitized();
-        self.revision = self.revision.wrapping_add(1);
-    }
-    fn sample_sonification_frames(
-        &mut self,
-        num_frames: usize,
-    ) -> Vec<crate::audio::SonificationFrame> {
-        self.sample_geodesic_wav_frames(num_frames)
     }
 
     fn export_raster_image(&self) -> Option<egui::ColorImage> {
@@ -402,27 +412,38 @@ impl InteractiveTool for GeodesicPlaygroundTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.collect_export_datasets()
     }
+}
+
+impl crate::framework::ToolStepping for GeodesicPlaygroundTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
+    }
 
     fn step_simulation(&mut self) {
         self.advance_steps(self.state.steps_per_frame.clamp(1, 32));
     }
+}
 
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.focused_canvas
+impl crate::framework::ToolSonifier for GeodesicPlaygroundTool {
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
+        Some(if self.has_finite_parameters() {
+            self.build_audio_frame()
+        } else {
+            crate::audio::SonificationFrame::silent()
+        })
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_tool(ui);
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
+        self.state.audio
     }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
+        self.state.audio = settings.sanitized();
+        self.revision = self.revision.wrapping_add(1);
     }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn sample_sonification_frames(
+        &mut self,
+        num_frames: usize,
+    ) -> Vec<crate::audio::SonificationFrame> {
+        self.sample_geodesic_wav_frames(num_frames)
     }
 }
 

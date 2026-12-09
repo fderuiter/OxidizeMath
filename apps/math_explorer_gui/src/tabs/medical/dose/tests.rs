@@ -5,6 +5,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::canvas::gantry_handle_pos_cm;
 use super::{CanvasKeyTarget, DoseCalculationTool, DoseDisplayMode};
 #[cfg(feature = "engineering")]

@@ -4,6 +4,7 @@
 
 // [cite:gaussian_splatting]
 
+use crate::framework::InteractiveToolExt;
 use std::fmt::Write as _;
 use std::sync::Arc;
 

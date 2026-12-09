@@ -27,12 +27,7 @@ const COHORT_OPEN_CONFIG: OpenDialogConfig = OpenDialogConfig {
 
 impl WinRatioStressTesterTool {
     pub(super) fn poll_async_io(&mut self, ctx: &egui::Context) {
-        let cohort_msg = self
-            .open_cohort_rx
-            .as_ref()
-            .and_then(|rx| rx.try_recv().ok());
-        if let Some(outcome) = cohort_msg {
-            self.open_cohort_rx = None;
+        if let Some(outcome) = self.open_cohort_rx.poll_with_repaint(ctx) {
             match outcome {
                 Ok((name, body)) => match self.apply_cohort_content(&name, &body) {
                     Ok(()) => {
@@ -45,14 +40,8 @@ impl WinRatioStressTesterTool {
                 },
                 Err(err) => self.status_banner = Some((err, true)),
             }
-            ctx.request_repaint();
         }
-        let save_msg = self
-            .save_protocol_rx
-            .as_ref()
-            .and_then(|rx| rx.try_recv().ok());
-        if let Some(outcome) = save_msg {
-            self.save_protocol_rx = None;
+        if let Some(outcome) = self.save_protocol_rx.poll_with_repaint(ctx) {
             match outcome {
                 Ok(name) => {
                     self.status_banner =
@@ -60,7 +49,6 @@ impl WinRatioStressTesterTool {
                 }
                 Err(err) => self.status_banner = Some((err, true)),
             }
-            ctx.request_repaint();
         }
     }
 
@@ -178,9 +166,7 @@ impl WinRatioStressTesterTool {
         ui.strong("Local Two-Arm Cohort (.csv / .json)");
         ui.horizontal_wrapped(|ui| {
             if ui.button("Import Cohort…").clicked() {
-                let (tx, rx) = mpsc::channel();
-                self.open_cohort_rx = Some(rx);
-                spawn_open_file_dialog(tx, COHORT_OPEN_CONFIG, |path| {
+                spawn_open_file_dialog(self.open_cohort_rx.start(), COHORT_OPEN_CONFIG, |path| {
                     path.file_name()
                         .and_then(|n| n.to_str())
                         .unwrap_or("cohort")
@@ -219,14 +205,13 @@ impl WinRatioStressTesterTool {
         ui.strong("Takeaway Protocol Tables");
         ui.horizontal(|ui| {
             if ui.button("Save Protocol CSV…").clicked() {
-                let (tx, rx) = mpsc::channel();
-                self.save_protocol_rx = Some(rx);
-                trigger_save_protocol_csv(tx, self.build_protocol_csv());
+                trigger_save_protocol_csv(self.save_protocol_rx.start(), self.build_protocol_csv());
             }
             if ui.button("Save Protocol JSON…").clicked() {
-                let (tx, rx) = mpsc::channel();
-                self.save_protocol_rx = Some(rx);
-                trigger_save_protocol_json(tx, self.build_protocol_json());
+                trigger_save_protocol_json(
+                    self.save_protocol_rx.start(),
+                    self.build_protocol_json(),
+                );
             }
         });
         if let Some((msg, is_err)) = &self.status_banner {

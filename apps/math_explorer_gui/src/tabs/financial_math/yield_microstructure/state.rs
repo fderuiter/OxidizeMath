@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::YieldMicrostructureTool;
 use crate::framework::InteractiveTool;
 use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};

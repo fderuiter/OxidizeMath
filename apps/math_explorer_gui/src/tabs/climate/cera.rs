@@ -329,20 +329,34 @@ impl InteractiveTool for CeraTool {
     fn domain(&self) -> &'static str {
         "climate"
     }
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.heading("CERA Climate Representation Alignment");
+            self.draw_controls(ui);
+            ui.separator();
+            if !self.diverged {
+                self.draw_results(ui);
+            }
+        });
     }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_cera_plot_primitives()
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
     }
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_cera_export_tables()
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
-    fn step_simulation(&mut self) {
-        if !self.diverged {
-            self.train_epochs(1);
-        }
-    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for CeraTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for CeraTool {
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -370,16 +384,6 @@ impl InteractiveTool for CeraTool {
 
     fn apply_runtime_recovery(&mut self, action: RecoveryAction) -> bool {
         crate::framework::apply_guard_recovery(self, action)
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 
     fn save_state(&self) -> Option<String> {
@@ -423,16 +427,25 @@ impl InteractiveTool for CeraTool {
         FiniteStateGuard::clamp_parameters(self);
         true
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.heading("CERA Climate Representation Alignment");
-            self.draw_controls(ui);
-            ui.separator();
-            if !self.diverged {
-                self.draw_results(ui);
-            }
-        });
+impl crate::framework::ToolExporter for CeraTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_cera_plot_primitives()
+    }
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_cera_export_tables()
+    }
+}
+
+impl crate::framework::ToolStepping for CeraTool {
+    fn step_simulation(&mut self) {
+        if !self.diverged {
+            self.train_epochs(1);
+        }
     }
 }
 

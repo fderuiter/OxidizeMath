@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::cache::MAX_CONFORMAL_SYNC_INSTRUCTIONS;
 use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements};
@@ -105,12 +106,12 @@ fn assert_starter_presets_and_export_png(ctx: &egui::Context, tool: ComplexMappi
         ..Default::default()
     };
     let _ = ctx.run(raw, |c| {
-        export_fw.show_export_modal = true;
+        export_fw.export.show_modal = true;
         export_fw.queue_export(crate::framework::ExportFormat::Png);
         export_fw.show(c, "cm_budget_fw");
     });
     let png = export_fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .expect("export budgeted complex mapping contours PNG");
@@ -210,11 +211,11 @@ fn assert_255_node_complex_url_shader_and_png() {
         ..Default::default()
     };
     let _ = ctx.run(raw, |c| {
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Png);
         fw.show(c, "cm_255_fw");
     });
-    let png = fw.export_queue.last_exported_bytes.as_deref().unwrap();
+    let png = fw.export.queue.last_exported_bytes.as_deref().unwrap();
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
     let _ = std::fs::write(
         crate::test_isolation::unique_temp_artifact_path("complex_mapping_bounded_ast_budget.png"),

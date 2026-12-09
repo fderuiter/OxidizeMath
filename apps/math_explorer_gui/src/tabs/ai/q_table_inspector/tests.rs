@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::{BrushMode, BrushStroke};
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;

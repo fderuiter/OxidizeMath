@@ -14,7 +14,7 @@ pub(in crate::framework) fn export_datasets_with_fallback(
     };
     let datasets = tool.export_datasets();
     if datasets.is_empty()
-        && fw.session.sync_state.datasets_owner_tool == Some(tool.name())
+        && fw.url_sync.sync_state.datasets_owner_tool == Some(tool.name())
         && !fw.recovery.current_valid_plot_datasets.is_empty()
     {
         super::export_queue::materialize_shared_datasets(&fw.recovery.current_valid_plot_datasets)
@@ -31,7 +31,7 @@ pub(in crate::framework) fn export_datasets_3d_with_fallback(
     };
     let datasets = tool.export_datasets_3d();
     if datasets.is_empty()
-        && fw.session.sync_state.datasets_owner_tool == Some(tool.name())
+        && fw.url_sync.sync_state.datasets_owner_tool == Some(tool.name())
         && !fw.recovery.current_valid_plot_datasets_3d.is_empty()
     {
         fw.recovery.current_valid_plot_datasets_3d.clone()

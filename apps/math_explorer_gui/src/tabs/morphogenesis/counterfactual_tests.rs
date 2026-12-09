@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::counterfactual::{render_morphogenesis_heatmap, MorphogenesisHeatmapMode};
 use super::*;
 use crate::app::ThemeMode;
@@ -22,7 +23,7 @@ fn run_framework_export(fw: &mut SimulationFramework, domain: &str, format: Expo
         ..Default::default()
     };
     let _ = ctx.run(raw, |ctx| {
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(format);
         fw.show(ctx, domain);
     });
@@ -78,14 +79,14 @@ fn test_mri_t2_intervention_zero_alloc_and_twin_exports() {
     .expect("MRI preset applies");
 
     run_framework_export(&mut fw, "mri", ExportFormat::Csv);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
-    let csv = fw.export_queue.last_exported_content.as_deref().unwrap();
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
+    let csv = fw.export.queue.last_exported_content.as_deref().unwrap();
     assert!(csv.contains("Branch B") && csv.contains("Branch A"));
 
     run_framework_export(&mut fw, "mri", ExportFormat::Png);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(
-        fw.export_queue
+        fw.export.queue
             .last_exported_bytes
             .as_deref()
             .unwrap()
@@ -192,14 +193,14 @@ fn test_morphogenesis_twin_exports_and_finite_state_guard_rollback() {
     assert!(fw.branch_engine_mut().is_forked());
 
     run_framework_export(&mut fw, "biology", ExportFormat::Csv);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
-    let csv = fw.export_queue.last_exported_content.as_deref().unwrap();
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
+    let csv = fw.export.queue.last_exported_content.as_deref().unwrap();
     assert!(csv.contains("Activator u_B") && csv.contains("Activator u_A"));
 
     run_framework_export(&mut fw, "biology", ExportFormat::Png);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(
-        fw.export_queue
+        fw.export.queue
             .last_exported_bytes
             .as_deref()
             .unwrap()

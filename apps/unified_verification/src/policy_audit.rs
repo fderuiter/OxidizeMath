@@ -305,13 +305,14 @@ fn audit_member_sources(
 }
 
 fn audit_single_member(
+    ws_root: &Path,
     member: &str,
     whitelist: &VerificationWhitelist,
     max_fn_lines: usize,
     cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
-    let member_dir = lint_policy::resolve_member_dir(member);
+    let member_dir = lint_policy::resolve_member_dir_in(ws_root, member);
     let cargo_toml_path = member_dir.join("Cargo.toml");
     let parsed = match manifest_cache.get_or_load(&cargo_toml_path) {
         Ok(cached) => cached.parsed.clone(),
@@ -401,8 +402,14 @@ fn report_unused_dependencies(
 }
 
 pub fn run_policy_audit(members: &[&str]) -> bool {
+    run_policy_audit_in_dir(&crate::manifest_cache::workspace_root_dir(), members)
+}
+
+pub fn run_policy_audit_in_dir(ws_root: &Path, members: &[&str]) -> bool {
     let mut cache = oxidize_traceability::traceability::AstCache::new();
-    run_policy_audit_with_cache(members, &mut cache)
+    let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
+    let wl = crate::manifest_cache::resolve_workspace_path_from(ws_root, crate::whitelist::WHITELIST_FILE_NAME);
+    run_policy_audit_in_dir_with_whitelist_and_caches(ws_root, members, &wl, &mut cache, &mut manifest_cache)
 }
 
 pub fn run_policy_audit_with_cache(
@@ -427,23 +434,21 @@ pub(crate) fn run_policy_audit_with_caches(
     cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
+    let ws_root = crate::manifest_cache::workspace_root_dir();
     let whitelist_path = resolve_active_whitelist_path();
-    run_policy_audit_with_whitelist_and_caches(members, &whitelist_path, cache, manifest_cache)
+    run_policy_audit_in_dir_with_whitelist_and_caches(&ws_root, members, &whitelist_path, cache, manifest_cache)
 }
 
 #[cfg(test)]
 pub(crate) fn run_policy_audit_with_whitelist(members: &[&str], whitelist_path: &Path) -> bool {
+    let ws_root = whitelist_path.parent().unwrap_or_else(|| Path::new("."));
     let mut cache = oxidize_traceability::traceability::AstCache::new();
     let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
-    run_policy_audit_with_whitelist_and_caches(
-        members,
-        whitelist_path,
-        &mut cache,
-        &mut manifest_cache,
-    )
+    run_policy_audit_in_dir_with_whitelist_and_caches(ws_root, members, whitelist_path, &mut cache, &mut manifest_cache)
 }
 
-pub(crate) fn run_policy_audit_with_whitelist_and_caches(
+pub(crate) fn run_policy_audit_in_dir_with_whitelist_and_caches(
+    ws_root: &Path,
     members: &[&str],
     whitelist_path: &Path,
     cache: &mut oxidize_traceability::traceability::AstCache,
@@ -456,19 +461,14 @@ pub(crate) fn run_policy_audit_with_whitelist_and_caches(
             return false;
         }
     };
-    let max_fn_lines = lint_policy::load_too_many_lines_threshold();
+    let max_fn_lines = lint_policy::load_too_many_lines_threshold_in(ws_root);
     let mut success = true;
-
-    println!(
-        "Running Policy Audit for lint inheritance, Clippy/dead-code bypasses, and unused dependencies..."
-    );
-
+    println!("Running Policy Audit for lint inheritance, Clippy/dead-code bypasses, and unused dependencies...");
     for member in members {
-        if !audit_single_member(member, &whitelist, max_fn_lines, cache, manifest_cache) {
+        if !audit_single_member(ws_root, member, &whitelist, max_fn_lines, cache, manifest_cache) {
             success = false;
         }
     }
-
     success
 }
 

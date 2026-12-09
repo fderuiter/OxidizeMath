@@ -134,6 +134,61 @@ impl InteractiveTool for EconomicsWorkbenchTool {
         "economics"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let panel_id = crate::framework::scoped_panel_id(parent_ui, "econ_workbench_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            self.show_controls_panel(ui);
+        });
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_main_workbench(ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for EconomicsWorkbenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for EconomicsWorkbenchTool {
+    fn has_finite_parameters(&self) -> bool {
+        self.state.has_finite_parameters()
+    }
+
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&self.state)
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.state).ok()
+    }
+
+    fn save_url_state(&self) -> Option<String> {
+        serde_json::to_string(&self.state).ok()
+    }
+
+    fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
+        let parsed: EconomicsState = serde_json::from_str(state_json)
+            .map_err(|e| format!("Invalid EconomicsWorkbenchTool state: {e}"))?;
+        parsed.validate()?;
+        self.state = parsed;
+        self.econ_cache = None;
+        self.macro_cache = None;
+        self.social_cache = None;
+        self.ts_cache = None;
+        self.recompute_active_view();
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolExporter for EconomicsWorkbenchTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -181,45 +236,6 @@ impl InteractiveTool for EconomicsWorkbenchTool {
                 })
                 .unwrap_or_default(),
         }
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.state.has_finite_parameters()
-    }
-
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&self.state)
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.state).ok()
-    }
-
-    fn save_url_state(&self) -> Option<String> {
-        serde_json::to_string(&self.state).ok()
-    }
-
-    fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
-        let parsed: EconomicsState = serde_json::from_str(state_json)
-            .map_err(|e| format!("Invalid EconomicsWorkbenchTool state: {e}"))?;
-        parsed.validate()?;
-        self.state = parsed;
-        self.econ_cache = None;
-        self.macro_cache = None;
-        self.social_cache = None;
-        self.ts_cache = None;
-        self.recompute_active_view();
-        Ok(())
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let panel_id = crate::framework::scoped_panel_id(parent_ui, "econ_workbench_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            self.show_controls_panel(ui);
-        });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_main_workbench(ui);
-        });
     }
 }
 

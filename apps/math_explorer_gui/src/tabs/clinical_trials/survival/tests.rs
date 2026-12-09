@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::export::{
     format_markdown_summary, format_risk_set_csv, format_risk_table_csv, render_survival_svg,
 };

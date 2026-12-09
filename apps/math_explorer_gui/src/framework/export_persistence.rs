@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework};
 
 pub(super) fn export_tool_preset_json<T: InteractiveTool + ?Sized>(
@@ -78,15 +79,15 @@ pub(in crate::framework) fn persist_export_bytes(
     if bytes.is_empty() {
         return Err("Refusing to write empty export payload".to_string());
     }
-    fw.export_queue.last_exported_filename = Some(filename.to_string());
-    fw.export_queue.last_exported_content = text_content;
-    fw.export_queue.last_exported_bytes = Some(bytes.to_vec());
+    fw.export.queue.last_exported_filename = Some(filename.to_string());
+    fw.export.queue.last_exported_content = text_content;
+    fw.export.queue.last_exported_bytes = Some(bytes.to_vec());
 
-    if let Some(ref dir) = fw.export_queue.destination_dir {
+    if let Some(ref dir) = fw.export.queue.destination_dir {
         let path = dir.join(filename);
         std::fs::write(&path, bytes)
             .map_err(|e| format!("Failed to write {}: {e}", path.display()))?;
-    } else if let Some(ref writer) = fw.export_queue.custom_writer {
+    } else if let Some(ref writer) = fw.export.queue.custom_writer {
         writer(filename, bytes);
     } else {
         #[cfg(not(test))]

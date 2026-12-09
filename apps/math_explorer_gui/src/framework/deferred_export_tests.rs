@@ -16,7 +16,7 @@ fn build_registered_tool(name: &str) -> Box<dyn InteractiveTool> {
 fn new_framework_with_tool(tool: Box<dyn InteractiveTool>) -> SimulationFramework {
     let mut framework = SimulationFramework::new("__export_test__");
     framework.active_tool = Some(tool);
-    framework.export_gif_frames = 4;
+    framework.export.gif_frames = 4;
     framework
 }
 
@@ -31,7 +31,7 @@ fn run_deferred_frame(framework: &mut SimulationFramework, format: ExportFormat)
     };
     let _ = ctx.run(raw_input.clone(), |ctx| {
         egui_plot::clear_last_plot_datasets();
-        framework.show_export_modal = true;
+        framework.export.show_modal = true;
         framework.queue_export(format);
         framework.show(ctx, "export_test_framework");
     });
@@ -88,7 +88,7 @@ fn verify_bar_or_arrow_tool(
     let mut framework = new_framework_with_tool(tool);
     run_deferred_frame(&mut framework, ExportFormat::Csv);
     let csv = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .clone()
         .expect("CSV content generated");
@@ -102,7 +102,7 @@ fn verify_bar_or_arrow_tool(
 
     run_deferred_frame(&mut framework, ExportFormat::Json);
     let json = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .clone()
         .expect("JSON content generated");
@@ -115,7 +115,7 @@ fn verify_bar_or_arrow_tool(
 
     run_deferred_frame(&mut framework, ExportFormat::Png);
     let png = framework
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .clone()
         .expect("PNG bytes generated");
@@ -129,7 +129,7 @@ fn verify_bar_or_arrow_tool(
 
     run_deferred_frame(&mut framework, ExportFormat::Svg);
     let svg = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .expect("SVG content generated");
@@ -185,12 +185,12 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
     assert!(caps.figure, "{tool_name} should support figure exports");
 
     let mut framework = new_framework_with_tool(tool);
-    framework.export_options.width = 320;
-    framework.export_options.height = 180;
-    framework.export_gif_frames = 5;
+    framework.export.options.width = 320;
+    framework.export.options.height = 180;
+    framework.export.gif_frames = 5;
     run_deferred_frame(&mut framework, ExportFormat::Png);
     let png = framework
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .clone()
         .unwrap_or_else(|| panic!("{tool_name} PNG missing"));
@@ -201,7 +201,7 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
 
     run_deferred_frame(&mut framework, ExportFormat::Svg);
     let svg = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("{tool_name} SVG missing"));
@@ -209,7 +209,7 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
 
     run_deferred_frame(&mut framework, ExportFormat::Gif);
     let gif = framework
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .unwrap_or_else(|| panic!("{tool_name} GIF missing"));
@@ -217,22 +217,22 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
 
     run_deferred_frame(&mut framework, ExportFormat::Csv);
     assert_eq!(
-        framework.export_status_severity,
+        framework.export.status_severity,
         ExportStatusSeverity::Success
     );
     assert!(framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .is_some_and(|c| c.lines().count() >= 2));
 
     run_deferred_frame(&mut framework, ExportFormat::Json);
     assert_eq!(
-        framework.export_status_severity,
+        framework.export.status_severity,
         ExportStatusSeverity::Success
     );
     let json = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("{tool_name} JSON missing"));
@@ -273,10 +273,23 @@ impl InteractiveTool for UnsupportedFixtureTool {
     fn name(&self) -> &'static str {
         "Unsupported Fixture Tool"
     }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for UnsupportedFixtureTool {
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolExporter for UnsupportedFixtureTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::none()
     }
-    fn show(&mut self, _ctx: &egui::Context) {}
 }
 
 struct EmptyPlotTool;
@@ -301,7 +314,6 @@ impl InteractiveTool for EmptyPlotTool {
     fn name(&self) -> &'static str {
         "Empty Plot Tool"
     }
-    fn show(&mut self, _ctx: &egui::Context) {}
 }
 
 #[test]
@@ -318,34 +330,34 @@ fn test_empty_payload_rejection_status_colors_and_live_region() {
     assert!(!caps.figure_disabled_reason.is_empty());
 
     let mut unsupported_fw = new_framework_with_tool(unsupported);
-    unsupported_fw.export_queue.destination_dir = Some(temp_dir.clone());
+    unsupported_fw.export.queue.destination_dir = Some(temp_dir.clone());
     run_deferred_frame(&mut unsupported_fw, ExportFormat::Csv);
     assert_eq!(
-        unsupported_fw.export_status_severity,
+        unsupported_fw.export.status_severity,
         ExportStatusSeverity::Warning
     );
     assert_eq!(
-        unsupported_fw.export_status_severity.color(),
+        unsupported_fw.export.status_severity.color(),
         crate::app::palette::DARK_PALETTE.warning
     );
     assert_eq!(with_live_region(|r| r.active_slot), 1);
 
     let mut empty_fw = new_framework_with_tool(Box::new(EmptyPlotTool));
-    empty_fw.export_queue.destination_dir = Some(temp_dir.clone());
+    empty_fw.export.queue.destination_dir = Some(temp_dir.clone());
     run_deferred_frame(&mut empty_fw, ExportFormat::Csv);
-    assert_eq!(empty_fw.export_status_severity, ExportStatusSeverity::Error);
+    assert_eq!(empty_fw.export.status_severity, ExportStatusSeverity::Error);
     assert_eq!(
-        empty_fw.export_status_severity.color(),
+        empty_fw.export.status_severity.color(),
         crate::app::palette::DARK_PALETTE.error
     );
     assert_eq!(with_live_region(|r| r.active_slot), 0);
 
     run_deferred_frame(&mut empty_fw, ExportFormat::Json);
-    assert_eq!(empty_fw.export_status_severity, ExportStatusSeverity::Error);
+    assert_eq!(empty_fw.export.status_severity, ExportStatusSeverity::Error);
     assert_eq!(with_live_region(|r| r.active_slot), 1);
 
     run_deferred_frame(&mut empty_fw, ExportFormat::Png);
-    assert_eq!(empty_fw.export_status_severity, ExportStatusSeverity::Error);
+    assert_eq!(empty_fw.export.status_severity, ExportStatusSeverity::Error);
     assert_eq!(with_live_region(|r| r.active_slot), 0);
 
     let entries: Vec<_> = std::fs::read_dir(&temp_dir)
@@ -358,9 +370,9 @@ fn test_empty_payload_rejection_status_colors_and_live_region() {
 
     let mut ok_fw = new_framework_with_tool(build_registered_tool("PartitionsWidget"));
     run_deferred_frame(&mut ok_fw, ExportFormat::Png);
-    assert_eq!(ok_fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(ok_fw.export.status_severity, ExportStatusSeverity::Success);
     assert_eq!(
-        ok_fw.export_status_severity.color(),
+        ok_fw.export.status_severity.color(),
         crate::app::palette::DARK_PALETTE.success
     );
 
@@ -376,15 +388,15 @@ fn test_deferred_png_clipboard_and_raster_csv_clipboard_capability_guard() {
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |ctx| {
         egui_plot::clear_last_plot_datasets();
-        ok_fw.show_export_modal = true;
+        ok_fw.export.show_modal = true;
         ok_fw
-            .export_queue
+            .export.queue
             .push_target(ExportFormat::Png, ExportTarget::Clipboard);
         ok_fw.show(ctx, "export_clipboard_img_test");
     });
-    assert_eq!(ok_fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(ok_fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(ok_fw
-        .export_status_message
+        .export.status_message
         .as_deref()
         .unwrap_or("")
         .contains("clipboard"));
@@ -393,18 +405,18 @@ fn test_deferred_png_clipboard_and_raster_csv_clipboard_capability_guard() {
     raster_fw.queue_clipboard_export();
     raster_fw.dispatch_pending_exports_with_ctx(&ctx);
     assert_eq!(
-        raster_fw.export_status_severity,
+        raster_fw.export.status_severity,
         ExportStatusSeverity::Success
     );
-    assert!(raster_fw.export_queue.last_clipboard_content.is_some());
+    assert!(raster_fw.export.queue.last_clipboard_content.is_some());
 
     let mut calc_fw = new_framework_with_tool(build_registered_tool("FactorizationTool"));
     calc_fw
-        .export_queue
+        .export.queue
         .push_target(ExportFormat::Png, ExportTarget::Clipboard);
     calc_fw.dispatch_pending_exports_with_ctx(&ctx);
     assert_eq!(
-        calc_fw.export_status_severity,
+        calc_fw.export.status_severity,
         ExportStatusSeverity::Warning
     );
 }

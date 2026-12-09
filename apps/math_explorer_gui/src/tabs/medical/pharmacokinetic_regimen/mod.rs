@@ -53,7 +53,7 @@ pub struct PharmacokineticRegimenTool {
     pub curves: ComputedCurves,
     pub(crate) theme_mode: crate::app::ThemeMode,
     pub(crate) calibration_status: Option<String>,
-    pub(crate) io_rx: Option<Receiver<Result<String, String>>>,
+    pub(crate) io_rx: crate::web_io::FileDialogChannel<Result<String, String>>,
     pub(crate) io_status: Option<String>,
 }
 
@@ -79,7 +79,7 @@ impl PharmacokineticRegimenTool {
             },
             theme_mode: crate::app::ThemeMode::Dark,
             calibration_status: None,
-            io_rx: None,
+            io_rx: crate::web_io::FileDialogChannel::new(),
             io_status: None,
         };
         tool.recalculate();
@@ -212,13 +212,11 @@ impl PharmacokineticRegimenTool {
     }
 
     pub(super) fn poll_io_status(&mut self) {
-        let polled = self.io_rx.as_ref().and_then(|rx| rx.try_recv().ok());
-        if let Some(res) = polled {
+        if let Some(res) = self.io_rx.poll() {
             self.io_status = Some(match res {
                 Ok(msg) => msg,
                 Err(err) => err,
             });
-            self.io_rx = None;
         }
     }
 }
@@ -236,6 +234,24 @@ impl InteractiveTool for PharmacokineticRegimenTool {
         self
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_inside(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for PharmacokineticRegimenTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for PharmacokineticRegimenTool {
     fn state_bounds(&self) -> ToolStateBounds {
         crate::url_state::URL_JSON_BOUNDS
     }
@@ -267,7 +283,9 @@ impl InteractiveTool for PharmacokineticRegimenTool {
         self.recalculate();
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for PharmacokineticRegimenTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -278,10 +296,6 @@ impl InteractiveTool for PharmacokineticRegimenTool {
 
     fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
         export::build_export_primitives(&self.state, &self.curves, self.theme_mode)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_inside(ui);
     }
 }
 

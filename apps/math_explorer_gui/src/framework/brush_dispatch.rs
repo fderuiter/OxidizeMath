@@ -4,6 +4,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::accessibility::{lock_canvas_arrow_keys, paint_canvas_focus_ring};
 use crate::async_sim::SimCommand;
 use crate::framework::{

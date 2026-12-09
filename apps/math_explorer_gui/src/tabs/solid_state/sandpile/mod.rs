@@ -335,6 +335,36 @@ impl InteractiveTool for AbelianSandpileStudio {
         self
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let reduced_motion = crate::app::theme::is_reduced_motion_active(parent_ui.ctx());
+        if reduced_motion && !self.last_reduced_motion {
+            self.paused = true;
+        }
+        self.last_reduced_motion = reduced_motion;
+        self.draw_controls_panel(parent_ui);
+        if !self.paused {
+            self.advance_simulation_step();
+            parent_ui.ctx().request_repaint();
+        }
+        self.draw_central_workspace(parent_ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for AbelianSandpileStudio {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for AbelianSandpileStudio {
     fn state_revision(&self) -> u64 {
         self.state_rev
     }
@@ -373,7 +403,9 @@ impl InteractiveTool for AbelianSandpileStudio {
         self.rebuild_for_current_state();
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for AbelianSandpileStudio {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -389,32 +421,10 @@ impl InteractiveTool for AbelianSandpileStudio {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
+}
 
+impl crate::framework::ToolStepping for AbelianSandpileStudio {
     fn step_simulation(&mut self) {
         self.advance_simulation_step();
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let reduced_motion = crate::app::theme::is_reduced_motion_active(parent_ui.ctx());
-        if reduced_motion && !self.last_reduced_motion {
-            self.paused = true;
-        }
-        self.last_reduced_motion = reduced_motion;
-        self.draw_controls_panel(parent_ui);
-        if !self.paused {
-            self.advance_simulation_step();
-            parent_ui.ctx().request_repaint();
-        }
-        self.draw_central_workspace(parent_ui);
     }
 }

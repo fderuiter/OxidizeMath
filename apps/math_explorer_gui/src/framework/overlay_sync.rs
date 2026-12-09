@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{InteractiveTool, SimulationFramework};
 use eframe::egui;
 
@@ -153,7 +154,7 @@ pub(in crate::framework) fn sync_overlays_before_frame(
         let any = owner.is_some();
         let p = resolve_scoped_overlay(
             fw.show_theory_portal,
-            fw.session.sync_state.theory_portal,
+            fw.url_sync.sync_state.theory_portal,
             d.get_temp::<bool>(inst_portal),
             d.get_temp::<bool>(dom_portal),
             d.get_temp::<bool>(global_portal),
@@ -162,7 +163,7 @@ pub(in crate::framework) fn sync_overlays_before_frame(
         );
         let g = resolve_scoped_overlay(
             fw.show_starter_gallery,
-            fw.session.sync_state.starter_gallery,
+            fw.url_sync.sync_state.starter_gallery,
             d.get_temp::<bool>(inst_gallery),
             d.get_temp::<bool>(dom_gallery),
             d.get_temp::<bool>(global_gallery),
@@ -172,7 +173,7 @@ pub(in crate::framework) fn sync_overlays_before_frame(
         (p, g)
     });
 
-    let prev_portal = fw.session.sync_state.theory_portal.unwrap_or(false);
+    let prev_portal = fw.url_sync.sync_state.theory_portal.unwrap_or(false);
     fw.show_theory_portal = portal;
     fw.show_starter_gallery = gallery;
     if portal && !prev_portal {
@@ -194,12 +195,12 @@ pub(in crate::framework) fn capture_theory_portal_trigger(
         )
     });
     if let Some(def_id) = default_toggle {
-        fw.session.sync_state.default_theory_toggle = Some(def_id);
+        fw.url_sync.sync_state.default_theory_toggle = Some(def_id);
     }
     if let Some(trig_id) = recorded_trigger {
-        fw.session.sync_state.theory_portal_trigger = Some(trig_id);
+        fw.url_sync.sync_state.theory_portal_trigger = Some(trig_id);
     } else if let Some(focused) = ctx.memory(|m| m.focused()) {
-        fw.session.sync_state.theory_portal_trigger = Some(focused);
+        fw.url_sync.sync_state.theory_portal_trigger = Some(focused);
     }
 }
 
@@ -217,10 +218,10 @@ pub(in crate::framework) fn refresh_default_theory_toggle(
         (trig, def)
     });
     if let Some(def_id) = default_toggle {
-        fw.session.sync_state.default_theory_toggle = Some(def_id);
+        fw.url_sync.sync_state.default_theory_toggle = Some(def_id);
     }
     if let Some(trig_id) = recorded_trigger {
-        fw.session.sync_state.theory_portal_trigger = Some(trig_id);
+        fw.url_sync.sync_state.theory_portal_trigger = Some(trig_id);
     }
 }
 
@@ -230,14 +231,13 @@ pub(in crate::framework) fn close_theory_portal_and_restore_focus(
     id_source: &str,
 ) {
     fw.show_theory_portal = false;
-    fw.session.sync_state.theory_portal = Some(false);
+    fw.url_sync.sync_state.theory_portal = Some(false);
     write_overlay_keys(fw, ctx, id_source);
     let restore_id = fw
-        .session
-        .sync_state
+        .url_sync.sync_state
         .theory_portal_trigger
         .take()
-        .or(fw.session.sync_state.default_theory_toggle);
+        .or(fw.url_sync.sync_state.default_theory_toggle);
     if let Some(target_id) = restore_id {
         ctx.memory_mut(|m| m.request_focus(target_id));
     }
@@ -259,8 +259,8 @@ pub(in crate::framework) fn sync_overlays_after_frame(
         fw.show_starter_gallery = g;
     }
     write_overlay_keys(fw, ctx, id_source);
-    fw.session.sync_state.theory_portal = Some(fw.show_theory_portal);
-    fw.session.sync_state.starter_gallery = Some(fw.show_starter_gallery);
+    fw.url_sync.sync_state.theory_portal = Some(fw.show_theory_portal);
+    fw.url_sync.sync_state.starter_gallery = Some(fw.show_starter_gallery);
     sync_counterfactual_snapshot(fw);
 }
 
@@ -294,7 +294,7 @@ pub(in crate::framework) fn sync_starter_gallery_state(
     ctx: &egui::Context,
     id_source: &str,
 ) {
-    fw.session.sync_state.starter_gallery = Some(fw.show_starter_gallery);
+    fw.url_sync.sync_state.starter_gallery = Some(fw.show_starter_gallery);
     let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
     let inst_gallery = egui::Id::new((
         "SHOW_STARTER_GALLERY_INST",
@@ -354,17 +354,11 @@ pub(in crate::framework) fn new(domain: &str) -> SimulationFramework {
         domain: domain.to_string(),
         show_theory_portal: false,
         show_starter_gallery: false,
-        show_export_modal: false,
-        export_options: egui_plot::export::ExportOptions::default(),
-        export_gif_frames: 20,
-        export_status_message: None,
-        export_status_severity: super::ExportStatusSeverity::Success,
-        export_queue: super::ExportQueue::default(),
-        is_diverged: false,
-        export: super::substates::FrameworkExportState::default(),
+        export: super::ExportController::default(),
+        recovery: super::RecoveryController::default(),
+        challenge: super::ChallengeController::default(),
+        url_sync: super::UrlSyncController::default(),
         persistence: super::substates::FrameworkPersistenceState::default(),
-        recovery: super::substates::FrameworkRecoveryState::default(),
-        challenge: super::substates::FrameworkChallengeState::default(),
         session: super::substates::FrameworkSessionState::new(next_framework_id()),
     };
     if !framework.available_tools.is_empty() {

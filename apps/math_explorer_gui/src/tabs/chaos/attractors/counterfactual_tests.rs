@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "epidemiology")]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 #[cfg(feature = "epidemiology")]
 use crate::async_sim::SimulationRunner;
@@ -20,7 +21,7 @@ fn run_framework_export(fw: &mut SimulationFramework, domain: &str, format: Expo
         ..Default::default()
     };
     let _ = ctx.run(raw, |ctx| {
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(format);
         fw.show(ctx, domain);
     });
@@ -93,13 +94,13 @@ fn test_attractor_swap_clear_reset_zero_alloc_and_twin_exports() {
     assert!(snap_before.l2_separation > 0.5);
 
     run_framework_export(&mut fw, "chaos", ExportFormat::Csv);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
-    let csv = fw.export_queue.last_exported_content.as_deref().unwrap();
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
+    let csv = fw.export.queue.last_exported_content.as_deref().unwrap();
     assert!(csv.contains("Branch B") && csv.contains("Branch A"));
 
     run_framework_export(&mut fw, "chaos", ExportFormat::Png);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
-    let png = fw.export_queue.last_exported_bytes.as_deref().unwrap();
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
+    let png = fw.export.queue.last_exported_bytes.as_deref().unwrap();
     assert!(png.len() > 1_000);
 
     assert!(fw.dispatch_branch_action(BranchControlAction::SwapBranches));
@@ -215,14 +216,14 @@ fn test_sir_swap_clear_reset_and_exports() {
     .expect("SIR lockdown preset applies");
 
     run_framework_export(&mut fw, "epidemiology", ExportFormat::Csv);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
-    let csv = fw.export_queue.last_exported_content.as_deref().unwrap();
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
+    let csv = fw.export.queue.last_exported_content.as_deref().unwrap();
     assert!(csv.contains("Infected (Branch B)") && csv.contains("Infected (Branch A)"));
 
     run_framework_export(&mut fw, "epidemiology", ExportFormat::Png);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(
-        fw.export_queue
+        fw.export.queue
             .last_exported_bytes
             .as_deref()
             .unwrap()

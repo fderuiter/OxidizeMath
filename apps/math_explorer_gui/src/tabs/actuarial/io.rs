@@ -39,25 +39,23 @@ pub fn parse_loss_triangle_payload(filename: &str, payload: &str) -> Result<Loss
             .map_err(|e| format!("Invalid JSON loss triangle: {e}"))?;
         return LossTriangle::new(rows).map_err(|e| e.to_string());
     }
+    let parsed_rows = crate::csv_reader::BoundedDelimitedReader::new()
+        .with_max_bytes(2 * 1024 * 1024)
+        .parse_rows(trimmed)?;
     let mut rows = Vec::new();
-    for (idx, line) in trimmed.lines().enumerate() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
+    for parsed in parsed_rows {
         let mut row = Vec::new();
-        for token in line.split(',') {
-            let tok = token.trim();
+        for tok in &parsed.fields {
             if tok.is_empty() {
                 continue;
             }
-            let val: f64 = tok
-                .parse()
-                .map_err(|_| format!("Non-numeric cell '{}' on line {}", tok, idx + 1))?;
+            let val: f64 = tok.parse().map_err(|_| {
+                format!("Non-numeric cell '{}' on line {}", tok, parsed.line_number)
+            })?;
             if !val.is_finite() || val < 0.0 {
                 return Err(format!(
                     "Invalid non-finite or negative value on line {}",
-                    idx + 1
+                    parsed.line_number
                 ));
             }
             row.push(val);

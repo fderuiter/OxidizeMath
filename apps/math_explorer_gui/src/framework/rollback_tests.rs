@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::recovery::*;
 use super::{InteractiveTool, SimulationFramework};
 use scientific_metadata::theory::TheoryDescribable;
@@ -48,6 +49,20 @@ impl InteractiveTool for MockJsonTool {
     fn domain(&self) -> &'static str {
         "test"
     }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for MockJsonTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for MockJsonTool {
     fn save_state(&self) -> Option<String> {
         Some(self.state.clone())
     }
@@ -102,7 +117,7 @@ fn test_rollback_auto_scale_telemetry_distinguishes_json_unscaled_and_baseline_p
         accept_only: None,
     }));
     fw.cache_valid_snapshot();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
     assert!(fw.rollback_auto_scale_step_size());
     let post: serde_json::Value =
         serde_json::from_str(&fw.active_tool.as_ref().unwrap().save_state().unwrap()).unwrap();
@@ -120,7 +135,7 @@ fn test_rollback_auto_scale_telemetry_distinguishes_json_unscaled_and_baseline_p
         accept_only: None,
     }));
     fw.cache_valid_snapshot();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
     assert!(fw.rollback_auto_scale_step_size());
     let details = latest_auto_scale_telemetry_details().expect("unscaled telemetry expected");
     assert!(
@@ -138,7 +153,7 @@ fn test_rollback_auto_scale_telemetry_distinguishes_json_unscaled_and_baseline_p
         accept_only: Some(base.clone()),
     }));
     fw.cache_valid_snapshot();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
     assert!(fw.rollback_auto_scale_step_size());
     assert_eq!(fw.active_tool.as_ref().unwrap().save_state(), Some(base));
     let details = latest_auto_scale_telemetry_details().expect("baseline telemetry expected");
@@ -168,7 +183,7 @@ fn test_rollback_auto_scale_morphogenesis_preserves_viscosity_and_halves_dt() {
         .try_load_state(&configured)
         .is_ok());
     fw.cache_valid_snapshot();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
 
     assert!(fw.rollback_auto_scale_step_size());
     assert!(!fw.is_diverged());
@@ -201,7 +216,7 @@ fn test_rollback_auto_scale_ode_clamps_total_time_to_max_ode_steps() {
         .try_load_state(&configured)
         .is_ok());
     fw.cache_valid_snapshot();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
 
     assert!(fw.rollback_auto_scale_step_size());
     let post: serde_json::Value =
@@ -237,7 +252,7 @@ fn test_rollback_auto_scale_cera_runs_domain_hook_and_clears_persisted_model() {
         serde_json::from_str(&fw.active_tool.as_ref().unwrap().save_state().unwrap()).unwrap();
     let pre_levels = pre_state["num_levels"].as_u64().unwrap();
     fw.cache_valid_snapshot();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
 
     assert!(fw.rollback_auto_scale_step_size());
     let post_state: serde_json::Value =
@@ -270,7 +285,7 @@ fn test_rollback_auto_scale_lbm_raises_viscosity_and_keeps_tau_away_from_half() 
     let pre_visc = pre["viscosity"].as_f64().unwrap();
     let pre_tau = 3.0 * pre_visc + 0.5;
     fw.cache_valid_snapshot();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
 
     assert!(fw.rollback_auto_scale_step_size());
     let post: serde_json::Value =
@@ -291,7 +306,7 @@ fn test_rollback_auto_scale_lbm_raises_viscosity_and_keeps_tau_away_from_half() 
         .try_load_state(&serde_json::to_string(&at_max).unwrap())
         .is_ok());
     fw.cache_valid_snapshot();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
 
     assert!(fw.rollback_auto_scale_step_size());
     let after_vel: serde_json::Value =
@@ -310,7 +325,7 @@ fn test_rollback_auto_scale_lbm_raises_viscosity_and_keeps_tau_away_from_half() 
         .try_load_state(&serde_json::to_string(&saturated).unwrap())
         .is_ok());
     fw.cache_valid_snapshot();
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
 
     assert!(fw.rollback_auto_scale_step_size());
     let details = latest_auto_scale_telemetry_details().expect("unscaled telemetry expected");

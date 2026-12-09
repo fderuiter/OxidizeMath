@@ -2,6 +2,7 @@
 
 // [cite:graph_parameters_rust]
 
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 use egui_plot::export::{color32_image_to_png, format_csv, format_json, ExportOptions};
 use egui_plot::export_primitives::export_primitives_svg;

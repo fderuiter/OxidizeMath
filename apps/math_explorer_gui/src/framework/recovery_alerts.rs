@@ -95,13 +95,13 @@ pub(in crate::framework) fn run_active_tool_with_state_guard(
     ui: &mut egui::Ui,
     ctx: &egui::Context,
 ) {
-    if !fw.is_diverged {
+    if !fw.recovery.is_diverged {
         fw.cache_valid_snapshot();
         if let Some(tool) = &mut fw.active_tool {
             tool.show_inside(ui);
         }
         let _ = fw.inspect_runtime_state();
-        if fw.is_diverged {
+        if fw.recovery.is_diverged {
             fw.recovery.last_announced_fault = None;
             announce_divergence_if_changed(
                 ctx,
@@ -117,7 +117,7 @@ pub(in crate::framework) fn run_active_tool_with_state_guard(
     } else if let Some(tool) = &mut fw.active_tool {
         tool.show_inside(ui);
         let _ = fw.inspect_runtime_state();
-        if fw.is_diverged {
+        if fw.recovery.is_diverged {
             announce_divergence_if_changed(
                 ctx,
                 fw.recovery.diagnostic_report.as_ref(),

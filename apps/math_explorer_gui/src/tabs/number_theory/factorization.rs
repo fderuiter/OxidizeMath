@@ -49,16 +49,37 @@ impl InteractiveTool for FactorizationTool {
     fn name(&self) -> &'static str {
         "Factorization Tool"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::dataset_only()
-    }
-    fn export_tables(&self) -> Vec<ExportTable> {
-        self.build_factorization_tables()
-    }
     fn domain(&self) -> &'static str {
         "number_theory"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.heading("Large Number Factorization and Primality Testing");
+            ui.label("Enter an integer to test for primality and find its prime factors.");
+            ui.add_space(10.0);
+
+            self.render_input_row(ui);
+            self.render_chord_presets_row(ui);
+            ui.add_space(12.0);
+            self.render_results_and_sonification(ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for FactorizationTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for FactorizationTool {
     fn state_revision(&self) -> u64 {
         crate::framework::hash_state_revision(&self.input_text)
     }
@@ -88,18 +109,14 @@ impl InteractiveTool for FactorizationTool {
         self.results = Some(Ok(computed));
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.heading("Large Number Factorization and Primality Testing");
-            ui.label("Enter an integer to test for primality and find its prime factors.");
-            ui.add_space(10.0);
-
-            self.render_input_row(ui);
-            self.render_chord_presets_row(ui);
-            ui.add_space(12.0);
-            self.render_results_and_sonification(ui);
-        });
+impl crate::framework::ToolExporter for FactorizationTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::dataset_only()
+    }
+    fn export_tables(&self) -> Vec<ExportTable> {
+        self.build_factorization_tables()
     }
 }
 

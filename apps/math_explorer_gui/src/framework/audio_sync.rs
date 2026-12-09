@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::playback::{scoped_audio_bridge_id, ScopedAudioUiBridge};
 use super::{InteractiveTool, SimulationFramework};
 use crate::audio::{AcousticSettings, SonificationFrame};
@@ -112,7 +113,7 @@ pub(in crate::framework) fn finish_frame_audio_bridge(
         .active_tool
         .as_ref()
         .is_some_and(|t| !t.has_finite_parameters() || t.runtime_divergence_status().is_some());
-    if fw.is_diverged || tool_diverged {
+    if fw.recovery.is_diverged || tool_diverged {
         fw.session
             .audio_controller
             .auto_mute_on_divergence(tool_name);

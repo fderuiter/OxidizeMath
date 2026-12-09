@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use std::collections::BTreeMap;
 
@@ -183,7 +184,7 @@ fn assert_replicator_payload_rejected(
         .expect("envelope");
     let mut dialog = PresetDialogState::default();
     let (tx, rx) = channel();
-    dialog.import_rx = Some(rx);
+    dialog.import_rx.attach(rx);
     tx.send(Ok(("bad_replicator.json".to_string(), env.clone())))
         .unwrap();
     let loaded = dialog.poll_pending_import(|js| {

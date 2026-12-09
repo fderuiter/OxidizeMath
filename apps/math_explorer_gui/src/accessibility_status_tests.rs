@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use crate::accessibility::{
     all_announcements, clear_test_announcements, sync_context_live_messages, with_live_region,
 };
@@ -39,6 +40,19 @@ impl InteractiveTool for MockResetTool {
         &self.theory
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for MockResetTool {
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolExporter for MockResetTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         vec![("Series".to_string(), vec![[0.0, 1.0], [1.0, 2.0]])]
     }

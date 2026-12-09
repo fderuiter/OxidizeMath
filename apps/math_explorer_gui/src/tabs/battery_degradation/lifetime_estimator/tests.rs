@@ -2,6 +2,7 @@
 
 // [cite:battery_degradation]
 
+use crate::framework::InteractiveToolExt;
 use super::duty::{DutyPhaseKind, DutySegmentSpec};
 use super::*;
 use crate::framework::InteractiveTool;
@@ -98,12 +99,12 @@ fn test_lifetime_estimator_deferred_png_and_svg_export() {
     };
     let _ = ctx.run(raw.clone(), |ctx| {
         egui_plot::clear_last_plot_datasets();
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Png);
         fw.show(ctx, "lifetime_export_png");
     });
     let png = fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .expect("PNG exported");
@@ -111,12 +112,12 @@ fn test_lifetime_estimator_deferred_png_and_svg_export() {
 
     let _ = ctx.run(raw, |ctx| {
         egui_plot::clear_last_plot_datasets();
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Svg);
         fw.show(ctx, "lifetime_export_svg");
     });
     let svg = fw
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .expect("SVG exported");

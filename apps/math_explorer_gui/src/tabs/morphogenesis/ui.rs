@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::sculpt::draw_morpho_sculpt_controls;
 use super::MorphogenesisTool;
 use crate::accessibility::AccessibleTheoryHover;

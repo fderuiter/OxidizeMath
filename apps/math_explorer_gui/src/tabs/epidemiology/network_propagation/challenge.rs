@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::analytics::compute_network_analytics;
 use super::{ContainmentMode, NetPropState, NetworkPropagationTool, DEFAULT_CONTAINMENT_BUDGET};
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};

@@ -264,81 +264,22 @@ impl InteractiveTool for MriKSpaceScannerTool {
         self.show_scanner_inside(ui);
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
     }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        vec![
-            (
-                "Radial Mean Log10 k-Space Power".to_string(),
-                self.recon.radial_power_curve.clone(),
-            ),
-            (
-                "Cumulative Keyhole PSNR (dB)".to_string(),
-                self.recon.radial_psnr_curve.clone(),
-            ),
-            (
-                "Radial Sampling Fraction".to_string(),
-                self.recon.radial_sampling_curve.clone(),
-            ),
-        ]
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        Vec::new()
-    }
+impl crate::framework::ToolCapabilitiesMut for MriKSpaceScannerTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
 
-    fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        let refs = [
-            &self.cached_images[0],
-            &self.cached_images[1],
-            &self.cached_images[2],
-            &self.cached_images[3],
-        ];
-        Some(compose_quad_export_image(
-            refs,
-            self.last_high_contrast.unwrap_or(false),
-        ))
-    }
-
-    fn step_simulation(&mut self) {
-        if self.state.custom_mask_hex.is_none() {
-            match self.state.trajectory {
-                KSpaceTrajectory::LorenzChaotic => {
-                    self.state.lorenz_steps = 256 + ((self.state.lorenz_steps + 240) % 4096);
-                    self.mark_parametric_mask_dirty();
-                }
-                KSpaceTrajectory::RadialSpokes => {
-                    self.state.radial_spokes = 6 + ((self.state.radial_spokes + 4) % 60);
-                    self.mark_parametric_mask_dirty();
-                }
-                KSpaceTrajectory::ArchimedeanSpiral => {
-                    self.state.spiral_turns = 4.0 + ((self.state.spiral_turns + 1.5) % 24.0);
-                    self.mark_parametric_mask_dirty();
-                }
-                KSpaceTrajectory::FullCartesian | KSpaceTrajectory::CartesianLines => {
-                    if matches!(
-                        self.state.mask_filter,
-                        KSpaceMaskFilter::Keyhole | KSpaceMaskFilter::HighPass
-                    ) {
-                        self.state.cutoff_radius = 2 + ((self.state.cutoff_radius + 2) % 30);
-                        self.mark_parametric_mask_dirty();
-                    } else if self.state.phantom == PhantomSource::SheppLogan {
-                        let next_ms = (self.state.te_s * 1000.0 + 20.0) % 220.0;
-                        self.state.te_s = (0.015 + next_ms / 1000.0).clamp(0.005, 0.5);
-                        self.mark_phantom_dirty();
-                    } else {
-                        self.state.mask_filter = KSpaceMaskFilter::Keyhole;
-                        self.state.cutoff_radius = 4;
-                        self.mark_parametric_mask_dirty();
-                    }
-                }
-            }
-        }
-        let _ = self.recompute_if_dirty(self.last_high_contrast.unwrap_or(false));
-    }
-
+impl crate::framework::ToolPersistence for MriKSpaceScannerTool {
     fn state_revision(&self) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.state.tr_s.to_bits().hash(&mut h);
@@ -396,15 +337,84 @@ impl InteractiveTool for MriKSpaceScannerTool {
         let _ = self.recompute_if_dirty(self.last_high_contrast.unwrap_or(false));
         true
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for MriKSpaceScannerTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        vec![
+            (
+                "Radial Mean Log10 k-Space Power".to_string(),
+                self.recon.radial_power_curve.clone(),
+            ),
+            (
+                "Cumulative Keyhole PSNR (dB)".to_string(),
+                self.recon.radial_psnr_curve.clone(),
+            ),
+            (
+                "Radial Sampling Fraction".to_string(),
+                self.recon.radial_sampling_curve.clone(),
+            ),
+        ]
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        Vec::new()
+    }
+
+    fn export_raster_image(&self) -> Option<egui::ColorImage> {
+        let refs = [
+            &self.cached_images[0],
+            &self.cached_images[1],
+            &self.cached_images[2],
+            &self.cached_images[3],
+        ];
+        Some(compose_quad_export_image(
+            refs,
+            self.last_high_contrast.unwrap_or(false),
+        ))
+    }
+}
+
+impl crate::framework::ToolStepping for MriKSpaceScannerTool {
+    fn step_simulation(&mut self) {
+        if self.state.custom_mask_hex.is_none() {
+            match self.state.trajectory {
+                KSpaceTrajectory::LorenzChaotic => {
+                    self.state.lorenz_steps = 256 + ((self.state.lorenz_steps + 240) % 4096);
+                    self.mark_parametric_mask_dirty();
+                }
+                KSpaceTrajectory::RadialSpokes => {
+                    self.state.radial_spokes = 6 + ((self.state.radial_spokes + 4) % 60);
+                    self.mark_parametric_mask_dirty();
+                }
+                KSpaceTrajectory::ArchimedeanSpiral => {
+                    self.state.spiral_turns = 4.0 + ((self.state.spiral_turns + 1.5) % 24.0);
+                    self.mark_parametric_mask_dirty();
+                }
+                KSpaceTrajectory::FullCartesian | KSpaceTrajectory::CartesianLines => {
+                    if matches!(
+                        self.state.mask_filter,
+                        KSpaceMaskFilter::Keyhole | KSpaceMaskFilter::HighPass
+                    ) {
+                        self.state.cutoff_radius = 2 + ((self.state.cutoff_radius + 2) % 30);
+                        self.mark_parametric_mask_dirty();
+                    } else if self.state.phantom == PhantomSource::SheppLogan {
+                        let next_ms = (self.state.te_s * 1000.0 + 20.0) % 220.0;
+                        self.state.te_s = (0.015 + next_ms / 1000.0).clamp(0.005, 0.5);
+                        self.mark_phantom_dirty();
+                    } else {
+                        self.state.mask_filter = KSpaceMaskFilter::Keyhole;
+                        self.state.cutoff_radius = 4;
+                        self.mark_parametric_mask_dirty();
+                    }
+                }
+            }
+        }
+        let _ = self.recompute_if_dirty(self.last_high_contrast.unwrap_or(false));
     }
 }
 

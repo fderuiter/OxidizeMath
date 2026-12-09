@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::kspace_runner::MriKSpaceRunner;
 use super::kspace_types::{
     KSpaceMaskPreset, MriKSpaceSharedParams, MriKSpaceToolState, PhantomPreset, StudioBrushMode,

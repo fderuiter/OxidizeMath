@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "biology")]
 
+use crate::framework::InteractiveToolExt;
 use super::recovery::*;
 use eframe::egui;
 

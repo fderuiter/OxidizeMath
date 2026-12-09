@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::recovery::{
     emit_recovery_telemetry, render_recovery_action_buttons, render_recovery_banner,

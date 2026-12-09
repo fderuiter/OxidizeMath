@@ -6,6 +6,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::unified::UnifiedModel;
 use crate::framework::{ExportFormat, InteractiveTool, SimulationFramework, ToolStateBounds};
@@ -59,7 +60,7 @@ fn build_warmed_tools() -> (
 ) {
     let mut spike = SpikeAnalysisTool::default();
     for _ in 0..25 {
-        InteractiveTool::step_simulation(&mut spike);
+        InteractiveToolExt::step_simulation(&mut spike);
     }
 
     let hh_params = HashMap::from([("i_ext".to_string(), 14.0)]);
@@ -147,7 +148,7 @@ fn test_wav_export_riff_header_and_acoustic_energy_across_all_six_tools() {
         std::fs::create_dir_all(&sub_dir).expect("create temp wav dir");
 
         let mut fw = SimulationFramework::new(domain);
-        fw.export_queue.destination_dir = Some(sub_dir.clone());
+        fw.export.queue.destination_dir = Some(sub_dir.clone());
         assert!(
             fw.select_tool_by_name(tool_id),
             "Failed to select {tool_id}"
@@ -232,7 +233,7 @@ fn test_framework_default_muted_and_20ms_divergence_pause_webgl_guards() {
         0.0
     );
 
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
     let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
         eframe::egui::CentralPanel::default().show(ctx, |ui| fw.show_inside(ui, "chaos"));
     });

@@ -254,6 +254,22 @@ impl InteractiveTool for QpActiveSetTool {
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.render_qp_inside(parent_ui);
     }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for QpActiveSetTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for QpActiveSetTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -290,6 +306,26 @@ impl InteractiveTool for QpActiveSetTool {
         self.recompute();
         true
     }
+}
+
+impl crate::framework::ToolChallengeHost for QpActiveSetTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("x1_opt", self.metrics.x_opt[0]),
+            ("x2_opt", self.metrics.x_opt[1]),
+            ("objective", self.metrics.objective),
+            (
+                "active_count",
+                self.metrics.active_inequalities.len() as f64,
+            ),
+        ]
+    }
+    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
+        self.callouts.sync_specs(specs);
+    }
+}
+
+impl crate::framework::ToolExporter for QpActiveSetTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -307,19 +343,5 @@ impl InteractiveTool for QpActiveSetTool {
                 ],
             ),
         ]
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("x1_opt", self.metrics.x_opt[0]),
-            ("x2_opt", self.metrics.x_opt[1]),
-            ("objective", self.metrics.objective),
-            (
-                "active_count",
-                self.metrics.active_inequalities.len() as f64,
-            ),
-        ]
-    }
-    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
-        self.callouts.sync_specs(specs);
     }
 }

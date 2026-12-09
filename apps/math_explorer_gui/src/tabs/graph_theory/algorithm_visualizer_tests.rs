@@ -1,4 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
+use crate::framework::InteractiveToolExt;
 use super::*;
 use eframe::egui;
 

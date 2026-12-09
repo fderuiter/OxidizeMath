@@ -304,34 +304,26 @@ impl InteractiveTool for BiochemicalDynamicsTool {
         &self.theory
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let (mm_pts, hill_pts) = self.sample_kinetics_curves();
-        let (u_pts, s_pts) = self.sample_spatial_profiles();
-        vec![
-            ("Michaelis-Menten Velocity".to_string(), mm_pts),
-            (
-                format!("Hill Cooperative Velocity (n={:.2})", self.state.hill_n),
-                hill_pts,
-            ),
-            ("1D Activator Concentration u(x)".to_string(), u_pts),
-            ("1D Substrate Concentration s(x)".to_string(), s_pts),
-        ]
-    }
-
-    fn step_simulation(&mut self) {
-        for _ in 0..4 {
-            self.step_once();
-        }
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_studio(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for BiochemicalDynamicsTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for BiochemicalDynamicsTool {
     fn has_finite_parameters(&self) -> bool {
         self.state.validate().is_ok()
     }
@@ -385,15 +377,33 @@ impl InteractiveTool for BiochemicalDynamicsTool {
         self.rebuild_reaction_diffusion();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for BiochemicalDynamicsTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let (mm_pts, hill_pts) = self.sample_kinetics_curves();
+        let (u_pts, s_pts) = self.sample_spatial_profiles();
+        vec![
+            ("Michaelis-Menten Velocity".to_string(), mm_pts),
+            (
+                format!("Hill Cooperative Velocity (n={:.2})", self.state.hill_n),
+                hill_pts,
+            ),
+            ("1D Activator Concentration u(x)".to_string(), u_pts),
+            ("1D Substrate Concentration s(x)".to_string(), s_pts),
+        ]
+    }
+}
+
+impl crate::framework::ToolStepping for BiochemicalDynamicsTool {
+    fn step_simulation(&mut self) {
+        for _ in 0..4 {
+            self.step_once();
+        }
     }
 }
 

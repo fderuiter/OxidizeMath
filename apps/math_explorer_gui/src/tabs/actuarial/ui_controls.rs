@@ -52,7 +52,7 @@ impl ActuarialWorkbenchTool {
 
     fn show_io_controls(&mut self, ui: &mut egui::Ui) {
         self.poll_triangle_import();
-        if self.triangle_import_rx.is_some() {
+        if self.triangle_import_rx.is_pending() {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }

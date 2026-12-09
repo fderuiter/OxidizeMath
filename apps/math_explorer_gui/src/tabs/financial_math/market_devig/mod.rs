@@ -106,6 +106,23 @@ impl InteractiveTool for MarketDeviggingTool {
         self
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        ui::render_devig_tool(self, ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for MarketDeviggingTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for MarketDeviggingTool {
     fn has_finite_parameters(&self) -> bool {
         self.bankroll.is_finite()
             && self.offered_decimal_odds.is_finite()
@@ -179,10 +196,6 @@ impl InteractiveTool for MarketDeviggingTool {
         self.target_outcome = s.target_outcome;
         self.offered_decimal_odds = s.offered_decimal_odds;
         Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        ui::render_devig_tool(self, ui);
     }
 }
 

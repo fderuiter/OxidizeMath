@@ -274,16 +274,15 @@ impl SimulationFramework {
         egui_plot::clear_last_plot_primitives();
         let interactive_input = has_interactive_ui_input(&ctx);
         if interactive_input {
-            self.session.rev_cache.untracked_tool_revision = self
-                .session
-                .rev_cache
+            self.url_sync.rev_cache.untracked_tool_revision = self
+                .url_sync.rev_cache
                 .untracked_tool_revision
                 .wrapping_add(1);
         }
         let sweep_mut_before = crate::reflective_ui::slider::live_sweep_mutation_count(&ctx);
 
         // Display recovery banner when solver divergence is detected
-        if self.is_diverged {
+        if self.recovery.is_diverged {
             let banner_id = scoped_panel_id(ui, format!("{id_source}_recovery_banner"));
             egui::TopBottomPanel::top(banner_id).show_inside(ui, |ui| {
                 if let Some(action) = render_state_guard_banner(
@@ -350,9 +349,8 @@ impl SimulationFramework {
         if !interactive_input
             && crate::reflective_ui::slider::live_sweep_mutation_count(&ctx) > sweep_mut_before
         {
-            self.session.rev_cache.untracked_tool_revision = self
-                .session
-                .rev_cache
+            self.url_sync.rev_cache.untracked_tool_revision = self
+                .url_sync.rev_cache
                 .untracked_tool_revision
                 .wrapping_add(1);
         }

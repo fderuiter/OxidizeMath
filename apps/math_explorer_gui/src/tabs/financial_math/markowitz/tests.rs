@@ -1,5 +1,6 @@
 //! Unit and zero-allocation tests for [`super::MarkowitzFrontierTool`].
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 
 #[test]

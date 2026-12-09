@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::presets::{
     GuiDivergencePreset, GuiLSystemPreset, PRESET_GOLDEN_SUNFLOWER, PRESET_PARAMETRIC_CANOPY,
 };

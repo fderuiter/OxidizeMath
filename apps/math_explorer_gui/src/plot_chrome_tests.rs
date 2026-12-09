@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "climate")]
 
+use crate::framework::InteractiveToolExt;
 use crate::app::MathExplorerApp;
 use crate::framework::ToolMetadata;
 use eframe::egui::{self, accesskit::Role};

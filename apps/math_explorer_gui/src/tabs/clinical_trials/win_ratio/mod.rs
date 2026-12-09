@@ -74,8 +74,8 @@ pub struct WinRatioStressTesterTool {
     cached_report: OnceLock<PowerSweepReport>,
     pub(crate) uploaded_cohort: Option<LoadedCohortAnalysis>,
     pub(crate) status_banner: Option<(String, bool)>,
-    pub(crate) open_cohort_rx: Option<Receiver<Result<(String, String), String>>>,
-    pub(crate) save_protocol_rx: Option<Receiver<Result<String, String>>>,
+    pub(crate) open_cohort_rx: crate::web_io::FileDialogChannel<Result<(String, String), String>>,
+    pub(crate) save_protocol_rx: crate::web_io::FileDialogChannel<Result<String, String>>,
 }
 
 impl Default for WinRatioStressTesterTool {
@@ -90,8 +90,8 @@ impl Default for WinRatioStressTesterTool {
             cached_report: OnceLock::new(),
             uploaded_cohort: None,
             status_banner: None,
-            open_cohort_rx: None,
-            save_protocol_rx: None,
+            open_cohort_rx: crate::web_io::FileDialogChannel::new(),
+            save_protocol_rx: crate::web_io::FileDialogChannel::new(),
         }
     }
 }
@@ -240,18 +240,28 @@ impl InteractiveTool for WinRatioStressTesterTool {
         "clinical_trials"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.poll_async_io(ui.ctx());
+        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_stress_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id)
+            .show_inside(ui, |ui| self.render_side_controls(ui));
+        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_view(ui));
     }
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
     }
-
-    fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
-        self.build_export_primitives()
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
+impl crate::framework::ToolCapabilitiesMut for WinRatioStressTesterTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for WinRatioStressTesterTool {
     fn has_finite_parameters(&self) -> bool {
         [
             self.params.lambda1,
@@ -349,13 +359,19 @@ impl InteractiveTool for WinRatioStressTesterTool {
         self.invalidate_sweep_cache();
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.poll_async_io(ui.ctx());
-        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_stress_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id)
-            .show_inside(ui, |ui| self.render_side_controls(ui));
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_view(ui));
+impl crate::framework::ToolExporter for WinRatioStressTesterTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_export_datasets()
+    }
+
+    fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
+        self.build_export_primitives()
     }
 }
 

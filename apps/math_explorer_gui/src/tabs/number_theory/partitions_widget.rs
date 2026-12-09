@@ -73,36 +73,6 @@ impl InteractiveTool for PartitionsWidget {
         "number_theory"
     }
 
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&(
-            self.precision,
-            self.selected_function,
-            self.f_k_val,
-        ))
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&PartitionsState {
-            precision: self.precision,
-            selected_function: self.selected_function,
-            f_k_val: self.f_k_val,
-        })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let parsed: PartitionsState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid partitions state: {e}"))?;
-        if !(1..=200).contains(&parsed.precision) || !(1..=100).contains(&parsed.f_k_val) {
-            return Err("Partition precision or f_k_val out of bounds".into());
-        }
-        self.precision = parsed.precision;
-        self.selected_function = parsed.selected_function;
-        self.f_k_val = parsed.f_k_val;
-        self.calculate();
-        Ok(())
-    }
-
     #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default().show_inside(ui, |ui| {
@@ -233,6 +203,49 @@ impl InteractiveTool for PartitionsWidget {
                 });
             });
         });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for PartitionsWidget {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for PartitionsWidget {
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.precision,
+            self.selected_function,
+            self.f_k_val,
+        ))
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&PartitionsState {
+            precision: self.precision,
+            selected_function: self.selected_function,
+            f_k_val: self.f_k_val,
+        })
+        .ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let parsed: PartitionsState =
+            serde_json::from_str(state).map_err(|e| format!("Invalid partitions state: {e}"))?;
+        if !(1..=200).contains(&parsed.precision) || !(1..=100).contains(&parsed.f_k_val) {
+            return Err("Partition precision or f_k_val out of bounds".into());
+        }
+        self.precision = parsed.precision;
+        self.selected_function = parsed.selected_function;
+        self.f_k_val = parsed.f_k_val;
+        self.calculate();
+        Ok(())
     }
 }
 

@@ -369,6 +369,31 @@ impl InteractiveTool for HamiltonianChaosLab {
         self
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if self.is_playing {
+            self.step_frame_with_budget();
+            ui.ctx().request_repaint();
+        }
+        self.render_side_panel(ui);
+        self.render_central_workspace(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for HamiltonianChaosLab {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for HamiltonianChaosLab {
     fn state_revision(&self) -> u64 {
         self.state_rev
     }
@@ -387,6 +412,16 @@ impl InteractiveTool for HamiltonianChaosLab {
         true
     }
 
+    fn save_state(&self) -> Option<String> {
+        self.serialize_lab_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.deserialize_lab_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for HamiltonianChaosLab {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -398,36 +433,11 @@ impl InteractiveTool for HamiltonianChaosLab {
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.collect_export_primitives()
     }
+}
 
+impl crate::framework::ToolStepping for HamiltonianChaosLab {
     fn step_simulation(&mut self) {
         self.step_batch(self.steps_per_frame.clamp(1, 128));
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_lab_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_lab_state(state)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if self.is_playing {
-            self.step_frame_with_budget();
-            ui.ctx().request_repaint();
-        }
-        self.render_side_panel(ui);
-        self.render_central_workspace(ui);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

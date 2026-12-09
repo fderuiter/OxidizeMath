@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::atlas::{OdeAtlasRegime, OdeRegimeCartographer};
 use super::phase::PlotViewMode;
 use super::systems::eval_ode_final_state;

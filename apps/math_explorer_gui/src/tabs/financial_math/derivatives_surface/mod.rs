@@ -323,9 +323,26 @@ impl InteractiveTool for DerivativesRoughVolTool {
     fn domain(&self) -> &'static str {
         "financial_math"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
     }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for DerivativesRoughVolTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for DerivativesRoughVolTool {
     fn has_finite_parameters(&self) -> bool {
         self.spot.is_finite()
             && self.strike.is_finite()
@@ -333,6 +350,32 @@ impl InteractiveTool for DerivativesRoughVolTool {
             && self.hurst.is_finite()
             && self.vol_of_vol.is_finite()
     }
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.spot,
+            self.strike,
+            self.expiry,
+            self.rate,
+            self.base_vol,
+            self.hurst,
+            self.vol_of_vol,
+            self.rho,
+            self.heston_kappa,
+            self.barrier_level,
+            self.sabr_beta,
+            self.seed,
+        ))
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.save_state_json()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_state_json(state)
+    }
+}
+
+impl crate::framework::ToolAtlasProvider for DerivativesRoughVolTool {
     fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
         DERIVATIVES_ATLAS_AXIS_PAIRS
     }
@@ -366,6 +409,9 @@ impl InteractiveTool for DerivativesRoughVolTool {
         }
         self.recompute();
     }
+}
+
+impl crate::framework::ToolChallengeHost for DerivativesRoughVolTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         vec![
             ("bsm_call", self.bsm_call),
@@ -374,37 +420,17 @@ impl InteractiveTool for DerivativesRoughVolTool {
             ("atm_skew", self.atm_skew),
         ]
     }
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&(
-            self.spot,
-            self.strike,
-            self.expiry,
-            self.rate,
-            self.base_vol,
-            self.hurst,
-            self.vol_of_vol,
-            self.rho,
-            self.heston_kappa,
-            self.barrier_level,
-            self.sabr_beta,
-            self.seed,
-        ))
-    }
+}
 
-    fn save_state(&self) -> Option<String> {
-        self.save_state_json()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_state_json(state)
+impl crate::framework::ToolExporter for DerivativesRoughVolTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
-    }
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
     }
 }
 

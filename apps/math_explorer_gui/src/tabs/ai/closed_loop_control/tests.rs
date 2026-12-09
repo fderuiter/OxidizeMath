@@ -2,6 +2,7 @@
 #![cfg(all(feature = "applied", feature = "epidemiology", feature = "physics"))]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::ekf::{FastEkf, LorenzKalmanModel, PkKalmanModel, SeirKalmanModel};
 use super::pipeline::ClosedLoopRunner;
 use super::plants::PkPlantTwin;

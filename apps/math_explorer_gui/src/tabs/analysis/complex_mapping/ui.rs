@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::cache::ContourBatch;
 use super::*;
 use crate::accessibility::AccessibleTheoryHover;

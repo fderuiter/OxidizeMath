@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::presets::{
     PRESET_OR_INVENTORY, PRESET_OR_NETWORK, PRESET_OR_ROUTING, PRESET_OR_SCHEDULING,
 };

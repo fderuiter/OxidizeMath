@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::async_sim::{BackgroundWorker, SimCommand, SimWorkerState, StateSnapshot};
 use crate::framework::shader_foundry::{emit_fractal_shader, ShaderPreviewState};
@@ -201,11 +202,59 @@ impl InteractiveTool for FractalViewer {
         "chaos"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-        self.atlas.set_suspended(suspended);
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let ctx = parent_ui.ctx().clone();
+        let is_high_contrast = crate::app::ThemeMode::from_visuals(parent_ui.visuals())
+            == crate::app::ThemeMode::HighContrast;
+        if self.high_contrast != is_high_contrast {
+            self.high_contrast = is_high_contrast;
+            self.mark_dirty();
+        }
+        let max_side = ctx.input(|i| i.max_texture_side);
+        self.sync_texture_from_worker(&ctx, max_side);
+        self.draw_side_panel(parent_ui);
+        self.draw_central_panel(parent_ui, &ctx, max_side);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for FractalViewer {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for FractalViewer {
+    fn has_finite_parameters(&self) -> bool {
+        self.build_state(false).validate_bounds().is_ok()
+            && self
+                .math_input
+                .param_slice()
+                .iter()
+                .all(|v| v.is_finite() && (-1.0e4..=1.0e4).contains(v))
+    }
+
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&self.build_state(true))
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.build_state(true)).ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.apply_loaded_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for FractalViewer {
     fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
         crate::framework::ExportCapabilities::plot().with_shader()
     }
@@ -234,56 +283,18 @@ impl InteractiveTool for FractalViewer {
             &self.shader_uniform_defaults(),
         )
     }
+}
+
+impl crate::framework::ToolStepping for FractalViewer {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+        self.atlas.set_suspended(suspended);
+    }
 
     fn step_simulation(&mut self) {
         self.zoom = (self.zoom * 1.06).clamp(ZOOM_MIN, ZOOM_MAX);
         self.sync_active_plane_view();
         self.mark_dirty();
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.build_state(false).validate_bounds().is_ok()
-            && self
-                .math_input
-                .param_slice()
-                .iter()
-                .all(|v| v.is_finite() && (-1.0e4..=1.0e4).contains(v))
-    }
-
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&self.build_state(true))
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.build_state(true)).ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.apply_loaded_state(state)
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let ctx = parent_ui.ctx().clone();
-        let is_high_contrast = crate::app::ThemeMode::from_visuals(parent_ui.visuals())
-            == crate::app::ThemeMode::HighContrast;
-        if self.high_contrast != is_high_contrast {
-            self.high_contrast = is_high_contrast;
-            self.mark_dirty();
-        }
-        let max_side = ctx.input(|i| i.max_texture_side);
-        self.sync_texture_from_worker(&ctx, max_side);
-        self.draw_side_panel(parent_ui);
-        self.draw_central_panel(parent_ui, &ctx, max_side);
     }
 }
 

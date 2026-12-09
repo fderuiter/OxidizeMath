@@ -79,7 +79,7 @@ pub struct ActuarialWorkbenchTool {
     pub(crate) custom_triangle: Option<LossTriangle>,
     pub(crate) status_msg: Option<(String, bool)>,
     pub(crate) triangle_import_rx:
-        Option<std::sync::mpsc::Receiver<Result<(String, String), String>>>,
+        crate::web_io::FileDialogChannel<Result<(String, String), String>>,
 }
 
 impl Default for ActuarialWorkbenchTool {
@@ -91,7 +91,7 @@ impl Default for ActuarialWorkbenchTool {
             cache,
             custom_triangle: None,
             status_msg: None,
-            triangle_import_rx: None,
+            triangle_import_rx: crate::web_io::FileDialogChannel::new(),
         }
     }
 }
@@ -102,10 +102,8 @@ impl ActuarialWorkbenchTool {
     }
 
     pub(crate) fn trigger_triangle_import(&mut self) {
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.triangle_import_rx = Some(rx);
         crate::web_io::spawn_open_file_dialog(
-            tx,
+            self.triangle_import_rx.start(),
             crate::web_io::OpenDialogConfig {
                 filter_name: "Loss Triangle (CSV / JSON)",
                 extensions: &["csv", "json"],
@@ -119,40 +117,30 @@ impl ActuarialWorkbenchTool {
     }
 
     pub(crate) fn poll_triangle_import(&mut self) -> bool {
-        let Some(rx) = &self.triangle_import_rx else {
+        let Some(outcome) = self.triangle_import_rx.poll() else {
             return false;
         };
-        match rx.try_recv() {
-            Ok(Ok((filename, payload))) => {
-                self.triangle_import_rx = None;
-                match io::parse_loss_triangle_payload(&filename, &payload) {
-                    Ok(tri) => {
-                        let size = tri.size;
-                        self.custom_triangle = Some(tri);
-                        self.recalculate();
-                        self.status_msg = Some((
-                            format!("Imported {size}x{size} loss triangle from {filename}"),
-                            false,
-                        ));
-                        true
-                    }
-                    Err(err) => {
-                        self.status_msg =
-                            Some((format!("Import failed ({filename}): {err}"), true));
-                        false
-                    }
+        match outcome {
+            Ok((filename, payload)) => match io::parse_loss_triangle_payload(&filename, &payload) {
+                Ok(tri) => {
+                    let size = tri.size;
+                    self.custom_triangle = Some(tri);
+                    self.recalculate();
+                    self.status_msg = Some((
+                        format!("Imported {size}x{size} loss triangle from {filename}"),
+                        false,
+                    ));
+                    true
                 }
-            }
-            Ok(Err(err)) => {
-                self.triangle_import_rx = None;
+                Err(err) => {
+                    self.status_msg = Some((format!("Import failed ({filename}): {err}"), true));
+                    false
+                }
+            },
+            Err(err) => {
                 self.status_msg = Some((err, true));
                 false
             }
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                self.triangle_import_rx = None;
-                false
-            }
-            Err(std::sync::mpsc::TryRecvError::Empty) => false,
         }
     }
 }
@@ -177,6 +165,74 @@ impl InteractiveTool for ActuarialWorkbenchTool {
         "actuarial"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let panel_id =
+            crate::framework::scoped_panel_id(parent_ui, "actuarial_workbench_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            self.show_controls_panel(ui);
+        });
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_main_workbench(ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for ActuarialWorkbenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for ActuarialWorkbenchTool {
+    fn has_finite_parameters(&self) -> bool {
+        self.state.has_finite_parameters()
+    }
+
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&self.state)
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.state).ok()
+    }
+
+    fn save_url_state(&self) -> Option<String> {
+        serde_json::to_string(&self.state).ok()
+    }
+
+    fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state_json)?;
+        let parsed: ActuarialState = serde_json::from_str(state_json)
+            .map_err(|e| format!("Invalid ActuarialWorkbenchTool state: {e}"))?;
+        parsed.validate()?;
+        self.state = parsed;
+        self.recalculate();
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolChallengeHost for ActuarialWorkbenchTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("a_x", self.cache.life.a_x),
+            ("discrete_reserve_t", self.cache.life.discrete_reserve_t),
+            ("thiele_reserve_t", self.cache.life.thiele_reserve_t),
+            ("pareto_ruin_at_u", self.cache.ruin.pareto_ruin_at_u),
+            ("total_ibnr", self.cache.reserving.total_ibnr),
+            ("scr_995", self.cache.evt.scr_995),
+            ("pml_996", self.cache.evt.pml_996),
+        ]
+    }
+}
+
+impl crate::framework::ToolExporter for ActuarialWorkbenchTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -207,55 +263,6 @@ impl InteractiveTool for ActuarialWorkbenchTool {
                 named_points("Gaussian Tail Crash", &self.cache.evt.gaussian_curve),
             ],
         }
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.state.has_finite_parameters()
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("a_x", self.cache.life.a_x),
-            ("discrete_reserve_t", self.cache.life.discrete_reserve_t),
-            ("thiele_reserve_t", self.cache.life.thiele_reserve_t),
-            ("pareto_ruin_at_u", self.cache.ruin.pareto_ruin_at_u),
-            ("total_ibnr", self.cache.reserving.total_ibnr),
-            ("scr_995", self.cache.evt.scr_995),
-            ("pml_996", self.cache.evt.pml_996),
-        ]
-    }
-
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&self.state)
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.state).ok()
-    }
-
-    fn save_url_state(&self) -> Option<String> {
-        serde_json::to_string(&self.state).ok()
-    }
-
-    fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state_json)?;
-        let parsed: ActuarialState = serde_json::from_str(state_json)
-            .map_err(|e| format!("Invalid ActuarialWorkbenchTool state: {e}"))?;
-        parsed.validate()?;
-        self.state = parsed;
-        self.recalculate();
-        Ok(())
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let panel_id =
-            crate::framework::scoped_panel_id(parent_ui, "actuarial_workbench_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            self.show_controls_panel(ui);
-        });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_main_workbench(ui);
-        });
     }
 }
 

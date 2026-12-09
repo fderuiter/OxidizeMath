@@ -4,12 +4,12 @@
 // [cite:battery_degradation]
 
 use crate::web_io::{
-    spawn_open_file_dialog, spawn_save_as_file_dialog, OpenDialogConfig, SaveAsDialogConfig,
+    spawn_open_file_dialog, spawn_save_as_file_dialog, FileDialogChannel, OpenDialogConfig,
+    SaveAsDialogConfig,
 };
 use math_explorer::engineering::battery_degradation::{
     Capacity, ChemistryPreset, DepthOfDischarge, ElectrochemicalAgingModel,
 };
-use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 /// Serde-serializable mirror of [`ChemistryPreset`] for URL state, presets, and JSON cell cards.
 #[derive(
@@ -178,26 +178,24 @@ pub fn sanitize_csv_text_cell(value: &str) -> String {
 /// Non-blocking channel state for client-side `.csv` open and `.json`/`.csv` save dialogs.
 #[derive(Default)]
 pub struct BatteryDialogIo {
-    open_rx: Option<Receiver<Result<(String, String), String>>>,
-    save_rx: Option<Receiver<Result<String, String>>>,
+    open_rx: FileDialogChannel<Result<(String, String), String>>,
+    save_rx: FileDialogChannel<Result<String, String>>,
 }
 
 impl BatteryDialogIo {
     /// Launches a `.csv` file picker for lab `(cycles, capacity)` cycling logs.
     pub fn trigger_csv_open(&mut self) {
-        let (tx, rx) = channel();
         let cfg = OpenDialogConfig {
             filter_name: "Battery Cycling Log (*.csv)",
             extensions: &["csv", "txt"],
             accept: ".csv,text/csv,text/plain",
             read_error_prefix: "Failed to read battery cycling CSV",
         };
-        spawn_open_file_dialog(tx, cfg, |path| {
+        spawn_open_file_dialog(self.open_rx.start(), cfg, |path| {
             path.file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| "cycling_log.csv".to_string())
         });
-        self.open_rx = Some(rx);
     }
 
     /// Launches a `.json` save-as dialog / browser download for a [`BatteryCellCard`].
@@ -207,64 +205,42 @@ impl BatteryDialogIo {
         card: &BatteryCellCard,
     ) -> Result<(), String> {
         let payload = card.to_pretty_json()?;
-        let (tx, rx) = channel();
         let cfg = SaveAsDialogConfig {
             filter_name: "Battery Cell Card (*.json)",
             extensions: &["json"],
             fallback_filename: "battery_cell_card.json",
             write_error_prefix: "Failed to save battery cell card JSON",
         };
-        spawn_save_as_file_dialog(tx, cfg, filename, payload, |_, name| {
+        spawn_save_as_file_dialog(self.save_rx.start(), cfg, filename, payload, |_, name| {
             format!("Saved JSON cell card to {name}")
         });
-        self.save_rx = Some(rx);
         Ok(())
     }
 
     /// Launches a `.csv` save-as dialog / browser download for a warranty SOH schedule.
     pub fn trigger_schedule_csv_save(&mut self, filename: &str, csv_payload: String) {
-        let (tx, rx) = channel();
         let cfg = SaveAsDialogConfig {
             filter_name: "Warranty SOH Schedule (*.csv)",
             extensions: &["csv"],
             fallback_filename: "battery_warranty_schedule.csv",
             write_error_prefix: "Failed to save warranty schedule CSV",
         };
-        spawn_save_as_file_dialog(tx, cfg, filename, csv_payload, |_, name| {
-            format!("Saved yearly SOH warranty schedule to {name}")
-        });
-        self.save_rx = Some(rx);
+        spawn_save_as_file_dialog(
+            self.save_rx.start(),
+            cfg,
+            filename,
+            csv_payload,
+            |_, name| format!("Saved yearly SOH warranty schedule to {name}"),
+        );
     }
 
     /// Polls any completed CSV open operation without blocking the GUI frame.
     pub fn poll_open(&mut self) -> Option<Result<(String, String), String>> {
-        let rx = self.open_rx.as_ref()?;
-        match rx.try_recv() {
-            Ok(res) => {
-                self.open_rx = None;
-                Some(res)
-            }
-            Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => {
-                self.open_rx = None;
-                None
-            }
-        }
+        self.open_rx.poll()
     }
 
     /// Polls any completed JSON/CSV save operation without blocking the GUI frame.
     pub fn poll_save(&mut self) -> Option<Result<String, String>> {
-        let rx = self.save_rx.as_ref()?;
-        match rx.try_recv() {
-            Ok(res) => {
-                self.save_rx = None;
-                Some(res)
-            }
-            Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => {
-                self.save_rx = None;
-                None
-            }
-        }
+        self.save_rx.poll()
     }
 }

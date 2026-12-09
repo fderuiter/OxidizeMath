@@ -3,6 +3,7 @@
 
 //! Playable 2D Chladni plate antinodal resonance inverse challenge.
 
+use crate::framework::InteractiveToolExt;
 use math_explorer::pure_math::analysis::pde::wave_2d::{BoundaryMode2D, Wave2DMedium};
 
 use super::{ChladniWaveTankTool, ClampLayout, TankPreset, FREQ_MAX, FREQ_MIN};

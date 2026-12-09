@@ -42,13 +42,11 @@ const PLY_SAVE_CFG: SaveAsDialogConfig = SaveAsDialogConfig {
 
 impl GaussianSplattingTool {
     pub(super) fn poll_export_status(&mut self) {
-        let done = self.export_rx.as_ref().and_then(|rx| rx.try_recv().ok());
-        if let Some(res) = done {
+        if let Some(res) = self.export_rx.poll() {
             match res {
                 Ok(path) => self.export_status = Some((format!("Saved {}", path.display()), false)),
                 Err(err) => self.export_status = Some((err, true)),
             }
-            self.export_rx = None;
         }
     }
 
@@ -175,9 +173,12 @@ impl GaussianSplattingTool {
     fn trigger_save_dialog(&mut self, cfg: SaveAsDialogConfig, payload: Result<Vec<u8>, String>) {
         match payload {
             Ok(bytes) => {
-                let (tx, rx) = std::sync::mpsc::channel();
-                self.export_rx = Some(rx);
-                spawn_save_binary_file_dialog(tx, cfg, cfg.fallback_filename, bytes);
+                spawn_save_binary_file_dialog(
+                    self.export_rx.start(),
+                    cfg,
+                    cfg.fallback_filename,
+                    bytes,
+                );
             }
             Err(err) => self.export_status = Some((err, true)),
         }

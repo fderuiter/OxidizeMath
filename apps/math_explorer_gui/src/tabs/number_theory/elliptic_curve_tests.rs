@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use math_explorer::pure_math::elliptic_curves::AffinePointFp;
 use verified_engine::engine::VerifiedEngine;

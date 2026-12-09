@@ -1,11 +1,9 @@
 //! Cohort CSV/TSV parsing, hierarchical tier evaluation, table formatting, and local file I/O
 //! helpers for [`super::win_ratio_workbench::WinRatioWorkbenchTool`].
 
-use std::sync::mpsc::{channel, Receiver};
-
 use crate::web_io::{
-    spawn_open_file_dialog, spawn_save_as_file_dialog, strip_utf8_bom, OpenDialogConfig,
-    SaveAsDialogConfig,
+    spawn_open_file_dialog, spawn_save_as_file_dialog, strip_utf8_bom, FileDialogChannel,
+    OpenDialogConfig, SaveAsDialogConfig,
 };
 use math_explorer::medicine::win_ratio::pair_comparison::{
     calculate_statistics, HigherIsBetter, LowerIsBetter, MatchedPairing, OutcomeComparator,
@@ -402,8 +400,8 @@ pub fn format_waterfall_json(eval: &CohortEvaluation, specs: &[TierSpec]) -> Str
 /// Non-blocking file open/save channel state for cohort imports and table downloads.
 #[derive(Default)]
 pub struct FileDialogChannels {
-    open_rx: Option<Receiver<Result<(String, String), String>>>,
-    save_rx: Option<Receiver<Result<String, String>>>,
+    open_rx: FileDialogChannel<Result<(String, String), String>>,
+    save_rx: FileDialogChannel<Result<String, String>>,
     /// Most recent file I/O status banner message (`is_error`, `message`).
     pub status: Option<(bool, String)>,
 }
@@ -411,9 +409,7 @@ pub struct FileDialogChannels {
 impl FileDialogChannels {
     /// Opens a local CSV or TSV cohort file dialog.
     pub fn trigger_open_cohort(&mut self) {
-        let (tx, rx) = channel();
-        self.open_rx = Some(rx);
-        spawn_open_file_dialog(tx, COHORT_OPEN_CONFIG, |path| {
+        spawn_open_file_dialog(self.open_rx.start(), COHORT_OPEN_CONFIG, |path| {
             path.file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| "cohort.csv".to_string())
@@ -431,20 +427,23 @@ impl FileDialogChannels {
     }
 
     fn trigger_save(&mut self, cfg: SaveAsDialogConfig, default_filename: &str, content: String) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
-        spawn_save_as_file_dialog(tx, cfg, default_filename, content, |path, fallback| {
-            path.file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_else(|| fallback.to_string())
-        });
+        spawn_save_as_file_dialog(
+            self.save_rx.start(),
+            cfg,
+            default_filename,
+            content,
+            |path, fallback| {
+                path.file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| fallback.to_string())
+            },
+        );
     }
 
     /// Polls pending open/save channels and returns newly loaded file `(filename, text)` if ready.
     pub fn poll(&mut self) -> Option<(String, String)> {
         let mut loaded = None;
-        if let Some(Ok(res)) = self.open_rx.as_ref().map(Receiver::try_recv) {
-            self.open_rx = None;
+        if let Some(res) = self.open_rx.poll() {
             match res {
                 Ok((name, content)) => {
                     self.status = Some((false, format!("Loaded {name}")));
@@ -453,8 +452,7 @@ impl FileDialogChannels {
                 Err(err) => self.status = Some((true, err)),
             }
         }
-        if let Some(Ok(res)) = self.save_rx.as_ref().map(Receiver::try_recv) {
-            self.save_rx = None;
+        if let Some(res) = self.save_rx.poll() {
             match res {
                 Ok(name) => self.status = Some((false, format!("Saved {name}"))),
                 Err(err) => self.status = Some((true, err)),

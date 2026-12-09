@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "biology")]
 
+use crate::framework::InteractiveToolExt;
 use super::wcag_contrast_on_black;
 #[cfg(any(feature = "applied", feature = "biology", feature = "physics"))]
 use crate::async_sim::atlas::AtlasTeleportEvent;

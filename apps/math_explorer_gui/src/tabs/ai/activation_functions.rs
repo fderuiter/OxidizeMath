@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, MathExpressionInputBar};
 use eframe::egui;
 use egui_plot::{Legend, Line, Plot, PlotPoints};
@@ -176,6 +177,35 @@ impl InteractiveTool for ActivationFunctionsTool {
         "ai"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.draw_controls(parent_ui);
+        let (f_pts, df_pts) = self.evaluate_curves();
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            let line = Line::new("f(x)", PlotPoints::new(f_pts)).width(2.0_f32);
+            let deriv_line = Line::new("f'(x)", PlotPoints::new(df_pts)).width(1.5_f32);
+            Plot::new("activation_function_plot")
+                .legend(Legend::default())
+                .show(ui, |plot_ui| {
+                    plot_ui.line(line);
+                    plot_ui.line(deriv_line);
+                });
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for ActivationFunctionsTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for ActivationFunctionsTool {
     fn has_finite_parameters(&self) -> bool {
         self.x_min.is_finite()
             && self.x_max.is_finite()
@@ -240,31 +270,6 @@ impl InteractiveTool for ActivationFunctionsTool {
         );
         self.math_input.set_params_map(&parsed.custom_params);
         Ok(())
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.draw_controls(parent_ui);
-        let (f_pts, df_pts) = self.evaluate_curves();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            let line = Line::new("f(x)", PlotPoints::new(f_pts)).width(2.0_f32);
-            let deriv_line = Line::new("f'(x)", PlotPoints::new(df_pts)).width(1.5_f32);
-            Plot::new("activation_function_plot")
-                .legend(Legend::default())
-                .show(ui, |plot_ui| {
-                    plot_ui.line(line);
-                    plot_ui.line(deriv_line);
-                });
-        });
     }
 }
 

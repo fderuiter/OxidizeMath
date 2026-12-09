@@ -4,14 +4,15 @@
 
 use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
-use crate::web_io::{sanitize_download_filename, spawn_save_as_file_dialog, SaveAsDialogConfig};
+use crate::web_io::{
+    sanitize_download_filename, spawn_save_as_file_dialog, FileDialogChannel, SaveAsDialogConfig,
+};
 use eframe::egui;
-use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 /// Non-blocking save/download channel and ARIA status state for `.md` and `.csv` datasheets.
 #[derive(Default)]
 pub struct DatasheetExportState {
-    save_rx: Option<Receiver<Result<String, String>>>,
+    save_rx: FileDialogChannel<Result<String, String>>,
     /// Last polite confirmation message, if any.
     pub status_info: Option<String>,
     /// Last assertive save error message, if any.
@@ -35,31 +36,20 @@ impl DatasheetExportState {
 
     /// Polls any pending asynchronous file-dialog save completion.
     pub fn poll(&mut self) {
-        let Some(rx) = &self.save_rx else {
-            return;
-        };
-        match rx.try_recv() {
-            Ok(Ok(filename)) => {
-                self.save_rx = None;
-                self.record_info(format!("Saved datasheet to {filename}"));
+        if let Some(outcome) = self.save_rx.poll() {
+            match outcome {
+                Ok(filename) => {
+                    self.record_info(format!("Saved datasheet to {filename}"));
+                }
+                Err(err) => self.record_error(err),
             }
-            Ok(Err(err)) => {
-                self.save_rx = None;
-                self.record_error(err);
-            }
-            Err(TryRecvError::Disconnected) => {
-                self.save_rx = None;
-            }
-            Err(TryRecvError::Empty) => {}
         }
     }
 
     /// Launches a native Save-As dialog or browser `.md` download for a Markdown datasheet.
     pub fn trigger_save_markdown(&mut self, fallback_filename: &'static str, content: String) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
         spawn_save_as_file_dialog(
-            tx,
+            self.save_rx.start(),
             SaveAsDialogConfig {
                 filter_name: "Markdown Physics Datasheet (*.md)",
                 extensions: &["md"],
@@ -74,10 +64,8 @@ impl DatasheetExportState {
 
     /// Launches a native Save-As dialog or browser `.csv` download for a CSV datasheet.
     pub fn trigger_save_csv(&mut self, fallback_filename: &'static str, content: String) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
         spawn_save_as_file_dialog(
-            tx,
+            self.save_rx.start(),
             SaveAsDialogConfig {
                 filter_name: "CSV Physics Datasheet (*.csv)",
                 extensions: &["csv"],

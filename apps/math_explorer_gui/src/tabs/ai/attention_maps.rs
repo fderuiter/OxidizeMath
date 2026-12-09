@@ -115,27 +115,6 @@ impl InteractiveTool for AttentionMapsTool {
     fn domain(&self) -> &'static str {
         "ai"
     }
-    fn state_revision(&self) -> u64 {
-        self.preset_state_revision()
-    }
-    fn save_state(&self) -> Option<String> {
-        self.save_preset_state()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
-    }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        export::build_attention_tables(self)
-    }
-
-    fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        preset::render_attention_raster(&self.attention_weights, &self.output_matrix)
-    }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         let input_mode = parent_ui.ctx().data(|d| {
@@ -195,6 +174,44 @@ impl InteractiveTool for AttentionMapsTool {
                 });
             });
         });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for AttentionMapsTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for AttentionMapsTool {
+    fn state_revision(&self) -> u64 {
+        self.preset_state_revision()
+    }
+    fn save_state(&self) -> Option<String> {
+        self.save_preset_state()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.try_load_preset_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for AttentionMapsTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        export::build_attention_tables(self)
+    }
+
+    fn export_raster_image(&self) -> Option<egui::ColorImage> {
+        preset::render_attention_raster(&self.attention_weights, &self.output_matrix)
     }
 }
 

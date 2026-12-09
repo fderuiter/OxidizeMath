@@ -28,7 +28,6 @@ pub fn run_traceability_with_cache(auto_fix: bool, cache: &mut AstCache) -> bool
 }
 
 pub fn run_traceability_in_process(args: &[String]) -> bool {
-    let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
     let auto_fix = args.iter().any(|arg| arg == "--auto-fix");
     let mut cache = AstCache::with_workspace_disk_cache();
     run_traceability_with_cache(auto_fix, &mut cache)
@@ -81,7 +80,6 @@ pub(crate) fn run_batch_ast_with_caches(
 }
 
 pub fn run_batch_ast() -> bool {
-    let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
     let (workspace_root, members) = crate::manifest_cache::discover_workspace();
     let mut cache = AstCache::with_workspace_disk_cache();
     let math_violations = crate::doc_audit::math_contracts::audit_math_contracts_with_cache(
@@ -108,7 +106,6 @@ pub(crate) fn run_batch_static_with_caches(
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
     println!("=== Running Batched Static Verification Suite ===");
-    let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
     let (_, members) = crate::manifest_cache::discover_workspace();
     let member_refs: Vec<&str> = members.iter().map(String::as_str).collect();
     let mut passed = true;
@@ -185,7 +182,15 @@ fn git_cached_paths(extra_args: &[&str]) -> Vec<String> {
         .collect()
 }
 
+fn resolve_staged_paths(repo_dir: &Path, rel_paths: &[String]) -> Vec<String> {
+    rel_paths
+        .iter()
+        .map(|p| crate::manifest_cache::resolve_workspace_path_from(repo_dir, p).to_string_lossy().into_owned())
+        .collect()
+}
+
 fn run_staged_policy_and_md_fences(
+    repo_dir: &Path,
     all_staged: &[String],
     existing_staged: &[String],
     workspace_members: &[String],
@@ -201,27 +206,21 @@ fn run_staged_policy_and_md_fences(
     };
     if !touched_members.is_empty() {
         let member_refs: Vec<&str> = touched_members.iter().map(String::as_str).collect();
+        let resolved_existing = resolve_staged_paths(repo_dir, existing_staged);
         let policy_ok = if escalate {
-            crate::policy_audit::run_policy_audit_with_caches(&member_refs, cache, manifest_cache)
+            let wl = crate::manifest_cache::resolve_workspace_path_from(repo_dir, crate::whitelist::WHITELIST_FILE_NAME);
+            crate::policy_audit::run_policy_audit_in_dir_with_whitelist_and_caches(repo_dir, &member_refs, &wl, cache, manifest_cache)
         } else {
-            crate::policy_audit::staged_member::run_staged_policy_audit_with_caches(
-                &member_refs,
-                existing_staged,
-                cache,
-                manifest_cache,
-            )
+            crate::policy_audit::staged_member::run_staged_policy_audit_with_caches(&member_refs, &resolved_existing, cache, manifest_cache)
         };
-        if !policy_ok {
-            passed = false;
-        }
+        passed &= policy_ok;
     }
 
     if !escalate {
-        let staged_md: Vec<String> = existing_staged
-            .iter()
-            .filter(|p| p.ends_with(".md"))
-            .cloned()
-            .collect();
+        let staged_md = resolve_staged_paths(
+            repo_dir,
+            &existing_staged.iter().filter(|p| p.ends_with(".md")).cloned().collect::<Vec<_>>(),
+        );
         if !staged_md.is_empty() && !crate::policy_audit::audit_staged_markdown_fences(&staged_md) {
             passed = false;
         }
@@ -230,6 +229,7 @@ fn run_staged_policy_and_md_fences(
 }
 
 fn run_staged_ast_and_policy_gates(
+    repo_dir: &Path,
     all_staged: &[String],
     existing_staged: &[String],
     workspace_members: &[String],
@@ -241,10 +241,11 @@ fn run_staged_ast_and_policy_gates(
     let mut passed = true;
 
     if !workspace_members.is_empty() {
+        let resolved_existing = resolve_staged_paths(repo_dir, existing_staged);
         let clones_ok = if escalate {
             crate::ast_visitor::run_clone_detector_with_cache(cache)
         } else {
-            crate::ast_visitor::run_clone_detector_for_files_with_cache(existing_staged, cache)
+            crate::ast_visitor::run_clone_detector_for_files_with_cache(&resolved_existing, cache)
         };
         if !clones_ok {
             passed = false;
@@ -262,7 +263,8 @@ fn run_staged_ast_and_policy_gates(
             if crate::staged_traceability::requires_full_traceability(&trace_paths, escalate) {
                 run_traceability_with_cache(false, cache)
             } else {
-                crate::staged_traceability::run_staged_traceability_with_cache(
+                crate::staged_traceability::run_staged_traceability_in_dir_with_cache(
+                    repo_dir,
                     existing_staged,
                     workspace_members,
                     cache,
@@ -273,9 +275,11 @@ fn run_staged_ast_and_policy_gates(
         }
     }
 
-    let entropy_targets: &[String] = if escalate { &[] } else { existing_staged };
+    let resolved_entropy = resolve_staged_paths(repo_dir, existing_staged);
+    let entropy_targets: &[String] = if escalate { &[] } else { &resolved_entropy };
     if ((escalate && !workspace_members.is_empty()) || !existing_staged.is_empty())
-        && !print_debt_items(crate::entropy_guard::check_entropy_with_cache(
+        && !print_debt_items(crate::entropy_guard::check_entropy_in_dir_with_cache(
+            repo_dir,
             entropy_targets,
             cache,
         ))
@@ -284,6 +288,7 @@ fn run_staged_ast_and_policy_gates(
     }
 
     if !run_staged_policy_and_md_fences(
+        repo_dir,
         all_staged,
         existing_staged,
         workspace_members,
@@ -298,6 +303,7 @@ fn run_staged_ast_and_policy_gates(
 }
 
 fn run_staged_profile_and_length_gates(
+    repo_dir: &Path,
     all_staged: &[String],
     existing_staged: &[String],
     workspace_members: &[String],
@@ -314,12 +320,17 @@ fn run_staged_profile_and_length_gates(
             touched_members
         };
         let member_refs: Vec<&str> = profile_targets.iter().map(String::as_str).collect();
-        if !crate::profile::check_profiles_with_cache(&member_refs, false, manifest_cache) {
+        if !crate::profile::check_profiles_in_dir_with_cache(
+            repo_dir,
+            &member_refs,
+            false,
+            manifest_cache,
+        ) {
             passed = false;
         }
     }
 
-    let length_targets: Vec<String> = if escalate {
+    let raw_length_targets: Vec<String> = if escalate {
         crate::utils::default_file_length_targets(workspace_members)
     } else {
         existing_staged
@@ -328,6 +339,7 @@ fn run_staged_profile_and_length_gates(
             .cloned()
             .collect()
     };
+    let length_targets = resolve_staged_paths(repo_dir, &raw_length_targets);
     if !length_targets.is_empty() {
         let warn_at = if escalate {
             usize::MAX
@@ -393,6 +405,7 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
         passed = false;
     }
     if !run_staged_profile_and_length_gates(
+        repo_dir,
         all_staged,
         existing_staged,
         workspace_members,
@@ -404,9 +417,10 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
     }
     if !workspace_members.is_empty() {
         let doc_ok = if scope.escalate {
-            crate::doc_audit::run_doc_audit_for_members_with_cache(workspace_members, &[], cache)
+            crate::doc_audit::run_doc_audit_in_base(repo_dir, workspace_members, &[], cache)
         } else {
             crate::doc_audit::run_staged_doc_audit(
+                repo_dir,
                 &scope.touched_members,
                 all_staged,
                 existing_staged,
@@ -417,6 +431,7 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
         passed &= doc_ok;
     }
     if !run_staged_ast_and_policy_gates(
+        repo_dir,
         all_staged,
         existing_staged,
         workspace_members,
@@ -448,8 +463,9 @@ pub(crate) fn run_batch_staged_for_paths(
     workspace_members: &[String],
     cache: &mut AstCache,
 ) -> bool {
+    let root = crate::manifest_cache::workspace_root_dir();
     run_batch_staged_for_paths_in_dir(
-        Path::new("."),
+        &root,
         all_staged,
         existing_staged,
         workspace_members,
@@ -458,7 +474,6 @@ pub(crate) fn run_batch_staged_for_paths(
 }
 
 pub fn run_batch_staged() -> bool {
-    let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
     let (_, members) = crate::manifest_cache::discover_workspace();
     let all_staged = git_cached_paths(&[]);
     let existing_staged: Vec<String> = git_cached_paths(&["--diff-filter=ACMRT"])

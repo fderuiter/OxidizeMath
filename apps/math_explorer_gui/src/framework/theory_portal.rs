@@ -58,7 +58,7 @@ pub(in crate::framework) fn show_theory_portal(
                 render_active_tool_theory_body(fw, ui, tool);
             }
         });
-    let can_escape = !fw.show_export_modal
+    let can_escape = !fw.export.show_modal
         && !fw.export.show_code_export_modal
         && !fw.show_starter_gallery
         && !egui::Popup::is_any_open(&ctx)

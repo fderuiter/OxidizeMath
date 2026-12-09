@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use std::collections::{BTreeMap, HashMap};
 
 use eframe::egui;
@@ -61,6 +62,38 @@ impl InteractiveTool for MockPlotTool {
         "test_plot_persistence"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let s = self.scale;
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            Plot::new(self.plot_key)
+                .height(180.0)
+                .legend(Legend::default())
+                .show(ui, |plot_ui| {
+                    plot_ui.line(Line::new(
+                        "Primary Series",
+                        vec![[1.0, s], [10.0, 10.0 * s], [100.0, 100.0 * s]],
+                    ));
+                    plot_ui.line(Line::new(
+                        "Secondary Series",
+                        vec![[1.0, 2.0 * s], [10.0, 20.0 * s], [100.0, 200.0 * s]],
+                    ));
+                });
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for MockPlotTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for MockPlotTool {
     fn state_revision(&self) -> u64 {
         self.scale.to_bits().max(1)
     }
@@ -80,25 +113,6 @@ impl InteractiveTool for MockPlotTool {
         }
         self.scale = s;
         Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let s = self.scale;
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            Plot::new(self.plot_key)
-                .height(180.0)
-                .legend(Legend::default())
-                .show(ui, |plot_ui| {
-                    plot_ui.line(Line::new(
-                        "Primary Series",
-                        vec![[1.0, s], [10.0, 10.0 * s], [100.0, 100.0 * s]],
-                    ));
-                    plot_ui.line(Line::new(
-                        "Secondary Series",
-                        vec![[1.0, 2.0 * s], [10.0, 20.0 * s], [100.0, 200.0 * s]],
-                    ));
-                });
-        });
     }
 }
 

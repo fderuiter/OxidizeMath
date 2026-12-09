@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use super::*;
 
 #[test]

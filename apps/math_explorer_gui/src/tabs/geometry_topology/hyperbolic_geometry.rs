@@ -329,6 +329,22 @@ impl InteractiveTool for HyperbolicGeometryTool {
         });
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for HyperbolicGeometryTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for HyperbolicGeometryTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -392,7 +408,9 @@ impl InteractiveTool for HyperbolicGeometryTool {
         self.bump_revision();
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for HyperbolicGeometryTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -404,7 +422,9 @@ impl InteractiveTool for HyperbolicGeometryTool {
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
     }
+}
 
+impl crate::framework::ToolStepping for HyperbolicGeometryTool {
     fn step_simulation(&mut self) {
         match self.state.mode {
             LabMode::TilingExplorer => {
@@ -419,15 +439,5 @@ impl InteractiveTool for HyperbolicGeometryTool {
             }
         }
         self.bump_revision();
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }

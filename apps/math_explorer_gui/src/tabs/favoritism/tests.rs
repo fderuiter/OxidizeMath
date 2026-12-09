@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
 use eframe::egui::{self, CentralPanel, Frame};
@@ -130,14 +131,14 @@ fn test_favoritism_single_tool_hides_framework_sidebar_and_exports_data_and_png(
             },
         );
         assert_eq!(
-            tab.framework.export_status_severity,
+            tab.framework.export.status_severity,
             ExportStatusSeverity::Success
         );
     }
     let _ = std::fs::write(
         crate::test_isolation::unique_temp_artifact_path("favoritism_leaderboard.png"),
         tab.framework
-            .export_queue
+            .export.queue
             .last_exported_bytes
             .as_ref()
             .expect("favoritism PNG bytes"),

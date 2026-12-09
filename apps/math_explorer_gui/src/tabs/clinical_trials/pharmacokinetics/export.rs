@@ -3,15 +3,16 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{EntityMode, PharmacokineticsTool};
-use crate::web_io::{sanitize_download_filename, spawn_save_as_file_dialog, SaveAsDialogConfig};
+use crate::web_io::{
+    sanitize_download_filename, spawn_save_as_file_dialog, FileDialogChannel, SaveAsDialogConfig,
+};
 use egui_plot::PlotPoint;
 use std::fmt::Write as _;
-use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 /// Non-blocking status and channel state for Markdown/CSV dosing card saves and clipboard copies.
 #[derive(Default)]
 pub(crate) struct CardExportState {
-    save_rx: Option<Receiver<Result<String, String>>>,
+    save_rx: FileDialogChannel<Result<String, String>>,
     pub(crate) status_info: Option<String>,
     pub(crate) status_error: Option<String>,
 }
@@ -30,30 +31,19 @@ impl CardExportState {
     }
 
     pub(crate) fn poll(&mut self) {
-        let Some(rx) = &self.save_rx else {
-            return;
-        };
-        match rx.try_recv() {
-            Ok(Ok(filename)) => {
-                self.save_rx = None;
-                self.record_info(format!("Saved dosing summary to {filename}"));
+        if let Some(outcome) = self.save_rx.poll() {
+            match outcome {
+                Ok(filename) => {
+                    self.record_info(format!("Saved dosing summary to {filename}"));
+                }
+                Err(err) => self.record_error(err),
             }
-            Ok(Err(err)) => {
-                self.save_rx = None;
-                self.record_error(err);
-            }
-            Err(TryRecvError::Disconnected) => {
-                self.save_rx = None;
-            }
-            Err(TryRecvError::Empty) => {}
         }
     }
 
     pub(crate) fn trigger_save_markdown(&mut self, content: String) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
         spawn_save_as_file_dialog(
-            tx,
+            self.save_rx.start(),
             SaveAsDialogConfig {
                 filter_name: "Markdown Regimen Card (*.md)",
                 extensions: &["md"],
@@ -67,10 +57,8 @@ impl CardExportState {
     }
 
     pub(crate) fn trigger_save_csv(&mut self, content: String) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
         spawn_save_as_file_dialog(
-            tx,
+            self.save_rx.start(),
             SaveAsDialogConfig {
                 filter_name: "CSV Regimen Summary (*.csv)",
                 extensions: &["csv"],

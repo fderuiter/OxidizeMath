@@ -51,16 +51,16 @@ fn wasm_stochastic_processes_tab_hydrates_renders_and_exports_all_workbenches() 
         });
 
         let fw = tab.framework_mut().expect("framework");
-        fw.export_options.width = 320;
-        fw.export_options.height = 220;
+        fw.export.options.width = 320;
+        fw.export.options.height = 220;
         for fmt in [ExportFormat::Png, ExportFormat::Svg, ExportFormat::Csv] {
             let _ = ctx.run(wasm_input(), |c| {
                 egui_plot::clear_last_plot_datasets();
-                fw.show_export_modal = true;
+                fw.export.show_modal = true;
                 fw.queue_export(fmt);
                 fw.show(c, "wasm_stochastic_export");
             });
-            assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+            assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         }
     }
 }

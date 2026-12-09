@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 #[cfg(all(test, feature = "physics"))]
+use crate::framework::InteractiveToolExt;
 use super::advection::MorphogenesisAdvectionState;
 use super::presets::MorphogenesisToolState;
 use super::runner::{MorphogenesisKineticsAdapter, MorphogenesisKineticsRunner};

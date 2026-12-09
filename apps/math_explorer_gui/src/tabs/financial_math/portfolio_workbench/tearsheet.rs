@@ -243,8 +243,7 @@ impl PortfolioCopulaWorkbenchTool {
     }
 
     pub(super) fn trigger_save_tearsheet_dialog(&mut self, as_json: bool) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
+        let tx = self.save_rx.start();
         if as_json {
             spawn_save_as_file_dialog(
                 tx,

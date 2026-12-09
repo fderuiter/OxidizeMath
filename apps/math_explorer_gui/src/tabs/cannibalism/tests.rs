@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::state::{PopulationStructureState, PopulationViewMode};
 use super::*;
 use crate::framework::{ExportFormat, ExportStatusSeverity, FiniteStateGuard, InteractiveTool};
@@ -81,7 +82,7 @@ fn test_finite_state_guard_recovery_actions_and_clamping() {
     assert!(!tool.is_finite_state());
     assert!(tool.diverged());
 
-    assert!(<PopulationStructureTool as InteractiveTool>::clamp_parameters(&mut tool));
+    assert!(<PopulationStructureTool as crate::framework::ToolPersistence>::clamp_parameters(&mut tool));
     assert_eq!(tool.config.age_bins, 512);
     assert!(tool.is_finite_state());
     assert!(!tool.diverged());
@@ -178,15 +179,15 @@ fn test_csv_json_png_and_svg_exports_across_dashboard_and_lexis_modes() {
                 ..Default::default()
             };
             let _ = ctx.run(raw, |ctx| {
-                tab.framework.show_export_modal = true;
+                tab.framework.export.show_modal = true;
                 tab.framework.queue_export(fmt);
                 tab.framework.show(ctx, "cannibalism_export_test");
             });
             assert_eq!(
-                tab.framework.export_status_severity,
+                tab.framework.export.status_severity,
                 ExportStatusSeverity::Success,
                 "Export {fmt:?} in mode {mode:?} failed: {:?}",
-                tab.framework.export_status_message
+                tab.framework.export.status_message
             );
         }
     }
@@ -212,8 +213,8 @@ fn test_cannibalism_visual_artifacts_screenshot_generation() {
     ];
     for (mode, filename) in cases {
         let mut tab = PopulationStructureTab::default();
-        tab.framework.export_options.width = 1100;
-        tab.framework.export_options.height = 700;
+        tab.framework.export.options.width = 1100;
+        tab.framework.export.options.height = 700;
         let cfg = PopulationStructureState {
             age_bins: 96,
             attack_rate: 0.28,
@@ -229,13 +230,13 @@ fn test_cannibalism_visual_artifacts_screenshot_generation() {
         }
         let ctx = egui::Context::default();
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            tab.framework.show_export_modal = true;
+            tab.framework.export.show_modal = true;
             tab.framework.queue_export(ExportFormat::Png);
             tab.framework.show(ctx, "cannibalism_screenshot_gen");
         });
         let bytes = tab
             .framework
-            .export_queue
+            .export.queue
             .last_exported_bytes
             .as_deref()
             .expect("PNG bytes generated");

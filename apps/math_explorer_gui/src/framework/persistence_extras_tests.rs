@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use crate::app::session::history_labels::{describe_history_transition, describe_restored_modes};
 #[cfg(feature = "biology")]
 use crate::app::state_history::AppStateFingerprint;

@@ -242,17 +242,16 @@ pub(super) fn capture_isolated_tool_datasets_3d(
 
 impl SimulationFramework {
     pub(super) fn bump_framework_revision(&mut self) {
-        self.session.rev_cache.framework_revision =
-            self.session.rev_cache.framework_revision.wrapping_add(1);
-        self.session.rev_cache.untracked_tool_revision = self
-            .session
-            .rev_cache
+        self.url_sync.rev_cache.framework_revision =
+            self.url_sync.rev_cache.framework_revision.wrapping_add(1);
+        self.url_sync.rev_cache.untracked_tool_revision = self
+            .url_sync.rev_cache
             .untracked_tool_revision
             .wrapping_add(1);
-        self.session.rev_cache.untracked_url_digest.set(None);
-        *self.session.rev_cache.active_tool_json.borrow_mut() = None;
-        self.session.rev_cache.last_snapshot_rev = None;
-        self.session.rev_cache.last_snapshot_source_datasets.clear();
+        self.url_sync.rev_cache.untracked_url_digest.set(None);
+        *self.url_sync.rev_cache.active_tool_json.borrow_mut() = None;
+        self.url_sync.rev_cache.last_snapshot_rev = None;
+        self.url_sync.rev_cache.last_snapshot_source_datasets.clear();
     }
 
     pub(super) fn serialized_active_tool(&self) -> Option<(&'static str, Arc<str>)> {
@@ -261,7 +260,7 @@ impl SimulationFramework {
         let rev = active_tool.state_revision();
         if rev > 0 {
             if let Some((cached_name, cached_rev, cached_json)) =
-                self.session.rev_cache.active_tool_json.borrow().as_ref()
+                self.url_sync.rev_cache.active_tool_json.borrow().as_ref()
             {
                 if *cached_name == name && *cached_rev == rev {
                     return Some((name, Arc::clone(cached_json)));
@@ -271,7 +270,7 @@ impl SimulationFramework {
         let state_str = active_tool.save_state()?;
         let arc_json: Arc<str> = Arc::from(state_str);
         if rev > 0 {
-            *self.session.rev_cache.active_tool_json.borrow_mut() =
+            *self.url_sync.rev_cache.active_tool_json.borrow_mut() =
                 Some((name, rev, Arc::clone(&arc_json)));
         }
         Some((name, arc_json))
@@ -362,7 +361,7 @@ impl SimulationFramework {
     fn reload_existing_active_tool(&mut self, idx: usize) {
         crate::framework::export_gif_job::cancel_active_gif_export(self, false);
         let meta = self.available_tools[idx];
-        self.is_diverged = false;
+        self.recovery.is_diverged = false;
         self.recovery.diagnostic_report = None;
         if let Some(tool) = &mut self.active_tool {
             tool.set_suspended(self.session.suspended);
@@ -399,11 +398,11 @@ impl SimulationFramework {
         let rev = tool.state_revision();
         let refreshed = capture_isolated_tool_datasets(tool);
         let refreshed_3d = capture_isolated_tool_datasets_3d(tool);
-        self.session.sync_state.datasets_owner_tool = Some(tool.name());
+        self.url_sync.sync_state.datasets_owner_tool = Some(tool.name());
         self.recovery.current_valid_plot_datasets = refreshed.clone();
         self.recovery.current_valid_plot_datasets_3d = refreshed_3d;
-        self.session.rev_cache.last_snapshot_rev = (rev > 0).then_some((tool.name(), rev));
-        self.session.rev_cache.last_snapshot_source_datasets = refreshed.clone();
+        self.url_sync.rev_cache.last_snapshot_rev = (rev > 0).then_some((tool.name(), rev));
+        self.url_sync.rev_cache.last_snapshot_source_datasets = refreshed.clone();
         let mut snap = StateSnapshot {
             tool_state: recovery,
             plot_datasets: refreshed,
@@ -453,10 +452,10 @@ impl SimulationFramework {
             new_tool.load_state(state);
             new_tool.set_suspended(self.session.suspended);
         }
-        self.is_diverged = false;
+        self.recovery.is_diverged = false;
         self.recovery.diagnostic_report = None;
-        self.export_status_message = None;
-        self.export_queue.status = None;
+        self.export.status_message = None;
+        self.export.queue.status = None;
         self.recovery.step_counter = 0;
         self.persistence.baseline_tool_state = factory_baseline_state;
         self.record_tool_initial_snapshot(new_tool.as_ref(), 0);

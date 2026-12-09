@@ -282,25 +282,32 @@ impl InteractiveTool for BandStructureTool {
     fn domain(&self) -> &'static str {
         "solid_state"
     }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.datasheet_export.poll();
+        let panel_id = scoped_panel_id(parent_ui, "band_structure_controls");
+        PaneSidePanel::right(panel_id)
+            .resizable(false)
+            .min_width(260.0)
+            .show_inside(parent_ui, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    self.render_sidebar(ui);
+                });
+            });
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.render_plot(ui);
+        });
     }
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let mut ds = vec![(
-            "Tight Binding E(k) (eV)".to_string(),
-            self.tb_points.clone(),
-        )];
-        if self.show_free_electron {
-            ds.push((
-                "Free Electron E(k) (eV)".to_string(),
-                self.fe_points.clone(),
-            ));
-        }
-        ds
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
+
+impl crate::framework::ToolCapabilitiesMut for BandStructureTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+
+impl crate::framework::ToolPersistence for BandStructureTool {
+    fn state_revision(&self) -> u64 {
+        self.revision
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -384,29 +391,25 @@ impl InteractiveTool for BandStructureTool {
         self.revision = self.revision.wrapping_add(1).max(1);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.datasheet_export.poll();
-        let panel_id = scoped_panel_id(parent_ui, "band_structure_controls");
-        PaneSidePanel::right(panel_id)
-            .resizable(false)
-            .min_width(260.0)
-            .show_inside(parent_ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    self.render_sidebar(ui);
-                });
-            });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.render_plot(ui);
-        });
+impl crate::framework::ToolExporter for BandStructureTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let mut ds = vec![(
+            "Tight Binding E(k) (eV)".to_string(),
+            self.tb_points.clone(),
+        )];
+        if self.show_free_electron {
+            ds.push((
+                "Free Electron E(k) (eV)".to_string(),
+                self.fe_points.clone(),
+            ));
+        }
+        ds
     }
 }
 

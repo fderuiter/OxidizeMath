@@ -367,9 +367,7 @@ impl PharmacokineticRegimenTool {
                 .accessible_hover_text("Export scheduled doses and pre-dose levels to CSV")
                 .clicked()
             {
-                let (tx, rx) = std::sync::mpsc::channel();
-                self.io_rx = Some(rx);
-                spawn_csv_schedule_download(tx, &self.state, &self.curves);
+                spawn_csv_schedule_download(self.io_rx.start(), &self.state, &self.curves);
             }
             if ui
                 .button("Save JSON Exposure Report...")
@@ -377,9 +375,7 @@ impl PharmacokineticRegimenTool {
                 .clicked()
             {
                 if let Some(summary) = &self.curves.summary {
-                    let (tx, rx) = std::sync::mpsc::channel();
-                    self.io_rx = Some(rx);
-                    spawn_json_report_download(tx, &self.state, summary);
+                    spawn_json_report_download(self.io_rx.start(), &self.state, summary);
                 }
             }
         });

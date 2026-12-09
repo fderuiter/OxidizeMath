@@ -3,6 +3,7 @@
 //! `Plot3DViewport` batched 3D scene rendering, cached 2D raster + batched contour view,
 //! live inspector telemetry bar, racer overlays, and canvas gestures.
 
+use crate::framework::InteractiveToolExt;
 use std::sync::Arc;
 
 use super::surfaces::{lerp_color, ARENA_3D_HALF_EXTENT};

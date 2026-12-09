@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::clamp_finite;
 use crate::framework::{ExportCapabilities, FiniteStateGuard, InteractiveTool, ToolStateBounds};
 use eframe::egui;
@@ -284,91 +285,6 @@ impl InteractiveTool for BlackHoleGeodesicWorkbench {
     fn domain(&self) -> &'static str {
         "astrophysics"
     }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn state_bounds(&self) -> ToolStateBounds {
-        ToolStateBounds::default()
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-    fn has_finite_parameters(&self) -> bool {
-        let c = &self.cfg;
-        [
-            c.probe_b_over_rs,
-            c.launch_x_over_rs,
-            c.fan_half_span_over_rs,
-            c.r0_over_rs,
-            c.l_over_l_isco,
-            c.inward_nudge,
-            c.d_lambda,
-        ]
-        .into_iter()
-        .all(f64::is_finite)
-            && c.d_lambda > 0.0
-    }
-    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
-        crate::framework::guard_divergence_status(self)
-    }
-    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
-        crate::framework::apply_guard_recovery(self, action)
-    }
-    fn clamp_parameters(&mut self) -> bool {
-        FiniteStateGuard::clamp_parameters(self);
-        true
-    }
-    fn step_simulation(&mut self) {
-        self.advance_burst();
-    }
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.cfg).ok()
-    }
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        self.try_load_state(state)
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let s: BlackHoleGeodesicState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid Schwarzschild geodesic state: {e}"))?;
-        let valid_floats = [
-            (s.probe_b_over_rs, 0.3, 12.0),
-            (s.launch_x_over_rs, 5.0, 40.0),
-            (s.fan_half_span_over_rs, 0.0, 6.0),
-            (s.r0_over_rs, 1.6, 20.0),
-            (s.l_over_l_isco, 0.2, 2.0),
-            (s.inward_nudge, 0.0, 0.4),
-            (s.d_lambda, 0.005, 0.25),
-        ]
-        .into_iter()
-        .all(|(v, lo, hi)| v.is_finite() && (lo..=hi).contains(&v));
-        if !valid_floats
-            || !(1..=MAX_GEODESIC_TRAJECTORIES).contains(&s.ray_count)
-            || !(1..=32).contains(&s.substeps_per_frame)
-        {
-            return Err("Schwarzschild geodesic parameters out of valid physical bounds".into());
-        }
-        self.cfg = s;
-        self.rebuild_bundle(800);
-        Ok(())
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
-        if datasets.is_empty() {
-            self.collect_geodesic_datasets()
-        } else {
-            datasets
-        }
-    }
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         if !self.has_finite_parameters() {
@@ -396,6 +312,106 @@ impl InteractiveTool for BlackHoleGeodesicWorkbench {
             ui.label("Closed-form 4D Lorentzian connection tracing strong-field photon-sphere lensing and sub-ISCO relativistic plunges.");
             self.render_main_plot(ui);
         });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for BlackHoleGeodesicWorkbench {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for BlackHoleGeodesicWorkbench {
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+    fn state_bounds(&self) -> ToolStateBounds {
+        ToolStateBounds::default()
+    }
+    fn has_finite_parameters(&self) -> bool {
+        let c = &self.cfg;
+        [
+            c.probe_b_over_rs,
+            c.launch_x_over_rs,
+            c.fan_half_span_over_rs,
+            c.r0_over_rs,
+            c.l_over_l_isco,
+            c.inward_nudge,
+            c.d_lambda,
+        ]
+        .into_iter()
+        .all(f64::is_finite)
+            && c.d_lambda > 0.0
+    }
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
+    }
+    fn clamp_parameters(&mut self) -> bool {
+        FiniteStateGuard::clamp_parameters(self);
+        true
+    }
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.cfg).ok()
+    }
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
+        crate::framework::ToolPersistence::try_load_state(self, state)
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
+        let s: BlackHoleGeodesicState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid Schwarzschild geodesic state: {e}"))?;
+        let valid_floats = [
+            (s.probe_b_over_rs, 0.3, 12.0),
+            (s.launch_x_over_rs, 5.0, 40.0),
+            (s.fan_half_span_over_rs, 0.0, 6.0),
+            (s.r0_over_rs, 1.6, 20.0),
+            (s.l_over_l_isco, 0.2, 2.0),
+            (s.inward_nudge, 0.0, 0.4),
+            (s.d_lambda, 0.005, 0.25),
+        ]
+        .into_iter()
+        .all(|(v, lo, hi)| v.is_finite() && (lo..=hi).contains(&v));
+        if !valid_floats
+            || !(1..=MAX_GEODESIC_TRAJECTORIES).contains(&s.ray_count)
+            || !(1..=32).contains(&s.substeps_per_frame)
+        {
+            return Err("Schwarzschild geodesic parameters out of valid physical bounds".into());
+        }
+        self.cfg = s;
+        self.rebuild_bundle(800);
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolExporter for BlackHoleGeodesicWorkbench {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let datasets = egui_plot::get_last_plot_datasets();
+        if datasets.is_empty() {
+            self.collect_geodesic_datasets()
+        } else {
+            datasets
+        }
+    }
+}
+
+impl crate::framework::ToolStepping for BlackHoleGeodesicWorkbench {
+    fn step_simulation(&mut self) {
+        self.advance_burst();
     }
 }
 

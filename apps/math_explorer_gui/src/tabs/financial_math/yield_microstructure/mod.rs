@@ -325,9 +325,26 @@ impl InteractiveTool for YieldMicrostructureTool {
     fn domain(&self) -> &'static str {
         "financial_math"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
     }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for YieldMicrostructureTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for YieldMicrostructureTool {
     fn has_finite_parameters(&self) -> bool {
         self.short_rate.is_finite()
             && self.kappa.is_finite()
@@ -335,6 +352,38 @@ impl InteractiveTool for YieldMicrostructureTool {
             && self.hawkes_alpha.is_finite()
             && self.risk_aversion.is_finite()
     }
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            (
+                self.short_rate,
+                self.kappa,
+                self.theta,
+                self.rate_sigma,
+                self.hw_long_forward,
+                self.hawkes_mu,
+                self.hawkes_alpha,
+            ),
+            (
+                self.hawkes_beta,
+                self.risk_aversion,
+                self.mid_vol,
+                self.arrival_kappa,
+                self.horizon,
+                self.initial_shares,
+                self.seed,
+            ),
+        ))
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.save_state_json()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_state_json(state)
+    }
+}
+
+impl crate::framework::ToolAtlasProvider for YieldMicrostructureTool {
     fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
         YIELD_MICRO_ATLAS_AXIS_PAIRS
     }
@@ -368,6 +417,9 @@ impl InteractiveTool for YieldMicrostructureTool {
         }
         self.recompute();
     }
+}
+
+impl crate::framework::ToolChallengeHost for YieldMicrostructureTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         vec![
             ("feller_ratio", self.feller_ratio),
@@ -376,43 +428,17 @@ impl InteractiveTool for YieldMicrostructureTool {
             ("mm_final_pnl", self.mm_summary.final_pnl),
         ]
     }
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&(
-            (
-                self.short_rate,
-                self.kappa,
-                self.theta,
-                self.rate_sigma,
-                self.hw_long_forward,
-                self.hawkes_mu,
-                self.hawkes_alpha,
-            ),
-            (
-                self.hawkes_beta,
-                self.risk_aversion,
-                self.mid_vol,
-                self.arrival_kappa,
-                self.horizon,
-                self.initial_shares,
-                self.seed,
-            ),
-        ))
-    }
+}
 
-    fn save_state(&self) -> Option<String> {
-        self.save_state_json()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_state_json(state)
+impl crate::framework::ToolExporter for YieldMicrostructureTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
-    }
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
     }
 }
 

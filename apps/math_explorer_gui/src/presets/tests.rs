@@ -1,5 +1,7 @@
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::ToolStateBounds;
+use std::sync::mpsc::channel;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -273,15 +275,15 @@ fn test_preset_dialog_poll_pending_import_export_and_cancel_cleanup() {
     .unwrap();
 
     let mut dialog = PresetDialogState {
-        import_rx: None,
-        export_rx: None,
+        import_rx: crate::web_io::FileDialogChannel::new(),
+        export_rx: crate::web_io::FileDialogChannel::new(),
         toast_error: Some("Previous warning".to_string()),
         toast_info: None,
     };
 
     // Simulate export completion over channel
     let (exp_tx, exp_rx) = channel();
-    dialog.export_rx = Some(exp_rx);
+    dialog.export_rx.attach(exp_rx);
     exp_tx
         .send(Ok("test_domain_preset.json".to_string()))
         .unwrap();
@@ -293,7 +295,7 @@ fn test_preset_dialog_poll_pending_import_export_and_cancel_cleanup() {
     );
 
     let (tx, rx) = channel();
-    dialog.import_rx = Some(rx);
+    dialog.import_rx.attach(rx);
     tx.send(Ok(("custom_preset.json".to_string(), exported)))
         .unwrap();
 
@@ -313,15 +315,15 @@ fn test_preset_dialog_poll_pending_import_export_and_cancel_cleanup() {
         dialog.toast_info.as_deref(),
         Some("Loaded preset from custom_preset.json")
     );
-    assert!(dialog.import_rx.is_none());
+    assert!(!dialog.import_rx.is_pending());
 
     // Simulate user canceling the browser file picker (sender dropped)
     let (cancel_tx, cancel_rx) = channel::<Result<(String, String), String>>();
-    dialog.import_rx = Some(cancel_rx);
+    dialog.import_rx.attach(cancel_rx);
     drop(cancel_tx);
 
     assert!(!dialog.poll_pending_import(|_| Ok(())));
-    assert!(dialog.import_rx.is_none());
+    assert!(!dialog.import_rx.is_pending());
     assert!(dialog.toast_error.is_none());
 }
 
@@ -337,7 +339,7 @@ fn test_preset_dialog_poll_pending_import_with_interactive_tool_and_read_error()
     let valid_json = tool.export_preset_json().unwrap();
     let mut dialog = PresetDialogState::default();
     let (tx, rx) = channel();
-    dialog.import_rx = Some(rx);
+    dialog.import_rx.attach(rx);
     tx.send(Ok(("lorenz_preset.json".to_string(), valid_json)))
         .unwrap();
 
@@ -347,11 +349,11 @@ fn test_preset_dialog_poll_pending_import_with_interactive_tool_and_read_error()
         dialog.toast_info.as_deref(),
         Some("Loaded preset from lorenz_preset.json")
     );
-    assert!(dialog.import_rx.is_none());
+    assert!(!dialog.import_rx.is_pending());
 
     // Simulate FileReader error over channel
     let (err_tx, err_rx) = channel();
-    dialog.import_rx = Some(err_rx);
+    dialog.import_rx.attach(err_rx);
     err_tx
         .send(Err("Browser failed to read selected file".to_string()))
         .unwrap();
@@ -364,10 +366,10 @@ fn test_preset_dialog_poll_pending_import_with_interactive_tool_and_read_error()
 
     // Simulate cancel on poll_pending_import
     let (cancel_tx, cancel_rx) = channel::<Result<(String, String), String>>();
-    dialog.import_rx = Some(cancel_rx);
+    dialog.import_rx.attach(cancel_rx);
     drop(cancel_tx);
     assert!(!dialog.poll_pending_import(|json_str| tool.import_preset_json(json_str)));
-    assert!(dialog.import_rx.is_none());
+    assert!(!dialog.import_rx.is_pending());
 }
 
 #[test]
@@ -380,7 +382,7 @@ fn test_preset_dialog_invalid_json_and_export_error_toasts() {
 
     // Invalid JSON over import channel preserves tool state and sets toast_error
     let (bad_tx, bad_rx) = channel();
-    dialog.import_rx = Some(bad_rx);
+    dialog.import_rx.attach(bad_rx);
     bad_tx
         .send(Ok(("corrupt.json".to_string(), "{ malformed".to_string())))
         .unwrap();
@@ -407,7 +409,7 @@ fn test_preset_dialog_invalid_json_and_export_error_toasts() {
 
     // Export error over channel sets toast_error, and export cancel clears export_rx quietly
     let (exp_err_tx, exp_err_rx) = channel();
-    dialog.export_rx = Some(exp_err_rx);
+    dialog.export_rx.attach(exp_err_rx);
     exp_err_tx
         .send(Err("Browser window is unavailable".to_string()))
         .unwrap();
@@ -419,10 +421,10 @@ fn test_preset_dialog_invalid_json_and_export_error_toasts() {
 
     dialog.toast_error = None;
     let (exp_cancel_tx, exp_cancel_rx) = channel::<Result<String, String>>();
-    dialog.export_rx = Some(exp_cancel_rx);
+    dialog.export_rx.attach(exp_cancel_rx);
     drop(exp_cancel_tx);
     dialog.poll_export();
-    assert!(dialog.export_rx.is_none());
+    assert!(!dialog.export_rx.is_pending());
     assert!(dialog.toast_error.is_none());
 }
 
@@ -431,12 +433,12 @@ fn test_poll_pending_import_keeps_receivers_while_channels_empty() {
     let mut dialog = PresetDialogState::default();
     let (_imp_tx, imp_rx) = channel::<Result<(String, String), String>>();
     let (_exp_tx, exp_rx) = channel::<Result<String, String>>();
-    dialog.import_rx = Some(imp_rx);
-    dialog.export_rx = Some(exp_rx);
+    dialog.import_rx.attach(imp_rx);
+    dialog.export_rx.attach(exp_rx);
 
     assert!(!dialog.poll_pending_import(|_| Ok(())));
-    assert!(dialog.import_rx.is_some());
-    assert!(dialog.export_rx.is_some());
+    assert!(dialog.import_rx.is_pending());
+    assert!(dialog.export_rx.is_pending());
     assert!(dialog.toast_info.is_none());
     assert!(dialog.toast_error.is_none());
 }
@@ -466,7 +468,7 @@ fn test_morphogenesis_tool_shares_poll_pending_import_lifecycle() {
 
     let mut dialog = PresetDialogState::default();
     let (tx, rx) = channel();
-    dialog.import_rx = Some(rx);
+    dialog.import_rx.attach(rx);
     tx.send(Ok(("morphogenesis_preset.json".to_string(), exported)))
         .unwrap();
 

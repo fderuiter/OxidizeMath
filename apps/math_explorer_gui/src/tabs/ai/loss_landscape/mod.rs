@@ -23,6 +23,7 @@ mod wasm_tests;
 pub use data::{LossMetric, TargetDataMode};
 pub use presets::PredictorMode;
 
+use crate::framework::InteractiveToolExt;
 use crate::camera::Camera3D;
 use crate::framework::{
     enforce_ordered_drag_range, InteractionContext, InteractiveTool, MathExpressionInputBar,
@@ -324,6 +325,65 @@ impl InteractiveTool for LossLandscapeTool {
         "ai"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        if self.is_playing && self.has_finite_parameters() {
+            self.step_simulation();
+            parent_ui.ctx().request_repaint();
+        }
+        self.draw_controls(parent_ui);
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            if !self.has_finite_parameters() {
+                return;
+            }
+            self.ensure_surface_cache();
+            match self.view_mode {
+                LandscapeViewMode::View3D => self.show_3d_arena(ui),
+                LandscapeViewMode::Contour2D => self.show_2d_contours(ui),
+            }
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for LossLandscapeTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for LossLandscapeTool {
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        let Some(pos) = ctx.pointer_pos else {
+            return;
+        };
+        let wb = self.pointer_to_wb(ctx.response.rect, pos);
+        if let Some(prev) = self.last_brush_wb {
+            if (wb[0] - prev[0]).hypot(wb[1] - prev[1]) < 0.02 {
+                return;
+            }
+        }
+        let amp = if ctx.modifiers.alt {
+            -self.sculpt_amplitude
+        } else {
+            self.sculpt_amplitude
+        };
+        push_sculpt_bump(
+            &mut self.sculpt_bumps,
+            SculptBump::new(wb[0], wb[1], amp, self.sculpt_sigma),
+        );
+        self.last_brush_wb = Some(wb);
+    }
+}
+
+impl crate::framework::ToolPersistence for LossLandscapeTool {
     fn has_finite_parameters(&self) -> bool {
         self.w_min.is_finite()
             && self.w_max.is_finite()
@@ -397,28 +457,28 @@ impl InteractiveTool for LossLandscapeTool {
         true
     }
 
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        let Some(pos) = ctx.pointer_pos else {
-            return;
-        };
-        let wb = self.pointer_to_wb(ctx.response.rect, pos);
-        if let Some(prev) = self.last_brush_wb {
-            if (wb[0] - prev[0]).hypot(wb[1] - prev[1]) < 0.02 {
-                return;
-            }
-        }
-        let amp = if ctx.modifiers.alt {
-            -self.sculpt_amplitude
-        } else {
-            self.sculpt_amplitude
-        };
-        push_sculpt_bump(
-            &mut self.sculpt_bumps,
-            SculptBump::new(wb[0], wb[1], amp, self.sculpt_sigma),
-        );
-        self.last_brush_wb = Some(wb);
+    fn state_revision(&self) -> u64 {
+        persistence::state_revision(self)
+    }
+    fn save_state(&self) -> Option<String> {
+        persistence::save_tool_state(self)
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        persistence::try_load_tool_state(self, state)
+    }
+}
+
+impl crate::framework::ToolExporter for LossLandscapeTool {
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.resolve_export_datasets_2d()
     }
 
+    fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
+        self.resolve_export_datasets_3d()
+    }
+}
+
+impl crate::framework::ToolStepping for LossLandscapeTool {
     fn step_simulation(&mut self) {
         if self.has_finite_parameters() {
             let bounds = self.domain_bounds();
@@ -435,50 +495,6 @@ impl InteractiveTool for LossLandscapeTool {
             self.arena.step_once(&self.arena_config, eval, bounds);
             self.box_barrier.project_arena_racers(&mut self.arena, eval);
         }
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.resolve_export_datasets_2d()
-    }
-
-    fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        self.resolve_export_datasets_3d()
-    }
-
-    fn state_revision(&self) -> u64 {
-        persistence::state_revision(self)
-    }
-    fn save_state(&self) -> Option<String> {
-        persistence::save_tool_state(self)
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        persistence::try_load_tool_state(self, state)
-    }
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if self.is_playing && self.has_finite_parameters() {
-            self.step_simulation();
-            parent_ui.ctx().request_repaint();
-        }
-        self.draw_controls(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            if !self.has_finite_parameters() {
-                return;
-            }
-            self.ensure_surface_cache();
-            match self.view_mode {
-                LandscapeViewMode::View3D => self.show_3d_arena(ui),
-                LandscapeViewMode::Contour2D => self.show_2d_contours(ui),
-            }
-        });
     }
 }
 

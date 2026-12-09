@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner, TimelineMetadata};
 use crate::framework::{InteractiveTool, PlaybackTransport};

@@ -2,6 +2,7 @@
 
 // [cite:battery_degradation]
 
+use crate::framework::InteractiveToolExt;
 use super::io::{parse_calibration_csv, MAX_CALIBRATION_CSV_ROWS};
 use super::*;
 use crate::framework::InteractiveTool;
@@ -185,12 +186,12 @@ fn test_capacity_fade_deferred_png_export_and_residuals_view() {
     };
     let _ = ctx.run(raw, |ctx| {
         egui_plot::clear_last_plot_datasets();
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Png);
         fw.show(ctx, "capacity_fade_export_test");
     });
     let png = fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .expect("PNG exported");

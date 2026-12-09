@@ -6,6 +6,7 @@
 #[path = "volume_glm.rs"]
 mod volume_glm;
 
+use crate::framework::InteractiveToolExt;
 use super::CorticalMorphometryTool;
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 use crate::framework::InteractiveTool;

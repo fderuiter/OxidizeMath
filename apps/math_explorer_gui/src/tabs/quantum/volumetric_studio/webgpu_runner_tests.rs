@@ -1,6 +1,7 @@
 //! Host and headless Chromium (`wasm32`) tests for [`super::WebGpuVolumetricRunner`] and
 //! [`super::super::compute_wgsl`].
 
+use crate::framework::InteractiveToolExt;
 use super::webgpu_buffers::{
     build_extract_spec, map_nearest_index_wgsl, simulate_wgsl_extract_into,
 };

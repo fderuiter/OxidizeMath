@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{
     AbsorptionMode, EntityMode, PharmacokineticsTool, ReleaseMode, MAX_DOSES, MAX_DOSE_MG,
     MAX_HORIZON_H, MAX_INTERVAL_H, MAX_KA, MAX_KE, MAX_LAG_H, MAX_MEC, MAX_MTC, MAX_SAMPLE_POINTS,

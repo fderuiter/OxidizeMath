@@ -277,15 +277,28 @@ impl InteractiveTool for RiemannIntegrationTool {
     fn domain(&self) -> &'static str {
         "analysis"
     }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot_with_code()
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        if self.draw_controls(parent_ui) {
+            self.recalculate();
+        }
+        self.draw_plot(parent_ui);
     }
 
-    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
-        self.build_code_artifact()
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
     }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
 
+impl crate::framework::ToolCapabilitiesMut for RiemannIntegrationTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for RiemannIntegrationTool {
     fn has_finite_parameters(&self) -> bool {
         self.min_x.is_finite()
             && self.max_x.is_finite()
@@ -362,20 +375,15 @@ impl InteractiveTool for RiemannIntegrationTool {
         self.recalculate();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for RiemannIntegrationTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot_with_code()
     }
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if self.draw_controls(parent_ui) {
-            self.recalculate();
-        }
-        self.draw_plot(parent_ui);
+
+    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
+        self.build_code_artifact()
     }
 }
 

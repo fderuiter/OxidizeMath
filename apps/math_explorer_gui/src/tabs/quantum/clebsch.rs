@@ -93,49 +93,6 @@ impl InteractiveTool for ClebschGordanTool {
         "quantum"
     }
 
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&(self.j1, self.m1, self.j2, self.m2, self.j, self.m))
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&ClebschGordanState {
-            j1: self.j1,
-            m1: self.m1,
-            j2: self.j2,
-            m2: self.m2,
-            j: self.j,
-            m: self.m,
-        })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let parsed: ClebschGordanState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid Clebsch-Gordan state: {e}"))?;
-        if ![
-            parsed.j1, parsed.m1, parsed.j2, parsed.m2, parsed.j, parsed.m,
-        ]
-        .iter()
-        .all(|v| v.is_finite())
-            || !(0.0..=10.0).contains(&parsed.j1)
-            || !(-10.0..=10.0).contains(&parsed.m1)
-            || !(0.0..=10.0).contains(&parsed.j2)
-            || !(-10.0..=10.0).contains(&parsed.m2)
-            || !(0.0..=20.0).contains(&parsed.j)
-            || !(-20.0..=20.0).contains(&parsed.m)
-        {
-            return Err("Clebsch-Gordan quantum numbers out of bounds".into());
-        }
-        self.j1 = parsed.j1;
-        self.m1 = parsed.m1;
-        self.j2 = parsed.j2;
-        self.m2 = parsed.m2;
-        self.j = parsed.j;
-        self.m = parsed.m;
-        self.calculate();
-        Ok(())
-    }
-
     #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "clebsch_controls");
@@ -277,6 +234,65 @@ impl InteractiveTool for ClebschGordanTool {
         });
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for ClebschGordanTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for ClebschGordanTool {
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(self.j1, self.m1, self.j2, self.m2, self.j, self.m))
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&ClebschGordanState {
+            j1: self.j1,
+            m1: self.m1,
+            j2: self.j2,
+            m2: self.m2,
+            j: self.j,
+            m: self.m,
+        })
+        .ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let parsed: ClebschGordanState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid Clebsch-Gordan state: {e}"))?;
+        if ![
+            parsed.j1, parsed.m1, parsed.j2, parsed.m2, parsed.j, parsed.m,
+        ]
+        .iter()
+        .all(|v| v.is_finite())
+            || !(0.0..=10.0).contains(&parsed.j1)
+            || !(-10.0..=10.0).contains(&parsed.m1)
+            || !(0.0..=10.0).contains(&parsed.j2)
+            || !(-10.0..=10.0).contains(&parsed.m2)
+            || !(0.0..=20.0).contains(&parsed.j)
+            || !(-20.0..=20.0).contains(&parsed.m)
+        {
+            return Err("Clebsch-Gordan quantum numbers out of bounds".into());
+        }
+        self.j1 = parsed.j1;
+        self.m1 = parsed.m1;
+        self.j2 = parsed.j2;
+        self.m2 = parsed.m2;
+        self.j = parsed.j;
+        self.m = parsed.m;
+        self.calculate();
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolChallengeHost for ClebschGordanTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         let amp = if self.result.is_finite() {
             self.result

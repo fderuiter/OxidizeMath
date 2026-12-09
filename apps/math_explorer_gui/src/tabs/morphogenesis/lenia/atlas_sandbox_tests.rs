@@ -4,6 +4,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::atlas::{
     gaussian_vacuum_boundary_slope, LeniaRegime, LeniaSpectralCartographer, WASHOUT_MASS_THRESHOLD,
 };

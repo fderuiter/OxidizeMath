@@ -349,52 +349,6 @@ impl InteractiveTool for FractranMachineTool {
     fn domain(&self) -> &'static str {
         "number_theory"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        build_export_datasets(&self.vm, &self.registers, &self.primes_found)
-    }
-
-    fn step_simulation(&mut self) {
-        let _ = self.step_once();
-    }
-
-    fn state_revision(&self) -> u64 {
-        use std::hash::{Hash, Hasher};
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        (self.preset, &self.fractions_input, self.initial_value).hash(&mut h);
-        (self.steps_per_frame, self.stop_on_power_of_two).hash(&mut h);
-        h.finish().max(1)
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&FractranMachineState {
-            preset: self.preset,
-            fractions_input: self.fractions_input.clone(),
-            initial_value: self.initial_value,
-            steps_per_frame: self.steps_per_frame,
-            stop_on_power_of_two: self.stop_on_power_of_two,
-        })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let parsed: FractranMachineState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid FRACTRAN state: {e}"))?;
-        if parsed.fractions_input.len() > MAX_FRACTIONS_INPUT_BYTES {
-            return Err("FRACTRAN fractions_input exceeds byte limit".to_string());
-        }
-        if !(1..=MAX_STEPS_PER_FRAME).contains(&parsed.steps_per_frame) {
-            return Err("steps_per_frame out of bounds (1..=512)".to_string());
-        }
-        self.compile_and_install(parsed.preset, &parsed.fractions_input, parsed.initial_value)?;
-        self.steps_per_frame = parsed.steps_per_frame;
-        self.stop_on_power_of_two = parsed.stop_on_power_of_two;
-        Ok(())
-    }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.advance_playback_frame(ui.ctx());
@@ -431,6 +385,72 @@ impl InteractiveTool for FractranMachineTool {
                 draw_trace_inspector(ui, &self.trace);
             });
         });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for FractranMachineTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for FractranMachineTool {
+    fn state_revision(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (self.preset, &self.fractions_input, self.initial_value).hash(&mut h);
+        (self.steps_per_frame, self.stop_on_power_of_two).hash(&mut h);
+        h.finish().max(1)
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&FractranMachineState {
+            preset: self.preset,
+            fractions_input: self.fractions_input.clone(),
+            initial_value: self.initial_value,
+            steps_per_frame: self.steps_per_frame,
+            stop_on_power_of_two: self.stop_on_power_of_two,
+        })
+        .ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        let parsed: FractranMachineState =
+            serde_json::from_str(state).map_err(|e| format!("Invalid FRACTRAN state: {e}"))?;
+        if parsed.fractions_input.len() > MAX_FRACTIONS_INPUT_BYTES {
+            return Err("FRACTRAN fractions_input exceeds byte limit".to_string());
+        }
+        if !(1..=MAX_STEPS_PER_FRAME).contains(&parsed.steps_per_frame) {
+            return Err("steps_per_frame out of bounds (1..=512)".to_string());
+        }
+        self.compile_and_install(parsed.preset, &parsed.fractions_input, parsed.initial_value)?;
+        self.steps_per_frame = parsed.steps_per_frame;
+        self.stop_on_power_of_two = parsed.stop_on_power_of_two;
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolExporter for FractranMachineTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        build_export_datasets(&self.vm, &self.registers, &self.primes_found)
+    }
+}
+
+impl crate::framework::ToolStepping for FractranMachineTool {
+    fn step_simulation(&mut self) {
+        let _ = self.step_once();
     }
 }
 

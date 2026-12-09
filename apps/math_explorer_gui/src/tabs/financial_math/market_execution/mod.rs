@@ -108,6 +108,23 @@ impl InteractiveTool for MarketExecutionTool {
         self
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        ui::render_execution_tool(self, ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for MarketExecutionTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for MarketExecutionTool {
     fn has_finite_parameters(&self) -> bool {
         [
             self.budget,
@@ -246,10 +263,6 @@ impl InteractiveTool for MarketExecutionTool {
         self.hedge_use_target_floor = s.hedge_use_target_floor;
         self.hedge_target_floor = s.hedge_target_floor;
         Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        ui::render_execution_tool(self, ui);
     }
 }
 

@@ -361,6 +361,26 @@ impl InteractiveTool for PopulationStructureTool {
         &self.theory
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        super::views::render_tool_inside(self, ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for PopulationStructureTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for PopulationStructureTool {
     fn state_bounds(&self) -> ToolStateBounds {
         CANNIBALISM_STATE_BOUNDS
     }
@@ -403,7 +423,9 @@ impl InteractiveTool for PopulationStructureTool {
         }
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for PopulationStructureTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -440,17 +462,10 @@ impl InteractiveTool for PopulationStructureTool {
             None
         }
     }
+}
 
+impl crate::framework::ToolStepping for PopulationStructureTool {
     fn step_simulation(&mut self) {
         self.advance_one_step();
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        super::views::render_tool_inside(self, ui);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
     }
 }

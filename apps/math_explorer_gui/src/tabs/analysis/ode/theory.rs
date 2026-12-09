@@ -2,6 +2,7 @@
 
 //! Scientific metadata (`TheoryDescribable`) and `StarterGallery` registrations for [`OdeSolverTool`].
 
+use crate::framework::InteractiveToolExt;
 use super::OdeSolverTool;
 use crate::presets::OdePreset;
 use scientific_metadata::theory::ParameterConstraint;

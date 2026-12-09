@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{MathExplorerApp, ViewportLayout};
 use crate::framework::InteractiveTool;
 use crate::tabs::chaos::attractors::AttractorPlotter;

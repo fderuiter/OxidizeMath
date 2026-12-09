@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::budget::{
     MAX_ODE_COMPARISON_SYNC_INSTRUCTIONS, MAX_ODE_SYNC_INSTRUCTIONS, MIN_ODE_BUDGET_STEPS,
 };

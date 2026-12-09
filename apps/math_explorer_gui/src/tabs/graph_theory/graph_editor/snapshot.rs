@@ -222,7 +222,7 @@ impl GraphEditorTool {
     }
 
     pub(crate) fn load_serialized_state(&mut self, state: &str) -> Result<(), String> {
-        crate::framework::InteractiveTool::state_bounds(self).validate_json(state)?;
+        crate::framework::InteractiveToolExt::state_bounds(self).validate_json(state)?;
         let loaded: SerializedGraphState =
             serde_json::from_str(state).map_err(|e| format!("Invalid graph state: {e}"))?;
         loaded.validate()?;

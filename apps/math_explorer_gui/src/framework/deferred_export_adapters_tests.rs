@@ -22,7 +22,7 @@ fn run_export_frame(fw: &mut SimulationFramework, format: ExportFormat) {
     };
     let _ = ctx.run(raw_input.clone(), |ctx| {
         egui_plot::clear_last_plot_datasets();
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(format);
         fw.show(ctx, "adapter_export_test");
     });
@@ -42,9 +42,9 @@ fn run_export_frame(fw: &mut SimulationFramework, format: ExportFormat) {
 
 fn verify_visual_tool_figure_exports(id: &str, fw: &mut SimulationFramework, png_out: &str) {
     run_export_frame(fw, ExportFormat::Png);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let png = fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .clone()
         .unwrap_or_else(|| panic!("Missing PNG for {id}"));
@@ -63,18 +63,18 @@ fn verify_visual_tool_figure_exports(id: &str, fw: &mut SimulationFramework, png
     );
 
     run_export_frame(fw, ExportFormat::Svg);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let svg = fw
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing SVG for {id}"));
     assert!(svg.contains("<svg") && svg.len() > 250);
 
     run_export_frame(fw, ExportFormat::Gif);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let gif = fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .unwrap_or_else(|| panic!("Missing GIF for {id}"));
@@ -88,9 +88,9 @@ fn verify_visual_tool_dataset_exports(
 ) {
     let ctx = egui::Context::default();
     run_export_frame(fw, ExportFormat::Csv);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let csv = fw
-        .export_queue
+        .export.queue
         .last_exported_content
         .clone()
         .unwrap_or_else(|| panic!("Missing CSV for {id}"));
@@ -110,16 +110,16 @@ fn verify_visual_tool_dataset_exports(
 
     fw.queue_clipboard_export();
     fw.dispatch_pending_exports_with_ctx(&ctx);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert_eq!(
-        fw.export_queue.last_clipboard_content.as_deref(),
+        fw.export.queue.last_clipboard_content.as_deref(),
         Some(csv.as_str())
     );
 
     run_export_frame(fw, ExportFormat::Json);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let json = fw
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing JSON for {id}"));
@@ -175,9 +175,9 @@ fn test_visual_non_figure_tools_png_svg_gif_csv_clipboard_json_and_ply() {
             "{id} must support figure+dataset"
         );
         let mut fw = SimulationFramework::new("__adapter_visual__");
-        fw.export_options.width = 480;
-        fw.export_options.height = 320;
-        fw.export_gif_frames = 4;
+        fw.export.options.width = 480;
+        fw.export.options.height = 320;
+        fw.export.gif_frames = 4;
         fw.active_tool = Some(tool);
 
         verify_visual_tool_figure_exports(id, &mut fw, png_out);
@@ -185,9 +185,9 @@ fn test_visual_non_figure_tools_png_svg_gif_csv_clipboard_json_and_ply() {
 
         if id == "Gaussian Splatting" {
             run_export_frame(&mut fw, ExportFormat::Ply);
-            assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+            assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
             let ply = fw
-                .export_queue
+                .export.queue
                 .last_exported_bytes
                 .as_deref()
                 .expect("Gaussian Splatting PLY bytes");
@@ -213,9 +213,9 @@ fn test_all_eight_raster_tools_bounded_matrix_csv_clipboard_and_json() {
         let mut fw = SimulationFramework::new("__adapter_raster__");
         fw.active_tool = Some(build_tool(id));
         run_export_frame(&mut fw, ExportFormat::Csv);
-        assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let csv = fw
-            .export_queue
+            .export.queue
             .last_exported_content
             .clone()
             .unwrap_or_else(|| panic!("Missing CSV for {id}"));
@@ -227,13 +227,13 @@ fn test_all_eight_raster_tools_bounded_matrix_csv_clipboard_and_json() {
 
         fw.queue_clipboard_export();
         fw.dispatch_pending_exports_with_ctx(&ctx);
-        assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
-        assert!(fw.export_queue.last_clipboard_content.is_some());
+        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
+        assert!(fw.export.queue.last_clipboard_content.is_some());
 
         run_export_frame(&mut fw, ExportFormat::Json);
-        assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let json = fw
-            .export_queue
+            .export.queue
             .last_exported_content
             .as_deref()
             .expect("raster JSON");
@@ -248,7 +248,7 @@ fn test_all_eight_raster_tools_bounded_matrix_csv_clipboard_and_json() {
     forked_fw.active_tool = Some(Box::new(morpho));
     run_export_frame(&mut forked_fw, ExportFormat::Csv);
     let forked_csv = forked_fw
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .expect("forked Morphogenesis CSV");
@@ -271,9 +271,9 @@ fn test_analytical_calculators_dataset_only_starter_and_invalid_input_guards() {
         fw.active_tool = Some(tool);
 
         run_export_frame(&mut fw, ExportFormat::Csv);
-        assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let csv = fw
-            .export_queue
+            .export.queue
             .last_exported_content
             .clone()
             .expect("calculator CSV");
@@ -281,13 +281,13 @@ fn test_analytical_calculators_dataset_only_starter_and_invalid_input_guards() {
 
         fw.queue_clipboard_export();
         fw.dispatch_pending_exports_with_ctx(&ctx);
-        assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
-        assert_eq!(fw.export_queue.last_clipboard_content, Some(csv));
+        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
+        assert_eq!(fw.export.queue.last_clipboard_content, Some(csv));
 
         run_export_frame(&mut fw, ExportFormat::Json);
-        assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let json = fw
-            .export_queue
+            .export.queue
             .last_exported_content
             .as_deref()
             .expect("calculator JSON");
@@ -295,7 +295,7 @@ fn test_analytical_calculators_dataset_only_starter_and_invalid_input_guards() {
 
         for blocked in [ExportFormat::Png, ExportFormat::Svg] {
             run_export_frame(&mut fw, blocked);
-            assert_eq!(fw.export_status_severity, ExportStatusSeverity::Warning);
+            assert_eq!(fw.export.status_severity, ExportStatusSeverity::Warning);
         }
     }
 
@@ -305,12 +305,12 @@ fn test_analytical_calculators_dataset_only_starter_and_invalid_input_guards() {
     let mut invalid_fact = crate::tabs::number_theory::factorization::FactorizationTool::default();
     invalid_fact.set_test_input("not_an_integer");
     let mut bad_fw = SimulationFramework::new("__adapter_bad_fact__");
-    bad_fw.export_queue.destination_dir = Some(temp_dir.clone());
+    bad_fw.export.queue.destination_dir = Some(temp_dir.clone());
     bad_fw.active_tool = Some(Box::new(invalid_fact));
     run_export_frame(&mut bad_fw, ExportFormat::Csv);
-    assert_eq!(bad_fw.export_status_severity, ExportStatusSeverity::Error);
+    assert_eq!(bad_fw.export.status_severity, ExportStatusSeverity::Error);
     run_export_frame(&mut bad_fw, ExportFormat::Json);
-    assert_eq!(bad_fw.export_status_severity, ExportStatusSeverity::Error);
+    assert_eq!(bad_fw.export.status_severity, ExportStatusSeverity::Error);
     assert_eq!(std::fs::read_dir(&temp_dir).unwrap().count(), 0);
     let _ = std::fs::remove_dir_all(&temp_dir);
 }

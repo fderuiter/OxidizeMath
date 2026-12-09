@@ -2,6 +2,7 @@
 
 //! Side-panel controls, telemetry readouts, and sonification panel for [`super::RiemannianPdeStudio`].
 
+use crate::framework::InteractiveToolExt;
 use super::super::surface_brush::{BrushPolarity, ViewportBrushMode};
 use super::audio::synthesize_manifold_frame;
 use super::handoff::RiemannianPresetTarget;

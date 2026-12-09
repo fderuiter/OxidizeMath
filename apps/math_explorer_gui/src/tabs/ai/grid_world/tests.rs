@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::{BrushMode, BrushStroke, RasterBrushStroke};
 use crate::tabs::ai::rl_sculpt::RlOverlayMode;

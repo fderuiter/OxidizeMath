@@ -29,7 +29,6 @@ fn test_parse_check_security_args_flags_and_errors() {
 
 #[test]
 fn test_workspace_security_policy_lockfile_licenses_and_suite_discovery() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let ws_root = crate::manifest_cache::workspace_root_dir();
     let opts = SecurityGateOptions {
         skip_network: true,

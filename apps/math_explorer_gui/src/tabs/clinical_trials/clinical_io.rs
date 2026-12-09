@@ -5,10 +5,9 @@
 use crate::app::SemanticPalette;
 use crate::web_io::{
     sanitize_download_filename, spawn_open_file_dialog, spawn_save_as_file_dialog,
-    OpenDialogConfig, SaveAsDialogConfig,
+    FileDialogChannel, OpenDialogConfig, SaveAsDialogConfig,
 };
 use eframe::egui;
-use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 /// Standard open-file filter configuration for local HIPAA-safe CSV and TSV cohort files.
 pub const COHORT_OPEN_CONFIG: OpenDialogConfig = OpenDialogConfig {
@@ -21,8 +20,8 @@ pub const COHORT_OPEN_CONFIG: OpenDialogConfig = OpenDialogConfig {
 /// Non-blocking channel and ARIA status state for clinical cohort imports and report downloads.
 #[derive(Default)]
 pub struct ClinicalIoState {
-    open_rx: Option<Receiver<Result<(String, String), String>>>,
-    save_rx: Option<Receiver<Result<String, String>>>,
+    open_rx: FileDialogChannel<Result<(String, String), String>>,
+    save_rx: FileDialogChannel<Result<String, String>>,
     /// Latest success confirmation message, if any.
     pub status_info: Option<String>,
     /// Latest validation or I/O error message, if any.
@@ -46,46 +45,24 @@ impl ClinicalIoState {
 
     /// Polls any pending save-as dialog or browser download channel.
     pub fn poll_save(&mut self, artifact_label: &str) {
-        let Some(rx) = &self.save_rx else {
-            return;
-        };
-        match rx.try_recv() {
-            Ok(Ok(filename)) => {
-                self.save_rx = None;
-                self.record_info(format!("Saved {artifact_label} to {filename}"));
+        if let Some(outcome) = self.save_rx.poll() {
+            match outcome {
+                Ok(filename) => {
+                    self.record_info(format!("Saved {artifact_label} to {filename}"));
+                }
+                Err(err) => self.record_error(err),
             }
-            Ok(Err(err)) => {
-                self.save_rx = None;
-                self.record_error(err);
-            }
-            Err(TryRecvError::Disconnected) => {
-                self.save_rx = None;
-            }
-            Err(TryRecvError::Empty) => {}
         }
     }
 
     /// Polls any pending local file-open picker channel, returning `(filename, raw_text)`.
     pub fn poll_open(&mut self) -> Option<Result<(String, String), String>> {
-        let rx = self.open_rx.as_ref()?;
-        match rx.try_recv() {
-            Ok(outcome) => {
-                self.open_rx = None;
-                Some(outcome)
-            }
-            Err(TryRecvError::Disconnected) => {
-                self.open_rx = None;
-                None
-            }
-            Err(TryRecvError::Empty) => None,
-        }
+        self.open_rx.poll()
     }
 
     /// Opens a native `rfd` or browser `<input type="file">` picker for `.csv` / `.tsv` cohorts.
     pub fn trigger_open_cohort(&mut self) {
-        let (tx, rx) = channel();
-        self.open_rx = Some(rx);
-        spawn_open_file_dialog(tx, COHORT_OPEN_CONFIG, |path| {
+        spawn_open_file_dialog(self.open_rx.start(), COHORT_OPEN_CONFIG, |path| {
             sanitize_download_filename(&path.to_string_lossy(), "cohort.csv")
         });
     }
@@ -97,11 +74,13 @@ impl ClinicalIoState {
         default_filename: &str,
         content: String,
     ) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
-        spawn_save_as_file_dialog(tx, config, default_filename, content, |path, fallback| {
-            sanitize_download_filename(&path.to_string_lossy(), fallback)
-        });
+        spawn_save_as_file_dialog(
+            self.save_rx.start(),
+            config,
+            default_filename,
+            content,
+            |path, fallback| sanitize_download_filename(&path.to_string_lossy(), fallback),
+        );
     }
 
     /// Saves a Markdown clinical report or protocol card (`.md`).

@@ -295,47 +295,40 @@ impl InteractiveTool for ReplicatorDynamicsTool {
         "game_theory"
     }
 
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        if self.trajectory.is_empty() || self.mean_fitness_series.is_empty() {
-            return Vec::new();
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let ctx = parent_ui.ctx().clone();
+        self.sync_shared_topology(&ctx);
+        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
+            self.sync_spatial_from_bus(&ctx);
         }
-        let init_fit = self.mean_fitness_series.first().map_or(0.0, |p| p[1]);
-        let final_fit = self.mean_fitness_series.last().map_or(0.0, |p| p[1]);
-        let idx = if self.dt.is_finite() && self.dt > 0.0 && self.playback_time.is_finite() {
-            ((self.playback_time / self.dt).round().max(0.0) as usize)
-                .min(self.mean_fitness_series.len().saturating_sub(1))
-        } else {
-            0
-        };
-        let cur_fit = self.mean_fitness_series[idx][1];
-        let first_state = &self.trajectory[0].1;
-        let last_state = &self.trajectory[self.trajectory.len() - 1].1;
-        let x0_init = first_state.get(0).copied().unwrap_or(0.0);
-        let x0_final = last_state.get(0).copied().unwrap_or(0.0);
-        let x1_init = first_state.get(1).copied().unwrap_or(0.0);
-        let x1_final = last_state.get(1).copied().unwrap_or(0.0);
-        vec![
-            ("initial_mean_fitness", init_fit),
-            ("final_mean_fitness", final_fit),
-            ("current_mean_fitness", cur_fit),
-            ("fitness_change", final_fit - init_fit),
-            ("x0_initial", x0_init),
-            ("x0_final", x0_final),
-            ("x1_initial", x1_init),
-            ("x1_final", x1_final),
-            ("oscillation_span", self.compute_oscillation_span()),
-            (
-                "synced_bus_revision",
-                self.synced_bus_revision.unwrap_or(0) as f64,
-            ),
-            ("shared_mean_degree", self.shared_mean_degree.unwrap_or(0.0)),
-        ]
+        if self.is_playing && !self.trajectory.is_empty() {
+            let dt = f64::from(parent_ui.ctx().input(|i| i.stable_dt));
+            self.playback_time += dt * self.playback_speed;
+            if self.playback_time > self.time_horizon {
+                self.playback_time = 0.0;
+            }
+            parent_ui.ctx().request_repaint();
+        }
+
+        let panel_id = crate::framework::scoped_panel_id(parent_ui, "replicator_control_panel");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            self.show_settings_panel(ui);
+        });
+
+        self.show_bottom_panel(parent_ui);
+
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_trajectory_plot(ui);
+        });
     }
 
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callout_manager.sync_specs(callouts);
-    }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), any: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
 
+impl crate::framework::ToolCapabilitiesMut for ReplicatorDynamicsTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+
+impl crate::framework::ToolPersistence for ReplicatorDynamicsTool {
     fn has_finite_parameters(&self) -> bool {
         crate::presets::checked_ode_step_count(self.dt, self.time_horizon).is_some()
             && (1e-6..=5.0).contains(&self.dt)
@@ -387,16 +380,6 @@ impl InteractiveTool for ReplicatorDynamicsTool {
         .ok()
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.state_bounds().validate_json(state)?;
         let s: ReplicatorToolState = serde_json::from_str(state)
@@ -435,32 +418,48 @@ impl InteractiveTool for ReplicatorDynamicsTool {
         }
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let ctx = parent_ui.ctx().clone();
-        self.sync_shared_topology(&ctx);
-        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
-            self.sync_spatial_from_bus(&ctx);
+impl crate::framework::ToolChallengeHost for ReplicatorDynamicsTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        if self.trajectory.is_empty() || self.mean_fitness_series.is_empty() {
+            return Vec::new();
         }
-        if self.is_playing && !self.trajectory.is_empty() {
-            let dt = f64::from(parent_ui.ctx().input(|i| i.stable_dt));
-            self.playback_time += dt * self.playback_speed;
-            if self.playback_time > self.time_horizon {
-                self.playback_time = 0.0;
-            }
-            parent_ui.ctx().request_repaint();
-        }
+        let init_fit = self.mean_fitness_series.first().map_or(0.0, |p| p[1]);
+        let final_fit = self.mean_fitness_series.last().map_or(0.0, |p| p[1]);
+        let idx = if self.dt.is_finite() && self.dt > 0.0 && self.playback_time.is_finite() {
+            ((self.playback_time / self.dt).round().max(0.0) as usize)
+                .min(self.mean_fitness_series.len().saturating_sub(1))
+        } else {
+            0
+        };
+        let cur_fit = self.mean_fitness_series[idx][1];
+        let first_state = &self.trajectory[0].1;
+        let last_state = &self.trajectory[self.trajectory.len() - 1].1;
+        let x0_init = first_state.get(0).copied().unwrap_or(0.0);
+        let x0_final = last_state.get(0).copied().unwrap_or(0.0);
+        let x1_init = first_state.get(1).copied().unwrap_or(0.0);
+        let x1_final = last_state.get(1).copied().unwrap_or(0.0);
+        vec![
+            ("initial_mean_fitness", init_fit),
+            ("final_mean_fitness", final_fit),
+            ("current_mean_fitness", cur_fit),
+            ("fitness_change", final_fit - init_fit),
+            ("x0_initial", x0_init),
+            ("x0_final", x0_final),
+            ("x1_initial", x1_init),
+            ("x1_final", x1_final),
+            ("oscillation_span", self.compute_oscillation_span()),
+            (
+                "synced_bus_revision",
+                self.synced_bus_revision.unwrap_or(0) as f64,
+            ),
+            ("shared_mean_degree", self.shared_mean_degree.unwrap_or(0.0)),
+        ]
+    }
 
-        let panel_id = crate::framework::scoped_panel_id(parent_ui, "replicator_control_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            self.show_settings_panel(ui);
-        });
-
-        self.show_bottom_panel(parent_ui);
-
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_trajectory_plot(ui);
-        });
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callout_manager.sync_specs(callouts);
     }
 }
 

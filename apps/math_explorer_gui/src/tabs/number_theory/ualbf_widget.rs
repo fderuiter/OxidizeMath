@@ -44,16 +44,46 @@ impl InteractiveTool for UalbfWidget {
     fn name(&self) -> &'static str {
         "UALBF"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::dataset_only()
-    }
-    fn export_tables(&self) -> Vec<ExportTable> {
-        self.build_ualbf_tables()
-    }
     fn domain(&self) -> &'static str {
         "number_theory"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.heading("UALBF: Unified Algebraic-Lattice Bipartition Framework");
+            ui.label(
+                "A synthesis of ALCF and AMBS for proving lower bounds on quasiperfect numbers.",
+            );
+            ui.add_space(10.0);
+            self.render_parameters_group(ui);
+            ui.label(&self.status_message);
+            ui.add_space(6.0);
+            diagram::render_ualbf_bounds_diagram(
+                ui,
+                self.limit_p,
+                self.max_exponent,
+                self.stop_threshold_log,
+                self.result.as_ref(),
+                &mut self.selected_phase,
+            );
+            self.render_results_panel(ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for UalbfWidget {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for UalbfWidget {
     fn state_revision(&self) -> u64 {
         crate::framework::hash_state_revision(&(
             self.limit_p,
@@ -88,27 +118,14 @@ impl InteractiveTool for UalbfWidget {
         self.status_message = String::from("Ready. Configure parameters and click Run.");
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.heading("UALBF: Unified Algebraic-Lattice Bipartition Framework");
-            ui.label(
-                "A synthesis of ALCF and AMBS for proving lower bounds on quasiperfect numbers.",
-            );
-            ui.add_space(10.0);
-            self.render_parameters_group(ui);
-            ui.label(&self.status_message);
-            ui.add_space(6.0);
-            diagram::render_ualbf_bounds_diagram(
-                ui,
-                self.limit_p,
-                self.max_exponent,
-                self.stop_threshold_log,
-                self.result.as_ref(),
-                &mut self.selected_phase,
-            );
-            self.render_results_panel(ui);
-        });
+impl crate::framework::ToolExporter for UalbfWidget {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::dataset_only()
+    }
+    fn export_tables(&self) -> Vec<ExportTable> {
+        self.build_ualbf_tables()
     }
 }
 

@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 use super::export_ui::{export_action_button, wrapped_colored_label};

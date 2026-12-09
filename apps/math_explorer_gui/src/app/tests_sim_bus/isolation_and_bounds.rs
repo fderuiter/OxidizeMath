@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 #[cfg(feature = "pure_math")]
+use crate::framework::InteractiveToolExt;
 use super::{
     assign_pane_tool, pane_tool_mut, pane_tool_ref, run_app_frame, seed_two_community_bridge_graph,
 };

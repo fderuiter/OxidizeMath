@@ -386,10 +386,62 @@ impl InteractiveTool for PotentialFlowTool {
         "fluid_dynamics"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.high_contrast = crate::app::ThemeMode::from_visuals(ui.visuals())
+            == crate::app::ThemeMode::HighContrast;
+        self.reconcile_arrows();
+        self.ensure_contour_cache();
+        if self.dye_playing && self.show_dye_streaks {
+            let dt = ui
+                .ctx()
+                .input(|i| i.stable_dt.clamp(1.0 / 120.0, 0.05) as f64)
+                * self.dye_speed;
+            self.step_dye_tracers(dt);
+            ui.ctx().request_repaint();
+        }
+        self.draw_sidebar_controls(ui);
+        self.draw_wind_tunnel_canvas(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
+impl crate::framework::ToolCapabilitiesMut for PotentialFlowTool  { fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) } fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolInputTarget for PotentialFlowTool {
+    fn on_click(&mut self, ctx: &InteractionContext) {
+        self.handle_flow_click(ctx);
+    }
+
+    fn on_drag(&mut self, ctx: &InteractionContext) {
+        self.handle_flow_drag(ctx);
+    }
+
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        self.apply_flow_brush_context(ctx);
+    }
+
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.brush_kit.focused_plot_id()
+    }
+}
+impl crate::framework::ToolPersistence for PotentialFlowTool {
     fn state_revision(&self) -> u64 {
         self.compute_state_revision()
     }
 
+    fn has_finite_parameters(&self) -> bool {
+        self.check_finite_parameters()
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.save_state_json()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_state_json(state)
+    }
+}
+impl crate::framework::ToolChallengeHost for PotentialFlowTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         self.compute_aerodynamic_observables()
     }
@@ -397,7 +449,8 @@ impl InteractiveTool for PotentialFlowTool {
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.callout_manager.sync_specs(callouts);
     }
-
+}
+impl crate::framework::ToolExporter for PotentialFlowTool {
     fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
         crate::framework::ExportCapabilities::plot_with_shader()
     }
@@ -415,64 +468,10 @@ impl InteractiveTool for PotentialFlowTool {
     ) -> Result<String, String> {
         self.build_glsl_shader(dialect)
     }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.check_finite_parameters()
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.save_state_json()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_state_json(state)
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn on_click(&mut self, ctx: &InteractionContext) {
-        self.handle_flow_click(ctx);
-    }
-
-    fn on_drag(&mut self, ctx: &InteractionContext) {
-        self.handle_flow_drag(ctx);
-    }
-
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        self.apply_flow_brush_context(ctx);
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.brush_kit.focused_plot_id()
-    }
-
+}
+impl crate::framework::ToolStepping for PotentialFlowTool {
     fn step_simulation(&mut self) {
         self.step_dye_tracers(0.03 * self.dye_speed);
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.high_contrast = crate::app::ThemeMode::from_visuals(ui.visuals())
-            == crate::app::ThemeMode::HighContrast;
-        self.reconcile_arrows();
-        self.ensure_contour_cache();
-        if self.dye_playing && self.show_dye_streaks {
-            let dt = ui
-                .ctx()
-                .input(|i| i.stable_dt.clamp(1.0 / 120.0, 0.05) as f64)
-                * self.dye_speed;
-            self.step_dye_tracers(dt);
-            ui.ctx().request_repaint();
-        }
-        self.draw_sidebar_controls(ui);
-        self.draw_wind_tunnel_canvas(ui);
     }
 }
 

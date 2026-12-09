@@ -75,13 +75,13 @@ fn test_deferred_wgsl_compute_file_and_clipboard_exports_across_five_domain_tool
             fw.queue_export(ExportFormat::WgslCompute);
             fw.show(ctx, "compute_wgsl_file_audit");
         });
-        assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         assert_eq!(
-            fw.export_queue.last_exported_filename.as_deref(),
+            fw.export.queue.last_exported_filename.as_deref(),
             Some(expected_filename)
         );
         let file_wgsl = fw
-            .export_queue
+            .export.queue
             .last_exported_content
             .as_deref()
             .expect("compute wgsl content recorded");
@@ -91,9 +91,9 @@ fn test_deferred_wgsl_compute_file_and_clipboard_exports_across_five_domain_tool
             fw.queue_shader_clipboard_export(ExportFormat::WgslCompute);
             fw.show(ctx, "compute_wgsl_clip_audit");
         });
-        assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let clip_wgsl = fw
-            .export_queue
+            .export.queue
             .last_clipboard_content
             .as_deref()
             .expect("clipboard compute wgsl recorded");

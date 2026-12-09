@@ -29,7 +29,7 @@ fn run_deferred_export_frame(
     };
     let _ = ctx.run(raw_input, |ctx| {
         egui_plot::clear_last_plot_datasets();
-        framework.show_export_modal = open_modal;
+        framework.export.show_modal = open_modal;
         framework.queue_export(format);
         framework.show(ctx, "audit_framework");
     });
@@ -37,19 +37,19 @@ fn run_deferred_export_frame(
 
 fn verify_single_figure_tool(meta_name: &str, tool: Box<dyn InteractiveTool>) {
     let mut framework = SimulationFramework::new("__audit__");
-    framework.export_options.width = 320;
-    framework.export_options.height = 240;
+    framework.export.options.width = 320;
+    framework.export.options.height = 240;
     framework.active_tool = Some(tool);
 
     run_deferred_export_frame(&mut framework, ExportFormat::Png, true);
     assert_eq!(
-        framework.export_status_severity,
+        framework.export.status_severity,
         ExportStatusSeverity::Success,
         "Deferred modal PNG failed for {meta_name}: {:?}",
-        framework.export_status_message
+        framework.export.status_message
     );
     let png_bytes = framework
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .unwrap_or_else(|| panic!("Missing PNG bytes for {meta_name}"));
@@ -63,13 +63,13 @@ fn verify_single_figure_tool(meta_name: &str, tool: Box<dyn InteractiveTool>) {
 
     run_deferred_export_frame(&mut framework, ExportFormat::Svg, true);
     assert_eq!(
-        framework.export_status_severity,
+        framework.export.status_severity,
         ExportStatusSeverity::Success,
         "Deferred modal SVG failed for {meta_name}: {:?}",
-        framework.export_status_message
+        framework.export.status_message
     );
     let svg = framework
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing SVG content for {meta_name}"));
@@ -149,7 +149,7 @@ fn verify_dataset_only_tool(meta_name: &str, tool: Box<dyn InteractiveTool>) {
 
     run_deferred_export_frame(&mut framework, ExportFormat::Png, false);
     assert_eq!(
-        framework.export_status_severity,
+        framework.export.status_severity,
         ExportStatusSeverity::Warning,
         "Expected Warning on PNG export for dataset_only tool {meta_name}"
     );
@@ -289,13 +289,27 @@ impl InteractiveTool for DatasetOnlyFixtureTool {
     fn domain(&self) -> &'static str {
         "financial_math"
     }
+    fn show_inside(&mut self, _ui: &mut egui::Ui) {}
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for DatasetOnlyFixtureTool {
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolExporter for DatasetOnlyFixtureTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::dataset_only()
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         vec![("FixtureSeries".into(), vec![[0.0, 1.0], [1.0, 2.0]])]
     }
-    fn show_inside(&mut self, _ui: &mut egui::Ui) {}
 }
 
 #[test]
@@ -340,13 +354,13 @@ fn verify_solid_3d_tool_exports(meta_id: &str, tool: Box<dyn InteractiveTool>) {
     clear_test_announcements();
     let slot_before = with_live_region(|r| r.active_slot);
     run_deferred_export_frame(&mut fw, ExportFormat::Stl, false);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert_ne!(with_live_region(|r| r.active_slot), slot_before);
     assert!(all_announcements()
         .iter()
         .any(|(msg, prio)| msg.contains("STL 3D Mesh saved successfully") && prio == "polite"));
     let stl_bytes = fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .expect("STL bytes recorded");
@@ -354,21 +368,21 @@ fn verify_solid_3d_tool_exports(meta_id: &str, tool: Box<dyn InteractiveTool>) {
 
     clear_test_announcements();
     run_deferred_export_frame(&mut fw, ExportFormat::Ply, false);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(all_announcements()
         .iter()
         .any(|(msg, prio)| msg.contains("PLY 3D Model saved successfully") && prio == "polite"));
     let ply_bytes = fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .expect("PLY bytes recorded");
     assert!(ply_bytes.starts_with(b"ply\nformat binary_little_endian 1.0\n"));
 
     run_deferred_export_frame(&mut fw, ExportFormat::Obj, false);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let obj_text = fw
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .expect("OBJ text recorded");
@@ -421,7 +435,7 @@ fn verify_splat_mode_ply_and_assertive_stl_obj_warnings(tool: Box<dyn Interactiv
     for blocked_fmt in [ExportFormat::Stl, ExportFormat::Obj] {
         clear_test_announcements();
         run_deferred_export_frame(&mut gs_fw, blocked_fmt, false);
-        assert_eq!(gs_fw.export_status_severity, ExportStatusSeverity::Warning);
+        assert_eq!(gs_fw.export.status_severity, ExportStatusSeverity::Warning);
         assert!(all_announcements()
             .iter()
             .any(|(_, prio)| prio == "assertive"));
@@ -430,13 +444,13 @@ fn verify_splat_mode_ply_and_assertive_stl_obj_warnings(tool: Box<dyn Interactiv
     clear_test_announcements();
     let slot_before = with_live_region(|r| r.active_slot);
     run_deferred_export_frame(&mut gs_fw, ExportFormat::Ply, false);
-    assert_eq!(gs_fw.export_status_severity, ExportStatusSeverity::Success);
+    assert_eq!(gs_fw.export.status_severity, ExportStatusSeverity::Success);
     assert_ne!(with_live_region(|r| r.active_slot), slot_before);
     assert!(all_announcements()
         .iter()
         .any(|(msg, prio)| msg.contains("PLY 3D Model saved successfully") && prio == "polite"));
     let splat_ply = gs_fw
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .expect("3DGS PLY bytes recorded");

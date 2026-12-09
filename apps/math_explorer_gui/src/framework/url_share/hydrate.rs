@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::super::{ChallengeHudMode, CompiledGoalPredicate, InteractiveTool, SimulationFramework};
 use eframe::egui;
 

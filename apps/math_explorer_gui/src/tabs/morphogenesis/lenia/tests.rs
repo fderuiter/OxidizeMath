@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::presets::PRESET_LENIA_GEMINIUM;
 use super::*;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework};
@@ -175,9 +176,9 @@ fn test_lenia_finite_state_guard_divergence_and_recovery() {
 fn test_lenia_exports_png_gif_csv_json() {
     let ctx = egui::Context::default();
     let mut framework = SimulationFramework::new("biology");
-    framework.export_options.width = 320;
-    framework.export_options.height = 240;
-    framework.export_gif_frames = 4;
+    framework.export.options.width = 320;
+    framework.export.options.height = 240;
+    framework.export.gif_frames = 4;
     assert!(framework.select_tool_by_name("LeniaTool"));
     let fast_geminium = PRESET_LENIA_GEMINIUM.replace("\"grid_size\": 128", "\"grid_size\": 64");
     framework
@@ -188,9 +189,9 @@ fn test_lenia_exports_png_gif_csv_json() {
         )
         .expect("Geminium 64x64 starter");
 
-    framework.export_options.width = 320;
-    framework.export_options.height = 180;
-    framework.export_gif_frames = 4;
+    framework.export.options.width = 320;
+    framework.export.options.height = 180;
+    framework.export.gif_frames = 4;
 
     for fmt in [
         ExportFormat::Png,
@@ -199,7 +200,7 @@ fn test_lenia_exports_png_gif_csv_json() {
         ExportFormat::Json,
     ] {
         let _ = ctx.run(screen_input(Vec::new()), |ctx| {
-            framework.show_export_modal = true;
+            framework.export.show_modal = true;
             framework.queue_export(fmt);
             framework.show(ctx, "biology");
         });
@@ -215,16 +216,16 @@ fn test_lenia_exports_png_gif_csv_json() {
                 });
             }
             assert!(framework
-                .export_queue
+                .export.queue
                 .last_exported_bytes
                 .as_deref()
                 .is_some_and(|b| b.starts_with(b"GIF89a")));
         }
         assert_eq!(
-            framework.export_status_severity,
+            framework.export.status_severity,
             ExportStatusSeverity::Success,
             "Export {fmt:?} failed: {:?}",
-            framework.export_status_message
+            framework.export.status_message
         );
     }
 }

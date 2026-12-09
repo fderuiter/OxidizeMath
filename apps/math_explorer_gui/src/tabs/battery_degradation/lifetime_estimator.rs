@@ -98,10 +98,28 @@ impl InteractiveTool for LifetimeEstimatorTool {
     fn domain(&self) -> &'static str {
         "battery_degradation"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.clamp_bounds();
+        self.poll_save_channel();
+        self.render_controls_panel(ui);
+        self.render_lifetime_plot_panel(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for LifetimeEstimatorTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for LifetimeEstimatorTool {
     fn state_revision(&self) -> u64 {
         crate::framework::hash_state_revision(&(
             self.target_capacity,
@@ -155,6 +173,12 @@ impl InteractiveTool for LifetimeEstimatorTool {
         self.duty_segments = s.duty_segments;
         Ok(())
     }
+}
+
+impl crate::framework::ToolExporter for LifetimeEstimatorTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let (coupled, cycling_only) = self.soh_trajectory_curves();
@@ -162,13 +186,6 @@ impl InteractiveTool for LifetimeEstimatorTool {
             ("Coupled SOH".to_string(), coupled),
             ("Cycling-Only SOH".to_string(), cycling_only),
         ]
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.clamp_bounds();
-        self.poll_save_channel();
-        self.render_controls_panel(ui);
-        self.render_lifetime_plot_panel(ui);
     }
 }
 

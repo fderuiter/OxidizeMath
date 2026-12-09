@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 #[cfg(test)]
 mod tests {
     use crate::framework::*;
@@ -57,13 +58,13 @@ mod tests {
         let _ = std::fs::create_dir_all(&temp_dir);
 
         let mut framework = SimulationFramework::new("analysis");
-        framework.export_queue.destination_dir = Some(temp_dir.clone());
+        framework.export.queue.destination_dir = Some(temp_dir.clone());
 
         let ctx = eframe::egui::Context::default();
 
         // Queue export request
         framework.queue_export(ExportFormat::Csv);
-        assert_eq!(framework.export_queue.len(), 1);
+        assert_eq!(framework.export.queue.len(), 1);
 
         // Run framework frame loop
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
@@ -71,11 +72,11 @@ mod tests {
         });
 
         // Queue should be cleared after end-of-frame dispatch
-        assert!(framework.export_queue.is_empty());
+        assert!(framework.export.queue.is_empty());
 
         // Verify CSV file creation
         let filename = framework
-            .export_queue
+            .export.queue
             .last_exported_filename
             .as_ref()
             .expect("last_exported_filename should be recorded");
@@ -108,13 +109,13 @@ mod tests {
         let _ = std::fs::create_dir_all(&temp_dir);
 
         let mut framework = SimulationFramework::new("analysis");
-        framework.export_queue.destination_dir = Some(temp_dir.clone());
+        framework.export.queue.destination_dir = Some(temp_dir.clone());
 
         let ctx = eframe::egui::Context::default();
 
         // Queue export request
         framework.queue_export(ExportFormat::Json);
-        assert_eq!(framework.export_queue.len(), 1);
+        assert_eq!(framework.export.queue.len(), 1);
 
         // Run framework frame loop
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
@@ -122,11 +123,11 @@ mod tests {
         });
 
         // Queue should be cleared
-        assert!(framework.export_queue.is_empty());
+        assert!(framework.export.queue.is_empty());
 
         // Verify JSON file creation
         let filename = framework
-            .export_queue
+            .export.queue
             .last_exported_filename
             .as_ref()
             .expect("last_exported_filename should be recorded");
@@ -157,7 +158,7 @@ mod tests {
     #[test]
     fn test_exported_coordinates_match_click_frame_visual_parameters() {
         let mut framework = SimulationFramework::new("analysis");
-        framework.export_queue.custom_writer = Some(Arc::new(|_, _| {}));
+        framework.export.queue.custom_writer = Some(Arc::new(|_, _| {}));
         let ctx = eframe::egui::Context::default();
 
         // Run frame to populate tool rendering
@@ -167,7 +168,7 @@ mod tests {
         });
 
         let csv_content = framework
-            .export_queue
+            .export.queue
             .last_exported_content
             .clone()
             .expect("last_exported_content must be populated");
@@ -205,7 +206,7 @@ mod tests {
         let write_count_clone = Arc::clone(&write_count);
 
         let mut framework = SimulationFramework::new("analysis");
-        framework.export_queue.custom_writer = Some(Arc::new(move |_filename, _content| {
+        framework.export.queue.custom_writer = Some(Arc::new(move |_filename, _content| {
             write_count_clone.fetch_add(1, Ordering::SeqCst);
         }));
 
@@ -220,7 +221,7 @@ mod tests {
         }
 
         // Only 2 distinct requests should be in queue
-        assert_eq!(framework.export_queue.len(), 2);
+        assert_eq!(framework.export.queue.len(), 2);
 
         // Run framework frame loop
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
@@ -233,7 +234,7 @@ mod tests {
             2,
             "Rapid repeated clicks must not produce duplicate writes"
         );
-        assert!(framework.export_queue.is_empty());
+        assert!(framework.export.queue.is_empty());
     }
 
     #[test]
@@ -245,7 +246,7 @@ mod tests {
         let mut framework = SimulationFramework::new("analysis");
         // Select ODE solver tool specifically
         framework.select_tool(1);
-        framework.export_queue.destination_dir = Some(temp_dir.clone());
+        framework.export.queue.destination_dir = Some(temp_dir.clone());
 
         let ctx = eframe::egui::Context::default();
 
@@ -257,9 +258,9 @@ mod tests {
         });
 
         // Verify CSV was dispatched at end of frame
-        assert!(framework.export_queue.is_empty());
+        assert!(framework.export.queue.is_empty());
         let csv_filename = framework
-            .export_queue
+            .export.queue
             .last_exported_filename
             .as_ref()
             .unwrap();
@@ -284,7 +285,7 @@ mod tests {
         egui_plot::clear_last_plot_datasets();
 
         let mut framework = SimulationFramework::new("analysis");
-        framework.export_queue.custom_writer = Some(Arc::new(|_, _| {}));
+        framework.export.queue.custom_writer = Some(Arc::new(|_, _| {}));
         // Select RiemannIntegrationTool (which relies on default egui_plot::get_last_plot_datasets())
         framework.select_tool(2);
 
@@ -303,7 +304,7 @@ mod tests {
         });
 
         let deferred_csv = framework
-            .export_queue
+            .export.queue
             .last_exported_content
             .expect("Deferred export must have executed");
         assert!(
@@ -374,11 +375,11 @@ mod tests {
         let disk_writes_clone = Arc::clone(&disk_writes);
 
         let mut framework = SimulationFramework::new("analysis");
-        framework.export_queue.destination_dir = Some(temp_dir.clone());
-        framework.export_queue.custom_writer = Some(Arc::new(move |_, _| {
+        framework.export.queue.destination_dir = Some(temp_dir.clone());
+        framework.export.queue.custom_writer = Some(Arc::new(move |_, _| {
             disk_writes_clone.fetch_add(1, Ordering::SeqCst);
         }));
-        framework.export_queue.custom_clipboard_writer = Some(Arc::new(move |text| {
+        framework.export.queue.custom_clipboard_writer = Some(Arc::new(move |text| {
             captured_clone.lock().unwrap().push(text.to_string());
             Ok(())
         }));
@@ -387,21 +388,21 @@ mod tests {
         for _ in 0..5 {
             framework.queue_clipboard_export();
         }
-        assert_eq!(framework.export_queue.len(), 1);
+        assert_eq!(framework.export.queue.len(), 1);
 
         let ctx = eframe::egui::Context::default();
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_clipboard_dispatch");
         });
 
-        assert!(framework.export_queue.is_empty());
+        assert!(framework.export.queue.is_empty());
         assert_eq!(disk_writes.load(Ordering::SeqCst), 0);
         assert_eq!(
             std::fs::read_dir(&temp_dir).unwrap().count(),
             0,
             "Clipboard export must not write any files to destination_dir"
         );
-        assert!(framework.export_queue.last_exported_filename.is_none());
+        assert!(framework.export.queue.last_exported_filename.is_none());
 
         let clips = captured_clipboard.lock().unwrap();
         assert_eq!(clips.len(), 1);
@@ -412,12 +413,12 @@ mod tests {
         assert!(clips[0].starts_with("Dataset,X,Y\n"));
         assert!(clips[0].lines().count() > 1);
         assert_eq!(
-            framework.export_queue.last_clipboard_content.as_deref(),
+            framework.export.queue.last_clipboard_content.as_deref(),
             Some(expected_csv.as_str())
         );
 
         let status = framework
-            .export_queue
+            .export.queue
             .status
             .as_ref()
             .expect("Confirmation status should be set");
@@ -449,6 +450,20 @@ mod tests {
         fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
             self
         }
+
+        fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+            crate::framework::ToolCapabilities { exporter: Some(self), ..Default::default() }
+        }
+        fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+            Some(self)
+        }
+    }
+
+    impl crate::framework::ToolCapabilitiesMut for EmptyTool {
+        fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    }
+
+    impl crate::framework::ToolExporter for EmptyTool {
         fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
             Vec::new()
         }
@@ -461,28 +476,28 @@ mod tests {
         framework.active_tool = None;
         framework.queue_clipboard_export();
         framework.dispatch_pending_exports_with_ctx(&ctx);
-        let msg_none = framework.export_status_message.clone().unwrap();
+        let msg_none = framework.export.status_message.clone().unwrap();
         assert!(msg_none.contains("No active simulation tool"));
 
         framework.active_tool = Some(Box::new(EmptyTool));
         framework.queue_clipboard_export();
         framework.dispatch_pending_exports_with_ctx(&ctx);
-        let msg_empty = framework.export_status_message.clone().unwrap();
+        let msg_empty = framework.export.status_message.clone().unwrap();
         assert!(msg_empty.contains("No dataset points available"));
-        assert!(framework.export_queue.last_clipboard_content.is_none());
+        assert!(framework.export.queue.last_clipboard_content.is_none());
     }
 
     #[test]
     fn test_clipboard_unavailable_and_confirmation_timeout() {
         let mut fw_err = SimulationFramework::new("analysis");
-        fw_err.export_queue.custom_clipboard_writer =
+        fw_err.export.queue.custom_clipboard_writer =
             Some(Arc::new(|_| Err("display unavailable".to_string())));
         fw_err.queue_clipboard_export();
         let ctx = eframe::egui::Context::default();
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
             fw_err.show(ctx, "test_cb_err");
         });
-        let err_status = fw_err.export_queue.status.as_ref().unwrap();
+        let err_status = fw_err.export.queue.status.as_ref().unwrap();
         assert!(err_status.is_error);
         assert!(err_status.message.contains("Export CSV"));
 
@@ -494,7 +509,7 @@ mod tests {
                 ..Default::default()
             };
             let _ = ctx.run(input, |ctx| fw_ok.show(ctx, "test_cb_timeout"));
-            assert_eq!(fw_ok.export_queue.status.is_some(), expect_visible);
+            assert_eq!(fw_ok.export.queue.status.is_some(), expect_visible);
         }
     }
 }

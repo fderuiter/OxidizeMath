@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::async_sim::BackgroundWorker;
 use crate::framework::{InteractiveTool, MathExpressionInputBar};
@@ -299,19 +300,29 @@ impl InteractiveTool for BifurcationDiagram {
         "chaos"
     }
 
-    fn step_simulation(&mut self) {
-        let active_r = if (self.probe_r - self.selected_r).abs() > 1e-12 {
-            self.probe_r
-        } else {
-            self.selected_r
-        };
-        let next = self.eval_active_map(active_r, self.orbit_x);
-        if next.is_finite() && next.abs() <= CUSTOM_ESCAPE_GUARD {
-            self.orbit_x = next;
-            self.orbit_step_count = self.orbit_step_count.saturating_add(1);
-        }
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        self.sync_from_worker(&ctx);
+        self.draw_side_panel(ui);
+        self.draw_central_panel(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for BifurcationDiagram {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for BifurcationDiagram {
     fn has_finite_parameters(&self) -> bool {
         let (r_bounds, x0_bounds) = match self.map_mode {
             BifurcationMapMode::Logistic => (0.0..=4.0, -0.25..=1.25),
@@ -386,11 +397,6 @@ impl InteractiveTool for BifurcationDiagram {
         self.build_state_json(true)
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-        self.atlas.set_suspended(suspended);
-    }
-
     fn save_url_state(&self) -> Option<String> {
         self.build_state_json(false)
     }
@@ -426,7 +432,9 @@ impl InteractiveTool for BifurcationDiagram {
         *self = candidate;
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for BifurcationDiagram {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let to_vec = |pts: &[PlotPoint]| pts.iter().map(|p| [p.x, p.y]).collect();
         vec![
@@ -439,22 +447,25 @@ impl InteractiveTool for BifurcationDiagram {
             ("Orbit x_n".to_string(), to_vec(&self.orbit_points)),
         ]
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolStepping for BifurcationDiagram {
+    fn step_simulation(&mut self) {
+        let active_r = if (self.probe_r - self.selected_r).abs() > 1e-12 {
+            self.probe_r
+        } else {
+            self.selected_r
+        };
+        let next = self.eval_active_map(active_r, self.orbit_x);
+        if next.is_finite() && next.abs() <= CUSTOM_ESCAPE_GUARD {
+            self.orbit_x = next;
+            self.orbit_step_count = self.orbit_step_count.saturating_add(1);
+        }
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx().clone();
-        self.sync_from_worker(&ctx);
-        self.draw_side_panel(ui);
-        self.draw_central_panel(ui);
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+        self.atlas.set_suspended(suspended);
     }
 }
 

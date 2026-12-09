@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::recovery::*;
 use super::SimulationFramework;
 
@@ -193,7 +194,7 @@ fn test_simulation_framework_preserves_view_and_selection_during_rollback() {
     let original_idx = framework.session.selected_tool_index;
 
     // Diverge
-    framework.is_diverged = true;
+    framework.recovery.is_diverged = true;
     framework.recovery.diagnostic_report =
         Some(DiagnosticReport::new(0.0, 1, "test", "Divergence"));
 
@@ -243,7 +244,7 @@ fn test_simulation_framework_performance_benchmarks() {
     framework.cache_valid_snapshot();
 
     // Trigger divergence
-    framework.is_diverged = true;
+    framework.recovery.is_diverged = true;
     framework.recovery.diagnostic_report = Some(DiagnosticReport::new(0.0, 0, "var", "err"));
 
     let restore_start = crate::web_io::PlatformInstant::now();
@@ -476,7 +477,7 @@ fn test_starter_card_launch_isolates_cross_pane_plot_datasets_and_syncs_owner() 
         .last_valid_snapshot()
         .is_some_and(|s| s.plot_datasets.is_empty()));
     assert_eq!(
-        fw.session.sync_state.datasets_owner_tool,
+        fw.url_sync.sync_state.datasets_owner_tool,
         Some("Network Propagation")
     );
     assert_eq!(egui_plot::get_last_plot_datasets(), foreign_plot);

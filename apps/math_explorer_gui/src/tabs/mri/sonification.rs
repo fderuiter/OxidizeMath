@@ -1,7 +1,5 @@
 //! Zero-allocation NMR free-induction-decay (`T1`/`T2`) and RF pulse sonification helpers for [`crate::tabs::mri::tool::MriTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::pulse::MRI_PULSE_SAMPLES;
 use super::tool::MriTool;
 use crate::audio::mappings::mri_bloch_frame;
@@ -13,7 +11,7 @@ use math_explorer::pure_math::analysis::ode::{RungeKutta4, TimeStepper};
 impl MriTool {
     pub(super) fn render_wav_frames(&self, frame_count: usize) -> Vec<SonificationFrame> {
         let count = frame_count.max(1);
-        if !crate::framework::InteractiveTool::has_finite_parameters(self) {
+        if !crate::framework::InteractiveToolExt::has_finite_parameters(self) {
             return vec![SonificationFrame::silent(); count];
         }
         if !self.pulse_config.mode.is_continuous() {

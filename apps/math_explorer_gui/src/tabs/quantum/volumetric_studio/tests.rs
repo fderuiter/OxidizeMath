@@ -5,6 +5,7 @@
 #[path = "tests_ast.rs"]
 mod tests_ast;
 
+use crate::framework::InteractiveToolExt;
 use super::presets::{
     PRESET_1S_2PZ_DIPOLE_JSON, PRESET_3DZ2_CONE_JSON, PRESET_3D_IMPLICIT_GYROID_AST_JSON,
     PRESET_3D_TURING_GYROID_JSON, PRESET_CSG_BOOLEAN_SOLID_JSON, PRESET_GYROID_TPMS_JSON,
@@ -284,7 +285,7 @@ fn assert_transient_syntax_resilience(tool: VolumetricFieldStudioTool, valid_mes
     let _ = ctx.run(input, |ctx| {
         fw.show(ctx, "quantum");
     });
-    assert!(!fw.is_diverged);
+    assert!(!fw.recovery.is_diverged);
 }
 
 #[test]

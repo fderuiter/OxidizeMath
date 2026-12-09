@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use math_explorer::fit::FitModel;
 
@@ -139,12 +140,12 @@ fn deferred_exports_and_visual_artifacts_succeed() {
         ..Default::default()
     };
     let _ = ctx.run(raw, |ctx| {
-        fw.show_export_modal = true;
+        fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Svg);
         fw.show(ctx, "sandpile_export_verify");
     });
     let svg = fw
-        .export_queue
+        .export.queue
         .last_exported_content
         .as_deref()
         .expect("SVG generated");

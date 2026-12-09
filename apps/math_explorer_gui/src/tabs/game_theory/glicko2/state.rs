@@ -6,10 +6,10 @@ use super::Glicko2TournamentTool;
 use crate::framework::InteractiveTool;
 use crate::presets::{Glicko2TournamentPresetConfig, MAX_TOURNAMENT_PERIODS};
 use crate::web_io::{
-    spawn_open_file_dialog, spawn_save_as_file_dialog, OpenDialogConfig, SaveAsDialogConfig,
+    spawn_open_file_dialog, spawn_save_as_file_dialog, FileDialogChannel, OpenDialogConfig,
+    SaveAsDialogConfig,
 };
 use eframe::egui;
-use std::sync::mpsc::{channel, Receiver};
 
 const MATCH_LOG_OPEN_CONFIG: OpenDialogConfig = OpenDialogConfig {
     filter_name: "Match Log or Preset (.csv, .json)",
@@ -34,15 +34,14 @@ const JSON_SAVE_CONFIG: SaveAsDialogConfig = SaveAsDialogConfig {
 
 #[derive(Default)]
 pub(crate) struct TournamentIoState {
-    open_rx: Option<Receiver<Result<(String, String), String>>>,
-    save_rx: Option<Receiver<Result<String, String>>>,
+    open_rx: FileDialogChannel<Result<(String, String), String>>,
+    save_rx: FileDialogChannel<Result<String, String>>,
     pub status_message: Option<(bool, String)>,
 }
 
 impl Glicko2TournamentTool {
     pub(crate) fn poll_io(&mut self, ctx: &egui::Context) {
-        if let Some(Ok(outcome)) = self.io_state.open_rx.as_ref().map(Receiver::try_recv) {
-            self.io_state.open_rx = None;
+        if let Some(outcome) = self.io_state.open_rx.poll_with_repaint(ctx) {
             let status = match outcome {
                 Ok((name, raw)) => match self.import_match_log_str(&raw) {
                     Ok(count) => (false, format!("Imported {count} match(es) from {name}")),
@@ -51,24 +50,19 @@ impl Glicko2TournamentTool {
                 Err(err) => (true, err),
             };
             self.io_state.status_message = Some(status);
-            ctx.request_repaint();
         }
-        if let Some(Ok(outcome)) = self.io_state.save_rx.as_ref().map(Receiver::try_recv) {
-            self.io_state.save_rx = None;
+        if let Some(outcome) = self.io_state.save_rx.poll_with_repaint(ctx) {
             self.io_state.status_message = Some(match outcome {
                 Ok(saved) => (false, format!("Exported tournament file: {saved}")),
                 Err(err) => (true, err),
             });
-            ctx.request_repaint();
         }
     }
 }
 
 impl TournamentIoState {
     pub(crate) fn trigger_import_dialog(&mut self) {
-        let (tx, rx) = channel();
-        self.open_rx = Some(rx);
-        spawn_open_file_dialog(tx, MATCH_LOG_OPEN_CONFIG, |p| {
+        spawn_open_file_dialog(self.open_rx.start(), MATCH_LOG_OPEN_CONFIG, |p| {
             p.file_name()
                 .and_then(|s| s.to_str())
                 .unwrap_or("match_log")
@@ -77,14 +71,18 @@ impl TournamentIoState {
     }
 
     pub(crate) fn trigger_save_csv(&mut self, default_filename: &str, content: String) {
-        let (tx, rx) = channel();
-        self.save_rx = Some(rx);
-        spawn_save_as_file_dialog(tx, CSV_SAVE_CONFIG, default_filename, content, |p, fb| {
-            p.file_name()
-                .and_then(|s| s.to_str())
-                .unwrap_or(fb)
-                .to_string()
-        });
+        spawn_save_as_file_dialog(
+            self.save_rx.start(),
+            CSV_SAVE_CONFIG,
+            default_filename,
+            content,
+            |p, fb| {
+                p.file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or(fb)
+                    .to_string()
+            },
+        );
     }
 
     pub(crate) fn trigger_save_json(
@@ -94,10 +92,8 @@ impl TournamentIoState {
     ) {
         match content {
             Ok(payload) => {
-                let (tx, rx) = channel();
-                self.save_rx = Some(rx);
                 spawn_save_as_file_dialog(
-                    tx,
+                    self.save_rx.start(),
                     JSON_SAVE_CONFIG,
                     default_filename,
                     payload,
@@ -124,6 +120,33 @@ impl InteractiveTool for Glicko2TournamentTool {
     fn domain(&self) -> &'static str {
         "game_theory"
     }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let ctx = parent_ui.ctx().clone();
+        self.poll_io(&ctx);
+        let side_id = crate::framework::scoped_panel_id(parent_ui, "glicko2_control_panel");
+        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
+            self.show_side_controls(ui);
+        });
+        self.show_bottom_dock(parent_ui);
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_central_plot(ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for Glicko2TournamentTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for Glicko2TournamentTool {
     fn state_revision(&self) -> u64 {
         self.state_rev
     }
@@ -167,19 +190,6 @@ impl InteractiveTool for Glicko2TournamentTool {
         let cfg: Glicko2TournamentPresetConfig = serde_json::from_str(state)
             .map_err(|e| format!("Invalid Glicko2TournamentTool state: {e}"))?;
         self.apply_config(cfg)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let ctx = parent_ui.ctx().clone();
-        self.poll_io(&ctx);
-        let side_id = crate::framework::scoped_panel_id(parent_ui, "glicko2_control_panel");
-        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
-            self.show_side_controls(ui);
-        });
-        self.show_bottom_dock(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_central_plot(ui);
-        });
     }
 }
 

@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 pub(crate) use super::state::TournamentIoState;
+use crate::framework::InteractiveToolExt;
 use super::Glicko2TournamentTool;
 use crate::framework::InteractiveTool;
 use crate::presets::{
@@ -162,18 +163,17 @@ fn parse_csv_periods(
     players: &mut Vec<Glicko2PlayerPreset>,
     base_period: usize,
 ) -> Result<(Vec<Glicko2PeriodPreset>, usize), String> {
+    let rows = crate::csv_reader::BoundedDelimitedReader::new()
+        .with_max_cols(16)
+        .parse_rows(cleaned)?;
     let mut grouped: BTreeMap<usize, Vec<Glicko2MatchPreset>> = BTreeMap::new();
     let mut match_count = 0usize;
-    for (line_idx, raw_line) in cleaned.lines().enumerate() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
+    for (row_idx, row) in rows.iter().enumerate() {
+        let cols: Vec<&str> = row.fields.iter().map(String::as_str).collect();
+        if row_idx == 0 && is_csv_header_line(&cols) {
             continue;
         }
-        let cols: Vec<&str> = line.split(',').collect();
-        if line_idx == 0 && is_csv_header_line(&cols) {
-            continue;
-        }
-        let line_num = line_idx + 1;
+        let line_num = row.line_number;
         let (period_key, pa_raw, pb_raw, score_raw) = parse_csv_row(&cols, line_num, base_period)?;
         let pa = resolve_or_add_csv_player(pa_raw, players)
             .map_err(|e| format!("Line {line_num}: {e}"))?;

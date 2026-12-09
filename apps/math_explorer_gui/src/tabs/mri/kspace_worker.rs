@@ -71,8 +71,8 @@ impl MriKSpaceRunner {
         if mode == StudioBrushMode::KSpaceRfSpike {
             if cx >= 0 && cx < n_i32 && cy >= 0 && cy < n_i32 {
                 let spike_amp = 0.35 * ((self.size * self.size) as f64);
-                self.kspace_spikes[(cy as usize) * self.size + (cx as usize)] =
-                    Complex::new(spike_amp, 0.0);
+                let idx = (cy as usize) * self.size + (cx as usize);
+                self.kspace_spikes[idx] = Complex::new(spike_amp, 0.0);
                 if tip_live_spins {
                     self.rf_spike_pending
                         .store(true, std::sync::atomic::Ordering::Relaxed);

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::io::{format_actuarial_csv, format_actuarial_json, parse_loss_triangle_payload};
 use super::state::{ActuarialState, ActuarialView, MAX_IMPORT_BYTES};
 use super::ActuarialWorkbenchTool;
@@ -80,7 +81,7 @@ fn test_actuarial_triangle_import_channel_csv_json_and_errors() {
     let default_ibnr = tool.cache.reserving.total_ibnr;
 
     let (tx, rx) = std::sync::mpsc::channel();
-    tool.triangle_import_rx = Some(rx);
+    tool.triangle_import_rx.attach(rx);
     tx.send(Ok((
         "custom.csv".into(),
         "100,150,180\n120,180\n140\n".into(),
@@ -92,14 +93,14 @@ fn test_actuarial_triangle_import_channel_csv_json_and_errors() {
     assert!(matches!(tool.status_msg, Some((_, false))));
 
     let (tx, rx) = std::sync::mpsc::channel();
-    tool.triangle_import_rx = Some(rx);
+    tool.triangle_import_rx.attach(rx);
     tx.send(Ok(("custom.json".into(), "[[200,300],[250]]".into())))
         .unwrap();
     assert!(tool.poll_triangle_import());
     assert_eq!(tool.custom_triangle.as_ref().unwrap().size, 2);
 
     let (tx, rx) = std::sync::mpsc::channel();
-    tool.triangle_import_rx = Some(rx);
+    tool.triangle_import_rx.attach(rx);
     tx.send(Ok(("bad.csv".into(), "not_a_number,10\n".into())))
         .unwrap();
     assert!(!tool.poll_triangle_import());

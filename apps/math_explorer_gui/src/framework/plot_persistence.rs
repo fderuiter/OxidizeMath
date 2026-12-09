@@ -2,6 +2,7 @@
 
 //! Scoped per-tool, per-plot overlay snapshot persistence for [`super::SimulationFramework`].
 
+use crate::framework::InteractiveToolExt;
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 

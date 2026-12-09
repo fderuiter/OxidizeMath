@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{IsingModelTool, DEFAULT_ISING_SIZE};
 use math_commons::math_kernel::types::flatten_2d_index;
 

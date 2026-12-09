@@ -1,4 +1,5 @@
 #[cfg(any(feature = "ai", feature = "biology", feature = "physics"))]
+use crate::framework::InteractiveToolExt;
 use super::*;
 
 #[cfg(feature = "biology")]

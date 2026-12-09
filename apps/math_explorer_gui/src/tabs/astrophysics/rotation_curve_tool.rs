@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::challenge::{
     evaluate_mystery_residuals_into, MYSTERY_DWARF_TARGETS, NUM_MYSTERY_TARGETS,
 };
@@ -250,119 +251,6 @@ impl InteractiveTool for RotationCurveExplorer {
     fn domain(&self) -> &'static str {
         "astrophysics"
     }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn has_finite_parameters(&self) -> bool {
-        let c = &self.cfg;
-        [
-            c.distance_mpc,
-            c.abs_magnitude_v,
-            c.gas_fraction,
-            c.disk_scale_kpc,
-            c.halo_log10_mass,
-            c.halo_scale_kpc,
-            c.halo_concentration,
-            c.max_radius_kpc,
-        ]
-        .into_iter()
-        .all(f64::is_finite)
-            && c.relativity.is_valid()
-    }
-    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
-        crate::framework::guard_divergence_status(self)
-    }
-    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
-        crate::framework::apply_guard_recovery(self, action)
-    }
-    fn clamp_parameters(&mut self) -> bool {
-        FiniteStateGuard::clamp_parameters(self);
-        true
-    }
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.cfg).ok()
-    }
-    fn save_recovery_state(&self) -> Option<String> {
-        let mut recovery_cfg = RotationCurveState {
-            snapshot_manager: TraceSnapshotManager::new(),
-            ..self.cfg
-        };
-        let _ = &mut recovery_cfg;
-        serde_json::to_string(&recovery_cfg).ok()
-    }
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let parsed: RotationCurveState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid rotation curve recovery state: {e}"))?;
-        self.apply_loaded_state(parsed, true)
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let parsed: RotationCurveState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid rotation curve state: {e}"))?;
-        self.apply_loaded_state(parsed, false)
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
-        if !datasets.is_empty() {
-            return datasets;
-        }
-        let mut out = vec![
-            (
-                "Total v_circ (km/s)".into(),
-                self.samples
-                    .iter()
-                    .map(|s| [s.radius_kpc, s.v_circ_kms])
-                    .collect(),
-            ),
-            (
-                "Stellar Disk v_disk".into(),
-                self.samples
-                    .iter()
-                    .map(|s| [s.radius_kpc, s.v_disk_kms])
-                    .collect(),
-            ),
-            (
-                "HI Gas v_gas".into(),
-                self.samples
-                    .iter()
-                    .map(|s| [s.radius_kpc, s.v_gas_kms])
-                    .collect(),
-            ),
-            (
-                "Dark Halo v_halo".into(),
-                self.samples
-                    .iter()
-                    .map(|s| [s.radius_kpc, s.v_halo_kms])
-                    .collect(),
-            ),
-            (
-                "Observed Dwarf v_obs (km/s)".into(),
-                MYSTERY_DWARF_TARGETS
-                    .iter()
-                    .map(|o| [o.radius_kpc, o.v_obs_kms])
-                    .collect(),
-            ),
-        ];
-        self.append_relativity_export_datasets(&mut out);
-        out
-    }
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_astro_challenge(challenge_id)
-    }
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
-    fn evaluate_challenge(&self) -> Option<crate::framework::ChallengeEvaluation> {
-        self.eval_astro_challenge()
-    }
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         if !self.has_finite_parameters() {
@@ -409,6 +297,134 @@ impl InteractiveTool for RotationCurveExplorer {
                 self.render_curve_plot(ui);
             }
         });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for RotationCurveExplorer {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for RotationCurveExplorer {
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+    fn has_finite_parameters(&self) -> bool {
+        let c = &self.cfg;
+        [
+            c.distance_mpc,
+            c.abs_magnitude_v,
+            c.gas_fraction,
+            c.disk_scale_kpc,
+            c.halo_log10_mass,
+            c.halo_scale_kpc,
+            c.halo_concentration,
+            c.max_radius_kpc,
+        ]
+        .into_iter()
+        .all(f64::is_finite)
+            && c.relativity.is_valid()
+    }
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
+    }
+    fn clamp_parameters(&mut self) -> bool {
+        FiniteStateGuard::clamp_parameters(self);
+        true
+    }
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.cfg).ok()
+    }
+    fn save_recovery_state(&self) -> Option<String> {
+        let mut recovery_cfg = RotationCurveState {
+            snapshot_manager: TraceSnapshotManager::new(),
+            ..self.cfg
+        };
+        let _ = &mut recovery_cfg;
+        serde_json::to_string(&recovery_cfg).ok()
+    }
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
+        let parsed: RotationCurveState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid rotation curve recovery state: {e}"))?;
+        self.apply_loaded_state(parsed, true)
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let parsed: RotationCurveState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid rotation curve state: {e}"))?;
+        self.apply_loaded_state(parsed, false)
+    }
+}
+
+impl crate::framework::ToolChallengeHost for RotationCurveExplorer {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+        self.set_astro_challenge(challenge_id)
+    }
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
+    fn evaluate_challenge(&self) -> Option<crate::framework::ChallengeEvaluation> {
+        self.eval_astro_challenge()
+    }
+}
+
+impl crate::framework::ToolExporter for RotationCurveExplorer {
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let datasets = egui_plot::get_last_plot_datasets();
+        if !datasets.is_empty() {
+            return datasets;
+        }
+        let mut out = vec![
+            (
+                "Total v_circ (km/s)".into(),
+                self.samples
+                    .iter()
+                    .map(|s| [s.radius_kpc, s.v_circ_kms])
+                    .collect(),
+            ),
+            (
+                "Stellar Disk v_disk".into(),
+                self.samples
+                    .iter()
+                    .map(|s| [s.radius_kpc, s.v_disk_kms])
+                    .collect(),
+            ),
+            (
+                "HI Gas v_gas".into(),
+                self.samples
+                    .iter()
+                    .map(|s| [s.radius_kpc, s.v_gas_kms])
+                    .collect(),
+            ),
+            (
+                "Dark Halo v_halo".into(),
+                self.samples
+                    .iter()
+                    .map(|s| [s.radius_kpc, s.v_halo_kms])
+                    .collect(),
+            ),
+            (
+                "Observed Dwarf v_obs (km/s)".into(),
+                MYSTERY_DWARF_TARGETS
+                    .iter()
+                    .map(|o| [o.radius_kpc, o.v_obs_kms])
+                    .collect(),
+            ),
+        ];
+        self.append_relativity_export_datasets(&mut out);
+        out
     }
 }
 

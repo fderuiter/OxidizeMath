@@ -21,6 +21,7 @@ mod wasm_tests;
 
 pub use io::MAX_VIETORIS_RIPS_POINTS;
 
+use crate::framework::InteractiveToolExt;
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool};
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 use eframe::egui;
@@ -341,28 +342,26 @@ impl InteractiveTool for VietorisRipsTool {
         "geometry_topology"
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        plots::render_workbench(self, ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
     }
+}
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
+impl crate::framework::ToolCapabilitiesMut for VietorisRipsTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::build_export_datasets(self)
-    }
-
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        export::build_export_primitives(self)
-    }
-
+impl crate::framework::ToolPersistence for VietorisRipsTool {
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -399,19 +398,31 @@ impl InteractiveTool for VietorisRipsTool {
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         deserialize_tool_state(self, state)
     }
+}
 
+impl crate::framework::ToolExporter for VietorisRipsTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::build_export_datasets(self)
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        export::build_export_primitives(self)
+    }
+}
+
+impl crate::framework::ToolStepping for VietorisRipsTool {
     fn step_simulation(&mut self) {
         if matches!(self.mode, VrSourceMode::Lorenz3D | VrSourceMode::Takens3D) {
             self.chaos.advance_live_steps(5);
             let _ = self.rebuild_chaos_landmarks();
         }
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        plots::render_workbench(self, ui);
     }
 }
 

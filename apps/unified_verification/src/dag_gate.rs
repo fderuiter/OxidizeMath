@@ -429,8 +429,8 @@ pub fn check_dag_in_dir(workspace_root: &Path) -> bool {
 
 /// CLI entrypoint for `unified_verification check-dag`.
 pub fn run_check_dag_cli() -> bool {
-    let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
-    check_dag_in_dir(Path::new("."))
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    check_dag_in_dir(&ws_root)
 }
 
 #[cfg(test)]

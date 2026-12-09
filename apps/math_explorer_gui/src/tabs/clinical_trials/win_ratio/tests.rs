@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::cohort_io::{load_and_analyze_cohort, SAMPLE_COHORT_CSV};
 use super::{ChartMode, WinRatioStressTesterTool, STARTER_PRESET_JSON};
 use crate::framework::InteractiveTool;

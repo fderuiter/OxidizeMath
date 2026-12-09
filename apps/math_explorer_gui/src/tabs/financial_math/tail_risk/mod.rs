@@ -214,9 +214,25 @@ impl InteractiveTool for TailRiskDrawdownTool {
     fn domain(&self) -> &'static str {
         "financial_math"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
     }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for TailRiskDrawdownTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for TailRiskDrawdownTool {
     fn has_finite_parameters(&self) -> bool {
         self.annual_volatility.is_finite()
             && self.annual_drift.is_finite()
@@ -224,9 +240,6 @@ impl InteractiveTool for TailRiskDrawdownTool {
             && self.tail_shock_scale.is_finite()
             && self.confidence_level.is_finite()
             && self.risk_free_rate.is_finite()
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.collect_observables()
     }
     fn state_revision(&self) -> u64 {
         crate::framework::hash_state_revision(&(
@@ -247,14 +260,23 @@ impl InteractiveTool for TailRiskDrawdownTool {
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.load_state_json(state)
     }
+}
+
+impl crate::framework::ToolChallengeHost for TailRiskDrawdownTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.collect_observables()
+    }
+}
+
+impl crate::framework::ToolExporter for TailRiskDrawdownTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
-    }
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
     }
 }
 

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::runner::MAX_MRI_STEPS_PER_FRAME;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
@@ -214,7 +215,7 @@ fn test_mri_save_load_legacy_compatibility_and_exports() {
             },
         );
         assert_eq!(
-            loaded.framework.export_status_severity,
+            loaded.framework.export.status_severity,
             ExportStatusSeverity::Success
         );
     }
@@ -428,7 +429,7 @@ fn test_mri_workspace_undo_mws_and_figure_export() {
     let _ = std::fs::write(
         crate::test_isolation::unique_temp_artifact_path("mri_bloch_precession.png"),
         tab.framework
-            .export_queue
+            .export.queue
             .last_exported_bytes
             .as_ref()
             .expect("MRI PNG bytes"),

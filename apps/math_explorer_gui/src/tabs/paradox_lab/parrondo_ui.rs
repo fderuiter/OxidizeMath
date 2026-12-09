@@ -266,15 +266,29 @@ impl InteractiveTool for ParrondoParadoxTool {
     fn domain(&self) -> &'static str {
         "paradox_lab"
     }
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
-    }
     fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.render_parrondo_inside(parent_ui);
     }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for ParrondoParadoxTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for ParrondoParadoxTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -302,6 +316,23 @@ impl InteractiveTool for ParrondoParadoxTool {
         self.rebuild_full_simulation();
         true
     }
+}
+
+impl crate::framework::ToolChallengeHost for ParrondoParadoxTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("drift_a", self.metrics.drift_a),
+            ("drift_b", self.metrics.drift_b),
+            ("drift_abb", self.metrics.drift_abb),
+            ("drift_mix", self.metrics.drift_mix),
+        ]
+    }
+    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
+        self.callouts.sync_specs(specs);
+    }
+}
+
+impl crate::framework::ToolExporter for ParrondoParadoxTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -322,20 +353,15 @@ impl InteractiveTool for ParrondoParadoxTool {
             ),
         ]
     }
+}
+
+impl crate::framework::ToolStepping for ParrondoParadoxTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
+    }
     fn step_simulation(&mut self) {
         self.state.seed = self.state.seed.wrapping_add(1);
         self.rebuild_full_simulation();
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("drift_a", self.metrics.drift_a),
-            ("drift_b", self.metrics.drift_b),
-            ("drift_abb", self.metrics.drift_abb),
-            ("drift_mix", self.metrics.drift_mix),
-        ]
-    }
-    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
-        self.callouts.sync_specs(specs);
     }
 }
 

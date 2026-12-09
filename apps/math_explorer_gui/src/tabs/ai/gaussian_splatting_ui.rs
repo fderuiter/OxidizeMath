@@ -232,19 +232,10 @@ impl scientific_metadata::theory::TheoryDescribable for GaussianSplattingTool {
     }
 
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "scale".into(),
-            "Multiplier applied to 3D Gaussian principal axis scales prior to EWA covariance projection.".into(),
-        );
-        map.insert(
-            "grad_threshold".into(),
-            "Positional view-space gradient threshold separating converged splats from split or clone densification.".into(),
-        );
-        map.insert(
-            "opacity_threshold".into(),
-            "Minimum opacity threshold below which nearly transparent Gaussians are pruned.".into(),
-        );
-        map
+        crate::theory_descriptions! {
+            "scale" => "Multiplier applied to 3D Gaussian principal axis scales prior to EWA covariance projection.",
+            "grad_threshold" => "Positional view-space gradient threshold separating converged splats from split or clone densification.",
+            "opacity_threshold" => "Minimum opacity threshold below which nearly transparent Gaussians are pruned.",
+        }
     }
 }

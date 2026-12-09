@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::export::{format_protocol_csv, format_protocol_markdown};
 use super::*;
 

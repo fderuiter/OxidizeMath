@@ -120,46 +120,6 @@ impl InteractiveTool for GraphEditorTool {
         "graph_theory"
     }
 
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_editor_plot_primitives()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_editor_datasets()
-    }
-
-    fn state_revision(&self) -> u64 {
-        self.compute_state_revision()
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.focused_canvas_id
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.check_finite_graph() && self.brush_weight.is_finite()
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_borrowed_state()
-    }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_serialized_state(state)
-    }
-
     fn show_ui(&mut self, ui: &mut egui::Ui) {
         self.sync_workspace_bus(ui.ctx());
         ui.heading("Graph Editor");
@@ -185,6 +145,30 @@ impl InteractiveTool for GraphEditorTool {
         let action = self.braess.show_sidebar(ui, &mut self.edges);
         self.apply_braess_action(action);
         self.sync_workspace_bus(ui.ctx());
+    }
+
+    fn draw(&mut self, ui: &mut egui::Ui, response: &egui::Response, painter: &egui::Painter) {
+        self.draw_graph_canvas(ui, response, painter);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for GraphEditorTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for GraphEditorTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.focused_canvas_id
     }
 
     fn on_keyboard(&mut self, ctx: &InteractionContext) {
@@ -262,9 +246,37 @@ impl InteractiveTool for GraphEditorTool {
             }
         }
     }
+}
 
-    fn draw(&mut self, ui: &mut egui::Ui, response: &egui::Response, painter: &egui::Painter) {
-        self.draw_graph_canvas(ui, response, painter);
+impl crate::framework::ToolPersistence for GraphEditorTool {
+    fn state_revision(&self) -> u64 {
+        self.compute_state_revision()
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        self.check_finite_graph() && self.brush_weight.is_finite()
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.serialize_borrowed_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_serialized_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for GraphEditorTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_editor_plot_primitives()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_editor_datasets()
     }
 }
 

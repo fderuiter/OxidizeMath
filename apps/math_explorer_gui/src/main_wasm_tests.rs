@@ -323,7 +323,7 @@ fn step_wasm_lenia_gif_frames(
         assert_eq!(framework.active_gif_progress(), expected);
     }
     assert!(framework
-        .export_queue
+        .export.queue
         .last_exported_bytes
         .as_deref()
         .is_some_and(|b| b.starts_with(b"GIF89a")));
@@ -343,7 +343,7 @@ fn run_wasm_lenia_export_format(
         ..Default::default()
     };
     let _ = ctx.run(raw.clone(), |ctx| {
-        framework.show_export_modal = true;
+        framework.export.show_modal = true;
         framework.queue_export(fmt);
         framework.show(ctx, "biology");
     });
@@ -351,7 +351,7 @@ fn run_wasm_lenia_export_format(
         step_wasm_lenia_gif_frames(ctx, &raw, framework);
     }
     assert_eq!(
-        framework.export_status_severity,
+        framework.export.status_severity,
         crate::framework::ExportStatusSeverity::Success
     );
 }
@@ -364,9 +364,9 @@ fn wasm_lenia_studio_stepping_exports_and_url_roundtrip() {
 
     let ctx = eframe::egui::Context::default();
     let mut framework = SimulationFramework::new("biology");
-    framework.export_options.width = 160;
-    framework.export_options.height = 120;
-    framework.export_gif_frames = 3;
+    framework.export.options.width = 160;
+    framework.export.options.height = 120;
+    framework.export.gif_frames = 3;
     assert!(framework.select_tool_by_name("LeniaTool"));
     let fast_preset = PRESET_LENIA_HYDROGEMINIUM.replace("\"grid_size\": 128", "\"grid_size\": 32");
     framework

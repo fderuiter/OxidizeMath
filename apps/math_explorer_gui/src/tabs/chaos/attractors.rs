@@ -341,34 +341,34 @@ impl InteractiveTool for AttractorPlotter {
         "chaos"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-        self.atlas.set_suspended(suspended);
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        self.bind_sim_bus(&ctx);
+        self.sync_worker_snapshot();
+
+        self.sync_worker_playback(&ctx);
+        self.publish_bus_landmarks(&ctx);
+        self.draw_side_panel(ui, &ctx);
+        self.draw_central_panel(ui, &ctx);
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_audio().with_3d_solid()
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() }
     }
-
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        Some(self.current_sonification_frame())
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
     }
+}
 
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.audio_settings
-    }
+impl crate::framework::ToolCapabilitiesMut for AttractorPlotter {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
 
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.audio_settings = settings.sanitized();
-    }
-
-    fn sample_sonification_frames(
-        &mut self,
-        frame_count: usize,
-    ) -> Vec<crate::audio::SonificationFrame> {
-        self.render_wav_frames(frame_count)
-    }
-
+impl crate::framework::ToolPersistence for AttractorPlotter {
     fn state_revision(&self) -> u64 {
         self.compute_state_revision()
     }
@@ -400,6 +400,35 @@ impl InteractiveTool for AttractorPlotter {
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.deserialize_state(state)
     }
+}
+
+impl crate::framework::ToolExporter for AttractorPlotter {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_audio().with_3d_solid()
+    }
+
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_trajectory_mesh_3d())
+    }
+
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_trajectory_colored_mesh_3d())
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_export_datasets_2d()
+    }
+
+    fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
+        self.collect_export_datasets_3d()
+    }
+}
+
+impl crate::framework::ToolStepping for AttractorPlotter {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+        self.atlas.set_suspended(suspended);
+    }
 
     fn step_simulation(&mut self) {
         self.advance_step_simulation();
@@ -427,42 +456,26 @@ impl InteractiveTool for AttractorPlotter {
         self.latest_sonification = self.current_sonification_frame();
         changed
     }
+}
 
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_trajectory_mesh_3d())
+impl crate::framework::ToolSonifier for AttractorPlotter {
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
+        Some(self.current_sonification_frame())
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_trajectory_colored_mesh_3d())
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
+        self.audio_settings
     }
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_export_datasets_2d()
+    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
+        self.audio_settings = settings.sanitized();
     }
 
-    fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        self.collect_export_datasets_3d()
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx().clone();
-        self.bind_sim_bus(&ctx);
-        self.sync_worker_snapshot();
-
-        self.sync_worker_playback(&ctx);
-        self.publish_bus_landmarks(&ctx);
-        self.draw_side_panel(ui, &ctx);
-        self.draw_central_panel(ui, &ctx);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn sample_sonification_frames(
+        &mut self,
+        frame_count: usize,
+    ) -> Vec<crate::audio::SonificationFrame> {
+        self.render_wav_frames(frame_count)
     }
 }
 

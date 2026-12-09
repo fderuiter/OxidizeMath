@@ -364,8 +364,8 @@ fn test_ai_and_game_theory_sandboxes_retain_custom_bounds_across_formula_edits()
     let mut rep = ReplicatorDynamicsTool::default();
     rep.symbolic_sliders.set_param_bounds("V", 0.0, 25.0, 0.5);
     rep.symbolic_bars[0][0].set_expression("(V - C) / 2 + bonus");
-    let saved = crate::framework::InteractiveTool::save_state(&rep).unwrap();
-    crate::framework::InteractiveTool::try_load_state(&mut rep, &saved).unwrap();
+    let saved = crate::framework::InteractiveToolExt::save_state(&rep).unwrap();
+    crate::framework::InteractiveToolExt::try_load_state(&mut rep, &saved).unwrap();
     assert_eq!(rep.symbolic_sliders.param_bounds("V").max, 25.0);
 }
 

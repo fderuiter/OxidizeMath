@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::ChallengeHudMode;
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::{scoped_panel_id, SimulationFramework};
@@ -50,7 +51,7 @@ pub(in crate::framework) fn render_challenge_hud_panel(
             } => draw_challenge_banner(
                 ui,
                 challenge,
-                (*solved, *currently_satisfied, *show_hint, fw.is_diverged),
+                (*solved, *currently_satisfied, *show_hint, fw.recovery.is_diverged),
                 &observables,
             ),
             ChallengeHudMode::Inactive => HudBannerAction::None,

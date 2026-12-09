@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::rotation_curve_tool::{RotationCurveExplorer, RotationCurveState};
 use super::{clamp_finite, HaloKindChoice};
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};

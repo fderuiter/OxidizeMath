@@ -1,4 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+use crate::framework::InteractiveToolExt;
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
@@ -77,6 +78,54 @@ impl InteractiveTool for TemperatureAnomaliesTool {
         "climate"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.heading("Global Temperature Anomalies (1951–1980 Baseline)");
+                if ui
+                    .checkbox(&mut self.synthetic_walk, "Synthetic Random Walk")
+                    .changed()
+                {
+                    if self.synthetic_walk {
+                        self.custom_series = None;
+                    }
+                    self.revision = self.revision.wrapping_add(1).max(1);
+                }
+            });
+
+            let plot = Plot::new("temperature_anomalies_plot")
+                .view_aspect(2.0)
+                .x_axis_formatter(|x, _range| format!("{:.0}", x.value))
+                .y_axis_formatter(|y, _range| format!("{:.2}°C", y.value))
+                .legend(egui_plot::Legend::default());
+
+            let series_name = if self.custom_series.is_none() && self.synthetic_walk {
+                "Synthetic Random Walk"
+            } else {
+                "GISTEMP Temperature Anomaly"
+            };
+            let active_series = self.active_series();
+            plot.show(ui, |plot_ui| {
+                let points = PlotPoints::from_iter(active_series.iter().copied());
+                let line = Line::new(series_name, points).width(2.0_f32);
+                plot_ui.line(line);
+            });
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for TemperatureAnomaliesTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for TemperatureAnomaliesTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -113,41 +162,6 @@ impl InteractiveTool for TemperatureAnomaliesTool {
         self.synthetic_walk = s.synthetic_walk;
         self.revision = self.revision.wrapping_add(1).max(1);
         Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.heading("Global Temperature Anomalies (1951–1980 Baseline)");
-                if ui
-                    .checkbox(&mut self.synthetic_walk, "Synthetic Random Walk")
-                    .changed()
-                {
-                    if self.synthetic_walk {
-                        self.custom_series = None;
-                    }
-                    self.revision = self.revision.wrapping_add(1).max(1);
-                }
-            });
-
-            let plot = Plot::new("temperature_anomalies_plot")
-                .view_aspect(2.0)
-                .x_axis_formatter(|x, _range| format!("{:.0}", x.value))
-                .y_axis_formatter(|y, _range| format!("{:.2}°C", y.value))
-                .legend(egui_plot::Legend::default());
-
-            let series_name = if self.custom_series.is_none() && self.synthetic_walk {
-                "Synthetic Random Walk"
-            } else {
-                "GISTEMP Temperature Anomaly"
-            };
-            let active_series = self.active_series();
-            plot.show(ui, |plot_ui| {
-                let points = PlotPoints::from_iter(active_series.iter().copied());
-                let line = Line::new(series_name, points).width(2.0_f32);
-                plot_ui.line(line);
-            });
-        });
     }
 }
 

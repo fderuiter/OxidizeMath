@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState};
 use crate::framework::recovery::FiniteStateGuard;
@@ -74,7 +75,7 @@ fn test_unified_preset_and_url_import_fail_fast_with_telemetry() {
 
     let mut dialog = PresetDialogState::default();
     let (tx, rx) = channel();
-    dialog.import_rx = Some(rx);
+    dialog.import_rx.attach(rx);
     tx.send(Ok(("bad_lbm.json".to_string(), bad_env.clone())))
         .unwrap();
     let loaded = dialog.poll_pending_import(|js| {

@@ -4,6 +4,7 @@
 
 // [cite:optics]
 
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, Color32, ColorImage};
 use egui_plot::ExportPrimitive;
 use math_explorer::math_kernel::types::flatten_2d_index;
@@ -387,6 +388,30 @@ impl InteractiveTool for CausticsRayBenchTool {
     fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
         self
     }
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        if !self.has_finite_parameters() {
+            FiniteStateGuard::clamp_parameters(self);
+        }
+        self.draw_controls_panel(parent_ui);
+        self.draw_central_workspace(parent_ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for CausticsRayBenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for CausticsRayBenchTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -407,7 +432,7 @@ impl InteractiveTool for CausticsRayBenchTool {
         serde_json::to_string(&self.state).ok()
     }
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: CausticsRayBenchState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid CausticsRayBenchTool state JSON: {e}"))?;
         if !Self::is_valid_state(&parsed) {
@@ -418,6 +443,9 @@ impl InteractiveTool for CausticsRayBenchTool {
         self.recompute();
         Ok(())
     }
+}
+
+impl crate::framework::ToolExporter for CausticsRayBenchTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -430,23 +458,11 @@ impl InteractiveTool for CausticsRayBenchTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
+}
+
+impl crate::framework::ToolStepping for CausticsRayBenchTool {
     fn step_simulation(&mut self) {
         self.recompute();
-    }
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if !self.has_finite_parameters() {
-            FiniteStateGuard::clamp_parameters(self);
-        }
-        self.draw_controls_panel(parent_ui);
-        self.draw_central_workspace(parent_ui);
     }
 }
 

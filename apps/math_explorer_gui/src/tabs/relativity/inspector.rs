@@ -296,6 +296,26 @@ impl InteractiveTool for ChristoffelInspectorTool {
         self
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_inspector(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for ChristoffelInspectorTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for ChristoffelInspectorTool {
     fn state_revision(&self) -> u64 {
         self.revision
     }
@@ -317,30 +337,6 @@ impl InteractiveTool for ChristoffelInspectorTool {
         self.sync_sandbox_to_state();
         self.revision = self.revision.wrapping_add(1);
         true
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let ev = self.evaluate_current();
-        let diff = ev.as_ref().map_or(0.0, |e| {
-            if e.max_abs_diff.is_finite() {
-                e.max_abs_diff
-            } else {
-                0.0
-            }
-        });
-        let g_r_tt = ev
-            .as_ref()
-            .map_or(0.0, |e| e.numerical[1.min(e.dim - 1)][0][0]);
-        vec![
-            ("max_abs_diff", diff),
-            ("gamma_r_tt", if g_r_tt.is_finite() { g_r_tt } else { 0.0 }),
-            ("radial_coord", self.state.radial_coord),
-            ("scale_radius", self.state.scale_radius),
-        ]
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callouts.sync_specs(callouts);
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -370,27 +366,41 @@ impl InteractiveTool for ChristoffelInspectorTool {
         self.revision = self.revision.wrapping_add(1);
         Ok(())
     }
+}
 
+impl crate::framework::ToolChallengeHost for ChristoffelInspectorTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let ev = self.evaluate_current();
+        let diff = ev.as_ref().map_or(0.0, |e| {
+            if e.max_abs_diff.is_finite() {
+                e.max_abs_diff
+            } else {
+                0.0
+            }
+        });
+        let g_r_tt = ev
+            .as_ref()
+            .map_or(0.0, |e| e.numerical[1.min(e.dim - 1)][0][0]);
+        vec![
+            ("max_abs_diff", diff),
+            ("gamma_r_tt", if g_r_tt.is_finite() { g_r_tt } else { 0.0 }),
+            ("radial_coord", self.state.radial_coord),
+            ("scale_radius", self.state.scale_radius),
+        ]
+    }
+
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callouts.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolExporter for ChristoffelInspectorTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.profile_datasets()
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_inspector(ui);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

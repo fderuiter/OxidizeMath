@@ -2,7 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::*;
+use super::{CodeArtifact, CodeExportTab, ExportFormat, ExportTarget, ExportStatusSeverity, FiniteStateGuard, InteractiveTool, InteractiveToolExt, MathExpressionInputBar, RecoveryAction, ShaderDialect, ShaderExportFormat, SimulationFramework, ToolMetadata, ToolStateBounds};
 use crate::presets::OdePreset;
 use crate::tabs::analysis::complex_mapping::ComplexMappingTool;
 #[cfg(not(target_arch = "wasm32"))]
@@ -101,10 +101,10 @@ fn verify_tool_exports_in_framework(
 ) {
     let mut fw = SimulationFramework::new("non_existent_domain_xyz");
     fw.active_tool = Some(tool);
-    fw.export_queue.destination_dir = Some(temp_dir.to_path_buf());
+    fw.export.queue.destination_dir = Some(temp_dir.to_path_buf());
     let clip_buf = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
     let clip_clone = Arc::clone(&clip_buf);
-    fw.export_queue.custom_clipboard_writer = Some(Arc::new(move |s| {
+    fw.export.queue.custom_clipboard_writer = Some(Arc::new(move |s| {
         clip_clone.lock().unwrap().push(s.to_string());
         Ok(())
     }));
@@ -113,7 +113,7 @@ fn verify_tool_exports_in_framework(
     for fmt in [ExportFormat::Tex, ExportFormat::Rust, ExportFormat::Python] {
         crate::accessibility::clear_test_announcements();
         fw.queue_export(fmt);
-        fw.export_queue.push_target(fmt, ExportTarget::Clipboard);
+        fw.export.queue.push_target(fmt, ExportTarget::Clipboard);
         let _ = ctx.run(egui::RawInput::default(), |ctx| fw.show(ctx, "code_q_test"));
 
         let expected_file = format!("{expected_stem}.{}", fmt.extension());
@@ -319,8 +319,8 @@ fn test_nonfinite_parameters_and_unsupported_tools_are_guarded() {
     let ctx = egui::Context::default();
     fw.queue_export(ExportFormat::Rust);
     fw.dispatch_pending_exports_with_ctx(&ctx);
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Error);
-    assert!(fw.export_queue.last_exported_filename.is_none());
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Error);
+    assert!(fw.export.queue.last_exported_filename.is_none());
     assert!(crate::accessibility::all_announcements()
         .iter()
         .any(|(msg, prio)| prio == "assertive" && msg.contains("finite")));
@@ -334,8 +334,8 @@ fn test_nonfinite_parameters_and_unsupported_tools_are_guarded() {
     let _ = ctx.run(egui::RawInput::default(), |ctx| {
         fw.show(ctx, "syntax_guard")
     });
-    assert_eq!(fw.export_status_severity, ExportStatusSeverity::Error);
-    assert!(fw.export_queue.last_exported_filename.is_none());
+    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Error);
+    assert!(fw.export.queue.last_exported_filename.is_none());
 }
 
 #[test]

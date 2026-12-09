@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::presets::{
     format_econ_csv, PRESET_ECON_ECONOMETRICS, PRESET_ECON_MACRO, PRESET_ECON_SOCIAL_CHOICE,
     PRESET_ECON_TIME_SERIES,

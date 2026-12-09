@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::black_hole_geodesic_tool::{BlackHoleGeodesicWorkbench, GeodesicWorkbenchMode};
 use super::galactic_orbits_tool::GalacticOrbitSimulator;
 use super::relativistic_jet_tool::RelativisticJetBeamingLab;

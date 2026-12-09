@@ -192,35 +192,37 @@ fn is_treatment_arm(raw: &str, ctx: &str) -> Result<bool, String> {
 
 /// Parses a two-arm composite cohort from CSV (`arm, fatal_time, fatal_event, nonfatal_time, nonfatal_event`).
 pub fn parse_cohort_csv(content: &str) -> Result<(Vec<CohortPatient>, Vec<CohortPatient>), String> {
-    let clean = crate::web_io::strip_utf8_bom(content);
+    let rows = crate::csv_reader::BoundedDelimitedReader::new()
+        .with_max_rows(MAX_ARM_SIZE * 2 + 2)
+        .with_max_cols(16)
+        .parse_rows(content)?;
     let mut trt = Vec::new();
     let mut ctrl = Vec::new();
-    for (idx, raw_line) in clean.lines().enumerate() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
+    for (row_idx, row) in rows.iter().enumerate() {
+        if row_idx == 0
+            && row
+                .fields
+                .iter()
+                .any(|f| f.to_ascii_lowercase().contains("fatal"))
+        {
             continue;
         }
-        if idx == 0 && line.to_ascii_lowercase().contains("fatal") {
-            continue;
-        }
-        let ctx = format!("CSV line {}", idx + 1);
-        let cols: Vec<&str> = line.split(',').collect();
+        let ctx = format!("CSV line {}", row.line_number);
+        let cols = &row.fields;
         if cols.len() != 5 {
             return Err(format!(
                 "{ctx}: expected 5 columns 'arm, fatal_time, fatal_event, nonfatal_time, nonfatal_event'"
             ));
         }
-        let is_trt = is_treatment_arm(cols[0], &ctx)?;
+        let is_trt = is_treatment_arm(&cols[0], &ctx)?;
         let ft = cols[1]
-            .trim()
             .parse::<f64>()
-            .map_err(|_| format!("{ctx}: invalid fatal_time '{}'", cols[1].trim()))?;
-        let fe = parse_bool_token(cols[2], &ctx)?;
+            .map_err(|_| format!("{ctx}: invalid fatal_time '{}'", cols[1]))?;
+        let fe = parse_bool_token(&cols[2], &ctx)?;
         let nt = cols[3]
-            .trim()
             .parse::<f64>()
-            .map_err(|_| format!("{ctx}: invalid nonfatal_time '{}'", cols[3].trim()))?;
-        let ne = parse_bool_token(cols[4], &ctx)?;
+            .map_err(|_| format!("{ctx}: invalid nonfatal_time '{}'", cols[3]))?;
+        let ne = parse_bool_token(&cols[4], &ctx)?;
         let patient = build_patient(ft, fe, nt, ne, &ctx)?;
         push_bounded_arm(is_trt, patient, &mut trt, &mut ctrl)?;
     }

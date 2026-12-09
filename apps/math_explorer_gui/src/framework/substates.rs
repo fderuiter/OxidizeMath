@@ -1,4 +1,4 @@
-//! Encapsulated sub-component structs owned by [`super::SimulationFramework`].
+//! Encapsulated sub-controller structs owned by [`super::SimulationFramework`].
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::atlas_host::FrameworkAtlasHost;
@@ -7,13 +7,25 @@ use super::export_gif_job::FrameworkGifJob;
 use super::plot_persistence::SavedPlotStatesMap;
 use super::recovery::DiagnosticReport;
 use super::{
-    ChallengeHudState, ChallengeMetadata, CodeExportTab, FrameworkRevisionCache,
-    FrameworkSyncState, InputMode, StateSnapshot,
+    ChallengeHudState, ChallengeMetadata, CodeExportTab, ExportQueue, ExportStatusSeverity,
+    FrameworkRevisionCache, FrameworkSyncState, InputMode, StateSnapshot,
 };
 use eframe::egui;
 
-/// Code-export modal, background, and animated GIF job state for [`super::SimulationFramework`].
-pub(in crate::framework) struct FrameworkExportState {
+/// Dedicated export sub-controller owning modal visibility, export options, status, queue, and GIF jobs.
+pub struct ExportController {
+    /// Whether the figure/dataset export modal is open.
+    pub show_modal: bool,
+    /// Figure export dimensions, DPI, and formatting options.
+    pub options: egui_plot::export::ExportOptions,
+    /// Number of deterministic frames sampled for animated GIF exports.
+    pub gif_frames: u32,
+    /// Last export status banner message, if any.
+    pub status_message: Option<String>,
+    /// Severity of [`Self::status_message`].
+    pub status_severity: ExportStatusSeverity,
+    /// Deferred export queue drained after frame rendering completes.
+    pub queue: ExportQueue,
     pub(in crate::framework) show_code_export_modal: bool,
     pub(in crate::framework) code_export_tab: CodeExportTab,
     pub(in crate::framework) export_bg_dark: bool,
@@ -21,9 +33,15 @@ pub(in crate::framework) struct FrameworkExportState {
     pub(in crate::framework) gif_job: Option<FrameworkGifJob>,
 }
 
-impl Default for FrameworkExportState {
+impl Default for ExportController {
     fn default() -> Self {
         Self {
+            show_modal: false,
+            options: egui_plot::export::ExportOptions::default(),
+            gif_frames: 20,
+            status_message: None,
+            status_severity: ExportStatusSeverity::Success,
+            queue: ExportQueue::default(),
             show_code_export_modal: false,
             code_export_tab: CodeExportTab::default(),
             export_bg_dark: true,
@@ -54,9 +72,11 @@ impl Default for FrameworkPersistenceState {
     }
 }
 
-/// Numerical recovery snapshots, cached valid datasets, and counterfactual branching state.
+/// Dedicated recovery sub-controller owning divergence flag, valid snapshots, diagnostics, and branching.
 #[derive(Default)]
-pub(in crate::framework) struct FrameworkRecoveryState {
+pub struct RecoveryController {
+    /// Whether the active tool is currently in a diverged or invalid numerical state.
+    pub is_diverged: bool,
     pub(in crate::framework) last_valid_snapshot: Option<StateSnapshot>,
     pub(in crate::framework) current_valid_plot_datasets: Vec<(String, egui_plot::SharedPoints)>,
     pub(in crate::framework) current_valid_plot_datasets_3d: Vec<(String, Vec<[f64; 3]>)>,
@@ -66,15 +86,22 @@ pub(in crate::framework) struct FrameworkRecoveryState {
     pub(in crate::framework) branch_engine: CounterfactualBranchEngine,
 }
 
-/// Interactive challenge HUD and completion tracking for [`super::SimulationFramework`].
+/// Dedicated challenge HUD sub-controller owning active inverse challenge and completion state.
 #[derive(Default)]
-pub(in crate::framework) struct FrameworkChallengeState {
+pub struct ChallengeController {
     pub(in crate::framework) challenge_hud: ChallengeHudState,
     pub(in crate::framework) active_challenge: Option<&'static ChallengeMetadata>,
     pub(in crate::framework) challenge_was_passed: bool,
 }
 
-/// Tool-selection search, audio, atlas host, and frame-sync state for [`super::SimulationFramework`].
+/// Dedicated URL and frame-sync sub-controller owning revision caches and overlay sync state.
+#[derive(Default)]
+pub struct UrlSyncController {
+    pub(in crate::framework) sync_state: FrameworkSyncState,
+    pub(in crate::framework) rev_cache: FrameworkRevisionCache,
+}
+
+/// Tool-selection search, audio, atlas host, and suspension state for [`super::SimulationFramework`].
 pub(in crate::framework) struct FrameworkSessionState {
     pub(in crate::framework) selected_tool_index: Option<usize>,
     pub(in crate::framework) input_mode: InputMode,
@@ -84,8 +111,6 @@ pub(in crate::framework) struct FrameworkSessionState {
     pub(in crate::framework) start_time: crate::web_io::PlatformInstant,
     pub(in crate::framework) audio_controller: crate::audio::AudioEngineController,
     pub(in crate::framework) instance_id: u64,
-    pub(in crate::framework) sync_state: FrameworkSyncState,
-    pub(in crate::framework) rev_cache: FrameworkRevisionCache,
     pub(in crate::framework) atlas_host: FrameworkAtlasHost,
     pub(in crate::framework) suspended: bool,
 }
@@ -102,8 +127,6 @@ impl FrameworkSessionState {
             start_time: crate::web_io::PlatformInstant::now(),
             audio_controller: crate::audio::AudioEngineController::new(),
             instance_id,
-            sync_state: FrameworkSyncState::default(),
-            rev_cache: FrameworkRevisionCache::default(),
             atlas_host: FrameworkAtlasHost::default(),
             suspended: false,
         }

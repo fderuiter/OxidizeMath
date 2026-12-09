@@ -123,6 +123,37 @@ impl InteractiveTool for PrimeSpiralWidget {
         "number_theory"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.advance_playhead_clock(ui.ctx());
+        let theme = crate::app::ThemeMode::from_visuals(ui.visuals());
+        if self.texture.is_none() || self.last_theme != Some(theme) {
+            self.regenerate_texture(ui.ctx());
+        }
+        PaneSidePanel::left(scoped_panel_id(ui, "ulam_spiral_controls")).show_inside(ui, |ui| {
+            self.render_playhead_controls(ui);
+        });
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            self.render_spiral_canvas(ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for PrimeSpiralWidget {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for PrimeSpiralWidget {
     fn state_revision(&self) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         (
@@ -207,11 +238,9 @@ impl InteractiveTool for PrimeSpiralWidget {
         }
         Ok(())
     }
+}
 
-    fn step_simulation(&mut self) {
-        self.step_playhead_delta(1);
-    }
-
+impl crate::framework::ToolExporter for PrimeSpiralWidget {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot().with_audio()
     }
@@ -220,6 +249,22 @@ impl InteractiveTool for PrimeSpiralWidget {
         export::build_prime_spiral_tables(self)
     }
 
+    fn export_raster_image(&self) -> Option<ColorImage> {
+        let size = self.grid_size.max(2);
+        if self.pixels_buffer.len() == size * size {
+            return Some(ColorImage::new([size, size], self.pixels_buffer.clone()));
+        }
+        Some(Self::build_spiral_image(size))
+    }
+}
+
+impl crate::framework::ToolStepping for PrimeSpiralWidget {
+    fn step_simulation(&mut self) {
+        self.step_playhead_delta(1);
+    }
+}
+
+impl crate::framework::ToolSonifier for PrimeSpiralWidget {
     fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
         Some(self.current_sonification_frame())
     }
@@ -237,38 +282,6 @@ impl InteractiveTool for PrimeSpiralWidget {
         frame_count: usize,
     ) -> Vec<crate::audio::SonificationFrame> {
         self.render_wav_frames(frame_count)
-    }
-
-    fn export_raster_image(&self) -> Option<ColorImage> {
-        let size = self.grid_size.max(2);
-        if self.pixels_buffer.len() == size * size {
-            return Some(ColorImage::new([size, size], self.pixels_buffer.clone()));
-        }
-        Some(Self::build_spiral_image(size))
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.advance_playhead_clock(ui.ctx());
-        let theme = crate::app::ThemeMode::from_visuals(ui.visuals());
-        if self.texture.is_none() || self.last_theme != Some(theme) {
-            self.regenerate_texture(ui.ctx());
-        }
-        PaneSidePanel::left(scoped_panel_id(ui, "ulam_spiral_controls")).show_inside(ui, |ui| {
-            self.render_playhead_controls(ui);
-        });
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            self.render_spiral_canvas(ui);
-        });
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

@@ -150,46 +150,32 @@ impl InteractiveTool for ClosedLoopControlTool {
         "ai"
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.suspended = suspended;
-        if let Some(worker) = &mut self.worker {
-            worker.set_suspended(suspended);
-        }
-    }
-
     fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
         self
-    }
-
-    fn show(&mut self, ctx: &egui::Context) {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            self.show_inside(ui);
-        });
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         ui::show_tool_inside(self, ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for ClosedLoopControlTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for ClosedLoopControlTool {
     fn has_finite_parameters(&self) -> bool {
         self.state.is_finite()
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let out = self.pipeline.last_output;
-        vec![
-            ("controlled_primary", out.controlled_primary),
-            ("uncontrolled_primary", out.uncontrolled_primary),
-            ("ekf_primary", out.ekf_primary),
-            ("ekf_primary_std", out.ekf_primary_std),
-            ("innovation", out.innovation),
-            ("actuation", out.actuation),
-            ("tracking_metric", out.tracking_metric),
-            (
-                "episodes_trained",
-                f64::from(self.pipeline.episodes_trained),
-            ),
-        ]
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -219,7 +205,28 @@ impl InteractiveTool for ClosedLoopControlTool {
         self.rebuild_simulation();
         true
     }
+}
 
+impl crate::framework::ToolChallengeHost for ClosedLoopControlTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let out = self.pipeline.last_output;
+        vec![
+            ("controlled_primary", out.controlled_primary),
+            ("uncontrolled_primary", out.uncontrolled_primary),
+            ("ekf_primary", out.ekf_primary),
+            ("ekf_primary_std", out.ekf_primary_std),
+            ("innovation", out.innovation),
+            ("actuation", out.actuation),
+            ("tracking_metric", out.tracking_metric),
+            (
+                "episodes_trained",
+                f64::from(self.pipeline.episodes_trained),
+            ),
+        ]
+    }
+}
+
+impl crate::framework::ToolExporter for ClosedLoopControlTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -266,6 +273,15 @@ impl InteractiveTool for ClosedLoopControlTool {
             line_thickness: 2.2,
             ..Default::default()
         })
+    }
+}
+
+impl crate::framework::ToolStepping for ClosedLoopControlTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.suspended = suspended;
+        if let Some(worker) = &mut self.worker {
+            worker.set_suspended(suspended);
+        }
     }
 
     fn step_simulation(&mut self) {

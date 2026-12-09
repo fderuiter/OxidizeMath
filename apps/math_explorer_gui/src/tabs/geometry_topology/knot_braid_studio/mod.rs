@@ -239,19 +239,29 @@ impl InteractiveTool for KnotBraidStudioTool {
         "geometry_topology"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.sync_model();
+        self.draw_side_panel(ui);
+        self.draw_viewports(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for KnotBraidStudioTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for KnotBraidStudioTool {
     fn state_bounds(&self) -> ToolStateBounds {
         ToolStateBounds::new(crate::url_state::MAX_DECODED_URL_STATE_BYTES, 12, 128)
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(
-            build_link_tubular_mesh(&self.model.link_3d, self.tube_radius, self.radial_segments)
-                .map_err(|e| e.to_string()),
-        )
     }
 
     fn state_revision(&self) -> u64 {
@@ -335,21 +345,18 @@ impl InteractiveTool for KnotBraidStudioTool {
         self.sync_model();
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.sync_model();
-        self.draw_side_panel(ui);
-        self.draw_viewports(ui);
+impl crate::framework::ToolExporter for KnotBraidStudioTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(
+            build_link_tubular_mesh(&self.model.link_3d, self.tube_radius, self.radial_segments)
+                .map_err(|e| e.to_string()),
+        )
     }
 }
 

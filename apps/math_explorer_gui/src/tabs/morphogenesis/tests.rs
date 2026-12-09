@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
 use crate::framework::recovery::FiniteStateGuard;
@@ -314,17 +315,17 @@ fn assert_tab_png_export(tab: &mut MorphogenesisTab) {
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
     let _ = ctx.run(raw_screen_input(1280.0, 800.0, Vec::new()), |ctx| {
-        tab.framework.show_export_modal = true;
+        tab.framework.export.show_modal = true;
         tab.framework.queue_export(ExportFormat::Png);
         CentralPanel::default()
             .frame(Frame::NONE)
             .show(ctx, |ui| tab.show_inside(ui, &mut frame));
     });
     assert_eq!(
-        tab.framework.export_status_severity,
+        tab.framework.export.status_severity,
         ExportStatusSeverity::Success
     );
-    let png = tab.framework.export_queue.last_exported_bytes.as_ref();
+    let png = tab.framework.export.queue.last_exported_bytes.as_ref();
     let _ = std::fs::write(
         crate::test_isolation::unique_temp_artifact_path("morphogenesis_turing.png"),
         png.expect("PNG bytes"),

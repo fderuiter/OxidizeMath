@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::brush::{apply_mask_rle_to_kinetics, apply_morpho_cells_to_system, MorphoBrushMode};
 use super::minimap::{
     build_atlas_image, build_atlas_image_for_theme, classify_gray_scott, classify_schnakenberg,

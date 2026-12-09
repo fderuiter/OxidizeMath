@@ -64,8 +64,8 @@ fn wasm_relativity_tab_lensing_slingshot_audio_and_shader_exports() {
     assert!(!inspector.export_datasets().is_empty());
 
     let fw = tab.framework_mut().expect("framework");
-    fw.export_options.width = 320;
-    fw.export_options.height = 200;
+    fw.export.options.width = 320;
+    fw.export.options.height = 200;
     for fmt in [
         ExportFormat::Png,
         ExportFormat::Svg,
@@ -75,11 +75,11 @@ fn wasm_relativity_tab_lensing_slingshot_audio_and_shader_exports() {
     ] {
         let _ = ctx.run(wasm_input(Vec::new()), |ctx| {
             egui_plot::clear_last_plot_datasets();
-            fw.show_export_modal = true;
+            fw.export.show_modal = true;
             fw.queue_export(fmt);
             fw.show(ctx, "wasm_relativity_export");
         });
-        assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
+        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     }
 }
 

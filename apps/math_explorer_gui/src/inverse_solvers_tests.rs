@@ -3,6 +3,7 @@
 #![cfg(all(feature = "applied", feature = "physics"))]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::async_sim::unified::UnifiedSimRunner;
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::InteractiveTool;

@@ -1,5 +1,6 @@
 //! `CustomImplicitAst` zero-allocation `48^3` / `20^3` drag-preview, singularity clamping, and URL tests.
 
+use crate::framework::InteractiveToolExt;
 use super::super::ast_field::{DEFAULT_CUSTOM_3D_EXPR, GYROID_3D_EXPR, ORBITAL_4F_XYZ_EXPR};
 use super::super::state::{
     FieldSourceMode, SliceAxis, VolumetricRenderMode, VolumetricStudioConfig,

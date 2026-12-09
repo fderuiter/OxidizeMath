@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "physics")]
 
+use crate::framework::InteractiveToolExt;
 use std::sync::{Arc, RwLock};
 
 use eframe::egui;

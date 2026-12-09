@@ -24,10 +24,33 @@ impl InteractiveTool for MarkovSequenceWorkbenchTool {
         "game_theory"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let ctx = parent_ui.ctx().clone();
+        self.poll_io(&ctx);
+        let side_id = crate::framework::scoped_panel_id(parent_ui, "markov_workbench_side_panel");
+        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
+            self.show_side_controls(ui);
+        });
+        self.show_bottom_dock(parent_ui);
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_central_plot(ui);
+        });
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for MarkovSequenceWorkbenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for MarkovSequenceWorkbenchTool {
     fn state_revision(&self) -> u64 {
         self.state_rev
     }
@@ -110,18 +133,11 @@ impl InteractiveTool for MarkovSequenceWorkbenchTool {
             .map_err(|e| format!("Invalid MarkovSequenceWorkbenchTool state: {e}"))?;
         self.apply_config(cfg)
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let ctx = parent_ui.ctx().clone();
-        self.poll_io(&ctx);
-        let side_id = crate::framework::scoped_panel_id(parent_ui, "markov_workbench_side_panel");
-        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
-            self.show_side_controls(ui);
-        });
-        self.show_bottom_dock(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_central_plot(ui);
-        });
+impl crate::framework::ToolExporter for MarkovSequenceWorkbenchTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 }
 

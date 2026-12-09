@@ -2910,6 +2910,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "unified_verification",
  "verified_engine",
  "verified_engine_macros",
  "workspace_manifest",

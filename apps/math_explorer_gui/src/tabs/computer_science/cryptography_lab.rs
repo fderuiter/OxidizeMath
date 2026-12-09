@@ -343,6 +343,52 @@ impl InteractiveTool for CryptographyLabTool {
         "cs"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
+        egui::TopBottomPanel::top("cs_crypto_controls").show_inside(parent_ui, |ui| {
+            self.draw_controls(ui);
+        });
+        let summary = self.evaluate();
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            let color = if summary.verified {
+                palette.success
+            } else {
+                palette.error
+            };
+            ui.colored_label(color, egui::RichText::new(&summary.headline).strong());
+            ui.add_space(4.0_f32);
+            egui::Grid::new("cs_crypto_table")
+                .striped(true)
+                .show(ui, |ui| {
+                    for (k, v) in &summary.rows {
+                        ui.strong(k);
+                        ui.monospace(v);
+                        ui.end_row();
+                    }
+                });
+            ui.add_space(6.0_f32);
+            let bars: Vec<Bar> = summary
+                .size_bars
+                .iter()
+                .enumerate()
+                .map(|(i, (lbl, val))| Bar::new(i as f64, *val).name(lbl))
+                .collect();
+            Plot::new("cs_crypto_size_plot")
+                .legend(Legend::default())
+                .show(ui, |plot_ui| {
+                    plot_ui
+                        .bar_chart(BarChart::new("Artifact Sizes", bars).color(palette.series[1]));
+                });
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
+
+impl crate::framework::ToolCapabilitiesMut for CryptographyLabTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } }
+
+impl crate::framework::ToolPersistence for CryptographyLabTool {
     fn has_finite_parameters(&self) -> bool {
         self.seed >= 1 && self.security_tier <= 2
     }
@@ -383,45 +429,6 @@ impl InteractiveTool for CryptographyLabTool {
         self.pairing_scalar_a = parsed.pairing_scalar_a.clamp(1, 4);
         self.pairing_scalar_b = parsed.pairing_scalar_b.clamp(1, 4);
         Ok(())
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
-        egui::TopBottomPanel::top("cs_crypto_controls").show_inside(parent_ui, |ui| {
-            self.draw_controls(ui);
-        });
-        let summary = self.evaluate();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            let color = if summary.verified {
-                palette.success
-            } else {
-                palette.error
-            };
-            ui.colored_label(color, egui::RichText::new(&summary.headline).strong());
-            ui.add_space(4.0_f32);
-            egui::Grid::new("cs_crypto_table")
-                .striped(true)
-                .show(ui, |ui| {
-                    for (k, v) in &summary.rows {
-                        ui.strong(k);
-                        ui.monospace(v);
-                        ui.end_row();
-                    }
-                });
-            ui.add_space(6.0_f32);
-            let bars: Vec<Bar> = summary
-                .size_bars
-                .iter()
-                .enumerate()
-                .map(|(i, (lbl, val))| Bar::new(i as f64, *val).name(lbl))
-                .collect();
-            Plot::new("cs_crypto_size_plot")
-                .legend(Legend::default())
-                .show(ui, |plot_ui| {
-                    plot_ui
-                        .bar_chart(BarChart::new("Artifact Sizes", bars).color(palette.series[1]));
-                });
-        });
     }
 }
 

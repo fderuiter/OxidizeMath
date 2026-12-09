@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::overlays::optics_overlay_palette;
 use super::presets::{PRESET_OPTICS_DOUBLE_SLIT, PRESET_OPTICS_LUNEBURG, PRESET_OPTICS_VESELAGO};
 use super::runner::{OpticsSharedParams, OpticsWaveRunner};

@@ -4,6 +4,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{
     encode_workspace_share_fragment, enqueue_browser_navigation_for_test,
     reset_history_bridge_for_test, take_last_copied_share_url, with_mock_browser_location,

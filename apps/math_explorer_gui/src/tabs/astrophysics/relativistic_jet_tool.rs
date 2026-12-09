@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::clamp_finite;
 use crate::framework::{
     ExportCapabilities, FiniteStateGuard, InteractiveTool, ToolStateBounds, TraceSnapshotManager,
@@ -246,14 +247,58 @@ impl InteractiveTool for RelativisticJetBeamingLab {
     fn domain(&self) -> &'static str {
         "astrophysics"
     }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if !self.has_finite_parameters() {
+            FiniteStateGuard::clamp_parameters(self);
+        }
+        let panel_id = crate::framework::scoped_panel_id(ui, "relativistic_jet_controls");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
+            let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
+                self.render_observables_readouts(ui);
+                ui.separator();
+                if self.render_controls(ui) {
+                    self.recalculate();
+                }
+                ui.separator();
+                self.render_sensitivity_and_snapshots(ui);
+            });
+            crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll_out.id,
+                "Relativistic jet controls",
+                true,
+                false,
+            );
+        });
+
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.heading("Relativistic Jet & Accretion-Ring Doppler Beaming");
+            ui.label("Coupled special-relativistic Doppler beaming D^(3+alpha), Rankine-Hugoniot shock compression, synchrotron emission, and Li & Ma significance.");
+            self.render_beaming_plot(ui);
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for RelativisticJetBeamingLab {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for RelativisticJetBeamingLab {
     fn state_revision(&self) -> u64 {
         self.revision
     }
     fn state_bounds(&self) -> ToolStateBounds {
         ToolStateBounds::default()
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
     }
     fn has_finite_parameters(&self) -> bool {
         let c = &self.cfg;
@@ -294,16 +339,22 @@ impl InteractiveTool for RelativisticJetBeamingLab {
         serde_json::to_string(&recovery_cfg).ok()
     }
     fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: RelativisticJetState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid jet beaming recovery state: {e}"))?;
         self.apply_loaded_state(parsed, true)
     }
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: RelativisticJetState =
             serde_json::from_str(state).map_err(|e| format!("Invalid jet beaming state: {e}"))?;
         self.apply_loaded_state(parsed, false)
+    }
+}
+
+impl crate::framework::ToolExporter for RelativisticJetBeamingLab {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let datasets = egui_plot::get_last_plot_datasets();
@@ -323,45 +374,6 @@ impl InteractiveTool for RelativisticJetBeamingLab {
                 self.ring_profile.clone(),
             )],
         }
-    }
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if !self.has_finite_parameters() {
-            FiniteStateGuard::clamp_parameters(self);
-        }
-        let panel_id = crate::framework::scoped_panel_id(ui, "relativistic_jet_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
-                self.render_observables_readouts(ui);
-                ui.separator();
-                if self.render_controls(ui) {
-                    self.recalculate();
-                }
-                ui.separator();
-                self.render_sensitivity_and_snapshots(ui);
-            });
-            crate::accessibility::labeled_controls::register_scroll_area_a11y(
-                ui.ctx(),
-                scroll_out.id,
-                "Relativistic jet controls",
-                true,
-                false,
-            );
-        });
-
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.heading("Relativistic Jet & Accretion-Ring Doppler Beaming");
-            ui.label("Coupled special-relativistic Doppler beaming D^(3+alpha), Rankine-Hugoniot shock compression, synchrotron emission, and Li & Ma significance.");
-            self.render_beaming_plot(ui);
-        });
     }
 }
 

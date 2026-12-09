@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::kspace_runner::MriKSpaceRunner;
 use super::kspace_tool::MriKSpaceTool;
 use super::kspace_types::{

@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::preset::{
     PRESET_DOUBLE_PENDULUM_DRIFT, PRESET_FIGURE_EIGHT_CHOREOGRAPHY, PRESET_HENON_HEILES_KAM,
 };
@@ -217,9 +218,9 @@ fn test_simulation_framework_exports_csv_json_png_svg_gif() {
     use crate::framework::{ExportFormat, ExportStatusSeverity, SimulationFramework};
 
     let mut fw = SimulationFramework::new("__hamiltonian_export_test__");
-    fw.export_options.width = 240;
-    fw.export_options.height = 180;
-    fw.export_gif_frames = 5;
+    fw.export.options.width = 240;
+    fw.export.options.height = 180;
+    fw.export.gif_frames = 5;
     fw.active_tool = Some(Box::new(HamiltonianChaosLab::default()));
 
     let ctx = Context::default();
@@ -239,13 +240,13 @@ fn test_simulation_framework_exports_csv_json_png_svg_gif() {
             pump_gif_export(&ctx, &mut fw);
         }
         assert_eq!(
-            fw.export_status_severity,
+            fw.export.status_severity,
             ExportStatusSeverity::Success,
             "Export {fmt:?} failed: {:?}",
-            fw.export_status_message
+            fw.export.status_message
         );
         let bytes = fw
-            .export_queue
+            .export.queue
             .last_exported_bytes
             .as_deref()
             .expect("exported bytes");

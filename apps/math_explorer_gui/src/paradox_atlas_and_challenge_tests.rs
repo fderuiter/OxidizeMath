@@ -4,6 +4,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::app::MathExplorerApp;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::command_palette::CommandPalette;

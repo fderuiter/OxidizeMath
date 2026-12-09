@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::*;
+use super::{DiagnosticReport, ExportFormat, ExportStatusSeverity, FiniteStateGuard, InteractiveTool, InteractiveToolExt, RecoveryAction, SimulationFramework, StateSnapshot, ToolMetadata, ToolStateBounds};
 use crate::tabs::ai::activation_functions::{ActivationFunction, ActivationFunctionsTool};
 use crate::tabs::ai::loss_landscape::LossLandscapeTool;
 use crate::tabs::analysis::complex_mapping::ComplexMappingTool;
@@ -338,7 +338,7 @@ fn verify_tool_snapshot_gate_and_rollback(
         step_index: 3,
         timestamp: crate::web_io::PlatformInstant::now(),
     });
-    fw.is_diverged = true;
+    fw.recovery.is_diverged = true;
     fw.recovery.diagnostic_report = Some(DiagnosticReport::new(0.1, 3, "param", "diverged"));
 
     assert!(fw.rollback_step_back(), "rollback_step_back for {tool_id}");

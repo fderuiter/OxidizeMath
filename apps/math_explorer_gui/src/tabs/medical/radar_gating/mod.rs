@@ -146,10 +146,6 @@ impl InteractiveTool for RadarGatingTool {
         self
     }
 
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.focused_canvas
-    }
-
     fn name(&self) -> &'static str {
         "Radar Respiratory Gating"
     }
@@ -158,16 +154,34 @@ impl InteractiveTool for RadarGatingTool {
         "medical"
     }
 
-    fn show(&mut self, ctx: &egui::Context) {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            self.show_inside(ui);
-        });
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         ui::show_tool_inside(self, ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for RadarGatingTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolInputTarget for RadarGatingTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.focused_canvas
+    }
+}
+
+impl crate::framework::ToolPersistence for RadarGatingTool {
     fn state_bounds(&self) -> ToolStateBounds {
         RadarGatingState::STATE_BOUNDS
     }
@@ -223,7 +237,9 @@ impl InteractiveTool for RadarGatingTool {
         self.pipeline.rebuild_all(&self.state);
         true
     }
+}
 
+impl crate::framework::ToolChallengeHost for RadarGatingTool {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         self.set_radar_challenge(challenge_id)
     }
@@ -235,17 +251,9 @@ impl InteractiveTool for RadarGatingTool {
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
         self.eval_radar_challenge()
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
+impl crate::framework::ToolExporter for RadarGatingTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -293,7 +301,9 @@ impl InteractiveTool for RadarGatingTool {
             ..Default::default()
         })
     }
+}
 
+impl crate::framework::ToolStepping for RadarGatingTool {
     fn step_simulation(&mut self) {
         if self.step_gating() == BeamState::SafetyInterlock {
             crate::audio::notify_solver_diverged();

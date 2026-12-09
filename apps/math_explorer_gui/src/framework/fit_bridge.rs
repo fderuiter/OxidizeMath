@@ -1,6 +1,7 @@
 //! Bridges `egui_plot` custom regression callbacks to `math_commons::ast::CompiledExpr`
 //! while keeping `egui_plot/Cargo.toml` completely independent of `math_commons`.
 
+use crate::framework::InteractiveToolExt;
 use std::collections::HashMap;
 use std::sync::Arc;
 

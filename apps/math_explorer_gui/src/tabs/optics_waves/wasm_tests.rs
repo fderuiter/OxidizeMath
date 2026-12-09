@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::presets::PRESET_OPTICS_VESELAGO;
 use super::tool::OpticsWaveTool;
 use super::OpticsWaveTab;

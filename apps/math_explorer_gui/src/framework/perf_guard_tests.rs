@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::*;
+use super::{ExportFormat, ExportStatusSeverity, FiniteStateGuard, InteractiveTool, InteractiveToolExt, RecoveryAction, SimulationFramework, ToolMetadata, ToolStateBounds, TraceSeries, TraceSnapshotManager, MAX_SNAPSHOT_BYTES};
+use eframe::egui;
 use crate::tabs::analysis::ode::OdeSolverTool;
 use crate::tabs::climate::temperature::TemperatureAnomaliesTool;
 use crate::tabs::epidemiology::sir::SirTool;
@@ -29,43 +30,61 @@ impl InteractiveTool for SaveStateTrapTool {
     fn show_ui(&mut self, ui: &mut egui::Ui) {
         self.inner.show_ui(ui);
     }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.inner.export_datasets()
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
     }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for SaveStateTrapTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for SaveStateTrapTool {
     fn state_revision(&self) -> u64 {
-        self.inner.state_revision()
+        crate::framework::ToolPersistence::state_revision(&self.inner)
     }
     fn url_state_revision(&self) -> u64 {
-        self.inner.url_state_revision()
+        crate::framework::ToolPersistence::url_state_revision(&self.inner)
     }
     fn has_finite_parameters(&self) -> bool {
         self.finite_override
-            .unwrap_or_else(|| self.inner.has_finite_parameters())
+            .unwrap_or_else(|| crate::framework::ToolPersistence::has_finite_parameters(&self.inner))
     }
     fn save_state(&self) -> Option<String> {
         self.save_calls.fetch_add(1, Ordering::Relaxed);
-        self.inner.save_state()
+        crate::framework::ToolPersistence::save_state(&self.inner)
     }
     fn save_recovery_state(&self) -> Option<String> {
-        self.inner.save_recovery_state()
+        crate::framework::ToolPersistence::save_recovery_state(&self.inner)
     }
     fn export_url_state(&self) -> Option<String> {
-        self.inner.export_url_state()
+        crate::framework::ToolPersistence::export_url_state(&self.inner)
     }
     fn save_url_state(&self) -> Option<String> {
-        self.inner.save_url_state()
+        crate::framework::ToolPersistence::save_url_state(&self.inner)
     }
     fn load_state(&mut self, state: &str) {
-        self.inner.load_state(state);
+        crate::framework::ToolPersistence::load_state(&mut self.inner, state);
     }
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.inner.try_load_state(state)
+        crate::framework::ToolPersistence::try_load_state(&mut self.inner, state)
     }
     fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.inner.try_load_recovery_state(state)
+        crate::framework::ToolPersistence::try_load_recovery_state(&mut self.inner, state)
     }
     fn load_recovery_state(&mut self, state: &str) {
-        self.inner.load_recovery_state(state);
+        crate::framework::ToolPersistence::load_recovery_state(&mut self.inner, state);
+    }
+}
+
+impl crate::framework::ToolExporter for SaveStateTrapTool {
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        crate::framework::ToolExporter::export_datasets(&self.inner)
     }
 }
 

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use eframe::egui;
 use eframe::App;
@@ -262,11 +263,11 @@ fn test_same_domain_clamp_and_undo_recovery_isolation() {
 
     {
         let fw1 = app.pane_tab_mut(1).unwrap().framework_mut().unwrap();
-        fw1.is_diverged = true;
+        fw1.recovery.is_diverged = true;
         fw1.clamp_parameters();
         assert!(!fw1.is_diverged());
         assert!(!fw1.export_datasets_with_fallback().is_empty());
-        fw1.is_diverged = true;
+        fw1.recovery.is_diverged = true;
     }
     let diverged_state = app.get_app_state();
     app.session_manager

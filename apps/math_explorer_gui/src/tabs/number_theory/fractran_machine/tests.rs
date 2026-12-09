@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::{ExportFormat, ExportStatusSeverity, SimulationFramework};
 
@@ -101,9 +102,9 @@ fn test_fractran_csv_json_png_svg_and_gif_exports() {
     let _ = tool.run_until_power_of_two();
 
     let mut framework = SimulationFramework::new("number_theory");
-    framework.export_options.width = 360;
-    framework.export_options.height = 240;
-    framework.export_gif_frames = 4;
+    framework.export.options.width = 360;
+    framework.export.options.height = 240;
+    framework.export.gif_frames = 4;
     framework.active_tool = Some(Box::new(tool));
 
     let ctx = egui::Context::default();
@@ -124,7 +125,7 @@ fn test_fractran_csv_json_png_svg_and_gif_exports() {
         ExportFormat::Gif,
     ] {
         let _ = ctx.run(raw(), |ctx| {
-            framework.show_export_modal = true;
+            framework.export.show_modal = true;
             framework.queue_export(format);
             framework.show(ctx, "fractran_export_test");
         });
@@ -140,16 +141,16 @@ fn test_fractran_csv_json_png_svg_and_gif_exports() {
                 });
             }
             assert!(framework
-                .export_queue
+                .export.queue
                 .last_exported_bytes
                 .as_deref()
                 .is_some_and(|b| b.starts_with(b"GIF89a")));
         }
         assert_eq!(
-            framework.export_status_severity,
+            framework.export.status_severity,
             ExportStatusSeverity::Success,
             "Export format {format:?} failed: {:?}",
-            framework.export_status_message
+            framework.export.status_message
         );
     }
 }

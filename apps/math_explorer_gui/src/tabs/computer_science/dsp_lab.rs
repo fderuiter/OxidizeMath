@@ -327,6 +327,47 @@ impl InteractiveTool for DspLabTool {
         "cs"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
+        egui::TopBottomPanel::top("cs_dsp_controls").show_inside(parent_ui, |ui| {
+            self.draw_controls(ui);
+        });
+        let output = self.evaluate();
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            ui.colored_label(palette.info, egui::RichText::new(&output.status).strong());
+            Plot::new("cs_dsp_plot")
+                .legend(Legend::default())
+                .show(ui, |plot_ui| {
+                    plot_ui.line(
+                        Line::new(output.primary_label, PlotPoints::new(output.primary_pts))
+                            .width(1.6_f32)
+                            .color(palette.series[0]),
+                    );
+                    plot_ui.line(
+                        Line::new(
+                            output.secondary_label,
+                            PlotPoints::new(output.secondary_pts),
+                        )
+                        .width(2.0_f32)
+                        .color(palette.series[2]),
+                    );
+                });
+        });
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for DspLabTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for DspLabTool {
     fn has_finite_parameters(&self) -> bool {
         self.freq1_hz.is_finite()
             && self.freq2_hz.is_finite()
@@ -385,34 +426,6 @@ impl InteractiveTool for DspLabTool {
         self.filter_order = parsed.filter_order.clamp(1, 8);
         self.lpc_order = parsed.lpc_order.clamp(2, 16);
         Ok(())
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
-        egui::TopBottomPanel::top("cs_dsp_controls").show_inside(parent_ui, |ui| {
-            self.draw_controls(ui);
-        });
-        let output = self.evaluate();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            ui.colored_label(palette.info, egui::RichText::new(&output.status).strong());
-            Plot::new("cs_dsp_plot")
-                .legend(Legend::default())
-                .show(ui, |plot_ui| {
-                    plot_ui.line(
-                        Line::new(output.primary_label, PlotPoints::new(output.primary_pts))
-                            .width(1.6_f32)
-                            .color(palette.series[0]),
-                    );
-                    plot_ui.line(
-                        Line::new(
-                            output.secondary_label,
-                            PlotPoints::new(output.secondary_pts),
-                        )
-                        .width(2.0_f32)
-                        .color(palette.series[2]),
-                    );
-                });
-        });
     }
 }
 

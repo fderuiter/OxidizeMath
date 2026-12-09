@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{ElementType, PotentialFlowTool, SerializedFlowElement, FLOW_VIEW_MAX, FLOW_VIEW_MIN};
 use crate::framework::{InteractiveTool, ShaderDialect, ShaderExportFormat};
 use math_commons::ast::{format_glsl_float, format_shader_f32, ShaderTarget};

@@ -34,7 +34,7 @@ use math_explorer::pure_math::statistics::ruin::LundbergSolution;
 use math_explorer::pure_math::statistics::validation::{
     devig_two_way, single_bet_clv, ClvMetrics, SampleSize95,
 };
-use std::sync::mpsc::Receiver;
+use crate::web_io::FileDialogChannel;
 
 /// Computed strategy row in the Kelly sizing table and CSV/Markdown exports.
 #[derive(Debug, Clone)]
@@ -94,7 +94,7 @@ pub struct BetSizeCalculatorTool {
     pub(crate) clv_audit: Option<Result<(f64, ClvMetrics), &'static str>>,
     pub(super) summary_line: Option<String>,
     pub(crate) calc_error: Option<String>,
-    pub(crate) save_rx: Option<Receiver<Result<String, String>>>,
+    pub(crate) save_rx: FileDialogChannel<Result<String, String>>,
     pub(crate) io_status: Option<(String, bool)>,
 }
 
@@ -146,7 +146,7 @@ impl Default for BetSizeCalculatorTool {
             clv_audit: None,
             summary_line: None,
             calc_error: None,
-            save_rx: None,
+            save_rx: FileDialogChannel::new(),
             io_status: None,
         };
         tool.recalculate();
@@ -364,28 +364,19 @@ impl InteractiveTool for BetSizeCalculatorTool {
         "financial_math"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_calculator(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() } }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+}
+
+impl crate::framework::ToolCapabilitiesMut for BetSizeCalculatorTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+
+impl crate::framework::ToolPersistence for BetSizeCalculatorTool {
     fn has_finite_parameters(&self) -> bool {
         self.to_serializable_state(true).validate().is_ok()
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("expected_value", self.ev_per_unit.unwrap_or(0.0)),
-            ("optimal_fraction", self.optimal_f_star.unwrap_or(0.0)),
-            ("optimal_growth_rate", self.optimal_growth_rate),
-        ]
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_export_primitives()
     }
 
     fn state_revision(&self) -> u64 {
@@ -405,17 +396,29 @@ impl InteractiveTool for BetSizeCalculatorTool {
         self.apply_validated_state(s, odds);
         Ok(())
     }
+}
 
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolChallengeHost for BetSizeCalculatorTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("expected_value", self.ev_per_unit.unwrap_or(0.0)),
+            ("optimal_fraction", self.optimal_f_star.unwrap_or(0.0)),
+            ("optimal_growth_rate", self.optimal_growth_rate),
+        ]
+    }
+}
+
+impl crate::framework::ToolExporter for BetSizeCalculatorTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_export_datasets()
     }
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_calculator(ui);
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_export_primitives()
     }
 }
 

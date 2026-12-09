@@ -166,38 +166,26 @@ impl InteractiveTool for EvolutionaryBiologyTool {
         &self.theory
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let dove_pts: Vec<[f64; 2]> = self
-            .primary_hawk_traj
-            .iter()
-            .map(|&[t, p]| [t, 1.0 - p])
-            .collect();
-        vec![
-            (
-                "Hawk Frequency p_H(t)".to_string(),
-                self.primary_hawk_traj.clone(),
-            ),
-            ("Dove Frequency p_D(t)".to_string(), dove_pts),
-            (
-                "Replicator Phase Velocity dp_H/dt".to_string(),
-                self.phase_curve.clone(),
-            ),
-        ]
-    }
-
-    fn step_simulation(&mut self) {
-        self.state.horizon = (self.state.horizon + 2.0).min(80.0);
-        self.recompute();
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_studio(ui);
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for EvolutionaryBiologyTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for EvolutionaryBiologyTool {
     fn has_finite_parameters(&self) -> bool {
         self.state.validate().is_ok()
     }
@@ -245,15 +233,37 @@ impl InteractiveTool for EvolutionaryBiologyTool {
         self.recompute();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for EvolutionaryBiologyTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let dove_pts: Vec<[f64; 2]> = self
+            .primary_hawk_traj
+            .iter()
+            .map(|&[t, p]| [t, 1.0 - p])
+            .collect();
+        vec![
+            (
+                "Hawk Frequency p_H(t)".to_string(),
+                self.primary_hawk_traj.clone(),
+            ),
+            ("Dove Frequency p_D(t)".to_string(), dove_pts),
+            (
+                "Replicator Phase Velocity dp_H/dt".to_string(),
+                self.phase_curve.clone(),
+            ),
+        ]
+    }
+}
+
+impl crate::framework::ToolStepping for EvolutionaryBiologyTool {
+    fn step_simulation(&mut self) {
+        self.state.horizon = (self.state.horizon + 2.0).min(80.0);
+        self.recompute();
     }
 }
 

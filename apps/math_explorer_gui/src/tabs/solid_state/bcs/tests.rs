@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{export, BcsPlotView, BcsSuperconductivityTool};
 use crate::framework::InteractiveTool;
 use eframe::egui::{self, accesskit::Role};

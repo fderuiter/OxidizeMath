@@ -3,6 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{
     MorphogenesisKineticsKind, SurfaceMorphogenesisTool, SurfaceOverlayMode,
     MAX_SURFACE_MORPHO_RES, MIN_SURFACE_MORPHO_RES,

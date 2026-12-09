@@ -98,6 +98,29 @@ impl InteractiveTool for CapacityFadeTool {
         "battery_degradation"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.clamp_operating_bounds();
+        self.poll_dialog_channels();
+        self.render_controls_panel(ui);
+        self.render_projection_panel(ui);
+    }
+
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for CapacityFadeTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for CapacityFadeTool {
     fn has_finite_parameters(&self) -> bool {
         self.dod.is_finite()
             && self.temperature.is_finite()
@@ -114,14 +137,6 @@ impl InteractiveTool for CapacityFadeTool {
             && (100.0..=10_000.0).contains(&self.cycles_to_simulate)
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot_with_code()
-    }
-
-    fn export_code_artifact(&self) -> Option<CodeArtifact> {
-        self.build_code_artifact()
-    }
-
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -135,6 +150,33 @@ impl InteractiveTool for CapacityFadeTool {
         h.finish().max(1)
     }
 
+    fn save_state(&self) -> Option<String> {
+        self.serialize_state(true)
+    }
+
+    fn save_url_state(&self) -> Option<String> {
+        self.serialize_state(false)
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let s: CapacityFadeState =
+            serde_json::from_str(state).map_err(|e| format!("Invalid capacity fade state: {e}"))?;
+        validate_capacity_fade_state(&s)?;
+        let preset = s.chemistry.to_preset();
+        self.dod = s.dod;
+        self.temperature = s.temperature;
+        self.cycles_to_simulate = s.cycles_to_simulate;
+        self.chemistry = s.chemistry;
+        self.c_rate = s.c_rate;
+        self.exponent_z = s.exponent_z.unwrap_or_else(|| preset.default_exponent_z());
+        self.calibrated_alpha = s.calibrated_alpha;
+        self.lab_samples = s.lab_samples;
+        self.last_fit = s.last_fit;
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolAtlasProvider for CapacityFadeTool {
     fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
         CAPACITY_FADE_ATLAS_AXIS_PAIRS
     }
@@ -165,40 +207,15 @@ impl InteractiveTool for CapacityFadeTool {
     fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
         self.apply_capacity_fade_teleport(ev);
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for CapacityFadeTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot_with_code()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_state(true)
-    }
-
-    fn save_url_state(&self) -> Option<String> {
-        self.serialize_state(false)
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let s: CapacityFadeState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid capacity fade state: {e}"))?;
-        validate_capacity_fade_state(&s)?;
-        let preset = s.chemistry.to_preset();
-        self.dod = s.dod;
-        self.temperature = s.temperature;
-        self.cycles_to_simulate = s.cycles_to_simulate;
-        self.chemistry = s.chemistry;
-        self.c_rate = s.c_rate;
-        self.exponent_z = s.exponent_z.unwrap_or_else(|| preset.default_exponent_z());
-        self.calibrated_alpha = s.calibrated_alpha;
-        self.lab_samples = s.lab_samples;
-        self.last_fit = s.last_fit;
-        Ok(())
+    fn export_code_artifact(&self) -> Option<CodeArtifact> {
+        self.build_code_artifact()
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
@@ -211,13 +228,6 @@ impl InteractiveTool for CapacityFadeTool {
             ));
         }
         out
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.clamp_operating_bounds();
-        self.poll_dialog_channels();
-        self.render_controls_panel(ui);
-        self.render_projection_panel(ui);
     }
 }
 
