@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Verified Mathematical Framework for mmWave Radiotherapy Setup — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../mmwave_radiotherapy_setup.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/mmwave_radiotherapy_setup.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Verified Mathematical Framework for mmWave Radiotherapy Setup</h1>
+      <div class="paper-meta">By Analysis of Bressler et al. (Med. Phys. 2024) &bull; <code>papers/mmwave_radiotherapy_setup.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This document provides a verified breakdown of the mathematical models used in Millimeter wave-based patient setup verification and motion tracking during radiotherapy. The formulas have been cross-referenced with standard radar theory to correct typographical errors found in the original manuscript&#39;s text extraction.</p></section>
+      <article>
+<h2>Core Radar Principles</h2>
+<h3>FMCW Range Estimation</h3>
+<p>The fundamental operation of Frequency-Modulated Continuous Wave (FMCW) radar relies on mixing the transmitted &ldquo;chirp&rdquo; with the received reflection. The resulting Intermediate Frequency (IF) signal contains a beat frequency <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>f</mi></mrow><mo>^</mo></mover><mrow><mi>F</mi><mi>F</mi><mi>T</mi></mrow></msub></mrow></math> proportional to the target range <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math>.</p>
+<p><strong>Equation (1): Verified</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mover accent="true"><mrow><mi>f</mi></mrow><mo>^</mo></mover><mrow><mi>F</mi><mi>F</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>B</mi><mi>R</mi></mrow><mrow><mi>c</mi><mi>T</mi></mrow></mfrac><mtext>\label</mtext><mrow><mi>e</mi><mi>q</mi><mo>:</mo><mi>r</mi><mi>a</mi><mi>n</mi><mi>g</mi><mi>e</mi></mrow></mrow></math></div>
+<p><strong>Definitions:</strong></p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi></mrow></math>: Bandwidth of the chirp (4 GHz).</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi></mrow></math>: Speed of light (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>3</mn><mo>&#xD7;</mo><msup><mn>10</mn><mn>8</mn></msup></mrow></math> m/s).</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi></mrow></math>: Chirp duration (Observation window).</li>
+</ul>
+<h3>Resolution Limit</h3>
+<p>The standard Fast Fourier Transform (FFT) is limited by the observation window <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi></mrow></math>. The minimum distinguishable frequency separation is <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>/</mo><mi>T</mi></mrow></math>. In terms of distance, this creates a resolution limit (Range Bin):</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x394;</mi><msub><mi>R</mi><mrow><mi>F</mi><mi>F</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi>c</mi></mrow><mrow><mn>2</mn><mi>B</mi></mrow></mfrac></mrow></math></div>
+<p><em>Verification:</em> For <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi><mo>=</mo><mn>4</mn></mrow></math> GHz, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x394;</mi><mi>R</mi><mo>=</mo><mn>3.75</mn></mrow></math> cm. This matches the paper&#39;s reported limitations of the standard FFT approach.</p>
+<h2>The Chirp Z-Transform (CZT)</h2>
+<p>To overcome the coarse resolution of the FFT, the authors utilize the Chirp Z-Transform (CZT). This allows the spectral analysis to focus on a specific frequency band (&ldquo;zooming in&rdquo;).</p>
+<h3>Correction of Manuscript Equation (2)</h3>
+<p>The manuscript&#39;s text contains typographical errors in Equation (2), specifically regarding the indices (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>s</mi></msub></mrow></math> vs <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>n</mi></msub></mrow></math>) and the frequency stepping term (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>/</mo><mi>K</mi></mrow></math> vs <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi><mo>/</mo><mi>K</mi></mrow></math>). The corrected mathematical formulation is presented below.</p>
+<p><strong>Equation (2): Corrected &amp; Verified</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>X</mi><mrow><mi>k</mi><mo>,</mo><mi>C</mi><mi>Z</mi><mi>T</mi></mrow></msub><mo>=</mo><msubsup><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>N</mi><mo>-</mo><mn>1</mn></mrow></msubsup><msub><mi>x</mi><mi>n</mi></msub><msup><mi>e</mi><mrow><mo>-</mo><mi>i</mi><mn>2</mn><mi>&#x3C0;</mi><mi>n</mi><mo stretchy="true">(</mo><mfrac><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>+</mo><mi>B</mi><mfrac><mrow><mi>k</mi></mrow><mrow><mi>K</mi></mrow></mfrac></mrow><mrow><msub><mi>f</mi><mi>s</mi></msub></mrow></mfrac><mo stretchy="true">)</mo></mrow></msup><mtext>\label</mtext><mrow><mi>e</mi><mi>q</mi><mo>:</mo><mi>c</mi><mi>z</mi><mi>t</mi></mrow></mrow></math></div>
+<p><strong>Correction Notes:</strong></p>
+<ul>
+  <li><strong>Input Signal:</strong> Changed <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>s</mi></msub></mrow></math> (typo) to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>n</mi></msub></mrow></math>, representing the <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math>-th sample of the time-domain IF signal.</li>
+  <li><strong>Frequency Step:</strong> Changed <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi><mfrac><mrow><mi>K</mi></mrow><mrow><mi>K</mi></mrow></mfrac></mrow></math> (typo) to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi><mfrac><mrow><mi>k</mi></mrow><mrow><mi>K</mi></mrow></mfrac></mrow></math>, where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math> is the output frequency bin index (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0</mn><mo>&#x2264;</mo><mi>k</mi><mo>&lt;</mo><mi>K</mi></mrow></math>).</li>
+  <li><strong>Physics:</strong> The term inside the exponent represents the phase at time sample <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math> for the specific frequency <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>f</mi><mi>k</mi></msub><mo>=</mo><msub><mi>f</mi><mn>0</mn></msub><mo>+</mo><mi>B</mi><mo>(</mo><mi>k</mi><mo>/</mo><mi>K</mi><mo>)</mo></mrow></math>.</li>
+</ul>
+<h3>Standard DFT Comparison</h3>
+<p>For context, the standard Discrete Fourier Transform (Equation 3 in the paper) is provided below. This scans the entire unit circle rather than a specific arc.</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>X</mi><mrow><mi>k</mi><mo>,</mo><mi>D</mi><mi>F</mi><mi>T</mi></mrow></msub><mo>=</mo><msubsup><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>N</mi><mo>-</mo><mn>1</mn></mrow></msubsup><msub><mi>x</mi><mi>n</mi></msub><msup><mi>e</mi><mrow><mo>-</mo><mi>i</mi><mfrac><mrow><mn>2</mn><mi>&#x3C0;</mi><mi>n</mi><mi>k</mi></mrow><mrow><mi>N</mi></mrow></mfrac></mrow></msup></mrow></math></div>
+<h2>Phase-Based Motion Tracking</h2>
+<p>While CZT provides high-precision absolute distance, relative motion (displacement) is tracked using the phase of the signal, which is far more sensitive.</p>
+<h3>Phase Extraction</h3>
+<p>The phase <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C6;</mi></mrow></math> is extracted directly from the complex output of the CZT at the peak frequency index.</p>
+<p><strong>Equation (4): Verified</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x3C6;</mi><mo>=</mo><mtext>\angle</mtext><mi mathvariant="normal">max</mi><mo stretchy="true">(</mo><msub><mi>X</mi><mrow><mi>k</mi><mo>,</mo><mi>C</mi><mi>Z</mi><mi>T</mi></mrow></msub><mo stretchy="true">)</mo></mrow></math></div>
+<h3>Displacement Calculation</h3>
+<p>Small displacements cause phase shifts in the reflected signal. The relationship between phase change <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x394;</mi><mi>&#x3C6;</mi></mrow></math> and physical displacement <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi></mrow></math> is derived from the Doppler principle.</p>
+<p><strong>Equation (5): Verified</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>d</mi><mo>=</mo><mfrac><mrow><mi>c</mi><mo>&#x22C5;</mo><mi>&#x394;</mi><mi>&#x3C6;</mi></mrow><mrow><mn>4</mn><mi>&#x3C0;</mi><msub><mi>f</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mrow></mfrac><mo>=</mo><mfrac><mrow><msub><mi>&#x3BB;</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>&#x22C5;</mo><mi>&#x394;</mi><mi>&#x3C6;</mi></mrow><mrow><mn>4</mn><mi>&#x3C0;</mi></mrow></mfrac></mrow></math></div>
+<p><strong>Verification of Constants:</strong></p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>f</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mrow></math>: The starting frequency of the chirp (77 GHz).</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mi>&#x3C0;</mi></mrow></math>: This factor correctly accounts for the round-trip path of the radar signal. A displacement of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BB;</mi><mo>/</mo><mn>2</mn></mrow></math> results in a round-trip path change of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BB;</mi></mrow></math>, which corresponds to a full <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>&#x3C0;</mi></mrow></math> phase cycle.</li>
+</ul>
+<h2>Summary of Validated Algorithm</h2>
+<ol>
+  <li><strong>Coarse Search:</strong> Perform FFT to find the approximate range peak frequency <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>f</mi><mrow><mi>F</mi><mi>F</mi><mi>T</mi></mrow></msub></mrow></math>.</li>
+  <li><strong>Fine Search (Zoom 1):</strong> Perform CZT centered at <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>f</mi><mrow><mi>F</mi><mi>F</mi><mi>T</mi></mrow></msub></mrow></math> with bandwidth <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><msub><mi>F</mi><mi>s</mi></msub><mo>/</mo><mi>K</mi></mrow></math>.</li>
+  <li><strong>Fine Search (Zoom 2):</strong> Perform CZT centered at the new peak with bandwidth <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><msub><mi>F</mi><mi>s</mi></msub><mo>/</mo><msup><mi>K</mi><mn>2</mn></msup></mrow></math>.</li>
+  <li><strong>Displacement:</strong> Extract phase from the final CZT peak and unwrap it over time to track motion <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi></mrow></math>.</li>
+</ol>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
+      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/mmwave_radiotherapy_setup.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>A Rust Implementation of Empirical Dependencies for Irregular Dwarf Galaxies — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../dwarf_galaxy_empirical_dependencies.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/dwarf_galaxy_empirical_dependencies.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">A Rust Implementation of Empirical Dependencies for Irregular Dwarf Galaxies</h1>
+      <div class="paper-meta">By Jules &bull; <code>papers/dwarf_galaxy_empirical_dependencies.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper presents a robust and efficient Rust implementation of the empirical formulas for irregular dwarf galaxies, as described in the work of Tillaboev, Tadjibaev, and Otojanova (2025). The implementation provides a set of functions to calculate key physical properties of these galaxies, including mass, apparent magnitude, and redshift, based on the linear regression models derived in the original study. The code is organized into a modular structure within the existing math_explorer framework, ensuring clarity and maintainability. Unit tests have been developed to verify the correctness of the implementation against the published formulas. This work serves as a practical computational tool for researchers in astrophysics and a demonstration of how to translate empirical scientific findings into reliable software.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>The study of dwarf galaxies is crucial for understanding the large-scale structure of the universe. These small, low-luminosity galaxies are the most numerous type of galaxy, yet they are difficult to observe. The paper &quot;Empirical dependencies for irregular dwarf galaxies&quot; by Tillaboev, Tadjibaev, and Otojanova (2025) makes a significant contribution to this field by establishing empirical relationships between the physical parameters of irregular dwarf galaxies.</p>
+<p>The authors of the original study performed a statistical analysis of a catalog of 413 dwarf galaxies and derived a set of linear regression formulas that connect properties such as mass, distance, magnitude, and redshift. These formulas are valuable for predicting galaxy properties and for testing models of galaxy formation and evolution.</p>
+<p>The goal of the work presented in this paper is to create a high-quality, well-tested Rust implementation of these empirical formulas. By encapsulating the formulas in a software library, we make them more accessible and usable for the scientific community. This implementation is part of the larger <code>math_explorer</code> project, a library of mathematical and scientific algorithms written in Rust.</p>
+<h2>Methodology</h2>
+<p>The implementation is housed within the <code>math_explorer</code> Rust crate, in a new submodule: <code>physics::astrophysics::galaxies</code>. This structure was chosen to maintain the modularity and organization of the existing project.</p>
+<h3>Data Structures</h3>
+<p>Two main data structures were defined to represent the concepts from the paper:</p>
+<ul>
+  <li><code>GalaxyType</code>: An <code>enum</code> to represent the different morphological classifications of irregular dwarf galaxies. This allows the user to select the appropriate set of formulas for their calculations. The variants are <code>All</code>, <code>TypeCode10</code>, and <code>TypeCode9_5To9_9</code>.</li>
+  <li><code>Galaxy</code>: A <code>struct</code> to hold the physical properties of a galaxy. This struct is designed to be flexible, as not all properties may be known for a given galaxy. It uses Rust&#39;s <code>Option</code> type to represent optional values.</li>
+</ul>
+<h3>Functions</h3>
+<p>A set of public functions is provided to perform the calculations described in the paper. Each function corresponds to one of the empirical formulas. The function signatures are designed to be clear and self-documenting. For example:</p>
+<pre><code>pub fn calculate_log_mass_from_distance(
+    distance: f64,
+    galaxy_type: &amp;GalaxyType,
+) -&gt; f64</code></pre>
+<p>This function calculates the logarithm of a galaxy&#39;s mass based on its distance and morphological type. Similar functions are provided for the other relationships.</p>
+<h2>Results</h2>
+<p>To verify the correctness of the implementation, a suite of unit tests was developed. These tests compare the output of the Rust functions with the expected values calculated directly from the formulas in the paper.</p>
+<p>For example, the paper gives the following formula for the logarithm of the mass of a galaxy of type <code>All</code> as a function of its distance:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi mathvariant="normal">log</mi><mo>(</mo><mi>M</mi><mo>/</mo><msub><mi>M</mi><mrow><mtext>\odot</mtext></mrow></msub><mo>)</mo><mo>=</mo><mn>0.0230</mn><mo>&#x22C5;</mo><mi>D</mi><mo>+</mo><mn>0.7840</mn></mrow></math></div>
+<p>A test case was created with an input distance of 10 Mpc. The expected result is <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.0230</mn><mo>&#x22C5;</mo><mn>10</mn><mo>+</mo><mn>0.7840</mn><mo>=</mo><mn>1.014</mn></mrow></math>. The Rust function returns the same value, confirming its correctness.</p>
+<p>The following table shows a comparison of the results from the Rust implementation and the paper&#39;s formulas for a few sample inputs.</p>
+<p>[h!]</p>
+<div class="paper-table-wrap"><table class="paper-table">
+  <tr><th><code>log_mass_from_distance</code></th><th>D=10, All</th><th>1.014</th><th>1.014</th></tr>
+  <tr><td><code>log_mass_from_distance</code></td><td>D=10, Type10</td><td>7.936</td><td>7.936</td></tr>
+  <tr><td><code>app_mag_from_distance</code></td><td>D=10, All</td><td>16.207</td><td>16.207</td></tr>
+  <tr><td><code>log_mass_from_abs_mag</code></td><td>Mv=-15, All</td><td>8.5075</td><td>8.5075</td></tr>
+  <tr><td><code>redshift_from_log_mass</code></td><td>log(M)=10, All</td><td>-0.633</td><td>-0.633</td></tr>
+</table></div>
+<p>Comparison of expected and actual results.</p>
+<p>All tests passed, which gives us high confidence in the correctness of the implementation.</p>
+<h2>Conclusion</h2>
+<p>This paper has presented a Rust implementation of the empirical formulas for irregular dwarf galaxies from Tillaboev, Tadjibaev, and Otojanova (2025). The implementation is well-structured, documented, and thoroughly tested. It provides a valuable tool for researchers and serves as a good example of how to translate scientific research into practical software.</p>
+<p>Future work could involve extending the library to include more models of galaxy properties, as well as incorporating the error estimates from the original paper to provide a more complete picture of the uncertainties involved in these calculations.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="astrophysics" data-tool="RotationCurveExplorer" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Dwarf Galaxy Rotation Curve Explorer</h3>
+      <div class="sim-meta">Tab: <code>astrophysics</code> &bull; Tool: <code>RotationCurveExplorer</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Compare baryonic and dark-matter halo profiles against empirical scaling laws.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/dwarf_galaxy_empirical_dependencies.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

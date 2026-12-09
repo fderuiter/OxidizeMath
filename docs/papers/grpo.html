@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Group Relative Policy Optimization (GRPO) — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../grpo.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/grpo.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Group Relative Policy Optimization (GRPO)</h1>
+      <div class="paper-meta">By OxidizeMath Project &bull; <code>papers/grpo.tex</code></div>
+    </header>
+    <main id="paper-main">
+      
+      <article>
+<h2>Section 2: Preliminaries</h2>
+<ul>
+  <li>The policy LLM: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3C0;</mi><mrow><mi>&#x3B8;</mi></mrow></msub></mrow></math></li>
+  <li>A group of G complete responses: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>{</mo><msub><mi>x</mi><mrow><mn>1</mn></mrow></msub><mo>,</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>,</mo><msub><mi>x</mi><mrow><mi>G</mi></mrow></msub><mo>}</mo></mrow></math></li>
+  <li>A single scalar reward for response <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow></math>: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mrow><mi>i</mi></mrow></msub></mrow></math></li>
+  <li>The response-level advantage, calculated using a z-score normalization of rewards:
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mover accent="true"><mrow><mi>A</mi></mrow><mo>^</mo></mover><mrow><mi>i</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>r</mi><mrow><mi>i</mi></mrow></msub><mo>-</mo><mtext>mean</mtext><mo>(</mo><msub><mi>r</mi><mrow><mn>1</mn></mrow></msub><mo>,</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>,</mo><msub><mi>r</mi><mrow><mi>G</mi></mrow></msub><mo>)</mo></mrow><mrow><mtext>std</mtext><mo>(</mo><msub><mi>r</mi><mrow><mn>1</mn></mrow></msub><mo>,</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>,</mo><msub><mi>r</mi><mrow><mi>G</mi></mrow></msub><mo>)</mo><mo>+</mo><msub><mi>&#x3B5;</mi><mrow><mtext>norm</mtext></mrow></msub></mrow></mfrac></mrow></math></li>
+  <li>A small constant for numerical stability: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3B5;</mi><mrow><mtext>norm</mtext></mrow></msub></mrow></math></li>
+  <li>The clipped surrogate objective for the policy update in Group Relative Policy Optimization (GRPO):
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>L</mi><mrow><mtext>GRPO</mtext></mrow></msub><mo>(</mo><mi>&#x3B8;</mi><mo>)</mo><mo>=</mo><mo>-</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>G</mi></mrow></mfrac><msubsup><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>G</mi></mrow></msubsup><mi mathvariant="normal">min</mi><mo stretchy="true">(</mo><mfrac><mrow><msub><mi>&#x3C0;</mi><mrow><mi>&#x3B8;</mi></mrow></msub><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo></mrow><mrow><msub><mi>&#x3C0;</mi><mrow><msub><mi>&#x3B8;</mi><mrow><mtext>old</mtext></mrow></msub></mrow></msub><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo></mrow></mfrac><msub><mover accent="true"><mrow><mi>A</mi></mrow><mo>^</mo></mover><mi>i</mi></msub><mo>,</mo><mtext>clip</mtext><mo stretchy="true">(</mo><mfrac><mrow><msub><mi>&#x3C0;</mi><mrow><mi>&#x3B8;</mi></mrow></msub><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo></mrow><mrow><msub><mi>&#x3C0;</mi><mrow><msub><mi>&#x3B8;</mi><mrow><mtext>old</mtext></mrow></msub></mrow></msub><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo></mrow></mfrac><mo>,</mo><mn>1</mn><mo>-</mo><mi>&#x3B5;</mi><mo>,</mo><mn>1</mn><mo>+</mo><mi>&#x3B5;</mi><mo stretchy="true">)</mo><msub><mover accent="true"><mrow><mi>A</mi></mrow><mo>^</mo></mover><mi>i</mi></msub><mo stretchy="true">)</mo><mo>+</mo><mi>&#x3B2;</mi><msub><mi>D</mi><mrow><mtext>KL</mtext></mrow></msub><mo>(</mo><msub><mi>&#x3C0;</mi><mrow><mi>&#x3B8;</mi></mrow></msub><mo>|</mo><mo>|</mo><msub><mi>&#x3C0;</mi><mrow><msub><mi>&#x3B8;</mi><mrow><mtext>old</mtext></mrow></msub></mrow></msub><mo>)</mo></mrow></math></li>
+  <li>A rule-based verifier function: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo>:</mo><mstyle mathvariant="script"><mrow><mi>X</mi></mrow></mstyle><mo>&#x2192;</mo><mo>{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>}</mo></mrow></math></li>
+  <li>The binary reward for a generation <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow></math>:
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>r</mi><mi>i</mi></msub><mo>=</mo><mi>v</mi><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo><mo>=</mo><mrow><mo stretchy="true">{</mo><mtable><mtr><mtd><mn>1</mn><mo>,</mo></mtd><mtd><mtext>if </mtext><msub><mi>x</mi><mi>i</mi></msub><mtext> satisfies a task-specific correctness check,</mtext></mtd></mtr><mtr><mtd><mn>0</mn><mo>,</mo></mtd><mtd><mtext>otherwise.</mtext></mtd></mtr></mtable><mo stretchy="true"></mo></mrow></mrow></math></li>
+</ul>
+<h2>Section 3: Method</h2>
+<ul>
+  <li>Challenger model: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Q</mi><mrow><mi>&#x3B8;</mi></mrow></msub></mrow></math></li>
+  <li>Solver model: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mi>&#x3C6;</mi></mrow></msub></mrow></math></li>
+  <li>Final scalar reward used in GRPO advantage calculation: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></math></li>
+  <li>A generated question: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></li>
+  <li>Number of responses from the Solver: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math></li>
+  <li>A set of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math> responses for a question <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math>: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>{</mo><msub><mi>y</mi><mrow><mn>1</mn></mrow></msub><mo>,</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>,</mo><msub><mi>y</mi><mrow><mi>m</mi></mrow></msub><mo>}</mo></mrow></math></li>
+  <li>The pseudo-label (most frequent response): <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>y</mi></mrow><mo>&#xAF;</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></li>
+  <li>The Solver&#39;s empirical accuracy for a question <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math>:
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mrow><mi>p</mi></mrow><mo>^</mo></mover><mo>(</mo><mi>x</mi><mo>;</mo><msub><mi>S</mi><mrow><mi>&#x3C6;</mi></mrow></msub><mo>)</mo><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>m</mi></mrow></mfrac><msubsup><mo>&#x2211;</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>m</mi></mrow></msubsup><mstyle mathvariant="double-struck"><mrow><mi>I</mi></mrow></mstyle><mo>{</mo><msub><mi>y</mi><mrow><mi>j</mi></mrow></msub><mo>=</mo><mover accent="true"><mrow><mi>y</mi></mrow><mo>~</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo><mo>}</mo></mrow></math></li>
+  <li>The uncertainty reward function:
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>r</mi><mrow><mtext>uncertainty</mtext></mrow></msub><mo>(</mo><mi>x</mi><mo>;</mo><mi>&#x3C6;</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>-</mo><mn>2</mn><mo>|</mo><mover accent="true"><mrow><mi>p</mi></mrow><mo>^</mo></mover><mo>(</mo><mi>x</mi><mo>;</mo><msub><mi>S</mi><mrow><mi>&#x3C6;</mi></mrow></msub><mo>)</mo><mo>-</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mo>|</mo></mrow></math></li>
+  <li>Pairwise distance between questions using BLEU score: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>-</mo><mtext>BLEU</mtext><mo>(</mo><msub><mi>x</mi><mrow><mi>i</mi></mrow></msub><mo>,</mo><msub><mi>x</mi><mrow><mi>j</mi></mrow></msub><mo>)</mo></mrow></math></li>
+  <li>Condition for grouping questions into clusters: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>&lt;</mo><msub><mi>&#x3C4;</mi><mrow><mtext>BLEU</mtext></mrow></msub></mrow></math></li>
+  <li>A set of question clusters: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="script"><mrow><mi>C</mi></mrow></mstyle><mo>=</mo><mo>{</mo><msub><mi>C</mi><mrow><mn>1</mn></mrow></msub><mo>,</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>,</mo><msub><mi>C</mi><mrow><mi>K</mi></mrow></msub><mo>}</mo></mrow></math></li>
+  <li>The repetition penalty for a question <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow></math> in cluster <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>C</mi><mi>k</mi></msub></mrow></math>:
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>r</mi><mrow><mtext>rep</mtext></mrow></msub><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo><mo>=</mo><mi>&#x3BB;</mi><mfrac><mrow><mo>|</mo><msub><mi>C</mi><mi>k</mi></msub><mo>|</mo></mrow><mrow><mi>B</mi></mrow></mfrac></mrow></math></li>
+  <li>Scaling factor for repetition penalty (set to 1 in experiments): <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BB;</mi></mrow></math></li>
+  <li>Batch size: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi></mrow></math></li>
+  <li>The composite reward for a valid question <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow></math>:
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>r</mi><mrow><mi>i</mi></mrow></msub><mo>=</mo><mi mathvariant="normal">max</mi><mo>(</mo><mn>0</mn><mo>,</mo><msub><mi>r</mi><mrow><mtext>uncertainty</mtext></mrow></msub><mo>(</mo><msub><mi>x</mi><mrow><mi>i</mi></mrow></msub><mo>;</mo><mi>&#x3C6;</mi><mo>)</mo><mo>-</mo><msub><mi>r</mi><mrow><mtext>rep</mtext></mrow></msub><mo>(</mo><msub><mi>x</mi><mrow><mi>i</mi></mrow></msub><mo>)</mo><mo>)</mo></mrow></math></li>
+  <li>The GRPO loss for the Challenger: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mstyle mathvariant="script"><mrow><mi>L</mi></mrow></mstyle><mrow><mtext>GRPO</mtext></mrow></msub><mo>(</mo><mi>&#x3B8;</mi><mo>)</mo></mrow></math></li>
+  <li>Sampling a candidate question from the Challenger&#39;s policy: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mrow><mi>i</mi></mrow></msub><mo>&#x223C;</mo><msub><mi>Q</mi><mrow><mi>&#x3B8;</mi></mrow></msub><mo>(</mo><mo>&#x22C5;</mo><mo>|</mo><msub><mi>p</mi><mrow><mn>0</mn></mrow></msub><mo>)</mo></mrow></math></li>
+  <li>A question-answer pair: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><msub><mi>x</mi><mrow><mi>i</mi></mrow></msub><mo>,</mo><msub><mover accent="true"><mrow><mi>y</mi></mrow><mo>&#xAF;</mo></mover><mrow><mi>i</mi></mrow></msub><mo>)</mo></mrow></math></li>
+  <li>The training set for the Solver: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="script"><mrow><mi>S</mi></mrow></mstyle></mrow></math></li>
+  <li>Filtering condition for adding a question to the training set: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><msub><mover accent="true"><mrow><mi>p</mi></mrow><mo>^</mo></mover><mrow><mi>i</mi></mrow></msub><mo>-</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mo>|</mo><mo>&#x2264;</mo><mi>&#x3B4;</mi></mrow></math></li>
+  <li>Binary reward for a Solver-generated answer <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>j</mi></msub></mrow></math> for a question with pseudo-label <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>y</mi></mrow><mo>&#xAF;</mo></mover><mrow><mi>i</mi></mrow></msub></mrow></math>:
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>r</mi><mi>j</mi></msub><mo>=</mo><mrow><mo stretchy="true">{</mo><mtable><mtr><mtd><mn>1</mn><mo>,</mo></mtd><mtd><mtext>if </mtext><msub><mi>x</mi><mi>j</mi></msub><mtext> is identical to the pseudo-label </mtext><msub><mover accent="true"><mrow><mi>y</mi></mrow><mo>&#xAF;</mo></mover><mrow><mi>i</mi></mrow></msub><mo>,</mo></mtd></mtr><mtr><mtd><mn>0</mn><mo>,</mo></mtd><mtd><mtext>otherwise.</mtext></mtd></mtr></mtable><mo stretchy="true"></mo></mrow></mrow></math></li>
+  <li>The GRPO loss for the Solver: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mstyle mathvariant="script"><mrow><mi>L</mi></mrow></mstyle><mrow><mtext>GRPO</mtext></mrow></msub><mo>(</mo><mi>&#x3C6;</mi><mo>)</mo></mrow></math></li>
+  <li>The Solver&#39;s success probability: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi></mrow></math></li>
+  <li>KL divergence between the current Solver policy (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mi>&#x3C6;</mi></mrow></msub></mrow></math>) and an optimal policy (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>S</mi><mrow><mo>*</mo></mrow></msup></mrow></math>): <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mstyle mathvariant="double-struck"><mrow><mi>D</mi></mrow></mstyle><mrow><mtext>KL</mtext></mrow></msub><mo>(</mo><msub><mi>S</mi><mrow><mi>&#x3C6;</mi></mrow></msub><mo>|</mo><mo>|</mo><msup><mi>S</mi><mrow><mo>*</mo></mrow></msup><mo>)</mo></mrow></math></li>
+  <li>Lower bound on the KL divergence, where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B2;</mi></mrow></math> is a temperature parameter:
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>D</mi><mrow><mtext>KL</mtext></mrow></msub><mo>(</mo><msub><mi>S</mi><mrow><mi>&#x3C6;</mi></mrow></msub><mo>|</mo><mo>|</mo><msup><mi>S</mi><mrow><mo>*</mo></mrow></msup><mo>)</mo><mo>&#x2265;</mo><mfrac><mrow><mi>p</mi><mo>(</mo><mn>1</mn><mo>-</mo><mi>p</mi><mo>)</mo></mrow><mrow><mn>2</mn><msup><mi>&#x3B2;</mi><mn>2</mn></msup></mrow></mfrac></mrow></math></li>
+  <li>Condition that maximizes the reward variance (and thus the lower bound): <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>p</mi></mrow><mo>^</mo></mover><mo>=</mo><mn>0.5</mn></mrow></math></li>
+</ul>
+<h2>Section 4: Experiments</h2>
+<ul>
+  <li>Number of candidate questions generated by the Challenger: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>=</mo><mn>8</mn><mo>,</mo><mn>000</mn></mrow></math></li>
+  <li>Number of answers sampled from the Solver for dataset construction and uncertainty reward calculation: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi><mo>=</mo><mn>10</mn></mrow></math></li>
+  <li>Filtering parameter for dataset construction: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B4;</mi><mo>=</mo><mn>0.25</mn></mrow></math></li>
+  <li>Clustering distance threshold for the repetition penalty: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3C4;</mi><mrow><mtext>BLEU</mtext></mrow></msub><mo>=</mo><mn>0.5</mn></mrow></math></li>
+</ul>
+<h2>Appendix A: Experiment Details</h2>
+<ul>
+  <li>Learning Rate: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#xD7;</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>6</mn></mrow></msup></mrow></math></li>
+  <li>Weight Decay: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#xD7;</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>2</mn></mrow></msup></mrow></math></li>
+  <li>KL Penalty Coefficient: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#xD7;</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>2</mn></mrow></msup></mrow></math></li>
+  <li>Pairwise distance calculation for repetition penalty: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>-</mo><mtext>BLEU</mtext><mo>(</mo><msub><mi>x</mi><mrow><mi>i</mi></mrow></msub><mo>,</mo><msub><mi>x</mi><mrow><mi>j</mi></mrow></msub><mo>)</mo></mrow></math></li>
+  <li>Final repetition penalty calculation for a question <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow></math> in cluster <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>C</mi><mi>k</mi></msub></mrow></math>:
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>P</mi><mrow><mtext>rep</mtext></mrow></msub><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo><mo>=</mo><mfrac><mrow><mo>|</mo><msub><mi>C</mi><mi>k</mi></msub><mo>|</mo></mrow><mrow><mi>B</mi></mrow></mfrac></mrow></math></li>
+  <li>The number of questions in cluster <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>C</mi><mi>k</mi></msub></mrow></math>: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><msub><mi>C</mi><mrow><mi>k</mi></mrow></msub><mo>|</mo></mrow></math></li>
+  <li>The total number of questions in the batch: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi></mrow></math></li>
+</ul>
+<h2>References</h2>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="ai" data-tool="GrpoTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive GRPO Policy Optimization Simulator</h3>
+      <div class="sim-meta">Tab: <code>ai</code> &bull; Tool: <code>GrpoTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Explore group-relative advantage normalization and KL-regularized policy updates.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/grpo.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>A Rust Implementation of the Transformer Model — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../attention_is_all_you_need_rust.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/attention_is_all_you_need_rust.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">A Rust Implementation of the Transformer Model</h1>
+      <div class="paper-meta">By Jules &bull; <code>papers/attention_is_all_you_need_rust.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>The Transformer architecture, introduced in &quot;Attention Is All You Need&quot;, has become the foundation of modern natural language processing. This paper presents a from-scratch implementation of the core components of the Transformer model in the Rust programming language. The implementation focuses on providing a clear, correct, and idiomatic representation of the mathematical concepts using the nalgebra library for linear algebra operations. We detail the implementation of Scaled Dot-Product Attention, Multi-Head Attention, Positional Encoding, and the overall Encoder-Decoder structure, accompanied by a suite of unit tests to verify correctness.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>The Transformer model, proposed by Vaswani et al. <a class="cite-ref" href="#ref-1">[1]</a>, represented a paradigm shift in sequence transduction models by dispensing with recurrence and convolutions entirely, relying solely on attention mechanisms. This design allows for significantly more parallelization and has led to state-of-the-art performance in a wide range of tasks.</p>
+<p>This paper documents a Rust implementation of the key components of the Transformer model. The goal is to provide a clear and understandable codebase that mirrors the mathematical specification of the original paper, built within the <code>math_explorer</code> crate. The implementation leverages the <code>nalgebra</code> library <a class="cite-ref" href="#ref-2">[2]</a> for its numerical computation needs.</p>
+<h2>Model Architecture</h2>
+<p>Our implementation follows the architecture described in the original paper. The core components are detailed below.</p>
+<h3>Scaled Dot-Product Attention</h3>
+<p>The attention mechanism is defined as:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>Attention</mtext><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mtext>softmax</mtext><mo stretchy="true">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo stretchy="true">)</mo><mi>V</mi></mrow></math></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Q</mi></mrow></math>, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi></mrow></math>, and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi></mrow></math> are the queries, keys, and values matrices, and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></math> is the dimension of the keys.</p>
+<h3>Multi-Head Attention</h3>
+<p>Multi-Head Attention runs the attention mechanism multiple times in parallel and concatenates the results:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>MultiHead</mtext><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mtext>Concat</mtext><mo>(</mo><msub><mtext>head</mtext><mn>1</mn></msub><mo>,</mo><mo>&#x2026;</mo><mo>,</mo><msub><mtext>head</mtext><mi>h</mi></msub><mo>)</mo><msup><mi>W</mi><mi>O</mi></msup></mrow></math></div>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mtext>where head</mtext><mi>i</mi></msub><mo>=</mo><mtext>Attention</mtext><mo>(</mo><mi>Q</mi><msubsup><mi>W</mi><mi>i</mi><mi>Q</mi></msubsup><mo>,</mo><mi>K</mi><msubsup><mi>W</mi><mi>i</mi><mi>K</mi></msubsup><mo>,</mo><mi>V</mi><msubsup><mi>W</mi><mi>i</mi><mi>V</mi></msubsup><mo>)</mo></mrow></math></div>
+<h3>Position-wise Feed-Forward Networks</h3>
+<p>Each layer contains a feed-forward network, applied position-wise:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>FFN</mtext><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">max</mi><mo>(</mo><mn>0</mn><mo>,</mo><mi>x</mi><msub><mi>W</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub><mo>)</mo><msub><mi>W</mi><mn>2</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></math></div>
+<h3>Positional Encoding</h3>
+<p>To incorporate sequence order, sinusoidal positional encodings are added to the input embeddings:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><msub><mi>E</mi><mrow><mo>(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo>,</mo><mn>2</mn><mi>i</mi><mo>)</mo></mrow></msub><mo>=</mo><mi mathvariant="normal">sin</mi><mo>(</mo><mtext>pos</mtext><mo>/</mo><msup><mn>10000</mn><mrow><mn>2</mn><mi>i</mi><mo>/</mo><msub><mi>d</mi><mrow><mtext>model</mtext></mrow></msub></mrow></msup><mo>)</mo></mrow></math></div>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><msub><mi>E</mi><mrow><mo>(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo>,</mo><mn>2</mn><mi>i</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></msub><mo>=</mo><mi mathvariant="normal">cos</mi><mo>(</mo><mtext>pos</mtext><mo>/</mo><msup><mn>10000</mn><mrow><mn>2</mn><mi>i</mi><mo>/</mo><msub><mi>d</mi><mrow><mtext>model</mtext></mrow></msub></mrow></msup><mo>)</mo></mrow></math></div>
+<h2>Implementation in Rust</h2>
+<p>The implementation is organized into a new <code>ai</code> module within the <code>math_explorer</code> crate.</p>
+<h3>Module Structure</h3>
+<p>The code is structured into the following modules:</p>
+<ul>
+  <li><code>ai::positional_encoding</code>: Generates the positional encodings.</li>
+  <li><code>ai::attention</code>: Implements Scaled Dot-Product and Multi-Head Attention.</li>
+  <li><code>ai::feed_forward</code>: Implements the Position-wise Feed-Forward Network.</li>
+  <li><code>ai::transformer</code>: Contains the <code>EncoderLayer</code>, <code>DecoderLayer</code>, and <code>LayerNorm</code> structs, assembling the final model.</li>
+</ul>
+<h3>Core Logic</h3>
+<p>The implementation uses the <code>nalgebra</code> crate for all matrix and vector operations. Key functions like <code>softmax</code> and <code>LayerNorm</code> were implemented from scratch, as they are not standard features of the library. Unit tests were written for each component to verify dimensional correctness and mathematical accuracy against known values.</p>
+<h2>Conclusion</h2>
+<p>We have successfully implemented the core components of the Transformer model in Rust. The code is organized logically and tested for correctness, providing a solid foundation for further exploration into machine learning concepts within the <code>math_explorer</code> project. This work serves as a practical, low-level demonstration of a foundational model in modern AI.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="ai" data-tool="AttentionMapsTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Scaled Dot-Product Attention Explorer</h3>
+      <div class="sim-meta">Tab: <code>ai</code> &bull; Tool: <code>AttentionMapsTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Vary temperature, head count, and query-key spectra in real time.</figcaption>
+</figure>
+
+<section id="references"><h2>References</h2><ol class="references-list">
+  <li id="ref-1">Ashish Vaswani and Noam Shazeer and Niki Parmar and Jakob Uszkoreit and Llion Jones and Aidan N. Gomez and Łukasz Kaiser and Illia Polosukhin. &quot;Attention Is All You Need&quot;. (2017)</li>
+  <li id="ref-2">Sébastien Crozet and the nalgebra developers. &quot;nalgebra: linear algebra library for Rust&quot;. (2024)</li>
+</ol></section>
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/attention_is_all_you_need_rust.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

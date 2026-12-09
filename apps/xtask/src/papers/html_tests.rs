@@ -1,0 +1,119 @@
+use super::bib_parser::parse_bibtex;
+use super::collect_tex_inputs;
+use super::html_compiler::{compile_all_papers_html, compile_tex_to_html};
+use super::latex_math::render_mathml;
+use super::paper_embed_js::PAPER_EMBED_JS;
+use std::fs;
+use std::path::Path;
+
+#[test]
+fn test_mathml_compiler_handles_fractions_scripts_and_symbols() {
+    let mml = render_mathml(r"\frac{\alpha^2 + \beta_i}{\sqrt{x}} \le \infty", true);
+    assert!(
+        mml.starts_with("<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\">")
+    );
+    assert!(mml.contains("<mfrac>"));
+    assert!(mml.contains("<msqrt>"));
+    assert!(mml.contains("<msup>"));
+    assert!(mml.contains("<msub>"));
+    assert!(mml.contains("&#x3B1;"));
+    assert!(mml.contains("&#x2264;"));
+    assert!(mml.contains("&#x221E;"));
+}
+
+#[test]
+fn test_bibtex_parser_and_custom_and_fallback_embeds() {
+    let bib = parse_bibtex(
+        r#"
+@article{einstein1905,
+  author = {Albert Einstein},
+  title = {{On the Electrodynamics of Moving Bodies}},
+  journal = {Annalen der Physik},
+  year = {1905},
+}
+"#,
+    );
+    assert!(bib.contains_key("einstein1905"));
+
+    let custom_tex = r#"
+\documentclass{article}
+\title{Custom Paper}
+\author{Alice}
+\begin{document}
+\begin{abstract}Testing $E = mc^2$ and \cite{einstein1905}.\end{abstract}
+\section{Introduction}
+See \cite{einstein1905}.
+\oxidizesim{quantum}{WavePacketTool}{tunneling}{k0=5.0}
+\end{document}
+"#;
+    let html_custom = compile_tex_to_html("quantum_mechanics", custom_tex, &bib);
+    assert!(html_custom.contains("<math "));
+    assert!(html_custom.contains("href=\"#ref-1\""));
+    assert!(html_custom.contains("Albert Einstein"));
+    assert!(html_custom.contains("data-tab=\"quantum\""));
+    assert!(html_custom.contains("data-tool=\"WavePacketTool\""));
+    assert!(html_custom.contains("data-state=\"k0=5.0\""));
+    assert!(html_custom.contains("<script defer src=\"./paper-embed.js\"></script>"));
+    assert!(!html_custom.contains("<script>"));
+
+    let fallback_tex = r#"
+\documentclass{article}
+\title{Fallback Paper}
+\begin{document}
+\section{Overview}
+Body text with \[ \int_0^1 x^2 \, dx = \frac{1}{3} \].
+\end{document}
+"#;
+    let html_fallback = compile_tex_to_html("chaos_theory", fallback_tex, &bib);
+    assert!(html_fallback.contains("data-tab=\"chaos\""));
+    assert!(html_fallback.contains("data-tool=\"AttractorPlotter\""));
+    assert!(html_fallback.contains("<mfrac>"));
+}
+
+#[test]
+fn test_compile_all_repo_papers_html_is_deterministic_and_complete() {
+    let repo_papers = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../papers");
+    let tex_files = collect_tex_inputs(&repo_papers).expect("repo papers must collect");
+    assert!(tex_files.len() >= 29);
+
+    let tmp = std::env::temp_dir().join(format!("oxidize_html_papers_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    let out1 = tmp.join("run1");
+    let out2 = tmp.join("run2");
+    let docs_out = tmp.join("docs_papers");
+
+    let n1 = compile_all_papers_html(&repo_papers, &tex_files, &out1, Some(&docs_out))
+        .expect("first HTML compilation must succeed");
+    let n2 = compile_all_papers_html(&repo_papers, &tex_files, &out2, None)
+        .expect("second HTML compilation must succeed");
+    assert_eq!(n1, tex_files.len());
+    assert_eq!(n2, tex_files.len());
+
+    assert_eq!(
+        fs::read_to_string(out1.join("html/paper-embed.js")).unwrap(),
+        PAPER_EMBED_JS
+    );
+    assert_eq!(
+        fs::read_to_string(docs_out.join("paper-embed.js")).unwrap(),
+        PAPER_EMBED_JS
+    );
+
+    for tex in &tex_files {
+        let stem = tex.file_stem().unwrap().to_string_lossy();
+        let h1 = fs::read_to_string(out1.join(format!("html/{stem}.html"))).unwrap();
+        let h2 = fs::read_to_string(out2.join(format!("html/{stem}.html"))).unwrap();
+        let hd = fs::read_to_string(docs_out.join(format!("{stem}.html"))).unwrap();
+        assert_eq!(h1, h2, "HTML output must be deterministic for {stem}");
+        assert_eq!(h1, hd, "docs/papers HTML must match output/html for {stem}");
+        assert!(
+            h1.contains("class=\"sim-sandbox\""),
+            "missing sandbox in {stem}"
+        );
+        assert!(
+            h1.contains("paper-embed.js"),
+            "missing paper-embed.js in {stem}"
+        );
+    }
+
+    let _ = fs::remove_dir_all(&tmp);
+}

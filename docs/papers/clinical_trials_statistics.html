@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Mathematical Foundations of Clinical Trial Statistics: An Implementation Perspective — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../clinical_trials_statistics.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/clinical_trials_statistics.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Mathematical Foundations of Clinical Trial Statistics: An Implementation Perspective</h1>
+      <div class="paper-meta">By Jules (AI Agent) &bull; <code>papers/clinical_trials_statistics.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>Clinical trials are the backbone of evidence-based medicine, relying heavily on rigorous statistical methods to discern true treatment effects from random noise. This paper documents the mathematical principles underlying the clinical_trials module in the math_explorer Rust library. We cover hypothesis testing, randomization strategies, sample size estimation, and survival analysis, providing the theoretical basis for the implemented algorithms.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>The primary goal of a clinical trial is to evaluate the efficacy and safety of a new intervention. To ensure scientific validity, trials must be designed and analyzed using robust statistical frameworks. We have implemented a suite of tools covering the lifecycle of a trial, from design (randomization) to planning (power analysis) and final analysis (efficacy and survival).</p>
+<h2>Hypothesis Testing</h2>
+<p>At the core of clinical inference is hypothesis testing. We test the Null Hypothesis (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow></math>) against an Alternative Hypothesis (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>1</mn></msub></mrow></math>).</p>
+<h3>T-Test for Continuous Outcomes</h3>
+<p>To compare the means of two independent groups (e.g., Treatment vs. Control), we use the independent samples t-test. The t-statistic is calculated as:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mrow><mi>X</mi></mrow><mo>&#xAF;</mo></mover><mn>1</mn></msub><mo>-</mo><msub><mover accent="true"><mrow><mi>X</mi></mrow><mo>&#xAF;</mo></mover><mn>2</mn></msub></mrow><mrow><msub><mi>s</mi><mi>p</mi></msub><msqrt><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><msub><mi>n</mi><mn>1</mn></msub></mrow></mfrac><mo>+</mo><mfrac><mrow><mn>1</mn></mrow><mrow><msub><mi>n</mi><mn>2</mn></msub></mrow></mfrac></mrow></msqrt></mrow></mfrac></mrow></math></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup></mrow></math> is the pooled variance:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mo>(</mo><msub><mi>n</mi><mn>1</mn></msub><mo>-</mo><mn>1</mn><mo>)</mo><msubsup><mi>s</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mo>(</mo><msub><mi>n</mi><mn>2</mn></msub><mo>-</mo><mn>1</mn><mo>)</mo><msubsup><mi>s</mi><mn>2</mn><mn>2</mn></msubsup></mrow><mrow><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub><mo>-</mo><mn>2</mn></mrow></mfrac></mrow></math></div>
+<p>The p-value is derived from the Student&#39;s t-distribution with <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mi>f</mi><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub><mo>-</mo><mn>2</mn></mrow></math>.</p>
+<h3>Chi-Square Test for Categorical Outcomes</h3>
+<p>For binary outcomes (e.g., Cured/Not Cured), we employ the Pearson Chi-Square test on a <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#xD7;</mo><mn>2</mn></mrow></math> contingency table:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>&#x3C7;</mi><mn>2</mn></msup><mo>=</mo><mo>&#x2211;</mo><mfrac><mrow><mo>(</mo><msub><mi>O</mi><mi>i</mi></msub><mo>-</mo><msub><mi>E</mi><mi>i</mi></msub><msup><mo>)</mo><mn>2</mn></msup></mrow><mrow><msub><mi>E</mi><mi>i</mi></msub></mrow></mfrac></mrow></math></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>O</mi><mi>i</mi></msub></mrow></math> is the observed frequency and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>E</mi><mi>i</mi></msub></mrow></math> is the expected frequency under independence.</p>
+<h2>Study Design: Randomization</h2>
+<p>To minimize selection bias, patients are assigned to groups using random algorithms.</p>
+<ul>
+  <li><strong>Simple Randomization</strong>: Independent Bernoulli trials (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>=</mo><mn>0.5</mn></mrow></math>).</li>
+  <li><strong>Block Randomization</strong>: Ensuring balance within small blocks of size <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math>. This prevents severe imbalance in group sizes.</li>
+  <li><strong>Stratified Randomization</strong>: Performing randomization separately within strata (e.g., age groups) to ensure prognostic factors are balanced.</li>
+</ul>
+<h2>Sample Size Calculation</h2>
+<p>Adequate sample size is crucial to achieve sufficient statistical power (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>-</mo><mi>&#x3B2;</mi></mrow></math>).</p>
+<h3>Comparing Means</h3>
+<p>The formula for the sample size per group (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math>) to detect a difference <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x394;</mi></mrow></math> with standard deviation <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi></mrow></math>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>n</mi><mo>=</mo><mfrac><mrow><mn>2</mn><msup><mi>&#x3C3;</mi><mn>2</mn></msup><mo>(</mo><msub><mi>Z</mi><mrow><mn>1</mn><mo>-</mo><mi>&#x3B1;</mi><mo>/</mo><mn>2</mn></mrow></msub><mo>+</mo><msub><mi>Z</mi><mrow><mn>1</mn><mo>-</mo><mi>&#x3B2;</mi></mrow></msub><msup><mo>)</mo><mn>2</mn></msup></mrow><mrow><msup><mi>&#x394;</mi><mn>2</mn></msup></mrow></mfrac></mrow></math></div>
+<h3>Comparing Proportions</h3>
+<p>For two proportions <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>2</mn></msub></mrow></math>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>n</mi><mo>=</mo><mfrac><mrow><mo>(</mo><msub><mi>p</mi><mn>1</mn></msub><mo>(</mo><mn>1</mn><mo>-</mo><msub><mi>p</mi><mn>1</mn></msub><mo>)</mo><mo>+</mo><msub><mi>p</mi><mn>2</mn></msub><mo>(</mo><mn>1</mn><mo>-</mo><msub><mi>p</mi><mn>2</mn></msub><mo>)</mo><mo>)</mo><mo>(</mo><msub><mi>Z</mi><mrow><mn>1</mn><mo>-</mo><mi>&#x3B1;</mi><mo>/</mo><mn>2</mn></mrow></msub><mo>+</mo><msub><mi>Z</mi><mrow><mn>1</mn><mo>-</mo><mi>&#x3B2;</mi></mrow></msub><msup><mo>)</mo><mn>2</mn></msup></mrow><mrow><mo>(</mo><msub><mi>p</mi><mn>1</mn></msub><mo>-</mo><msub><mi>p</mi><mn>2</mn></msub><msup><mo>)</mo><mn>2</mn></msup></mrow></mfrac></mrow></math></div>
+<h2>Analysis Metrics</h2>
+<h3>Relative Risk and Odds Ratio</h3>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>R</mi><mi>R</mi><mo>&amp;</mo><mo>=</mo><mfrac><mrow><mi>a</mi><mo>/</mo><mo>(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>)</mo></mrow><mrow><mi>c</mi><mo>/</mo><mo>(</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>)</mo></mrow></mfrac><mspace linebreak="newline"/><mi>O</mi><mi>R</mi><mo>&amp;</mo><mo>=</mo><mfrac><mrow><mi>a</mi><mi>d</mi></mrow><mrow><mi>b</mi><mi>c</mi></mrow></mfrac></mrow></math></div>
+<p>Confidence intervals are calculated using the standard error of the natural log of these estimates.</p>
+<h2>Survival Analysis</h2>
+<p>For time-to-event data, we implement the Kaplan-Meier estimator:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mrow><mi>S</mi></mrow><mo>^</mo></mover><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><msub><mo>&#x220F;</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>&#x2264;</mo><mi>t</mi></mrow></msub><mo stretchy="true">(</mo><mn>1</mn><mo>-</mo><mfrac><mrow><msub><mi>d</mi><mi>i</mi></msub></mrow><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow></mfrac><mo stretchy="true">)</mo></mrow></math></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mi>i</mi></msub></mrow></math> is the number of events at time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>t</mi><mi>i</mi></msub></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow></math> is the number at risk.</p>
+<h2>Multi-State Markov Progression and Hidden Regime Inference</h2>
+<p>Longitudinal clinical disease progression, component reliability, and strategic possession valuation share a unified stochastic state-space foundation implemented in <code>pure_math::statistics::markov</code> <a class="cite-ref" href="#ref-1">[1]</a>.</p>
+<h3>Absorbing Discrete-Time Markov Chains and Valuation</h3>
+<p>Partitioning a finite row-stochastic transition matrix <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi></mrow></math> into <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math> transient states and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math> absorbing states yields the canonical block decomposition:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo>=</mo><mrow><mo stretchy="true">(</mo><mtable><mtr><mtd><mi>Q</mi></mtd><mtd><mi>R</mi></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><msub><mi>I</mi><mi>r</mi></msub></mtd></mtr></mtable><mo stretchy="true">)</mo></mrow></mrow></math></div>
+<p>When the spectral radius satisfies <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C1;</mi><mo>(</mo><mi>Q</mi><mo>)</mo><mo>&lt;</mo><mn>1</mn></mrow></math>, the fundamental matrix <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>=</mo><mo>(</mo><msub><mi>I</mi><mi>t</mi></msub><mo>-</mo><mi>Q</mi><msup><mo>)</mo><mrow><mo>-</mo><mn>1</mn></mrow></msup></mrow></math> gives the expected visit counts prior to absorption. Expected steps to absorption equal <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C4;</mi><mo>=</mo><mi>N</mi><msub><mstyle mathvariant="bold"><mrow><mn>1</mn></mrow></mstyle><mi>t</mi></msub></mrow></math>, terminal absorption probabilities satisfy <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi><mo>=</mo><mi>N</mi><mi>R</mi></mrow></math>, and given terminal reward vector <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="bold"><mrow><mi>w</mi></mrow></mstyle><mo>&#x2208;</mo><msup><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle><mi>r</mi></msup></mrow></math>, the expected possession or clinical state value is <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="normal"><mrow><mi>E</mi><mi>P</mi><mi>V</mi></mrow></mstyle><mo>=</mo><mi>B</mi><mstyle mathvariant="bold"><mrow><mi>w</mi></mrow></mstyle></mrow></math>.</p>
+<h3>Continuous-Time Generator Chains and Mean Time to Failure</h3>
+<p>A continuous-time Markov chain (CTMC) on <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math> states is governed by an infinitesimal generator <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi><mo>&#x2208;</mo><msup><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle><mrow><mi>n</mi><mo>&#xD7;</mo><mi>n</mi></mrow></msup></mrow></math> with <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>&#x2265;</mo><mn>0</mn></mrow></math> for <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>i</mi><mo>&#x2260;</mo><mi>j</mi></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mo>&#x2211;</mo><mi>j</mi></msub><msub><mi>G</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow></math> <a class="cite-ref" href="#ref-1">[1]</a>. Finite-horizon transition probabilities evolve via the matrix exponential:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">exp</mi><mo>(</mo><mi>G</mi><mi>t</mi><mo>)</mo></mrow></math></div>
+<p>evaluated numerically via scaling and squaring with Pade approximants. Restricting <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi></mrow></math> to transient operational states <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mi>T</mi></msub></mrow></math>, the mean time to failure (MTTF) vector <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="bold"><mrow><mi>m</mi></mrow></mstyle></mrow></math> solves the linear system <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mi>T</mi></msub><mstyle mathvariant="bold"><mrow><mi>m</mi></mrow></mstyle><mo>=</mo><mo>-</mo><mstyle mathvariant="bold"><mrow><mn>1</mn></mrow></mstyle></mrow></math>.</p>
+<h3>Scaled Forward-Backward, Log-Space Viterbi, and Baum-Welch EM</h3>
+<p>Consider a discrete hidden Markov model <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BB;</mi><mo>=</mo><mo>(</mo><mstyle mathvariant="bold"><mrow><mi>&#x3C0;</mi></mrow></mstyle><mo>,</mo><mi>A</mi><mo>,</mo><mi>B</mi><mo>)</mo></mrow></math> over <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> latent regimes and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>M</mi></mrow></math> observation symbols <a class="cite-ref" href="#ref-2">[2]</a>. For an observation sequence <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mrow><mn>0</mn><mo>:</mo><mi>T</mi><mo>-</mo><mn>1</mn></mrow></msub></mrow></math>, unnormalized forward variables underflow exponentially as <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi></mrow></math> grows. Introducing per-step normalization factors <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><msubsup><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></msubsup><msub><mover accent="true"><mrow><mi>&#x3B1;</mi></mrow><mo>~</mo></mover><mi>t</mi></msub><mo>(</mo><mi>i</mi><mo>)</mo></mrow></math> produces scaled forward variables <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x3B1;</mi></mrow><mo>^</mo></mover><mi>t</mi></msub><mo>(</mo><mi>i</mi><mo>)</mo><mo>=</mo><msub><mover accent="true"><mrow><mi>&#x3B1;</mi></mrow><mo>~</mo></mover><mi>t</mi></msub><mo>(</mo><mi>i</mi><mo>)</mo><mo>/</mo><msub><mi>s</mi><mi>t</mi></msub></mrow></math> whose sum is unity while preserving exact log-likelihood:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi mathvariant="normal">ln</mi><mi>P</mi><mo>(</mo><msub><mi>y</mi><mrow><mn>0</mn><mo>:</mo><mi>T</mi><mo>-</mo><mn>1</mn></mrow></msub><mtext>\mid</mtext><mi>&#x3BB;</mi><mo>)</mo><mo>=</mo><msubsup><mo>&#x2211;</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>T</mi><mo>-</mo><mn>1</mn></mrow></msubsup><mi mathvariant="normal">ln</mi><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><mspace width="0.25em"/><mi>P</mi><mo>(</mo><msub><mi>y</mi><mrow><mn>0</mn><mo>:</mo><mi>T</mi><mo>-</mo><mn>1</mn></mrow></msub><mtext>\mid</mtext><mi>&#x3BB;</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">exp</mi><mspace width="0.25em"/><mo stretchy="true">(</mo><msubsup><mo>&#x2211;</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>T</mi><mo>-</mo><mn>1</mn></mrow></msubsup><mi mathvariant="normal">ln</mi><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="true">)</mo><mo>.</mo></mrow></math></div>
+<p>Maximum a posteriori sequence decoding executes strictly in the logarithmic domain <a class="cite-ref" href="#ref-3">[3]</a>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x2113;</mi><mn>0</mn></msub><mo>(</mo><mi>i</mi><mo>)</mo><mo>&amp;</mo><mo>=</mo><mi mathvariant="normal">ln</mi><msub><mi>&#x3C0;</mi><mi>i</mi></msub><mo>+</mo><mi mathvariant="normal">ln</mi><msub><mi>B</mi><mrow><mi>i</mi><mo>,</mo><msub><mi>y</mi><mn>0</mn></msub></mrow></msub><mo>,</mo><mspace linebreak="newline"/><msub><mi>&#x2113;</mi><mi>t</mi></msub><mo>(</mo><mi>j</mi><mo>)</mo><mo>&amp;</mo><mo>=</mo><msub><mi mathvariant="normal">max</mi><mrow><mn>0</mn><mo>&#x2264;</mo><mi>i</mi><mo>&lt;</mo><mi>N</mi></mrow></msub><mo stretchy="true">[</mo><msub><mi>&#x2113;</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>(</mo><mi>i</mi><mo>)</mo><mo>+</mo><mi mathvariant="normal">ln</mi><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true">]</mo><mo>+</mo><mi mathvariant="normal">ln</mi><msub><mi>B</mi><mrow><mi>j</mi><mo>,</mo><msub><mi>y</mi><mi>t</mi></msub></mrow></msub><mo>,</mo></mrow></math></div>
+<p>storing integer backpointers <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3C8;</mi><mi>t</mi></msub><mo>(</mo><mi>j</mi><mo>)</mo><mo>&#x2208;</mo><mo>{</mo><mn>0</mn><mo>,</mo><mo>&#x2026;</mo><mo>,</mo><mi>N</mi><mo>-</mo><mn>1</mn><mo>}</mo></mrow></math> in preallocated workspace buffers so sequences of length <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo>&#x2265;</mo><mn>10</mn><mrow><mo>,</mo></mrow><mn>000</mn></mrow></math> decode with zero heap allocations and zero underflow collapse. Unsupervised parameter estimation applies zero-allocation Baum-Welch Expectation-Maximization with symmetric Dirichlet pseudocounts <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3B1;</mi><mi>D</mi></msub><mo>&#x2265;</mo><mn>0</mn></mrow></math> on smoothed posteriors <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3B3;</mi><mi>t</mi></msub><mo>(</mo><mi>i</mi><mo>)</mo></mrow></math> and transition posteriors <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3BE;</mi><mi>t</mi></msub><mo>(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo>)</mo></mrow></math>, guaranteeing monotonic non-decreasing log-likelihood across iterations <a class="cite-ref" href="#ref-2">[2]</a>.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="clinical_trials" data-tool="SurvivalAnalysisTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Clinical Trials &amp; Survival Analysis Lab</h3>
+      <div class="sim-meta">Tab: <code>clinical_trials</code> &bull; Tool: <code>SurvivalAnalysisTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Explore Kaplan-Meier curves, log-rank power, and hazard ratio confidence bands.</figcaption>
+</figure>
+
+<section id="references"><h2>References</h2><ol class="references-list">
+  <li id="ref-1">James R. Norris. &quot;Markov Chains&quot;. Cambridge University Press. (1997). doi:10.1017/CBO9780511810633</li>
+  <li id="ref-2">Lawrence R. Rabiner. &quot;A tutorial on hidden Markov models and selected applications in speech recognition&quot;. Proceedings of the IEEE. (1989). doi:10.1109/5.18626</li>
+  <li id="ref-3">Andrew J. Viterbi. &quot;Error bounds for convolutional codes and an asymptotically optimum decoding algorithm&quot;. IEEE Transactions on Information Theory. (1967). doi:10.1109/TIT.1967.1054010</li>
+</ol></section>
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/clinical_trials_statistics.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

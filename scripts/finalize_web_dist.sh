@@ -71,6 +71,27 @@ if [ -d "$REPO_ROOT/papers/output" ]; then
         mkdir -p "$STAGING_DIR/papers"
         cp -f -- "$REPO_ROOT/papers/output/pages-index.html" "$STAGING_DIR/papers/index.html"
     fi
+    html_papers=("$REPO_ROOT"/papers/output/html/*.html)
+    if [ ${#html_papers[@]} -gt 0 ]; then
+        mkdir -p "$STAGING_DIR/papers"
+        cp -f -- "${html_papers[@]}" "$STAGING_DIR/papers/"
+    fi
+    if [ -s "$REPO_ROOT/papers/output/html/paper-embed.js" ]; then
+        mkdir -p "$STAGING_DIR/papers"
+        cp -f -- "$REPO_ROOT/papers/output/html/paper-embed.js" "$STAGING_DIR/papers/paper-embed.js"
+    fi
+    shopt -u nullglob
+elif [ -d "$REPO_ROOT/docs/papers" ]; then
+    shopt -s nullglob
+    html_papers=("$REPO_ROOT"/docs/papers/*.html)
+    if [ ${#html_papers[@]} -gt 0 ]; then
+        mkdir -p "$STAGING_DIR/papers"
+        cp -f -- "${html_papers[@]}" "$STAGING_DIR/papers/"
+    fi
+    if [ -s "$REPO_ROOT/docs/papers/paper-embed.js" ]; then
+        mkdir -p "$STAGING_DIR/papers"
+        cp -f -- "$REPO_ROOT/docs/papers/paper-embed.js" "$STAGING_DIR/papers/paper-embed.js"
+    fi
     shopt -u nullglob
 fi
 

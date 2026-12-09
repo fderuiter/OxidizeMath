@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Isosurface Extraction: Bridging Discrete Data to Continuous Geometry via Marching Cubes — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../isosurface_extraction.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/isosurface_extraction.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Isosurface Extraction: Bridging Discrete Data to Continuous Geometry via Marching Cubes</h1>
+      <div class="paper-meta">By Jules (AI Assistant) &bull; <code>papers/isosurface_extraction.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper explores the mathematical and algorithmic foundations of converting volumetric data (scalar fields) into polygonal surface meshes, a process known as Isosurface Extraction. We detail the implementation of the Marching Cubes algorithm, a standard technique in medical imaging (MRI/CT) and scientific visualization. We discuss the discrete topology of the voxel grid, the combinatorial classification of surface intersections, linear interpolation for geometric reconstruction, and gradient-based surface normal approximation.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>In fields ranging from medical diagnostics to geological modeling, data is often captured as a 3D grid of scalar values&mdash;a discrete scalar field. To visualize or analyze the boundaries within this data (e.g., bone vs. tissue in an MRI), we must extract a continuous surface <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math> representing a specific isovalue <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi></mrow></math>.</p>
+<p>Mathematically, we seek the set of points:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>S</mi><mo>=</mo><mo>{</mo><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo>)</mo><mo>&#x2208;</mo><msup><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle><mn>3</mn></msup><mtext>\mid</mtext><mi>V</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo>)</mo><mo>=</mo><mi>T</mi><mo>}</mo></mrow></math></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi></mrow></math> is the interpolation of the discrete samples.</p>
+<h2>Mathematical Representation</h2>
+<h3>The Scalar Field</h3>
+<p>The input is a 3D matrix (Voxel Grid) where each point <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi><mo>)</mo></mrow></math> holds a scalar value <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>c</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi></mrow></msub></mrow></math>. This represents a function sampled at integer coordinates.</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>V</mi><mo>(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi><mo>)</mo><mo>=</mo><msub><mi>c</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi></mrow></msub></mrow></math></div>
+<h3>The Isosurface Problem</h3>
+<p>Since the data is discrete, the exact surface passes between grid points. The core challenge is to reconstruct the geometry between these points based on the assumption that the field varies continuously (usually linearly) between samples.</p>
+<h2>The Marching Cubes Algorithm</h2>
+<p>The Marching Cubes algorithm iterates through the volume one &quot;cube&quot; (formed by 8 adjacent voxels) at a time.</p>
+<h3>Topological Classification</h3>
+<p>For a threshold <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi></mrow></math>, each of the 8 corners of a cube is classified as either &quot;inside&quot; (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi><mo>&lt;</mo><mi>T</mi></mrow></math>) or &quot;outside&quot; (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi><mo>&#x2265;</mo><mi>T</mi></mrow></math>). This binary state yields an 8-bit integer index:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>Index</mtext><mo>=</mo><msubsup><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mrow><mn>7</mn></mrow></msubsup><mo>(</mo><mstyle mathvariant="double-struck"><mrow><mi>I</mi></mrow></mstyle><mo>(</mo><msub><mi>V</mi><mi>n</mi></msub><mo>&lt;</mo><mi>T</mi><mo>)</mo><mo>&#x22C5;</mo><msup><mn>2</mn><mi>n</mi></msup><mo>)</mo></mrow></math></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="double-struck"><mrow><mi>I</mi></mrow></mstyle></mrow></math> is the indicator function. This results in <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mn>8</mn></msup><mo>=</mo><mn>256</mn></mrow></math> possible topological configurations. A lookup table maps this index to the set of edges intersected by the surface.</p>
+<h3>Geometric Reconstruction</h3>
+<p>Once the intersected edges are identified, the exact vertex position <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi></mrow></math> on an edge connecting <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mn>1</mn></msub></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mn>2</mn></msub></mrow></math> with values <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mn>1</mn></msub></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mn>2</mn></msub></mrow></math> is found via Linear Interpolation (Lerp):</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo>=</mo><msub><mi>P</mi><mn>1</mn></msub><mo>+</mo><mfrac><mrow><mi>T</mi><mo>-</mo><msub><mi>V</mi><mn>1</mn></msub></mrow><mrow><msub><mi>V</mi><mn>2</mn></msub><mo>-</mo><msub><mi>V</mi><mn>1</mn></msub></mrow></mfrac><mo>(</mo><msub><mi>P</mi><mn>2</mn></msub><mo>-</mo><msub><mi>P</mi><mn>1</mn></msub><mo>)</mo></mrow></math></div>
+<p>This ensures the mesh is smooth and accurately follows the scalar gradient.</p>
+<h3>Surface Normals</h3>
+<p>To render the surface with proper lighting, we calculate the surface normal <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>n</mi></mrow><mo>&#x2192;</mo></mover></mrow></math>. In a continuous field, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>n</mi></mrow><mo>&#x2192;</mo></mover><mo>=</mo><mo>-</mo><mfrac><mrow><mo>&#x2207;</mo><mi>V</mi></mrow><mrow><mo>|</mo><mo>&#x2207;</mo><mi>V</mi><mo>|</mo></mrow></mfrac></mrow></math>. We approximate the gradient <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x2207;</mo><mi>V</mi></mrow></math> using Central Differences. For example, the x-component at grid point <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo>)</mo></mrow></math> is:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>G</mi><mi>x</mi></msub><mo>&#x2248;</mo><mfrac><mrow><mi>V</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo>)</mo><mo>-</mo><mi>V</mi><mo>(</mo><mi>x</mi><mo>-</mo><mn>1</mn><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo>)</mo></mrow><mrow><mn>2</mn></mrow></mfrac></mrow></math></div>
+<p>The normal at the surface vertex is then interpolated from the gradients at the edge endpoints.</p>
+<h2>Implementation Details</h2>
+<p>The implementation provided in <code>math_explorer</code> uses Rust for safety and performance.</p>
+<ul>
+  <li><strong>VoxelGrid</strong>: A flattened 1D vector storing the 3D data for cache efficiency.</li>
+  <li><strong>Lookup Tables</strong>: Precomputed static arrays for edge connections and triangle configurations to avoid runtime conditional logic.</li>
+  <li><strong>Interpolation</strong>: A robust linear interpolation function handles edge cases where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mn>1</mn></msub><mo>&#x2248;</mo><msub><mi>V</mi><mn>2</mn></msub></mrow></math>.</li>
+</ul>
+<h2>Conclusion</h2>
+<p>Isosurface extraction is a critical bridge between raw data and human perception. The Marching Cubes algorithm provides a robust, efficient method for this transformation, relying on discrete mathematics and linear algebra to construct topologically consistent surfaces.</p>
+<h2>References</h2>
+<ol>
+  <li>Lorensen, W. E., &amp; Cline, H. E. (1987). Marching cubes: A high resolution 3D surface construction algorithm. <em>ACM SIGGRAPH Computer Graphics</em>, 21(4), 163-169.</li>
+  <li>Bourke, P. (1994). Polygonising a scalar field. <em>http://paulbourke.net/geometry/polygonise/</em></li>
+</ol>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
+      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/isosurface_extraction.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

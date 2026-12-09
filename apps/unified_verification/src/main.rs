@@ -188,6 +188,8 @@ fn main() {
         "check-dag" => exit_if_failed(dag_gate::run_check_dag_cli()),
         "verify-suite" => verify_suite(&args[2..]),
         "check-certificate" => exit_if_failed(run_check_certificate_cli(&args[2..])),
+        "sign-certificate" => exit_if_failed(report::signing::sign_certificate_cli(&args[2..])),
+        "verify-certificate" => exit_if_failed(report::signing::verify_certificate_cli(&args[2..])),
         "regenerate-baseline" => api_drift::regenerate_baseline_with_args(&args[2..]),
         "check-api-drift" => exit_if_failed(api_drift::check_api_drift()),
         "check-maturity" => exit_if_failed(maturity::check_maturity(&args[2..])),

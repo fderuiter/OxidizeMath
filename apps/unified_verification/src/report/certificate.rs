@@ -24,14 +24,20 @@ pub struct CheckCertificateOptions {
     pub skip_redundant_static_debt: bool,
 }
 
-const REQUIRED_CERT_KEYS: [&str; 15] = [
+pub(super) const REQUIRED_CERT_KEYS: [&str; 21] = [
+    "artifact_digests",
     "certified_solvers",
+    "commit_timestamp",
+    "git_commit_sha",
     "interval_bounds",
     "lean4_proof_bindings",
     "lean4_proof_digests",
     "max_interval_width",
     "native_execution_coverage_pct",
     "passed",
+    "public_key",
+    "schema_version",
+    "signature",
     "test_assertion_density",
     "tier_counts",
     "total_assertion_density",
@@ -43,6 +49,13 @@ const REQUIRED_CERT_KEYS: [&str; 15] = [
 ];
 
 pub fn write_certificate_only(report: &IntegrityReport, cert_path: &Path) -> Result<(), String> {
+    let mut signed = report.clone();
+    if signed.signature.is_empty()
+        || signed.public_key.is_empty()
+        || signed.git_commit_sha.is_empty()
+    {
+        super::signing::sign_integrity_report(&mut signed, Path::new("."), None)?;
+    }
     if let Some(parent) = cert_path.parent()
         && !parent.as_os_str().is_empty()
     {
@@ -53,7 +66,7 @@ pub fn write_certificate_only(report: &IntegrityReport, cert_path: &Path) -> Res
             )
         })?;
     }
-    let mut json_report = serde_json::to_string_pretty(report)
+    let mut json_report = serde_json::to_string_pretty(&signed)
         .map_err(|err| format!("Failed to serialize certificate: {err}"))?;
     json_report.push('\n');
     fs::write(cert_path, json_report)
@@ -62,7 +75,7 @@ pub fn write_certificate_only(report: &IntegrityReport, cert_path: &Path) -> Res
     Ok(())
 }
 
-pub fn parse_certificate_strict_15_keys(
+pub fn parse_certificate_strict_keys(
     raw: &str,
     cert_path: &Path,
 ) -> Result<IntegrityReport, Vec<String>> {
@@ -78,7 +91,7 @@ pub fn parse_certificate_strict_15_keys(
     keys.sort_unstable();
     if keys != REQUIRED_CERT_KEYS {
         return Err(vec![format!(
-            "Invalid 15-key schema in {}: expected keys {:?}, found {:?}",
+            "Invalid 21-key signed schema in {}: expected keys {:?}, found {:?}",
             cert_path.display(),
             REQUIRED_CERT_KEYS,
             keys
@@ -133,6 +146,11 @@ pub fn validate_certificate_bounds(
         }
     }
     crate::pyramid_cli::validate_pyramid_certificate_bounds(cert, diffs);
+    if let Err(sig_err) = super::signing::verify_integrity_report_signature(cert, None) {
+        diffs.push(format!(
+            "Certificate cryptographic verification failed: {sig_err}"
+        ));
+    }
 }
 
 pub fn validate_certificate_file_against_trust(
@@ -145,7 +163,7 @@ pub fn validate_certificate_file_against_trust(
             cert_path.display()
         )]
     })?;
-    let cert = parse_certificate_strict_15_keys(&raw, cert_path)?;
+    let cert = parse_certificate_strict_keys(&raw, cert_path)?;
     let mut diffs = Vec::new();
     validate_certificate_bounds(&cert, cert_path, &mut diffs);
     check_interval_bounds_parity(&cert.interval_bounds, &trust.interval_bounds, &mut diffs);
@@ -169,7 +187,7 @@ pub fn validate_certificate_file_against_trust(
 fn resolve_native_coverage_baseline(min_floor: f64, target_cert: Option<&Path>) -> f64 {
     let candidate = target_cert.unwrap_or_else(|| Path::new(DEFAULT_CERT_PATH));
     if let Ok(raw) = fs::read_to_string(candidate)
-        && let Ok(existing) = parse_certificate_strict_15_keys(&raw, candidate)
+        && let Ok(existing) = parse_certificate_strict_keys(&raw, candidate)
         && existing.native_execution_coverage_pct.is_finite()
         && (min_floor..=100.0).contains(&existing.native_execution_coverage_pct)
     {
@@ -219,6 +237,12 @@ fn evaluate_fast_static_floors(
         interval_bounds: trust.interval_bounds.clone(),
         lean4_proof_digests: trust.lean4_proof_digests.clone(),
         lean4_proof_bindings: trust.lean4_proof_bindings.clone(),
+        schema_version: oxidize_traceability::traceability::CERTIFICATE_SCHEMA_VERSION,
+        git_commit_sha: String::new(),
+        commit_timestamp: String::new(),
+        artifact_digests: BTreeMap::new(),
+        public_key: String::new(),
+        signature: String::new(),
     };
     let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
         collect_debt_violations(metrics, debt, config);

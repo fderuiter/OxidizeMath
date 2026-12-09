@@ -9,10 +9,11 @@ use oxidize_traceability::traceability::LeanProofBinding;
 use scientific_metadata::theory::MaturityTier;
 use std::collections::BTreeMap;
 
-/// Returns `true` iff `module_name` has a kernel-verified, non-empty theorem binding in a passing certificate.
+/// Returns `true` iff `module_name` has a kernel-verified, non-empty theorem binding in a passing,
+/// cryptographically verified Ed25519 certificate.
 #[must_use]
 pub fn is_proof_kernel_verified(cert: &VerificationCertificate, module_name: &str) -> bool {
-    if !cert.passed {
+    if !cert.is_cryptographically_verified() {
         return false;
     }
     match cert.lean4_proof_bindings.get(module_name) {
@@ -22,6 +23,49 @@ pub fn is_proof_kernel_verified(cert: &VerificationCertificate, module_name: &st
                 && !binding.theorems.is_empty()
         }
         None => false,
+    }
+}
+
+/// Verifies `cert` fail-closed using pure-Rust Ed25519 and renders status + provenance metadata.
+pub(super) fn render_certificate_signature_status(
+    ui: &mut egui::Ui,
+    cert: &VerificationCertificate,
+    palette: &crate::app::SemanticPalette,
+) {
+    match cert.verify_signature() {
+        Ok(()) if cert.passed => {
+            ui.label(
+                egui::RichText::new("Verification Certificate: Passed (Ed25519 Verified)")
+                    .color(palette.success)
+                    .strong(),
+            );
+            let short_sha = cert
+                .git_commit_sha
+                .get(..12)
+                .unwrap_or(&cert.git_commit_sha);
+            let short_pk = cert.public_key.get(..16).unwrap_or(&cert.public_key);
+            ui.monospace(format!(
+                "Schema v{} | Commit {short_sha} | Key ed25519:{short_pk}… | Digests: {}",
+                cert.schema_version,
+                cert.artifact_digests.len()
+            ));
+        }
+        Ok(()) => {
+            ui.label(
+                egui::RichText::new("Verification Certificate: Failed (Ed25519 Signed)")
+                    .color(palette.error)
+                    .strong(),
+            );
+        }
+        Err(err) => {
+            ui.label(
+                egui::RichText::new(format!(
+                    "Verification Certificate: Signature Verification Failed ({err})"
+                ))
+                .color(palette.error)
+                .strong(),
+            );
+        }
     }
 }
 
@@ -176,6 +220,48 @@ pub(super) fn render_interval_and_proof_details(
                 }
             });
     }
+}
+
+/// Resolves the interactive HTML paper URL for a tracked academic paper stem.
+pub(crate) fn paper_html_url_for_target(name: &str, is_wasm: bool) -> Option<String> {
+    let clean = name.trim().strip_prefix("papers/").unwrap_or(name.trim());
+    if clean.is_empty() || clean.starts_with("spec:") || clean.starts_with("registry:") {
+        return None;
+    }
+    let stem = clean
+        .strip_suffix(".tex")
+        .or_else(|| clean.strip_suffix(".pdf"))
+        .unwrap_or(clean);
+    let base = if is_wasm {
+        "./papers"
+    } else {
+        "https://fderuiter.github.io/OxidizeMath/papers"
+    };
+    (!stem.is_empty()).then(|| format!("{base}/{stem}.html"))
+}
+
+/// Renders interactive HTML, hosted PDF, and canonical GitHub `.tex` source links.
+pub fn render_paper_links(
+    ui: &mut egui::Ui,
+    html_url: Option<&str>,
+    pdf_url: Option<&str>,
+    tex_url: Option<&str>,
+    pdf_label: &str,
+) {
+    if html_url.is_none() && pdf_url.is_none() && tex_url.is_none() {
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        if let Some(url) = html_url {
+            ui.hyperlink_to("🌐 Interactive HTML", url);
+        }
+        if let Some(url) = pdf_url {
+            ui.hyperlink_to(pdf_label, url);
+        }
+        if let Some(src_url) = tex_url {
+            ui.hyperlink_to("📝 View .tex Source", src_url);
+        }
+    });
 }
 
 // [cite:essay]

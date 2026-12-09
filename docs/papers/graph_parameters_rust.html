@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>A Rust Implementation of Graph Parameter Algorithms for Parameterized Complexity Analysis — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../graph_parameters_rust.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/graph_parameters_rust.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">A Rust Implementation of Graph Parameter Algorithms for Parameterized Complexity Analysis</h1>
+      <div class="paper-meta">By Jules &bull; <code>papers/graph_parameters_rust.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper details a Rust implementation of several graph parameter algorithms, inspired by the work of Komusiewicz et al. 2025parameter. We provide robust and efficient implementations for key parameters such as degeneracy and vertex cover, leveraging the petgraph library for graph data structures. This work serves as a practical, open-source companion to the theoretical analysis presented in the source paper, enabling further empirical studies in parameterized complexity.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>Parameterized algorithmics provides a framework for designing efficient algorithms for NP-hard problems by isolating the problem&#39;s hardness to a specific parameter <a class="cite-ref" href="#ref-1">[1]</a>. The choice of parameter is crucial, and the work of Komusiewicz et al. <a class="cite-ref" href="#ref-2">[2]</a> provides a data-driven analysis of various graph parameters on real-world graphs. Motivated by their findings, this paper presents a Rust implementation of some of the key parameters discussed in their study. Our goal is to provide a high-quality, open-source library that can be used for further research and experimentation in this area.</p>
+<h2>Background: Graph Parameters</h2>
+<p>We implemented a selection of parameters from different categories as defined in Komusiewicz et al. <a class="cite-ref" href="#ref-2">[2]</a>.</p>
+<h3>Degree-Related Parameters</h3>
+<p>Degeneracy The degeneracy of a graph is the smallest integer k such that every induced subgraph of the graph has a vertex of degree at most k. It can be computed in linear time.</p>
+<h3>Modulator-Based Parameters</h3>
+<p>Vertex Cover A vertex cover is a subset of vertices such that each edge of the graph is incident to at least one vertex of the set. The vertex cover number is the size of the smallest such set. Finding the minimum vertex cover is NP-hard.</p>
+<h3>Treewidth</h3>
+<p>Treewidth The treewidth of a graph is a measure of its tree-likeness. Computing it is NP-hard.</p>
+<h2>Implementation in Rust</h2>
+<p>Our implementation is a new module, <code>graph_theory</code>, within the <code>math_explorer</code> Rust library.</p>
+<h3>Project Structure</h3>
+<p>The module is organized as follows:</p>
+<ul>
+  <li><code>graph.rs</code>: Defines the core graph data structure using <code>petgraph</code>.</li>
+  <li><code>parameters/degree.rs</code>: Implements degree-related parameters.</li>
+  <li><code>parameters/modulator.rs</code>: Implements modulator-based parameters.</li>
+  <li><code>parameters/treewidth.rs</code>: Implements exact elimination branch-and-bound treewidth (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><mi>V</mi><mo>|</mo><mo>&#x2264;</mo><mn>24</mn></mrow></math>) and min-fill upper bounds (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><mi>V</mi><mo>|</mo><mo>&gt;</mo><mn>24</mn></mrow></math>).</li>
+  <li><code>max_flow_min_cut.rs</code>: Implements zero-allocation Edmonds-Karp <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi></mrow></math>-<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math> maximum flow and minimum cut partitions.</li>
+  <li><code>minimum_spanning_tree.rs</code>: Implements zero-allocation Kruskal minimum spanning forests via in-place heapsort and disjoint-set union-find.</li>
+  <li><code>interchange/</code>: Implements deterministic <code>.dot</code>, <code>.graphml</code>, and weighted edge-list <code>.csv</code> codecs.</li>
+</ul>
+<h3>Data Structures</h3>
+<p>We use the <code>petgraph</code> crate to provide the underlying graph data structures for interactive construction, paired with preallocated flat index workspaces (<code>TreewidthScratch</code>, <code>EdmondsKarpScratch</code>, and <code>KruskalScratch</code>) so hot-loop solver execution performs zero heap allocations.</p>
+<h3>Algorithm Implementation</h3>
+<p>Degeneracy We implemented a linear-time algorithm to compute the degeneracy of a graph. The algorithm iteratively removes the vertex with the smallest degree and updates the degrees of its neighbors. The degeneracy is the maximum degree of a vertex at the time of its removal.</p>
+<p>Vertex Cover For vertex cover, we implemented a 2-approximation algorithm. This algorithm iterates through the edges of the graph. If an edge is not covered, it adds both of its endpoints to the cover. This is a well-known greedy algorithm that guarantees a solution at most twice the size of the optimal one <a class="cite-ref" href="#ref-3">[3]</a>.</p>
+<p>Treewidth While computing exact treewidth is NP-hard <a class="cite-ref" href="#ref-1">[1]</a> <a class="cite-ref" href="#ref-4">[4]</a>, moderate-order empirical networks and pedagogical benchmarks admit exact elimination search. For graphs with <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><mi>V</mi><mo>|</mo><mo>&#x2264;</mo><mn>24</mn></mrow></math> unique vertices (after stripping self-loops and parallel multiedges), our implementation executes a zero-allocation iterative branch-and-bound search over fixed <code>[u32; 24]</code> bitmask adjacency rows. At each node of the search tree, simplicial and almost-simplicial vertices (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>\deg</mtext><mo>(</mo><mi>v</mi><mo>)</mo><mo>&#x2264;</mo><mtext>lb</mtext></mrow></math>) are eliminated safely without branching, pruned by a maximum-minimum-degree (MMD) subgraph degeneracy lower bound, a greedy min-fill upper bound, and a stack-resident transposition cache. This yields exact values on canonical families (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>K</mi><mn>4</mn></msub><mo>&#x21A6;</mo><mn>3</mn></mrow></math>, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>W</mi><mn>7</mn></msub><mo>&#x21A6;</mo><mn>3</mn></mrow></math>, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>C</mi><mn>5</mn></msub><mo>&#x21A6;</mo><mn>2</mn></mrow></math>, trees <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x21A6;</mo><mn>1</mn></mrow></math>, edgeless graphs <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x21A6;</mo><mn>0</mn></mrow></math>). For larger instances (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><mi>V</mi><mo>|</mo><mo>&gt;</mo><mn>24</mn></mrow></math>), <code>treewidth_in_place</code> transitions to a preallocated min-fill elimination upper bound in <code>TreewidthScratch</code>.</p>
+<p>Network Flows, Spanning Forests, and Graph Interchange Complementing structural width parameters, <code>solve_max_flow_min_cut_in_place</code> executes Edmonds-Karp shortest-augmenting-path breadth-first searches over a preallocated residual CSR graph to certify max-flow/min-cut duality (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>val</mtext><mo>(</mo><msup><mi>f</mi><mo>*</mo></msup><mo>)</mo><mo>=</mo><mi>c</mi><mo>(</mo><mi>S</mi><mo>,</mo><mi>T</mi><mo>)</mo></mrow></math>), while <code>solve_minimum_spanning_tree_in_place</code> sorts edges via in-place heapsort and extracts minimum spanning forests with path-compressed union-find. Deterministic <code>interchange</code> parsers and emitters enable round-trip exchange across Graphviz <code>.dot</code>, <code>.graphml</code>, and <code>.csv</code> formats.</p>
+<h2>Conclusion</h2>
+<p>This paper documents a Rust implementation of key graph parameters for parameterized complexity analysis. By providing a clean, well-tested, and open-source library, we hope to facilitate further research in this field. Future work could involve implementing more of the parameters from the source paper and integrating with external solvers for the NP-hard problems.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
+      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+</figure>
+
+<section id="references"><h2>References</h2><ol class="references-list">
+  <li id="ref-1">Downey, Rodney G. and Fellows, Michael R.. &quot;Parameterized Complexity&quot;. Springer. (1999). doi:10.1007/978-1-4612-0515-9</li>
+  <li id="ref-2">Komusiewicz, Christian and Morawietz, Nils and Sommer, Frank and Staus, Luca Pascal. &quot;The Parameter Report: An Orientation Guide for Data-Driven Parameterization&quot;. arXiv preprint arXiv:2509.06880. (2025)</li>
+  <li id="ref-3">Bafna, Vineet and Berman, Piotr and Fujito, Toshihiro. &quot;A 2-approximation algorithm for the undirected feedback vertex set problem&quot;. SIAM Journal on Discrete Mathematics. (1999). doi:10.1137/S0895480196305124</li>
+  <li id="ref-4">Betzler, Nadja and Bredereck, Robert and Niedermeier, Rolf and Uhlmann, Johannes. &quot;On bounded-degree vertex deletion parameterized by treewidth&quot;. Discrete Applied Mathematics. (2012). doi:10.1016/j.dam.2011.08.013</li>
+</ol></section>
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/graph_parameters_rust.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

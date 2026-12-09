@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>A Satirical Analysis of Maternal Favoritism — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../essay.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/essay.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">A Satirical Analysis of Maternal Favoritism</h1>
+      <div class="paper-meta">By Frederick de Ruiter &bull; <code>papers/essay.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This essay presents a humorous and satirical mathematical model to calculate the favoritism score of a child from their mother. By blending complex mathematical constructs with whimsical assumptions, we derive a comprehensive formula and implement it using Python. The model considers factors such as proximity, emotional support, gift-giving, compliments, birth order, personality traits, and random fluctuations to capture the essence of maternal favoritism.</p></section>
+      <article>
+<p>A Satirical Analysis of Maternal Favoritism Frederick de Ruiter</p>
+<h2>Introduction</h2>
+<p>Understanding the dynamics of maternal favoritism has been a topic of both scientific inquiry and familial debate. In this satirical essay, we explore an exaggerated mathematical approach to quantify favoritism using an array of integrals, matrices, and stochastic processes. While the model is humorous in nature, it serves to highlight the complexity and subjectivity involved in familial relationships.</p>
+<h2>The Favoritism Formula</h2>
+<p>The favoritism score <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi></mrow></math> is determined by a complex function incorporating various factors:</p>
+<h3>Proximity Integral</h3>
+<p>The cumulative effect of being close to mom over a given time period <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi></mrow></math>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mo>&#x222B;</mo><mn>0</mn><mi>T</mi></msubsup><mfrac><mrow><mn>1</mn></mrow><mrow><mi>x</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac><mspace width="0.25em"/><mi>d</mi><mi>t</mi></mrow></math></div>
+<h3>Emotional Support Integral</h3>
+<p>The emotional support you provide, calculated as a double integral over space and time:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mtext>\iint</mtext><mi>S</mi></msub><mi>e</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mspace width="0.25em"/><mi>d</mi><mi>x</mi><mspace width="0.25em"/><mi>d</mi><mi>t</mi></mrow></math></div>
+<h3>Gift-Giving Matrix Determinant</h3>
+<p>A matrix transformation representing the value of emotional and practical gifts:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi mathvariant="normal">det</mi><mo>(</mo><mi>G</mi><mo>)</mo></mrow></math></div>
+<h3>Compliments Score</h3>
+<p>The dot product of the number of compliments and their weighted impact based on mom’s values:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mrow><mi>C</mi></mrow><mo>&#x2192;</mo></mover><mo>&#x22C5;</mo><mover accent="true"><mrow><mi>w</mi></mrow><mo>&#x2192;</mo></mover></mrow></math></div>
+<h3>Frequency of Contact</h3>
+<p>A logarithmic term that accounts for diminishing returns on how often you contact mom:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi mathvariant="normal">log</mi><mo>(</mo><mn>1</mn><mo>+</mo><mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>)</mo></mrow></math></div>
+<h3>Personality Score <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>total</mtext></mrow></msub></mrow></math>P total</h3>
+<p>A weighted sum of key personality traits—intelligence, emotional sensitivity, wealth, and talents:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>P</mi><mrow><mtext>total</mtext></mrow></msub><mo>=</mo><msub><mi>w</mi><mi>I</mi></msub><mo>&#x22C5;</mo><mi>I</mi><mo>+</mo><msub><mi>w</mi><mrow><msub><mi>E</mi><mi>s</mi></msub></mrow></msub><mo>&#x22C5;</mo><msub><mi>E</mi><mi>s</mi></msub><mo>+</mo><msub><mi>w</mi><mi>W</mi></msub><mo>&#x22C5;</mo><mi>W</mi><mo>+</mo><msub><mi>w</mi><mi>T</mi></msub><mo>&#x22C5;</mo><mi>T</mi></mrow></math></div>
+<h3>Birth Order <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi></mrow></math></h3>
+<p>A refinement of the birth order effect, including factors like intelligence or emotional connection:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>B</mi><mo>=</mo><msub><mi>B</mi><mn>1</mn></msub><mo>,</mo><msub><mi>B</mi><mn>2</mn></msub><mo>,</mo><msub><mi>B</mi><mn>3</mn></msub><mo>,</mo><msub><mi>B</mi><mn>4</mn></msub></mrow></math></div>
+<h3>Major Life Events <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>M</mi></mrow></math></h3>
+<p>Adds points for significant life events:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>M</mi><mo>=</mo><mo>&#x2211;</mo><msub><mi>m</mi><mi>i</mi></msub></mrow></math></div>
+<h3>Health Crisis Factor <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>H</mi></mrow></math></h3>
+<p>Multiplies favoritism if you helped during a crisis:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>H</mi><mo>=</mo><mrow><mo stretchy="true">{</mo><mtable><mtr><mtd><mn>1.5</mn></mtd><mtd><mtext>if you were there</mtext></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mtext>otherwise</mtext></mtd></mtr></mtable><mo stretchy="true"></mo></mrow></mrow></math></div>
+<h3>Social Media Activity <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math></h3>
+<p>Adds a multiplier for engaging with mom’s social media posts:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>S</mi><mo>=</mo><mrow><mo stretchy="true">{</mo><mtable><mtr><mtd><mn>1.3</mn></mtd><mtd><mtext>if active</mtext></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mtext>otherwise</mtext></mtd></mtr></mtable><mo stretchy="true"></mo></mrow></mrow></math></div>
+<h3>Favorability Decay <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>D</mi></mrow></math></h3>
+<p>Decays over time since your last contact with mom:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>D</mi><mo>=</mo><msup><mi>e</mi><mrow><mo>-</mo><mi>k</mi><mo>&#x22C5;</mo><msub><mi>t</mi><mrow><mtext>since\_last\_contact</mtext></mrow></msub></mrow></msup></mrow></math></div>
+<h3>Sibling Proximity Sum</h3>
+<p>Accounts for the proximity of your siblings to mom, reducing your score if they’re closer:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi></mrow></msubsup><mfrac><mrow><mn>1</mn></mrow><mrow><msub><mi>S</mi><mi>i</mi></msub><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac></mrow></math></div>
+<h3>Randomness <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math></h3>
+<p>Adds random fluctuations based on mom&#39;s unpredictable mood:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>R</mi><mo>=</mo><mtext>Random factor from stochastic processes</mtext></mrow></math></div>
+<h2>Final Favoritism Formula</h2>
+<p>Combining all the components, we arrive at the complete formula:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>F</mi><mo>=</mo><mfrac><mrow><mo stretchy="true">(</mo><mtext>\displaystyle</mtext><msubsup><mo>&#x222B;</mo><mn>0</mn><mi>T</mi></msubsup><mfrac><mrow><mn>1</mn></mrow><mrow><mi>x</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac><mspace width="0.25em"/><mi>d</mi><mi>t</mi><mo stretchy="true">)</mo><mo>&#x22C5;</mo><mo stretchy="true">(</mo><mtext>\displaystyle</mtext><msub><mtext>\iint</mtext><mi>S</mi></msub><mi>e</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mspace width="0.25em"/><mi>d</mi><mi>x</mi><mspace width="0.25em"/><mi>d</mi><mi>t</mi><mo stretchy="true">)</mo><mo>&#x22C5;</mo><mi mathvariant="normal">det</mi><mo>(</mo><mi>G</mi><mo>)</mo><mo>&#x22C5;</mo><mo stretchy="true">(</mo><mover accent="true"><mrow><mi>C</mi></mrow><mo>&#x2192;</mo></mover><mo>&#x22C5;</mo><mover accent="true"><mrow><mi>w</mi></mrow><mo>&#x2192;</mo></mover><mo stretchy="true">)</mo><mo>&#x22C5;</mo><mi mathvariant="normal">log</mi><mo>(</mo><mn>1</mn><mo>+</mo><mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>)</mo><mo>&#x22C5;</mo><msub><mi>P</mi><mrow><mtext>total</mtext></mrow></msub><mo>&#x22C5;</mo><mi>B</mi><mo>&#x22C5;</mo><mi>M</mi><mo>&#x22C5;</mo><mi>H</mi><mo>&#x22C5;</mo><mi>S</mi><mo>&#x22C5;</mo><mi>D</mi><mo>&#x22C5;</mo><mi>R</mi></mrow><mrow><mtext>\displaystyle</mtext><msubsup><mo>&#x222B;</mo><mn>0</mn><mi>T</mi></msubsup><msubsup><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi></mrow></msubsup><mfrac><mrow><mn>1</mn></mrow><mrow><msub><mi>S</mi><mi>i</mi></msub><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac><mspace width="0.25em"/><mi>d</mi><mi>t</mi></mrow></mfrac></mrow></math></div>
+<h2>Python Implementation of the Favoritism Formula</h2>
+<p>Here’s how you could implement this satirical favoritism calculation in Python:</p>
+<pre><code>[language=Python]
+import numpy as np
+from scipy.integrate import quad, dblquad
+import random
+
+# Constants and parameters
+T = 365
+g_emotional = 5
+g_practical = 2
+f_initial = 7
+birth_order_weight = 1.2
+major_life_events = 3
+helped_during_crisis = True
+H = 1.5 if helped_during_crisis else 1
+active_on_social_media = True
+S = 1.3 if active_on_social_media else 1
+decay_constant = 0.05
+time_since_last_contact = 7
+D = np.exp(-decay_constant * time_since_last_contact)
+intelligence = 7
+emotional_sensitivity = 6
+wealth = 9
+talent = 8
+w_I = 1.2
+w_Es = 1.5
+w_W = 1.1
+w_T = 1.3
+sibling_distances = [100, 50, 10]
+compliments = {&#39;cooking&#39;: 10, &#39;appearance&#39;: 5, &#39;intelligence&#39;: 8}
+compliment_weights = {&#39;cooking&#39;: 1, &#39;appearance&#39;: 0.5, &#39;intelligence&#39;: 0.75}
+R = random.uniform(0.9, 1.1)
+x_0 = 20
+
+# Functions for integrals
+def proximity(t):
+    return 1 / x_0
+
+def emotional_support(x, t):
+    return 8
+
+def sibling_proximity(t):
+    return sum(1 / distance for distance in sibling_distances)
+
+# Calculations
+proximity_integral = quad(proximity, 0, T)[0]
+emotional_support_integral = dblquad(emotional_support, 0, T, lambda t: 0, lambda t: 1)[0]
+gift_matrix = np.array([[g_emotional, 0], [0, g_practical]])
+gift_matrix_determinant = np.linalg.det(gift_matrix)
+compliment_values = np.array([compliments[key] for key in compliment_weights])
+compliment_weight_values = np.array([compliment_weights[key] for key in compliment_weights])
+compliment_score = np.dot(compliment_values, compliment_weight_values)
+frequency_term = np.log(1 + f_initial)
+personality_score = w_I * intelligence + w_Es * emotional_sensitivity + w_W * wealth + w_T * talent
+sibling_proximity_integral = quad(sibling_proximity, 0, T)[0]
+
+numerator = (
+    proximity_integral *
+    emotional_support_integral *
+    gift_matrix_determinant *
+    compliment_score *
+    frequency_term *
+    personality_score *
+    birth_order_weight *
+    major_life_events *
+    H *
+    S *
+    D *
+    R
+)
+
+denominator = sibling_proximity_integral
+
+F = numerator / denominator
+
+print(f&quot;Favoritism Score: {F}&quot;)</code></pre>
+<h2>Explanation of Key Steps</h2>
+<h3>Personality Traits</h3>
+<p>Each trait (intelligence, emotional sensitivity, wealth, talents) contributes to the total personality score:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>P</mi><mrow><mtext>total</mtext></mrow></msub><mo>=</mo><msub><mi>w</mi><mi>I</mi></msub><mo>&#x22C5;</mo><mi>I</mi><mo>+</mo><msub><mi>w</mi><mrow><msub><mi>E</mi><mi>s</mi></msub></mrow></msub><mo>&#x22C5;</mo><msub><mi>E</mi><mi>s</mi></msub><mo>+</mo><msub><mi>w</mi><mi>W</mi></msub><mo>&#x22C5;</mo><mi>W</mi><mo>+</mo><msub><mi>w</mi><mi>T</mi></msub><mo>&#x22C5;</mo><mi>T</mi></mrow></math></div>
+<h3>Compliments</h3>
+<p>Calculated using the dot product between the number of compliments and the weight each type of compliment carries:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mrow><mi>C</mi></mrow><mo>&#x2192;</mo></mover><mo>&#x22C5;</mo><mover accent="true"><mrow><mi>w</mi></mrow><mo>&#x2192;</mo></mover><mo>=</mo><msub><mo>&#x2211;</mo><mrow><mi>i</mi></mrow></msub><msub><mi>C</mi><mi>i</mi></msub><mo>&#x22C5;</mo><msub><mi>w</mi><mi>i</mi></msub></mrow></math></div>
+<h3>Gift Matrix</h3>
+<p>Determinant of the gift-giving matrix, which includes both emotional and practical gifts:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi mathvariant="normal">det</mi><mo>(</mo><mi>G</mi><mo>)</mo><mo>=</mo><msub><mi>g</mi><mrow><mtext>emotional</mtext></mrow></msub><mo>&#x22C5;</mo><msub><mi>g</mi><mrow><mtext>practical</mtext></mrow></msub><mo>-</mo><mn>0</mn></mrow></math></div>
+<h3>Proximity and Emotional Support Integrals</h3>
+<p>Calculate the cumulative effect of being close and providing emotional support over time:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>Proximity Integral</mtext><mo>&amp;</mo><mo>=</mo><msubsup><mo>&#x222B;</mo><mn>0</mn><mi>T</mi></msubsup><mfrac><mrow><mn>1</mn></mrow><mrow><mi>x</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac><mspace width="0.25em"/><mi>d</mi><mi>t</mi><mspace linebreak="newline"/><mtext>Emotional Support Integral</mtext><mo>&amp;</mo><mo>=</mo><msub><mtext>\iint</mtext><mi>S</mi></msub><mi>e</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mspace width="0.25em"/><mi>d</mi><mi>x</mi><mspace width="0.25em"/><mi>d</mi><mi>t</mi></mrow></math></div>
+<h3>Favorability Decay</h3>
+<p>Ensures favoritism decays over time if you haven’t contacted mom recently:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>D</mi><mo>=</mo><msup><mi>e</mi><mrow><mo>-</mo><mi>k</mi><mo>&#x22C5;</mo><msub><mi>t</mi><mrow><mtext>since\_last\_contact</mtext></mrow></msub></mrow></msup></mrow></math></div>
+<h3>Random Factor</h3>
+<p>Adds some randomness to simulate mom’s unpredictable mood swings:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>R</mi><mo>=</mo><mtext>Uniform random number between </mtext><mn>0.9</mn><mtext> and </mtext><mn>1.1</mn></mrow></math></div>
+<h2>Conclusion</h2>
+<p>This satirical model humorously combines an array of complex mathematical constructs to quantify something as subjective and nuanced as maternal favoritism. While the formula is intentionally exaggerated and not meant to be taken seriously, it underscores the multifaceted nature of family relationships and the myriad factors that can influence perceptions of favoritism.</p>
+<h2>References</h2>
+<ul>
+  <li>Python documentation: <a href="https://docs.python.org/3/" target="_blank" rel="noopener">https://docs.python.org/3/</a></li>
+  <li>NumPy library: <a href="https://numpy.org/" target="_blank" rel="noopener">https://numpy.org/</a></li>
+  <li>SciPy library: <a href="https://scipy.org/" target="_blank" rel="noopener">https://scipy.org/</a></li>
+</ul>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="analysis" data-tool="RiemannIntegrationTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Mathematical Analysis Workbench</h3>
+      <div class="sim-meta">Tab: <code>analysis</code> &bull; Tool: <code>RiemannIntegrationTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Explore verified numerical quadrature and convergence bounds inline.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/essay.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -203,26 +203,96 @@ fn test_write_certificate_only_emits_15_key_schema_without_touching_tracked_file
         .map(String::as_str)
         .collect();
     keys.sort_unstable();
-    assert_eq!(
-        keys,
-        [
-            "certified_solvers",
-            "interval_bounds",
-            "lean4_proof_bindings",
-            "lean4_proof_digests",
-            "max_interval_width",
-            "native_execution_coverage_pct",
-            "passed",
-            "test_assertion_density",
-            "tier_counts",
-            "total_assertion_density",
-            "total_production_assertion_density",
-            "unverified_modules_density",
-            "verified_modules_density",
-            "verified_production_assertion_density",
-            "wasm_path_coverage_pct",
-        ]
-    );
+    let mut expected: Vec<&str> = super::certificate::REQUIRED_CERT_KEYS.to_vec();
+    expected.sort_unstable();
+    assert_eq!(keys, expected);
+}
+
+fn sample_cli_report() -> IntegrityReport {
+    let mut tier_counts = BTreeMap::new();
+    for tier in oxidize_traceability::traceability::CANONICAL_PYRAMID_TIERS {
+        tier_counts.insert(tier.to_string(), 6);
+    }
+    let mut interval_bounds = BTreeMap::new();
+    interval_bounds.insert("demo".to_string(), [1.0, 1.0 + 1e-14]);
+    let mut lean4_proof_digests = BTreeMap::new();
+    let mut lean4_proof_bindings = BTreeMap::new();
+    for idx in 0..6 {
+        let name = format!("Proof{idx}.lean");
+        lean4_proof_digests.insert(name.clone(), format!("{:064x}", idx + 1));
+        lean4_proof_bindings.insert(
+            name,
+            oxidize_traceability::traceability::LeanProofBinding {
+                kernel_verified: true,
+                rust_modules: vec!["pure_math".to_string()],
+                theorems: vec!["thm_ok".to_string()],
+            },
+        );
+    }
+    IntegrityReport {
+        native_execution_coverage_pct: 84.0,
+        wasm_path_coverage_pct: 78.0,
+        total_assertion_density: 0.70,
+        verified_modules_density: 0.65,
+        unverified_modules_density: 0.72,
+        total_production_assertion_density: 0.05,
+        verified_production_assertion_density: 0.14,
+        test_assertion_density: 3.1,
+        passed: true,
+        certified_solvers: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
+        max_interval_width: 1e-14,
+        tier_counts,
+        interval_bounds,
+        lean4_proof_digests,
+        lean4_proof_bindings,
+        schema_version: oxidize_traceability::traceability::CERTIFICATE_SCHEMA_VERSION,
+        git_commit_sha: String::new(),
+        commit_timestamp: String::new(),
+        artifact_digests: BTreeMap::new(),
+        public_key: String::new(),
+        signature: String::new(),
+    }
+}
+
+#[test]
+fn test_sign_and_verify_certificate_cli_roundtrip_and_tamper_rejection() {
+    let dir = TempTestDir::new("ed25519_cert_cli");
+    let artifacts_dir = dir.join("artifacts");
+    fs::create_dir_all(&artifacts_dir).unwrap();
+    fs::write(
+        artifacts_dir.join("sample.html"),
+        b"<!DOCTYPE html><p>ok</p>",
+    )
+    .unwrap();
+
+    let cert_path = dir.join("Verification_Certificate.json");
+    write_certificate_only(&sample_cli_report(), &cert_path).unwrap();
+
+    let cert_str = cert_path.to_string_lossy().to_string();
+    let art_str = artifacts_dir.to_string_lossy().to_string();
+    let args = vec![cert_str, "--artifacts-dir".to_string(), art_str];
+    assert!(signing::sign_certificate_cli(&args));
+    assert!(signing::verify_certificate_cli(&args));
+
+    // Tamper artifact on disk -> digest mismatch fails closed
+    fs::write(
+        artifacts_dir.join("sample.html"),
+        b"<!DOCTYPE html><p>TAMPERED</p>",
+    )
+    .unwrap();
+    assert!(!signing::verify_certificate_cli(&args));
+
+    // Restore artifact, tamper certificate metric -> signature mismatch fails closed
+    fs::write(
+        artifacts_dir.join("sample.html"),
+        b"<!DOCTYPE html><p>ok</p>",
+    )
+    .unwrap();
+    let tampered = fs::read_to_string(&cert_path)
+        .unwrap()
+        .replace("84.0", "99.9");
+    fs::write(&cert_path, tampered).unwrap();
+    assert!(!signing::verify_certificate_cli(&args));
 }
 
 #[test]

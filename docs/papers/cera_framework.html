@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>A Rust-Based Implementation and Analysis of the CERA Framework for Climate Model Generalization — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../cera_framework.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/cera_framework.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">A Rust-Based Implementation and Analysis of the CERA Framework for Climate Model Generalization</h1>
+      <div class="paper-meta">By Jules &bull; <code>papers/cera_framework.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper presents a Rust-based implementation of the CERA (Climate-invariant Encoding through Representation Alignment) framework, a novel machine learning approach designed to improve the generalization of climate models. We detail the architecture of the CERA model, including its autoencoder with 1D convolutional layers and a predictor MLP, and the use of Earth Mover&#39;s Distance (EMD) for latent space alignment. The implementation is developed within the math_explorer crate. The end-to-end architecture is verified with tests that confirm the integrity of the data flow and the correctness of component shapes. This work provides a foundation for further research, which would require the integration of a full backpropagation algorithm to enable model training and validation on climate data.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>Machine learning has shown great promise in advancing climate science, but a major challenge remains in ensuring that models can generalize to out-of-distribution conditions, such as those encountered in a changing climate. The CERA framework, introduced by Liu et al. (2025), offers a solution by learning climate-invariant representations from data. This paper provides a comprehensive Rust implementation of the CERA framework&#39;s architecture and validates its structural integrity.</p>
+<h2>The CERA Framework</h2>
+<p>The CERA framework consists of an autoencoder and a predictor that are trained jointly. The key innovation is the use of an Earth Mover&#39;s Distance (EMD) loss to align the latent representations of data from different climates <a class="cite-ref" href="#ref-1">[1]</a>.</p>
+<h3>Model Architecture</h3>
+<p>The autoencoder uses 1D convolutional layers in its encoder to create a latent representation of the input data, and transposed 1D convolutions in its decoder to reconstruct the input. The predictor is a multi-layer perceptron (MLP) that maps the latent representation to the target variables. This architecture is based on prior work in machine learning for climate science <a class="cite-ref" href="#ref-2">[2]</a> <a class="cite-ref" href="#ref-3">[3]</a>.</p>
+<h3>Combined Loss Function</h3>
+<p>The total loss for the CERA framework is a weighted sum of three components: the reconstruction loss of the autoencoder, the prediction loss of the predictor, and the EMD loss.</p>
+<h2>Rust Implementation</h2>
+<p>The CERA framework is implemented in Rust within the <code>math_explorer</code> crate, in a new module named <code>climate</code>.</p>
+<h3>Project Structure</h3>
+<p>The <code>climate</code> module is organized into sub-modules for the CERA model (<code>cera.rs</code>), the autoencoder (<code>autoencoder.rs</code>), the predictor (<code>predictor.rs</code>), the loss functions (<code>loss.rs</code>), and tensor operations (<code>tensor_ops.rs</code>).</p>
+<h3>Core Components</h3>
+<p>The implementation includes data structures for the <code>Cera</code>, <code>Autoencoder</code>, and <code>Predictor</code> models. The core logic for data flow, batching, and loss calculation is implemented.</p>
+<h3>Limitations</h3>
+<p>A critical component of training a neural network is backpropagation, the process of calculating gradients and updating model weights. The current implementation features a placeholder for the optimization step (<code>optimizer_step</code>) which does not perform true gradient descent. Instead, it simulates weight updates with random noise. This allows for testing the complete data pipeline and architecture, but the model does not learn from the data. A full implementation would require an automatic differentiation engine.</p>
+<h2>Verification</h2>
+<p>The correctness of the implementation&#39;s architecture is verified through a series of unit and integration tests. These tests confirm that:</p>
+<ul>
+  <li>The dimensions of all tensors are handled correctly throughout the forward pass.</li>
+  <li>The loss functions are calculated correctly based on the model&#39;s output.</li>
+  <li>The data batching and reshaping logic is free of errors.</li>
+</ul>
+<p>All tests pass, confirming the structural integrity of the implementation and its readiness for the future integration of a backpropagation algorithm.</p>
+<h2>Conclusion</h2>
+<p>This paper has presented a complete architectural implementation of the CERA framework in Rust. We have detailed the model structure, the loss functions, and the data flow, and have verified the implementation with a comprehensive test suite. While the model does not yet learn, this work serves as a robust and validated foundation for future research into climate-invariant machine learning models.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="climate" data-tool="CeraTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive CERA Climate-Invariant Alignment Lab</h3>
+      <div class="sim-meta">Tab: <code>climate</code> &bull; Tool: <code>CeraTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Inspect representation alignment and Earth Mover&#39;s Distance under climate shifts.</figcaption>
+</figure>
+
+<section id="references"><h2>References</h2><ol class="references-list">
+  <li id="ref-1">Rubner, Yossi and Tomasi, Carlo and Guibas, Leonidas J.. &quot;The Earth Mover’s Distance as a Metric for Image Retrieval&quot;. International Journal of Computer Vision. (2000). doi:10.1023/A:1026543900054</li>
+  <li id="ref-2">Yuval, Janni and O&#39;Gorman, Paul A. and Hill, Chris N.. &quot;Use of neural networks for stable, accurate and physically consistent parameterization of subgrid atmospheric processes with good performance at reduced precision&quot;. Geophysical Research Letters. (2021). doi:10.1029/2020GL091363</li>
+  <li id="ref-3">Beucler, Tom and Gentine, Pierre and Yuval, Janni and Gupta, Anshul and Peng, Liran and Lin, J. and O&#39;Gorman, Paul A.. &quot;Climate-invariant machine learning&quot;. Science Advances. (2024). doi:10.1126/sciadv.adj7250</li>
+</ol></section>
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/cera_framework.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>
