@@ -1,0 +1,935 @@
+{
+  "engine_prob:src/conjugate/beta_gamma.rs": [
+    {
+      "signature": "impl BetaBinomial { pub const fn alpha (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub const fn beta (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub fn credible_interval (& self , _ : f64) -> Result < CredibleInterval , ProbError > }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub fn log_bayes_factor (& self , _ : & Self , _ : u64 , _ : u64 ,) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub fn log_bayes_factor_vs_point (& self , _ : f64 , _ : u64 , _ : u64 ,) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub fn log_marginal_likelihood (& self , _ : u64 , _ : u64) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub fn posterior (& self) -> Result < Beta , ProbError > }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub fn posterior_mean (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub fn posterior_predictive (& self , _ : u64) -> PosteriorPredictiveSummary }"
+    },
+    {
+      "signature": "impl BetaBinomial { pub fn update (& self , _ : u64 , _ : u64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub const fn rate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub const fn shape (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub fn credible_interval (& self , _ : f64) -> Result < CredibleInterval , ProbError > }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub fn log_bayes_factor (& self , _ : & Self , _ : u64 , _ : f64 ,) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub fn log_marginal_likelihood (& self , _ : u64 , _ : f64) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub fn posterior (& self) -> Result < Gamma , ProbError > }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub fn posterior_mean (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub fn posterior_predictive (& self) -> PosteriorPredictiveSummary }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub fn posterior_variance (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GammaPoisson { pub fn update (& self , _ : u64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct BetaBinomial"
+    },
+    {
+      "signature": "pub struct GammaPoisson"
+    }
+  ],
+  "engine_prob:src/conjugate/dirichlet_multinomial.rs": [
+    {
+      "signature": "impl < const K : usize > DirichletMultinomial < K > { pub const fn alpha (& self) -> & [f64 ; K] }"
+    },
+    {
+      "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn log_bayes_factor (& self , _ : & Self , _ : & [u64 ; K]) -> f64 }"
+    },
+    {
+      "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn log_marginal_likelihood (& self , _ : & [u64 ; K]) -> f64 }"
+    },
+    {
+      "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn marginal_credible_interval (& self , _ : usize , _ : f64 ,) -> Result < CredibleInterval , ProbError > }"
+    },
+    {
+      "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn new (_ : [f64 ; K]) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn posterior_mean (& self) -> [f64 ; K] }"
+    },
+    {
+      "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn posterior_predictive_component (& self , _ : usize , _ : u64 ,) -> Result < PosteriorPredictiveSummary , ProbError > }"
+    },
+    {
+      "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn total_concentration (& self) -> f64 }"
+    },
+    {
+      "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn update (& self , _ : & [u64 ; K]) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct DirichletMultinomial < const K : usize >"
+    }
+  ],
+  "engine_prob:src/conjugate/mod.rs": [
+    {
+      "signature": "pub struct CredibleInterval"
+    },
+    {
+      "signature": "pub struct PosteriorPredictiveSummary"
+    },
+    {
+      "signature": "pub use beta_gamma :: BetaBinomial"
+    },
+    {
+      "signature": "pub use beta_gamma :: GammaPoisson"
+    },
+    {
+      "signature": "pub use dirichlet_multinomial :: DirichletMultinomial"
+    },
+    {
+      "signature": "pub use normal_models :: NormalInverseGamma"
+    },
+    {
+      "signature": "pub use normal_models :: NormalNormal"
+    }
+  ],
+  "engine_prob:src/conjugate/normal_models.rs": [
+    {
+      "signature": "impl NormalInverseGamma { pub const fn posterior_mean (& self) -> f64 }"
+    },
+    {
+      "signature": "impl NormalInverseGamma { pub fn log_bayes_factor (& self , _ : & Self , _ : & [f64]) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "impl NormalInverseGamma { pub fn log_marginal_likelihood (& self , _ : & [f64]) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "impl NormalInverseGamma { pub fn mean_credible_interval (& self , _ : f64) -> Result < CredibleInterval , ProbError > }"
+    },
+    {
+      "signature": "impl NormalInverseGamma { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl NormalInverseGamma { pub fn posterior_predictive (& self) -> PosteriorPredictiveSummary }"
+    },
+    {
+      "signature": "impl NormalInverseGamma { pub fn posterior_variance_mean (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl NormalInverseGamma { pub fn update (& self , _ : & [f64]) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl NormalNormal { pub const fn posterior_mean (& self) -> f64 }"
+    },
+    {
+      "signature": "impl NormalNormal { pub const fn posterior_predictive (& self) -> PosteriorPredictiveSummary }"
+    },
+    {
+      "signature": "impl NormalNormal { pub const fn posterior_var (& self) -> f64 }"
+    },
+    {
+      "signature": "impl NormalNormal { pub fn credible_interval (& self , _ : f64) -> Result < CredibleInterval , ProbError > }"
+    },
+    {
+      "signature": "impl NormalNormal { pub fn log_bayes_factor (& self , _ : & Self , _ : & [f64]) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "impl NormalNormal { pub fn log_marginal_likelihood (& self , _ : & [f64]) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "impl NormalNormal { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl NormalNormal { pub fn posterior (& self) -> Result < Normal , ProbError > }"
+    },
+    {
+      "signature": "impl NormalNormal { pub fn update (& self , _ : & [f64]) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct NormalInverseGamma"
+    },
+    {
+      "signature": "pub struct NormalNormal"
+    }
+  ],
+  "engine_prob:src/continuous/beta_gamma.rs": [
+    {
+      "signature": "impl Beta { pub const fn alpha (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Beta { pub const fn beta (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Beta { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Exponential { pub const fn rate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Exponential { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Gamma { pub const fn rate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Gamma { pub const fn shape (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Gamma { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct Beta"
+    },
+    {
+      "signature": "pub struct Exponential"
+    },
+    {
+      "signature": "pub struct Gamma"
+    }
+  ],
+  "engine_prob:src/continuous/evt.rs": [
+    {
+      "signature": "impl Gev { pub const fn mu (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Gev { pub const fn sigma (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Gev { pub const fn xi (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Gev { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Gpd { pub const fn sigma (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Gpd { pub const fn xi (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Gpd { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Gpd { pub fn pot_var (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , ProbError > }"
+    },
+    {
+      "signature": "pub struct Gev"
+    },
+    {
+      "signature": "pub struct Gpd"
+    }
+  ],
+  "engine_prob:src/continuous/mod.rs": [
+    {
+      "signature": "pub use beta_gamma :: Beta"
+    },
+    {
+      "signature": "pub use beta_gamma :: Exponential"
+    },
+    {
+      "signature": "pub use beta_gamma :: Gamma"
+    },
+    {
+      "signature": "pub use evt :: Gev"
+    },
+    {
+      "signature": "pub use evt :: Gpd"
+    },
+    {
+      "signature": "pub use normal :: LogNormal"
+    },
+    {
+      "signature": "pub use normal :: Normal"
+    },
+    {
+      "signature": "pub use student_chi :: ChiSquared"
+    },
+    {
+      "signature": "pub use student_chi :: StudentT"
+    },
+    {
+      "signature": "pub use uniform_weibull :: Uniform"
+    },
+    {
+      "signature": "pub use uniform_weibull :: Weibull"
+    }
+  ],
+  "engine_prob:src/continuous/normal.rs": [
+    {
+      "signature": "impl LogNormal { pub const fn mu (& self) -> f64 }"
+    },
+    {
+      "signature": "impl LogNormal { pub const fn sigma (& self) -> f64 }"
+    },
+    {
+      "signature": "impl LogNormal { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Normal { pub const fn location (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Normal { pub const fn scale (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Normal { pub const fn standard () -> Self }"
+    },
+    {
+      "signature": "impl Normal { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct LogNormal"
+    },
+    {
+      "signature": "pub struct Normal"
+    }
+  ],
+  "engine_prob:src/continuous/student_chi.rs": [
+    {
+      "signature": "impl ChiSquared { pub const fn dof (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ChiSquared { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl StudentT { pub const fn dof (& self) -> f64 }"
+    },
+    {
+      "signature": "impl StudentT { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct ChiSquared"
+    },
+    {
+      "signature": "pub struct StudentT"
+    }
+  ],
+  "engine_prob:src/continuous/uniform_weibull.rs": [
+    {
+      "signature": "impl Uniform { pub const fn max (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Uniform { pub const fn min (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Uniform { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Weibull { pub const fn scale (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Weibull { pub const fn shape (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Weibull { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct Uniform"
+    },
+    {
+      "signature": "pub struct Weibull"
+    }
+  ],
+  "engine_prob:src/discrete/bernoulli_binomial.rs": [
+    {
+      "signature": "impl Bernoulli { pub const fn p (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Bernoulli { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Binomial { pub const fn n (& self) -> u64 }"
+    },
+    {
+      "signature": "impl Binomial { pub const fn p (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Binomial { pub fn new (_ : u64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Geometric { pub const fn p (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Geometric { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct Bernoulli"
+    },
+    {
+      "signature": "pub struct Binomial"
+    },
+    {
+      "signature": "pub struct Geometric"
+    }
+  ],
+  "engine_prob:src/discrete/categorical.rs": [
+    {
+      "signature": "impl < 'a > Categorical < 'a > { pub const fn num_categories (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > Categorical < 'a > { pub const fn weights (& self) -> & 'a [f64] }"
+    },
+    {
+      "signature": "impl < 'a > Categorical < 'a > { pub fn new (_ : & 'a [f64]) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl < 'a > Categorical < 'a > { pub fn prob (& self , _ : usize) -> f64 }"
+    },
+    {
+      "signature": "impl CategoricalOwned { pub fn as_view (& self) -> Categorical < '_ > }"
+    },
+    {
+      "signature": "impl CategoricalOwned { pub fn new (_ : Vec < f64 >) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct Categorical < 'a >"
+    },
+    {
+      "signature": "pub struct CategoricalOwned"
+    }
+  ],
+  "engine_prob:src/discrete/mod.rs": [
+    {
+      "signature": "pub use bernoulli_binomial :: Bernoulli"
+    },
+    {
+      "signature": "pub use bernoulli_binomial :: Binomial"
+    },
+    {
+      "signature": "pub use bernoulli_binomial :: Geometric"
+    },
+    {
+      "signature": "pub use categorical :: Categorical"
+    },
+    {
+      "signature": "pub use categorical :: CategoricalOwned"
+    },
+    {
+      "signature": "pub use poisson_nb :: NegativeBinomial"
+    },
+    {
+      "signature": "pub use poisson_nb :: Poisson"
+    },
+    {
+      "signature": "pub use poisson_nb :: Zip"
+    }
+  ],
+  "engine_prob:src/discrete/poisson_nb.rs": [
+    {
+      "signature": "impl NegativeBinomial { pub const fn p (& self) -> f64 }"
+    },
+    {
+      "signature": "impl NegativeBinomial { pub const fn r (& self) -> f64 }"
+    },
+    {
+      "signature": "impl NegativeBinomial { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Poisson { pub const fn lambda (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Poisson { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl Zip { pub const fn lambda (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Zip { pub const fn pi (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Zip { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "pub struct NegativeBinomial"
+    },
+    {
+      "signature": "pub struct Poisson"
+    },
+    {
+      "signature": "pub struct Zip"
+    }
+  ],
+  "engine_prob:src/error.rs": [
+    {
+      "signature": "impl ProbError { pub const fn code (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum ProbError"
+    }
+  ],
+  "engine_prob:src/lib.rs": [
+    {
+      "signature": "pub use conjugate :: BetaBinomial"
+    },
+    {
+      "signature": "pub use conjugate :: CredibleInterval"
+    },
+    {
+      "signature": "pub use conjugate :: DirichletMultinomial"
+    },
+    {
+      "signature": "pub use conjugate :: GammaPoisson"
+    },
+    {
+      "signature": "pub use conjugate :: NormalInverseGamma"
+    },
+    {
+      "signature": "pub use conjugate :: NormalNormal"
+    },
+    {
+      "signature": "pub use conjugate :: PosteriorPredictiveSummary"
+    },
+    {
+      "signature": "pub use continuous :: Beta"
+    },
+    {
+      "signature": "pub use continuous :: ChiSquared"
+    },
+    {
+      "signature": "pub use continuous :: Exponential"
+    },
+    {
+      "signature": "pub use continuous :: Gamma"
+    },
+    {
+      "signature": "pub use continuous :: Gev"
+    },
+    {
+      "signature": "pub use continuous :: Gpd"
+    },
+    {
+      "signature": "pub use continuous :: LogNormal"
+    },
+    {
+      "signature": "pub use continuous :: Normal"
+    },
+    {
+      "signature": "pub use continuous :: StudentT"
+    },
+    {
+      "signature": "pub use continuous :: Uniform"
+    },
+    {
+      "signature": "pub use continuous :: Weibull"
+    },
+    {
+      "signature": "pub use discrete :: Bernoulli"
+    },
+    {
+      "signature": "pub use discrete :: Binomial"
+    },
+    {
+      "signature": "pub use discrete :: Categorical"
+    },
+    {
+      "signature": "pub use discrete :: CategoricalOwned"
+    },
+    {
+      "signature": "pub use discrete :: Geometric"
+    },
+    {
+      "signature": "pub use discrete :: NegativeBinomial"
+    },
+    {
+      "signature": "pub use discrete :: Poisson"
+    },
+    {
+      "signature": "pub use discrete :: Zip"
+    },
+    {
+      "signature": "pub use error :: ProbError"
+    },
+    {
+      "signature": "pub use mcmc :: AdviConfig"
+    },
+    {
+      "signature": "pub use mcmc :: AdviReport"
+    },
+    {
+      "signature": "pub use mcmc :: ChainDiagnostics"
+    },
+    {
+      "signature": "pub use mcmc :: HmcConfig"
+    },
+    {
+      "signature": "pub use mcmc :: HmcReport"
+    },
+    {
+      "signature": "pub use mcmc :: LogDensityGrad"
+    },
+    {
+      "signature": "pub use mcmc :: MhConfig"
+    },
+    {
+      "signature": "pub use mcmc :: MhReport"
+    },
+    {
+      "signature": "pub use mcmc :: NutsConfig"
+    },
+    {
+      "signature": "pub use mcmc :: NutsReport"
+    },
+    {
+      "signature": "pub use mcmc :: RandomWalkMh"
+    },
+    {
+      "signature": "pub use mcmc :: TapeLogDensity"
+    },
+    {
+      "signature": "pub use mcmc :: advi_scratch_len"
+    },
+    {
+      "signature": "pub use mcmc :: effective_sample_size"
+    },
+    {
+      "signature": "pub use mcmc :: hmc_sample_into"
+    },
+    {
+      "signature": "pub use mcmc :: hmc_scratch_len"
+    },
+    {
+      "signature": "pub use mcmc :: mean_field_advi_into"
+    },
+    {
+      "signature": "pub use mcmc :: mh_scratch_len"
+    },
+    {
+      "signature": "pub use mcmc :: nuts_sample_into"
+    },
+    {
+      "signature": "pub use mcmc :: nuts_scratch_len"
+    },
+    {
+      "signature": "pub use mcmc :: split_r_hat"
+    },
+    {
+      "signature": "pub use mcmc :: summarize_chains"
+    },
+    {
+      "signature": "pub use ot :: SinkhornConfig"
+    },
+    {
+      "signature": "pub use ot :: SinkhornResult"
+    },
+    {
+      "signature": "pub use ot :: sinkhorn_ot_into"
+    },
+    {
+      "signature": "pub use ot :: sinkhorn_scratch_len"
+    },
+    {
+      "signature": "pub use ot :: wasserstein_1d_f32_inplace"
+    },
+    {
+      "signature": "pub use ot :: wasserstein_1d_into"
+    },
+    {
+      "signature": "pub use ot :: wasserstein_1d_sorted"
+    },
+    {
+      "signature": "pub use traits :: ContinuousDistribution"
+    },
+    {
+      "signature": "pub use traits :: DiscreteDistribution"
+    },
+    {
+      "signature": "pub use traits :: LogDensity"
+    },
+    {
+      "signature": "pub use traits :: Quantile"
+    },
+    {
+      "signature": "pub use traits :: SeededSampler"
+    }
+  ],
+  "engine_prob:src/mcmc/advi.rs": [
+    {
+      "signature": "pub const fn advi_scratch_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn mean_field_advi_into < M : LogDensityGrad > (_ : & M , _ : AdviConfig , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < AdviReport , ProbError >"
+    },
+    {
+      "signature": "pub struct AdviConfig"
+    },
+    {
+      "signature": "pub struct AdviReport"
+    }
+  ],
+  "engine_prob:src/mcmc/diagnostics.rs": [
+    {
+      "signature": "pub fn effective_sample_size (_ : & [f64]) -> Result < f64 , ProbError >"
+    },
+    {
+      "signature": "pub fn split_r_hat (_ : & [& [f64]]) -> Result < f64 , ProbError >"
+    },
+    {
+      "signature": "pub fn summarize_chains (_ : & [& [f64]]) -> Result < ChainDiagnostics , ProbError >"
+    },
+    {
+      "signature": "pub struct ChainDiagnostics"
+    }
+  ],
+  "engine_prob:src/mcmc/hmc.rs": [
+    {
+      "signature": "impl < 'a , F > TapeLogDensity < 'a , F > where F : Fn (& mut engine_symbolic :: ReverseTape < '_ , f64 > , & [engine_symbolic :: TapeVar] ,) -> Result < engine_symbolic :: TapeVar , engine_symbolic :: SymbolicError > , { pub fn new (_ : & 'a mut [u8] , _ : engine_symbolic :: TapeCapacity , _ : F ,) -> Self }"
+    },
+    {
+      "signature": "pub const fn hmc_scratch_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn hmc_sample_into < M : LogDensityGrad > (_ : & M , _ : HmcConfig , _ : & [f64] , _ : usize , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < HmcReport , ProbError >"
+    },
+    {
+      "signature": "pub struct HmcConfig"
+    },
+    {
+      "signature": "pub struct HmcReport"
+    },
+    {
+      "signature": "pub struct TapeLogDensity < 'a , F >"
+    },
+    {
+      "signature": "pub trait LogDensityGrad"
+    },
+    {
+      "signature": "pub trait LogDensityGrad { fn log_density_and_grad (& self , _ : & [f64] , _ : & mut [f64]) -> Result < f64 , ProbError > }"
+    }
+  ],
+  "engine_prob:src/mcmc/mh.rs": [
+    {
+      "signature": "impl RandomWalkMh { pub fn new (_ : MhConfig) -> Result < Self , ProbError > }"
+    },
+    {
+      "signature": "impl RandomWalkMh { pub fn sample_into < F > (& self , _ : F , _ : & [f64] , _ : usize , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < MhReport , ProbError > where F : Fn (& [f64]) -> f64 , }"
+    },
+    {
+      "signature": "pub const fn mh_scratch_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub struct MhConfig"
+    },
+    {
+      "signature": "pub struct MhReport"
+    },
+    {
+      "signature": "pub struct RandomWalkMh"
+    }
+  ],
+  "engine_prob:src/mcmc/mod.rs": [
+    {
+      "signature": "pub use advi :: AdviConfig"
+    },
+    {
+      "signature": "pub use advi :: AdviReport"
+    },
+    {
+      "signature": "pub use advi :: advi_scratch_len"
+    },
+    {
+      "signature": "pub use advi :: mean_field_advi_into"
+    },
+    {
+      "signature": "pub use diagnostics :: ChainDiagnostics"
+    },
+    {
+      "signature": "pub use diagnostics :: effective_sample_size"
+    },
+    {
+      "signature": "pub use diagnostics :: split_r_hat"
+    },
+    {
+      "signature": "pub use diagnostics :: summarize_chains"
+    },
+    {
+      "signature": "pub use hmc :: HmcConfig"
+    },
+    {
+      "signature": "pub use hmc :: HmcReport"
+    },
+    {
+      "signature": "pub use hmc :: LogDensityGrad"
+    },
+    {
+      "signature": "pub use hmc :: TapeLogDensity"
+    },
+    {
+      "signature": "pub use hmc :: hmc_sample_into"
+    },
+    {
+      "signature": "pub use hmc :: hmc_scratch_len"
+    },
+    {
+      "signature": "pub use mh :: MhConfig"
+    },
+    {
+      "signature": "pub use mh :: MhReport"
+    },
+    {
+      "signature": "pub use mh :: RandomWalkMh"
+    },
+    {
+      "signature": "pub use mh :: mh_scratch_len"
+    },
+    {
+      "signature": "pub use nuts :: NutsConfig"
+    },
+    {
+      "signature": "pub use nuts :: NutsReport"
+    },
+    {
+      "signature": "pub use nuts :: nuts_sample_into"
+    },
+    {
+      "signature": "pub use nuts :: nuts_scratch_len"
+    }
+  ],
+  "engine_prob:src/mcmc/nuts.rs": [
+    {
+      "signature": "pub const fn nuts_scratch_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn nuts_sample_into < M : LogDensityGrad > (_ : & M , _ : NutsConfig , _ : & [f64] , _ : usize , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < NutsReport , ProbError >"
+    },
+    {
+      "signature": "pub struct NutsConfig"
+    },
+    {
+      "signature": "pub struct NutsReport"
+    }
+  ],
+  "engine_prob:src/ot.rs": [
+    {
+      "signature": "pub const fn sinkhorn_scratch_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn sinkhorn_ot_into (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : SinkhornConfig , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < SinkhornResult , ProbError >"
+    },
+    {
+      "signature": "pub fn wasserstein_1d_f32_inplace (_ : & mut [f32] , _ : & mut [f32]) -> Result < f32 , ProbError >"
+    },
+    {
+      "signature": "pub fn wasserstein_1d_into (_ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < f64 , ProbError >"
+    },
+    {
+      "signature": "pub fn wasserstein_1d_sorted (_ : & [f64] , _ : & [f64]) -> Result < f64 , ProbError >"
+    },
+    {
+      "signature": "pub struct SinkhornConfig"
+    },
+    {
+      "signature": "pub struct SinkhornResult"
+    }
+  ],
+  "engine_prob:src/traits.rs": [
+    {
+      "signature": "pub trait ContinuousDistribution : LogDensity < f64 > + Quantile < f64 > + SeededSampler < f64 >"
+    },
+    {
+      "signature": "pub trait ContinuousDistribution { fn cdf (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait ContinuousDistribution { fn log_pdf (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait ContinuousDistribution { fn mean (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "pub trait ContinuousDistribution { fn pdf (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait ContinuousDistribution { fn sf (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait ContinuousDistribution { fn std_dev (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "pub trait ContinuousDistribution { fn variance (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "pub trait DiscreteDistribution : LogDensity < u64 > + Quantile < u64 > + SeededSampler < u64 >"
+    },
+    {
+      "signature": "pub trait DiscreteDistribution { fn cdf (& self , _ : u64) -> f64 }"
+    },
+    {
+      "signature": "pub trait DiscreteDistribution { fn log_pmf (& self , _ : u64) -> f64 }"
+    },
+    {
+      "signature": "pub trait DiscreteDistribution { fn mean (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "pub trait DiscreteDistribution { fn pmf (& self , _ : u64) -> f64 }"
+    },
+    {
+      "signature": "pub trait DiscreteDistribution { fn sf (& self , _ : u64) -> f64 }"
+    },
+    {
+      "signature": "pub trait DiscreteDistribution { fn std_dev (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "pub trait DiscreteDistribution { fn variance (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "pub trait LogDensity < X >"
+    },
+    {
+      "signature": "pub trait LogDensity < X > { fn density (& self , _ : X) -> f64 }"
+    },
+    {
+      "signature": "pub trait LogDensity < X > { fn log_density (& self , _ : X) -> f64 }"
+    },
+    {
+      "signature": "pub trait Quantile < X >"
+    },
+    {
+      "signature": "pub trait Quantile < X > { fn quantile (& self , _ : f64) -> Result < X , ProbError > }"
+    },
+    {
+      "signature": "pub trait SeededSampler < X >"
+    },
+    {
+      "signature": "pub trait SeededSampler < X > { fn sample_seeded (& self , _ : u64) -> X }"
+    },
+    {
+      "signature": "pub trait SeededSampler < X > { fn sample_slice_into < R : RngCore + ? Sized > (& self , _ : & mut [X] , _ : & mut R) }"
+    },
+    {
+      "signature": "pub trait SeededSampler < X > { fn sample_with_rng < R : RngCore + ? Sized > (& self , _ : & mut R) -> X }"
+    }
+  ]
+}

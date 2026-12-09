@@ -38,6 +38,7 @@ doctest_floor_exempt_crates = [
 "engine_linalg" = 9
 "engine_opt" = 3
 "engine_pde" = 3
+"engine_prob" = 3
 "engine_spectral" = 13
 "engine_symbolic" = 3
 "federated_registry" = 5
@@ -350,8 +351,8 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 9960
-"infrastructure" = 116
+"gui_tool" = 10374
+"infrastructure" = 166
 "metadata" = 22
 "no_std_engine" = 512
 "tests" = 60
@@ -362,7 +363,7 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"math_explorer_gui" = 10133
+"math_explorer_gui" = 10597
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2

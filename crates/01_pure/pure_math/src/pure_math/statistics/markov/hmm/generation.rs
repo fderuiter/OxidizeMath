@@ -22,7 +22,7 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
         length: usize,
         rng: &mut R,
     ) -> Result<(Vec<usize>, Vec<usize>)> {
-        use rand_distr::{Distribution, WeightedIndex};
+        use math_commons::math_kernel::types::sample_categorical_index;
 
         if length == 0 {
             return Ok((Vec::new(), Vec::new()));
@@ -30,64 +30,52 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
 
         let mut states = Vec::with_capacity(length);
         let mut observations = Vec::with_capacity(length);
+        let mut weight_buf = Vec::with_capacity(self.num_states().max(self.num_observations()));
 
         // Sample initial state
-        let initial_dist =
-            WeightedIndex::new(self.initial.iter().map(|&x| x.to_f64()).collect::<Vec<_>>())
-                .map_err(|_| {
-                    crate::error::MarkovError::Math(
-                        math_commons::error::MathError::NumericalError {
-                            reason: "Failed to create initial distribution",
-                        },
-                    )
-                })?;
-        let mut current_state = initial_dist.sample(rng);
+        weight_buf.clear();
+        weight_buf.extend(self.initial.iter().map(|&x| x.to_f64()));
+        let mut current_state = sample_categorical_index(&weight_buf, rng).ok_or({
+            crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {
+                reason: "Failed to create initial distribution",
+            })
+        })?;
         states.push(current_state);
 
         // Sample initial observation
-        let emission_weights: Vec<f64> = self
-            .emissions
-            .row(current_state)
-            .iter()
-            .map(|&x| x.to_f64())
-            .collect();
-        let emission_dist = WeightedIndex::new(&emission_weights).map_err(|_| {
+        weight_buf.clear();
+        weight_buf.extend(self.emissions.row(current_state).iter().map(|&x| x.to_f64()));
+        let obs0 = sample_categorical_index(&weight_buf, rng).ok_or({
             crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {
                 reason: "Failed to create emission distribution",
             })
         })?;
-        observations.push(emission_dist.sample(rng));
+        observations.push(obs0);
 
         // Generate remaining sequence
         for _ in 1..length {
-            // Sample next state
-            let transition_weights: Vec<f64> = self
-                .transitions
-                .row(current_state)
-                .iter()
-                .map(|&x| x.to_f64())
-                .collect();
-            let transition_dist = WeightedIndex::new(&transition_weights).map_err(|_| {
+            weight_buf.clear();
+            weight_buf.extend(
+                self.transitions
+                    .row(current_state)
+                    .iter()
+                    .map(|&x| x.to_f64()),
+            );
+            current_state = sample_categorical_index(&weight_buf, rng).ok_or({
                 crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {
                     reason: "Failed to create transition distribution",
                 })
             })?;
-            current_state = transition_dist.sample(rng);
             states.push(current_state);
 
-            // Sample observation
-            let emission_weights: Vec<f64> = self
-                .emissions
-                .row(current_state)
-                .iter()
-                .map(|&x| x.to_f64())
-                .collect();
-            let emission_dist = WeightedIndex::new(&emission_weights).map_err(|_| {
+            weight_buf.clear();
+            weight_buf.extend(self.emissions.row(current_state).iter().map(|&x| x.to_f64()));
+            let obs = sample_categorical_index(&weight_buf, rng).ok_or({
                 crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {
                     reason: "Failed to create emission distribution",
                 })
             })?;
-            observations.push(emission_dist.sample(rng));
+            observations.push(obs);
         }
 
         Ok((states, observations))

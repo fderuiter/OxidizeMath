@@ -2,7 +2,8 @@
 //! calculators over empirical loss slices, parametric log-normal wealth, and Cholesky Monte Carlo paths.
 
 use super::portfolio::{
-    PortfolioKellyWorkspace, cholesky_into_flat, evaluate_portfolio_kelly_metrics,
+    PortfolioKellyWorkspace, cholesky_into_flat, compute_metrics_checked,
+    evaluate_portfolio_kelly_metrics, validate_covariance_inputs,
 };
 use crate::error::KellyError;
 use crate::finance::copula::transforms::{fast_norm_cdf, fast_norm_inv};
@@ -269,13 +270,18 @@ pub fn simulate_portfolio_tail_risk_into(
             actual: 0,
         });
     }
-    let metrics = evaluate_portfolio_kelly_metrics(
-        weights,
-        expected_returns,
-        covariance,
-        valid.risk_free_rate,
-    )?;
-    let n = weights.len();
+    let n = validate_covariance_inputs(expected_returns, covariance, valid.risk_free_rate)?;
+    if weights.len() != n {
+        return Err(KellyError::DimensionMismatch {
+            expected: n,
+            actual: weights.len(),
+        });
+    }
+    if weights.iter().any(|w| !w.is_finite()) {
+        return Err(KellyError::InvalidParameter {
+            reason: "portfolio weights must be finite",
+        });
+    }
     workspace.check_capacity(n)?;
     let sym_reg = workspace.sym_flat;
     let chol_reg = workspace.chol_flat;
@@ -286,6 +292,8 @@ pub fn simulate_portfolio_tail_risk_into(
     let grad = cur.region_mut(grad_reg);
 
     cholesky_into_flat(covariance, n, sym_flat, chol_flat)?;
+    let metrics =
+        compute_metrics_checked(weights, expected_returns, covariance, valid.risk_free_rate)?;
 
     for (k, grad_slot) in grad.iter_mut().enumerate().take(n) {
         let mut col_dot = 0.0;

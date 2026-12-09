@@ -19,6 +19,7 @@ members = [
     "crates/02_engines/engine_opt",
     "crates/02_engines/engine_diffeq",
     "crates/02_engines/engine_pde",
+    "crates/02_engines/engine_prob",
     "crates/02_engines/engine_spectral",
     "crates/02_engines/engine_symbolic",
     "crates/03_domains/domain_actuarial",
@@ -98,7 +99,6 @@ quote = "1.0.45"
 rand = { version = "0.8.6", default-features = false, features = ["std", "alloc"] }
 rand_chacha = { version = "0.3.1", default-features = false }
 rand_core = { version = "0.6.4", default-features = false }
-rand_distr = "0.4.3"
 regex = "1.10"
 rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
 serde = { version = "1.0.228", default-features = false, features = ["derive"] }

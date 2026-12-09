@@ -417,7 +417,7 @@ fn eval_laplace_quadrature(
             let gamma_kernel = (prob.lambda * s - ln_gamma_lam).exp();
             drawdown_exp += gamma_kernel * prod_all * ds;
             if prob.kappa > 0.0 {
-                t * ds * ((1.0 - prob.kappa) + prob.kappa * gamma_kernel)
+                t * ds * ((1.0 - prob.kappa) + prob.kappa * (gamma_kernel / prob.lambda))
             } else {
                 t * ds
             }

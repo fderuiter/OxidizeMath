@@ -4,6 +4,7 @@
 use crate::error::ActuarialError;
 #[cfg(feature = "alloc")]
 use alloc::vec;
+use engine_prob::{ContinuousDistribution, Gev, Quantile};
 use libm::{exp, log, pow};
 
 /// Generalized Extreme Value (`GEV`) distribution for block maxima with location $\mu$,
@@ -60,15 +61,9 @@ impl GevDistribution {
     /// Evaluates the GEV cumulative distribution function $H_{\mu,\sigma,\xi}(x)$.
     #[verified_engine::verified]
     pub fn cdf(&self, x: f64) -> f64 {
-        let z = (x - self.mu) / self.sigma;
-        if self.xi.abs() < 1e-8 {
-            return exp(-exp(-z)).clamp(0.0, 1.0);
-        }
-        let base = 1.0 + self.xi * z;
-        if base <= 0.0 {
-            return if self.xi > 0.0 { 0.0 } else { 1.0 };
-        }
-        exp(-pow(base, -1.0 / self.xi)).clamp(0.0, 1.0)
+        Gev::new(self.mu, self.sigma, self.xi)
+            .map(|dist| dist.cdf(x))
+            .unwrap_or(0.0)
     }
 
     /// Evaluates the GEV quantile (return level) at probability $p \in (0, 1)$.
@@ -80,12 +75,16 @@ impl GevDistribution {
                 value: p,
             });
         }
-        let yp = -log(p);
-        if self.xi.abs() < 1e-8 {
-            Ok(self.mu - self.sigma * log(yp))
-        } else {
-            Ok(self.mu - (self.sigma / self.xi) * (1.0 - pow(yp, -self.xi)))
-        }
+        let dist = Gev::new(self.mu, self.sigma, self.xi).map_err(|_| {
+            ActuarialError::InvalidParameter {
+                name: "sigma",
+                value: self.sigma,
+            }
+        })?;
+        dist.quantile(p).map_err(|_| ActuarialError::InvalidParameter {
+            name: "p",
+            value: p,
+        })
     }
 
     /// Evaluates the $T$-year return level $x_T = H^{-1}(1 - 1/T)$ for return period $T > 1$.

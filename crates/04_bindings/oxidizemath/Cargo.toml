@@ -23,6 +23,7 @@ engine_diffeq = { path = "../../02_engines/engine_diffeq", features = ["linalg"]
 engine_linalg = { path = "../../02_engines/engine_linalg" }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_pde = { path = "../../02_engines/engine_pde" }
+engine_prob = { path = "../../02_engines/engine_prob", features = ["std"] }
 engine_spectral = { path = "../../02_engines/engine_spectral" }
 engine_symbolic = { path = "../../02_engines/engine_symbolic", features = ["std"] }
 math_rng = { path = "../../00_foundation/math_rng", features = ["std"] }
@@ -82,7 +83,9 @@ serde = [
     "engine_diffeq/serde",
     "engine_linalg/serde",
     "engine_opt/serde",
-    "engine_pde/serde", "engine_spectral/serde",
+    "engine_pde/serde",
+    "engine_prob/serde",
+    "engine_spectral/serde",
     "engine_symbolic/serde",
     "math_commons/serde",
     "math_memory/serde",

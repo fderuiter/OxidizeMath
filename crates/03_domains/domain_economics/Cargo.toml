@@ -30,6 +30,7 @@ engine_diffeq = { path = "../../02_engines/engine_diffeq", features = ["std", "l
 engine_linalg = { path = "../../02_engines/engine_linalg", features = ["std", "nalgebra"] }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_pde = { path = "../../02_engines/engine_pde", features = ["std"] }
+engine_prob = { path = "../../02_engines/engine_prob", default-features = false }
 math_commons = { path = "../../01_pure/math_commons" }
 pure_math = { path = "../../01_pure/pure_math" }
 

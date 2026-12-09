@@ -36,7 +36,11 @@ const FORBIDDEN_EXTERNAL_DEPS: &[(&str, &str)] = &[
     ),
     (
         "statrs",
-        "Use `pure_math` (`special_functions::gamma_beta`, `statistics::distributions`) instead of depending directly on `statrs`.",
+        "Use `pure_math` (`special_functions::gamma_beta`, `statistics::distributions`) or Tier 2 `engine_prob` instead of depending directly on `statrs`.",
+    ),
+    (
+        "rand_distr",
+        "Use `math_commons::math_kernel::types` (`sample_standard_normal`, `sample_categorical_index`) or Tier 2 `engine_prob` instead of depending directly on `rand_distr`.",
     ),
 ];
 
