@@ -45,9 +45,11 @@ pub fn render_domain_bar_accessibility_button(
         let label = egui::RichText::new("Accessibility")
             .strong()
             .color(ui.visuals().selection.stroke.color);
-        egui::Button::new(label).fill(ui.visuals().selection.bg_fill)
+        egui::Button::new(label)
+            .fill(ui.visuals().selection.bg_fill)
+            .min_size(egui::vec2(24.0, 24.0))
     } else {
-        egui::Button::new("Accessibility")
+        egui::Button::new("Accessibility").min_size(egui::vec2(24.0, 24.0))
     };
     let resp = ui
         .add(button)
