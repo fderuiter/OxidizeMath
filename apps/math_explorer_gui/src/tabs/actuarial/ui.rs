@@ -2,6 +2,9 @@
 
 use super::state::ActuarialView;
 use super::ActuarialWorkbenchTool;
+use crate::accessibility::{
+    paint_canvas_focus_ring, register_canvas_accessibility, CanvasSemanticRole,
+};
 use eframe::egui;
 use egui_plot::{Legend, Line, LineStyle, Plot};
 
@@ -26,6 +29,30 @@ impl ActuarialWorkbenchTool {
                 });
             }
         });
+    }
+
+    fn show_labeled_plot<'a>(
+        ui: &mut egui::Ui,
+        id: &str,
+        height: f32,
+        axes: (&str, &str),
+        a11y: (&str, &str),
+        add_series: impl FnOnce(&mut egui_plot::PlotUi<'a>),
+    ) {
+        let resp = Plot::new(id)
+            .height(height)
+            .legend(Legend::default())
+            .x_axis_label(axes.0)
+            .y_axis_label(axes.1)
+            .show(ui, add_series);
+        register_canvas_accessibility(
+            ui,
+            &resp.response,
+            CanvasSemanticRole::GraphicsDocument,
+            a11y.0,
+            Some(a11y.1),
+        );
+        paint_canvas_focus_ring(ui, &resp.response);
     }
 
     fn show_life_view(&self, ui: &mut egui::Ui) {
@@ -54,12 +81,22 @@ impl ActuarialWorkbenchTool {
             ],
         );
         ui.add_space(6.0);
-        Plot::new("act_life_plot")
-            .height(310.0)
-            .legend(Legend::default())
-            .x_axis_label("Policy Duration t (years)")
-            .y_axis_label("Prospective Reserve V(t) ($)")
-            .show(ui, |plot_ui| {
+        let summary = format!(
+            "NSP ${:.2}, Discrete ${:.2}, Thiele ${:.2}",
+            self.cache.life.a_x,
+            self.cache.life.discrete_reserve_t,
+            self.cache.life.thiele_reserve_t
+        );
+        Self::show_labeled_plot(
+            ui,
+            "act_life_plot",
+            310.0,
+            ("Policy Duration t (years)", "Prospective Reserve V(t) ($)"),
+            (
+                "Life Contingencies and Thiele Reserve Trajectory Plot",
+                &summary,
+            ),
+            |plot_ui| {
                 plot_ui.line(
                     Line::new(
                         "Thiele Continuous RK4 V(t)",
@@ -77,13 +114,15 @@ impl ActuarialWorkbenchTool {
                     .style(LineStyle::Dashed { length: 6.0 })
                     .width(2.0_f32),
                 );
-            });
+            },
+        );
     }
 
     fn show_ruin_view(&self, ui: &mut egui::Ui) {
         let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
         ui.heading("Pollaczek-Khinchine Heavy-Tailed Ruin & Panjer Aggregate Loss");
-        if let Some(ref err) = self.cache.ruin.error {
+        let r = &self.cache.ruin;
+        if let Some(ref err) = r.error {
             ui.colored_label(palette.error, err);
             return;
         }
@@ -92,47 +131,45 @@ impl ActuarialWorkbenchTool {
             &[
                 (
                     "Pareto Ruin ψ(u)",
-                    format!("{:.4}%", self.cache.ruin.pareto_ruin_at_u * 100.0),
+                    format!("{:.4}%", r.pareto_ruin_at_u * 100.0),
                 ),
-                (
-                    "Exponential Ruin ψ(u)",
-                    format!("{:.4e}", self.cache.ruin.exp_ruin_at_u),
-                ),
-                (
-                    "XL Expected Loss",
-                    format!("{:.4}", self.cache.ruin.xl_expected_loss),
-                ),
-                (
-                    "Stop-Loss Premium",
-                    format!("{:.4}", self.cache.ruin.stop_loss_premium),
-                ),
+                ("Exponential Ruin ψ(u)", format!("{:.4e}", r.exp_ruin_at_u)),
+                ("XL Expected Loss", format!("{:.4}", r.xl_expected_loss)),
+                ("Stop-Loss Premium", format!("{:.4}", r.stop_loss_premium)),
             ],
         );
         ui.add_space(6.0);
-        Plot::new("act_ruin_plot")
-            .height(310.0)
-            .legend(Legend::default())
-            .x_axis_label("Initial Surplus u")
-            .y_axis_label("Infinite-Horizon Ruin Probability ψ(u)")
-            .show(ui, |plot_ui| {
+        let summary = format!(
+            "Pareto ruin {:.4}%, Exponential ruin {:.4e}",
+            r.pareto_ruin_at_u * 100.0,
+            r.exp_ruin_at_u
+        );
+        Self::show_labeled_plot(
+            ui,
+            "act_ruin_plot",
+            310.0,
+            (
+                "Initial Surplus u",
+                "Infinite-Horizon Ruin Probability ψ(u)",
+            ),
+            (
+                "Pollaczek-Khinchine Heavy-Tailed vs Exponential Ruin Probability Plot",
+                &summary,
+            ),
+            |plot_ui| {
                 plot_ui.line(
-                    Line::new(
-                        "Pareto Heavy-Tail ψ(u)",
-                        &self.cache.ruin.pareto_ruin_curve[..],
-                    )
-                    .color(palette.series_color(1))
-                    .width(2.2_f32),
+                    Line::new("Pareto Heavy-Tail ψ(u)", &r.pareto_ruin_curve[..])
+                        .color(palette.series_color(1))
+                        .width(2.2_f32),
                 );
                 plot_ui.line(
-                    Line::new(
-                        "Exponential Light-Tail ψ(u)",
-                        &self.cache.ruin.exp_ruin_curve[..],
-                    )
-                    .color(palette.series_color(0))
-                    .style(LineStyle::Dashed { length: 6.0 })
-                    .width(2.0_f32),
+                    Line::new("Exponential Light-Tail ψ(u)", &r.exp_ruin_curve[..])
+                        .color(palette.series_color(0))
+                        .style(LineStyle::Dashed { length: 6.0 })
+                        .width(2.0_f32),
                 );
-            });
+            },
+        );
     }
 
     fn show_reserving_view(&self, ui: &mut egui::Ui) {
@@ -142,53 +179,47 @@ impl ActuarialWorkbenchTool {
             ui.colored_label(palette.error, err);
             return;
         }
+        let r = &self.cache.reserving;
         Self::show_kpi_strip(
             ui,
             &[
-                (
-                    "Total Paid",
-                    format!("${:.2}", self.cache.reserving.total_paid),
-                ),
-                (
-                    "Chain-Ladder IBNR",
-                    format!("${:.2}", self.cache.reserving.total_ibnr),
-                ),
-                (
-                    "Projected Ultimate",
-                    format!("${:.2}", self.cache.reserving.total_ultimate),
-                ),
-                (
-                    "Mack Reserve SE",
-                    format!("${:.2}", self.cache.reserving.total_se),
-                ),
+                ("Total Paid", format!("${:.2}", r.total_paid)),
+                ("Chain-Ladder IBNR", format!("${:.2}", r.total_ibnr)),
+                ("Projected Ultimate", format!("${:.2}", r.total_ultimate)),
+                ("Mack Reserve SE", format!("${:.2}", r.total_se)),
                 (
                     "Bühlmann-Straub Prem",
-                    format!(
-                        "${:.2} (Z={:.3})",
-                        self.cache.reserving.credibility_premium,
-                        self.cache.reserving.credibility_z
-                    ),
+                    format!("${:.2} (Z={:.3})", r.credibility_premium, r.credibility_z),
                 ),
             ],
         );
         ui.add_space(6.0);
-        Plot::new("act_reserving_plot")
-            .height(290.0)
-            .legend(Legend::default())
-            .x_axis_label("Accident Year")
-            .y_axis_label("Loss Reserve ($)")
-            .show(ui, |plot_ui| {
+        let summary = format!(
+            "Paid ${:.2}, IBNR ${:.2}, Mack SE ${:.2}",
+            r.total_paid, r.total_ibnr, r.total_se
+        );
+        Self::show_labeled_plot(
+            ui,
+            "act_reserving_plot",
+            290.0,
+            ("Accident Year", "Loss Reserve ($)"),
+            (
+                "Mack Chain-Ladder Paid Losses and Projected IBNR Plot",
+                &summary,
+            ),
+            |plot_ui| {
                 plot_ui.line(
-                    Line::new("Latest Paid Diagonal", &self.cache.reserving.paid_bars[..])
+                    Line::new("Latest Paid Diagonal", &r.paid_bars[..])
                         .color(palette.series_color(0))
                         .width(2.2_f32),
                 );
                 plot_ui.line(
-                    Line::new("Projected IBNR", &self.cache.reserving.ibnr_bars[..])
+                    Line::new("Projected IBNR", &r.ibnr_bars[..])
                         .color(palette.series_color(2))
                         .width(2.2_f32),
                 );
-            });
+            },
+        );
     }
 
     fn show_evt_view(&self, ui: &mut egui::Ui) {
@@ -216,12 +247,23 @@ impl ActuarialWorkbenchTool {
             ],
         );
         ui.add_space(6.0);
-        Plot::new("act_evt_plot")
-            .height(300.0)
-            .legend(Legend::default())
-            .x_axis_label("Linear Equicorrelation ρ")
-            .y_axis_label("Joint Tail Crash Probability P(U₁≤q,...,U_d≤q)")
-            .show(ui, |plot_ui| {
+        let summary = format!(
+            "99.5% SCR ${:.2}M, 99.6% PML ${:.2}M, Clayton {:.2}x",
+            e.scr_995, e.pml_996, e.clayton_amp
+        );
+        Self::show_labeled_plot(
+            ui,
+            "act_evt_plot",
+            300.0,
+            (
+                "Linear Equicorrelation ρ",
+                "Joint Tail Crash Probability P(U₁≤q,...,U_d≤q)",
+            ),
+            (
+                "Solvency II Tail Copula Joint Crash Probability Plot",
+                &summary,
+            ),
+            |plot_ui| {
                 plot_ui.line(
                     Line::new("Clayton (Lower Tail λ_L)", &e.clayton_curve[..])
                         .color(palette.series_color(1))
@@ -238,6 +280,7 @@ impl ActuarialWorkbenchTool {
                         .style(LineStyle::Dashed { length: 6.0 })
                         .width(2.0_f32),
                 );
-            });
+            },
+        );
     }
 }

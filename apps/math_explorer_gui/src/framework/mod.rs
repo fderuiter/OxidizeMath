@@ -42,6 +42,8 @@ mod persistence_extras_tests;
 #[cfg(test)]
 mod state_revision_audit_tests;
 mod substates;
+#[cfg(test)]
+mod workbench_contract_tests;
 #[cfg(all(test, feature = "physics"))]
 pub(crate) use export_queue::deferred_export_tests;
 #[cfg(test)]
