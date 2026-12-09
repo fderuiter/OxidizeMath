@@ -1,0 +1,18 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "oxidize-py"
+version = "0.5.0"
+description = "Zero-copy PyO3 and NumPy bindings for OxidizeMath verified numerical solvers"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-or-later" }
+dependencies = ["numpy>=1.26"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "oxidize_py._oxidize_py"
+features = ["pyo3/extension-module"]
+strip = true

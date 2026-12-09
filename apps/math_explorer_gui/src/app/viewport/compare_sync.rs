@@ -7,7 +7,6 @@ use eframe::egui;
 /// Publishes multi-pane plot and playback comparison sync state into `egui::Context` for the frame.
 pub(crate) fn publish_multi_pane_sync_context(app: &MathExplorerApp, ctx: &egui::Context) {
     let cfg = app.layout.compare_sync;
-    app.buses.sim_bus.install_in_context(ctx, cfg.link_topology);
     egui_plot::set_ambient_plot_link_config(
         ctx,
         egui_plot::AmbientPlotLinkConfig {
@@ -134,7 +133,7 @@ impl MathExplorerApp {
         }
         self.layout.compare_sync.link_topology = enabled;
         if let Some(c) = ctx {
-            self.buses.sim_bus.install_in_context(c, enabled);
+            crate::app::bus::sync_link_topology_flag(self, c, enabled);
             let msg = if enabled {
                 "Shared topology linking enabled across comparison panes"
             } else {

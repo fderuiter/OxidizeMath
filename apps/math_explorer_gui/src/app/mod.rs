@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-pub mod data_bus;
-pub use gui_framework::app::dataflow_bus;
+pub mod bus;
 pub mod domain_bar;
 mod domain_bar_overflow;
 pub(crate) mod global_shortcuts;
@@ -20,7 +19,6 @@ pub mod preferences;
 pub(crate) mod session;
 mod share_link;
 pub mod shared_json;
-pub use gui_framework::app::sim_bus;
 mod state;
 pub(crate) mod state_history;
 pub mod theme;
@@ -126,40 +124,17 @@ mod wasm_tests;
 mod wasm_tests_data_bus;
 
 #[allow(unused_imports)]
-pub use data_bus::{EpidemicTraceSignal, SharedGraph, SharedNode, WorkspaceDataBus};
-pub use dataflow_bus::{DataflowStreamKind, PaneDataflowBus, PanePipelineDag};
+pub use bus::{
+    render_topology_source_bar, DataflowStreamKind, EpidemicTraceSignal, FrameBusContext,
+    GraphCsrView, PanePipelineDag, ScalarField2DPayload, SharedGraphSnapshot, SharedNode,
+    SharedPointCloud3D, TopologySource, WorkspaceBus, WorkspaceDataBusSnapshot,
+    MAX_NEURAL_SHARED_NODES, MAX_SHARED_GRAPH_EDGES, MAX_SHARED_GRAPH_NODES,
+};
 #[allow(unused_imports)]
 pub use domain_bar::AcademicDomain;
 #[allow(unused_imports)]
 pub use session::{SessionLifecycleState, WorkspaceEnvelope, WorkspaceSessionManager};
 pub use shared_json::SharedTabJson;
-#[cfg(any(
-    feature = "applied",
-    feature = "biology",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
-#[allow(unused_imports)]
-pub use sim_bus::render_topology_source_bar;
-#[cfg(feature = "biology")]
-#[allow(unused_imports)]
-pub use sim_bus::MAX_NEURAL_SHARED_NODES;
-#[cfg(any(
-    feature = "pure_math",
-    all(test, any(feature = "biology", feature = "physics"))
-))]
-#[allow(unused_imports)]
-pub use sim_bus::MAX_SHARED_GRAPH_EDGES;
-#[cfg(any(
-    feature = "pure_math",
-    feature = "epidemiology",
-    all(test, any(feature = "biology", feature = "physics"))
-))]
-#[allow(unused_imports)]
-pub use sim_bus::MAX_SHARED_GRAPH_NODES;
-#[allow(unused_imports)]
-pub use sim_bus::{SharedGraphTopology, SharedPointCloud3D, SharedSimulationBus, TopologySource};
 pub use state::{AppState, MotionPreference, SplitLayoutMode};
 #[allow(unused_imports)]
 pub use theme::{
@@ -205,10 +180,8 @@ pub(in crate::app) struct AppLayoutState {
 }
 
 pub(in crate::app) struct AppBusHub {
-    pub(in crate::app) sim_bus: SharedSimulationBus,
-    pub(in crate::app) dataflow_bus: PaneDataflowBus,
+    pub(in crate::app) workspace_bus: WorkspaceBus,
     pub(in crate::app) pipeline_dag: PanePipelineDag,
-    pub(in crate::app) data_bus: data_bus::WorkspaceDataBus,
 }
 
 pub struct MathExplorerApp {
@@ -276,10 +249,8 @@ impl Default for MathExplorerApp {
                 compare_sync: ComparisonSyncConfig::default(),
             },
             buses: AppBusHub {
-                sim_bus: SharedSimulationBus::new(),
-                dataflow_bus: PaneDataflowBus::default(),
+                workspace_bus: WorkspaceBus::new(),
                 pipeline_dag: PanePipelineDag::default(),
-                data_bus: data_bus::WorkspaceDataBus::default(),
             },
             tab_state_cache: state::TabStateCache::default(),
             last_frame_had_input: false,
@@ -429,7 +400,7 @@ impl MathExplorerApp {
         domain_bar::poll_cross_tab_tool_handoffs(self, ctx);
         self.sync_viewport_visibility();
         self.sync_workspace_history_bridge(ctx);
-        data_bus::sync_app_bus_before_viewport(self, ctx);
+        bus::project_frame_bus_context(self, ctx);
 
         if active_layout != ViewportLayout::Single {
             viewport::render_multi_pane_manager(self, ctx, frame);
@@ -437,7 +408,7 @@ impl MathExplorerApp {
         } else {
             viewport::render_single_pane_viewport(self, ctx, frame);
         }
-        data_bus::commit_app_bus_after_viewport(self, ctx);
+        bus::commit_frame_bus_context(self, ctx);
         self.drain_workspace_history_bridge(ctx);
     }
 }

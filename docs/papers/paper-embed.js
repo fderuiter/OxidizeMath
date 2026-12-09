@@ -1,0 +1,118 @@
+'use strict';
+// OxidizeMath Interactive Paper Sandbox Controller
+// Enforces at most ONE active WebGL simulation iframe per document to prevent WebGL context loss.
+(function initOxidizePaperSandboxes() {
+  let activeFigure = null;
+
+  function announce(message) {
+    const live = document.getElementById('paper-a11y-status');
+    if (live) {
+      live.textContent = message;
+    }
+  }
+
+  function buildSameOriginEmbedUrl(figure) {
+    const base = figure.getAttribute('data-app-base') || '..';
+    if (base.includes('://') || base.startsWith('//') || base.includes('\\')) {
+      throw new Error('Refusing non-relative simulation base URL');
+    }
+    const tab = (figure.getAttribute('data-tab') || '').trim();
+    const tool = (figure.getAttribute('data-tool') || '').trim();
+    const preset = (figure.getAttribute('data-preset') || '').trim();
+    const state = (figure.getAttribute('data-state') || '').trim();
+
+    const params = [];
+    if (tab) params.push('tab=' + encodeURIComponent(tab));
+    if (tool) params.push('tool=' + encodeURIComponent(tool));
+    if (preset && preset !== 'default') params.push('preset=' + encodeURIComponent(preset));
+    if (state) params.push('state=' + encodeURIComponent(state));
+
+    const cleanBase = base.replace(/\/+$/, '');
+    return cleanBase + '/index.html#' + params.join('&');
+  }
+
+  function closeFigure(figure) {
+    if (!figure) return;
+    const viewport = figure.querySelector('[data-sim-viewport]');
+    const launchBtn = figure.querySelector('.sim-launch-btn');
+    const closeBtn = figure.querySelector('.sim-close-btn');
+    if (viewport) {
+      const iframe = viewport.querySelector('iframe');
+      if (iframe) {
+        iframe.src = 'about:blank';
+        iframe.remove();
+      }
+      viewport.innerHTML =
+        '<p class="sim-placeholder">Simulation closed to preserve WebGL contexts. Click Launch Simulation to re-open.</p>';
+    }
+    if (launchBtn) {
+      launchBtn.disabled = false;
+      launchBtn.textContent = 'Launch Simulation';
+      launchBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (closeBtn) {
+      closeBtn.hidden = true;
+    }
+    figure.removeAttribute('data-sim-active');
+    if (activeFigure === figure) {
+      activeFigure = null;
+    }
+  }
+
+  function launchFigure(figure) {
+    if (activeFigure && activeFigure !== figure) {
+      closeFigure(activeFigure);
+    }
+    const viewport = figure.querySelector('[data-sim-viewport]');
+    const launchBtn = figure.querySelector('.sim-launch-btn');
+    const closeBtn = figure.querySelector('.sim-close-btn');
+    if (!viewport) return;
+
+    const url = buildSameOriginEmbedUrl(figure);
+    viewport.innerHTML = '';
+
+    const iframe = document.createElement('iframe');
+    iframe.className = 'sim-iframe';
+    iframe.src = url;
+    iframe.title = figure.querySelector('.sim-title')?.textContent || 'OxidizeMath Simulation';
+    iframe.loading = 'lazy';
+    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    iframe.setAttribute('referrerpolicy', 'no-referrer');
+    viewport.appendChild(iframe);
+
+    if (launchBtn) {
+      launchBtn.disabled = true;
+      launchBtn.textContent = 'Simulation Active';
+      launchBtn.setAttribute('aria-expanded', 'true');
+    }
+    if (closeBtn) {
+      closeBtn.hidden = false;
+    }
+    figure.setAttribute('data-sim-active', 'true');
+    activeFigure = figure;
+    announce('Launched interactive simulation: ' + iframe.title);
+  }
+
+  function wireFigures() {
+    const figures = document.querySelectorAll('figure.sim-sandbox');
+    figures.forEach((figure) => {
+      const launchBtn = figure.querySelector('.sim-launch-btn');
+      const closeBtn = figure.querySelector('.sim-close-btn');
+      if (launchBtn) {
+        launchBtn.addEventListener('click', () => launchFigure(figure));
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          closeFigure(figure);
+          announce('Closed active simulation sandbox.');
+        });
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wireFigures);
+  } else {
+    wireFigures();
+  }
+})();

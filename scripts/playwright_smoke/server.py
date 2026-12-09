@@ -221,9 +221,10 @@ def load_and_verify_production_csp(trunk_toml: Path, dist_dir: Path) -> str:
     parser.feed(index_html.read_text(encoding="utf-8"))
     if not parser.csp_values:
         raise RuntimeError(f"No <meta http-equiv='Content-Security-Policy'> found in {index_html}")
-    if parser.csp_values[0].strip() != csp:
+    expected_meta_csp = csp.replace(" frame-ancestors 'self';", "").strip()
+    if parser.csp_values[0].strip() != expected_meta_csp:
         raise RuntimeError(
-            f"CSP drift between {trunk_toml} ({csp!r}) and {index_html} ({parser.csp_values[0]!r})"
+            f"CSP drift between {trunk_toml} ({expected_meta_csp!r}) and {index_html} ({parser.csp_values[0]!r})"
         )
     return csp
 

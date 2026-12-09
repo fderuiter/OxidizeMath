@@ -30,6 +30,8 @@ pub use gui_workbench_applied::tabs::operations_research;
 pub use gui_workbench_applied::tabs::optimization;
 #[cfg(all(feature = "applied", feature = "economics"))]
 pub use gui_workbench_applied::tabs::paradox_lab;
+#[cfg(feature = "applied")]
+pub use gui_workbench_applied::tabs::probability_bayesian;
 
 #[cfg(feature = "biology")]
 pub use gui_workbench_biology::tabs::biochemical;
@@ -44,7 +46,6 @@ pub use gui_workbench_biology::tabs::neuroscience;
 
 #[cfg(feature = "climate")]
 pub use gui_workbench_climate::tabs::climate;
-
 #[cfg(feature = "physics")]
 pub use gui_workbench_physics::tabs::astrophysics;
 #[cfg(feature = "physics")]

@@ -1,13 +1,14 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-#[path = "network_metrics/bus_sync.rs"]
-mod bus_sync;
+#[path = "network_metrics/bus_adapter.rs"]
+mod bus_adapter;
 
 use super::shared_topology::CompactTopologyState;
 use crate::accessibility::AccessibleHoverText;
-use crate::app::data_bus::ui::render_follow_workspace_toggle;
-use crate::app::data_bus::SharedGraph;
-use crate::app::{render_topology_source_bar, SharedSimulationBus, TopologySource};
+use crate::app::bus::{
+    render_follow_workspace_toggle, render_topology_source_bar, SharedGraphSnapshot,
+    TopologySource, WorkspaceBus,
+};
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use eframe::egui::Pos2;
@@ -57,7 +58,7 @@ pub(crate) struct NetworkMetricsState {
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub(crate) follow_workspace_graph: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) frozen_graph: Option<SharedGraph>,
+    pub(crate) frozen_graph: Option<SharedGraphSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) custom_topology: Option<CompactTopologyState>,
     #[serde(default, skip_serializing_if = "TopologySource::is_default")]
@@ -86,9 +87,9 @@ pub struct NetworkMetricsTool {
     tw_scratch: TreewidthScratch,
     revision: u64,
     file_io: super::io_helpers::GraphFileIoState,
-    pub(crate) follow_workspace_graph: bool,
+    pub follow_workspace_graph: bool,
     pub(crate) applied_bus_revision: u64,
-    active_shared_graph: Option<Arc<SharedGraph>>,
+    active_shared_graph: Option<Arc<SharedGraphSnapshot>>,
 }
 
 impl Default for NetworkMetricsTool {
@@ -149,7 +150,6 @@ impl NetworkMetricsTool {
     }
 
     /// Computed geodesic diameter.
-    #[cfg(test)]
     #[must_use]
     pub fn diameter_value(&self) -> Option<usize> {
         self.global_diameter
@@ -280,9 +280,6 @@ impl NetworkMetricsTool {
             ) {
                 self.bump_revision();
                 self.sync_shared_topology(&ctx);
-                if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
-                    self.sync_from_bus(&ctx);
-                }
             }
             ui.separator();
             let rev_opt = (self.applied_bus_revision > 0).then_some(self.applied_bus_revision);
@@ -404,11 +401,8 @@ impl InteractiveTool for NetworkMetricsTool {
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         let ctx = parent_ui.ctx().clone();
         self.sync_shared_topology(&ctx);
-        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
-            self.sync_from_bus(&ctx);
-        }
         self.render_side_panel(parent_ui);
-        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
+        if !WorkspaceBus::is_link_topology_enabled(&ctx) {
             self.sync_from_bus(&ctx);
         }
         self.render_canvas(parent_ui);

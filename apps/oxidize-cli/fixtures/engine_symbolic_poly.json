@@ -1,0 +1,15 @@
+{
+  "name": "engine_symbolic_poly_horner",
+  "solver": "symbolic_poly",
+  "input": {
+    "coefficients": [1.0, 2.0, 3.0],
+    "x": 2.0
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "degree": 2,
+    "value": 17.0,
+    "derivative_value": 14.0,
+    "derivative_coefficients": [2.0, 6.0]
+  }
+}

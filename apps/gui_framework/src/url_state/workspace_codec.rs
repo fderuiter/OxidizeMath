@@ -12,7 +12,7 @@ use super::codec::{
     ShareUrlParams, MAX_DECODED_URL_STATE_BYTES, MAX_URL_FRAGMENT_BYTES, MAX_URL_STORY_STEPS,
 };
 use super::json_validator::validate_json_streaming_with_bounds;
-use crate::app::dataflow_bus::{PaneLink, PanePipelineDag};
+use crate::app::bus::{PaneLink, PanePipelineDag};
 use crate::app::{ComparisonSyncConfig, ViewportLayout};
 use crate::framework::{ToolStateBounds, MAX_JSON_ARRAY_LEN, MAX_JSON_NESTING_DEPTH};
 use flate2::read::DeflateDecoder;
@@ -141,7 +141,7 @@ struct WireWorkspaceEnvelope {
 /// nesting/array bounds, and contains only finite JSON numbers.
 pub fn validate_workspace_url_preset_json(json_str: &str) -> Result<(), String> {
     validate_json_streaming_with_bounds(json_str, WORKSPACE_PRESET_JSON_BOUNDS)?;
-    crate::app::data_bus::validate_embedded_url_bus_json(json_str)
+    crate::app::bus::validate_embedded_url_bus_json(json_str)
 }
 
 struct ValidatedWireHud {

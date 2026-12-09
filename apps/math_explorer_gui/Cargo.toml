@@ -317,6 +317,7 @@ web-sys = { workspace = true, features = [
 wasm-bindgen-futures = { workspace = true }
 
 [dev-dependencies]
+gui_framework = { path = "../gui_framework", default-features = false, features = ["test-support"] }
 png = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]

@@ -3,6 +3,7 @@
 //! This example simulates a radar signal reflected from a target and runs the verified
 //! processing pipeline: Coarse FFT -> Fine CZT -> Phase Extraction -> Displacement.
 
+mod common;
 use oxidizemath::num_complex::Complex;
 use oxidizemath::physics::medical::radar_gating::{C, FmcwConfig, chirp_z_transform};
 use std::f64::consts::PI;
@@ -120,6 +121,7 @@ fn extract_displacement(config: &FmcwConfig, peak_complex: Complex<f64>, displac
 }
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     println!("=== mmWave Radiotherapy Setup Verification ===");
     let config = FmcwConfig::iwr6843_default();
     println!("Config: {:#?}", config);
@@ -141,4 +143,5 @@ fn main() {
     extract_displacement(&config, peak_complex, displacement_mm);
 
     println!("\n=== Verification Complete ===");
+    io.finish("mmwave_setup", serde_json::json!({ "status": "ok" }));
 }

@@ -7,7 +7,7 @@ use super::history_bridge::{
     has_share_query_params, normalize_hash_fragment, record_self_synced_fragment,
 };
 use eframe::egui;
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-support")))]
 use std::sync::atomic::{AtomicU64, Ordering};
 
 #[cfg(target_arch = "wasm32")]
@@ -19,10 +19,10 @@ const SELF_SYNC_TIMESTAMP_MS_KEY: &str = "synced_at_ms";
 #[cfg(target_arch = "wasm32")]
 const SELF_SYNC_REVISION_KEY: &str = "revision";
 
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-support")))]
 static SELF_SYNC_REVISION: AtomicU64 = AtomicU64::new(0);
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 std::thread_local! {
     static TEST_SELF_SYNC_REVISION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
@@ -30,11 +30,11 @@ std::thread_local! {
 /// Returns the latest monotonic self-sync revision recorded by this session.
 #[must_use]
 pub fn current_self_sync_revision() -> u64 {
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     {
         SELF_SYNC_REVISION.load(Ordering::Relaxed)
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     {
         TEST_SELF_SYNC_REVISION.with(std::cell::Cell::get)
     }
@@ -42,11 +42,11 @@ pub fn current_self_sync_revision() -> u64 {
 
 /// Ensures the session self-sync revision counter is at least `floor` (e.g. after loading storage).
 pub fn bump_self_sync_revision_floor(floor: u64) {
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     {
         let _ = SELF_SYNC_REVISION.fetch_max(floor, Ordering::Relaxed);
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     {
         TEST_SELF_SYNC_REVISION.with(|c| c.set(c.get().max(floor)));
     }
@@ -61,7 +61,7 @@ pub struct SelfSyncHistoryMetadata {
     pub synced_at_ms: Option<i64>,
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 std::thread_local! {
     static LAST_COPIED_SHARE_URL: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
     static MOCK_WEB_BASE_URL: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
@@ -71,8 +71,8 @@ std::thread_local! {
 }
 
 /// Resets all thread-local browser URL/clipboard mocks, self-sync revision, and history bridge state for tests.
-#[cfg(test)]
-pub(crate) fn reset_browser_mocks_for_test() {
+#[cfg(any(test, feature = "test-support"))]
+pub fn reset_browser_mocks_for_test() {
     TEST_SELF_SYNC_REVISION.with(|c| c.set(0));
     LAST_COPIED_SHARE_URL.with(|slot| *slot.borrow_mut() = None);
     MOCK_WEB_BASE_URL.with(|slot| *slot.borrow_mut() = None);
@@ -83,21 +83,21 @@ pub(crate) fn reset_browser_mocks_for_test() {
 }
 
 /// Returns and clears the most recently copied share URL in unit tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 #[must_use]
 pub fn take_last_copied_share_url() -> Option<String> {
     LAST_COPIED_SHARE_URL.with(|slot| slot.borrow_mut().take())
 }
 
 /// Returns the most recent fragment written via [`replace_browser_url_fragment`] in tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 #[must_use]
 pub fn last_replaced_browser_fragment() -> Option<String> {
     LAST_REPLACED_BROWSER_FRAGMENT.with(|slot| slot.borrow().clone())
 }
 
 /// Temporarily overrides [`read_browser_location_parts`] with `(hash, search)` in unit tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn with_mock_browser_location<R>(hash: &str, search: &str, f: impl FnOnce() -> R) -> R {
     MOCK_BROWSER_LOCATION
         .with(|slot| *slot.borrow_mut() = Some((hash.to_string(), search.to_string())));
@@ -107,13 +107,13 @@ pub fn with_mock_browser_location<R>(hash: &str, search: &str, f: impl FnOnce() 
 }
 
 /// Temporarily simulates `History.state` self-sync metadata for `fragment` in native unit tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn with_mock_self_synced_fragment<R>(fragment: &str, f: impl FnOnce() -> R) -> R {
     with_mock_self_synced_metadata(fragment, None, None, f)
 }
 
 /// Temporarily simulates `History.state` self-sync metadata with explicit `(revision, synced_at_ms)`.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn with_mock_self_synced_metadata<R>(
     fragment: &str,
     revision: Option<u64>,
@@ -132,7 +132,7 @@ pub fn with_mock_self_synced_metadata<R>(
 }
 
 /// Temporarily overrides the base URL origin used by [`build_share_url_from_fragment`] in tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn with_mock_web_base_url<R>(base_url: &str, f: impl FnOnce() -> R) -> R {
     MOCK_WEB_BASE_URL.with(|slot| *slot.borrow_mut() = Some(base_url.to_string()));
     let out = f();
@@ -144,7 +144,7 @@ pub fn with_mock_web_base_url<R>(base_url: &str, f: impl FnOnce() -> R) -> R {
 /// returning `None` on native desktop builds.
 #[must_use]
 pub fn read_browser_location_parts() -> Option<(String, String)> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     if let Some(parts) = MOCK_BROWSER_LOCATION.with(|slot| slot.borrow().clone()) {
         return Some(parts);
     }
@@ -162,7 +162,7 @@ pub fn read_browser_location_parts() -> Option<(String, String)> {
     }
 }
 
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", test, feature = "test-support"))]
 fn retain_non_share_query(search: &str) -> String {
     let raw = search.strip_prefix('?').unwrap_or(search).trim();
     if raw.is_empty() {
@@ -222,16 +222,16 @@ fn build_self_sync_history_state(
 pub fn replace_browser_url_fragment(fragment: &str) -> Result<(), String> {
     let hash_part = normalize_hash_fragment(fragment);
     record_self_synced_fragment(&hash_part);
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     let revision = SELF_SYNC_REVISION.fetch_add(1, Ordering::Relaxed) + 1;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     let revision = TEST_SELF_SYNC_REVISION.with(|c| {
         let next = c.get().wrapping_add(1);
         c.set(next);
         next
     });
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     LAST_REPLACED_BROWSER_FRAGMENT.with(|slot| *slot.borrow_mut() = Some(hash_part.clone()));
 
     #[cfg(target_arch = "wasm32")]
@@ -268,7 +268,7 @@ pub fn read_self_synced_history_metadata(
     }
     let normalized = normalize_hash_fragment(hash);
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     if let Some((mock_frag, meta)) = MOCK_SELF_SYNCED_STATE.with(|slot| slot.borrow().clone()) {
         return (mock_frag == normalized).then_some(meta);
     }
@@ -330,7 +330,7 @@ pub fn read_self_synced_history_metadata(
 
 /// Returns `true` when `History.state` proves that `(hash, search)` was written by this tab's own
 /// `History::replaceState` synchronization rather than an external user navigation.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 #[must_use]
 pub fn is_browser_location_self_synced(hash: &str, search: &str) -> bool {
     read_self_synced_history_metadata(hash, search).is_some()
@@ -350,7 +350,7 @@ pub fn build_share_url_from_fragment(fragment: &str) -> String {
 }
 
 fn base_share_origin() -> String {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     if let Some(mock) = MOCK_WEB_BASE_URL.with(|slot| slot.borrow().clone()) {
         let (before_hash, _) = mock.split_once('#').unwrap_or((&mock, ""));
         let (path_part, query_part) = before_hash
@@ -381,14 +381,14 @@ pub fn copy_share_url_to_clipboard(
     share_url: String,
     on_result: impl FnOnce(Result<(), String>) + 'static,
 ) {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     {
         LAST_COPIED_SHARE_URL.with(|slot| *slot.borrow_mut() = Some(share_url));
         on_result(Ok(()));
         ctx.request_repaint();
     }
 
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     {
         let ctx_clone = ctx.clone();
         let cb_cell = std::rc::Rc::new(std::cell::RefCell::new(Some(on_result)));

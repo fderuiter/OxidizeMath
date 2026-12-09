@@ -56,7 +56,7 @@ pub(super) enum CloudSource {
 /// Interactive Vietoris-Rips & Persistent Homology workbench supporting 2D/N-D clouds up to 250 points
 /// and 3D chaotic strange-attractor / Takens delay-embedding filtrations.
 pub struct VietorisRipsTool {
-    pub(crate) mode: VrSourceMode,
+    pub mode: VrSourceMode,
     pub(crate) brush: SculptBrush,
     pub(crate) brush_radius: f64,
     pub(crate) active_drag_vertex: Option<usize>,
@@ -67,11 +67,11 @@ pub struct VietorisRipsTool {
     pub(super) min_persistence: f64,
     pub(super) points: Vec<Point2D>,
     pub(super) cached_points: Vec<Point2D>,
-    pub(crate) points_3d: Vec<Point3D>,
+    pub points_3d: Vec<Point3D>,
     pub(super) cached_points_3d: Vec<Point3D>,
     pub(crate) view_center_3d: [f64; 3],
     pub(crate) camera: Camera3D,
-    pub(crate) chaos: chaos_bridge::VrChaosState,
+    pub chaos: chaos_bridge::VrChaosState,
     pub(super) distance_matrix: Vec<Vec<f64>>,
     pub(super) persistence: RipsPersistenceResult,
     pub(super) complex: SimplicialComplex,

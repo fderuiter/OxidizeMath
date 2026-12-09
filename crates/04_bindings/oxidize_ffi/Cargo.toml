@@ -1,0 +1,26 @@
+[package]
+name = "oxidize_ffi"
+version.workspace = true
+edition = "2024"
+description = "C99/C++ ABI bindings (cdylib/staticlib) with cbindgen header and stack diagnostic buffers for OxidizeMath solvers"
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[package.metadata.oxidize]
+tier = "04_bindings"
+release_role = "release"
+facade_role = "none"
+traceability = true
+maturity = "Validated"
+wasm_target = false
+theory_verified = false
+security_required = false
+
+[dependencies]
+math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
+oxidizemath = { path = "../oxidizemath" }
+
+[lints]
+workspace = true

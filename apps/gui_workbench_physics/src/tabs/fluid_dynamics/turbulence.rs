@@ -32,8 +32,8 @@ pub struct TurbulenceTool {
     pub(crate) geometry: Geometry,
 
     // Visualization State
-    pub(crate) time: f64,
-    pub(crate) paused: bool,
+    pub time: f64,
+    pub paused: bool,
 }
 
 const TURBULENCE_STEP_DT: f64 = 0.05;

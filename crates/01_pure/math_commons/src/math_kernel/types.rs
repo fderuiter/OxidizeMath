@@ -13,8 +13,8 @@ mod sampling;
 #[path = "scalars_bridge.rs"]
 mod scalars_bridge;
 pub use sampling::{
-    fill_standard_normal, sample_open_unit, sample_standard_normal, sample_standard_normal_pair,
-    ssa_sample_event,
+    fill_standard_normal, sample_categorical_index, sample_open_unit, sample_standard_normal,
+    sample_standard_normal_pair, ssa_sample_event,
 };
 
 /// A physical step size, typically used for grid spacing.

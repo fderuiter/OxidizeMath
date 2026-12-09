@@ -36,7 +36,11 @@ const FORBIDDEN_EXTERNAL_DEPS: &[(&str, &str)] = &[
     ),
     (
         "statrs",
-        "Use `pure_math` (`special_functions::gamma_beta`, `statistics::distributions`) instead of depending directly on `statrs`.",
+        "Use `pure_math` (`special_functions::gamma_beta`, `statistics::distributions`) or Tier 2 `engine_prob` instead of depending directly on `statrs`.",
+    ),
+    (
+        "rand_distr",
+        "Use `math_commons::math_kernel::types` (`sample_standard_normal`, `sample_categorical_index`) or Tier 2 `engine_prob` instead of depending directly on `rand_distr`.",
     ),
 ];
 
@@ -425,12 +429,6 @@ pub fn check_dag_in_dir(workspace_root: &Path) -> bool {
         eprintln!("[!] {violation}");
     }
     false
-}
-
-/// CLI entrypoint for `unified_verification check-dag`.
-pub fn run_check_dag_cli() -> bool {
-    let ws_root = crate::manifest_cache::workspace_root_dir();
-    check_dag_in_dir(&ws_root)
 }
 
 #[cfg(test)]

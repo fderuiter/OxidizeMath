@@ -155,7 +155,7 @@ pub fn save_slider_settings(ctx: &egui::Context, id: egui::Id, settings: Animate
 
 /// Snapshot of persisted [`AnimatedSliderState`] and [`AnimatedSliderSettings`] entries
 /// captured from an `egui::Context` before WebGL teardown and restored onto the fresh context.
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", test, feature = "test-support"))]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SliderRecoverySnapshot {
     /// Active/persisted playback states keyed by scoped slider `egui::Id`.
@@ -165,7 +165,7 @@ pub struct SliderRecoverySnapshot {
 }
 
 /// Captures all persisted [`AnimatedSliderState`] and [`AnimatedSliderSettings`] from `ctx`.
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", test, feature = "test-support"))]
 #[must_use]
 pub fn capture_slider_recovery_snapshot(ctx: &egui::Context) -> SliderRecoverySnapshot {
     let ids = ctx
@@ -188,7 +188,7 @@ pub fn capture_slider_recovery_snapshot(ctx: &egui::Context) -> SliderRecoverySn
 }
 
 /// Restores previously captured [`SliderRecoverySnapshot`] entries onto a fresh `egui::Context`.
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", test, feature = "test-support"))]
 pub fn restore_slider_recovery_snapshot(ctx: &egui::Context, snapshot: &SliderRecoverySnapshot) {
     for &(id, state) in &snapshot.states {
         save_slider_state(ctx, id, state);

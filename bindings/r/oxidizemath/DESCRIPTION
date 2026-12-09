@@ -1,0 +1,9 @@
+Package: oxidizemath
+Type: Package
+Title: Thin R Bindings for Verified OxidizeMath Solvers
+Version: 0.5.0
+Authors@R: person("OxidizeMath", "Contributors", role = c("aut", "cre"), email = "maintainers@oxidizemath.org")
+Description: Thin .Call interface linking against liboxidize_ffi for verified linear algebra, curve fitting, ODE, and PDE solvers.
+License: AGPL (>= 3)
+Encoding: UTF-8
+NeedsCompilation: yes

@@ -19,6 +19,7 @@ members = [
     "crates/02_engines/engine_opt",
     "crates/02_engines/engine_diffeq",
     "crates/02_engines/engine_pde",
+    "crates/02_engines/engine_prob",
     "crates/02_engines/engine_spectral",
     "crates/02_engines/engine_symbolic",
     "crates/03_domains/domain_actuarial",
@@ -36,10 +37,13 @@ members = [
     "crates/03_domains/domain_physics",
     "crates/04_bindings/egui_plot",
     "crates/04_bindings/oxidizemath",
+    "crates/04_bindings/oxidize_ffi",
+    "crates/04_bindings/oxidize_py",
     "crates/04_bindings/oxidize_wasm",
     "crates/04_bindings/math_explorer",
     "crates/04_bindings/markdown_tests",
     "crates/04_bindings/scientific_verification",
+    "apps/benchmarks",
     "apps/oxidize-cli",
     "apps/gui_framework",
     "apps/gui_workbench_physics",
@@ -96,15 +100,16 @@ muda = { version = "0.19.3", default-features = false }
 nalgebra = "0.34.0"
 num-complex = "0.4.6"
 num-traits = "0.2.19"
+numpy = "0.30.0"
 petgraph = "0.6.4"
 png = "0.18"
 proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
 proptest = "1.6"
+pyo3 = { version = "0.30.1", features = ["abi3-py310"] }
 quote = "1.0.45"
 rand = { version = "0.8.6", default-features = false, features = ["std", "alloc"] }
 rand_chacha = { version = "0.3.1", default-features = false }
 rand_core = { version = "0.6.4", default-features = false }
-rand_distr = "0.4.3"
 regex = "1.10"
 rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
 serde = { version = "1.0.228", default-features = false, features = ["derive"] }
@@ -128,6 +133,9 @@ egui_plot = { path = "crates/04_bindings/egui_plot" }
 version = "0.5.1"
 default-features = false
 features = ["html_reports"]
+
+[workspace.dependencies.iai-callgrind]
+version = "0.16.2"
 
 [profile.dev]
 opt-level = 0

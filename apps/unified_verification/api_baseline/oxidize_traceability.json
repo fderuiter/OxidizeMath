@@ -101,6 +101,30 @@
       "signature": "pub use cache :: CachedRustFile"
     },
     {
+      "signature": "pub use certificate_crypto :: CERTIFICATE_SCHEMA_VERSION"
+    },
+    {
+      "signature": "pub use certificate_crypto :: CertificateVerificationError"
+    },
+    {
+      "signature": "pub use certificate_crypto :: canonical_signing_payload"
+    },
+    {
+      "signature": "pub use certificate_crypto :: derive_deterministic_signing_seed"
+    },
+    {
+      "signature": "pub use certificate_crypto :: is_lowercase_hex_len"
+    },
+    {
+      "signature": "pub use certificate_crypto :: sign_certificate_with_seed"
+    },
+    {
+      "signature": "pub use certificate_crypto :: verify_certificate_artifact_digests"
+    },
+    {
+      "signature": "pub use certificate_crypto :: verify_certificate_signature"
+    },
+    {
       "signature": "pub use debt_floors :: DensityFloors"
     },
     {
@@ -111,6 +135,21 @@
     },
     {
       "signature": "pub use debt_floors :: parse_density_floors_toml"
+    },
+    {
+      "signature": "pub use ed25519 :: decode_hex_fixed"
+    },
+    {
+      "signature": "pub use ed25519 :: ed25519_public_key"
+    },
+    {
+      "signature": "pub use ed25519 :: ed25519_sign"
+    },
+    {
+      "signature": "pub use ed25519 :: ed25519_verify"
+    },
+    {
+      "signature": "pub use ed25519 :: encode_hex_lower"
     },
     {
       "signature": "pub use manifest :: LeanProofBinding"
@@ -277,6 +316,32 @@
       "signature": "pub struct CachedRustFile"
     }
   ],
+  "oxidize_traceability:src/traceability/certificate_crypto.rs": [
+    {
+      "signature": "pub const CERTIFICATE_SCHEMA_VERSION : u32"
+    },
+    {
+      "signature": "pub enum CertificateVerificationError"
+    },
+    {
+      "signature": "pub fn canonical_signing_payload (_ : & VerificationCertificate) -> Vec < u8 >"
+    },
+    {
+      "signature": "pub fn derive_deterministic_signing_seed (_ : & str) -> [u8 ; 32]"
+    },
+    {
+      "signature": "pub fn is_lowercase_hex_len (_ : & str , _ : usize) -> bool"
+    },
+    {
+      "signature": "pub fn sign_certificate_with_seed (_ : & mut VerificationCertificate , _ : & [u8 ; 32])"
+    },
+    {
+      "signature": "pub fn verify_certificate_artifact_digests (_ : & VerificationCertificate , _ : & std :: path :: Path ,) -> Result < () , Vec < String > >"
+    },
+    {
+      "signature": "pub fn verify_certificate_signature (_ : & VerificationCertificate , _ : Option < & str > ,) -> Result < () , CertificateVerificationError >"
+    }
+  ],
   "oxidize_traceability:src/traceability/debt_floors.rs": [
     {
       "signature": "pub enum DensityFloorsError"
@@ -291,7 +356,33 @@
       "signature": "pub struct DensityFloors"
     }
   ],
+  "oxidize_traceability:src/traceability/ed25519.rs": [
+    {
+      "signature": "pub fn decode_hex_fixed < const N : usize > (_ : & str) -> Option < [u8 ; N] >"
+    },
+    {
+      "signature": "pub fn ed25519_public_key (_ : & [u8 ; 32]) -> [u8 ; 32]"
+    },
+    {
+      "signature": "pub fn ed25519_sign (_ : & [u8 ; 32] , _ : & [u8]) -> [u8 ; 64]"
+    },
+    {
+      "signature": "pub fn ed25519_verify (_ : & [u8 ; 32] , _ : & [u8] , _ : & [u8 ; 64]) -> bool"
+    },
+    {
+      "signature": "pub fn encode_hex_lower (_ : & [u8]) -> String"
+    }
+  ],
   "oxidize_traceability:src/traceability/manifest.rs": [
+    {
+      "signature": "impl VerificationCertificate { pub fn is_cryptographically_verified (& self) -> bool }"
+    },
+    {
+      "signature": "impl VerificationCertificate { pub fn sign_with_seed (& mut self , _ : & [u8 ; 32]) }"
+    },
+    {
+      "signature": "impl VerificationCertificate { pub fn verify_signature (& self ,) -> Result < () , super :: certificate_crypto :: CertificateVerificationError > }"
+    },
     {
       "signature": "pub struct LeanProofBinding"
     },

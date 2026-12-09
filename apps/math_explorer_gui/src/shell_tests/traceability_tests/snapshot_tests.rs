@@ -228,6 +228,16 @@ fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorem
         },
     );
 
+    // Mutating lean4_proof_digests/bindings without re-signing must fail closed.
+    assert!(!super::proof_panel::is_proof_kernel_verified(
+        &cert,
+        "IntervalSoundness.lean"
+    ));
+    let tampered_rendered = collect_certificate_panel_text(&cert);
+    assert!(tampered_rendered.contains("Signature Verification Failed"));
+
+    // Re-signing with a valid Ed25519 seed restores cryptographic verification.
+    cert.sign_with_seed(&[7u8; 32]);
     assert!(super::proof_panel::is_proof_kernel_verified(
         &cert,
         "IntervalSoundness.lean"
@@ -239,6 +249,7 @@ fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorem
 
     let rendered = collect_certificate_panel_text(&cert);
     for expected in [
+        "Ed25519 Verified",
         "[Kernel Verified]",
         "[Unverified]",
         "math_commons",
@@ -249,6 +260,22 @@ fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorem
         assert!(rendered.contains(expected), "missing `{expected}`");
     }
     assert!(!rendered.contains("sorry-free"));
+}
+
+#[test]
+fn test_paper_html_url_for_target_resolves_wasm_and_desktop() {
+    assert_eq!(
+        TraceabilityTab::paper_html_url_for_target("papers/quantum_mechanics.tex", true).as_deref(),
+        Some("./papers/quantum_mechanics.html")
+    );
+    assert_eq!(
+        TraceabilityTab::paper_html_url_for_target("chaos_theory.tex", false).as_deref(),
+        Some("https://fderuiter.github.io/OxidizeMath/papers/chaos_theory.html")
+    );
+    assert_eq!(
+        TraceabilityTab::paper_html_url_for_target("spec:foo", true),
+        None
+    );
 }
 
 #[cfg(not(target_arch = "wasm32"))]

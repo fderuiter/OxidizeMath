@@ -1,5 +1,11 @@
+mod bib_parser;
 mod bundle;
+mod html_compiler;
+mod html_inline;
 mod index_html;
+mod latex_math;
+mod paper_embed_js;
+mod sim_embeds;
 
 #[cfg(all(test, unix))]
 pub use bundle::package_release_bundle;
@@ -20,50 +26,51 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{Command, exit};
 
-/// Compile all academic papers using multi-pass pdflatex and BibTeX,
-/// generate an index page for GitHub Pages, and package release archives.
+/// Compile all academic papers into PDFs (unless `--html-only`), deterministic HTML5+MathML
+/// with interactive simulation sandboxes, index pages, and release archives.
 pub fn compile_papers(args: &[String]) {
-    let explicit_cert = parse_compile_papers_args(args).unwrap_or_else(|err| {
+    let opts = parse_compile_papers_args(args).unwrap_or_else(|err| {
         eprintln!("Error: {err}");
         exit(1);
     });
-    println!("=== Compiling Academic Papers with pdflatex & BibTeX ===");
-    check_prerequisites();
-
     let papers_dir = Path::new("papers");
     let output_dir = Path::new("papers/output");
-
     let tex_files = collect_tex_inputs(papers_dir).unwrap_or_else(|err| {
         eprintln!("Error: {err}");
         exit(1);
     });
-
     if let Err(err) = ensure_safe_output_dir(output_dir) {
         eprintln!("Error: {err}");
         exit(1);
     }
-
     println!("Found {} academic papers to compile.", tex_files.len());
-
-    let papers_canonical =
-        fs::canonicalize(papers_dir).unwrap_or_else(|_| papers_dir.to_path_buf());
-    let bib_inputs = format!("{}:papers//:", papers_canonical.display());
-
-    for path in &tex_files {
-        compile_single_paper(path, output_dir, &bib_inputs);
+    if !opts.html_only {
+        println!("=== Compiling Academic Papers with pdflatex & BibTeX ===");
+        check_prerequisites();
+        let papers_canonical =
+            fs::canonicalize(papers_dir).unwrap_or_else(|_| papers_dir.to_path_buf());
+        let bib_inputs = format!("{}:papers//:", papers_canonical.display());
+        for path in &tex_files {
+            compile_single_paper(path, output_dir, &bib_inputs);
+        }
     }
-
-    println!(
-        "=== All {} papers compiled successfully ===",
-        tex_files.len()
-    );
-
+    println!("=== Compiling Interactive HTML5 + MathML Papers ===");
+    if let Err(err) = html_compiler::compile_all_papers_html(
+        papers_dir,
+        &tex_files,
+        output_dir,
+        Some(Path::new("docs/papers")),
+    ) {
+        eprintln!("Error: {err}");
+        exit(1);
+    }
     println!("=== Generating Papers Index Pages ===");
     generate_index_html(&tex_files, output_dir);
-
-    println!("=== Packaging Papers Release Archive ===");
-    let cert_path = resolve_or_generate_workspace_certificate(explicit_cert.as_deref());
-    package_release_bundle_with_cert(output_dir, Some(&cert_path));
+    if !opts.html_only {
+        println!("=== Packaging Papers Release Archive ===");
+        let cert_path = resolve_or_generate_workspace_certificate(opts.cert_path.as_deref());
+        package_release_bundle_with_cert(output_dir, Some(&cert_path));
+    }
 }
 
 fn reject_if_symlink(path: &Path) -> Result<(), String> {
@@ -476,5 +483,7 @@ fn extract_papers_metadata(tex_files: &[PathBuf]) -> Vec<(String, String, String
     })
 }
 
+#[cfg(test)]
+mod html_tests;
 #[cfg(test)]
 mod tests;

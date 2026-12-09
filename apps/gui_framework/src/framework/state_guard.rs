@@ -359,88 +359,71 @@ impl SimulationFramework {
         &mut self.persistence.preset_dialog
     }
 
-    #[cfg(test)]
-    pub(crate) fn baseline_tool_state(&self) -> &Option<String> {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn baseline_tool_state(&self) -> &Option<String> {
         &self.persistence.baseline_tool_state
     }
 
-    #[cfg(test)]
-    pub(crate) fn baseline_tool_state_mut(&mut self) -> &mut Option<String> {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn baseline_tool_state_mut(&mut self) -> &mut Option<String> {
         &mut self.persistence.baseline_tool_state
     }
 
-    #[cfg(all(test, feature = "epidemiology"))]
-    pub(crate) fn step_counter(&self) -> usize {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn step_counter(&self) -> usize {
         self.recovery.step_counter
     }
 
-    #[cfg(all(test, feature = "physics"))]
-    pub(crate) fn audio_controller(&self) -> &crate::audio::AudioEngineController {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn audio_controller(&self) -> &crate::audio::AudioEngineController {
         &self.session.audio_controller
     }
 
-    #[cfg(all(test, feature = "biology", feature = "physics", feature = "pure_math"))]
-    pub(crate) fn audio_controller_mut(&mut self) -> &mut crate::audio::AudioEngineController {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn audio_controller_mut(&mut self) -> &mut crate::audio::AudioEngineController {
         &mut self.session.audio_controller
     }
 
-    #[cfg(test)]
-    pub(crate) fn search_query(&self) -> &str {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn search_query(&self) -> &str {
         &self.session.search_query
     }
 
-    #[cfg(test)]
-    pub(crate) fn search_query_mut(&mut self) -> &mut String {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn search_query_mut(&mut self) -> &mut String {
         &mut self.session.search_query
     }
 
-    #[cfg(test)]
-    pub(crate) fn selected_tool_index(&self) -> Option<usize> {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn selected_tool_index(&self) -> Option<usize> {
         self.session.selected_tool_index
     }
 
-    #[cfg(test)]
-    pub(crate) fn set_selected_tool_index(&mut self, idx: Option<usize>) {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn set_selected_tool_index(&mut self, idx: Option<usize>) {
         self.session.selected_tool_index = idx;
     }
 
-    #[cfg(all(
-        test,
-        feature = "applied",
-        feature = "economics",
-        feature = "finance",
-        feature = "medicine"
-    ))]
-    pub(crate) fn challenge_hud(&self) -> &super::ChallengeHudState {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn challenge_hud(&self) -> &super::ChallengeHudState {
         &self.challenge.challenge_hud
     }
 
-    #[cfg(all(test, feature = "biology"))]
-    pub(crate) fn branch_engine_mut(&mut self) -> &mut super::CounterfactualBranchEngine {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn branch_engine_mut(&mut self) -> &mut super::CounterfactualBranchEngine {
         &mut self.recovery.branch_engine
     }
 
-    #[cfg(all(
-        test,
-        any(
-            feature = "biology",
-            all(
-                feature = "applied",
-                feature = "economics",
-                feature = "finance",
-                feature = "medicine"
-            )
-        )
-    ))]
-    pub(crate) fn ensure_active_atlas_controller_mut(
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn ensure_active_atlas_controller_mut(
         &mut self,
     ) -> Option<&mut crate::async_sim::atlas::ParameterAtlasController> {
         let tool_ref = self.active_tool.as_deref()?;
         self.session.atlas_host.ensure_controller_for(tool_ref)
     }
 
-    #[cfg(test)]
-    pub(crate) fn current_valid_plot_datasets_mut(
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn current_valid_plot_datasets_mut(
         &mut self,
     ) -> &mut Vec<(String, egui_plot::SharedPoints)> {
         &mut self.recovery.current_valid_plot_datasets

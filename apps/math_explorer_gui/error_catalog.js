@@ -12,23 +12,10 @@
     }
 
     function buildAssetPattern(assets) {
-        const list =
-            Array.isArray(assets) && assets.length > 0
-                ? assets
-                : [
-                      'shell_contract_data.js',
-                      'shell_storage.js',
-                      'error_catalog.js',
-                      'webgl_recovery_ui.js',
-                      'reload.js',
-                      'bootstrap_fallback.js',
-                      'bootstrap_stream.js',
-                      'bootstrap.js',
-                      'initializer.js',
-                      'math_explorer_gui.js',
-                      'math_explorer_gui_bg.wasm',
-                  ];
-        return new RegExp('(?:^|\\/)(' + list.map(escapeRegex).join('|') + ')(?:[?#]|$)', 'i');
+        if (!Array.isArray(assets) || assets.length === 0) {
+            return /(?!)/;
+        }
+        return new RegExp('(?:^|\\/)(' + assets.map(escapeRegex).join('|') + ')(?:[?#]|$)', 'i');
     }
 
     function buildTrapPattern(tokens) {

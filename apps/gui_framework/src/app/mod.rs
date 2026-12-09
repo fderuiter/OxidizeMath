@@ -3,27 +3,24 @@
 //! and all `gui_workbench_*` crates.
 
 pub mod academic_domain;
-pub mod data_bus;
-pub mod dataflow_bus;
+pub mod bus;
 pub mod palette;
 pub mod preferences;
 pub mod session;
-pub mod sim_bus;
 pub mod theme;
 pub mod viewport;
 
 pub use academic_domain::AcademicDomain;
-pub use data_bus::{
-    EpidemicTraceSignal, SharedGraph, SharedNode, WorkspaceDataBus, SESSION_MAX_BUS_EDGES,
-    SESSION_MAX_BUS_NODES, SESSION_MAX_TRACE_POINTS, URL_MAX_BUS_EDGES, URL_MAX_BUS_NODES,
-    URL_MAX_TRACE_POINTS,
-};
-pub use dataflow_bus::{
-    DataflowStreamKind, GraphTopologyPayload, LandmarkCloud3DPayload, PaneDataflowBus, PaneLink,
-    PanePipelineDag, ScalarField2DPayload, MAX_DATAFLOW_GRAPH_NODES, MAX_DATAFLOW_PANES,
+pub use bus::{
+    render_follow_workspace_toggle, render_topology_source_bar, DataflowStreamKind,
+    EpidemicTraceSignal, FrameBusContext, GraphCsrView, PanePipelineDag, ScalarField2DPayload,
+    SharedGraphSnapshot, SharedNode, SharedPointCloud3D, TopologySource, WorkspaceBus,
+    WorkspaceDataBusSnapshot, MAX_DATAFLOW_GRAPH_NODES, MAX_DATAFLOW_PANES,
+    MAX_NEURAL_SHARED_NODES, MAX_SHARED_GRAPH_EDGES, MAX_SHARED_GRAPH_NODES,
+    SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES, SESSION_MAX_TRACE_POINTS, URL_MAX_BUS_EDGES,
+    URL_MAX_BUS_NODES, URL_MAX_TRACE_POINTS,
 };
 pub use palette::{SemanticPalette, DARK_PALETTE, LIGHT_PALETTE};
 pub use preferences::{are_character_shortcuts_enabled, is_reduced_motion_active, MotionPreference};
-pub use sim_bus::*;
 pub use theme::{contrast_ratio, contrasting_text_color, paint_focus_outline, ThemeMode};
 pub use viewport::{ComparisonSyncConfig, ViewportLayout};

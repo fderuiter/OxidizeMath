@@ -4,7 +4,8 @@
 use crate::error::ActuarialError;
 #[cfg(feature = "alloc")]
 use alloc::vec;
-use libm::{exp, log, pow};
+use engine_prob::{ContinuousDistribution, Gpd, Quantile};
+use libm::{log, pow};
 
 /// Generalized Pareto Distribution (`GPD`) for threshold exceedances $Y = X - u \mid X > u$.
 ///
@@ -50,17 +51,9 @@ impl GpdDistribution {
     /// Evaluates the GPD cumulative distribution function $G_{\xi,\sigma}(y)$ for $y \ge 0$.
     #[verified_engine::verified]
     pub fn cdf(&self, y: f64) -> f64 {
-        if y <= 0.0 {
-            return 0.0;
-        }
-        if self.xi.abs() < 1e-8 {
-            return (1.0 - exp(-y / self.sigma)).clamp(0.0, 1.0);
-        }
-        let base = 1.0 + self.xi * y / self.sigma;
-        if base <= 0.0 {
-            return 1.0;
-        }
-        (1.0 - pow(base, -1.0 / self.xi)).clamp(0.0, 1.0)
+        Gpd::new(self.sigma, self.xi)
+            .map(|dist| dist.cdf(y))
+            .unwrap_or(0.0)
     }
 
     /// Evaluates the unconditional high-quantile $\mathrm{VaR}_p$ given threshold $u$ and
@@ -74,6 +67,21 @@ impl GpdDistribution {
     ) -> Result<f64, ActuarialError> {
         validate_pot_inputs(threshold, exceedance_rate, confidence)?;
         let tail_ratio = (1.0 - confidence) / exceedance_rate;
+        if tail_ratio > 0.0 && tail_ratio < 1.0 {
+            let dist = Gpd::new(self.sigma, self.xi).map_err(|_| {
+                ActuarialError::InvalidParameter {
+                    name: "sigma",
+                    value: self.sigma,
+                }
+            })?;
+            let q = dist.quantile(1.0 - tail_ratio).map_err(|_| {
+                ActuarialError::InvalidParameter {
+                    name: "confidence",
+                    value: confidence,
+                }
+            })?;
+            return Ok(threshold + q);
+        }
         if self.xi.abs() < 1e-8 {
             Ok(threshold - self.sigma * log(tail_ratio))
         } else {

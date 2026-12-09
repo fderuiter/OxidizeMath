@@ -4,8 +4,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::app::dataflow_bus::{LandmarkCloud3DPayload, ScalarField2DPayload};
-use crate::app::{SharedPointCloud3D, SharedSimulationBus};
+use crate::app::bus::{
+    ScalarField2DPayload, SharedPointCloud3D, WorkspaceBus, MAX_SHARED_LANDMARKS,
+};
 use crate::tabs::ExplorerTab;
 use eframe::egui;
 use oxidizemath::pure_math::elliptic_curves::{AffinePointFp, CurvePoint};
@@ -34,7 +35,7 @@ pub struct ChaosLandmarkHandoff {
 }
 
 impl ChaosLandmarkHandoff {
-    /// Converts an immutable [`SharedPointCloud3D`] frame from [`SharedSimulationBus`] into [`Self`].
+    /// Converts an immutable [`SharedPointCloud3D`] frame from [`WorkspaceBus`] into [`Self`].
     #[must_use]
     pub fn from_shared_cloud(cloud: &SharedPointCloud3D) -> Self {
         Self {
@@ -50,18 +51,19 @@ impl ChaosLandmarkHandoff {
         }
     }
 
-    /// Converts [`Self`] landmark coordinates into `[x, y, z]` triples for [`SharedSimulationBus`].
+    /// Converts [`Self`] landmark coordinates into `[x, y, z]` triples for [`WorkspaceBus`].
     #[must_use]
     pub fn raw_points(&self) -> Vec<[f64; 3]> {
         self.points.iter().map(|p| [p.x, p.y, p.z]).collect()
     }
 
-    /// Converts this handoff into a sanitized [`LandmarkCloud3DPayload`] for `PaneDataflowBus`.
+    /// Converts this handoff into a sanitized [`SharedPointCloud3D`] for `PanePipelineDag`.
     #[must_use]
-    pub fn to_bus_payload(&self, revision: u64) -> LandmarkCloud3DPayload {
-        LandmarkCloud3DPayload::sanitized(
+    pub fn to_bus_payload(&self, revision: u64) -> SharedPointCloud3D {
+        SharedPointCloud3D::sanitized(
             revision,
             self.raw_points(),
+            MAX_SHARED_LANDMARKS,
             self.sigma,
             self.rho,
             self.beta,
@@ -69,27 +71,16 @@ impl ChaosLandmarkHandoff {
         )
     }
 
-    /// Reconstructs a [`ChaosLandmarkHandoff`] from an upstream [`LandmarkCloud3DPayload`].
+    /// Reconstructs a [`ChaosLandmarkHandoff`] from an upstream [`SharedPointCloud3D`].
     #[must_use]
-    pub fn from_bus_payload(payload: &LandmarkCloud3DPayload) -> Self {
-        let points = payload
-            .points
-            .iter()
-            .map(|&[x, y, z]| Point3D::new(x, y, z))
-            .collect();
-        Self {
-            points,
-            sigma: payload.sigma,
-            rho: payload.rho,
-            beta: payload.beta,
-            dt: payload.dt,
-        }
+    pub fn from_bus_payload(payload: &SharedPointCloud3D) -> Self {
+        Self::from_shared_cloud(payload)
     }
 }
 
-/// Queues a one-click 3D landmark handoff on the workspace [`SharedSimulationBus`] attached to `ctx`.
+/// Queues a one-click 3D landmark handoff on the workspace [`WorkspaceBus`] attached to `ctx`.
 pub fn submit_chaos_landmark_handoff(ctx: &egui::Context, handoff: ChaosLandmarkHandoff) {
-    let bus = SharedSimulationBus::from_context_or_insert(ctx);
+    let bus = WorkspaceBus::from_context_or_insert(ctx);
     let _ = bus.submit_vr_handoff(
         handoff.raw_points(),
         handoff.sigma,
@@ -100,16 +91,16 @@ pub fn submit_chaos_landmark_handoff(ctx: &egui::Context, handoff: ChaosLandmark
     );
 }
 
-/// Drains any pending one-click 3D landmark handoff queued on `ctx`'s [`SharedSimulationBus`].
+/// Drains any pending one-click 3D landmark handoff queued on `ctx`'s [`WorkspaceBus`].
 pub fn take_chaos_landmark_handoff(ctx: &egui::Context) -> Option<ChaosLandmarkHandoff> {
-    let bus = SharedSimulationBus::from_context(ctx)?;
+    let bus = WorkspaceBus::from_context(ctx)?;
     let cloud = bus.take_vr_handoff()?;
     Some(ChaosLandmarkHandoff::from_shared_cloud(&cloud))
 }
 
-/// Publishes the latest live 3D landmarks onto `ctx`'s [`SharedSimulationBus`].
+/// Publishes the latest live 3D landmarks onto `ctx`'s [`WorkspaceBus`].
 pub fn publish_live_attractor_landmarks(ctx: &egui::Context, handoff: ChaosLandmarkHandoff) {
-    let bus = SharedSimulationBus::from_context_or_insert(ctx);
+    let bus = WorkspaceBus::from_context_or_insert(ctx);
     let _ = bus.publish_point_cloud_3d(
         handoff.raw_points(),
         handoff.sigma,
@@ -119,12 +110,12 @@ pub fn publish_live_attractor_landmarks(ctx: &egui::Context, handoff: ChaosLandm
     );
 }
 
-/// Reads a newer live landmark frame from `ctx`'s [`SharedSimulationBus`] if `revision > last_seen_seq`.
+/// Reads a newer live landmark frame from `ctx`'s [`WorkspaceBus`] if `revision > last_seen_seq`.
 pub fn poll_live_attractor_landmarks(
     ctx: &egui::Context,
     last_seen_seq: u64,
 ) -> Option<(u64, ChaosLandmarkHandoff)> {
-    let bus = SharedSimulationBus::from_context(ctx)?;
+    let bus = WorkspaceBus::from_context(ctx)?;
     let cloud = bus.latest_point_cloud_3d_since(last_seen_seq)?;
     Some((
         cloud.revision,
@@ -134,14 +125,14 @@ pub fn poll_live_attractor_landmarks(
 
 /// Signals the shell on `ctx` to focus `Geometry & Topology` and select `VietorisRipsTool`.
 pub fn request_open_vietoris_rips(ctx: &egui::Context) {
-    let bus = SharedSimulationBus::from_context_or_insert(ctx);
+    let bus = WorkspaceBus::from_context_or_insert(ctx);
     bus.request_open_vietoris_rips();
     ctx.request_repaint();
 }
 
 /// Consumes any pending `VietorisRipsTool` cross-tab navigation request on `ctx`.
 pub fn take_open_vietoris_rips_request(ctx: &egui::Context) -> bool {
-    SharedSimulationBus::from_context(ctx).is_some_and(|bus| bus.take_open_vietoris_rips_request())
+    WorkspaceBus::from_context(ctx).is_some_and(|bus| bus.take_open_vietoris_rips_request())
 }
 
 /// Extracts up to `max_landmarks` 3D heightfield landmarks from an upstream 2D scalar field.

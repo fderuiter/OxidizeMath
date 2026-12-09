@@ -158,7 +158,7 @@ pub mod compare_sync {
         pub delivered_ids: Vec<egui::Id>,
     }
     
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn has_workspace_sync_key(ctx: &egui::Context) -> bool {
         detect_workspace_sync_key(ctx).is_some()
     }

@@ -29,7 +29,7 @@ const GANTRY_RAY_INNER_CM: f64 = 5.4;
 const GANTRY_HIT_RADIUS_CM: f64 = 1.15;
 
 /// Synthesizes the point-source or active IMRT raster `ColorImage` for display and PNG export.
-pub(crate) fn compute_dose_image_for_contrast(
+pub fn compute_dose_image_for_contrast(
     tool: &DoseCalculationTool,
     high_contrast: bool,
 ) -> ColorImage {

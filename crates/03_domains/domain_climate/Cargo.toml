@@ -27,6 +27,7 @@ math_commons = { path = "../../01_pure/math_commons" }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std"] }
 math_scalars = { path = "../../00_foundation/math_scalars", features = ["std"] }
 engine_linalg = { path = "../../02_engines/engine_linalg", features = ["std", "nalgebra"] }
+engine_prob = { path = "../../02_engines/engine_prob", default-features = false }
 engine_symbolic = { path = "../../02_engines/engine_symbolic", features = ["std"] }
 pure_math = { path = "../../01_pure/pure_math" }
 

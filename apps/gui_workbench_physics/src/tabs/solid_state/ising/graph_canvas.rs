@@ -8,11 +8,11 @@ use crate::accessibility::{
     announce_live_status, paint_canvas_focus_ring, register_canvas_accessibility,
     AccessibleHoverText,
 };
-use crate::app::data_bus::ui::{render_follow_workspace_toggle, render_node_budget_banner};
-use crate::app::data_bus::MAX_SPIN_NODE_BUDGET;
-use crate::app::{
-    contrasting_text_color, render_topology_source_bar, SemanticPalette, SharedSimulationBus,
+use crate::app::bus::{
+    render_follow_workspace_toggle, render_node_budget_banner, render_topology_source_bar,
+    WorkspaceBus, MAX_SPIN_NODE_BUDGET,
 };
+use crate::app::{contrasting_text_color, SemanticPalette};
 use crate::framework::{PlaybackAction, PlaybackTransport};
 use eframe::egui::{self, Pos2};
 
@@ -39,14 +39,14 @@ impl IsingModelTool {
             ) && self.graph_mode.follow_workspace_graph
             {
                 self.graph_mode.applied_bus_revision = 0;
-                if !SharedSimulationBus::is_link_topology_enabled(ctx) {
+                if !WorkspaceBus::is_link_topology_enabled(ctx) {
                     self.sync_graph_from_bus(ctx);
                 }
             }
         });
         if changed {
             self.sync_shared_topology(ctx);
-            if !SharedSimulationBus::is_link_topology_enabled(ctx) {
+            if !WorkspaceBus::is_link_topology_enabled(ctx) {
                 self.sync_graph_from_bus(ctx);
             }
         }
@@ -60,12 +60,12 @@ impl IsingModelTool {
             ui.small(format!(
                 "Shared CSR Graph: |V| = {}, |E| = {}",
                 snap.node_count(),
-                snap.undirected_edges.len()
+                snap.edges.len()
             ));
         } else if let Some(ref g) = self.graph_mode.active_graph {
             ui.small(format!(
                 "Workspace Spin Graph: |V| = {}, |E| = {}",
-                g.nodes.len(),
+                g.node_count(),
                 g.edges.len()
             ));
         }
@@ -144,28 +144,17 @@ impl IsingModelTool {
         rect: egui::Rect,
         pad: f32,
     ) -> Option<MappedSpinGraph<'_>> {
-        if let Some(ref snap) = self.shared_topology {
-            let mapped = snap.map_positions_to_bounds(
-                rect.min.x + pad,
-                rect.min.y + pad,
-                rect.max.x - pad,
-                rect.max.y - pad,
-            );
-            return Some((mapped, &snap.undirected_edges));
-        }
-        let graph = self.graph_mode.active_graph.as_ref()?;
-        let inner = rect.shrink(pad);
-        let mapped = graph
-            .nodes
-            .iter()
-            .map(|nd| {
-                [
-                    inner.left() + nd.norm_pos[0].clamp(0.0, 1.0) * inner.width().max(1.0),
-                    inner.top() + nd.norm_pos[1].clamp(0.0, 1.0) * inner.height().max(1.0),
-                ]
-            })
-            .collect();
-        Some((mapped, &graph.edges))
+        let snap = self
+            .shared_topology
+            .as_ref()
+            .or(self.graph_mode.active_graph.as_ref())?;
+        let mapped = snap.map_positions_to_bounds(
+            rect.min.x + pad,
+            rect.min.y + pad,
+            rect.max.x - pad,
+            rect.max.y - pad,
+        );
+        Some((mapped, &snap.edges))
     }
 
     fn paint_graph_spin_elements(

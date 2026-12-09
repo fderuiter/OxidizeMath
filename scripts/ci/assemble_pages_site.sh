@@ -17,13 +17,19 @@ fi
 if ! jq -e '
   type == "object"
   and (keys | sort) == [
+    "artifact_digests",
     "certified_solvers",
+    "commit_timestamp",
+    "git_commit_sha",
     "interval_bounds",
     "lean4_proof_bindings",
     "lean4_proof_digests",
     "max_interval_width",
     "native_execution_coverage_pct",
     "passed",
+    "public_key",
+    "schema_version",
+    "signature",
     "test_assertion_density",
     "tier_counts",
     "total_assertion_density",
@@ -33,6 +39,12 @@ if ! jq -e '
     "verified_production_assertion_density",
     "wasm_path_coverage_pct"
   ]
+  and (.schema_version | type == "number" and . >= 2)
+  and (.git_commit_sha | type == "string" and test("^[0-9a-f]{40}$"))
+  and (.commit_timestamp | type == "string" and length > 0)
+  and (.artifact_digests | type == "object" and ([.[]] | all(type == "string" and test("^[0-9a-f]{64}$"))))
+  and (.public_key | type == "string" and test("^[0-9a-f]{64}$"))
+  and (.signature | type == "string" and test("^[0-9a-f]{128}$"))
   and (.native_execution_coverage_pct | type == "number" and . >= 0 and . <= 100)
   and (.wasm_path_coverage_pct | type == "number" and . >= 0 and . <= 100)
   and (.total_assertion_density | type == "number" and . >= 0)
@@ -107,6 +119,28 @@ if [ ! -s "pages_dist/papers/index.html" ]; then
   exit 1
 fi
 
+html_src_dir=""
+if [ -d "compiled_papers/html" ]; then
+  html_src_dir="compiled_papers/html"
+elif [ -d "docs/papers" ]; then
+  html_src_dir="docs/papers"
+fi
+if [ -n "$html_src_dir" ]; then
+  shopt -s nullglob
+  html_docs=("$html_src_dir"/*.html)
+  if [ "${#html_docs[@]}" -gt 0 ]; then
+    cp -f -- "${html_docs[@]}" pages_dist/papers/
+  fi
+  if [ -s "$html_src_dir/paper-embed.js" ]; then
+    cp -f -- "$html_src_dir/paper-embed.js" pages_dist/papers/paper-embed.js
+  fi
+  shopt -u nullglob
+fi
+if [ ! -s "pages_dist/papers/paper-embed.js" ]; then
+  echo "Error: Missing or empty staged paper-embed.js at pages_dist/papers/paper-embed.js" >&2
+  exit 1
+fi
+
 mkdir -p pages_dist/adr
 python3 "$SCRIPT_DIR/generate_adr_index.py"
 if [ ! -s "pages_dist/adr/index.html" ]; then
@@ -126,6 +160,11 @@ for tex in "${tex_files[@]}"; do
   pdf_path="pages_dist/${stem}.pdf"
   if [ ! -s "$pdf_path" ]; then
     echo "Error: Missing or empty staged PDF for ${tex} at ${pdf_path}" >&2
+    exit 1
+  fi
+  html_path="pages_dist/papers/${stem}.html"
+  if [ ! -s "$html_path" ]; then
+    echo "Error: Missing or empty staged interactive HTML for ${tex} at ${html_path}" >&2
     exit 1
   fi
 done

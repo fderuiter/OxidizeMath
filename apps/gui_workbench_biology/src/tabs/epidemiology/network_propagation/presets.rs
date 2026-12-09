@@ -1,8 +1,7 @@
 //! Starter and containment challenge presets for [`super::NetworkPropagationTool`].
 
 use super::{DEFAULT_CONTAINMENT_BUDGET, DEFAULT_NETWORK_SEED};
-use crate::app::data_bus::SharedGraph;
-use crate::app::TopologySource;
+use crate::app::bus::{SharedGraphSnapshot, TopologySource};
 
 #[oxidizemath::verified_engine::verified]
 const fn default_seed() -> u64 {
@@ -54,9 +53,9 @@ pub(super) struct NetPropState {
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub(super) follow_workspace_graph: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) seeded_graph: Option<SharedGraph>,
+    pub(super) seeded_graph: Option<SharedGraphSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) frozen_graph: Option<SharedGraph>,
+    pub(super) frozen_graph: Option<SharedGraphSnapshot>,
 }
 
 pub(super) const STARTER_PRESET_JSON: &str = r#"{
@@ -201,5 +200,141 @@ inventory::submit! {
         domain: "epidemiology",
         tool_name: Some("NetworkPropagationTool"),
         preset_generator: || BRIDGE_CUT_CHALLENGE_JSON,
+    }
+}
+
+fn validate_unique_indices(items: &[usize], label: &str) -> Result<Vec<usize>, String> {
+    let mut seen = std::collections::HashSet::with_capacity(items.len());
+    for &idx in items {
+        if !seen.insert(idx) {
+            return Err(format!("Duplicate index {idx} in {label}"));
+        }
+    }
+    let mut sorted = items.to_vec();
+    sorted.sort_unstable();
+    Ok(sorted)
+}
+
+fn apply_validated_interventions(
+    candidate: &mut oxidizemath::epidemiology::networks::NetworkEpidemicModel,
+    vax_sorted: &[usize],
+    edge_sorted: &[usize],
+) -> Result<(), String> {
+    use oxidizemath::epidemiology::networks::NodeState;
+    for &node in vax_sorted {
+        if node >= candidate.num_nodes() {
+            return Err(format!("Vaccinated node index {node} out of bounds"));
+        }
+        if candidate.patient_zero() == Some(node)
+            || candidate.states()[node] != NodeState::Susceptible
+        {
+            return Err(format!("Cannot vaccinate patient zero (Node {node})"));
+        }
+        candidate
+            .set_node_vaccinated(node, true)
+            .map_err(|e| e.to_string())?;
+    }
+    for &edge_idx in edge_sorted {
+        let &[u, v] = candidate
+            .edges()
+            .get(edge_idx)
+            .ok_or_else(|| format!("Quarantined edge index {edge_idx} out of bounds"))?;
+        candidate
+            .set_edge_quarantined(u, v, true)
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn validate_net_prop_bounds(s: &super::NetPropState) -> Result<(Vec<usize>, Vec<usize>), String> {
+    use crate::app::bus::{MAX_EPIDEMIC_NODE_BUDGET, SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES};
+    let has_graph = s.seeded_graph.is_some() || s.frozen_graph.is_some();
+    let nodes_ok = if has_graph {
+        (1..=MAX_EPIDEMIC_NODE_BUDGET).contains(&s.num_nodes)
+    } else {
+        (10..=200).contains(&s.num_nodes)
+    };
+    if !nodes_ok
+        || !s.beta.is_finite()
+        || !(0.0..=1.0).contains(&s.beta)
+        || !s.gamma.is_finite()
+        || !(0.0..=1.0).contains(&s.gamma)
+        || s.budget > super::MAX_CONTAINMENT_BUDGET
+    {
+        return Err("Network propagation parameters out of bounds".into());
+    }
+    if s.vaccinated_nodes
+        .len()
+        .saturating_add(s.quarantined_edges.len())
+        > s.budget
+    {
+        return Err("Containment interventions exceed configured budget".into());
+    }
+    if let Some(ref g) = s.seeded_graph {
+        g.validate(SESSION_MAX_BUS_NODES, SESSION_MAX_BUS_EDGES)?;
+    }
+    if let Some(ref g) = s.frozen_graph {
+        g.validate(SESSION_MAX_BUS_NODES, SESSION_MAX_BUS_EDGES)?;
+    }
+    let vax_sorted = validate_unique_indices(&s.vaccinated_nodes, "vaccinated_nodes")?;
+    let edge_sorted = validate_unique_indices(&s.quarantined_edges, "quarantined_edges")?;
+    Ok((vax_sorted, edge_sorted))
+}
+
+impl super::NetworkPropagationTool {
+    pub(super) fn load_validated_state_json(&mut self, state: &str) -> Result<(), String> {
+        use crate::app::bus::{TopologySource, MAX_EPIDEMIC_NODE_BUDGET};
+        use oxidizemath::epidemiology::networks::NetworkEpidemicModel;
+        use std::sync::Arc;
+
+        let s: super::NetPropState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid network propagation state: {e}"))?;
+        let (vax_sorted, edge_sorted) = validate_net_prop_bounds(&s)?;
+        let mut candidate_rng = oxidizemath::math_rng::OxidizeRng::new(s.seed);
+        let graph_opt = s.frozen_graph.or_else(|| s.seeded_graph.clone());
+        let (mut candidate, active_shared, clamped_orig, applied_rev) =
+            if let Some(graph) = graph_opt {
+                let shared = Arc::new(graph);
+                let (clamped, orig) = shared.clamped_to_budget(MAX_EPIDEMIC_NODE_BUDGET);
+                let built =
+                    super::bus_adapter::build_model_from_shared_graph(&clamped, s.beta, s.gamma)?;
+                (built, Some(clamped), orig, shared.revision)
+            } else {
+                let built = NetworkEpidemicModel::new_with_rng(
+                    s.num_nodes,
+                    s.beta,
+                    s.gamma,
+                    &mut candidate_rng,
+                );
+                (built, None, None, 0)
+            };
+        apply_validated_interventions(&mut candidate, &vax_sorted, &edge_sorted)?;
+        self.model = candidate;
+        self.local_num_nodes = s.num_nodes.clamp(10, 200);
+        self.topology_source = s.topology_source;
+        self.synced_bus_revision = None;
+        self.last_upstream_graph_rev = 0;
+        self.upstream_linked = false;
+        self.rng = candidate_rng;
+        self.seed = s.seed;
+        self.budget = s.budget;
+        self.vaccinated_nodes = vax_sorted;
+        self.quarantined_edges = edge_sorted;
+        self.is_running = s.is_running;
+        self.follow_workspace_graph = s.follow_workspace_graph;
+        self.seeded_graph = s.seeded_graph;
+        self.active_shared_graph = active_shared;
+        self.clamped_source_nodes = clamped_orig;
+        self.applied_bus_revision = applied_rev;
+        self.pending_seed_publish = self.seeded_graph.is_some()
+            && !self.is_challenge_locked()
+            && self.topology_source == TopologySource::SharedBus;
+        self.rebuild_baseline_twin();
+        self.enforce_challenge_locks();
+        self.clamp_focus_indices();
+        self.reset_empirical_trace();
+        self.sim_steps = 0;
+        self.bump_revision();
+        Ok(())
     }
 }

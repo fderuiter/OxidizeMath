@@ -25,3 +25,5 @@ pub mod operations_research;
 pub mod optimization;
 #[cfg(all(feature = "applied", feature = "economics"))]
 pub mod paradox_lab;
+#[cfg(feature = "applied")]
+pub mod probability_bayesian;

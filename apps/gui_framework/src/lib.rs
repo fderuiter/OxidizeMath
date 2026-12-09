@@ -59,13 +59,13 @@ pub mod web_shell_contract;
 
 pub use egui_plot::{ModalFrameContext, ModalLifecycle};
 
-#[cfg(test)]
-pub(crate) mod test_alloc;
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_alloc;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[global_allocator]
 static TEST_ALLOCATOR: test_alloc::CountingVerifiedAllocator =
     test_alloc::CountingVerifiedAllocator;
-#[cfg(test)]
-pub(crate) mod test_isolation;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-pub(crate) mod test_rasterizer;
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_isolation;
+#[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
+pub mod test_rasterizer;

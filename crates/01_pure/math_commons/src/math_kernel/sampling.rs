@@ -102,3 +102,46 @@ pub fn ssa_sample_event<T: Scalar, R: RngCore + ?Sized>(
     debug_assert!(tau > T::ZERO && chosen < propensities.len());
     Some((tau, chosen))
 }
+
+/// Samples a discrete category index $k \in 0..\text{weights.len()}$ via `#![no_std]`
+/// zero-allocation inverse-CDF sampling over non-negative finite `weights`.
+///
+/// Returns `None` if `weights` is empty, contains any negative or non-finite entry,
+/// or has non-positive total weight.
+#[verified_engine::verified]
+pub fn sample_categorical_index<T: Scalar, R: RngCore + ?Sized>(
+    weights: &[T],
+    rng: &mut R,
+) -> Option<usize> {
+    if weights.is_empty() {
+        return None;
+    }
+    let mut total = T::ZERO;
+    let mut last_positive = None;
+    for (idx, &w) in weights.iter().enumerate() {
+        if !w.is_finite() || w < T::ZERO {
+            return None;
+        }
+        if w > T::ZERO {
+            total += w;
+            last_positive = Some(idx);
+        }
+    }
+    let fallback = last_positive?;
+    if !total.is_finite() || total <= T::ZERO {
+        return None;
+    }
+    let threshold = sample_open_unit::<T, R>(rng) * total;
+    let mut cumulative = T::ZERO;
+    for (idx, &w) in weights.iter().enumerate() {
+        if w > T::ZERO {
+            cumulative += w;
+            if cumulative >= threshold {
+                debug_assert!(idx < weights.len());
+                return Some(idx);
+            }
+        }
+    }
+    debug_assert!(fallback < weights.len());
+    Some(fallback)
+}

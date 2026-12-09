@@ -1,11 +1,13 @@
 //! Example target for bench replicator.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
+mod common;
 use oxidizemath::pure_math::analysis::ode::RungeKutta4;
 use oxidizemath::pure_math::game_theory::evolutionary::ReplicatorDynamics;
 use oxidizemath::{DenseMatrix as DMatrix, DenseVector as DVector};
 use std::time::Instant;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     // Scenario 2: Small system (N=10), many iterations.
     // This highlights allocation overhead.
     let size = 10;
@@ -65,4 +67,5 @@ fn main() {
         system.simulate_flat_with_strategy(initial_state.clone(), time_horizon, dt, &mut solver);
     let duration_sim = start_sim.elapsed();
     println!("Simulation Time: {:.2?}", duration_sim);
+    io.finish("bench_replicator", serde_json::json!({ "status": "ok" }));
 }

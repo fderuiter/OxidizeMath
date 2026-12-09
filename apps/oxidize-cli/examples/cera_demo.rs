@@ -1,4 +1,5 @@
 //! Example target for cera demo.
+mod common;
 use oxidizemath::climate::cera::Cera;
 use oxidizemath::climate::config::CeraConfig;
 use oxidizemath::climate::training::CeraTrainer;
@@ -7,6 +8,7 @@ use oxidizemath::rand::Rng;
 use oxidizemath::rng::OxidizeRng;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     // 1. Configure the architecture
     let config = CeraConfig {
         in_channels: 2,      // e.g., Temp, Humidity
@@ -31,4 +33,5 @@ fn main() {
     let warm_inputs = DMatrix::<f32>::from_fn(20, 2, |_, _| OxidizeRng::default().r#gen());
 
     trainer.train(&inputs, &targets, &warm_inputs);
+    io.finish("cera_demo", serde_json::json!({ "status": "ok" }));
 }

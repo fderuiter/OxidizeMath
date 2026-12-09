@@ -1,0 +1,18 @@
+{
+  "name": "engine_pde_heat_1d",
+  "solver": "pde_heat_1d",
+  "input": {
+    "grid_size": 32,
+    "diffusivity": 0.1,
+    "dt": 0.01,
+    "dx": 0.1,
+    "steps": 20
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "grid_size": 32,
+    "steps": 20,
+    "peak_temperature": 0.9784290287413008,
+    "midpoint_temperature": 0.9784290287413008
+  }
+}

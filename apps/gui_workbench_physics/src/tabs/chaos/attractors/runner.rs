@@ -1,7 +1,7 @@
 use super::flow::{AttractorMode, CompiledFlowJob};
 use super::serde_vec3;
 use super::twin::{is_vec_finite, step_flow_vec, TwinConfig, TwinRunnerState};
-use crate::app::SharedSimulationBus;
+use crate::app::bus::WorkspaceBus;
 use crate::async_sim::{
     CheckpointParams, SimCommand, SimulationRunner, StateSnapshot, TimeTravelCheckpoint,
 };
@@ -38,7 +38,7 @@ pub struct AttractorSharedParams {
     pub mode: AttractorMode,
     pub custom_flow: Option<Arc<CompiledFlowJob>>,
     pub twin: TwinConfig,
-    pub sim_bus: Option<SharedSimulationBus>,
+    pub sim_bus: Option<WorkspaceBus>,
 }
 
 impl Default for AttractorSharedParams {

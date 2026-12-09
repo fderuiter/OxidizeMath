@@ -1,9 +1,11 @@
 //! Example target for bench lbm custom.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
+mod common;
 use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::LatticeBoltzmannD2Q9;
 use std::time::Instant;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     let smoke = std::env::var("MATH_EXPLORER_SMOKE")
         .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
     let (width, height, warmup, iterations) = if smoke {
@@ -38,4 +40,5 @@ fn main() {
         "Final density checksum: {:.6}",
         solver.state.density().iter().sum::<f64>()
     );
+    io.finish("bench_lbm_custom", serde_json::json!({ "status": "ok" }));
 }

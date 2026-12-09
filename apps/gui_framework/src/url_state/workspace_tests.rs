@@ -315,7 +315,7 @@ fn test_multi_pane_url_signature_debounces_and_clears_hash_on_overflow() {
 
 #[test]
 fn test_workspace_v2_preserves_pipeline_links_and_rejects_cycles() {
-    use crate::app::dataflow_bus::{DataflowStreamKind, PaneLink};
+    use crate::app::bus::{DataflowStreamKind, PaneLink};
 
     let link = PaneLink {
         from_pane: 0,

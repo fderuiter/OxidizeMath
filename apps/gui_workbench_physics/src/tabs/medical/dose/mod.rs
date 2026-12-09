@@ -262,7 +262,7 @@ impl DoseCalculationTool {
         self.texture = None;
     }
 
-    pub(crate) fn compute_dose_image_for_contrast(&self, high_contrast: bool) -> ColorImage {
+    pub fn compute_dose_image_for_contrast(&self, high_contrast: bool) -> ColorImage {
         canvas::compute_dose_image_for_contrast(self, high_contrast)
     }
 }

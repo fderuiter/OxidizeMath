@@ -1,6 +1,7 @@
 pub mod certificate;
 mod coverage;
 mod dashboard;
+pub mod signing;
 pub mod trust;
 
 pub use coverage::{collect_llvm_cov_json, parse_coverage};
@@ -49,6 +50,18 @@ pub struct IntegrityReport {
     #[serde(default)]
     pub lean4_proof_bindings:
         BTreeMap<String, oxidize_traceability::traceability::LeanProofBinding>,
+    #[serde(default)]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub git_commit_sha: String,
+    #[serde(default)]
+    pub commit_timestamp: String,
+    #[serde(default)]
+    pub artifact_digests: BTreeMap<String, String>,
+    #[serde(default)]
+    pub public_key: String,
+    #[serde(default)]
+    pub signature: String,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -396,8 +409,13 @@ pub(crate) fn evaluate_integrity_gates_with_pyramid(
         interval_bounds: BTreeMap::new(),
         lean4_proof_digests: BTreeMap::new(),
         lean4_proof_bindings: BTreeMap::new(),
+        schema_version: oxidize_traceability::traceability::CERTIFICATE_SCHEMA_VERSION,
+        git_commit_sha: String::new(),
+        commit_timestamp: String::new(),
+        artifact_digests: BTreeMap::new(),
+        public_key: String::new(),
+        signature: String::new(),
     };
-
     let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
         collect_debt_violations(m, debt, config);
     let mut gate_errors = build_gate_errors(&report, config);
@@ -409,7 +427,6 @@ pub(crate) fn evaluate_integrity_gates_with_pyramid(
     report.lean4_proof_digests = pyramid.lean4_proof_digests;
     report.lean4_proof_bindings = pyramid.lean4_proof_bindings;
     report.passed = gate_errors.is_empty() && unauthorized_debt.is_empty();
-
     GateEvaluation {
         report,
         unauthorized_debt,

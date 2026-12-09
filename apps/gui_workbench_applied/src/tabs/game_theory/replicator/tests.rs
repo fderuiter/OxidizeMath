@@ -63,14 +63,14 @@ fn test_symbolic_hawk_dove_parameter_sweep_and_transient_error_preservation() {
 
 #[test]
 fn test_symbolic_payoffs_couple_with_spatial_workspace_graph_and_roundtrip() {
-    use crate::app::data_bus::{SharedGraph, SharedNode};
+    use crate::app::bus::{SharedGraphSnapshot, SharedNode};
     use std::sync::Arc;
 
     let mut tool = ReplicatorDynamicsTool::default();
     tool.load_preset_symbolic_hawk_dove();
-    let graph = Arc::new(SharedGraph {
-        revision: 7,
-        nodes: vec![
+    let graph = Arc::new(SharedGraphSnapshot::from_nodes_and_edges(
+        7,
+        vec![
             SharedNode {
                 id: 0,
                 norm_pos: [0.2, 0.3],
@@ -84,8 +84,8 @@ fn test_symbolic_payoffs_couple_with_spatial_workspace_graph_and_roundtrip() {
                 norm_pos: [0.8, 0.3],
             },
         ],
-        edges: vec![(0, 1, 1.5), (1, 2, 1.5), (0, 2, 1.0)],
-    });
+        vec![(0, 1, 1.5), (1, 2, 1.5), (0, 2, 1.0)],
+    ));
     tool.apply_shared_game_graph(&graph);
     let initial_spatial_end = tool.spatial.trajectory.last().expect("spatial traj").1[0];
 

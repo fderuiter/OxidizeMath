@@ -1,4 +1,4 @@
-#![cfg(test)]
+#![cfg(any(test, feature = "test-support"))]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use std::cell::Cell;
@@ -15,7 +15,7 @@ thread_local! {
 }
 
 /// Guard holding exclusive test access to `federated_registry::global_registry()`.
-pub(crate) struct TelemetryRegistryTestGuard {
+pub struct TelemetryRegistryTestGuard {
     _guard: RwLockWriteGuard<'static, ()>,
 }
 
@@ -28,7 +28,7 @@ impl Drop for TelemetryRegistryTestGuard {
 /// Resets thread-local GUI mock state (`TEST_ANNOUNCEMENTS`, `LIVE_REGION`,
 /// `TEST_FORCE_MUTE_EPOCH`, `AUDIO_CONTROLLER`, and `url_state::browser` slots)
 /// at test entry without acquiring any process-global lock.
-pub(crate) fn reset_thread_local_gui_mocks() {
+pub fn reset_thread_local_gui_mocks() {
     crate::accessibility::clear_test_announcements();
     crate::audio::reset_audio_controller_for_test();
     crate::url_state::reset_browser_mocks_for_test();
@@ -36,7 +36,7 @@ pub(crate) fn reset_thread_local_gui_mocks() {
 
 /// Acquires the narrow lock strictly for tests that inspect or drain
 /// `federated_registry::global_registry()`.
-pub(crate) fn lock_telemetry_registry_test() -> TelemetryRegistryTestGuard {
+pub fn lock_telemetry_registry_test() -> TelemetryRegistryTestGuard {
     let guard = TELEMETRY_REGISTRY_TEST_LOCK
         .write()
         .unwrap_or_else(|e| e.into_inner());
@@ -45,7 +45,7 @@ pub(crate) fn lock_telemetry_registry_test() -> TelemetryRegistryTestGuard {
 }
 
 /// Returns `true` when the calling thread holds [`lock_telemetry_registry_test`].
-pub(crate) fn holds_telemetry_registry_lock() -> bool {
+pub fn holds_telemetry_registry_lock() -> bool {
     OWNS_TELEMETRY_REGISTRY_LOCK
         .try_with(Cell::get)
         .unwrap_or(false)
@@ -53,7 +53,7 @@ pub(crate) fn holds_telemetry_registry_lock() -> bool {
 
 /// Acquires a shared read guard for `poll_app_telemetry` when the calling thread
 /// does not already hold the exclusive telemetry test write lock.
-pub(crate) fn read_telemetry_registry_for_poll() -> Option<RwLockReadGuard<'static, ()>> {
+pub fn read_telemetry_registry_for_poll() -> Option<RwLockReadGuard<'static, ()>> {
     if holds_telemetry_registry_lock() {
         None
     } else {
@@ -67,7 +67,7 @@ pub(crate) fn read_telemetry_registry_for_poll() -> Option<RwLockReadGuard<'stat
 
 /// Acquires the narrow lock strictly for tests that exercise the process-global
 /// `egui_plot::PLOT_LIVE_ANNOUNCER` callback registration.
-pub(crate) fn lock_plot_live_announcer_test() -> MutexGuard<'static, ()> {
+pub fn lock_plot_live_announcer_test() -> MutexGuard<'static, ()> {
     PLOT_LIVE_ANNOUNCER_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -75,7 +75,7 @@ pub(crate) fn lock_plot_live_announcer_test() -> MutexGuard<'static, ()> {
 
 /// Returns a unique per-test temporary file path inside `std::env::temp_dir()`
 /// so parallel tests never overwrite shared `/tmp/...` artifact files.
-pub(crate) fn unique_temp_artifact_path(filename: &str) -> PathBuf {
+pub fn unique_temp_artifact_path(filename: &str) -> PathBuf {
     let seq = NEXT_TEMP_ARTIFACT_ID.fetch_add(1, Ordering::Relaxed);
     #[cfg(not(target_arch = "wasm32"))]
     let pid = std::process::id();
@@ -89,7 +89,7 @@ pub(crate) fn unique_temp_artifact_path(filename: &str) -> PathBuf {
 }
 
 /// Writes `data` to a unique per-test temporary artifact path, ignoring I/O errors.
-pub(crate) fn write_temp_artifact(filename: &str, data: impl AsRef<[u8]>) {
+pub fn write_temp_artifact(filename: &str, data: impl AsRef<[u8]>) {
     let _ = std::fs::write(unique_temp_artifact_path(filename), data);
 }
 

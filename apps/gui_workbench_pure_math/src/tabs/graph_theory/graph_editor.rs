@@ -14,10 +14,8 @@ use std::collections::{BTreeMap, HashMap};
 pub mod braess;
 mod braess_host;
 mod brushes;
-mod bus_bridge;
-mod bus_sync;
+mod bus_adapter;
 mod canvas;
-mod dataflow;
 mod io_export;
 mod keyboard;
 mod snapshot;
@@ -32,7 +30,7 @@ pub use snapshot::{
 };
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default)]
-pub(crate) enum EditorMode {
+pub enum EditorMode {
     #[default]
     AddNode,
     AddEdge,

@@ -151,21 +151,27 @@ $$
 
 ### Stability
 
-All watched-literal trail stacks, Bellman-Ford distance arrays, NFA epsilon-closure bitsets, and Kripke fixpoint bitvectors are carved from `CsScratch` with deterministic tie-breaking and zero heap allocations. Exact integer arithmetic with checked bounds prevents wraparound in `QF_IDL` relaxation.
+All watched-literal trail stacks, `i128` Bellman-Ford distance arrays, NFA epsilon-closure bitsets, and Kripke fixpoint bitvectors are carved from `CsScratch` with deterministic tie-breaking and zero heap allocations. Exact `i128` relaxation and bitwise `!c` negation prevent wraparound in `QF_IDL`, arena-compacted learned clauses preserve trail reason invariants, typed `NfaSymbol` separates $\varepsilon$-moves from `0..=u16::MAX`, and optional RUP / negative-cycle certificates independently verify `Unsat` verdicts.
 
 ### Domain of Validity
 
-Requires 1-indexed non-zero DIMACS literals within `1..=num_vars`, valid CSR offsets for clauses and Kripke transitions, finite state counts with valid initial/accepting indices, and sufficient `CsScratch` arena capacity.
+Requires a validated `CnfView` (`num_vars >= 1`, monotonic CSR offsets, non-zero DIMACS literals within `1..=num_vars`), valid CSR offsets for Kripke transitions, finite state counts with valid initial/accepting indices, and sufficient `CsScratch` arena capacity.
 
 ```rust
 use oxidizemath::cs::CsScratch;
-use oxidizemath::cs::formal_verification::{SatStatus, solve_sat_in_place};
+use oxidizemath::cs::formal_verification::{
+    CnfView, SatProofReport, SatStatus, solve_sat_in_place,
+};
 
 let mut scratch = CsScratch::with_capacity(16 * 1024);
 // (x1 OR x2) AND (NOT x1 OR x2) AND (NOT x2) -> UNSAT
 let offsets = [0usize, 2, 4, 5];
 let lits = [1i32, 2, -1, 2, -2];
+let cnf = CnfView::try_new(2, &lits, &offsets).unwrap();
 let mut assignment = [0i8; 2];
-let status = solve_sat_in_place(2, &lits, &offsets, 64, &mut assignment, &mut scratch).unwrap();
+let mut proof = SatProofReport::default();
+let status =
+    solve_sat_in_place(&cnf, 64, &mut assignment, Some(&mut proof), &mut scratch).unwrap();
 assert_eq!(status, SatStatus::Unsat);
+assert!(proof.unsat_certified);
 ```

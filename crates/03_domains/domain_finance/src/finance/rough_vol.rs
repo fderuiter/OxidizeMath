@@ -287,6 +287,7 @@ pub fn rough_bergomi_smile_into(
             actual: iv_out.len().min(price_accum.len()),
         });
     }
+    validate_rough_vol_workspace(ws, cfg.steps)?;
     let dt = cfg.expiry / (cfg.steps as f64);
     let sqrt_dt = dt.sqrt();
     let h = params.hurst;
@@ -344,6 +345,30 @@ pub fn rough_bergomi_smile_into(
         };
         iv_out[idx] = implied_volatility_halley_brent(accum[idx] * inv_paths, &contract, &iv_cfg)
             .map_or(params.xi0.sqrt(), |r| r.volatility);
+    }
+    Ok(())
+}
+
+#[verified_engine::verified]
+fn validate_rough_vol_workspace(
+    ws: &RoughVolWorkspace<'_>,
+    steps: usize,
+) -> Result<(), RoughVolError> {
+    let slices = [
+        ("dw", ws.dw.len(), steps),
+        ("dw_sing", ws.dw_sing.len(), steps),
+        ("volterra", ws.volterra.len(), steps),
+        ("fft_a", ws.fft_a.len(), volterra_fft_buf_len(steps)),
+        ("fft_b", ws.fft_b.len(), volterra_fft_buf_len(steps)),
+    ];
+    for (buffer, actual, required) in slices {
+        if actual < required {
+            return Err(RoughVolError::BufferTooSmall {
+                buffer,
+                required,
+                actual,
+            });
+        }
     }
     Ok(())
 }

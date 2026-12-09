@@ -115,7 +115,7 @@ impl ParameterAtlasController {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     #[inline]
     #[must_use]
     pub fn is_suspended(&self) -> bool {

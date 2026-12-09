@@ -26,18 +26,22 @@ function resolveContractDataScript() {
     return fs.readFileSync(targetCandidate, 'utf8');
   }
   // Deterministic fallback when invoked directly before cargo build.
-  return `(function () {\n  'use strict';\n  window.__mathExplorerContract = Object.freeze(${JSON.stringify(contractJson)});\n})();\n`;
+  return `(function () {\n  'use strict';\n  globalThis.__mathExplorerContract = Object.freeze(${JSON.stringify(contractJson)});\n})();\n`;
 }
 
-const scripts = {
-  contractData: resolveContractDataScript(),
-  shellStorage: fs.readFileSync(path.join(guiDir, 'shell_storage.js'), 'utf8'),
-  errorCatalog: fs.readFileSync(path.join(guiDir, 'error_catalog.js'), 'utf8'),
-  bootstrapFallback: fs.readFileSync(path.join(guiDir, 'bootstrap_fallback.js'), 'utf8'),
-  bootstrapStream: fs.readFileSync(path.join(guiDir, 'bootstrap_stream.js'), 'utf8'),
-  webglRecoveryUi: fs.readFileSync(path.join(guiDir, 'webgl_recovery_ui.js'), 'utf8'),
-  sw: fs.readFileSync(path.join(guiDir, 'sw.js'), 'utf8'),
-};
+const scriptsByFile = new Map([['shell_contract_data.js', resolveContractDataScript()]]);
+for (const relPath of contractJson.shell_paths.core_sw_paths) {
+  const filename = relPath.replace(/^\.\//, '');
+  if (filename.endsWith('.js') && !scriptsByFile.has(filename)) {
+    scriptsByFile.set(filename, fs.readFileSync(path.join(guiDir, filename), 'utf8'));
+  }
+}
+
+function runShellScript(ctx, filename) {
+  const code = scriptsByFile.get(filename);
+  assert.ok(code, `Expected shell script "${filename}" to be loaded from web_shell_contract.json`);
+  runScript(ctx, code, filename);
+}
 
 function createFakeElement(id = '', tag = 'div') {
   const attrs = new Map();
@@ -145,9 +149,9 @@ function runScript(ctx, code, filename) {
 // 1. Contract loading & full stack (error_catalog.js + bootstrap_fallback.js)
 {
   const { ctx, sandbox } = createBrowserSandbox();
-  runScript(ctx, scripts.contractData, 'shell_contract_data.js');
-  runScript(ctx, scripts.errorCatalog, 'error_catalog.js');
-  runScript(ctx, scripts.bootstrapFallback, 'bootstrap_fallback.js');
+  runShellScript(ctx, 'shell_contract_data.js');
+  runShellScript(ctx, 'error_catalog.js');
+  runShellScript(ctx, 'bootstrap_fallback.js');
 
   const contract = sandbox.__mathExplorerContract;
   const catalog = sandbox.__mathExplorerErrors;
@@ -236,8 +240,8 @@ function runScript(ctx, code, filename) {
 // 2. Standalone bootstrap_fallback.js (when error_catalog.js fails to load)
 {
   const { ctx, sandbox } = createBrowserSandbox();
-  runScript(ctx, scripts.contractData, 'shell_contract_data.js');
-  runScript(ctx, scripts.bootstrapFallback, 'bootstrap_fallback.js');
+  runShellScript(ctx, 'shell_contract_data.js');
+  runShellScript(ctx, 'bootstrap_fallback.js');
 
   const fallback = sandbox.__mathExplorerBootstrapFallback;
   assert.equal(sandbox.__mathExplorerErrors, undefined, 'error_catalog.js must be absent in standalone test');
@@ -285,8 +289,8 @@ function runScript(ctx, code, filename) {
     [contractJson.storage_keys.boot_sentinel]: JSON.stringify({ stage: 'wasm_init', ts: 1 }),
   });
 
-  runScript(ctx, scripts.contractData, 'shell_contract_data.js');
-  runScript(ctx, scripts.shellStorage, 'shell_storage.js');
+  runShellScript(ctx, 'shell_contract_data.js');
+  runShellScript(ctx, 'shell_storage.js');
 
   const storage = sandbox.__mathExplorerShell;
   assert.ok(storage, 'window.__mathExplorerShell must be defined');
@@ -322,8 +326,8 @@ function runScript(ctx, code, filename) {
   sandbox.matchMedia = (q) => ({
     matches: q === '(forced-colors: active)' || q === '(prefers-color-scheme: light)',
   });
-  runScript(ctx, scripts.contractData, 'shell_contract_data.js');
-  runScript(ctx, scripts.shellStorage, 'shell_storage.js');
+  runShellScript(ctx, 'shell_contract_data.js');
+  runShellScript(ctx, 'shell_storage.js');
 
   const storage = sandbox.__mathExplorerShell;
   storage.syncShellThemeFromStorage();
@@ -349,7 +353,7 @@ function runScript(ctx, code, filename) {
   elementsById.set('canvas_host', host);
   sandbox.document.activeElement = canvas;
 
-  runScript(ctx, scripts.webglRecoveryUi, 'webgl_recovery_ui.js');
+  runShellScript(ctx, 'webgl_recovery_ui.js');
   const recoveryUi = sandbox.__mathExplorerRecoveryUi;
   assert.ok(recoveryUi, 'window.__mathExplorerRecoveryUi must be defined');
 
@@ -389,8 +393,8 @@ function runScript(ctx, code, filename) {
     [contractJson.storage_keys.boot_sentinel]: JSON.stringify({ stage: 'wasm_init', ts: 1 }),
   });
 
-  runScript(ctx, scripts.contractData, 'shell_contract_data.js');
-  runScript(ctx, scripts.shellStorage, 'shell_storage.js');
+  runShellScript(ctx, 'shell_contract_data.js');
+  runShellScript(ctx, 'shell_storage.js');
 
   const storage = sandbox.__mathExplorerShell;
   assert.ok(storage.checkAndQuarantineAbortedBoot(), 'Aborted boot must enter Safe Mode');
@@ -437,6 +441,11 @@ function runScript(ctx, code, filename) {
 }
 
 // 7. Service Worker (sw.js) immediate header streaming, async cache.put, and captive-portal defense
-await runServiceWorkerAndBootstrapStreamTests({ scripts, createBrowserSandbox, runScript });
+await runServiceWorkerAndBootstrapStreamTests({
+  scriptsByFile,
+  contractJson,
+  createBrowserSandbox,
+  runScript,
+});
 
 console.log('[PASS] test_web_shell_contract.mjs: all 14 traps, network default parity, standalone fallback, copy lookup, theme sync, Safe Mode quarantine, Shadow DOM inertness, and SW streaming/cache-guard contracts verified.');

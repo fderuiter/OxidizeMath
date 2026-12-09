@@ -54,7 +54,7 @@ pub(crate) fn record_self_synced_fragment(fragment: &str) {
     });
 }
 
-#[cfg(any(test, target_arch = "wasm32"))]
+#[cfg(any(test, feature = "test-support", target_arch = "wasm32"))]
 fn enqueue_external_navigation(hash: String, search: String) {
     let normalized_hash = normalize_hash_fragment(&hash);
     let maybe_ctx = HISTORY_BRIDGE.with(|cell| {
@@ -83,13 +83,13 @@ pub fn drain_pending_browser_navigations() -> Vec<(String, String)> {
 }
 
 /// Enqueues a simulated browser `hashchange` / `popstate` navigation in tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn enqueue_browser_navigation_for_test(hash: &str, search: &str) {
     enqueue_external_navigation(hash.to_string(), search.to_string());
 }
 
 /// Resets queued navigations and self-sync echo tracking between tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn reset_history_bridge_for_test() {
     HISTORY_BRIDGE.with(|cell| {
         let mut state = cell.borrow_mut();

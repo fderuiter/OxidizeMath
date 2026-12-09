@@ -95,7 +95,7 @@ pub struct SirTool {
     pub(crate) display_i: std::sync::Arc<Vec<PlotPoint>>,
     pub(crate) display_r: std::sync::Arc<Vec<PlotPoint>>,
 
-    pub(crate) snapshot_manager: TraceSnapshotManager,
+    pub snapshot_manager: TraceSnapshotManager,
     pub(super) sensitivity_engine: crate::sensitivity::SensitivityEngine,
     pub(super) last_param_summary: String,
     revision: u64,
@@ -383,7 +383,7 @@ impl InteractiveTool for SirTool {
                 self.render_sir_readouts_and_atlas(ui);
                 self.render_counterfactual_bar(ui);
                 ui.separator();
-                let net_trace = crate::app::data_bus::read_epidemic_trace(ui.ctx());
+                let net_trace = crate::app::bus::read_epidemic_trace(ui.ctx());
                 metrics::render_simulation_plot(ui, self, net_trace.as_deref());
                 ui.add_space(6.0);
                 self.render_snapshot_bar(ui);

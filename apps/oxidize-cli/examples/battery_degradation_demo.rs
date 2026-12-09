@@ -1,4 +1,5 @@
 //! Example target for coupled electrochemical battery degradation, CSV calibration, and duty lifetimes.
+mod common;
 // [cite:battery_degradation]
 
 use oxidizemath::applied::battery_degradation::{
@@ -7,6 +8,7 @@ use oxidizemath::applied::battery_degradation::{
 };
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     let dod = DepthOfDischarge::new_clamped(60.0);
 
     // 1. Standard isothermal power-law baseline
@@ -51,5 +53,9 @@ fn main() {
     println!(
         "Duty Warranty Milestones: 80% SOH = {:.2} yr ({:.0} cyc), 70% SOH = {:.2} yr ({:.0} cyc)",
         summary.years_to_80, summary.cycles_to_80, summary.years_to_70, summary.cycles_to_70
+    );
+    io.finish(
+        "battery_degradation_demo",
+        serde_json::json!({ "status": "ok" }),
     );
 }

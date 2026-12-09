@@ -12,17 +12,18 @@ mod bib;
 
 pub(crate) use bib::resolve_citation_reference_links;
 
-/// Staged academic paper PDF and `.tex` source URLs resolved for a tool or domain.
+/// Staged academic paper Interactive HTML, PDF, and `.tex` source URLs resolved for a tool or domain.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ResolvedPaperLink {
+pub struct ResolvedPaperLink {
     pub paper_name: String,
+    pub html_url: Option<String>,
     pub pdf_url: Option<String>,
     pub tex_url: Option<String>,
 }
 
 /// External DOI, arXiv, or web reference link matched from a tool citation.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ExternalCitationLink {
+pub struct ExternalCitationLink {
     pub label: String,
     pub url: String,
 }
@@ -112,7 +113,7 @@ fn match_tex_papers(
 }
 
 /// Resolves hosted PDF and `.tex` links for `(tool_id, domain)` against `traceability_manifest.json`.
-pub(crate) fn resolve_portal_paper_links(tool_id: &str, domain: &str) -> Vec<ResolvedPaperLink> {
+pub fn resolve_portal_paper_links(tool_id: &str, domain: &str) -> Vec<ResolvedPaperLink> {
     let Ok(report) = embedded_traceability_report() else {
         return Vec::new();
     };
@@ -131,13 +132,17 @@ pub(crate) fn resolve_portal_paper_links(tool_id: &str, domain: &str) -> Vec<Res
         .chain(secondary)
         .filter(|name| seen.insert(name.clone()))
         .filter_map(|paper_name| {
+            let html_url = TraceabilityTab::paper_html_url(&paper_name);
             let pdf_url = TraceabilityTab::paper_url(&paper_name);
             let tex_url = paper_tex_url(&paper_name);
-            (pdf_url.is_some() || tex_url.is_some()).then_some(ResolvedPaperLink {
-                paper_name,
-                pdf_url,
-                tex_url,
-            })
+            (html_url.is_some() || pdf_url.is_some() || tex_url.is_some()).then_some(
+                ResolvedPaperLink {
+                    paper_name,
+                    html_url,
+                    pdf_url,
+                    tex_url,
+                },
+            )
         })
         .collect()
 }
@@ -173,6 +178,7 @@ pub(crate) fn render_portal_links_for_framework(
         let pdf_label = format!("📄 View PDF ({stem}.pdf)");
         render_paper_links(
             ui,
+            paper.html_url.as_deref(),
             paper.pdf_url.as_deref(),
             paper.tex_url.as_deref(),
             &pdf_label,

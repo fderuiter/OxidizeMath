@@ -14,7 +14,6 @@ pub mod state;
 pub mod tool;
 pub mod ui;
 
-#[cfg(test)]
 pub use tool::OpticsWaveTool;
 
 /// Static-inventory Physics tab for 2D FDTD wave propagation, ray caustics, and optical sensing.

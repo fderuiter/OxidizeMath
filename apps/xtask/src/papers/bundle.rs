@@ -2,8 +2,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, exit};
 
-pub(super) fn parse_compile_papers_args(args: &[String]) -> Result<Option<PathBuf>, String> {
-    let mut cert_path: Option<PathBuf> = None;
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct CompilePapersOptions {
+    pub cert_path: Option<PathBuf>,
+    pub html_only: bool,
+}
+
+pub(super) fn parse_compile_papers_args(args: &[String]) -> Result<CompilePapersOptions, String> {
+    let mut opts = CompilePapersOptions::default();
     let mut idx = 0;
     while idx < args.len() {
         let arg = args[idx].as_str();
@@ -11,21 +17,24 @@ pub(super) fn parse_compile_papers_args(args: &[String]) -> Result<Option<PathBu
             let Some(val) = args.get(idx + 1) else {
                 return Err("`--cert-path` requires a file path argument".to_string());
             };
-            cert_path = Some(PathBuf::from(val));
+            opts.cert_path = Some(PathBuf::from(val));
             idx += 2;
         } else if let Some(val) = arg.strip_prefix("--cert-path=") {
             if val.is_empty() {
                 return Err("`--cert-path=` requires a non-empty file path".to_string());
             }
-            cert_path = Some(PathBuf::from(val));
+            opts.cert_path = Some(PathBuf::from(val));
+            idx += 1;
+        } else if arg == "--html-only" {
+            opts.html_only = true;
             idx += 1;
         } else {
             return Err(format!(
-                "Unknown compile-papers argument: `{arg}` (expected `--cert-path <path>`)"
+                "Unknown compile-papers argument: `{arg}` (expected `--cert-path <path>` or `--html-only`)"
             ));
         }
     }
-    Ok(cert_path)
+    Ok(opts)
 }
 
 pub(super) fn is_safe_bundle_filename(name: &str) -> bool {
@@ -34,6 +43,13 @@ pub(super) fn is_safe_bundle_filename(name: &str) -> bool {
             || name == "Verification_Certificate.json"
             || name == "index.html")
         && name != "SHA256SUMS"
+}
+
+fn is_safe_html_bundle_filename(name: &str) -> bool {
+    !name.starts_with('-')
+        && !name.contains('/')
+        && !name.contains('\\')
+        && (name.ends_with(".html") || name == "paper-embed.js")
 }
 
 pub(super) fn collect_bundle_artifacts(output_dir: &Path) -> Vec<String> {
@@ -47,6 +63,18 @@ pub(super) fn collect_bundle_artifacts(output_dir: &Path) -> Vec<String> {
         }
         if is_safe_bundle_filename(&name) {
             artifacts.push(name);
+        }
+    }
+    let html_dir = output_dir.join("html");
+    if html_dir.is_dir()
+        && super::reject_if_symlink(&html_dir).is_ok()
+        && let Ok(html_entries) = fs::read_dir(&html_dir)
+    {
+        for entry in html_entries.filter_map(|e| e.ok()) {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if is_safe_html_bundle_filename(&name) {
+                artifacts.push(format!("html/{name}"));
+            }
         }
     }
     artifacts.sort();
@@ -229,20 +257,33 @@ mod tests {
 
     #[test]
     fn test_parse_compile_papers_args_and_explicit_cert_staging() {
-        assert_eq!(parse_compile_papers_args(&[]).unwrap(), None);
+        assert_eq!(
+            parse_compile_papers_args(&[]).unwrap(),
+            CompilePapersOptions::default()
+        );
         assert_eq!(
             parse_compile_papers_args(&[
                 "--cert-path".to_string(),
                 "target/verification/Verification_Certificate.json".to_string()
             ])
             .unwrap(),
-            Some(std::path::PathBuf::from(
-                "target/verification/Verification_Certificate.json"
-            ))
+            CompilePapersOptions {
+                cert_path: Some(std::path::PathBuf::from(
+                    "target/verification/Verification_Certificate.json"
+                )),
+                html_only: false,
+            }
         );
         assert_eq!(
-            parse_compile_papers_args(&["--cert-path=custom/cert.json".to_string()]).unwrap(),
-            Some(std::path::PathBuf::from("custom/cert.json"))
+            parse_compile_papers_args(&[
+                "--cert-path=custom/cert.json".to_string(),
+                "--html-only".to_string(),
+            ])
+            .unwrap(),
+            CompilePapersOptions {
+                cert_path: Some(std::path::PathBuf::from("custom/cert.json")),
+                html_only: true,
+            }
         );
         assert!(parse_compile_papers_args(&["--cert-path".to_string()]).is_err());
         assert!(parse_compile_papers_args(&["--cert-path=".to_string()]).is_err());

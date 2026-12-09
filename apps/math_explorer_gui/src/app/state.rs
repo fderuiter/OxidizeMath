@@ -153,11 +153,11 @@ pub struct AppState {
     pub compare_sync: ComparisonSyncConfig,
     #[serde(
         default,
-        skip_serializing_if = "super::data_bus::WorkspaceDataBus::is_empty"
+        skip_serializing_if = "super::bus::WorkspaceDataBusSnapshot::is_empty"
     )]
-    pub data_bus: super::data_bus::WorkspaceDataBus,
+    pub data_bus: super::bus::WorkspaceDataBusSnapshot,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub pipeline_links: Vec<super::dataflow_bus::PaneLink>,
+    pub pipeline_links: Vec<super::bus::PaneLink>,
 }
 
 impl Default for AppState {
@@ -184,7 +184,7 @@ impl Default for AppState {
             focused_pane: 0,
             pane_tab_states: Vec::new(),
             compare_sync: ComparisonSyncConfig::default(),
-            data_bus: super::data_bus::WorkspaceDataBus::default(),
+            data_bus: super::bus::WorkspaceDataBusSnapshot::default(),
             pipeline_links: Vec::new(),
         }
     }
@@ -258,7 +258,7 @@ impl AppState {
             focused_pane: app.active_focused_pane(),
             pane_tab_states: app.extract_pane_tab_states(),
             compare_sync: app.layout.compare_sync,
-            data_bus: app.buses.data_bus.clone(),
+            data_bus: app.buses.workspace_bus.snapshot_data_bus(),
             pipeline_links: if viewport_layout == ViewportLayout::Single {
                 Vec::new()
             } else {
@@ -306,7 +306,9 @@ impl AppState {
         );
         app.viewport_layout = self.viewport_layout;
         app.layout.compare_sync = self.compare_sync;
-        app.buses.data_bus = self.data_bus.clone();
+        app.buses
+            .workspace_bus
+            .restore_data_bus(self.data_bus.clone());
 
         if app.viewport_layout == ViewportLayout::Single
             && app.layout.split_layout_mode != SplitLayoutMode::Single

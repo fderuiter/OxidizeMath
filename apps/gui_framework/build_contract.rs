@@ -3,6 +3,7 @@
 
 use crate::build_stage::write_if_changed;
 use serde_json::Value;
+use std::collections::HashSet;
 use std::env;
 use std::fmt::Write as _;
 use std::fs;
@@ -11,6 +12,7 @@ use std::path::{Path, PathBuf};
 const CONTRACT_JSON_FILE: &str = "../math_explorer_gui/web_shell_contract.json";
 const CONTRACT_RS_FILE: &str = "web_shell_contract.rs";
 const CONTRACT_JS_FILE: &str = "shell_contract_data.js";
+const DIGEST_FILES_TXT: &str = "shell_digest_files.txt";
 
 const REQUIRED_CATEGORIES: &[&str] = &[
     "network",
@@ -86,21 +88,81 @@ fn validate_contract(root: &Value) {
     let _ = req_obj(root, "dom_ids");
     let _ = req_obj(root, "storage_keys");
     let _ = req_obj(root, "themes");
-    let _ = req_obj(root, "shell_paths");
+    let _ = req_obj(root, "globals");
+    validate_shell_paths(root);
+}
+
+fn verify_shell_source_exists(raw_path: &str, key: &str) {
+    let rel = raw_path.strip_prefix("./").unwrap_or(raw_path);
+    if matches!(
+        rel,
+        "" | "shell_contract_data.js" | "math_explorer_gui.js" | "math_explorer_gui_bg.wasm"
+    ) {
+        return;
+    }
+    let gui_dir = Path::new(CONTRACT_JSON_FILE)
+        .parent()
+        .unwrap_or_else(|| Path::new("../math_explorer_gui"));
+    let exists = if rel == "favicon.ico" {
+        gui_dir.join("icons/icon.ico").is_file()
+    } else {
+        gui_dir.join(rel).is_file() || gui_dir.join("icons").join(rel).is_file()
+    };
+    assert!(
+        exists,
+        "{CONTRACT_JSON_FILE}: shell_paths.{key} references missing source file '{raw_path}'"
+    );
+}
+
+fn validate_shell_paths(root: &Value) {
+    let shell_paths = root
+        .get("shell_paths")
+        .filter(|v| v.is_object())
+        .unwrap_or_else(|| panic!("{CONTRACT_JSON_FILE}: missing object field 'shell_paths'"));
+    let _ = req_str(shell_paths, "sw_cache_prefix");
+
+    for (key, require_dot_slash) in [
+        ("stylesheets", false),
+        ("deferred_scripts", false),
+        ("module_scripts", false),
+        ("startup_assets", false),
+        ("core_sw_paths", true),
+        ("optional_sw_paths", true),
+    ] {
+        let entries = req_str_array(shell_paths, key);
+        assert!(
+            !entries.is_empty(),
+            "{CONTRACT_JSON_FILE}: shell_paths.{key} must not be empty"
+        );
+        let mut seen = HashSet::new();
+        for entry in entries {
+            assert!(
+                seen.insert(entry),
+                "{CONTRACT_JSON_FILE}: duplicate entry '{entry}' in shell_paths.{key}"
+            );
+            if require_dot_slash {
+                assert!(
+                    entry.starts_with("./"),
+                    "{CONTRACT_JSON_FILE}: shell_paths.{key} entry '{entry}' must start with './'"
+                );
+            }
+            verify_shell_source_exists(entry, key);
+        }
+    }
 }
 
 fn push_str_const(out: &mut String, cfg_attr: Option<&str>, name: &str, value: &str) {
     if let Some(attr) = cfg_attr {
         let _ = writeln!(out, "{attr}");
     }
-    let _ = writeln!(out, "pub(crate) const {name}: &str = {value:?};");
+    let _ = writeln!(out, "pub const {name}: &str = {value:?};");
 }
 
 fn push_str_slice_const(out: &mut String, cfg_attr: Option<&str>, name: &str, values: &[&str]) {
     if let Some(attr) = cfg_attr {
         let _ = writeln!(out, "{attr}");
     }
-    let _ = writeln!(out, "pub(crate) const {name}: &[&str] = &[");
+    let _ = writeln!(out, "pub const {name}: &[&str] = &[");
     for v in values {
         let _ = writeln!(out, "    {v:?},");
     }
@@ -111,7 +173,7 @@ fn emit_theme_and_trap_consts(out: &mut String, root: &Value) {
     let traps = req_str_array(root, "runtime_trap_tokens");
     push_str_slice_const(
         out,
-        Some("#[cfg(any(target_arch = \"wasm32\", test))]"),
+        Some("#[cfg(any(target_arch = \"wasm32\", test, feature = \"test-support\"))]"),
         "RUNTIME_TRAP_TOKENS",
         &traps,
     );
@@ -147,7 +209,7 @@ fn emit_theme_and_trap_consts(out: &mut String, root: &Value) {
 
 fn emit_dom_id_consts(out: &mut String, root: &Value) {
     const WASM_ONLY: Option<&str> = Some("#[cfg(target_arch = \"wasm32\")]");
-    const WASM_OR_TEST: Option<&str> = Some("#[cfg(any(target_arch = \"wasm32\", test))]");
+    const WASM_OR_TEST: Option<&str> = Some("#[cfg(any(target_arch = \"wasm32\", test, feature = \"test-support\"))]");
 
     let dom = root.get("dom_ids").expect("dom_ids");
     for (const_name, field) in [
@@ -177,6 +239,7 @@ fn emit_dom_id_consts(out: &mut String, root: &Value) {
         push_str_const(out, WASM_ONLY, const_name, req_str(dom, field));
     }
     for (const_name, field) in [
+        ("DOM_ID_CANVAS_HOST", "canvas_host"),
         ("DOM_ID_ARIA_LIVE_POLITE", "aria_live_polite"),
         ("DOM_ID_ARIA_LIVE_POLITE_SLOT_0", "aria_live_polite_slot_0"),
         ("DOM_ID_ARIA_LIVE_POLITE_SLOT_1", "aria_live_polite_slot_1"),
@@ -196,6 +259,8 @@ fn emit_dom_id_consts(out: &mut String, root: &Value) {
 
 fn emit_storage_global_and_status_consts(out: &mut String, root: &Value) {
     const WASM_ONLY: Option<&str> = Some("#[cfg(target_arch = \"wasm32\")]");
+    const WASM_OR_TEST: Option<&str> = Some("#[cfg(any(target_arch = \"wasm32\", test, feature = \"test-support\"))]");
+    const TEST_ONLY: Option<&str> = Some("#[cfg(any(test, feature = \"test-support\"))]");
 
     let storage = root.get("storage_keys").expect("storage_keys");
     push_str_const(
@@ -206,13 +271,18 @@ fn emit_storage_global_and_status_consts(out: &mut String, root: &Value) {
     );
 
     let globals = root.get("globals").expect("globals");
-    push_str_const(out, WASM_ONLY, "GLOBAL_BOOT_API", req_str(globals, "boot"));
-    push_str_const(
-        out,
-        WASM_ONLY,
-        "GLOBAL_WASM_BINDINGS",
-        req_str(globals, "wasm_bindings"),
-    );
+    for (const_name, field, cfg) in [
+        ("GLOBAL_BOOT_API", "boot", WASM_OR_TEST),
+        ("GLOBAL_WASM_BINDINGS", "wasm_bindings", WASM_OR_TEST),
+        ("GLOBAL_CONTRACT", "contract", TEST_ONLY),
+        ("GLOBAL_SHELL", "shell", TEST_ONLY),
+        ("GLOBAL_ERRORS", "errors", TEST_ONLY),
+        ("GLOBAL_RECOVERY_UI", "recovery_ui", TEST_ONLY),
+        ("GLOBAL_BOOTSTRAP_FALLBACK", "bootstrap_fallback", TEST_ONLY),
+        ("GLOBAL_BOOTSTRAP_STREAM", "bootstrap_stream", TEST_ONLY),
+    ] {
+        push_str_const(out, cfg, const_name, req_str(globals, field));
+    }
 
     let webgl_msgs = root
         .get("webgl_status_messages")
@@ -228,6 +298,28 @@ fn emit_storage_global_and_status_consts(out: &mut String, root: &Value) {
         WASM_ONLY,
         "WEBGL_RESTORED_STATUS_MSG",
         req_str(webgl_msgs, "restored"),
+    );
+}
+
+fn emit_shell_path_consts(out: &mut String, root: &Value) {
+    const TEST_ONLY: Option<&str> = Some("#[cfg(any(test, feature = \"test-support\"))]");
+    let shell_paths = root.get("shell_paths").expect("shell_paths");
+    for (const_name, key) in [
+        ("SHELL_STYLESHEETS", "stylesheets"),
+        ("SHELL_DEFERRED_SCRIPTS", "deferred_scripts"),
+        ("SHELL_MODULE_SCRIPTS", "module_scripts"),
+        ("SHELL_STARTUP_ASSETS", "startup_assets"),
+        ("SHELL_CORE_SW_PATHS", "core_sw_paths"),
+        ("SHELL_OPTIONAL_SW_PATHS", "optional_sw_paths"),
+    ] {
+        let entries = req_str_array(shell_paths, key);
+        push_str_slice_const(out, TEST_ONLY, const_name, &entries);
+    }
+    push_str_const(
+        out,
+        TEST_ONLY,
+        "SHELL_SW_CACHE_PREFIX",
+        req_str(shell_paths, "sw_cache_prefix"),
     );
 }
 
@@ -279,6 +371,7 @@ fn generate_rust_module(root: &Value) -> String {
     emit_theme_and_trap_consts(&mut out, root);
     emit_dom_id_consts(&mut out, root);
     emit_storage_global_and_status_consts(&mut out, root);
+    emit_shell_path_consts(&mut out, root);
     emit_category_copy_consts(&mut out, root);
     out
 }
@@ -289,34 +382,58 @@ fn generate_js_contract_script(root: &Value) -> String {
     format!(
         "// Auto-generated from apps/math_explorer_gui/web_shell_contract.json by build_contract.rs.\n\
          'use strict';\n\
-         window.__mathExplorerContract = Object.freeze({compact_json});\n"
+         globalThis.__mathExplorerContract = Object.freeze({compact_json});\n"
     )
 }
 
-fn mirror_js_to_target_dirs(out_dir: &Path, rel_ws_root: &Path, js_bytes: &[u8]) {
+fn generate_shell_digest_files(root: &Value) -> String {
+    let shell_paths = root.get("shell_paths").expect("shell_paths");
+    let mut out = String::new();
+    for entry in req_str_array(shell_paths, "core_sw_paths") {
+        let rel = entry.strip_prefix("./").unwrap_or(entry);
+        if !rel.is_empty() && rel != "sw.js" {
+            let _ = writeln!(out, "{rel}");
+        }
+    }
+    for entry in req_str_array(shell_paths, "optional_sw_paths") {
+        let rel = entry.strip_prefix("./").unwrap_or(entry);
+        if !rel.is_empty() {
+            let _ = writeln!(out, "{rel}");
+        }
+    }
+    out
+}
+
+fn mirror_artifact_to_target_dirs(
+    out_dir: &Path,
+    rel_ws_root: &Path,
+    filename: &str,
+    bytes: &[u8],
+) {
     if let Some(profile_dir) = out_dir
         .ancestors()
         .find(|p| p.file_name().and_then(|n| n.to_str()) == Some("build"))
         .and_then(Path::parent)
     {
-        write_if_changed(&profile_dir.join(CONTRACT_JS_FILE), js_bytes);
+        write_if_changed(&profile_dir.join(filename), bytes);
         if let Some(parent_target) = profile_dir.parent() {
-            write_if_changed(&parent_target.join(CONTRACT_JS_FILE), js_bytes);
+            write_if_changed(&parent_target.join(filename), bytes);
         }
     }
     let ws_target = rel_ws_root.join("target");
     if let Some(custom_target) = env::var_os("CARGO_TARGET_DIR") {
         let target_path = PathBuf::from(custom_target);
         if target_path.is_dir() {
-            write_if_changed(&target_path.join(CONTRACT_JS_FILE), js_bytes);
+            write_if_changed(&target_path.join(filename), bytes);
         }
     } else if ws_target.is_dir() {
-        write_if_changed(&ws_target.join(CONTRACT_JS_FILE), js_bytes);
+        write_if_changed(&ws_target.join(filename), bytes);
     }
 }
 
 /// Validates `web_shell_contract.json`, emits `OUT_DIR/web_shell_contract.rs`,
-/// and stages `shell_contract_data.js` into `OUT_DIR` and Cargo target directories.
+/// and stages `shell_contract_data.js` and `shell_digest_files.txt` into
+/// `OUT_DIR` and Cargo target directories.
 pub fn stage_web_shell_contract(out_dir: &Path, rel_ws_root: &Path) {
     println!("cargo:rerun-if-changed=build_contract.rs");
     println!("cargo:rerun-if-changed={CONTRACT_JSON_FILE}");
@@ -332,5 +449,14 @@ pub fn stage_web_shell_contract(out_dir: &Path, rel_ws_root: &Path) {
 
     let js_src = generate_js_contract_script(&root);
     write_if_changed(&out_dir.join(CONTRACT_JS_FILE), js_src.as_bytes());
-    mirror_js_to_target_dirs(out_dir, rel_ws_root, js_src.as_bytes());
+    mirror_artifact_to_target_dirs(out_dir, rel_ws_root, CONTRACT_JS_FILE, js_src.as_bytes());
+
+    let digest_files = generate_shell_digest_files(&root);
+    write_if_changed(&out_dir.join(DIGEST_FILES_TXT), digest_files.as_bytes());
+    mirror_artifact_to_target_dirs(
+        out_dir,
+        rel_ws_root,
+        DIGEST_FILES_TXT,
+        digest_files.as_bytes(),
+    );
 }

@@ -46,7 +46,7 @@ pub struct MorphogenesisTool {
     pub(crate) stepped_pixels: Option<(usize, usize, Vec<egui::Color32>)>,
     pub(crate) step_runner: Option<MorphogenesisKineticsRunner>,
     pub(crate) local_runner: MorphogenesisKineticsRunner,
-    pub(crate) pending_initial_start: bool,
+    pub pending_initial_start: bool,
     pub(crate) has_rendered: bool,
     pub(crate) last_theme_mode: Option<ThemeMode>,
     pub(crate) brush_state: crate::framework::RasterBrushState,

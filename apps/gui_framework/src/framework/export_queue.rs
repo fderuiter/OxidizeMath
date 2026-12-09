@@ -323,20 +323,20 @@ impl SimulationFramework {
         }
     }
 
-    pub(crate) fn export_datasets_with_fallback(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+    pub fn export_datasets_with_fallback(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         super::export_dataset::export_datasets_with_fallback(self)
     }
 
-    pub(crate) fn export_datasets_3d_with_fallback(&self) -> Vec<(String, Vec<[f64; 3]>)> {
+    pub fn export_datasets_3d_with_fallback(&self) -> Vec<(String, Vec<[f64; 3]>)> {
         super::export_dataset::export_datasets_3d_with_fallback(self)
     }
 
-    #[cfg(test)]
-    pub(crate) fn active_gif_progress(&self) -> Option<(usize, usize)> {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn active_gif_progress(&self) -> Option<(usize, usize)> {
         super::export_gif_job::active_gif_progress(self)
     }
-    #[cfg(test)]
-    pub(crate) fn cancel_active_gif_export(&mut self, user_initiated: bool) -> bool {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn cancel_active_gif_export(&mut self, user_initiated: bool) -> bool {
         super::export_gif_job::cancel_active_gif_export(self, user_initiated)
     }
     pub fn queue_shader_clipboard_export(&mut self, format: ExportFormat) {

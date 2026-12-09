@@ -2,10 +2,10 @@
 
 use crate::framework::InteractiveToolExt;
 use super::*;
-use crate::app::data_bus::{
-    publish_shared_graph, read_epidemic_trace, read_pane_sync_meta, write_pane_sync_meta,
-    SharedGraph, SharedNode, MAX_EPIDEMIC_NODE_BUDGET, MAX_GAME_NODE_BUDGET, MAX_HH_NEURON_BUDGET,
-    MAX_SPIN_NODE_BUDGET,
+use crate::app::bus::ui::{read_pane_sync_meta, write_pane_sync_meta};
+use crate::app::bus::{
+    publish_shared_graph, read_epidemic_trace, SharedGraphSnapshot, SharedNode,
+    MAX_EPIDEMIC_NODE_BUDGET, MAX_GAME_NODE_BUDGET, MAX_HH_NEURON_BUDGET, MAX_SPIN_NODE_BUDGET,
 };
 use crate::framework::InteractiveTool;
 use crate::tabs::epidemiology::network_propagation::NetworkPropagationTool;
@@ -37,7 +37,7 @@ fn run_app_frame(app: &mut MathExplorerApp, ctx: &egui::Context, frame: &mut efr
     let _ = ctx.run(raw, |c| app.update(c, frame));
 }
 
-fn make_signed_test_graph(revision: u64, num_nodes: usize) -> SharedGraph {
+fn make_signed_test_graph(revision: u64, num_nodes: usize) -> SharedGraphSnapshot {
     let nodes = (0..num_nodes)
         .map(|i| {
             let frac = i as f32 / (num_nodes.max(2) - 1) as f32;
@@ -55,11 +55,7 @@ fn make_signed_test_graph(revision: u64, num_nodes: usize) -> SharedGraph {
     if num_nodes >= 3 {
         edges.push((0, 2, -1.0));
     }
-    SharedGraph {
-        revision,
-        nodes,
-        edges,
-    }
+    SharedGraphSnapshot::from_nodes_and_edges(revision, nodes, edges)
 }
 
 #[test]
@@ -139,8 +135,8 @@ fn test_quad_grid_and_split_layouts_propagate_reverse_pane_order() {
 
     run_app_frame(&mut app, &ctx, &mut frame);
     assert!(
-        app.buses.data_bus.graph_revision() >= 1,
-        "Publisher in Pane 3 of QuadGrid must commit SharedGraph to MathExplorerApp.data_bus"
+        app.buses.workspace_bus.graph_revision() >= 1,
+        "Publisher in Pane 3 of QuadGrid must commit SharedGraphSnapshot to MathExplorerApp.workspace_bus"
     );
 
     for layout in [
@@ -151,25 +147,25 @@ fn test_quad_grid_and_split_layouts_propagate_reverse_pane_order() {
         app.set_layout(layout);
         run_app_frame(&mut app, &ctx, &mut frame);
     }
-    let rev_before = app.buses.data_bus.graph_revision();
+    let rev_before = app.buses.workspace_bus.graph_revision();
     run_app_frame(&mut app, &ctx, &mut frame);
-    assert_eq!(app.buses.data_bus.graph_revision(), rev_before);
+    assert_eq!(app.buses.workspace_bus.graph_revision(), rev_before);
 }
 
 #[test]
 fn test_network_propagation_heterogeneous_r0_and_sir_overlay() {
     let ctx = egui::Context::default();
     // Star graph K_{1,4}: hub degree 4, four leaves degree 1 -> <k> = 8/5 = 1.6, <k^2> = 20/5 = 4.0, Var(k) = 1.44
-    let star = SharedGraph {
-        revision: 3,
-        nodes: (0..5)
+    let star = SharedGraphSnapshot::from_nodes_and_edges(
+        3,
+        (0..5)
             .map(|id| SharedNode {
                 id,
                 norm_pos: [0.5_f32, 0.5_f32],
             })
             .collect(),
-        edges: vec![(0, 1, 1.0), (0, 2, 1.0), (0, 3, 1.0), (0, 4, 1.0)],
-    };
+        vec![(0, 1, 1.0), (0, 2, 1.0), (0, 3, 1.0), (0, 4, 1.0)],
+    );
     let _ = publish_shared_graph(&ctx, star);
 
     let mut net_prop = NetworkPropagationTool::default();
@@ -244,7 +240,9 @@ fn test_mws_envelope_roundtrip_and_tamper_rejection() {
     let gt_idx = find_tab_index(&app, "Graph Theory");
     app.set_layout(ViewportLayout::SplitHorizontal);
     app.set_pane_tab(1, gt_idx);
-    app.buses.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(9, 6)));
+    app.buses
+        .workspace_bus
+        .set_shared_graph(Some(std::sync::Arc::new(make_signed_test_graph(9, 6))));
 
     let pane1_tool = app
         .pane_tab_mut(1)
@@ -269,16 +267,15 @@ fn test_mws_envelope_roundtrip_and_tamper_rejection() {
         restored_app.viewport_layout,
         ViewportLayout::SplitHorizontal
     );
-    assert_eq!(restored_app.buses.data_bus.graph_revision(), 9);
+    assert_eq!(restored_app.buses.workspace_bus.graph_revision(), 9);
     assert_eq!(
         restored_app
             .buses
-            .data_bus
-            .shared_graph
+            .workspace_bus
+            .latest_graph()
             .as_ref()
             .unwrap()
-            .nodes
-            .len(),
+            .node_count(),
         6
     );
     let restored_tool_json = restored_app
@@ -317,16 +314,16 @@ fn test_node_budget_clamps_emit_polite_banners_without_panicking() {
 
     assert_eq!(hh_viz.neuron_count(), MAX_HH_NEURON_BUDGET);
     let (clamped_epi, orig_epi) = huge.clamped_to_budget(MAX_EPIDEMIC_NODE_BUDGET);
-    assert_eq!(clamped_epi.nodes.len(), MAX_EPIDEMIC_NODE_BUDGET);
+    assert_eq!(clamped_epi.node_count(), MAX_EPIDEMIC_NODE_BUDGET);
     assert_eq!(orig_epi, Some(MAX_SPIN_NODE_BUDGET + 25));
     let (clamped_game, _) = huge.clamped_to_budget(MAX_GAME_NODE_BUDGET);
-    assert_eq!(clamped_game.nodes.len(), MAX_GAME_NODE_BUDGET);
+    assert_eq!(clamped_game.node_count(), MAX_GAME_NODE_BUDGET);
     assert!(ising.is_graph_spin_mode());
 }
 
 #[test]
 fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
-    use crate::app::data_bus::read_shared_graph;
+    use crate::app::bus::read_shared_graph;
     use crate::app::session::shortcuts::{request_workspace_redo, request_workspace_undo};
     use crate::app::ThemeMode;
     use eframe::App;
@@ -339,13 +336,15 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
     let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
     assert!(!app.can_undo());
 
-    app.buses.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(3, 5)));
+    app.buses
+        .workspace_bus
+        .set_shared_graph(Some(std::sync::Arc::new(make_signed_test_graph(3, 5))));
     let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
     assert!(app.can_undo());
     assert_eq!(
         read_shared_graph(&ctx).map(|g| g.revision),
         Some(3),
-        "SharedGraph must be projected onto egui::Context"
+        "SharedGraphSnapshot must be projected onto egui::Context"
     );
 
     app.theme = ThemeMode::HighContrast;
@@ -353,7 +352,7 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
         request_workspace_undo(c);
         app.update(c, &mut frame);
     });
-    assert!(app.buses.data_bus.shared_graph.is_none());
+    assert!(app.buses.workspace_bus.latest_graph().is_none());
     assert!(read_shared_graph(&ctx).is_none());
     assert_eq!(app.theme, ThemeMode::HighContrast);
     assert!(app.can_redo());
@@ -365,7 +364,7 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
         request_workspace_redo(c);
         app.update(c, &mut frame);
     });
-    assert_eq!(app.buses.data_bus.graph_revision(), 3);
+    assert_eq!(app.buses.workspace_bus.graph_revision(), 3);
     assert_eq!(read_shared_graph(&ctx).map(|g| g.revision), Some(3));
     assert_eq!(app.theme, ThemeMode::HighContrast);
 }
@@ -409,22 +408,24 @@ fn test_epidemiology_challenge_lock_isolates_topology_from_workspace_bus() {
 
 #[test]
 fn test_external_url_hydration_resets_stale_data_bus_and_undo_restores_it() {
-    use crate::app::data_bus::read_shared_graph;
+    use crate::app::bus::read_shared_graph;
 
     crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
-    app.buses.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(11, 5)));
-    crate::app::data_bus::sync_app_bus_before_viewport(&app, &ctx);
+    app.buses
+        .workspace_bus
+        .set_shared_graph(Some(std::sync::Arc::new(make_signed_test_graph(11, 5))));
+    crate::app::bus::project_frame_bus_context(&app, &ctx);
 
     app.apply_external_browser_navigation("#tab=solid-state&tool=IsingModelTool", "", &ctx);
     assert!(
-        app.buses.data_bus.is_empty() && read_shared_graph(&ctx).is_none(),
-        "External URL navigation must clear stale WorkspaceDataBus snapshots"
+        app.buses.workspace_bus.is_empty() && read_shared_graph(&ctx).is_none(),
+        "External URL navigation must clear stale WorkspaceBus snapshots"
     );
     assert!(app.can_undo());
     app.undo();
-    assert_eq!(app.buses.data_bus.graph_revision(), 11);
+    assert_eq!(app.buses.workspace_bus.graph_revision(), 11);
 }
 
 #[test]

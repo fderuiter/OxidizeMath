@@ -2,10 +2,7 @@
 
 use super::{focus, CURRENT_PANE_RECT_KEY};
 use crate::accessibility::{dismiss_widget_tooltip, AccessibleHoverText};
-use crate::app::dataflow_bus::{
-    commit_pane_outputs, compatible_stream_kind, stage_pane_inputs, tool_accepted_streams,
-    tool_produced_stream,
-};
+use crate::app::bus::{compatible_stream_kind, tool_accepted_streams, tool_produced_stream};
 use crate::app::{MathExplorerApp, SemanticPalette};
 use eframe::egui;
 
@@ -256,7 +253,7 @@ pub(super) fn render_pane_header(
     if let Some(new_idx) = tab_to_switch {
         app.select_pane_tab(ctx, pane_idx, new_idx);
     } else {
-        crate::app::data_bus::ui::render_pane_header_graph_sync(
+        crate::app::bus::ui::render_pane_header_graph_sync(
             &mut header_ui,
             ctx,
             pane_idx,
@@ -384,7 +381,7 @@ fn render_pipeline_menu_entries(
 fn render_pipeline_candidate_row(
     menu_ui: &mut egui::Ui,
     src_lbl: &str,
-    compat: Option<crate::app::dataflow_bus::DataflowStreamKind>,
+    compat: Option<crate::app::bus::DataflowStreamKind>,
     cyclic: bool,
     is_selected: bool,
     palette: SemanticPalette,
@@ -436,12 +433,6 @@ pub(super) fn render_pane_content(
             assigned_tab_idx,
         );
     });
-    stage_pane_inputs(
-        ctx,
-        pane_idx,
-        &app.buses.pipeline_dag,
-        &app.buses.dataflow_bus,
-    );
     crate::reflective_ui::slider::begin_pane_sweep_scope(ctx, pane_idx);
     egui_plot::clear_last_plot_datasets();
     focus::with_pane_scoped_input(ctx, pane_idx, || {
@@ -455,12 +446,6 @@ pub(super) fn render_pane_content(
     });
     egui_plot::clear_last_plot_datasets();
     crate::reflective_ui::slider::merge_pane_sweep_flags(ctx, pane_idx);
-    commit_pane_outputs(
-        ctx,
-        pane_idx,
-        &app.buses.pipeline_dag,
-        &mut app.buses.dataflow_bus,
-    );
     ctx.data_mut(|d| {
         d.remove::<usize>(egui::Id::new(focus::CURRENT_RENDERING_PANE_KEY));
         d.remove::<egui::Rect>(egui::Id::new(CURRENT_PANE_RECT_KEY));

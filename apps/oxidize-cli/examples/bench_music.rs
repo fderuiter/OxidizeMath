@@ -1,10 +1,12 @@
 //! Example target for bench music.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
+mod common;
 use oxidizemath::num_complex::Complex;
 use oxidizemath::physics::medical::radar_gating::super_resolution::MusicEstimator;
 use std::time::Instant;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     let samples = 64;
     let snapshots = 20;
     let targets = 2;
@@ -62,4 +64,5 @@ fn main() {
         "Average time per iteration: {:?}",
         duration / iterations as u32
     );
+    io.finish("bench_music", serde_json::json!({ "status": "ok" }));
 }

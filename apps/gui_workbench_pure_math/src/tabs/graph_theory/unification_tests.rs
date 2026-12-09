@@ -20,9 +20,9 @@ fn test_cross_tool_topology_handoff_editor_visualizer_metrics() {
     assert!(!editor.can_undo() && !editor.can_redo());
     editor.load_braess_preset(true);
     let shared = editor.export_shared_topology();
-    assert_eq!(shared.nodes.len(), 4);
-    assert_eq!(shared.edges.len(), 5);
-    assert!(shared.directed);
+    assert_eq!(shared.node_count(), 4);
+    assert_eq!(shared.snapshot.edges.len(), 5);
+    assert!(shared.directed());
 
     let mut visualizer = AlgorithmVisualizerTool::default();
     visualizer.apply_shared_topology(&shared);
@@ -53,7 +53,7 @@ fn test_graph_theory_tab_processes_pending_handoff() {
     queue_topology_handoff(&ctx, TopologyHandoffTarget::NetworkMetrics, topo.clone());
     tab.process_pending_handoff(&ctx);
 
-    assert_eq!(tab.shared_topology.nodes.len(), 4);
+    assert_eq!(tab.shared_topology.node_count(), 4);
     let active = tab
         .framework()
         .and_then(|fw| fw.active_tool.as_ref())
@@ -91,9 +91,9 @@ fn test_network_metrics_default_wheel_invariants_and_exports() {
 fn test_file_import_parsers_and_url_bounds_round_trip() {
     let dot_src = "digraph Net { 0 -> 1 [weight=4.0]; 0 -> 2 [weight=2.0]; 1 -> 2 [weight=3.0]; 1 -> 3 [weight=1.0]; 2 -> 3 [weight=5.0]; }";
     let topo = parse_topology_document("capacity.dot", dot_src).expect("parse dot");
-    assert!(topo.directed);
-    assert_eq!(topo.nodes.len(), 4);
-    assert_eq!(topo.edges.len(), 5);
+    assert!(topo.directed());
+    assert_eq!(topo.node_count(), 4);
+    assert_eq!(topo.snapshot.edges.len(), 5);
 
     let mut vis = AlgorithmVisualizerTool::default();
     vis.apply_shared_topology(&topo);
@@ -115,7 +115,7 @@ fn test_file_import_parsers_and_url_bounds_round_trip() {
 
     let json_doc = serde_json::to_string(&topo.to_compact_state()).expect("json");
     let from_json = parse_topology_document("custom.json", &json_doc).expect("parse json");
-    assert_eq!(from_json.edges.len(), 5);
+    assert_eq!(from_json.snapshot.edges.len(), 5);
 }
 
 #[test]
@@ -128,7 +128,7 @@ fn test_inhibitory_brush_signed_edges_handoff_without_hanging() {
     assert!(editor.upsert_weighted_edge(n0, n1, -2.5));
     assert!(editor.upsert_weighted_edge(n1, n2, 1.0));
     let undir_shared = editor.export_shared_topology();
-    assert!(!undir_shared.directed);
+    assert!(!undir_shared.directed());
 
     let mut vis = AlgorithmVisualizerTool::default();
     vis.apply_shared_topology(&undir_shared);
@@ -165,9 +165,9 @@ fn test_network_metrics_disconnected_multigraph_undefined_diameter() {
     for id in 0..5 {
         nodes.insert(id, (50.0 * id as f32, 100.0));
     }
-    let topo = super::SharedGraphTopology {
-        nodes,
-        edges: vec![
+    let topo = super::SharedGraphTopology::from_nodes_edges(
+        &nodes,
+        &[
             (0, 1, 1.0),
             (0, 1, 2.0),
             (0, 1, 3.0),
@@ -176,12 +176,12 @@ fn test_network_metrics_disconnected_multigraph_undefined_diameter() {
             (3, 4, 1.0),
             (3, 4, 1.0),
         ],
-        directed: false,
-        source_node: Some(0),
-        sink_node: Some(4),
-        edge_latencies: Vec::new(),
-        revision: 7,
-    };
+        false,
+        Some(0),
+        Some(4),
+        Vec::new(),
+        7,
+    );
     let mut metrics = NetworkMetricsTool::default();
     metrics.apply_shared_topology(&topo);
     assert_eq!(metrics.diameter_value(), None);

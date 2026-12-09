@@ -67,11 +67,11 @@ fn toggle_element_inert(el: &web_sys::Element, inert: bool) {
 
 /// Synchronizes `inert` and `aria-hidden` on `#accesskit_dom_overlay`, `#canvas_host`,
 /// and `#a11y_tree_root` inside its shadow root alongside `#the_canvas_id`.
-pub(crate) fn set_overlay_inert(doc: &web_sys::Document, inert: bool) {
+pub fn set_overlay_inert(doc: &web_sys::Document, inert: bool) {
     if let Some(container) = doc.get_element_by_id(DOM_ID_ACCESSKIT_OVERLAY) {
         toggle_element_inert(&container, inert);
     }
-    if let Some(host) = doc.get_element_by_id("canvas_host") {
+    if let Some(host) = doc.get_element_by_id(web_shell_contract::DOM_ID_CANVAS_HOST) {
         toggle_element_inert(&host, inert);
         if let Some(shadow) = host.shadow_root() {
             if let Some(tree_root) = shadow.get_element_by_id("a11y_tree_root") {

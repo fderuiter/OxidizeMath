@@ -1,0 +1,4 @@
+OXIDIZE_FFI_INCLUDE_DIR ?= ../../../../crates/04_bindings/oxidize_ffi/include
+OXIDIZE_FFI_LIB_DIR ?= ../../../../target/release
+PKG_CPPFLAGS = -I$(OXIDIZE_FFI_INCLUDE_DIR)
+PKG_LIBS = -L$(OXIDIZE_FFI_LIB_DIR) -Wl,-rpath,$(OXIDIZE_FFI_LIB_DIR) -loxidize_ffi

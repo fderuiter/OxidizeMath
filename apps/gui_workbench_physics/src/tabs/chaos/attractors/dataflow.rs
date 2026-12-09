@@ -1,4 +1,4 @@
-//! Synchronous stepping and bus (`PaneDataflowBus` & `SharedSimulationBus`) 3D landmark publishing.
+//! Synchronous stepping and `WorkspaceBus` / `PanePipelineDag` 3D landmark publishing.
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
@@ -6,17 +6,16 @@ use super::{
     AttractorMode, AttractorPlotter, AttractorRunner, CompiledFlowJob, SolverExecutionState,
     ATTRACTOR_RING_CAPACITY, MAX_SIMULATION_SPEED,
 };
-use crate::app::dataflow_bus::{publish_pane_landmarks, LandmarkCloud3DPayload};
-use crate::app::SharedSimulationBus;
+use crate::app::bus::{publish_pane_landmarks, SharedPointCloud3D, WorkspaceBus};
 use crate::handoffs::MAX_CHAOS_LANDMARKS;
 use eframe::egui;
 use oxidizemath::pure_math::statistics::tda::{farthest_point_landmarks, Point3D};
 
-/// Cached landmark frame for throttling farthest-point subsampling when publishing to `PaneDataflowBus`.
+/// Cached landmark frame for throttling farthest-point subsampling when publishing to `PanePipelineDag`.
 #[derive(Default, Clone)]
 pub(crate) struct AttractorBusCache {
     key: Option<(u64, usize)>,
-    payload: Option<LandmarkCloud3DPayload>,
+    payload: Option<SharedPointCloud3D>,
 }
 
 impl AttractorPlotter {
@@ -149,7 +148,7 @@ impl AttractorPlotter {
     }
 
     pub(crate) fn bind_sim_bus(&self, ctx: &egui::Context) {
-        let bus = SharedSimulationBus::from_context_or_insert(ctx);
+        let bus = WorkspaceBus::from_context_or_insert(ctx);
         let mut guard = self.params.write().unwrap_or_else(|e| e.into_inner());
         let needs_update = match &guard.sim_bus {
             Some(existing) => !existing.ptr_eq(&bus),

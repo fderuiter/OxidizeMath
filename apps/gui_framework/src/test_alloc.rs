@@ -12,7 +12,7 @@ thread_local! {
 
 /// Wraps `VerifiedAllocator` in unit tests to delegate thread-local allocation counts and bytes
 /// while tracking peak live heap bytes for streaming export tests.
-pub(crate) struct CountingVerifiedAllocator;
+pub struct CountingVerifiedAllocator;
 
 impl CountingVerifiedAllocator {
     #[inline]
@@ -81,7 +81,7 @@ impl Drop for TrackingResetGuard {
 /// Executes `f` and returns `(output, alloc_count, alloc_bytes)` recorded by
 /// `VerifiedAllocator` on the calling thread without any size threshold filter.
 #[cfg(any(feature = "epidemiology", feature = "pure_math"))]
-pub(crate) fn measure_coord_series_allocs<R>(f: impl FnOnce() -> R) -> (R, usize, usize) {
+pub fn measure_coord_series_allocs<R>(f: impl FnOnce() -> R) -> (R, usize, usize) {
     oxidizemath::verified_engine::allocator::reset_thread_alloc_stats();
     let out = f();
     let (count, bytes) = oxidizemath::verified_engine::allocator::thread_alloc_stats();
@@ -89,7 +89,7 @@ pub(crate) fn measure_coord_series_allocs<R>(f: impl FnOnce() -> R) -> (R, usize
 }
 
 /// Executes `f` and returns `(output, peak_live_heap_bytes)` on the calling thread.
-pub(crate) fn measure_peak_live_heap_bytes<R>(f: impl FnOnce() -> R) -> (R, usize) {
+pub fn measure_peak_live_heap_bytes<R>(f: impl FnOnce() -> R) -> (R, usize) {
     ON_MEASURED_THREAD.with(|c| c.set(true));
     LIVE_HEAP_BYTES.with(|c| c.set(0));
     PEAK_LIVE_HEAP_BYTES.with(|c| c.set(0));

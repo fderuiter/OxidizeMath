@@ -11,24 +11,9 @@ from .browser import (
     assert_zero_csp_violations,
     attach_csp_observer,
 )
+from .shell_contract import required_happy_path_assets
 
-REQUIRED_HAPPY_PATH_ASSETS = (
-    "/shell_themes.css",
-    "/shell_base.css",
-    "/shell_recovery.css",
-    "/shell_a11y.css",
-    "/shell_contract_data.js",
-    "/shell_storage.js",
-    "/error_catalog.js",
-    "/webgl_recovery_ui.js",
-    "/reload.js",
-    "/bootstrap_fallback.js",
-    "/bootstrap_stream.js",
-    "/bootstrap.js",
-    "/initializer.js",
-    "/math_explorer_gui.js",
-    "/math_explorer_gui_bg.wasm",
-)
+REQUIRED_HAPPY_PATH_ASSETS = required_happy_path_assets()
 
 
 def _check_live_progress_bar(page: Page) -> None:

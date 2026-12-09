@@ -30,9 +30,18 @@ pub(crate) use wasm_startup::{
     is_safe_mode_quarantine_active, notify_first_interactive_frame_rendered,
 };
 #[cfg(target_arch = "wasm32")]
+pub(crate) use wasm_startup::{
+    bind_fallback_reload_listener, handle_webgl_failure, is_error_boundary_active,
+};
+#[cfg(target_arch = "wasm32")]
 pub mod web_runner;
 #[cfg(target_arch = "wasm32")]
 pub mod webgl_recovery;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[global_allocator]
+static TEST_ALLOC: verified_engine::allocator::VerifiedAllocator =
+    verified_engine::allocator::VerifiedAllocator;
 
 #[cfg(test)]
 mod camera_3d_optout_tests;

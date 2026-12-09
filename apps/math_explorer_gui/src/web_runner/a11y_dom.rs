@@ -20,7 +20,7 @@ use super::a11y_dom_events::{bind_shadow_action_listeners, DATA_AK_ID};
 use super::events::ListenerHandle;
 use super::RunnerCore;
 
-const SHADOW_HOST_ID: &str = "canvas_host";
+const SHADOW_HOST_ID: &str = crate::web_shell_contract::DOM_ID_CANVAS_HOST;
 const A11Y_ROOT_ID: &str = "a11y_tree_root";
 
 /// Projects incremental `AccessKit` tree diffs into an open Shadow DOM around `#the_canvas_id`.

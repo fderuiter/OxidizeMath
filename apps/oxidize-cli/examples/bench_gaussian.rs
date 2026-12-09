@@ -1,5 +1,6 @@
 //! Example target for bench gaussian.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
+mod common;
 use oxidizemath::ai::gaussian_splatting::{
     Gaussian2D, SplatRasterGrid, SplatRasterWorkspace, rasterize_gaussians_into,
 };
@@ -7,6 +8,7 @@ use oxidizemath::engine_linalg::nalgebra::{Matrix2, Point2, Vector3};
 use std::time::Instant;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     let smoke = std::env::var("MATH_EXPLORER_SMOKE")
         .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
     let (num_gaussians, width, height, frames) = if smoke {
@@ -57,4 +59,5 @@ fn main() {
     if black_hole.x > 1e9 {
         println!("Overflow");
     }
+    io.finish("bench_gaussian", serde_json::json!({ "status": "ok" }));
 }

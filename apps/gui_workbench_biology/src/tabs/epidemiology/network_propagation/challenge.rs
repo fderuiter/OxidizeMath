@@ -65,7 +65,7 @@ impl NetworkPropagationTool {
         self.baseline_rng = OxidizeRng::new(self.seed);
         if !self.is_challenge_locked() {
             if let Some(ref shared) = self.active_shared_graph {
-                if let Ok(built) = super::bus_sync::build_model_from_shared_graph(
+                if let Ok(built) = super::bus_adapter::build_model_from_shared_graph(
                     shared,
                     self.model.beta(),
                     self.model.gamma(),

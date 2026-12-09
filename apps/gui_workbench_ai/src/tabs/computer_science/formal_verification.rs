@@ -7,8 +7,8 @@ use crate::framework::InteractiveTool;
 use eframe::egui;
 use oxidizemath::cs::formal_verification::{
     check_ctl_in_place, check_ltl_in_place, dfa_accepts, solve_diff_logic_in_place,
-    solve_sat_in_place, CtlNode, DfaView, DiffConstraint, KripkeView, LtlProperty, SatStatus,
-    SmtStatus,
+    solve_sat_in_place, CnfView, CtlNode, DfaView, DiffConstraint, KripkeView, LtlProperty,
+    SatStatus, SmtStatus,
 };
 use oxidizemath::cs::CsScratch;
 
@@ -124,14 +124,15 @@ impl FormalVerificationTool {
         let res = if clauses.is_empty() {
             Ok(SatStatus::Sat)
         } else {
-            solve_sat_in_place(
-                num_vars,
-                &lits,
-                &offsets,
-                self.max_conflicts.clamp(16, 4096),
-                &mut model,
-                &mut self.scratch,
-            )
+            CnfView::try_new(num_vars, &lits, &offsets).and_then(|cnf| {
+                solve_sat_in_place(
+                    &cnf,
+                    self.max_conflicts.clamp(16, 4096),
+                    &mut model,
+                    None,
+                    &mut self.scratch,
+                )
+            })
         };
         let (sat_ok, label) = match res {
             Ok(SatStatus::Sat) => (true, "SATISFIABLE · 2-WL CDCL · 0 heap allocations".into()),
@@ -179,7 +180,7 @@ impl FormalVerificationTool {
             },
         ];
         let mut values = [0_i64; 3];
-        let res = solve_diff_logic_in_place(3, &constraints, &mut values, &mut self.scratch);
+        let res = solve_diff_logic_in_place(3, &constraints, &mut values, None, &mut self.scratch);
         let (sat_ok, status_banner) = match res {
             Ok(SmtStatus::Sat) => (true, "QF_IDL SATISFIABLE · Bellman-Ford model found".into()),
             Ok(SmtStatus::Unsat) => (

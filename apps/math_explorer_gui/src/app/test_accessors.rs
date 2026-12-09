@@ -10,7 +10,7 @@
     feature = "physics",
     feature = "pure_math"
 ))]
-use super::dataflow_bus::PanePipelineDag;
+use super::bus::PanePipelineDag;
 #[cfg(all(
     feature = "applied",
     feature = "biology",

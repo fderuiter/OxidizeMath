@@ -35,6 +35,7 @@ engine_linalg = { path = "../../02_engines/engine_linalg" }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_diffeq = { path = "../../02_engines/engine_diffeq" }
 engine_pde = { path = "../../02_engines/engine_pde" }
+engine_prob = { path = "../../02_engines/engine_prob", features = ["std", "serde"] }
 engine_spectral = { path = "../../02_engines/engine_spectral", features = ["std", "serde"] }
 engine_symbolic = { path = "../../02_engines/engine_symbolic", features = ["std", "serde"] }
 math_commons = { path = "../../01_pure/math_commons" }
@@ -70,6 +71,8 @@ oxidizemath = { path = "../oxidizemath", features = [
     "or",
     "physics",
 ] }
+oxidize_ffi = { path = "../oxidize_ffi" }
+oxidize_py = { path = "../oxidize_py" }
 oxidize_wasm = { path = "../oxidize_wasm" }
 math_explorer = { path = "../math_explorer", features = [
     "nalgebra",

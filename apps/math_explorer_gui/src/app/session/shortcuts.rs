@@ -82,7 +82,7 @@ impl MathExplorerApp {
         match pending {
             Some(PendingHistoryAction::Undo) => {
                 self.undo();
-                crate::app::data_bus::sync_app_bus_before_viewport(self, ctx);
+                crate::app::bus::project_frame_bus_context(self, ctx);
                 ctx.request_repaint();
                 let msg = match self.session_manager.restored_status() {
                     Some(status) => format!("Action executed: Undo — {status}"),
@@ -92,7 +92,7 @@ impl MathExplorerApp {
             }
             Some(PendingHistoryAction::Redo) => {
                 self.redo();
-                crate::app::data_bus::sync_app_bus_before_viewport(self, ctx);
+                crate::app::bus::project_frame_bus_context(self, ctx);
                 ctx.request_repaint();
                 let msg = match self.session_manager.restored_status() {
                     Some(status) => format!("Action executed: Redo — {status}"),

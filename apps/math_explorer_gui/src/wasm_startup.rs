@@ -404,6 +404,62 @@ pub(crate) fn finish_wasm_startup(
     }
 }
 
+/// Launches the WebAssembly Math Explorer application using the custom `WebRunner`.
+#[cfg(target_arch = "wasm32")]
+pub fn run_wasm_app() {
+    let initial_window = web_sys::window();
+    if let Some(doc) = initial_window.as_ref().and_then(web_sys::Window::document) {
+        mark_boot_initialized(&doc);
+        bind_fallback_reload_listener(&doc);
+        if is_error_boundary_active(&doc) {
+            clear_global_wasm_bindings(initial_window.as_ref());
+            return;
+        }
+    }
+
+    console_error_panic_hook::set_once();
+    crate::diagnostics::init_panic_hook();
+    crate::tabs::link_workbenches();
+    let _ = federated_registry::global_registry();
+    crate::accessibility::init_accessibility_bridge();
+
+    wasm_bindgen_futures::spawn_local(async {
+        use wasm_bindgen::JsCast;
+
+        let window = web_sys::window();
+        let document = window.as_ref().and_then(web_sys::Window::document);
+
+        let Some(ref doc) = document else {
+            eprintln!("Failed to obtain DOM Document during initialization.");
+            return;
+        };
+
+        if is_error_boundary_active(doc) {
+            clear_global_wasm_bindings(window.as_ref());
+            return;
+        }
+
+        let canvas_el = doc.get_element_by_id(web_shell_contract::DOM_ID_CANVAS);
+        let Some(canvas) =
+            canvas_el.and_then(|el| el.dyn_into::<web_sys::HtmlCanvasElement>().ok())
+        else {
+            eprintln!("Canvas element with id 'the_canvas_id' not found or invalid.");
+            handle_webgl_failure(Some(doc), "Canvas element 'the_canvas_id' not found in DOM.");
+            return;
+        };
+
+        let runner = crate::web_runner::WebRunner::new();
+        let start_res = runner
+            .start(canvas.clone(), |cc| {
+                cc.egui_ctx.options_mut(|o| o.screen_reader = false);
+                crate::app::MathExplorerApp::new(cc)
+            })
+            .await;
+
+        finish_wasm_startup(doc, window.as_ref(), &canvas, runner, start_res);
+    });
+}
+
 #[cfg(all(test, target_arch = "wasm32"))]
 mod tests {
     use super::*;

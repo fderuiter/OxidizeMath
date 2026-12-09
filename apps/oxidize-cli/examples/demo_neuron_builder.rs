@@ -1,7 +1,9 @@
 //! Example target for demo neuron builder.
+mod common;
 use oxidizemath::biology::neuroscience::neuron::HodgkinHuxleyNeuron;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     // 1. Safe construction via Builder
     let neuron_result = HodgkinHuxleyNeuron::builder()
         .with_initial_v(-65.0)
@@ -36,4 +38,5 @@ fn main() {
         Ok(_) => println!("Error: Should not allow setting n > 1.0"),
         Err(e) => println!("Correctly prevented setting n > 1.0: {}", e),
     }
+    io.finish("demo_neuron_builder", serde_json::json!({ "status": "ok" }));
 }

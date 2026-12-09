@@ -157,7 +157,7 @@ impl ReplicatorDynamicsTool {
             None,
         ) {
             self.sync_shared_topology(&ctx);
-            if !crate::app::SharedSimulationBus::is_link_topology_enabled(&ctx) {
+            if !crate::app::bus::WorkspaceBus::is_link_topology_enabled(&ctx) {
                 self.sync_spatial_from_bus(&ctx);
             }
         }

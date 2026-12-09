@@ -128,8 +128,8 @@ fn build_history_fingerprint(
         primary_history_hash,
         secondary_history_hash,
         bus_revisions: (
-            app.buses.data_bus.graph_revision(),
-            app.buses.data_bus.trace_revision(),
+            app.buses.workspace_bus.graph_revision(),
+            app.buses.workspace_bus.trace_revision(),
         ),
         pipeline_links_hash: pipe_hasher.finish(),
     }

@@ -45,7 +45,7 @@ pub struct UnifiedSimTool<M: UnifiedModel> {
     pub(super) obstacle_rle: Arc<RwLock<Option<String>>>,
     pub(super) local_obstacles: Option<Vec<bool>>,
     pub(crate) audio_settings: crate::audio::AcousticSettings,
-    pub(crate) callout_manager: CalloutManager,
+    pub callout_manager: CalloutManager,
     pub(super) ui_extension: Option<Box<dyn UnifiedUiExtension>>,
     pub(crate) atlas: Option<crate::async_sim::atlas::ParameterAtlasController>,
     _marker: std::marker::PhantomData<M>,

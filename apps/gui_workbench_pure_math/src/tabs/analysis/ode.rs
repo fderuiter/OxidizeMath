@@ -266,9 +266,8 @@ impl OdeSolverTool {
         &mut self.analysis.comparison_manager
     }
 
-    #[cfg(test)]
     #[must_use]
-    pub(crate) fn param_k(&self) -> f64 {
+    pub fn param_k(&self) -> f64 {
         self.params.param_k
     }
 

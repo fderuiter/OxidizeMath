@@ -274,11 +274,6 @@ fn check_member_manifest(
     passed
 }
 
-pub fn check_profiles(workspace_members: &[&str], auto_fix: bool) -> bool {
-    let ws_root = crate::manifest_cache::workspace_root_dir();
-    check_profiles_in_dir(&ws_root, workspace_members, auto_fix)
-}
-
 pub fn check_profiles_in_dir(ws_root: &Path, workspace_members: &[&str], auto_fix: bool) -> bool {
     let mut manifest_cache = ManifestCache::new();
     check_profiles_in_dir_with_cache(ws_root, workspace_members, auto_fix, &mut manifest_cache)

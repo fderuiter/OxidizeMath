@@ -32,7 +32,6 @@ pub use kspace_tool::MriKSpaceTool;
 pub use runner::sanitize_mri_time_scale;
 #[cfg(test)]
 pub use runner::{MriRunner, MriSharedParams, MriSnapshot, MAX_MRI_TIME_SCALE, MIN_MRI_TIME_SCALE};
-#[cfg(test)]
 pub use tool::MriTool;
 pub use tool::MriToolState;
 

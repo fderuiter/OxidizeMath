@@ -1,3 +1,5 @@
 * text=auto eol=lf
 Cargo.lock linguist-generated=true
 apps/unified_verification/api_baseline/*.json linguist-generated=true
+docs/architecture/system_overview.md linguist-generated=true
+docs/papers/*.html linguist-generated=true

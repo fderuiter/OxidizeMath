@@ -26,10 +26,8 @@ pub fn select_tab(app: &mut MathExplorerApp, ctx: &egui::Context, tab_idx: usize
 
 /// Polls cross-domain handoff triggers (e.g., `AttractorPlotter -> VietorisRipsTool`, `RiemannianPdeStudio`, and elliptic torus handoffs).
 pub fn poll_cross_tab_tool_handoffs(app: &mut MathExplorerApp, ctx: &egui::Context) {
-    app.buses
-        .sim_bus
-        .install_in_context(ctx, app.layout.compare_sync.link_topology);
-    if app.buses.sim_bus.take_open_vietoris_rips_request()
+    crate::app::bus::project_frame_bus_context(app, ctx);
+    if app.buses.workspace_bus.take_open_vietoris_rips_request()
         || crate::handoffs::take_open_vietoris_rips_request(ctx)
     {
         if let Some(tab_idx) = app

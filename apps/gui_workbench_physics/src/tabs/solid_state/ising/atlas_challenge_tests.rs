@@ -312,10 +312,10 @@ fn test_droplet_seed_persistence_bounds_and_nucleation_challenges() {
 
 #[test]
 fn test_shared_bus_graph_mode_coexists_with_nucleation_challenges_and_state_roundtrip() {
-    use crate::app::{SharedSimulationBus, TopologySource};
+    use crate::app::bus::{TopologySource, WorkspaceBus};
 
     let ctx = egui::Context::default();
-    let bus = SharedSimulationBus::default();
+    let bus = WorkspaceBus::default();
     bus.install_in_context(&ctx, true);
     bus.publish_graph_if_changed(
         1,

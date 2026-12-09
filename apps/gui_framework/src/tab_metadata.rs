@@ -61,7 +61,7 @@ pub(crate) fn tab_descriptor_by_name(name: &str) -> Option<&'static TabDescripto
 
 /// Resolves the canonical [`TabDescriptor::id`] for a tab slug or legacy alias.
 #[must_use]
-pub(crate) fn canonical_tab_slug(slug: &str) -> Option<&'static str> {
+pub fn canonical_tab_slug(slug: &str) -> Option<&'static str> {
     tab_descriptor_by_slug(slug).map(|desc| desc.id)
 }
 

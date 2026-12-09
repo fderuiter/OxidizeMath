@@ -125,7 +125,7 @@ mod state_bounds_tests;
 pub mod state_guard;
 pub mod state_hash;
 pub mod story_hud;
-pub(crate) mod theory_links;
+pub mod theory_links;
 mod theory_portal;
 pub mod trace_overlay;
 mod ui;

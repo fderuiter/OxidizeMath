@@ -131,8 +131,8 @@ thread_local! {
     static AUDIO_CONTROLLER: RefCell<AudioController> = RefCell::new(AudioController::new());
 }
 
-#[cfg(test)]
-pub(crate) fn reset_audio_controller_for_test() {
+#[cfg(any(test, feature = "test-support"))]
+pub fn reset_audio_controller_for_test() {
     controller::reset_force_mute_epoch_for_test();
     AUDIO_CONTROLLER.with(|cell| {
         *cell.borrow_mut() = AudioController::new();

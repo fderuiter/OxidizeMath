@@ -5,7 +5,7 @@ pub mod canvas;
 /// AccessKit-to-DOM overlay projection and action-request bridge.
 pub mod dom_overlay;
 #[cfg(target_arch = "wasm32")]
-pub(crate) mod dom_overlay_wasm;
+pub mod dom_overlay_wasm;
 /// Shared typed labeled control builders and panel/scrollbar AccessKit helpers.
 pub mod labeled_controls;
 /// `Accessibility & Speech` popover UI and top-bar trigger controls.
@@ -183,7 +183,7 @@ pub fn init_accessibility_bridge() {
     ensure_plot_live_bridge();
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 thread_local! {
     static TEST_ANNOUNCEMENTS: std::cell::RefCell<Vec<(String, String)>> =
         const { std::cell::RefCell::new(Vec::new()) };
@@ -296,7 +296,7 @@ pub fn announce_status(message: &str) {
 #[cfg(target_arch = "wasm32")]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
     let spoken = egui_plot::format_math_for_speech(message);
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     TEST_ANNOUNCEMENTS.with(|a| {
         a.borrow_mut().push((spoken.clone(), priority.to_string()));
     });
@@ -363,7 +363,7 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
         let active = r.dispatch_with_priority(&spoken, is_assertive);
         let _ = &r.slots[active];
     });
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     TEST_ANNOUNCEMENTS.with(|a| {
         a.borrow_mut().push((spoken, priority.to_string()));
     });
@@ -372,14 +372,14 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
 pub use popover::emit_live_region_accesskit_nodes;
 
 /// Returns all recorded `(message, priority)` status announcements for the current test thread.
-#[cfg(test)]
-pub(crate) fn all_announcements() -> Vec<(String, String)> {
+#[cfg(any(test, feature = "test-support"))]
+pub fn all_announcements() -> Vec<(String, String)> {
     TEST_ANNOUNCEMENTS.with(|a| a.borrow().clone())
 }
 
 /// Clears all recorded status announcements and resets the twin-slot live region for the current test thread.
-#[cfg(test)]
-pub(crate) fn clear_test_announcements() {
+#[cfg(any(test, feature = "test-support"))]
+pub fn clear_test_announcements() {
     LIVE_REGION.with(|region| {
         *region.borrow_mut() = TwinSlotLiveRegion::new();
     });

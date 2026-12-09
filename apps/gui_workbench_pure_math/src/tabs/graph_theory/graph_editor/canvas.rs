@@ -236,8 +236,7 @@ impl GraphEditorTool {
         if response.has_focus() {
             crate::app::paint_focus_outline(painter, ui.visuals(), response.rect);
         }
-        let _ = self.publish_shared_topology(ui.ctx());
-        self.publish_dataflow_topology(ui.ctx());
+        self.sync_workspace_bus(ui.ctx());
     }
 
     #[must_use]

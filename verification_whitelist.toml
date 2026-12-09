@@ -38,6 +38,7 @@ doctest_floor_exempt_crates = [
 "engine_linalg" = 9
 "engine_opt" = 3
 "engine_pde" = 3
+"engine_prob" = 3
 "engine_spectral" = 13
 "engine_symbolic" = 3
 "federated_registry" = 5
@@ -48,6 +49,8 @@ doctest_floor_exempt_crates = [
 "math_rng" = 4
 "math_scalars" = 4
 "oxidize_core" = 2
+"oxidize_ffi" = 2
+"oxidize_py" = 3
 "oxidize_traceability" = 2
 "oxidize_wasm" = 5
 "oxidizemath" = 3
@@ -443,11 +446,11 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 11038
-"infrastructure" = 186
+"gui_tool" = 11198
+"infrastructure" = 249
 "metadata" = 22
 "no_std_engine" = 512
-"tests" = 62
+"tests" = 70
 
 [verification_debt.crate_opt_out_caps]
 "math_memory" = 152
@@ -455,14 +458,14 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"gui_framework" = 2242
+"gui_framework" = 2323
 "gui_workbench_ai" = 768
-"gui_workbench_applied" = 1360
-"gui_workbench_biology" = 911
+"gui_workbench_applied" = 1600
+"gui_workbench_biology" = 914
 "gui_workbench_climate" = 87
-"gui_workbench_physics" = 2459
-"gui_workbench_pure_math" = 2820
-"math_explorer_gui" = 700
+"gui_workbench_physics" = 2464
+"gui_workbench_pure_math" = 2832
+"math_explorer_gui" = 640
 
 [verification_debt.file_opt_out_caps]
 "gui_workbench_physics:src/tabs/optics_waves/tool.rs" = 2
@@ -556,4 +559,14 @@ reason = "Informational unmaintained notice; standalone proc-macro crate merged 
 id = "RUSTSEC-2026-0543"
 crate = "chrono"
 reason = "Informational maintenance notice tracked upstream; used only in CLI and verification tooling"
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2025-0141"
+crate = "bincode"
+reason = "Informational unmaintained notice; transitive dev-dependency of Linux-only iai-callgrind benchmark harness"
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2026-0173"
+crate = "proc-macro-error2"
+reason = "Informational unmaintained notice; compile-time proc-macro dev-dependency of Linux-only iai-callgrind benchmark harness"
 

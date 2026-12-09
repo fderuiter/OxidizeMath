@@ -176,6 +176,8 @@ pub fn dispatch_cli_in_workspace(ctx: &WorkspaceContext, args: &[String]) -> boo
             true
         }
         "check-certificate" => run_check_certificate_cli(ctx, &args[2..]),
+        "sign-certificate" => report::signing::sign_certificate_cli(&args[2..]),
+        "verify-certificate" => report::signing::verify_certificate_cli(&args[2..]),
         "regenerate-baseline" => {
             api_drift::regenerate_baseline_with_args(&args[2..]);
             true

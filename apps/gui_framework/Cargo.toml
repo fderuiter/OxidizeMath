@@ -24,6 +24,7 @@ security_required = false
 
 [features]
 default = []
+test-support = ["dep:png"]
 pure_math = []
 actuarial = ["oxidizemath/actuarial"]
 ai = ["oxidizemath/ai"]
@@ -54,6 +55,7 @@ serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 chrono = { workspace = true }
 flate2 = { workspace = true }
+png = { workspace = true, optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 eframe = { workspace = true, default-features = true }

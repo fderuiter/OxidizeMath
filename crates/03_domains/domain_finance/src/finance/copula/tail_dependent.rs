@@ -6,6 +6,7 @@ use super::transforms::{inverse_standard_normal, standard_normal_cdf};
 use crate::error::CopulaError;
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
+use pure_math::pure_math::special_functions::distributions::students_t_inverse_cdf;
 use serde::{Deserialize, Serialize};
 
 /// Copula family selector for joint tail-risk evaluation.
@@ -102,20 +103,45 @@ impl ClaytonCopula {
                 actual: Dimension(0),
             }));
         }
-        let mut acc = 1.0 - (u.len() as f64);
+        let mut has_zero = false;
+        let mut u_min = 1.0_f64;
         for &ui in u {
             if !ui.is_finite() || !(0.0..=1.0).contains(&ui) {
                 return Err(CopulaError::InvalidProbability { value: ui });
             }
             if ui <= 0.0 {
-                return Ok(0.0);
+                has_zero = true;
+            } else if ui < u_min {
+                u_min = ui;
             }
-            acc += ui.powf(-self.theta);
         }
-        if acc <= 0.0 {
+        if has_zero {
             return Ok(0.0);
         }
-        Ok(acc.powf(-1.0 / self.theta).clamp(0.0, 1.0))
+        if u_min >= 1.0 {
+            return Ok(1.0);
+        }
+        let ln_u_min = u_min.ln();
+        let m = -self.theta * ln_u_min;
+        if m <= 1.0 {
+            let mut excess = 0.0;
+            for &ui in u {
+                excess += (-self.theta * ui.ln()).exp_m1();
+            }
+            if excess <= -1.0 {
+                return Ok(0.0);
+            }
+            return Ok((-excess.ln_1p() / self.theta).exp().clamp(0.0, 1.0));
+        }
+        let mut scaled_sum = -((u.len() - 1) as f64) * (-m).exp();
+        for &ui in u {
+            scaled_sum += (-self.theta * (ui.ln() - ln_u_min)).exp();
+        }
+        if scaled_sum <= 0.0 {
+            return Ok(0.0);
+        }
+        let val = u_min * (-scaled_sum.max(1.0).ln() / self.theta).exp();
+        Ok(val.clamp(0.0, 1.0))
     }
 }
 
@@ -242,38 +268,48 @@ impl StudentTCopula {
         if !q.is_finite() || q <= 0.0 || q >= 1.0 {
             return Err(CopulaError::InvalidProbability { value: q });
         }
-        let x_q = student_t_quantile(q, self.nu);
+        let x_q = students_t_inverse_cdf(q, self.nu);
         let sqrt_rho = self.rho.sqrt();
         let sqrt_1m_rho = (1.0 - self.rho).sqrt();
         let half_nu = 0.5 * self.nu;
         let log_norm = half_nu * 2.0_f64.ln() + ln_gamma(half_nu);
 
-        let n_w = 120usize;
+        let n_w = 160usize;
         let w_max = (self.nu + 12.0 * (2.0 * self.nu).sqrt()).max(40.0);
-        let dw = w_max / (n_w as f64);
-        let n_z = 80usize;
-        let z_min = -6.5;
-        let z_max = 6.5;
-        let dz = (z_max - z_min) / (n_z as f64);
-        let inv_sqrt_2pi = 1.0 / (2.0 * std::f64::consts::PI).sqrt();
-
         let mut total = 0.0;
-        for iw in 0..n_w {
-            let w = ((iw as f64) + 0.5) * dw;
-            let f_w = ((half_nu - 1.0) * w.ln() - 0.5 * w - log_norm).exp();
-            if f_w < 1e-16 {
-                continue;
+        if self.nu <= 2.0 {
+            // Singularity-removing substitution w = t^(2/nu) with t = t_max * s^2 clusters
+            // nodes near w = 0 where f_{chi^2_nu}(w) ~ w^(nu/2 - 1) diverges for nu in (1, 2).
+            let t_max = w_max.powf(half_nu);
+            let ds = 1.0 / (n_w as f64);
+            let jac_const = (2.0 / self.nu) * 2.0 * t_max;
+            for iw in 0..n_w {
+                let s = ((iw as f64) + 0.5) * ds;
+                let t = t_max * s * s;
+                let w = t.powf(2.0 / self.nu);
+                let weight = (-0.5 * w - log_norm).exp() * jac_const * s * ds;
+                if weight < 1e-18 {
+                    continue;
+                }
+                let inner =
+                    student_t_factor_inner((w / self.nu).sqrt(), x_q, sqrt_rho, sqrt_1m_rho, dim)?;
+                total += inner * weight;
             }
-            let scale = (w / self.nu).sqrt();
-            let mut inner = 0.0;
-            for iz in 0..n_z {
-                let z = z_min + ((iz as f64) + 0.5) * dz;
-                let phi_z = inv_sqrt_2pi * (-0.5 * z * z).exp();
-                let arg = (scale * x_q - sqrt_rho * z) / sqrt_1m_rho;
-                let cdf_val = standard_normal_cdf(arg)?.value();
-                inner += cdf_val.powi(dim as i32) * phi_z * dz;
+        } else {
+            // Smooth substitution w = u^2 (dw = 2 u du) avoids overflow for large nu.
+            let u_max = w_max.sqrt();
+            let du = u_max / (n_w as f64);
+            for iw in 0..n_w {
+                let u = ((iw as f64) + 0.5) * du;
+                let w = u * u;
+                let weight = 2.0 * ((self.nu - 1.0) * u.ln() - 0.5 * w - log_norm).exp() * du;
+                if weight < 1e-18 {
+                    continue;
+                }
+                let inner =
+                    student_t_factor_inner(u / self.nu.sqrt(), x_q, sqrt_rho, sqrt_1m_rho, dim)?;
+                total += inner * weight;
             }
-            total += inner * f_w * dw;
         }
         Ok(total.clamp(0.0, 1.0))
     }
@@ -317,8 +353,9 @@ pub fn equicorr_crash_probability(
         CopulaFamily::StudentT { nu } => StudentTCopula::new(nu, rho)?.equicorr_joint_crash(dim, q),
         CopulaFamily::Clayton { theta } => {
             let c = ClaytonCopula::new(theta)?;
-            let acc = (dim as f64) * q.powf(-c.theta) - (dim as f64) + 1.0;
-            Ok(acc.powf(-1.0 / c.theta).clamp(0.0, 1.0))
+            let m = -c.theta * q.ln();
+            let log_s = (-((dim - 1) as f64) * (-m).exp_m1()).ln_1p();
+            Ok((q * (-log_s / c.theta).exp()).clamp(0.0, 1.0))
         }
         CopulaFamily::Gumbel { theta } => {
             let g = GumbelCopula::new(theta)?;
@@ -378,42 +415,27 @@ fn ln_gamma(z: f64) -> f64 {
 }
 
 #[verified_engine::verified]
-fn student_t_cdf(x: f64, nu: f64) -> f64 {
-    let half_nu = 0.5 * nu;
-    let log_c =
-        ln_gamma(half_nu + 0.5) - ln_gamma(half_nu) - 0.5 * (nu * std::f64::consts::PI).ln();
-    let c = log_c.exp();
-    let t_abs = x.abs();
-    let n = 128usize;
-    let dt = t_abs / (n as f64);
-    let mut integral = 0.0;
-    for i in 0..n {
-        let t = ((i as f64) + 0.5) * dt;
-        integral += c * (1.0 + (t * t) / nu).powf(-(nu + 1.0) * 0.5) * dt;
+fn student_t_factor_inner(
+    scale: f64,
+    x_q: f64,
+    sqrt_rho: f64,
+    sqrt_1m_rho: f64,
+    dim: usize,
+) -> Result<f64, CopulaError> {
+    let n_z = 80usize;
+    let z_min = -6.5;
+    let z_max = 6.5;
+    let dz = (z_max - z_min) / (n_z as f64);
+    let inv_sqrt_2pi = 1.0 / (2.0 * std::f64::consts::PI).sqrt();
+    let mut inner = 0.0;
+    for iz in 0..n_z {
+        let z = z_min + ((iz as f64) + 0.5) * dz;
+        let phi_z = inv_sqrt_2pi * (-0.5 * z * z).exp();
+        let arg = (scale * x_q - sqrt_rho * z) / sqrt_1m_rho;
+        let cdf_val = standard_normal_cdf(arg)?.value();
+        inner += cdf_val.powi(dim as i32) * phi_z * dz;
     }
-    if x >= 0.0 {
-        (0.5 + integral).clamp(0.0, 1.0)
-    } else {
-        (0.5 - integral).clamp(0.0, 1.0)
-    }
-}
-
-#[verified_engine::verified]
-fn student_t_quantile(p: f64, nu: f64) -> f64 {
-    if (p - 0.5).abs() < 1e-15 {
-        return 0.0;
-    }
-    let mut lo = -200.0;
-    let mut hi = 200.0;
-    for _ in 0..64 {
-        let mid = 0.5 * (lo + hi);
-        if student_t_cdf(mid, nu) < p {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    0.5 * (lo + hi)
+    Ok(inner)
 }
 
 #[cfg(test)]

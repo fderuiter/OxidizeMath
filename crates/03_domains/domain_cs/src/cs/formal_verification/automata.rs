@@ -4,8 +4,15 @@
 use crate::cs::CsScratch;
 use crate::error::FormalVerificationError;
 
-/// Sentinel symbol denoting an $\varepsilon$-transition in [`NfaTransition`].
-pub const NFA_EPSILON: u16 = u16::MAX;
+/// Transition label for an [`NfaTransition`], separating $\varepsilon$-moves from the full
+/// `0..=u16::MAX` input alphabet at compile time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NfaSymbol {
+    /// Spontaneous $\varepsilon$-transition consuming no input symbol.
+    Epsilon,
+    /// Concrete 16-bit input symbol across the full `0..=u16::MAX` alphabet.
+    Literal(u16),
+}
 
 /// Borrowed Deterministic Finite Automaton (DFA) over a dense transition table.
 #[derive(Clone, Copy, Debug)]
@@ -22,13 +29,13 @@ pub struct DfaView<'a> {
     pub accepting: &'a [u8],
 }
 
-/// Directed NFA transition `(from, symbol, to)` where `symbol == NFA_EPSILON` denotes $\varepsilon$.
+/// Directed NFA transition `(from, symbol, to)` labeled by [`NfaSymbol`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NfaTransition {
     /// Source state index.
     pub from: usize,
-    /// Input symbol or [`NFA_EPSILON`].
-    pub symbol: u16,
+    /// Typed input symbol or [`NfaSymbol::Epsilon`].
+    pub symbol: NfaSymbol,
     /// Target state index.
     pub to: usize,
 }
@@ -192,7 +199,7 @@ fn epsilon_closure(nfa: &NfaView<'_>, active: &mut [u8]) {
     for _pass in 0..nfa.num_states {
         let mut changed = false;
         for tr in nfa.transitions {
-            if tr.symbol == NFA_EPSILON && active[tr.from] != 0 && active[tr.to] == 0 {
+            if tr.symbol == NfaSymbol::Epsilon && active[tr.from] != 0 && active[tr.to] == 0 {
                 active[tr.to] = 1;
                 changed = true;
             }
@@ -238,7 +245,7 @@ pub fn nfa_accepts_in_place(
     for &sym in input {
         next.fill(0);
         for tr in nfa.transitions {
-            if tr.symbol == sym && current[tr.from] != 0 {
+            if tr.symbol == NfaSymbol::Literal(sym) && current[tr.from] != 0 {
                 next[tr.to] = 1;
             }
         }

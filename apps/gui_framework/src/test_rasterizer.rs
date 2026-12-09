@@ -117,7 +117,7 @@ fn rasterize_triangle(
 }
 
 /// Renders `render_fn` inside an offscreen `CentralPanel` under `theme` and writes a PNG to `out_path`.
-pub(crate) fn render_ui_to_png(
+pub fn render_ui_to_png(
     theme: ThemeMode,
     size: [usize; 2],
     out_path: impl AsRef<std::path::Path>,

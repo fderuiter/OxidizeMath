@@ -343,7 +343,7 @@ impl QTableInspectorTool {
     }
 }
 
-pub(crate) use canvas::q_value_cell_color;
+pub use canvas::q_value_cell_color;
 
 impl InteractiveTool for QTableInspectorTool {
     fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {

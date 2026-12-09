@@ -1,5 +1,6 @@
 //! Example target for bench mfg.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
+mod common;
 use oxidizemath::applied::game_theory::mean_field::{
     Density, FixedPointSolver, MFGConfigBuilder, MFGSolver, Position,
 };
@@ -7,6 +8,7 @@ use std::num::NonZeroUsize;
 use std::time::Instant;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     // Large grid to make it slow enough to measure
     // dt must satisfy stability condition: viscosity * dt / dx^2 < 0.5
     // dx = 4.0 / 200 = 0.02. dx^2 = 0.0004.
@@ -59,4 +61,5 @@ fn main() {
     let u_sum: f64 = u.sum();
     let m_sum: f64 = m.sum();
     println!("Checksums: u_sum={:.6}, m_sum={:.6}", u_sum, m_sum);
+    io.finish("bench_mfg", serde_json::json!({ "status": "ok" }));
 }

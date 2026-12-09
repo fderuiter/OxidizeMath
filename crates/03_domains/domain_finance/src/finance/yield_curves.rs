@@ -237,11 +237,12 @@ impl CirModel {
             return Ok((ln_a, b));
         }
         let h = (k * k + 2.0 * s2).sqrt();
-        let exp_ht = (h * tau).exp();
-        let denom = 2.0 * h + (k + h) * (exp_ht - 1.0);
-        let b = (2.0 * (exp_ht - 1.0)) / denom;
-        let a_ratio = (2.0 * h * (0.5 * (k + h) * tau).exp()) / denom;
-        let ln_a = ((2.0 * k * theta) / s2) * a_ratio.ln();
+        let one_m_exp = -(-h * tau).exp_m1();
+        let exp_neg_ht = (-h * tau).exp();
+        let denom = 2.0 * h * exp_neg_ht + (k + h) * one_m_exp;
+        let b = (2.0 * one_m_exp) / denom;
+        let ln_a_ratio = 0.5 * (k - h) * tau - (((k - h) / (2.0 * h)) * one_m_exp).ln_1p();
+        let ln_a = ((2.0 * k * theta) / s2) * ln_a_ratio;
         Ok((ln_a, b))
     }
 
@@ -262,11 +263,10 @@ impl CirModel {
         let ln_p = ln_a - b * short_rate;
         let bond_price = ln_p.exp();
         let spot_yield = -ln_p / tau;
-        let eps = 1e-5_f64.min(0.1 * tau);
-        let (ln_a_p, b_p) = self.affine_coeffs(tau + eps)?;
-        let (ln_a_m, b_m) = self.affine_coeffs((tau - eps).max(1e-7))?;
-        let d_tau = (tau + eps) - (tau - eps).max(1e-7);
-        let forward_rate = -((ln_a_p - b_p * short_rate) - (ln_a_m - b_m * short_rate)) / d_tau;
+        let k = self.params.kappa;
+        let theta = self.params.theta;
+        let s2 = self.params.xi * self.params.xi;
+        let forward_rate = k * theta * b + (1.0 - k * b - 0.5 * s2 * b * b) * short_rate;
         Ok(YieldCurvePoint {
             maturity: tau,
             bond_price,
@@ -419,16 +419,34 @@ impl HullWhiteModel {
         tau: f64,
         short_rate_t: f64,
     ) -> Result<YieldCurvePoint, YieldCurveError> {
-        let p = self.bond_price(t, t + tau, short_rate_t)?;
-        let spot_yield = -p.ln() / tau;
-        let eps = 1e-5_f64.min(0.1 * tau);
-        let p_plus = self.bond_price(t, t + tau + eps, short_rate_t)?;
-        let p_minus = self.bond_price(t, t + (tau - eps).max(1e-7), short_rate_t)?;
-        let d_tau = (tau + eps) - (tau - eps).max(1e-7);
-        let forward_rate = -(p_plus.ln() - p_minus.ln()) / d_tau;
+        if !t.is_finite() || t < 0.0 || !tau.is_finite() || tau <= 0.0 || !short_rate_t.is_finite()
+        {
+            return Err(YieldCurveError::InvalidParameter {
+                parameter: "maturity",
+                value: t + tau,
+            });
+        }
+        let maturity = t + tau;
+        let a = self.mean_reversion;
+        let b = -(-a * tau).exp_m1() / a;
+        let exp_a = (-a * tau).exp();
+        let f0_t = self.market_forward(t);
+        let f0_cap_t = self.market_forward(maturity);
+        let mkt_int_delta = self.long_forward_rate * tau
+            + (self.initial_short_rate - self.long_forward_rate)
+                * (-self.curve_decay * t).exp()
+                * (-(-self.curve_decay * tau).exp_m1() / self.curve_decay);
+        let one_m_exp2at = -(-2.0 * a * t).exp_m1();
+        let conv = (self.sigma * self.sigma / (4.0 * a)) * one_m_exp2at * b * b;
+        let ln_p = -mkt_int_delta + b * (f0_t - short_rate_t) - conv;
+        let bond_price = ln_p.exp();
+        let spot_yield = -ln_p / tau;
+        let forward_rate = f0_cap_t
+            + exp_a * (short_rate_t - f0_t)
+            + (self.sigma * self.sigma / (2.0 * a)) * one_m_exp2at * b * exp_a;
         Ok(YieldCurvePoint {
             maturity: tau,
-            bond_price: p,
+            bond_price,
             spot_yield,
             forward_rate,
         })

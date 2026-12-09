@@ -127,6 +127,44 @@ pub struct VerificationCertificate {
     /// Kernel verification status, bound Rust modules, and theorem names per Lean 4 proof module.
     #[serde(default)]
     pub lean4_proof_bindings: BTreeMap<String, LeanProofBinding>,
+    /// Verification certificate schema version (`2` for Ed25519 signed provenance).
+    #[serde(default)]
+    pub schema_version: u32,
+    /// Lowercase 40-character hexadecimal git commit SHA recorded at build time.
+    #[serde(default)]
+    pub git_commit_sha: String,
+    /// ISO-8601 commit timestamp derived from `git show` (never `SystemTime::now`).
+    #[serde(default)]
+    pub commit_timestamp: String,
+    /// Deterministic lowercase hexadecimal SHA-256 digests of verified workspace and paper artifacts.
+    #[serde(default)]
+    pub artifact_digests: BTreeMap<String, String>,
+    /// Lowercase 64-character hexadecimal Ed25519 public verifying key.
+    #[serde(default)]
+    pub public_key: String,
+    /// Lowercase 128-character hexadecimal Ed25519 signature over the canonical certificate payload.
+    #[serde(default)]
+    pub signature: String,
+}
+
+impl VerificationCertificate {
+    /// Signs this certificate in-place using a 32-byte Ed25519 `seed`.
+    pub fn sign_with_seed(&mut self, seed: &[u8; 32]) {
+        super::certificate_crypto::sign_certificate_with_seed(self, seed);
+    }
+
+    /// Validates provenance fields and verifies the Ed25519 signature (fail-closed).
+    pub fn verify_signature(
+        &self,
+    ) -> Result<(), super::certificate_crypto::CertificateVerificationError> {
+        super::certificate_crypto::verify_certificate_signature(self, None)
+    }
+
+    /// Returns `true` iff `self.passed` is true and the Ed25519 signature verifies cleanly.
+    #[must_use]
+    pub fn is_cryptographically_verified(&self) -> bool {
+        self.passed && self.verify_signature().is_ok()
+    }
 }
 
 /// Deserializable web and desktop manifest envelope flattening [`TraceabilityReport`] with optional certificate metadata.
@@ -169,6 +207,12 @@ mod core_tests {
                 interval_bounds: Default::default(),
                 lean4_proof_digests: Default::default(),
                 lean4_proof_bindings: Default::default(),
+                schema_version: 2,
+                git_commit_sha: "0123456789abcdef0123456789abcdef01234567".to_string(),
+                commit_timestamp: "2026-12-09T12:00:00Z".to_string(),
+                artifact_digests: Default::default(),
+                public_key: String::new(),
+                signature: String::new(),
             }),
         };
         assert_eq!(payload.report.scanned_files, 2);
@@ -224,6 +268,44 @@ mod tests {
         }
     }
 
+    fn sample_test_certificate() -> VerificationCertificate {
+        let mut tier_counts = std::collections::BTreeMap::new();
+        tier_counts.insert("Tier1_Convergence".to_string(), 55);
+        let mut interval_bounds = std::collections::BTreeMap::new();
+        interval_bounds.insert(
+            "bessel_j0_unit".to_string(),
+            [0.7651976865579664, 0.7651976865579668],
+        );
+        let mut lean4_proof_digests = std::collections::BTreeMap::new();
+        lean4_proof_digests.insert(
+            "IntervalSoundness.lean".to_string(),
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef".to_string(),
+        );
+        VerificationCertificate {
+            native_execution_coverage_pct: 85.0,
+            wasm_path_coverage_pct: 72.5,
+            total_assertion_density: 0.76,
+            verified_modules_density: 0.61,
+            unverified_modules_density: 0.83,
+            total_production_assertion_density: 0.04,
+            verified_production_assertion_density: 0.13,
+            test_assertion_density: 3.10,
+            passed: true,
+            certified_solvers: 55,
+            max_interval_width: 4.44e-16,
+            tier_counts,
+            interval_bounds,
+            lean4_proof_digests,
+            lean4_proof_bindings: Default::default(),
+            schema_version: 2,
+            git_commit_sha: "0123456789abcdef0123456789abcdef01234567".to_string(),
+            commit_timestamp: "2026-12-09T12:00:00Z".to_string(),
+            artifact_digests: Default::default(),
+            public_key: String::new(),
+            signature: String::new(),
+        }
+    }
+
     #[test]
     fn manifest_payload_roundtrips_with_and_without_certificate() {
         let mut report = TraceabilityReport {
@@ -248,37 +330,9 @@ mod tests {
             toml::from_str(&encoded_bare).expect("deserialize bare payload");
         assert_eq!(decoded_bare, bare);
 
-        let mut tier_counts = std::collections::BTreeMap::new();
-        tier_counts.insert("Tier1_Convergence".to_string(), 55);
-        let mut interval_bounds = std::collections::BTreeMap::new();
-        interval_bounds.insert(
-            "bessel_j0_unit".to_string(),
-            [0.7651976865579664, 0.7651976865579668],
-        );
-        let mut lean4_proof_digests = std::collections::BTreeMap::new();
-        lean4_proof_digests.insert(
-            "IntervalSoundness.lean".to_string(),
-            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef".to_string(),
-        );
         let with_cert = TraceabilityManifestPayload {
             report,
-            certificate: Some(VerificationCertificate {
-                native_execution_coverage_pct: 85.0,
-                wasm_path_coverage_pct: 72.5,
-                total_assertion_density: 0.76,
-                verified_modules_density: 0.61,
-                unverified_modules_density: 0.83,
-                total_production_assertion_density: 0.04,
-                verified_production_assertion_density: 0.13,
-                test_assertion_density: 3.10,
-                passed: true,
-                certified_solvers: 55,
-                max_interval_width: 4.44e-16,
-                tier_counts,
-                interval_bounds,
-                lean4_proof_digests,
-                lean4_proof_bindings: Default::default(),
-            }),
+            certificate: Some(sample_test_certificate()),
         };
         let encoded_cert = toml::to_string(&with_cert).expect("serialize certified payload");
         let decoded_cert: TraceabilityManifestPayload =

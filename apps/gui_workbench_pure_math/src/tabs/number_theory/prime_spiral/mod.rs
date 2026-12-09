@@ -298,7 +298,7 @@ impl PrimeSpiralWidget {
         }
     }
 
-    pub(crate) fn populate_ulam_pixels(
+    pub fn populate_ulam_pixels(
         size: usize,
         theme: crate::app::ThemeMode,
         lookup: &mut Vec<bool>,

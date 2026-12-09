@@ -14,11 +14,8 @@ use super::{MorphogenesisTool, SimpleRng};
 use crate::async_sim::{SculptStatePayload, SimCommand, SimWorkerState};
 use crate::framework::InteractiveTool;
 use crate::presets::MorphogenesisKineticsMode;
-#[cfg(test)]
 use eframe::egui;
-#[cfg(test)]
 use eframe::egui::ColorImage;
-#[cfg(test)]
 use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 #[cfg(test)]
@@ -441,8 +438,8 @@ impl MorphogenesisTool {
         Self::plot_concentration_with_contrast(data, width, height, false)
     }
 
-    #[cfg(test)]
-    pub(crate) fn plot_concentration_with_contrast(
+    
+    pub fn plot_concentration_with_contrast(
         data: &[f64],
         width: usize,
         height: usize,

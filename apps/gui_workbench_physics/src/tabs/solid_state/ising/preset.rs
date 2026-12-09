@@ -143,9 +143,9 @@ pub(crate) struct IsingState {
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub(crate) follow_workspace_graph: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) seeded_graph: Option<crate::app::data_bus::SharedGraph>,
+    pub(crate) seeded_graph: Option<crate::app::bus::SharedGraphSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) frozen_graph: Option<crate::app::data_bus::SharedGraph>,
+    pub(crate) frozen_graph: Option<crate::app::bus::SharedGraphSnapshot>,
 }
 
 impl IsingState {
@@ -180,8 +180,8 @@ impl IsingState {
             .flatten()
         {
             g.validate(
-                crate::app::data_bus::SESSION_MAX_BUS_NODES,
-                crate::app::data_bus::SESSION_MAX_BUS_EDGES,
+                crate::app::bus::SESSION_MAX_BUS_NODES,
+                crate::app::bus::SESSION_MAX_BUS_EDGES,
             )?;
         }
         if let Some(ref rle) = self.pinned_rle {

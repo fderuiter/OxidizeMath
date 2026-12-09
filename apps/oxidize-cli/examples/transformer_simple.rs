@@ -3,10 +3,12 @@
 //! To run this example:
 //! `cargo run --package oxidize-cli --features ai --example transformer_simple`
 
+mod common;
 use oxidizemath::ai::transformer::{Decoder, Encoder, Transformer};
 use oxidizemath::engine_linalg::nalgebra::DMatrix;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     // 1. Configure Model Parameters
     let d_model = 64; // Embedding dimension
     let heads = 4; // Number of attention heads
@@ -52,4 +54,5 @@ fn main() {
         "Forward pass complete. Output shape: {:?}",
         dec_output.shape()
     );
+    io.finish("transformer_simple", serde_json::json!({ "status": "ok" }));
 }

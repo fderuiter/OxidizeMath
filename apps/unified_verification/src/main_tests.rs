@@ -422,7 +422,7 @@ fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
     let mut tighter_file = base_debt;
     *tighter_file
         .file_opt_out_caps
-        .get_mut("math_explorer_gui:src/tabs/paradox_lab/mod.rs")
+        .get_mut("gui_workbench_applied:src/tabs/paradox_lab/mod.rs")
         .unwrap() = 2;
     assert!(!eval(&tighter_file).is_empty());
 }

@@ -40,9 +40,7 @@ pub use counterfactual::MorphogenesisHeatmapMode;
 pub use gray_scott_atlas::{
     classify_gray_scott_regime, GrayScottCartographer, GrayScottRegime, GRAY_SCOTT_ATLAS_AXIS_PAIRS,
 };
-#[cfg(test)]
 pub use lenia::LeniaTool;
-#[cfg(test)]
 pub use phyllotaxis_lsystem::PhyllotaxisLSystemTool;
 #[cfg(test)]
 pub use presets::MorphogenesisTheory;

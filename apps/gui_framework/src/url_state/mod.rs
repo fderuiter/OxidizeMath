@@ -4,8 +4,8 @@
 
 mod base64url;
 mod browser;
-#[cfg(test)]
-pub(crate) use browser::reset_browser_mocks_for_test;
+#[cfg(any(test, feature = "test-support"))]
+pub use browser::reset_browser_mocks_for_test;
 mod codec;
 mod history_bridge;
 pub(crate) mod json_validator;
@@ -62,7 +62,7 @@ pub use browser::{
     current_self_sync_revision, read_browser_location_parts, read_self_synced_history_metadata,
     replace_browser_url_fragment, SelfSyncHistoryMetadata,
 };
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub use browser::{
     is_browser_location_self_synced, last_replaced_browser_fragment, take_last_copied_share_url,
     with_mock_browser_location, with_mock_self_synced_fragment, with_mock_self_synced_metadata,

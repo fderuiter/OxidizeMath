@@ -1,20 +1,17 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-#[path = "neural_network_viz/bus_sync.rs"]
-mod bus_sync;
+#[path = "neural_network_viz/bus_adapter.rs"]
+mod bus_adapter;
 #[path = "neural_network_viz/export.rs"]
 mod export;
 #[path = "kuramoto_ui.rs"]
 mod kuramoto_ui;
 #[path = "neural_network_viz/presets.rs"]
 mod presets;
-#[path = "neural_network_viz/topology.rs"]
-mod topology;
 #[path = "neural_network_viz/ui.rs"]
 mod ui;
 
-use crate::app::data_bus::SharedGraph;
-use crate::app::{TopologySource, MAX_NEURAL_SHARED_NODES};
+use crate::app::bus::{SharedGraphSnapshot, TopologySource, WorkspaceBus, MAX_NEURAL_SHARED_NODES};
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use oxidizemath::biology::neuroscience::{
@@ -58,15 +55,15 @@ pub struct NeuralNetworkVizTool {
     pub topology_source: TopologySource,
     pub(crate) synced_bus_revision: Option<u64>,
     pub(super) clamped_source_nodes: Option<usize>,
-    pub(crate) mode: NeuralDynamicsMode,
-    pub(crate) kuramoto: KuramotoNetwork,
+    pub mode: NeuralDynamicsMode,
+    pub kuramoto: KuramotoNetwork,
     pub(crate) order_history: VecDeque<[f64; 2]>,
-    pub(crate) is_running: bool,
+    pub is_running: bool,
     pub(crate) dt: f64,
     pub(crate) follow_workspace_graph: bool,
     pub(crate) applied_bus_revision: u64,
-    pub(super) active_shared_graph: Option<Arc<SharedGraph>>,
-    pub(super) seeded_graph: Option<SharedGraph>,
+    pub(super) active_shared_graph: Option<Arc<SharedGraphSnapshot>>,
+    pub(super) seeded_graph: Option<SharedGraphSnapshot>,
     pub(super) pending_seed_publish: bool,
     pub(super) prev_ring_v: [f64; 5],
     pub(crate) sonification: crate::audio::SonificationFrame,
@@ -237,7 +234,7 @@ impl InteractiveTool for NeuralNetworkVizTool {
         self.poll_upstream_graph(&ctx);
         if !self.upstream_linked {
             self.sync_shared_topology(&ctx);
-            if !crate::app::SharedSimulationBus::is_link_topology_enabled(&ctx) {
+            if !WorkspaceBus::is_link_topology_enabled(&ctx) {
                 self.sync_from_bus(&ctx);
             }
         }
@@ -253,8 +250,7 @@ impl InteractiveTool for NeuralNetworkVizTool {
             ctx.request_repaint();
         }
         self.draw_controls(ui);
-        if !self.upstream_linked && !crate::app::SharedSimulationBus::is_link_topology_enabled(&ctx)
-        {
+        if !self.upstream_linked && !WorkspaceBus::is_link_topology_enabled(&ctx) {
             self.sync_from_bus(&ctx);
         }
         self.draw_network(ui);

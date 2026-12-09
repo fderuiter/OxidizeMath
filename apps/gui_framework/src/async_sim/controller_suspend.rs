@@ -28,7 +28,7 @@ impl NativeSuspension {
     }
 
     #[inline]
-    pub(super) fn is_suspended(&self) -> bool {
+    pub fn is_suspended(&self) -> bool {
         self.suspended.load(Ordering::Acquire)
     }
 

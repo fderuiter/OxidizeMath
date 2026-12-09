@@ -6,38 +6,38 @@ use super::frame::SonificationFrame;
 use super::limiter::{soft_clip_sample, GainRampEnvelope};
 use super::settings::AcousticSettings;
 
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-support")))]
 static GLOBAL_FORCE_MUTE_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 thread_local! {
     static TEST_FORCE_MUTE_EPOCH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 #[oxidizemath::verified_engine::verified]
 pub(super) fn current_force_mute_epoch() -> u64 {
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     {
         GLOBAL_FORCE_MUTE_EPOCH.load(std::sync::atomic::Ordering::SeqCst)
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     {
         TEST_FORCE_MUTE_EPOCH.with(std::cell::Cell::get)
     }
 }
 
 pub(super) fn bump_force_mute_epoch() {
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     {
         GLOBAL_FORCE_MUTE_EPOCH.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     {
         TEST_FORCE_MUTE_EPOCH.with(|c| c.set(c.get().wrapping_add(1)));
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub(super) fn reset_force_mute_epoch_for_test() {
     TEST_FORCE_MUTE_EPOCH.with(|c| c.set(0));
 }

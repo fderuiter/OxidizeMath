@@ -402,10 +402,6 @@ fn report_unused_dependencies(
     success
 }
 
-pub fn run_policy_audit(members: &[&str]) -> bool {
-    run_policy_audit_in_dir(&crate::manifest_cache::workspace_root_dir(), members)
-}
-
 pub fn run_policy_audit_in_dir(ws_root: &Path, members: &[&str]) -> bool {
     let mut cache = oxidize_traceability::traceability::AstCache::new();
     let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
@@ -413,6 +409,7 @@ pub fn run_policy_audit_in_dir(ws_root: &Path, members: &[&str]) -> bool {
     run_policy_audit_in_dir_with_whitelist_and_caches(ws_root, members, &wl, &mut cache, &mut manifest_cache)
 }
 
+#[cfg(test)]
 pub fn run_policy_audit_with_cache(
     members: &[&str],
     cache: &mut oxidize_traceability::traceability::AstCache,

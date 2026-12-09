@@ -3,8 +3,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::SurfaceViewer;
-use crate::app::dataflow_bus::{
-    poll_pane_landmarks, poll_pane_scalar_field, LandmarkCloud3DPayload, ScalarField2DPayload,
+use crate::app::bus::{
+    poll_pane_landmarks, poll_pane_scalar_field, ScalarField2DPayload, SharedPointCloud3D,
 };
 use eframe::egui;
 use oxidizemath::engine_linalg::Point3;
@@ -23,7 +23,7 @@ pub(super) enum LiveSurfaceFeed {
         inv_span: f64,
     },
     Landmarks {
-        payload: Arc<LandmarkCloud3DPayload>,
+        payload: Arc<SharedPointCloud3D>,
         normalized_xy_z: Arc<Vec<[f64; 3]>>,
     },
 }

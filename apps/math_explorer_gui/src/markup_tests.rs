@@ -175,9 +175,14 @@ mod tests {
             + csp_start;
         let trunk_csp = &serve_section[csp_start..csp_end];
 
+        let trunk_csp_for_meta = trunk_csp.replace(" frame-ancestors 'self';", "");
         assert_eq!(
-            html_csp, trunk_csp,
-            "index.html meta CSP and Trunk.toml [serve] header CSP must match"
+            html_csp, trunk_csp_for_meta,
+            "index.html meta CSP and Trunk.toml [serve] header CSP (excluding header-only frame-ancestors) must match"
+        );
+        assert!(
+            html_csp.contains("frame-src 'self';") && trunk_csp.contains("frame-ancestors 'self';"),
+            "CSP must permit same-origin framing (frame-src 'self' + header frame-ancestors 'self')"
         );
 
         let script_directive = html_csp
@@ -206,12 +211,7 @@ mod tests {
             .expect("startup <script> tags must exist in index.html");
 
         let mut prev_pos = 0;
-        for css_file in [
-            "shell_themes.css",
-            "shell_base.css",
-            "shell_recovery.css",
-            "shell_a11y.css",
-        ] {
+        for css_file in crate::web_shell_contract::SHELL_STYLESHEETS {
             let link_tag = format!("<link rel=\"stylesheet\" href=\"{css_file}\">");
             let pos = INDEX_HTML
                 .find(&link_tag)

@@ -19,7 +19,7 @@ fn lerp_q_channel(a: u8, b: u8, t: f64) -> u8 {
     (f64::from(a) + (f64::from(b) - f64::from(a)) * t.clamp(0.0, 1.0)).round() as u8
 }
 
-pub(crate) fn q_value_cell_color(normalized: f64, palette: &SemanticPalette) -> egui::Color32 {
+pub fn q_value_cell_color(normalized: f64, palette: &SemanticPalette) -> egui::Color32 {
     let low = palette.axis_z;
     let high = palette.accent;
     egui::Color32::from_rgb(

@@ -26,18 +26,18 @@ type PersistedCeraModel = Cera<Autoencoder, Predictor>;
 type ModelArchSignature = (usize, usize, usize, usize, usize);
 
 pub struct CeraTool {
-    pub(crate) in_channels: usize,
-    pub(crate) latent_channels: usize,
-    pub(crate) aligned_channels: usize,
-    pub(crate) num_levels: usize,
-    pub(crate) output_size: usize,
-    pub(crate) prediction_result: Option<Result<Vec<f64>, String>>,
-    pub(crate) diverged: bool,
-    pub(crate) diagnostic_report: Option<DiagnosticReport>,
-    pub(crate) model: Option<PersistedCeraModel>,
-    pub(crate) model_signature: Option<ModelArchSignature>,
-    pub(crate) loss_history: Vec<f32>,
-    pub(crate) epochs_trained: usize,
+    pub in_channels: usize,
+    pub latent_channels: usize,
+    pub aligned_channels: usize,
+    pub num_levels: usize,
+    pub output_size: usize,
+    pub prediction_result: Option<Result<Vec<f64>, String>>,
+    pub diverged: bool,
+    pub diagnostic_report: Option<DiagnosticReport>,
+    pub model: Option<PersistedCeraModel>,
+    pub model_signature: Option<ModelArchSignature>,
+    pub loss_history: Vec<f32>,
+    pub epochs_trained: usize,
 }
 
 impl Default for CeraTool {

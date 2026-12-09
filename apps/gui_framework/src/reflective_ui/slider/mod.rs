@@ -8,9 +8,9 @@ pub mod state;
 #[cfg(test)]
 mod tests;
 
-#[cfg(all(test, feature = "physics"))]
+#[cfg(any(test, feature = "test-support"))]
 pub use state::active_sweep_count;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub use state::SweepFrameFlags;
 pub use state::{
     begin_pane_sweep_scope, current_pass_active_sweep_count, has_active_sweeps, has_sweep_mutation,

@@ -435,6 +435,7 @@ pub fn scan_paths_internal_with_cache(
     all_violations
 }
 
+#[cfg(test)]
 pub fn check_entropy(members: &[String]) -> Vec<String> {
     check_entropy_in_dir(&crate::manifest_cache::workspace_root_dir(), members)
 }
