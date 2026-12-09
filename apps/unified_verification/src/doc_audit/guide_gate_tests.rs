@@ -3,7 +3,7 @@ use super::catalog_and_guide_checks::{audit_examples_catalog, audit_paper_and_ga
 use super::facade_imports::audit_workspace_guides_and_manifests;
 use super::manifest_model::WorkspaceManifestModel;
 use super::toml_dep_checks::check_markdown_toml_dependencies;
-use super::trait_contracts::{check_markdown_trait_and_gui_contracts, TraitContractRegistry};
+use super::trait_contracts::{TraitContractRegistry, check_markdown_trait_and_gui_contracts};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -237,15 +237,21 @@ Running at 60 FPS (`dt = 0.016`).
         check_markdown_trait_and_gui_contracts(&gui_walkthrough, stale_guide, &registry);
     assert!(violations.iter().any(|v| v.contains("theory_title")));
     assert!(violations.iter().any(|v| v.contains("theory_equations")));
-    assert!(violations
-        .iter()
-        .any(|v| v.contains("theory_description` signature mismatch")));
-    assert!(violations
-        .iter()
-        .any(|v| v.contains("`impl ExplorerTab` defines non-existent trait method `show`")));
-    assert!(violations
-        .iter()
-        .any(|v| v.contains("`impl ExplorerTab` omits required trait method `show_inside`")));
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("theory_description` signature mismatch"))
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("`impl ExplorerTab` defines non-existent trait method `show`"))
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("`impl ExplorerTab` omits required trait method `show_inside`"))
+    );
     assert!(violations.iter().any(|v| v.contains("src/app.rs")));
     assert!(violations.iter().any(|v| v.contains("src/tabs/mod.rs")));
     assert!(violations.iter().any(|v| v.contains("step_simulation")));

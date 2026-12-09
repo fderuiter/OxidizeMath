@@ -3,17 +3,29 @@
 //! Validates the strict downward runtime dependency hierarchy
 //! `apps -> 04_bindings -> 03_domains -> 02_engines -> 01_pure -> 00_foundation`,
 //! forbids peer `domain_* -> domain_*` edges and runtime-to-tooling edges, and verifies
-//! that each single-domain Cargo feature on `oxidizemath`, `math_explorer`, and
-//! `math_explorer_gui` activates at most one `domain_*` crate.
+//! that each single-domain Cargo feature on `oxidizemath`, `math_explorer`,
+//! `math_explorer_gui`, and `oxidize-cli` activates at most one `domain_*` crate.
 
 use crate::doc_audit::manifest_model::{PackageManifest, WorkspaceManifestModel};
 use oxidize_traceability::workspace::{ReleaseRole, TierKind, resolve_transitive_workspace_deps};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-const FEATURE_ISOLATED_PACKAGES: &[&str] = &["oxidizemath", "math_explorer", "math_explorer_gui"];
+const FEATURE_ISOLATED_PACKAGES: &[&str] = &[
+    "oxidizemath",
+    "math_explorer",
+    "math_explorer_gui",
+    "oxidize-cli",
+];
 
-const FORBIDDEN_DOMAIN_AND_APP_DEPS: &[(&str, &str)] = &[
+const LEGACY_NALGEBRA_ALLOWLIST: &[&str] = &[
+    "pure_math",
+    "oxidizemath",
+    "markdown_tests",
+    "scientific_verification",
+];
+
+const FORBIDDEN_EXTERNAL_DEPS: &[(&str, &str)] = &[
     (
         "nalgebra",
         "Use Tier 0/2 `engine_linalg` native types (`DenseMatrix`, `DenseVector`, `Vec2`/`Vec3`/`Vec4`, `Point2`/`Point3`, `Mat2`/`Mat3`/`Mat4`, `Quat`) or `engine_linalg::nalgebra` instead of depending directly on `nalgebra`.",
@@ -196,7 +208,9 @@ fn audit_package_edges(
 fn audit_external_dependency_policy(model: &WorkspaceManifestModel, violations: &mut Vec<String>) {
     for pkg in model.packages_by_name.values() {
         let tier_label = match pkg.metadata.tier {
+            Some(TierKind::Pure01) => "01_pure",
             Some(TierKind::Domains03) => "03_domains",
+            Some(TierKind::Bindings04) => "04_bindings",
             Some(TierKind::Apps) => "apps",
             _ => continue,
         };
@@ -205,7 +219,10 @@ fn audit_external_dependency_policy(model: &WorkspaceManifestModel, violations: 
             ("build-dependencies", &pkg.build_deps),
             ("dev-dependencies", &pkg.dev_deps),
         ] {
-            for &(banned, remediation) in FORBIDDEN_DOMAIN_AND_APP_DEPS {
+            for &(banned, remediation) in FORBIDDEN_EXTERNAL_DEPS {
+                if banned == "nalgebra" && LEGACY_NALGEBRA_ALLOWLIST.contains(&pkg.name.as_str()) {
+                    continue;
+                }
                 if deps.iter().any(|d| d == banned) {
                     violations.push(format!(
                         "[DAG] {}/Cargo.toml ([{section}]): `{}` (tier `{tier_label}`) must not depend directly on `{banned}`.\n  Remediation: {remediation}",
@@ -383,6 +400,11 @@ pub fn collect_dag_violations(workspace_root: &Path) -> Vec<String> {
         for feat in &candidate_feats {
             if pkg.features.contains_key(feat) {
                 audit_single_feature_closure(workspace_root, pkg, feat, &roles, &mut violations);
+            } else {
+                violations.push(format!(
+                    "[DAG] {}/Cargo.toml: feature-isolated package `{}` is missing candidate domain feature `{feat}`.\n  Remediation: Declare `{feat}` under `[features]` in `{}/Cargo.toml` so single-domain feature isolation covers every workspace domain.",
+                    pkg.member_dir, pkg.name, pkg.member_dir
+                ));
             }
         }
     }
@@ -411,6 +433,9 @@ pub fn run_check_dag_cli() -> bool {
     check_dag_in_dir(Path::new("."))
 }
 
+#[cfg(test)]
+#[path = "dag_gate_policy_tests.rs"]
+mod policy_tests;
 #[cfg(test)]
 #[path = "dag_gate_tests.rs"]
 mod tests;
