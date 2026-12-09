@@ -118,7 +118,7 @@ pub fn build_pane_url_entry(
 pub fn encode_pipeline_share_fragment(
     focused_tab_slug: &str,
     focused_tool_id: Option<&str>,
-    mut envelope: PipelineUrlEnvelope,
+    envelope: PipelineUrlEnvelope,
 ) -> Result<String, String> {
     if focused_tab_slug.trim().is_empty() {
         return Err("Cannot encode pipeline URL with an empty tab slug".to_string());
@@ -131,20 +131,13 @@ pub fn encode_pipeline_share_fragment(
     dag.restore_links(&envelope.links, pane_count)
         .map_err(|e| e.message().to_string())?;
 
-    let mut pipe_json = serde_json::to_string(&envelope)
+    let pipe_json = serde_json::to_string(&envelope)
         .map_err(|e| format!("Failed to serialize pipeline URL envelope: {e}"))?;
     if pipe_json.len() > MAX_DECODED_URL_STATE_BYTES {
-        for (idx, pane) in envelope.panes.iter_mut().enumerate() {
-            let in_dag = envelope
-                .links
-                .iter()
-                .any(|l| l.from_pane == idx || l.to_pane == idx);
-            if !in_dag {
-                pane.state_b64 = None;
-            }
-        }
-        pipe_json = serde_json::to_string(&envelope)
-            .map_err(|e| format!("Failed to serialize pipeline URL envelope: {e}"))?;
+        return Err(format!(
+            "Pipeline URL JSON ({} bytes) exceeds maximum ({MAX_DECODED_URL_STATE_BYTES} bytes)",
+            pipe_json.len()
+        ));
     }
     validate_url_preset_json(&pipe_json)?;
 

@@ -242,3 +242,77 @@ fn test_graph_editor_shortcuts_split_no_replay_and_session_fallback() {
     assert_eq!(app.viewport_layout, ViewportLayout::Single);
     assert!((app.split_ratio - 0.5).abs() < 1e-5);
 }
+
+#[cfg(all(feature = "pure_math", feature = "physics"))]
+fn assert_omitted_panes_clear_stale_saved_states(app: &mut MathExplorerApp) {
+    for pane_idx in 2..=3 {
+        app.layout
+            .pane_slots
+            .slot_mut(pane_idx)
+            .unwrap()
+            .saved_states
+            .insert("StaleTab".to_string(), r#"{"stale":true}"#.into());
+    }
+    let mut partial_state = app.get_app_state();
+    partial_state.pane_tab_states.truncate(2);
+    app.apply_app_state(partial_state);
+    for pane_idx in 2..=3 {
+        assert!(
+            app.layout
+                .pane_slots
+                .slot(pane_idx)
+                .unwrap()
+                .saved_states
+                .is_empty(),
+            "omitted pane {pane_idx} must clear stale saved_states"
+        );
+    }
+}
+
+#[cfg(all(feature = "pure_math", feature = "physics"))]
+#[test]
+fn test_secondary_pane_palette_switch_undo_resets_default_and_clears_omitted_slots() {
+    crate::test_isolation::reset_thread_local_gui_mocks();
+    let ctx = egui::Context::default();
+    let mut app = MathExplorerApp::default();
+    let mut frame = eframe::Frame::_new_kittest();
+    let graph_idx = find_tab_index(&app, "Graph Theory");
+    let graph_name = app.tabs[graph_idx].name().to_string();
+
+    app.set_layout(ViewportLayout::SplitHorizontal);
+    app.focus_pane(1);
+    let _ = run_frame_with_rect(&ctx, &mut app, &mut frame, Vec::new());
+
+    app.chrome.command_palette.open();
+    app.chrome.command_palette.query = graph_name;
+    let enter = vec![egui::Event::Key {
+        key: egui::Key::Enter,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    }];
+    let _ = run_frame_with_rect(&ctx, &mut app, &mut frame, enter);
+    assert_eq!(app.layout.pane_tabs[1], graph_idx);
+
+    let default_json = app.pane_tab_mut(1).unwrap().save_state().unwrap();
+    let fw = app.pane_tab_mut(1).unwrap().framework_mut().unwrap();
+    fw.active_tool
+        .as_mut()
+        .unwrap()
+        .try_load_state(
+            r#"{"selected_algorithm":"Dijkstra","start_node":3,"sink_node":5,"playback_speed":4.5}"#,
+        )
+        .unwrap();
+    let _ = run_frame_with_rect(&ctx, &mut app, &mut frame, Vec::new());
+    assert!(app
+        .pane_tab(1)
+        .unwrap()
+        .save_state()
+        .unwrap()
+        .contains(r#""playback_speed":4.5"#));
+
+    app.undo();
+    assert_eq!(app.pane_tab(1).unwrap().save_state().unwrap(), default_json);
+    assert_omitted_panes_clear_stale_saved_states(&mut app);
+}

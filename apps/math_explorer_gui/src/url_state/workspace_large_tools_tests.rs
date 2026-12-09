@@ -347,3 +347,95 @@ fn test_oversized_32kib_workspace_clears_url_hash_and_recommends_mws_export() {
         .expect("overflow toast expected");
     assert!(*is_err && toast_msg.contains(".mws"));
 }
+
+#[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
+fn load_graph_nodes_in_pane(app: &mut MathExplorerApp, pane: usize, next_id: usize) {
+    let mut pos = std::collections::BTreeMap::new();
+    for i in 0..45 {
+        pos.insert(i, ((i as f32) * 1.25 + 0.1, (i as f32) * 0.75 + 0.2));
+    }
+    let json = serde_json::to_string(
+        &crate::tabs::graph_theory::graph_editor::SerializedGraphState {
+            node_positions: pos,
+            edges: vec![(0, 1, 1.0)],
+            selected_node: Some(0),
+            next_node_id: next_id,
+            edge_latencies: Vec::new(),
+            congestion: Default::default(),
+        },
+    )
+    .unwrap();
+    let fw = app.pane_tab_mut(pane).unwrap().framework_mut().unwrap();
+    fw.active_tool
+        .as_mut()
+        .unwrap()
+        .try_load_state(&json)
+        .unwrap();
+}
+
+#[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
+#[test]
+fn test_oversized_linked_quad_workspace_falls_back_to_lossless_ws_fragment() {
+    use crate::url_state::pipeline::{
+        build_pane_url_entry, encode_pipeline_share_fragment, PipelineUrlEnvelope,
+    };
+
+    crate::test_isolation::reset_thread_local_gui_mocks();
+    let ctx = egui::Context::default();
+    let mut app = MathExplorerApp::default();
+    app.set_layout(ViewportLayout::QuadGrid);
+    for (p, slug, tool) in [
+        (0, "graph_theory", "GraphEditorTool"),
+        (1, "epidemiology", "NetworkPropagationTool"),
+        (2, "graph_theory", "GraphEditorTool"),
+        (3, "graph_theory", "GraphEditorTool"),
+    ] {
+        let idx = app.tabs.iter().position(|t| t.url_slug() == slug).unwrap();
+        app.set_pane_tab(p, idx);
+        assert!(app.pane_tab_mut(p).unwrap().select_tool_by_name(tool));
+    }
+    assert!(app
+        .connect_pane_pipeline_interactive(Some(&ctx), 0, 1)
+        .is_ok());
+    for (pane, next_id) in [(0, 45), (2, 142), (3, 177)] {
+        load_graph_nodes_in_pane(&mut app, pane, next_id);
+    }
+
+    let env = PipelineUrlEnvelope {
+        layout: ViewportLayout::QuadGrid,
+        focused_pane: 0,
+        panes: (0..4)
+            .map(|p| {
+                let s = app.pane_tab(p).unwrap().export_share_url_params().unwrap();
+                build_pane_url_entry(&s.tab, s.tool.as_deref(), s.state_json.as_deref()).unwrap()
+            })
+            .collect(),
+        links: app.pipeline_dag().links().to_vec(),
+    };
+    assert!(encode_pipeline_share_fragment("graph_theory", Some("GraphEditorTool"), env).is_err());
+
+    let frag = app.encode_current_share_fragment().unwrap();
+    assert!(
+        frag.starts_with("#ws="),
+        "expected #ws= fallback, got {frag}"
+    );
+
+    let mut restored = MathExplorerApp::default();
+    assert!(restored
+        .apply_share_location_strings(&frag, "", Some(&ctx))
+        .unwrap());
+    assert_eq!(restored.viewport_layout, ViewportLayout::QuadGrid);
+    assert_eq!(restored.pipeline_dag().links().len(), 1);
+    assert!(restored
+        .pane_tab(2)
+        .unwrap()
+        .save_state()
+        .unwrap()
+        .contains(r#""next_node_id":142"#));
+    assert!(restored
+        .pane_tab(3)
+        .unwrap()
+        .save_state()
+        .unwrap()
+        .contains(r#""next_node_id":177"#));
+}
