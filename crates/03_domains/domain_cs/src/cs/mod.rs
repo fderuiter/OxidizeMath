@@ -125,6 +125,8 @@ impl SolverWorkspace for CsScratch {
     }
 }
 
+/// Instrumented general-purpose algorithms (`sorting`).
+pub mod algorithms;
 /// Channel error-correction and entropy codecs (`CRC-32`, Hamming `SECDED`, `GF(2^8)` Reed-Solomon, `LDPC`, Polar, `rANS`, `tANS`).
 pub mod coding;
 /// Post-quantum cryptography (`ML-KEM`, `ML-DSA`), constant-time `ECDSA`/`EdDSA`, and bilinear pairings.

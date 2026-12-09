@@ -77,6 +77,8 @@ pub struct ActuarialWorkbenchTool {
     pub(crate) cache: ActuarialCache,
     pub(crate) custom_triangle: Option<LossTriangle>,
     pub(crate) status_msg: Option<(String, bool)>,
+    pub(crate) triangle_import_rx:
+        Option<std::sync::mpsc::Receiver<Result<(String, String), String>>>,
 }
 
 impl Default for ActuarialWorkbenchTool {
@@ -88,6 +90,7 @@ impl Default for ActuarialWorkbenchTool {
             cache,
             custom_triangle: None,
             status_msg: None,
+            triangle_import_rx: None,
         }
     }
 }
@@ -95,6 +98,61 @@ impl Default for ActuarialWorkbenchTool {
 impl ActuarialWorkbenchTool {
     pub(crate) fn recalculate(&mut self) {
         self.cache = recompute_all(&self.state, self.custom_triangle.as_ref());
+    }
+
+    pub(crate) fn trigger_triangle_import(&mut self) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.triangle_import_rx = Some(rx);
+        crate::web_io::spawn_open_file_dialog(
+            tx,
+            crate::web_io::OpenDialogConfig {
+                filter_name: "Loss Triangle (CSV / JSON)",
+                extensions: &["csv", "json"],
+                accept: ".csv,.json,text/csv,application/json",
+                read_error_prefix: "Failed to read loss triangle file",
+            },
+            |path| {
+                crate::web_io::sanitize_download_filename(&path.to_string_lossy(), "triangle.csv")
+            },
+        );
+    }
+
+    pub(crate) fn poll_triangle_import(&mut self) -> bool {
+        let Some(rx) = &self.triangle_import_rx else {
+            return false;
+        };
+        match rx.try_recv() {
+            Ok(Ok((filename, payload))) => {
+                self.triangle_import_rx = None;
+                match io::parse_loss_triangle_payload(&filename, &payload) {
+                    Ok(tri) => {
+                        let size = tri.size;
+                        self.custom_triangle = Some(tri);
+                        self.recalculate();
+                        self.status_msg = Some((
+                            format!("Imported {size}x{size} loss triangle from {filename}"),
+                            false,
+                        ));
+                        true
+                    }
+                    Err(err) => {
+                        self.status_msg =
+                            Some((format!("Import failed ({filename}): {err}"), true));
+                        false
+                    }
+                }
+            }
+            Ok(Err(err)) => {
+                self.triangle_import_rx = None;
+                self.status_msg = Some((err, true));
+                false
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.triangle_import_rx = None;
+                false
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => false,
+        }
     }
 }
 
@@ -154,6 +212,18 @@ impl InteractiveTool for ActuarialWorkbenchTool {
         self.state.has_finite_parameters()
     }
 
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("a_x", self.cache.life.a_x),
+            ("discrete_reserve_t", self.cache.life.discrete_reserve_t),
+            ("thiele_reserve_t", self.cache.life.thiele_reserve_t),
+            ("pareto_ruin_at_u", self.cache.ruin.pareto_ruin_at_u),
+            ("total_ibnr", self.cache.reserving.total_ibnr),
+            ("scr_995", self.cache.evt.scr_995),
+            ("pml_996", self.cache.evt.pml_996),
+        ]
+    }
+
     fn state_revision(&self) -> u64 {
         crate::framework::hash_state_revision(&self.state)
     }
@@ -167,6 +237,7 @@ impl InteractiveTool for ActuarialWorkbenchTool {
     }
 
     fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state_json)?;
         let parsed: ActuarialState = serde_json::from_str(state_json)
             .map_err(|e| format!("Invalid ActuarialWorkbenchTool state: {e}"))?;
         parsed.validate()?;
@@ -187,6 +258,45 @@ impl InteractiveTool for ActuarialWorkbenchTool {
     }
 }
 
+const ACTUARIAL_STARTER_PRESET_JSON: &str = r#"{
+  "metadata": {
+    "schema_version": "1.0",
+    "title": "SOA SULT Life Reserves & Solvency II Tail Capital",
+    "domain": "actuarial",
+    "timestamp": "2026-12-09T00:00:00Z"
+  },
+  "config": {
+    "view": "LifeAndThiele",
+    "issue_age": 40,
+    "duration": 25,
+    "face_benefit": 1000000.0,
+    "interest_rate": 0.05,
+    "gm_a": 0.00022,
+    "gm_b": 2.7e-6,
+    "gm_c": 1.124,
+    "poisson_lambda": 2.0,
+    "pareto_alpha": 3.0,
+    "pareto_scale": 2.0,
+    "safety_loading": 0.25,
+    "initial_surplus": 76.0,
+    "xl_deductible": 2.0,
+    "xl_limit": 4.0,
+    "triangle_scale": 1.0,
+    "cred_exposure": 20.0,
+    "cred_class_mean": 2500.0,
+    "cred_collective_mean": 500.0,
+    "cred_k": 100.0,
+    "gpd_threshold": 10.0,
+    "gpd_xi": 0.4,
+    "gpd_beta": 8.0,
+    "gpd_exceedance_rate": 0.2,
+    "copula_rho": 0.45,
+    "copula_dim": 4,
+    "copula_q": 0.005,
+    "copula_t_nu": 4.0
+  }
+}"#;
+
 inventory::submit! {
     crate::framework::ToolMetadata {
         id: "ActuarialWorkbenchTool",
@@ -197,6 +307,19 @@ inventory::submit! {
         module_tokens: &["actuarial"],
         default_priority: 1,
         build: || Box::new(ActuarialWorkbenchTool::default()),
+    }
+}
+
+inventory::submit! {
+    crate::starter_gallery::StarterPresetMetadata {
+        id: "actuarial_sult_solvency_starter",
+        title: "SOA SULT Life Reserves & Solvency II Tail Capital",
+        description: "Gompertz-Makeham Thiele reserve ODE, heavy-tailed Pareto ruin, Mack (1993) Chain-Ladder IBNR, and Solvency II 99.5% SCR tail copulas.",
+        category: "Actuarial Science",
+        icon: "📊",
+        domain: "actuarial",
+        tool_name: Some("ActuarialWorkbenchTool"),
+        preset_generator: || ACTUARIAL_STARTER_PRESET_JSON,
     }
 }
 

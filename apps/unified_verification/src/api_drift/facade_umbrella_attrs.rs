@@ -36,9 +36,8 @@ fn parse_forward_entries(
         let _arrow: syn::Token![=>] = content.parse()?;
         let list;
         syn::bracketed!(list in content);
-        let tys = syn::punctuated::Punctuated::<syn::TypePath, syn::Token![,]>::parse_terminated(
-            &list,
-        )?;
+        let tys =
+            syn::punctuated::Punctuated::<syn::TypePath, syn::Token![,]>::parse_terminated(&list)?;
         for tp in tys {
             if let Some(seg) = tp.path.segments.last() {
                 out.insert(seg.ident.to_string());
@@ -124,7 +123,10 @@ pub(super) fn audit_umbrella_adr_invariants(
     }
     let emits_umbrella_type = has_umbrella_attr
         || has_diagnostic_flag(&en.attrs, "umbrella_type")
-        || ast.to_token_stream().to_string().contains("\"umbrella_type\"");
+        || ast
+            .to_token_stream()
+            .to_string()
+            .contains("\"umbrella_type\"");
     if !emits_umbrella_type {
         violations.push(format!(
             "ADR 20261123 violation: umbrella `{umbrella_ident}` in `{umbrella_rel}` must emit `umbrella_type` metadata"

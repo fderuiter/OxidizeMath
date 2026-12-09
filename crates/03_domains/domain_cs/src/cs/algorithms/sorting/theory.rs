@@ -17,13 +17,15 @@
 /// > **Consequence**: No comparison-based sorting algorithm can strictly perform better than $O(n \log n)$ in the worst case.
 #[verified_engine::verified]
 pub fn information_theoretic_bound(n: u64) -> f64 {
-    if n == 0 {
+    if n <= 1 {
         return 0.0;
     }
+    if n == 2 {
+        return 1.0;
+    }
     let n_f = n as f64;
-    // Log base 2 of n! approx n * log2(n) - n * log2(e)
-    // log2(e) approx 1.442695
-    n_f * n_f.log2() - n_f * std::f64::consts::LOG2_E
+    // Log base 2 of n! approx n * log2(n) - n * log2(e), clamped to 0.0 for small n.
+    (n_f * n_f.log2() - n_f * std::f64::consts::LOG2_E).max(0.0)
 }
 
 /// Computes Stirling's Approximation for $\ln n!$.

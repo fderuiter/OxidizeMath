@@ -144,7 +144,19 @@
       "signature": "pub const MIN_MEASUREMENT_VARIANCE : f64"
     },
     {
+      "signature": "pub fn array_to_dmat < const N : usize > (_ : & [[f64 ; N] ; N]) -> DMatrix < f64 >"
+    },
+    {
+      "signature": "pub fn array_to_dvec < const N : usize > (_ : & [f64 ; N]) -> DVector < f64 >"
+    },
+    {
+      "signature": "pub fn diag_dmat < const N : usize > (_ : & [f64 ; N]) -> DMatrix < f64 >"
+    },
+    {
       "signature": "pub fn rk4_step_with_jacobian < const N : usize , F > (_ : & [f64 ; N] , _ : f64 , _ : F ,) -> ([f64 ; N] , [[f64 ; N] ; N]) where F : Fn (& [f64 ; N]) -> ([f64 ; N] , [[f64 ; N] ; N]) ,"
+    },
+    {
+      "signature": "pub fn scalar_obs_dvec_dmat < const N : usize > (_ : f64 , _ : usize) -> (DVector < f64 > , DMatrix < f64 >)"
     },
     {
       "signature": "pub struct FastEkf < const N : usize >"

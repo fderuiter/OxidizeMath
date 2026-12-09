@@ -238,6 +238,23 @@ impl<T: Ring + Copy> DenseVector<T> {
         }
     }
 
+    /// Fallibly computes the component-wise (Hadamard) product, returning
+    /// [`LinalgError::DimensionMismatch`] when vector lengths differ.
+    #[inline]
+    pub fn try_component_mul(&self, rhs: &Self) -> Result<Self, LinalgError> {
+        if self.len() != rhs.len() {
+            return Err(LinalgError::DimensionMismatch);
+        }
+        Ok(Self {
+            data: self
+                .data
+                .iter()
+                .zip(&rhs.data)
+                .map(|(&a, &b)| a * b)
+                .collect(),
+        })
+    }
+
     /// Component-wise (Hadamard) product.
     #[inline]
     #[must_use]

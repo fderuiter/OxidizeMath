@@ -3,8 +3,9 @@
 //! Provides zero-allocation OGY Rayleigh-parameter stabilization primitives coupled to `FastEkf`
 //! and `LorenzKalmanModel` over `RungeKutta4`.
 
-use crate::applied::algorithms::kalman::{FastEkf, LorenzKalmanModel, lorenz_rhs_and_jac};
+use super::kalman::{LorenzKalmanModel, lorenz_rhs_and_jac};
 pub use engine_diffeq::control::{PlantStepOutput, positive_control_fraction, quantize_bin};
+use engine_diffeq::ekf::FastEkf;
 use engine_linalg::Vec3;
 use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
 use pure_math::pure_math::analysis::ode::{OdeSystem, RungeKutta4, Solver};
@@ -63,8 +64,8 @@ impl OdeSystem<Vec3<f64>> for LorenzFlowRhs {
 ///
 /// # Examples
 /// ```
-/// # use domain_applied::__doctest_facade as math_explorer;
-/// use math_explorer::applied::engineering::{precompute_viswanath_upo, LORENZ_UPO_STEPS};
+/// # use domain_physics::__doctest_facade as oxidizemath;
+/// use oxidizemath::physics::chaos::upo_control::{precompute_viswanath_upo, LORENZ_UPO_STEPS};
 ///
 /// let (pts, vel) = precompute_viswanath_upo(1.558_652_210_716_2 / LORENZ_UPO_STEPS as f64);
 /// assert!(pts[0][2] > 20.0 && vel[0][0].is_finite());
@@ -280,7 +281,7 @@ mod tests {
         let mut t = 0.0;
 
         {
-            let _guard = crate::VERIFIED_ENGINE_TEST_LOCK
+            let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
             VerifiedEngine::run_verified(|| {
@@ -310,5 +311,28 @@ mod tests {
                 }
             });
         }
+    }
+
+    #[test]
+    #[verified_engine::verified]
+    fn security_upo_control_clamps_actuation_and_bins() {
+        for (raw_action, budget) in [
+            (-1.0e9, 1.0),
+            (1.0e9, 2.0),
+            (0.5, -3.0),
+            (0.5, 0.0),
+            (f64::INFINITY, 1.0),
+            (f64::NEG_INFINITY, 1.0),
+        ] {
+            let (delta_rho, u_max) = compute_ogy_rayleigh_thrust(raw_action, budget);
+            assert!(delta_rho.is_finite() && u_max.is_finite());
+            assert!(u_max >= 0.0 && delta_rho.abs() <= u_max + 1.0e-12);
+        }
+
+        let dt = 1.558_652_210_716_2 / (LORENZ_UPO_STEPS as f64);
+        let (pts, vel) = precompute_viswanath_upo(dt);
+        let (phi, bin) = upo_features_and_bin(&[1.0e6, -1.0e6, 1.0e6], &pts, &vel);
+        assert!(phi.iter().all(|v| v.is_finite() && v.abs() <= 1.0));
+        assert!(bin < 64);
     }
 }

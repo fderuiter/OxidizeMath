@@ -65,9 +65,6 @@
       "signature": "pub use domain_analytics :: error :: StylometryError"
     },
     {
-      "signature": "pub use domain_applied :: error :: AppliedError"
-    },
-    {
       "signature": "pub use domain_biology :: error :: BiologyError"
     },
     {
@@ -393,6 +390,9 @@
     },
     {
       "signature": "pub use pure_math :: error :: ZipError"
+    },
+    {
+      "signature": "pub use super :: applied_compat :: AppliedError"
     }
   ],
   "oxidizemath:src/lib.rs": [
@@ -400,7 +400,76 @@
       "signature": "pub mod applied"
     },
     {
-      "signature": "pub mod applied { pub mod engineering { pub use domain_applied :: applied :: engineering :: * } }"
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub mod ekf { pub use engine_diffeq :: ekf :: FastEkf } } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub mod ekf { pub use engine_diffeq :: ekf :: MIN_COV_DIAG } } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub mod ekf { pub use engine_diffeq :: ekf :: MIN_MEASUREMENT_VARIANCE } } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub mod ekf { pub use engine_diffeq :: ekf :: rk4_step_with_jacobian } } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub mod ekf } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use domain_epidemiology :: epidemiology :: compartmental :: kalman :: SeirKalmanModel } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use domain_epidemiology :: epidemiology :: compartmental :: kalman :: seir_rhs_and_jac } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use domain_medicine :: medicine :: pharmacokinetics :: kalman :: PkKalmanModel } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use domain_medicine :: medicine :: pharmacokinetics :: kalman :: pk_rhs_and_jac } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use domain_physics :: physics :: chaos :: kalman :: LorenzKalmanModel } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use domain_physics :: physics :: chaos :: kalman :: lorenz_rhs_and_jac } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: FastCvKalman } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: KalmanError } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: ekf :: FastEkf } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: ekf :: MIN_MEASUREMENT_VARIANCE } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: ekf :: rk4_step_with_jacobian } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: fast_cv } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: kalman :: KalmanFilter } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: kalman :: KalmanFilterBuilder } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: kalman :: KalmanModel } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman { pub use engine_diffeq :: kalman :: KalmanSystem } } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub mod kalman } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms { pub use domain_cs :: cs :: algorithms :: sorting } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod algorithms }"
     },
     {
       "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: cnc :: * } }"
@@ -415,7 +484,25 @@
       "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: uart } }"
     },
     {
+      "signature": "pub mod applied { pub mod engineering { pub use domain_physics :: physics :: chaos :: upo_control :: * } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod engineering { pub use domain_physics :: physics :: chaos :: upo_control } }"
+    },
+    {
       "signature": "pub mod applied { pub mod engineering }"
+    },
+    {
+      "signature": "pub mod applied { pub mod error { pub use crate :: error :: AppliedError } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod error { pub use crate :: error :: GameTheoryError } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod error { pub use crate :: error :: KalmanError } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod error }"
     },
     {
       "signature": "pub mod applied { pub use domain_ai :: ai :: grpo }"
@@ -425,12 +512,6 @@
     },
     {
       "signature": "pub mod applied { pub use domain_analytics :: analytics :: favoritism }"
-    },
-    {
-      "signature": "pub mod applied { pub use domain_applied :: applied :: algorithms }"
-    },
-    {
-      "signature": "pub mod applied { pub use domain_applied :: applied :: error }"
     },
     {
       "signature": "pub mod applied { pub use domain_biology :: biology :: cannibalism }"

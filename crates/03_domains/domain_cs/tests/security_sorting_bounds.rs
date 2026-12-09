@@ -1,5 +1,5 @@
-//! Security and numerical boundary tests for `domain_applied` sorting and information-theoretic bounds.
-use domain_applied::applied::algorithms::sorting::{
+//! Security and numerical boundary tests for `domain_cs` sorting and information-theoretic bounds.
+use domain_cs::cs::algorithms::sorting::{
     BubbleSorter, MergeSorter, QuickSorter, Sorter, bubble_sort, information_theoretic_bound,
     insertion_sort, merge_sort, quick_sort,
 };
@@ -37,11 +37,14 @@ fn test_security_all_equal_and_extreme_values_stay_bounded() {
 #[test]
 #[verified_engine::verified]
 fn test_security_information_theoretic_bound_small_n_is_finite() {
-    for n in 0..=4 {
+    assert_eq!(information_theoretic_bound(0), 0.0);
+    assert_eq!(information_theoretic_bound(1), 0.0);
+    assert_eq!(information_theoretic_bound(2), 1.0);
+    for n in 0..=16 {
         let bound = information_theoretic_bound(n);
         assert!(
-            bound.is_finite(),
-            "information_theoretic_bound({n}) must be finite, got {bound}"
+            bound.is_finite() && bound >= 0.0,
+            "information_theoretic_bound({n}) must be finite and non-negative, got {bound}"
         );
     }
 }

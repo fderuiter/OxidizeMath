@@ -41,9 +41,12 @@ mod kelly_checks;
 mod cs_checks;
 
 #[cfg(any(feature = "analytics", feature = "finance", feature = "medicine"))]
-fn assert_umbrella<E: oxidizemath::diagnostics::Diagnostic + std::error::Error>(err: &E, expected: &str) {
-    assert!(err.source().is_some());
-    assert_eq!(err.metadata().get("umbrella_type").map(String::as_str), Some(expected));
+fn assert_umbrella<E: oxidizemath::diagnostics::Diagnostic + std::error::Error>(e: &E, want: &str) {
+    assert!(e.source().is_some());
+    assert_eq!(
+        e.metadata().get("umbrella_type").map(String::as_str),
+        Some(want)
+    );
 }
 
 fn assert_core_error_and_prelude_exports() {
@@ -306,10 +309,15 @@ fn finance_facade_exports_errors_and_solvers() {
         use oxidizemath::error::{AnalyticsError, EloError, Glicko2Error, MarketPricingError};
         let r = oxidizemath::pure_math::statistics::elo::EloRating::default();
         assert_eq!(r.value(), 1500.0);
-        assert_eq!(EloError::InvalidScale { value: 0.0 }.severity(), Severity::Error);
-        assert_eq!(Glicko2Error::EmptyMatchResults.severity(), Severity::Error);
-        assert_eq!(MarketPricingError::NoArbitrage { reciprocal_sum: 1.05 }.severity(), Severity::Error);
-        assert_umbrella(&AnalyticsError::from(EloError::InvalidScale { value: 0.0 }), "AnalyticsError");
+        let reciprocal_sum = 1.05;
+        let sevs = [
+            EloError::InvalidScale { value: 0.0 }.severity(),
+            Glicko2Error::EmptyMatchResults.severity(),
+            MarketPricingError::NoArbitrage { reciprocal_sum }.severity(),
+        ];
+        assert!(sevs.iter().all(|s| *s == Severity::Error));
+        let umb = AnalyticsError::from(EloError::InvalidScale { value: 0.0 });
+        assert_umbrella(&umb, "AnalyticsError");
     }
     let finance_umbrella = FinanceError::from(PortfolioError::NotPositiveDefinite);
     assert_umbrella(&finance_umbrella, "FinanceError");
@@ -338,13 +346,10 @@ fn medicine_facade_exports_errors_and_umbrella() {
     let medicine_umbrella = MedicineError::from(ClinicalTrialError::ZeroTotalCount);
     assert_umbrella(&medicine_umbrella, "MedicineError");
     let _facade: Error = medicine_umbrella.into();
+    let name = "bits".to_string();
     let severities = [
         ClinicalTrialError::ZeroTotalCount.severity(),
-        EngineeringError::InvalidParameter {
-            name: "bits".to_string(),
-            value: 0.0,
-        }
-        .severity(),
+        EngineeringError::InvalidParameter { name, value: 0.0 }.severity(),
         PharmacokineticsError::InvalidParameter("v".to_string()).severity(),
     ];
     assert!(severities.iter().all(|s| *s == Severity::Error));

@@ -1,5 +1,5 @@
 //! Integration tests for test sorting.
-use domain_applied::applied::algorithms::sorting::*;
+use domain_cs::cs::algorithms::sorting::*;
 
 // Helper to test strategy composition
 fn run_sort<S: Sorter<i32>>(sorter: S, data: &[i32]) -> SortingResult<i32> {

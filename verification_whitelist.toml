@@ -24,17 +24,16 @@ doctest_floor_exempt_crates = [
 "domain_actuarial" = 1
 "domain_ai" = 8
 "domain_analytics" = 48
-"domain_applied" = 9
 "domain_biology" = 12
 "domain_climate" = 5
-"domain_cs" = 6
+"domain_cs" = 8
 "domain_economics" = 9
 "domain_engineering" = 3
-"domain_epidemiology" = 6
+"domain_epidemiology" = 8
 "domain_finance" = 27
-"domain_medicine" = 9
+"domain_medicine" = 11
 "domain_or" = 1
-"domain_physics" = 54
+"domain_physics" = 57
 "engine_diffeq" = 3
 "engine_linalg" = 9
 "engine_opt" = 3
@@ -351,7 +350,7 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 9950
+"gui_tool" = 9960
 "infrastructure" = 116
 "metadata" = 22
 "no_std_engine" = 512
@@ -363,7 +362,7 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"math_explorer_gui" = 10123
+"math_explorer_gui" = 10133
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2

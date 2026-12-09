@@ -47,3 +47,106 @@ fn test_actuarial_state_serialization_and_security_bounds() {
     let json = format_actuarial_json(&tool.state, &tool.cache);
     assert!(json.contains("\"gpd_scr_995\""));
 }
+
+#[test]
+fn test_actuarial_try_load_state_enforces_bounds_and_observables() {
+    let mut tool = ActuarialWorkbenchTool::default();
+    let obs = tool.observables();
+    assert!(!obs.is_empty());
+    for key in [
+        "thiele_reserve_t",
+        "pareto_ruin_at_u",
+        "total_ibnr",
+        "scr_995",
+    ] {
+        let (_, val) = obs
+            .iter()
+            .find(|(k, _)| *k == key)
+            .unwrap_or_else(|| panic!("missing observable {key}"));
+        assert!(val.is_finite(), "observable {key} must be finite");
+    }
+
+    let saved = tool.save_state().expect("serializes state");
+    let padded = format!("{}{}", " ".repeat(tool.state_bounds().max_bytes + 1), saved);
+    assert!(tool.try_load_state(&padded).is_err());
+
+    let deeply_nested = format!("{}{}", "[".repeat(64), "]".repeat(64));
+    assert!(tool.try_load_state(&deeply_nested).is_err());
+}
+
+#[test]
+fn test_actuarial_triangle_import_channel_csv_json_and_errors() {
+    let mut tool = ActuarialWorkbenchTool::default();
+    let default_ibnr = tool.cache.reserving.total_ibnr;
+
+    let (tx, rx) = std::sync::mpsc::channel();
+    tool.triangle_import_rx = Some(rx);
+    tx.send(Ok((
+        "custom.csv".into(),
+        "100,150,180\n120,180\n140\n".into(),
+    )))
+    .unwrap();
+    assert!(tool.poll_triangle_import());
+    assert!(tool.custom_triangle.is_some());
+    assert!((tool.cache.reserving.total_ibnr - default_ibnr).abs() > 1.0);
+    assert!(matches!(tool.status_msg, Some((_, false))));
+
+    let (tx, rx) = std::sync::mpsc::channel();
+    tool.triangle_import_rx = Some(rx);
+    tx.send(Ok(("custom.json".into(), "[[200,300],[250]]".into())))
+        .unwrap();
+    assert!(tool.poll_triangle_import());
+    assert_eq!(tool.custom_triangle.as_ref().unwrap().size, 2);
+
+    let (tx, rx) = std::sync::mpsc::channel();
+    tool.triangle_import_rx = Some(rx);
+    tx.send(Ok(("bad.csv".into(), "not_a_number,10\n".into())))
+        .unwrap();
+    assert!(!tool.poll_triangle_import());
+    assert!(matches!(tool.status_msg, Some((_, true))));
+}
+
+#[test]
+fn test_actuarial_all_four_plots_expose_accesskit_labels() {
+    let expected = [
+        (
+            ActuarialView::LifeAndThiele,
+            "Life Contingencies and Thiele Reserve Trajectory Plot",
+        ),
+        (
+            ActuarialView::PanjerAndRuin,
+            "Pollaczek-Khinchine Heavy-Tailed vs Exponential Ruin Probability Plot",
+        ),
+        (
+            ActuarialView::ChainLadderCredibility,
+            "Mack Chain-Ladder Paid Losses and Projected IBNR Plot",
+        ),
+        (
+            ActuarialView::GpdAndTailCopulas,
+            "Solvency II Tail Copula Joint Crash Probability Plot",
+        ),
+    ];
+    for (view, expected_label) in expected {
+        let mut tool = ActuarialWorkbenchTool::default();
+        tool.state.view = view;
+        let ctx = eframe::egui::Context::default();
+        ctx.enable_accesskit();
+        let out = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+            eframe::egui::CentralPanel::default().show(ctx, |ui| {
+                tool.show_inside(ui);
+            });
+        });
+        let ak = out
+            .platform_output
+            .accesskit_update
+            .expect("AccessKit update expected");
+        let found = ak.nodes.iter().any(|(_, node)| {
+            node.role() == eframe::egui::accesskit::Role::GraphicsDocument
+                && node.label() == Some(expected_label)
+        });
+        assert!(
+            found,
+            "Missing AccessKit plot label '{expected_label}' for {view:?}"
+        );
+    }
+}

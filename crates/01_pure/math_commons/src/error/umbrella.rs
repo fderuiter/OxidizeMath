@@ -1,7 +1,5 @@
 // [cite:math_commons]
-use super::{
-    ArenaError, Diagnostic, IntBareissError, MathError, ScalarError, TransformError,
-};
+use super::{ArenaError, Diagnostic, IntBareissError, MathError, ScalarError, TransformError};
 #[cfg(feature = "alloc")]
 use super::{EvalError, GlslError, LexError, ParseError, ShaderEmitError};
 use thiserror::Error;

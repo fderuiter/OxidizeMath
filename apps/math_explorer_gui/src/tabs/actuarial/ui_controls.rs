@@ -51,9 +51,23 @@ impl ActuarialWorkbenchTool {
     }
 
     fn show_io_controls(&mut self, ui: &mut egui::Ui) {
+        self.poll_triangle_import();
+        if self.triangle_import_rx.is_some() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(100));
+        }
         let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
         ui.strong("Audit Export & Triangle I/O");
         ui.horizontal_wrapped(|ui| {
+            if ui
+                .button("📂 Import Triangle")
+                .accessible_hover_text(
+                    "Import a custom CSV or JSON cumulative loss triangle (up to 2 MiB)",
+                )
+                .clicked()
+            {
+                self.trigger_triangle_import();
+            }
             if ui
                 .button("📋 Copy CSV")
                 .accessible_hover_text("Copy formula-safe actuarial audit summary as CSV")

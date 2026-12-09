@@ -9,6 +9,7 @@ mod facade;
 pub(crate) mod semver_lock;
 pub(crate) mod storage;
 pub(crate) mod traversal;
+pub(crate) mod umbrella_contracts;
 mod visitor;
 
 #[cfg(test)]

@@ -243,4 +243,3 @@ pub enum MusicTheoryError {
     #[error("arena workspace error: {0}")]
     Arena(#[from] ArenaError),
 }
-
