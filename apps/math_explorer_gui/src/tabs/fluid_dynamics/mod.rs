@@ -67,6 +67,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Physics,
         legacy_aliases: &[],
         module_tokens: &["fluid_dynamics"],
+        paper_tokens: &[],
         order: 12,
         build: || Box::new(FluidDynamicsTab::default()),
     }

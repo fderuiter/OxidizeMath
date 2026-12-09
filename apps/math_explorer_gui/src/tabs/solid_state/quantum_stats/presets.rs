@@ -10,6 +10,7 @@ inventory::submit! {
         tags: &["fermi-dirac", "bose-einstein", "phonons", "debye", "screening", "yukawa"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(QuantumStatsPhononTool::default()),
     }

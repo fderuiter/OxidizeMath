@@ -273,6 +273,7 @@ inventory::submit! {
         ],
         legacy_aliases: &[],
         module_tokens: &["computational_biology", "biology"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(EvolutionaryBiologyTool::default()),
     }

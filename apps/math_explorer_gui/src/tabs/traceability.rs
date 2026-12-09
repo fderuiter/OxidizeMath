@@ -470,6 +470,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         order: 34,
         build: || Box::new(TraceabilityTab::default()),
     }

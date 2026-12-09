@@ -75,7 +75,8 @@ inventory::submit! {
         display_name: "Financial Math",
         academic_domain: crate::app::AcademicDomain::PureMath,
         legacy_aliases: &[],
-        module_tokens: &["finance", "domain_finance", "quantitative_finance", "engine_diffeq"],
+        module_tokens: &["finance", "quantitative_finance", "engine_diffeq"],
+        paper_tokens: &[],
         order: 24,
         build: || Box::new(FinancialMathTab::default()),
     }

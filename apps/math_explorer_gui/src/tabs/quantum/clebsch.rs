@@ -306,6 +306,7 @@ inventory::submit! {
         tags: &["angular momentum", "spin coupling", "wigner", "su2", "bra-ket"],
         legacy_aliases: &[],
         module_tokens: &["tensors"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(ClebschGordanTool::default()),
     }

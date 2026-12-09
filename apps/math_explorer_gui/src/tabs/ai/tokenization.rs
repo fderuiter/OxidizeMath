@@ -279,6 +279,7 @@ inventory::submit! {
         tags: &["subword", "bpe", "vocabulary", "embedding", "vector space", "nlp"],
         legacy_aliases: &[],
         module_tokens: &["attention_is_all_you_need_rust"],
+        paper_tokens: &["attention_is_all_you_need_rust"],
         default_priority: 1,
         build: || Box::new(TokenizationTool::default()),
     }

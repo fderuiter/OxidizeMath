@@ -65,6 +65,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Physics,
         legacy_aliases: &[],
         module_tokens: &["solid_state", "stat_mech"],
+        paper_tokens: &[],
         order: 14,
         build: || Box::new(SolidStateTab::default()),
     }

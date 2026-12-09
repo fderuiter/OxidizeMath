@@ -438,6 +438,7 @@ inventory::submit! {
         tags: &["action potential", "conductance", "ion channel", "membrane", "neuron"],
         legacy_aliases: &[],
         module_tokens: &["computational_biology", "biology"],
+        paper_tokens: &["computational_biology"],
         default_priority: 1,
         build: || Box::new(UnifiedSimTool::<HodgkinHuxleyUnified>::new()),
     }

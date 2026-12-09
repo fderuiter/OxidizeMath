@@ -422,6 +422,7 @@ inventory::submit! {
         tags: &["astrophysics", "dark-matter", "rotation-curves", "galaxies"],
         legacy_aliases: &[],
         module_tokens: &["dwarf_galaxy_empirical_dependencies", "engine_diffeq"],
+        paper_tokens: &["dwarf_galaxy_empirical_dependencies"],
         default_priority: 1,
         build: || Box::new(RotationCurveExplorer::default()),
     }

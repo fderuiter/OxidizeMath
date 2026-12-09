@@ -427,6 +427,7 @@ inventory::submit! {
         tags: &["kelly", "kelly criterion", "wagering", "odds", "optimal fraction"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(BetSizeCalculatorTool::default()),
     }

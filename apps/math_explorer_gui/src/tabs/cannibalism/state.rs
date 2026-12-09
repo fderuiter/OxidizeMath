@@ -295,6 +295,7 @@ inventory::submit! {
         ],
         legacy_aliases: &[],
         module_tokens: &["cannibalism"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(super::PopulationStructureTool::default()),
     }

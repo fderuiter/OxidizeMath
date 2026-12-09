@@ -423,7 +423,8 @@ inventory::submit! {
         domain: "financial_math",
         tags: &["yield_curve", "vasicek", "cir", "hull_white", "hawkes", "order_book", "almgren_chriss"],
         legacy_aliases: &[],
-        module_tokens: &["finance", "domain_finance", "quantitative_finance", "engine_diffeq"],
+        module_tokens: &["finance", "quantitative_finance", "engine_diffeq"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(YieldMicrostructureTool::default()),
     }

@@ -76,6 +76,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Physics,
         legacy_aliases: &[],
         module_tokens: &["chaos"],
+        paper_tokens: &["chaos_theory"],
         order: 13,
         build: || Box::new(ChaosTab::default()),
     }

@@ -61,6 +61,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &[],
         module_tokens: &["battery_degradation"],
+        paper_tokens: &[],
         order: 33,
         build: || Box::new(BatteryDegradationTab::default()),
     }

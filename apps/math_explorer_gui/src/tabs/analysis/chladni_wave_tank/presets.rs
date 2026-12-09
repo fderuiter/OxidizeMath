@@ -431,6 +431,7 @@ inventory::submit! {
         tags: &["pde", "chladni", "waves", "diffraction", "fft", "sonification", "phonons"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &["advanced_linear_algebra"],
         default_priority: 1,
         build: || Box::new(ChladniWaveTankTool::default()),
     }

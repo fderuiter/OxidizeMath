@@ -430,6 +430,7 @@ inventory::submit! {
         tags: &["win-ratio", "composite-endpoints", "waterfall", "matched-pairs", "survival", "biostatistics"],
         legacy_aliases: &[],
         module_tokens: &["win_ratio"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(WinRatioWorkbenchTool::default()),
     }

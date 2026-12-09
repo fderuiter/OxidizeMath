@@ -169,6 +169,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Biology,
         legacy_aliases: &["biology"],
         module_tokens: &["biology", "computational_biology"],
+        paper_tokens: &[],
         order: 40,
         build: || Box::new(MorphogenesisTab::default()),
     }

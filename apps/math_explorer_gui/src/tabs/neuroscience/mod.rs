@@ -62,6 +62,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Biology,
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &["computational_biology"],
         order: 41,
         build: || Box::new(NeuroscienceTab::default()),
     }

@@ -273,6 +273,7 @@ inventory::submit! {
         tags: &["optics", "caustics", "refraction", "fresnel", "luneburg", "grin"],
         legacy_aliases: &[],
         module_tokens: &["geometric_optics_and_caustics", "optics"],
+        paper_tokens: &[],
         default_priority: 0,
         build: || Box::new(CausticsRayBenchTool::default()),
     }
@@ -286,6 +287,7 @@ inventory::submit! {
         tags: &["optics", "diffraction", "fraunhofer", "airy", "grating", "bessel"],
         legacy_aliases: &[],
         module_tokens: &["geometric_optics_and_caustics", "optics"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(FraunhoferDiffractionTool::default()),
     }

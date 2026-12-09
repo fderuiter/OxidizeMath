@@ -210,6 +210,7 @@ inventory::submit! {
         tags: &["copula", "sgp", "ornstein-uhlenbeck", "monte-carlo", "correlation"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(CorrelatedRiskScenarioTool::default()),
     }

@@ -125,6 +125,7 @@ inventory::submit! {
         tags: &["markov", "dtmc", "tarjan", "stationary", "absorbing", "tensor"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(DtmcTensorWorkbenchTool::default()),
     }

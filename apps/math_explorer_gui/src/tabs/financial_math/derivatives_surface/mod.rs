@@ -415,7 +415,8 @@ inventory::submit! {
         domain: "financial_math",
         tags: &["options", "heston", "sabr", "rough_bergomi", "implied_volatility", "fft"],
         legacy_aliases: &[],
-        module_tokens: &["finance", "domain_finance", "quantitative_finance"],
+        module_tokens: &["finance", "quantitative_finance"],
+        paper_tokens: &[],
         default_priority: 0,
         build: || Box::new(DerivativesRoughVolTool::default()),
     }

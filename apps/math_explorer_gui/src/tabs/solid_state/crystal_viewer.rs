@@ -281,6 +281,7 @@ inventory::submit! {
         tags: &["bravais lattice", "bcc", "fcc", "unit cell", "crystallography", "3d"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(CrystalViewer::default()),
     }

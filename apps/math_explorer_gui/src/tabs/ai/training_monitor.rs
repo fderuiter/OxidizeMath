@@ -427,6 +427,7 @@ inventory::submit! {
         tags: &["gradient descent", "sgd", "adam", "loss curve", "mlp", "backpropagation"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(TrainingMonitorTool::default()),
     }

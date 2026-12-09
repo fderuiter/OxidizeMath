@@ -83,6 +83,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Ai,
         legacy_aliases: &[],
         module_tokens: &["ai"],
+        paper_tokens: &[],
         order: 60,
         build: || Box::new(AiTab::default()),
     }

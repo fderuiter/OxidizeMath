@@ -82,6 +82,7 @@ inventory::submit! {
         tags: &["fractran", "kolmogorov", "minsky", "primes", "bdm", "lz76"],
         legacy_aliases: &[],
         module_tokens: &["algorithmic_information_rust"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(FractranMachineTool::default()),
     }

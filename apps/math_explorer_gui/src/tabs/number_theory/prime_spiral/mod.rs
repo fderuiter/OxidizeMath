@@ -403,6 +403,7 @@ inventory::submit! {
         ],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(PrimeSpiralWidget::default()),
     }

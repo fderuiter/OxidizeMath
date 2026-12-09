@@ -232,6 +232,7 @@ fn test_walkthrough_harmonic_oscillator_tool_contract_and_rendering() {
         tags: &["mechanics", "differential_equations", "oscillator"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(HarmonicOscillatorTool::default()),
     };

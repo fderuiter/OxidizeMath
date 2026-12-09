@@ -308,6 +308,7 @@ inventory::submit! {
         tags: &["battery", "cycle life", "end-of-life", "depth of discharge", "wohler", "longevity"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(LifetimeEstimatorTool::default()),
     }

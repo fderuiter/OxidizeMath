@@ -243,6 +243,7 @@ inventory::submit! {
         tags: &["quasiperfect", "divisor", "abundant", "algebraic lattice", "sigma"],
         legacy_aliases: &[],
         module_tokens: &["ualbf_quasiperfect", "quasiperfect_alcf"],
+        paper_tokens: &["ualbf_quasiperfect", "quasiperfect_alcf"],
         default_priority: 1,
         build: || Box::new(UalbfWidget::default()),
     }

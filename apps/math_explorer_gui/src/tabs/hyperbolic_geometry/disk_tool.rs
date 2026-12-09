@@ -371,6 +371,7 @@ inventory::submit! {
         tags: &["hyperbolic", "poincare", "klein", "fuchsian", "gauss-bonnet"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(HyperbolicDiskTool::default()),
     }

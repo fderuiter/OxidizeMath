@@ -100,6 +100,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &[],
         module_tokens: &["favoritism"],
+        paper_tokens: &[],
         order: 32,
         build: || Box::new(FavoritismTab::default()),
     }

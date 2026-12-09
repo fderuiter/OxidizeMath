@@ -92,6 +92,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &[],
         module_tokens: &["paradox_lab", "game_theory"],
+        paper_tokens: &[],
         order: 35,
         build: || Box::new(ParadoxLabTab::default()),
     }

@@ -76,6 +76,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Physics,
         legacy_aliases: &[],
         module_tokens: &["general_relativity_geodesics", "general_relativity"],
+        paper_tokens: &[],
         order: 17,
         build: || Box::new(RelativityTab::default()),
     }
