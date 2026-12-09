@@ -1,0 +1,95 @@
+name: Native Polyglot Bindings (Python & C FFI)
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  workflow_call:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build-c-ffi:
+    name: Build & Test C FFI (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux-x86_64 }
+          - { os: macos-latest, target: macos-arm64 }
+          - { os: windows-latest, target: windows-x86_64 }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with:
+          cache-scope: c-ffi-${{ matrix.target }}
+          cache-profile: release
+      - name: Build, Test, and Package C FFI Archive
+        shell: bash
+        env:
+          MATRIX_TARGET: ${{ matrix.target }}
+        run: bash scripts/ci/package_c_ffi.sh
+      - name: Generate and Verify C FFI SHA-256 Manifest
+        uses: ./.github/actions/verify-sha256sums
+        with:
+          directory: target/ffi-release
+          patterns: "oxidize-ffi-*.tar.gz"
+          label: C FFI archive
+      - name: Upload C FFI Archive Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oxidize-ffi-${{ matrix.target }}
+          path: |
+            target/ffi-release/oxidize-ffi-*.tar.gz
+            target/ffi-release/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  build-python-wheels:
+    name: Build & Test Python Wheel (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux-x86_64 }
+          - { os: macos-latest, target: macos-arm64 }
+          - { os: windows-latest, target: windows-x86_64 }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with:
+          cache-scope: py-wheel-${{ matrix.target }}
+          cache-profile: release
+      - name: Build abi3 Wheel and Run Pytest Suite
+        shell: bash
+        run: bash scripts/ci/package_python_wheel.sh
+      - name: Generate and Verify Python Wheel SHA-256 Manifest
+        uses: ./.github/actions/verify-sha256sums
+        with:
+          directory: target/python-wheels
+          patterns: "*.whl"
+          label: Python wheel
+      - name: Upload Python Wheel Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oxidize-py-wheels-${{ matrix.target }}
+          path: |
+            target/python-wheels/*.whl
+            target/python-wheels/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7

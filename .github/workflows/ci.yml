@@ -448,10 +448,14 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
+  bindings:
+    name: Polyglot Bindings (Python & C FFI)
+    uses: ./.github/workflows/bindings.yml
+
   publish-release:
     name: Publish Release
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && startsWith(github.ref, 'refs/tags/v')
-    needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix]
+    needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix, bindings]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency: { group: "release-${{ github.ref_name }}", cancel-in-progress: false }

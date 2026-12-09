@@ -1,0 +1,7 @@
+useDynLib(oxidizemath, .registration = TRUE)
+export(oxidize_ffi_version)
+export(oxidize_lu_solve)
+export(oxidize_cholesky_solve)
+export(oxidize_fit_curve)
+export(oxidize_rk4_linear)
+export(oxidize_crank_nicolson_1d)

@@ -69,6 +69,8 @@ oxidizemath = { path = "../oxidizemath", features = [
     "or",
     "physics",
 ] }
+oxidize_ffi = { path = "../oxidize_ffi" }
+oxidize_py = { path = "../oxidize_py" }
 oxidize_wasm = { path = "../oxidize_wasm" }
 math_explorer = { path = "../math_explorer", features = [
     "nalgebra",
