@@ -338,6 +338,20 @@ impl InteractiveTool for YieldMicrostructureTool {
     fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
         YIELD_MICRO_ATLAS_AXIS_PAIRS
     }
+    fn active_atlas_coords(&self, _axis_keys: (&'static str, &'static str)) -> (f64, f64) {
+        (self.hawkes_alpha, self.risk_aversion)
+    }
+    fn atlas_context_signature(&self, _axis_keys: (&'static str, &'static str)) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.hawkes_mu.to_bits().hash(&mut h);
+        self.hawkes_beta.to_bits().hash(&mut h);
+        self.mid_vol.to_bits().hash(&mut h);
+        self.arrival_kappa.to_bits().hash(&mut h);
+        self.horizon.min(10.0).to_bits().hash(&mut h);
+        self.seed.hash(&mut h);
+        h.finish()
+    }
     fn build_atlas_cartographer(
         &self,
         axis_keys: (&'static str, &'static str),

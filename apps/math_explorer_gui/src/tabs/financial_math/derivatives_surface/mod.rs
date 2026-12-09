@@ -336,6 +336,20 @@ impl InteractiveTool for DerivativesRoughVolTool {
     fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
         DERIVATIVES_ATLAS_AXIS_PAIRS
     }
+    fn active_atlas_coords(&self, _axis_keys: (&'static str, &'static str)) -> (f64, f64) {
+        (self.hurst, self.vol_of_vol)
+    }
+    fn atlas_context_signature(&self, _axis_keys: (&'static str, &'static str)) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.spot.to_bits().hash(&mut h);
+        self.rate.to_bits().hash(&mut h);
+        self.expiry.to_bits().hash(&mut h);
+        self.base_vol.to_bits().hash(&mut h);
+        self.rho.to_bits().hash(&mut h);
+        self.seed.hash(&mut h);
+        h.finish()
+    }
     fn build_atlas_cartographer(
         &self,
         axis_keys: (&'static str, &'static str),
