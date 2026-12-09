@@ -1,0 +1,183 @@
+//! Hand-rolled `std::env::args` parser for `oxidize-cli` subcommands (zero `clap` dependency).
+
+use std::path::PathBuf;
+
+/// Output serialization format for `oxidize-cli run` and `list-solvers`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum OutputFormat {
+    Json,
+    Csv,
+    Obj,
+    Text,
+}
+
+/// Parsed top-level CLI subcommand.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum CliCommand {
+    Banner,
+    Help,
+    ListSolvers {
+        format: OutputFormat,
+    },
+    Run {
+        solver: String,
+        input: Option<PathBuf>,
+        output: Option<PathBuf>,
+        format: OutputFormat,
+    },
+    CheckFixtures {
+        dir: Option<PathBuf>,
+        solver: Option<String>,
+    },
+    VerifyCertificate {
+        cert: Option<PathBuf>,
+        manifest: Option<PathBuf>,
+        sums: Option<PathBuf>,
+        base_dir: Option<PathBuf>,
+    },
+}
+
+/// Parses command-line arguments (excluding `argv[0]`) into a [`CliCommand`].
+pub(crate) fn parse_args(args: &[String]) -> Result<CliCommand, String> {
+    let Some(first) = args.first().map(String::as_str) else {
+        return Ok(CliCommand::Banner);
+    };
+    match first {
+        "-h" | "--help" | "help" => Ok(CliCommand::Help),
+        "list-solvers" => parse_list_solvers(&args[1..]),
+        "run" => parse_run(&args[1..]),
+        "check-fixtures" => parse_check_fixtures(&args[1..]),
+        "verify-certificate" => parse_verify_certificate(&args[1..]),
+        other => Err(format!(
+            "Unknown subcommand `{other}`. Run `oxidize-cli --help` for usage."
+        )),
+    }
+}
+
+fn next_value<'a>(args: &'a [String], idx: &mut usize, flag: &str) -> Result<&'a str, String> {
+    *idx += 1;
+    args.get(*idx)
+        .map(String::as_str)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| format!("Missing value for `{flag}`"))
+}
+
+fn parse_format(raw: &str) -> Result<OutputFormat, String> {
+    match raw.to_ascii_lowercase().as_str() {
+        "json" => Ok(OutputFormat::Json),
+        "csv" => Ok(OutputFormat::Csv),
+        "obj" => Ok(OutputFormat::Obj),
+        "text" => Ok(OutputFormat::Text),
+        other => Err(format!(
+            "Unsupported format `{other}` (expected json, csv, obj, or text)"
+        )),
+    }
+}
+
+fn parse_list_solvers(args: &[String]) -> Result<CliCommand, String> {
+    let mut format = OutputFormat::Text;
+    let mut idx = 0;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--format" | "-f" => format = parse_format(next_value(args, &mut idx, "--format")?)?,
+            "-h" | "--help" => return Ok(CliCommand::Help),
+            other => return Err(format!("Unexpected flag `{other}` for `list-solvers`")),
+        }
+        idx += 1;
+    }
+    Ok(CliCommand::ListSolvers { format })
+}
+
+fn parse_run(args: &[String]) -> Result<CliCommand, String> {
+    let mut solver = None;
+    let mut input = None;
+    let mut output = None;
+    let mut format = OutputFormat::Json;
+    let mut idx = 0;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--solver" | "-s" => solver = Some(next_value(args, &mut idx, "--solver")?.to_string()),
+            "--input" | "-i" => input = Some(PathBuf::from(next_value(args, &mut idx, "--input")?)),
+            "--output" | "-o" => {
+                output = Some(PathBuf::from(next_value(args, &mut idx, "--output")?))
+            }
+            "--format" | "-f" => format = parse_format(next_value(args, &mut idx, "--format")?)?,
+            "-h" | "--help" => return Ok(CliCommand::Help),
+            other => return Err(format!("Unexpected flag `{other}` for `run`")),
+        }
+        idx += 1;
+    }
+    let solver = solver.ok_or_else(|| "Missing required `--solver <id>` flag".to_string())?;
+    Ok(CliCommand::Run {
+        solver,
+        input,
+        output,
+        format,
+    })
+}
+
+fn parse_check_fixtures(args: &[String]) -> Result<CliCommand, String> {
+    let mut dir = None;
+    let mut solver = None;
+    let mut idx = 0;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--dir" | "-d" => dir = Some(PathBuf::from(next_value(args, &mut idx, "--dir")?)),
+            "--solver" | "-s" => solver = Some(next_value(args, &mut idx, "--solver")?.to_string()),
+            "-h" | "--help" => return Ok(CliCommand::Help),
+            other => return Err(format!("Unexpected flag `{other}` for `check-fixtures`")),
+        }
+        idx += 1;
+    }
+    Ok(CliCommand::CheckFixtures { dir, solver })
+}
+
+fn parse_verify_certificate(args: &[String]) -> Result<CliCommand, String> {
+    let mut cert = None;
+    let mut manifest = None;
+    let mut sums = None;
+    let mut base_dir = None;
+    let mut idx = 0;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--cert" | "-c" => cert = Some(PathBuf::from(next_value(args, &mut idx, "--cert")?)),
+            "--manifest" | "-m" => {
+                manifest = Some(PathBuf::from(next_value(args, &mut idx, "--manifest")?))
+            }
+            "--sums" => sums = Some(PathBuf::from(next_value(args, &mut idx, "--sums")?)),
+            "--base-dir" => {
+                base_dir = Some(PathBuf::from(next_value(args, &mut idx, "--base-dir")?))
+            }
+            "-h" | "--help" => return Ok(CliCommand::Help),
+            other => {
+                return Err(format!(
+                    "Unexpected flag `{other}` for `verify-certificate`"
+                ));
+            }
+        }
+        idx += 1;
+    }
+    if cert.is_none() && manifest.is_none() && sums.is_none() {
+        return Err(
+            "Provide at least one of `--cert <path>`, `--manifest <path>`, or `--sums <path>`"
+                .to_string(),
+        );
+    }
+    Ok(CliCommand::VerifyCertificate {
+        cert,
+        manifest,
+        sums,
+        base_dir,
+    })
+}
+
+/// Returns human-readable usage documentation for `oxidize-cli`.
+pub(crate) fn usage_text() -> &'static str {
+    "Usage: oxidize-cli <command> [options]\n\n\
+     Commands:\n\
+       list-solvers [--format text|json]\n\
+       run --solver <id> [--input <file.json|file.csv>] [--output <file>] [--format json|csv|obj]\n\
+       check-fixtures [--dir <fixtures_dir>] [--solver <id>]\n\
+       verify-certificate [--cert <Verification_Certificate.json>] [--manifest <traceability_manifest.json>] [--sums <SHA256SUMS>] [--base-dir <dir>]\n\
+       --help | -h"
+}

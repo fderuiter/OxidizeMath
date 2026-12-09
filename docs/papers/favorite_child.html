@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>A Corollary on the Uniqueness of the Favorite Child — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../favorite_child.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/favorite_child.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">A Corollary on the Uniqueness of the Favorite Child</h1>
+      <div class="paper-meta">By A. Mathematician &bull; <code>papers/favorite_child.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper presents a corollary to the foundational work on the mathematical modeling of maternal favoritism. We formally posit and prove the existence and uniqueness of a &quot;Favorite Child&quot; under non-degenerate conditions.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>In the preceding seminal work, a comprehensive formula was introduced to calculate a &quot;Favoritism Score,&quot; <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi></mrow></math>, for an individual child. This score is a function of numerous variables representing the child&#39;s attributes and actions. Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi><mo>=</mo><mo>{</mo><msub><mi>c</mi><mn>1</mn></msub><mo>,</mo><msub><mi>c</mi><mn>2</mn></msub><mo>,</mo><mo>&#x2026;</mo><mo>,</mo><msub><mi>c</mi><mi>n</mi></msub><mo>}</mo></mrow></math> be the set of all children of a given mother. For each child <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>c</mi><mi>i</mi></msub><mo>&#x2208;</mo><mi>C</mi></mrow></math>, there exists a corresponding favoritism score <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo>(</mo><msub><mi>c</mi><mi>i</mi></msub><mo>)</mo></mrow></math>.</p>
+<h2>The Principle of Maximal Favoritism</h2>
+<p>We now introduce a fundamental principle that governs the dynamics of familial preference.</p>
+<p>theoremTheorem</p>
+<section class="env-box"><span class="env-label">Theorem</span><p>[The Favorite Child Theorem] For any given set of children <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi></mrow></math> where the favoritism function <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi></mrow></math> does not produce identical scores for any two distinct children (i.e., <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo>(</mo><msub><mi>c</mi><mi>i</mi></msub><mo>)</mo><mo>&#x2260;</mo><mi>F</mi><mo>(</mo><msub><mi>c</mi><mi>j</mi></msub><mo>)</mo></mrow></math> for all <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>i</mi><mo>&#x2260;</mo><mi>j</mi></mrow></math>), there exists a unique child <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>c</mi><mo>*</mo></msup><mo>&#x2208;</mo><mi>C</mi></mrow></math> such that:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>F</mi><mo>(</mo><msup><mi>c</mi><mo>*</mo></msup><mo>)</mo><mo>=</mo><msub><mi mathvariant="normal">max</mi><mrow><msub><mi>c</mi><mi>i</mi></msub><mo>&#x2208;</mo><mi>C</mi></mrow></msub><mo>{</mo><mi>F</mi><mo>(</mo><msub><mi>c</mi><mi>i</mi></msub><mo>)</mo><mo>}</mo></mrow></math></div>
+<p>This child, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>c</mi><mo>*</mo></msup></mrow></math>, is hereby defined as the &quot;Favorite Child.&quot;</p>
+</section>
+<h3>Proof</h3>
+<p>The proof follows directly from the properties of a finite, totally ordered set.</p>
+<ol>
+  <li><strong>Existence:</strong> The set of favoritism scores <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>{</mo><mi>F</mi><mo>(</mo><msub><mi>c</mi><mn>1</mn></msub><mo>)</mo><mo>,</mo><mi>F</mi><mo>(</mo><msub><mi>c</mi><mn>2</mn></msub><mo>)</mo><mo>,</mo><mo>&#x2026;</mo><mo>,</mo><mi>F</mi><mo>(</mo><msub><mi>c</mi><mi>n</mi></msub><mo>)</mo><mo>}</mo></mrow></math> is a finite, non-empty set of real numbers. By the axiom of completeness, any such set has a maximum element. Therefore, a child <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>c</mi><mo>*</mo></msup></mrow></math> with the maximum score must exist.</li>
+  <li><strong>Uniqueness:</strong> The uniqueness is guaranteed by the theorem&#39;s precondition that all favoritism scores are distinct. If there were two favorite children, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>c</mi><mi>a</mi><mo>*</mo></msubsup></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>c</mi><mi>b</mi><mo>*</mo></msubsup></mrow></math>, then by definition <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo>(</mo><msubsup><mi>c</mi><mi>a</mi><mo>*</mo></msubsup><mo>)</mo><mo>=</mo><mi>F</mi><mo>(</mo><msubsup><mi>c</mi><mi>b</mi><mo>*</mo></msubsup><mo>)</mo></mrow></math>, which contradicts the non-degenerate condition.</li>
+</ol>
+<p>Thus, the existence of a single, unique Favorite Child is proven. Q.E.D.</p>
+<h2>Continuous Morphogenesis and Spectral Lenia Soliton Viability</h2>
+<p>Beyond discrete agent scoring, biological morphogenesis on a periodic two-dimensional torus <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mstyle mathvariant="double-struck"><mrow><mi>T</mi></mrow></mstyle><mn>2</mn></msup><mo>=</mo><mo>[</mo><mn>0</mn><mo>,</mo><mi>W</mi><mo>)</mo><mo>&#xD7;</mo><mo>[</mo><mn>0</mn><mo>,</mo><mi>H</mi><mo>)</mo></mrow></math> evolves continuous cell activations <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>A</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>&#x2208;</mo><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo></mrow></math> through non-local concentric-ring interactions (**Lenia**). Given an interaction radius <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>&gt;</mo><mn>0</mn></mrow></math> and radial shell profile <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>K</mi><mi>S</mi></msub><mo>:</mo><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo><mo>&#x2192;</mo><mo>[</mo><mn>0</mn><mo>,</mo><mi>&#x221E;</mi><mo>)</mo></mrow></math> (canonical smooth bump core <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>K</mi><mi>C</mi></msub><mo>(</mo><mi>r</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">exp</mi><mo>(</mo><mn>4</mn><mo>-</mo><mo>[</mo><mi>r</mi><mo>(</mo><mn>1</mn><mo>-</mo><mi>r</mi><mo>)</mo><msup><mo>]</mo><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>)</mo></mrow></math> for <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi><mo>&#x2208;</mo><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>)</mo></mrow></math> or polynomial shell <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>K</mi><mi>P</mi></msub><mo>(</mo><mi>r</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">max</mi><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>-</mo><mo>(</mo><mo>(</mo><mi>r</mi><mo>-</mo><mi>b</mi><mo>)</mo><mo>/</mo><mi>w</mi><msup><mo>)</mo><mn>2</mn></msup><msup><mo>)</mo><mn>4</mn></msup></mrow></math>), the discrete periodic kernel is normalized to unit <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>L</mi><mn>1</mn></msup></mrow></math> mass:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>K</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>=</mo><mfrac><mrow><msub><mi>K</mi><mi>S</mi></msub><mspace width="0.25em"/><mo stretchy="true">(</mo><msqrt><mrow><mi>&#x394;</mi><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>&#x394;</mi><msup><mi>y</mi><mn>2</mn></msup></mrow></msqrt><mo>/</mo><mi>R</mi><mo stretchy="true">)</mo></mrow><mrow><msubsup><mo>&#x2211;</mo><mrow><mi>u</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>W</mi><mo>-</mo><mn>1</mn></mrow></msubsup><msubsup><mo>&#x2211;</mo><mrow><mi>v</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>H</mi><mo>-</mo><mn>1</mn></mrow></msubsup><msub><mi>K</mi><mi>S</mi></msub><mspace width="0.25em"/><mo stretchy="true">(</mo><msqrt><mrow><mi>&#x394;</mi><msup><mi>u</mi><mn>2</mn></msup><mo>+</mo><mi>&#x394;</mi><msup><mi>v</mi><mn>2</mn></msup></mrow></msqrt><mo>/</mo><mi>R</mi><mo stretchy="true">)</mo></mrow></mfrac><mo>,</mo><mspace width="0.25em"/><msubsup><mo>&#x2211;</mo><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>W</mi><mo>-</mo><mn>1</mn></mrow></msubsup><msubsup><mo>&#x2211;</mo><mrow><mi>y</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>H</mi><mo>-</mo><mn>1</mn></mrow></msubsup><mi>K</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>,</mo></mrow></math></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x394;</mi><mi>x</mi><mo>,</mo><mi>&#x394;</mi><mi>y</mi></mrow></math> denote minimum-image torus displacements. By the two-dimensional circular convolution theorem, the neighborhood potential <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>U</mi><mi>t</mi></msub><mo>=</mo><msub><mi>A</mi><mi>t</mi></msub><mo>*</mo><mi>K</mi></mrow></math> is evaluated in <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="script"><mrow><mi>O</mi></mrow></mstyle><mo>(</mo><mi>W</mi><mi>H</mi><mi mathvariant="normal">log</mi><mo>(</mo><mi>W</mi><mi>H</mi><mo>)</mo><mo>)</mo></mrow></math> operations via the discrete Fourier transform <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="script"><mrow><mi>F</mi></mrow></mstyle></mrow></math>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>U</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>=</mo><msup><mstyle mathvariant="script"><mrow><mi>F</mi></mrow></mstyle><mrow><mo>-</mo><mn>1</mn></mrow></msup><mspace width="0.25em"/><mtext>\bigl</mtext><mo>(</mo><mstyle mathvariant="script"><mrow><mi>F</mi></mrow></mstyle><mo>(</mo><msub><mi>A</mi><mi>t</mi></msub><mo>)</mo><mtext>\odot</mtext><mover accent="true"><mrow><mi>K</mi></mrow><mo>^</mo></mover><mtext>\bigr</mtext><mo>)</mo><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>,</mo><mspace width="0.25em"/><msub><mi>A</mi><mrow><mi>t</mi><mo>+</mo><mi>&#x394;</mi><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>=</mo><mtext>clamp</mtext><mspace width="0.25em"/><mtext>\bigl</mtext><mo>(</mo><msub><mi>A</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>+</mo><mi>&#x394;</mi><mi>t</mi><mspace width="0.25em"/><mi>G</mi><mo>(</mo><msub><mi>U</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>)</mo><mo>,</mo><mspace width="0.25em"/><mn>0</mn><mo>,</mo><mspace width="0.25em"/><mn>1</mn><mtext>\bigr</mtext><mo>)</mo><mo>.</mo></mrow></math></div>
+<h3>Growth Niche Alignment and the Analytical Vacuum Stability Cliff</h3>
+<p>Local mass creation and decay are governed by a bounded growth mapping <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi><mo>:</mo><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo><mo>&#x2192;</mo><mo>[</mo><mo>-</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo>]</mo></mrow></math>, parameterized either by the Gaussian niche</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>G</mi><mrow><mtext>Gauss</mtext></mrow></msub><mo>(</mo><mi>u</mi><mo>;</mo><mi>&#x3BC;</mi><mo>,</mo><mi>&#x3C3;</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi mathvariant="normal">exp</mi><mspace width="0.25em"/><mo stretchy="true">(</mo><mo>-</mo><mfrac><mrow><mo>(</mo><mi>u</mi><mo>-</mo><mi>&#x3BC;</mi><msup><mo>)</mo><mn>2</mn></msup></mrow><mrow><mn>2</mn><msup><mi>&#x3C3;</mi><mn>2</mn></msup></mrow></mfrac><mo stretchy="true">)</mo><mo>-</mo><mn>1</mn></mrow></math></div>
+<p>or by the compactly supported quartic polynomial niche <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mrow><mtext>poly</mtext></mrow></msub><mo>(</mo><mi>u</mi><mo>;</mo><mi>&#x3BC;</mi><mo>,</mo><mi>&#x3C3;</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi mathvariant="normal">max</mi><mspace width="0.25em"/><mtext>\bigl</mtext><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>-</mo><mo>(</mo><mo>(</mo><mi>u</mi><mo>-</mo><mi>&#x3BC;</mi><mo>)</mo><mo>/</mo><mo>(</mo><mn>3</mn><mi>&#x3C3;</mi><mo>)</mo><msup><mo>)</mo><mn>2</mn></msup><mtext>\bigr</mtext><msup><mo>)</mo><mn>4</mn></msup><mo>-</mo><mn>1</mn></mrow></math>. Because unit-<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>L</mi><mn>1</mn></msup></mrow></math> normalization implies <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>U</mi><mi>t</mi></msub><mo>&#x2261;</mo><mn>0</mn></mrow></math> on the homogeneous empty state <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>A</mi><mi>t</mi></msub><mo>&#x2261;</mo><mn>0</mn></mrow></math>, asymptotic stability of the zero vacuum requires <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi><mo>(</mo><mn>0</mn><mo>)</mo><mo>&#x2264;</mo><mn>0</mn></mrow></math>. For <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mrow><mtext>Gauss</mtext></mrow></msub></mrow></math>, setting <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mrow><mtext>Gauss</mtext></mrow></msub><mo>(</mo><mn>0</mn><mo>;</mo><mi>&#x3BC;</mi><mo>,</mo><mi>&#x3C3;</mi><mo>)</mo><mo>=</mo><mn>0</mn></mrow></math> yields the exact linear bifurcation boundary in the <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>&#x3BC;</mi><mo>,</mo><mi>&#x3C3;</mi><mo>)</mo></mrow></math> parameter plane:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mn>2</mn><mi mathvariant="normal">exp</mi><mspace width="0.25em"/><mo stretchy="true">(</mo><mo>-</mo><mfrac><mrow><msup><mi>&#x3BC;</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><msup><mi>&#x3C3;</mi><mn>2</mn></msup></mrow></mfrac><mo stretchy="true">)</mo><mo>-</mo><mn>1</mn><mo>=</mo><mn>0</mn><mo>&#x21D4;</mo><mi>&#x3BC;</mi><mo>=</mo><msqrt><mrow><mn>2</mn><mi mathvariant="normal">ln</mi><mn>2</mn></mrow></msqrt><mspace width="0.25em"/><mi>&#x3C3;</mi><mo>.</mo></mrow></math></div>
+<p>Whenever <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BC;</mi><mo>&lt;</mo><msqrt><mrow><mn>2</mn><mi mathvariant="normal">ln</mi><mn>2</mn></mrow></msqrt><mspace width="0.25em"/><mi>&#x3C3;</mi></mrow></math>, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mrow><mtext>Gauss</mtext></mrow></msub><mo>(</mo><mn>0</mn><mo>;</mo><mi>&#x3BC;</mi><mo>,</mo><mi>&#x3C3;</mi><mo>)</mo><mo>&gt;</mo><mn>0</mn></mrow></math> destabilizes empty space into a global vacuum explosion. Conversely, if <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BC;</mi></mrow></math> exceeds the peak neighborhood potential <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>u</mi><mrow><mi mathvariant="normal">max</mi></mrow></msub><mo>=</mo><msub><mi mathvariant="normal">max</mi><mrow><mi>x</mi><mo>,</mo><mi>y</mi></mrow></msub><msub><mi>U</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow></math> of a localized soliton (such as <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>u</mi><mrow><mi mathvariant="normal">max</mi></mrow></msub><mo>&#x2248;</mo><mn>0.225</mn></mrow></math> for <em>Orbium unicaudatus</em>) by more than the positive support half-width of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi></mrow></math>, then <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi><mo>(</mo><msub><mi>U</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>)</mo><mo>&lt;</mo><mn>0</mn></mrow></math> everywhere and the organism starves to extinction. Self-sustaining, self-healing solitons therefore inhabit a narrow viability island bounded below by the <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi><mo>(</mo><mn>0</mn><mo>)</mo><mo>=</mo><mn>0</mn></mrow></math> vacuum cliff and above by the active potential distribution <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>U</mi><mi>t</mi></msub><mo>&#x2208;</mo><mo>[</mo><msub><mi>u</mi><mrow><mn>0.05</mn></mrow></msub><mo>,</mo><msub><mi>u</mi><mrow><mi mathvariant="normal">max</mi></mrow></msub><mo>]</mo></mrow></math>.</p>
+<h2>Conclusion</h2>
+<p>The Favorite Child Theorem provides a rigorous mathematical foundation for a concept previously understood only through intuition and anecdotal evidence. This formalization opens up new avenues for research, such as the study of &quot;Favorite Child&quot; stability over time and the probabilistic outcomes of sibling rivalries.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="favoritism" data-tool="FavoritismTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Social Favoritism &amp; Resource Allocation Model</h3>
+      <div class="sim-meta">Tab: <code>favoritism</code> &bull; Tool: <code>FavoritismTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Simulate preferential allocation dynamics and fairness metrics.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/favorite_child.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

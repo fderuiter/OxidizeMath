@@ -1,4 +1,5 @@
 //! Example target for isosurface torus.
+mod common;
 use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid, extract_isosurface};
 use std::fmt;
 use std::fs::File;
@@ -95,14 +96,31 @@ fn print_torus_banner(dim: usize, major_radius: f32, minor_radius: f32) {
     println!();
 }
 
+fn parse_torus_params(io: &common::ExampleIo) -> (usize, f32, f32) {
+    let default_dim = if io.smoke { 24 } else { 64 };
+    let dim = io
+        .input
+        .as_ref()
+        .and_then(|v| v.get("dim").and_then(serde_json::Value::as_u64))
+        .map_or(default_dim, |d| (d as usize).clamp(6, 128));
+    let major = io
+        .input
+        .as_ref()
+        .and_then(|v| v.get("major_radius").and_then(serde_json::Value::as_f64))
+        .map_or(2.0_f32, |r| r as f32);
+    let minor = io
+        .input
+        .as_ref()
+        .and_then(|v| v.get("minor_radius").and_then(serde_json::Value::as_f64))
+        .map_or(0.8_f32, |r| r as f32);
+    (dim, major, minor)
+}
+
 /// This example generates a mesh for a Torus using the Marching Cubes algorithm
 /// and exports it to a Wavefront OBJ file.
 fn main() -> oxidizemath::error::Result<()> {
-    let smoke = std::env::var("MATH_EXPLORER_SMOKE")
-        .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
-    let dim = if smoke { 24 } else { 64 };
-    let major_radius = 2.0;
-    let minor_radius = 0.8;
+    let io = common::ExampleIo::from_args();
+    let (dim, major_radius, minor_radius) = parse_torus_params(&io);
     print_torus_banner(dim, major_radius, minor_radius);
 
     let grid = generate_torus_sdf(dim, dim, dim, major_radius, minor_radius)?;
@@ -113,19 +131,33 @@ fn main() -> oxidizemath::error::Result<()> {
         Color::Reset
     );
     let mesh = extract_isosurface(&grid, 0.0)?;
+    let triangles = mesh.indices.len() / 3;
     println!(
         "   Generated {}{}{} triangles.",
         Color::Bold,
-        mesh.indices.len() / 3,
+        triangles,
         Color::Reset
     );
     println!();
 
-    // Export to OBJ
-    let filename = "torus.obj";
     let obj_str = oxidizemath::mesh::export_mesh_to_obj_string(&mesh)?;
-    let mut file = File::create(filename)?;
+    let filename = io
+        .output
+        .as_ref()
+        .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("obj")))
+        .map_or_else(|| "torus.obj".to_string(), |p| p.display().to_string());
+    let mut file = File::create(&filename)?;
     file.write_all(obj_str.as_bytes())?;
+    if io
+        .output
+        .as_ref()
+        .is_some_and(|p| !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("obj")))
+    {
+        io.finish(
+            "isosurface_torus",
+            serde_json::json!({ "dim": dim, "triangles": triangles, "obj_file": filename }),
+        );
+    }
 
     println!("{}✅ Success!{}", Color::Green, Color::Reset);
     println!(

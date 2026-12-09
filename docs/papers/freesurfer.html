@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Core Formulas of Freesurfer — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../freesurfer.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/freesurfer.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Core Formulas of Freesurfer</h1>
+      <div class="paper-meta">By Frederick de Ruiter &bull; <code>papers/freesurfer.tex</code></div>
+    </header>
+    <main id="paper-main">
+      
+      <article>
+<h2>Surface Reconstruction: Energy Minimization</h2>
+<p>The reconstruction of the cortical surface is framed as an energy minimization problem. A deformable model (a mesh) is iteratively adjusted to minimize a total energy function, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>E</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow></math>, which balances surface smoothness with fidelity to the MRI data.</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>E</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>(</mo><mi>S</mi><mo>)</mo><mo>=</mo><msub><mi>E</mi><mrow><mi>i</mi><mi>n</mi><mi>t</mi><mi>e</mi><mi>r</mi><mi>n</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>(</mo><mi>S</mi><mo>)</mo><mo>+</mo><msub><mi>E</mi><mrow><mi>e</mi><mi>x</mi><mi>t</mi><mi>e</mi><mi>r</mi><mi>n</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>(</mo><mi>S</mi><mo>)</mo></mrow></math></div>
+<h3>Internal Energy (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>E</mi><mrow><mi>i</mi><mi>n</mi><mi>t</mi><mi>e</mi><mi>r</mi><mi>n</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow></math>)</h3>
+<p>This term enforces the <strong>smoothness</strong> of the surface, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math>. It&#39;s often modeled like a thin plate, penalizing stretching and bending. A simplified form is:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>E</mi><mrow><mi>i</mi><mi>n</mi><mi>t</mi><mi>e</mi><mi>r</mi><mi>n</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>(</mo><mi>S</mi><mo>)</mo><mo>=</mo><msub><mo>&#x222B;</mo><mrow><mi>S</mi></mrow></msub><mi>&#x3B1;</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>&#x2016;</mo><mfrac><mrow><mo>&#x2202;</mo><mi>S</mi></mrow><mrow><mo>&#x2202;</mo><mi>s</mi></mrow></mfrac><msup><mo>&#x2016;</mo><mn>2</mn></msup><mo>+</mo><mi>&#x3B2;</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>&#x2016;</mo><mfrac><mrow><msup><mo>&#x2202;</mo><mn>2</mn></msup><mi>S</mi></mrow><mrow><mo>&#x2202;</mo><msup><mi>s</mi><mn>2</mn></msup></mrow></mfrac><msup><mo>&#x2016;</mo><mn>2</mn></msup><mi>d</mi><mi>s</mi></mrow></math></div>
+<ul>
+  <li>The first term, weighted by <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B1;</mi></mrow></math>, represents the <strong>tension</strong> (resistance to stretching).</li>
+  <li>The second term, weighted by <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B2;</mi></mrow></math>, represents the <strong>rigidity</strong> (resistance to bending).</li>
+</ul>
+<h3>External Energy (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>E</mi><mrow><mi>e</mi><mi>x</mi><mi>t</mi><mi>e</mi><mi>r</mi><mi>n</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow></math>)</h3>
+<p>This term pulls the surface toward the desired anatomical boundary (e.g., the white matter/gray matter interface). It&#39;s based on the image intensity, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>I</mi></mrow></math>, and is strongest where the image gradient, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x2207;</mo><mi>I</mi></mrow></math>, is high.</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>E</mi><mrow><mi>e</mi><mi>x</mi><mi>t</mi><mi>e</mi><mi>r</mi><mi>n</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>(</mo><mi>S</mi><mo>)</mo><mo>=</mo><mo>-</mo><msub><mo>&#x222B;</mo><mrow><mi>S</mi></mrow></msub><mo stretchy="true">|</mo><mo>&#x2207;</mo><mo>(</mo><msub><mi>G</mi><mrow><mi>&#x3C3;</mi></mrow></msub><mo>*</mo><mi>I</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>)</mo><msup><mo stretchy="true">|</mo><mn>2</mn></msup><mi>d</mi><mi>s</mi></mrow></math></div>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>I</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow></math> is the image intensity at a point <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi></mrow></math> on the surface.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mrow><mi>&#x3C3;</mi></mrow></msub><mo>*</mo><mi>I</mi></mrow></math> represents the image convolved with a Gaussian kernel, which smooths the data.</li>
+  <li>The negative sign ensures the energy is minimized when the surface is at a location of a strong intensity gradient.</li>
+</ul>
+<p>The surface is evolved using <strong>gradient descent</strong>, where the position of the surface at time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math> is updated based on the functional derivative of the energy:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>S</mi><mi>t</mi></msub><mo>-</mo><mi>&#x3B3;</mi><mfrac><mrow><mi>&#x3B4;</mi><msub><mi>E</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><mrow><mi>&#x3B4;</mi><mi>S</mi></mrow></mfrac></mrow></math></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B3;</mi></mrow></math> is the learning rate.</p>
+<h2>Subcortical Segmentation: Bayesian Classification</h2>
+<p>Automated segmentation of structures like the hippocampus and thalamus relies on a probabilistic atlas and Bayesian classification. The goal is to find the most probable anatomical label, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi></mrow></math>, for each voxel, given its intensity, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>I</mi></mrow></math>, and its location within a coordinate system.</p>
+<p>The core formula is <strong>Bayes&#39; theorem</strong>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo>(</mo><msub><mi>L</mi><mi>i</mi></msub><mo>|</mo><msub><mi>I</mi><mi>i</mi></msub><mo>)</mo><mo>=</mo><mfrac><mrow><mi>P</mi><mo>(</mo><msub><mi>I</mi><mi>i</mi></msub><mo>|</mo><msub><mi>L</mi><mi>i</mi></msub><mo>)</mo><mo>&#x22C5;</mo><mi>P</mi><mo>(</mo><msub><mi>L</mi><mi>i</mi></msub><mo>)</mo></mrow><mrow><msub><mo>&#x2211;</mo><mrow><mi>L</mi></mrow></msub><mi>P</mi><mo>(</mo><msub><mi>I</mi><mi>i</mi></msub><mo>|</mo><mi>L</mi><mo>)</mo><mo>&#x22C5;</mo><mi>P</mi><mo>(</mo><mi>L</mi><mo>)</mo></mrow></mfrac><mo>&#x221D;</mo><mi>P</mi><mo>(</mo><msub><mi>I</mi><mi>i</mi></msub><mo>|</mo><msub><mi>L</mi><mi>i</mi></msub><mo>)</mo><mo>&#x22C5;</mo><mi>P</mi><mo>(</mo><msub><mi>L</mi><mi>i</mi></msub><mo>)</mo></mrow></math></div>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo>(</mo><msub><mi>L</mi><mi>i</mi></msub><mo>|</mo><msub><mi>I</mi><mi>i</mi></msub><mo>)</mo></mrow></math> is the <strong>posterior probability</strong>: the probability of label <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>L</mi><mi>i</mi></msub></mrow></math> given the observed intensity <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>I</mi><mi>i</mi></msub></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo>(</mo><msub><mi>I</mi><mi>i</mi></msub><mo>|</mo><msub><mi>L</mi><mi>i</mi></msub><mo>)</mo></mrow></math> is the <strong>likelihood</strong>: the probability of observing intensity <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>I</mi><mi>i</mi></msub></mrow></math> if the true label is <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>L</mi><mi>i</mi></msub></mrow></math>. This is learned from a manually labeled training set, often modeled as a Gaussian mixture.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo>(</mo><msub><mi>L</mi><mi>i</mi></msub><mo>)</mo></mrow></math> is the <strong>spatial prior</strong>: the probability of label <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>L</mi><mi>i</mi></msub></mrow></math> occurring at this specific location, irrespective of intensity. This is derived from the probabilistic atlas. Freesurfer enhances this prior using a <strong>Markov Random Field (MRF)</strong>, which adds a term that encourages neighboring voxels to have the same label, ensuring spatial coherence.</li>
+</ul>
+<h2>Cortical Thickness Calculation</h2>
+<p>Cortical thickness is not a single formula but an algorithmic measurement based on the shortest distance between the white matter surface (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>w</mi></msub></mrow></math>) and the pial surface (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>p</mi></msub></mrow></math>).</p>
+<p>For a vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mi>w</mi></msub></mrow></math> on the white surface, the distance to the pial surface is found. For the corresponding vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mi>p</mi></msub></mrow></math> on the pial surface, the distance to the white surface is found. The thickness, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi></mrow></math>, at that location is the average of these two measurements.</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>T</mi><mo>(</mo><mi>v</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mo stretchy="true">(</mo><msub><mi mathvariant="normal">min</mi><mrow><mi>p</mi><mo>&#x2208;</mo><msub><mi>S</mi><mi>p</mi></msub></mrow></msub><mo>&#x2016;</mo><msub><mi>v</mi><mi>w</mi></msub><mo>-</mo><mi>p</mi><mo>&#x2016;</mo><mo>+</mo><msub><mi mathvariant="normal">min</mi><mrow><mi>w</mi><mo>&#x2208;</mo><msub><mi>S</mi><mi>w</mi></msub></mrow></msub><mo>&#x2016;</mo><msub><mi>v</mi><mi>p</mi></msub><mo>-</mo><mi>w</mi><mo>&#x2016;</mo><mo stretchy="true">)</mo></mrow></math></div>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi mathvariant="normal">min</mi><mrow><mi>p</mi><mo>&#x2208;</mo><msub><mi>S</mi><mi>p</mi></msub></mrow></msub><mo>&#x2016;</mo><msub><mi>v</mi><mi>w</mi></msub><mo>-</mo><mi>p</mi><mo>&#x2016;</mo></mrow></math> calculates the shortest Euclidean distance from the white matter vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mi>w</mi></msub></mrow></math> to any point on the pial surface <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>p</mi></msub></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi mathvariant="normal">min</mi><mrow><mi>w</mi><mo>&#x2208;</mo><msub><mi>S</mi><mi>w</mi></msub></mrow></msub><mo>&#x2016;</mo><msub><mi>v</mi><mi>p</mi></msub><mo>-</mo><mi>w</mi><mo>&#x2016;</mo></mrow></math> calculates the shortest Euclidean distance from the pial vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mi>p</mi></msub></mrow></math> to any point on the white matter surface <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>w</mi></msub></mrow></math>.</li>
+</ul>
+<h2>Statistical Analysis: The General Linear Model (GLM)</h2>
+<p>To test for group differences or correlations with variables like age, Freesurfer applies the GLM at every vertex on the cortical surface.</p>
+<p>The model is expressed in matrix form as:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>Y</mi><mo>=</mo><mi>X</mi><mi>&#x3B2;</mi><mo>+</mo><mi>&#x3B5;</mi></mrow></math></div>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Y</mi></mrow></math> is the <strong>data vector</strong> (e.g., cortical thickness values at one vertex for all subjects).</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>X</mi></mrow></math> is the <strong>design matrix</strong>, where each row represents a subject and each column represents a predictor variable (e.g., group membership, age, sex).</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B2;</mi></mrow></math> is the <strong>parameter vector</strong> of weights that are estimated. These values represent the magnitude of the effect of each predictor.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B5;</mi></mrow></math> is the <strong>error vector</strong> (residuals).</li>
+</ul>
+<p>The parameters <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B2;</mi></mrow></math> are estimated using the <strong>ordinary least squares</strong> solution:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mrow><mi>&#x3B2;</mi></mrow><mo>^</mo></mover><mo>=</mo><mo>(</mo><msup><mi>X</mi><mi>T</mi></msup><mi>X</mi><msup><mo>)</mo><mrow><mo>-</mo><mn>1</mn></mrow></msup><msup><mi>X</mi><mi>T</mi></msup><mi>Y</mi></mrow></math></div>
+<p>To test a specific hypothesis (e.g., is there a difference between two groups?), a <strong>contrast vector</strong> <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi></mrow></math> is used to define the hypothesis, and a <strong>t-statistic</strong> is calculated:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><msup><mi>c</mi><mi>T</mi></msup><mover accent="true"><mrow><mi>&#x3B2;</mi></mrow><mo>^</mo></mover></mrow><mrow><msqrt><mrow><msup><mover accent="true"><mrow><mi>&#x3C3;</mi></mrow><mo>^</mo></mover><mn>2</mn></msup><msup><mi>c</mi><mi>T</mi></msup><mo>(</mo><msup><mi>X</mi><mi>T</mi></msup><mi>X</mi><msup><mo>)</mo><mrow><mo>-</mo><mn>1</mn></mrow></msup><mi>c</mi></mrow></msqrt></mrow></mfrac></mrow></math></div>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mover accent="true"><mrow><mi>&#x3C3;</mi></mrow><mo>^</mo></mover><mn>2</mn></msup></mrow></math> is the estimated variance of the residuals.</li>
+</ul>
+<p>This calculation is repeated for all vertices, producing a statistical map on the brain surface.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="neuroimaging" data-tool="NeuroimagingWorkbenchTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Neuroimaging Cortical Surface Workbench</h3>
+      <div class="sim-meta">Tab: <code>neuroimaging</code> &bull; Tool: <code>NeuroimagingWorkbenchTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Inspect cortical parcellation, geodesic curvature, and surface topology.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/freesurfer.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

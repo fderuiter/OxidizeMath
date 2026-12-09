@@ -1,5 +1,6 @@
 //! Comprehensive example demonstrating Markov Chain models.
 
+mod common;
 use oxidizemath::pure_math::statistics::markov::TimeIndex;
 use oxidizemath::pure_math::statistics::markov::ctmc::ContinuousMarkovChain;
 use oxidizemath::pure_math::statistics::markov::dtmc::{MarkovChain, StateType};
@@ -169,6 +170,7 @@ fn demo_market_regime() {
 }
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     println!("=== Math Explorer: Markov Chain Models Demo ===\n");
     demo_epv();
     demo_shot_clock();
@@ -176,4 +178,5 @@ fn main() {
     demo_gamblers_ruin();
     demo_birth_death();
     demo_market_regime();
+    io.finish("markov_demo", serde_json::json!({ "status": "ok" }));
 }

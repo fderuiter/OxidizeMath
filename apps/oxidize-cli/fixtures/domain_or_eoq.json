@@ -1,0 +1,14 @@
+{
+  "name": "domain_or_eoq",
+  "solver": "or_eoq",
+  "input": {
+    "annual_demand": 1000.0,
+    "ordering_cost": 50.0,
+    "holding_cost": 2.0
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "order_quantity": 223.60679774997897,
+    "total_cost": 447.21359549995793
+  }
+}

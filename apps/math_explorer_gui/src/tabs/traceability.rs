@@ -110,6 +110,15 @@ impl TraceabilityTab {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn paper_html_url_for_target(name: &str, is_wasm: bool) -> Option<String> {
+        proof_panel::paper_html_url_for_target(name, is_wasm)
+    }
+
+    pub fn paper_html_url(name: &str) -> Option<String> {
+        proof_panel::paper_html_url_for_target(name, cfg!(target_arch = "wasm32"))
+    }
+
     pub fn paper_url(name: &str) -> Option<String> {
         Self::paper_url_for_target(name, cfg!(target_arch = "wasm32"))
     }

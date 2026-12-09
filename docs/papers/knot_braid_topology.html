@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Low-Dimensional Knot Theory, Artin Braid Groups, and Laurent Skein Invariants — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../knot_braid_topology.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/knot_braid_topology.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Low-Dimensional Knot Theory, Artin Braid Groups, and Laurent Skein Invariants</h1>
+      <div class="paper-meta">By OxidizeMath Theory Verification &bull; <code>papers/knot_braid_topology.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>We formalize the mathematical foundations of the pure_math::knot_theory and algebra extensions in OxidizeMath: univariate Laurent polynomial rings <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>[</mo><mi>t</mi><mo>,</mo><msup><mi>t</mi><mo>-</mo></msup><mn>1</mn><mo>]</mo></mrow></math>, infinite Artin braid groups <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>B</mi><mi>n</mi></msub></mrow></math> with smooth 3D Alexander closures, rotation-minimizing Bishop parallel-transport frames for watertight tubular meshes, Gauss writhe and linking integrals, oriented planar link diagrams with Reidemeister I&ndash;III ambient isotopy moves, Fox and reduced Burau Alexander polynomials, and state-sum Kauffman and Jones polynomials.</p></section>
+      <article>
+<h2>Laurent Polynomial Rings</h2>
+<p>For a commutative ring <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math>, the univariate Laurent polynomial ring <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>[</mo><mi>t</mi><mo>,</mo><msup><mi>t</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>]</mo></mrow></math> consists of finite formal sums</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><msubsup><mo>&#x2211;</mo><mrow><mi>k</mi><mo>=</mo><mi>m</mi></mrow><mrow><mi>M</mi></mrow></msubsup><msub><mi>c</mi><mi>k</mi></msub><msup><mi>t</mi><mi>k</mi></msup><mo>,</mo><mspace width="0.25em"/><mi>m</mi><mo>,</mo><mi>M</mi><mo>&#x2208;</mo><mstyle mathvariant="double-struck"><mrow><mi>Z</mi></mrow></mstyle><mo>,</mo><mspace width="0.25em"/><msub><mi>c</mi><mi>k</mi></msub><mo>&#x2208;</mo><mi>R</mi><mo>.</mo></mrow></math></div>
+<p>Canonical trimming enforces <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>c</mi><mi>m</mi></msub><mo>&#x2260;</mo><mn>0</mn></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>c</mi><mi>M</mi></msub><mo>&#x2260;</mo><mn>0</mn></mrow></math> for <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo>&#x2260;</mo><mn>0</mn></mrow></math>, with <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math> called <em>reciprocal</em> when <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mi>P</mi><mo>(</mo><msup><mi>t</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>)</mo></mrow></math>. Because the Alexander polynomial is defined up to units <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#xB1;</mo><msup><mi>t</mi><mi>k</mi></msup><mo>&#x2208;</mo><mstyle mathvariant="double-struck"><mrow><mi>Z</mi></mrow></mstyle><mo>[</mo><mi>t</mi><mo>,</mo><msup><mi>t</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>]</mo></mrow></math>&nbsp;<a class="cite-ref" href="#ref-1">[1]</a>, canonical normalization shifts the support to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>\lfloor</mtext><mo>-</mo><mo>(</mo><mi>M</mi><mo>-</mo><mi>m</mi><mo>)</mo><mo>/</mo><mn>2</mn><mtext>\rfloor</mtext></mrow></math> and chooses the global sign so <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo>(</mo><mn>1</mn><mo>)</mo><mo>&gt;</mo><mn>0</mn></mrow></math> (or positive leading coefficient when <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo>(</mo><mn>1</mn><mo>)</mo><mo>=</mo><mn>0</mn></mrow></math>).</p>
+<h2>Artin Braid Groups and Alexander Closures</h2>
+<p>Emil Artin&#39;s braid group <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>B</mi><mi>n</mi></msub></mrow></math> (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x2265;</mo><mn>1</mn></mrow></math>) is generated by elementary crossings <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3C3;</mi><mn>1</mn></msub><mo>,</mo><mo>&#x2026;</mo><mo>,</mo><msub><mi>&#x3C3;</mi><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></msub></mrow></math> subject to&nbsp;<a class="cite-ref" href="#ref-2">[2]</a></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x3C3;</mi><mi>i</mi></msub><msub><mi>&#x3C3;</mi><mi>j</mi></msub><mo>=</mo><msub><mi>&#x3C3;</mi><mi>j</mi></msub><msub><mi>&#x3C3;</mi><mi>i</mi></msub><mspace width="0.25em"/><mo>(</mo><mo>|</mo><mi>i</mi><mo>-</mo><mi>j</mi><mo>|</mo><mo>&#x2265;</mo><mn>2</mn><mo>)</mo><mo>,</mo><mspace width="0.25em"/><msub><mi>&#x3C3;</mi><mi>i</mi></msub><msub><mi>&#x3C3;</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><msub><mi>&#x3C3;</mi><mi>i</mi></msub><mo>=</mo><msub><mi>&#x3C3;</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><msub><mi>&#x3C3;</mi><mi>i</mi></msub><msub><mi>&#x3C3;</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mspace width="0.25em"/><mo>(</mo><mn>1</mn><mo>&#x2264;</mo><mi>i</mi><mo>&#x2264;</mo><mi>n</mi><mo>-</mo><mn>2</mn><mo>)</mo><mo>.</mo></mrow></math></div>
+<p>By Alexander&#39;s theorem, closing the top strand slots concentrically around a solid torus to the bottom slots produces a smooth oriented spatial link <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>&#x3B2;</mi></mrow><mo>^</mo></mover><mo>&#x2282;</mo><msup><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle><mn>3</mn></msup></mrow></math> whose component count equals the cycle count of the induced strand permutation <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C0;</mi><mo>(</mo><mi>&#x3B2;</mi><mo>)</mo><mo>&#x2208;</mo><msub><mi>S</mi><mi>n</mi></msub></mrow></math>.</p>
+<h2>Bishop Parallel-Transport Frames and Gauss Integrals</h2>
+<p>Frenet&ndash;Serret frames become undefined at inflection points where curvature vanishes. Following Bishop&nbsp;<a class="cite-ref" href="#ref-3">[3]</a>, discrete double-reflection parallel transport propagates an initial unit normal <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>U</mi><mn>0</mn></msub><mo>&#x22A5;</mo><msub><mi>T</mi><mn>0</mn></msub></mrow></math> around a closed curve <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>{</mo><msub><mi>P</mi><mi>i</mi></msub><msubsup><mo>}</mo><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>N</mi><mo>-</mo><mn>1</mn></mrow></msubsup></mrow></math>, distributing the closed-loop holonomy angle <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x394;</mi><mi>&#x3C8;</mi></mrow></math> uniformly along arc-index so that the extruded tubular surface</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>Q</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>P</mi><mi>i</mi></msub><mo>+</mo><mi>r</mi><mtext>\bigl</mtext><mo>(</mo><mi mathvariant="normal">cos</mi><msub><mi>&#x3C6;</mi><mi>j</mi></msub><mspace width="0.25em"/><msub><mi>U</mi><mi>i</mi></msub><mo>+</mo><mi mathvariant="normal">sin</mi><msub><mi>&#x3C6;</mi><mi>j</mi></msub><mspace width="0.25em"/><msub><mi>V</mi><mi>i</mi></msub><mtext>\bigr</mtext><mo>)</mo><mo>,</mo><mspace width="0.25em"/><msub><mi>V</mi><mi>i</mi></msub><mo>=</mo><msub><mi>T</mi><mi>i</mi></msub><mo>&#xD7;</mo><msub><mi>U</mi><mi>i</mi></msub><mo>,</mo></mrow></math></div>
+<p>forms a closed, orientable, watertight 2-manifold mesh.</p>
+<p>For disjoint oriented closed curves <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>,</mo><msub><mi>C</mi><mn>2</mn></msub><mo>&#x2282;</mo><msup><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle><mn>3</mn></msup></mrow></math>, Gauss&#39;s linking integral</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>Lk</mtext><mo>(</mo><msub><mi>C</mi><mn>1</mn></msub><mo>,</mo><msub><mi>C</mi><mn>2</mn></msub><mo>)</mo><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>&#x3C0;</mi></mrow></mfrac><msub><mo>&#x222B;</mo><mrow><msub><mi>C</mi><mn>1</mn></msub></mrow></msub><msub><mo>&#x222B;</mo><mrow><msub><mi>C</mi><mn>2</mn></msub></mrow></msub><mfrac><mrow><mo>(</mo><msub><mi>r</mi><mn>1</mn></msub><mo>-</mo><msub><mi>r</mi><mn>2</mn></msub><mo>)</mo><mo>&#x22C5;</mo><mo>(</mo><mi>d</mi><msub><mi>r</mi><mn>1</mn></msub><mo>&#xD7;</mo><mi>d</mi><msub><mi>r</mi><mn>2</mn></msub><mo>)</mo></mrow><mrow><mo>&#x2016;</mo><msub><mi>r</mi><mn>1</mn></msub><mo>-</mo><msub><mi>r</mi><mn>2</mn></msub><msup><mo>&#x2016;</mo><mn>3</mn></msup></mrow></mfrac><mo>&#x2208;</mo><mstyle mathvariant="double-struck"><mrow><mi>Z</mi></mrow></mstyle></mrow></math></div>
+<p>is a topological invariant evaluated via zero-allocation 2-point Gauss&ndash;Legendre quadrature over non-adjacent polyline chords; the analogous principal-value self-integral defines the continuous 3D spatial writhe <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>W</mi><mi>r</mi></msub><mo>(</mo><mi>C</mi><mo>)</mo><mo>&#x2208;</mo><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle></mrow></math>.</p>
+<h2>Planar Diagrams and Reidemeister Isotopy</h2>
+<p>An oriented planar link diagram <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>D</mi></mrow></math> records 4-valent transverse crossings with counter-clockwise incident segment slots <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><msub><mi>s</mi><mn>0</mn></msub><mo>,</mo><msub><mi>s</mi><mn>1</mn></msub><mo>,</mo><msub><mi>s</mi><mn>2</mn></msub><mo>,</mo><msub><mi>s</mi><mn>3</mn></msub><mo>]</mo></mrow></math> starting at the incoming under-strand <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>s</mi><mn>0</mn></msub></mrow></math>, with crossing sign <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B5;</mi><mo>(</mo><mi>c</mi><mo>)</mo><mo>=</mo><mtext>sgn</mtext><mi mathvariant="normal">det</mi><mo>(</mo><msub><mi>T</mi><mrow><mtext>over</mtext></mrow></msub><mo>,</mo><msub><mi>T</mi><mrow><mtext>under</mtext></mrow></msub><mo>)</mo><mo>&#x2208;</mo><mo>{</mo><mo>&#xB1;</mo><mn>1</mn><mo>}</mo></mrow></math> and algebraic writhe <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>(</mo><mi>D</mi><mo>)</mo><mo>=</mo><msub><mo>&#x2211;</mo><mi>c</mi></msub><mi>&#x3B5;</mi><mo>(</mo><mi>c</mi><mo>)</mo></mrow></math>. By Reidemeister&#39;s theorem, two diagrams represent ambient-isotopic links in <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle><mn>3</mn></msup></mrow></math> if and only if they are connected by finite sequences of planar isotopies and Reidemeister moves:</p>
+<ul>
+  <li><strong>R-I (twist/untwist):</strong> inserts or removes an adjacent monogon curl, shifting <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>(</mo><mi>D</mi><mo>)</mo></mrow></math> by <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#xB1;</mo><mn>1</mn></mrow></math>.</li>
+  <li><strong>R-II (poke/unpoke):</strong> inserts or cancels an untwisted opposite-sign bigon, preserving <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>(</mo><mi>D</mi><mo>)</mo></mrow></math>.</li>
+  <li><strong>R-III (triangle slide):</strong> slides an over-strand across an under-crossing, reversing crossing visit order along all three strands while preserving <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>(</mo><mi>D</mi><mo>)</mo></mrow></math>.</li>
+</ul>
+<h2>Alexander, Kauffman, and Jones Polynomials</h2>
+<p>From the Wirtinger presentation of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3C0;</mi><mn>1</mn></msub><mo>(</mo><msup><mi>S</mi><mn>3</mn></msup><mtext>\setminus</mtext><mi>L</mi><mo>)</mo></mrow></math>, Fox free derivatives assemble a <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi><mo>&#xD7;</mo><mi>m</mi></mrow></math> matrix over <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="double-struck"><mrow><mi>Z</mi></mrow></mstyle><mo>[</mo><mi>t</mi><mo>,</mo><msup><mi>t</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>]</mo></mrow></math> with crossing rows <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mn>1</mn><mo>-</mo><mi>t</mi><mo>)</mo><msub><mi>x</mi><mrow><mtext>over</mtext></mrow></msub><mo>+</mo><mi>t</mi><msub><mi>x</mi><mrow><mtext>in</mtext></mrow></msub><mo>-</mo><msub><mi>x</mi><mrow><mtext>out</mtext></mrow></msub></mrow></math> (for <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B5;</mi><mo>=</mo><mo>+</mo><mn>1</mn></mrow></math>) and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mn>1</mn><mo>-</mo><mi>t</mi><mo>)</mo><msub><mi>x</mi><mrow><mtext>over</mtext></mrow></msub><mo>-</mo><msub><mi>x</mi><mrow><mtext>in</mtext></mrow></msub><mo>+</mo><mi>t</mi><msub><mi>x</mi><mrow><mtext>out</mtext></mrow></msub></mrow></math> (for <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B5;</mi><mo>=</mo><mo>-</mo><mn>1</mn></mrow></math>), whose <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>m</mi><mo>-</mo><mn>1</mn><mo>)</mo><mo>&#xD7;</mo><mo>(</mo><mi>m</mi><mo>-</mo><mn>1</mn><mo>)</mo></mrow></math> Bareiss minor yields <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x394;</mi><mi>L</mi></msub><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math>&nbsp;<a class="cite-ref" href="#ref-1">[1]</a>. Equivalently, on <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>B</mi><mi>n</mi></msub></mrow></math>, the <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>n</mi><mo>-</mo><mn>1</mn><mo>)</mo></mrow></math>-dimensional reduced Burau representation <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>&#x3C8;</mi></mrow><mo>&#xAF;</mo></mover><mo>:</mo><msub><mi>B</mi><mi>n</mi></msub><mo>&#x2192;</mo><msub><mtext>GL</mtext><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>(</mo><mstyle mathvariant="double-struck"><mrow><mi>Z</mi></mrow></mstyle><mo>[</mo><mi>t</mi><mo>,</mo><msup><mi>t</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>]</mo><mo>)</mo></mrow></math> satisfies</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x394;</mi><mrow><mover accent="true"><mrow><mi>&#x3B2;</mi></mrow><mo>^</mo></mover></mrow></msub><mo>(</mo><mi>t</mi><mo>)</mo><mtext>\doteq</mtext><mfrac><mrow><mi mathvariant="normal">det</mi><mtext>\bigl</mtext><mo>(</mo><msub><mi>I</mi><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>-</mo><mover accent="true"><mrow><mi>&#x3C8;</mi></mrow><mo>&#xAF;</mo></mover><mo>(</mo><mi>&#x3B2;</mi><mo>)</mo><mo>(</mo><mi>t</mi><mo>)</mo><mtext>\bigr</mtext><mo>)</mo></mrow><mrow><mn>1</mn><mo>+</mo><mi>t</mi><mo>+</mo><mo>&#x2026;</mo><mo>+</mo><msup><mi>t</mi><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></msup></mrow></mfrac><mo>.</mo></mrow></math></div>
+<p>Kauffman&#39;s state model&nbsp;<a class="cite-ref" href="#ref-4">[4]</a> expands all <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mi>c</mi></msup></mrow></math> smoothings (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi><mo>&#x2264;</mo><mn>16</mn></mrow></math>) with loop weight <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>=</mo><mo>-</mo><msup><mi>A</mi><mn>2</mn></msup><mo>-</mo><msup><mi>A</mi><mrow><mo>-</mo><mn>2</mn></mrow></msup></mrow></math>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mo>&#x27E8;</mo><mi>D</mi><mo>&#x27E9;</mo><mo>=</mo><msub><mo>&#x2211;</mo><mrow><mi>s</mi></mrow></msub><msup><mi>A</mi><mrow><mo>#</mo><mi>A</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>-</mo><mo>#</mo><mi>B</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow></msup><msup><mi>d</mi><mrow><mo>|</mo><mi>s</mi><mo>|</mo><mo>-</mo><mn>1</mn></mrow></msup><mo>,</mo><mspace width="0.25em"/><msub><mi>X</mi><mi>L</mi></msub><mo>(</mo><mi>A</mi><mo>)</mo><mo>=</mo><mo>(</mo><mo>-</mo><msup><mi>A</mi><mn>3</mn></msup><msup><mo>)</mo><mrow><mo>-</mo><mi>w</mi><mo>(</mo><mi>D</mi><mo>)</mo></mrow></msup><mo>&#x27E8;</mo><mi>D</mi><mo>&#x27E9;</mo><mo>,</mo></mrow></math></div>
+<p>and the substitution <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>t</mi><mrow><mn>1</mn><mo>/</mo><mn>2</mn></mrow></msup><mo>=</mo><msup><mi>A</mi><mrow><mo>-</mo><mn>2</mn></mrow></msup></mrow></math> (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>=</mo><msup><mi>A</mi><mrow><mo>-</mo><mn>4</mn></mrow></msup></mrow></math>) yields Vaughan Jones&#39;s polynomial <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mi>L</mi></msub><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math>&nbsp;<a class="cite-ref" href="#ref-5">[5]</a>, distinguishing chiral mirror pairs such as the right-handed (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>+</mo><msup><mi>t</mi><mn>3</mn></msup><mo>-</mo><msup><mi>t</mi><mn>4</mn></msup></mrow></math>) and left-handed (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>-</mo><msup><mi>t</mi><mrow><mo>-</mo><mn>4</mn></mrow></msup><mo>+</mo><msup><mi>t</mi><mrow><mo>-</mo><mn>3</mn></mrow></msup><mo>+</mo><msup><mi>t</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></mrow></math>) trefoil knots.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
+      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+</figure>
+
+<section id="references"><h2>References</h2><ol class="references-list">
+  <li id="ref-1">James W. Alexander. &quot;Topological invariants of knots and links&quot;. Transactions of the American Mathematical Society. (1928). doi:10.1090/S0002-9947-1928-1501429-1</li>
+  <li id="ref-2">Emil Artin. &quot;Theory of braids&quot;. Annals of Mathematics. (1947). doi:10.2307/1969218</li>
+  <li id="ref-3">Richard L. Bishop. &quot;There is more than one way to frame a curve&quot;. The American Mathematical Monthly. (1975). doi:10.1080/00029890.1975.11993807</li>
+  <li id="ref-4">Louis H. Kauffman. &quot;State models and the Jones polynomial&quot;. Topology. (1987). doi:10.1016/0040-9383(87)90009-7</li>
+  <li id="ref-5">Vaughan F. R. Jones. &quot;A polynomial invariant for knots via von Neumann algebras&quot;. Bulletin of the American Mathematical Society. (1985). doi:10.1090/S0273-0979-1985-15304-2</li>
+</ol></section>
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/knot_braid_topology.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

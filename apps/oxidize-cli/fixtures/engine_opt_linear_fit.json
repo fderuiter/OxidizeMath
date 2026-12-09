@@ -1,0 +1,12 @@
+{
+  "name": "engine_opt_linear_fit_csv",
+  "solver": "opt_linear_fit",
+  "input_file": "opt_linear_fit_points.csv",
+  "tolerance": 1e-9,
+  "expected": {
+    "degree": 1,
+    "coefficients": [1.0, 2.0],
+    "r_squared": 1.0,
+    "rmse": 0.0
+  }
+}

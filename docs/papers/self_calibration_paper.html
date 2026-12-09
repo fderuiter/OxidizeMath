@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Self-Calibration of Large Language Models for Enhanced Test-Time Efficiency — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../self_calibration_paper.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/self_calibration_paper.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Self-Calibration of Large Language Models for Enhanced Test-Time Efficiency</h1>
+      <div class="paper-meta">By Frederick de Ruiter &bull; <code>papers/self_calibration_paper.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>The computational cost of inference in large language models (LLMs) presents a significant bottleneck, particularly in applications requiring extensive sampling. This paper introduces a novel &quot;Self-Calibration&quot; mechanism designed to improve the test-time efficiency of LLMs. The core of this work lies in enabling a model to better estimate its own confidence, which in turn facilitates more sophisticated and efficient sampling strategies. We propose a new confidence metric, the Soft Self-Consistency Score, which leverages the internal consistency of multiple sampled responses to a given prompt. To further refine these confidence estimates, we introduce a Dynamic Temperature scaling factor based on the entropy of the answer distribution. The ultimate goal is to train the model to predict these confidence scores directly, a process we frame as a knowledge distillation problem. The training objective is to minimize the Kullback-Leibler (KL) divergence between the model&#39;s predicted confidence distribution and a target distribution derived from our proposed scoring mechanism. This Self-Calibration framework allows for more efficient inference through strategies such as confidence-based early stopping, without compromising the quality of the generated output.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>Large language models (LLMs) have demonstrated remarkable capabilities across a wide range of natural language tasks. However, their deployment in real-world scenarios is often hampered by the substantial computational resources required for inference. Techniques like self-consistency <a class="cite-ref" href="#ref-1">[1]</a> have been shown to improve reasoning accuracy by sampling multiple generation paths and selecting the most consistent answer. While effective, this approach exacerbates the computational burden by a factor of the number of samples.</p>
+<p>To mitigate this, we propose a method for making sampling-based approaches more efficient. The key insight is that not all prompts require the same number of samples to arrive at a confident answer. By enabling the model to recognize when it has reached a high-confidence conclusion, we can dynamically halt the sampling process, thereby saving significant computational resources. This requires the model to have a reliable measure of its own confidence.</p>
+<p>This paper presents &quot;Self-Calibration,&quot; a framework to train an LLM to accurately predict its own confidence on a given task. Our contributions are threefold:</p>
+<ol>
+  <li>We introduce the <strong>Soft Self-Consistency Score</strong>, a novel metric for evaluating the correctness of a generated response without requiring human-annotated labels.</li>
+  <li>We propose a <strong>Dynamic Temperature</strong> mechanism that adjusts the confidence landscape based on the diversity of sampled answers, allowing for better discrimination between high and low-confidence states.</li>
+  <li>We formulate a new <strong>training objective</strong> based on knowledge distillation, where the model learns to predict the soft self-consistency scores, effectively internalizing a measure of its own uncertainty.</li>
+</ol>
+<p>By integrating this mechanism, an LLM can achieve a similar or even better performance with a fraction of the computational cost, making advanced inference strategies more practical.</p>
+<h2>Methodology</h2>
+<p>Our proposed Self-Calibration mechanism is composed of three main mathematical components: a novel confidence scoring function, a dynamic temperature for score calibration, and a distillation-based training objective.</p>
+<h3>Soft Self-Consistency Score</h3>
+<p>To quantify the correctness of a model&#39;s generation without access to ground-truth labels, we introduce the Soft Self-Consistency Score. This score is based on the intuition that if the model generates multiple responses that converge on the same final answer, that answer is more likely to be correct. Unlike traditional self-consistency, which relies on a simple majority vote, our score is &quot;soft&quot; as it is weighted by the generation probability of each response.</p>
+<p>Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Y</mi><mo>=</mo><mo>{</mo><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><msub><mi>y</mi><mn>2</mn></msub><mo>,</mo><mo>&#x2026;</mo><mo>,</mo><msub><mi>y</mi><mi>N</mi></msub><mo>}</mo></mrow></math> be a set of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> responses sampled from the model for a given prompt. Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mo>(</mo><mi>y</mi><mo>)</mo></mrow></math> be a function that extracts the final answer from a response <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math>, and let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mo>(</mo><mi>y</mi><mo>)</mo></mrow></math> be the probability of generating response <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math>. The Soft Self-Consistency Score <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mo>(</mo><mi>y</mi><mo>)</mo></mrow></math> for a given response <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x2208;</mo><mi>Y</mi></mrow></math> is defined as the sum of probabilities of all responses in the set that share the same final answer:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>S</mi><mo>(</mo><mi>y</mi><mo>)</mo><mo>=</mo><msub><mo>&#x2211;</mo><mrow><mi>y</mi><mo>&#39;</mo><mo>&#x2208;</mo><mi>Y</mi><mo>,</mo><mi>A</mi><mo>(</mo><mi>y</mi><mo>&#39;</mo><mo>)</mo><mo>=</mo><mi>A</mi><mo>(</mo><mi>y</mi><mo>)</mo></mrow></msub><mi>P</mi><mo>(</mo><mi>y</mi><mo>&#39;</mo><mo>)</mo></mrow></math></div>
+<p>This score provides a continuous measure of confidence in the answer provided by response <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math>. High scores indicate that the model frequently and confidently arrives at the same answer.</p>
+<h3>Dynamic Temperature</h3>
+<p>The raw Soft Self-Consistency Scores can be further refined to better distinguish between high-confidence and low-confidence scenarios. We introduce a Dynamic Temperature, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C4;</mi></mrow></math>, which is adjusted based on the diversity of the answers generated. The intuition is that if the model produces many different answers, it is in a state of high uncertainty, and the confidence scores should be tempered to reflect this.</p>
+<p>We measure the diversity of answers using the Shannon entropy of the answer distribution. Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="script"><mrow><mi>A</mi></mrow></mstyle></mrow></math> be the set of all unique answers produced across the <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> samples, and let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mi>a</mi></msub></mrow></math> be the proportion of times a specific answer <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi><mo>&#x2208;</mo><mstyle mathvariant="script"><mrow><mi>A</mi></mrow></mstyle></mrow></math> appears. The entropy <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>H</mi></mrow></math> is calculated as:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>H</mi><mo>=</mo><mo>-</mo><msub><mo>&#x2211;</mo><mrow><mi>a</mi><mo>&#x2208;</mo><mstyle mathvariant="script"><mrow><mi>A</mi></mrow></mstyle></mrow></msub><msub><mi>p</mi><mi>a</mi></msub><mi mathvariant="normal">log</mi><msub><mi>p</mi><mi>a</mi></msub></mrow></math></div>
+<p>A high entropy indicates a wide distribution of answers (high uncertainty), while a low entropy indicates that the model is converging on one or a few answers (high certainty). The temperature <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C4;</mi></mrow></math> is then defined as a function of this entropy. For simplicity, a linear mapping can be used:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x3C4;</mi><mo>(</mo><mi>H</mi><mo>)</mo><mo>=</mo><msub><mi>&#x3C4;</mi><mn>0</mn></msub><mo>+</mo><mi>k</mi><mi>H</mi></mrow></math></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3C4;</mi><mn>0</mn></msub></mrow></math> is a base temperature and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math> is a scaling factor. This dynamic temperature will be used to sharpen or soften the final probability distribution over the sampled responses.</p>
+<h3>Training Objective</h3>
+<p>The ultimate goal of Self-Calibration is to train the model to predict its confidence directly, obviating the need for expensive multi-sampling at test time. We frame this as a knowledge distillation problem, where the model learns to predict the Soft Self-Consistency Scores.</p>
+<p>We define a target probability distribution, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi></mrow></math>, over the sampled responses <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Y</mi></mrow></math>. This distribution is derived by applying a softmax function to the Soft Self-Consistency Scores, scaled by the dynamic temperature <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C4;</mi></mrow></math>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo>(</mo><mi>y</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi mathvariant="normal">exp</mi><mo>(</mo><mi>S</mi><mo>(</mo><mi>y</mi><mo>)</mo><mo>/</mo><mi>&#x3C4;</mi><mo>)</mo></mrow><mrow><msub><mo>&#x2211;</mo><mrow><mi>y</mi><mo>&#39;</mo><mo>&#x2208;</mo><mi>Y</mi></mrow></msub><mi mathvariant="normal">exp</mi><mo>(</mo><mi>S</mi><mo>(</mo><mi>y</mi><mo>&#39;</mo><mo>)</mo><mo>/</mo><mi>&#x3C4;</mi><mo>)</mo></mrow></mfrac></mrow></math></div>
+<p>Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Q</mi></mrow></math> be the model&#39;s predicted probability distribution over the same set of responses. The training objective is to minimize the Kullback-Leibler (KL) divergence between the model&#39;s predicted distribution <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Q</mi></mrow></math> and the target distribution <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi></mrow></math>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mstyle mathvariant="script"><mrow><mi>L</mi></mrow></mstyle><mo>=</mo><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mo>(</mo><mi>Q</mi><mo>|</mo><mo>|</mo><mi>P</mi><mo>)</mo><mo>=</mo><msub><mo>&#x2211;</mo><mrow><mi>y</mi><mo>&#x2208;</mo><mi>Y</mi></mrow></msub><mi>Q</mi><mo>(</mo><mi>y</mi><mo>)</mo><mi mathvariant="normal">log</mi><mo stretchy="true">(</mo><mfrac><mrow><mi>Q</mi><mo>(</mo><mi>y</mi><mo>)</mo></mrow><mrow><mi>P</mi><mo>(</mo><mi>y</mi><mo>)</mo></mrow></mfrac><mo stretchy="true">)</mo></mrow></math></div>
+<p>By minimizing this loss, the student model learns to internalize the confidence estimation process of the teacher (the scoring mechanism), leading to a calibrated model that can predict its own confidence more accurately.</p>
+<h2>Conclusion</h2>
+<p>We have presented a Self-Calibration framework for large language models that enhances test-time efficiency. By introducing a Soft Self-Consistency Score and a Dynamic Temperature, we can generate a reliable, label-free confidence signal. The proposed KL divergence-based training objective allows the model to distill this signal, learning to predict its own uncertainty. This work paves the way for more intelligent and resource-efficient inference strategies, such as adaptive sampling, which are crucial for the practical deployment of large-scale language models. Future work will involve exploring more sophisticated temperature mappings and evaluating the impact of this framework on a diverse set of reasoning tasks.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
+      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+</figure>
+
+<section id="references"><h2>References</h2><ol class="references-list">
+  <li id="ref-1">Wang, X. and Wei, J. and Schuurmans, D. and Le, Q. and Chi, E. and Narang, S. and Chowdhery, A. and Zhou, D.. &quot;Self-Consistency Improves Chain of Thought Reasoning in Language Models&quot;. arXiv preprint arXiv:2203.11171. (2022)</li>
+</ol></section>
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/self_calibration_paper.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

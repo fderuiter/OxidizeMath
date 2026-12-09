@@ -3,6 +3,7 @@
 //! This example benchmarks the isosurface extraction process.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
 
+mod common;
 use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid, extract_isosurface};
 use std::time::Instant;
 
@@ -82,9 +83,11 @@ fn run_macro_benchmark(smoke: bool) {
 }
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     let smoke = std::env::var("MATH_EXPLORER_SMOKE")
         .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
     println!("⏱️  Profiler Benchmark Starting...");
     run_micro_benchmark(smoke);
     run_macro_benchmark(smoke);
+    io.finish("profile_isosurface", serde_json::json!({ "status": "ok" }));
 }

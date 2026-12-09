@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Mathematical Models of Cannibalism — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../cannibalism.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/cannibalism.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Mathematical Models of Cannibalism</h1>
+      <div class="paper-meta">By Frederick de Ruiter &bull; <code>papers/cannibalism.tex</code></div>
+    </header>
+    <main id="paper-main">
+      
+      <article>
+<h2>The McKendrick-von Foerster Equation</h2>
+<p>This equation is a cornerstone of age-structured population modeling and is adapted in the paper to model cannibalism.</p>
+<p><strong>Formula:</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><mo>&#x2202;</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mfrac><mrow><mo>&#x2202;</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo><mi>a</mi></mrow></mfrac><mo>=</mo><mo>-</mo><mi>&#x3BC;</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow></math></div>
+<p><strong>Boundary Condition:</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mn>0</mn><mo>)</mo><mo>=</mo><mi>b</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math></div>
+<p><strong>Description of Variables:</strong></p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow></math>: The number of individuals of age <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math> at time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BC;</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow></math>: The per capita death rate of individuals of age <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math> at time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math>: The birth rate of the population at time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math>.</li>
+</ul>
+<h2>Death Rate Equation</h2>
+<p>This equation, from the model by Diekmann et al., provides a specific formulation for the death rate, incorporating both natural mortality and cannibalism.</p>
+<p><strong>Formula:</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x3BC;</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo><mo>=</mo><mi>&#x3BD;</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>+</mo><mi>C</mi><mo>(</mo><mi>a</mi><mo>)</mo><mi>k</mi><mo>(</mo><mi>t</mi><mo>)</mo><mi>&#x3A6;</mi><mo>(</mo><mi>c</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>)</mo></mrow></math></div>
+<p><strong>Description of Variables:</strong></p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BC;</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow></math>: The per capita death rate.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BD;</mi><mo>(</mo><mi>a</mi><mo>)</mo></mrow></math>: The natural death rate for an individual of age <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi><mo>(</mo><mi>a</mi><mo>)</mo></mrow></math>: The attack rate of cannibals on individuals of age <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math>: The total number of cannibals at time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3A6;</mi><mo>(</mo><mi>c</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>)</mo></mrow></math>: A density-dependent correction factor, which accounts for how the cannibalism rate might change with the density of the cannibal population <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math>.</li>
+</ul>
+<h2>Juvenile and Adult Dynamics Equations</h2>
+<p>These equations, from the model by van den Bosch et al., separate the population into juvenile and adult stages to model cannibalism where adults prey on juveniles.</p>
+<p><strong>Juvenile Dynamics Equation:</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><mo>&#x2202;</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mfrac><mrow><mo>&#x2202;</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo><mi>a</mi></mrow></mfrac><mo>=</mo><mo>-</mo><mo>[</mo><msub><mi>I</mi><mi>t</mi></msub><mo>+</mo><mi>C</mi><mo>(</mo><mi>a</mi><mo>)</mo><mi>A</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>]</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow></math></div>
+<p><strong>Adult Dynamics Equation:</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><mi>d</mi><mi>A</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>&#x3B1;</mi><mo>)</mo><mo>-</mo><mi>f</mi><mo>(</mo><mi>I</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>)</mo><mi>A</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math></div>
+<p><strong>Description of Variables:</strong></p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>a</mi><mo>)</mo></mrow></math>: The number of juvenile individuals of age <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math> at time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>I</mi><mi>t</mi></msub></mrow></math>: The per capita natural death rate of juveniles.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi><mo>(</mo><mi>a</mi><mo>)</mo></mrow></math>: The attack rate of an adult on a juvenile of age <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math>: The total number of adults at time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B1;</mi></mrow></math>: The age at which juveniles mature into adults.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>(</mo><mi>I</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>)</mo></mrow></math>: The per capita death rate of adults, which is a function of their energy intake <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>I</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math>.</li>
+</ul>
+<h2>Two-Dimensional ODE Model for Cannibalism</h2>
+<p>This model simplifies the population into two groups: &quot;normal&quot; individuals and &quot;cannibalistic&quot; individuals, using a system of ordinary differential equations.</p>
+<p><strong>Formulas:</strong></p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><mi>d</mi><mi>N</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>&amp;</mo><mo>=</mo><msub><mi>&#x3B2;</mi><mi>N</mi></msub><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo><mi>N</mi><mo>+</mo><msub><mi>&#x3B2;</mi><mi>C</mi></msub><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo><mi>C</mi><mo>-</mo><mi>K</mi><mo>(</mo><mi>N</mi><mo>)</mo><mi>N</mi><mo>-</mo><mi>&#x3C6;</mi><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo><mo>-</mo><msub><mi>&#x3BC;</mi><mi>N</mi></msub><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo><mi>N</mi><mspace linebreak="newline"/><mfrac><mrow><mi>d</mi><mi>C</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>&amp;</mo><mo>=</mo><mi>K</mi><mo>(</mo><mi>N</mi><mo>)</mo><mi>N</mi><mo>-</mo><msub><mi>&#x3BC;</mi><mi>C</mi></msub><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo><mi>C</mi></mrow></math></div>
+<p><strong>Description of Variables:</strong></p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math>: The number of normal individuals.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi></mrow></math>: The number of cannibalistic individuals.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3B2;</mi><mi>N</mi></msub><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3B2;</mi><mi>C</mi></msub><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo></mrow></math>: The birth rates of normal and cannibalistic individuals, respectively, which can depend on the numbers of both types of individuals.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>(</mo><mi>N</mi><mo>)</mo></mrow></math>: The rate at which normal individuals become cannibals, which can depend on the number of normal individuals.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C6;</mi><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo></mrow></math>: A term representing the loss of normal individuals due to cannibalism.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3BC;</mi><mi>N</mi></msub><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3BC;</mi><mi>C</mi></msub><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo></mrow></math>: The death rates of normal and cannibalistic individuals, respectively.</li>
+</ul>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="cannibalism" data-tool="PopulationStructureTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Size-Structured Population Dynamics</h3>
+      <div class="sim-meta">Tab: <code>cannibalism</code> &bull; Tool: <code>PopulationStructureTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Simulate age-structured cannibalism equilibria and stability bifurcations.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/cannibalism.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

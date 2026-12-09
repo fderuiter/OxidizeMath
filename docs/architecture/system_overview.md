@@ -47,6 +47,7 @@ The following Mermaid diagram shows the primary dependency graph across all work
 ```mermaid
 graph TD
     subgraph Apps_and_Tooling["apps/ & Developer Tooling"]
+        pkg_benchmarks[benchmarks]
         pkg_math_explorer_gui[math_explorer_gui]
         pkg_oxidize_cli["oxidize-cli"]
         pkg_unified_verification[unified_verification]
@@ -111,8 +112,9 @@ graph TD
         pkg_workspace_manifest[workspace_manifest]
     end
 
+    pkg_benchmarks --> pkg_oxidizemath
     pkg_math_explorer_gui --> pkg_diagnostics & pkg_egui_plot & pkg_engine_linalg & pkg_engine_opt & pkg_engine_prob & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_explorer & pkg_oxidize_core & pkg_oxidize_traceability & pkg_scientific_metadata & pkg_verified_engine
-    pkg_oxidize_cli --> pkg_oxidizemath
+    pkg_oxidize_cli --> pkg_oxidize_traceability & pkg_oxidizemath
     pkg_unified_verification -.-> pkg_oxidize_traceability & pkg_scientific_verification & pkg_verified_engine & pkg_workspace_manifest
     pkg_xtask -.-> pkg_workspace_manifest
     pkg_egui_plot --> pkg_engine_opt & pkg_math_commons
@@ -214,8 +216,9 @@ The workspace contains all member crates declared in `Cargo.toml`:
 | `crates/04_bindings/oxidize_wasm` | Standalone zero-allocation WebAssembly and TypeScript numerical SDK for OxidizeMath engines | [oxidize_wasm](../../crates/04_bindings/oxidize_wasm/README.md) |
 | `crates/04_bindings/oxidizemath` | Unified public facade crate re-exporting verified mathematical kernels, `#![no_std]` Tier 2 numerical engines, runtime verification primitives, and domain simulation modules | [oxidizemath](../../crates/04_bindings/oxidizemath/README.md) |
 | `crates/04_bindings/scientific_verification` | Host-only 6-tier scientific verification harness, solver convergence engine, and proof-certificate generator for the OxidizeMath workspace | [scientific_verification](../../crates/04_bindings/scientific_verification/README.md) |
+| `apps/benchmarks` | Centralized performance regression suite for the `oxidizemath` Tier 2 numerical engines and Tier 3 scientific domain solvers | [benchmarks](../../apps/benchmarks/README.md) |
 | `apps/math_explorer_gui` | Interactive scientific simulation and mathematical visualization desktop and web GUI | [math_explorer_gui](../../apps/math_explorer_gui/README.md) |
-| `apps/oxidize-cli` | Command-line application and runnable example suite for the `oxidizemath` scientific simulation library | [oxidize-cli](../../apps/oxidize-cli/README.md) |
+| `apps/oxidize-cli` | Command-line application, offline verification tool, and runnable example suite for the `oxidizemath` scientific simulation library | [oxidize-cli](../../apps/oxidize-cli/README.md) |
 | `apps/unified_verification` | Unified verification CLI and quality gate enforcing architecture records, file lengths, and code traceability | [unified_verification](../../apps/unified_verification/README.md) |
 | `apps/xtask` | Workspace automation runner orchestrating pre-commit hooks, batched verification gates, feature-matrix testing, WebAssembly smoke suites, and paper builds | [xtask](../../apps/xtask/README.md) |
 <!-- END GENERATED: crate-catalog -->
