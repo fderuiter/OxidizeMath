@@ -175,22 +175,25 @@ jobs:
           name: verification-certificate-${{ matrix.artifact_name }}
           path: target/verification/Verification_Certificate.json
           if-no-files-found: error
-      - name: Code Signing (Windows)
+      - name: Sign and Verify Release Certificate (Windows)
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          echo "Simulating hardware security module (HSM) signing process for Windows installer..."
-          mkdir -p artifacts && cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
-      - name: Code Signing and Notarization (macOS)
+          mkdir -p artifacts
+          cargo run -p unified_verification -- check-certificate --output-cert artifacts/Verification_Certificate.json
+          cargo run -p unified_verification -- verify-certificate --cert artifacts/Verification_Certificate.json
+      - name: Sign and Verify Release Certificate (macOS)
         if: runner.os == 'macOS'
         run: |
-          echo "Simulating Secure Secret macOS codesign and notarization..."
-          mkdir -p artifacts && cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
-      - name: Code Signing (Linux)
+          mkdir -p artifacts
+          cargo run -p unified_verification -- check-certificate --output-cert artifacts/Verification_Certificate.json
+          cargo run -p unified_verification -- verify-certificate --cert artifacts/Verification_Certificate.json
+      - name: Sign and Verify Release Certificate (Linux)
         if: runner.os == 'Linux'
         run: |
-          echo "Simulating Linux artifact signing..."
-          mkdir -p artifacts && cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
+          mkdir -p artifacts
+          cargo run -p unified_verification -- sign-certificate --cert target/verification/Verification_Certificate.json --out artifacts/Verification_Certificate.json
+          cargo run -p unified_verification -- verify-certificate --cert artifacts/Verification_Certificate.json
 
   build-wasm:
     name: Build and Test (Web/WASM)
@@ -285,13 +288,15 @@ jobs:
         run: cargo run -p unified_verification -- check-certificate --output-cert target/verification/Verification_Certificate.json
       - name: Compile Papers
         run: cargo run -p xtask -- compile-papers --cert-path target/verification/Verification_Certificate.json
-      - name: Upload PDF Artifacts
+      - name: Upload PDF and Interactive HTML Artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: compiled_papers
           path: |
             papers/output/*.pdf
             papers/output/pages-index.html
+            papers/output/html/*.html
+            papers/output/html/paper-embed.js
           if-no-files-found: error
           retention-days: 7
       - name: Upload Papers Release Bundle

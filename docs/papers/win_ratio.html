@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Win Ratio Analysis — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../win_ratio.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/win_ratio.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Win Ratio Analysis</h1>
+      <div class="paper-meta">By Frederick de Ruiter &bull; <code>papers/win_ratio.tex</code></div>
+    </header>
+    <main id="paper-main">
+      
+      <article>
+<h2>Body Mass Index (BMI)</h2>
+<p>The paper begins by introducing the concept of a composite outcome, using the <strong>Body Mass Index (BMI)</strong> as a familiar example. BMI is a single value derived from two different measurements (weight and height).</p>
+<p>The formula is defined as:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>B</mi><mi>M</mi><mi>I</mi><mo>=</mo><mfrac><mrow><mtext>body weight (kg)</mtext></mrow><mrow><msup><mtext>square of height (m</mtext><mn>2</mn></msup><mtext>)</mtext></mrow></mfrac></mrow></math></div>
+<h2>Sample Win Ratio (Matched-Pairs Approach)</h2>
+<p>The core of the win ratio method involves comparing pairs of patients from a treatment group and a control group. The <strong>sample win ratio</strong>, denoted as <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math>, is the ratio of the total number of &quot;wins&quot; to the total number of &quot;losses&quot; for the treatment group.</p>
+<p>The formula for the sample win ratio is:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>R</mi><mo>=</mo><mfrac><mrow><msub><mi>N</mi><mi>w</mi></msub></mrow><mrow><msub><mi>N</mi><mi>l</mi></msub></mrow></mfrac></mrow></math></div>
+<p>Where:</p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>N</mi><mi>w</mi></msub></mrow></math> represents the total number of <strong>wins</strong> for the treatment group.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>N</mi><mi>l</mi></msub></mrow></math> represents the total number of <strong>losses</strong> for the treatment group.</li>
+</ul>
+<p>These totals are calculated from pairwise comparisons based on prioritized outcomes (e.g., a fatal event like death and a non-fatal event like hospitalization). The number of wins and losses are determined as follows:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>N</mi><mi>w</mi></msub><mo>&amp;</mo><mo>=</mo><msub><mi>N</mi><mi>b</mi></msub><mo>+</mo><msub><mi>N</mi><mi>d</mi></msub><mspace linebreak="newline"/><msub><mi>N</mi><mi>l</mi></msub><mo>&amp;</mo><mo>=</mo><msub><mi>N</mi><mi>a</mi></msub><mo>+</mo><msub><mi>N</mi><mi>c</mi></msub></mrow></math></div>
+<p>The variables correspond to the number of pairs in these categories:</p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>N</mi><mi>a</mi></msub></mrow></math>: The patient in the <strong>treatment group dies first</strong> (a loss).</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>N</mi><mi>b</mi></msub></mrow></math>: The patient in the <strong>control group dies first</strong> (a win).</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>N</mi><mi>c</mi></msub></mrow></math>: If death isn&#39;t comparable, the patient in the <strong>treatment group is hospitalized first</strong> (a loss).</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>N</mi><mi>d</mi></msub></mrow></math>: If death isn&#39;t comparable, the patient in the <strong>control group is hospitalized first</strong> (a win).</li>
+</ul>
+<p>A win ratio greater than 1 suggests the treatment is beneficial.</p>
+<h2>Confidence Interval and Significance Test</h2>
+<p>To determine the statistical significance of the sample win ratio from the matched-pairs approach, a <strong>95% confidence interval (CI)</strong> and a <strong>p-value</strong> can be calculated.</p>
+<ol>
+  <li><strong>Calculate the proportion of wins</strong> (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mi>w</mi></msub></mrow></math>):
+    equation
+    p_w = N_wN_w + N_l
+    equation</li>
+  <li><strong>Calculate the lower (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mi>L</mi></msub></mrow></math>) and upper (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mi>U</mi></msub></mrow></math>) bounds</strong> for this proportion:
+    align
+    p_L &amp;= p_w - 1.96p_w(1-p_w)N_w + N_l <br>
+    p_U &amp;= p_w + 1.96p_w(1-p_w)N_w + N_l
+    align</li>
+  <li><strong>The 95% CI for the win ratio</strong> is then given by:
+    equation
+    
+    equation</li>
+  <li>For a <strong>significance test</strong>, the following statistic has an asymptotic standardized normal distribution under the null hypothesis (no difference between groups):
+    equation
+    p_w - 0.5p_w(1-p_w)N_w+N_l
+    equation</li>
+</ol>
+<h2>Probability Win Ratio</h2>
+<p>The concept can be extended from a sample statistic to a <strong>probability win ratio</strong>, which is an unknown constant or parameter, denoted as <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mi>R</mi><mo>(</mo><mi>c</mi><mo>)</mo></mrow></math>. This avoids the complex process of matching and comparing every subject.</p>
+<p>The probability win ratio is the ratio of the win probability, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi><mo>(</mo><mi>c</mi><mo>)</mo></mrow></math>, to the loss probability, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi><mo>(</mo><mi>c</mi><mo>)</mo></mrow></math>, over a specified time interval <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><mn>0</mn><mo>,</mo><mi>c</mi><mo>]</mo></mrow></math>.</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mi>R</mi><mo>(</mo><mi>c</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>W</mi><mo>(</mo><mi>c</mi><mo>)</mo></mrow><mrow><mi>L</mi><mo>(</mo><mi>c</mi><mo>)</mo></mrow></mfrac></mrow></math></div>
+<p>The <strong>win and loss probabilities</strong> are defined by the following integral equations:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>W</mi><mo>(</mo><mi>c</mi><mo>)</mo><mo>=</mo><mo>-</mo><msubsup><mo>&#x222B;</mo><mrow><mn>0</mn></mrow><mrow><mi>c</mi></mrow></msubsup><msub><mi>S</mi><mrow><mn>1</mn></mrow></msub><mo>(</mo><mi>t</mi><mo>)</mo><mi>d</mi><msub><mi>S</mi><mrow><mn>0</mn></mrow></msub><mo>(</mo><mi>t</mi><mo>)</mo><mo>-</mo><msub><mi>S</mi><mrow><mn>1</mn></mrow></msub><mo>(</mo><mi>c</mi><mo>)</mo><msub><mi>S</mi><mrow><mn>0</mn></mrow></msub><mo>(</mo><mi>c</mi><mo>)</mo><msubsup><mo>&#x222B;</mo><mrow><mn>0</mn></mrow><mrow><mi>c</mi></mrow></msubsup><msub><mi>G</mi><mrow><mn>1</mn></mrow></msub><mo>(</mo><mi>x</mi><mo>|</mo><mi>c</mi><mo>)</mo><mi>d</mi><msub><mi>G</mi><mrow><mn>0</mn></mrow></msub><mo>(</mo><mi>x</mi><mo>|</mo><mi>c</mi><mo>)</mo></mrow></math></div>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>L</mi><mo>(</mo><mi>c</mi><mo>)</mo><mo>=</mo><mo>-</mo><msubsup><mo>&#x222B;</mo><mrow><mn>0</mn></mrow><mrow><mi>c</mi></mrow></msubsup><msub><mi>S</mi><mrow><mn>0</mn></mrow></msub><mo>(</mo><mi>t</mi><mo>)</mo><mi>d</mi><msub><mi>S</mi><mrow><mn>1</mn></mrow></msub><mo>(</mo><mi>t</mi><mo>)</mo><mo>-</mo><msub><mi>S</mi><mrow><mn>1</mn></mrow></msub><mo>(</mo><mi>c</mi><mo>)</mo><msub><mi>S</mi><mrow><mn>0</mn></mrow></msub><mo>(</mo><mi>c</mi><mo>)</mo><msubsup><mo>&#x222B;</mo><mrow><mn>0</mn></mrow><mrow><mi>c</mi></mrow></msubsup><msub><mi>G</mi><mrow><mn>0</mn></mrow></msub><mo>(</mo><mi>x</mi><mo>|</mo><mi>c</mi><mo>)</mo><mi>d</mi><msub><mi>G</mi><mrow><mn>1</mn></mrow></msub><mo>(</mo><mi>x</mi><mo>|</mo><mi>c</mi><mo>)</mo></mrow></math></div>
+<p>Where the key components are:</p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>j</mi></msub><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mi>P</mi><mi>r</mi><mo>[</mo><msub><mi>T</mi><mi>j</mi></msub><mo>&gt;</mo><mi>t</mi><mo>]</mo></mrow></math>: The <strong>marginal survival function</strong> of the time to the fatal event (T) for group <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi></mrow></math> (where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi><mo>=</mo><mn>0</mn></mrow></math> for control and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow></math> for treatment). This is the probability that a person in group <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi></mrow></math> survives past time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mi>j</mi></msub><mo>(</mo><mi>x</mi><mo>|</mo><mi>c</mi><mo>)</mo><mo>=</mo><mi>P</mi><mi>r</mi><mo>[</mo><msub><mi>X</mi><mi>j</mi></msub><mo>&gt;</mo><mi>x</mi><mo>|</mo><msub><mi>T</mi><mi>j</mi></msub><mo>&gt;</mo><mi>c</mi><mo>]</mo></mrow></math>: The <strong>conditional survival function</strong> of the time to the non-fatal event (X), given survival past time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi></mrow></math>. This is the probability that a person who has survived past time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi></mrow></math> does not experience the non-fatal event before time <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math>.</li>
+</ul>
+<p>A probability win ratio of 1.5, for example, means there is a 50% increase in the chance of a &quot;win&quot; for a patient in the treatment group compared to the control group.</p>
+<h2>Mathematics of the Simulation Study</h2>
+<p>The paper includes a simulation study based on specific assumptions about the data.</p>
+<ul>
+  <li><strong>Joint survival function for the control group (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mn>0</mn></msub><mo>(</mo><mi>t</mi><mo>,</mo><mi>x</mi><mo>)</mo></mrow></math>):</strong>
+    equation
+    S_0(t,x) = ,  t&gt;0, x&gt;0, 0 &lt;   1
+    equation</li>
+  <li><strong>Joint survival function for the treatment group (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mn>1</mn></msub><mo>(</mo><mi>t</mi><mo>,</mo><mi>x</mi><mo>)</mo></mrow></math>):</strong>
+    equation
+    S_1(t,x) = ,  t&gt;0, x&gt;0, 0 &lt;   1,  &gt; 0
+    equation</li>
+</ul>
+<p>Under these assumptions, the win ratio parameter in the absence of censoring is directly related to the parameters <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B8;</mi></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B1;</mi></mrow></math>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><msub><mi>R</mi><mi>W</mi></msub><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><msup><mi>&#x3B8;</mi><mi>&#x3B1;</mi></msup></mrow></mfrac></mrow></math></div>
+<p>Here:</p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B1;</mi></mrow></math> describes the <strong>correlation</strong> between the fatal (T) and non-fatal (X) events. The events become independent when <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B1;</mi><mo>=</mo><mn>1</mn></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B8;</mi></mrow></math> is a parameter representing the treatment effect.</li>
+</ul>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
+      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/win_ratio.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

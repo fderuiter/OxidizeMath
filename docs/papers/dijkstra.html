@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Dijkstra&#39;s Algorithm: Mathematical Formulation and Implementation — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../dijkstra.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/dijkstra.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Dijkstra&#39;s Algorithm: Mathematical Formulation and Implementation</h1>
+      <div class="paper-meta">By Math Explorer Team &bull; <code>papers/dijkstra.tex</code></div>
+    </header>
+    <main id="paper-main">
+      
+      <article>
+<h2>Introduction</h2>
+<p>Dijkstra&#39;s Algorithm is a greedy algorithm that solves the single-source shortest path problem for a directed or undirected graph with non-negative edge weights. This document details the formal definitions, variables, core mechanism, and proof of correctness, as implemented in the <code>math_explorer</code> library.</p>
+<h2>Formal Definitions</h2>
+<p>Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi><mo>=</mo><mo>(</mo><mi>V</mi><mo>,</mo><mi>E</mi><mo>)</mo></mrow></math> be a weighted graph where:</p>
+<ul>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi></mrow></math> is the set of vertices (nodes).</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi></mrow></math> is the set of edges.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>:</mo><mi>E</mi><mo>&#x2192;</mo><msub><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle><mrow><mo>&#x2265;</mo><mn>0</mn></mrow></msub></mrow></math> is a weight function that assigns a non-negative real number to every edge <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo><mo>&#x2208;</mo><mi>E</mi></mrow></math>.</li>
+</ul>
+<p><strong>Goal:</strong> Find the shortest path distance <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow></math> from a source vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi><mo>&#x2208;</mo><mi>V</mi></mrow></math> to every other vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo>&#x2208;</mo><mi>V</mi></mrow></math>.</p>
+<h2>The Variables</h2>
+<p>To mathematically describe the state of the algorithm at any step, we maintain three data structures:</p>
+<ol>
+  <li><strong>Distance Estimate (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>v</mi><mo>]</mo></mrow></math>):</strong>
+    An upper bound on the weight of the shortest path from source <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi></mrow></math> to vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi></mrow></math>.
+    itemize</li>
+  <li>Initially, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>s</mi><mo>]</mo><mo>=</mo><mn>0</mn></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>v</mi><mo>]</mo><mo>=</mo><mi>&#x221E;</mi></mrow></math> for all <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo>&#x2260;</mo><mi>s</mi></mrow></math>.
+    itemize</li>
+  <li><strong>Predecessor (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C0;</mi><mo>[</mo><mi>v</mi><mo>]</mo></mrow></math>):</strong>
+    The vertex that immediately precedes <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi></mrow></math> on the shortest path currently known. This allows us to reconstruct the path later.</li>
+  <li><strong>The Set of &quot;Settled&quot; Vertices (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math>):</strong>
+    The set of vertices for which the shortest path has already been determined.
+    itemize</li>
+  <li>Invariant: For every vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo>&#x2208;</mo><mi>S</mi></mrow></math>, we guarantee that <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>u</mi><mo>]</mo><mo>=</mo><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>u</mi><mo>)</mo></mrow></math>.
+    itemize</li>
+</ol>
+<h2>The Core Mechanism: Edge Relaxation</h2>
+<p>The heart of the mathematics in Dijkstra&#39;s algorithm is the Triangle Inequality. For any edge <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow></math> with weight <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow></math>, the shortest path to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi></mrow></math> cannot be longer than the shortest path to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math> plus the edge weight between them. If we find a path that violates this, we &quot;relax&quot; the edge to correct it.</p>
+<p><strong>The Relaxation Condition:</strong> If <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>v</mi><mo>]</mo><mo>&gt;</mo><mi>d</mi><mo>[</mo><mi>u</mi><mo>]</mo><mo>+</mo><mi>w</mi><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow></math>, then we update:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>d</mi><mo>[</mo><mi>v</mi><mo>]</mo><mo>=</mo><mi>d</mi><mo>[</mo><mi>u</mi><mo>]</mo><mo>+</mo><mi>w</mi><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow></math></div>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x3C0;</mi><mo>[</mo><mi>v</mi><mo>]</mo><mo>=</mo><mi>u</mi></mrow></math></div>
+<p>This operation decreases the upper bound <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>v</mi><mo>]</mo></mrow></math> and tightens it closer to the true shortest path <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow></math>.</p>
+<h2>Mathematical Execution of the Algorithm</h2>
+<ol>
+  <li><strong>Initialization:</strong>
+    itemize</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>s</mi><mo>]</mo><mo>=</mo><mn>0</mn></mrow></math>, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>v</mi><mo>]</mo><mo>=</mo><mi>&#x221E;</mi></mrow></math> for <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo>&#x2260;</mo><mi>s</mi></mrow></math>.</li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mo>=</mo><mtext>\emptyset</mtext></mrow></math></li>
+  <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Q</mi><mo>=</mo><mi>V</mi></mrow></math> (Priority Queue of all vertices)
+    itemize</li>
+  <li><strong>Greedy Selection:</strong>
+    While <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Q</mi></mrow></math> is not empty:
+    itemize</li>
+  <li>Select the vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo>&#x2208;</mo><mi>Q</mi></mrow></math> with the minimum distance estimate <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>u</mi><mo>]</mo></mrow></math>.</li>
+  <li>Add <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math> to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math>.</li>
+  <li><strong>Relaxation Sweep:</strong>
+        For each neighbor <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi></mrow></math> of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math>:
+        itemize</li>
+  <li>Apply the Relaxation Condition.
+        itemize
+    itemize</li>
+</ol>
+<h2>Proof of Correctness</h2>
+<p>To prove Dijkstra&#39;s algorithm works, we must prove the Invariant:</p>
+<p>At the moment a vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math> is added to set <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math>, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>u</mi><mo>]</mo><mo>=</mo><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>u</mi><mo>)</mo></mrow></math>.</p>
+<p><strong>Proof by Contradiction:</strong></p>
+<ol>
+  <li>Assume the purpose of the algorithm fails. That means there exists some vertex <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math> such that when <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math> is added to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math>, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>u</mi><mo>]</mo><mo>&gt;</mo><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>u</mi><mo>)</mo></mrow></math>.</li>
+  <li>Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math> be the first such vertex where this error occurs.</li>
+  <li>Because <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math> is the first error, all previous vertices in <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math> have correct distances.</li>
+  <li>Consider the true shortest path from <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi></mrow></math> to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math>. Since <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi><mo>&#x2208;</mo><mi>S</mi></mrow></math> (correct) and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo>&#x2209;</mo><mi>S</mi></mrow></math> (incorrect), there must be an edge <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow></math> on this path where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x2208;</mo><mi>S</mi></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x2209;</mo><mi>S</mi></mrow></math>.</li>
+  <li>Because <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math> is in <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math>, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>x</mi><mo>]</mo></mrow></math> is correct (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>x</mi><mo>]</mo><mo>=</mo><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>x</mi><mo>)</mo></mrow></math>).</li>
+  <li>When <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math> was processed, the edge <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow></math> was relaxed. Thus, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>y</mi><mo>]</mo><mo>=</mo><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow></math>.</li>
+  <li>Since edge weights are non-negative (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>&#x2265;</mo><mn>0</mn></mrow></math>), the distance to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math> must be less than or equal to the distance to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math>:
+    <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>u</mi><mo>)</mo><mo>=</mo><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>y</mi><mo>)</mo><mo>+</mo><mtext>path</mtext><mo>(</mo><mi>y</mi><mo>,</mo><mi>u</mi><mo>)</mo><mo>&#x2265;</mo><mi>&#x3B4;</mi><mo>(</mo><mi>s</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow></math></li>
+  <li>Contradiction: The algorithm selected <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math> before <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math> (because it adds the minimum <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi></mrow></math> to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math>). This implies <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>u</mi><mo>]</mo><mo>&#x2264;</mo><mi>d</mi><mo>[</mo><mi>y</mi><mo>]</mo></mrow></math>.
+    Combined with step 7, this forces <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>y</mi><mo>]</mo><mo>=</mo><mi>d</mi><mo>[</mo><mi>u</mi><mo>]</mo></mrow></math>, which means <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>[</mo><mi>u</mi><mo>]</mo></mrow></math> was actually correct.</li>
+</ol>
+<p><strong>Crucial Note:</strong> This proof relies on <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>&#x2265;</mo><mn>0</mn></mrow></math>. If negative weights exist, step 7 fails (a path can get shorter by adding more edges), which is why Dijkstra fails on negative edge weights.</p>
+<h2>Time Complexity</h2>
+<p>The complexity depends on how we implement the Priority Queue <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Q</mi></mrow></math>.</p>
+<ul>
+  <li><strong>Logic:</strong>
+    itemize</li>
+  <li>Every vertex is extracted from <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Q</mi></mrow></math> once: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><mi>V</mi><mo>|</mo></mrow></math> operations.</li>
+  <li>Every edge is relaxed once: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><mi>E</mi><mo>|</mo></mrow></math> operations.</li>
+</ul>
+<p><strong>Using a Binary Heap (Current Implementation):</strong></p>
+<ul>
+  <li>Extract Min: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo>(</mo><mi mathvariant="normal">log</mi><mi>V</mi><mo>)</mo></mrow></math></li>
+  <li>Decrease Key (Relaxation): <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo>(</mo><mi mathvariant="normal">log</mi><mi>V</mi><mo>)</mo></mrow></math></li>
+  <li>Total: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo>(</mo><mo>|</mo><mi>V</mi><mo>|</mo><mi mathvariant="normal">log</mi><mi>V</mi><mo>+</mo><mo>|</mo><mi>E</mi><mo>|</mo><mi mathvariant="normal">log</mi><mi>V</mi><mo>)</mo><mo>=</mo><mi>O</mi><mo>(</mo><mo>(</mo><mo>|</mo><mi>V</mi><mo>|</mo><mo>+</mo><mo>|</mo><mi>E</mi><mo>|</mo><mo>)</mo><mi mathvariant="normal">log</mi><mi>V</mi><mo>)</mo></mrow></math></li>
+</ul>
+<p>itemize</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="graph_theory" data-tool="AlgorithmVisualizerTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Dijkstra Shortest-Path Visualizer</h3>
+      <div class="sim-meta">Tab: <code>graph_theory</code> &bull; Tool: <code>AlgorithmVisualizerTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Step through priority-queue relaxations on weighted directed graphs.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/dijkstra.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

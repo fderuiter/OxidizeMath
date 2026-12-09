@@ -169,12 +169,7 @@ pub fn render_certificate_metrics(
         return;
     };
     ui.separator();
-    let (status_label, color) = if cert.passed {
-        ("Verification Certificate: Passed", palette.success)
-    } else {
-        ("Verification Certificate: Failed", palette.error)
-    };
-    ui.label(egui::RichText::new(status_label).color(color).strong());
+    super::proof_panel::render_certificate_signature_status(ui, cert, palette);
     ui.label(format!(
         "Native Execution Coverage: {:.1}% | WASM Path Coverage: {:.1}%",
         cert.native_execution_coverage_pct, cert.wasm_path_coverage_pct
@@ -224,25 +219,7 @@ fn render_pyramid_summary(
     super::proof_panel::render_interval_and_proof_details(ui, cert, live_proof_bindings);
 }
 
-/// Renders both the hosted PDF link and canonical GitHub `.tex` source fallback link.
-pub fn render_paper_links(
-    ui: &mut egui::Ui,
-    pdf_url: Option<&str>,
-    tex_url: Option<&str>,
-    pdf_label: &str,
-) {
-    if pdf_url.is_none() && tex_url.is_none() {
-        return;
-    }
-    ui.horizontal(|ui| {
-        if let Some(url) = pdf_url {
-            ui.hyperlink_to(pdf_label, url);
-        }
-        if let Some(src_url) = tex_url {
-            ui.hyperlink_to("📝 View .tex Source", src_url);
-        }
-    });
-}
+pub use super::proof_panel::render_paper_links;
 
 /// Borrowed view of ready scan state rendered by [`render_ready_report`].
 pub(super) struct ReadyReportData<'a> {
@@ -398,9 +375,16 @@ fn render_diagnostics(
         for p in orphaned_papers {
             ui.horizontal(|ui| {
                 ui.label(p);
+                let html = super::TraceabilityTab::paper_html_url(p);
                 let pdf = paper_pdf_fn(p);
                 let tex = paper_tex_url(p);
-                render_paper_links(ui, pdf.as_deref(), tex.as_deref(), "📄 View PDF");
+                render_paper_links(
+                    ui,
+                    html.as_deref(),
+                    pdf.as_deref(),
+                    tex.as_deref(),
+                    "📄 View PDF",
+                );
             });
         }
     }
@@ -446,9 +430,16 @@ fn render_matrix_section(
                 crate::framework::maturity_badge::render_maturity_badge(ui, tier, true, &p.name);
             }
             ui.collapsing(&p.name, |ui| {
+                let html = super::TraceabilityTab::paper_html_url(&p.name);
                 let pdf = paper_pdf_fn(&p.name);
                 let tex = paper_tex_url(&p.name);
-                render_paper_links(ui, pdf.as_deref(), tex.as_deref(), "📄 View PDF Online");
+                render_paper_links(
+                    ui,
+                    html.as_deref(),
+                    pdf.as_deref(),
+                    tex.as_deref(),
+                    "📄 View PDF Online",
+                );
                 if p.linked_code.is_empty() {
                     ui.label(egui::RichText::new("No implementation found").color(palette.error));
                 } else {

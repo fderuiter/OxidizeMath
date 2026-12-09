@@ -4,8 +4,9 @@
 use crate::build_stage::resolve_gui_workspace_paths;
 use oxidize_traceability::path_utils;
 use oxidize_traceability::traceability::{
-    LeanProofBinding, TraceabilityEngine, TraceabilityManifestPayload, TraceabilityReport,
-    VerificationCertificate, CERTIFIED_SOLVER_COUNT,
+    derive_deterministic_signing_seed, LeanProofBinding, TraceabilityEngine,
+    TraceabilityManifestPayload, TraceabilityReport, VerificationCertificate,
+    CERTIFICATE_SCHEMA_VERSION, CERTIFIED_SOLVER_COUNT,
 };
 use oxidize_traceability::vfs::VirtualFileSystem;
 use oxidize_traceability::workspace::{
@@ -281,7 +282,7 @@ fn find_live_target_certificate(
         let Ok(cert) = serde_json::from_str::<VerificationCertificate>(&raw) else {
             continue;
         };
-        if cert.passed
+        if cert.is_cryptographically_verified()
             && cert.interval_bounds == trust.interval_bounds
             && cert.lean4_proof_digests == trust.lean4_proof_digests
             && cert.lean4_proof_bindings == trust.lean4_proof_bindings
@@ -298,10 +299,7 @@ fn resolve_snapshot_certificate(
     report: &TraceabilityReport,
 ) -> Option<VerificationCertificate> {
     let trust = parse_trust_json(&rel_ws_root.join("verification_trust.json"))?;
-    if let Some(mut live) = find_live_target_certificate(out_dir, rel_ws_root, &trust) {
-        if !report.tier_counts.is_empty() {
-            live.tier_counts = report.tier_counts.clone();
-        }
+    if let Some(live) = find_live_target_certificate(out_dir, rel_ws_root, &trust) {
         return Some(live);
     }
 
@@ -330,8 +328,14 @@ fn resolve_snapshot_certificate(
         .values()
         .map(|[lo, hi]| (hi - lo).max(0.0))
         .fold(0.0_f64, f64::max);
-
-    Some(VerificationCertificate {
+    let (git_commit_sha, commit_timestamp) = resolve_git_commit_provenance(rel_ws_root);
+    let mut cert = VerificationCertificate {
+        schema_version: CERTIFICATE_SCHEMA_VERSION,
+        git_commit_sha: git_commit_sha.clone(),
+        commit_timestamp,
+        artifact_digests: BTreeMap::new(),
+        public_key: String::new(),
+        signature: String::new(),
         native_execution_coverage_pct: floors.native_cov,
         wasm_path_coverage_pct: floors.wasm_cov,
         total_assertion_density,
@@ -347,7 +351,32 @@ fn resolve_snapshot_certificate(
         interval_bounds: trust.interval_bounds,
         lean4_proof_digests: trust.lean4_proof_digests,
         lean4_proof_bindings: trust.lean4_proof_bindings,
-    })
+    };
+    let seed = derive_deterministic_signing_seed(&git_commit_sha);
+    cert.sign_with_seed(&seed);
+    Some(cert)
+}
+
+fn resolve_git_commit_provenance(ws_root: &Path) -> (String, String) {
+    let out = std::process::Command::new("git")
+        .current_dir(ws_root)
+        .args(["show", "-s", "--format=%H%n%cI", "HEAD"])
+        .output();
+    if let Ok(output) = out {
+        if output.status.success() {
+            let text = String::from_utf8_lossy(&output.stdout);
+            let mut lines = text.lines();
+            let sha = lines.next().unwrap_or("").trim();
+            let ts = lines.next().unwrap_or("").trim();
+            if sha.len() == 40 && !ts.is_empty() {
+                return (sha.to_string(), ts.to_string());
+            }
+        }
+    }
+    (
+        "0000000000000000000000000000000000000000".to_string(),
+        "1970-01-01T00:00:00Z".to_string(),
+    )
 }
 
 /// Generates `traceability_manifest.json` into `out_dir` and Cargo's target directory.

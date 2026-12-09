@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>The Unified Algebraic-Lattice Bipartition Framework \large A Synthesis of ALCF and AMBS for Quasiperfect Number Search — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../ualbf_quasiperfect.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/ualbf_quasiperfect.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">The Unified Algebraic-Lattice Bipartition Framework \large A Synthesis of ALCF and AMBS for Quasiperfect Number Search</h1>
+      <div class="paper-meta">By math\_explorer Project &bull; <code>papers/ualbf_quasiperfect.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>We present the Unified Algebraic-Lattice Bipartition Framework (UALBF), a four-phase computational sieve that combines the Algebraic-Lattice Convergence Framework (ALCF) and the Algebraic-Modular Bipartition Sieve (AMBS) to search for quasiperfect numbers. A quasiperfect number <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> satisfies <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn></mrow></math>, where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi></mrow></math> denotes the sum-of-divisors function. No quasiperfect number is currently known; UALBF provides a structured pipeline to establish lower bounds and explore the algebraic constraints governing their possible existence.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>A <em>perfect number</em> <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> satisfies <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi></mrow></math>. Relaxing this identity by one yields a <em>quasiperfect number</em>: an integer <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> with <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn></mrow></math>. Despite extensive computational searches, no quasiperfect number has ever been found <a class="cite-ref" href="#ref-1">[1]</a>. It is known that any quasiperfect number must be an odd perfect square exceeding <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>10</mn><mrow><mn>35</mn></mrow></msup></mrow></math> <a class="cite-ref" href="#ref-2">[2]</a>.</p>
+<p>UALBF is motivated by the observation that both the ALCF (which studies the multiplicative structure of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi></mrow></math>) and the AMBS (which applies modular arithmetic sieves to factor products) provide complementary constraints on any hypothetical quasiperfect number. By unifying these two frameworks, UALBF achieves superior pruning compared to either approach alone.</p>
+<h2>Mathematical Preliminaries</h2>
+<section class="env-box"><span class="env-label">Definition</span><p>[Sum of Divisors] For <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x2265;</mo><mn>1</mn></mrow></math>, the <em>sum-of-divisors function</em> is</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><msub><mo>&#x2211;</mo><mrow><mi>d</mi><mtext>\mid</mtext><mi>n</mi></mrow></msub><mi>d</mi><mo>.</mo></mrow></math></div>
+<p>For prime powers, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><msup><mi>p</mi><mi>k</mi></msup><mo>)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mi>p</mi><mo>+</mo><msup><mi>p</mi><mn>2</mn></msup><mo>+</mo><mo>&#x22C5;</mo><mo>+</mo><msup><mi>p</mi><mi>k</mi></msup><mo>=</mo><mfrac><mrow><msup><mi>p</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msup><mo>-</mo><mn>1</mn></mrow><mrow><mi>p</mi><mo>-</mo><mn>1</mn></mrow></mfrac></mrow></math>.</p>
+</section>
+<section class="env-box"><span class="env-label">Definition</span><p>[Quasiperfect Number] A positive integer <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> is <em>quasiperfect</em> if <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn></mrow></math>.</p>
+</section>
+<p>Since <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi></mrow></math> is multiplicative and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> must be an odd square (see <a class="cite-ref" href="#ref-2">[2]</a>), we write <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>=</mo><msub><mo>&#x220F;</mo><mi>i</mi></msub><msubsup><mi>p</mi><mi>i</mi><mrow><mn>2</mn><msub><mi>e</mi><mi>i</mi></msub></mrow></msubsup></mrow></math> and note that</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><msub><mo>&#x220F;</mo><mi>i</mi></msub><mi>&#x3C3;</mi><mo>(</mo><msubsup><mi>p</mi><mi>i</mi><mrow><mn>2</mn><msub><mi>e</mi><mi>i</mi></msub></mrow></msubsup><mo>)</mo><mo>.</mo></mrow></math></div>
+<h2>The Four-Phase Pipeline</h2>
+<h3>Phase 1: Global Annihilation Sieve</h3>
+<p>For each odd prime <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x2264;</mo><mi>L</mi></mrow></math> and exponent <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x2264;</mo><mi>e</mi><mo>&#x2264;</mo><mi>E</mi></mrow></math>, we compute <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><msup><mi>p</mi><mrow><mn>2</mn><mi>e</mi></mrow></msup><mo>)</mo></mrow></math> and factor it. A component <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>p</mi><mrow><mn>2</mn><mi>e</mi></mrow></msup></mrow></math> is <em>annihilated</em> if <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><msup><mi>p</mi><mrow><mn>2</mn><mi>e</mi></mrow></msup><mo>)</mo></mrow></math> has a prime divisor <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi></mrow></math> with <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi><mo>&#x2261;</mo><mn>5</mn><mtext>\pmod</mtext><mrow><mn>8</mn></mrow></mrow></math> or <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi><mo>&#x2261;</mo><mn>7</mn><mtext>\pmod</mtext><mrow><mn>8</mn></mrow></mrow></math>.</p>
+<section class="env-box"><span class="env-label">Proposition</span><p>If <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi><mtext>\mid</mtext><mi>&#x3C3;</mi><mo>(</mo><msup><mi>p</mi><mrow><mn>2</mn><mi>e</mi></mrow></msup><mo>)</mo></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi><mo>&#x2261;</mo><mn>5</mn></mrow></math> or <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>7</mn><mtext>\pmod</mtext><mrow><mn>8</mn></mrow></mrow></math>, then <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>p</mi><mrow><mn>2</mn><mi>e</mi></mrow></msup></mrow></math> cannot appear in the factorization of a quasiperfect number.</p>
+</section>
+<section class="env-box"><span class="env-label">Proof</span><p>By quadratic reciprocity and properties of the Jacobi symbol, such a prime <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi></mrow></math> forces <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn><mtext>\not</mtext><mo>&#x2261;</mo><mn>0</mn><mtext>\pmod</mtext><mrow><mi>q</mi></mrow></mrow></math>, contradicting <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn></mrow></math> when <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi><mtext>\mid</mtext><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo></mrow></math>. See <a class="cite-ref" href="#ref-2">[2]</a> for the full argument.</p>
+</section>
+<h3>Phase 2: Prefix Tree Construction</h3>
+<p>Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="script"><mrow><mi>C</mi></mrow></mstyle></mrow></math> be the set of components surviving Phase&nbsp;1. A <em>prefix</em> is a pair <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><msub><mi>N</mi><mi>L</mi></msub><mo>,</mo><msub><mi>S</mi><mi>L</mi></msub><mo>)</mo></mrow></math> where</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>N</mi><mi>L</mi></msub><mo>=</mo><msub><mo>&#x220F;</mo><mrow><mi>i</mi><mo>&#x2208;</mo><mi>I</mi></mrow></msub><msubsup><mi>p</mi><mi>i</mi><mrow><mn>2</mn><msub><mi>e</mi><mi>i</mi></msub></mrow></msubsup><mo>,</mo><mspace width="0.25em"/><msub><mi>S</mi><mi>L</mi></msub><mo>=</mo><msub><mo>&#x220F;</mo><mrow><mi>i</mi><mo>&#x2208;</mo><mi>I</mi></mrow></msub><mi>&#x3C3;</mi><mo>(</mo><msubsup><mi>p</mi><mi>i</mi><mrow><mn>2</mn><msub><mi>e</mi><mi>i</mi></msub></mrow></msubsup><mo>)</mo><mo>,</mo></mrow></math></div>
+<p>for some index set <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>I</mi><mo>&#x2286;</mo><mstyle mathvariant="script"><mrow><mi>C</mi></mrow></mstyle></mrow></math>. We build all prefixes with <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>N</mi><mi>L</mi></msub><mo>&#x2265;</mo><mi>T</mi></mrow></math> (a chosen threshold) by a depth-first expansion of the factor lattice.</p>
+<h3>Phase 3: Lattice Oracle</h3>
+<p>For each prefix <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><msub><mi>N</mi><mi>L</mi></msub><mo>,</mo><msub><mi>S</mi><mi>L</mi></msub><mo>)</mo></mrow></math>, a necessary condition for extension to a quasiperfect number is the existence of an integer <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>L</mi></msub></mrow></math> satisfying</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mo>-</mo><mn>2</mn><msub><mi>N</mi><mi>L</mi></msub><mo>&#x22C5;</mo><msub><mi>x</mi><mi>L</mi></msub><mo>&#x2261;</mo><mn>1</mn><mtext>\pmod</mtext><mrow><msub><mi>S</mi><mi>L</mi></msub></mrow><mo>.</mo></mrow></math></div>
+<p>If <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi mathvariant="normal">gcd</mi><mo>(</mo><mn>2</mn><msub><mi>N</mi><mi>L</mi></msub><mo>,</mo><msub><mi>S</mi><mi>L</mi></msub><mo>)</mo><mtext>\nmid</mtext><mn>1</mn></mrow></math>, no such <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>L</mi></msub></mrow></math> exists and the prefix is <em>rejected</em>.</p>
+<h3>Phase 4: Exact Ray Casting</h3>
+<p>For surviving prefixes, we write <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>=</mo><msub><mi>N</mi><mi>L</mi></msub><mo>&#x22C5;</mo><msup><mi>z</mi><mn>2</mn></msup></mrow></math> and require <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>L</mi></msub><mo>&#x22C5;</mo><mi>&#x3C3;</mi><mo>(</mo><msup><mi>z</mi><mn>2</mn></msup><mo>)</mo><mo>=</mo><mn>2</mn><msub><mi>N</mi><mi>L</mi></msub><msup><mi>z</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></math>. Setting <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>L</mi></msub><mo>&#x2261;</mo><mo>(</mo><mo>-</mo><mn>2</mn><msub><mi>N</mi><mi>L</mi></msub><msup><mo>)</mo><mrow><mo>-</mo><mn>1</mn></mrow></msup><mtext>\pmod</mtext><mrow><msub><mi>S</mi><mi>L</mi></msub></mrow></mrow></math>, we compute modular square roots of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>L</mi></msub></mrow></math> modulo <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>L</mi></msub></mrow></math> via the AMBS and enumerate candidate values of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>z</mi></mrow></math>, checking whether <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn></mrow></math> exactly.</p>
+<h2>Implementation</h2>
+<p>The UALBF is implemented in Rust as part of the <code>math_explorer</code> crate under <code>pure_math::number_theory::ualbf</code>. The pipeline is fully parameterized by:</p>
+<ul>
+  <li><code>limit_p</code>: upper bound on primes in Phase&nbsp;1,</li>
+  <li><code>max_e</code>: maximum exponent in Phase&nbsp;1,</li>
+  <li><code>stop_threshold</code>: minimum prefix product <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>N</mi><mi>L</mi></msub></mrow></math>,</li>
+  <li><code>target_max</code>: upper bound on candidates in Phase&nbsp;4.</li>
+</ul>
+<h2>Complexity and Expected Behaviour</h2>
+<p>The number of surviving components after Phase&nbsp;1 is typically a small fraction of all prime powers up to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi></mrow></math>. Empirically, primes <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x2261;</mo><mn>3</mn><mtext>\pmod</mtext><mrow><mn>8</mn></mrow></mrow></math> tend to survive because <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>(</mo><msup><mi>p</mi><mn>2</mn></msup><mo>)</mo><mo>=</mo><msup><mi>p</mi><mn>2</mn></msup><mo>+</mo><mi>p</mi><mo>+</mo><mn>1</mn></mrow></math> often avoids the annihilating residue classes. Phase&nbsp;3 provides additional pruning through modular invertibility constraints, and Phase&nbsp;4 terminates quickly in the absence of quasiperfect numbers.</p>
+<h2>Conclusion</h2>
+<p>UALBF provides a unified, modular, and extensible framework for the computational study of quasiperfect numbers. Future work includes parallelising the prefix enumeration, extending the sieve with additional congruence conditions, and integrating with certified arithmetic libraries for rigorous lower-bound proofs.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="number_theory" data-tool="QuasiperfectExplorerTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Quasiperfect Number &amp; UALBF Search Lab</h3>
+      <div class="sim-meta">Tab: <code>number_theory</code> &bull; Tool: <code>QuasiperfectExplorerTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Inspect divisor-sum bounds and odd quasiperfect divisibility constraints.</figcaption>
+</figure>
+
+<section id="references"><h2>References</h2><ol class="references-list">
+  <li id="ref-1">R. K. Guy. &quot;Unsolved Problems in Number Theory&quot;. Springer. (2004). doi:10.1007/978-0-387-26677-0</li>
+  <li id="ref-2">G. L. Cohen and P. Hagis. &quot;Results concerning odd perfect numbers&quot;. J. Austral. Math. Soc. Ser. A. (1982). doi:10.1017/S1446788700018401</li>
+</ol></section>
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/ualbf_quasiperfect.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

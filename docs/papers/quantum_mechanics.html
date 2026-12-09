@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Mathematical Frameworks of Quantum Mechanics in Math Explorer — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../quantum_mechanics.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/quantum_mechanics.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Mathematical Frameworks of Quantum Mechanics in Math Explorer</h1>
+      <div class="paper-meta">By Math Explorer Team &bull; <code>papers/quantum_mechanics.tex</code></div>
+    </header>
+    <main id="paper-main">
+      
+      <article>
+<h2>Introduction</h2>
+<p>This document outlines the implementation of key mathematical frameworks used in quantum mechanics within the <code>math_explorer</code> library. The implementation focuses on Linear Algebra, Calculus, Probability Theory, Complex Analysis, and Group Theory, forming a rigorous foundation for quantum simulations.</p>
+<h2>Linear Algebra: The Skeleton of QM</h2>
+<p>The library models quantum states and operators using the <code>nalgebra</code> crate, extended with complex number support.</p>
+<h3>Hilbert Spaces</h3>
+<p>A Hilbert space <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="script"><mrow><mi>H</mi></mrow></mstyle></mrow></math> is an abstract vector space with an inner product. In our implementation, a quantum state <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><mi>&#x3C8;</mi><mo>&#x27E9;</mo></mrow></math> is represented by the <code>QuantumState</code> struct, which wraps a complex vector.</p>
+<ul>
+  <li><strong>State Vectors</strong>: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><mi>&#x3C8;</mi><mo>&#x27E9;</mo></mrow></math> is a column vector.</li>
+  <li><strong>Dual Vectors</strong>: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x27E8;</mo><mi>&#x3C8;</mi><mo>|</mo></mrow></math> is the conjugate transpose.</li>
+  <li><strong>Inner Product</strong>: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x27E8;</mo><mi>&#x3C6;</mi><mo>|</mo><mi>&#x3C8;</mi><mo>&#x27E9;</mo></mrow></math> is implemented via the <code>inner_product</code> method.</li>
+  <li><strong>Normalization</strong>: States are normalized such that <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x27E8;</mo><mi>&#x3C8;</mi><mo>|</mo><mi>&#x3C8;</mi><mo>&#x27E9;</mo><mo>=</mo><mn>1</mn></mrow></math>.</li>
+</ul>
+<h3>Linear Operators</h3>
+<p>Physical observables are represented by the <code>QuantumOperator</code> struct.</p>
+<ul>
+  <li><strong>Hermitian Operators</strong>: Operators <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>A</mi></mrow><mo>^</mo></mover></mrow></math> such that <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>A</mi></mrow><mo>^</mo></mover><mo>=</mo><msup><mover accent="true"><mrow><mi>A</mi></mrow><mo>^</mo></mover><mo>&#x2020;</mo></msup></mrow></math> correspond to observables.</li>
+  <li><strong>Expectation Values</strong>: The average measurement result is given by <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x27E8;</mo><mover accent="true"><mrow><mi>A</mi></mrow><mo>^</mo></mover><mo>&#x27E9;</mo><mo>=</mo><mo>&#x27E8;</mo><mi>&#x3C8;</mi><mo>|</mo><mover accent="true"><mrow><mi>A</mi></mrow><mo>^</mo></mover><mo>|</mo><mi>&#x3C8;</mi><mo>&#x27E9;</mo></mrow></math>.</li>
+</ul>
+<h2>Calculus and Dynamics</h2>
+<p>The time evolution of a quantum system is governed by the Schrödinger Equation:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>i</mi><mi>&#x210F;</mi><mfrac><mrow><mo>&#x2202;</mo></mrow><mrow><mo>&#x2202;</mo><mi>t</mi></mrow></mfrac><mo>|</mo><mi>&#x3C8;</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>&#x27E9;</mo><mo>=</mo><mover accent="true"><mrow><mi>H</mi></mrow><mo>^</mo></mover><mo>|</mo><mi>&#x3C8;</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>&#x27E9;</mo></mrow></math></div>
+<p>For a time-independent Hamiltonian <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>H</mi></mrow><mo>^</mo></mover></mrow></math>, the formal solution is:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mo>|</mo><mi>&#x3C8;</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>&#x27E9;</mo><mo>=</mo><msup><mi>e</mi><mrow><mo>-</mo><mi>i</mi><mover accent="true"><mrow><mi>H</mi></mrow><mo>^</mo></mover><mi>t</mi><mo>/</mo><mi>&#x210F;</mi></mrow></msup><mo>|</mo><mi>&#x3C8;</mi><mo>(</mo><mn>0</mn><mo>)</mo><mo>&#x27E9;</mo></mrow></math></div>
+<p>This is implemented in the <code>schrodinger</code> module using matrix exponentiation.</p>
+<h2>Probability Theory</h2>
+<p>According to the Born Rule, the probability of finding a system in a basis state is the square of the magnitude of the projection.</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mo>|</mo><mi>&#x3C8;</mi><mo>(</mo><mi>x</mi><mo>)</mo><msup><mo>|</mo><mn>2</mn></msup></mrow></math></div>
+<p>The <code>probability_density</code> method returns these probabilities.</p>
+<h2>Group Theory and Spin</h2>
+<p>The library includes implementations of the Pauli matrices, which are generators of the SU(2) group, essential for describing spin-<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac></mrow></math> systems.</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x3C3;</mi><mi>x</mi></msub><mo>=</mo><mrow><mo stretchy="true">(</mo><mtable><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr></mtable><mo stretchy="true">)</mo></mrow><mo>,</mo><mspace width="0.25em"/><msub><mi>&#x3C3;</mi><mi>y</mi></msub><mo>=</mo><mrow><mo stretchy="true">(</mo><mtable><mtr><mtd><mn>0</mn></mtd><mtd><mo>-</mo><mi>i</mi></mtd></mtr><mtr><mtd><mi>i</mi></mtd><mtd><mn>0</mn></mtd></mtr></mtable><mo stretchy="true">)</mo></mrow><mo>,</mo><mspace width="0.25em"/><msub><mi>&#x3C3;</mi><mi>z</mi></msub><mo>=</mo><mrow><mo stretchy="true">(</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mo>-</mo><mn>1</mn></mtd></mtr></mtable><mo stretchy="true">)</mo></mrow></mrow></math></div>
+<p>Commutators <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><mover accent="true"><mrow><mi>A</mi></mrow><mo>^</mo></mover><mo>,</mo><mover accent="true"><mrow><mi>B</mi></mrow><mo>^</mo></mover><mo>]</mo></mrow></math> quantify the simultaneous measurability of observables.</p>
+<h2>Fourier Analysis</h2>
+<p>To switch between position and momentum representations in discrete systems, the Discrete Fourier Transform (DFT) operator is provided.</p>
+<h2>Stationary 1D Transfer-Matrix Scattering</h2>
+<p>For an incident free-particle wave number <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi><mo>&gt;</mo><mn>0</mn></mrow></math> with kinetic energy <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi><mo>=</mo><mfrac><mrow><msup><mi>&#x210F;</mi><mn>2</mn></msup><msup><mi>k</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>m</mi></mrow></mfrac></mrow></math>, a piecewise-constant potential <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><msub><mi>V</mi><mi>j</mi></msub></mrow></math> on slice <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><msub><mi>x</mi><mi>j</mi></msub><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo>+</mo><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub><mo>]</mo></mrow></math> propagates the boundary state vector <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><mi>&#x3C8;</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>,</mo><msub><mo>&#x2202;</mo><mi>x</mi></msub><mi>&#x3C8;</mi><mo>(</mo><mi>x</mi><mo>)</mo><msup><mo>]</mo><mtext>\top</mtext></msup></mrow></math> via a real unimodular transfer matrix <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>M</mi><mi>j</mi></msub><mo>&#x2208;</mo><mstyle mathvariant="normal"><mrow><mi>S</mi><mi>L</mi></mrow></mstyle><mo>(</mo><mn>2</mn><mo>,</mo><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle><mo>)</mo></mrow></math> (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi mathvariant="normal">det</mi><msub><mi>M</mi><mi>j</mi></msub><mo>=</mo><mn>1</mn></mrow></math>). Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>q</mi><mi>j</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mn>2</mn><mi>m</mi></mrow><mrow><msup><mi>&#x210F;</mi><mn>2</mn></msup></mrow></mfrac><mo>(</mo><mi>E</mi><mo>-</mo><msub><mi>V</mi><mi>j</mi></msub><mo>)</mo></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x3BA;</mi><mi>j</mi></msub><mo>=</mo><msqrt><mrow><mo>-</mo><msubsup><mi>q</mi><mi>j</mi><mn>2</mn></msubsup></mrow></msqrt></mrow></math> when <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi><mo>&lt;</mo><msub><mi>V</mi><mi>j</mi></msub></mrow></math>:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>M</mi><mi>j</mi></msub><mo>=</mo><mrow><mo stretchy="true">{</mo><mtable><mtr><mtd><mrow><mo stretchy="true">(</mo><mtable><mtr><mtd><mi mathvariant="normal">cos</mi><mo>(</mo><msub><mi>q</mi><mi>j</mi></msub><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo></mtd></mtr></mtable><mo stretchy="true">)</mo></mrow></mtd><mtd><mfrac><mrow><mi mathvariant="normal">sin</mi><mo>(</mo><msub><mi>q</mi><mi>j</mi></msub><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo></mrow><mrow><msub><mi>q</mi><mi>j</mi></msub></mrow></mfrac></mtd></mtr><mtr><mtd><mo>-</mo><msub><mi>q</mi><mi>j</mi></msub><mi mathvariant="normal">sin</mi><mo>(</mo><msub><mi>q</mi><mi>j</mi></msub><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo></mtd><mtd><mi mathvariant="normal">cos</mi><mo>(</mo><msub><mi>q</mi><mi>j</mi></msub><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo><mtext>\end</mtext><mrow><mi>p</mi><mi>m</mi><mi>a</mi><mi>t</mi><mi>r</mi><mi>i</mi><mi>x</mi></mrow><mo>,</mo></mtd><mtd><mi>E</mi><mo>&gt;</mo><msub><mi>V</mi><mi>j</mi></msub><mo>,</mo></mtd></mtr><mtr><mtd><mo>[</mo><mn>10</mn><mi>p</mi><mi>t</mi><mo>]</mo><mrow><mo stretchy="true">(</mo><mtable><mtr><mtd><mn>1</mn></mtd></mtr></mtable><mo stretchy="true">)</mo></mrow></mtd><mtd><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn><mtext>\end</mtext><mrow><mi>p</mi><mi>m</mi><mi>a</mi><mi>t</mi><mi>r</mi><mi>i</mi><mi>x</mi></mrow><mo>,</mo></mtd><mtd><mi>E</mi><mo>=</mo><msub><mi>V</mi><mi>j</mi></msub><mo>,</mo></mtd></mtr><mtr><mtd><mo>[</mo><mn>10</mn><mi>p</mi><mi>t</mi><mo>]</mo><mrow><mo stretchy="true">(</mo><mtable><mtr><mtd><mtext>\cosh</mtext><mo>(</mo><msub><mi>&#x3BA;</mi><mi>j</mi></msub><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo></mtd></mtr></mtable><mo stretchy="true">)</mo></mrow></mtd><mtd><mfrac><mrow><mtext>\sinh</mtext><mo>(</mo><msub><mi>&#x3BA;</mi><mi>j</mi></msub><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo></mrow><mrow><msub><mi>&#x3BA;</mi><mi>j</mi></msub></mrow></mfrac></mtd></mtr><mtr><mtd><msub><mi>&#x3BA;</mi><mi>j</mi></msub><mtext>\sinh</mtext><mo>(</mo><msub><mi>&#x3BA;</mi><mi>j</mi></msub><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo></mtd><mtd><mtext>\cosh</mtext><mo>(</mo><msub><mi>&#x3BA;</mi><mi>j</mi></msub><mi>&#x394;</mi><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo><mtext>\end</mtext><mrow><mi>p</mi><mi>m</mi><mi>a</mi><mi>t</mi><mi>r</mi><mi>i</mi><mi>x</mi></mrow><mo>,</mo></mtd><mtd><mi>E</mi><mo>&lt;</mo><msub><mi>V</mi><mi>j</mi></msub><mo>.</mo></mtd></mtr></mtable><mo stretchy="true"></mo></mrow></mrow></math></div>
+<p>Composing <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>M</mi><mo>=</mo><msub><mi>M</mi><mi>N</mi></msub><mo>&#x22C5;</mo><msub><mi>M</mi><mn>2</mn></msub><msub><mi>M</mi><mn>1</mn></msub></mrow></math> across <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> barrier or cavity segments bounded asymptotically by <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi><mo>=</mo><mn>0</mn></mrow></math> yields the exact stationary transmission probability:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>T</mi><mo>(</mo><mi>k</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mn>4</mn></mrow><mrow><mo>(</mo><msub><mi>M</mi><mrow><mn>00</mn></mrow></msub><mo>+</mo><msub><mi>M</mi><mrow><mn>11</mn></mrow></msub><msup><mo>)</mo><mn>2</mn></msup><mo>+</mo><mo stretchy="true">(</mo><mi>k</mi><msub><mi>M</mi><mrow><mn>01</mn></mrow></msub><mo>-</mo><mfrac><mrow><msub><mi>M</mi><mrow><mn>10</mn></mrow></msub></mrow><mrow><mi>k</mi></mrow></mfrac><msup><mo stretchy="true">)</mo><mn>2</mn></msup></mrow></mfrac><mo>&#x2208;</mo><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo><mo>.</mo></mrow></math></div>
+<p>Across a symmetric double barrier (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><msub><mi>V</mi><mn>0</mn></msub><mo>,</mo><mi>b</mi><mo>]</mo><mo>&#x2192;</mo><mo>[</mo><mn>0</mn><mo>,</mo><mi>L</mi><mo>]</mo><mo>&#x2192;</mo><mo>[</mo><msub><mi>V</mi><mn>0</mn></msub><mo>,</mo><mi>b</mi><mo>]</mo></mrow></math>), constructive cavity interference produces sub-barrier Fabry-Perot resonances (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo>(</mo><msub><mi>k</mi><mrow><mstyle mathvariant="normal"><mrow><mi>r</mi><mi>e</mi><mi>s</mi></mrow></mstyle></mrow></msub><mo>)</mo><mo>=</mo><mn>1</mn></mrow></math> for <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi><mo>&lt;</mo><msub><mi>V</mi><mn>0</mn></msub></mrow></math>), whereas <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi><mi>b</mi><mo>=</mo><mi>n</mi><mi>&#x3C0;</mi></mrow></math> (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x2208;</mo><msup><mstyle mathvariant="double-struck"><mrow><mi>Z</mi></mrow></mstyle><mo>+</mo></msup></mrow></math>) produces over-barrier Ramsauer-Townsend transparency. For a normalized Gaussian wavepacket of initial spatial spread <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi><mo>&gt;</mo><mn>0</mn></mrow></math> centered at momentum <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mn>0</mn></msub></mrow></math>, the momentum-space Born density <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>|</mo><mover accent="true"><mrow><mi>&#x3C8;</mi></mrow><mo>~</mo></mover><mo>(</mo><mi>k</mi><mo>)</mo><msup><mo>|</mo><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mi>&#x3C3;</mi></mrow><mrow><msqrt><mrow><mi>&#x3C0;</mi></mrow></msqrt></mrow></mfrac><msup><mi>e</mi><mrow><mo>-</mo><msup><mi>&#x3C3;</mi><mn>2</mn></msup><mo>(</mo><mi>k</mi><mo>-</mo><msub><mi>k</mi><mn>0</mn></msub><msup><mo>)</mo><mn>2</mn></msup></mrow></msup></mrow></math> yields the 12-point Gauss-Hermite wavepacket transmission expectation:</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mo>&#x27E8;</mo><mi>T</mi><msub><mo>&#x27E9;</mo><mi>&#x3C3;</mi></msub><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><msqrt><mrow><mi>&#x3C0;</mi></mrow></msqrt></mrow></mfrac><msubsup><mo>&#x222B;</mo><mrow><mo>-</mo><mi>&#x221E;</mi></mrow><mrow><mi>&#x221E;</mi></mrow></msubsup><msup><mi>e</mi><mrow><mo>-</mo><msup><mi>u</mi><mn>2</mn></msup></mrow></msup><mi>T</mi><mspace width="0.25em"/><mo stretchy="true">(</mo><msub><mi>k</mi><mn>0</mn></msub><mo>+</mo><mfrac><mrow><mi>u</mi></mrow><mrow><mi>&#x3C3;</mi></mrow></mfrac><mo stretchy="true">)</mo><mi>&#x398;</mi><mspace width="0.25em"/><mo stretchy="true">(</mo><msub><mi>k</mi><mn>0</mn></msub><mo>+</mo><mfrac><mrow><mi>u</mi></mrow><mrow><mi>&#x3C3;</mi></mrow></mfrac><mo stretchy="true">)</mo><mi>d</mi><mi>u</mi><mo>&#x2248;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><msqrt><mrow><mi>&#x3C0;</mi></mrow></msqrt></mrow></mfrac><msubsup><mo>&#x2211;</mo><mrow><mi>r</mi><mo>=</mo><mn>1</mn></mrow><mrow><mn>12</mn></mrow></msubsup><msub><mi>w</mi><mi>r</mi></msub><mspace width="0.25em"/><mi>T</mi><mspace width="0.25em"/><mo stretchy="true">(</mo><msub><mi>k</mi><mn>0</mn></msub><mo>+</mo><mfrac><mrow><msub><mi>u</mi><mi>r</mi></msub></mrow><mrow><mi>&#x3C3;</mi></mrow></mfrac><mo stretchy="true">)</mo><mo>.</mo></mrow></math></div>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="quantum" data-tool="WavePacketTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Quantum Wavepacket &amp; Tunneling Simulator</h3>
+      <div class="sim-meta">Tab: <code>quantum</code> &bull; Tool: <code>WavePacketTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Evolve Schrödinger wavepackets across potential barriers via Crank-Nicolson.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/quantum_mechanics.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -417,8 +417,9 @@ fn test_generate_index_html_csp_and_stem_encoding() {
 
     let html = fs::read_to_string(out_dir.join("index.html")).expect("index.html missing");
     assert!(html.contains(
-        r#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">"#
+        r#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">"#
     ));
+    assert!(html.contains(r#"href="html/paper_%27%26d%23e%2525%20space.html""#));
     assert!(html.contains(r#"href="papers-bundle.tar.gz""#));
     assert!(html.contains(r#"href="SHA256SUMS""#));
     assert!(html.contains("<code>paper_&#39;&amp;d#e%25 space.pdf</code>"));

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>A Computational Framework for Exploring Algorithmic Information Bounds in Geometric Measure Theory — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../algorithmic_information_rust.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/algorithmic_information_rust.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">A Computational Framework for Exploring Algorithmic Information Bounds in Geometric Measure Theory</h1>
+      <div class="paper-meta">By Jules &bull; <code>papers/algorithmic_information_rust.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper introduces an open-source Rust library for the computational exploration of algorithmic information theory and universal register machines, drawing on &quot;Algorithmic Information Bounds for Distances and Orthogonal Projections&quot; by Cholak et al. alongside Conway&#39;s FRACTRAN universal arithmetic language. We present the design of the library, which includes modules for geometric primitives, Kolmogorov complexity approximations, the core Combinatorial Lemma, and a zero-allocation prime-exponent FRACTRAN virtual machine with Minsky counter-machine decoding. We demonstrate the library&#39;s utility through numerical experiments on Hausdorff dimension bounds and prime-generating counter automata.</p></section>
+      <article>
+<h2>Introduction</h2>
+<h2>Mathematical Preliminaries</h2>
+<h2>Implementation Design</h2>
+<p>The core of our computational framework is a Rust library exposed through the <code>math_explorer</code> crate. The library is designed to be modular and extensible, with a clear separation of concerns that reflects the underlying computability and geometric measure concepts. The main modules are <code>geometry</code>, <code>kolmogorov</code>, <code>combinatorics</code>, and <code>fractran</code>.</p>
+<h3>The <code>geometry</code> Module</h3>
+<p>The <code>geometry</code> module provides the foundational data structures for representing geometric objects. To handle the arbitrary-precision arithmetic required by the theoretical framework, we wrap exact rational numbers (<code>dashu::rational::RBig</code>) inside <code>Rational</code>.</p>
+<ul>
+  <li><code>Point2D</code>: A type alias for a 2D vector of <code>Rational</code> numbers, representing a point in <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mstyle mathvariant="double-struck"><mrow><mi>R</mi></mrow></mstyle><mn>2</mn></msup></mrow></math>.</li>
+  <li><code>Line</code>: A struct representing a line in 2D space, defined by an origin point and a direction vector.</li>
+  <li><code>DyadicRational</code>: A struct representing a dyadic rational number of the form <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi><mo>/</mo><msup><mn>2</mn><mi>r</mi></msup></mrow></math>.</li>
+  <li><code>DyadicPoint2D</code>: A struct representing a point with dyadic rational coordinates.</li>
+</ul>
+<p>The module also provides functions for essential geometric operations, such as calculating Euclidean distances and projecting points onto lines.</p>
+<h3>The <code>kolmogorov</code> Module</h3>
+<p>The <code>kolmogorov</code> module provides functions for working with computable approximations of Kolmogorov complexity. As prefix Kolmogorov complexity (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi></mrow></math>) is not computable, we implement functions that compute upper bounds and approximations as used in the paper.</p>
+<ul>
+  <li><code>prefix_kolmogorov_approx</code>: This function computes an upper bound for <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>(</mo><mi>n</mi><mo>)</mo></mrow></math> for a given integer <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math>, based on the inequality <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>&#x2264;</mo><msub><mi mathvariant="normal">log</mi><mn>2</mn></msub><mo>(</mo><mi>n</mi><mo>)</mo><mo>+</mo><mn>2</mn><msub><mi mathvariant="normal">log</mi><mn>2</mn></msub><mo>(</mo><msub><mi mathvariant="normal">log</mi><mn>2</mn></msub><mo>(</mo><mi>n</mi><mo>)</mo><mo>)</mo><mo>+</mo><mi>O</mi><mo>(</mo><mn>1</mn><mo>)</mo></mrow></math>.</li>
+  <li><code>k_floor_r</code>: This function approximates the complexity of a point at a given precision <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math> by computing the complexity of its truncated binary expansion, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>(</mo><mtext>\lfloor</mtext><mi>x</mi><msub><mtext>\rfloor</mtext><mi>r</mi></msub><mo>)</mo></mrow></math>. This is a key technique used in the paper to bridge the gap between the uncomputable nature of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi></mrow></math> and the need for concrete calculations.</li>
+</ul>
+<h3>The <code>combinatorics</code> Module</h3>
+<p>The <code>combinatorics</code> module implements the Combinatorial Lemma (Lemma 1) from the source paper. This lemma is the algorithmic heart of the paper&#39;s main proofs.</p>
+<ul>
+  <li><code>combinatorial_lemma</code>: This generic function takes as input the sets <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>X</mi></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi></mrow></math>, the collection of subsets <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>N</mi><mi>v</mi></msub></mrow></math>, and the similarity relations <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mo>&#x223C;</mo><mi>d</mi></msub></mrow></math>, and it performs a search to find a pair of points <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow></math> that satisfies the lemma&#39;s conclusion. While the lemma&#39;s proof is a non-constructive counting argument, our implementation provides a constructive way to find such a pair, albeit with a computational cost that depends on the size of the sets.</li>
+</ul>
+<h3>The <code>fractran</code> Module</h3>
+<p>The <code>fractran</code> module implements John Horton Conway&#39;s FRACTRAN universal register language by compiling positive rational multipliers <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>f</mi><mi>j</mi></msub><mo>=</mo><msub><mi>A</mi><mi>j</mi></msub><mo>/</mo><msub><mi>B</mi><mi>j</mi></msub></mrow></math> into preallocated prime-exponent tables over a sorted prime basis <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>0</mn></msub><mo>&lt;</mo><msub><mi>p</mi><mn>1</mn></msub><mo>&lt;</mo><mo>&#x2026;</mo><mo>&lt;</mo><msub><mi>p</mi><mrow><mi>m</mi><mo>-</mo><mn>1</mn></mrow></msub></mrow></math>. Representing the machine integer <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>=</mo><msubsup><mo>&#x220F;</mo><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>m</mi><mo>-</mo><mn>1</mn></mrow></msubsup><msubsup><mi>p</mi><mi>i</mi><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow></msubsup></mrow></math> directly by its exponent vector <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="bold"><mrow><mi>e</mi></mrow></mstyle><mo>&#x2208;</mo><msup><mstyle mathvariant="double-struck"><mrow><mi>N</mi></mrow></mstyle><mi>m</mi></msup></mrow></math> avoids arbitrary-precision integer blow-up and enables deterministic zero-allocation execution.</p>
+<ul>
+  <li><code>FractranProgram</code> and <code>FractranCompiledVm</code>: <code>FractranProgram</code> validates strictly positive <code>Rational</code> rules over smooth prime factors and compiles their numerators and denominators into flat <code>u32</code> exponent matrices. <code>FractranCompiledVm::step_registers</code> finds the first rule satisfying <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="bold"><mrow><mi>e</mi></mrow></mstyle><mo>&#x2265;</mo><msub><mi>&#x3BD;</mi><mrow><mstyle mathvariant="bold"><mrow><mi>p</mi></mrow></mstyle></mrow></msub><mo>(</mo><msub><mi>B</mi><mi>j</mi></msub><mo>)</mo></mrow></math> and updates <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle mathvariant="bold"><mrow><mi>e</mi></mrow></mstyle><mo>&#x2190;</mo><mo>(</mo><mstyle mathvariant="bold"><mrow><mi>e</mi></mrow></mstyle><mo>-</mo><msub><mi>&#x3BD;</mi><mrow><mstyle mathvariant="bold"><mrow><mi>p</mi></mrow></mstyle></mrow></msub><mo>(</mo><msub><mi>B</mi><mi>j</mi></msub><mo>)</mo><mo>)</mo><mo>+</mo><msub><mi>&#x3BD;</mi><mrow><mstyle mathvariant="bold"><mrow><mi>p</mi></mrow></mstyle></mrow></msub><mo>(</mo><msub><mi>A</mi><mi>j</mi></msub><mo>)</mo></mrow></math> in place using checked <code>u32</code> arithmetic with zero dynamic heap allocations.</li>
+  <li><code>FractranState</code> and Minsky Counter Machines: Partitioning the prime basis into indicator control-state primes and unbounded data-register primes decodes any FRACTRAN configuration into an explicit Minsky counter-machine state and extracts directed guard/increment transitions.</li>
+  <li><code>FractranPreset</code>: Built-in canonical programs include Conway&#39;s 14-fraction universal prime generator <code>PRIMEGAME</code> (emitting pure powers of two <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mn>2</mn></msup><mo>,</mo><msup><mn>2</mn><mn>3</mn></msup><mo>,</mo><msup><mn>2</mn><mn>5</mn></msup><mo>,</mo><msup><mn>2</mn><mn>7</mn></msup><mo>,</mo><msup><mn>2</mn><mrow><mn>11</mn></mrow></msup><mo>,</mo><mo>&#x2026;</mo></mrow></math>), <code>MULT</code>, <code>ADD</code>, and <code>FIBONACCI</code>.</li>
+</ul>
+<p>This modular design allows for future extensions and provides a solid foundation for the numerical experiments and interactive visualizations presented in the next section.</p>
+<h2>Numerical Experiments and Results</h2>
+<h2>Conclusion and Future Work</h2>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="algorithmic_information" data-tool="AlgorithmicFractranTool" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive Algorithmic Information &amp; FRACTRAN Lab</h3>
+      <div class="sim-meta">Tab: <code>algorithmic_information</code> &bull; Tool: <code>AlgorithmicFractranTool</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Execute universal prefix programs and inspect Kolmogorov complexity bounds.</figcaption>
+</figure>
+
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/algorithmic_information_rust.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

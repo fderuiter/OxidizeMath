@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Rust Implementation of LoraHub&#39;s Mathematical Core — OxidizeMath</title>
+  <style>
+:root { --bg: #0d1117; --surface: #161b22; --surface-alt: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #9198a1; --accent: #58a6ff; --accent-strong: #79c0ff; --ok: #3fb950; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.72; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #0d1117; padding: 0.5rem 1rem; font-weight: 600; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.page { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.nav-link { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-link:hover, .nav-link:focus-visible { border-color: var(--accent); color: var(--accent-strong); outline: 2px solid transparent; }
+.paper-header { margin-bottom: 2rem; }
+.paper-title { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin: 0 0 0.75rem; color: #f0f6fc; }
+.paper-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.abstract-box { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+.abstract-box h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-strong); }
+article h2 { margin-top: 2.25rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); font-size: 1.45rem; color: #f0f6fc; }
+article h3 { margin-top: 1.5rem; font-size: 1.18rem; color: #f0f6fc; }
+article h4 { margin-top: 1.2rem; font-size: 1.03rem; color: var(--accent-strong); }
+p { margin: 0.85rem 0; }
+a { color: var(--accent); }
+code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.35rem; font-size: 0.9em; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: transparent; }
+.math-display { overflow-x: auto; padding: 0.85rem 1rem; margin: 1.1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.04em; }
+.env-box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 1.2rem 0; }
+.env-label { font-weight: 700; color: var(--ok); margin-bottom: 0.35rem; display: block; }
+.paper-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+.paper-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.paper-table th, .paper-table td { border: 1px solid var(--border); padding: 0.5rem 0.7rem; text-align: left; font-size: 0.92rem; }
+.paper-table th { background: var(--surface-alt); color: #f0f6fc; }
+.sim-sandbox { margin: 2rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+.sim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
+.sim-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d1117; background: var(--ok); border-radius: 999px; padding: 0.18rem 0.6rem; margin-bottom: 0.4rem; }
+.sim-title { margin: 0 0 0.25rem; font-size: 1.12rem; color: #f0f6fc; }
+.sim-meta { color: var(--muted); font-size: 0.84rem; }
+.sim-controls { display: flex; gap: 0.5rem; align-items: center; }
+.sim-btn { padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--accent); background: #1f6feb; color: #ffffff; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+.sim-btn:hover { background: #388bfd; }
+.sim-btn:disabled { opacity: 0.65; cursor: default; }
+.sim-close-btn { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
+.sim-viewport { min-height: 92px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sim-placeholder { color: var(--muted); padding: 1.25rem; margin: 0; text-align: center; font-size: 0.92rem; }
+.sim-iframe { width: 100%; height: 640px; border: 0; display: block; background: #0d1117; }
+.sim-caption { color: var(--muted); font-size: 0.88rem; margin-top: 0.7rem; }
+.cite-ref { text-decoration: none; font-weight: 600; }
+.references-list { padding-left: 1.5rem; }
+.references-list li { margin-bottom: 0.65rem; font-size: 0.93rem; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; text-align: center; }
+</style>
+  <script defer src="./paper-embed.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#paper-main">Skip to manuscript content</a>
+  <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="page">
+    <nav class="top-nav" aria-label="Paper navigation">
+      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
+      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="../lorahub.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/lorahub.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+    </nav>
+    <header class="paper-header">
+      <h1 class="paper-title">Rust Implementation of LoraHub&#39;s Mathematical Core</h1>
+      <div class="paper-meta">By Frederick de Ruiter &bull; <code>papers/lorahub.tex</code></div>
+    </header>
+    <main id="paper-main">
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper details the Rust implementation of the core mathematical principles behind LoraHub, a framework for the dynamic composition of Low-Rank Adaptation (LoRA) modules. We translate the mathematical concepts from the original LoraHub paper into a robust and efficient Rust implementation, leveraging the nalgebra library for linear algebra operations. The focus is on the two primary components: the weighted combination of LoRA tensors and the formulation of the objective function used for optimization.</p></section>
+      <article>
+<h2>Introduction</h2>
+<p>Low-Rank Adaptation (LoRA) has emerged as an efficient technique for fine-tuning large pre-trained models. LoraHub extends this by proposing a method to combine multiple specialized LoRA modules to achieve generalization on new, unseen tasks without additional training <a class="cite-ref" href="#ref-1">[1]</a>. The central idea is to find an optimal linear combination of the weights of existing LoRA modules.</p>
+<p>The core of LoraHub is a mathematical optimization problem. Given a set of LoRA modules (represented by their state dictionaries, which are collections of tensors), the goal is to find a set of scalar weights that, when used to combine the modules, minimizes an objective function on a few examples from a new task.</p>
+<p>This paper documents a Rust implementation of the mathematical functions required for this process.</p>
+<h2>Mathematical Formulation</h2>
+<p>The LoraHub algorithm <a class="cite-ref" href="#ref-1">[1]</a> can be broken down into two key mathematical components:</p>
+<ol>
+  <li><strong>LoRA Combination:</strong> The combined LoRA module is a weighted sum of the individual modules. If we let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>i</mi></msub></mrow></math> be the state dictionary (a set of tensors) for the <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>i</mi></mrow></math>-th LoRA module and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>w</mi><mi>i</mi></msub></mrow></math> be its corresponding weight, the final combined state dictionary <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>f</mi></msub></mrow></math> is given by:
+    equation
+        S_f = _i=1^N w_i S_i
+    equation
+    This operation is performed for each tensor within the state dictionaries.</li>
+  <li><strong>Objective Function:</strong> The optimal weights are found by minimizing an objective function. This function is typically the sum of a loss term and a regularization term:
+    equation
+        Objective(w) = Loss(S_f) +  R(w)
+    equation
+    where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Loss</mtext><mo>(</mo><msub><mi>S</mi><mi>f</mi></msub><mo>)</mo></mrow></math> is the model&#39;s loss on the new task using the combined LoRA, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>(</mo><mi>w</mi><mo>)</mo></mrow></math> is a regularization function on the weights, and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BB;</mi></mrow></math> is a regularization parameter. LoraHub uses L1 regularization to encourage sparsity.</li>
+</ol>
+<h2>Rust Implementation</h2>
+<p>We implement these concepts in Rust, creating a new module within the <code>math_explorer</code> project. This implementation relies on the <code>nalgebra</code> library for its linear algebra capabilities <a class="cite-ref" href="#ref-2">[2]</a>.</p>
+<h3>Combining LoRA Modules</h3>
+<p>The <code>combine_loras</code> function takes a slice of LoRA state dictionaries and a slice of weights and returns their weighted sum. A <code>LoraStateDict</code> is represented as a <code>HashMap&lt;String, DMatrix&lt;f64&gt;&gt;</code>.</p>
+<pre><code>pub fn combine_loras(loras: &amp;[LoraStateDict], weights: &amp;[f64]) -&gt; Result&lt;LoraStateDict, &amp;&#39;static str&gt; {
+    if loras.is_empty() || weights.is_empty() {
+        return Err(&quot;Input loras or weights cannot be empty.&quot;);
+    }
+    if loras.len() != weights.len() {
+        return Err(&quot;The number of loras and weights must be the same.&quot;);
+    }
+
+    let first_lora = &amp;loras[0];
+    let mut final_state_dict: LoraStateDict = first_lora
+        .iter()
+        .map(|(key, tensor)| (key.clone(), tensor * weights[0]))
+        .collect();
+
+    for (i, lora_state_dict) in loras.iter().enumerate().skip(1) {
+        let keys: Vec&lt;String&gt; = final_state_dict.keys().cloned().collect();
+        for key in keys {
+            if let Some(tensor) = lora_state_dict.get(&amp;key) {
+                if let Some(final_tensor) = final_state_dict.get_mut(&amp;key) {
+                    *final_tensor += tensor * weights[i];
+                }
+            }
+        }
+    }
+
+    Ok(final_state_dict)
+}</code></pre>
+<h3>Objective Function</h3>
+<p>The objective function is implemented by <code>calculate_objective_score</code>, which combines a (mock) loss value with the L1 regularization term.</p>
+<pre><code>pub fn l1_regularization(weights: &amp;[f64], alpha: f64) -&gt; f64 {
+    if weights.is_empty() {
+        return 0.0;
+    }
+    let sum_abs = weights.iter().map(|w| w.abs()).sum::&lt;f64&gt;();
+    alpha * sum_abs / (weights.len() as f64)
+}
+
+pub fn calculate_objective_score(weights: &amp;[f64], mock_loss: f64, alpha: f64) -&gt; f64 {
+    let regularization_term = l1_regularization(weights, alpha);
+    mock_loss + regularization_term
+}</code></pre>
+<h2>Conclusion</h2>
+<p>We have successfully implemented the mathematical core of the LoraHub framework in Rust. This implementation provides a foundation for building a full LoraHub-style model composition system in Rust. The code is modular, tested, and integrated into the <code>math_explorer</code> project, aligning with its goal of providing a library of mathematical algorithms. The next steps would involve integrating this mathematical core with a machine learning framework in Rust to replicate the full behavior of LoraHub.</p>
+
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Interactive WebAssembly Simulation</span>
+      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
+      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
+      <button type="button" class="sim-btn sim-close-btn" hidden>Close Simulation</button>
+    </div>
+  </div>
+  <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+</figure>
+
+<section id="references"><h2>References</h2><ol class="references-list">
+  <li id="ref-1">Chengsong Huang and Qian Liu and Bill Yuchen Lin and Tianyu Pang and Chao Du and Min Lin. &quot;LoraHub: Efficient Cross-Task Generalization via Dynamic LoRA Composition&quot;. arXiv preprint arXiv:2307.13269. (2023)</li>
+  <li id="ref-2">Sébastien Crozet and the nalgebra developers. &quot;nalgebra: linear algebra library for Rust&quot;. (2024)</li>
+</ol></section>
+
+      </article>
+    </main>
+    <footer>
+      <p>Compiled deterministically from <code>papers/lorahub.tex</code> by OxidizeMath (HTML5 + Presentation MathML).</p>
+    </footer>
+  </div>
+</body>
+</html>

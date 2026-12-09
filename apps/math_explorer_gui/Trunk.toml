@@ -14,7 +14,7 @@ wasm_opt = "version_123"
 
 [serve]
 no_autoreload = true
-headers = { "Content-Security-Policy" = "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob:;" }
+headers = { "Content-Security-Policy" = "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob:; frame-src 'self'; frame-ancestors 'self';" }
 
 [[hooks]]
 stage = "post_build"

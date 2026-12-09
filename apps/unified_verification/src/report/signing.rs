@@ -1,0 +1,328 @@
+use super::IntegrityReport;
+use super::certificate::{
+    parse_certificate_strict_keys, validate_certificate_bounds, write_certificate_only,
+};
+use oxidize_traceability::traceability::{
+    CERTIFICATE_SCHEMA_VERSION, VerificationCertificate, decode_hex_fixed,
+    derive_deterministic_signing_seed, sha256_hex, sign_certificate_with_seed,
+    verify_certificate_artifact_digests, verify_certificate_signature,
+};
+use std::collections::BTreeMap;
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const FALLBACK_COMMIT_SHA: &str = "0000000000000000000000000000000000000000";
+const FALLBACK_COMMIT_TIMESTAMP: &str = "1970-01-01T00:00:00Z";
+
+pub fn resolve_git_commit_provenance(repo_root: &Path) -> (String, String) {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .args(["show", "-s", "--format=%H%n%cI", "HEAD"])
+        .output();
+    if let Ok(out) = output
+        && out.status.success()
+    {
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let mut lines = stdout.lines().map(str::trim).filter(|l| !l.is_empty());
+        if let (Some(sha), Some(ts)) = (lines.next(), lines.next())
+            && sha.len() == 40
+            && sha.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return (sha.to_ascii_lowercase(), ts.to_string());
+        }
+    }
+    (
+        FALLBACK_COMMIT_SHA.to_string(),
+        FALLBACK_COMMIT_TIMESTAMP.to_string(),
+    )
+}
+
+fn is_tracked_artifact_ext(path: &Path) -> bool {
+    matches!(
+        path.extension().and_then(|e| e.to_str()),
+        Some("pdf" | "html" | "js" | "wasm" | "gz" | "json")
+    )
+}
+
+fn collect_dir_digests(base_dir: &Path, cur_dir: &Path, digests: &mut BTreeMap<String, String>) {
+    let Ok(entries) = fs::read_dir(cur_dir) else {
+        return;
+    };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    paths.sort();
+    for path in paths {
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if meta.file_type().is_symlink() {
+            continue;
+        }
+        if meta.is_dir() {
+            collect_dir_digests(base_dir, &path, digests);
+        } else if meta.is_file() && is_tracked_artifact_ext(&path) {
+            if path.file_name().and_then(|n| n.to_str()) == Some("Verification_Certificate.json") {
+                continue;
+            }
+            if let Ok(rel) = path.strip_prefix(base_dir)
+                && let Ok(bytes) = fs::read(&path)
+            {
+                let key = rel.to_string_lossy().replace('\\', "/");
+                digests.insert(key, sha256_hex(&bytes));
+            }
+        }
+    }
+}
+
+pub fn collect_artifact_digests(
+    workspace_root: &Path,
+    artifacts_dir: Option<&Path>,
+) -> BTreeMap<String, String> {
+    let mut digests = BTreeMap::new();
+    if let Some(dir) = artifacts_dir {
+        collect_dir_digests(dir, dir, &mut digests);
+        return digests;
+    }
+    for rel in ["verification_trust.json", "traceability.toml"] {
+        let path = workspace_root.join(rel);
+        if let Ok(bytes) = fs::read(&path) {
+            digests.insert(rel.to_string(), sha256_hex(&bytes));
+        }
+    }
+    digests
+}
+
+pub fn resolve_signing_seed(git_commit_sha: &str) -> Result<[u8; 32], String> {
+    if let Ok(raw_hex) = env::var("OXIDIZE_SIGNING_KEY_HEX") {
+        let trimmed = raw_hex.trim();
+        if !trimmed.is_empty() {
+            return decode_hex_fixed::<32>(trimmed).ok_or_else(|| {
+                "OXIDIZE_SIGNING_KEY_HEX must be a 64-character hexadecimal 32-byte Ed25519 seed"
+                    .to_string()
+            });
+        }
+    }
+    Ok(derive_deterministic_signing_seed(git_commit_sha))
+}
+
+pub fn report_to_certificate(report: &IntegrityReport) -> VerificationCertificate {
+    VerificationCertificate {
+        native_execution_coverage_pct: report.native_execution_coverage_pct,
+        wasm_path_coverage_pct: report.wasm_path_coverage_pct,
+        total_assertion_density: report.total_assertion_density,
+        verified_modules_density: report.verified_modules_density,
+        unverified_modules_density: report.unverified_modules_density,
+        total_production_assertion_density: report.total_production_assertion_density,
+        verified_production_assertion_density: report.verified_production_assertion_density,
+        test_assertion_density: report.test_assertion_density,
+        passed: report.passed,
+        certified_solvers: report.certified_solvers,
+        max_interval_width: report.max_interval_width,
+        tier_counts: report.tier_counts.clone(),
+        interval_bounds: report.interval_bounds.clone(),
+        lean4_proof_digests: report.lean4_proof_digests.clone(),
+        lean4_proof_bindings: report.lean4_proof_bindings.clone(),
+        schema_version: report.schema_version,
+        git_commit_sha: report.git_commit_sha.clone(),
+        commit_timestamp: report.commit_timestamp.clone(),
+        artifact_digests: report.artifact_digests.clone(),
+        public_key: report.public_key.clone(),
+        signature: report.signature.clone(),
+    }
+}
+
+pub fn sign_integrity_report(
+    report: &mut IntegrityReport,
+    workspace_root: &Path,
+    artifacts_dir: Option<&Path>,
+) -> Result<(), String> {
+    let (commit_sha, commit_ts) = resolve_git_commit_provenance(workspace_root);
+    report.schema_version = CERTIFICATE_SCHEMA_VERSION;
+    if report.git_commit_sha.is_empty() {
+        report.git_commit_sha = commit_sha;
+    }
+    if report.commit_timestamp.is_empty() {
+        report.commit_timestamp = commit_ts;
+    }
+    if artifacts_dir.is_some() || report.artifact_digests.is_empty() {
+        report.artifact_digests = collect_artifact_digests(workspace_root, artifacts_dir);
+    }
+    let seed = resolve_signing_seed(&report.git_commit_sha)?;
+    let mut cert = report_to_certificate(report);
+    sign_certificate_with_seed(&mut cert, &seed);
+    report.public_key = cert.public_key;
+    report.signature = cert.signature;
+    Ok(())
+}
+
+pub fn verify_integrity_report_signature(
+    report: &IntegrityReport,
+    expected_public_key: Option<&str>,
+) -> Result<(), String> {
+    let cert = report_to_certificate(report);
+    verify_certificate_signature(&cert, expected_public_key).map_err(|err| err.to_string())
+}
+
+struct CertCliArgs {
+    cert_path: PathBuf,
+    output_path: Option<PathBuf>,
+    artifacts_dir: Option<PathBuf>,
+    public_key: Option<String>,
+}
+
+fn parse_cert_cli_args(args: &[String], cmd_name: &str) -> Result<CertCliArgs, String> {
+    let mut cert_path: Option<PathBuf> = None;
+    let mut output_path: Option<PathBuf> = None;
+    let mut artifacts_dir: Option<PathBuf> = None;
+    let mut public_key: Option<String> = None;
+    let mut idx = 0usize;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--output" | "--output-cert" => {
+                idx += 1;
+                output_path = Some(PathBuf::from(
+                    args.get(idx).ok_or("Missing value for --output")?,
+                ));
+            }
+            "--artifacts-dir" => {
+                idx += 1;
+                artifacts_dir = Some(PathBuf::from(
+                    args.get(idx).ok_or("Missing value for --artifacts-dir")?,
+                ));
+            }
+            "--public-key" => {
+                idx += 1;
+                public_key = Some(
+                    args.get(idx)
+                        .ok_or("Missing value for --public-key")?
+                        .trim()
+                        .to_ascii_lowercase(),
+                );
+            }
+            other if !other.starts_with('-') && cert_path.is_none() => {
+                cert_path = Some(PathBuf::from(other));
+            }
+            other => {
+                return Err(format!("Unknown argument `{other}` for `{cmd_name}`"));
+            }
+        }
+        idx += 1;
+    }
+    let cert_path =
+        cert_path.unwrap_or_else(|| PathBuf::from(super::certificate::DEFAULT_CERT_PATH));
+    Ok(CertCliArgs {
+        cert_path,
+        output_path,
+        artifacts_dir,
+        public_key,
+    })
+}
+
+pub fn sign_certificate_cli(args: &[String]) -> bool {
+    let parsed = match parse_cert_cli_args(args, "sign-certificate") {
+        Ok(p) => p,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            return false;
+        }
+    };
+    let raw = match fs::read_to_string(&parsed.cert_path) {
+        Ok(r) => r,
+        Err(err) => {
+            eprintln!(
+                "Error: Failed to read {}: {err}",
+                parsed.cert_path.display()
+            );
+            return false;
+        }
+    };
+    let mut report: IntegrityReport = match serde_json::from_str(&raw) {
+        Ok(r) => r,
+        Err(err) => {
+            eprintln!("Error: Invalid certificate JSON: {err}");
+            return false;
+        }
+    };
+    if let Err(err) =
+        sign_integrity_report(&mut report, Path::new("."), parsed.artifacts_dir.as_deref())
+    {
+        eprintln!("Error: {err}");
+        return false;
+    }
+    let out_path = parsed.output_path.as_deref().unwrap_or(&parsed.cert_path);
+    if let Err(err) = write_certificate_only(&report, out_path) {
+        eprintln!("Error: {err}");
+        return false;
+    }
+    println!(
+        "Signed {} with Ed25519 public key {} (commit {}, {} artifact digests).",
+        out_path.display(),
+        &report.public_key[..16],
+        &report.git_commit_sha[..12],
+        report.artifact_digests.len()
+    );
+    true
+}
+
+pub fn verify_certificate_cli(args: &[String]) -> bool {
+    let parsed = match parse_cert_cli_args(args, "verify-certificate") {
+        Ok(p) => p,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            return false;
+        }
+    };
+    let raw = match fs::read_to_string(&parsed.cert_path) {
+        Ok(r) => r,
+        Err(err) => {
+            eprintln!(
+                "Error: Failed to read {}: {err}",
+                parsed.cert_path.display()
+            );
+            return false;
+        }
+    };
+    let report = match parse_certificate_strict_keys(&raw, &parsed.cert_path) {
+        Ok(r) => r,
+        Err(errs) => {
+            for e in errs {
+                eprintln!("[!] {e}");
+            }
+            return false;
+        }
+    };
+    let mut diffs = Vec::new();
+    validate_certificate_bounds(&report, &parsed.cert_path, &mut diffs);
+    let env_pk = env::var("OXIDIZE_VERIFY_PUBLIC_KEY_HEX")
+        .ok()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty());
+    let expected_pk = parsed.public_key.as_deref().or(env_pk.as_deref());
+    if let Err(err) = verify_integrity_report_signature(&report, expected_pk) {
+        diffs.push(err);
+    }
+    if let Some(dir) = parsed.artifacts_dir.as_deref() {
+        let cert = report_to_certificate(&report);
+        if let Err(digest_errs) = verify_certificate_artifact_digests(&cert, dir) {
+            diffs.extend(digest_errs);
+        }
+    }
+    if !diffs.is_empty() {
+        eprintln!("[!] Certificate verification FAILED:");
+        for d in diffs {
+            eprintln!("  - {d}");
+        }
+        return false;
+    }
+    println!(
+        "Verified Ed25519 certificate {} (schema v{}, commit {}, key {}…, {} digests).",
+        parsed.cert_path.display(),
+        report.schema_version,
+        &report.git_commit_sha[..12],
+        &report.public_key[..16],
+        report.artifact_digests.len()
+    );
+    true
+}
