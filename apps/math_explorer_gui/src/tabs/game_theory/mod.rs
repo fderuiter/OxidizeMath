@@ -3,10 +3,12 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+#[cfg(feature = "economics")]
 pub mod auction;
 #[cfg(feature = "analytics")]
 pub mod glicko2;
 pub mod markov;
+#[cfg(feature = "economics")]
 pub mod replicator;
 
 pub struct GameTheoryTab {
