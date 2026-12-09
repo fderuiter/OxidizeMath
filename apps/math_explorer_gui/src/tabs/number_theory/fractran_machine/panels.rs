@@ -370,6 +370,7 @@ inventory::submit! {
         tags: &["fractran", "minsky", "primes", "register-machine"],
         legacy_aliases: &[],
         module_tokens: &["algorithmic_information_rust"],
+        paper_tokens: &["algorithmic_information_rust"],
         default_priority: 1,
         build: || Box::new(FractranMachineTool::default()),
     }

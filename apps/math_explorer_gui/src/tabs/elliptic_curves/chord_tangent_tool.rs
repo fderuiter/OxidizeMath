@@ -472,6 +472,7 @@ inventory::submit! {
         tags: &["elliptic-curves", "weierstrass", "finite-fields", "cryptography", "torus"],
         legacy_aliases: &[],
         module_tokens: &["modular_polynomials_review", "hurwitz_kronecker"],
+        paper_tokens: &[],
         default_priority: 0,
         build: || Box::new(WeierstrassPlaygroundTool::default()),
     }

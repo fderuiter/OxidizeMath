@@ -390,6 +390,7 @@ inventory::submit! {
         tags: &["lithium-ion", "battery", "sei", "arrhenius", "power-law", "degradation", "soh"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(CapacityFadeTool::default()),
     }

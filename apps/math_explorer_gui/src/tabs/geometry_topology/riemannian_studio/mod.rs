@@ -291,6 +291,7 @@ inventory::submit! {
         tags: &["cotangent", "laplace-beltrami", "cortical", "turing", "freesurfer", "manifold"],
         legacy_aliases: &[],
         module_tokens: &["freesurfer"],
+        paper_tokens: &["freesurfer"],
         default_priority: 1,
         build: || Box::new(RiemannianPdeStudio::default()),
     }

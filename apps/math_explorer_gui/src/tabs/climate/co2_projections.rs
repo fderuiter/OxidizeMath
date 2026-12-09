@@ -114,6 +114,7 @@ inventory::submit! {
         tags: &["carbon cycle", "emissions", "greenhouse", "atmosphere", "mass balance", "climate"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(Co2ProjectionsTool::default()),
     }

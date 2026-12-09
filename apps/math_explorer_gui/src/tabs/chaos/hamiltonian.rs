@@ -439,6 +439,7 @@ inventory::submit! {
         tags: &["hamiltonian", "symplectic", "poincare", "kam", "pendulum", "nbody"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(HamiltonianChaosLab::default()),
     }

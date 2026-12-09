@@ -344,6 +344,7 @@ inventory::submit! {
         tags: &["quadratic_programming", "active_set", "kkt", "convex"],
         legacy_aliases: &[],
         module_tokens: &["pure_math"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(QpActiveSetTool::default()),
     }

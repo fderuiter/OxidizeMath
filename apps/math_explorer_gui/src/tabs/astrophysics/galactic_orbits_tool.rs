@@ -474,6 +474,7 @@ inventory::submit! {
         tags: &["astrophysics", "orbits", "symplectic", "leapfrog", "dark-matter", "slingshot"],
         legacy_aliases: &[],
         module_tokens: &["dwarf_galaxy_empirical_dependencies", "engine_diffeq"],
+        paper_tokens: &["dwarf_galaxy_empirical_dependencies"],
         default_priority: 1,
         build: || Box::new(GalacticOrbitSimulator::default()),
     }

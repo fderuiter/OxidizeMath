@@ -394,6 +394,7 @@ inventory::submit! {
         tags: &["lbfgsb", "augmented_lagrangian", "projected_gradient", "nelder_mead"],
         legacy_aliases: &[],
         module_tokens: &["pure_math"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(ConstrainedContourTool::default()),
     }

@@ -68,6 +68,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::PureMath,
         legacy_aliases: &[],
         module_tokens: &["pure_math", "math_commons"],
+        paper_tokens: &[],
         order: 21,
         build: || Box::new(NumberTheoryTab::default()),
     }

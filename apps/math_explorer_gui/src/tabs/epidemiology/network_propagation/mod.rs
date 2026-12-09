@@ -455,6 +455,7 @@ inventory::submit! {
         tags: &["containment", "r0", "vaccination", "quarantine", "contact network", "sir"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(NetworkPropagationTool::default()),
     }

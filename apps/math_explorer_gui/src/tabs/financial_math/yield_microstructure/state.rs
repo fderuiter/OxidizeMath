@@ -81,7 +81,7 @@ impl TheoryDescribable for YieldMicrostructureTool {
     }
 
     fn theory_citation(&self) -> String {
-        "Cox, Ingersoll & Ross (1985); Hull & White (1990); Ogata (1981); Avellaneda & Stoikov (2008); Almgren & Chriss (2001)".into()
+        "Cox, Ingersoll & Ross (1985, https://doi.org/10.2307/1911242); Hull & White (1990); Ogata (1981); Avellaneda & Stoikov (2008); Almgren & Chriss (2001)".into()
     }
 
     fn theory_parameters(&self) -> HashMap<String, ParameterConstraint> {

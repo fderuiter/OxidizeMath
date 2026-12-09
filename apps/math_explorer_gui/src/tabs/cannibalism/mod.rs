@@ -77,6 +77,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &[],
         module_tokens: &["cannibalism"],
+        paper_tokens: &[],
         order: 36,
         build: || Box::new(PopulationStructureTab::default()),
     }

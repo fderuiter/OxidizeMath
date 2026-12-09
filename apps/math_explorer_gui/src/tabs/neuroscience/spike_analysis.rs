@@ -381,6 +381,7 @@ inventory::submit! {
         tags: &["isi", "inter-spike interval", "firing rate", "electrophysiology"],
         legacy_aliases: &[],
         module_tokens: &["computational_biology", "biology"],
+        paper_tokens: &["computational_biology"],
         default_priority: 1,
         build: || Box::new(SpikeAnalysisTool::default()),
     }

@@ -461,6 +461,7 @@ inventory::submit! {
         tags: &["centrality", "degeneracy", "vertex-cover", "treewidth", "invariants"],
         legacy_aliases: &[],
         module_tokens: &["graph_parameters_rust"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(NetworkMetricsTool::default()),
     }

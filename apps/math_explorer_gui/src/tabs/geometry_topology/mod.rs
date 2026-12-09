@@ -72,6 +72,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::PureMath,
         legacy_aliases: &[],
         module_tokens: &["pure_math", "math_commons"],
+        paper_tokens: &[],
         order: 22,
         build: || Box::new(GeometryTopologyTab::default()),
     }

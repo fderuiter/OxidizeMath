@@ -453,6 +453,7 @@ inventory::submit! {
         tags: &["ferromagnetism", "metropolis", "monte carlo", "curie", "phase transition"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 0,
         build: || Box::new(IsingModelTool::default()),
     }

@@ -488,6 +488,7 @@ inventory::submit! {
         tags: &["dijkstra", "bfs", "dfs", "max-flow", "min-cut", "mst", "kruskal", "algorithm"],
         legacy_aliases: &[],
         module_tokens: &["dijkstra"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(AlgorithmVisualizerTool::default()),
     }

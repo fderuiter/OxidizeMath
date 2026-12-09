@@ -60,6 +60,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Climate,
         legacy_aliases: &[],
         module_tokens: &["climate"],
+        paper_tokens: &[],
         order: 50,
         build: || Box::new(ClimateTab::default()),
     }

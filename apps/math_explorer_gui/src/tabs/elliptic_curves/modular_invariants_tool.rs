@@ -479,13 +479,13 @@ inventory::submit! {
         tags: &["hasse-weil", "frobenius", "hurwitz-kronecker", "modular-forms", "q-series"],
         legacy_aliases: &[],
         module_tokens: &["modular_polynomials_review", "hurwitz_kronecker"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(ModularInvariantsTool::default()),
     }
 }
 
 const MODULAR_STARTER_PRESET_JSON: &str = r#"{"metadata":{"schema_version":"1.0","title":"Hasse-Weil Band & Modular Valuations","domain":"elliptic_curves","timestamp":"2026-11-21T00:00:00Z"},"config":{"coeff_a":1,"coeff_b":2,"max_prime":251,"inspect_prime":29,"level_n":7,"deg_i":2,"deg_j":1,"q_precision":12,"q_series_kind":"RamanujanDelta","view_mode":"HasseWeilTraces"}}"#;
-
 inventory::submit! {
     crate::starter_gallery::StarterPresetMetadata {
         id: "modular_invariants_starter",

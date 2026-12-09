@@ -107,6 +107,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::PureMath,
         legacy_aliases: &[],
         module_tokens: &["dijkstra", "graph_parameters_rust"],
+        paper_tokens: &[],
         order: 23,
         build: || Box::new(GraphTheoryTab::default()),
     }

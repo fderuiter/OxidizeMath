@@ -82,6 +82,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Physics,
         legacy_aliases: &[],
         module_tokens: &["geometric_optics_and_caustics", "optics"],
+        paper_tokens: &[],
         order: 19,
         build: || Box::new(OpticsTab::default()),
     }

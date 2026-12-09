@@ -388,6 +388,7 @@ inventory::submit! {
         tags: &["quadrature", "simpson", "trapezoidal", "midpoint", "definite integral", "calculus"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(RiemannIntegrationTool::default()),
     }

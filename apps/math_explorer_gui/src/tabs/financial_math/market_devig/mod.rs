@@ -194,6 +194,7 @@ inventory::submit! {
         tags: &["kelly", "devig", "shin", "odds", "ev"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(MarketDeviggingTool::default()),
     }

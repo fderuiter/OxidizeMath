@@ -266,6 +266,7 @@ inventory::submit! {
         tags: &["risk", "var", "cvar", "drawdown", "sharpe"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(TailRiskDrawdownTool::default()),
     }

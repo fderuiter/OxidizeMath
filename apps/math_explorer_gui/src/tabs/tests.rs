@@ -313,6 +313,26 @@ fn assert_tokens_in_registry(
     }
 }
 
+pub(crate) fn assert_paper_tokens_resolve_tex(
+    owner: &str,
+    tokens: &[&str],
+    registry: &oxidize_traceability::traceability::MaturityRegistry,
+) {
+    for &tok in tokens {
+        let target = registry.links.get(tok).unwrap_or_else(|| {
+            panic!(
+                "Descriptor `{owner}` paper_token `{tok}` missing from traceability.toml [links]"
+            )
+        });
+        assert!(
+            !target.starts_with("spec:")
+                && !target.starts_with("registry:")
+                && target.ends_with(".tex"),
+            "Descriptor `{owner}` paper_token `{tok}` must map to a `.tex` paper, got `{target}`"
+        );
+    }
+}
+
 fn assert_child_descriptor_refs(
     kind: &str,
     id: &str,
@@ -352,6 +372,7 @@ fn collect_verified_tab_ids(
             desc.id
         );
         assert_tokens_in_registry(desc.id, desc.module_tokens, registry);
+        assert_paper_tokens_resolve_tex(desc.id, desc.paper_tokens, registry);
         for &alias in desc.legacy_aliases {
             assert!(
                 aliases.insert(alias),
@@ -427,6 +448,7 @@ fn test_inventory_referential_contract_and_traceability_tokens() {
             tool.id
         );
         assert_tokens_in_registry(tool.id, tool.module_tokens, &registry);
+        assert_paper_tokens_resolve_tex(tool.id, tool.paper_tokens, &registry);
         tools_by_domain.entry(tool.domain).or_default().push(tool);
     }
     assert_all_child_descriptors_valid(&tab_ids, &tools_by_domain);

@@ -59,6 +59,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Biology,
         legacy_aliases: &[],
         module_tokens: &["epidemiology"],
+        paper_tokens: &[],
         order: 42,
         build: || Box::new(EpidemiologyTab::default()),
     }

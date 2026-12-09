@@ -114,6 +114,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::PureMath,
         legacy_aliases: &[],
         module_tokens: &["engine_diffeq"],
+        paper_tokens: &[],
         order: 28,
         build: || Box::new(HyperbolicGeometryTab::default()),
     }

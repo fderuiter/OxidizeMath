@@ -75,6 +75,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::PureMath,
         legacy_aliases: &[],
         module_tokens: &["algorithmic_information_rust", "algorithms"],
+        paper_tokens: &[],
         order: 25,
         build: || Box::new(AlgorithmicInfoTab::default()),
     }

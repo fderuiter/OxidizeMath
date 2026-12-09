@@ -448,6 +448,7 @@ inventory::submit! {
         tags: &["markov", "stochastic", "ratchet", "game_theory"],
         legacy_aliases: &["ParrondoParadoxTool", "Parrondo's Paradox", "parrondo_s_paradox", "parrondo-s-paradox", "parrondos_paradox"],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(ParrondoJumpRatchetTool::default()),
     }

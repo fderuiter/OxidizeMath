@@ -164,6 +164,7 @@ inventory::submit! {
         tags: &["markov", "ratchet", "kelly", "paradox", "probability"],
         legacy_aliases: &["Parrondo's Paradox", "parrondo_s_paradox", "parrondo-s-paradox", "parrondos_paradox"],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(ParrondoParadoxTool::default()),
     }

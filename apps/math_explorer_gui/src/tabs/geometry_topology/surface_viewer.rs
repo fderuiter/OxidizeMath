@@ -315,6 +315,7 @@ inventory::submit! {
         tags: &["manifold", "torus", "klein bottle", "sphere", "parametric", "3d"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(SurfaceViewer::default()),
     }

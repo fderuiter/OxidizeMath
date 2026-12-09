@@ -199,6 +199,7 @@ inventory::submit! {
         tags: &["terma", "depth dose", "attenuation", "fluence", "radiotherapy"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(BeamProfilingTool::default()),
     }

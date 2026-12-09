@@ -246,6 +246,7 @@ inventory::submit! {
         tags: &["partition", "eisenstein", "q-series", "euler", "ramanujan"],
         legacy_aliases: &[],
         module_tokens: &["partitions_implementation"],
+        paper_tokens: &["partitions_implementation"],
         default_priority: 1,
         build: || Box::new(PartitionsWidget::default()),
     }
