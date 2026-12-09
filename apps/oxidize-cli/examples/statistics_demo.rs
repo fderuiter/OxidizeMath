@@ -1,5 +1,6 @@
 //! Comprehensive example demonstrating all three new statistics modules
 
+mod common;
 use oxidizemath::pure_math::statistics::{glicko2, kelly, tda};
 
 fn demo_glicko2() -> glicko2::GlickoPlayer {
@@ -128,6 +129,7 @@ fn demo_tda() -> usize {
 }
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     println!("=== Math Explorer: New Statistics Modules Demo ===\n");
 
     let updated = demo_glicko2();
@@ -148,4 +150,5 @@ fn main() {
     );
     println!("✓ TDA: Detected circular topology with β₁={}", beta1_medium);
     println!("\nAll three modules working perfectly! 🎉");
+    io.finish("statistics_demo", serde_json::json!({ "status": "ok" }));
 }

@@ -1,0 +1,15 @@
+{
+  "name": "domain_cs_isosurface_torus",
+  "solver": "cs_isosurface_torus",
+  "input": {
+    "dim": 16,
+    "major_radius": 2.0,
+    "minor_radius": 0.8
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "dim": 16,
+    "vertices": 344,
+    "triangles": 688
+  }
+}

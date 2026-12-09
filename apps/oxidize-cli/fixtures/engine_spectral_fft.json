@@ -1,0 +1,13 @@
+{
+  "name": "engine_spectral_fft_8pt",
+  "solver": "spectral_fft",
+  "input": {
+    "values": [1.0, 0.0, -1.0, 0.0, 1.0, 0.0, -1.0, 0.0]
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "bins": 8,
+    "dc_magnitude": 0.0,
+    "max_magnitude": 4.0
+  }
+}

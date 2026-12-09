@@ -1,4 +1,5 @@
 //! Example target for lorenz chaos.
+mod common;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use oxidizemath::physics::chaos::metrics::lorenz_lyapunov;
 use oxidizemath::pure_math::analysis::ode::RungeKutta4;
@@ -157,6 +158,8 @@ fn simulate_systems(
 }
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     print_header();
     run_simulation();
+    io.finish("lorenz_chaos", serde_json::json!({ "status": "ok" }));
 }

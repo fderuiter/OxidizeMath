@@ -28,6 +28,18 @@ if [ -d artifacts/oxidize-wasm-sdk ]; then
   find artifacts/oxidize-wasm-sdk -type f -name "oxidize-wasm-npm-sdk.tar.gz" -exec cp {} release-assets/ \;
 fi
 
+# Copy standalone oxidize-cli archives (Linux, macOS, Windows)
+for cli_dir in artifacts/oxidize-cli-deb artifacts/oxidize-cli-dmg artifacts/oxidize-cli-wix; do
+  if [ -d "${cli_dir}" ]; then
+    find "${cli_dir}" -type f \( -name "oxidize-cli-*.tar.gz" -o -name "oxidize-cli-*.zip" \) -exec cp {} release-assets/ \;
+  fi
+done
+
+# Copy signed/attested Verification_Certificate.json for offline air-gapped CLI verification
+if [ -f artifacts/verification-certificate-linux_artifact/Verification_Certificate.json ]; then
+  cp artifacts/verification-certificate-linux_artifact/Verification_Certificate.json release-assets/Verification_Certificate.json
+fi
+
 # Attach component-specific checksum manifests to avoid filename collision
 if [ -f artifacts/math_explorer-deb/SHA256SUMS ]; then
   cp artifacts/math_explorer-deb/SHA256SUMS release-assets/SHA256SUMS-deb
@@ -43,4 +55,13 @@ if [ -f artifacts/papers-release-bundle/SHA256SUMS ]; then
 fi
 if [ -f artifacts/oxidize-wasm-sdk/SHA256SUMS ]; then
   cp artifacts/oxidize-wasm-sdk/SHA256SUMS release-assets/SHA256SUMS-wasm-sdk
+fi
+if [ -f artifacts/oxidize-cli-deb/SHA256SUMS ]; then
+  cp artifacts/oxidize-cli-deb/SHA256SUMS release-assets/SHA256SUMS-cli-linux
+fi
+if [ -f artifacts/oxidize-cli-dmg/SHA256SUMS ]; then
+  cp artifacts/oxidize-cli-dmg/SHA256SUMS release-assets/SHA256SUMS-cli-macos
+fi
+if [ -f artifacts/oxidize-cli-wix/SHA256SUMS ]; then
+  cp artifacts/oxidize-cli-wix/SHA256SUMS release-assets/SHA256SUMS-cli-windows
 fi

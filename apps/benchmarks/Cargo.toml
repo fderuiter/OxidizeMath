@@ -1,0 +1,62 @@
+[package]
+name = "benchmarks"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[package.metadata.oxidize]
+tier = "apps"
+release_role = "internal"
+facade_role = "none"
+traceability = false
+wasm_target = false
+theory_verified = false
+security_required = false
+
+[[bin]]
+name = "benchmarks"
+path = "src/main.rs"
+bench = false
+
+[dependencies]
+oxidizemath = { path = "../../crates/04_bindings/oxidizemath", features = [
+    "actuarial",
+    "ai",
+    "analytics",
+    "applied",
+    "biology",
+    "climate",
+    "cs",
+    "economics",
+    "engineering",
+    "epidemiology",
+    "finance",
+    "medicine",
+    "or",
+    "physics",
+    "pure_math",
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+criterion = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+iai-callgrind = { workspace = true }
+
+[[bench]]
+name = "engines_criterion"
+path = "benches/engines_criterion.rs"
+harness = false
+
+[[bench]]
+name = "domains_criterion"
+path = "benches/domains_criterion.rs"
+harness = false
+
+[[bench]]
+name = "solvers_callgrind"
+path = "benches/solvers_callgrind.rs"
+harness = false
+
+[lints]
+workspace = true

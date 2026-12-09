@@ -40,6 +40,7 @@ members = [
     "crates/04_bindings/math_explorer",
     "crates/04_bindings/markdown_tests",
     "crates/04_bindings/scientific_verification",
+    "apps/benchmarks",
     "apps/oxidize-cli",
     "apps/math_explorer_gui",
     "apps/unified_verification",
@@ -121,6 +122,9 @@ egui_plot = { path = "crates/04_bindings/egui_plot" }
 version = "0.5.1"
 default-features = false
 features = ["html_reports"]
+
+[workspace.dependencies.iai-callgrind]
+version = "0.16.2"
 
 [profile.dev]
 opt-level = 0

@@ -1,0 +1,14 @@
+{
+  "name": "engine_linalg_lu_2x2",
+  "solver": "linalg_lu",
+  "input": {
+    "matrix": [2.0, 1.0, 5.0, 3.0],
+    "rhs": [3.0, 8.0]
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "dimension": 2,
+    "determinant": 1.0,
+    "solution": [1.0, 1.0]
+  }
+}

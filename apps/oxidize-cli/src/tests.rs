@@ -1,0 +1,213 @@
+//! Unit and integration tests for `oxidize-cli` subcommands, bounds, fixtures, and offline verification.
+
+use crate::cli::{CliCommand, OutputFormat, parse_args};
+use crate::io::{format_solver_output, parse_csv_payload};
+use crate::solvers::{run_solver, solver_catalog};
+use crate::summary_banner;
+use crate::verify::run_offline_verification;
+use oxidize_traceability::traceability::{
+    LeanProofBinding, TraceabilityManifestPayload, TraceabilityReport, VerificationCertificate,
+    sha256_hex,
+};
+use oxidizemath::prelude::TheoryDescribable;
+use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static TEST_SEQ: AtomicU64 = AtomicU64::new(0);
+
+fn fresh_temp_dir(label: &str) -> PathBuf {
+    let seq = TEST_SEQ.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!(
+        "oxidize_cli_test_{}_{}_{}",
+        std::process::id(),
+        seq,
+        label
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create temp test dir");
+    dir
+}
+
+#[test]
+fn test_summary_banner_reports_version_and_catalog_hint() {
+    let text = summary_banner();
+    assert!(text.contains("oxidize-cli v"));
+    assert!(text.contains("--package oxidize-cli"));
+    let tier = oxidizemath::fit::FitModel::Linear.maturity_tier();
+    assert!(text.contains(&format!("tier: {tier:?}")));
+}
+
+#[test]
+fn test_cli_flag_parsing_covers_all_subcommands() {
+    assert_eq!(parse_args(&[]).unwrap(), CliCommand::Banner);
+    assert_eq!(parse_args(&["--help".into()]).unwrap(), CliCommand::Help);
+    assert_eq!(
+        parse_args(&["list-solvers".into(), "--format".into(), "json".into()]).unwrap(),
+        CliCommand::ListSolvers {
+            format: OutputFormat::Json
+        }
+    );
+    assert_eq!(
+        parse_args(&[
+            "run".into(),
+            "--solver".into(),
+            "linalg_lu".into(),
+            "--format".into(),
+            "csv".into(),
+        ])
+        .unwrap(),
+        CliCommand::Run {
+            solver: "linalg_lu".into(),
+            input: None,
+            output: None,
+            format: OutputFormat::Csv,
+        }
+    );
+    assert!(parse_args(&["verify-certificate".into()]).is_err());
+    assert!(parse_args(&["unknown-cmd".into()]).is_err());
+}
+
+#[test]
+fn test_all_six_tier2_engines_execute_and_respect_bounds() {
+    let empty = Value::Object(Map::new());
+    for id in [
+        "linalg_lu",
+        "opt_linear_fit",
+        "diffeq_rk4",
+        "pde_heat_1d",
+        "spectral_fft",
+        "symbolic_poly",
+    ] {
+        let out = run_solver(id, &empty).unwrap_or_else(|e| panic!("engine `{id}` failed: {e}"));
+        assert_eq!(out.solver, id);
+        let json_text = format_solver_output(&out, OutputFormat::Json).unwrap();
+        assert!(json_text.contains(id));
+        let csv_text = format_solver_output(&out, OutputFormat::Csv).unwrap();
+        assert!(csv_text.contains(','));
+    }
+
+    // Bounds enforcement against MAX_GRID_SIZE and MAX_ITERATIONS
+    let too_large = json!({ "grid_size": 5000 });
+    assert!(run_solver("pde_heat_1d", &too_large).is_err());
+    let too_many_steps = json!({ "steps": 99_999 });
+    assert!(run_solver("diffeq_rk4", &too_many_steps).is_err());
+}
+
+#[test]
+fn test_csv_table_input_runs_linear_fit() {
+    let csv = "x,y\n0,1\n1,3\n2,5\n3,7\n";
+    let payload = parse_csv_payload(csv).expect("parse csv points");
+    let out = run_solver("opt_linear_fit", &payload).expect("linear fit from CSV");
+    let r2 = out.metrics["r_squared"].as_f64().unwrap();
+    assert!((r2 - 1.0).abs() < 1e-12);
+}
+
+#[test]
+fn test_solver_catalog_registers_all_engines_and_domains() {
+    let catalog = solver_catalog();
+    assert!(catalog.len() >= 19);
+    assert!(catalog.iter().any(|s| s.id == "linalg_lu" && s.available));
+    assert!(catalog.iter().any(|s| s.id == "cs_isosurface_torus"));
+    assert!(catalog.iter().any(|s| s.id == "or_eoq"));
+}
+
+#[cfg(feature = "cs")]
+#[test]
+fn test_cs_isosurface_emits_wavefront_obj() {
+    let out = run_solver("cs_isosurface_torus", &json!({ "dim": 12 })).expect("torus mesh");
+    let obj = format_solver_output(&out, OutputFormat::Obj).expect("obj mesh text");
+    assert!(obj.contains("v "));
+    assert!(obj.contains("f "));
+}
+
+fn sample_certificate() -> VerificationCertificate {
+    let mut tier_counts = BTreeMap::new();
+    for tier in [
+        "Tier1_Convergence",
+        "Tier2_Properties",
+        "Tier3_Fixtures",
+        "Tier4_Stochastic",
+        "Tier5_Intervals",
+        "Tier6_Formal",
+    ] {
+        tier_counts.insert(tier.to_string(), 5);
+    }
+    let mut interval_bounds = BTreeMap::new();
+    interval_bounds.insert("unit".to_string(), [0.9999999, 1.0000001]);
+    let mut digests = BTreeMap::new();
+    digests.insert("Proof.lean".to_string(), "a".repeat(64));
+    let mut bindings = BTreeMap::new();
+    bindings.insert(
+        "Proof.lean".to_string(),
+        LeanProofBinding {
+            kernel_verified: true,
+            rust_modules: vec!["pure_math".to_string()],
+            theorems: vec!["unit_ok".to_string()],
+        },
+    );
+    VerificationCertificate {
+        native_execution_coverage_pct: 84.5,
+        wasm_path_coverage_pct: 78.0,
+        total_assertion_density: 0.72,
+        verified_modules_density: 0.61,
+        unverified_modules_density: 0.45,
+        total_production_assertion_density: 0.05,
+        verified_production_assertion_density: 0.14,
+        test_assertion_density: 3.4,
+        passed: true,
+        certified_solvers: 55,
+        max_interval_width: 1e-7,
+        tier_counts,
+        interval_bounds,
+        lean4_proof_digests: digests,
+        lean4_proof_bindings: bindings,
+    }
+}
+
+#[test]
+fn test_offline_certificate_manifest_and_sha256sums_verification_in_empty_dir() {
+    let dir = fresh_temp_dir("offline_cert");
+    let cert = sample_certificate();
+    let cert_path = dir.join("Verification_Certificate.json");
+    let cert_json = serde_json::to_string_pretty(&cert).unwrap();
+    fs::write(&cert_path, &cert_json).unwrap();
+
+    let manifest = TraceabilityManifestPayload {
+        report: TraceabilityReport::default(),
+        certificate: Some(cert),
+    };
+    let manifest_path = dir.join("traceability_manifest.json");
+    let manifest_json = serde_json::to_string_pretty(&manifest).unwrap();
+    fs::write(&manifest_path, &manifest_json).unwrap();
+
+    let sums_path = dir.join("SHA256SUMS");
+    let sums_body = format!(
+        "{}  Verification_Certificate.json\n{}  traceability_manifest.json\n",
+        sha256_hex(cert_json.as_bytes()),
+        sha256_hex(manifest_json.as_bytes()),
+    );
+    fs::write(&sums_path, sums_body).unwrap();
+
+    let summary = run_offline_verification(
+        Some(&cert_path),
+        Some(&manifest_path),
+        Some(&sums_path),
+        Some(&dir),
+    )
+    .expect("offline verification must succeed in isolated temp dir");
+    assert_eq!(summary.checked_certificates, 2);
+    assert_eq!(summary.checked_manifest_files, 1);
+    assert_eq!(summary.verified_checksum_files, 2);
+
+    // Tampering with a file must fail SHA-256 verification
+    fs::write(&cert_path, format!("{cert_json}\n ")).unwrap();
+    assert!(
+        run_offline_verification(None, None, Some(&sums_path), Some(&dir)).is_err(),
+        "tampered file must fail SHA256SUMS verification"
+    );
+
+    let _ = fs::remove_dir_all(&dir);
+}

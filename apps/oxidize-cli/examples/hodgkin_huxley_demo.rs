@@ -1,7 +1,9 @@
 //! Example target for hodgkin huxley demo.
+mod common;
 use oxidizemath::biology::neuroscience::HodgkinHuxleyNeuron;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     // Initialize a neuron at resting potential (-65.0 mV)
     let mut neuron = HodgkinHuxleyNeuron::new(-65.0);
     let dt = 0.01; // 0.01 ms time step
@@ -14,4 +16,5 @@ fn main() {
             break;
         }
     }
+    io.finish("hodgkin_huxley_demo", serde_json::json!({ "status": "ok" }));
 }

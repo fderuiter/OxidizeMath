@@ -4,11 +4,13 @@
 //! which is expected to be called in a tight loop.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
 
+mod common;
 use oxidizemath::biology::evolution::HawkDovePopulation;
 use oxidizemath::primitives::UnitInterval;
 use std::time::Instant;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     let smoke = std::env::var("MATH_EXPLORER_SMOKE")
         .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
     let iterations = if smoke { 10_000 } else { 10_000_000 };
@@ -37,4 +39,5 @@ fn main() {
     println!("Final Hawk Frequency: {:.6}", hawk_freq.value());
     println!("Total Time: {:?}", duration);
     println!("Time per iteration: {:?}", duration / iterations as u32);
+    io.finish("bench_evolution", serde_json::json!({ "status": "ok" }));
 }

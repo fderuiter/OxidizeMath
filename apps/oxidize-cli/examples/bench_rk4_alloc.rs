@@ -1,5 +1,6 @@
 //! Example target for bench rk4 alloc.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
+mod common;
 use oxidizemath::pure_math::analysis::ode::{SliceOdeSystem, TiledRungeKutta4};
 use std::time::Instant;
 
@@ -14,6 +15,7 @@ impl SliceOdeSystem for BenchmarkSystem {
 }
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     let smoke = std::env::var("MATH_EXPLORER_SMOKE")
         .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
     let (size, steps) = if smoke {
@@ -39,4 +41,5 @@ fn main() {
 
     let duration = start.elapsed();
     println!("Time for {} steps of size {}: {:?}", steps, size, duration);
+    io.finish("bench_rk4_alloc", serde_json::json!({ "status": "ok" }));
 }
