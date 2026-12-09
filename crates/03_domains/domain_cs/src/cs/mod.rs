@@ -157,15 +157,11 @@ theory_verification!(
         let cw = coding::hamming_secded_encode(0x0A).unwrap();
         let dec = coding::hamming_secded_decode(cw ^ 0x10).unwrap();
         assert_eq!(dec.data, 0x0A);
-        let sat = formal_verification::solve_sat_in_place(
-            2,
-            &[1, 2, -1, 2, 1, -2],
-            &[0, 2, 4, 6],
-            128,
-            &mut [0_i8; 2],
-            &mut scratch,
-        )
-        .unwrap();
+        let cnf =
+            formal_verification::CnfView::try_new(2, &[1, 2, -1, 2, 1, -2], &[0, 2, 4, 6]).unwrap();
+        let sat =
+            formal_verification::solve_sat_in_place(&cnf, 128, &mut [0_i8; 2], None, &mut scratch)
+                .unwrap();
         assert_eq!(sat, formal_verification::SatStatus::Sat);
     }
 );

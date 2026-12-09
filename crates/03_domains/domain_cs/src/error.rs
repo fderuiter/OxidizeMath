@@ -227,22 +227,47 @@ pub enum FormalVerificationError {
     #[error("Index {index} out of bounds (limit {limit})")]
     IndexOutOfBounds {
         /// Offending index.
+        #[diagnostic(record)]
         index: usize,
         /// Exclusive upper bound.
+        #[diagnostic(record)]
         limit: usize,
     },
     /// Invalid solver parameter, empty structure, or mismatched slice length.
     #[error("Invalid formal verification parameter `{name}`: {reason}")]
     InvalidParameter {
         /// Parameter identifier.
+        #[diagnostic(record)]
         name: &'static str,
         /// Diagnostic reason for rejection.
+        #[diagnostic(record)]
+        reason: &'static str,
+    },
+    /// Malformed input structure (e.g. non-monotonic CSR offsets, empty offset table, or invalid literal sentinel).
+    #[error("Invalid formal verification input `{field}`: {reason}")]
+    InvalidInput {
+        /// Offending input field or structure identifier.
+        #[diagnostic(record)]
+        field: &'static str,
+        /// Diagnostic reason for rejection.
+        #[diagnostic(record)]
+        reason: &'static str,
+    },
+    /// Integer arithmetic overflow during difference-logic relaxation or model projection.
+    #[error("Arithmetic overflow in `{operation}`: {reason}")]
+    ArithmeticOverflow {
+        /// Operation that overflowed integer bounds.
+        #[diagnostic(record)]
+        operation: &'static str,
+        /// Diagnostic reason for overflow.
+        #[diagnostic(record)]
         reason: &'static str,
     },
     /// Solver reached its bounded iteration or conflict limit without concluding.
     #[error("Solver reached bounded iteration limit ({max_steps})")]
     BoundExceeded {
         /// Maximum permitted iterations.
+        #[diagnostic(record)]
         max_steps: usize,
     },
     /// Preallocated scratch arena or output slice is too small.
