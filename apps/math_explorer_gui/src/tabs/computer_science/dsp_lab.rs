@@ -460,6 +460,7 @@ inventory::submit! {
         tags: &["stft", "mfcc", "biquad", "butterworth", "fir", "lpc", "dsp"],
         legacy_aliases: &[],
         module_tokens: &["cs"],
+        paper_tokens: &[],
         default_priority: 3,
         build: || Box::new(DspLabTool::default()),
     }

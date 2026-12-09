@@ -460,6 +460,7 @@ inventory::submit! {
         tags: &["kabsch", "umeyama", "icp", "pinhole", "homography", "triangulation", "vision"],
         legacy_aliases: &[],
         module_tokens: &["cs"],
+        paper_tokens: &[],
         default_priority: 7,
         build: || Box::new(VisionRegistrationTool::default()),
     }

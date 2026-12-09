@@ -299,3 +299,109 @@ fn test_playback_transport_registers_frame_commands() {
         .iter()
         .any(|c| c.context == "Simulation Playback" && c.name == "Step Forward"));
 }
+
+#[test]
+fn test_reduced_motion_rising_edge_pauses_running_transport_once() {
+    use crate::app::{theme, MotionPreference};
+
+    clear_test_announcements();
+    let ctx = egui::Context::default();
+    theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Full);
+
+    let mut frame1 = None;
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            frame1 = PlaybackTransport::in_thread("rm_edge", "Wave Sim", true).show(ui);
+        });
+    });
+    assert_eq!(frame1, None);
+
+    clear_test_announcements();
+    theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Reduced);
+    let mut frame2 = None;
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            frame2 = PlaybackTransport::in_thread("rm_edge", "Wave Sim", true).show(ui);
+        });
+    });
+    assert_eq!(frame2, Some(PlaybackAction::Pause));
+    assert!(all_announcements()
+        .iter()
+        .any(|(msg, prio)| msg.contains("Paused Wave Sim") && prio == "polite"));
+
+    let mut frame3 = None;
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            frame3 = PlaybackTransport::in_thread("rm_edge", "Wave Sim", true).show(ui);
+        });
+    });
+    assert_eq!(frame3, None);
+}
+
+#[test]
+fn test_reduced_motion_booted_playing_emits_pause_once_on_frame_one() {
+    use crate::app::{theme, MotionPreference};
+
+    let ctx = egui::Context::default();
+    theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Reduced);
+
+    let mut frame1 = None;
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            frame1 = PlaybackTransport::from_worker_state(
+                "rm_boot",
+                "Boot Sim",
+                SimWorkerState::Running,
+            )
+            .show(ui);
+        });
+    });
+    assert_eq!(frame1, Some(PlaybackAction::Pause));
+
+    let mut frame2 = None;
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            frame2 = PlaybackTransport::from_worker_state(
+                "rm_boot",
+                "Boot Sim",
+                SimWorkerState::Running,
+            )
+            .show(ui);
+        });
+    });
+    assert_eq!(frame2, None);
+}
+
+#[test]
+fn test_explicit_play_under_reduced_motion_does_not_repause() {
+    use crate::app::{theme, MotionPreference};
+
+    let ctx = egui::Context::default();
+    theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Reduced);
+
+    let mut paused_on_boot = None;
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            paused_on_boot = PlaybackTransport::in_thread("rm_resume", "Resume Sim", true).show(ui);
+        });
+    });
+    assert_eq!(paused_on_boot, Some(PlaybackAction::Pause));
+
+    let mut resumed = None;
+    let _ = ctx.run(key_input(egui::Key::Space), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            resumed = PlaybackTransport::in_thread("rm_resume", "Resume Sim", false).show(ui);
+        });
+    });
+    assert_eq!(resumed, Some(PlaybackAction::Play));
+
+    for _ in 0..2 {
+        let mut next = None;
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                next = PlaybackTransport::in_thread("rm_resume", "Resume Sim", true).show(ui);
+            });
+        });
+        assert_eq!(next, None);
+    }
+}

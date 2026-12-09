@@ -34,7 +34,6 @@ pub struct TurbulenceTool {
     // Visualization State
     pub(crate) time: f64,
     pub(crate) paused: bool,
-    last_reduced_motion: bool,
 }
 
 const TURBULENCE_STEP_DT: f64 = 0.05;
@@ -49,7 +48,6 @@ impl Default for TurbulenceTool {
             geometry: Geometry::Pipe,
             time: 0.0,
             paused: false,
-            last_reduced_motion: false,
         }
     }
 }
@@ -155,11 +153,6 @@ impl InteractiveTool for TurbulenceTool {
     #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let ctx = &ui.ctx().clone();
-        let reduced_motion = crate::app::theme::is_reduced_motion_active(ctx);
-        if reduced_motion && !self.last_reduced_motion {
-            self.paused = true;
-        }
-        self.last_reduced_motion = reduced_motion;
 
         let mut reynolds_number = 0.0;
 

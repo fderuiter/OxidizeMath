@@ -7,6 +7,16 @@ use crate::async_sim::TimelineMetadata;
 use crate::framework::InputMode;
 use eframe::egui;
 
+pub(super) fn detect_reduced_motion_edge(ctx: &egui::Context, base_id: egui::Id) -> bool {
+    let active = crate::app::theme::is_reduced_motion_active(ctx);
+    let key = base_id.with("last_reduced_motion");
+    let prev = ctx.data(|d| d.get_temp::<bool>(key).unwrap_or(false));
+    ctx.data_mut(|d| {
+        d.insert_temp(key, active);
+    });
+    active && !prev
+}
+
 pub(super) fn register_shortcut_metadata(
     ctx: &egui::Context,
     can_toggle: bool,
