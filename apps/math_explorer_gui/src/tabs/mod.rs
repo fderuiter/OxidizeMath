@@ -66,6 +66,7 @@ pub mod optics_waves;
 pub mod optimization;
 #[cfg(all(feature = "applied", feature = "economics"))]
 pub mod paradox_lab;
+pub mod probability_bayesian;
 #[cfg(feature = "physics")]
 pub mod quantum;
 #[cfg(feature = "physics")]
