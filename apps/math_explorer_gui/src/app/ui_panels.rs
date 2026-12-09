@@ -156,6 +156,7 @@ pub fn render_help_window_with_preferences(
     motion_preference: &mut MotionPreference,
 ) {
     crate::ModalLifecycle::new(egui::Id::new("keyboard_shortcuts_modal"))
+        .accessible_name("Keyboard Shortcuts")
         .default_width(500.0)
         .max_width(540.0)
         .max_height(580.0)

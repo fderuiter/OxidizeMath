@@ -449,10 +449,10 @@ impl eframe::App for MathExplorerApp {
         self.render_top_chrome_and_viewports(ctx, frame);
 
         ui_panels::render_help_window_for_app(self, ctx);
-        let pop = &mut self.chrome.show_accessibility_popover;
-        crate::accessibility::popover::render_accessibility_popover(ctx, pop);
         self.render_global_starter_gallery(ctx);
         self.apply_command_palette_selection(ctx);
+        let pop = &mut self.chrome.show_accessibility_popover;
+        crate::accessibility::popover::render_accessibility_popover(ctx, pop);
         self.sync_viewport_visibility();
         crate::accessibility::sync_context_live_messages(ctx, false);
         crate::accessibility::emit_live_region_accesskit_nodes(ctx);

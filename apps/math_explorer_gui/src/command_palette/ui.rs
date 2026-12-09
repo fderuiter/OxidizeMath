@@ -310,6 +310,7 @@ impl CommandPalette {
         let mut open = self.is_open;
 
         crate::ModalLifecycle::new(modal_id)
+            .accessible_name("Command Palette")
             .backdrop_color(egui::Color32::from_black_alpha(150))
             .default_width(560.0)
             .max_width(560.0)

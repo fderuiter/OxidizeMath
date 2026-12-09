@@ -4,6 +4,36 @@
 use crate::accessibility::{announce_live_status, speech, with_live_region, AccessibleHoverText};
 use eframe::egui;
 
+#[derive(Clone, Default)]
+struct PopoverFocusState {
+    was_open: bool,
+    prior_focus: Option<egui::Id>,
+    pending_trigger: Option<egui::Id>,
+}
+
+fn popover_focus_state_id() -> egui::Id {
+    egui::Id::new("accessibility_speech_popover_focus_state")
+}
+
+fn dismiss_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool, state_id: egui::Id) {
+    *show_popover = false;
+    let restore_id = ctx.data_mut(|d| {
+        let mut state = d
+            .get_temp::<PopoverFocusState>(state_id)
+            .unwrap_or_default();
+        state.was_open = false;
+        state.pending_trigger = None;
+        let prior = state.prior_focus.take();
+        d.insert_temp(state_id, state);
+        prior
+    });
+    if let Some(prev_id) = restore_id {
+        ctx.memory_mut(|m| m.request_focus(prev_id));
+    }
+    announce_live_status(ctx, "Accessibility and speech controls closed");
+    ctx.request_repaint();
+}
+
 /// Renders the `Accessibility` button in the persistent domain switcher bar.
 pub fn render_domain_bar_accessibility_button(
     ui: &mut egui::Ui,
@@ -24,6 +54,16 @@ pub fn render_domain_bar_accessibility_button(
         .accessible_hover_text("Open Accessibility & Speech controls");
     if resp.clicked() {
         *show_popover = !*show_popover;
+        if *show_popover {
+            ctx.data_mut(|d| {
+                let state_id = popover_focus_state_id();
+                let mut state = d
+                    .get_temp::<PopoverFocusState>(state_id)
+                    .unwrap_or_default();
+                state.pending_trigger = Some(resp.id);
+                d.insert_temp(state_id, state);
+            });
+        }
         let msg = if *show_popover {
             "Accessibility and speech controls opened"
         } else {
@@ -53,20 +93,63 @@ pub fn render_menu_bar_accessibility_button(
     });
 }
 
+fn restore_closed_popover_focus(ctx: &egui::Context, state_id: egui::Id) {
+    let restore_id = ctx.data_mut(|d| {
+        let mut state = d
+            .get_temp::<PopoverFocusState>(state_id)
+            .unwrap_or_default();
+        if !state.was_open {
+            return None;
+        }
+        state.was_open = false;
+        state.pending_trigger = None;
+        let prior = state.prior_focus.take();
+        d.insert_temp(state_id, state);
+        prior
+    });
+    if let Some(prev_id) = restore_id {
+        if ctx.memory(|m| m.focused().is_none()) {
+            ctx.memory_mut(|m| m.request_focus(prev_id));
+        }
+    }
+}
+
+fn record_open_popover_focus(ctx: &egui::Context, state_id: egui::Id) {
+    let current_focus = ctx.memory(|m| m.focused());
+    ctx.data_mut(|d| {
+        let mut state = d
+            .get_temp::<PopoverFocusState>(state_id)
+            .unwrap_or_default();
+        if !state.was_open {
+            state.was_open = true;
+            state.prior_focus = state.pending_trigger.take().or(current_focus);
+            d.insert_temp(state_id, state);
+        }
+    });
+}
+
 /// Renders the floating `Accessibility & Speech` popover anchored at top-right when open.
 pub fn render_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool) {
+    let state_id = popover_focus_state_id();
     if !*show_popover {
+        restore_closed_popover_focus(ctx, state_id);
         return;
     }
-    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-        *show_popover = false;
-        announce_live_status(ctx, "Accessibility and speech controls closed");
+
+    record_open_popover_focus(ctx, state_id);
+
+    let can_escape =
+        egui_plot::active_top_modal_layer(ctx).is_none() && !egui::Popup::is_any_open(ctx);
+    if can_escape && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+        dismiss_accessibility_popover(ctx, show_popover, state_id);
         return;
     }
 
     let screen = ctx.content_rect();
     let anchor = egui::pos2((screen.max.x - 324.0).max(12.0), screen.min.y + 72.0);
-    egui::Area::new(egui::Id::new("accessibility_speech_popover"))
+    let popover_id = egui::Id::new("accessibility_speech_popover");
+    let mut close_clicked = false;
+    egui::Area::new(popover_id)
         .order(egui::Order::Foreground)
         .fixed_pos(anchor)
         .show(ctx, |ui| {
@@ -75,17 +158,41 @@ pub fn render_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool
                 .corner_radius(egui::CornerRadius::same(8));
             frame.show(ui, |ui| {
                 ui.set_width(296.0);
-                render_accessibility_popover_contents(ui, ctx);
+                render_popover_contents_inner(ui, ctx, Some(&mut close_clicked));
             });
         });
+    ctx.accesskit_node_builder(popover_id, |builder| {
+        builder.set_role(egui::accesskit::Role::Dialog);
+        builder.set_label("Accessibility & Speech");
+    });
+    if close_clicked {
+        dismiss_accessibility_popover(ctx, show_popover, state_id);
+    }
 }
 
 /// Renders the core `Accessibility & Speech` controls inside a menu or floating popover.
 pub fn render_accessibility_popover_contents(ui: &mut egui::Ui, ctx: &egui::Context) {
+    render_popover_contents_inner(ui, ctx, None);
+}
+
+fn render_popover_contents_inner(
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    close_requested: Option<&mut bool>,
+) {
     let audio_state = crate::audio::snapshot_ui_state();
     ui.horizontal(|ui| {
         ui.label(egui::RichText::new("Accessibility & Speech").strong());
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if let Some(close_flag) = close_requested {
+                if ui
+                    .button("Close")
+                    .accessible_hover_text("Close Accessibility & Speech controls")
+                    .clicked()
+                {
+                    *close_flag = true;
+                }
+            }
             ui.label(egui::RichText::new("ARIA Live").monospace().small().weak());
         });
     });
