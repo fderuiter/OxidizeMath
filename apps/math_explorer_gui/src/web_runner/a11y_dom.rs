@@ -5,16 +5,17 @@ use crate::accessibility::speech;
 use crate::accessibility::tree_adapter::{
     AccessKitTreeAdapter, DomPatch, DomRoleMapping, ProjectedNode,
 };
-use eframe::egui::accesskit::{NodeId, Rect, TreeUpdate};
+use eframe::egui::accesskit::{NodeId, TreeUpdate};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    Document, Element, HtmlCanvasElement, HtmlElement, HtmlInputElement, HtmlTextAreaElement,
-    ShadowRoot, ShadowRootInit, ShadowRootMode,
+    Document, Element, HtmlCanvasElement, HtmlElement, HtmlInputElement, ShadowRoot,
+    ShadowRootInit, ShadowRootMode,
 };
 
+use super::a11y_dom_attrs::sync_element_attributes;
 use super::a11y_dom_events::{bind_shadow_action_listeners, DATA_AK_ID};
 use super::events::ListenerHandle;
 use super::RunnerCore;
@@ -31,6 +32,7 @@ pub(crate) struct ShadowDomA11yAdapter {
     adapter: AccessKitTreeAdapter,
     nodes: HashMap<NodeId, Element>,
     suppress_focus_echo: Rc<Cell<bool>>,
+    is_composing: Rc<Cell<bool>>,
     listeners: Vec<ListenerHandle>,
     zoom_factor: f32,
 }
@@ -48,7 +50,9 @@ impl ShadowDomA11yAdapter {
         let shadow_root = ensure_shadow_root(&document, canvas)?;
         let tree_root = ensure_tree_root(&document, &shadow_root)?;
         let suppress_focus_echo = Rc::new(Cell::new(false));
-        let listeners = bind_shadow_action_listeners(&tree_root, core, &suppress_focus_echo)?;
+        let is_composing = Rc::new(Cell::new(false));
+        let listeners =
+            bind_shadow_action_listeners(&tree_root, core, &suppress_focus_echo, &is_composing)?;
 
         Ok(Self {
             document,
@@ -58,6 +62,7 @@ impl ShadowDomA11yAdapter {
             adapter: AccessKitTreeAdapter::new(true),
             nodes: HashMap::new(),
             suppress_focus_echo,
+            is_composing,
             listeners,
             zoom_factor: 1.0,
         })
@@ -99,6 +104,7 @@ impl ShadowDomA11yAdapter {
 
     /// Unsubscribes delegated listeners and clears projected Shadow DOM nodes.
     pub(crate) fn destroy(&mut self) {
+        self.is_composing.set(false);
         for handle in self.listeners.drain(..) {
             handle.unsubscribe();
         }
@@ -161,7 +167,15 @@ impl ShadowDomA11yAdapter {
         } else {
             1.0
         };
-        sync_element_attributes(&el, projected, (rect.left(), rect.top()), zoom);
+        let is_composing_active =
+            self.is_composing.get() && self.shadow_active_element().as_ref() == Some(&el);
+        sync_element_attributes(
+            &el,
+            projected,
+            (rect.left(), rect.top()),
+            zoom,
+            is_composing_active,
+        );
 
         let parent = projected
             .parent_id
@@ -202,6 +216,10 @@ fn element_matches_mapping(el: &Element, mapping: DomRoleMapping) -> bool {
 }
 
 fn is_focusable_element(el: &Element) -> bool {
+    if el.has_attribute("disabled") || el.get_attribute("aria-disabled").as_deref() == Some("true")
+    {
+        return false;
+    }
     if el.has_attribute("tabindex") {
         return true;
     }
@@ -280,155 +298,4 @@ fn create_projected_element(doc: &Document, node: &ProjectedNode) -> Result<Elem
         el.set_attribute("role", role)?;
     }
     Ok(el)
-}
-
-fn sync_element_attributes(
-    el: &Element,
-    node: &ProjectedNode,
-    canvas_origin: (f64, f64),
-    zoom: f64,
-) {
-    set_or_remove_attr(el, "role", node.mapping.aria_role);
-    set_or_remove_attr(
-        el,
-        "aria-label",
-        (!node.label.is_empty()).then_some(node.label.as_str()),
-    );
-    set_or_remove_attr(el, "aria-checked", node.checked);
-    set_or_remove_attr(
-        el,
-        "aria-selected",
-        node.selected.map(|b| if b { "true" } else { "false" }),
-    );
-    set_or_remove_attr(el, "aria-orientation", node.orientation);
-    set_or_remove_attr(
-        el,
-        "aria-expanded",
-        node.expanded.map(|b| if b { "true" } else { "false" }),
-    );
-    set_or_remove_attr(el, "aria-disabled", node.disabled.then_some("true"));
-    set_or_remove_attr(el, "aria-hidden", node.hidden.then_some("true"));
-    set_or_remove_attr(el, "aria-live", node.aria_live);
-    set_or_remove_attr(el, "aria-atomic", node.aria_atomic.then_some("true"));
-    set_or_remove_attr(el, "tabindex", node.focusable.then_some("0"));
-
-    sync_toggle_state(el, node);
-    sync_numeric_and_text_value(el, node);
-    sync_element_bounds(el, node.bounds, canvas_origin, zoom);
-}
-
-fn sync_toggle_state(el: &Element, node: &ProjectedNode) {
-    if !matches!(node.mapping.input_type, Some("checkbox" | "radio")) {
-        return;
-    }
-    let Ok(input) = el.clone().dyn_into::<HtmlInputElement>() else {
-        return;
-    };
-    match node.checked {
-        Some("true") => {
-            input.set_checked(true);
-            input.set_indeterminate(false);
-        }
-        Some("false") => {
-            input.set_checked(false);
-            input.set_indeterminate(false);
-        }
-        Some("mixed") => {
-            input.set_checked(false);
-            input.set_indeterminate(true);
-        }
-        _ => {
-            input.set_indeterminate(false);
-        }
-    }
-}
-
-fn sync_numeric_and_text_value(el: &Element, node: &ProjectedNode) {
-    set_or_remove_attr(el, "aria-valuetext", node.value.as_deref());
-    if let Some(val) = &node.value {
-        if node.mapping.tag == "span" {
-            el.set_text_content(Some(val));
-        }
-    } else if node.mapping.tag == "button" && !node.label.is_empty() {
-        el.set_text_content(Some(&node.label));
-    }
-
-    if let Some(num) = node.numeric_value {
-        let s = num.to_string();
-        let _ = el.set_attribute("aria-valuenow", &s);
-        if let Ok(input) = el.clone().dyn_into::<HtmlInputElement>() {
-            if input.value() != s {
-                input.set_value(&s);
-            }
-        }
-    } else if let Some(val) = &node.value {
-        sync_text_control_value(el, node, val);
-    }
-
-    if let Some(min) = node.min_numeric_value {
-        let s = min.to_string();
-        let _ = el.set_attribute("aria-valuemin", &s);
-        let _ = el.set_attribute("min", &s);
-    }
-    if let Some(max) = node.max_numeric_value {
-        let s = max.to_string();
-        let _ = el.set_attribute("aria-valuemax", &s);
-        let _ = el.set_attribute("max", &s);
-    }
-    if let Some(step) = node.numeric_value_step {
-        let _ = el.set_attribute("step", &step.to_string());
-    }
-}
-
-fn sync_text_control_value(el: &Element, node: &ProjectedNode, val: &str) {
-    if node.mapping.tag == "textarea" {
-        if let Ok(textarea) = el.clone().dyn_into::<HtmlTextAreaElement>() {
-            if textarea.value() != val {
-                textarea.set_value(val);
-            }
-        }
-    } else if node.mapping.tag == "input"
-        && !matches!(node.mapping.input_type, Some("checkbox" | "radio"))
-    {
-        if let Ok(input) = el.clone().dyn_into::<HtmlInputElement>() {
-            if input.value() != val {
-                input.set_value(val);
-            }
-        }
-    }
-}
-
-fn sync_element_bounds(el: &Element, bounds: Option<Rect>, canvas_origin: (f64, f64), zoom: f64) {
-    let Ok(html_el) = el.clone().dyn_into::<HtmlElement>() else {
-        return;
-    };
-    let style = html_el.style();
-    if let Some(rect) = bounds {
-        let left = canvas_origin.0 + rect.x0 * zoom;
-        let top = canvas_origin.1 + rect.y0 * zoom;
-        let width = (rect.x1 - rect.x0).max(0.0) * zoom;
-        let height = (rect.y1 - rect.y0).max(0.0) * zoom;
-        let _ = style.set_property("position", "fixed");
-        let _ = style.set_property("left", &format!("{left:.1}px"));
-        let _ = style.set_property("top", &format!("{top:.1}px"));
-        let _ = style.set_property("width", &format!("{width:.1}px"));
-        let _ = style.set_property("height", &format!("{height:.1}px"));
-    } else {
-        let _ = style.remove_property("position");
-        let _ = style.remove_property("left");
-        let _ = style.remove_property("top");
-        let _ = style.remove_property("width");
-        let _ = style.remove_property("height");
-    }
-}
-
-fn set_or_remove_attr(el: &Element, name: &str, value: Option<&str>) {
-    match value {
-        Some(v) => {
-            let _ = el.set_attribute(name, v);
-        }
-        None => {
-            let _ = el.remove_attribute(name);
-        }
-    }
 }

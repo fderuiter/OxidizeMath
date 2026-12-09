@@ -8,7 +8,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    Element, EventTarget, FocusEvent, HtmlInputElement, HtmlTextAreaElement, KeyboardEvent,
+    CompositionEvent, Element, EventTarget, FocusEvent, HtmlInputElement, HtmlTextAreaElement,
+    InputEvent, KeyboardEvent,
 };
 
 use super::events::{add_listener, ListenerHandle};
@@ -206,12 +207,87 @@ fn forward_host_key(
     runner.request_repaint();
 }
 
+fn is_shadow_text_event(event: &web_sys::Event) -> bool {
+    event
+        .target()
+        .and_then(|t| t.dyn_into::<Element>().ok())
+        .is_some_and(|el| parse_element_node_id(&el).is_some() && is_text_entry_control(&el))
+}
+
+fn bind_shadow_composition_listeners(
+    target: &EventTarget,
+    core: &Rc<RefCell<Option<RunnerCore>>>,
+    is_composing: &Rc<Cell<bool>>,
+    handles: &mut Vec<ListenerHandle>,
+) -> Result<(), JsValue> {
+    let core_cs = Rc::clone(core);
+    let composing_cs = Rc::clone(is_composing);
+    handles.push(add_listener(
+        target,
+        "compositionstart",
+        move |ev: CompositionEvent| {
+            if !is_shadow_text_event(ev.as_ref()) {
+                return;
+            }
+            composing_cs.set(true);
+            super::push_event_and_repaint(&core_cs, egui::Event::Ime(egui::ImeEvent::Enabled));
+        },
+    )?);
+
+    let core_cu = Rc::clone(core);
+    let composing_cu = Rc::clone(is_composing);
+    handles.push(add_listener(
+        target,
+        "compositionupdate",
+        move |ev: CompositionEvent| {
+            if !is_shadow_text_event(ev.as_ref()) {
+                return;
+            }
+            composing_cu.set(true);
+            if let Some(text) = ev.data() {
+                super::push_event_and_repaint(
+                    &core_cu,
+                    egui::Event::Ime(egui::ImeEvent::Preedit(text)),
+                );
+            }
+        },
+    )?);
+
+    let core_ce = Rc::clone(core);
+    let composing_ce = Rc::clone(is_composing);
+    handles.push(add_listener(
+        target,
+        "compositionend",
+        move |ev: CompositionEvent| {
+            if !is_shadow_text_event(ev.as_ref()) {
+                return;
+            }
+            composing_ce.set(false);
+            if let Some(text) = ev.data() {
+                super::push_event_and_repaint(
+                    &core_ce,
+                    egui::Event::Ime(egui::ImeEvent::Commit(text)),
+                );
+            }
+        },
+    )?);
+    Ok(())
+}
+
 fn bind_shadow_input_listener(
     target: &EventTarget,
     core: &Rc<RefCell<Option<RunnerCore>>>,
+    is_composing: &Rc<Cell<bool>>,
 ) -> Result<ListenerHandle, JsValue> {
     let core_input = Rc::clone(core);
+    let composing = Rc::clone(is_composing);
     add_listener(target, "input", move |ev: web_sys::Event| {
+        let ev_is_composing = ev
+            .dyn_ref::<InputEvent>()
+            .is_some_and(InputEvent::is_composing);
+        if composing.get() || ev_is_composing {
+            return;
+        }
         let Some(id) = parse_target_node_id(&ev) else {
             return;
         };
@@ -244,9 +320,10 @@ pub(super) fn bind_shadow_action_listeners(
     tree_root: &Element,
     core: &Rc<RefCell<Option<RunnerCore>>>,
     suppress_focus_echo: &Rc<Cell<bool>>,
+    is_composing: &Rc<Cell<bool>>,
 ) -> Result<Vec<ListenerHandle>, JsValue> {
     let target: EventTarget = tree_root.clone().into();
-    let mut handles = Vec::with_capacity(3);
+    let mut handles = Vec::with_capacity(6);
 
     let core_focus = Rc::clone(core);
     let suppress = Rc::clone(suppress_focus_echo);
@@ -275,7 +352,8 @@ pub(super) fn bind_shadow_action_listeners(
         },
     )?);
 
-    handles.push(bind_shadow_input_listener(&target, core)?);
+    handles.push(bind_shadow_input_listener(&target, core, is_composing)?);
+    bind_shadow_composition_listeners(&target, core, is_composing, &mut handles)?;
     Ok(handles)
 }
 
