@@ -3,8 +3,39 @@
 //! for [`DenseMatrix`] and [`DenseVector`].
 
 use super::{DenseMatrix, DenseVector};
-use crate::linalg_error::LinalgError;
+use crate::linalg_error::{LinalgError, mat_idx};
 use crate::traits::{RealField, Ring};
+use alloc::vec::Vec;
+
+impl<T: Clone> DenseMatrix<T> {
+    /// Fallibly extracts column `c` as a [`DenseVector`], returning
+    /// [`LinalgError::DimensionMismatch`] when `c >= self.ncols()`.
+    #[inline]
+    pub fn try_column_vec(&self, c: usize) -> Result<DenseVector<T>, LinalgError> {
+        if c >= self.ncols() {
+            return Err(LinalgError::DimensionMismatch);
+        }
+        let slice = self.as_slice();
+        let mut out = Vec::with_capacity(self.nrows());
+        for r in 0..self.nrows() {
+            out.push(slice[mat_idx(r, c, self.ncols())].clone());
+        }
+        Ok(DenseVector::from_vec(out))
+    }
+
+    /// Fallibly extracts row `r` as a [`DenseVector`], returning
+    /// [`LinalgError::DimensionMismatch`] when `r >= self.nrows()`.
+    #[inline]
+    pub fn try_row_vec(&self, r: usize) -> Result<DenseVector<T>, LinalgError> {
+        if r >= self.nrows() {
+            return Err(LinalgError::DimensionMismatch);
+        }
+        let start = mat_idx(r, 0, self.ncols());
+        Ok(DenseVector::from_slice(
+            &self.as_slice()[start..start + self.ncols()],
+        ))
+    }
+}
 
 impl<T: Copy> DenseMatrix<T> {
     /// Overwrites every entry of the matrix with `val`.
@@ -79,6 +110,46 @@ impl<T: Copy> DenseVector<T> {
 }
 
 impl<T: Ring + Copy> DenseMatrix<T> {
+    /// Fallibly computes the component-wise (Hadamard) product, returning
+    /// [`LinalgError::DimensionMismatch`] when shapes differ.
+    #[inline]
+    pub fn try_component_mul(&self, rhs: &Self) -> Result<Self, LinalgError> {
+        if self.shape() != rhs.shape() {
+            return Err(LinalgError::DimensionMismatch);
+        }
+        let data = self
+            .as_slice()
+            .iter()
+            .zip(rhs.as_slice())
+            .map(|(&a, &b)| a * b)
+            .collect();
+        Self::try_from_row_vec(self.nrows(), self.ncols(), data)
+    }
+
+    /// Fallibly writes $y = A x$ into `out` in-place, returning
+    /// [`LinalgError::DimensionMismatch`] when operand dimensions do not match.
+    #[inline]
+    pub fn try_mul_to(
+        &self,
+        x: &DenseVector<T>,
+        out: &mut DenseVector<T>,
+    ) -> Result<(), LinalgError> {
+        if self.ncols() != x.len() || self.nrows() != out.len() {
+            return Err(LinalgError::DimensionMismatch);
+        }
+        let a = self.as_slice();
+        let xs = x.as_slice();
+        let ys = out.as_mut_slice();
+        for (i, slot) in ys.iter_mut().enumerate() {
+            let mut sum = T::zero();
+            for (j, &xj) in xs.iter().enumerate() {
+                sum += a[mat_idx(i, j, self.ncols())] * xj;
+            }
+            *slot = sum;
+        }
+        Ok(())
+    }
+
     /// Fallibly computes the dot product of row `row` with `rhs`.
     #[inline]
     pub fn try_row_dot(&self, row: usize, rhs: &DenseVector<T>) -> Result<T, LinalgError> {

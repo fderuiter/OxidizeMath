@@ -54,7 +54,10 @@ fn compile_expect_err(name: &str, source: &str) -> String {
         .arg(work_dir.join("out.rmeta"))
         .arg("-L")
         .arg(format!("dependency={}", deps_dir.display()))
-        .arg(format!("--extern=math_diagnostics_derive={}", derive_lib.display()))
+        .arg(format!(
+            "--extern=math_diagnostics_derive={}",
+            derive_lib.display()
+        ))
         .arg(&src_path)
         .output()
         .expect("invoke rustc");

@@ -1,4 +1,5 @@
 use super::*;
+use crate::LinalgError;
 use alloc::vec;
 
 #[test]
@@ -211,4 +212,42 @@ fn test_dense_matrix_serde_rejects_invalid_payloads() {
 
     let overflow = alloc::format!(r#"{{"data":[],"nrows":{},"ncols":2}}"#, usize::MAX);
     assert!(serde_json::from_str::<DenseMatrix<f64>>(&overflow).is_err());
+}
+
+#[test]
+fn test_dense_try_companions_ok_and_err() {
+    let a = DenseMatrix::from_row_slice(2, 3, &[1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    let b = DenseMatrix::from_row_slice(2, 3, &[2.0_f64, 3.0, 4.0, 5.0, 6.0, 7.0]);
+    let wrong = DenseMatrix::from_row_slice(2, 2, &[1.0_f64; 4]);
+
+    assert_eq!(a.try_column_vec(1).unwrap().as_slice(), &[2.0, 5.0]);
+    assert_eq!(a.try_column_vec(3), Err(LinalgError::DimensionMismatch));
+
+    assert_eq!(a.try_row_vec(1).unwrap().as_slice(), &[4.0, 5.0, 6.0]);
+    assert_eq!(a.try_row_vec(2), Err(LinalgError::DimensionMismatch));
+
+    let hadamard = a.try_component_mul(&b).unwrap();
+    assert_eq!(hadamard.as_slice(), &[2.0, 6.0, 12.0, 20.0, 30.0, 42.0]);
+    assert_eq!(
+        a.try_component_mul(&wrong),
+        Err(LinalgError::DimensionMismatch)
+    );
+
+    let x = DenseVector::from_slice(&[1.0_f64, 2.0, 3.0]);
+    let mut out = DenseVector::zeros(2);
+    a.try_mul_to(&x, &mut out).unwrap();
+    assert_eq!(out.as_slice(), &[14.0, 32.0]);
+    let mut bad_out = DenseVector::zeros(3);
+    assert_eq!(
+        a.try_mul_to(&x, &mut bad_out),
+        Err(LinalgError::DimensionMismatch)
+    );
+
+    let v1 = DenseVector::from_slice(&[2.0_f64, 4.0]);
+    let v2 = DenseVector::from_slice(&[3.0_f64, 5.0]);
+    assert_eq!(v1.try_component_mul(&v2).unwrap().as_slice(), &[6.0, 20.0]);
+    assert_eq!(
+        v1.try_component_mul(&x),
+        Err(LinalgError::DimensionMismatch)
+    );
 }

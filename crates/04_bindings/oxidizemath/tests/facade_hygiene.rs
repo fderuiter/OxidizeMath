@@ -257,8 +257,16 @@ mod native {
             .find(|(_, _, role)| role == "facade")
             .map(|(dir, _, _)| dir)
             .expect("primary facade crate");
-        let facade_error_src =
+        let mut facade_error_src =
             fs::read_to_string(facade_dir.join("src/error.rs")).expect("facade error.rs");
+        let mut shard_files = Vec::new();
+        collect_files(&facade_dir.join("src/error"), "rs", &mut shard_files);
+        for shard in shard_files {
+            if let Ok(text) = fs::read_to_string(shard) {
+                facade_error_src.push('\n');
+                facade_error_src.push_str(&text);
+            }
+        }
 
         let mut crate_enums = BTreeSet::new();
         for (dir, _, role) in &members {

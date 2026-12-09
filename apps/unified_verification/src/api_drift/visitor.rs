@@ -488,11 +488,11 @@ impl<'ast> Visit<'ast> for ApiVisitor {
     }
 
     fn visit_item_macro(&mut self, i: &'ast syn::ItemMacro) {
-        if i.mac.path.is_ident("define_facade_error")
-            && !has_cfg_test(&i.attrs)
-            && self.active_allows("Error")
+        if !has_cfg_test(&i.attrs)
+            && let Some(ident) = super::umbrella_contracts::macro_defined_enum_ident(i)
+            && self.active_allows(&ident)
         {
-            self.push_item("pub enum Error".to_string(), &i.attrs, None);
+            self.push_item(format!("pub enum {ident}"), &i.attrs, None);
         }
     }
 }
