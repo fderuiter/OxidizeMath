@@ -176,7 +176,7 @@ impl WorkspaceSessionManager {
     }
 
     /// Serializes a compact `WorkspaceEnvelope` (including undo/redo stacks) for `eframe::Storage`.
-    #[cfg(test)]
+    #[cfg(all(test, feature = "physics"))]
     pub fn create_compact_envelope(&self, app_state: AppState) -> String {
         let envelope = self.build_envelope_struct(app_state);
         serde_json::to_string(&envelope).unwrap_or_default()

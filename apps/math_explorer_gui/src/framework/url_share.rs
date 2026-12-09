@@ -452,5 +452,22 @@ pub(super) fn lookup_saved_tool_state<'a>(
         })
 }
 
+#[cfg(all(
+    test,
+    feature = "ai",
+    feature = "applied",
+    feature = "biology",
+    feature = "climate",
+    feature = "engineering",
+    feature = "epidemiology",
+    feature = "physics",
+    feature = "pure_math"
+))]
+impl super::SimulationFramework {
+    pub(crate) fn copy_active_share_link(&mut self, ctx: &eframe::egui::Context) {
+        copy_active_share_link(self, ctx);
+    }
+}
+
 #[path = "url_share/hydrate.rs"]
 pub(super) mod hydrate;

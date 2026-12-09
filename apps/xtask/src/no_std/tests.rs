@@ -305,9 +305,7 @@ fn toolchain_gates_and_ci_preflight_include_bare_metal_no_std_gate() {
         .expect("read .github/workflows/ci.yml")
         .replace("\r\n", "\n");
     let preflight_start = ci_yaml.find("  pre-flight:\n").expect("pre-flight job");
-    let build_start = ci_yaml
-        .find("  build-and-test:\n")
-        .expect("build-and-test job");
+    let build_start = ci_yaml.find("  build-native:\n").expect("build-native job");
     let preflight_block = &ci_yaml[preflight_start..build_start];
     assert!(
         preflight_block.contains("targets: thumbv7em-none-eabihf"),

@@ -203,7 +203,7 @@ fn assert_rust_toolchain_pin_parity(root: &Path, ci_yaml: &Value) {
     let jobs = ci_yaml["jobs"]
         .as_object()
         .expect("ci.yml must define jobs");
-    let mut toolchain_step_count = 0usize;
+    let mut setup_env_count = 0usize;
     for (job_name, job_val) in jobs {
         let Some(steps) = job_val.get("steps").and_then(Value::as_array) else {
             continue;
@@ -212,51 +212,43 @@ fn assert_rust_toolchain_pin_parity(root: &Path, ci_yaml: &Value) {
             let Some(uses) = step.get("uses").and_then(Value::as_str) else {
                 continue;
             };
-            if uses.starts_with("dtolnay/rust-toolchain@") {
-                toolchain_step_count += 1;
-                assert_eq!(
-                    uses, "dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec",
-                    "dtolnay/rust-toolchain must retain its 40-char SHA pin in job '{job_name}'"
-                );
-                assert_eq!(
-                    step["with"]["toolchain"].as_str(),
-                    Some(channel),
-                    "job '{job_name}' dtolnay/rust-toolchain must pin toolchain '{channel}'"
-                );
+            assert!(
+                !uses.starts_with("dtolnay/rust-toolchain@"),
+                "job '{job_name}' must use ./.github/actions/setup-rust-env"
+            );
+            if uses == "./.github/actions/setup-rust-env" {
+                setup_env_count += 1;
             }
         }
     }
-    assert_eq!(
-        toolchain_step_count, 8,
-        "Expected eight dtolnay/rust-toolchain steps across ci.yml Rust jobs"
-    );
+    assert_eq!(setup_env_count, 9, "Expected nine setup-rust-env steps");
 }
 
-fn find_job_cargo_cache_step<'a>(ci_yaml: &'a Value, job: &str) -> &'a Value {
+fn find_job_setup_rust_step<'a>(ci_yaml: &'a Value, job: &str) -> &'a Value {
     ci_yaml["jobs"][job]["steps"]
         .as_array()
         .unwrap_or_else(|| panic!("{job} must define steps"))
         .iter()
-        .find(|s| s.get("uses").and_then(Value::as_str) == Some("./.github/actions/cargo-cache"))
-        .unwrap_or_else(|| panic!("{job} must use ./.github/actions/cargo-cache"))
+        .find(|s| s.get("uses").and_then(Value::as_str) == Some("./.github/actions/setup-rust-env"))
+        .unwrap_or_else(|| panic!("{job} must use ./.github/actions/setup-rust-env"))
 }
 
 fn assert_feature_matrix_cache_seeding(ci_yaml: &Value) {
-    let seed_cache = find_job_cargo_cache_step(ci_yaml, "feature-matrix-seed");
-    assert_eq!(seed_cache["id"].as_str(), Some("cargo-cache"));
+    let seed = find_job_setup_rust_step(ci_yaml, "feature-matrix-seed");
+    assert_eq!(seed["id"].as_str(), Some("rust-env"));
     assert_eq!(
-        seed_cache["with"]["scope"].as_str(),
+        seed["with"]["cache-scope"].as_str(),
         Some("features-shared")
     );
-    assert_eq!(seed_cache["with"]["profile"].as_str(), Some("dev"));
-    assert_eq!(seed_cache["with"]["restore-only"].as_str(), Some("false"));
+    assert_eq!(seed["with"]["cache-profile"].as_str(), Some("dev"));
+    assert_eq!(seed["with"]["cache-restore-only"].as_str(), Some("false"));
 
     let seed_steps = ci_yaml["jobs"]["feature-matrix-seed"]["steps"]
         .as_array()
         .expect("feature-matrix-seed must define steps");
     let has_seed_step = seed_steps.iter().any(|s| {
         s.get("if").and_then(Value::as_str)
-            == Some("steps.cargo-cache.outputs.target-cache-hit != 'true'")
+            == Some("steps.rust-env.outputs.target-cache-hit != 'true'")
             && s.get("run").and_then(Value::as_str).is_some_and(|r| {
                 ["xtask", "oxidizemath", "math_explorer", "math_explorer_gui"]
                     .iter()
@@ -264,15 +256,12 @@ fn assert_feature_matrix_cache_seeding(ci_yaml: &Value) {
                     && r.contains("--all-features")
             })
     });
-    assert!(
-        has_seed_step,
-        "feature-matrix-seed must warm xtask, oxidizemath, math_explorer, and math_explorer_gui on cache miss"
-    );
+    assert!(has_seed_step, "feature-matrix-seed must warm shared cache");
 
-    let fm_cache = find_job_cargo_cache_step(ci_yaml, "feature-matrix");
-    assert_eq!(fm_cache["with"]["scope"].as_str(), Some("features-shared"));
-    assert_eq!(fm_cache["with"]["profile"].as_str(), Some("dev"));
-    assert_eq!(fm_cache["with"]["restore-only"].as_str(), Some("true"));
+    let fm = find_job_setup_rust_step(ci_yaml, "feature-matrix");
+    assert_eq!(fm["with"]["cache-scope"].as_str(), Some("features-shared"));
+    assert_eq!(fm["with"]["cache-profile"].as_str(), Some("dev"));
+    assert_eq!(fm["with"]["cache-restore-only"].as_str(), Some("true"));
 
     let fm_steps = ci_yaml["jobs"]["feature-matrix"]["steps"]
         .as_array()
@@ -288,23 +277,25 @@ fn assert_feature_matrix_cache_seeding(ci_yaml: &Value) {
 fn assert_ci_cache_scoping_and_seeding(ci_yaml: &Value) {
     for job in [
         "pre-flight",
+        "build-native",
+        "build-wasm",
         "feature-matrix-seed",
         "feature-matrix",
         "package",
         "publish-release",
     ] {
-        let cache_step = find_job_cargo_cache_step(ci_yaml, job);
+        let cache_step = find_job_setup_rust_step(ci_yaml, job);
         assert!(
             cache_step["with"].get("extra-files").is_none(),
-            "{job} cargo-cache step must not set redundant extra-files"
+            "{job} setup-rust-env step must not set redundant extra-files"
         );
     }
 
-    let papers_cache = find_job_cargo_cache_step(ci_yaml, "compile-papers");
+    let papers_cache = find_job_setup_rust_step(ci_yaml, "compile-papers");
     assert!(papers_cache["with"].get("extra-files").is_none());
-    let papers_manifests: Vec<&str> = papers_cache["with"]["manifest-files"]
+    let papers_manifests: Vec<&str> = papers_cache["with"]["cache-manifest-files"]
         .as_str()
-        .expect("compile-papers must narrow manifest-files")
+        .expect("compile-papers must narrow cache-manifest-files")
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())

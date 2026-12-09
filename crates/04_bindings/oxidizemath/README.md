@@ -120,21 +120,21 @@ fn main() {
 #### `applied`
 
 ```rust
-# #[cfg(feature = "applied")]
+# #[cfg(all(feature = "applied", feature = "medicine"))]
 fn main() {
     use oxidizemath::applied::win_ratio::pair_comparison::CensoredOutcome;
 
     assert!(CensoredOutcome::new(5.0, false).is_ok());
     assert!(CensoredOutcome::new(-1.0, false).is_err());
 }
-# #[cfg(not(feature = "applied"))]
+# #[cfg(not(all(feature = "applied", feature = "medicine")))]
 # fn main() {}
 ```
 
 #### `ai`
 
 ```rust
-# #[cfg(feature = "ai")]
+# #[cfg(all(feature = "ai", feature = "nalgebra"))]
 fn main() {
     use oxidizemath::ai::activations::relu;
     use oxidizemath::nalgebra::DMatrix;
@@ -144,7 +144,7 @@ fn main() {
     assert_eq!(m[(0, 0)], 0.0);
     assert_eq!(m[(1, 0)], 2.0);
 }
-# #[cfg(not(feature = "ai"))]
+# #[cfg(not(all(feature = "ai", feature = "nalgebra")))]
 # fn main() {}
 ```
 

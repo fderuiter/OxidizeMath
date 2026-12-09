@@ -17,7 +17,7 @@ pub use types::{
     SESSION_MAX_TRACE_POINTS, URL_MAX_BUS_EDGES, URL_MAX_BUS_NODES, URL_MAX_TRACE_POINTS,
 };
 
-#[cfg(feature = "applied")]
+#[cfg(all(feature = "applied", feature = "economics"))]
 pub use types::MAX_GAME_NODE_BUDGET;
 #[cfg(feature = "biology")]
 pub use types::MAX_HH_NEURON_BUDGET;
@@ -268,7 +268,7 @@ pub fn publish_shared_graph(ctx: &egui::Context, mut graph: SharedGraph) -> Arc<
 
 /// Seeds `egui::Context` with `graph` only if no shared graph is currently published on the bus.
 #[cfg(any(
-    feature = "applied",
+    all(feature = "applied", feature = "economics"),
     feature = "biology",
     feature = "epidemiology",
     feature = "physics"

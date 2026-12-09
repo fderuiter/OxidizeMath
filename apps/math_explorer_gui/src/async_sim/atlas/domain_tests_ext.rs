@@ -285,7 +285,7 @@ fn test_lenia_url_bounds_and_extinct_auto_reseed() {
         .expect("Framework atlas must not bloat LeniaToolState beyond URL_JSON_BOUNDS");
 }
 
-#[cfg(feature = "pure_math")]
+#[cfg(feature = "finance")]
 #[test]
 fn test_parrondo_9_state_stack_solver_parity_zero_alloc_and_wedge_teleport() {
     use crate::tabs::financial_math::parrondo::{

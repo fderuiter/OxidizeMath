@@ -148,12 +148,17 @@ fn extract_ci_job_step_script(job_id: &str, step_name: &str) -> String {
     let steps = yaml["jobs"][job_id]["steps"]
         .as_array()
         .expect("job steps array");
-    steps
+    let run_cmd = steps
         .iter()
         .find(|s| s["name"].as_str() == Some(step_name))
         .and_then(|s| s["run"].as_str())
         .expect("matching CI step run script")
-        .to_string()
+        .trim();
+    if let Some(rel_script) = run_cmd.strip_prefix("bash scripts/ci/") {
+        return fs::read_to_string(root.join("scripts/ci").join(rel_script))
+            .expect("extracted CI script should be readable");
+    }
+    run_cmd.to_string()
 }
 
 #[cfg(unix)]

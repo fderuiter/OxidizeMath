@@ -34,7 +34,7 @@ pub mod favoritism;
 pub mod financial_math;
 #[cfg(feature = "physics")]
 pub mod fluid_dynamics;
-#[cfg(feature = "applied")]
+#[cfg(all(feature = "applied", feature = "economics"))]
 pub mod game_theory;
 #[cfg(feature = "pure_math")]
 pub mod geometry_topology;
@@ -58,7 +58,7 @@ pub mod optics;
 pub mod optics_waves;
 #[cfg(feature = "applied")]
 pub mod optimization;
-#[cfg(feature = "applied")]
+#[cfg(all(feature = "applied", feature = "economics"))]
 pub mod paradox_lab;
 #[cfg(feature = "physics")]
 pub mod quantum;

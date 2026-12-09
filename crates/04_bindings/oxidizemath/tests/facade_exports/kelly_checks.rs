@@ -92,20 +92,24 @@ pub(super) fn assert_multi_state_and_drawdown_kelly_solvers() {
 }
 
 pub(super) fn assert_portfolio_kelly_tail_risk_copula_and_bsm() {
-    use oxidizemath::nalgebra::DMatrix;
     use oxidizemath::pure_math::statistics::{black_scholes, copula};
 
-    let mu = [0.12, 0.12, 0.12];
-    let cov = DMatrix::from_row_slice(
-        3,
-        3,
-        &[0.04, 0.024, 0.024, 0.024, 0.04, 0.024, 0.024, 0.024, 0.04],
-    );
-    let sol = kelly::unconstrained_covariance_kelly(&mu, &cov, 0.04).unwrap();
-    assert!((sol.metrics.gross_leverage - 30.0 / 11.0).abs() < 1e-10);
-    let spec = kelly::PortfolioHorizonSpec::new(0.04, 1000.0, 1.0).unwrap();
-    let tail = kelly::parametric_lognormal_tail_risk(&sol.weights, &mu, &cov, spec).unwrap();
-    assert!((tail.cvar_95 - 550.08).abs() < 2.0);
+    #[cfg(feature = "nalgebra")]
+    {
+        use oxidizemath::nalgebra::DMatrix;
+
+        let mu = [0.12, 0.12, 0.12];
+        let cov = DMatrix::from_row_slice(
+            3,
+            3,
+            &[0.04, 0.024, 0.024, 0.024, 0.04, 0.024, 0.024, 0.024, 0.04],
+        );
+        let sol = kelly::unconstrained_covariance_kelly(&mu, &cov, 0.04).unwrap();
+        assert!((sol.metrics.gross_leverage - 30.0 / 11.0).abs() < 1e-10);
+        let spec = kelly::PortfolioHorizonSpec::new(0.04, 1000.0, 1.0).unwrap();
+        let tail = kelly::parametric_lognormal_tail_risk(&sol.weights, &mu, &cov, spec).unwrap();
+        assert!((tail.cvar_95 - 550.08).abs() < 2.0);
+    }
 
     let corr =
         copula::CorrelationMatrix::equicorrelated(3, copula::Correlation::new(0.60).unwrap())
