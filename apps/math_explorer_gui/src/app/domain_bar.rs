@@ -13,6 +13,7 @@ pub enum AcademicDomain {
     Biology,
     Climate,
     Ai,
+    ComputerScience,
 }
 
 impl AcademicDomain {
@@ -24,6 +25,7 @@ impl AcademicDomain {
         AcademicDomain::Biology,
         AcademicDomain::Climate,
         AcademicDomain::Ai,
+        AcademicDomain::ComputerScience,
     ];
 
     /// Returns the human-readable display name for the academic domain.
@@ -35,6 +37,7 @@ impl AcademicDomain {
             AcademicDomain::Biology => "Biology",
             AcademicDomain::Climate => "Climate",
             AcademicDomain::Ai => "AI",
+            AcademicDomain::ComputerScience => "Computer Science",
         }
     }
 
@@ -47,6 +50,7 @@ impl AcademicDomain {
             AcademicDomain::Biology => "● Biology",
             AcademicDomain::Climate => "● Climate",
             AcademicDomain::Ai => "● AI",
+            AcademicDomain::ComputerScience => "● Computer Science",
         }
     }
 
@@ -60,6 +64,7 @@ impl AcademicDomain {
             "Biology" => return Some(AcademicDomain::Biology),
             "Climate" => return Some(AcademicDomain::Climate),
             "AI" => return Some(AcademicDomain::Ai),
+            "Computer Science" => return Some(AcademicDomain::ComputerScience),
             _ => {}
         }
         let norm = trimmed
@@ -76,8 +81,10 @@ impl AcademicDomain {
             Some(AcademicDomain::Biology)
         } else if norm.clone().eq(*b"climate") {
             Some(AcademicDomain::Climate)
-        } else if norm.clone().eq(*b"ai") || norm.eq(*b"artificialintelligence") {
+        } else if norm.clone().eq(*b"ai") || norm.clone().eq(*b"artificialintelligence") {
             Some(AcademicDomain::Ai)
+        } else if norm.clone().eq(*b"cs") || norm.eq(*b"computerscience") {
+            Some(AcademicDomain::ComputerScience)
         } else {
             None
         }
