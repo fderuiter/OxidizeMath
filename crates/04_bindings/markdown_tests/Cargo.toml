@@ -43,7 +43,6 @@ domain_ai = { path = "../../03_domains/domain_ai" }
 domain_analytics = { path = "../../03_domains/domain_analytics" }
 domain_physics = { path = "../../03_domains/domain_physics" }
 domain_biology = { path = "../../03_domains/domain_biology" }
-domain_applied = { path = "../../03_domains/domain_applied" }
 domain_climate = { path = "../../03_domains/domain_climate" }
 domain_cs = { path = "../../03_domains/domain_cs" }
 domain_economics = { path = "../../03_domains/domain_economics" }

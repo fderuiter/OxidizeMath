@@ -3,28 +3,12 @@
 //! Pairs adaptive oral dosing against a fixed-schedule `SuperpositionModel` baseline while
 //! inferring latent patient clearance $k_e$ from noisy plasma concentration measurements.
 
+use super::kalman::{pk_q_diag, pk_rhs_and_jac};
 use super::{BatemanModel, PKParameters, PharmacokineticModel, SuperpositionModel};
 use crate::error::PharmacokineticsError;
 use engine_diffeq::control::{PlantStepOutput, positive_control_fraction, quantize_bin};
 use engine_diffeq::ekf::{FastEkf, rk4_step_with_jacobian};
 use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
-
-const PK_MIN_COV_DIAG: f64 = 1.0e-8;
-
-#[verified_engine::verified]
-fn pk_rhs_and_jac(state: &[f64; 3], ka: f64, volume: f64) -> ([f64; 3], [[f64; 3]; 3]) {
-    let (ag, cp, ke) = (state[0], state[1], state[2]);
-    let inv_v = 1.0 / volume.max(1.0e-3);
-    let rhs = [-ka * ag, ka * inv_v * ag - ke * cp, 0.0];
-    let jac = [[-ka, 0.0, 0.0], [ka * inv_v, -ke, -cp], [0.0, 0.0, 0.0]];
-    (rhs, jac)
-}
-
-#[verified_engine::verified]
-fn pk_q_diag(q_var: f64, dt: f64) -> [f64; 3] {
-    let base = (q_var * dt.max(1.0e-4)).max(PK_MIN_COV_DIAG);
-    [base * 4.0, base * 0.04, (base * 0.008).max(1.0e-6)]
-}
 
 const PK_BIOAVAIL: f64 = 0.85;
 const PK_KA: f64 = 1.10;

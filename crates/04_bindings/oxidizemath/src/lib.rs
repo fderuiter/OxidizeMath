@@ -65,16 +65,18 @@ pub mod applied {
     //! # Example
     //!
     //! ```rust
+    //! # #[cfg(feature = "cs")]
+    //! # {
     //! use oxidizemath::applied::algorithms::sorting::radix_sort;
     //!
     //! let result = radix_sort(&[42_u64, 7, 19, 3]);
     //! assert_eq!(result.sorted_data, vec![3, 7, 19, 42]);
+    //! # }
     //! ```
     #[cfg(feature = "ai")]
     pub use ::domain_ai::ai::{grpo, lorahub};
     #[cfg(feature = "analytics")]
     pub use ::domain_analytics::analytics::favoritism;
-    pub use ::domain_applied::applied::{algorithms, error};
     #[cfg(feature = "biology")]
     pub use ::domain_biology::biology::cannibalism;
     #[cfg(feature = "cs")]
@@ -89,15 +91,59 @@ pub mod applied {
     pub use ::domain_medicine::medicine::{
         clinical_trials, freesurfer, pharmacokinetics, win_ratio,
     };
+
+    /// Compatibility re-exports for relocated `algorithms` (`sorting` and `kalman`).
+    pub mod algorithms {
+        #[cfg(feature = "cs")]
+        pub use ::domain_cs::cs::algorithms::sorting;
+
+        /// Compatibility re-exports for `engine_diffeq` Kalman filters and domain observer models.
+        pub mod kalman {
+            /// Re-exports of zero-allocation stack EKF (`FastEkf`) and RK4 tangent integrator.
+            pub mod ekf {
+                pub use ::engine_diffeq::ekf::{
+                    FastEkf, MIN_COV_DIAG, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian,
+                };
+            }
+            #[cfg(feature = "epidemiology")]
+            pub use ::domain_epidemiology::epidemiology::compartmental::kalman::{
+                SeirKalmanModel, seir_rhs_and_jac,
+            };
+            #[cfg(feature = "medicine")]
+            pub use ::domain_medicine::medicine::pharmacokinetics::kalman::{
+                PkKalmanModel, pk_rhs_and_jac,
+            };
+            #[cfg(feature = "physics")]
+            pub use ::domain_physics::physics::chaos::kalman::{
+                LorenzKalmanModel, lorenz_rhs_and_jac,
+            };
+            pub use ::engine_diffeq::ekf::{
+                FastEkf, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian,
+            };
+            pub use ::engine_diffeq::kalman::{
+                KalmanFilter, KalmanFilterBuilder, KalmanModel, KalmanSystem,
+            };
+            pub use ::engine_diffeq::{FastCvKalman, KalmanError, fast_cv};
+        }
+    }
+
+    /// Compatibility re-exports for `AppliedError`, `GameTheoryError`, and `KalmanError`.
+    pub mod error {
+        pub use crate::error::{AppliedError, GameTheoryError, KalmanError};
+    }
+
     /// Closed-loop control plants and (with `engineering`) manufacturing and embedded calculators.
     pub mod engineering {
-        pub use ::domain_applied::applied::engineering::*;
         #[cfg(feature = "engineering")]
         pub use ::domain_engineering::engineering::cnc::*;
         #[cfg(feature = "engineering")]
         pub use ::domain_engineering::engineering::uart::*;
         #[cfg(feature = "engineering")]
         pub use ::domain_engineering::engineering::{cnc, uart};
+        #[cfg(feature = "physics")]
+        pub use ::domain_physics::physics::chaos::upo_control;
+        #[cfg(feature = "physics")]
+        pub use ::domain_physics::physics::chaos::upo_control::*;
     }
 }
 

@@ -18,7 +18,7 @@ security_required = true
 
 [dependencies]
 bytemuck = { workspace = true, features = ["derive"] }
-engine_diffeq = { path = "../../02_engines/engine_diffeq", features = ["std", "linalg"] }
+engine_diffeq = { path = "../../02_engines/engine_diffeq", features = ["std", "linalg", "nalgebra"] }
 engine_linalg = { path = "../../02_engines/engine_linalg", features = ["nalgebra"] }
 engine_opt = { path = "../../02_engines/engine_opt" }
 math_commons = { path = "../../01_pure/math_commons" }

@@ -755,6 +755,23 @@
       "signature": "pub struct EnantiomerModel"
     }
   ],
+  "domain_medicine:src/medicine/pharmacokinetics/kalman.rs": [
+    {
+      "signature": "impl PkKalmanModel { pub fn q_diag (& self , _ : f64) -> [f64 ; 3] }"
+    },
+    {
+      "signature": "pub const PK_MIN_COV_DIAG : f64"
+    },
+    {
+      "signature": "pub fn pk_q_diag (_ : f64 , _ : f64) -> [f64 ; 3]"
+    },
+    {
+      "signature": "pub fn pk_rhs_and_jac (_ : & [f64 ; 3] , _ : f64 , _ : f64) -> ([f64 ; 3] , [[f64 ; 3] ; 3])"
+    },
+    {
+      "signature": "pub struct PkKalmanModel"
+    }
+  ],
   "domain_medicine:src/medicine/pharmacokinetics/mod.rs": [
     {
       "signature": "pub fn concentration_bateman (_ : & PKParameters , _ : f64) -> f64"
@@ -809,6 +826,18 @@
     },
     {
       "signature": "pub use enantiomer :: EnantiomerModel"
+    },
+    {
+      "signature": "pub use kalman :: PK_MIN_COV_DIAG"
+    },
+    {
+      "signature": "pub use kalman :: PkKalmanModel"
+    },
+    {
+      "signature": "pub use kalman :: pk_q_diag"
+    },
+    {
+      "signature": "pub use kalman :: pk_rhs_and_jac"
     },
     {
       "signature": "pub use parameters :: PKParameters"
