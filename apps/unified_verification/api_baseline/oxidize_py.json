@@ -1,0 +1,59 @@
+{
+  "oxidize_py:src/errors.rs": [
+    {
+      "signature": "pub fn register_exceptions (_ : Python < '_ > , _ : & Bound < '_ , PyModule >) -> PyResult < () >"
+    },
+    {
+      "signature": "pub fn to_py_err (_ : Python < '_ > , _ : & Error) -> PyErr"
+    },
+    {
+      "signature": "pub fn validation_py_err (_ : Python < '_ > , _ : & str , _ : & str) -> PyErr"
+    }
+  ],
+  "oxidize_py:src/lib.rs": [
+    {
+      "signature": "pub fn extract_diagnostic_summary (_ : & Error ,) -> (String , std :: collections :: HashMap < String , String >)"
+    },
+    {
+      "signature": "pub fn parse_boundary_condition (_ : & str , _ : f64) -> Result < BoundaryCondition >"
+    },
+    {
+      "signature": "pub fn parse_fit_model (_ : & str) -> Result < FitModel >"
+    }
+  ],
+  "oxidize_py:src/solvers.rs": [
+    {
+      "signature": "pub fn cholesky_solve_f64 < 'py > (_ : Python < 'py > , _ : PyReadonlyArray2 < 'py , f64 > , _ : PyReadonlyArray1 < 'py , f64 > ,) -> PyResult < Bound < 'py , PyArray1 < f64 > > >"
+    },
+    {
+      "signature": "pub fn crank_nicolson_1d_inplace_f64 < 'py > (_ : Python < 'py > , _ : PyReadwriteArray1 < 'py , f64 > , _ : f64 , _ : f64 , _ : f64 , _ : usize , _ : & str ,) -> PyResult < () >"
+    },
+    {
+      "signature": "pub fn fft_1d_inplace < 'py > (_ : Python < 'py > , _ : PyReadwriteArray1 < 'py , f64 > , _ : bool ,) -> PyResult < () >"
+    },
+    {
+      "signature": "pub fn fit_curve < 'py > (_ : Python < 'py > , _ : PyReadonlyArray1 < 'py , f64 > , _ : PyReadonlyArray1 < 'py , f64 > , _ : & str , _ : bool ,) -> PyResult < Bound < 'py , PyDict > >"
+    },
+    {
+      "signature": "pub fn lu_solve_f32 < 'py > (_ : Python < 'py > , _ : PyReadonlyArray2 < 'py , f32 > , _ : PyReadonlyArray1 < 'py , f32 > ,) -> PyResult < Bound < 'py , PyArray1 < f32 > > >"
+    },
+    {
+      "signature": "pub fn lu_solve_f64 < 'py > (_ : Python < 'py > , _ : PyReadonlyArray2 < 'py , f64 > , _ : PyReadonlyArray1 < 'py , f64 > ,) -> PyResult < Bound < 'py , PyArray1 < f64 > > >"
+    },
+    {
+      "signature": "pub fn lu_solve_into_f32 < 'py > (_ : Python < 'py > , _ : PyReadonlyArray2 < 'py , f32 > , _ : PyReadonlyArray1 < 'py , f32 > , _ : PyReadwriteArray1 < 'py , f32 > ,) -> PyResult < () >"
+    },
+    {
+      "signature": "pub fn lu_solve_into_f64 < 'py > (_ : Python < 'py > , _ : PyReadonlyArray2 < 'py , f64 > , _ : PyReadonlyArray1 < 'py , f64 > , _ : PyReadwriteArray1 < 'py , f64 > ,) -> PyResult < () >"
+    },
+    {
+      "signature": "pub fn qr_least_squares_f64 < 'py > (_ : Python < 'py > , _ : PyReadonlyArray2 < 'py , f64 > , _ : PyReadonlyArray1 < 'py , f64 > ,) -> PyResult < (Bound < 'py , PyArray1 < f64 > > , usize) >"
+    },
+    {
+      "signature": "pub fn register_functions (_ : & Bound < '_ , PyModule >) -> PyResult < () >"
+    },
+    {
+      "signature": "pub fn rk4_linear_inplace_f64 < 'py > (_ : Python < 'py > , _ : PyReadonlyArray2 < 'py , f64 > , _ : PyReadonlyArray1 < 'py , f64 > , _ : PyReadwriteArray1 < 'py , f64 > , _ : f64 , _ : usize ,) -> PyResult < f64 >"
+    }
+  ]
+}

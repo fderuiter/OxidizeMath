@@ -31,6 +31,8 @@ pub mod error;
 /// assert_eq!(prob, UnitInterval::new(0.5).unwrap());
 /// ```
 pub mod prelude;
+/// Fallible slice-based boundary helpers wrapping `engine_linalg`, `engine_opt`, `engine_diffeq`, and `engine_pde`.
+pub mod solvers;
 
 pub use diagnostics;
 pub use engine_diffeq;

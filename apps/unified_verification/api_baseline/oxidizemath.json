@@ -1699,5 +1699,31 @@
     {
       "signature": "pub use pure_math :: pure_math :: vector_calculus"
     }
+  ],
+  "oxidizemath:src/solvers.rs": [
+    {
+      "signature": "pub fn fft_1d_inplace_f64 (_ : & mut [f64] , _ : bool) -> Result < () >"
+    },
+    {
+      "signature": "pub fn fit_curve_f64 (_ : & [f64] , _ : & [f64] , _ : FitModel , _ : bool) -> Result < CurveFit >"
+    },
+    {
+      "signature": "pub fn integrate_linear_ode_rk4_f64 (_ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : usize , _ : f64 , _ : f64 , _ : usize ,) -> Result < f64 >"
+    },
+    {
+      "signature": "pub fn solve_cholesky_f64 (_ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : usize) -> Result < () >"
+    },
+    {
+      "signature": "pub fn solve_lu_f32 (_ : & [f32] , _ : & [f32] , _ : & mut [f32] , _ : usize) -> Result < () >"
+    },
+    {
+      "signature": "pub fn solve_lu_f64 (_ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : usize) -> Result < () >"
+    },
+    {
+      "signature": "pub fn solve_qr_least_squares_f64 (_ : & [f64] , _ : usize , _ : usize , _ : & [f64] , _ : & mut [f64] ,) -> Result < usize >"
+    },
+    {
+      "signature": "pub fn step_crank_nicolson_1d_f64 (_ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : usize , _ : BoundaryCondition ,) -> Result < () >"
+    }
   ]
 }

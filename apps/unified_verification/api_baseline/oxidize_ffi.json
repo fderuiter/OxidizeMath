@@ -1,0 +1,148 @@
+{
+  "oxidize_ffi:src/diagnostics.rs": [
+    {
+      "signature": "pub fn map_error_to_status (_ : & Error) -> OxidizeStatus"
+    },
+    {
+      "signature": "pub fn populate_boundary_error (_ : & mut OxidizeDiagnosticBuffer , _ : OxidizeStatus , _ : & str , _ : & str , _ : & str ,) -> OxidizeStatus"
+    },
+    {
+      "signature": "pub fn populate_diagnostic (_ : & mut OxidizeDiagnosticBuffer , _ : & Error) -> OxidizeStatus"
+    }
+  ],
+  "oxidize_ffi:src/lib.rs": [
+    {
+      "signature": "pub use diagnostics :: map_error_to_status"
+    },
+    {
+      "signature": "pub use diagnostics :: populate_boundary_error"
+    },
+    {
+      "signature": "pub use diagnostics :: populate_diagnostic"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_diagnostic_clear"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_diffeq_rk4_linear_f64"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_ffi_version"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_linalg_cholesky_solve_f64"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_linalg_lu_solve_f32"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_linalg_lu_solve_f64"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_linalg_qr_least_squares_f64"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_opt_fit_model_f64"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_pde_crank_nicolson_1d_f64"
+    },
+    {
+      "signature": "pub use solvers :: oxidize_pde_fft_1d_inplace_f64"
+    },
+    {
+      "signature": "pub use types :: OxidizeBoundaryCondition"
+    },
+    {
+      "signature": "pub use types :: OxidizeDiagnosticBuffer"
+    },
+    {
+      "signature": "pub use types :: OxidizeFitModel"
+    },
+    {
+      "signature": "pub use types :: OxidizeFitResult"
+    },
+    {
+      "signature": "pub use types :: OxidizeMutSliceF32"
+    },
+    {
+      "signature": "pub use types :: OxidizeMutSliceF64"
+    },
+    {
+      "signature": "pub use types :: OxidizeSliceF32"
+    },
+    {
+      "signature": "pub use types :: OxidizeSliceF64"
+    },
+    {
+      "signature": "pub use types :: OxidizeStatus"
+    }
+  ],
+  "oxidize_ffi:src/solvers.rs": [
+    {
+      "signature": "pub extern \"C\" fn oxidize_ffi_version () -> * const c_char"
+    },
+    {
+      "signature": "pub unsafe extern \"C\" fn oxidize_diagnostic_clear (_ : * mut OxidizeDiagnosticBuffer)"
+    },
+    {
+      "signature": "pub unsafe extern \"C\" fn oxidize_diffeq_rk4_linear_f64 (_ : OxidizeSliceF64 , _ : OxidizeSliceF64 , _ : OxidizeMutSliceF64 , _ : usize , _ : f64 , _ : usize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+    },
+    {
+      "signature": "pub unsafe extern \"C\" fn oxidize_linalg_cholesky_solve_f64 (_ : OxidizeSliceF64 , _ : OxidizeSliceF64 , _ : OxidizeMutSliceF64 , _ : usize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+    },
+    {
+      "signature": "pub unsafe extern \"C\" fn oxidize_linalg_lu_solve_f32 (_ : OxidizeSliceF32 , _ : OxidizeSliceF32 , _ : OxidizeMutSliceF32 , _ : usize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+    },
+    {
+      "signature": "pub unsafe extern \"C\" fn oxidize_linalg_lu_solve_f64 (_ : OxidizeSliceF64 , _ : OxidizeSliceF64 , _ : OxidizeMutSliceF64 , _ : usize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+    },
+    {
+      "signature": "pub unsafe extern \"C\" fn oxidize_linalg_qr_least_squares_f64 (_ : OxidizeSliceF64 , _ : usize , _ : usize , _ : OxidizeSliceF64 , _ : OxidizeMutSliceF64 , _ : * mut usize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+    },
+    {
+      "signature": "pub unsafe extern \"C\" fn oxidize_opt_fit_model_f64 (_ : OxidizeSliceF64 , _ : OxidizeSliceF64 , _ : OxidizeFitModel , _ : bool , _ : * mut OxidizeFitResult , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+    },
+    {
+      "signature": "pub unsafe extern \"C\" fn oxidize_pde_crank_nicolson_1d_f64 (_ : OxidizeMutSliceF64 , _ : f64 , _ : f64 , _ : f64 , _ : usize , _ : OxidizeBoundaryCondition , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+    },
+    {
+      "signature": "pub unsafe extern \"C\" fn oxidize_pde_fft_1d_inplace_f64 (_ : OxidizeMutSliceF64 , _ : bool , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+    }
+  ],
+  "oxidize_ffi:src/types.rs": [
+    {
+      "signature": "impl OxidizeBoundaryCondition { pub const fn into_engine (self , _ : f64) -> BoundaryCondition }"
+    },
+    {
+      "signature": "impl OxidizeFitModel { pub const fn into_engine (self) -> FitModel }"
+    },
+    {
+      "signature": "pub enum OxidizeBoundaryCondition"
+    },
+    {
+      "signature": "pub enum OxidizeFitModel"
+    },
+    {
+      "signature": "pub enum OxidizeStatus"
+    },
+    {
+      "signature": "pub struct OxidizeDiagnosticBuffer"
+    },
+    {
+      "signature": "pub struct OxidizeFitResult"
+    },
+    {
+      "signature": "pub struct OxidizeMutSliceF32"
+    },
+    {
+      "signature": "pub struct OxidizeMutSliceF64"
+    },
+    {
+      "signature": "pub struct OxidizeSliceF32"
+    },
+    {
+      "signature": "pub struct OxidizeSliceF64"
+    }
+  ]
+}
