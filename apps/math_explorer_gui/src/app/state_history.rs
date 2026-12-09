@@ -31,7 +31,7 @@ pub(crate) struct AppStateFingerprint {
 }
 
 impl AppStateFingerprint {
-    #[verified_engine::verified]
+    #[oxidizemath::verified_engine::verified]
     pub(crate) fn same_history_as(&self, other: &Self) -> bool {
         self.history == other.history
     }

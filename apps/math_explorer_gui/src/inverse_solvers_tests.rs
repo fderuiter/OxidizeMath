@@ -27,8 +27,8 @@ use crate::tabs::mri::pulse::{
     CHALLENGE_MRI_TE,
 };
 use crate::tabs::mri::MriTool;
-use math_explorer::medicine::pharmacokinetics::{solve_ka, t_max};
-use math_explorer::physics::mri::proton;
+use oxidizemath::medicine::pharmacokinetics::{solve_ka, t_max};
+use oxidizemath::physics::mri::proton;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
@@ -82,7 +82,7 @@ fn test_ground_truth_mri_hahn_spin_echo_and_zero_alloc() {
     let mut ws = MriPulseWorkspace::default();
     let cfg = mri.pulse_config;
     {
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
             let inv_m = ws.evaluate_inversion(
                 CHALLENGE_MRI_B0,
                 CHALLENGE_MRI_T1,
@@ -140,7 +140,7 @@ fn test_ground_truth_pharmacokinetics_solve_ka_superposition_and_zero_alloc() {
     let mut ws = PkWorkspace::default();
     let valid_state = PkRegimenState::default();
     {
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
             let summary = ws.evaluate(&valid_state);
             assert!(summary.passed);
             assert!((summary.score - 100.0).abs() < 1e-9);
@@ -211,7 +211,7 @@ fn test_ground_truth_lbm_teardrop_drag_and_zero_alloc() {
     FairingStamp::TeardropFairing.write_mask(&mut teardrop_mask);
     let mut teardrop_metrics = Default::default();
     {
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
             teardrop_metrics =
                 evaluator.evaluate_mask_in_place(&teardrop_mask, CHALLENGE_LBM_VISCOSITY);
         });
@@ -276,7 +276,7 @@ fn test_ground_truth_imrt_beams_cost_gradient_hint_and_zero_alloc() {
     let angles = dose.beam_angles_deg;
     let weights = dose.beam_weights;
     {
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
             let s = ws.evaluate_in_place(
                 &angles,
                 &weights,
@@ -298,7 +298,7 @@ fn test_ground_truth_auction_cartographer_and_workspace_zero_alloc() {
         AuctionRuleMode,
     };
     use crate::tabs::game_theory::auction::MyersonAuctionTool;
-    use scientific_metadata::theory::TheoryDescribable;
+    use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
     let auction_tool = MyersonAuctionTool::default();
     let dist =
@@ -312,7 +312,7 @@ fn test_ground_truth_auction_cartographer_and_workspace_zero_alloc() {
     );
     let mut auction_ws = AuctionEvalWorkspace::default();
 
-    let (ok, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let (ok, _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
         let ac = auction_cart.evaluate_cell(50.0, 2.0);
         let am = auction_ws.evaluate_analytical(
             &dist,
@@ -336,7 +336,7 @@ fn test_ground_truth_ising_cartographer_and_workspace_zero_alloc() {
     use crate::tabs::solid_state::ising::atlas::IsingCartographer;
     use crate::tabs::solid_state::ising::challenge::IsingChallengeWorkspace;
     use crate::tabs::solid_state::ising::{DropletSeed, IsingModelTool};
-    use scientific_metadata::theory::TheoryDescribable;
+    use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
     let ising_tool = IsingModelTool::default();
     let ising_theory = ising_tool.theory_parameters();
@@ -356,7 +356,7 @@ fn test_ground_truth_ising_cartographer_and_workspace_zero_alloc() {
         spin: 1,
     }];
 
-    let (passed_pair, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let (passed_pair, _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
         let ic = ising_cart.evaluate_cell(1.25, -0.1);
         let inuc = ising_ws.evaluate_ising_nucleation(&seed);
         let fnuc = ising_ws.evaluate_fermi_nucleation(&seed);

@@ -1,0 +1,396 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+
+use crate::framework::InteractiveToolExt;
+use super::{InteractiveTool, SimulationFramework};
+use eframe::egui;
+
+/// Compile-time inventory registration metadata for an [`InteractiveTool`] implementation.
+pub struct ToolMetadata {
+    /// Stable tool identifier used in URLs, presets, and `#[register_tool]` inventory entries.
+    pub id: &'static str,
+    /// Human-readable display title shown in the sub-tool picker and command palette.
+    pub display_name: &'static str,
+    /// Parent domain tab slug owning this interactive tool.
+    pub domain: &'static str,
+    /// Searchable domain and topic keywords used by the command palette and gallery.
+    pub tags: &'static [&'static str],
+    /// Historical tool IDs or display names accepted when restoring legacy URLs and `.mws` files.
+    pub legacy_aliases: &'static [&'static str],
+    /// Explicit `traceability.toml` module tokens linking this tool to maturity tiers and legacy `.tex` fallbacks.
+    pub module_tokens: &'static [&'static str],
+    /// Explicit `traceability.toml` paper tokens mapping this tool to `.tex` papers for the Theory Context Portal.
+    pub paper_tokens: &'static [&'static str],
+    /// Primary sort priority within the parent tab (`0` = default initial tool, `1` = standard).
+    pub default_priority: u8,
+    /// Zero-argument constructor creating a default instance of the tool.
+    pub build: fn() -> Box<dyn InteractiveTool>,
+}
+
+inventory::collect!(ToolMetadata);
+
+#[derive(Default, Clone, Copy)]
+pub(crate) struct FrameworkSyncState {
+    pub(super) theory_portal: Option<bool>,
+    pub(super) starter_gallery: Option<bool>,
+    pub(super) datasets_owner_tool: Option<&'static str>,
+    pub(super) last_modal_scope_id: Option<egui::Id>,
+    pub(super) theory_portal_trigger: Option<egui::Id>,
+    pub(super) default_theory_toggle: Option<egui::Id>,
+}
+
+pub(crate) fn record_default_theory_portal_toggle(ctx: &egui::Context, toggle_id: egui::Id) {
+    ctx.data_mut(|d| {
+        if let Some(inst_key) =
+            d.get_temp::<egui::Id>(egui::Id::new("CURRENT_THEORY_PORTAL_INST_ID"))
+        {
+            d.insert_temp(inst_key.with("default_toggle_id"), toggle_id);
+        }
+    });
+}
+
+pub fn record_theory_portal_toggle(
+    ctx: &egui::Context,
+    trigger_id: egui::Id,
+    next_open: bool,
+) {
+    ctx.data_mut(|d| {
+        d.insert_temp(egui::Id::new("SHOW_THEORY_PORTAL"), next_open);
+        if let Some(inst_key) =
+            d.get_temp::<egui::Id>(egui::Id::new("CURRENT_THEORY_PORTAL_INST_ID"))
+        {
+            d.insert_temp(inst_key, next_open);
+            if next_open {
+                d.insert_temp(inst_key.with("trigger_id"), trigger_id);
+            }
+        }
+    });
+    ctx.request_repaint();
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct UntrackedUrlDigestCache {
+    pub(super) tool_name: &'static str,
+    pub(super) checked_untracked_rev: u64,
+    pub(super) url_digest: u64,
+}
+
+#[derive(Default)]
+pub(crate) struct FrameworkRevisionCache {
+    pub(super) framework_revision: u64,
+    pub(super) untracked_tool_revision: u64,
+    pub(super) untracked_url_digest: std::cell::Cell<Option<UntrackedUrlDigestCache>>,
+    pub(super) active_tool_json:
+        std::cell::RefCell<Option<(&'static str, u64, std::sync::Arc<str>)>>,
+    pub(super) last_snapshot_rev: Option<(&'static str, u64)>,
+    pub(super) last_snapshot_source_datasets: Vec<(String, egui_plot::SharedPoints)>,
+    pub(super) last_plot_capture_hash: Option<(&'static str, u64)>,
+}
+
+pub(super) fn next_framework_id() -> u64 {
+    static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
+fn resolve_scoped_overlay(
+    self_val: bool,
+    last_synced: Option<bool>,
+    inst_val: Option<bool>,
+    domain_val: Option<bool>,
+    global_val: Option<bool>,
+    is_same_owner: bool,
+    has_any_owner: bool,
+) -> bool {
+    if last_synced.is_some() && last_synced != Some(self_val) {
+        return self_val;
+    }
+    if last_synced.is_none() {
+        if self_val {
+            return true;
+        }
+        return inst_val.unwrap_or_else(|| {
+            if !has_any_owner {
+                domain_val.or(global_val).unwrap_or(self_val)
+            } else {
+                self_val
+            }
+        });
+    }
+    if let Some(v) = inst_val.filter(|&v| Some(v) != last_synced) {
+        return v;
+    }
+    if is_same_owner {
+        if let Some(v) = domain_val.filter(|&v| Some(v) != last_synced) {
+            return v;
+        }
+        if let Some(v) = global_val.filter(|&v| Some(v) != last_synced) {
+            return v;
+        }
+    }
+    self_val
+}
+
+pub(in crate::framework) fn sync_overlays_before_frame(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+    id_source: &str,
+) {
+    let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
+    let inst_portal = egui::Id::new(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
+    let inst_gallery = egui::Id::new((
+        "SHOW_STARTER_GALLERY_INST",
+        id_source,
+        fw.session.instance_id,
+    ));
+    let dom_portal = egui::Id::new("SHOW_THEORY_PORTAL").with(id_source);
+    let dom_gallery = egui::Id::new("SHOW_STARTER_GALLERY").with(id_source);
+    let global_portal = egui::Id::new("SHOW_THEORY_PORTAL");
+    let global_gallery = egui::Id::new("SHOW_STARTER_GALLERY");
+
+    let (portal, gallery) = ctx.data(|d| {
+        let owner = d.get_temp::<(String, u64)>(owner_id);
+        let same = owner
+            .as_ref()
+            .is_some_and(|(src, id)| src == id_source && *id == fw.session.instance_id);
+        let any = owner.is_some();
+        let p = resolve_scoped_overlay(
+            fw.show_theory_portal,
+            fw.url_sync.sync_state.theory_portal,
+            d.get_temp::<bool>(inst_portal),
+            d.get_temp::<bool>(dom_portal),
+            d.get_temp::<bool>(global_portal),
+            same,
+            any,
+        );
+        let g = resolve_scoped_overlay(
+            fw.show_starter_gallery,
+            fw.url_sync.sync_state.starter_gallery,
+            d.get_temp::<bool>(inst_gallery),
+            d.get_temp::<bool>(dom_gallery),
+            d.get_temp::<bool>(global_gallery),
+            same,
+            any,
+        );
+        (p, g)
+    });
+
+    let prev_portal = fw.url_sync.sync_state.theory_portal.unwrap_or(false);
+    fw.show_theory_portal = portal;
+    fw.show_starter_gallery = gallery;
+    if portal && !prev_portal {
+        capture_theory_portal_trigger(fw, ctx, id_source);
+    }
+    write_overlay_keys(fw, ctx, id_source);
+}
+
+pub(in crate::framework) fn capture_theory_portal_trigger(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+    id_source: &str,
+) {
+    let inst_portal = egui::Id::new(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
+    let (recorded_trigger, default_toggle) = ctx.data(|d| {
+        (
+            d.get_temp::<egui::Id>(inst_portal.with("trigger_id")),
+            d.get_temp::<egui::Id>(inst_portal.with("default_toggle_id")),
+        )
+    });
+    if let Some(def_id) = default_toggle {
+        fw.url_sync.sync_state.default_theory_toggle = Some(def_id);
+    }
+    if let Some(trig_id) = recorded_trigger {
+        fw.url_sync.sync_state.theory_portal_trigger = Some(trig_id);
+    } else if let Some(focused) = ctx.memory(|m| m.focused()) {
+        fw.url_sync.sync_state.theory_portal_trigger = Some(focused);
+    }
+}
+
+pub(in crate::framework) fn refresh_default_theory_toggle(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+    id_source: &str,
+) {
+    let inst_portal = egui::Id::new(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
+    let (recorded_trigger, default_toggle) = ctx.data_mut(|d| {
+        let key = inst_portal.with("trigger_id");
+        let trig = d.get_temp::<egui::Id>(key);
+        d.remove::<egui::Id>(key);
+        let def = d.get_temp::<egui::Id>(inst_portal.with("default_toggle_id"));
+        (trig, def)
+    });
+    if let Some(def_id) = default_toggle {
+        fw.url_sync.sync_state.default_theory_toggle = Some(def_id);
+    }
+    if let Some(trig_id) = recorded_trigger {
+        fw.url_sync.sync_state.theory_portal_trigger = Some(trig_id);
+    }
+}
+
+pub(in crate::framework) fn close_theory_portal_and_restore_focus(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+    id_source: &str,
+) {
+    fw.show_theory_portal = false;
+    fw.url_sync.sync_state.theory_portal = Some(false);
+    write_overlay_keys(fw, ctx, id_source);
+    let restore_id = fw
+        .url_sync.sync_state
+        .theory_portal_trigger
+        .take()
+        .or(fw.url_sync.sync_state.default_theory_toggle);
+    if let Some(target_id) = restore_id {
+        ctx.memory_mut(|m| m.request_focus(target_id));
+    }
+    crate::accessibility::announce_live_status(ctx, "Theory Context Portal closed");
+    ctx.request_repaint();
+}
+
+pub(in crate::framework) fn sync_overlays_after_frame(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+    id_source: &str,
+) {
+    let global_portal = egui::Id::new("SHOW_THEORY_PORTAL");
+    let global_gallery = egui::Id::new("SHOW_STARTER_GALLERY");
+    if let Some(p) = ctx.data(|d| d.get_temp::<bool>(global_portal)) {
+        fw.show_theory_portal = p;
+    }
+    if let Some(g) = ctx.data(|d| d.get_temp::<bool>(global_gallery)) {
+        fw.show_starter_gallery = g;
+    }
+    write_overlay_keys(fw, ctx, id_source);
+    fw.url_sync.sync_state.theory_portal = Some(fw.show_theory_portal);
+    fw.url_sync.sync_state.starter_gallery = Some(fw.show_starter_gallery);
+    sync_counterfactual_snapshot(fw);
+}
+
+/// Synchronizes `branch_engine` with the active tool's latest counterfactual divergence snapshot.
+pub(in crate::framework) fn sync_counterfactual_snapshot(fw: &mut SimulationFramework) {
+    let snap = fw
+        .active_tool
+        .as_ref()
+        .and_then(|tool| tool.counterfactual_snapshot());
+    fw.recovery.branch_engine.sync_snapshot(snap);
+}
+
+/// Dispatches a `CounterfactualBranchEngine` control action to the active tool and refreshes `branch_engine`.
+pub(in crate::framework) fn dispatch_branch_action(
+    fw: &mut SimulationFramework,
+    action: super::BranchControlAction,
+) -> bool {
+    if let super::BranchControlAction::SetPerturbation(delta) = action {
+        fw.recovery.branch_engine.set_effective_delta(delta);
+    }
+    let applied = fw
+        .active_tool
+        .as_mut()
+        .is_some_and(|tool| tool.apply_counterfactual_action(action));
+    sync_counterfactual_snapshot(fw);
+    applied
+}
+
+pub(in crate::framework) fn sync_starter_gallery_state(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+    id_source: &str,
+) {
+    fw.url_sync.sync_state.starter_gallery = Some(fw.show_starter_gallery);
+    let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
+    let inst_gallery = egui::Id::new((
+        "SHOW_STARTER_GALLERY_INST",
+        id_source,
+        fw.session.instance_id,
+    ));
+    let dom_gallery = egui::Id::new("SHOW_STARTER_GALLERY").with(id_source);
+    ctx.data_mut(|d| {
+        d.insert_temp(inst_gallery, fw.show_starter_gallery);
+        let is_owner = d
+            .get_temp::<(String, u64)>(owner_id)
+            .is_some_and(|(src, id)| src == id_source && id == fw.session.instance_id);
+        if is_owner {
+            d.insert_temp(dom_gallery, fw.show_starter_gallery);
+            d.insert_temp(
+                egui::Id::new("SHOW_STARTER_GALLERY"),
+                fw.show_starter_gallery,
+            );
+        }
+    });
+}
+
+pub(in crate::framework) fn write_overlay_keys(
+    fw: &SimulationFramework,
+    ctx: &egui::Context,
+    id_source: &str,
+) {
+    let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
+    let inst_portal = egui::Id::new(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
+    let inst_gallery = egui::Id::new((
+        "SHOW_STARTER_GALLERY_INST",
+        id_source,
+        fw.session.instance_id,
+    ));
+    let dom_portal = egui::Id::new("SHOW_THEORY_PORTAL").with(id_source);
+    let dom_gallery = egui::Id::new("SHOW_STARTER_GALLERY").with(id_source);
+    ctx.data_mut(|d| {
+        d.insert_temp(owner_id, (id_source.to_string(), fw.session.instance_id));
+        d.insert_temp(inst_portal, fw.show_theory_portal);
+        d.insert_temp(dom_portal, fw.show_theory_portal);
+        d.insert_temp(egui::Id::new("SHOW_THEORY_PORTAL"), fw.show_theory_portal);
+        d.insert_temp(inst_gallery, fw.show_starter_gallery);
+        d.insert_temp(dom_gallery, fw.show_starter_gallery);
+        d.insert_temp(
+            egui::Id::new("SHOW_STARTER_GALLERY"),
+            fw.show_starter_gallery,
+        );
+    });
+}
+
+/// Constructs a [`SimulationFramework`] populated with registered tools for `domain`.
+pub(in crate::framework) fn new(domain: &str) -> SimulationFramework {
+    let available_tools = sorted_domain_tools(domain);
+    let mut framework = SimulationFramework {
+        available_tools,
+        active_tool: None,
+        domain: domain.to_string(),
+        show_theory_portal: false,
+        show_starter_gallery: false,
+        export: super::ExportController::default(),
+        recovery: super::RecoveryController::default(),
+        challenge: super::ChallengeController::default(),
+        url_sync: super::UrlSyncController::default(),
+        persistence: super::substates::FrameworkPersistenceState::default(),
+        session: super::substates::FrameworkSessionState::new(next_framework_id()),
+    };
+    if !framework.available_tools.is_empty() {
+        framework.select_tool(0);
+    }
+    framework
+}
+
+/// Suspends or resumes background workers on the active tool and hosted atlas while preserving logical `Running` state.
+pub(in crate::framework) fn set_suspended(fw: &mut SimulationFramework, suspended: bool) {
+    fw.session.suspended = suspended;
+    if suspended && !fw.session.audio_controller.is_muted() {
+        fw.session.audio_controller.silence_on_pause();
+    }
+    if let Some(tool) = &mut fw.active_tool {
+        tool.set_suspended(suspended);
+    }
+    fw.session.atlas_host.set_suspended(suspended);
+}
+
+/// Returns `true` when visibility suspension is active on this framework instance.
+#[must_use]
+pub(in crate::framework) const fn is_suspended(fw: &SimulationFramework) -> bool {
+    fw.session.suspended
+}
+
+fn sorted_domain_tools(domain: &str) -> Vec<&'static super::ToolMetadata> {
+    let mut available_tools: Vec<&'static super::ToolMetadata> =
+        inventory::iter::<super::ToolMetadata>
+            .into_iter()
+            .filter(|t| crate::tab_metadata::domains_equivalent(t.domain, domain))
+            .collect();
+    available_tools.sort_by_key(|t| (t.default_priority, t.display_name, t.id));
+    available_tools
+}

@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod data_bus;
-pub mod dataflow_bus;
+pub use gui_framework::app::dataflow_bus;
 pub mod domain_bar;
 mod domain_bar_overflow;
 pub(crate) mod global_shortcuts;
@@ -11,7 +11,7 @@ mod macos_menu;
 pub(crate) mod macos_menu_edit;
 #[cfg(target_os = "macos")]
 mod macos_menu_view;
-pub mod palette;
+pub use gui_framework::app::palette;
 mod palette_dispatch;
 mod pane_clone;
 mod pane_ops;
@@ -20,7 +20,7 @@ pub mod preferences;
 pub(crate) mod session;
 mod share_link;
 pub mod shared_json;
-pub mod sim_bus;
+pub use gui_framework::app::sim_bus;
 mod state;
 pub(crate) mod state_history;
 pub mod theme;

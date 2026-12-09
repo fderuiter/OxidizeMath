@@ -5,7 +5,7 @@ use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibilit
 use crate::framework::{scoped_panel_id, InteractiveTool, PaneSidePanel, ToolMetadata};
 use crate::starter_gallery::StarterPresetMetadata;
 use eframe::egui;
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
+use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 

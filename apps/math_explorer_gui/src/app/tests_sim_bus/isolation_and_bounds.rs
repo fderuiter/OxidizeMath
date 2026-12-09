@@ -35,7 +35,7 @@ fn test_two_workspaces_isolated_3d_landmark_streams_and_zero_globals() {
         request_open_vietoris_rips, submit_chaos_landmark_handoff, take_chaos_landmark_handoff,
         take_open_vietoris_rips_request, ChaosLandmarkHandoff,
     };
-    use math_explorer::pure_math::statistics::tda::Point3D;
+    use oxidizemath::pure_math::statistics::tda::Point3D;
 
     let handoff_src = include_str!("../../tabs/geometry_topology/vietoris_rips/handoff.rs");
     let non_comment_code: String = handoff_src

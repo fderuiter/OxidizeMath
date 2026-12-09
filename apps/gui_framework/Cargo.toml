@@ -1,0 +1,146 @@
+[package]
+name = "gui_framework"
+version.workspace = true
+edition = "2021"
+authors = ["Frederick de Ruiter <127706008+fderuiter@users.noreply.github.com>"]
+description = "Shared GUI framework, capability traits, async simulation runtime, camera, audio, accessibility, and URL state primitives for OxidizeMath workbenches"
+homepage = "https://github.com/fderuiter/OxidizeMath"
+license.workspace = true
+build = "build.rs"
+
+[lib]
+name = "gui_framework"
+path = "src/lib.rs"
+bench = false
+
+[package.metadata.oxidize]
+tier = "apps"
+release_role = "release"
+facade_role = "none"
+traceability = true
+wasm_target = true
+theory_verified = false
+security_required = false
+
+[features]
+default = []
+pure_math = []
+actuarial = ["oxidizemath/actuarial"]
+ai = ["oxidizemath/ai"]
+analytics = ["oxidizemath/analytics"]
+applied = ["oxidizemath/applied"]
+biology = ["oxidizemath/biology"]
+climate = ["oxidizemath/climate"]
+cs = ["oxidizemath/cs"]
+economics = ["oxidizemath/economics"]
+engineering = ["oxidizemath/engineering"]
+epidemiology = ["oxidizemath/epidemiology"]
+finance = ["oxidizemath/finance"]
+medicine = ["oxidizemath/medicine"]
+or = ["oxidizemath/or"]
+physics = ["oxidizemath/physics"]
+
+[dependencies]
+accesskit_consumer = { workspace = true }
+eframe = { workspace = true }
+egui_plot = { workspace = true, features = ["serde"] }
+federated_registry = { path = "../../crates/01_pure/federated_registry" }
+oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability" }
+oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
+num-complex = { workspace = true }
+rand = { workspace = true }
+inventory = { workspace = true }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+flate2 = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+eframe = { workspace = true, default-features = true }
+futures = { workspace = true }
+oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability", features = ["ast-analysis"] }
+rfd = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+web-sys = { workspace = true, features = [
+    "AnalyserNode",
+    "AudioContext",
+    "AudioContextState",
+    "AudioDestinationNode",
+    "AudioNode",
+    "AudioParam",
+    "BaseAudioContext",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "Blob",
+    "BlobPropertyBag",
+    "Clipboard",
+    "ClipboardEvent",
+    "CompositionEvent",
+    "CssStyleDeclaration",
+    "DataTransfer",
+    "DomRect",
+    "DynamicsCompressorNode",
+    "Event",
+    "EventInit",
+    "EventTarget",
+    "FocusEvent",
+    "GainNode",
+    "HtmlCollection",
+    "HtmlInputElement",
+    "HtmlTextAreaElement",
+    "InputEvent",
+    "KeyboardEvent",
+    "MediaQueryList",
+    "MessageEvent",
+    "MouseEvent",
+    "Navigator",
+    "NodeList",
+    "OscillatorNode",
+    "OscillatorType",
+    "Performance",
+    "PeriodicWave",
+    "PeriodicWaveOptions",
+    "PointerEvent",
+    "ResizeObserver",
+    "ResizeObserverEntry",
+    "Response",
+    "ShadowRoot",
+    "ShadowRootInit",
+    "ShadowRootMode",
+    "SpeechSynthesis",
+    "SpeechSynthesisUtterance",
+    "StereoPannerNode",
+    "Storage",
+    "Touch",
+    "TouchEvent",
+    "TouchList",
+    "UiEvent",
+    "Url",
+    "WebGl2RenderingContext",
+    "WebGlRenderingContext",
+    "WheelEvent",
+    "Worker",
+    "WorkerOptions",
+    "WorkerType",
+] }
+
+[target.wasm32-unknown-unknown.dependencies]
+wasm-bindgen-futures = { workspace = true }
+
+[dev-dependencies]
+png = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+eframe = { workspace = true, features = ["default_fonts"] }
+wasm-bindgen-test = { workspace = true }
+
+[build-dependencies]
+futures = { workspace = true }
+oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability", features = ["ast-analysis"] }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

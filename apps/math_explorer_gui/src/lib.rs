@@ -1,0 +1,87 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+#![doc = include_str!("../README.md")]
+
+//! Thin application shell for Math Explorer collecting domain tabs registered via [`inventory`]
+//! across the six `gui_workbench_*` crates atop [`gui_framework`].
+
+pub use gui_framework::{
+    accessibility, async_sim, audio, camera, csv_reader, framework, handoffs, macros,
+    math_commons, oxidize_core, plot3d_viewport, presets, reflective_ui, sensitivity,
+    starter_gallery, tab_metadata, telemetry, url_state, web_io, web_shell_contract,
+    ModalFrameContext, ModalLifecycle,
+};
+#[cfg(all(
+    feature = "ai",
+    feature = "biology",
+    feature = "cs",
+    feature = "physics"
+))]
+pub use gui_framework::volumetric_scene;
+pub use oxidizemath::{
+    self, diagnostics, engine_diffeq, engine_linalg, engine_opt, engine_pde, engine_spectral,
+    engine_symbolic, scientific_metadata, verified_engine,
+};
+
+pub mod app;
+pub mod command_palette;
+pub mod tabs;
+pub mod wasm_startup;
+pub(crate) use wasm_startup::{
+    is_safe_mode_quarantine_active, notify_first_interactive_frame_rendered,
+};
+#[cfg(target_arch = "wasm32")]
+pub mod web_runner;
+#[cfg(target_arch = "wasm32")]
+pub mod webgl_recovery;
+
+#[cfg(test)]
+mod camera_3d_optout_tests;
+#[cfg(all(
+    test,
+    any(
+        feature = "ai",
+        feature = "biology",
+        feature = "epidemiology",
+        feature = "physics",
+        feature = "pure_math"
+    )
+))]
+mod canvas_accessibility_tests;
+#[cfg(test)]
+mod framework_tests;
+#[cfg(test)]
+mod interactive_tools_tests;
+#[cfg(all(
+    test,
+    feature = "applied",
+    feature = "engineering",
+    feature = "physics",
+    feature = "epidemiology"
+))]
+mod inverse_challenges_tests;
+#[cfg(all(test, feature = "physics", feature = "applied"))]
+mod inverse_solvers_tests;
+#[cfg(all(test, target_arch = "wasm32"))]
+mod main_wasm_tests;
+#[cfg(test)]
+mod markup_tests;
+#[cfg(test)]
+mod modal_accessibility_tests;
+#[cfg(all(
+    test,
+    feature = "pure_math",
+    feature = "applied",
+    feature = "economics",
+    feature = "finance",
+    feature = "medicine"
+))]
+mod paradox_atlas_and_challenge_tests;
+#[cfg(test)]
+mod plot_chrome_tests;
+#[cfg(test)]
+mod walkthrough_tool_tests;
+
+#[cfg(test)]
+pub(crate) use gui_framework::{test_alloc, test_isolation};
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) use gui_framework::test_rasterizer;

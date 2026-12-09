@@ -351,8 +351,8 @@ fn solve_new_studio_challenge(fw: &mut SimulationFramework, id: &str) {
 }
 
 fn solve_epi_challenge_on_tool(tool: &mut Box<dyn crate::framework::InteractiveTool>, vax: bool) {
-    use math_explorer::epidemiology::networks::{NetworkEpidemicModel, NodeState};
-    use oxidize_core::rng::OxidizeRng;
+    use oxidizemath::epidemiology::networks::{NetworkEpidemicModel, NodeState};
+    use crate::oxidize_core::rng::OxidizeRng;
     let mut cfg: serde_json::Value = serde_json::from_str(&tool.save_state().unwrap()).unwrap();
     let (n, beta, gamma, seed) = (
         cfg["num_nodes"].as_u64().unwrap() as usize,

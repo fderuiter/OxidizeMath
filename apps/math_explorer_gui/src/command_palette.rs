@@ -2,8 +2,7 @@
 pub mod actions;
 mod layout_specs;
 mod plot_specs;
-mod scoring;
-mod theory_index;
+pub use gui_framework::command_palette::{scoring, theory_index};
 mod ui;
 
 pub use actions::PaletteAction;

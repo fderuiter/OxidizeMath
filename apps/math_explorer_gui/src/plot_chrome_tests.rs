@@ -158,7 +158,7 @@ fn test_all_app_tabs_zero_legend_button_overlap() {
 #[test]
 #[cfg(feature = "climate")]
 fn test_real_gistemp_anomalies_degree4_fit_accuracy() {
-    let series = math_explorer::climate::dataset::get_temperature_anomalies();
+    let series = oxidizemath::climate::dataset::get_temperature_anomalies();
     assert_eq!(series.len(), 144);
     let fit = egui_plot::fit_model_with_axes(
         &series,

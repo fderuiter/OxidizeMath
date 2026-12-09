@@ -1,0 +1,57 @@
+[package]
+name = "gui_workbench_pure_math"
+version.workspace = true
+edition = "2021"
+authors = ["Frederick de Ruiter <127706008+fderuiter@users.noreply.github.com>"]
+description = "Interactive pure mathematics and quantitative finance workbench (algorithmic information, analysis, elliptic curves, financial math, geometry & topology, graph theory, hyperbolic geometry, number theory, stochastic processes) for OxidizeMath"
+homepage = "https://github.com/fderuiter/OxidizeMath"
+license.workspace = true
+
+[lib]
+name = "gui_workbench_pure_math"
+path = "src/lib.rs"
+bench = false
+
+[package.metadata.oxidize]
+tier = "apps"
+release_role = "release"
+facade_role = "none"
+traceability = true
+wasm_target = true
+theory_verified = false
+security_required = false
+
+[features]
+default = []
+pure_math = ["gui_framework/pure_math"]
+finance = ["oxidizemath/finance", "gui_framework/finance"]
+ai = ["oxidizemath/ai", "gui_framework/ai"]
+analytics = ["oxidizemath/analytics", "gui_framework/analytics"]
+applied = ["oxidizemath/applied", "gui_framework/applied"]
+biology = ["oxidizemath/biology", "gui_framework/biology"]
+climate = ["oxidizemath/climate", "gui_framework/climate"]
+epidemiology = ["oxidizemath/epidemiology", "gui_framework/epidemiology"]
+medicine = ["oxidizemath/medicine", "gui_framework/medicine"]
+physics = ["oxidizemath/physics", "gui_framework/physics"]
+
+[dependencies]
+eframe = { workspace = true }
+egui_plot = { workspace = true, features = ["serde"] }
+federated_registry = { path = "../../crates/01_pure/federated_registry" }
+gui_framework = { path = "../gui_framework", default-features = false }
+oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
+inventory = { workspace = true }
+num-complex = { workspace = true }
+petgraph = { workspace = true }
+rand = { workspace = true }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+eframe = { workspace = true, default-features = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-sys = { workspace = true }
+
+[lints]
+workspace = true

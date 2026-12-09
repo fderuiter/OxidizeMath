@@ -5,92 +5,7 @@ use crate::accessibility::{announce_live_status, AccessibleHoverText};
 use crate::app::MathExplorerApp;
 use eframe::egui;
 
-/// Academic domains used for categorizing simulation modules in the persistent top navigation bar.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum AcademicDomain {
-    Physics,
-    PureMath,
-    AppliedMath,
-    Biology,
-    Climate,
-    Ai,
-    ComputerScience,
-}
-
-impl AcademicDomain {
-    /// Ordered list of all academic domains.
-    pub const ALL: &'static [AcademicDomain] = &[
-        AcademicDomain::Physics,
-        AcademicDomain::PureMath,
-        AcademicDomain::AppliedMath,
-        AcademicDomain::Biology,
-        AcademicDomain::Climate,
-        AcademicDomain::Ai,
-        AcademicDomain::ComputerScience,
-    ];
-
-    /// Returns the human-readable display name for the academic domain.
-    pub fn name(&self) -> &'static str {
-        match self {
-            AcademicDomain::PureMath => "Pure Math",
-            AcademicDomain::Physics => "Physics",
-            AcademicDomain::AppliedMath => "Applied Math",
-            AcademicDomain::Biology => "Biology",
-            AcademicDomain::Climate => "Climate",
-            AcademicDomain::Ai => "AI",
-            AcademicDomain::ComputerScience => "Computer Science",
-        }
-    }
-
-    /// Returns the display name prefixed with an active selection indicator.
-    pub const fn active_name(&self) -> &'static str {
-        match self {
-            AcademicDomain::PureMath => "● Pure Math",
-            AcademicDomain::Physics => "● Physics",
-            AcademicDomain::AppliedMath => "● Applied Math",
-            AcademicDomain::Biology => "● Biology",
-            AcademicDomain::Climate => "● Climate",
-            AcademicDomain::Ai => "● AI",
-            AcademicDomain::ComputerScience => "● Computer Science",
-        }
-    }
-
-    /// Parses an academic domain from string identifier or display name without heap allocation.
-    pub fn from_str(s: &str) -> Option<Self> {
-        let trimmed = s.trim();
-        match trimmed {
-            "Pure Math" => return Some(AcademicDomain::PureMath),
-            "Physics" => return Some(AcademicDomain::Physics),
-            "Applied Math" => return Some(AcademicDomain::AppliedMath),
-            "Biology" => return Some(AcademicDomain::Biology),
-            "Climate" => return Some(AcademicDomain::Climate),
-            "AI" => return Some(AcademicDomain::Ai),
-            "Computer Science" => return Some(AcademicDomain::ComputerScience),
-            _ => {}
-        }
-        let norm = trimmed
-            .bytes()
-            .filter(|b| !matches!(b, b' ' | b'_' | b'&' | b'-'))
-            .map(|b| b.to_ascii_lowercase());
-        if norm.clone().eq(*b"puremath") || norm.clone().eq(*b"pure") {
-            Some(AcademicDomain::PureMath)
-        } else if norm.clone().eq(*b"physics") {
-            Some(AcademicDomain::Physics)
-        } else if norm.clone().eq(*b"appliedmath") || norm.clone().eq(*b"applied") {
-            Some(AcademicDomain::AppliedMath)
-        } else if norm.clone().eq(*b"biology") || norm.clone().eq(*b"bio") {
-            Some(AcademicDomain::Biology)
-        } else if norm.clone().eq(*b"climate") {
-            Some(AcademicDomain::Climate)
-        } else if norm.clone().eq(*b"ai") || norm.clone().eq(*b"artificialintelligence") {
-            Some(AcademicDomain::Ai)
-        } else if norm.clone().eq(*b"cs") || norm.eq(*b"computerscience") {
-            Some(AcademicDomain::ComputerScience)
-        } else {
-            None
-        }
-    }
-}
+pub use gui_framework::app::AcademicDomain;
 
 /// Selects an active tab by index, updating the focused pane and emitting accessibility announcements.
 pub fn select_tab(app: &mut MathExplorerApp, ctx: &egui::Context, tab_idx: usize) {
@@ -114,103 +29,47 @@ pub fn poll_cross_tab_tool_handoffs(app: &mut MathExplorerApp, ctx: &egui::Conte
     app.buses
         .sim_bus
         .install_in_context(ctx, app.layout.compare_sync.link_topology);
-    #[cfg(feature = "pure_math")]
+    if app.buses.sim_bus.take_open_vietoris_rips_request()
+        || crate::handoffs::take_open_vietoris_rips_request(ctx)
     {
-        if app.buses.sim_bus.take_open_vietoris_rips_request()
-            || crate::tabs::geometry_topology::vietoris_rips::handoff::take_open_vietoris_rips_request(
-                ctx,
-            )
+        if let Some(tab_idx) = app
+            .tabs
+            .iter()
+            .position(|t| t.url_slug() == "geometry_topology")
         {
-            if let Some(tab_idx) = app
-                .tabs
-                .iter()
-                .position(|t| t.url_slug() == "geometry_topology")
-            {
-                select_primary_tab(app, ctx, tab_idx);
-                let _ = app.tabs[tab_idx].select_tool_by_name("VietorisRipsTool");
-            }
-        }
-        #[cfg(all(feature = "applied", feature = "biology"))]
-        if let Some(target) =
-            crate::tabs::geometry_topology::riemannian_studio::handoff::take_open_riemannian_preset(
-                ctx,
-            )
-        {
-            if let Some(tab_idx) = app
-                .tabs
-                .iter()
-                .position(|t| t.url_slug() == "geometry_topology")
-            {
-                select_primary_tab(app, ctx, tab_idx);
-                let preset_json =
-                    crate::tabs::geometry_topology::riemannian_studio::presets::preset_json_for_target(
-                        target,
-                    );
-                if let Some(fw) = app.tabs[tab_idx].framework_mut() {
-                    let _ = fw.apply_starter_card(
-                        "Riemannian PDE Studio",
-                        Some("RiemannianPdeStudio"),
-                        Some(preset_json),
-                    );
-                } else {
-                    let _ = app.tabs[tab_idx].select_tool_by_name("RiemannianPdeStudio");
-                }
-            }
-        }
-        if let Some(payload) =
-            crate::tabs::elliptic_curves::handoff::take_elliptic_torus_handoff(ctx)
-        {
-            apply_elliptic_torus_handoff(app, ctx, payload);
+            select_primary_tab(app, ctx, tab_idx);
+            let _ = app.tabs[tab_idx].select_tool_by_name("VietorisRipsTool");
         }
     }
-    #[cfg(not(feature = "pure_math"))]
-    let _ = (app, ctx);
-}
-
-#[cfg(feature = "pure_math")]
-fn apply_elliptic_torus_handoff(
-    app: &mut MathExplorerApp,
-    ctx: &egui::Context,
-    payload: crate::tabs::elliptic_curves::handoff::EllipticTorusHandoff,
-) {
-    use crate::tabs::elliptic_curves::chord_tangent_tool::WeierstrassPlaygroundTool;
-    use crate::tabs::elliptic_curves::handoff::{
-        apply_to_modular_invariants, apply_to_number_theory_torus, apply_to_weierstrass_playground,
-        EllipticHandoffTarget,
-    };
-    use crate::tabs::elliptic_curves::modular_invariants_tool::ModularInvariantsTool;
-    use crate::tabs::number_theory::elliptic_curve_playground::EllipticCurvePlayground;
-
-    let Some(tab_idx) = app
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == payload.target.tab_slug())
-    else {
-        return;
-    };
-    select_primary_tab(app, ctx, tab_idx);
-    let _ = app.tabs[tab_idx].select_tool_by_name(payload.target.tool_id());
-    if let Some(fw) = app.tabs[tab_idx].framework_mut() {
-        if let Some(any_tool) = fw.active_tool.as_mut().and_then(|t| t.as_any_mut()) {
-            match payload.target {
-                EllipticHandoffTarget::WeierstrassPlayground => {
-                    if let Some(t) = any_tool.downcast_mut::<WeierstrassPlaygroundTool>() {
-                        apply_to_weierstrass_playground(t, payload);
-                    }
-                }
-                EllipticHandoffTarget::ModularInvariants => {
-                    if let Some(t) = any_tool.downcast_mut::<ModularInvariantsTool>() {
-                        apply_to_modular_invariants(t, payload);
-                    }
-                }
-                EllipticHandoffTarget::NumberTheoryTorus => {
-                    if let Some(t) = any_tool.downcast_mut::<EllipticCurvePlayground>() {
-                        apply_to_number_theory_torus(t, payload);
-                    }
-                }
+    if let Some(target) = crate::handoffs::take_open_riemannian_preset(ctx) {
+        if let Some(tab_idx) = app
+            .tabs
+            .iter()
+            .position(|t| t.url_slug() == "geometry_topology")
+        {
+            select_primary_tab(app, ctx, tab_idx);
+            let preset_json = crate::handoffs::resolve_riemannian_preset_json(target);
+            if let (Some(fw), Some(json)) = (app.tabs[tab_idx].framework_mut(), preset_json) {
+                let _ = fw.apply_starter_card(
+                    "Riemannian PDE Studio",
+                    Some("RiemannianPdeStudio"),
+                    Some(json),
+                );
+            } else {
+                let _ = app.tabs[tab_idx].select_tool_by_name("RiemannianPdeStudio");
             }
         }
-        fw.sync_active_tool_saved_state();
+    }
+    if let Some(payload) = crate::handoffs::take_elliptic_torus_handoff(ctx) {
+        if let Some(tab_idx) = app
+            .tabs
+            .iter()
+            .position(|t| t.url_slug() == payload.target.tab_slug())
+        {
+            select_primary_tab(app, ctx, tab_idx);
+            let _ = app.tabs[tab_idx].select_tool_by_name(payload.target.tool_id());
+            crate::handoffs::dispatch_elliptic_torus_handoff(app.tabs[tab_idx].as_mut(), payload);
+        }
     }
 }
 

@@ -1,0 +1,43 @@
+[package]
+name = "gui_workbench_climate"
+version.workspace = true
+edition = "2021"
+authors = ["Frederick de Ruiter <127706008+fderuiter@users.noreply.github.com>"]
+description = "Interactive climate dynamics and energy-balance workbench for OxidizeMath"
+homepage = "https://github.com/fderuiter/OxidizeMath"
+license.workspace = true
+
+[lib]
+name = "gui_workbench_climate"
+path = "src/lib.rs"
+bench = false
+
+[package.metadata.oxidize]
+tier = "apps"
+release_role = "release"
+facade_role = "none"
+traceability = true
+wasm_target = true
+theory_verified = false
+security_required = false
+
+[features]
+default = []
+climate = ["oxidizemath/climate", "gui_framework/climate"]
+pure_math = ["gui_framework/pure_math"]
+
+[dependencies]
+eframe = { workspace = true }
+egui_plot = { workspace = true, features = ["serde"] }
+gui_framework = { path = "../gui_framework", default-features = false }
+oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
+inventory = { workspace = true }
+rand = { workspace = true }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+eframe = { workspace = true, default-features = true }
+
+[lints]
+workspace = true

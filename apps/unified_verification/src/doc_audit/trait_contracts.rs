@@ -123,10 +123,18 @@ impl TraitContractRegistry {
         });
         let gui_dir = oxidize_traceability::workspace::find_package_member_path_std(
             workspace_root,
-            "math_explorer_gui",
+            "gui_framework",
         )
+        .or_else(|| {
+            oxidize_traceability::workspace::find_package_member_path_std(
+                workspace_root,
+                "math_explorer_gui",
+            )
+        })
         .unwrap_or_else(|| {
-            if workspace_root.join("apps/math_explorer_gui").is_dir() {
+            if workspace_root.join("apps/gui_framework").is_dir() {
+                "apps/gui_framework".to_string()
+            } else if workspace_root.join("apps/math_explorer_gui").is_dir() {
                 "apps/math_explorer_gui".to_string()
             } else {
                 "math_explorer_gui".to_string()

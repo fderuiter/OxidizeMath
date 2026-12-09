@@ -266,7 +266,7 @@ mod tests {
             framework.show(ctx, "test_portal_registration");
         });
         let registered =
-            scientific_metadata::citation_registry::CitationRegistry::get(&active_name);
+            oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(&active_name);
         assert_eq!(
             registered,
             Some(expected_citation),

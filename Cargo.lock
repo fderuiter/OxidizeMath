@@ -2421,6 +2421,126 @@ dependencies = [
 ]
 
 [[package]]
+name = "gui_framework"
+version = "0.5.0"
+dependencies = [
+ "accesskit_consumer",
+ "chrono",
+ "eframe",
+ "egui_plot",
+ "federated_registry",
+ "flate2",
+ "futures",
+ "inventory",
+ "js-sys",
+ "num-complex",
+ "oxidize_traceability",
+ "oxidizemath",
+ "png",
+ "rand 0.8.8",
+ "rfd",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm-bindgen-test",
+ "web-sys",
+]
+
+[[package]]
+name = "gui_workbench_ai"
+version = "0.5.0"
+dependencies = [
+ "eframe",
+ "egui_plot",
+ "gui_framework",
+ "inventory",
+ "oxidizemath",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "gui_workbench_applied"
+version = "0.5.0"
+dependencies = [
+ "eframe",
+ "egui_plot",
+ "federated_registry",
+ "gui_framework",
+ "inventory",
+ "oxidizemath",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "gui_workbench_biology"
+version = "0.5.0"
+dependencies = [
+ "eframe",
+ "egui_plot",
+ "federated_registry",
+ "gui_framework",
+ "inventory",
+ "num-complex",
+ "oxidizemath",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "gui_workbench_climate"
+version = "0.5.0"
+dependencies = [
+ "eframe",
+ "egui_plot",
+ "gui_framework",
+ "inventory",
+ "oxidizemath",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "gui_workbench_physics"
+version = "0.5.0"
+dependencies = [
+ "eframe",
+ "egui_plot",
+ "gui_framework",
+ "inventory",
+ "num-complex",
+ "oxidizemath",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
+
+[[package]]
+name = "gui_workbench_pure_math"
+version = "0.5.0"
+dependencies = [
+ "eframe",
+ "egui_plot",
+ "federated_registry",
+ "gui_framework",
+ "inventory",
+ "num-complex",
+ "oxidizemath",
+ "petgraph",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
+
+[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2967,38 +3087,29 @@ dependencies = [
 name = "math_explorer_gui"
 version = "0.5.0"
 dependencies = [
- "accesskit_consumer",
  "chrono",
  "console_error_panic_hook",
- "diagnostics",
  "eframe",
  "egui_glow",
  "egui_plot",
- "engine_linalg",
- "engine_opt",
- "engine_spectral",
- "engine_symbolic",
  "epaint_default_fonts",
  "federated_registry",
- "flate2",
  "futures",
+ "gui_framework",
+ "gui_workbench_ai",
+ "gui_workbench_applied",
+ "gui_workbench_biology",
+ "gui_workbench_climate",
+ "gui_workbench_physics",
+ "gui_workbench_pure_math",
  "inventory",
  "js-sys",
- "math_commons",
- "math_explorer",
- "math_memory",
  "muda",
- "num-complex",
- "oxidize_core",
  "oxidize_traceability",
- "petgraph",
+ "oxidizemath",
  "png",
- "rand 0.8.8",
- "rfd",
- "scientific_metadata",
  "serde",
  "serde_json",
- "verified_engine",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",

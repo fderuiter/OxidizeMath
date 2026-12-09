@@ -8,6 +8,11 @@ homepage = "https://github.com/fderuiter/OxidizeMath"
 license.workspace = true
 build = "build.rs"
 
+[lib]
+name = "math_explorer_gui"
+path = "src/lib.rs"
+bench = false
+
 [[bin]]
 name = "math_explorer_gui"
 path = "src/main.rs"
@@ -60,7 +65,6 @@ depends = [
 
 [features]
 default = [
-    "math_explorer",
     "actuarial",
     "ai",
     "analytics",
@@ -77,51 +81,166 @@ default = [
     "physics",
     "pure_math",
 ]
-pure_math = ["math_explorer/pure_math"]
-actuarial = ["math_explorer/actuarial", "pure_math"]
-applied = ["math_explorer/applied", "pure_math"]
-ai = ["math_explorer/ai", "pure_math"]
-analytics = ["math_explorer/analytics", "pure_math"]
-biology = ["math_explorer/biology", "pure_math"]
-climate = ["math_explorer/climate", "pure_math"]
-cs = ["math_explorer/cs", "pure_math"]
-economics = ["math_explorer/economics", "pure_math"]
-engineering = ["math_explorer/engineering", "pure_math"]
-epidemiology = ["math_explorer/epidemiology", "pure_math"]
-finance = ["math_explorer/finance", "pure_math"]
-medicine = ["math_explorer/medicine", "pure_math"]
-or = ["math_explorer/or", "pure_math"]
-physics = ["math_explorer/physics", "pure_math"]
+pure_math = [
+    "gui_framework/pure_math",
+    "dep:gui_workbench_pure_math",
+    "gui_workbench_pure_math/pure_math",
+    "gui_workbench_physics?/pure_math",
+    "gui_workbench_applied?/pure_math",
+    "gui_workbench_biology?/pure_math",
+    "gui_workbench_climate?/pure_math",
+    "gui_workbench_ai?/pure_math",
+]
+actuarial = [
+    "pure_math",
+    "oxidizemath/actuarial",
+    "gui_framework/actuarial",
+    "dep:gui_workbench_applied",
+    "gui_workbench_applied/actuarial",
+]
+applied = [
+    "pure_math",
+    "oxidizemath/applied",
+    "gui_framework/applied",
+    "dep:gui_workbench_applied",
+    "gui_workbench_applied/applied",
+    "gui_workbench_physics?/applied",
+    "gui_workbench_pure_math?/applied",
+    "gui_workbench_biology?/applied",
+    "gui_workbench_ai?/applied",
+]
+ai = [
+    "pure_math",
+    "oxidizemath/ai",
+    "gui_framework/ai",
+    "dep:gui_workbench_ai",
+    "gui_workbench_ai/ai",
+    "gui_workbench_physics?/ai",
+    "gui_workbench_pure_math?/ai",
+    "gui_workbench_biology?/ai",
+]
+analytics = [
+    "pure_math",
+    "oxidizemath/analytics",
+    "gui_framework/analytics",
+    "dep:gui_workbench_applied",
+    "gui_workbench_applied/analytics",
+    "gui_workbench_pure_math?/analytics",
+]
+biology = [
+    "pure_math",
+    "oxidizemath/biology",
+    "gui_framework/biology",
+    "dep:gui_workbench_biology",
+    "gui_workbench_biology/biology",
+    "gui_workbench_physics?/biology",
+    "gui_workbench_pure_math?/biology",
+    "gui_workbench_applied?/biology",
+    "gui_workbench_ai?/biology",
+]
+climate = [
+    "pure_math",
+    "oxidizemath/climate",
+    "gui_framework/climate",
+    "dep:gui_workbench_climate",
+    "gui_workbench_climate/climate",
+    "gui_workbench_physics?/climate",
+    "gui_workbench_pure_math?/climate",
+]
+cs = [
+    "pure_math",
+    "oxidizemath/cs",
+    "gui_framework/cs",
+    "dep:gui_workbench_ai",
+    "gui_workbench_ai/cs",
+    "gui_workbench_physics?/cs",
+    "gui_workbench_biology?/cs",
+]
+economics = [
+    "pure_math",
+    "oxidizemath/economics",
+    "gui_framework/economics",
+    "dep:gui_workbench_applied",
+    "gui_workbench_applied/economics",
+]
+engineering = [
+    "pure_math",
+    "oxidizemath/engineering",
+    "gui_framework/engineering",
+    "dep:gui_workbench_applied",
+    "gui_workbench_applied/engineering",
+    "gui_workbench_physics?/engineering",
+]
+epidemiology = [
+    "pure_math",
+    "oxidizemath/epidemiology",
+    "gui_framework/epidemiology",
+    "dep:gui_workbench_biology",
+    "gui_workbench_biology/epidemiology",
+    "gui_workbench_physics?/epidemiology",
+    "gui_workbench_pure_math?/epidemiology",
+    "gui_workbench_applied?/epidemiology",
+    "gui_workbench_ai?/epidemiology",
+]
+finance = [
+    "pure_math",
+    "oxidizemath/finance",
+    "gui_framework/finance",
+    "dep:gui_workbench_pure_math",
+    "gui_workbench_pure_math/finance",
+]
+medicine = [
+    "pure_math",
+    "oxidizemath/medicine",
+    "gui_framework/medicine",
+    "dep:gui_workbench_applied",
+    "gui_workbench_applied/medicine",
+    "gui_workbench_physics?/medicine",
+    "gui_workbench_pure_math?/medicine",
+    "gui_workbench_biology?/medicine",
+    "gui_workbench_ai?/medicine",
+]
+or = [
+    "pure_math",
+    "oxidizemath/or",
+    "gui_framework/or",
+    "dep:gui_workbench_applied",
+    "gui_workbench_applied/or",
+]
+physics = [
+    "pure_math",
+    "oxidizemath/physics",
+    "gui_framework/physics",
+    "dep:gui_workbench_physics",
+    "gui_workbench_physics/physics",
+    "gui_workbench_pure_math?/physics",
+    "gui_workbench_applied?/physics",
+    "gui_workbench_biology?/physics",
+    "gui_workbench_ai?/physics",
+]
 
 [dependencies]
-accesskit_consumer = { workspace = true }
-federated_registry = { path = "../../crates/01_pure/federated_registry" }
 eframe = { workspace = true }
 egui_plot = { workspace = true, features = ["serde"] }
-oxidize_core = { path = "../../crates/01_pure/oxidize_core" }
+federated_registry = { path = "../../crates/01_pure/federated_registry" }
+gui_framework = { path = "../gui_framework", default-features = false }
+gui_workbench_ai = { path = "../gui_workbench_ai", optional = true, default-features = false }
+gui_workbench_applied = { path = "../gui_workbench_applied", optional = true, default-features = false }
+gui_workbench_biology = { path = "../gui_workbench_biology", optional = true, default-features = false }
+gui_workbench_climate = { path = "../gui_workbench_climate", optional = true, default-features = false }
+gui_workbench_physics = { path = "../gui_workbench_physics", optional = true, default-features = false }
+gui_workbench_pure_math = { path = "../gui_workbench_pure_math", optional = true, default-features = false }
 oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability" }
-math_explorer = { path = "../../crates/04_bindings/math_explorer", optional = true }
-engine_linalg = { path = "../../crates/02_engines/engine_linalg", features = ["std", "nalgebra"] }
-engine_opt = { path = "../../crates/02_engines/engine_opt" }
-engine_symbolic = { path = "../../crates/02_engines/engine_symbolic", features = ["std"] }
-math_commons = { path = "../../crates/01_pure/math_commons" }
-scientific_metadata = { path = "../../crates/00_foundation/scientific_metadata" }
-diagnostics = { path = "../../crates/01_pure/diagnostics" }
-verified_engine = { path = "../../crates/00_foundation/verified_engine" }
-num-complex = { workspace = true }
-rand = { workspace = true }
-petgraph = { workspace = true }
+oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
 inventory = { workspace = true }
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 chrono = { workspace = true }
-flate2 = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 eframe = { workspace = true, default-features = true }
 futures = { workspace = true }
 oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability", features = ["ast-analysis"] }
-rfd = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 muda = { workspace = true }
@@ -198,10 +317,7 @@ web-sys = { workspace = true, features = [
 wasm-bindgen-futures = { workspace = true }
 
 [dev-dependencies]
-engine_spectral = { path = "../../crates/02_engines/engine_spectral", features = ["std"] }
-math_memory = { path = "../../crates/00_foundation/math_memory", features = ["std"] }
 png = { workspace = true }
-verified_engine = { path = "../../crates/00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 eframe = { workspace = true, features = ["default_fonts"] }

@@ -15,12 +15,12 @@ const LEGACY_EXEMPT_PAIRS: &[(&str, &str)] = &[
         "crates/03_domains/domain_or/src/or/scheduling/rcpsp.rs",
     ),
     (
-        "apps/math_explorer_gui/src/tabs/geometry_topology/curvature_export.rs",
-        "apps/math_explorer_gui/src/tabs/geometry_topology/riemannian_studio/export.rs",
+        "apps/gui_workbench_pure_math/src/tabs/geometry_topology/curvature_export.rs",
+        "apps/gui_workbench_pure_math/src/tabs/geometry_topology/riemannian_studio/export.rs",
     ),
     (
-        "apps/math_explorer_gui/src/tabs/geometry_topology/curvature_export.rs",
-        "apps/math_explorer_gui/src/tabs/geometry_topology/surface_morphogenesis/export.rs",
+        "apps/gui_workbench_pure_math/src/tabs/geometry_topology/curvature_export.rs",
+        "apps/gui_workbench_pure_math/src/tabs/geometry_topology/surface_morphogenesis/export.rs",
     ),
 ];
 

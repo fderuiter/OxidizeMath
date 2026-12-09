@@ -12,74 +12,7 @@ use eframe::egui;
 use pane_chrome::{build_pane_region_ui, render_pane_content, render_pane_header};
 use serde::{Deserialize, Serialize};
 
-/// Temp context key storing the `egui::Rect` of the currently rendering viewport pane.
-pub(crate) const CURRENT_PANE_RECT_KEY: &str = "CURRENT_PANE_RECT";
-
-/// Supported viewport layout presets.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ViewportLayout {
-    /// Single viewport showing one active tab.
-    #[default]
-    Single,
-    /// Side-by-side view with left and right panes.
-    SplitHorizontal,
-    /// Stacked view with top and bottom panes.
-    SplitVertical,
-    /// Four-quadrant grid view (2x2).
-    QuadGrid,
-}
-
-impl ViewportLayout {
-    /// Returns the user-facing preset name.
-    pub fn name(&self) -> &'static str {
-        match self {
-            Self::Single => "Single",
-            Self::SplitHorizontal => "Split Horizontal",
-            Self::SplitVertical => "Split Vertical",
-            Self::QuadGrid => "2x2 Quad Grid",
-        }
-    }
-
-    /// Returns the number of active panes for this layout preset.
-    pub fn pane_count(&self) -> usize {
-        match self {
-            Self::Single => 1,
-            Self::SplitHorizontal | Self::SplitVertical => 2,
-            Self::QuadGrid => 4,
-        }
-    }
-
-    /// Returns descriptive labels for each pane in this layout.
-    pub fn pane_labels(&self) -> &'static [&'static str] {
-        match self {
-            Self::Single => &["Main Viewport"],
-            Self::SplitHorizontal => &["Left Pane", "Right Pane"],
-            Self::SplitVertical => &["Top Pane", "Bottom Pane"],
-            Self::QuadGrid => &[
-                "Top-Left Pane",
-                "Top-Right Pane",
-                "Bottom-Left Pane",
-                "Bottom-Right Pane",
-            ],
-        }
-    }
-
-    /// Returns descriptive pane label prefixes with trailing colons for zero-allocation menu buttons.
-    #[cfg(any(not(target_os = "macos"), test))]
-    pub fn pane_label_prefixes(&self) -> &'static [&'static str] {
-        match self {
-            Self::Single => &["Main Viewport:"],
-            Self::SplitHorizontal => &["Left Pane:", "Right Pane:"],
-            Self::SplitVertical => &["Top Pane:", "Bottom Pane:"],
-            Self::QuadGrid => &[
-                "Top-Left Pane:",
-                "Top-Right Pane:",
-                "Bottom-Left Pane:",
-                "Bottom-Right Pane:",
-            ],
-        }
-    }
-}
+pub use gui_framework::app::viewport::{ViewportLayout, CURRENT_PANE_RECT_KEY};
 
 /// Computes pane bounding rectangles within the available container area using default equal split.
 #[cfg(test)]
@@ -257,7 +190,7 @@ pub(super) fn render_single_pane_viewport(
             focus::finish_pending_pane_focus(ctx, should_focus, 0);
             focus::record_resolved_pane_focus(ctx, 0);
         });
-    crate::starter_gallery::flush_deferred_starter_galleries(app, ctx);
+    crate::starter_gallery::flush_deferred_starter_galleries(ctx, |c, p, id, open, sel| app.apply_deferred_starter_gallery_selection(c, p, id, open, sel));
 }
 
 fn render_multi_pane_regions(
@@ -421,5 +354,5 @@ pub fn render_multi_pane_manager(
             );
         }
     });
-    crate::starter_gallery::flush_deferred_starter_galleries(app, ctx);
+    crate::starter_gallery::flush_deferred_starter_galleries(ctx, |c, p, id, open, sel| app.apply_deferred_starter_gallery_selection(c, p, id, open, sel));
 }

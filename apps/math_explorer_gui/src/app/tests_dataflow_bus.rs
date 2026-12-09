@@ -32,7 +32,7 @@ use crate::url_state::pipeline::{
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 use crate::url_state::{encode_base64url, MAX_DECODED_URL_STATE_BYTES};
 #[cfg(feature = "pure_math")]
-use math_explorer::pure_math::statistics::tda::Point3D;
+use oxidizemath::pure_math::statistics::tda::Point3D;
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 use std::collections::BTreeMap;
 
