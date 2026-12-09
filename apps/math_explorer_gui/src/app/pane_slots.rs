@@ -383,9 +383,9 @@ impl MathExplorerApp {
             *slot.active_cache.borrow_mut() = None;
             if let Some(map) = pane_tab_states.get(pane_idx) {
                 slot.saved_states = map.clone();
-            } else if is_legacy {
+            } else {
                 slot.saved_states.clear();
-                if pane_idx < pane_count {
+                if is_legacy && pane_idx < pane_count {
                     if let Some(ref name) = tab_name {
                         if let Some(fallback) = fallback_tab_states.get(name) {
                             slot.saved_states.insert(name.clone(), fallback.clone());
@@ -395,15 +395,21 @@ impl MathExplorerApp {
             }
             slot.initialized = !slot.saved_states.is_empty() || pane_idx < pane_count;
             if pane_idx < pane_count {
-                if let Some((active_idx, ref mut active_tab)) = slot.active {
-                    if active_idx == assigned {
-                        active_tab.set_suspended(false);
+                let drop_active = match slot.active {
+                    Some((active_idx, ref mut active_tab)) if active_idx == assigned => {
                         if let Some(saved) = slot.saved_states.get(active_tab.name()) {
+                            active_tab.set_suspended(false);
                             active_tab.load_state(saved);
+                            false
+                        } else {
+                            true
                         }
-                    } else if let Some((_, mut old)) = slot.active.take() {
-                        old.set_suspended(true);
                     }
+                    Some(_) => true,
+                    None => false,
+                };
+                if drop_active {
+                    slot.reset_active_without_snapshot();
                 }
             }
         }

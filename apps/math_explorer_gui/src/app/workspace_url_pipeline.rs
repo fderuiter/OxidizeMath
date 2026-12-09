@@ -79,7 +79,7 @@ impl MathExplorerApp {
         };
         match encode_pipeline_share_fragment(&focused.tab, focused.tool.as_deref(), env) {
             Ok(frag) if frag.len() <= MAX_DECODED_URL_STATE_BYTES => Some(Ok(frag)),
-            _ => None,
+            Ok(_) | Err(_) => None,
         }
     }
 

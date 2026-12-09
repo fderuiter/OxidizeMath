@@ -474,6 +474,7 @@ inventory::submit! {
         tags: &["jackson", "queueing", "mva", "vector-clock", "quorum", "distributed"],
         legacy_aliases: &[],
         module_tokens: &["cs"],
+        paper_tokens: &[],
         default_priority: 6,
         build: || Box::new(SystemsQueueingTool::default()),
     }

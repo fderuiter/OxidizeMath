@@ -34,9 +34,10 @@ pub(super) fn persist_envelope_to_local_storage(
     let Ok(Some(storage)) = win.local_storage() else {
         return false;
     };
-    if storage
-        .set_item(eframe::APP_KEY, &snapshot.envelope_json)
-        .is_ok()
+    if !snapshot.envelope_json.is_empty()
+        && storage
+            .set_item(eframe::APP_KEY, &snapshot.envelope_json)
+            .is_ok()
     {
         return true;
     }

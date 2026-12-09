@@ -169,30 +169,16 @@ fn validate_envelope_bounds(envelope: &WorkspaceEnvelope) -> Result<(), String> 
 }
 
 impl WorkspaceSessionManager {
-    /// Wraps the given application state inside a versioned workspace envelope and serializes it to JSON.
+    /// Wraps the given application state inside a versioned workspace envelope and serializes it
+    /// to JSON bounded by `MAX_SESSION_STATE_BYTES` (halving oldest undo/redo history as needed).
     pub fn create_envelope(&self, app_state: AppState) -> String {
-        let envelope = self.build_envelope_struct(app_state);
-        serde_json::to_string_pretty(&envelope).unwrap_or_default()
+        super::quota::create_bounded_envelope_json(self, &app_state, true)
     }
 
     /// Serializes a compact `WorkspaceEnvelope` (including undo/redo stacks) for `eframe::Storage`.
     #[cfg(all(test, feature = "physics"))]
     pub fn create_compact_envelope(&self, app_state: AppState) -> String {
-        let envelope = self.build_envelope_struct(app_state);
-        serde_json::to_string(&envelope).unwrap_or_default()
-    }
-
-    fn build_envelope_struct(&self, app_state: AppState) -> WorkspaceEnvelope {
-        WorkspaceEnvelope {
-            schema_version: "1.0".to_string(),
-            app_version: env!("CARGO_PKG_VERSION").to_string(),
-            timestamp: chrono::Utc::now().to_rfc3339(),
-            app_state,
-            history_undo_stack: self.undo_stack.clone(),
-            history_redo_stack: self.redo_stack.clone(),
-            callout_manager: None,
-            storage_revision: Some(crate::url_state::current_self_sync_revision()),
-        }
+        super::quota::create_bounded_envelope_json(self, &app_state, false)
     }
 
     /// Validates and parses workspace session content from a JSON string.
@@ -273,7 +259,9 @@ impl WorkspaceSessionManager {
 
     /// Triggers a non-blocking background file dialog for saving a workspace session file to a new path.
     pub fn trigger_save_as(&mut self, envelope_json: String) {
-        if self.is_dialog_busy() {
+        if self.is_dialog_busy()
+            || super::quota::reject_unbounded_export(self, &envelope_json, "export")
+        {
             return;
         }
         self.lifecycle_state = SessionLifecycleState::AwaitingFileDialog;
@@ -284,6 +272,9 @@ impl WorkspaceSessionManager {
 
     /// Saves the workspace session state directly if an active file path exists, or prompts Save As otherwise.
     pub fn trigger_save(&mut self, envelope_json: String) {
+        if super::quota::reject_unbounded_export(self, &envelope_json, "save") {
+            return;
+        }
         if let Some(path) = self.active_file_path().cloned() {
             if self.lifecycle_state == SessionLifecycleState::AwaitingFileDialog
                 || self.lifecycle_state == SessionLifecycleState::Saving
@@ -462,10 +453,9 @@ impl MathExplorerApp {
         self.clear_active_pane_caches();
         let app_state = self.get_app_state();
         let rev = Some(crate::url_state::current_self_sync_revision());
-        let _ = super::quota::persist_envelope_with_quota_retry(
+        let _ = super::quota::persist_envelope_with_warning(
             &app_state,
-            &self.session_manager.undo_stack,
-            &self.session_manager.redo_stack,
+            &mut self.session_manager,
             rev,
             |json| {
                 storage.set_string(eframe::APP_KEY, json.to_string());

@@ -69,6 +69,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &["or"],
         module_tokens: &["or"],
+        paper_tokens: &[],
         order: 35,
         build: || Box::new(OperationsResearchTab::default()),
     }
@@ -214,6 +215,7 @@ inventory::submit! {
         tags: &["or", "inventory", "eoq", "network", "flow", "tsp", "cvrp", "vrptw", "cpm", "scheduling", "rcpsp"],
         legacy_aliases: &[],
         module_tokens: &["or"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(OrWorkbenchTool::default()),
     }

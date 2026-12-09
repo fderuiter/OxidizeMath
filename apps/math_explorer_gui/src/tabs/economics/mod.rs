@@ -72,6 +72,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &[],
         module_tokens: &["economics"],
+        paper_tokens: &[],
         order: 36,
         build: || Box::new(EconomicsTab::default()),
     }
@@ -230,6 +231,7 @@ inventory::submit! {
         tags: &["economics", "econometrics", "ols", "2sls", "gmm", "did", "dsge", "aiyagari", "hank", "voting", "shapley", "var", "garch"],
         legacy_aliases: &[],
         module_tokens: &["economics"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(EconomicsWorkbenchTool::default()),
     }

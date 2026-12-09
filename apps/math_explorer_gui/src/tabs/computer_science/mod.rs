@@ -68,6 +68,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::ComputerScience,
         legacy_aliases: &["computer_science"],
         module_tokens: &["cs"],
+        paper_tokens: &[],
         order: 70,
         build: || Box::new(ComputerScienceTab::default()),
     }
