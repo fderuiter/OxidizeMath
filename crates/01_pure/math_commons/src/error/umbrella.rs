@@ -1,7 +1,6 @@
 // [cite:math_commons]
 use super::{
-    ArenaError, Diagnostic, DiagnosticVisitor, IntBareissError, MathError, ScalarError, Severity,
-    TransformError,
+    ArenaError, Diagnostic, IntBareissError, MathError, ScalarError, TransformError,
 };
 #[cfg(feature = "alloc")]
 use super::{EvalError, GlslError, LexError, ParseError, ShaderEmitError};
@@ -9,7 +8,8 @@ use thiserror::Error;
 
 /// Extensible crate-level umbrella error for `math_commons` workflows.
 #[non_exhaustive]
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, Diagnostic)]
+#[diagnostic(umbrella, forward(Math => [&'static str]))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum MathCommonsError {
     /// Core mathematical validation or dimension failure.
@@ -47,43 +47,4 @@ pub enum MathCommonsError {
     #[cfg(feature = "alloc")]
     #[error("{0}")]
     ShaderEmit(#[from] ShaderEmitError),
-}
-
-impl MathCommonsError {
-    fn as_diagnostic(&self) -> &dyn Diagnostic {
-        match self {
-            Self::Math(err) => err,
-            Self::Arena(err) => err,
-            Self::Scalar(err) => err,
-            Self::Transform(err) => err,
-            Self::IntBareiss(err) => err,
-            #[cfg(feature = "alloc")]
-            Self::Lex(err) => err,
-            #[cfg(feature = "alloc")]
-            Self::Parse(err) => err,
-            #[cfg(feature = "alloc")]
-            Self::Eval(err) => err,
-            #[cfg(feature = "alloc")]
-            Self::Glsl(err) => err,
-            #[cfg(feature = "alloc")]
-            Self::ShaderEmit(err) => err,
-        }
-    }
-}
-
-impl Diagnostic for MathCommonsError {
-    fn severity(&self) -> Severity {
-        self.as_diagnostic().severity()
-    }
-
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        self.as_diagnostic().visit_fields(visitor);
-        visitor.record_str("umbrella_type", "MathCommonsError");
-    }
-}
-
-impl From<&'static str> for MathCommonsError {
-    fn from(reason: &'static str) -> Self {
-        Self::Math(MathError::from(reason))
-    }
 }

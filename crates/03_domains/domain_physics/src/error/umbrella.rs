@@ -10,29 +10,40 @@ use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
     ShaderEmitError,
 };
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::Diagnostic;
 use pure_math::error::{
     AnalysisError, EvolutionError, GameTheoryError, LinearAlgebraError, MonteCarloError,
     OptimizationError, PureMathError, TensorError, TransformError,
 };
 use thiserror::Error;
 
-impl Diagnostic for NuclearError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "NuclearError");
-        visitor.record_display("description", self);
-    }
-}
-
 /// Extensible crate-level umbrella error for `domain_physics` models and upstream math errors.
 #[non_exhaustive]
-#[derive(Debug, Error)]
+#[derive(Debug, Error, Diagnostic)]
+#[diagnostic(
+    umbrella,
+    forward(
+        PureMath => [
+            GameTheoryError,
+            EvolutionError,
+            AnalysisError,
+            LinearAlgebraError,
+            TransformError,
+            TensorError,
+            MonteCarloError,
+            OptimizationError,
+        ],
+        MathCommons => [
+            ArenaError,
+            ShaderEmitError,
+            EvalError,
+            GlslError,
+            LexError,
+            ParseError,
+        ],
+        Math => [&'static str],
+    )
+)]
 pub enum PhysicsError {
     /// Nonlinear dynamics and chaos simulation error.
     #[error("{0}")]
@@ -100,152 +111,4 @@ pub enum PhysicsError {
     /// Upstream `pure_math` umbrella error.
     #[error("{0}")]
     PureMath(#[from] PureMathError),
-}
-
-impl From<GameTheoryError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: GameTheoryError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<EvolutionError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: EvolutionError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<AnalysisError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: AnalysisError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<LinearAlgebraError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: LinearAlgebraError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<TransformError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: TransformError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<TensorError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: TensorError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<MonteCarloError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: MonteCarloError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<OptimizationError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: OptimizationError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<ArenaError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: ArenaError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ShaderEmitError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: ShaderEmitError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<EvalError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: EvalError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<GlslError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: GlslError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<LexError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: LexError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ParseError> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(err: ParseError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<&'static str> for PhysicsError {
-    #[verified_engine::verified]
-    fn from(reason: &'static str) -> Self {
-        Self::Math(MathError::from(reason))
-    }
-}
-
-impl PhysicsError {
-    #[verified_engine::verified]
-    fn as_diagnostic(&self) -> &dyn Diagnostic {
-        match self {
-            Self::Chaos(err) => err,
-            Self::DoseFluence(err) => err,
-            Self::Fluid(err) => err,
-            Self::Gating(err) => err,
-            Self::HighEnergy(err) => err,
-            Self::Nuclear(err) => err,
-            Self::Quantum(err) => err,
-            Self::Sandpile(err) => err,
-            Self::SolidState(err) => err,
-            Self::StandardModel(err) => err,
-            Self::StatMech(err) => err,
-            Self::Math(err) => err,
-            Self::MathCommons(err) => err,
-            Self::Fit(err) => err,
-            Self::Opt(err) => err,
-            Self::Linalg(err) => err,
-            Self::Diffeq(err) => err,
-            Self::Kalman(err) => err,
-            Self::Pde(err) => err,
-            Self::Spectral(err) => err,
-            Self::Symbolic(err) => err,
-            Self::PureMath(err) => err,
-        }
-    }
-}
-
-impl Diagnostic for PhysicsError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        self.as_diagnostic().severity()
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        self.as_diagnostic().visit_fields(visitor);
-        visitor.record_str("umbrella_type", "PhysicsError");
-    }
 }

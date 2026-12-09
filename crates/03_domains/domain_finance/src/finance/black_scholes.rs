@@ -7,7 +7,7 @@ use std::f64::consts::{FRAC_1_SQRT_2, PI};
 use thiserror::Error;
 
 /// Errors returned when validating Black-Scholes-Merton option parameters.
-#[derive(Debug, Clone, Copy, PartialEq, Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum OptionPricingError {
     /// Underlying spot price must be strictly positive and finite.
     #[error("Invalid spot price: {value} (must be finite and > 0)")]

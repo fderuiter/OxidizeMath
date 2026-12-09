@@ -17,7 +17,7 @@ theory_verified = true
 security_required = true
 
 [dependencies]
-math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", features = ["derive"] }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std"] }
 num-complex = { workspace = true }
 thiserror = { workspace = true }

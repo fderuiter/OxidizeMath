@@ -384,3 +384,66 @@ fn detects_unreexported_tier0_math_rng_errors_and_missing_facade_from() {
     }
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn recognizes_diagnostic_forward_sharded_error_modules_and_enforces_adr_20261123() {
+    let dir = crate::utils::test_utils::create_temp_test_dir("facade_diagnostic_forward_adr");
+    write_minimal_facade_fixture(
+        &dir,
+        true,
+        "use engine_linalg::LinalgKernelError;\npub fn solve() -> Result<(), LinalgKernelError> { todo!() }",
+    );
+    write_tier2_engine_error_fixtures(&dir, &[("engine_linalg", "LinalgKernelError")]);
+
+    let err_dir = dir.join("math_explorer/src/error");
+    fs::create_dir_all(&err_dir).unwrap();
+    fs::write(
+        dir.join("math_explorer/src/error.rs"),
+        "mod reexports;\npub use reexports::*;\nmod core_variants;\n",
+    )
+    .unwrap();
+    fs::write(
+        err_dir.join("reexports.rs"),
+        "pub use domain_ai::error::AIError;\npub use engine_linalg::LinalgKernelError;\n",
+    )
+    .unwrap();
+    fs::write(
+        err_dir.join("core_variants.rs"),
+        "macro_rules! with_core_error_variants { () => { define_facade_error! { variants: { AI(AIError), L(LinalgKernelError) } } }; }\n",
+    )
+    .unwrap();
+
+    // Non-compliant umbrella.rs: missing #[non_exhaustive], uses #[error(transparent)], no umbrella_type.
+    let ai_err_dir = dir.join("crates/domain_ai/src/error");
+    fs::create_dir_all(&ai_err_dir).unwrap();
+    fs::write(
+        ai_err_dir.join("umbrella.rs"),
+        "pub enum AIError { #[error(transparent)] L(#[from] LinalgKernelError) }\n",
+    )
+    .unwrap();
+    let bad = check_facade_completeness_in_dir(&dir, &extract_apis_in_dir(&dir));
+    assert!(
+        bad.iter().any(|v| v.contains("must be `#[non_exhaustive]`")),
+        "expected non_exhaustive violation: {bad:?}"
+    );
+    assert!(
+        bad.iter()
+            .any(|v| v.contains("must not use `#[error(transparent)]`")),
+        "expected transparent violation: {bad:?}"
+    );
+    assert!(
+        bad.iter()
+            .any(|v| v.contains("must emit `umbrella_type` metadata")),
+        "expected umbrella_type violation: {bad:?}"
+    );
+
+    // Compliant umbrella.rs using #[diagnostic(umbrella, forward(...))]
+    fs::write(
+        ai_err_dir.join("umbrella.rs"),
+        "#[non_exhaustive]\n#[diagnostic(umbrella, forward(Math => [LinalgKernelError]))]\npub enum AIError { #[error(\"{0}\")] Math(#[from] MathCommonsError) }\n",
+    )
+    .unwrap();
+    let ok = check_facade_completeness_in_dir(&dir, &extract_apis_in_dir(&dir));
+    assert!(ok.is_empty(), "expected zero violations, got: {ok:?}");
+    let _ = fs::remove_dir_all(&dir);
+}

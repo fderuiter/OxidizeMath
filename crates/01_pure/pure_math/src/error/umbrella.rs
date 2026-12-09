@@ -9,13 +9,21 @@ use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
     ShaderEmitError,
 };
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::Diagnostic;
 use math_scalars::{LinalgError, ScalarError};
 use thiserror::Error;
 
 /// Extensible crate-level umbrella error for `pure_math` algorithms and foundational math errors.
 #[non_exhaustive]
-#[derive(Debug, Error)]
+#[derive(Debug, Error, Diagnostic)]
+#[diagnostic(
+    umbrella,
+    forward(
+        MathCommons => [EvalError, GlslError, LexError, ParseError, ArenaError, ShaderEmitError],
+        LinearAlgebra => [LinalgError],
+        Math => [&'static str],
+    )
+)]
 pub enum PureMathError {
     /// Evolutionary and game-theoretic solver error.
     #[error("{0}")]
@@ -110,112 +118,4 @@ pub enum PureMathError {
     /// Foundational `math_scalars` error.
     #[error("{0}")]
     Scalar(#[from] ScalarError),
-}
-
-impl From<EvalError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: EvalError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<GlslError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: GlslError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<LexError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: LexError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ParseError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: ParseError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ArenaError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: ArenaError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<LinalgError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: LinalgError) -> Self {
-        Self::LinearAlgebra(LinearAlgebraError::from(err))
-    }
-}
-
-impl From<ShaderEmitError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: ShaderEmitError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<&'static str> for PureMathError {
-    #[verified_engine::verified]
-    fn from(reason: &'static str) -> Self {
-        Self::Math(MathError::from(reason))
-    }
-}
-
-impl PureMathError {
-    #[verified_engine::verified]
-    fn as_diagnostic(&self) -> &dyn Diagnostic {
-        match self {
-            Self::GameTheory(err) => err,
-            Self::Kelly(err) => err,
-            Self::Markov(err) => err,
-            Self::NumberTheory(err) => err,
-            Self::Ou(err) => err,
-            Self::Poisson(err) => err,
-            Self::Queueing(err) => err,
-            Self::Risk(err) => err,
-            Self::Tda(err) => err,
-            Self::Zip(err) => err,
-            Self::Ambs(err) => err,
-            Self::Analysis(err) => err,
-            Self::Braid(err) => err,
-            Self::EllipticCurve(err) => err,
-            Self::Knot(err) => err,
-            Self::Laurent(err) => err,
-            Self::Evolution(err) => err,
-            Self::Fractran(err) => err,
-            Self::GraphTheory(err) => err,
-            Self::Wardrop(err) => err,
-            Self::Hyperbolic(err) => err,
-            Self::Su11Hyperbolic(err) => err,
-            Self::LinearAlgebra(err) => err,
-            Self::MonteCarlo(err) => err,
-            Self::Optimization(err) => err,
-            Self::Stochastic(err) => err,
-            Self::Tensor(err) => err,
-            Self::Transform(err) => err,
-            Self::Math(err) => err,
-            Self::MathCommons(err) => err,
-            Self::Scalar(err) => err,
-        }
-    }
-}
-
-impl Diagnostic for PureMathError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        self.as_diagnostic().severity()
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        self.as_diagnostic().visit_fields(visitor);
-        visitor.record_str("umbrella_type", "PureMathError");
-    }
 }

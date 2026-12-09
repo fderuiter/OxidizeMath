@@ -6,14 +6,15 @@ use super::{
 use engine_linalg::LinalgError;
 use engine_spectral::SpectralError;
 use math_commons::error::{ArenaError, MathCommonsError, MathError};
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::Diagnostic;
 use math_rng::RngError;
 use pure_math::error::PureMathError;
 use thiserror::Error;
 
 /// Extensible crate-level umbrella error for `domain_cs` solvers and upstream math engines.
 #[non_exhaustive]
-#[derive(Debug, Error)]
+#[derive(Debug, Error, Diagnostic)]
+#[diagnostic(umbrella, forward(Math => [&'static str]))]
 pub enum CsDomainError {
     /// Marching Cubes isosurface extraction error.
     #[error("{0}")]
@@ -63,48 +64,4 @@ pub enum CsDomainError {
     /// Upstream `pure_math` umbrella error.
     #[error("{0}")]
     PureMath(#[from] PureMathError),
-}
-
-impl From<&'static str> for CsDomainError {
-    #[verified_engine::verified]
-    fn from(reason: &'static str) -> Self {
-        Self::Math(MathError::from(reason))
-    }
-}
-
-impl CsDomainError {
-    #[verified_engine::verified]
-    fn as_diagnostic(&self) -> &dyn Diagnostic {
-        match self {
-            Self::Isosurface(err) => err,
-            Self::VoxelGrid(err) => err,
-            Self::Vision(err) => err,
-            Self::Dsp(err) => err,
-            Self::Streaming(err) => err,
-            Self::Systems(err) => err,
-            Self::Crypto(err) => err,
-            Self::Coding(err) => err,
-            Self::FormalVerification(err) => err,
-            Self::Arena(err) => err,
-            Self::Rng(err) => err,
-            Self::Math(err) => err,
-            Self::MathCommons(err) => err,
-            Self::Linalg(err) => err,
-            Self::Spectral(err) => err,
-            Self::PureMath(err) => err,
-        }
-    }
-}
-
-impl Diagnostic for CsDomainError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        self.as_diagnostic().severity()
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        self.as_diagnostic().visit_fields(visitor);
-        visitor.record_str("umbrella_type", "CsDomainError");
-    }
 }

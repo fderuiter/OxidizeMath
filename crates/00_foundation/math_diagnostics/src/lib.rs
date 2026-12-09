@@ -3,6 +3,9 @@
 
 use core::fmt;
 
+#[cfg(feature = "derive")]
+pub use math_diagnostics_derive::Diagnostic;
+
 /// Operational severity level attached to structured diagnostics and telemetry events.
 ///
 /// # Example

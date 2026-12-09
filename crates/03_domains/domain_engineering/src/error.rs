@@ -1,8 +1,7 @@
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
 
 /// Errors returned when constructing bounded battery state-of-health quantities or calibrating aging curves.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum BatteryError {
     /// Depth of Discharge must be between 0.0 and 100.0.
     #[error("DepthOfDischarge must be between 0.0 and 100.0, got {0}")]
@@ -15,11 +14,12 @@ pub enum BatteryError {
     NegativeCycles(f64),
     /// Wrapped curve-fitting solver error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Fit(#[from] engine_opt::error::FitError),
 }
 
 /// Errors returned by CNC machining and asynchronous UART hardware calculators.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum HardwareError {
     /// Invalid hardware parameter value (e.g., non-positive cutting speed or zero frame bits).
     #[error("Invalid hardware parameter {name}: {value}")]
@@ -31,11 +31,12 @@ pub enum HardwareError {
     },
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 }
 
 /// Error variants for mmWave FMCW radar signal processing, MUSIC DOA, and respiratory tracking.
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, math_diagnostics::Diagnostic)]
 pub enum RadarError {
     /// Insufficient snapshots for MUSIC algorithm.
     #[error("Not enough snapshots to compute stable Covariance Matrix: {actual} < {required}")]
@@ -74,64 +75,8 @@ pub enum RadarError {
     },
     /// Wrapped centralized mathematical error.
     #[error("Mathematical error: {0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
-}
-
-impl Diagnostic for BatteryError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Fit(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Fit(fit_err) = self {
-            fit_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "BatteryError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for HardwareError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "HardwareError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for RadarError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "RadarError");
-        visitor.record_display("description", self);
-    }
 }
 
 mod umbrella;

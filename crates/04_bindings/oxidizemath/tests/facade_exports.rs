@@ -40,6 +40,12 @@ mod kelly_checks;
 #[path = "facade_exports/cs_checks.rs"]
 mod cs_checks;
 
+#[cfg(any(feature = "analytics", feature = "finance", feature = "medicine"))]
+fn assert_umbrella<E: oxidizemath::diagnostics::Diagnostic + std::error::Error>(err: &E, expected: &str) {
+    assert!(err.source().is_some());
+    assert_eq!(err.metadata().get("umbrella_type").map(String::as_str), Some(expected));
+}
+
 fn assert_core_error_and_prelude_exports() {
     use oxidizemath::diagnostics::{Diagnostic, DiagnosticBus, Severity};
     use oxidizemath::error::{
@@ -297,23 +303,17 @@ fn finance_facade_exports_errors_and_solvers() {
 
     #[cfg(feature = "analytics")]
     {
-        use oxidizemath::error::{EloError, Glicko2Error, MarketPricingError};
+        use oxidizemath::error::{AnalyticsError, EloError, Glicko2Error, MarketPricingError};
         let r = oxidizemath::pure_math::statistics::elo::EloRating::default();
         assert_eq!(r.value(), 1500.0);
-        assert_eq!(
-            EloError::InvalidScale { value: 0.0 }.severity(),
-            Severity::Error
-        );
+        assert_eq!(EloError::InvalidScale { value: 0.0 }.severity(), Severity::Error);
         assert_eq!(Glicko2Error::EmptyMatchResults.severity(), Severity::Error);
-        assert_eq!(
-            MarketPricingError::NoArbitrage {
-                reciprocal_sum: 1.05,
-            }
-            .severity(),
-            Severity::Error
-        );
+        assert_eq!(MarketPricingError::NoArbitrage { reciprocal_sum: 1.05 }.severity(), Severity::Error);
+        assert_umbrella(&AnalyticsError::from(EloError::InvalidScale { value: 0.0 }), "AnalyticsError");
     }
-    let _facade: Error = FinanceError::from(PortfolioError::NotPositiveDefinite).into();
+    let finance_umbrella = FinanceError::from(PortfolioError::NotPositiveDefinite);
+    assert_umbrella(&finance_umbrella, "FinanceError");
+    let _facade: Error = finance_umbrella.into();
     let severities = [
         CopulaError::NotSymmetric.severity(),
         OptionPricingError::InvalidVolatility { value: 0.0 }.severity(),
@@ -335,7 +335,9 @@ fn medicine_facade_exports_errors_and_umbrella() {
         ClinicalTrialError, EngineeringError, Error, MedicineError, PharmacokineticsError,
     };
 
-    let _facade: Error = MedicineError::from(ClinicalTrialError::ZeroTotalCount).into();
+    let medicine_umbrella = MedicineError::from(ClinicalTrialError::ZeroTotalCount);
+    assert_umbrella(&medicine_umbrella, "MedicineError");
+    let _facade: Error = medicine_umbrella.into();
     let severities = [
         ClinicalTrialError::ZeroTotalCount.severity(),
         EngineeringError::InvalidParameter {

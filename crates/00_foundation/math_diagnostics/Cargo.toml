@@ -16,10 +16,12 @@ security_required = false
 
 [features]
 default = []
+derive = ["dep:math_diagnostics_derive"]
 serde = ["dep:serde"]
 std = ["serde?/std"]
 
 [dependencies]
+math_diagnostics_derive = { path = "../math_diagnostics_derive", optional = true }
 serde = { workspace = true, optional = true }
 
 [dev-dependencies]

@@ -17,7 +17,7 @@ theory_verified = true
 security_required = false
 
 [dependencies]
-math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", features = ["derive"] }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std"] }
 math_scalars = { path = "../../00_foundation/math_scalars", features = ["std"] }
 oxidize_core = { path = "../../01_pure/oxidize_core" }

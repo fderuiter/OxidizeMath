@@ -1,0 +1,26 @@
+[package]
+name = "math_diagnostics_derive"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[package.metadata.oxidize]
+tier = "00_foundation"
+release_role = "internal"
+facade_role = "none"
+traceability = false
+maturity = "Validated"
+wasm_target = false
+theory_verified = false
+security_required = false
+
+[dependencies]
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+syn = { workspace = true }
+
+[lib]
+proc-macro = true
+
+[lints]
+workspace = true

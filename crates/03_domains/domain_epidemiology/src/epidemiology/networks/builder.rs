@@ -1,7 +1,7 @@
 use super::{NetworkEpidemicModel, NodeState, canonical_edges_from_adjacency};
 
 /// Validation errors raised when constructing or mutating a [`NetworkEpidemicModel`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, math_diagnostics::Diagnostic)]
 pub enum NetworkModelError {
     /// Configured vertex count was zero or omitted.
     InvalidNodeCount,

@@ -19,7 +19,11 @@ const MAX_MODULES_PER_CRATE: usize = 10_000;
 
 const INTERNAL_HARNESS_CRATES: &[&str] = &["markdown_tests", "scientific_verification"];
 
-const COMPANION_EXEMPT_CRATES: &[&str] = &["verified_engine", "verified_engine_macros"];
+const COMPANION_EXEMPT_CRATES: &[&str] = &[
+    "math_diagnostics_derive",
+    "verified_engine",
+    "verified_engine_macros",
+];
 
 pub(super) const TRAIT_CONTRACT_ALLOWLIST: &[&str] = &[
     "AbelianGroup",

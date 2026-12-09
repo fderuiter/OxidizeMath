@@ -1,9 +1,13 @@
 pub use crate::ai::lorahub::LoraError;
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::Diagnostic;
 use thiserror::Error;
 
 /// Error variants produced by AI architectures, optimizers, and training loops.
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, Diagnostic)]
+#[diagnostic(
+    umbrella_type = "AIError",
+    forward(LinearAlgebra => [pure_math::error::LinalgError])
+)]
 pub enum AIError {
     /// Invalid parameter value (e.g. negative learning rate).
     #[error("Invalid parameter {name}: {value}")]
@@ -91,8 +95,10 @@ pub enum AIError {
     #[error("Cell mask length {actual} does not match expected grid size {expected}")]
     CellMaskLengthMismatch {
         /// Expected cell count (`width * height`).
+        #[diagnostic(record)]
         expected: usize,
         /// Actual slice length supplied.
+        #[diagnostic(record)]
         actual: usize,
     },
 
@@ -100,8 +106,10 @@ pub enum AIError {
     #[error("Invalid GridCellRole tag {code} at cell index {index}")]
     InvalidCellRoleTag {
         /// Zero-based cell index where the invalid tag occurred.
+        #[diagnostic(record)]
         index: usize,
         /// Rejected raw byte tag.
+        #[diagnostic(record)]
         code: u8,
     },
 
@@ -111,98 +119,52 @@ pub enum AIError {
 
     /// Wrapped foundational error from `math_commons`.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 
     /// Foundational `#![no_std]` byte-arena error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Arena(#[from] math_commons::error::ArenaError),
 
     /// Foundational `#![no_std]` ODE/SDE solver error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Diffeq(#[from] engine_diffeq::DiffeqError),
 
     /// Foundational `#![no_std]` optimization, control, DP, MFG, and Nash engine error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Opt(#[from] engine_opt::error::OptError),
 
     /// Foundational `#![no_std]` symbolic DAG, polynomial, and reverse-AD tape error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Symbolic(#[from] engine_symbolic::SymbolicError),
 
     /// Upstream numerical optimization error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Optimization(#[from] pure_math::error::OptimizationError),
 
     /// LoRA adapter ensemble error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Lora(#[from] LoraError),
 
     /// Upstream numerical linear algebra error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     LinearAlgebra(#[from] pure_math::error::LinearAlgebraError),
 }
 
 /// Standard result alias used across `domain_ai` computations.
 pub type Result<T> = math_commons::error::MathResult<T>;
 
-impl From<pure_math::error::LinalgError> for AIError {
-    #[verified_engine::verified]
-    fn from(err: pure_math::error::LinalgError) -> Self {
-        Self::LinearAlgebra(pure_math::error::LinearAlgebraError::from(err))
-    }
-}
-
-impl Diagnostic for AIError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            Self::Arena(err) => err.severity(),
-            Self::Diffeq(err) => err.severity(),
-            Self::Opt(err) => err.severity(),
-            Self::Symbolic(err) => err.severity(),
-            Self::Optimization(err) => err.severity(),
-            Self::Lora(err) => err.severity(),
-            Self::LinearAlgebra(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        match self {
-            Self::Math(err) => err.visit_fields(visitor),
-            Self::Arena(err) => err.visit_fields(visitor),
-            Self::Diffeq(err) => err.visit_fields(visitor),
-            Self::Opt(err) => err.visit_fields(visitor),
-            Self::Symbolic(err) => err.visit_fields(visitor),
-            Self::Optimization(err) => err.visit_fields(visitor),
-            Self::Lora(err) => err.visit_fields(visitor),
-            Self::LinearAlgebra(err) => err.visit_fields(visitor),
-            Self::CellMaskLengthMismatch { expected, actual } => {
-                visitor.record_str("error_type", "AIError");
-                visitor.record_display("description", self);
-                visitor.record_usize("expected", *expected);
-                visitor.record_usize("actual", *actual);
-            }
-            Self::InvalidCellRoleTag { index, code } => {
-                visitor.record_str("error_type", "AIError");
-                visitor.record_display("description", self);
-                visitor.record_usize("index", *index);
-                visitor.record_u64("code", u64::from(*code));
-            }
-            _ => {
-                visitor.record_str("error_type", "AIError");
-                visitor.record_display("description", self);
-            }
-        }
-        visitor.record_str("umbrella_type", "AIError");
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use math_diagnostics::Severity;
     use std::error::Error as StdError;
 
     #[test]

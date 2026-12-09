@@ -11,6 +11,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use syn::visit::Visit;
 
+#[path = "facade_umbrella_attrs.rs"]
+mod attrs;
+
 fn last_type_ident(ty: &syn::Type) -> Option<String> {
     if let syn::Type::Path(tp) = ty {
         tp.path.segments.last().map(|s| s.ident.to_string())
@@ -142,6 +145,7 @@ fn parse_supported_from_idents(
     for item in &ast.items {
         match item {
             syn::Item::Enum(en) if en.ident == umbrella_ident => {
+                attrs::collect_diagnostic_forward_sources(&en.attrs, &mut supported);
                 for variant in &en.variants {
                     for field in &variant.fields {
                         let has_from = field.attrs.iter().any(|a| a.path().is_ident("from"));
@@ -160,6 +164,14 @@ fn parse_supported_from_idents(
                 collect_macro_from_sources(mac.mac.tokens.clone(), &mut supported);
             }
             syn::Item::Macro(mac) if mac.mac.path.is_ident("define_facade_error") => {
+                collect_define_facade_error_sources(mac.mac.tokens.clone(), &mut supported);
+            }
+            syn::Item::Macro(mac)
+                if mac.mac.path.is_ident("macro_rules")
+                    && mac.ident.as_ref().is_some_and(|id| {
+                        id == "with_core_error_variants" || id == "with_domain_error_variants"
+                    }) =>
+            {
                 collect_define_facade_error_sources(mac.mac.tokens.clone(), &mut supported);
             }
             _ => {}
@@ -383,6 +395,12 @@ pub(super) fn audit_crate_umbrella_conversions(
             continue;
         };
         let umbrella_path = workspace_root.join(&umbrella_rel);
+        if let Some(ast) = cache
+            .get_or_load_fs(&umbrella_path)
+            .and_then(|e| e.ast.as_ref())
+        {
+            attrs::audit_umbrella_adr_invariants(&umbrella_rel, &umbrella_ident, ast, violations);
+        }
         let supported = parse_supported_from_idents(&umbrella_path, &umbrella_ident, cache);
         let mut required = collect_referenced_engine_errors_for_pkg(
             workspace_root,
@@ -425,23 +443,31 @@ fn audit_facade_conversions_file(
     let facade_err_rel = format!("{}/src/error.rs", ctx.facade_dir);
     let facade_err_path = workspace_root.join(&facade_err_rel);
     let facade_conv_rel = format!("{}/src/error/conversions.rs", ctx.facade_dir);
-    let facade_conv_path = workspace_root.join(&facade_conv_rel);
+    let facade_err_dir = workspace_root.join(format!("{}/src/error", ctx.facade_dir));
 
     let mut supported = parse_supported_from_idents(&facade_err_path, "Error", cache);
-    let has_macro_table = !supported.is_empty();
-    let has_conv_file = facade_conv_path.is_file();
-    if !has_macro_table && !has_conv_file {
+    let has_root_macro_table = !supported.is_empty();
+    let mut has_submodules = false;
+    if let Ok(entries) = fs::read_dir(&facade_err_dir) {
+        let mut paths: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        paths.sort();
+        for path in paths {
+            if path.extension().and_then(|s| s.to_str()) != Some("rs") {
+                continue;
+            }
+            let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
+            if name == "tests.rs" || name.ends_with("_tests.rs") {
+                continue;
+            }
+            has_submodules = true;
+            supported.extend(parse_supported_from_idents(&path, "Error", cache));
+        }
+    }
+    if !has_root_macro_table && !has_submodules {
         return;
     }
-    if has_conv_file {
-        supported.extend(parse_supported_from_idents(
-            &facade_conv_path,
-            "Error",
-            cache,
-        ));
-    }
 
-    let report_rel = if has_macro_table {
+    let report_rel = if has_root_macro_table || !workspace_root.join(&facade_conv_rel).is_file() {
         &facade_err_rel
     } else {
         &facade_conv_rel

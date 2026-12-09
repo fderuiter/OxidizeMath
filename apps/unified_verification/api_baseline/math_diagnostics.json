@@ -53,6 +53,9 @@
     },
     {
       "signature": "pub trait DiagnosticVisitor { fn record_usize (& mut self , _ : & str , _ : usize) }"
+    },
+    {
+      "signature": "pub use math_diagnostics_derive :: Diagnostic"
     }
   ]
 }

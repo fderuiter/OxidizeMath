@@ -15,11 +15,10 @@ pub use optimization::{
 };
 pub use types::LoraStateDict;
 
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
 
 /// Errors returned by LoRA adapter ensemble combination routines.
-#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[derive(Debug, Clone, PartialEq, Eq, Error, math_diagnostics::Diagnostic)]
 pub enum LoraError {
     /// No LoRA adapter modules were supplied to combine.
     #[error("Ensemble is empty; cannot combine.")]
@@ -42,19 +41,6 @@ pub enum LoraError {
     /// Numerical solver failed while optimizing LoRA ensemble weights.
     #[error("LoRA weight optimization failed: {0}")]
     OptimizationFailed(String),
-}
-
-impl Diagnostic for LoraError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "LoraError");
-        visitor.record_display("description", self);
-    }
 }
 
 // [cite:lorahub]
