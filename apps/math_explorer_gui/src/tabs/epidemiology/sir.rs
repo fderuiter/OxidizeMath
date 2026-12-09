@@ -480,7 +480,7 @@ impl InteractiveTool for SirTool {
                 self.render_sir_readouts_and_atlas(ui);
                 self.render_counterfactual_bar(ui);
                 ui.separator();
-                let net_trace = crate::app::data_bus::read_epidemic_trace(ui.ctx());
+                let net_trace = crate::app::bus::read_epidemic_trace(ui.ctx());
                 metrics::render_simulation_plot(ui, self, net_trace.as_deref());
                 ui.add_space(6.0);
                 self.render_snapshot_bar(ui);

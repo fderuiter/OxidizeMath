@@ -181,7 +181,7 @@ fn test_live_graph_edit_propagates_across_layouts_and_interventions() {
         run_app_frame(&ctx, &mut app);
         let expected_n = app
             .buses
-            .sim_bus
+            .workspace_bus
             .latest_graph()
             .expect("bus graph")
             .node_count();

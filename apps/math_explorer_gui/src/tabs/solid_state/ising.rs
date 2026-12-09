@@ -71,9 +71,9 @@ pub struct IsingModelTool {
     pub(crate) stepped_pixels: Option<(usize, usize, Vec<egui::Color32>)>,
     pub(crate) last_theme: Option<crate::app::ThemeMode>,
     pub(crate) dirty: bool,
-    pub topology_source: crate::app::TopologySource,
+    pub topology_source: crate::app::bus::TopologySource,
     pub(super) graph_system: Option<math_explorer::physics::stat_mech::GraphSpinSystem>,
-    pub(super) shared_topology: Option<Arc<crate::app::SharedGraphTopology>>,
+    pub(super) shared_topology: Option<Arc<crate::app::bus::SharedGraphSnapshot>>,
     pub(super) synced_bus_revision: Option<u64>,
     pub(super) graph_running: bool,
     pub(super) graph_sweeps: f64,
@@ -388,7 +388,7 @@ impl InteractiveTool for IsingModelTool {
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.sync_shared_topology(&ctx);
-        if !crate::app::SharedSimulationBus::is_link_topology_enabled(&ctx) {
+        if !crate::app::bus::WorkspaceBus::is_link_topology_enabled(&ctx) {
             self.sync_graph_from_bus(&ctx);
         }
         self.sync_brush_fields_before_frame();

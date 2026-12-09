@@ -25,13 +25,14 @@ use math_explorer::pure_math::graph_theory::interchange::{
 /// Serializes a [`SharedGraphTopology`] into a `SerializedGraphState` JSON string for `GraphEditorTool`.
 #[must_use]
 pub fn editor_state_json_from_shared(topo: &SharedGraphTopology) -> Option<String> {
-    let next_node_id = topo
-        .nodes
+    let nodes = topo.nodes_map();
+    let edges = topo.raw_edges();
+    let next_node_id = nodes
         .keys()
         .next_back()
         .map_or(0, |max_id| max_id.saturating_add(1));
     let mut congestion = BraessCongestionConfig::default();
-    if topo.directed {
+    if topo.directed() {
         congestion.enabled = true;
         if let Some(s) = topo.source_node {
             congestion.source_node = s;
@@ -41,8 +42,8 @@ pub fn editor_state_json_from_shared(topo: &SharedGraphTopology) -> Option<Strin
         }
     }
     let state = SerializedGraphState {
-        node_positions: topo.nodes.clone(),
-        edges: topo.edges.clone(),
+        node_positions: nodes,
+        edges,
         selected_node: None,
         next_node_id,
         edge_latencies: topo.edge_latencies.clone(),
@@ -78,19 +79,20 @@ impl GraphEditorTool {
                 .copied()
                 .filter(|&t| Some(t) != source_node)
         };
-        SharedGraphTopology {
-            nodes: btree_pos2_to_tuples(&self.node_positions),
-            edges: self.edges.clone(),
+        let latencies = if self.braess.edge_latencies.len() == self.edges.len() {
+            self.braess.edge_latencies.clone()
+        } else {
+            Vec::new()
+        };
+        SharedGraphTopology::from_nodes_edges(
+            &btree_pos2_to_tuples(&self.node_positions),
+            &self.edges,
             directed,
             source_node,
             sink_node,
-            edge_latencies: if self.braess.edge_latencies.len() == self.edges.len() {
-                self.braess.edge_latencies.clone()
-            } else {
-                Vec::new()
-            },
-            revision: self.compute_state_revision(),
-        }
+            latencies,
+            self.compute_state_revision(),
+        )
     }
 
     /// Replaces the active editor graph with `topo`, recording an undo snapshot if previously non-empty.
@@ -100,17 +102,18 @@ impl GraphEditorTool {
         } else {
             self.bump_revision();
         }
-        self.node_positions = topo
-            .nodes
+        let nodes = topo.nodes_map();
+        let raw_edges = topo.raw_edges();
+        self.node_positions = nodes
             .iter()
             .filter(|(&id, &(x, y))| id < MAX_NEXT_NODE_ID && x.is_finite() && y.is_finite())
             .take(MAX_GRAPH_NODES)
             .map(|(&id, &(x, y))| (id, Pos2::new(x, y)))
             .collect();
-        let has_lats = topo.edge_latencies.len() == topo.edges.len();
+        let has_lats = topo.edge_latencies.len() == raw_edges.len();
         self.edges.clear();
         self.braess.edge_latencies.clear();
-        for (idx, &(u, v, w)) in topo.edges.iter().enumerate() {
+        for (idx, &(u, v, w)) in raw_edges.iter().enumerate() {
             if self.edges.len() >= MAX_GRAPH_EDGES {
                 break;
             }
@@ -136,8 +139,8 @@ impl GraphEditorTool {
             .next_back()
             .map_or(0, |max_id| max_id.saturating_add(1));
         self.braess.sync_with_edges(&self.edges);
-        self.directed_edges = topo.directed;
-        self.braess.config.enabled = topo.directed;
+        self.directed_edges = topo.directed();
+        self.braess.config.enabled = topo.directed();
         if let Some(s) = topo.source_node {
             self.braess.config.source_node = s;
         }

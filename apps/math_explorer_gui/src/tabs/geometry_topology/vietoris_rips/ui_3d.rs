@@ -10,7 +10,7 @@ use super::presets::GeneratorDescriptor;
 use super::state::{SculptBrush, VrSourceMode};
 use super::{CloudSource, VietorisRipsTool, MAX_CHAOS_LANDMARKS};
 use crate::accessibility::AccessibleTheoryHover;
-use crate::app::dataflow_bus::{poll_pane_landmarks, poll_pane_scalar_field};
+use crate::app::bus::{poll_pane_landmarks, poll_pane_scalar_field};
 use crate::app::SemanticPalette;
 use crate::framework::Plot3DViewport;
 use eframe::egui;

@@ -3,8 +3,9 @@
 use super::analytics::{compute_network_analytics, render_compartment_and_analytics_panel};
 use super::{ContainmentMode, NetworkPropagationTool, MAX_SLIDER_BUDGET};
 use crate::accessibility::{announce_live_status, AccessibleHoverText};
-use crate::app::data_bus::ui::{render_follow_workspace_toggle, render_node_budget_banner};
-use crate::app::data_bus::MAX_EPIDEMIC_NODE_BUDGET;
+use crate::app::bus::{
+    render_follow_workspace_toggle, render_node_budget_banner, MAX_EPIDEMIC_NODE_BUDGET,
+};
 use crate::framework::{PlaybackAction, PlaybackTransport};
 use eframe::egui;
 

@@ -1,8 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::shared_topology::CompactTopologyState;
-use crate::app::data_bus::SharedGraph;
-use crate::app::{SharedSimulationBus, TopologySource};
+use crate::app::bus::{SharedGraphSnapshot, TopologySource, WorkspaceBus};
 use crate::framework::InteractiveTool;
 use eframe::egui::{self, Pos2};
 use math_commons::math_kernel::types::flatten_2d_index;
@@ -11,8 +10,8 @@ use petgraph::graph::NodeIndex;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-#[path = "algorithm_visualizer/bus_sync.rs"]
-mod bus_sync;
+#[path = "algorithm_visualizer/bus_adapter.rs"]
+mod bus_adapter;
 #[path = "algorithm_visualizer/canvas.rs"]
 mod canvas;
 #[path = "algorithm_visualizer/controls.rs"]
@@ -58,7 +57,7 @@ pub(crate) struct AlgorithmVisualizerState {
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub(crate) follow_workspace_graph: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) frozen_graph: Option<SharedGraph>,
+    pub(crate) frozen_graph: Option<SharedGraphSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) custom_topology: Option<CompactTopologyState>,
     #[serde(default, skip_serializing_if = "TopologySource::is_default")]
@@ -97,7 +96,7 @@ pub struct AlgorithmVisualizerTool {
     file_io: super::io_helpers::GraphFileIoState,
     pub(crate) follow_workspace_graph: bool,
     pub(crate) applied_bus_revision: u64,
-    active_shared_graph: Option<Arc<SharedGraph>>,
+    active_shared_graph: Option<Arc<SharedGraphSnapshot>>,
 }
 
 impl Default for AlgorithmVisualizerTool {
@@ -467,12 +466,9 @@ impl InteractiveTool for AlgorithmVisualizerTool {
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.sync_shared_topology(&ctx);
-        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
-            self.sync_from_bus(&ctx);
-        }
         self.update_animation(&ctx);
         self.render_controls(ui);
-        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
+        if !WorkspaceBus::is_link_topology_enabled(&ctx) {
             self.sync_from_bus(&ctx);
         }
         self.render_canvas(ui);

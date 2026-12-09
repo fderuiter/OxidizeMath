@@ -4,11 +4,11 @@
 
 use super::{NeuralDynamicsMode, NeuralNetworkVizTool};
 use crate::accessibility::AccessibleHoverText;
-use crate::app::data_bus::ui::{render_follow_workspace_toggle, render_node_budget_banner};
-use crate::app::data_bus::MAX_HH_NEURON_BUDGET;
-use crate::app::{
-    contrasting_text_color, render_topology_source_bar, SemanticPalette, SharedSimulationBus,
+use crate::app::bus::{
+    render_follow_workspace_toggle, render_node_budget_banner, render_topology_source_bar,
+    WorkspaceBus, MAX_HH_NEURON_BUDGET,
 };
+use crate::app::{contrasting_text_color, SemanticPalette};
 use crate::framework::{PlaybackAction, PlaybackTransport};
 use eframe::egui::{self, Color32};
 
@@ -25,7 +25,7 @@ impl NeuralNetworkVizTool {
             badge.as_deref(),
         ) {
             self.sync_shared_topology(ctx);
-            if !SharedSimulationBus::is_link_topology_enabled(ctx) {
+            if !WorkspaceBus::is_link_topology_enabled(ctx) {
                 self.sync_from_bus(ctx);
             }
         }
@@ -38,7 +38,7 @@ impl NeuralNetworkVizTool {
         ) && self.follow_workspace_graph
         {
             self.applied_bus_revision = 0;
-            if !SharedSimulationBus::is_link_topology_enabled(ctx) {
+            if !WorkspaceBus::is_link_topology_enabled(ctx) {
                 self.sync_from_bus(ctx);
             }
         }
@@ -120,7 +120,7 @@ impl NeuralNetworkVizTool {
                     self.reset();
                     if !self.upstream_linked {
                         self.sync_shared_topology(ctx);
-                        if !SharedSimulationBus::is_link_topology_enabled(ctx) {
+                        if !WorkspaceBus::is_link_topology_enabled(ctx) {
                             self.sync_from_bus(ctx);
                         }
                     }
@@ -242,7 +242,7 @@ mod tests {
         }
 
         let ctx = egui::Context::default();
-        let bus = crate::app::SharedSimulationBus::from_context_or_insert(&ctx);
+        let bus = crate::app::bus::WorkspaceBus::from_context_or_insert(&ctx);
         bus.install_in_context(&ctx, true);
         let nodes: Vec<(usize, [f32; 2])> = (0..40)
             .map(|i| (i, [i as f32 * 5.0, (i % 8) as f32 * 5.0]))

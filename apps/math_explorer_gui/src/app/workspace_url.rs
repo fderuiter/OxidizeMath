@@ -342,9 +342,7 @@ impl MathExplorerApp {
         self.prune_incompatible_pipeline_links();
 
         if let Some(egui_ctx) = ctx {
-            self.buses
-                .sim_bus
-                .install_in_context(egui_ctx, self.layout.compare_sync.link_topology);
+            super::bus::project_frame_bus_context(self, egui_ctx);
             let target_focus = self.focused_pane;
             egui_ctx.data_mut(|d| {
                 d.insert_temp(
@@ -365,9 +363,9 @@ impl MathExplorerApp {
         record_undo_from: Option<super::AppState>,
     ) {
         self.show_starter_gallery = false;
-        self.buses.data_bus = super::data_bus::WorkspaceDataBus::default();
+        self.buses.workspace_bus.clear_data_bus();
         if let Some(egui_ctx) = ctx {
-            super::data_bus::sync_app_bus_before_viewport(self, egui_ctx);
+            super::bus::project_frame_bus_context(self, egui_ctx);
         }
         self.clear_active_pane_caches();
         self.session_manager.clear_toast();
@@ -446,7 +444,7 @@ impl MathExplorerApp {
         self.theme = super::ThemeMode::Dark;
         self.set_layout(ViewportLayout::Single);
         self.buses.pipeline_dag.clear();
-        self.buses.data_bus = Default::default();
+        self.buses.workspace_bus.clear_data_bus();
         self.session_manager.clear_toast();
         self.chrome.url_sync = Default::default();
     }

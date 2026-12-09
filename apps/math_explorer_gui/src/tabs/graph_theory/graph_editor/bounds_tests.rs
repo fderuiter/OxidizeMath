@@ -311,7 +311,7 @@ fn test_interactive_node_and_edge_handlers_enforce_caps_without_orphan_undo() {
 
 #[test]
 fn test_shared_bus_and_topology_hydration_clamp_to_graph_caps() {
-    use crate::app::data_bus::{SharedGraph, SharedNode};
+    use crate::app::bus::{SharedGraphSnapshot, SharedNode};
     use crate::tabs::graph_theory::shared_topology::SharedGraphTopology;
 
     let nodes: Vec<SharedNode> = (0..(MAX_GRAPH_NODES + 40))
@@ -323,11 +323,7 @@ fn test_shared_bus_and_topology_hydration_clamp_to_graph_caps() {
     let edges: Vec<(usize, usize, f64)> = (0..(MAX_GRAPH_EDGES + 50))
         .map(|i| (i % MAX_GRAPH_NODES, (i + 1) % MAX_GRAPH_NODES, 1.0))
         .collect();
-    let shared = SharedGraph {
-        revision: 1,
-        nodes,
-        edges: edges.clone(),
-    };
+    let shared = SharedGraphSnapshot::from_nodes_and_edges(1, nodes, edges.clone());
 
     let mut tool = GraphEditorTool::default();
     tool.hydrate_from_shared_graph(&shared);
@@ -339,15 +335,15 @@ fn test_shared_bus_and_topology_hydration_clamp_to_graph_caps() {
     for id in 0..(MAX_GRAPH_NODES + 20) {
         topo_nodes.insert(id, (10.0, 20.0));
     }
-    let topo = SharedGraphTopology {
-        nodes: topo_nodes,
-        edges,
-        directed: false,
-        source_node: None,
-        sink_node: None,
-        edge_latencies: Vec::new(),
-        revision: 2,
-    };
+    let topo = SharedGraphTopology::from_nodes_edges(
+        &topo_nodes,
+        &edges,
+        false,
+        None,
+        None,
+        Vec::new(),
+        2,
+    );
     tool.apply_shared_topology(&topo);
     assert_eq!(tool.node_positions.len(), MAX_GRAPH_NODES);
     assert_eq!(tool.edges.len(), MAX_GRAPH_EDGES);

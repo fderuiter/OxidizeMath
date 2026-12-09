@@ -1,5 +1,5 @@
 use super::*;
-use crate::app::data_bus::read_shared_graph;
+use crate::app::bus::read_shared_graph;
 use eframe::egui;
 
 #[test]
@@ -19,8 +19,8 @@ fn test_signed_edge_brushes_hub_stamp_and_sever_stroke_publish_to_bus() {
     assert!(tool.edges.iter().all(|&(_, _, w)| (w - 2.5).abs() < 1e-9));
 
     let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
-    let g1 = read_shared_graph(&ctx).expect("hub stamp published to WorkspaceDataBus");
-    assert_eq!(g1.nodes.len(), 5);
+    let g1 = read_shared_graph(&ctx).expect("hub stamp published to WorkspaceBus");
+    assert_eq!(g1.node_count(), 5);
     assert_eq!(g1.edges.len(), 4);
 
     // 2. Paint an inhibitory -w edge between spoke 1 and spoke 2

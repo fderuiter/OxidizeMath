@@ -1,15 +1,13 @@
-//! Workspace data bus synchronization and state persistence for [`super::NeuralNetworkVizTool`].
+//! Unified workspace bus, link-topology CSR sync, and state persistence for [`super::NeuralNetworkVizTool`].
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{NeuralDynamicsMode, NeuralNetworkVizTool};
-use crate::app::data_bus::ui::sync_consumer_follow_flag;
-use crate::app::data_bus::{
-    read_shared_graph, seed_shared_graph_if_empty, SharedGraph, MAX_HH_NEURON_BUDGET,
-    SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES,
+use crate::app::bus::{
+    read_shared_graph, seed_shared_graph_if_empty, sync_consumer_follow_flag, SharedGraphSnapshot,
+    TopologySource, WorkspaceBus, MAX_DATAFLOW_GRAPH_NODES, MAX_HH_NEURON_BUDGET,
+    MAX_NEURAL_SHARED_NODES, SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES,
 };
-use crate::app::dataflow_bus::MAX_DATAFLOW_GRAPH_NODES;
-use crate::app::{TopologySource, MAX_NEURAL_SHARED_NODES};
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use math_explorer::biology::neuroscience::HodgkinHuxleyNeuron;
@@ -37,9 +35,9 @@ struct NeuralNetworkVizState {
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     follow_workspace_graph: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    seeded_graph: Option<SharedGraph>,
+    seeded_graph: Option<SharedGraphSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    frozen_graph: Option<SharedGraph>,
+    frozen_graph: Option<SharedGraphSnapshot>,
     #[serde(default, skip_serializing_if = "NeuralDynamicsMode::is_default")]
     mode: NeuralDynamicsMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -94,20 +92,42 @@ impl NeuralNetworkVizTool {
         }
     }
 
-    pub(crate) fn apply_shared_graph(&mut self, shared: &Arc<SharedGraph>) {
+    pub(super) fn restore_local_circuit(&mut self) {
+        let n = self.local_preset_inputs.len();
+        if n == 0 {
+            self.build_default_ring();
+            return;
+        }
+        self.neurons = (0..n).map(|_| HodgkinHuxleyNeuron::new(-65.0)).collect();
+        let radius = 100.0;
+        self.positions = (0..n)
+            .map(|i| {
+                let angle = i as f32 * TAU / n as f32;
+                [angle.cos() * radius, angle.sin() * radius]
+            })
+            .collect();
+        self.external_input = self.local_preset_inputs.clone();
+        self.weights = self.local_preset_weights.clone();
+        self.rebuild_csr_from_dense();
+        let spread = self.kuramoto.frequency_spread();
+        self.sync_kuramoto_from_weight_matrix(spread);
+    }
+
+    /// Applies a canonical [`SharedGraphSnapshot`] in workspace follow mode (`MAX_HH_NEURON_BUDGET`).
+    pub(crate) fn apply_shared_graph(&mut self, shared: &Arc<SharedGraphSnapshot>) {
         let (clamped, orig_count) = shared.clamped_to_budget(MAX_HH_NEURON_BUDGET);
         self.clamped_source_nodes = orig_count;
         self.applied_bus_revision = shared.revision;
         self.active_shared_graph = Some(Arc::clone(&clamped));
 
-        let n = clamped.nodes.len().max(1);
+        let n = clamped.node_count().max(1);
         self.neurons = (0..n).map(|_| HodgkinHuxleyNeuron::new(-65.0)).collect();
         if self.next_inputs.len() < n {
             self.next_inputs.resize(n.max(MAX_NEURAL_SHARED_NODES), 0.0);
         }
         self.prev_ring_v = [-65.0; 5];
         self.sonification = crate::audio::SonificationFrame::silent();
-        if clamped.nodes.is_empty() {
+        if clamped.is_empty() {
             self.positions = vec![[0.0, 0.0]];
             self.weights = vec![vec![0.0]];
             self.external_input = vec![10.0];
@@ -119,12 +139,12 @@ impl NeuralNetworkVizTool {
         }
 
         self.positions = clamped
-            .nodes
+            .normalized_positions
             .iter()
-            .map(|nd| {
+            .map(|&p| {
                 [
-                    (nd.norm_pos[0].clamp(0.0, 1.0) - 0.5) * 230.0,
-                    (nd.norm_pos[1].clamp(0.0, 1.0) - 0.5) * 200.0,
+                    (p[0].clamp(0.0, 1.0) - 0.5) * 230.0,
+                    (p[1].clamp(0.0, 1.0) - 0.5) * 200.0,
                 ]
             })
             .collect();
@@ -150,6 +170,74 @@ impl NeuralNetworkVizTool {
         let spread = self.kuramoto.frequency_spread();
         self.sync_kuramoto_from_weight_matrix(spread);
         self.bump_revision();
+    }
+
+    /// Synchronizes Hodgkin-Huxley neurons (`1..=32`) and directed/symmetric synapses from `WorkspaceBus`.
+    pub fn sync_shared_topology(&mut self, ctx: &egui::Context) {
+        match WorkspaceBus::active_graph_for(ctx, self.topology_source) {
+            Some(snap) => {
+                if self.synced_bus_revision != Some(snap.revision)
+                    && self.apply_sim_bus_topology(&snap)
+                {
+                    self.active_shared_graph = None;
+                    self.applied_bus_revision = 0;
+                    self.synced_bus_revision = Some(snap.revision);
+                    self.bump_revision();
+                }
+            }
+            None => {
+                if self.synced_bus_revision.take().is_some() {
+                    self.clamped_source_nodes = None;
+                    self.restore_local_circuit();
+                    self.bump_revision();
+                }
+            }
+        }
+    }
+
+    fn apply_sim_bus_topology(&mut self, snap: &SharedGraphSnapshot) -> bool {
+        let raw_n = snap.node_count();
+        if raw_n == 0 {
+            return false;
+        }
+        let source_total = snap.original_node_count.max(raw_n);
+        let n = raw_n.min(MAX_NEURAL_SHARED_NODES);
+        self.clamped_source_nodes =
+            (source_total > MAX_NEURAL_SHARED_NODES).then_some(source_total);
+        self.neurons = (0..n).map(|_| HodgkinHuxleyNeuron::new(-65.0)).collect();
+        let mapped = snap.map_positions_to_bounds(-120.0, -120.0, 120.0, 120.0);
+        self.positions = mapped.into_iter().take(n).collect();
+
+        let csr = snap.csr_view();
+        let mut dense = vec![vec![0.0; n]; n];
+        let mut row_ptr = Vec::with_capacity(n + 1);
+        let mut col_idx = Vec::new();
+        let mut csr_weights = Vec::new();
+        row_ptr.push(0);
+        for (pre, (&start, &end)) in csr.row_ptr[..n].iter().zip(&csr.row_ptr[1..=n]).enumerate() {
+            for idx in start..end {
+                let post = csr.col_idx[idx];
+                let w = csr.weights[idx];
+                if post < n && post != pre && w.is_finite() && w != 0.0 {
+                    dense[post][pre] = w;
+                    col_idx.push(post);
+                    csr_weights.push(w);
+                }
+            }
+            row_ptr.push(col_idx.len());
+        }
+        self.weights = dense;
+        self.csr_row_ptr = row_ptr;
+        self.csr_col_idx = col_idx;
+        self.csr_weights = csr_weights;
+        self.external_input = vec![0.0; n];
+        self.external_input[0] = 12.0;
+        if self.next_inputs.len() < n {
+            self.next_inputs.resize(MAX_NEURAL_SHARED_NODES, 0.0);
+        }
+        let spread = self.kuramoto.frequency_spread();
+        self.sync_kuramoto_from_weight_matrix(spread);
+        true
     }
 
     pub(super) fn sync_from_bus(&mut self, ctx: &egui::Context) {
@@ -184,6 +272,35 @@ impl NeuralNetworkVizTool {
                 self.apply_shared_graph(&shared);
             }
         }
+    }
+
+    /// Returns the human-readable neuron clamping status badge text when `> 32` nodes were clamped.
+    #[must_use]
+    pub fn clamp_badge_text(&self) -> Option<String> {
+        self.clamped_source_nodes
+            .map(|orig| format!("Clamped {orig} -> {MAX_NEURAL_SHARED_NODES} neurons"))
+    }
+
+    #[cfg(test)]
+    #[must_use]
+    pub fn synced_bus_revision(&self) -> Option<u64> {
+        self.synced_bus_revision
+    }
+
+    #[cfg(test)]
+    #[must_use]
+    pub fn neuron_count(&self) -> usize {
+        self.neurons.len()
+    }
+
+    #[cfg(test)]
+    #[must_use]
+    pub fn synaptic_weight(&self, pre: usize, post: usize) -> f64 {
+        self.weights
+            .get(post)
+            .and_then(|r| r.get(pre))
+            .copied()
+            .unwrap_or(0.0)
     }
 
     pub(super) fn save_nn_state(&self) -> Option<String> {

@@ -3,7 +3,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::graph_editor::{AffineLatency, SerializedGraphState};
-use eframe::egui::{self, Pos2};
+use crate::app::bus::SharedGraphSnapshot;
+use eframe::egui::Pos2;
 use math_explorer::pure_math::graph_theory::{
     graph::Graph,
     interchange::{
@@ -118,33 +119,118 @@ impl CompactTopologyState {
 /// Shared custom graph topology exchanged across `GraphEditorTool`, `AlgorithmVisualizerTool`, and `NetworkMetricsTool`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SharedGraphTopology {
-    /// Vertex positions keyed by vertex ID.
-    pub nodes: BTreeMap<usize, (f32, f32)>,
-    /// Weighted edges `(u, v, weight)`.
-    pub edges: Vec<(usize, usize, f64)>,
-    /// Whether edges are directed.
-    pub directed: bool,
+    /// Canonical graph snapshot holding revision, directed flag, sorted node IDs, positions, and signed edges.
+    pub snapshot: SharedGraphSnapshot,
     /// Optional source terminal `s`.
     pub source_node: Option<usize>,
     /// Optional sink terminal `t`.
     pub sink_node: Option<usize>,
     /// Optional affine congestion functions preserved when round-tripping with `GraphEditorTool`.
     pub edge_latencies: Vec<AffineLatency>,
-    /// Monotonic revision counter bumped on each cross-tool publish.
-    pub revision: u64,
 }
 
 impl SharedGraphTopology {
+    /// Builds a [`SharedGraphTopology`] wrapping a canonical [`SharedGraphSnapshot`].
+    #[must_use]
+    pub fn from_nodes_edges(
+        nodes: &BTreeMap<usize, (f32, f32)>,
+        edges: &[(usize, usize, f64)],
+        directed: bool,
+        source_node: Option<usize>,
+        sink_node: Option<usize>,
+        edge_latencies: Vec<AffineLatency>,
+        revision: u64,
+    ) -> Self {
+        let mut node_ids = Vec::with_capacity(nodes.len());
+        let mut positions = Vec::with_capacity(nodes.len());
+        let mut id_to_idx = std::collections::HashMap::with_capacity(nodes.len());
+        for (idx, (&id, &(x, y))) in nodes.iter().enumerate() {
+            id_to_idx.insert(id, idx);
+            node_ids.push(id);
+            positions.push([
+                if x.is_finite() { x } else { 0.0 },
+                if y.is_finite() { y } else { 0.0 },
+            ]);
+        }
+        let compact_edges: Vec<(usize, usize, f64)> = edges
+            .iter()
+            .filter_map(|&(u, v, w)| {
+                if !w.is_finite() {
+                    return None;
+                }
+                let (&ui, &vi) = (id_to_idx.get(&u)?, id_to_idx.get(&v)?);
+                Some((ui, vi, w))
+            })
+            .collect();
+        let snapshot = SharedGraphSnapshot::from_unbounded_parts(
+            revision.max(1),
+            directed,
+            node_ids,
+            positions,
+            compact_edges,
+        );
+        Self {
+            snapshot,
+            source_node,
+            sink_node,
+            edge_latencies,
+        }
+    }
+
     /// Returns true when no vertices exist in the shared buffer.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.nodes.is_empty()
+        self.snapshot.is_empty()
+    }
+
+    /// Returns the number of vertices in this topology.
+    #[allow(dead_code)]
+    #[must_use]
+    pub fn node_count(&self) -> usize {
+        self.snapshot.node_count()
+    }
+
+    /// Returns whether edges are directed.
+    #[must_use]
+    pub fn directed(&self) -> bool {
+        self.snapshot.directed
+    }
+
+    /// Returns the monotonic revision of the wrapped snapshot.
+    #[must_use]
+    pub fn revision(&self) -> u64 {
+        self.snapshot.revision
+    }
+
+    /// Returns vertex positions keyed by editor vertex ID.
+    #[must_use]
+    pub fn nodes_map(&self) -> BTreeMap<usize, (f32, f32)> {
+        self.snapshot
+            .node_ids
+            .iter()
+            .zip(&self.snapshot.positions)
+            .map(|(&id, &[x, y])| (id, (x, y)))
+            .collect()
+    }
+
+    /// Returns weighted edges `(u_id, v_id, weight)` using original editor vertex IDs.
+    #[must_use]
+    pub fn raw_edges(&self) -> Vec<(usize, usize, f64)> {
+        self.snapshot
+            .edges
+            .iter()
+            .filter_map(|&(u, v, w)| {
+                let u_id = *self.snapshot.node_ids.get(u)?;
+                let v_id = *self.snapshot.node_ids.get(v)?;
+                Some((u_id, v_id, w))
+            })
+            .collect()
     }
 
     /// Converts this topology into a validated [`InterchangeGraph`] for `.dot`, `.graphml`, or `.csv` export.
     pub fn to_interchange_graph(&self) -> Result<InterchangeGraph, String> {
-        let mut g = InterchangeGraph::new(self.directed);
-        for (&id, &(x, y)) in &self.nodes {
+        let mut g = InterchangeGraph::new(self.snapshot.directed);
+        for (&id, &[x, y]) in self.snapshot.node_ids.iter().zip(&self.snapshot.positions) {
             g.insert_node(InterchangeNode {
                 id,
                 pos: Some((f64::from(x), f64::from(y))),
@@ -152,7 +238,7 @@ impl SharedGraphTopology {
             })
             .map_err(|e| e.to_string())?;
         }
-        for &(u, v, w) in &self.edges {
+        for (u, v, w) in self.raw_edges() {
             g.push_edge(u, v, w).map_err(|e| e.to_string())?;
         }
         g.validate().map_err(|e| e.to_string())?;
@@ -187,24 +273,24 @@ impl SharedGraphTopology {
             .next_back()
             .copied()
             .filter(|&t| Some(t) != source_node);
-        Ok(Self {
-            nodes,
-            edges,
-            directed: interchange.directed,
+        Ok(Self::from_nodes_edges(
+            &nodes,
+            &edges,
+            interchange.directed,
             source_node,
             sink_node,
-            edge_latencies: Vec::new(),
-            revision: 1,
-        })
+            Vec::new(),
+            1,
+        ))
     }
 
     /// Converts this topology into a [`CompactTopologyState`] for URL/preset persistence.
     #[must_use]
     pub fn to_compact_state(&self) -> CompactTopologyState {
         CompactTopologyState {
-            nodes: self.nodes.clone(),
-            edges: self.edges.clone(),
-            directed: self.directed,
+            nodes: self.nodes_map(),
+            edges: self.raw_edges(),
+            directed: self.snapshot.directed,
         }
         .quantized()
     }
@@ -219,15 +305,15 @@ impl SharedGraphTopology {
             .next_back()
             .copied()
             .filter(|&t| Some(t) != source_node);
-        Ok(Self {
-            nodes: compact.nodes.clone(),
-            edges: compact.edges.clone(),
-            directed: compact.directed,
+        Ok(Self::from_nodes_edges(
+            &compact.nodes,
+            &compact.edges,
+            compact.directed,
             source_node,
             sink_node,
-            edge_latencies: Vec::new(),
-            revision: 1,
-        })
+            Vec::new(),
+            1,
+        ))
     }
 }
 
@@ -363,15 +449,15 @@ fn topology_from_editor_state(state: SerializedGraphState) -> Result<SharedGraph
         .contains_key(&state.congestion.sink_node)
         .then_some(state.congestion.sink_node)
         .filter(|&t| Some(t) != source_node);
-    Ok(SharedGraphTopology {
-        nodes: state.node_positions,
-        edges: state.edges,
+    Ok(SharedGraphTopology::from_nodes_edges(
+        &state.node_positions,
+        &state.edges,
         directed,
         source_node,
         sink_node,
-        edge_latencies: state.edge_latencies,
-        revision: 1,
-    })
+        state.edge_latencies,
+        1,
+    ))
 }
 
 /// Converts a `BTreeMap<usize, Pos2>` into rounded `(f32, f32)` coordinates.
@@ -380,75 +466,10 @@ pub fn btree_pos2_to_tuples(map: &BTreeMap<usize, Pos2>) -> BTreeMap<usize, (f32
     map.iter().map(|(&id, pos)| (id, (pos.x, pos.y))).collect()
 }
 
-#[derive(Clone, Default)]
-pub(crate) struct PendingTopologyHandoff {
-    pub(crate) target: TopologyHandoffTarget,
-    pub(crate) topology: SharedGraphTopology,
-}
-
-fn handoff_key() -> egui::Id {
-    egui::Id::new("graph_theory_pending_topology_handoff")
-}
-
-fn shared_buffer_key() -> egui::Id {
-    egui::Id::new("graph_theory_shared_topology_buffer")
-}
-
-/// Publishes a cross-tool topology handoff request in `ctx` temporary data.
-pub fn queue_topology_handoff(
-    ctx: &egui::Context,
-    target: TopologyHandoffTarget,
-    mut topology: SharedGraphTopology,
-) {
-    let prev_rev = read_shared_topology_buffer(ctx).map_or(0, |t| t.revision);
-    topology.revision = prev_rev.wrapping_add(1).max(1);
-    ctx.data_mut(|d| {
-        d.insert_temp(shared_buffer_key(), topology.clone());
-        d.insert_temp(handoff_key(), PendingTopologyHandoff { target, topology });
-    });
-    ctx.request_repaint();
-}
-
-/// Reads the latest shared topology published in `ctx`, if non-empty.
-#[must_use]
-pub fn read_shared_topology_buffer(ctx: &egui::Context) -> Option<SharedGraphTopology> {
-    ctx.data(|d| d.get_temp::<SharedGraphTopology>(shared_buffer_key()))
-        .filter(|t| !t.is_empty())
-}
-
-/// Synchronizes `tab_buffer` into `ctx` before rendering `GraphTheoryTab`.
-pub(crate) fn sync_shared_buffer_to_ctx(ctx: &egui::Context, tab_buffer: &SharedGraphTopology) {
-    if tab_buffer.is_empty() {
-        return;
-    }
-    let needs_write = ctx.data(|d| {
-        d.get_temp::<SharedGraphTopology>(shared_buffer_key())
-            .is_none_or(|cur| cur.revision < tab_buffer.revision)
-    });
-    if needs_write {
-        ctx.data_mut(|d| d.insert_temp(shared_buffer_key(), tab_buffer.clone()));
-    }
-}
-
-/// Consumes any queued [`PendingTopologyHandoff`] for `GraphTheoryTab` to switch tools immediately.
-pub(crate) fn take_any_pending_handoff(ctx: &egui::Context) -> Option<PendingTopologyHandoff> {
-    ctx.data_mut(|d| d.remove_temp::<PendingTopologyHandoff>(handoff_key()))
-}
-
-/// Consumes a queued [`PendingTopologyHandoff`] only if it targets `expected` (for split-pane mode).
-pub(crate) fn take_pending_handoff_for(
-    ctx: &egui::Context,
-    expected: TopologyHandoffTarget,
-) -> Option<SharedGraphTopology> {
-    ctx.data_mut(|d| {
-        let cur = d.get_temp::<PendingTopologyHandoff>(handoff_key())?;
-        if cur.target == expected {
-            d.remove_temp::<PendingTopologyHandoff>(handoff_key())
-                .map(|p| p.topology)
-        } else {
-            None
-        }
-    })
-}
+#[cfg(test)]
+pub use super::io_helpers::queue_topology_handoff;
+pub(crate) use super::io_helpers::{
+    sync_shared_buffer_to_ctx, take_any_pending_handoff, take_pending_handoff_for,
+};
 
 // [cite:graph_parameters_rust]

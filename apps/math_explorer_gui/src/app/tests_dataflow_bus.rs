@@ -3,14 +3,14 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::dataflow_bus::{
-    commit_pane_outputs, poll_pane_graph, poll_pane_landmarks, poll_pane_scalar_field,
-    publish_pane_graph, publish_pane_landmarks, publish_pane_scalar_field, stage_pane_inputs,
-    DataflowStreamKind, GraphTopologyPayload, LandmarkCloud3DPayload, PaneDataflowBus,
-    PanePipelineDag, ScalarField2DPayload,
+use super::bus::{
+    poll_pane_graph, poll_pane_landmarks, poll_pane_scalar_field, publish_pane_graph,
+    publish_pane_landmarks, publish_pane_scalar_field, DataflowStreamKind, PanePipelineDag,
+    ScalarField2DPayload, SharedGraphSnapshot, SharedPointCloud3D, WorkspaceBus,
+    MAX_DATAFLOW_GRAPH_EDGES, MAX_DATAFLOW_GRAPH_NODES, MAX_DATAFLOW_LANDMARKS,
 };
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
-use super::dataflow_bus::{DagLinkError, PaneLink, MAX_DATAFLOW_GRAPH_NODES};
+use super::bus::{DagLinkError, PaneLink};
 use crate::app::viewport::focus::CURRENT_RENDERING_PANE_KEY;
 use eframe::egui;
 
@@ -39,41 +39,48 @@ use std::collections::BTreeMap;
 fn test_core_dag_and_bus_staging_roundtrip() {
     let ctx = egui::Context::default();
     let mut dag = PanePipelineDag::default();
-    let mut bus = PaneDataflowBus::default();
+    let bus = WorkspaceBus::default();
     assert!(dag.connect(0, 1, DataflowStreamKind::GraphTopology).is_ok());
     assert!(dag.connect(0, 2, DataflowStreamKind::Landmarks3D).is_ok());
     assert!(dag.connect(0, 3, DataflowStreamKind::ScalarField2D).is_ok());
+    bus.install_with_dag(&ctx, dag, false);
 
     ctx.data_mut(|d| d.insert_temp(egui::Id::new(CURRENT_RENDERING_PANE_KEY), 0usize));
-    stage_pane_inputs(&ctx, 0, &dag, &bus);
-    let g = GraphTopologyPayload::sanitized(
+    let g = SharedGraphSnapshot::from_raw_bounded(
         7,
-        vec![[-10.0, 0.0], [10.0, 20.0]],
-        vec![(0, 1, 1.0)],
         false,
+        &[(0, [-10.0, 0.0]), (1, [10.0, 20.0])],
+        &[(0, 1, 1.0)],
+        MAX_DATAFLOW_GRAPH_NODES,
+        MAX_DATAFLOW_GRAPH_EDGES,
     );
-    assert_eq!(g.normalized_positions(2, 50.0).len(), 2);
-    publish_pane_graph(&ctx, g);
+    assert_eq!(g.centered_positions(2, 50.0).len(), 2);
+    publish_pane_graph(&ctx, std::sync::Arc::new(g));
     publish_pane_landmarks(
         &ctx,
-        LandmarkCloud3DPayload::sanitized(8, vec![[1.0, 2.0, 3.0]], 10.0, 28.0, 2.66, 0.01),
+        SharedPointCloud3D::sanitized(
+            8,
+            vec![[1.0, 2.0, 3.0]],
+            MAX_DATAFLOW_LANDMARKS,
+            10.0,
+            28.0,
+            2.66,
+            0.01,
+        ),
     );
     publish_pane_scalar_field(
         &ctx,
         ScalarField2DPayload::from_grid_downsampled(9, 4, 4, &[0.5; 16], [-1.0, 1.0], [-1.0, 1.0])
             .expect("valid 4x4 grid"),
     );
-    commit_pane_outputs(&ctx, 0, &dag, &mut bus);
 
     for (pane, expected_rev) in [(1usize, 7u64), (2, 8), (3, 9)] {
         ctx.data_mut(|d| d.insert_temp(egui::Id::new(CURRENT_RENDERING_PANE_KEY), pane));
-        stage_pane_inputs(&ctx, pane, &dag, &bus);
         let rev = poll_pane_graph(&ctx)
             .map(|p| p.revision)
             .or_else(|| poll_pane_landmarks(&ctx).map(|p| p.revision))
             .or_else(|| poll_pane_scalar_field(&ctx).map(|p| p.revision));
         assert_eq!(rev, Some(expected_rev));
-        commit_pane_outputs(&ctx, pane, &dag, &mut bus);
     }
 }
 
@@ -225,23 +232,24 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
         congestion: Default::default(),
     })
     .unwrap();
-    let pane0_fw = app.pane_tab_mut(0).unwrap().framework_mut().unwrap();
-    pane0_fw
+    let pane0 = app.pane_tab_mut(0).unwrap().framework_mut().unwrap();
+    pane0
         .active_tool
         .as_mut()
         .unwrap()
         .try_load_state(&graph_json)
         .unwrap();
 
-    let unlinked_frag = app.encode_current_share_fragment().unwrap();
-    assert!(!unlinked_frag.contains("&pipe="));
+    assert!(!app
+        .encode_current_share_fragment()
+        .unwrap()
+        .contains("&pipe="));
     assert!(app
         .connect_pane_pipeline_interactive(Some(&ctx), 0, 1)
         .is_ok());
 
-    let mws_json = app.save_state_to_json();
     let mut from_mws = MathExplorerApp::default();
-    from_mws.load_state_from_json(&mws_json);
+    from_mws.load_state_from_json(&app.save_state_to_json());
     assert_eq!(from_mws.viewport_layout, ViewportLayout::SplitHorizontal);
     assert_eq!(
         from_mws.buses.pipeline_dag.links(),
@@ -262,15 +270,20 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
         app.buses.pipeline_dag.links()
     );
 
-    let sanitized = GraphTopologyPayload::sanitized(
+    let raw_nodes: Vec<_> = (0..(MAX_DATAFLOW_GRAPH_NODES + 25))
+        .map(|i| (i, [1.0, 2.0]))
+        .collect();
+    let sanitized = SharedGraphSnapshot::from_raw_bounded(
         1,
-        vec![[1.0, 2.0]; MAX_DATAFLOW_GRAPH_NODES + 25],
-        vec![(0, MAX_DATAFLOW_GRAPH_NODES + 5, 1.0), (0, 1, 2.0)],
         false,
+        &raw_nodes,
+        &[(0, MAX_DATAFLOW_GRAPH_NODES + 5, 1.0), (0, 1, 2.0)],
+        MAX_DATAFLOW_GRAPH_NODES,
+        MAX_DATAFLOW_GRAPH_EDGES,
     );
-    assert_eq!(sanitized.node_positions.len(), MAX_DATAFLOW_GRAPH_NODES);
+    assert_eq!(sanitized.node_count(), MAX_DATAFLOW_GRAPH_NODES);
     assert_eq!(
-        sanitized.truncated_from,
+        sanitized.truncated_from(),
         Some(MAX_DATAFLOW_GRAPH_NODES + 25)
     );
     assert_eq!(sanitized.edges, vec![(0, 1, 2.0)]);
