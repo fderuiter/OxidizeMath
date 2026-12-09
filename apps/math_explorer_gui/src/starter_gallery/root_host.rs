@@ -339,6 +339,7 @@ fn show_starter_gallery_inner(
         .shadow(ctx.style().visuals.window_shadow);
 
     crate::ModalLifecycle::new(modal_id)
+        .accessible_name("Starter Template Gallery")
         .frame(frame)
         .backdrop_color(egui::Color32::from_black_alpha(120))
         .max_width(m.max_w)

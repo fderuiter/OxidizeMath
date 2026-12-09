@@ -215,7 +215,12 @@ impl SimulationFramework {
     }
 
     pub(super) fn show_starter_gallery_if_open(&mut self, ctx: &egui::Context, id_source: &str) {
+        let modal_source = format!("{id_source}_{}", self.session.instance_id);
         if !self.show_starter_gallery {
+            let modal_id = egui::Id::new(format!("{modal_source}_starter_gallery_overlay"));
+            let mut closed = false;
+            crate::ModalLifecycle::new(modal_id).show(ctx, &mut closed, |_, _| {});
+            crate::starter_gallery::filter_ui::clear_gallery_filter_state(ctx, modal_id);
             return;
         }
         let (cards, challenges) =
@@ -233,7 +238,6 @@ impl SimulationFramework {
                     crate::starter_gallery::get_challenge_cards_for_domain(id_source),
                 )
             };
-        let modal_source = format!("{id_source}_{}", self.session.instance_id);
         if crate::starter_gallery::try_defer_starter_gallery(
             ctx,
             id_source,

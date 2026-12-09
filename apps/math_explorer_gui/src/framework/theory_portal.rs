@@ -62,7 +62,7 @@ pub(in crate::framework) fn show_theory_portal(
         && !fw.export.show_code_export_modal
         && !fw.show_starter_gallery
         && !egui::Popup::is_any_open(&ctx)
-        && ctx.memory(|m| m.top_modal_layer().is_none());
+        && egui_plot::active_top_modal_layer(&ctx).is_none();
     let escape_dismissed =
         can_escape && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     if close_clicked || escape_dismissed {

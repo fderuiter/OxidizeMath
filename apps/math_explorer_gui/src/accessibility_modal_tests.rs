@@ -147,3 +147,275 @@ fn test_escape_inside_slider_settings_popup_dismisses_tooltip_and_keeps_popup_op
     let _ = run_slider_popover_frame(&ctx, &mut val, None, escape_key_events());
     assert!(!egui::Popup::is_any_open(&ctx));
 }
+
+fn assert_dialog_node(out: &egui::FullOutput, expected_label: &str, expected_modal: bool) {
+    let ak = out
+        .platform_output
+        .accesskit_update
+        .as_ref()
+        .expect("AccessKit update expected");
+    let found = ak.nodes.iter().find(|(_, n)| {
+        n.role() == egui::accesskit::Role::Dialog
+            && n.is_modal() == expected_modal
+            && n.label() == Some(expected_label)
+    });
+    assert!(
+        found.is_some(),
+        "Expected Role::Dialog(modal={expected_modal}, label={expected_label:?}) in AccessKit tree"
+    );
+}
+
+#[test]
+fn test_custom_header_modals_emit_dialog_role_and_names() {
+    let ctx_palette = egui::Context::default();
+    ctx_palette.enable_accesskit();
+    let mut palette = crate::command_palette::CommandPalette::default();
+    palette.open();
+    let out_palette = ctx_palette.run(raw_frame_input(None, Vec::new()), |ctx| {
+        let _ = palette.show(ctx, &[]);
+    });
+    assert_dialog_node(&out_palette, "Command Palette", true);
+
+    let ctx_gallery = egui::Context::default();
+    ctx_gallery.enable_accesskit();
+    let mut cards = crate::starter_gallery::get_all_starter_cards();
+    if cards.is_empty() {
+        cards.push(crate::starter_gallery::StarterCard {
+            id: "test_starter",
+            title: "Test Starter",
+            description: "Synthetic starter card for core-only builds",
+            category: "Test",
+            icon: "*",
+            domain: "physics",
+            tool_name: None,
+            preset_json: None,
+        });
+    }
+    let challenges = crate::starter_gallery::get_all_challenge_cards();
+    let mut gallery_open = true;
+    let out_gallery = ctx_gallery.run(raw_frame_input(None, Vec::new()), |ctx| {
+        let _ = crate::starter_gallery::show_starter_gallery_with_challenges(
+            ctx,
+            "test_gallery",
+            &cards,
+            &challenges,
+            &mut gallery_open,
+        );
+    });
+    assert_dialog_node(&out_gallery, "Starter Template Gallery", true);
+
+    let ctx_help = egui::Context::default();
+    ctx_help.enable_accesskit();
+    let mut help_open = true;
+    let mut char_shortcuts = true;
+    let mut motion = crate::app::MotionPreference::System;
+    let out_help = ctx_help.run(raw_frame_input(None, Vec::new()), |ctx| {
+        crate::app::ui_panels::render_help_window_with_preferences(
+            ctx,
+            &mut help_open,
+            &mut char_shortcuts,
+            &mut motion,
+        );
+    });
+    assert_dialog_node(&out_help, "Keyboard Shortcuts", true);
+}
+
+#[cfg(feature = "physics")]
+#[test]
+fn test_pane_starter_gallery_restores_trigger_focus_on_closed_frame() {
+    let ctx = egui::Context::default();
+    let mut fw = crate::framework::SimulationFramework::new("fluid_dynamics");
+    let mut trigger_id = egui::Id::NULL;
+
+    let run = |fw: &mut crate::framework::SimulationFramework,
+               events: Vec<egui::Event>,
+               trigger_id: &mut egui::Id| {
+        let _ = ctx.run(raw_frame_input(None, events), |ctx| {
+            egui::TopBottomPanel::top("starter_trigger_bar").show(ctx, |ui| {
+                *trigger_id = ui.button("Open Starter Gallery").id;
+            });
+            fw.show(ctx, "fluid_dynamics");
+        });
+    };
+
+    run(&mut fw, Vec::new(), &mut trigger_id);
+    ctx.memory_mut(|m| m.request_focus(trigger_id));
+    run(&mut fw, Vec::new(), &mut trigger_id);
+    assert_eq!(ctx.memory(|m| m.focused()), Some(trigger_id));
+
+    fw.show_starter_gallery = true;
+    run(&mut fw, Vec::new(), &mut trigger_id);
+    run(&mut fw, Vec::new(), &mut trigger_id);
+    assert!(fw.show_starter_gallery);
+    assert_ne!(ctx.memory(|m| m.focused()), Some(trigger_id));
+
+    run(&mut fw, escape_key_events(), &mut trigger_id);
+    assert!(!fw.show_starter_gallery);
+    run(&mut fw, Vec::new(), &mut trigger_id);
+    assert_eq!(
+        ctx.memory(|m| m.focused()),
+        Some(trigger_id),
+        "Closing pane starter gallery must restore focus to trigger on the closed frame"
+    );
+}
+
+struct StackedOverlayState {
+    popover_open: bool,
+    modal_open: bool,
+    trigger_id: egui::Id,
+}
+
+fn run_stacked_popover_modal_frame(
+    ctx: &egui::Context,
+    events: Vec<egui::Event>,
+    state: &mut StackedOverlayState,
+) -> bool {
+    let mut escape_remaining = false;
+    let _ = ctx.run(raw_frame_input(None, events), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            state.trigger_id = ui.button("Accessibility Trigger").id;
+        });
+        egui_plot::ModalLifecycle::new("stacked_popover_modal")
+            .title("Stacked Modal")
+            .show(ctx, &mut state.modal_open, |ui, _| {
+                let _ = ui.button("Modal OK");
+            });
+        crate::accessibility::popover::render_accessibility_popover(ctx, &mut state.popover_open);
+        escape_remaining = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+    });
+    escape_remaining
+}
+
+#[test]
+fn test_stacked_modal_and_accessibility_popover_escape_priority() {
+    let ctx = egui::Context::default();
+    let mut st = StackedOverlayState {
+        popover_open: false,
+        modal_open: false,
+        trigger_id: egui::Id::NULL,
+    };
+
+    run_stacked_popover_modal_frame(&ctx, Vec::new(), &mut st);
+    ctx.memory_mut(|m| m.request_focus(st.trigger_id));
+    run_stacked_popover_modal_frame(&ctx, Vec::new(), &mut st);
+
+    st.popover_open = true;
+    run_stacked_popover_modal_frame(&ctx, Vec::new(), &mut st);
+    st.modal_open = true;
+    run_stacked_popover_modal_frame(&ctx, Vec::new(), &mut st);
+
+    run_stacked_popover_modal_frame(&ctx, escape_key_events(), &mut st);
+    assert!(!st.modal_open, "First Escape must close the stacked modal");
+    assert!(
+        st.popover_open,
+        "First Escape must keep Accessibility & Speech popover open"
+    );
+
+    let escape_remaining = run_stacked_popover_modal_frame(&ctx, escape_key_events(), &mut st);
+    assert!(
+        !st.popover_open,
+        "Second Escape must dismiss Accessibility & Speech popover"
+    );
+    assert!(
+        !escape_remaining,
+        "Popover must consume Key::Escape on dismissal"
+    );
+    assert_eq!(
+        ctx.memory(|m| m.focused()),
+        Some(st.trigger_id),
+        "Popover Escape dismissal must restore focus to trigger"
+    );
+}
+
+#[test]
+fn test_accessibility_popover_dialog_semantics_close_button_and_focus_restore() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut popover_open = false;
+    let mut trigger_id = egui::Id::NULL;
+
+    let run = |events: Vec<egui::Event>,
+               popover_open: &mut bool,
+               trigger_id: &mut egui::Id|
+     -> egui::FullOutput {
+        ctx.run(raw_frame_input(None, events), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                *trigger_id = ui.button("Open Accessibility").id;
+            });
+            crate::accessibility::popover::render_accessibility_popover(ctx, popover_open);
+        })
+    };
+
+    let _ = run(Vec::new(), &mut popover_open, &mut trigger_id);
+    ctx.memory_mut(|m| m.request_focus(trigger_id));
+    let _ = run(Vec::new(), &mut popover_open, &mut trigger_id);
+
+    popover_open = true;
+    let out = run(Vec::new(), &mut popover_open, &mut trigger_id);
+    assert_dialog_node(&out, "Accessibility & Speech", false);
+
+    let (close_node_id, _) = find_ak_button_node(&out, "Close");
+    let ak = out.platform_output.accesskit_update.as_ref().unwrap();
+    let (_, close_node) = ak
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == close_node_id)
+        .expect("Close button node");
+    assert!(
+        close_node.supports_action(egui::accesskit::Action::Focus),
+        "Popover Close button must be keyboard-focusable"
+    );
+
+    let click_ev = vec![egui::Event::AccessKitActionRequest(
+        egui::accesskit::ActionRequest {
+            action: egui::accesskit::Action::Click,
+            target: close_node_id,
+            data: None,
+        },
+    )];
+    let _ = run(click_ev, &mut popover_open, &mut trigger_id);
+    assert!(!popover_open, "Clicking Close button must dismiss popover");
+    assert_eq!(
+        ctx.memory(|m| m.focused()),
+        Some(trigger_id),
+        "Clicking Close button must restore focus to trigger"
+    );
+}
+
+#[test]
+fn test_theory_portal_respects_active_modal_and_closes_after_modal_dismissal() {
+    let ctx = egui::Context::default();
+    let mut fw = crate::framework::SimulationFramework::new("physics");
+    fw.show_theory_portal = true;
+    let mut modal_open = true;
+
+    let run = |fw: &mut crate::framework::SimulationFramework,
+               modal_open: &mut bool,
+               events: Vec<egui::Event>| {
+        let _ = ctx.run(raw_frame_input(None, events), |ctx| {
+            egui_plot::ModalLifecycle::new("theory_portal_blocking_modal")
+                .title("Blocking Modal")
+                .show(ctx, modal_open, |ui, _| {
+                    let _ = ui.button("Dismiss");
+                });
+            fw.show(ctx, "physics");
+        });
+    };
+
+    run(&mut fw, &mut modal_open, Vec::new());
+    run(&mut fw, &mut modal_open, Vec::new());
+    assert!(modal_open && fw.show_theory_portal);
+
+    run(&mut fw, &mut modal_open, escape_key_events());
+    assert!(!modal_open, "First Escape must close active modal");
+    assert!(
+        fw.show_theory_portal,
+        "Theory portal must stay open when first Escape closes a modal"
+    );
+
+    run(&mut fw, &mut modal_open, escape_key_events());
+    assert!(
+        !fw.show_theory_portal,
+        "Second Escape must close Theory portal cleanly after modal closed on prior pass"
+    );
+}
