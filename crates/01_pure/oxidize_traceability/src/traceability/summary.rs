@@ -9,11 +9,47 @@ use scientific_metadata::theory::MaturityTier;
 use std::collections::{BTreeMap, HashMap};
 use syn::visit::Visit;
 
+mod declared_item_maturities_serde {
+    use scientific_metadata::theory::MaturityTier;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
+
+    pub fn serialize<S>(
+        items: &[(String, MaturityTier, usize)],
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let encoded: Vec<(&str, &str, usize)> = items
+            .iter()
+            .map(|(name, tier, line)| (name.as_str(), tier.as_str(), *line))
+            .collect();
+        encoded.serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D>(
+        deserializer: D,
+    ) -> Result<Vec<(String, MaturityTier, usize)>, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let raw = Vec::<(String, String, usize)>::deserialize(deserializer)?;
+        raw.into_iter()
+            .map(|(name, label, line)| {
+                let tier = MaturityTier::parse_label(&label).ok_or_else(|| {
+                    de::Error::custom(format!("unknown MaturityTier label: {label}"))
+                })?;
+                Ok((name, tier, line))
+            })
+            .collect()
+    }
+}
+
 /// `Send + Sync` summary of a parsed Rust source file produced by a single fused [`AstVisitor`] pass.
 ///
 /// Captures submodules, `[cite:...]` annotations, function/assertion counts, theorem bindings,
 /// and maturity flags so worker threads can drop `!Send` `syn::File` trees immediately after parsing.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FileAstSummary {
     /// Whether `syn::parse_file` succeeded on this source file.
     pub parsed_ok: bool,
@@ -42,6 +78,7 @@ pub struct FileAstSummary {
     /// Modules verified via `stochastic_signature_verification!`.
     pub stochastic_modules: Vec<String>,
     /// Explicit item-level `MaturityTier` declarations (`(type_name, tier, line)`).
+    #[serde(with = "declared_item_maturities_serde")]
     pub declared_item_maturities: Vec<(String, MaturityTier, usize)>,
     /// Whether this file installs `VerifiedAllocator` via `#[global_allocator]`.
     pub has_global_allocator: bool,

@@ -246,7 +246,7 @@ pub(crate) fn verify_suite(args: &[String]) {
 
     let _root_guard = manifest_cache::WorkspaceRootGuard::enter();
     let (_, members) = manifest_cache::discover_workspace();
-    let mut cache = oxidize_traceability::traceability::AstCache::new();
+    let mut cache = oxidize_traceability::traceability::AstCache::with_workspace_disk_cache();
     let update_trust = opts.update_trust;
     let passed = match run_verify_suite_with(
         opts,

@@ -150,7 +150,7 @@ fn run_check_certificate_cli(args: &[String]) -> bool {
     };
     let _root_guard = manifest_cache::WorkspaceRootGuard::enter();
     let (_, members) = manifest_cache::discover_workspace();
-    let mut cache = oxidize_traceability::traceability::AstCache::new();
+    let mut cache = oxidize_traceability::traceability::AstCache::with_workspace_disk_cache();
     report::certificate::sync_ast_certificate_with_cache(&members, &opts, &mut cache)
 }
 

@@ -61,15 +61,29 @@ fn read_sources_batch(pending: &[(String, &Path)]) -> Vec<(String, String)> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn summarize_sources_parallel(pending: &[(String, String)]) -> Vec<(String, FileAstSummary)> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     let workers = worker_count(pending.len());
     if workers <= 1 {
         return summarize_sources_sequential(pending);
     }
-    let chunk_size = pending.len().div_ceil(workers);
+    let next_idx = AtomicUsize::new(0);
     std::thread::scope(|scope| {
-        let handles: Vec<_> = pending
-            .chunks(chunk_size)
-            .map(|chunk| scope.spawn(move || summarize_sources_sequential(chunk)))
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                let next_idx = &next_idx;
+                scope.spawn(move || {
+                    let mut local = Vec::new();
+                    loop {
+                        let idx = next_idx.fetch_add(1, Ordering::Relaxed);
+                        let Some((key, content)) = pending.get(idx) else {
+                            break;
+                        };
+                        local.push((key.clone(), FileAstSummary::from_source(content)));
+                    }
+                    local
+                })
+            })
             .collect();
         let mut out = Vec::with_capacity(pending.len());
         for handle in handles {
@@ -101,13 +115,81 @@ pub struct AstCache {
     summaries: HashMap<String, FileAstSummary>,
     prefetched: HashMap<String, String>,
     parse_calls: usize,
+    #[cfg(not(target_arch = "wasm32"))]
+    disk_cache: Option<super::disk_cache::SummaryDiskCache>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for AstCache {
+    fn drop(&mut self) {
+        self.flush_disk_cache();
+    }
 }
 
 impl AstCache {
-    /// Creates an empty [`AstCache`].
+    /// Creates an empty in-memory [`AstCache`].
     pub fn new() -> Self {
         Self::default()
     }
+
+    /// Creates an [`AstCache`] backed by the workspace persistent summary cache under
+    /// `target/verification/ast_summary_cache.json` on native targets (no-op on `wasm32`).
+    pub fn with_workspace_disk_cache() -> Self {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            Self::with_disk_cache(super::disk_cache::default_disk_cache_path())
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            Self::new()
+        }
+    }
+
+    /// Creates an [`AstCache`] backed by a persistent summary cache at `path`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn with_disk_cache(path: std::path::PathBuf) -> Self {
+        let mut cache = Self::default();
+        cache.disk_cache = Some(super::disk_cache::SummaryDiskCache::unloaded(path));
+        cache
+    }
+
+    pub(crate) fn ensure_disk_cache_loaded(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(disk_cache) = &mut self.disk_cache {
+            disk_cache.ensure_loaded();
+        }
+    }
+
+    /// Atomically writes any newly computed [`FileAstSummary`] records to the configured disk cache.
+    pub fn flush_disk_cache(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(disk_cache) = &mut self.disk_cache {
+            disk_cache.flush();
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn lookup_disk_summary(&self, key: &str, content: &str) -> Option<FileAstSummary> {
+        let disk_cache = self.disk_cache.as_ref()?;
+        let hash = super::disk_cache::source_content_hash(content);
+        disk_cache.lookup(key, &hash)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn lookup_disk_summary(&self, _key: &str, _content: &str) -> Option<FileAstSummary> {
+        None
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn record_disk_summary(&mut self, key: &str, content: &str, summary: &FileAstSummary) {
+        if let Some(disk_cache) = &mut self.disk_cache {
+            let hash = super::disk_cache::source_content_hash(content);
+            disk_cache.record(key.to_string(), hash, summary.clone());
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn record_disk_summary(&mut self, _key: &str, _content: &str, _summary: &FileAstSummary) {}
 
     /// Normalizes a file path to a canonical forward-slash cache key without leading `./` prefixes
     /// and with internal `.` and `..` segments collapsed lexically.
@@ -232,10 +314,11 @@ impl AstCache {
     /// Summarizes a batch of `(key, content)` pairs.
     ///
     /// Already-parsed owner-thread `syn::File` entries are summarized in place without re-parsing.
-    /// When the cache holds no owner-thread `syn::File` entries yet, uncached sources are parsed
-    /// and summarized across scoped native worker threads, dropping `!Send` `syn::File` trees on
-    /// each worker.
+    /// Disk-cached summaries with matching content hashes are reused without invoking `syn::parse_file`,
+    /// and all remaining uncached sources are parsed and summarized across scoped native worker
+    /// threads, dropping `!Send` `syn::File` trees on each worker.
     pub fn summarize_sources_batch(&mut self, sources: Vec<(String, String)>) {
+        self.ensure_disk_cache_loaded();
         let mut pending: Vec<(String, String)> = Vec::new();
         let mut queued = HashSet::new();
         for (key, content) in sources {
@@ -244,36 +327,42 @@ impl AstCache {
             }
             if let Some(entry) = self.entries.get(&key) {
                 let summary = FileAstSummary::from_parsed(&entry.content, entry.ast.as_ref());
+                let entry_content = entry.content.clone();
+                self.record_disk_summary(&key, &entry_content, &summary);
                 self.summaries.insert(key, summary);
                 continue;
             }
-            if queued.insert(key.clone()) {
-                pending.push((key, content));
+            if !queued.insert(key.clone()) {
+                continue;
             }
+            if let Some(summary) = self.lookup_disk_summary(&key, &content) {
+                self.prefetched.insert(key.clone(), content);
+                self.summaries.insert(key, summary);
+                continue;
+            }
+            pending.push((key, content));
         }
         if pending.is_empty() {
             return;
         }
-        if !self.entries.is_empty() {
-            for (key, content) in pending {
-                self.insert_source(key.clone(), content);
-                let _ = self.get_or_compute_summary(&key);
-            }
-            return;
-        }
-        let summaries = summarize_sources_parallel(&pending);
+        let summary_map: HashMap<String, FileAstSummary> =
+            summarize_sources_parallel(&pending).into_iter().collect();
         for (key, content) in pending {
+            if let Some(summary) = summary_map.get(&key) {
+                self.record_disk_summary(&key, &content, summary);
+            }
             self.prefetched.insert(key, content);
         }
-        for (key, summary) in summaries {
+        for (key, summary) in summary_map {
             self.summaries.insert(key, summary);
             self.parse_calls += 1;
         }
     }
 
-    /// Reads and summarizes all uncached filesystem `paths`, using worker-local parallel parsing
-    /// on cold caches and in-place summarization for already-parsed entries.
+    /// Reads and summarizes all uncached filesystem `paths`, reusing valid disk-cache summaries,
+    /// summarizing already-parsed entries in place, and dispatching misses to parallel workers.
     pub fn summarize_files_fs<P: AsRef<Path>>(&mut self, paths: &[P]) {
+        self.ensure_disk_cache_loaded();
         let mut to_read: Vec<(String, &Path)> = Vec::new();
         let mut ready_sources: Vec<(String, String)> = Vec::new();
         let mut queued = HashSet::new();
@@ -285,6 +374,8 @@ impl AstCache {
             }
             if let Some(entry) = self.entries.get(&key) {
                 let summary = FileAstSummary::from_parsed(&entry.content, entry.ast.as_ref());
+                let entry_content = entry.content.clone();
+                self.record_disk_summary(&key, &entry_content, &summary);
                 self.summaries.insert(key, summary);
                 continue;
             }
@@ -303,6 +394,7 @@ impl AstCache {
         if !ready_sources.is_empty() {
             self.summarize_sources_batch(ready_sources);
         }
+        self.flush_disk_cache();
     }
 
     /// Parses `content` once with `syn::parse_file`, stores the entry at `key`, and returns a reference to it.
@@ -350,11 +442,14 @@ impl AstCache {
             Some(prefetched) => prefetched,
             None => std::fs::read_to_string(path).ok()?,
         };
-        if !self.entries.is_empty() {
-            self.insert_source(key.clone(), content);
-            return self.get_or_compute_summary(&key);
+        self.ensure_disk_cache_loaded();
+        if let Some(summary) = self.lookup_disk_summary(&key, &content) {
+            self.prefetched.insert(key.clone(), content);
+            self.summaries.insert(key.clone(), summary);
+            return self.summaries.get(&key);
         }
         let summary = FileAstSummary::from_source(&content);
+        self.record_disk_summary(&key, &content, &summary);
         self.prefetched.insert(key.clone(), content);
         self.summaries.insert(key.clone(), summary);
         self.parse_calls += 1;
@@ -363,46 +458,5 @@ impl AstCache {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::AstCache;
-
-    #[test]
-    fn normalize_key_collapses_dot_and_parent_segments() {
-        assert_eq!(
-            AstCache::normalize_key("./crates/pure_math/src/../src/./lib.rs"),
-            "crates/pure_math/src/lib.rs"
-        );
-        assert_eq!(
-            AstCache::normalize_key("/app/OxidizeMath/crates/../crates/oxidize_core/src/lib.rs"),
-            "/app/OxidizeMath/crates/oxidize_core/src/lib.rs"
-        );
-        assert_eq!(
-            AstCache::normalize_key("crates\\domain_ai\\src\\.\\mod.rs"),
-            "crates/domain_ai/src/mod.rs"
-        );
-    }
-
-    #[test]
-    fn get_or_load_fs_reuses_parsed_entry_across_equivalent_paths() {
-        use std::sync::atomic::{AtomicUsize, Ordering};
-        static COUNTER: AtomicUsize = AtomicUsize::new(0);
-        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let root = std::env::temp_dir().join(format!(
-            "oxidize_ast_cache_test_{}_{}",
-            std::process::id(),
-            id
-        ));
-        let sub = root.join("sub");
-        std::fs::create_dir_all(&sub).expect("mkdir");
-        let file = sub.join("sample.rs");
-        std::fs::write(&file, "pub fn answer() -> i32 { 42 }\n").expect("write");
-
-        let mut cache = AstCache::new();
-        assert!(cache.get_or_load_fs(&file).is_some());
-        let alias = sub.join("..").join("sub").join(".").join("sample.rs");
-        assert!(cache.get_or_load_fs(&alias).is_some());
-        assert_eq!(cache.parse_calls(), 1);
-        assert_eq!(cache.len(), 1);
-        let _ = std::fs::remove_dir_all(&root);
-    }
-}
+#[path = "cache_tests.rs"]
+mod tests;

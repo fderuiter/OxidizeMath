@@ -3,6 +3,8 @@ mod analysis;
 mod cache;
 #[cfg(feature = "ast-analysis")]
 mod debt_floors;
+#[cfg(all(feature = "ast-analysis", not(target_arch = "wasm32")))]
+mod disk_cache;
 mod manifest;
 pub mod maturity;
 #[cfg(feature = "ast-analysis")]

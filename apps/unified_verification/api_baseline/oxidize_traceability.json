@@ -211,6 +211,9 @@
   ],
   "oxidize_traceability:src/traceability/cache.rs": [
     {
+      "signature": "impl AstCache { pub fn flush_disk_cache (& mut self) }"
+    },
+    {
       "signature": "impl AstCache { pub fn get (& self , _ : & str) -> Option < & CachedRustFile > }"
     },
     {
@@ -260,6 +263,12 @@
     },
     {
       "signature": "impl AstCache { pub fn summarize_sources_batch (& mut self , _ : Vec < (String , String) >) }"
+    },
+    {
+      "signature": "impl AstCache { pub fn with_disk_cache (_ : std :: path :: PathBuf) -> Self }"
+    },
+    {
+      "signature": "impl AstCache { pub fn with_workspace_disk_cache () -> Self }"
     },
     {
       "signature": "pub struct AstCache"

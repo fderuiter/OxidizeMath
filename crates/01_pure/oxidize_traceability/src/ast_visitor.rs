@@ -18,7 +18,7 @@ use syn::Attribute;
 use vacuous::span_line;
 
 /// Out-of-line module declaration (`mod foo;` or `#[path = "..."] mod foo;`) discovered in an AST.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ExternalSubmodule {
     /// Declared module identifier.
     pub ident: String,

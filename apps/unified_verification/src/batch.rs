@@ -30,7 +30,7 @@ pub fn run_traceability_with_cache(auto_fix: bool, cache: &mut AstCache) -> bool
 pub fn run_traceability_in_process(args: &[String]) -> bool {
     let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
     let auto_fix = args.iter().any(|arg| arg == "--auto-fix");
-    let mut cache = AstCache::new();
+    let mut cache = AstCache::with_workspace_disk_cache();
     run_traceability_with_cache(auto_fix, &mut cache)
 }
 
@@ -47,6 +47,12 @@ pub(crate) fn run_batch_ast_with_caches(
     println!("=== Running Single-Pass AST Verification Batch ===");
     let mut passed = true;
 
+    if !run_traceability_with_cache(false, cache) {
+        passed = false;
+    }
+    if !crate::maturity::check_maturity_with_cache(cache) {
+        passed = false;
+    }
     if !crate::ast_visitor::run_clone_detector_with_cache(cache) {
         passed = false;
     }
@@ -54,12 +60,6 @@ pub(crate) fn run_batch_ast_with_caches(
         passed = false;
     }
     if !crate::error_contracts::check_error_contracts_with_cache(cache) {
-        passed = false;
-    }
-    if !run_traceability_with_cache(false, cache) {
-        passed = false;
-    }
-    if !crate::maturity::check_maturity_with_cache(cache) {
         passed = false;
     }
     if !print_debt_items(crate::entropy_guard::check_entropy_with_cache(&[], cache)) {
@@ -83,7 +83,7 @@ pub(crate) fn run_batch_ast_with_caches(
 pub fn run_batch_ast() -> bool {
     let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
     let (workspace_root, members) = crate::manifest_cache::discover_workspace();
-    let mut cache = AstCache::new();
+    let mut cache = AstCache::with_workspace_disk_cache();
     let math_violations = crate::doc_audit::math_contracts::audit_math_contracts_with_cache(
         &workspace_root,
         &members,
@@ -97,7 +97,7 @@ pub fn run_batch_ast() -> bool {
 }
 
 pub fn run_batch_static(args: &[String]) -> bool {
-    let mut cache = AstCache::new();
+    let mut cache = AstCache::with_workspace_disk_cache();
     let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
     run_batch_static_with_caches(args, &mut cache, &mut manifest_cache)
 }
@@ -460,7 +460,7 @@ pub fn run_batch_staged() -> bool {
         .into_iter()
         .filter(|p| Path::new(p).is_file())
         .collect();
-    let mut cache = AstCache::new();
+    let mut cache = AstCache::with_workspace_disk_cache();
     run_batch_staged_for_paths(&all_staged, &existing_staged, &members, &mut cache)
 }
 
