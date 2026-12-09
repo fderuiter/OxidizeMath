@@ -129,10 +129,12 @@ impl FractranMachineTool {
 
     pub(crate) fn show_complexity_panel(&self, parent_ui: &mut egui::Ui) {
         let bottom_id = crate::framework::scoped_panel_id(parent_ui, "fractran_complexity_panel");
-        let panel_out = egui::TopBottomPanel::bottom(bottom_id)
+        crate::framework::PaneBottomPanel::bottom(bottom_id)
             .resizable(true)
             .default_height(220.0)
             .min_height(150.0)
+            .max_height(600.0)
+            .splitter_label("Trajectory complexity panel resize handle")
             .show_inside(parent_ui, |ui| {
                 ui.label(
                     egui::RichText::new(
@@ -152,15 +154,6 @@ impl FractranMachineTool {
                         }
                     });
             });
-        crate::accessibility::labeled_controls::register_panel_resize_splitter(
-            parent_ui.ctx(),
-            bottom_id,
-            "Trajectory complexity panel resize handle",
-            egui::accesskit::Orientation::Horizontal,
-            panel_out.response.rect.height(),
-            150.0,
-            600.0,
-        );
     }
 
     fn trajectory_series(&self) -> Vec<(String, Vec<[f64; 2]>)> {

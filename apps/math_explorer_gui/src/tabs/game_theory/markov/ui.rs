@@ -4,10 +4,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{MarkovScenario, MarkovSequenceWorkbenchTool};
-use crate::accessibility::{
-    attach_accessible_label, labeled_combo_box, register_panel_resize_splitter,
-    register_scroll_area_a11y,
-};
+use crate::accessibility::{attach_accessible_label, labeled_combo_box, register_scroll_area_a11y};
 use crate::app::SemanticPalette;
 use crate::presets::{
     MarkovWorkbenchMode, MAX_BAUM_WELCH_ITERATIONS, MAX_OBSERVATION_SEQUENCE_LEN,
@@ -325,9 +322,12 @@ impl MarkovSequenceWorkbenchTool {
 
     pub(super) fn show_bottom_dock(&mut self, parent_ui: &mut egui::Ui) {
         let bottom_id = crate::framework::scoped_panel_id(parent_ui, "markov_workbench_bottom");
-        let panel_resp = egui::TopBottomPanel::bottom(bottom_id)
+        crate::framework::PaneBottomPanel::bottom(bottom_id)
             .resizable(true)
             .default_height(175.0)
+            .min_height(80.0)
+            .max_height(600.0)
+            .splitter_label("Resize Markov matrix dock")
             .show_inside(parent_ui, |ui| {
                 let scroll = egui::ScrollArea::both().show(ui, |ui| match self.config.mode {
                     MarkovWorkbenchMode::Hmm => self.show_hmm_matrix_dock(ui),
@@ -336,15 +336,6 @@ impl MarkovSequenceWorkbenchTool {
                 });
                 register_scroll_area_a11y(ui.ctx(), scroll.id, "Markov matrix dock", true, true);
             });
-        register_panel_resize_splitter(
-            parent_ui.ctx(),
-            bottom_id,
-            "Resize Markov matrix dock",
-            egui::accesskit::Orientation::Horizontal,
-            panel_resp.response.rect.height(),
-            80.0,
-            600.0,
-        );
     }
 
     fn show_hmm_matrix_dock(&mut self, ui: &mut egui::Ui) {

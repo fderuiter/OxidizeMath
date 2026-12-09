@@ -247,11 +247,12 @@ pub(in crate::framework) fn show_framework_atlas_panel(
     }
     let panel_id = scoped_panel_id(ui, format!("{id_source}_parameter_atlas"));
     let mut changed = false;
-    egui::TopBottomPanel::bottom(panel_id)
+    crate::framework::PaneBottomPanel::bottom(panel_id)
         .resizable(true)
         .default_height(285.0)
         .min_height(190.0)
         .max_height(430.0)
+        .splitter_label("Parameter atlas panel resize handle")
         .show_inside(ui, |ui| {
             egui::ScrollArea::vertical()
                 .id_salt(("framework_atlas_scroll", id_source, fw.session.instance_id))

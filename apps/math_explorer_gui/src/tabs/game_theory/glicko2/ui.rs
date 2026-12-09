@@ -306,9 +306,11 @@ impl Glicko2TournamentTool {
 
     pub(super) fn show_bottom_dock(&mut self, parent_ui: &mut egui::Ui) {
         let dock_id = crate::framework::scoped_panel_id(parent_ui, "glicko2_bottom_dock");
-        let dock_out = egui::TopBottomPanel::bottom(dock_id)
+        crate::framework::PaneBottomPanel::bottom(dock_id)
             .resizable(true)
             .min_height(185.0)
+            .max_height(600.0)
+            .splitter_label("Glicko-2 bottom dock resize handle")
             .show_inside(parent_ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.selectable_value(
@@ -341,15 +343,6 @@ impl Glicko2TournamentTool {
                     true,
                 );
             });
-        crate::accessibility::labeled_controls::register_panel_resize_splitter(
-            parent_ui.ctx(),
-            dock_id,
-            "Glicko-2 bottom dock resize handle",
-            egui::accesskit::Orientation::Horizontal,
-            dock_out.response.rect.height(),
-            185.0,
-            600.0,
-        );
     }
 
     fn show_standings_table(&self, ui: &mut egui::Ui) {

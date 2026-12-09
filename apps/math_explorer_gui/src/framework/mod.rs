@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod atlas_host;
 mod audio_sync;
+pub mod bottom_panel;
 pub mod brush_codec;
 pub mod brush_dispatch;
 #[cfg(all(test, feature = "physics", feature = "biology"))]
@@ -80,6 +81,10 @@ mod maturity_badge_tests;
 mod metadata_label_tests;
 mod overlay_sync;
 mod pane_scope;
+pub mod panel_splitter;
+mod panel_splitter_nudge;
+#[cfg(test)]
+mod panel_splitter_tests;
 #[cfg(all(
     test,
     feature = "ai",
@@ -142,6 +147,7 @@ pub mod trace_overlay;
 mod ui;
 mod url_share;
 
+pub use bottom_panel::PaneBottomPanel;
 pub use brush_codec::*;
 pub use brush_dispatch::{PlotBrushController, PlotBrushFrame};
 pub use callout_overlay::*;
@@ -164,6 +170,10 @@ pub use pane_scope::{
     is_button_activation_focused, is_pane_activation_shortcut_allowed, is_pane_shortcut_allowed,
     is_text_edit_focused, record_focused_widget_type_from_output, scoped_panel_id, InputMode,
     InteractionContext,
+};
+pub use panel_splitter::{
+    panel_splitter_id, show_panel_splitter, show_root_panel_splitter, PanelSplitterConfig,
+    PanelSplitterEdge, PANEL_SPLITTER_COARSE_STEP, PANEL_SPLITTER_FINE_STEP,
 };
 pub(crate) use persistence::framework_json_semantically_eq;
 pub use playback::*;

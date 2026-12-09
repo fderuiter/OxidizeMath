@@ -89,30 +89,6 @@ pub fn attach_accessible_alert(
     response
 }
 
-/// Exposes `Role::Splitter` metadata on an `egui::SidePanel` or `egui::TopBottomPanel` resize handle.
-pub fn register_panel_resize_splitter(
-    ctx: &egui::Context,
-    panel_id: egui::Id,
-    label: &str,
-    orientation: egui::accesskit::Orientation,
-    current_size: f32,
-    min_size: f32,
-    max_size: f32,
-) {
-    let resize_id = panel_id.with("__resize");
-    let value = f64::from(current_size.round());
-    let owned = label.to_owned();
-    ctx.accesskit_node_builder(resize_id, |builder| {
-        builder.set_role(egui::accesskit::Role::Splitter);
-        builder.set_label(owned);
-        builder.set_orientation(orientation);
-        builder.set_numeric_value(value);
-        builder.set_min_numeric_value(f64::from(min_size.round()));
-        builder.set_max_numeric_value(f64::from(max_size.round()));
-        builder.set_value(format!("{} px", current_size.round() as i32));
-    });
-}
-
 /// Exposes `Role::ScrollBar` on active `ScrollArea` scrollbar handles and removes `Action::Focus`
 /// from the background touch-drag area so keyboard focus never lands on unnamed `Role::Unknown` nodes.
 pub fn register_scroll_area_a11y(

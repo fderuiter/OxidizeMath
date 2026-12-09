@@ -1365,26 +1365,30 @@ impl<'a> Plot<'a> {
         let x_axis_responses = x_axis_widgets
             .iter()
             .map(|widget| {
-                a11y_controls::allocate_plot_axis_response(
+                let label = widget.hints.label.text().to_owned();
+                let resp = a11y_controls::allocate_plot_axis_response(
                     ui,
                     widget.rect,
                     allow_axis_zoom_drag.x,
                     true,
-                    widget.hints.label.text(),
-                )
+                    &label,
+                );
+                (resp, label)
             })
             .collect::<Vec<_>>();
 
         let y_axis_responses = y_axis_widgets
             .iter()
             .map(|widget| {
-                a11y_controls::allocate_plot_axis_response(
+                let label = widget.hints.label.text().to_owned();
+                let resp = a11y_controls::allocate_plot_axis_response(
                     ui,
                     widget.rect,
                     allow_axis_zoom_drag.y,
                     false,
-                    widget.hints.label.text(),
-                )
+                    &label,
+                );
+                (resp, label)
             })
             .collect::<Vec<_>>();
 
@@ -1745,13 +1749,13 @@ impl<'a> Plot<'a> {
         // Drag axes to zoom:
         for d in 0..2 {
             if allow_axis_zoom_drag[d]
-                && let Some(axis_response) = (if d == 0 {
+                && let Some((axis_response, _)) = (if d == 0 {
                     &x_axis_responses
                 } else {
                     &y_axis_responses
                 })
                 .iter()
-                .find(|r| r.dragged_by(PointerButton::Primary))
+                .find(|(r, _)| r.dragged_by(PointerButton::Primary))
                 && let Some(drag_start_pos) = ui.input(|i| i.pointer.press_origin())
             {
                 let delta = axis_response.drag_delta();
@@ -2394,6 +2398,23 @@ impl<'a> Plot<'a> {
             };
             plot_overlays::render_plot_top_toolbar(ui, &toolbar_cfg, &mut mem, &mut access_state);
         }
+
+        let axis_interaction_cfg = a11y_controls::PlotAxisInteractionConfig {
+            plot_id,
+            plot_rect,
+            allow_axis_zoom_drag,
+            data_aspect,
+            linked_axes: &linked_axes,
+            auto_content_bounds,
+            default_auto_bounds,
+        };
+        a11y_controls::handle_plot_axis_interactions(
+            ui,
+            &mut mem,
+            &axis_interaction_cfg,
+            &x_axis_responses,
+            &y_axis_responses,
+        );
 
         if show_navigation_controls {
             let zoom_config = FloatingZoomConfig {
