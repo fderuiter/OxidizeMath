@@ -282,7 +282,7 @@ pub fn render_domain_module_submenus(
     selected_idx
 }
 
-fn render_single_domain_submenu(
+pub(super) fn render_single_domain_submenu(
     ui: &mut egui::Ui,
     tabs: &[Box<dyn crate::tabs::ExplorerTab>],
     domain: AcademicDomain,
@@ -340,7 +340,9 @@ pub fn render_domain_switcher_bar(
     ui: &mut egui::Ui,
 ) {
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
+        let available_width = ui.available_width();
+        let spacing = if available_width < 420.0 { 4.0 } else { 8.0 };
+        ui.spacing_mut().item_spacing.x = spacing;
 
         let focused_tab_idx = app.focused_tab_index();
         let active_domain = app
@@ -353,12 +355,40 @@ pub fn render_domain_switcher_bar(
             .map(|t| t.name())
             .unwrap_or("");
 
-        for domain in AcademicDomain::ALL {
-            render_domain_button(app, ctx, ui, *domain, active_domain);
+        let populated_domains = super::domain_bar_overflow::populated_domains(app);
+
+        let plan = super::domain_bar_overflow::compute_domain_bar_layout(
+            ui,
+            &populated_domains,
+            active_domain,
+            available_width,
+            spacing,
+        );
+
+        for domain in plan.visible_domains {
+            render_domain_button(app, ctx, ui, domain, active_domain);
         }
 
-        render_explore_catalog_button(app, ctx, ui);
-        render_right_bar_controls(app, ctx, ui, active_domain, active_tab_name);
+        if plan.show_explore_inline {
+            render_explore_catalog_button(app, ctx, ui);
+        } else if plan.show_more_menu {
+            super::domain_bar_overflow::render_more_domains_menu(
+                app,
+                ctx,
+                ui,
+                &plan.overflow_domains,
+                active_domain,
+                focused_tab_idx,
+            );
+        }
+
+        super::domain_bar_overflow::render_right_bar_controls(
+            app,
+            ctx,
+            ui,
+            active_domain,
+            active_tab_name,
+        );
     });
 }
 
@@ -372,7 +402,7 @@ fn render_explore_catalog_button(
     } else {
         "Ctrl+Shift+G"
     };
-    let resp = ui.button("🧭 Explore Catalog");
+    let resp = ui.add(egui::Button::new("🧭 Explore Catalog").min_size(egui::vec2(24.0, 24.0)));
     let clicked = resp.clicked();
     attach_hover_hint(resp, || format!("Explore Catalog ({shortcut})"));
     if clicked {
@@ -455,31 +485,4 @@ fn render_domain_button(
             select_tab(app, ctx, first_idx);
         }
     }
-}
-
-fn render_right_bar_controls(
-    app: &mut MathExplorerApp,
-    ctx: &egui::Context,
-    ui: &mut egui::Ui,
-    active_domain: Option<AcademicDomain>,
-    active_tab_name: &str,
-) {
-    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        crate::accessibility::popover::render_domain_bar_accessibility_button(
-            ui,
-            &mut app.chrome.show_accessibility_popover,
-            ctx,
-        );
-        if let Some(active_dom) = active_domain {
-            if ui.available_width() > 140.0 {
-                let text = egui::RichText::new(format!(
-                    "Active: {} › {}",
-                    active_dom.name(),
-                    active_tab_name
-                ))
-                .weak();
-                ui.add(egui::Label::new(text).truncate());
-            }
-        }
-    });
 }

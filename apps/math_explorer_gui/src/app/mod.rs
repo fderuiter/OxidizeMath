@@ -2,6 +2,7 @@
 pub mod data_bus;
 pub mod dataflow_bus;
 pub mod domain_bar;
+mod domain_bar_overflow;
 pub(crate) mod global_shortcuts;
 #[cfg(target_os = "macos")]
 mod macos_menu;

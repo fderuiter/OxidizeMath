@@ -380,10 +380,22 @@ impl Widget for &mut LegendWidget {
         };
         let visible_h = rect.intersect(ui.clip_rect()).height();
         let full_targets_fit = visible_h >= (entries.len() as f32).mul_add(24.0, 16.0);
-        let (outer_pad, inner_v_pad, row_spacing, min_row_h) = if full_targets_fit {
-            (4.0, 4.0, 0.0, 24.0)
+        let (outer_pad, inner_v_pad, row_spacing) = if full_targets_fit {
+            (4.0, 4.0, 0.0)
         } else {
-            (2.0, 2.0, 1.0, 0.0)
+            (2.0, 2.0, 1.0)
+        };
+        let min_row_h = 24.0;
+        let scroll_max_h = if full_targets_fit {
+            None
+        } else {
+            let title_h = if config.title.is_some() {
+                ui.text_style_height(&TextStyle::Heading) + row_spacing
+            } else {
+                0.0
+            };
+            let max_h = (visible_h - 2.0 * outer_pad - 2.0 * inner_v_pad - title_h - 2.0).max(24.0);
+            Some(max_h)
         };
         let layout = Layout::from_main_dir_and_cross_align(main_dir, cross_align);
         let mut legend_ui = ui.new_child(
@@ -404,15 +416,14 @@ impl Widget for &mut LegendWidget {
                     ..Default::default()
                 }
                 .multiply_with_opacity(config.background_alpha);
+                let frame_layout = LegendFrameLayout {
+                    main_dir,
+                    cross_align,
+                    min_row_h,
+                    scroll_max_h,
+                };
                 let frame_resp = background_frame.show(ui, |ui| {
-                    render_legend_frame_contents(
-                        ui,
-                        main_dir,
-                        config,
-                        entries,
-                        target_plot_id,
-                        min_row_h,
-                    )
+                    render_legend_frame_contents(ui, frame_layout, config, entries, target_plot_id)
                 });
                 *rendered_rect = Some(frame_resp.response.rect);
                 frame_resp.inner
@@ -421,35 +432,70 @@ impl Widget for &mut LegendWidget {
     }
 }
 
-fn render_legend_frame_contents(
-    ui: &mut Ui,
+#[derive(Clone, Copy)]
+struct LegendFrameLayout {
     main_dir: Direction,
+    cross_align: Align,
+    min_row_h: f32,
+    scroll_max_h: Option<f32>,
+}
+
+fn render_legend_entries(
+    ui: &mut Ui,
     config: &Legend,
     entries: &mut [LegendEntry],
-    target_plot_id: Id,
     min_row_h: f32,
+    focus_on_item: &mut Option<Id>,
 ) -> Response {
-    if main_dir == Direction::TopDown
-        && let Some(title) = &config.title
-    {
-        ui.heading(title);
-    }
-    let mut focus_on_item = None;
-    let response_union = entries
+    entries
         .iter_mut()
         .map(|entry| {
             let response = entry.ui(ui, &config.text_style, min_row_h);
+            if response.gained_focus() {
+                response.scroll_to_me(Some(Align::Center));
+            }
             let isolate_triggered = check_legend_isolate_trigger(ui, &response);
             if isolate_triggered {
-                focus_on_item = Some(entry.id);
+                *focus_on_item = Some(entry.id);
             }
             handle_interaction_on_legend_item(ui.ctx(), &response, entry, isolate_triggered);
             response
         })
         .reduce(|r1, r2| r1.union(r2))
-        .expect("No entries in the legend");
+        .expect("No entries in the legend")
+}
 
-    if main_dir == Direction::BottomUp
+fn render_legend_frame_contents(
+    ui: &mut Ui,
+    layout: LegendFrameLayout,
+    config: &Legend,
+    entries: &mut [LegendEntry],
+    target_plot_id: Id,
+) -> Response {
+    if layout.main_dir == Direction::TopDown
+        && let Some(title) = &config.title
+    {
+        ui.heading(title);
+    }
+    let mut focus_on_item = None;
+    let response_union = if let Some(max_h) = layout.scroll_max_h {
+        let clamped_h = max_h.min(ui.available_height().max(24.0));
+        egui::ScrollArea::vertical()
+            .id_salt(("plot_legend_scroll", target_plot_id))
+            .max_height(clamped_h)
+            .auto_shrink([true, true])
+            .show(ui, |ui| {
+                ui.with_layout(Layout::top_down(layout.cross_align), |ui| {
+                    render_legend_entries(ui, config, entries, layout.min_row_h, &mut focus_on_item)
+                })
+                .inner
+            })
+            .inner
+    } else {
+        render_legend_entries(ui, config, entries, layout.min_row_h, &mut focus_on_item)
+    };
+
+    if layout.main_dir == Direction::BottomUp
         && let Some(title) = &config.title
     {
         ui.heading(title);
