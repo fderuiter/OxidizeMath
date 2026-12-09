@@ -18,9 +18,11 @@ use domain_cs::cs::dsp::{
     levinson_durbin_into,
 };
 use domain_cs::cs::formal_verification::{
-    CtlNode, DfaView, DiffConstraint, Gate, KripkeView, LtlProperty, SatStatus, SmtStatus,
-    check_ctl_in_place, check_ltl_in_place, dfa_is_empty_in_place, solve_diff_logic_in_place,
-    solve_sat_in_place, tseitin_encode_in_place,
+    CnfView, CtlNode, DfaView, DiffConstraint, DiffUnsatWitness, Gate, KripkeView, LtlProperty,
+    NfaSymbol, NfaTransition, NfaView, SatProofReport, SatStatus, SmtStatus, check_ctl_in_place,
+    check_ltl_in_place, dfa_is_empty_in_place, nfa_accepts_in_place, solve_diff_logic_in_place,
+    solve_sat_in_place, solve_smt_diff_cnf_in_place, tseitin_encode_in_place,
+    verify_diff_unsat_witness, verify_rup_clause_in_place,
 };
 use domain_cs::cs::streaming::{BloomFilter, CountMinSketch, HyperLogLog, XorFilter};
 use domain_cs::cs::systems::{ClosedJacksonNetwork, OpenJacksonNetwork, VectorClock};
@@ -244,21 +246,21 @@ fn run_coding_zero_alloc(scratch: &mut CsScratch) -> Result<(), CsDomainError> {
     Ok(())
 }
 
-fn run_formal_zero_alloc(scratch: &mut CsScratch) -> Result<(), CsDomainError> {
+fn run_formal_sat_smt_zero_alloc(scratch: &mut CsScratch) -> Result<(), CsDomainError> {
     let gates = [Gate::Input, Gate::Input, Gate::Xor(0, 1)];
     let mut lits = [0_i32; 32];
     let mut offs = [0_usize; 16];
     let sum = tseitin_encode_in_place(&gates, 2, &mut lits, &mut offs)?;
-    let mut model = [0_i8; 3];
-    let st = solve_sat_in_place(
+    let cnf = CnfView::try_new(
         sum.num_vars,
         &lits[..sum.num_lits],
         &offs[..=sum.num_clauses],
-        64,
-        &mut model,
-        scratch,
     )?;
+    let mut model = [0_i8; 3];
+    let mut proof = SatProofReport::default();
+    let st = solve_sat_in_place(&cnf, 64, &mut model, Some(&mut proof), scratch)?;
     assert_eq!(st, SatStatus::Sat);
+    assert!(verify_rup_clause_in_place(&cnf, &[3], scratch)?);
 
     let dcs = [
         DiffConstraint {
@@ -274,9 +276,43 @@ fn run_formal_zero_alloc(scratch: &mut CsScratch) -> Result<(), CsDomainError> {
     ];
     let mut vals = [0_i64; 2];
     assert_eq!(
-        solve_diff_logic_in_place(2, &dcs, &mut vals, scratch)?,
+        solve_diff_logic_in_place(2, &dcs, &mut vals, None, scratch)?,
         SmtStatus::Sat
     );
+
+    let unsat_dcs = [DiffConstraint {
+        x: 0,
+        y: 0,
+        bound: i64::MIN,
+    }];
+    let mut wit_edges = [0_usize; 2];
+    let mut wit = DiffUnsatWitness::new(&mut wit_edges);
+    assert_eq!(
+        solve_diff_logic_in_place(1, &unsat_dcs, &mut vals[..1], Some(&mut wit), scratch)?,
+        SmtStatus::Unsat
+    );
+    assert!(verify_diff_unsat_witness(1, &unsat_dcs, wit.edges())?);
+
+    let smt_cnf = CnfView::try_new(1, &[1], &[0, 1])?;
+    let mut bmod = [0_i8; 1];
+    let mut imod = [0_i64; 2];
+    assert_eq!(
+        solve_smt_diff_cnf_in_place(
+            &smt_cnf,
+            2,
+            &[(1, dcs[0])],
+            8,
+            &mut bmod,
+            &mut imod,
+            scratch
+        )?,
+        SmtStatus::Sat
+    );
+    Ok(())
+}
+
+fn run_formal_zero_alloc(scratch: &mut CsScratch) -> Result<(), CsDomainError> {
+    run_formal_sat_smt_zero_alloc(scratch)?;
 
     let dfa = DfaView {
         num_states: 2,
@@ -286,6 +322,25 @@ fn run_formal_zero_alloc(scratch: &mut CsScratch) -> Result<(), CsDomainError> {
         accepting: &[0, 1],
     };
     assert!(!dfa_is_empty_in_place(&dfa, scratch)?);
+
+    let nfa = NfaView {
+        num_states: 3,
+        start: 0,
+        transitions: &[
+            NfaTransition {
+                from: 0,
+                symbol: NfaSymbol::Epsilon,
+                to: 1,
+            },
+            NfaTransition {
+                from: 1,
+                symbol: NfaSymbol::Literal(u16::MAX),
+                to: 2,
+            },
+        ],
+        accepting: &[0, 0, 1],
+    };
+    assert!(nfa_accepts_in_place(&nfa, &[u16::MAX], scratch)?);
 
     let kripke = KripkeView {
         num_states: 2,

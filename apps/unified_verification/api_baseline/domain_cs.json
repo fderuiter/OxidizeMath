@@ -701,7 +701,7 @@
   ],
   "domain_cs:src/cs/formal_verification/automata.rs": [
     {
-      "signature": "pub const NFA_EPSILON : u16"
+      "signature": "pub enum NfaSymbol"
     },
     {
       "signature": "pub fn dfa_accepts (_ : & DfaView < '_ > , _ : & [usize]) -> Result < bool , FormalVerificationError >"
@@ -725,12 +725,35 @@
       "signature": "pub struct NfaView < 'a >"
     }
   ],
+  "domain_cs:src/cs/formal_verification/cnf.rs": [
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub const fn clause_lits (& self) -> & 'a [i32] }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub const fn clause_offsets (& self) -> & 'a [usize] }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub const fn num_clauses (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub const fn num_vars (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub fn clause (& self , _ : usize) -> Option < & 'a [i32] > }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub fn try_new (_ : usize , _ : & 'a [i32] , _ : & 'a [usize] ,) -> Result < Self , FormalVerificationError > }"
+    },
+    {
+      "signature": "pub struct CnfView < 'a >"
+    }
+  ],
   "domain_cs:src/cs/formal_verification/mod.rs": [
     {
       "signature": "pub use automata :: DfaView"
     },
     {
-      "signature": "pub use automata :: NFA_EPSILON"
+      "signature": "pub use automata :: NfaSymbol"
     },
     {
       "signature": "pub use automata :: NfaTransition"
@@ -749,6 +772,21 @@
     },
     {
       "signature": "pub use automata :: nfa_accepts_in_place"
+    },
+    {
+      "signature": "pub use cnf :: CnfView"
+    },
+    {
+      "signature": "pub use proof :: DiffUnsatWitness"
+    },
+    {
+      "signature": "pub use proof :: SatProofReport"
+    },
+    {
+      "signature": "pub use proof :: verify_diff_unsat_witness"
+    },
+    {
+      "signature": "pub use proof :: verify_rup_clause_in_place"
     },
     {
       "signature": "pub use sat :: Gate"
@@ -796,12 +834,32 @@
       "signature": "pub use temporal :: check_ltl_in_place"
     }
   ],
+  "domain_cs:src/cs/formal_verification/proof.rs": [
+    {
+      "signature": "impl < 'a > DiffUnsatWitness < 'a > { pub const fn new (_ : & 'a mut [usize]) -> Self }"
+    },
+    {
+      "signature": "impl < 'a > DiffUnsatWitness < 'a > { pub fn edges (& self) -> & [usize] }"
+    },
+    {
+      "signature": "pub fn verify_diff_unsat_witness (_ : usize , _ : & [DiffConstraint] , _ : & [usize] ,) -> Result < bool , FormalVerificationError >"
+    },
+    {
+      "signature": "pub fn verify_rup_clause_in_place (_ : & CnfView < '_ > , _ : & [i32] , _ : & mut CsScratch ,) -> Result < bool , FormalVerificationError >"
+    },
+    {
+      "signature": "pub struct DiffUnsatWitness < 'a >"
+    },
+    {
+      "signature": "pub struct SatProofReport"
+    }
+  ],
   "domain_cs:src/cs/formal_verification/sat.rs": [
     {
       "signature": "pub enum SatStatus"
     },
     {
-      "signature": "pub fn solve_sat_in_place (_ : usize , _ : & [i32] , _ : & [usize] , _ : usize , _ : & mut [i8] , _ : & mut CsScratch ,) -> Result < SatStatus , FormalVerificationError >"
+      "signature": "pub fn solve_sat_in_place (_ : & CnfView < '_ > , _ : usize , _ : & mut [i8] , _ : Option < & mut SatProofReport > , _ : & mut CsScratch ,) -> Result < SatStatus , FormalVerificationError >"
     },
     {
       "signature": "pub use super :: tseitin :: Gate"
@@ -818,10 +876,10 @@
       "signature": "pub enum SmtStatus"
     },
     {
-      "signature": "pub fn solve_diff_logic_in_place (_ : usize , _ : & [DiffConstraint] , _ : & mut [i64] , _ : & mut CsScratch ,) -> Result < SmtStatus , FormalVerificationError >"
+      "signature": "pub fn solve_diff_logic_in_place (_ : usize , _ : & [DiffConstraint] , _ : & mut [i64] , _ : Option < & mut DiffUnsatWitness < '_ > > , _ : & mut CsScratch ,) -> Result < SmtStatus , FormalVerificationError >"
     },
     {
-      "signature": "pub fn solve_smt_diff_cnf_in_place (_ : usize , _ : usize , _ : & [i32] , _ : & [usize] , _ : & [(usize , DiffConstraint)] , _ : usize , _ : & mut [i8] , _ : & mut [i64] , _ : & mut CsScratch ,) -> Result < SmtStatus , FormalVerificationError >"
+      "signature": "pub fn solve_smt_diff_cnf_in_place (_ : & CnfView < '_ > , _ : usize , _ : & [(usize , DiffConstraint)] , _ : usize , _ : & mut [i8] , _ : & mut [i64] , _ : & mut CsScratch ,) -> Result < SmtStatus , FormalVerificationError >"
     },
     {
       "signature": "pub struct DiffConstraint"
