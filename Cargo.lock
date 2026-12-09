@@ -1237,25 +1237,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "domain_applied"
-version = "0.5.0"
-dependencies = [
- "approx",
- "diagnostics",
- "engine_diffeq",
- "engine_linalg",
- "engine_opt",
- "engine_pde",
- "math_commons",
- "math_diagnostics",
- "oxidize_core",
- "pure_math",
- "rand 0.8.8",
- "thiserror 2.0.21",
- "verified_engine",
-]
-
-[[package]]
 name = "domain_biology"
 version = "0.5.0"
 dependencies = [
@@ -1358,6 +1339,7 @@ name = "domain_epidemiology"
 version = "0.5.0"
 dependencies = [
  "diagnostics",
+ "engine_diffeq",
  "engine_linalg",
  "math_commons",
  "math_diagnostics",
@@ -2894,7 +2876,6 @@ dependencies = [
  "domain_actuarial",
  "domain_ai",
  "domain_analytics",
- "domain_applied",
  "domain_biology",
  "domain_climate",
  "domain_cs",
@@ -3775,7 +3756,6 @@ dependencies = [
  "domain_actuarial",
  "domain_ai",
  "domain_analytics",
- "domain_applied",
  "domain_biology",
  "domain_climate",
  "domain_cs",

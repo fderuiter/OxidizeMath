@@ -99,6 +99,8 @@ pub mod bateman;
 pub mod closed_loop;
 /// Chiral two-enantiomer pharmacokinetic mixture model.
 pub mod enantiomer;
+/// Nonlinear ADME [`KalmanSystem`](engine_diffeq::kalman::KalmanSystem) observer and analytical ODE Jacobian.
+pub mod kalman;
 /// Validated ADME parameter types and builders.
 pub mod parameters;
 pub mod regimen;
@@ -116,6 +118,7 @@ pub use analytics::{
 pub use bateman::{BatemanModel, calibrate_ka_from_half_life, half_life, solve_ka, t_max};
 pub use closed_loop::{PkClosedLoopConfig, PkClosedLoopTwin};
 pub use enantiomer::EnantiomerModel;
+pub use kalman::{PK_MIN_COV_DIAG, PkKalmanModel, pk_q_diag, pk_rhs_and_jac};
 pub use parameters::{PKParameters, PKParametersBuilder};
 pub use regimen::{
     DoseEvent, MAX_OPTIMIZED_DOSES, MAX_REGIMEN_EVENTS, RegimenModel, RegimenMpcConfig,

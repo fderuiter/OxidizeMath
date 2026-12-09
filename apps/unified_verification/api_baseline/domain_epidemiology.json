@@ -18,9 +18,26 @@
       "signature": "pub fn validate_rate (_ : & str , _ : f64) -> Result < () , EpidemiologyError >"
     }
   ],
+  "domain_epidemiology:src/epidemiology/compartmental/kalman.rs": [
+    {
+      "signature": "impl SeirKalmanModel { pub fn q_diag (& self , _ : f64) -> [f64 ; 4] }"
+    },
+    {
+      "signature": "pub fn seir_rhs_and_jac (_ : & [f64 ; 4] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> ([f64 ; 4] , [[f64 ; 4] ; 4])"
+    },
+    {
+      "signature": "pub struct SeirKalmanModel"
+    }
+  ],
   "domain_epidemiology:src/epidemiology/compartmental/mod.rs": [
     {
       "signature": "pub use common :: basic_reproduction_number"
+    },
+    {
+      "signature": "pub use kalman :: SeirKalmanModel"
+    },
+    {
+      "signature": "pub use kalman :: seir_rhs_and_jac"
     },
     {
       "signature": "pub use seir :: SEIRModel"

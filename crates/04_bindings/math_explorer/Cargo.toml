@@ -43,7 +43,7 @@ criterion = { workspace = true }
 [[bench]]
 name = "sorting_benchmark"
 harness = false
-required-features = ["applied"]
+required-features = ["cs"]
 
 [lints]
 workspace = true

@@ -1,4 +1,125 @@
 {
+  "domain_cs:src/cs/algorithms/sorting/divide_conquer.rs": [
+    {
+      "signature": "pub fn merge_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub fn quick_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub struct MergeSorter"
+    },
+    {
+      "signature": "pub struct QuickSorter"
+    }
+  ],
+  "domain_cs:src/cs/algorithms/sorting/elementary.rs": [
+    {
+      "signature": "pub fn bubble_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub fn insertion_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub struct BubbleSorter"
+    },
+    {
+      "signature": "pub struct InsertionSorter"
+    }
+  ],
+  "domain_cs:src/cs/algorithms/sorting/heap.rs": [
+    {
+      "signature": "pub fn heap_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub struct HeapSorter"
+    }
+  ],
+  "domain_cs:src/cs/algorithms/sorting/linear.rs": [
+    {
+      "signature": "pub fn radix_sort (_ : & [u64]) -> SortingResult < u64 >"
+    },
+    {
+      "signature": "pub struct RadixSorter"
+    }
+  ],
+  "domain_cs:src/cs/algorithms/sorting/mod.rs": [
+    {
+      "signature": "pub use divide_conquer :: MergeSorter"
+    },
+    {
+      "signature": "pub use divide_conquer :: QuickSorter"
+    },
+    {
+      "signature": "pub use divide_conquer :: merge_sort"
+    },
+    {
+      "signature": "pub use divide_conquer :: quick_sort"
+    },
+    {
+      "signature": "pub use elementary :: BubbleSorter"
+    },
+    {
+      "signature": "pub use elementary :: InsertionSorter"
+    },
+    {
+      "signature": "pub use elementary :: bubble_sort"
+    },
+    {
+      "signature": "pub use elementary :: insertion_sort"
+    },
+    {
+      "signature": "pub use heap :: HeapSorter"
+    },
+    {
+      "signature": "pub use heap :: heap_sort"
+    },
+    {
+      "signature": "pub use linear :: RadixSorter"
+    },
+    {
+      "signature": "pub use linear :: radix_sort"
+    },
+    {
+      "signature": "pub use stats :: SortingResult"
+    },
+    {
+      "signature": "pub use stats :: SortingStats"
+    },
+    {
+      "signature": "pub use strategy :: Sorter"
+    },
+    {
+      "signature": "pub use theory :: information_theoretic_bound"
+    },
+    {
+      "signature": "pub use theory :: stirling_approximation_ln_factorial"
+    }
+  ],
+  "domain_cs:src/cs/algorithms/sorting/stats.rs": [
+    {
+      "signature": "pub struct SortingResult < T >"
+    },
+    {
+      "signature": "pub struct SortingStats"
+    }
+  ],
+  "domain_cs:src/cs/algorithms/sorting/strategy.rs": [
+    {
+      "signature": "pub trait Sorter < T >"
+    },
+    {
+      "signature": "pub trait Sorter < T > { fn sort (& self , _ : & [T]) -> SortingResult < T > }"
+    }
+  ],
+  "domain_cs:src/cs/algorithms/sorting/theory.rs": [
+    {
+      "signature": "pub fn information_theoretic_bound (_ : u64) -> f64"
+    },
+    {
+      "signature": "pub fn stirling_approximation_ln_factorial (_ : u64) -> f64"
+    }
+  ],
   "domain_cs:src/cs/coding/ans.rs": [
     {
       "signature": "pub fn rans_decode_in_place (_ : & [u8] , _ : RansEncodedMeta , _ : & [u16] , _ : u32 , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CodingError >"

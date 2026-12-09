@@ -270,3 +270,49 @@ fn symmetrize_cov<const N: usize>(cov: &mut [[f64; N]; N], clamp_diag: bool) {
         }
     }
 }
+
+/// Converts a fixed-size stack array into a dynamic [`DVector<f64>`].
+#[cfg(feature = "nalgebra")]
+#[must_use]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+pub fn array_to_dvec<const N: usize>(arr: &[f64; N]) -> DVector<f64> {
+    let out = DVector::from_column_slice(arr);
+    debug_assert_eq!(out.len(), N);
+    out
+}
+
+/// Converts a row-major fixed-size matrix array into a dynamic [`DMatrix<f64>`].
+#[cfg(feature = "nalgebra")]
+#[must_use]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+pub fn array_to_dmat<const N: usize>(mat: &[[f64; N]; N]) -> DMatrix<f64> {
+    let out = DMatrix::from_fn(N, N, |r, c| mat[r][c]);
+    debug_assert_eq!(out.nrows(), N);
+    out
+}
+
+/// Builds an $N \times N$ diagonal [`DMatrix<f64>`] from a fixed-size diagonal slice.
+#[cfg(feature = "nalgebra")]
+#[must_use]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+pub fn diag_dmat<const N: usize>(diag: &[f64; N]) -> DMatrix<f64> {
+    let out = DMatrix::from_diagonal(&DVector::from_column_slice(diag));
+    debug_assert_eq!(out.nrows(), N);
+    out
+}
+
+/// Builds a scalar measurement vector `[val]` and $1 \times N$ unit observation Jacobian selecting `obs_idx`.
+#[cfg(feature = "nalgebra")]
+#[must_use]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+pub fn scalar_obs_dvec_dmat<const N: usize>(
+    val: f64,
+    obs_idx: usize,
+) -> (DVector<f64>, DMatrix<f64>) {
+    debug_assert!(obs_idx < N);
+    let mut h = DMatrix::zeros(1, N);
+    if obs_idx < N {
+        h[(0, obs_idx)] = 1.0;
+    }
+    (DVector::from_element(1, val), h)
+}

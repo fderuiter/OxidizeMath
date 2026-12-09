@@ -9,7 +9,8 @@ use engine_opt::mpc::{
 };
 use engine_opt::{OptError, ScalarWorkspace};
 use math_commons::math_kernel::types::flatten_2d_index;
-use math_explorer::applied::algorithms::kalman::{pk_rhs_and_jac, rk4_step_with_jacobian, FastEkf};
+use math_explorer::engine_diffeq::ekf::{rk4_step_with_jacobian, FastEkf};
+use math_explorer::medicine::pharmacokinetics::pk_rhs_and_jac;
 
 /// Receding prediction horizon $N = 12$ steps (`6.0 h` at $\Delta t = 0.5\text{ h}$) for ADME `MPC`.
 pub const MPC_PK_HORIZON: usize = 12;

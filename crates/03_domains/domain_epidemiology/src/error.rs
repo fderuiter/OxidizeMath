@@ -54,7 +54,7 @@ pub use umbrella::EpidemiologyDomainError;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use diagnostics::DiagnosticBus;
+    use diagnostics::{Diagnostic, DiagnosticBus, Severity};
     use math_commons::error::MathError;
     use math_commons::math_kernel::types::Dimension;
     use std::error::Error as StdError;
