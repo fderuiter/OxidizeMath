@@ -6,13 +6,20 @@ mod hjb;
 
 use crate::error::OptError;
 use engine_pde::StencilOperators;
-use fp::{forward_fp_sweep, mann_blend_and_normalize};
+use fp::forward_fp_sweep;
 use hjb::backward_hjb_sweep;
 use math_scalars::workspace::ScalarWorkspace;
 
 const CFL_SAFETY: f64 = 0.45;
 const MAX_SUBSTEPS: usize = 65_536;
 const MIN_MASS_SUM: f64 = 1.0e-15;
+const F64_EXP_MASK: u64 = 0x7ff0_0000_0000_0000;
+
+#[inline(always)]
+#[verified_engine::verified]
+pub(super) fn non_finite_flag(x: f64) -> u64 {
+    u64::from((x.to_bits() & F64_EXP_MASK) == F64_EXP_MASK)
+}
 
 /// Convex differentiable Hamiltonian $H(p)$ governing optimal agent drift $v = -H'(p)$.
 ///
@@ -32,6 +39,27 @@ pub trait MfgHamiltonian {
     fn eval(&self, p: f64) -> f64;
     /// Evaluates the derivative $H'(p)$.
     fn deriv(&self, p: f64) -> f64;
+
+    /// Returns the mobility coefficient $c \ge 0$ when this Hamiltonian has exact quadratic form
+    /// $H(p) = \frac{1}{2} c p^2$, enabling the branchless closed-form Godunov fast path.
+    ///
+    /// $$
+    /// H_G(D^- u, D^+ u) = \frac{c}{2} \max\!\bigl(\max(D^- u, 0)^2,\, \min(D^+ u, 0)^2\bigr)
+    /// $$
+    ///
+    /// Reference: Achdou & Capuzzo-Dolcetta (2010), DOI: 10.1137/090758477.
+    ///
+    /// # Stability
+    /// For $c \ge 0$, the closed-form expression matches the monotone Godunov numerical Hamiltonian
+    /// exactly across all gradient sign combinations without per-cell branching.
+    ///
+    /// # Domain of Validity
+    /// Returns `Some(c)` only when $H(p) = \frac{1}{2} c p^2$ with finite $c \ge 0$; returns
+    /// `None` for general convex Hamiltonians.
+    #[inline]
+    fn quadratic_coeff(&self) -> Option<f64> {
+        None
+    }
 }
 
 /// Standard quadratic Hamiltonian $H(p) = \frac{1}{2} c p^2$ with $H'(p) = c p$.
@@ -57,6 +85,15 @@ impl MfgHamiltonian for QuadraticMfgHamiltonian {
     #[inline]
     fn deriv(&self, p: f64) -> f64 {
         self.coeff * p
+    }
+
+    #[inline]
+    fn quadratic_coeff(&self) -> Option<f64> {
+        if self.coeff.is_finite() && self.coeff >= 0.0 {
+            Some(self.coeff)
+        } else {
+            None
+        }
     }
 }
 
@@ -145,8 +182,6 @@ where
     M0: Fn(f64) -> f64,
 {
     validate_mfg_inputs(cfg, u_grid.len(), m_grid.len())?;
-    let cols = cfg.nt + 1;
-    let total = cfg.nx * cols;
     let req = mfg_1d_workspace_len(cfg.nx, cfg.nt);
     if ws.len() < req {
         return Err(OptError::WorkspaceTooSmall {
@@ -154,12 +189,10 @@ where
             available: ws.len(),
         });
     }
-    let (m_cand, mut r1) = ws.try_split(total)?;
-    let (xs, mut r2) = r1.try_split(cfg.nx)?;
-    let (work_a, mut r3) = r2.try_split(cfg.nx)?;
-    let (work_b, mut r4) = r3.try_split(cfg.nx)?;
-    let (v_faces, _) = r4.try_split(cfg.nx + 1)?;
-    debug_assert_eq!(m_cand.len(), total);
+    let (xs, mut r1) = ws.try_split(cfg.nx)?;
+    let (work_a, mut r2) = r1.try_split(cfg.nx)?;
+    let (work_b, mut r3) = r2.try_split(cfg.nx)?;
+    let (v_faces, _) = r3.try_split(cfg.nx + 1)?;
     debug_assert_eq!(xs.len(), cfg.nx);
     debug_assert_eq!(v_faces.len(), cfg.nx + 1);
 
@@ -190,20 +223,19 @@ where
             work_a,
             work_b,
         )?;
-        let fp_sub = forward_fp_sweep(
+        let (fp_sub, l1_residual) = forward_fp_sweep(
             cfg,
             &stencil,
             hamiltonian,
             u_grid,
             m_grid,
-            m_cand,
             work_a,
             work_b,
             v_faces,
         )?;
         stats.max_hjb_substeps = stats.max_hjb_substeps.max(hjb_sub);
         stats.max_fp_substeps = stats.max_fp_substeps.max(fp_sub);
-        stats.l1_residual = mann_blend_and_normalize(cfg, m_grid, m_cand)?;
+        stats.l1_residual = l1_residual;
         debug_assert!(stats.l1_residual.is_finite() && stats.l1_residual >= 0.0);
         debug_assert!(stats.max_hjb_substeps >= 1 && stats.max_fp_substeps >= 1);
         stats.iterations = iter + 1;
