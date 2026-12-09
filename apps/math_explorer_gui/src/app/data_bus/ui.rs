@@ -6,7 +6,7 @@ use super::{read_pane_sync_meta, write_pane_sync_meta};
 use crate::accessibility::{mark_tooltip_announced, AccessibleHoverText};
 #[cfg(any(
     test,
-    feature = "applied",
+    all(feature = "applied", feature = "economics"),
     feature = "biology",
     feature = "epidemiology",
     feature = "physics"
@@ -141,7 +141,7 @@ pub fn render_follow_workspace_toggle(
 /// Renders a polite WCAG 2.2 AA node-budget warning banner when a shared graph exceeds `budget`.
 #[cfg(any(
     test,
-    feature = "applied",
+    all(feature = "applied", feature = "economics"),
     feature = "biology",
     feature = "epidemiology",
     feature = "physics"

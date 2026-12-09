@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
-use crate::{framework::recovery::DiagnosticReport, test_isolation::write_temp_artifact};
+use crate::framework::recovery::DiagnosticReport;
 use eframe::egui;
 use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(not(target_arch = "wasm32"))]
@@ -180,9 +180,9 @@ fn test_unified_tools_render_non_empty_panels_on_frame_zero() {
 
     #[cfg(feature = "physics")]
     {
-        use crate::async_sim::unified::UnifiedSimTool;
         use crate::tabs::fluid_dynamics::lattice_boltzmann::LbmUnified;
         use crate::tabs::quantum::wave_sim::WaveSimulatorTool;
+        use crate::{async_sim::unified::UnifiedSimTool, test_isolation::write_temp_artifact};
 
         let mut wave = WaveSimulatorTool::new();
         if let Some(snap) = wave.worker.latest_snapshot() {
@@ -279,7 +279,7 @@ fn test_lbm_paused_apply_brush_emits_fresh_snapshot() {
     );
     let rgb_flat: Vec<[u8; 3]> = pixels.iter().map(|c| [c.r(), c.g(), c.b()]).collect();
     if let Ok(json) = serde_json::to_string(&(snap.width, snap.height, rgb_flat)) {
-        write_temp_artifact("seeded_lbm_pixels.json", json);
+        crate::test_isolation::write_temp_artifact("seeded_lbm_pixels.json", json);
     }
 }
 

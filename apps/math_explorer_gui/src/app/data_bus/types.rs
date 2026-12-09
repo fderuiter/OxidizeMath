@@ -7,7 +7,7 @@ use eframe::egui;
 use serde::{Deserialize, Serialize};
 #[cfg(any(
     test,
-    feature = "applied",
+    all(feature = "applied", feature = "economics"),
     feature = "biology",
     feature = "epidemiology",
     feature = "physics"
@@ -23,7 +23,7 @@ pub const MAX_HH_NEURON_BUDGET: usize = 32;
 pub const MAX_EPIDEMIC_NODE_BUDGET: usize = 500;
 
 /// Maximum spatial game node count simulated live in `ReplicatorDynamicsTool`.
-#[cfg(feature = "applied")]
+#[cfg(all(feature = "applied", feature = "economics"))]
 pub const MAX_GAME_NODE_BUDGET: usize = 500;
 
 /// Maximum graph spin count simulated live in `IsingModelTool`.
@@ -190,7 +190,7 @@ impl SharedGraph {
     /// Clamps this graph to `max_nodes`, returning `(clamped_graph, Some(original_count))` if truncated.
     #[cfg(any(
         test,
-        feature = "applied",
+        all(feature = "applied", feature = "economics"),
         feature = "biology",
         feature = "epidemiology",
         feature = "physics"
