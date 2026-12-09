@@ -41,12 +41,17 @@ mod tests {
             check_one::<crate::tabs::number_theory::partitions_widget::PartitionsWidget>(ctx);
             check_one::<crate::tabs::number_theory::prime_spiral::PrimeSpiralWidget>(ctx);
         }
-        #[cfg(feature = "applied")]
+        #[cfg(all(feature = "applied", feature = "economics"))]
         {
-            use crate::tabs::{clinical_trials as ct, game_theory};
+            use crate::tabs::game_theory;
             check_one::<game_theory::auction::MyersonAuctionTool>(ctx);
+            #[cfg(feature = "analytics")]
             check_one::<game_theory::glicko2::Glicko2TournamentTool>(ctx);
             check_one::<game_theory::markov::MarkovSequenceWorkbenchTool>(ctx);
+        }
+        #[cfg(feature = "medicine")]
+        {
+            use crate::tabs::clinical_trials as ct;
             check_one::<ct::pharmacokinetics::PharmacokineticsTool>(ctx);
             check_one::<ct::survival::SurvivalAnalysisTool>(ctx);
             check_one::<ct::sample_size::SampleSizeCalculatorTool>(ctx);
@@ -439,7 +444,7 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "applied")]
+    #[cfg(all(feature = "applied", feature = "analytics"))]
     #[test]
     fn test_favoritism_tab_state_roundtrip() {
         let mut favoritism_tab = crate::tabs::favoritism::FavoritismTab::default();

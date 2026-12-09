@@ -1,8 +1,7 @@
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
 
 /// Domain error variants for compartmental ODE, next-generation matrix, and final-size solvers.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum EpidemiologyError {
     /// Matrix V (Transition Matrix) is singular and cannot be inverted.
     #[error("Transition matrix V is singular and cannot be inverted")]
@@ -43,40 +42,11 @@ pub enum EpidemiologyError {
     },
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 }
 
-impl Diagnostic for EpidemiologyError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "EpidemiologyError");
-        visitor.record_display("description", self);
-    }
-}
 pub use crate::epidemiology::networks::NetworkModelError;
-
-impl Diagnostic for NetworkModelError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "NetworkModelError");
-        visitor.record_display("description", self);
-    }
-}
 
 mod umbrella;
 pub use umbrella::EpidemiologyDomainError;

@@ -3,7 +3,7 @@
 use std::fmt;
 
 /// Errors that can occur during clinical trial analysis.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, math_diagnostics::Diagnostic)]
 pub enum ClinicalTrialError {
     /// Sample size is too small for the requested test.
     InsufficientSampleSize {

@@ -40,6 +40,15 @@ mod kelly_checks;
 #[path = "facade_exports/cs_checks.rs"]
 mod cs_checks;
 
+#[cfg(any(feature = "analytics", feature = "finance", feature = "medicine"))]
+fn assert_umbrella<E: oxidizemath::diagnostics::Diagnostic + std::error::Error>(e: &E, want: &str) {
+    assert!(e.source().is_some());
+    assert_eq!(
+        e.metadata().get("umbrella_type").map(String::as_str),
+        Some(want)
+    );
+}
+
 fn assert_core_error_and_prelude_exports() {
     use oxidizemath::diagnostics::{Diagnostic, DiagnosticBus, Severity};
     use oxidizemath::error::{
@@ -163,12 +172,9 @@ fn default_headless_curve_fitting_and_poi_solvers_work_without_gui_deps() {
 fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_errors() {
     use oxidizemath::math_types::{Float, IBig, Integer, Rational};
     use oxidizemath::mesh::{Mesh, Point3D};
-    use oxidizemath::nalgebra::{DMatrix, DVector};
     use oxidizemath::num_complex::Complex;
     use oxidizemath::petgraph::Graph;
-    use oxidizemath::prelude::{
-        DMatrix as PreludeMatrix, Integer as PreludeInteger, Mesh as PreludeMesh, OxidizeRng,
-    };
+    use oxidizemath::prelude::{Integer as PreludeInteger, Mesh as PreludeMesh, OxidizeRng};
     use oxidizemath::pure_math::statistics::markov::ToPrimitive;
     use oxidizemath::rand::RngCore;
 
@@ -188,10 +194,16 @@ fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_erro
     assert_eq!(prelude_mesh.vertices.len(), 1);
     let _sample = RngCore::next_u32(&mut OxidizeRng::new(7));
 
-    let mat = DMatrix::<f64>::identity(2, 2);
-    let prod: DVector<f64> = &mat * DVector::<f64>::from_element(2, 3.0);
-    assert_eq!(prod[0], 3.0);
-    let _pmat: PreludeMatrix<f64> = mat;
+    #[cfg(feature = "nalgebra")]
+    {
+        use oxidizemath::nalgebra::{DMatrix, DVector};
+        use oxidizemath::prelude::DMatrix as PreludeMatrix;
+
+        let mat = DMatrix::<f64>::identity(2, 2);
+        let prod: DVector<f64> = &mat * DVector::<f64>::from_element(2, 3.0);
+        assert_eq!(prod[0], 3.0);
+        let _pmat: PreludeMatrix<f64> = mat;
+    }
     assert_eq!(Complex::new(2.0_f64, 3.0_f64).im, 3.0);
 
     let mut g: Graph<&str, f64> = Graph::new();
@@ -217,11 +229,9 @@ fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_erro
 #[test]
 fn ai_facade_exports_adam_and_ai_error_without_internal_crate_imports() {
     use oxidizemath::ai::error::AIError as InnerAIError;
-    use oxidizemath::ai::optimization::{
-        Adam, GenericAdam, GenericOptimizer, ParamType, mean_squared_error,
-    };
+    use oxidizemath::ai::optimization::{Adam, GenericAdam, GenericOptimizer, ParamType};
     use oxidizemath::diagnostics::{Diagnostic, Severity};
-    use oxidizemath::prelude::{AIError, DVector, DenseMatrix, Error, PositiveFloat};
+    use oxidizemath::prelude::{AIError, DenseMatrix, Error, PositiveFloat};
 
     let lr = PositiveFloat::new(0.01).expect("valid learning rate");
     let mut opt: Adam<f64> = Adam::new(lr.value()).expect("valid Adam");
@@ -233,10 +243,16 @@ fn ai_facade_exports_adam_and_ai_error_without_internal_crate_imports() {
 
     let _generic: GenericAdam<f64, usize> =
         GenericAdam::new(lr.value()).expect("valid GenericAdam");
-    let y_pred = DVector::from_vec(vec![1.0_f64, 2.0]);
-    let y_true = DVector::from_vec(vec![1.0_f64, 1.0]);
-    let mse = mean_squared_error(&y_pred, &y_true).expect("valid MSE");
-    assert!((mse - 0.5).abs() < 1e-12);
+    #[cfg(feature = "nalgebra")]
+    {
+        use oxidizemath::ai::optimization::mean_squared_error;
+        use oxidizemath::prelude::DVector;
+
+        let y_pred = DVector::from_vec(vec![1.0_f64, 2.0]);
+        let y_true = DVector::from_vec(vec![1.0_f64, 1.0]);
+        let mse = mean_squared_error(&y_pred, &y_true).expect("valid MSE");
+        assert!((mse - 0.5).abs() < 1e-12);
+    }
 
     let e1 = AIError::OptimizationDivergence;
     let e2 = InnerAIError::UninitializedState {
@@ -250,15 +266,19 @@ fn ai_facade_exports_adam_and_ai_error_without_internal_crate_imports() {
 #[cfg(feature = "applied")]
 #[test]
 fn applied_facade_exports_errors_and_umbrella() {
-    use oxidizemath::applied::game_theory::mechanism_design::{ContinuousCDF, Distribution};
     use oxidizemath::diagnostics::{Diagnostic, Severity};
     use oxidizemath::error::{AppliedError, Error, GameTheoryError, KalmanError};
 
-    let dist =
-        oxidizemath::applied::game_theory::mechanism_design::distribution::Uniform::new(0.0, 1.0)
-            .expect("valid uniform");
-    assert!((dist.cdf(0.5) - 0.5).abs() < 1e-12);
-    assert!((dist.mean().unwrap() - 0.5).abs() < 1e-12);
+    #[cfg(feature = "economics")]
+    {
+        use oxidizemath::applied::game_theory::mechanism_design::{ContinuousCDF, Distribution};
+        let dist = oxidizemath::applied::game_theory::mechanism_design::distribution::Uniform::new(
+            0.0, 1.0,
+        )
+        .expect("valid uniform");
+        assert!((dist.cdf(0.5) - 0.5).abs() < 1e-12);
+        assert!((dist.mean().unwrap() - 0.5).abs() < 1e-12);
+    }
 
     let umbrella = AppliedError::from(KalmanError::MatrixInversionError);
     let _facade: Error = umbrella.into();
@@ -275,18 +295,6 @@ fn cs_facade_exports_errors_and_solvers() {
     cs_checks::assert_cs_facade_exports();
 }
 
-#[cfg(any(feature = "analytics", feature = "finance", feature = "medicine"))]
-fn assert_umbrella_contract<E: std::error::Error + oxidizemath::diagnostics::Diagnostic>(
-    err: &E,
-    expected: &str,
-) {
-    assert!(err.source().is_some());
-    assert_eq!(
-        err.metadata().get("umbrella_type").map(String::as_str),
-        Some(expected)
-    );
-}
-
 #[cfg(feature = "finance")]
 #[test]
 fn finance_facade_exports_errors_and_solvers() {
@@ -301,23 +309,18 @@ fn finance_facade_exports_errors_and_solvers() {
         use oxidizemath::error::{AnalyticsError, EloError, Glicko2Error, MarketPricingError};
         let r = oxidizemath::pure_math::statistics::elo::EloRating::default();
         assert_eq!(r.value(), 1500.0);
-        assert_eq!(
+        let reciprocal_sum = 1.05;
+        let sevs = [
             EloError::InvalidScale { value: 0.0 }.severity(),
-            Severity::Error
-        );
-        assert_eq!(Glicko2Error::EmptyMatchResults.severity(), Severity::Error);
-        assert_eq!(
-            MarketPricingError::NoArbitrage {
-                reciprocal_sum: 1.05,
-            }
-            .severity(),
-            Severity::Error
-        );
-        let analytics_umbrella = AnalyticsError::from(EloError::InvalidScale { value: 0.0 });
-        assert_umbrella_contract(&analytics_umbrella, "AnalyticsError");
+            Glicko2Error::EmptyMatchResults.severity(),
+            MarketPricingError::NoArbitrage { reciprocal_sum }.severity(),
+        ];
+        assert!(sevs.iter().all(|s| *s == Severity::Error));
+        let umb = AnalyticsError::from(EloError::InvalidScale { value: 0.0 });
+        assert_umbrella(&umb, "AnalyticsError");
     }
     let finance_umbrella = FinanceError::from(PortfolioError::NotPositiveDefinite);
-    assert_umbrella_contract(&finance_umbrella, "FinanceError");
+    assert_umbrella(&finance_umbrella, "FinanceError");
     let _facade: Error = finance_umbrella.into();
     let severities = [
         CopulaError::NotSymmetric.severity(),
@@ -341,15 +344,12 @@ fn medicine_facade_exports_errors_and_umbrella() {
     };
 
     let medicine_umbrella = MedicineError::from(ClinicalTrialError::ZeroTotalCount);
-    assert_umbrella_contract(&medicine_umbrella, "MedicineError");
+    assert_umbrella(&medicine_umbrella, "MedicineError");
     let _facade: Error = medicine_umbrella.into();
+    let name = "bits".to_string();
     let severities = [
         ClinicalTrialError::ZeroTotalCount.severity(),
-        EngineeringError::InvalidParameter {
-            name: "bits".to_string(),
-            value: 0.0,
-        }
-        .severity(),
+        EngineeringError::InvalidParameter { name, value: 0.0 }.severity(),
         PharmacokineticsError::InvalidParameter("v".to_string()).severity(),
     ];
     assert!(severities.iter().all(|s| *s == Severity::Error));

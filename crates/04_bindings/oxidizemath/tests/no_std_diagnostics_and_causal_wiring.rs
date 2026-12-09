@@ -243,6 +243,7 @@ mod full_domain_wiring {
         }
     }
 
+    #[cfg(feature = "nalgebra")]
     #[test]
     fn ai_optimization_methods_convert_into_ai_error_via_question_mark() {
         use oxidizemath::DenseVector;
@@ -268,6 +269,7 @@ mod full_domain_wiring {
         assert!(run_loop().unwrap_err().source().is_some());
     }
 
+    #[cfg(feature = "nalgebra")]
     #[test]
     fn climate_optimization_methods_convert_into_climate_error_via_question_mark() {
         use oxidizemath::DenseVector;
@@ -345,6 +347,7 @@ mod full_domain_wiring {
         assert!(g1.source().is_some() && g2.source().is_some());
     }
 
+    #[cfg(feature = "nalgebra")]
     #[test]
     fn applied_graph_replicator_system_converts_and_visits_zero_alloc() {
         use oxidizemath::applied::game_theory::evolutionary::GraphReplicatorSystem;

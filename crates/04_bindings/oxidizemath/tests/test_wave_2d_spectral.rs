@@ -3,9 +3,7 @@
 //! 2D wave + spectral analysis hot loops under `VerifiedEngine::run_verified`.
 #![cfg(feature = "pure_math")]
 
-use oxidizemath::nalgebra::DMatrix;
 use oxidizemath::num_complex::Complex;
-use oxidizemath::pure_math::algebra::linear_algebra::eigen::{is_stable, natural_frequencies};
 use oxidizemath::pure_math::analysis::pde::wave_2d::{
     BoundaryMode2D, DriverConfig2D, SpectralAnalyzer2D, SpectralMode2D, SpectralPeak2D,
     Wave2DMedium, Wave2DParams, Wave2DSolver,
@@ -32,14 +30,22 @@ fn test_promoted_pure_math_facade_fft_and_eigen_exports() {
         assert!((a - b).norm() < 1.0e-12);
     }
 
-    let damped = DMatrix::from_row_slice(2, 2, &[0.0, 1.0, -4.0, -0.5]);
-    assert!(is_stable(&damped));
-    let stiffness = DMatrix::from_row_slice(2, 2, &[-5.0, 1.0, 1.0, -5.0]);
-    let mut freqs = natural_frequencies(&stiffness);
-    freqs.sort_by(|a, b| a.total_cmp(b));
-    assert_eq!(freqs.len(), 2);
-    assert!((freqs[0] - 2.0).abs() < 1.0e-10);
-    assert!((freqs[1] - 6.0_f64.sqrt()).abs() < 1.0e-10);
+    #[cfg(feature = "nalgebra")]
+    {
+        use oxidizemath::nalgebra::DMatrix;
+        use oxidizemath::pure_math::algebra::linear_algebra::eigen::{
+            is_stable, natural_frequencies,
+        };
+
+        let damped = DMatrix::from_row_slice(2, 2, &[0.0, 1.0, -4.0, -0.5]);
+        assert!(is_stable(&damped));
+        let stiffness = DMatrix::from_row_slice(2, 2, &[-5.0, 1.0, 1.0, -5.0]);
+        let mut freqs = natural_frequencies(&stiffness);
+        freqs.sort_by(|a, b| a.total_cmp(b));
+        assert_eq!(freqs.len(), 2);
+        assert!((freqs[0] - 2.0).abs() < 1.0e-10);
+        assert!((freqs[1] - 6.0_f64.sqrt()).abs() < 1.0e-10);
+    }
 }
 
 #[test]

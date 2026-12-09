@@ -52,7 +52,7 @@ fn test_math_explorer_reexports_verified_theory_and_top_level_embed_theory() {
     assert!(metrics.arithmetic_ops >= 3);
 }
 
-#[cfg(feature = "pure_math")]
+#[cfg(all(feature = "pure_math", feature = "nalgebra"))]
 #[test]
 fn test_migrated_ode_allow_recursion_method_records_metrics() {
     use oxidizemath::nalgebra::DVector;

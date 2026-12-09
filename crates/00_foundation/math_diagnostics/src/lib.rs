@@ -5,6 +5,9 @@ use core::fmt;
 
 mod macros;
 
+#[cfg(feature = "derive")]
+pub use math_diagnostics_derive::Diagnostic;
+
 /// Operational severity level attached to structured diagnostics and telemetry events.
 ///
 /// # Example

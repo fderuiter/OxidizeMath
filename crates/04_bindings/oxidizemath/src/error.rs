@@ -9,24 +9,14 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 #[macro_use]
 mod impls;
 #[macro_use]
+mod domain_variants;
+#[macro_use]
 mod core_variants;
-#[macro_use]
-mod domains_analytical;
-#[macro_use]
-mod domains_scientific;
-#[macro_use]
-mod pure_math_variants;
 mod conversions;
 
-define_sharded_facade_error! {
+with_core_error_variants! {
     io: {
         /// Standard I/O error (e.g., mesh export or file serialization).
         Io(std::io::Error),
-    },
-    shards: [
-        facade_error_shard_core,
-        facade_error_shard_domains_analytical,
-        facade_error_shard_domains_scientific,
-        facade_error_shard_pure_math,
-    ]
+    }
 }

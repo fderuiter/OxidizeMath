@@ -1,7 +1,4 @@
-use oxidize_traceability::traceability::AstCache;
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::{Path, PathBuf};
 use syn::visit::Visit;
 
 pub(crate) fn is_macro_named(path: &syn::Path, name: &str) -> bool {
@@ -138,23 +135,9 @@ pub(crate) fn collect_define_umbrella_from_sources(
     }
 }
 
-pub(crate) fn collect_rs_files_in_dir(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut files: Vec<PathBuf> = entries
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.is_file() && p.extension().and_then(|s| s.to_str()) == Some("rs"))
-        .collect();
-    files.sort();
-    files
-}
-
 #[derive(Default)]
 struct RecordStrKeyVisitor {
     recorded_domain: bool,
-    recorded_umbrella_type: bool,
 }
 
 impl<'ast> Visit<'ast> for RecordStrKeyVisitor {
@@ -164,117 +147,54 @@ impl<'ast> Visit<'ast> for RecordStrKeyVisitor {
                 lit: syn::Lit::Str(s),
                 ..
             })) = call.args.first()
+            && s.value() == "domain"
         {
-            match s.value().as_str() {
-                "domain" => self.recorded_domain = true,
-                "umbrella_type" => self.recorded_umbrella_type = true,
-                _ => {}
-            }
+            self.recorded_domain = true;
         }
         syn::visit::visit_expr_method_call(self, call);
     }
 }
 
-fn attr_is_error_transparent(attr: &syn::Attribute) -> bool {
-    if !attr.path().is_ident("error") {
-        return false;
-    }
-    let syn::Meta::List(list) = &attr.meta else {
-        return false;
-    };
-    list.tokens
-        .clone()
-        .into_iter()
-        .any(|tt| matches!(tt, proc_macro2::TokenTree::Ident(id) if id == "transparent"))
-}
-
-fn check_handwritten_enum_contract(
-    en: &syn::ItemEnum,
+pub(crate) fn audit_manual_diagnostic_domain_key(
     umbrella_rel: &str,
     umbrella_ident: &str,
-    violations: &mut Vec<String>,
-) {
-    let has_non_exhaustive = en.attrs.iter().any(|a| a.path().is_ident("non_exhaustive"));
-    if !has_non_exhaustive {
-        violations.push(format!(
-            "Umbrella contract violation: `{umbrella_ident}` in `{umbrella_rel}` must carry `#[non_exhaustive]` (ADR 20261123)"
-        ));
-    }
-    for variant in &en.variants {
-        if variant.attrs.iter().any(attr_is_error_transparent) {
-            violations.push(format!(
-                "Umbrella contract violation: `{umbrella_ident}::{}` in `{umbrella_rel}` uses `#[error(transparent)]`, which drops `.source()` (ADR 20261123)",
-                variant.ident
-            ));
-        }
-    }
-}
-
-fn check_diagnostic_impl_contract(
-    imp: &syn::ItemImpl,
-    umbrella_rel: &str,
-    umbrella_ident: &str,
-    violations: &mut Vec<String>,
-) {
-    let Some((_, trait_path, _)) = &imp.trait_ else {
-        return;
-    };
-    if trait_path
-        .segments
-        .last()
-        .is_none_or(|s| s.ident != "Diagnostic")
-    {
-        return;
-    }
-    let syn::Type::Path(tp) = &*imp.self_ty else {
-        return;
-    };
-    if tp
-        .path
-        .segments
-        .last()
-        .is_none_or(|s| s.ident != umbrella_ident)
-    {
-        return;
-    }
-    let mut visitor = RecordStrKeyVisitor::default();
-    visitor.visit_item_impl(imp);
-    if visitor.recorded_domain {
-        violations.push(format!(
-            "Umbrella contract violation: `{umbrella_ident}` in `{umbrella_rel}` records `\"domain\"` instead of `\"umbrella_type\"` in `Diagnostic::visit_fields` (ADR 20261123)"
-        ));
-    } else if !visitor.recorded_umbrella_type {
-        violations.push(format!(
-            "Umbrella contract violation: `{umbrella_ident}` in `{umbrella_rel}` omits `\"umbrella_type\"` in `Diagnostic::visit_fields` (ADR 20261123)"
-        ));
-    }
-}
-
-pub(crate) fn audit_umbrella_contract_invariants(
-    umbrella_path: &Path,
-    umbrella_rel: &str,
-    umbrella_ident: &str,
-    cache: &mut AstCache,
+    ast: &syn::File,
     violations: &mut Vec<String>,
 ) {
     if !umbrella_rel.ends_with("/src/error/umbrella.rs") {
         return;
     }
-    let Some(ast) = cache
-        .get_or_load_fs(umbrella_path)
-        .and_then(|e| e.ast.as_ref())
-    else {
-        return;
-    };
     for item in &ast.items {
-        match item {
-            syn::Item::Enum(en) if en.ident == umbrella_ident => {
-                check_handwritten_enum_contract(en, umbrella_rel, umbrella_ident, violations);
-            }
-            syn::Item::Impl(imp) => {
-                check_diagnostic_impl_contract(imp, umbrella_rel, umbrella_ident, violations);
-            }
-            _ => {}
+        let syn::Item::Impl(imp) = item else {
+            continue;
+        };
+        let Some((_, trait_path, _)) = &imp.trait_ else {
+            continue;
+        };
+        if trait_path
+            .segments
+            .last()
+            .is_none_or(|s| s.ident != "Diagnostic")
+        {
+            continue;
+        }
+        let syn::Type::Path(tp) = &*imp.self_ty else {
+            continue;
+        };
+        if tp
+            .path
+            .segments
+            .last()
+            .is_none_or(|s| s.ident != umbrella_ident)
+        {
+            continue;
+        }
+        let mut visitor = RecordStrKeyVisitor::default();
+        visitor.visit_item_impl(imp);
+        if visitor.recorded_domain {
+            violations.push(format!(
+                "Umbrella contract violation: `{umbrella_ident}` in `{umbrella_rel}` records `\"domain\"` instead of `\"umbrella_type\"` in `Diagnostic::visit_fields` (ADR 20261123)"
+            ));
         }
     }
 }

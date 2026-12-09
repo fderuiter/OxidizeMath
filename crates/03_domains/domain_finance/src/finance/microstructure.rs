@@ -12,7 +12,7 @@ use thiserror::Error;
 pub const MAX_BOOK_LEVELS: usize = 32;
 
 /// Errors returned by limit order book and market-microstructure solvers.
-#[derive(Debug, Clone, Copy, PartialEq, Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum MicrostructureError {
     /// Parameter violated positivity or finiteness constraints.
     #[error("Invalid microstructure parameter `{parameter}`: {value}")]

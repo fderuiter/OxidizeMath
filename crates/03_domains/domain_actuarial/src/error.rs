@@ -1,11 +1,12 @@
 // [cite:actuarial_mathematics]
 //! Typed `#![no_std]` error diagnostics for `domain_actuarial`.
 
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::Diagnostic;
 use thiserror::Error;
 
 /// Errors returned by actuarial mortality, risk, reserving, credibility, and EVT solvers.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, Diagnostic)]
+#[diagnostic(extra("domain" = "actuarial"))]
 #[non_exhaustive]
 pub enum ActuarialError {
     /// A numeric parameter is non-finite or outside its mathematical domain.
@@ -48,18 +49,4 @@ pub enum ActuarialError {
         /// Diagnostic description of the failure mode.
         reason: &'static str,
     },
-}
-
-impl Diagnostic for ActuarialError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "ActuarialError");
-        visitor.record_str("domain", "actuarial");
-        visitor.record_display("description", self);
-    }
 }

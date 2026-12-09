@@ -42,7 +42,7 @@ std = [
 [dependencies]
 bytemuck = { workspace = true }
 libm = { workspace = true }
-math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false }
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false, features = ["derive"] }
 math_memory = { path = "../../00_foundation/math_memory", default-features = false }
 math_rng = { path = "../../00_foundation/math_rng", default-features = false }
 math_scalars = { path = "../../00_foundation/math_scalars", default-features = false }

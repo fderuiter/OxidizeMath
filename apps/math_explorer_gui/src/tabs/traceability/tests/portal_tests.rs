@@ -200,27 +200,27 @@ fn test_invalid_external_folders_show_inline_error_feedback() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-#[test]
-fn test_ci_pages_workflow_verifies_all_28_paper_pdfs_and_sw_shell_scope() {
-    let _guard = super::lock_traceability_cwd_test();
-    let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
-    let ci_yaml = std::fs::read_to_string(ws_root.join(".github").join("workflows").join("ci.yml"))
-        .expect("read ci.yml");
+fn assert_deploy_pages_script_and_step_order(ws_root: &std::path::Path, ci_yaml: &str) {
+    let assemble_script = std::fs::read_to_string(
+        ws_root
+            .join("scripts")
+            .join("ci")
+            .join("assemble_pages_site.sh"),
+    )
+    .expect("read scripts/ci/assemble_pages_site.sh");
 
     for required in [
-        "name: wasm_web_dist",
-        "name: compiled_papers",
-        "name: verification-certificate-linux_artifact",
-        "needs: [pre-flight, build-and-test, compile-papers, feature-matrix]",
-        "papers/output/pages-index.html",
         "pages_dist/${stem}.pdf",
         "pages_dist/papers/index.html",
         "pages_dist/adr/index.html",
         "pages_dist/traceability_manifest.json",
     ] {
-        assert!(ci_yaml.contains(required), "ci.yml missing {required}");
+        assert!(
+            assemble_script.contains(required),
+            "assemble_pages_site.sh missing {required}"
+        );
     }
-    assert!(!ci_yaml.contains("pages_dist/papers/${stem}.pdf"));
+    assert!(!assemble_script.contains("pages_dist/papers/${stem}.pdf"));
 
     let cert_dl_idx = ci_yaml
         .find("name: verification-certificate-linux_artifact")
@@ -238,6 +238,27 @@ fn test_ci_pages_workflow_verifies_all_28_paper_pdfs_and_sw_shell_scope() {
         .expect("deploy-pages after upload-pages-artifact")
         + upload_idx;
     assert!(cert_dl_idx < stage_idx && stage_idx < upload_idx && upload_idx < deploy_idx);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn test_ci_pages_workflow_verifies_all_28_paper_pdfs_and_sw_shell_scope() {
+    let _guard = super::lock_traceability_cwd_test();
+    let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
+    let ci_yaml = std::fs::read_to_string(ws_root.join(".github").join("workflows").join("ci.yml"))
+        .expect("read ci.yml");
+
+    for required in [
+        "name: wasm_web_dist",
+        "name: compiled_papers",
+        "name: verification-certificate-linux_artifact",
+        "needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]",
+        "papers/output/pages-index.html",
+        "bash scripts/ci/assemble_pages_site.sh",
+    ] {
+        assert!(ci_yaml.contains(required), "ci.yml missing {required}");
+    }
+    assert_deploy_pages_script_and_step_order(&ws_root, &ci_yaml);
 
     let tex_count = std::fs::read_dir(ws_root.join("papers"))
         .expect("read papers/")

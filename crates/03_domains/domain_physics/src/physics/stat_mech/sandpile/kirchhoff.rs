@@ -7,7 +7,6 @@
 
 use math_commons::bareiss::{IntBareissError, bareiss_determinant_in_place as bareiss_ring_det};
 use math_commons::math_kernel::types::flatten_2d_index;
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
 
 use super::{CRITICAL_HEIGHT, MAX_STABLE_HEIGHT};
@@ -16,7 +15,7 @@ use super::{CRITICAL_HEIGHT, MAX_STABLE_HEIGHT};
 pub const MAX_BAREISS_CELLS: usize = 25;
 
 /// Errors returned by Abelian sandpile lattice and group operations.
-#[derive(Error, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Error, Debug, Clone, Copy, PartialEq, Eq, math_diagnostics::Diagnostic)]
 pub enum SandpileError {
     /// Grid width or height is zero or exceeds the interactive bound.
     #[error("sandpile dimensions {width}x{height} must each lie in 1..={max_dim}")]
@@ -61,26 +60,8 @@ pub enum SandpileError {
     ArithmeticOverflow,
     /// Wrapped curve-fitting solver error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Fit(#[from] engine_opt::error::FitError),
-}
-
-impl Diagnostic for SandpileError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Fit(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Fit(fit_err) = self {
-            fit_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "SandpileError");
-        visitor.record_display("description", self);
-    }
 }
 
 /// Computes the exact number of recurrent configurations $|G| = \det(\Delta)$ on an

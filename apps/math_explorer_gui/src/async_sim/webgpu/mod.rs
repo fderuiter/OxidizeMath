@@ -304,7 +304,14 @@ impl WebGpuComputeDispatcher {
         self.host.retire_with_fault(reason);
     }
 
-    #[cfg(all(test, not(target_arch = "wasm32")))]
+    #[cfg(all(
+        test,
+        not(target_arch = "wasm32"),
+        feature = "ai",
+        feature = "biology",
+        feature = "cs",
+        feature = "physics"
+    ))]
     pub(crate) fn fail_adapter_init_for_test(&mut self, reason: &str) {
         self.host.state = WebGpuDispatcherState::Unavailable;
         if self.host.fault_reason.is_none() {

@@ -335,7 +335,7 @@ fn test_wasm_clippy_args_and_ci_parity() {
     assert!(ci_yaml.contains("name: Check Workspace Documentation"));
     assert!(ci_yaml.contains(&expected_doc_cmd));
     assert!(ci_yaml.contains(
-        "- name: Run Workspace Tests (Native)\n        if: runner.os != 'Linux' && matrix.target != 'wasm32-unknown-unknown'\n        run: cargo test --workspace --lib --tests --all-features"
+        "- name: Run Workspace Tests (Native)\n        if: runner.os != 'Linux'\n        run: cargo test --workspace --lib --tests --all-features"
     ));
     assert!(ci_yaml.contains("run: cargo run -p xtask -- check-security"));
     crate::ci_filter_tests::assert_ci_static_and_dedup_parity(&ci_yaml);
@@ -352,10 +352,10 @@ fn test_native_bench_and_smoke_ci_parity() {
         .expect("failed to read ci.yml")
         .replace("\r\n", "\n");
     assert!(ci_yaml.contains(
-        "- name: Check Workspace Benchmarks (Native)\n        if: matrix.target != 'wasm32-unknown-unknown'\n        run: cargo run -p xtask -- check-benches"
+        "- name: Check Workspace Benchmarks (Native)\n        run: cargo run -p xtask -- check-benches"
     ));
     assert!(ci_yaml.contains(
-        "- name: Smoke Test Registered Examples (Native)\n        if: matrix.target != 'wasm32-unknown-unknown'\n        run: cargo run -p xtask -- smoke-examples"
+        "- name: Smoke Test Registered Examples (Native)\n        run: cargo run -p xtask -- smoke-examples"
     ));
 }
 
@@ -380,27 +380,29 @@ fn test_wasm_test_and_smoke_ci_parity() {
             "--bins",
         ]
     );
-    let ci_path = ws_root.join(".github/workflows/ci.yml");
-    let ci_yaml = fs::read_to_string(&ci_path)
+    let ci_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci.yml"))
         .expect("failed to read ci.yml")
         .replace("\r\n", "\n");
-    let build_pos = ci_yaml
-        .find("trunk build --release")
-        .expect("ci.yml must build web app with trunk");
-    let sdk_opt_pos = ci_yaml
+    let build_pos = ci_yaml.find("trunk build --release").expect("trunk build");
+    let sdk_step_pos = ci_yaml
+        .find("bash scripts/ci/package_wasm_sdk.sh")
+        .expect("package_wasm_sdk.sh invocation");
+    let sdk_script = fs::read_to_string(ws_root.join("scripts/ci/package_wasm_sdk.sh"))
+        .expect("read package_wasm_sdk.sh");
+    let sdk_opt_pos = sdk_script
         .find("-Oz --enable-bulk-memory")
-        .expect("ci.yml must optimize oxidize_wasm_bg.wasm with wasm-opt");
-    let sdk_budget_pos = ci_yaml
+        .expect("wasm-opt");
+    let sdk_budget_pos = sdk_script
         .find("scripts/verify_wasm_budget.sh --sdk target/wasm-sdk-pkg 256000")
-        .expect("ci.yml must enforce 256000-byte --sdk budget");
+        .expect("256000-byte --sdk budget");
     let smoke_pos = ci_yaml
         .find("cargo run -p xtask -- test-wasm --skip-build")
-        .expect("ci.yml must run xtask test-wasm gate");
+        .expect("xtask test-wasm gate");
     let upload_pos = ci_yaml
         .find("name: Upload Web Dist Artifact")
-        .expect("ci.yml must upload wasm_web_dist artifact");
-    assert!(sdk_opt_pos > build_pos && sdk_budget_pos > sdk_opt_pos);
-    assert!(smoke_pos > sdk_budget_pos && smoke_pos < upload_pos);
+        .expect("wasm_web_dist artifact");
+    assert!(sdk_budget_pos > sdk_opt_pos);
+    assert!(sdk_step_pos > build_pos && smoke_pos > sdk_step_pos && smoke_pos < upload_pos);
 }
 
 #[test]

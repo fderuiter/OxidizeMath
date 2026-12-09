@@ -1,4 +1,4 @@
-//! Feature-gated error type re-exports aggregated into [`crate::error`].
+//! Feature-gated error type re-exports aggregated under `oxidizemath::error`.
 
 pub use diagnostics::DiagnosticError;
 pub use engine_diffeq::{DiffeqError, KalmanError};
@@ -37,18 +37,15 @@ pub use domain_biology::error::{
 
 #[cfg(feature = "climate")]
 pub use domain_climate::error::ClimateError;
-
 #[cfg(feature = "cs")]
 pub use domain_cs::error::{
     CodingError, CryptoError, CsDomainError, DspError, FormalVerificationError, IsosurfaceError,
     StreamingError, SystemsError, VisionError, VoxelGridError,
 };
-
 #[cfg(feature = "economics")]
 pub use domain_economics::error::{
     EconometricsError, EconomicsError, MacroeconomicsError, SocialChoiceError, TimeSeriesError,
 };
-
 #[cfg(feature = "engineering")]
 pub use domain_engineering::error::{
     BatteryError, EngineeringDomainError, HardwareError, RadarError,

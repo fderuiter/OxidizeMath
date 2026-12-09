@@ -267,6 +267,9 @@ fn run_compile_and_doc_gates() {
 
     println!("\n--- Step 6: Markdown Documentation Links ---");
     check_markdown_links();
+
+    println!("\n--- Step 6b: System Overview Freshness ---");
+    crate::overview::generate_overview(&["--check".to_string()]);
 }
 
 fn run_audit_gates() {

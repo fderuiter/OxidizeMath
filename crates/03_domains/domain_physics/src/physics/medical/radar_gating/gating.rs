@@ -7,7 +7,6 @@
 use engine_opt::ilqr::ControlModel;
 use engine_opt::mpc::{MpcConfig, MpcProblem, mpc_workspace_len, solve_mpc};
 use engine_opt::{OptError, ScalarWorkspace};
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 
 /// Receding horizon step count used for stack-allocated harmonic respiratory `MPC` lookahead.
 pub const HARMONIC_MPC_HORIZON: usize = 6;
@@ -39,7 +38,7 @@ pub enum BeamState {
 }
 
 /// Errors returned during state machine transitions.
-#[derive(thiserror::Error, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(thiserror::Error, Debug, Clone, Copy, PartialEq, Eq, math_diagnostics::Diagnostic)]
 pub enum GatingError {
     /// Transition between specified states is not permitted by lifecycle rules.
     #[error("Invalid state transition from {from:?} to {to:?}")]
@@ -55,19 +54,6 @@ pub enum GatingError {
     /// The controller is not in safety interlock state.
     #[error("Controller is not in safety interlock state")]
     NotInterlocked,
-}
-
-impl Diagnostic for GatingError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "GatingError");
-        visitor.record_display("description", self);
-    }
 }
 
 struct HarmonicRespiratoryModel {

@@ -88,6 +88,31 @@ fn audit_reachable_submodule_errors(
     }
 }
 
+fn collect_facade_exported_error_idents(
+    workspace_root: &Path,
+    facade_dir: &str,
+    cache: &mut AstCache,
+) -> BTreeSet<String> {
+    let facade_err_path = workspace_root.join(format!("{facade_dir}/src/error.rs"));
+    let mut idents = parse_exported_idents_in_file(&facade_err_path, cache);
+    let err_dir = workspace_root.join(format!("{facade_dir}/src/error"));
+    if let Ok(entries) = std::fs::read_dir(&err_dir) {
+        let mut paths: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        paths.sort();
+        for path in paths {
+            if path.extension().and_then(|s| s.to_str()) != Some("rs") {
+                continue;
+            }
+            let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
+            if name == "tests.rs" || name.ends_with("_tests.rs") {
+                continue;
+            }
+            idents.extend(parse_exported_idents_in_file(&path, cache));
+        }
+    }
+    idents
+}
+
 pub(super) fn check_crate_error_reexports(
     ctx: &FacadeContext,
     workspace_root: &Path,
@@ -97,13 +122,8 @@ pub(super) fn check_crate_error_reexports(
     violations: &mut Vec<String>,
 ) {
     let facade_err_rel = format!("{}/src/error.rs", ctx.facade_dir);
-    let mut facade_errors =
-        parse_exported_idents_in_file(&workspace_root.join(&facade_err_rel), cache);
-    for shard in crate::api_drift::umbrella_contracts::collect_rs_files_in_dir(
-        &workspace_root.join(format!("{}/src/error", ctx.facade_dir)),
-    ) {
-        facade_errors.extend(parse_exported_idents_in_file(&shard, cache));
-    }
+    let facade_errors =
+        collect_facade_exported_error_idents(workspace_root, &ctx.facade_dir, cache);
     for (_, member_dir) in &ctx.engine_and_domain_dirs {
         let rel = format!("{member_dir}/src/error.rs");
         let path = workspace_root.join(&rel);

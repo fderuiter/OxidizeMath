@@ -18,8 +18,10 @@ pub(super) fn assert_ci_static_and_dedup_parity(ci_yaml: &str) {
         "cargo run -p unified_verification -- verify-suite --coverage-only",
         "cargo run -p xtask -- ci-detect-changes --github-output \"$GITHUB_OUTPUT\"",
         "uses: ./.github/actions/setup-lean",
+        "uses: ./.github/actions/setup-rust-env",
         "uses: ./.github/actions/verify-sha256sums",
-        "- name: Build (Native)\n        if: runner.os != 'Linux' && matrix.target != 'wasm32-unknown-unknown'",
+        "cargo run -p xtask -- generate-overview --check",
+        "- name: Build (Native)\n        if: runner.os != 'Linux'",
     ] {
         assert!(
             ci_yaml.contains(required_cmd),
@@ -56,15 +58,13 @@ fn slice_job_block<'a>(ci_yaml: &'a str, job_id: &str, next_job_id: Option<&str>
 }
 
 fn assert_feature_matrix_dynamic(feature_matrix_seed: &str, feature_matrix: &str) {
-    assert!(feature_matrix_seed.contains("scope: features-shared"));
-    assert!(feature_matrix_seed.contains("profile: dev"));
-    assert!(feature_matrix_seed.contains("restore-only: \"false\""));
-    assert!(
-        feature_matrix_seed.contains("if: steps.cargo-cache.outputs.target-cache-hit != 'true'")
-    );
+    assert!(feature_matrix_seed.contains("cache-scope: features-shared"));
+    assert!(feature_matrix_seed.contains("cache-profile: dev"));
+    assert!(feature_matrix_seed.contains("cache-restore-only: \"false\""));
+    assert!(feature_matrix_seed.contains("if: steps.rust-env.outputs.target-cache-hit != 'true'"));
     assert!(feature_matrix.contains("\n    needs: [detect-changes, feature-matrix-seed]\n"));
     assert!(feature_matrix.contains("fromJson(needs.detect-changes.outputs.feature_matrix)"));
-    assert!(feature_matrix.contains("restore-only: \"true\""));
+    assert!(feature_matrix.contains("cache-restore-only: \"true\""));
     assert!(!feature_matrix.contains("cache_seed_feature"));
     assert!(!feature_matrix.contains("Seed Shared Feature Cache"));
     for hardcoded_domain in [
@@ -88,8 +88,9 @@ fn assert_feature_matrix_dynamic(feature_matrix_seed: &str, feature_matrix: &str
 
 fn assert_parallel_dag_invariants(ci_yaml: &str) {
     let detect_changes = slice_job_block(ci_yaml, "detect-changes", Some("pre-flight"));
-    let preflight = slice_job_block(ci_yaml, "pre-flight", Some("build-and-test"));
-    let build_and_test = slice_job_block(ci_yaml, "build-and-test", Some("compile-papers"));
+    let preflight = slice_job_block(ci_yaml, "pre-flight", Some("build-native"));
+    let build_native = slice_job_block(ci_yaml, "build-native", Some("build-wasm"));
+    let build_wasm = slice_job_block(ci_yaml, "build-wasm", Some("compile-papers"));
     let compile_papers = slice_job_block(ci_yaml, "compile-papers", Some("feature-matrix-seed"));
     let feature_matrix_seed =
         slice_job_block(ci_yaml, "feature-matrix-seed", Some("feature-matrix"));
@@ -104,7 +105,8 @@ fn assert_parallel_dag_invariants(ci_yaml: &str) {
 
     for (job_name, block) in [
         ("pre-flight", preflight),
-        ("build-and-test", build_and_test),
+        ("build-native", build_native),
+        ("build-wasm", build_wasm),
         ("feature-matrix-seed", feature_matrix_seed),
     ] {
         assert!(
@@ -116,8 +118,9 @@ fn assert_parallel_dag_invariants(ci_yaml: &str) {
 
     assert!(!preflight.contains("\n    outputs:"));
     assert!(!ci_yaml.contains("needs.detect-changes.outputs.native_matrix"));
-    assert!(!build_and_test.contains("needs.detect-changes"));
-    assert!(build_and_test.contains(
+    assert!(!build_native.contains("needs.detect-changes"));
+    assert!(!build_wasm.contains("needs.detect-changes"));
+    assert!(build_native.contains(
         "fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group')"
     ));
     assert!(compile_papers.contains("\n    needs: detect-changes\n"));
@@ -127,15 +130,13 @@ fn assert_parallel_dag_invariants(ci_yaml: &str) {
     assert!(package.contains("IS_PRERELEASE: ${{ needs.detect-changes.outputs.is_prerelease }}"));
     assert!(package.contains("WIX_VERSION: ${{ needs.detect-changes.outputs.wix_version }}"));
     assert!(!ci_yaml.contains("needs.pre-flight.outputs."));
-    assert!(
-        deploy_pages.contains(
-            "\n    needs: [pre-flight, build-and-test, compile-papers, feature-matrix]\n"
-        )
-    );
-    assert!(publish_release.contains(
-        "\n    needs: [pre-flight, build-and-test, package, compile-papers, feature-matrix]\n"
+    assert!(deploy_pages.contains(
+        "\n    needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]\n"
     ));
-    assert!(publish_release.contains("scope: preflight\n          profile: dev"));
+    assert!(publish_release.contains(
+        "\n    needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix]\n"
+    ));
+    assert!(publish_release.contains("cache-scope: preflight\n          cache-profile: dev"));
 }
 
 pub(super) fn assert_detect_changes_invariants(ci_yaml: &str) {
@@ -156,7 +157,7 @@ pub(super) fn assert_detect_changes_invariants(ci_yaml: &str) {
         "stale package skip message must be updated"
     );
     assert!(ci_yaml.contains("MATRIX_TARGET: ${{ matrix.target }}"));
-    assert!(ci_yaml.contains("skipping ${MATRIX_TARGET} installer build on pull_request."));
+    assert!(ci_yaml.contains("bash scripts/ci/package_installer.sh"));
     assert_parallel_dag_invariants(ci_yaml);
 }
 
@@ -223,7 +224,10 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool)] = &[
     (".cargo/config.toml", true, true),
     (".github/actions/cargo-cache/action.yml", true, true),
     (".github/actions/ci-tool-cache/action.yml", false, true),
+    (".github/actions/setup-rust-env/action.yml", true, true),
     (".github/actions/verify-sha256sums/action.yml", false, true),
+    ("scripts/ci/package_installer.sh", true, true),
+    ("scripts/ci/assemble_pages_site.sh", true, true),
     (".github/workflows/ci.yml", true, true),
     ("docs/README.md", false, false),
     ("docs/adr/0001-dynamic-workspace-discovery.md", false, false),

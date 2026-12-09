@@ -1,4 +1,5 @@
 use crate::app::session::history_labels::{describe_history_transition, describe_restored_modes};
+#[cfg(feature = "biology")]
 use crate::app::state_history::AppStateFingerprint;
 use crate::app::{AppState, MathExplorerApp, SharedTabJson};
 use crate::framework::story_hud::ChallengeHudMode;
@@ -344,7 +345,7 @@ fn test_morphogenesis_playback_produces_zero_history_fingerprint_drift() {
     );
 }
 
-#[cfg(feature = "pure_math")]
+#[cfg(feature = "biology")]
 #[test]
 fn test_surface_morphogenesis_steps_produce_zero_history_fingerprint_drift() {
     use crate::framework::InteractiveTool;

@@ -7,42 +7,56 @@ use super::{
 };
 use engine_linalg::LinalgError;
 use engine_opt::error::FitError;
-use math_diagnostics::define_umbrella_error;
+use math_diagnostics::Diagnostic;
 use math_memory::ArenaError;
 use pure_math::error::{AnalysisError, KellyError};
+use thiserror::Error;
 
-define_umbrella_error! {
-    /// Crate-level umbrella error aggregating all `domain_analytics` module errors.
-    #[derive(Debug, Clone, PartialEq)]
-    pub enum AnalyticsError {
-        /// Multi-competitor Plackett-Luce / Bradley-Terry ranking error.
-        Ranking(RankingError),
-        /// Psychometrics (IRT, GRM, CAT, reliability) error.
-        Psychometrics(PsychometricsError),
-        /// Demography (Leslie, Lefkovitch, Euler-Lotka, Lee-Carter) error.
-        Demography(DemographyError),
-        /// Stylometry (Burrows's Delta, Yule's K, Zipf-Mandelbrot, n-grams) error.
-        Stylometry(StylometryError),
-        /// Mathematical music theory (tuning, Tonnetz, Bjorklund, roughness) error.
-        MusicTheory(MusicTheoryError),
-        /// Match-model (Poisson, bivariate Poisson, Dixon-Coles) error.
-        MatchModel(MatchModelError),
-        /// Sports Elo rating error.
-        Elo(EloError),
-        /// Glicko-2 rating system error.
-        Glicko2(Glicko2Error),
-        /// Bookmaker market pricing / devigging error.
-        MarketPricing(MarketPricingError),
-        /// Pre-allocated `#![no_std]` byte-arena workspace error.
-        Arena(ArenaError),
-        /// Foundational linear algebra engine error.
-        Linalg(LinalgError),
-        /// Foundational curve-fitting engine error.
-        Fit(FitError),
-        /// Upstream numerical analysis root-finding error.
-        Analysis(AnalysisError),
-        /// Upstream Kelly wager-type validation error.
-        Kelly(KellyError),
-    }
-    method_attrs: [#[verified_engine::verified]],
+/// Crate-level umbrella error aggregating all `domain_analytics` module errors.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Error, Diagnostic)]
+#[diagnostic(umbrella)]
+pub enum AnalyticsError {
+    /// Multi-competitor Plackett-Luce / Bradley-Terry ranking error.
+    #[error("{0}")]
+    Ranking(#[from] RankingError),
+    /// Psychometrics (IRT, GRM, CAT, reliability) error.
+    #[error("{0}")]
+    Psychometrics(#[from] PsychometricsError),
+    /// Demography (Leslie, Lefkovitch, Euler-Lotka, Lee-Carter) error.
+    #[error("{0}")]
+    Demography(#[from] DemographyError),
+    /// Stylometry (Burrows's Delta, Yule's K, Zipf-Mandelbrot, n-grams) error.
+    #[error("{0}")]
+    Stylometry(#[from] StylometryError),
+    /// Mathematical music theory (tuning, Tonnetz, Bjorklund, roughness) error.
+    #[error("{0}")]
+    MusicTheory(#[from] MusicTheoryError),
+    /// Match-model (Poisson, bivariate Poisson, Dixon-Coles) error.
+    #[error("{0}")]
+    MatchModel(#[from] MatchModelError),
+    /// Sports Elo rating error.
+    #[error("{0}")]
+    Elo(#[from] EloError),
+    /// Glicko-2 rating system error.
+    #[error("{0}")]
+    Glicko2(#[from] Glicko2Error),
+    /// Bookmaker market pricing / devigging error.
+    #[error("{0}")]
+    MarketPricing(#[from] MarketPricingError),
+    /// Pre-allocated `#![no_std]` byte-arena workspace error.
+    #[error("{0}")]
+    Arena(#[from] ArenaError),
+    /// Foundational linear algebra engine error.
+    #[error("{0}")]
+    Linalg(#[from] LinalgError),
+    /// Foundational curve-fitting engine error.
+    #[error("{0}")]
+    Fit(#[from] FitError),
+    /// Upstream numerical analysis root-finding error.
+    #[error("{0}")]
+    Analysis(#[from] AnalysisError),
+    /// Upstream Kelly wager-type validation error.
+    #[error("{0}")]
+    Kelly(#[from] KellyError),
 }

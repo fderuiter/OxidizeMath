@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mkdir -p release-assets
+
+# Copy Debian packages
+if [ -d artifacts/math_explorer-deb ]; then
+  find artifacts/math_explorer-deb -type f -name "*.deb" -exec cp {} release-assets/ \;
+fi
+
+# Copy macOS disk images
+if [ -d artifacts/math_explorer-dmg ]; then
+  find artifacts/math_explorer-dmg -type f -name "*.dmg" -exec cp {} release-assets/ \;
+fi
+
+# Copy Windows WiX installers (.msi or .exe)
+if [ -d artifacts/math_explorer-wix ]; then
+  find artifacts/math_explorer-wix -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.wix" \) -exec cp {} release-assets/ \;
+fi
+
+# Copy academic paper bundles
+if [ -d artifacts/papers-release-bundle ]; then
+  find artifacts/papers-release-bundle -type f -name "papers-bundle.tar.gz" -exec cp {} release-assets/ \;
+fi
+
+# Copy standalone oxidize_wasm JS/TS WebAssembly SDK bundle
+if [ -d artifacts/oxidize-wasm-sdk ]; then
+  find artifacts/oxidize-wasm-sdk -type f -name "oxidize-wasm-npm-sdk.tar.gz" -exec cp {} release-assets/ \;
+fi
+
+# Attach component-specific checksum manifests to avoid filename collision
+if [ -f artifacts/math_explorer-deb/SHA256SUMS ]; then
+  cp artifacts/math_explorer-deb/SHA256SUMS release-assets/SHA256SUMS-deb
+fi
+if [ -f artifacts/math_explorer-dmg/SHA256SUMS ]; then
+  cp artifacts/math_explorer-dmg/SHA256SUMS release-assets/SHA256SUMS-dmg
+fi
+if [ -f artifacts/math_explorer-wix/SHA256SUMS ]; then
+  cp artifacts/math_explorer-wix/SHA256SUMS release-assets/SHA256SUMS-wix
+fi
+if [ -f artifacts/papers-release-bundle/SHA256SUMS ]; then
+  cp artifacts/papers-release-bundle/SHA256SUMS release-assets/SHA256SUMS-papers
+fi
+if [ -f artifacts/oxidize-wasm-sdk/SHA256SUMS ]; then
+  cp artifacts/oxidize-wasm-sdk/SHA256SUMS release-assets/SHA256SUMS-wasm-sdk
+fi

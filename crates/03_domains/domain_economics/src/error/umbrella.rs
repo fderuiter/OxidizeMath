@@ -7,46 +7,61 @@ use engine_linalg::LinalgError;
 use engine_opt::error::OptError;
 use engine_pde::PdeError;
 use math_commons::error::{ArenaError, MathCommonsError, MathError};
-use math_diagnostics::define_umbrella_error;
+use math_diagnostics::Diagnostic;
 use pure_math::error::PureMathError;
+use thiserror::Error;
 
-define_umbrella_error! {
-    /// Extensible crate-level umbrella error for `domain_economics` solvers and upstream math engines.
-    #[derive(Debug)]
-    pub enum EconomicsError {
-        /// Econometrics (`OLS`, `2SLS`, `GMM`, `DiD`, `ZIP`) error.
-        Econometrics(EconometricsError),
-        /// Time series (`VAR`, `SVAR`, `FEVD`, `ARCH`, `GARCH`) error.
-        TimeSeries(TimeSeriesError),
-        /// Macroeconomics (`DSGE`, `HANK`, `Aiyagari`) error.
-        Macroeconomics(MacroeconomicsError),
-        /// Social choice (voting, matching, Shapley) error.
-        SocialChoice(SocialChoiceError),
-        /// Game theory and mechanism design error.
-        GameTheory(GameTheoryError),
-        /// Foundational `#![no_std]` byte-arena workspace error.
-        Arena(ArenaError),
-        /// Foundational mathematical kernel error.
-        Math(MathError),
-        /// Foundational `math_commons` umbrella error.
-        MathCommons(MathCommonsError),
-        /// Linear algebra engine error.
-        Linalg(LinalgError),
-        /// Dynamic programming and optimization engine error.
-        Opt(OptError),
-        /// Differential equation engine error.
-        Diffeq(DiffeqError),
-        /// Kalman filter tracking error.
-        Kalman(KalmanError),
-        /// PDE engine error.
-        Pde(PdeError),
-        /// Upstream `pure_math` umbrella error.
-        PureMath(PureMathError),
-    }
-    method_attrs: [#[verified_engine::verified]],
-    transitive: {
-        &'static str => Math(MathError),
-        pure_math::error::AnalysisError => PureMath(PureMathError),
-        pure_math::error::MonteCarloError => PureMath(PureMathError),
-    }
+/// Extensible crate-level umbrella error for `domain_economics` solvers and upstream math engines.
+#[non_exhaustive]
+#[derive(Debug, Error, Diagnostic)]
+#[diagnostic(
+    umbrella,
+    forward(
+        PureMath => [pure_math::error::AnalysisError, pure_math::error::MonteCarloError],
+        Math => [&'static str],
+    )
+)]
+pub enum EconomicsError {
+    /// Econometrics (`OLS`, `2SLS`, `GMM`, `DiD`, `ZIP`) error.
+    #[error("{0}")]
+    Econometrics(#[from] EconometricsError),
+    /// Time series (`VAR`, `SVAR`, `FEVD`, `ARCH`, `GARCH`) error.
+    #[error("{0}")]
+    TimeSeries(#[from] TimeSeriesError),
+    /// Macroeconomics (`DSGE`, `HANK`, `Aiyagari`) error.
+    #[error("{0}")]
+    Macroeconomics(#[from] MacroeconomicsError),
+    /// Social choice (voting, matching, Shapley) error.
+    #[error("{0}")]
+    SocialChoice(#[from] SocialChoiceError),
+    /// Game theory and mechanism design error.
+    #[error("{0}")]
+    GameTheory(#[from] GameTheoryError),
+    /// Foundational `#![no_std]` byte-arena workspace error.
+    #[error("{0}")]
+    Arena(#[from] ArenaError),
+    /// Foundational mathematical kernel error.
+    #[error("{0}")]
+    Math(#[from] MathError),
+    /// Foundational `math_commons` umbrella error.
+    #[error("{0}")]
+    MathCommons(#[from] MathCommonsError),
+    /// Linear algebra engine error.
+    #[error("{0}")]
+    Linalg(#[from] LinalgError),
+    /// Dynamic programming and optimization engine error.
+    #[error("{0}")]
+    Opt(#[from] OptError),
+    /// Differential equation engine error.
+    #[error("{0}")]
+    Diffeq(#[from] DiffeqError),
+    /// Kalman filter tracking error.
+    #[error("{0}")]
+    Kalman(#[from] KalmanError),
+    /// PDE engine error.
+    #[error("{0}")]
+    Pde(#[from] PdeError),
+    /// Upstream `pure_math` umbrella error.
+    #[error("{0}")]
+    PureMath(#[from] PureMathError),
 }

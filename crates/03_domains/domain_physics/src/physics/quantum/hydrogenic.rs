@@ -14,88 +14,58 @@ use pure_math::pure_math::special_functions::legendre::real_spherical_harmonic;
 use pure_math::pure_math::special_functions::polynomials::associated_laguerre;
 
 /// Typed domain errors returned by hydrogenic orbital and quantum state constructors.
-#[derive(thiserror::Error, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(thiserror::Error, Debug, Clone, Copy, PartialEq, Eq, math_diagnostics::Diagnostic)]
 pub enum QuantumError {
     /// Principal quantum number `n` lies outside the supported `min..=max` range.
     #[error("Principal quantum number n={n} must be in {min}..={max}")]
     InvalidPrincipalQuantumNumber {
         /// Rejected principal quantum number `n`.
+        #[diagnostic(record)]
         n: u32,
         /// Inclusive lower bound (`1`).
+        #[diagnostic(record)]
         min: u32,
         /// Inclusive upper bound (`6`).
+        #[diagnostic(record)]
         max: u32,
     },
     /// Azimuthal quantum number `l` violated `l < n`.
     #[error("Orbital quantum number l={l} must satisfy l < n={n}")]
     InvalidOrbitalQuantumNumber {
         /// Rejected azimuthal quantum number `l`.
+        #[diagnostic(record)]
         l: u32,
         /// Principal quantum number `n`.
+        #[diagnostic(record)]
         n: u32,
     },
     /// Magnetic quantum number `m` violated `|m| <= l`.
     #[error("Magnetic quantum number m={m} must satisfy |m| <= l={l}")]
     InvalidMagneticQuantumNumber {
         /// Rejected magnetic quantum number `m`.
+        #[diagnostic(record)]
         m: i32,
         /// Azimuthal quantum number `l`.
+        #[diagnostic(record)]
         l: u32,
     },
     /// Hilbert-space state, operator, or grid buffer dimensions were incompatible.
     #[error("Quantum dimension mismatch ({context}): expected {expected}, got {actual}")]
     DimensionMismatch {
         /// Static invariant context.
+        #[diagnostic(record)]
         context: &'static str,
         /// Expected dimension or length.
+        #[diagnostic(record)]
         expected: usize,
         /// Actual dimension or length.
+        #[diagnostic(record)]
         actual: usize,
     },
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
-}
-
-impl math_diagnostics::Diagnostic for QuantumError {
-    #[verified_engine::verified]
-    fn severity(&self) -> math_diagnostics::Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => math_diagnostics::Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn math_diagnostics::DiagnosticVisitor) {
-        match self {
-            Self::Math(math_err) => math_err.visit_fields(visitor),
-            Self::InvalidPrincipalQuantumNumber { n, min, max } => {
-                visitor.record_u32("n", *n);
-                visitor.record_u32("min", *min);
-                visitor.record_u32("max", *max);
-            }
-            Self::InvalidOrbitalQuantumNumber { l, n } => {
-                visitor.record_u32("l", *l);
-                visitor.record_u32("n", *n);
-            }
-            Self::InvalidMagneticQuantumNumber { m, l } => {
-                visitor.record_i32("m", *m);
-                visitor.record_u32("l", *l);
-            }
-            Self::DimensionMismatch {
-                context,
-                expected,
-                actual,
-            } => {
-                visitor.record_str("context", context);
-                visitor.record_usize("expected", *expected);
-                visitor.record_usize("actual", *actual);
-            }
-        }
-        visitor.record_str("error_type", "QuantumError");
-        visitor.record_display("description", self);
-    }
 }
 
 /// Validated hydrogenic orbital quantum numbers $(n, \ell, m)$ with $1 \le n \le 6$, $\ell < n$, $|m| \le \ell$.

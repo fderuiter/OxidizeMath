@@ -13,7 +13,7 @@ use math_rng::{OxidizeRng, RngScalar};
 use thiserror::Error;
 
 /// Errors returned by rough volatility Volterra kernels and Rough Bergomi pricers.
-#[derive(Debug, Clone, Copy, PartialEq, Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum RoughVolError {
     /// Hurst exponent must lie strictly in `(0.0, 0.5)` for rough volatility.
     #[error("Invalid Hurst exponent H: {value} (must be finite and in (0, 0.5))")]

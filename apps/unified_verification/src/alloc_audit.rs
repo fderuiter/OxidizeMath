@@ -15,7 +15,11 @@ use std::path::{Path, PathBuf};
 use syn::visit::{self, Visit};
 
 const MAX_MODULES_PER_CRATE: usize = 10_000;
-const SKIPPED_ALLOC_AUDIT_CRATES: &[&str] = &["egui_plot", "verified_engine_macros"];
+const SKIPPED_ALLOC_AUDIT_CRATES: &[&str] = &[
+    "egui_plot",
+    "math_diagnostics_derive",
+    "verified_engine_macros",
+];
 
 #[derive(Default)]
 struct TargetAllocatorScanner {

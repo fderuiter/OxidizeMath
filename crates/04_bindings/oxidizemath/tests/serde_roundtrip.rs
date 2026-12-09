@@ -125,16 +125,20 @@ fn facade_fit_poi_ast_and_errors_roundtrip_json() {
 #[test]
 fn facade_pure_math_and_external_reexports_roundtrip_json() {
     use oxidizemath::math_types::{Float, Integer, Rational};
-    use oxidizemath::nalgebra::Vector3;
     use oxidizemath::num_complex::Complex64;
     use oxidizemath::petgraph::graph::Graph;
     use oxidizemath::rand::distributions::Uniform;
 
-    let vec3 = Vector3::new(1.0_f64, -2.0, 3.5);
-    assert_eq!(
-        serde_json::from_str::<Vector3<f64>>(&serde_json::to_string(&vec3).unwrap()).unwrap(),
-        vec3
-    );
+    #[cfg(feature = "nalgebra")]
+    {
+        use oxidizemath::nalgebra::Vector3;
+
+        let vec3 = Vector3::new(1.0_f64, -2.0, 3.5);
+        assert_eq!(
+            serde_json::from_str::<Vector3<f64>>(&serde_json::to_string(&vec3).unwrap()).unwrap(),
+            vec3
+        );
+    }
 
     let z = Complex64::new(1.25, -0.75);
     assert_eq!(

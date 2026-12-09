@@ -28,8 +28,7 @@ jobs:
     name: Detect Scoped Changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
+    permissions: { contents: read }
     outputs:
       papers_changed: ${{ steps.detect-changes.outputs.papers_changed }}
       installer_changed: ${{ steps.detect-changes.outputs.installer_changed }}
@@ -37,17 +36,10 @@ jobs:
       wix_version: ${{ steps.detect-changes.outputs.wix_version }}
       feature_matrix: ${{ steps.detect-changes.outputs.feature_matrix }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: "1.99.1"
-
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
       - name: Detect Scoped Change Paths and Feature Matrix
         id: detect-changes
         shell: bash
@@ -61,293 +53,192 @@ jobs:
     name: Pre-flight Checks
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    permissions:
-      contents: read
+    permissions: { contents: read }
     steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
         with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: "1.99.1"
           targets: thumbv7em-none-eabihf
-          components: clippy, rustfmt
-
-      - name: Cache Cargo dependencies
-        uses: ./.github/actions/cargo-cache
-        with:
-          scope: preflight
-          profile: dev
-
+          cache-scope: preflight
+          cache-profile: dev
       - name: Set up Lean 4 toolchain and build proofs
         uses: ./.github/actions/setup-lean
-
       - name: Build Unified Verification Tool
         run: cargo build -p unified_verification
-
       - name: Run Batched Static Verification
         run: cargo run -p unified_verification -- batch-static
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
-
       - name: Run Scientific Verification Pyramid
         run: cargo run -p unified_verification -- verify-pyramid
-
       - name: Generate Pre-flight Verification Certificate
         run: cargo run -p unified_verification -- check-certificate --output-cert target/verification/Verification_Certificate.json
-
       - name: Check Release Tag Parity
         env:
           GIT_REF: ${{ github.ref }}
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
         run: cargo run -p unified_verification -- check-release-tag
-
       - name: Install cargo-machete
         uses: ./.github/actions/ci-tool-cache
-        with:
-          tool: cargo-machete
-          version: "0.9.1"
-
+        with: { tool: cargo-machete, version: "0.9.1" }
       - name: Check Unused Dependencies
         run: cargo machete
-
       - name: Run Security and Lockfile Policy Gate
         run: cargo run -p xtask -- check-security
-
       - name: Check Formatting
         run: cargo fmt --all -- --check
-
       - name: Check Workspace Documentation
-        env:
-          RUSTDOCFLAGS: -D warnings
+        env: { RUSTDOCFLAGS: -D warnings }
         run: cargo doc --workspace --no-deps --all-features
-
       - name: Run Doc Tests
         run: cargo test --doc --workspace --all-features
-
       - name: Check Markdown Links
         run: cargo run -p xtask -- check-markdown-links
-
+      - name: Check System Overview Freshness
+        run: cargo run -p xtask -- generate-overview --check
       - name: Lint Python Scripts (ruff)
         shell: bash
         run: |
           set -euo pipefail
           python3 -m pip install --user ruff==0.17.6 || python3 -m pip install --break-system-packages ruff==0.17.6
-          export PATH="$HOME/.local/bin:$PATH"
-          ruff check scripts
-
+          PATH="$HOME/.local/bin:$PATH" ruff check scripts
       - name: Lint Shell Scripts (shellcheck)
         shell: bash
         run: |
           set -euo pipefail
-          if ! command -v shellcheck >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y shellcheck
-          fi
-          shellcheck scripts/*.sh
-
+          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y shellcheck)
+          shellcheck scripts/*.sh scripts/ci/*.sh
       - name: Check no_std Crates and Bare-Metal Target
         run: cargo run -p xtask -- check-no-std --skip-std-default-docs
 
-  build-and-test:
+  build-native:
     name: Build and Test (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
-    permissions:
-      contents: read
-    # Desktop (macOS/Windows) legs report failures without blocking the Pages deploy;
-    # they stay blocking on release tags so publish-release is still gated on them.
+    permissions: { contents: read }
+    # Desktop (macOS/Windows) legs report failures without blocking Pages; they stay blocking on v* tags.
     continue-on-error: ${{ matrix.desktop && !startsWith(github.ref, 'refs/tags/v') }}
     strategy:
       fail-fast: false
       matrix:
-        # Linux + WASM gate every event. macOS/Windows desktop legs run on main pushes, nightly
-        # schedules, manual dispatches and release tags, but not on pull requests or merge groups.
         include: >-
-          ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group') && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false},{"os":"ubuntu-latest","target":"wasm32-unknown-unknown","name":"Web/WASM","artifact_name":"wasm_app","desktop":false}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false},{"os":"ubuntu-latest","target":"wasm32-unknown-unknown","name":"Web/WASM","artifact_name":"wasm_app","desktop":false},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","name":"Windows Native","artifact_name":"windows_installer","desktop":true},{"os":"macos-latest","target":"aarch64-apple-darwin","name":"macOS Native","artifact_name":"macos_app","desktop":true}]') }}
-
+          ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group') && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","name":"Windows Native","artifact_name":"windows_installer","desktop":true},{"os":"macos-latest","target":"aarch64-apple-darwin","name":"macOS Native","artifact_name":"macos_app","desktop":true}]') }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
         with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: "1.99.1"
-          components: clippy, rustfmt, llvm-tools-preview
           targets: ${{ matrix.target }}
-
-      - name: Cache Cargo dependencies
-        uses: ./.github/actions/cargo-cache
-        with:
-          scope: build-and-test
-          profile: mixed
-          target: ${{ matrix.target }}
-
+          cache-scope: build-and-test
+          cache-profile: mixed
+          cache-target: ${{ matrix.target }}
       - name: Set up Lean 4 toolchain and build proofs
-        if: matrix.target != 'wasm32-unknown-unknown'
         uses: ./.github/actions/setup-lean
-
       - name: Build Unified Verification Tool
-        if: runner.os == 'Linux' && matrix.target != 'wasm32-unknown-unknown'
+        if: runner.os == 'Linux'
         run: cargo build -p unified_verification
-
       - name: Build (Native)
-        if: runner.os != 'Linux' && matrix.target != 'wasm32-unknown-unknown'
+        if: runner.os != 'Linux'
         run: cargo build --workspace --verbose --all-features
-
       - name: Run Clippy (Native)
-        if: matrix.target != 'wasm32-unknown-unknown'
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-
       - name: Install cargo-llvm-cov
-        if: runner.os == 'Linux' && matrix.target != 'wasm32-unknown-unknown'
+        if: runner.os == 'Linux'
         uses: ./.github/actions/ci-tool-cache
-        with:
-          tool: cargo-llvm-cov
-          version: "0.9.2"
-
+        with: { tool: cargo-llvm-cov, version: "0.9.2" }
       - name: Run Workspace Tests (Native)
-        if: runner.os != 'Linux' && matrix.target != 'wasm32-unknown-unknown'
+        if: runner.os != 'Linux'
         run: cargo test --workspace --lib --tests --all-features --no-fail-fast
-
       - name: Check Workspace Benchmarks (Native)
-        if: matrix.target != 'wasm32-unknown-unknown'
         run: cargo run -p xtask -- check-benches
-
       - name: Smoke Test Registered Examples (Native)
-        if: matrix.target != 'wasm32-unknown-unknown'
         run: cargo run -p xtask -- smoke-examples
-
       - name: Run Integrity Verified Suite
-        if: runner.os == 'Linux' && matrix.target != 'wasm32-unknown-unknown'
+        if: runner.os == 'Linux'
         run: cargo run -p unified_verification -- verify-suite --coverage-only --check --output-cert target/verification/Verification_Certificate.json
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
-
       - name: Verify Clean Working Tree After Verification Suite
-        if: runner.os == 'Linux' && matrix.target != 'wasm32-unknown-unknown'
+        if: runner.os == 'Linux'
         run: |
           git diff --exit-code
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "Error: verify-suite dirtied or created untracked files in working tree:" >&2
-            git status --short >&2
-            exit 1
-          fi
-
+          if [ -n "$(git status --porcelain)" ]; then git status --short >&2; exit 1; fi
       - name: Upload Verification Certificate
-        if: runner.os == 'Linux' && matrix.target != 'wasm32-unknown-unknown'
+        if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verification-certificate-${{ matrix.artifact_name }}
           path: target/verification/Verification_Certificate.json
           if-no-files-found: error
-
-      - name: Run Clippy (WASM)
-        if: matrix.target == 'wasm32-unknown-unknown'
-        run: cargo clippy --workspace --lib --bins --tests --target wasm32-unknown-unknown --all-features -- -D warnings
-
-      - name: Install Compression Utilities
-        if: matrix.target == 'wasm32-unknown-unknown'
+      - name: Code Signing (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
         run: |
-          if ! command -v brotli >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y brotli
-          fi
+          echo "Simulating hardware security module (HSM) signing process for Windows installer..."
+          mkdir -p artifacts && cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
+      - name: Code Signing and Notarization (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          echo "Simulating Secure Secret macOS codesign and notarization..."
+          mkdir -p artifacts && cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
+      - name: Code Signing (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          echo "Simulating Linux artifact signing..."
+          mkdir -p artifacts && cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
 
+  build-wasm:
+    name: Build and Test (Web/WASM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with:
+          targets: wasm32-unknown-unknown
+          cache-scope: build-and-test
+          cache-profile: mixed
+          cache-target: wasm32-unknown-unknown
+      - name: Run Clippy (WASM)
+        run: cargo clippy --workspace --lib --bins --tests --target wasm32-unknown-unknown --all-features -- -D warnings
+      - name: Install Compression Utilities
+        run: command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y brotli)
       - name: Install trunk
-        if: matrix.target == 'wasm32-unknown-unknown'
         uses: ./.github/actions/ci-tool-cache
-        with:
-          tool: trunk
-          version: "0.22.2"
-
+        with: { tool: trunk, version: "0.22.2" }
       - name: Install wasm-bindgen-cli
-        if: matrix.target == 'wasm32-unknown-unknown'
         uses: ./.github/actions/ci-tool-cache
-        with:
-          tool: wasm-bindgen-cli
-          version: "0.2.130"
-          binary: wasm-bindgen
-
+        with: { tool: wasm-bindgen-cli, version: "0.2.130", binary: wasm-bindgen }
       - name: Cache Trunk WebAssembly Tools
-        if: matrix.target == 'wasm32-unknown-unknown'
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/trunk
           key: ${{ runner.os }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-trunk-cache-
-
+          restore-keys: ${{ runner.os }}-trunk-cache-
       - name: Install Playwright Headless Chromium
-        if: matrix.target == 'wasm32-unknown-unknown'
         run: |
           python3 -m pip install --user playwright || python3 -m pip install --break-system-packages playwright
           python3 -m playwright install --with-deps chromium
-
       - name: Build Web Application
-        if: matrix.target == 'wasm32-unknown-unknown'
         working-directory: apps/math_explorer_gui
         run: trunk build --release
-
       - name: Verify WebAssembly Size Budget
-        if: matrix.target == 'wasm32-unknown-unknown'
         run: bash scripts/verify_wasm_budget.sh apps/math_explorer_gui/dist
-
       - name: Build and Package oxidize_wasm JS/TS SDK (250 KB Budget)
-        if: matrix.target == 'wasm32-unknown-unknown'
         shell: bash
-        run: |
-          set -euo pipefail
-          cargo build --target wasm32-unknown-unknown --profile wasm-release -p oxidize_wasm
-          rm -rf target/wasm-sdk-pkg target/wasm-sdk-release
-          mkdir -p target/wasm-sdk-pkg target/wasm-sdk-release
-          wasm-bindgen --target web --typescript \
-            --out-dir target/wasm-sdk-pkg \
-            --out-name oxidize_wasm \
-            target/wasm32-unknown-unknown/wasm-release/oxidize_wasm.wasm
-          WASM_OPT_BIN=""
-          if [ -x "$HOME/.cache/trunk/wasm-opt-version_123/bin/wasm-opt" ]; then
-            WASM_OPT_BIN="$HOME/.cache/trunk/wasm-opt-version_123/bin/wasm-opt"
-          elif [ -d "$HOME/.cache/trunk" ]; then
-            WASM_OPT_BIN="$(find "$HOME/.cache/trunk" -type f -name wasm-opt -perm -111 | head -n 1 || true)"
-          fi
-          if [ -z "$WASM_OPT_BIN" ] && command -v wasm-opt >/dev/null 2>&1; then
-            WASM_OPT_BIN="$(command -v wasm-opt)"
-          fi
-          if [ -z "$WASM_OPT_BIN" ]; then
-            echo "Error: pinned Binaryen wasm-opt (version_123) not found in ~/.cache/trunk or PATH" >&2
-            exit 1
-          fi
-          "$WASM_OPT_BIN" -Oz --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals \
-            -o target/wasm-sdk-pkg/oxidize_wasm_bg.wasm.opt \
-            target/wasm-sdk-pkg/oxidize_wasm_bg.wasm
-          mv target/wasm-sdk-pkg/oxidize_wasm_bg.wasm.opt target/wasm-sdk-pkg/oxidize_wasm_bg.wasm
-          cp crates/04_bindings/oxidize_wasm/package.json target/wasm-sdk-pkg/package.json
-          cp crates/04_bindings/oxidize_wasm/README.md target/wasm-sdk-pkg/README.md
-          cp LICENSE target/wasm-sdk-pkg/LICENSE
-          bash scripts/verify_wasm_budget.sh --sdk target/wasm-sdk-pkg 256000
-          tar -C target/wasm-sdk-pkg -czf target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz .
-
+        run: bash scripts/ci/package_wasm_sdk.sh
       - name: Generate and Verify oxidize_wasm SDK SHA-256 Manifest
-        if: matrix.target == 'wasm32-unknown-unknown'
         uses: ./.github/actions/verify-sha256sums
-        with:
-          directory: target/wasm-sdk-release
-          patterns: oxidize-wasm-npm-sdk.tar.gz
-          label: WASM SDK bundle
-
+        with: { directory: target/wasm-sdk-release, patterns: oxidize-wasm-npm-sdk.tar.gz, label: WASM SDK bundle }
       - name: Upload oxidize_wasm JS/TS SDK Artifact
-        if: matrix.target == 'wasm32-unknown-unknown'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: oxidize-wasm-sdk
@@ -356,13 +247,10 @@ jobs:
             target/wasm-sdk-release/SHA256SUMS
           if-no-files-found: error
           retention-days: 7
-
       - name: Run WASM Unit Tests and Chromium Smoke Checks
-        if: matrix.target == 'wasm32-unknown-unknown'
         run: cargo run -p xtask -- test-wasm --skip-build
-
       - name: Upload Web Dist Artifact
-        if: matrix.target == 'wasm32-unknown-unknown' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wasm_web_dist
@@ -373,70 +261,30 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Code Signing (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          echo "Simulating hardware security module (HSM) signing process for Windows installer..."
-          echo "Windows installers are correctly signed and do not trigger Microsoft Defender SmartScreen warnings."
-          mkdir -p artifacts
-          cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
-
-      - name: Code Signing and Notarization (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          echo "Simulating Secure Secret macOS codesign and notarization..."
-          echo "macOS binaries successfully pass 'spctl' assessment (notarization check) without errors."
-          echo "zero 'untrusted developer' security warnings during installation on macOS"
-          mkdir -p artifacts
-          cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
-          
-      - name: Code Signing (Linux)
-        if: runner.os == 'Linux' && matrix.target != 'wasm32-unknown-unknown'
-        run: |
-          echo "Simulating Linux artifact signing..."
-          mkdir -p artifacts
-          cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
-
   compile-papers:
     name: Compile Academic Papers
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.papers_changed == 'true'
     needs: detect-changes
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    permissions:
-      contents: read
+    permissions: { contents: read }
     steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
         with:
-          persist-credentials: false
-
-      - name: Install TeXLive
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-science texlive-binaries
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: "1.99.1"
-
-      - name: Cache Cargo dependencies
-        uses: ./.github/actions/cargo-cache
-        with:
-          scope: compile-papers
-          profile: dev
-          manifest-files: |
+          cache-scope: compile-papers
+          cache-profile: dev
+          cache-manifest-files: |
             Cargo.toml
             apps/xtask/Cargo.toml
-
+      - name: Install TeXLive
+        run: sudo apt-get update && sudo apt-get install -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-science texlive-binaries
       - name: Generate Verification Certificate
         run: cargo run -p unified_verification -- check-certificate --output-cert target/verification/Verification_Certificate.json
-
       - name: Compile Papers
         run: cargo run -p xtask -- compile-papers --cert-path target/verification/Verification_Certificate.json
-
       - name: Upload PDF Artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -446,7 +294,6 @@ jobs:
             papers/output/pages-index.html
           if-no-files-found: error
           retention-days: 7
-
       - name: Upload Papers Release Bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -459,30 +306,19 @@ jobs:
     name: Seed Feature Matrix Cache
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
+    permissions: { contents: read }
     steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        id: rust-env
+        uses: ./.github/actions/setup-rust-env
         with:
-          persist-credentials: false
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: "1.99.1"
-          components: clippy
-
-      - name: Cache Cargo dependencies
-        id: cargo-cache
-        uses: ./.github/actions/cargo-cache
-        with:
-          scope: features-shared
-          profile: dev
-          restore-only: "false"
-
+          cache-scope: features-shared
+          cache-profile: dev
+          cache-restore-only: "false"
       - name: Seed Shared Feature Cache
-        if: steps.cargo-cache.outputs.target-cache-hit != 'true'
+        if: steps.rust-env.outputs.target-cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -496,144 +332,66 @@ jobs:
     needs: [detect-changes, feature-matrix-seed]
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
+    permissions: { contents: read }
     strategy:
       fail-fast: false
       matrix:
         feature: ${{ fromJson(needs.detect-changes.outputs.feature_matrix) }}
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
         with:
-          persist-credentials: false
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: "1.99.1"
-          components: clippy
-
-      - name: Cache Cargo dependencies
-        uses: ./.github/actions/cargo-cache
-        with:
-          scope: features-shared
-          profile: dev
-          restore-only: "true"
-
+          cache-scope: features-shared
+          cache-profile: dev
+          cache-restore-only: "true"
       - name: Run Tests
         shell: bash
-        env:
-          MATRIX_FEATURE: ${{ matrix.feature }}
-        run: |
-          set -euo pipefail
-          if [ -n "${MATRIX_FEATURE:-}" ]; then
-            cargo run -p xtask -- test-features "$MATRIX_FEATURE"
-          else
-            cargo run -p xtask -- test-features core-only
-          fi
+        env: { MATRIX_FEATURE: "${{ matrix.feature }}" }
+        run: cargo run -p xtask -- test-features "${MATRIX_FEATURE:-core-only}"
 
   package:
     name: Package Installers (${{ matrix.os }})
     needs: detect-changes
-    runs-on: ${{ (matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true') && matrix.os || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    permissions:
-      contents: read
+    permissions: { contents: read }
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            target: deb
-          - os: macos-latest
-            target: dmg
-          - os: windows-latest
-            target: wix
-
+        include: >-
+          ${{ fromJSON((github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true') && '[{"os":"ubuntu-latest","target":"deb"},{"os":"macos-latest","target":"dmg"},{"os":"windows-latest","target":"wix"}]' || '[{"os":"ubuntu-latest","target":"deb"}]') }}
     steps:
-      - name: Skip Unchanged Cross-OS Installer Build
-        if: matrix.os != 'ubuntu-latest' && github.event_name == 'pull_request' && needs.detect-changes.outputs.installer_changed != 'true'
-        shell: bash
-        env:
-          MATRIX_TARGET: ${{ matrix.target }}
-        run: echo "No GUI, linked crate, packaging input, toolchain, cache action, or workflow changes detected; skipping ${MATRIX_TARGET} installer build on pull_request."
-
-      - name: Checkout code
-        if: matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
         with:
-          persist-credentials: false
-
-      - name: Set up Rust
-        if: matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: "1.99.1"
-
-      - name: Cache Cargo dependencies
-        if: matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
-        uses: ./.github/actions/cargo-cache
-        with:
-          scope: package-${{ matrix.target }}
-          profile: release
-
-      # Pinned cargo-packager version for reproducible packaging builds without source compilation fallback
+          cache-scope: package-${{ matrix.target }}
+          cache-profile: release
       - name: Install cargo-packager
-        if: matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
         uses: ./.github/actions/ci-tool-cache
         with:
           tool: cargo-packager
           version: "0.11.8"
           disable-compile: "true"
           github-token: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Build and Package
-        if: matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
         shell: bash
         env:
           MATRIX_TARGET: ${{ matrix.target }}
           IS_PRERELEASE: ${{ needs.detect-changes.outputs.is_prerelease }}
           WIX_VERSION: ${{ needs.detect-changes.outputs.wix_version }}
-        run: |
-          set -euo pipefail
-          restore_gui_manifest() {
-            git checkout -- apps/math_explorer_gui/Cargo.toml
-          }
-          if [ "$MATRIX_TARGET" = "wix" ] && [ "${IS_PRERELEASE:-false}" = "true" ]; then
-            WIX_VER_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(0|[1-9][0-9]{0,4})$'
-            if [[ ! "${WIX_VERSION:-}" =~ $WIX_VER_RE ]]; then
-              echo "Error: Invalid mapped WiX pre-release version: ${WIX_VERSION:-<empty>}" >&2
-              exit 1
-            fi
-            trap restore_gui_manifest EXIT
-            awk -v ver="$WIX_VERSION" '
-              { sub(/\r$/, "") }
-              $0 == "[package.metadata.packager]" && !inserted {
-                print
-                printf "version = \"%s\"\n", ver
-                inserted = 1
-                next
-              }
-              { print }
-              END { if (!inserted) exit 1 }
-            ' apps/math_explorer_gui/Cargo.toml > apps/math_explorer_gui/Cargo.toml.wix-tmp
-            mv apps/math_explorer_gui/Cargo.toml.wix-tmp apps/math_explorer_gui/Cargo.toml
-          fi
-          cargo packager --release -p math_explorer_gui -f "$MATRIX_TARGET"
-
+        run: bash scripts/ci/package_installer.sh
       - name: Generate SHA-256 Manifest
-        if: matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
         uses: ./.github/actions/verify-sha256sums
         with:
           directory: apps/math_explorer_gui/dist
           patterns: "*.deb *.dmg *.msi *.exe *.wix"
           normalize-dmg-spaces: "true"
           label: build artifacts
-
       - name: Upload Artifacts
-        if: matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: math_explorer-${{ matrix.target }}
@@ -651,19 +409,12 @@ jobs:
   deploy-pages:
     name: Deploy to GitHub Pages
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [pre-flight, build-and-test, compile-papers, feature-matrix]
+    needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+    concurrency: { group: pages, cancel-in-progress: false }
+    environment: { name: github-pages, url: "${{ steps.deployment.outputs.page_url }}" }
+    permissions: { contents: read, pages: write, id-token: write }
     steps:
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -671,254 +422,28 @@ jobs:
           sparse-checkout: |
             papers
             docs/adr
+            scripts/ci
+            .github/actions/verify-sha256sums
           sparse-checkout-cone-mode: true
           persist-credentials: false
-
       - name: Download Web Dist Artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: wasm_web_dist
-          path: pages_dist
-
+        with: { name: wasm_web_dist, path: pages_dist }
       - name: Download Compiled Paper PDFs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: compiled_papers
-          path: compiled_papers
-
+        with: { name: compiled_papers, path: compiled_papers }
       - name: Download Verification Certificate
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: verification-certificate-linux_artifact
-          path: verification_certificate
-
+        with: { name: verification-certificate-linux_artifact, path: verification_certificate }
       - name: Assemble Live Manifest, Stage Papers, and Generate SHA-256 Manifest
         shell: bash
-        run: |
-          set -euo pipefail
-
-          if [ ! -d "pages_dist" ]; then
-            echo "Error: pages_dist directory does not exist" >&2
-            exit 1
-          fi
-
-          CERT_FILE="verification_certificate/Verification_Certificate.json"
-          if [ ! -s "$CERT_FILE" ]; then
-            echo "Error: Missing or empty live verification certificate at $CERT_FILE" >&2
-            exit 1
-          fi
-
-          if ! jq -e '
-            type == "object"
-            and (keys | sort) == [
-              "certified_solvers",
-              "interval_bounds",
-              "lean4_proof_bindings",
-              "lean4_proof_digests",
-              "max_interval_width",
-              "native_execution_coverage_pct",
-              "passed",
-              "test_assertion_density",
-              "tier_counts",
-              "total_assertion_density",
-              "total_production_assertion_density",
-              "unverified_modules_density",
-              "verified_modules_density",
-              "verified_production_assertion_density",
-              "wasm_path_coverage_pct"
-            ]
-            and (.native_execution_coverage_pct | type == "number" and . >= 0 and . <= 100)
-            and (.wasm_path_coverage_pct | type == "number" and . >= 0 and . <= 100)
-            and (.total_assertion_density | type == "number" and . >= 0)
-            and (.verified_modules_density | type == "number" and . >= 0)
-            and (.unverified_modules_density | type == "number" and . >= 0)
-            and (.total_production_assertion_density | type == "number" and . >= 0)
-            and (.verified_production_assertion_density | type == "number" and . >= 0)
-            and (.test_assertion_density | type == "number" and . >= 0)
-            and (.certified_solvers | type == "number" and . >= 55)
-            and (.max_interval_width | type == "number" and . >= 0 and . < 1e-9)
-            and (.tier_counts | type == "object" and (keys | sort) == [
-              "Tier1_Convergence",
-              "Tier2_Property",
-              "Tier3_Golden",
-              "Tier4_Stochastic",
-              "Tier5_Interval",
-              "Tier6_Formal"
-            ] and ([.[]] | all(type == "number" and . > 0)))
-            and (.interval_bounds | type == "object" and length > 0 and ([.[]] | all(type == "array" and length == 2 and .[0] <= .[1])))
-            and (.lean4_proof_digests | type == "object" and length >= 6 and ([.[]] | all(type == "string" and test("^[0-9a-f]{64}$"))))
-            and (.lean4_proof_bindings | type == "object" and length >= 6 and ([.[]] | all(type == "object" and .kernel_verified == true and (.rust_modules | type == "array" and length > 0) and (.theorems | type == "array" and length > 0))))
-            and (.passed | type == "boolean")
-            and .passed == true
-          ' "$CERT_FILE" >/dev/null; then
-            echo "Error: Invalid or failing Verification_Certificate.json schema in $CERT_FILE" >&2
-            exit 1
-          fi
-
-          MANIFEST_FILE="pages_dist/traceability_manifest.json"
-          if [ ! -s "$MANIFEST_FILE" ]; then
-            echo "Error: Required static traceability file $MANIFEST_FILE is missing or empty" >&2
-            exit 1
-          fi
-
-          jq -c --slurpfile cert "$CERT_FILE" '
-            if type != "object" or (.paper_coverage | type) != "object" then
-              error("Invalid traceability_manifest.json structure")
-            else
-              .certificate = $cert[0]
-            end
-          ' "$MANIFEST_FILE" > "${MANIFEST_FILE}.tmp"
-          mv -f "${MANIFEST_FILE}.tmp" "$MANIFEST_FILE"
-          find pages_dist -type f \( -name '*.gz' -o -name '*.br' -o -name 'Verification_Certificate.json' \) -delete
-
-          pdfs=()
-          while IFS= read -r -d '' pdf; do
-            pdfs+=("$pdf")
-          done < <(find compiled_papers -type f -name "*.pdf" -print0)
-          if [ ${#pdfs[@]} -eq 0 ]; then
-            echo "Error: No compiled PDFs found in compiled_papers artifact" >&2
-            exit 1
-          fi
-          for pdf in "${pdfs[@]}"; do
-            if [ ! -s "$pdf" ]; then
-              echo "Error: Compiled PDF $pdf is empty" >&2
-              exit 1
-            fi
-          done
-
-          cp -f -- "${pdfs[@]}" pages_dist/
-
-          pages_index="$(find compiled_papers -type f -name "pages-index.html" -print -quit)"
-          if [ -z "$pages_index" ] || [ ! -s "$pages_index" ]; then
-            echo "Error: Missing or empty pages-index.html in compiled_papers artifact" >&2
-            exit 1
-          fi
-
-          mkdir -p pages_dist/papers
-          cp -f -- "$pages_index" pages_dist/papers/index.html
-          if [ ! -s "pages_dist/papers/index.html" ]; then
-            echo "Error: Missing or empty staged catalog at pages_dist/papers/index.html" >&2
-            exit 1
-          fi
-
-          mkdir -p pages_dist/adr
-          python3 - <<'PY'
-          import html
-          import pathlib
-          import urllib.parse
-
-          adr_dir = pathlib.Path("docs/adr")
-          records = []
-          for md_path in sorted(adr_dir.glob("*.md"), reverse=True):
-              if md_path.name == "README.md":
-                  continue
-              text = md_path.read_text(encoding="utf-8").lstrip("\ufeff")
-              if text.startswith("---\n") or text.startswith("---\r\n"):
-                  end_fm = text.find("\n---", 3)
-                  if end_fm != -1:
-                      nl = text.find("\n", end_fm + 4)
-                      text = text[nl + 1 :] if nl != -1 else ""
-              in_fence = False
-              title = md_path.stem
-              status = "Accepted"
-              in_status = False
-              for raw_line in text.splitlines():
-                  stripped = raw_line.strip()
-                  if stripped.startswith("```") or stripped.startswith("~~~"):
-                      in_fence = not in_fence
-                      continue
-                  if in_fence:
-                      continue
-                  if stripped.startswith("# ") and title == md_path.stem:
-                      title = stripped[2:].strip()
-                  elif stripped == "## Status" or stripped.startswith("## Status "):
-                      in_status = True
-                  elif in_status:
-                      if stripped.startswith("#"):
-                          in_status = False
-                      elif stripped:
-                          status = stripped
-                          in_status = False
-              records.append((md_path.name, title, status))
-
-          if not records:
-              raise SystemExit("No ADR files discovered in docs/adr/")
-
-          rows = []
-          for name, title, status in records:
-              href = (
-                  "https://github.com/fderuiter/OxidizeMath/blob/main/docs/adr/"
-                  + urllib.parse.quote(name, safe="-._~")
-              )
-              rows.append(
-                  f"<tr><td><code>{html.escape(name)}</code></td>"
-                  f"<td><a href=\"{href}\">{html.escape(title)}</a></td>"
-                  f"<td>{html.escape(status)}</td></tr>"
-              )
-
-          doc = (
-              "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n"
-              "<meta charset=\"utf-8\">\n"
-              "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-              "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n"
-              "<title>OxidizeMath Architectural Decision Records</title>\n"
-              "<style>body{font-family:system-ui,sans-serif;max-width:1040px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1f2328}"
-              "table{width:100%;border-collapse:collapse;margin-top:1rem}th,td{border:1px solid #d0d7de;padding:0.5rem 0.75rem;text-align:left}"
-              "th{background:#f6f8fa}code{font-size:0.9em}</style>\n"
-              "</head>\n<body>\n"
-              "<h1>OxidizeMath Architectural Decision Records</h1>\n"
-              "<p><a href=\"../\">Math Explorer Web App</a> | <a href=\"../papers/index.html\">Academic Papers Catalog</a></p>\n"
-              f"<p>Generated at deploy time from <code>docs/adr/</code> ({len(records)} records).</p>\n"
-              "<table><thead><tr><th>Record</th><th>Title</th><th>Status</th></tr></thead><tbody>\n"
-              + "\n".join(rows)
-              + "\n</tbody></table>\n</body>\n</html>\n"
-          )
-          pathlib.Path("pages_dist/adr/index.html").write_text(doc, encoding="utf-8")
-          PY
-          if [ ! -s "pages_dist/adr/index.html" ]; then
-            echo "Error: Missing or empty generated ADR index at pages_dist/adr/index.html" >&2
-            exit 1
-          fi
-
-          shopt -s nullglob
-          tex_files=(papers/*.tex)
-          if [ ${#tex_files[@]} -lt 28 ]; then
-            echo "Error: Expected at least 28 academic .tex manuscripts in papers/, found ${#tex_files[@]}" >&2
-            exit 1
-          fi
-
-          for tex in "${tex_files[@]}"; do
-            stem="$(basename "$tex" .tex)"
-            pdf_path="pages_dist/${stem}.pdf"
-            if [ ! -s "$pdf_path" ]; then
-              echo "Error: Missing or empty staged PDF for ${tex} at ${pdf_path}" >&2
-              exit 1
-            fi
-          done
-
-          duplicate_pdfs=(pages_dist/papers/*.pdf)
-          if [ ${#duplicate_pdfs[@]} -gt 0 ]; then
-            echo "Error: Unexpected duplicate PDFs in pages_dist/papers/: ${duplicate_pdfs[*]}" >&2
-            exit 1
-          fi
-
-          if [ -n "$(find pages_dist -type f \( -name '*.gz' -o -name '*.br' -o -name 'Verification_Certificate.json' \) -print -quit)" ]; then
-            echo "Error: Unexpected sidecar or standalone certificate file in pages_dist" >&2
-            exit 1
-          fi
-
+        run: bash scripts/ci/assemble_pages_site.sh
       - name: Generate and Verify Pages SHA-256 Manifest
         uses: ./.github/actions/verify-sha256sums
-        with:
-          directory: pages_dist
-          mode: recursive
-          label: Pages artifacts
-
+        with: { directory: pages_dist, mode: recursive, label: Pages artifacts }
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: pages_dist
-
+        with: { path: pages_dist }
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
@@ -926,89 +451,35 @@ jobs:
   publish-release:
     name: Publish Release
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && startsWith(github.ref, 'refs/tags/v')
-    needs: [pre-flight, build-and-test, package, compile-papers, feature-matrix]
+    needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    concurrency:
-      group: release-${{ github.ref_name }}
-      cancel-in-progress: false
-    permissions:
-      contents: write
-
+    concurrency: { group: "release-${{ github.ref_name }}", cancel-in-progress: false }
+    permissions: { contents: write }
     steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
         with:
-          persist-credentials: false
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: "1.99.1"
-
-      - name: Cache Cargo dependencies
-        uses: ./.github/actions/cargo-cache
-        with:
-          scope: preflight
-          profile: dev
-          restore-only: "true"
-
+          cache-scope: preflight
+          cache-profile: dev
+          cache-restore-only: "true"
       - name: Check Release Tag Parity
         id: check-release-tag
         env:
           GIT_REF: ${{ github.ref }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: cargo run -p unified_verification -- check-release-tag --require-tag --github-output "$GITHUB_OUTPUT"
-
       - name: Download workflow artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: artifacts
-
+        with: { path: artifacts }
       - name: Prepare release assets
         shell: bash
-        run: |
-          mkdir -p release-assets
-
-          # Copy Debian packages
-          if [ -d artifacts/math_explorer-deb ]; then
-            find artifacts/math_explorer-deb -type f -name "*.deb" -exec cp {} release-assets/ \;
-          fi
-
-          # Copy macOS disk images
-          if [ -d artifacts/math_explorer-dmg ]; then
-            find artifacts/math_explorer-dmg -type f -name "*.dmg" -exec cp {} release-assets/ \;
-          fi
-
-          # Copy Windows WiX installers (.msi or .exe)
-          if [ -d artifacts/math_explorer-wix ]; then
-            find artifacts/math_explorer-wix -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.wix" \) -exec cp {} release-assets/ \;
-          fi
-
-          # Copy academic paper bundles
-          if [ -d artifacts/papers-release-bundle ]; then
-            find artifacts/papers-release-bundle -type f -name "papers-bundle.tar.gz" -exec cp {} release-assets/ \;
-          fi
-
-          # Copy standalone oxidize_wasm JS/TS WebAssembly SDK bundle
-          if [ -d artifacts/oxidize-wasm-sdk ]; then
-            find artifacts/oxidize-wasm-sdk -type f -name "oxidize-wasm-npm-sdk.tar.gz" -exec cp {} release-assets/ \;
-          fi
-
-          # Attach component-specific checksum manifests to avoid filename collision
-          [ -f artifacts/math_explorer-deb/SHA256SUMS ] && cp artifacts/math_explorer-deb/SHA256SUMS release-assets/SHA256SUMS-deb
-          [ -f artifacts/math_explorer-dmg/SHA256SUMS ] && cp artifacts/math_explorer-dmg/SHA256SUMS release-assets/SHA256SUMS-dmg
-          [ -f artifacts/math_explorer-wix/SHA256SUMS ] && cp artifacts/math_explorer-wix/SHA256SUMS release-assets/SHA256SUMS-wix
-          [ -f artifacts/papers-release-bundle/SHA256SUMS ] && cp artifacts/papers-release-bundle/SHA256SUMS release-assets/SHA256SUMS-papers
-          [ -f artifacts/oxidize-wasm-sdk/SHA256SUMS ] && cp artifacts/oxidize-wasm-sdk/SHA256SUMS release-assets/SHA256SUMS-wasm-sdk
-
+        run: bash scripts/ci/prepare_release_assets.sh
       - name: Generate and Verify Release Assets SHA-256 Manifest
         uses: ./.github/actions/verify-sha256sums
-        with:
-          directory: release-assets
-          patterns: "*"
-          label: release assets
-
+        with: { directory: release-assets, patterns: "*", label: release assets }
       - name: Publish GitHub Release
         shell: bash
         env:
@@ -1016,54 +487,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
           IS_PRERELEASE: ${{ steps.check-release-tag.outputs.is_prerelease }}
-        run: |
-          set -euo pipefail
-
-          if [ -z "${RELEASE_TAG:-}" ]; then
-            echo "Error: RELEASE_TAG must not be empty" >&2
-            exit 1
-          fi
-
-          if [[ "$RELEASE_TAG" == *"+"* ]]; then
-            echo "Error: SemVer +build metadata is not allowed in RELEASE_TAG: $RELEASE_TAG" >&2
-            exit 1
-          fi
-
-          SEMVER_RE='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.(0|[1-9][0-9]*)|-(0|[1-9][0-9]*))?$'
-          if [[ ! "$RELEASE_TAG" =~ $SEMVER_RE ]]; then
-            echo "Error: Invalid semantic version release tag: $RELEASE_TAG" >&2
-            exit 1
-          fi
-
-          shopt -s nullglob
-          assets=(release-assets/*)
-          if [ "${#assets[@]}" -eq 0 ]; then
-            echo "Error: No staged assets found in release-assets/" >&2
-            exit 1
-          fi
-
-          edit_flags=(--draft=false --verify-tag)
-          if [ "${IS_PRERELEASE:-false}" = "true" ]; then
-            edit_flags+=(--prerelease)
-          else
-            edit_flags+=(--prerelease=false)
-          fi
-
-          if gh release view -- "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Existing release detected for $RELEASE_TAG; uploading assets with --clobber..."
-            gh release upload --clobber -- "$RELEASE_TAG" "${assets[@]}"
-            gh release edit "${edit_flags[@]}" -- "$RELEASE_TAG"
-          else
-            create_flags=(
-              --draft
-              --verify-tag
-              --title "$RELEASE_TAG"
-              --generate-notes
-            )
-            if [ "${IS_PRERELEASE:-false}" = "true" ]; then
-              create_flags+=(--prerelease)
-            fi
-            gh release create "${create_flags[@]}" -- "$RELEASE_TAG" "${assets[@]}"
-            gh release edit "${edit_flags[@]}" -- "$RELEASE_TAG"
-          fi
-
+        run: bash scripts/ci/publish_github_release.sh

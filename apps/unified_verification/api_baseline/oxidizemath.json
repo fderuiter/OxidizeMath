@@ -15,9 +15,6 @@
   ],
   "oxidizemath:src/error.rs": [
     {
-      "signature": "pub enum Error"
-    },
-    {
       "signature": "pub type Result < T , E = Error > = std :: result :: Result < T , E >"
     },
     {

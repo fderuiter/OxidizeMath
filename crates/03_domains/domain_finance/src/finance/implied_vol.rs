@@ -8,7 +8,7 @@ use pure_math::pure_math::analysis::roots::{Brent, RootFinder};
 use thiserror::Error;
 
 /// Errors returned during implied volatility inversion.
-#[derive(Debug, Clone, Copy, PartialEq, Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum ImpliedVolError {
     /// Underlying Black-Scholes contract parameters failed validation.
     #[error(transparent)]
