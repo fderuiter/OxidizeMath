@@ -34,7 +34,7 @@ fn make_shadow_kb_event(kind: &str, key: &str, ctrl: bool, shift: bool, composin
         .unchecked_into()
 }
 
-async fn start_shadow_runner() -> (WebRunner, HtmlCanvasElement, ShadowRoot) {
+pub(super) async fn start_shadow_runner() -> (WebRunner, HtmlCanvasElement, ShadowRoot) {
     let doc = web_sys::window()
         .and_then(|w| w.document())
         .expect("document");
@@ -66,7 +66,7 @@ async fn start_shadow_runner() -> (WebRunner, HtmlCanvasElement, ShadowRoot) {
     (runner, canvas, shadow)
 }
 
-fn mount_focusable_roles(runner: &WebRunner, roles: &[Role]) {
+pub(super) fn mount_focusable_roles(runner: &WebRunner, roles: &[Role]) {
     let root_id = NodeId(1);
     let child_ids: Vec<NodeId> = (0..roles.len()).map(|i| NodeId((i + 2) as u64)).collect();
     let mut root = Node::new(Role::Window);
@@ -91,12 +91,12 @@ fn mount_focusable_roles(runner: &WebRunner, roles: &[Role]) {
     core.input.raw.events.clear();
 }
 
-fn drain_runner_events(runner: &WebRunner) -> Vec<egui::Event> {
+pub(super) fn drain_runner_events(runner: &WebRunner) -> Vec<egui::Event> {
     let mut guard = runner.core.borrow_mut();
     std::mem::take(&mut guard.as_mut().expect("RunnerCore").input.raw.events)
 }
 
-fn cleanup_shadow_runner(runner: WebRunner, canvas: HtmlCanvasElement) {
+pub(super) fn cleanup_shadow_runner(runner: WebRunner, canvas: HtmlCanvasElement) {
     runner.destroy();
     if let Some(host) = web_sys::window()
         .and_then(|w| w.document())
@@ -107,11 +107,11 @@ fn cleanup_shadow_runner(runner: WebRunner, canvas: HtmlCanvasElement) {
     canvas.remove();
 }
 
-fn attr(shadow: &ShadowRoot, id: u64, name: &str) -> Option<String> {
+pub(super) fn attr(shadow: &ShadowRoot, id: u64, name: &str) -> Option<String> {
     shadow_node(shadow, id).get_attribute(name)
 }
 
-fn shadow_node(shadow: &ShadowRoot, id: u64) -> Element {
+pub(super) fn shadow_node(shadow: &ShadowRoot, id: u64) -> Element {
     shadow
         .query_selector(&format!("[data-accesskit-id='{id}']"))
         .ok()
@@ -119,7 +119,7 @@ fn shadow_node(shadow: &ShadowRoot, id: u64) -> Element {
         .expect("projected shadow node")
 }
 
-fn dispatch_key(el: &Element, key: &str, ctrl: bool, shift: bool) -> Event {
+pub(super) fn dispatch_key(el: &Element, key: &str, ctrl: bool, shift: bool) -> Event {
     let ev = make_shadow_kb_event("keydown", key, ctrl, shift, false);
     let _ = el.dispatch_event(&ev).expect("dispatch keydown");
     ev
@@ -139,7 +139,8 @@ fn has_key_press(events: &[egui::Event], expected: egui::Key, ctrl: bool, shift:
     })
 }
 
-fn setup_canvas_and_adapter() -> (web_sys::Document, HtmlCanvasElement, ShadowDomA11yAdapter) {
+pub(super) fn setup_canvas_and_adapter(
+) -> (web_sys::Document, HtmlCanvasElement, ShadowDomA11yAdapter) {
     let doc = web_sys::window()
         .and_then(|w| w.document())
         .expect("document");

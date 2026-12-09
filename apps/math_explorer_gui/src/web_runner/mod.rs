@@ -7,7 +7,10 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod a11y_dom;
+mod a11y_dom_attrs;
 mod a11y_dom_events;
+#[cfg(all(test, target_arch = "wasm32"))]
+mod a11y_dom_ime_aria_wasm_tests;
 #[cfg(all(test, target_arch = "wasm32"))]
 mod a11y_dom_wasm_tests;
 mod events;
