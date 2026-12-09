@@ -403,6 +403,7 @@ inventory::submit! {
         tags: &["linear_programming", "simplex", "duality", "shadow_prices"],
         legacy_aliases: &[],
         module_tokens: &["pure_math"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(LpSimplexTool::default()),
     }

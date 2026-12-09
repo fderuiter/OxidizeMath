@@ -367,6 +367,7 @@ inventory::submit! {
         tags: &["radar", "mimo", "music", "kalman", "radiotherapy"],
         legacy_aliases: &[],
         module_tokens: &["mmwave_radiotherapy_setup"],
+        paper_tokens: &["mmwave_radiotherapy_setup"],
         default_priority: 1,
         build: || Box::new(RadarGatingTool::default()),
     }

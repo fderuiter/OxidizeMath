@@ -117,6 +117,7 @@ static META_A: ToolMetadata = ToolMetadata {
     tags: &["mock_a"],
     legacy_aliases: &[],
     module_tokens: &[],
+    paper_tokens: &[],
     default_priority: 1,
     build: build_mock_tool_a,
 };
@@ -128,6 +129,7 @@ static META_B: ToolMetadata = ToolMetadata {
     tags: &["mock_b"],
     legacy_aliases: &[],
     module_tokens: &[],
+    paper_tokens: &[],
     default_priority: 1,
     build: build_mock_tool_b,
 };

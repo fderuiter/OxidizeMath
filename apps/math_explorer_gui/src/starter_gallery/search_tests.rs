@@ -50,6 +50,7 @@ static SYNTHETIC_TOOL_WITHOUT_PRESET: ToolMetadata = ToolMetadata {
     tags: &["synthetic", "fallback"],
     legacy_aliases: &[],
     module_tokens: &[],
+    paper_tokens: &[],
     default_priority: 1,
     build: build_dummy_tool,
 };

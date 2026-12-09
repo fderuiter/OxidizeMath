@@ -70,6 +70,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &[],
         module_tokens: &["clinical_trials"],
+        paper_tokens: &[],
         order: 31,
         build: || Box::new(ClinicalTrialsTab::default()),
     }

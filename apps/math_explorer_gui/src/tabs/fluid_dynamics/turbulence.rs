@@ -360,6 +360,7 @@ inventory::submit! {
         tags: &["reynolds", "laminar", "boundary layer", "pipe flow", "viscosity"],
         legacy_aliases: &[],
         module_tokens: &["generative_turbulence"],
+        paper_tokens: &["generative_turbulence"],
         default_priority: 1,
         build: || Box::new(TurbulenceTool::default()),
     }

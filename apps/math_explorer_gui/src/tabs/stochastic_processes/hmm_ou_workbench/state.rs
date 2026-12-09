@@ -127,6 +127,7 @@ inventory::submit! {
         tags: &["hmm", "viterbi", "baum-welch", "ornstein-uhlenbeck", "sde", "calibration"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(HmmOuWorkbenchTool::default()),
     }

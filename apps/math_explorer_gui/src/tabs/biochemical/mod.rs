@@ -71,6 +71,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Biology,
         legacy_aliases: &[],
         module_tokens: &["biochemical", "biology", "computational_biology"],
+        paper_tokens: &[],
         order: 43,
         build: || Box::new(BiochemicalTab::default()),
     }

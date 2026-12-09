@@ -363,6 +363,7 @@ inventory::submit! {
         tags: &["wardrop", "braess", "congestion", "force-directed", "routing"],
         legacy_aliases: &[],
         module_tokens: &["dijkstra"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(GraphEditorTool::default()),
     }

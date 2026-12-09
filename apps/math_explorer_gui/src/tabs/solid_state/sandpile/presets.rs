@@ -186,6 +186,7 @@ inventory::submit! {
         tags: &["sandpile", "self-organized-criticality", "abelian-group", "fractals", "avalanches"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(AbelianSandpileStudio::default()),
     }

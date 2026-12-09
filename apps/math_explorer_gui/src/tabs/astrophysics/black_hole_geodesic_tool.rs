@@ -409,6 +409,7 @@ inventory::submit! {
         tags: &["astrophysics", "black-hole", "general-relativity", "geodesics", "lensing"],
         legacy_aliases: &[],
         module_tokens: &["general_relativity_geodesics", "general_relativity"],
+        paper_tokens: &["general_relativity_geodesics"],
         default_priority: 1,
         build: || Box::new(BlackHoleGeodesicWorkbench::default()),
     }

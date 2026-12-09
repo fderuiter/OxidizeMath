@@ -328,6 +328,7 @@ inventory::submit! {
         ],
         legacy_aliases: &[],
         module_tokens: &["computational_biology", "biology"],
+        paper_tokens: &["computational_biology"],
         default_priority: 1,
         build: || Box::new(NeuralNetworkVizTool::default()),
     }

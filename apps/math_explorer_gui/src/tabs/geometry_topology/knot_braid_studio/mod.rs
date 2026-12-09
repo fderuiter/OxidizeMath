@@ -361,6 +361,7 @@ inventory::submit! {
         tags: &["knot", "braid", "topology", "jones", "alexander"],
         legacy_aliases: &[],
         module_tokens: &["knot_braid_topology", "knot_theory"],
+        paper_tokens: &["knot_braid_topology"],
         default_priority: 1,
         build: || Box::new(KnotBraidStudioTool::default()),
     }

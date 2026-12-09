@@ -261,6 +261,7 @@ inventory::submit! {
         tags: &["arbitrage", "dutching", "middle", "hedge", "sports"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(MarketExecutionTool::default()),
     }

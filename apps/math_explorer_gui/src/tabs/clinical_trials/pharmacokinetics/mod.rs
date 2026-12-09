@@ -423,6 +423,7 @@ inventory::submit! {
         tags: &["adme", "pharmacokinetics", "bateman", "dosing", "enantiomer"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 0,
         build: || Box::new(PharmacokineticsTool::default()),
     }

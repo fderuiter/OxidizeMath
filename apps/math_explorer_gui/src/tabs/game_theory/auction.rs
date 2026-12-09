@@ -440,6 +440,7 @@ inventory::submit! {
         tags: &["auction", "mechanism design", "myerson", "bayes nash", "reserve price", "vickrey"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(MyersonAuctionTool::default()),
     }

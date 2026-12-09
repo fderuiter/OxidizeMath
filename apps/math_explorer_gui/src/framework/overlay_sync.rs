@@ -15,8 +15,10 @@ pub struct ToolMetadata {
     pub tags: &'static [&'static str],
     /// Historical tool IDs or display names accepted when restoring legacy URLs and `.mws` files.
     pub legacy_aliases: &'static [&'static str],
-    /// Explicit `traceability.toml` module tokens linking this tool to papers and maturity tiers.
+    /// Explicit `traceability.toml` module tokens linking this tool to maturity tiers and legacy `.tex` fallbacks.
     pub module_tokens: &'static [&'static str],
+    /// Explicit `traceability.toml` paper tokens mapping this tool to `.tex` papers for the Theory Context Portal.
+    pub paper_tokens: &'static [&'static str],
     /// Primary sort priority within the parent tab (`0` = default initial tool, `1` = standard).
     pub default_priority: u8,
     /// Zero-argument constructor creating a default instance of the tool.

@@ -438,6 +438,7 @@ inventory::submit! {
         tags: &["freesurfer", "mri", "cortex", "mrf", "glm"],
         legacy_aliases: &[],
         module_tokens: &["freesurfer"],
+        paper_tokens: &["freesurfer"],
         default_priority: 1,
         build: || Box::new(CorticalMorphometryTool::default()),
     }

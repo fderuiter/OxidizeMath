@@ -133,6 +133,8 @@ mod state_guard_tests;
 pub mod state_hash;
 pub mod story_hud;
 pub(crate) mod theory_links;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod theory_links_coverage_tests;
 #[cfg(test)]
 mod theory_links_tests;
 mod theory_portal;

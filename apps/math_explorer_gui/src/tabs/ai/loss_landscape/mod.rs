@@ -492,6 +492,7 @@ inventory::submit! {
         tags: &["hamiltonian", "langevin", "optimization", "3d"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 0,
         build: || Box::new(LossLandscapeTool::default()),
     }

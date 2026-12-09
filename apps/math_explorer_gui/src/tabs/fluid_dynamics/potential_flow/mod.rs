@@ -486,6 +486,7 @@ inventory::submit! {
         tags: &["laplace", "irrotational", "incompressible", "streamlines", "vortex"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(PotentialFlowTool::default()),
     }

@@ -81,8 +81,10 @@ pub struct TabDescriptor {
     pub academic_domain: crate::app::AcademicDomain,
     /// Historical URL or workspace domain aliases resolving to this canonical tab `id`.
     pub legacy_aliases: &'static [&'static str],
-    /// Traceability module tokens linking this tab to `traceability.toml` papers and maturity tiers.
+    /// Traceability module tokens linking this tab to `traceability.toml` maturity tiers and legacy `.tex` fallbacks.
     pub module_tokens: &'static [&'static str],
+    /// Explicit `traceability.toml` paper tokens mapping this tab to `.tex` papers for the Theory Context Portal.
+    pub paper_tokens: &'static [&'static str],
     /// Primary navigation bar sort priority (lower numbers appear first; default `100`).
     pub order: i32,
     /// Constructor returning a boxed default instance of the tab.
@@ -175,6 +177,7 @@ pub fn instantiate_tab(index: usize) -> Option<Box<dyn ExplorerTab>> {
 ///         academic_domain: crate::app::AcademicDomain::Physics,
 ///         legacy_aliases: &[],
 ///         module_tokens: &["domain_physics"],
+///         paper_tokens: &[],
 ///         order: 100,
 ///         build: || Box::new(MyDomainTab::default()),
 ///     }
@@ -404,4 +407,4 @@ pub trait ExplorerTab {
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
-mod tests;
+pub(crate) mod tests;

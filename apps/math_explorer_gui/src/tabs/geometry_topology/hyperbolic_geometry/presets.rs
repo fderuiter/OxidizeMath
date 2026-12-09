@@ -10,6 +10,7 @@ inventory::submit! {
         tags: &["hyperbolic", "poincare disk", "mobius", "tiling", "billiards"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(HyperbolicGeometryTool::default()),
     }

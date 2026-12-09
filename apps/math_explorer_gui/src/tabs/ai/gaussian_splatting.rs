@@ -415,6 +415,7 @@ inventory::submit! {
         tags: &["ai", "graphics", "3d"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &["gaussian_splatting"],
         default_priority: 1,
         build: || Box::new(GaussianSplattingTool::default()),
     }

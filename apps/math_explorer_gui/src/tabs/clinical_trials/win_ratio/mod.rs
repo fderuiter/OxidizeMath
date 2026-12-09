@@ -377,6 +377,7 @@ inventory::submit! {
         ],
         legacy_aliases: &[],
         module_tokens: &["win_ratio"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(WinRatioStressTesterTool::default()),
     }

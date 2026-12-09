@@ -60,6 +60,7 @@ inventory::submit! {
         ],
         legacy_aliases: &[],
         module_tokens: &["pharmacokinetics"],
+        paper_tokens: &["pharmacokinetics"],
         default_priority: 1,
         build: || Box::new(PharmacokineticRegimenTool::default()),
     }

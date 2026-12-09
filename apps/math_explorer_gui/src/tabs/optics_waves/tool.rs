@@ -467,6 +467,7 @@ inventory::submit! {
         ],
         legacy_aliases: &[],
         module_tokens: &["geometric_optics_and_caustics", "optics"],
+        paper_tokens: &["geometric_optics_and_caustics"],
         default_priority: 1,
         build: || Box::new(OpticsWaveTool::default()),
     }

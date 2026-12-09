@@ -166,6 +166,7 @@ inventory::submit! {
         tags: &["markov", "hmm", "viterbi", "baum-welch", "ctmc", "reliability", "epv"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(MarkovSequenceWorkbenchTool::default()),
     }

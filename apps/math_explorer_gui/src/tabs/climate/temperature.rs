@@ -161,6 +161,7 @@ inventory::submit! {
         tags: &["gistemp", "global warming", "radiative forcing", "climatology", "anomaly", "climate"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(TemperatureAnomaliesTool::default()),
     }

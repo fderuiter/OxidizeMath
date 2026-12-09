@@ -219,6 +219,7 @@ inventory::submit! {
         tags: &["kelly", "copula", "var", "cvar", "black-scholes", "greeks", "ornstein-uhlenbeck"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(PortfolioCopulaWorkbenchTool::default()),
     }

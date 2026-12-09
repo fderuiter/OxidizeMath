@@ -110,6 +110,12 @@ pub(crate) fn tab_module_tokens(slug: &str) -> &'static [&'static str] {
     tab_descriptor_by_slug(slug).map_or(&[], |desc| desc.module_tokens)
 }
 
+/// Returns the static `traceability.toml` paper tokens registered on the tab for `slug`.
+#[must_use]
+pub(crate) fn tab_paper_tokens(slug: &str) -> &'static [&'static str] {
+    tab_descriptor_by_slug(slug).map_or(&[], |desc| desc.paper_tokens)
+}
+
 /// Looks up a registered [`ToolMetadata`] descriptor by canonical `ToolMetadata::id`.
 #[must_use]
 pub(crate) fn tool_descriptor_by_id(tool_id: &str) -> Option<&'static ToolMetadata> {

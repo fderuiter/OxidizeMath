@@ -142,6 +142,7 @@ inventory::submit! {
         tags: &["ctmc", "gillespie", "poisson", "thinning", "queueing", "erlang"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(CtmcQueueWorkbenchTool::default()),
     }

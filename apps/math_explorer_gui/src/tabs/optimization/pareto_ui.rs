@@ -247,6 +247,7 @@ inventory::submit! {
         tags: &["pareto", "multi_objective", "epsilon_constraint", "scalarization"],
         legacy_aliases: &[],
         module_tokens: &["pure_math"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(ParetoWorkbenchTool::default()),
     }

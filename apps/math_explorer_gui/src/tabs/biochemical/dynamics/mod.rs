@@ -413,6 +413,7 @@ inventory::submit! {
         ],
         legacy_aliases: &[],
         module_tokens: &["computational_biology", "biology"],
+        paper_tokens: &[],
         default_priority: 0,
         build: || Box::new(BiochemicalDynamicsTool::default()),
     }

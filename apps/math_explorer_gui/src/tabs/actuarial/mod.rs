@@ -67,6 +67,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &["actuarial_science"],
         module_tokens: &["actuarial"],
+        paper_tokens: &[],
         order: 30,
         build: || Box::new(ActuarialTab::default()),
     }
@@ -195,6 +196,7 @@ inventory::submit! {
         tags: &["actuarial", "mortality", "thiele", "panjer", "ruin", "chain-ladder", "gpd", "copula"],
         legacy_aliases: &[],
         module_tokens: &["actuarial"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(ActuarialWorkbenchTool::default()),
     }
@@ -210,7 +212,7 @@ impl scientific_metadata::theory::TheoryDescribable for ActuarialWorkbenchTool {
     }
 
     fn theory_citation(&self) -> String {
-        "Dickson, Hardy & Waters (2020) Actuarial Mathematics for Life Contingent Risks; Mack (1993); Panjer (1981); McNeil, Frey & Embrechts (2015)".into()
+        "Dickson, Hardy & Waters (2020) Actuarial Mathematics for Life Contingent Risks; Mack (1993, https://doi.org/10.2143/AST.23.2.2005092); Panjer (1981); McNeil, Frey & Embrechts (2015)".into()
     }
 
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {

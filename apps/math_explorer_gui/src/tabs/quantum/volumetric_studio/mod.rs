@@ -488,6 +488,7 @@ inventory::submit! {
         ],
         legacy_aliases: &[],
         module_tokens: &["isosurface_extraction", "gaussian_splatting"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(VolumetricFieldStudioTool::default()),
     }
@@ -495,6 +496,5 @@ inventory::submit! {
 
 #[cfg(test)]
 mod tests;
-
 #[cfg(all(test, target_arch = "wasm32"))]
 mod wasm_tests;

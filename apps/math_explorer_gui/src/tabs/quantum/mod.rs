@@ -68,6 +68,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Physics,
         legacy_aliases: &[],
         module_tokens: &["quantum"],
+        paper_tokens: &[],
         order: 10,
         build: || Box::new(QuantumTab::default()),
     }

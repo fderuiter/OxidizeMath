@@ -375,6 +375,7 @@ inventory::submit! {
         tags: &["astrophysics", "relativistic-jets", "synchrotron", "doppler-beaming", "gamma-ray"],
         legacy_aliases: &[],
         module_tokens: &["general_relativity_geodesics", "general_relativity"],
+        paper_tokens: &["general_relativity_geodesics"],
         default_priority: 1,
         build: || Box::new(RelativisticJetBeamingLab::default()),
     }

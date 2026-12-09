@@ -76,34 +76,54 @@ pub(crate) fn domain_module_tokens(domain: &str) -> Vec<String> {
     tokens
 }
 
+pub(crate) fn tool_paper_tokens(tool_id: &str) -> Vec<String> {
+    crate::tab_metadata::tool_descriptor_by_id(tool_id).map_or_else(Vec::new, |meta| {
+        meta.paper_tokens.iter().map(|s| (*s).to_string()).collect()
+    })
+}
+
+pub(crate) fn domain_paper_tokens(domain: &str) -> Vec<String> {
+    crate::tab_metadata::tab_paper_tokens(domain)
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect()
+}
+
+fn match_tex_papers(
+    paper_coverage: &std::collections::HashMap<String, Vec<String>>,
+    tokens: &[String],
+) -> Vec<String> {
+    if tokens.is_empty() {
+        return Vec::new();
+    }
+    let mut matched: Vec<String> = paper_coverage
+        .iter()
+        .filter(|(paper_name, modules)| {
+            !paper_name.starts_with("spec:")
+                && !paper_name.starts_with("registry:")
+                && modules
+                    .iter()
+                    .any(|m| tokens.iter().any(|t| m.eq_ignore_ascii_case(t)))
+        })
+        .map(|(paper_name, _)| paper_name.clone())
+        .collect();
+    matched.sort();
+    matched
+}
+
 /// Resolves hosted PDF and `.tex` links for `(tool_id, domain)` against `traceability_manifest.json`.
 pub(crate) fn resolve_portal_paper_links(tool_id: &str, domain: &str) -> Vec<ResolvedPaperLink> {
     let Ok(report) = embedded_traceability_report() else {
         return Vec::new();
     };
-    let tool_tokens = tool_module_tokens(tool_id);
-    let domain_tokens = domain_module_tokens(domain);
-    let mut primary = Vec::new();
-    let mut secondary = Vec::new();
-
-    for (paper_name, modules) in &report.paper_coverage {
-        if paper_name.starts_with("spec:") || paper_name.starts_with("registry:") {
-            continue;
-        }
-        let matches_tool = modules
-            .iter()
-            .any(|m| tool_tokens.iter().any(|t| m.eq_ignore_ascii_case(t)));
-        let matches_domain = modules
-            .iter()
-            .any(|m| domain_tokens.iter().any(|d| m.eq_ignore_ascii_case(d)));
-        if matches_tool {
-            primary.push(paper_name.clone());
-        } else if matches_domain {
-            secondary.push(paper_name.clone());
-        }
+    let mut primary = match_tex_papers(&report.paper_coverage, &tool_paper_tokens(tool_id));
+    if primary.is_empty() {
+        primary = match_tex_papers(&report.paper_coverage, &tool_module_tokens(tool_id));
     }
-    primary.sort();
-    secondary.sort();
+    let mut secondary = match_tex_papers(&report.paper_coverage, &domain_paper_tokens(domain));
+    if secondary.is_empty() {
+        secondary = match_tex_papers(&report.paper_coverage, &domain_module_tokens(domain));
+    }
 
     let mut seen = BTreeSet::new();
     primary

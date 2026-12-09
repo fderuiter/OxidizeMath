@@ -305,6 +305,7 @@ inventory::submit! {
         tags: &["ekf", "kalman", "grpo", "q-learning", "control", "lorenz", "seir", "pharmacokinetics"],
         legacy_aliases: &[],
         module_tokens: &["grpo"],
+        paper_tokens: &["grpo"],
         default_priority: 1,
         build: || Box::new(ClosedLoopControlTool::default()),
     }

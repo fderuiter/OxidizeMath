@@ -210,6 +210,7 @@ inventory::submit! {
         tags: &["glicko2", "ratings", "swiss", "tournament", "bayesian"],
         legacy_aliases: &[],
         module_tokens: &[],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(Glicko2TournamentTool::default()),
     }

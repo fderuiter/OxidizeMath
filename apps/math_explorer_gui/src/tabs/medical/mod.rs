@@ -65,6 +65,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::Physics,
         legacy_aliases: &[],
         module_tokens: &["medical"],
+        paper_tokens: &[],
         order: 15,
         build: || Box::new(MedicalTab::default()),
     }

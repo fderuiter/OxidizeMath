@@ -411,6 +411,7 @@ inventory::submit! {
         tags: &["morphogenesis", "laplace-beltrami", "turing", "buckling", "3d"],
         legacy_aliases: &[],
         module_tokens: &["computational_biology", "pure_math"],
+        paper_tokens: &["computational_biology"],
         default_priority: 1,
         build: || Box::new(SurfaceMorphogenesisTool::default()),
     }

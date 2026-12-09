@@ -389,6 +389,7 @@ inventory::submit! {
         tags: &["lorenz", "attractor", "chaos", "butterfly", "lyapunov"],
         legacy_aliases: &[],
         module_tokens: &["chaos_theory", "chaos"],
+        paper_tokens: &["chaos_theory"],
         default_priority: 1,
         build: || Box::new(AttractorPlotter::default()),
     }

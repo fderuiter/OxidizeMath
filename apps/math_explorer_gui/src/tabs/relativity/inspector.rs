@@ -465,6 +465,7 @@ inventory::submit! {
         tags: &["tensor", "christoffel", "curvature", "connection"],
         legacy_aliases: &[],
         module_tokens: &["general_relativity_geodesics", "general_relativity"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(ChristoffelInspectorTool::default()),
     }

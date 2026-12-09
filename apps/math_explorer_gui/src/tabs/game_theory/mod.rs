@@ -62,6 +62,7 @@ inventory::submit! {
         academic_domain: crate::app::AcademicDomain::AppliedMath,
         legacy_aliases: &[],
         module_tokens: &["game_theory"],
+        paper_tokens: &[],
         order: 30,
         build: || Box::new(GameTheoryTab::default()),
     }
