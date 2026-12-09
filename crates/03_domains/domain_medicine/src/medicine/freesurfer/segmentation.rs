@@ -34,9 +34,9 @@ impl TissueClass {
             return 0.0;
         }
         let sigma = self.std_dev.max(1e-6);
-        let z = (intensity - self.mean) / sigma;
-        let norm = 1.0 / (TAU.sqrt() * sigma);
-        norm * (-0.5 * z * z).exp()
+        engine_prob::Normal::new(self.mean, sigma)
+            .map(|n| engine_prob::ContinuousDistribution::pdf(&n, intensity))
+            .unwrap_or(0.0)
     }
 }
 

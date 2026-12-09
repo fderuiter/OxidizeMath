@@ -6,9 +6,9 @@
 
 use super::core::OuParams;
 use super::solver::TimeStep;
+use math_commons::math_kernel::types::sample_standard_normal;
 use oxidize_core::rng::OxidizeRng;
 use rand::Rng;
-use rand_distr::{Distribution, Normal};
 
 /// Exact discrete-time Gaussian transition solver for the scalar Ornstein-Uhlenbeck SDE
 /// $dX_t = \theta(\mu - X_t)\,dt + \sigma\,dW_t$, advancing
@@ -28,7 +28,6 @@ use rand_distr::{Distribution, Normal};
 pub struct ExactOuSolver {
     params: OuParams,
     dt: TimeStep,
-    normal: Normal<f64>,
     decay: f64,
     std_step: f64,
 }
@@ -40,10 +39,6 @@ impl ExactOuSolver {
         params: OuParams,
         dt: TimeStep,
     ) -> core::result::Result<Self, math_commons::error::MathError> {
-        let normal =
-            Normal::new(0.0, 1.0).map_err(|_| math_commons::error::MathError::NumericalError {
-                reason: "Standard normal distribution initialization failed",
-            })?;
         let theta = params.theta.value();
         let dt_val = dt.value();
         let decay = (-theta * dt_val).exp();
@@ -52,7 +47,6 @@ impl ExactOuSolver {
         Ok(Self {
             params,
             dt,
-            normal,
             decay,
             std_step,
         })
@@ -94,7 +88,7 @@ impl ExactOuSolver {
     pub fn step<R: Rng>(&self, x_current: f64, rng: &mut R) -> f64 {
         let mu = self.params.mu.value();
         let mean_next = mu + (x_current - mu) * self.decay;
-        mean_next + self.std_step * self.normal.sample(rng)
+        mean_next + self.std_step * sample_standard_normal::<f64, R>(rng)
     }
 
     /// Fills `out` (`[X_0, X_1, ..., X_{n-1}]`) in-place using `OxidizeRng` with **zero heap allocations**.

@@ -19,6 +19,7 @@ The [Canonical Mathematical Specifications](math_specs/README.md) document gover
 - **[`engine_linalg`](math_specs/engine_linalg.md)**
 - **[`engine_diffeq`](math_specs/engine_diffeq.md)**
 - **[`engine_pde`](math_specs/engine_pde.md)**
+- **[`engine_prob`](math_specs/engine_prob.md)**
 - **[`engine_spectral`](math_specs/engine_spectral.md)**
 - **[`engine_symbolic`](math_specs/engine_symbolic.md)**
 - **[`pure_math`](math_specs/pure_math.md)**

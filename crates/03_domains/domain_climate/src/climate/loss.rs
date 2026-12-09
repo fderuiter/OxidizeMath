@@ -128,14 +128,12 @@ pub fn try_earth_movers_distance_with_workspace<
             workspace.col2.push(z2[(r, i)]);
         }
 
-        workspace.col1.sort_unstable_by(|a, b| a.total_cmp(b));
-        workspace.col2.sort_unstable_by(|a, b| a.total_cmp(b));
-
-        let mut emd_i = 0.0_f32;
-        for (&a, &b) in workspace.col1.iter().zip(workspace.col2.iter()) {
-            emd_i += (a - b).abs();
-        }
-        total_emd += emd_i / nrows as f32;
+        let emd_i = engine_prob::ot::wasserstein_1d_f32_inplace(
+            &mut workspace.col1,
+            &mut workspace.col2,
+        )
+        .unwrap_or(0.0);
+        total_emd += emd_i;
     }
 
     Ok(total_emd / ncols as f32)

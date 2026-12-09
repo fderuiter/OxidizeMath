@@ -13,6 +13,8 @@ macro_rules! with_core_error_variants {
                 Kalman(KalmanError),
                 /// Partial differential equation and SPDE engine error.
                 Pde(PdeError),
+                /// Foundational `#![no_std]` probability, Bayesian inference, MCMC, and optimal transport engine error.
+                Prob(ProbError),
                 /// Foundational `#![no_std]` spectral and wavelet transform engine error.
                 Spectral(SpectralError),
                 /// AST evaluation error.

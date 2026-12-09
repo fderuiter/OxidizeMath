@@ -173,3 +173,41 @@ fn test_legacy_nalgebra_allowlist_still_bans_rustfft_and_statrs() {
             .any(|v| v.contains("scientific_verification") && v.contains("directly on `statrs`"))
     );
 }
+
+#[test]
+fn test_rejects_rand_distr_in_pure_and_domain_crates() {
+    let tmp = TempTestDir::new("dag_gate_bans_rand_distr");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/01_pure/pure_math",
+            "crates/03_domains/domain_finance",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/01_pure/pure_math",
+        "pure_math",
+        "01_pure",
+        "[dependencies]\nrand_distr = \"0.4\"",
+    );
+    write_crate(
+        &tmp,
+        "crates/03_domains/domain_finance",
+        "domain_finance",
+        "03_domains",
+        "[dependencies]\nrand_distr = \"0.4\"",
+    );
+
+    let violations = collect_dag_violations(&tmp);
+    assert_eq!(violations.len(), 2, "Got: {violations:?}");
+    for crate_name in ["pure_math", "domain_finance"] {
+        assert!(
+            violations
+                .iter()
+                .any(|v| v.contains(crate_name) && v.contains("directly on `rand_distr`")),
+            "Missing rand_distr violation for `{crate_name}` in {violations:?}"
+        );
+    }
+}
+

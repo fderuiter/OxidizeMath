@@ -103,6 +103,7 @@ oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability" }
 math_explorer = { path = "../../crates/04_bindings/math_explorer", optional = true }
 engine_linalg = { path = "../../crates/02_engines/engine_linalg", features = ["std", "nalgebra"] }
 engine_opt = { path = "../../crates/02_engines/engine_opt" }
+engine_prob = { path = "../../crates/02_engines/engine_prob", features = ["std", "serde"] }
 engine_symbolic = { path = "../../crates/02_engines/engine_symbolic", features = ["std"] }
 math_commons = { path = "../../crates/01_pure/math_commons" }
 scientific_metadata = { path = "../../crates/00_foundation/scientific_metadata" }

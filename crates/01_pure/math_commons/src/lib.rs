@@ -26,6 +26,8 @@ pub mod quadrature;
 pub mod registry;
 /// Contiguous and strided 2D `(x, y)` series traits for zero-allocation numerical kernels.
 pub mod series;
+/// `#![no_std]` Gamma, Beta, Digamma, error, and regularized incomplete Gamma/Beta special functions.
+pub mod special_functions;
 /// Zero-allocation `#![no_std]` Markov SCC, Householder QR stationary, and OU calibration kernels.
 pub mod stochastic;
 /// Shared `#![no_std]` discrete spectral transform traits and error diagnostics.

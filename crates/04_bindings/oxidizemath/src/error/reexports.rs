@@ -5,6 +5,7 @@ pub use engine_diffeq::{DiffeqError, KalmanError};
 pub use engine_linalg::LinalgError;
 pub use engine_opt::error::{FitError, OptError};
 pub use engine_pde::PdeError;
+pub use engine_prob::ProbError;
 pub use engine_spectral::SpectralError;
 pub use engine_symbolic::SymbolicError;
 pub use math_commons::error::{

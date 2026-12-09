@@ -1,0 +1,66 @@
+[package]
+name = "engine_prob"
+version.workspace = true
+edition = "2024"
+description = "Zero-allocation #![no_std] probability distributions, conjugate Bayesian inference, MCMC/NUTS/ADVI solvers, and optimal transport"
+license = "MIT OR Apache-2.0"
+
+[package.metadata.oxidize]
+tier = "02_engines"
+release_role = "release"
+facade_role = "engine"
+traceability = true
+math_contract = true
+maturity = "Validated"
+wasm_target = true
+theory_verified = false
+security_required = false
+
+[features]
+default = []
+alloc = [
+    "math_memory/alloc",
+    "math_rng/alloc",
+    "math_scalars/alloc",
+    "math_commons/alloc",
+    "engine_symbolic?/alloc",
+    "serde?/alloc",
+]
+serde = [
+    "dep:serde",
+    "math_diagnostics/serde",
+    "math_memory/serde",
+    "math_rng/serde",
+    "math_scalars/serde",
+    "math_commons/serde",
+    "engine_symbolic?/serde",
+]
+std = [
+    "alloc",
+    "math_diagnostics/std",
+    "math_memory/std",
+    "math_rng/std",
+    "math_scalars/std",
+    "math_commons/std",
+    "engine_symbolic?/std",
+    "serde?/std",
+]
+symbolic = ["dep:engine_symbolic"]
+
+[dependencies]
+engine_symbolic = { path = "../engine_symbolic", default-features = false, optional = true }
+libm = { workspace = true }
+math_commons = { path = "../../01_pure/math_commons", default-features = false }
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false }
+math_memory = { path = "../../00_foundation/math_memory", default-features = false }
+math_rng = { path = "../../00_foundation/math_rng", default-features = false }
+math_scalars = { path = "../../00_foundation/math_scalars", default-features = false }
+rand_core = { workspace = true }
+serde = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+verified_engine = { path = "../../00_foundation/verified_engine" }
+
+[lints]
+workspace = true
