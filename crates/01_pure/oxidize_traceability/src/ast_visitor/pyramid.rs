@@ -6,7 +6,7 @@ use super::maturity::inspect_theory_verification_macro;
 use super::vacuous::{find_stochastic_zero_init_line, span_line};
 
 /// Structured `Tier6_Formal` proof and theorem binding extracted from `formal_proof_verification!`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FormalProofMacroBinding {
     /// Registered `traceability.toml` module key (`module = "..."`).
     pub module: String,

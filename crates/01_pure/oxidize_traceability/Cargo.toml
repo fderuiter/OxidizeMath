@@ -17,7 +17,7 @@ security_required = false
 
 [features]
 default = []
-ast-analysis = ["dep:futures", "dep:proc-macro2", "dep:syn", "dep:toml"]
+ast-analysis = ["dep:futures", "dep:proc-macro2", "dep:serde_json", "dep:syn", "dep:toml"]
 
 [[bin]]
 name = "traceability_cli"
@@ -29,6 +29,7 @@ futures = { workspace = true, optional = true }
 proc-macro2 = { workspace = true, optional = true }
 scientific_metadata = { path = "../../00_foundation/scientific_metadata" }
 serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true, optional = true }
 syn = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }
 workspace_manifest = { path = "../../00_foundation/workspace_manifest" }

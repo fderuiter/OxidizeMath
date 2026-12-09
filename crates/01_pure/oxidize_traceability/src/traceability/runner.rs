@@ -458,8 +458,8 @@ pub fn run_workspace_traceability_with_cache(
     Ok(!failed)
 }
 
-/// Executes full workspace traceability verification in-process with a fresh [`AstCache`].
+/// Executes full workspace traceability verification in-process with a disk-backed [`AstCache`].
 pub fn run_workspace_traceability(auto_fix: bool) -> Result<bool, std::io::Error> {
-    let mut cache = AstCache::new();
+    let mut cache = AstCache::with_workspace_disk_cache();
     run_workspace_traceability_with_cache(auto_fix, &mut cache)
 }

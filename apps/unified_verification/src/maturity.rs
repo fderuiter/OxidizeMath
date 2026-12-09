@@ -83,7 +83,7 @@ pub fn check_maturity_with_cache(cache: &mut AstCache) -> bool {
 /// Standalone CLI entrypoint for `unified_verification check-maturity`.
 pub fn check_maturity(args: &[String]) -> bool {
     let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
-    let mut cache = AstCache::new();
+    let mut cache = AstCache::with_workspace_disk_cache();
     let mut custom_registry: Option<MaturityRegistry> = None;
     let mut idx = 0;
     while idx < args.len() {

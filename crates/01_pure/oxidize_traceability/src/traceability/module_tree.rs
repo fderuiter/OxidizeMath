@@ -168,6 +168,7 @@ impl<V: crate::vfs::VirtualFileSystem> super::TraceabilityEngine<V> {
         opt_out_rules: &[super::debt_floors::OptOutAllowRule],
         cache: &mut super::AstCache,
     ) -> Result<(), std::io::Error> {
+        cache.ensure_disk_cache_loaded();
         while !wave.is_empty() {
             if !pending.is_empty() {
                 cache.summarize_sources_batch(std::mem::take(&mut pending));
@@ -219,6 +220,7 @@ impl<V: crate::vfs::VirtualFileSystem> super::TraceabilityEngine<V> {
             wave = next_wave;
             pending = next_pending;
         }
+        cache.flush_disk_cache();
         Ok(())
     }
 
