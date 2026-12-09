@@ -374,3 +374,80 @@ fn test_render_turbulence_and_shortcuts_modal_png() {
         );
     });
 }
+
+#[cfg(feature = "biology")]
+#[test]
+fn test_morphogenesis_reduced_motion_gates_initial_start() {
+    use crate::async_sim::SimWorkerState;
+    use crate::framework::InteractiveTool;
+
+    let reduced_ctx = egui::Context::default();
+    theme::publish_input_and_motion_preferences(&reduced_ctx, true, MotionPreference::Reduced);
+    let mut reduced_tool = crate::tabs::morphogenesis::MorphogenesisTool::default();
+    assert!(reduced_tool.pending_initial_start);
+    assert_eq!(reduced_tool.worker.state(), SimWorkerState::Ready);
+    let _ = reduced_ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| reduced_tool.show_inside(ui));
+    });
+    assert!(!reduced_tool.pending_initial_start);
+    assert_eq!(reduced_tool.worker.state(), SimWorkerState::Ready);
+
+    let full_ctx = egui::Context::default();
+    theme::publish_input_and_motion_preferences(&full_ctx, true, MotionPreference::Full);
+    let mut full_tool = crate::tabs::morphogenesis::MorphogenesisTool::default();
+    let _ = full_ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| full_tool.show_inside(ui));
+    });
+    assert!(!full_tool.pending_initial_start);
+    assert_eq!(full_tool.worker.state(), SimWorkerState::Running);
+}
+
+#[cfg(feature = "physics")]
+#[test]
+fn test_optics_wave_reduced_motion_gates_initial_start() {
+    use crate::async_sim::SimWorkerState;
+    use crate::framework::InteractiveTool;
+
+    let reduced_ctx = egui::Context::default();
+    theme::publish_input_and_motion_preferences(&reduced_ctx, true, MotionPreference::Reduced);
+    let mut reduced_tool = crate::tabs::optics_waves::OpticsWaveTool::default();
+    assert!(reduced_tool.pending_initial_start);
+    assert_eq!(reduced_tool.worker.state(), SimWorkerState::Ready);
+    let _ = reduced_ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| reduced_tool.show_inside(ui));
+    });
+    assert!(!reduced_tool.pending_initial_start);
+    assert_eq!(reduced_tool.worker.state(), SimWorkerState::Ready);
+
+    let full_ctx = egui::Context::default();
+    theme::publish_input_and_motion_preferences(&full_ctx, true, MotionPreference::Full);
+    let mut full_tool = crate::tabs::optics_waves::OpticsWaveTool::default();
+    let _ = full_ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| full_tool.show_inside(ui));
+    });
+    assert!(!full_tool.pending_initial_start);
+    assert_eq!(full_tool.worker.state(), SimWorkerState::Running);
+}
+
+#[cfg(feature = "physics")]
+#[test]
+fn test_turbulence_tool_pauses_on_mid_session_reduced_motion_toggle() {
+    use crate::framework::InteractiveTool;
+
+    let ctx = egui::Context::default();
+    theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Full);
+    let mut tool = crate::tabs::fluid_dynamics::turbulence::TurbulenceTool::default();
+
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    });
+    assert!(!tool.paused);
+
+    theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Reduced);
+    for _ in 0..2 {
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+        });
+    }
+    assert!(tool.paused);
+}

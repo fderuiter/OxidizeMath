@@ -181,6 +181,7 @@ impl<'a> PlaybackTransport<'a> {
             }
         }
 
+        let reduced_motion_rising = helpers::detect_reduced_motion_edge(ui.ctx(), base_id);
         let mut should_announce = true;
         if ui_enabled {
             helpers::register_shortcut_metadata(
@@ -199,6 +200,11 @@ impl<'a> PlaybackTransport<'a> {
                 triggered,
                 None,
             );
+        }
+
+        if action.is_none() && reduced_motion_rising && self.is_playing && self.can_toggle {
+            action = Some(PlaybackAction::Pause);
+            should_announce = true;
         }
 
         if let Some(triggered) = action {

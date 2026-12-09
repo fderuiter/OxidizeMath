@@ -468,6 +468,7 @@ inventory::submit! {
         tags: &["sha3", "ml-kem", "ml-dsa", "ed25519", "pairing", "cryptography", "pqc"],
         legacy_aliases: &[],
         module_tokens: &["cs"],
+        paper_tokens: &[],
         default_priority: 2,
         build: || Box::new(CryptographyLabTool::default()),
     }

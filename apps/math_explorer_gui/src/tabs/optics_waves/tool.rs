@@ -334,7 +334,10 @@ impl InteractiveTool for OpticsWaveTool {
                 .high_contrast = high_contrast;
             self.dirty = true;
         }
-        if std::mem::take(&mut self.pending_initial_start) && self.worker.state().is_ready() {
+        if std::mem::take(&mut self.pending_initial_start)
+            && self.worker.state().is_ready()
+            && !crate::app::theme::is_reduced_motion_active(&ctx)
+        {
             let _ = self.worker.send_command(SimCommand::Start);
         }
         if self.worker.update().is_some() {

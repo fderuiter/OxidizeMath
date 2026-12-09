@@ -213,7 +213,10 @@ impl InteractiveTool for MorphogenesisTool {
             self.dirty = true;
         }
         self.has_rendered = true;
-        if std::mem::take(&mut self.pending_initial_start) && self.worker.state().is_ready() {
+        if std::mem::take(&mut self.pending_initial_start)
+            && self.worker.state().is_ready()
+            && !crate::app::theme::is_reduced_motion_active(&ctx)
+        {
             let _ = self.worker.send_command(SimCommand::Start);
         }
         if let Some(snap) = self.worker.update() {

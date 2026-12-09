@@ -409,6 +409,7 @@ inventory::submit! {
         tags: &["hyperloglog", "count-min", "bloom", "xor-filter", "tdigest", "kll", "streaming"],
         legacy_aliases: &[],
         module_tokens: &["cs"],
+        paper_tokens: &[],
         default_priority: 5,
         build: || Box::new(StreamingSketchesTool::default()),
     }
