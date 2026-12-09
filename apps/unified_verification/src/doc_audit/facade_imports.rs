@@ -380,6 +380,10 @@ pub fn audit_workspace_guides_and_manifests(workspace_root: &Path) -> Vec<String
         &active_md,
         &model,
     ));
+    violations.extend(super::spec_parity::audit_math_spec_parity(
+        workspace_root,
+        &model,
+    ));
     violations
 }
 

@@ -227,12 +227,10 @@ fn test_legend_and_fit_badge_zero_overlap_across_corners_and_narrow_reflow() {
                 "Fitted series must be injected before LegendWidget::try_new ({corner:?}, {size:?})"
             );
             for (cl, cr) in &checkboxes {
-                if size.x >= 800.0 {
-                    assert!(
-                        cr.width() >= 23.5 && cr.height() >= 23.5,
-                        "Legend checkbox '{cl}' must meet 24x24 WCAG 2.5.8 target: {cr:?}"
-                    );
-                }
+                assert!(
+                    cr.width() >= 23.5 && cr.height() >= 23.5,
+                    "Legend checkbox '{cl}' must meet 24x24 WCAG 2.5.8 target at {corner:?} {size:?}: {cr:?}"
+                );
                 for (bl, br) in &buttons {
                     assert_eq!(
                         overlap_area(*cr, *br),
@@ -456,4 +454,57 @@ fn test_5409_logarithmic_ticks_zero_ieee754_noise() {
         }
     }
     assert_eq!(checked, 5409);
+}
+
+#[test]
+fn test_constrained_height_320x160_legend_scrolls_and_keeps_24px_targets() {
+    let ctx = Context::default();
+    ctx.enable_accesskit();
+    let plot_id = Id::new("constrained_height_6_series_plot");
+    let series_names = [
+        "Historical Anomaly",
+        "Reference Baseline",
+        "Fit (Quartic)",
+        "Solar Flux",
+        "Radiative Forcing",
+        "Albedo Feedback",
+    ];
+    let run = |c: &Context| {
+        egui::CentralPanel::default().show(c, |ui| {
+            Plot::new(plot_id)
+                .id(plot_id)
+                .legend(Legend::default())
+                .show(ui, |p| {
+                    for (idx, name) in series_names.iter().enumerate() {
+                        let y = idx as f64 * 0.4;
+                        p.line(Line::new(*name, vec![[0.0, y], [5.0, y + 0.5], [10.0, y]]));
+                    }
+                });
+        });
+    };
+
+    let size = vec2(320.0, 160.0);
+    let _ = ctx.run(raw_screen(size, Vec::new()), run);
+    let out = ctx.run(raw_screen(size, Vec::new()), run);
+
+    let checkboxes = ak_nodes_by_role(&out, Role::CheckBox);
+    let buttons = ak_nodes_by_role(&out, Role::Button);
+    assert_eq!(
+        checkboxes.len(),
+        series_names.len(),
+        "All 6 series checkboxes must be present in AccessKit: {checkboxes:?}"
+    );
+    for (cl, cr) in &checkboxes {
+        assert!(
+            cr.width() >= 23.5 && cr.height() >= 23.5,
+            "Constrained-height legend checkbox '{cl}' below 24x24px target: {cr:?}"
+        );
+        for (bl, br) in &buttons {
+            assert_eq!(
+                overlap_area(*cr, *br),
+                0.0,
+                "Legend checkbox '{cl}' ({cr:?}) overlapped plot button '{bl}' ({br:?})"
+            );
+        }
+    }
 }

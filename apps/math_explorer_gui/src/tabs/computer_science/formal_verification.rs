@@ -474,6 +474,7 @@ inventory::submit! {
         tags: &["sat", "cdcl", "smt", "dfa", "ctl", "ltl", "model checking", "verification"],
         legacy_aliases: &[],
         module_tokens: &["cs"],
+        paper_tokens: &[],
         default_priority: 4,
         build: || Box::new(FormalVerificationTool::default()),
     }

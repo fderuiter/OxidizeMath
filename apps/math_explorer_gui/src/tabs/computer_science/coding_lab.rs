@@ -464,6 +464,7 @@ inventory::submit! {
         tags: &["crc32", "hamming", "reed-solomon", "ldpc", "rans", "coding", "entropy"],
         legacy_aliases: &[],
         module_tokens: &["cs"],
+        paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(CodingLabTool::default()),
     }

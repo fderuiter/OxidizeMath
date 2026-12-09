@@ -206,7 +206,7 @@ fn certify_games_and_mdp() -> Result<Vec<SolverCertificate>, String> {
     Ok(vec![
         SolverCertificate::evaluate(
             "ReplicatorDynamics",
-            "domain_applied",
+            "domain_economics",
             3.90,
             ols_convergence_order(&hs_rep, &err_rep),
             err_rep[2],
@@ -214,7 +214,7 @@ fn certify_games_and_mdp() -> Result<Vec<SolverCertificate>, String> {
         ),
         SolverCertificate::evaluate(
             "FixedPointSolver",
-            "domain_applied",
+            "domain_economics",
             0.0,
             1.0,
             err_mfg,

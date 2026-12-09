@@ -155,6 +155,7 @@ pub const fn map_role_to_dom(role: Role) -> DomRoleMapping {
         Role::Switch => dom_map("input", Some("checkbox"), Some("switch")),
         Role::RadioButton => dom_map("input", Some("radio"), None),
         Role::Slider => dom_map("input", Some("range"), None),
+        Role::SpinButton => dom_map("div", None, Some("spinbutton")),
         Role::TextInput | Role::SearchInput | Role::PasswordInput => {
             dom_map("input", Some("text"), None)
         }
@@ -170,9 +171,15 @@ pub const fn map_role_to_dom(role: Role) -> DomRoleMapping {
         Role::Region => dom_map("section", None, Some("region")),
         Role::Tab => dom_map("button", None, Some("tab")),
         Role::TabList => dom_map("div", None, Some("tablist")),
+        Role::TabPanel => dom_map("div", None, Some("tabpanel")),
+        Role::ListBox => dom_map("div", None, Some("listbox")),
+        Role::ListBoxOption => dom_map("div", None, Some("option")),
+        Role::ScrollBar => dom_map("div", None, Some("scrollbar")),
         Role::Table | Role::Grid => dom_map("div", None, Some("table")),
         Role::Row => dom_map("div", None, Some("row")),
-        Role::Cell | Role::ColumnHeader | Role::RowHeader => dom_map("div", None, Some("cell")),
+        Role::Cell => dom_map("div", None, Some("cell")),
+        Role::ColumnHeader => dom_map("div", None, Some("columnheader")),
+        Role::RowHeader => dom_map("div", None, Some("rowheader")),
         Role::ComboBox => dom_map("div", None, Some("combobox")),
         Role::Menu => dom_map("div", None, Some("menu")),
         Role::MenuItem | Role::MenuItemCheckBox | Role::MenuItemRadio => {

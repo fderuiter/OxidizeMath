@@ -163,6 +163,7 @@ mod imp {
         match cmd {
             "verify-tier1" | "verify-mms" => {
                 evaluate_tier_with("Tier 1 (MMS & Convergence)", || map_tier(run_tier1()))
+                    && crate::domain_coverage::check_domain_coverage_in_dir(Path::new("."))
             }
             "verify-tier2" | "verify-proptest" => {
                 evaluate_tier_with("Tier 2 (Deterministic Property Sweeps)", || {
