@@ -24,6 +24,8 @@ pub mod chaos;
 pub mod climate;
 #[cfg(feature = "medicine")]
 pub mod clinical_trials;
+#[cfg(feature = "cs")]
+pub mod computer_science;
 #[cfg(feature = "pure_math")]
 pub mod elliptic_curves;
 #[cfg(feature = "epidemiology")]

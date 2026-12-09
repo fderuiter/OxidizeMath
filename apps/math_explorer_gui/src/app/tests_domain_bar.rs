@@ -54,7 +54,8 @@ fn test_all_21_modules_categorized_into_academic_domains() {
         feature = "applied",
         feature = "biology",
         feature = "climate",
-        feature = "ai"
+        feature = "ai",
+        feature = "cs"
     ))]
     for domain in AcademicDomain::ALL {
         assert!(
