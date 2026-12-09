@@ -7,6 +7,32 @@ use engine_linalg::{cholesky_factor, cholesky_solve_factored};
 use math_scalars::mat_idx;
 
 pub(super) const CHOL_PIVOT_TOL: f64 = 1e-12;
+const STACK_CHOL_MAX_DIM: usize = 16;
+
+/// Verifies strict positive-definiteness of `covariance` via Cholesky factorization,
+/// using stack scratch for `n <= 16` (zero heap allocations) and an annotated heap
+/// fallback for larger matrices.
+#[verified_engine::verified]
+pub(crate) fn verify_covariance_positive_definite(
+    covariance: &DMatrix<f64>,
+    n: usize,
+) -> Result<(), KellyError> {
+    if n <= STACK_CHOL_MAX_DIM {
+        let mut sym_flat = [0.0_f64; STACK_CHOL_MAX_DIM * STACK_CHOL_MAX_DIM];
+        let mut chol_flat = [0.0_f64; STACK_CHOL_MAX_DIM * STACK_CHOL_MAX_DIM];
+        cholesky_into_flat(covariance, n, &mut sym_flat, &mut chol_flat)
+    } else {
+        verify_covariance_pd_large(covariance, n)
+    }
+}
+
+#[verified_engine::verified(alloc_ok = "large_matrix_cholesky")]
+fn verify_covariance_pd_large(covariance: &DMatrix<f64>, n: usize) -> Result<(), KellyError> {
+    let nn = n.checked_mul(n).ok_or(KellyError::NotPositiveDefinite)?;
+    let mut sym_flat = vec![0.0_f64; nn];
+    let mut chol_flat = vec![0.0_f64; nn];
+    cholesky_into_flat(covariance, n, &mut sym_flat, &mut chol_flat)
+}
 
 /// Computes in-place lower-triangular Cholesky factor `L` into row-major `chol_flat[..n*n]`.
 #[verified_engine::verified]

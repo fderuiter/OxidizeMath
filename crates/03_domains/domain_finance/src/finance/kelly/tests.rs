@@ -204,3 +204,53 @@ fn test_validation_and_settlement_helpers() {
     assert!((ql.settle(1000.0, &frac, QuarterLineOutcome::HalfWin) - 1050.0).abs() < 1e-12);
     assert!((ql.settle(1000.0, &frac, QuarterLineOutcome::HalfLoss) - 950.0).abs() < 1e-12);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_laplace_drawdown_gradient_matches_central_finite_difference_across_lambda() {
+    use super::slate_eval::{SlateProblem, eval_slate_objective};
+
+    let wagers = [
+        SlateWager::binary(
+            UnitInterval::new(0.58).unwrap(),
+            Odds::from_net_odds(1.0).unwrap(),
+        ),
+        SlateWager::binary(
+            UnitInterval::new(0.55).unwrap(),
+            Odds::from_net_odds(1.25).unwrap(),
+        ),
+        SlateWager::binary(
+            UnitInterval::new(0.45).unwrap(),
+            Odds::from_net_odds(1.6).unwrap(),
+        ),
+    ];
+    let stakes = [0.06, 0.08, 0.05];
+    let eps = 1e-6;
+    let mut scratch = SlateScratch::new();
+    let mut grad = [0.0; 3];
+    let mut dummy = [0.0; 3];
+
+    for lambda in [0.25, 1.0, 4.0] {
+        let prob = SlateProblem {
+            wagers: &wagers,
+            lambda,
+            kappa: 0.5,
+            mode: SlateEvalMode::LaplaceQuadrature,
+        };
+        let _ = eval_slate_objective(prob, &stakes, &mut scratch, &mut grad);
+        for i in 0..wagers.len() {
+            let mut s_plus = stakes;
+            let mut s_minus = stakes;
+            s_plus[i] += eps;
+            s_minus[i] -= eps;
+            let obj_plus = eval_slate_objective(prob, &s_plus, &mut scratch, &mut dummy).obj;
+            let obj_minus = eval_slate_objective(prob, &s_minus, &mut scratch, &mut dummy).obj;
+            let fd = (obj_plus - obj_minus) / (2.0 * eps);
+            assert!(
+                (grad[i] - fd).abs() < 1e-6,
+                "Laplace gradient mismatch for lambda={lambda}, leg={i}: analytical={}, fd={fd}",
+                grad[i]
+            );
+        }
+    }
+}
