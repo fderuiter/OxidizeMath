@@ -14,9 +14,15 @@ fn to_pairs(pts: &[PlotPoint]) -> Vec<[f64; 2]> {
 impl TailRiskDrawdownTool {
     pub(super) fn render_workspace(&mut self, ui: &mut egui::Ui) {
         let panel_id = egui::Id::new("tail_risk_controls");
+        let max_w = (ui.available_width() - 72.0).clamp(160.0, 520.0);
+        let default_w = 275.0_f32.min(max_w);
+        let target_w = egui::containers::panel::PanelState::load(ui.ctx(), panel_id)
+            .map(|s| s.rect.width())
+            .unwrap_or(default_w)
+            .clamp(160.0, max_w);
         let side_out = egui::SidePanel::left(panel_id)
-            .resizable(true)
-            .default_width(275.0)
+            .resizable(false)
+            .exact_width(target_w)
             .show_inside(ui, |ui| {
                 let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                     if self.render_controls(ui) {
@@ -31,14 +37,17 @@ impl TailRiskDrawdownTool {
                     false,
                 );
             });
-        crate::accessibility::labeled_controls::register_panel_resize_splitter(
-            ui.ctx(),
-            panel_id,
-            "Tail risk controls panel resize handle",
-            egui::accesskit::Orientation::Vertical,
-            side_out.response.rect.width(),
-            160.0,
-            520.0,
+        let _ = crate::framework::show_panel_splitter(
+            ui,
+            crate::framework::PanelSplitterConfig {
+                panel_id,
+                panel_rect: side_out.response.rect,
+                edge: crate::framework::PanelSplitterEdge::LeftPanelRightEdge,
+                label: "Tail risk controls panel resize handle",
+                min_size: 160.0,
+                max_size: max_w,
+                default_size: 275.0_f32.min(max_w),
+            },
         );
 
         egui::CentralPanel::default().show_inside(ui, |ui| {

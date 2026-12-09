@@ -279,9 +279,11 @@ impl ReplicatorDynamicsTool {
 
     pub(super) fn show_bottom_panel(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "replicator_bottom_panel");
-        let panel_out = egui::TopBottomPanel::bottom(panel_id)
+        crate::framework::PaneBottomPanel::bottom(panel_id)
             .resizable(true)
             .min_height(200.0)
+            .max_height(600.0)
+            .splitter_label("Population distribution panel resize handle")
             .show_inside(parent_ui, |ui| {
                 ui.heading("Population Distribution");
                 ui.horizontal(|ui| {
@@ -316,15 +318,6 @@ impl ReplicatorDynamicsTool {
 
                 self.show_population_bar_chart(ui);
             });
-        crate::accessibility::labeled_controls::register_panel_resize_splitter(
-            parent_ui.ctx(),
-            panel_id,
-            "Population distribution panel resize handle",
-            egui::accesskit::Orientation::Horizontal,
-            panel_out.response.rect.height(),
-            200.0,
-            600.0,
-        );
     }
 
     fn show_population_bar_chart(&self, ui: &mut egui::Ui) {

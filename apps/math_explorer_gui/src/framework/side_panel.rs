@@ -213,6 +213,10 @@ impl PaneSidePanel {
             .unwrap_or(DEFAULT_EXPANDED_WIDTH)
             .max(min_outer)
             .min(outer_max);
+        let target_outer = egui::containers::panel::PanelState::load(ctx, self.id)
+            .map(|s| s.rect.width())
+            .unwrap_or(default_outer)
+            .clamp(min_outer, outer_max);
         let base = match self.side {
             Side::Left => egui::SidePanel::left(self.id),
             Side::Right => egui::SidePanel::right(self.id),
@@ -220,9 +224,8 @@ impl PaneSidePanel {
         let mut viewport_h = 0.0;
         let mut content_h = 0.0;
         let inner = base
-            .resizable(self.resizable)
-            .default_width(default_outer)
-            .width_range(min_outer..=outer_max)
+            .resizable(false)
+            .exact_width(target_outer)
             .show_inside(parent_ui, |ui| {
                 let (out, vh, ch) =
                     render_expanded_contents(ui, ctx, self.id, self.side, add_contents);
@@ -231,18 +234,12 @@ impl PaneSidePanel {
                 Some(out)
             });
         if self.resizable {
-            let splitter_label = match self.side {
-                Side::Left => "Left side panel resize handle",
-                Side::Right => "Right side panel resize handle",
-            };
-            crate::accessibility::labeled_controls::register_panel_resize_splitter(
-                ctx,
+            render_side_panel_splitter(
+                parent_ui,
                 self.id,
-                splitter_label,
-                egui::accesskit::Orientation::Vertical,
-                inner.response.rect.width(),
-                min_outer,
-                outer_max,
+                self.side,
+                inner.response.rect,
+                (min_outer, outer_max, default_outer),
             );
         }
         record_panel_metrics(
@@ -258,6 +255,38 @@ impl PaneSidePanel {
         );
         inner
     }
+}
+
+fn render_side_panel_splitter(
+    parent_ui: &mut egui::Ui,
+    panel_id: egui::Id,
+    side: Side,
+    panel_rect: egui::Rect,
+    bounds: (f32, f32, f32),
+) {
+    let (edge, label) = match side {
+        Side::Left => (
+            crate::framework::PanelSplitterEdge::LeftPanelRightEdge,
+            "Left side panel resize handle",
+        ),
+        Side::Right => (
+            crate::framework::PanelSplitterEdge::RightPanelLeftEdge,
+            "Right side panel resize handle",
+        ),
+    };
+    let (min_size, max_size, default_size) = bounds;
+    let _ = crate::framework::show_panel_splitter(
+        parent_ui,
+        crate::framework::PanelSplitterConfig {
+            panel_id,
+            panel_rect,
+            edge,
+            label,
+            min_size,
+            max_size,
+            default_size,
+        },
+    );
 }
 
 fn render_collapsed_toggle(ui: &mut egui::Ui, ctx: &egui::Context, id: egui::Id, side: Side) {
