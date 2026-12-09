@@ -285,6 +285,12 @@
   ],
   "math_scalars:src/dense/solve.rs": [
     {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn try_column_vec (& self , _ : usize) -> Result < DenseVector < T > , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn try_row_vec (& self , _ : usize) -> Result < DenseVector < T > , LinalgError > }"
+    },
+    {
       "signature": "impl < T : Copy > DenseMatrix < T > { pub fn copy_from (& mut self , _ : & Self) }"
     },
     {
@@ -316,6 +322,12 @@
     },
     {
       "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn tr_mul (& self , _ : & DenseVector < T >) -> DenseVector < T > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn try_component_mul (& self , _ : & Self) -> Result < Self , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn try_mul_to (& self , _ : & DenseVector < T > , _ : & mut DenseVector < T > ,) -> Result < () , LinalgError > }"
     },
     {
       "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn try_row_dot (& self , _ : usize , _ : & DenseVector < T >) -> Result < T , LinalgError > }"
@@ -366,6 +378,9 @@
     },
     {
       "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn sum (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn try_component_mul (& self , _ : & Self) -> Result < Self , LinalgError > }"
     },
     {
       "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn try_dot (& self , _ : & Self) -> Result < T , LinalgError > }"
