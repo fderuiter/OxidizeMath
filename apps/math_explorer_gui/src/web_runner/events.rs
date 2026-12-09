@@ -97,7 +97,7 @@ pub(crate) fn install_dom_listeners(
     let mut handles = Vec::with_capacity(20);
     install_pointer_and_wheel_listeners(canvas, core, &mut handles)?;
     install_touch_listeners(canvas, core, &mut handles)?;
-    install_keyboard_and_clipboard_listeners(window, canvas, core, &mut handles)?;
+    install_clipboard_listeners(window, core, &mut handles)?;
     install_window_lifecycle_listeners(window, canvas, core, &mut handles)?;
     Ok(handles)
 }
@@ -306,26 +306,11 @@ fn sync_primary_touch_pointer(
     }
 }
 
-fn install_keyboard_and_clipboard_listeners(
+fn install_clipboard_listeners(
     window: &Window,
-    canvas: &HtmlCanvasElement,
     core: &Rc<RefCell<Option<RunnerCore>>>,
     handles: &mut Vec<ListenerHandle>,
 ) -> Result<(), JsValue> {
-    let target: EventTarget = canvas.clone().into();
-    let core_kd = Rc::clone(core);
-    handles.push(add_listener(
-        &target,
-        "keydown",
-        move |ev: KeyboardEvent| {
-            handle_key_event(&core_kd, &ev, true, false);
-        },
-    )?);
-    let core_ku = Rc::clone(core);
-    handles.push(add_listener(&target, "keyup", move |ev: KeyboardEvent| {
-        handle_key_event(&core_ku, &ev, false, false);
-    })?);
-
     let win_target: EventTarget = window.clone().into();
     let core_paste = Rc::clone(core);
     handles.push(add_listener(
