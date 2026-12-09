@@ -430,21 +430,7 @@ inventory::submit! {
     }
 }
 
-const STARTER_PRESET_JSON: &str = r#"{
-  "metadata": {
-    "schema_version": "1.0",
-    "title": "Conformal Mapping",
-    "domain": "analysis",
-    "timestamp": "2026-11-16T00:00:00Z"
-  },
-  "config": {
-    "function": "ZSquared",
-    "grid_min": -2.0,
-    "grid_max": 2.0,
-    "grid_density": 15,
-    "inspection_point": [1.0, 0.5]
-  }
-}"#;
+const STARTER_PRESET_JSON: &str = r#"{"metadata":{"schema_version":"1.0","title":"Conformal Mapping","domain":"analysis","timestamp":"2026-11-16T00:00:00Z"},"config":{"function":"ZSquared","grid_min":-2.0,"grid_max":2.0,"grid_density":15,"inspection_point":[1.0,0.5]}}"#;
 
 const JOUKOWSKY_POLE_PRESET_JSON: &str = r#"{
   "metadata": {

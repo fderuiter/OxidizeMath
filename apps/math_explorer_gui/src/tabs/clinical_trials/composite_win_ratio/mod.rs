@@ -436,17 +436,10 @@ impl scientific_metadata::theory::TheoryDescribable for WinRatioTool {
     }
 
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "Sample Win Ratio".into(),
-            "Hierarchical pairwise evaluation across fatal, hospitalization, and continuous tiers"
-                .into(),
-        );
-        map.insert(
-            "Probability Win Ratio PR(c)".into(),
-            "Clenshaw-Curtis numerical integration of bivariate Weibull survival models".into(),
-        );
-        map
+        crate::theory_descriptions! {
+            "Sample Win Ratio" => "Hierarchical pairwise evaluation across fatal, hospitalization, and continuous tiers",
+            "Probability Win Ratio PR(c)" => "Clenshaw-Curtis numerical integration of bivariate Weibull survival models",
+        }
     }
 }
 

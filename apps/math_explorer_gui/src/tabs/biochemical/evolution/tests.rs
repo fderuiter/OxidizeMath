@@ -3,7 +3,6 @@
 use crate::framework::InteractiveToolExt;
 use super::presets::{PRESET_HAWK_DOVE_ESS, PRESET_HAWK_ESCALATION};
 use super::EvolutionaryBiologyTool;
-use crate::framework::InteractiveTool;
 use crate::tabs::biochemical::BiochemicalTab;
 use crate::tabs::ExplorerTab;
 

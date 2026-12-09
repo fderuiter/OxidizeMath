@@ -9,7 +9,7 @@ use super::{
     MAX_SURFACE_MORPHO_RES, MIN_SURFACE_MORPHO_RES,
 };
 use crate::framework::recovery::FiniteStateGuard;
-use crate::framework::{Camera3D, InteractiveTool};
+use crate::framework::Camera3D;
 use crate::tabs::geometry_topology::custom_surface::SurfaceType;
 use crate::tabs::geometry_topology::export_utils::{
     DEFAULT_WALL_THICKNESS, MAX_WALL_THICKNESS, MIN_WALL_THICKNESS,

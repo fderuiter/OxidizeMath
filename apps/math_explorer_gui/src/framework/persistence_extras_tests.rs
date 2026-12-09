@@ -349,7 +349,7 @@ fn test_morphogenesis_playback_produces_zero_history_fingerprint_drift() {
 #[cfg(feature = "biology")]
 #[test]
 fn test_surface_morphogenesis_steps_produce_zero_history_fingerprint_drift() {
-    use crate::framework::InteractiveTool;
+    
     use crate::tabs::geometry_topology::surface_morphogenesis::SurfaceMorphogenesisTool;
 
     let mut tool = SurfaceMorphogenesisTool::default();

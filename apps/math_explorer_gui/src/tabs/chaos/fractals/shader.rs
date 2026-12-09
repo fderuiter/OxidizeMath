@@ -3,7 +3,7 @@
 use crate::framework::InteractiveToolExt;
 use super::{FractalMode, FractalViewer, COORD_MAX, COORD_MIN, ZOOM_MAX, ZOOM_MIN};
 use crate::framework::export_shader::compile_complex_bar_glsl;
-use crate::framework::{InteractiveTool, ShaderDialect};
+use crate::framework::ShaderDialect;
 use math_commons::ast::{format_glsl_float, GLSL_COMPLEX_HELPERS};
 use math_commons::math_kernel::glsl_colormap::{
     glsl_cyclic_cosine_palette_fn, glsl_ensure_dark_canvas_contrast_fn,

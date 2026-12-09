@@ -9,7 +9,7 @@ use super::kspace_types::{
     KSpaceMaskPreset, MriKSpaceSnapshot, MriKSpaceToolState, PhantomPreset, StudioBrushMode,
 };
 use crate::async_sim::{SimWorkerState, SimulationRunner};
-use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
+use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 use std::sync::Arc;
 
 /// Canonical challenge ID for 2D radial compressed-sensing MRI reconstruction on Shepp-Logan tissue.

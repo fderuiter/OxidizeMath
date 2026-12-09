@@ -8,7 +8,6 @@ use super::presets::{
 use super::state::{CovEstimatorChoice, EconomicsView};
 use super::EconomicsWorkbenchTool;
 use crate::accessibility::{labeled_combo_box, AccessibleHoverText};
-use crate::framework::InteractiveTool;
 use eframe::egui;
 
 impl EconomicsWorkbenchTool {

@@ -394,7 +394,7 @@ fn single_key_input(key: eframe::egui::Key) -> eframe::egui::RawInput {
 #[test]
 #[cfg(all(not(target_arch = "wasm32"), feature = "physics"))]
 fn test_attractor_plotter_manual_step_keeps_paused() {
-    use crate::framework::InteractiveTool;
+    
     use crate::tabs::chaos::attractors::AttractorPlotter;
 
     let mut plotter = AttractorPlotter::default();

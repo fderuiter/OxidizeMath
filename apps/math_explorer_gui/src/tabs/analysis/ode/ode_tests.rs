@@ -2,7 +2,7 @@
 
 use crate::framework::InteractiveToolExt;
 use super::*;
-use crate::framework::{InteractiveTool, TraceSeries};
+use crate::framework::TraceSeries;
 use scientific_metadata::theory::TheoryDescribable;
 
 #[test]

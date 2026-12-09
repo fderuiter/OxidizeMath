@@ -316,7 +316,7 @@ fn test_morphogenesis_divergence_and_recovery() {
 #[cfg(feature = "climate")]
 #[test]
 fn test_cera_divergence_and_recovery() {
-    use crate::framework::InteractiveTool;
+    
     use crate::tabs::climate::cera::CeraTool;
 
     let mut tool = CeraTool::default();

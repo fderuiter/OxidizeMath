@@ -9,7 +9,6 @@ use math_commons::math_kernel::types::flatten_2d_index;
 
 use super::playhead::{eval_ulam_quadratic, UlamPlayheadMode};
 use super::PrimeSpiralWidget;
-use crate::framework::InteractiveTool;
 use crate::tabs::number_theory::NumberTheoryTab;
 use crate::tabs::ExplorerTab;
 

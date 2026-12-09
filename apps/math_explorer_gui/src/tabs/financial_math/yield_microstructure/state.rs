@@ -4,7 +4,6 @@
 
 use crate::framework::InteractiveToolExt;
 use super::YieldMicrostructureTool;
-use crate::framework::InteractiveTool;
 use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;
 

@@ -160,7 +160,7 @@ impl super::OdeSolverTool {
         use crate::framework::shader_foundry::{
             emit_ode_rollout_compute_wgsl, OdeRolloutComputeSpec,
         };
-        use crate::framework::InteractiveTool as _;
+        
         if !self.has_finite_parameters() {
             return Err("ODE parameters must be finite for Compute WGSL export".to_string());
         }

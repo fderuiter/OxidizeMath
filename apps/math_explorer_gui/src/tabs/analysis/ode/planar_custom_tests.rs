@@ -4,7 +4,7 @@ use super::phase::PlotViewMode;
 use super::*;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::framework::recovery::FiniteStateGuard;
-use crate::framework::{InteractiveTool, SimulationFramework};
+use crate::framework::SimulationFramework;
 use math_explorer::pure_math::analysis::ode::{OdeModel, RungeKutta4, TimeStepper, VecState};
 
 fn collect_ui_texts(shapes: &[egui::epaint::Shape], out: &mut Vec<String>) {

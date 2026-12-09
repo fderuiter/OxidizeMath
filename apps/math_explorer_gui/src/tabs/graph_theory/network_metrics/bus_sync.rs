@@ -8,7 +8,6 @@ use crate::app::data_bus::ui::sync_consumer_follow_flag;
 use crate::app::data_bus::{
     read_shared_graph, SharedGraph, SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES,
 };
-use crate::framework::InteractiveTool;
 use eframe::egui::{self, Pos2};
 use math_explorer::pure_math::graph_theory::graph::Graph;
 use std::sync::Arc;

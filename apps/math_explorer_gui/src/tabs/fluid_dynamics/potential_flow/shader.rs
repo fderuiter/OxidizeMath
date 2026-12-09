@@ -2,7 +2,7 @@
 
 use crate::framework::InteractiveToolExt;
 use super::{ElementType, PotentialFlowTool, SerializedFlowElement, FLOW_VIEW_MAX, FLOW_VIEW_MIN};
-use crate::framework::{InteractiveTool, ShaderDialect, ShaderExportFormat};
+use crate::framework::{ShaderDialect, ShaderExportFormat};
 use math_commons::ast::{format_glsl_float, format_shader_f32, ShaderTarget};
 use math_commons::math_kernel::colormap::colormap_prelude_for;
 use math_commons::math_kernel::glsl_colormap::{

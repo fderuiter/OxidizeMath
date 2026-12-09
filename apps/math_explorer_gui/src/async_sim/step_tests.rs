@@ -257,7 +257,7 @@ impl crate::async_sim::unified::UnifiedModel for CountingModel {
 #[test]
 fn test_unified_sim_tool_persists_step_model_across_gif_frames_and_clears_on_reset() {
     use crate::async_sim::unified::UnifiedSimTool;
-    use crate::framework::InteractiveTool;
+    
 
     COUNTING_INIT_CALLS.store(0, Ordering::SeqCst);
     let mut tool = UnifiedSimTool::<CountingModel>::new();

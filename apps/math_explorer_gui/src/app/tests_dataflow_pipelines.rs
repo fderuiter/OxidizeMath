@@ -4,7 +4,6 @@
 
 use crate::framework::InteractiveToolExt;
 use super::{MathExplorerApp, ViewportLayout};
-use crate::framework::InteractiveTool;
 use crate::tabs::chaos::attractors::AttractorPlotter;
 use crate::tabs::epidemiology::network_propagation::NetworkPropagationTool;
 use crate::tabs::geometry_topology::surface_viewer::SurfaceViewer;

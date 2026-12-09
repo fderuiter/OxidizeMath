@@ -6,7 +6,7 @@ use super::*;
 use crate::app::ThemeMode;
 use crate::async_sim::SimulationRunner;
 use crate::framework::{
-    BranchControlAction, ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework,
+    BranchControlAction, ExportFormat, ExportStatusSeverity, SimulationFramework,
 };
 #[cfg(feature = "physics")]
 use crate::tabs::mri::MriTool;

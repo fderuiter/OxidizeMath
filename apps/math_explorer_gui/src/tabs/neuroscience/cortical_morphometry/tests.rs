@@ -7,7 +7,6 @@ use super::presets::{
 };
 use super::{CorticalMorphometryTool, CorticalOverlayMode, SurfaceDisplayMode};
 use crate::framework::recovery::FiniteStateGuard;
-use crate::framework::InteractiveTool;
 use crate::tabs::geometry_topology::export_utils::{
     count_open_and_nonmanifold_edges, signed_volume,
 };

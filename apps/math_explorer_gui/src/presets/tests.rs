@@ -462,7 +462,7 @@ fn test_preset_filename_sanitization_matches_web_io_contract() {
 #[cfg(feature = "biology")]
 #[test]
 fn test_morphogenesis_tool_shares_poll_pending_import_lifecycle() {
-    use crate::framework::InteractiveTool;
+    
     let mut tool = crate::tabs::morphogenesis::MorphogenesisTool::default();
     let exported = tool.export_preset_json().unwrap();
 

@@ -428,18 +428,12 @@ impl crate::framework::ToolChallengeHost for RandomizationTool {
 }
 
 impl crate::framework::ToolExporter for RandomizationTool {
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        build_cumulative_balance_datasets(self.active_schedule())
-    }
+    fn export_capabilities(&self) -> ExportCapabilities { ExportCapabilities::plot() }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> { build_cumulative_balance_datasets(self.active_schedule()) }
 }
 
 impl crate::framework::ToolStepping for RandomizationTool {
-    fn set_suspended(&mut self, suspended: bool) {
-        self.simpson_lab.atlas.set_suspended(suspended);
-    }
+    fn set_suspended(&mut self, suspended: bool) { self.simpson_lab.atlas.set_suspended(suspended); }
 }
 
 inventory::submit! {
@@ -459,33 +453,19 @@ inventory::submit! {
 impl scientific_metadata::theory::TheoryDescribable for RandomizationTool {
     fn theory_description(&self) -> String {
         let scheme = match self.randomization_type {
-            RandomizationType::Simple => {
-                "simple Bernoulli randomization with equal allocation probability $P(\\text{Treatment}) = 0.5$"
-            }
+            RandomizationType::Simple => "simple Bernoulli randomization with equal allocation probability $P(\\text{Treatment}) = 0.5$",
             RandomizationType::Block => "permuted block randomization guaranteeing periodic balance",
-            RandomizationType::Stratified => {
-                "stratified permuted-block randomization balancing prognostic strata to prevent Simpson's paradox confounding"
-            }
+            RandomizationType::Stratified => "stratified permuted-block randomization balancing prognostic strata to prevent Simpson's paradox confounding",
         };
         format!(
             "Clinical trial subject allocation using {} (seed {}) across {} subjects to eliminate selection bias.",
-            scheme,
-            self.effective_seed(),
-            self.active_schedule().len()
+            scheme, self.effective_seed(), self.active_schedule().len()
         )
     }
-    fn phonetic_description(&self) -> String {
-        "Clinical trial randomization allocation theory".into()
-    }
-    fn theory_citation(&self) -> String {
-        "Randomization in Clinical Trials: Theory and Practice (Rosenberger & Lachin, 2015)".into()
-    }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        randomization_available_descriptions()
-    }
-    fn theory_parameters(
-        &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
+    fn phonetic_description(&self) -> String { "Clinical trial randomization allocation theory".into() }
+    fn theory_citation(&self) -> String { "Randomization in Clinical Trials: Theory and Practice (Rosenberger & Lachin, 2015)".into() }
+    fn available_descriptions(&self) -> std::collections::HashMap<String, String> { randomization_available_descriptions() }
+    fn theory_parameters(&self) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
         super::simpson_atlas::simpson_theory_parameters()
     }
 }

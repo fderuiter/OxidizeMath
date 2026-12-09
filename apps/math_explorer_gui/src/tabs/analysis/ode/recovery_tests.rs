@@ -454,7 +454,7 @@ fn test_ode_nan_initial_condition() {
 
 #[test]
 fn test_ode_untrusted_preset_and_session_step_caps() {
-    use crate::framework::InteractiveTool;
+    
     use crate::presets::MAX_ODE_STEPS;
     use std::collections::HashMap;
     use systems::eval_ode_final_state;

@@ -4,7 +4,6 @@ use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::async_sim::SimulationRunner;
-use crate::framework::InteractiveTool;
 use eframe::egui::{self, vec2, Event, Modifiers, PointerButton, Pos2, RawInput, Rect};
 use math_commons::ast::parse_equation;
 use std::sync::{Arc, RwLock};

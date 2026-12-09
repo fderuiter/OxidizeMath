@@ -6,7 +6,7 @@ use super::data::{LossMetric, TargetDataMode};
 use super::presets::{PredictorMode, NONCONVEX_SINUSOIDAL_PRESET_JSON, STARTER_PRESET_JSON};
 use super::surfaces::{LandscapeSurface, SculptBump, SurfaceEvaluator, MAX_SCULPT_BUMPS};
 use super::{CanvasInteractionMode, LandscapeViewMode, LossLandscapeTool};
-use crate::framework::{InputMode, InteractionContext, InteractiveTool};
+use crate::framework::{InputMode, InteractionContext};
 use eframe::egui;
 
 fn arena_raw_input(events: Vec<egui::Event>) -> egui::RawInput {

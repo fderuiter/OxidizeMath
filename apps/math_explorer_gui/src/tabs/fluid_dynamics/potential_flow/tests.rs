@@ -164,7 +164,7 @@ fn potential_flow_skips_source_singularity_and_rebuilds_in_place_without_allocat
 
 #[test]
 fn potential_flow_wgsl_and_glsl_shader_exports_match_prelude_symbols() {
-    use crate::framework::{InteractiveTool, ShaderExportFormat};
+    use crate::framework::ShaderExportFormat;
 
     let mut tool = PotentialFlowTool {
         high_contrast: true,

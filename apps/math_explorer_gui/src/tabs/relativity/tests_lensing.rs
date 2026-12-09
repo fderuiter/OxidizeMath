@@ -12,7 +12,7 @@ use verified_engine::engine::VerifiedEngine;
 use super::tests::test_raw_input;
 use super::*;
 use crate::audio::wav::synthesize_frames_to_wav;
-use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool, ShaderDialect};
+use crate::framework::{ExportFormat, ExportStatusSeverity, ShaderDialect};
 use crate::tabs::ExplorerTab;
 
 #[test]

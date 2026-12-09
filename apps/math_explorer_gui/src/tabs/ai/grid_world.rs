@@ -483,19 +483,10 @@ impl scientific_metadata::theory::TheoryDescribable for GridWorldTool {
             .into()
     }
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "learning_rate".into(),
-            "Step size α updating Q-values or softmax policy preferences.".into(),
-        );
-        map.insert(
-            "discount_factor".into(),
-            "Discount factor γ weighting future cumulative rewards.".into(),
-        );
-        map.insert(
-            "exploration_rate".into(),
-            "Epsilon-greedy probability ε of sampling exploratory moves.".into(),
-        );
-        map
+        crate::theory_descriptions! {
+            "learning_rate" => "Step size α updating Q-values or softmax policy preferences.",
+            "discount_factor" => "Discount factor γ weighting future cumulative rewards.",
+            "exploration_rate" => "Epsilon-greedy probability ε of sampling exploratory moves.",
+        }
     }
 }

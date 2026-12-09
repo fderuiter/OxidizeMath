@@ -2,7 +2,6 @@
 
 use crate::framework::InteractiveToolExt;
 use super::{UnifiedModel, UnifiedSimTool};
-use crate::framework::InteractiveTool;
 use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};

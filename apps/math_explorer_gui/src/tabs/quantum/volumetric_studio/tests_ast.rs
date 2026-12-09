@@ -8,7 +8,6 @@ use super::super::state::{
 use super::super::VolumetricFieldStudioTool;
 use super::assert_watertight_outward_solid_stl_ply_and_obj;
 use crate::framework::recovery::FiniteStateGuard;
-use crate::framework::InteractiveTool;
 
 #[test]
 fn test_custom_implicit_ast_zero_alloc_48_cubed_and_20_cubed_drag_preview() {

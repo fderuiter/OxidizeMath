@@ -421,25 +421,12 @@ impl scientific_metadata::theory::TheoryDescribable for RiemannIntegrationTool {
         "Calculus, Vol. 1 (Apostol, 1967); Clenshaw & Curtis (1960), Numerische Mathematik".into()
     }
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        std::collections::HashMap::from([
-            (
-                "SinX".into(),
-                "Integral of sin(x) showing oscillatory area cancellation".into(),
-            ),
-            (
-                "XSquared".into(),
-                "Integral of x^2 demonstrating parabolic quadrature".into(),
-            ),
-            (
-                "EToX".into(),
-                "Integral of e^x demonstrating exponential growth integration".into(),
-            ),
-            (
-                "Custom".into(),
-                "Composite trapezoidal and Clenshaw-Curtis quadrature over compiled formulas"
-                    .into(),
-            ),
-        ])
+        crate::theory_descriptions! {
+            "SinX" => "Integral of sin(x) showing oscillatory area cancellation",
+            "XSquared" => "Integral of x^2 demonstrating parabolic quadrature",
+            "EToX" => "Integral of e^x demonstrating exponential growth integration",
+            "Custom" => "Composite trapezoidal and Clenshaw-Curtis quadrature over compiled formulas",
+        }
     }
 }
 

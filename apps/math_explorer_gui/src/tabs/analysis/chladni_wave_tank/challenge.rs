@@ -7,7 +7,7 @@ use crate::framework::InteractiveToolExt;
 use math_explorer::pure_math::analysis::pde::wave_2d::{BoundaryMode2D, Wave2DMedium};
 
 use super::{ChladniWaveTankTool, ClampLayout, TankPreset, FREQ_MAX, FREQ_MIN};
-use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
+use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 
 /// Canonical challenge identifier for 2D Chladni antinodal resonance lock-in.
 pub(crate) const CHALLENGE_CHLADNI_RESONANCE: &str = "chladni_antinodal_resonance";

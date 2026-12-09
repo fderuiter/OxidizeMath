@@ -5,7 +5,7 @@
 use crate::framework::InteractiveToolExt;
 use std::fmt::Write;
 
-use crate::framework::{InteractiveTool, ShaderDialect};
+use crate::framework::ShaderDialect;
 use math_commons::ast::{format_glsl_float, format_shader_f32, ShaderTarget};
 use math_commons::math_kernel::colormap::colormap_prelude_for;
 use math_commons::math_kernel::glsl_colormap::glsl_ensure_dark_canvas_contrast_fn;

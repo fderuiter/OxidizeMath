@@ -10,7 +10,6 @@ use super::{
     HamiltonianChaosLab, HamiltonianModelKind, SymplecticSolverChoice, MAX_ORBITS,
     MAX_SECTION_POINTS,
 };
-use crate::framework::InteractiveTool;
 use eframe::egui::{self, Context, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
 
 fn raw_viewport() -> RawInput {

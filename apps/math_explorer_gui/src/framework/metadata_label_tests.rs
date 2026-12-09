@@ -282,7 +282,7 @@ fn test_unified_models_expose_readable_parameter_labels_and_discrete_choices() {
     wave_ctx.enable_accesskit();
     let mut wave_tool = WaveSimulatorTool::new();
     let wave_out = wave_ctx.run(compact_input(), |ctx| {
-        use crate::framework::InteractiveTool;
+        
         wave_tool.show(ctx);
     });
     let wave_labels = collect_accesskit_labels(&wave_out);
@@ -305,11 +305,11 @@ fn test_hodgkin_huxley_sensitivity_cards_separate_ids_from_display_labels() {
     hh_ctx.enable_accesskit();
     let mut hh_tool = UnifiedSimTool::<HodgkinHuxleyUnified>::new();
     let _ = hh_ctx.run(compact_input(), |ctx| {
-        use crate::framework::InteractiveTool;
+        
         hh_tool.show(ctx);
     });
     let hh_out = hh_ctx.run(compact_input(), |ctx| {
-        use crate::framework::InteractiveTool;
+        
         hh_tool.show(ctx);
     });
     let hh_labels = collect_accesskit_labels(&hh_out);

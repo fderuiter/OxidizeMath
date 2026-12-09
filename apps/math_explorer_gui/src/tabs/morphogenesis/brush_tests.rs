@@ -12,7 +12,7 @@ use super::presets::{
 use super::*;
 use crate::app::ThemeMode;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
-use crate::framework::{decode_u8_grid, encode_u8_grid, InteractiveTool, RasterBrushStroke};
+use crate::framework::{decode_u8_grid, encode_u8_grid, RasterBrushStroke};
 use crate::presets::MorphogenesisKineticsMode;
 use crate::url_state::{encode_share_fragment, parse_share_location, URL_JSON_BOUNDS};
 use math_commons::math_kernel::types::flatten_2d_index;

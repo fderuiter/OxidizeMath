@@ -11,7 +11,6 @@ mod ui;
 #[cfg(test)]
 mod tests;
 
-use std::sync::mpsc::Receiver;
 
 use eframe::egui;
 use egui_plot::ExportPrimitive;

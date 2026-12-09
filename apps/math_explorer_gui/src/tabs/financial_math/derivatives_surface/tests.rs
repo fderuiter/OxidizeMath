@@ -4,7 +4,6 @@
 
 use crate::framework::InteractiveToolExt;
 use super::DerivativesRoughVolTool;
-use crate::framework::InteractiveTool;
 
 #[test]
 fn test_derivatives_rough_vol_tool_defaults_and_roundtrip() {

@@ -6,7 +6,7 @@
 /// for [`scientific_metadata::theory::TheoryDescribable::available_descriptions`].
 ///
 /// # Example
-/// ```ignore
+/// ```text
 /// theory_descriptions! {
 ///     "scale" => "Multiplier applied to 3D Gaussian principal axis scales.",
 ///     "opacity_threshold" => "Minimum opacity threshold below which splats are pruned.",
@@ -30,7 +30,7 @@ macro_rules! theory_descriptions {
 /// `(label, regime_code)` tuples.
 ///
 /// # Example
-/// ```ignore
+/// ```text
 /// atlas_legend!(
 ///     high_contrast,
 ///     intensity = 0.7;

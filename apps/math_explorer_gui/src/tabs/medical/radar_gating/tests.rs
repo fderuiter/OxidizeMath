@@ -6,7 +6,7 @@ use crate::framework::InteractiveToolExt;
 use super::pipeline::SIM_DT;
 use super::state::{RadarGatingState, MAX_SAMPLES_PER_CHIRP, MAX_SNAPSHOTS, MAX_SWEEP_BINS};
 use super::{RadarGatingTool, STARTER_PRESET_JSON};
-use crate::framework::{InteractiveTool, SimulationFramework};
+use crate::framework::SimulationFramework;
 use crate::tabs::medical::MedicalTab;
 use crate::tabs::ExplorerTab;
 use crate::url_state::{MAX_DECODED_URL_STATE_BYTES, MAX_URL_FRAGMENT_BYTES};

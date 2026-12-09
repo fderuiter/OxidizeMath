@@ -448,21 +448,12 @@ impl scientific_metadata::theory::TheoryDescribable for RotationCurveExplorer {
     fn theory_description(&self) -> String {
         format!(
             "Irregular dwarf-galaxy circular velocity decomposition $v_{{\\text{{circ}}}}(r) = \\sqrt{{v_{{\\text{{disk}}}}^2(r) + v_{{\\text{{gas}}}}^2(r) + v_{{\\text{{halo}}}}^2(r)}}$ pairing empirical baryonic scaling laws ({}) with {} halo kinematics ($\\log_{{10}} M_{{200}} = {:.2}$, $r_s = {:.2}\\,\\text{{kpc}}$).",
-            self.cfg.morphology.label(),
-            self.cfg.halo_kind.label(),
-            self.cfg.halo_log10_mass,
-            self.cfg.halo_scale_kpc
+            self.cfg.morphology.label(), self.cfg.halo_kind.label(), self.cfg.halo_log10_mass, self.cfg.halo_scale_kpc
         )
     }
-    fn phonetic_description(&self) -> String {
-        "Dwarf galaxy baryonic and dark matter halo rotation curve decomposition".into()
-    }
-    fn theory_citation(&self) -> String {
-        "Tillaboev, Tadjibaev & Otojanova (2025), Empirical dependencies for irregular dwarf galaxies (tillaboev2025); Burkert (1995); Navarro, Frenk & White (1997)".into()
-    }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        std::collections::HashMap::new()
-    }
+    fn phonetic_description(&self) -> String { "Dwarf galaxy baryonic and dark matter halo rotation curve decomposition".into() }
+    fn theory_citation(&self) -> String { "Tillaboev, Tadjibaev & Otojanova (2025), Empirical dependencies for irregular dwarf galaxies (tillaboev2025); Burkert (1995); Navarro, Frenk & White (1997)".into() }
+    fn available_descriptions(&self) -> std::collections::HashMap<String, String> { std::collections::HashMap::new() }
 }
 
 const PRESET_CORE_VS_CUSP: &str = concat!(

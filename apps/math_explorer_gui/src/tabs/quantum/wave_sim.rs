@@ -51,7 +51,6 @@ pub use challenge::CHALLENGE_FABRY_PEROT_RESONANCE;
 pub use presets::wave_parameter_label;
 #[cfg(test)]
 use crate::framework::InteractiveToolExt;
-use presets::STARTER_PRESET_JSON;
 pub use presets::{wave_parameter_constraints, WavePotentialPreset};
 pub use runner::{WaveData, WaveRunner, WaveSimConfig};
 
@@ -420,7 +419,7 @@ impl crate::framework::ToolStepping for WaveSimulatorTool {
 
 impl crate::framework::ToolSonifier for WaveSimulatorTool {
     fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        if !self.has_finite_parameters() {
+        if !crate::framework::ToolPersistence::has_finite_parameters(self) {
             return Some(crate::audio::SonificationFrame::silent());
         }
         Some(self.latest_sonification.sanitize())

@@ -96,7 +96,7 @@ impl WaveSimulatorTool {
 mod sonification_tests {
     use crate::framework::InteractiveToolExt;
     use super::super::{WavePotentialPreset, WaveSimulatorTool};
-    use crate::framework::InteractiveTool;
+    
 
     #[test]
     fn test_wave_simulator_sonification_and_audio_roundtrip() {

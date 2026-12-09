@@ -2,7 +2,7 @@
 
 use crate::framework::InteractiveToolExt;
 use super::*;
-use crate::framework::{InteractiveTool, SimulationFramework};
+use crate::framework::SimulationFramework;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn write_restored_plot_png(path: &str, datasets: &[(String, Vec<[f64; 2]>)]) {

@@ -7,7 +7,6 @@ mod field_surface;
 #[path = "surface_viewer_ui.rs"]
 mod ui;
 
-use crate::framework::InteractiveToolExt;
 use super::custom_surface::{CustomSurfaceSandbox, SurfaceType};
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
 use eframe::egui;
@@ -136,7 +135,7 @@ impl SurfaceViewer {
 
     #[cfg(test)]
     fn build_obj_string(&self) -> String {
-        self.export_mesh_3d()
+        crate::framework::ToolExporter::export_mesh_3d(self)
             .and_then(Result::ok)
             .and_then(|mesh| oxidize_core::mesh::export_mesh_to_obj_string(&mesh).ok())
             .unwrap_or_default()

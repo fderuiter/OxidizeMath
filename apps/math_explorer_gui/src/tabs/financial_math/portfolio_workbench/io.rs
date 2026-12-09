@@ -8,7 +8,6 @@ use crate::web_io::{spawn_open_file_dialog, strip_utf8_bom, OpenDialogConfig};
 use eframe::egui;
 use engine_linalg::nalgebra::DMatrix;
 use math_explorer::pure_math::statistics::copula::CorrelationMatrix;
-use std::sync::mpsc::channel;
 
 pub const MAX_IMPORT_BYTES: usize = 2 * 1024 * 1024;
 pub const MAX_IMPORT_ROWS: usize = 10_000;

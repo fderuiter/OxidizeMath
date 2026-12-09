@@ -276,7 +276,7 @@ fn test_tampered_challenge_url_clamps_locked_parameters() {
 #[test]
 fn test_callout_manager_adopted_by_at_least_five_tools() {
     use crate::async_sim::unified::UnifiedSimTool;
-    use crate::framework::{CalloutManager, InteractiveTool};
+    use crate::framework::CalloutManager;
     use crate::tabs::analysis::ode::OdeSolverTool;
     use crate::tabs::clinical_trials::pharmacokinetics::PharmacokineticsTool;
     use crate::tabs::fluid_dynamics::lattice_boltzmann::LbmUnified;

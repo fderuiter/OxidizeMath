@@ -17,7 +17,6 @@ use super::challenge::CHALLENGE_CHLADNI_RESONANCE;
 use super::*;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::async_sim::SimulationRunner;
-use crate::framework::InteractiveTool;
 
 fn wcag_contrast_on_black(color: egui::Color32) -> f64 {
     let ch = |c: u8| {

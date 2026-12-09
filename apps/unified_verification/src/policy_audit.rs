@@ -442,8 +442,12 @@ pub(crate) fn run_policy_audit_with_caches(
 #[cfg(test)]
 pub(crate) fn run_policy_audit_with_whitelist(members: &[&str], whitelist_path: &Path) -> bool {
     let ws_root = whitelist_path.parent().unwrap_or_else(|| Path::new("."));
-    let mut cache = oxidize_traceability::traceability::AstCache::new();
-    let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
+    run_policy_audit_in_dir_with_whitelist(ws_root, members, whitelist_path)
+}
+
+#[cfg(test)]
+pub(crate) fn run_policy_audit_in_dir_with_whitelist(ws_root: &Path, members: &[&str], whitelist_path: &Path) -> bool {
+    let (mut cache, mut manifest_cache) = (oxidize_traceability::traceability::AstCache::new(), crate::manifest_cache::ManifestCache::new());
     run_policy_audit_in_dir_with_whitelist_and_caches(ws_root, members, whitelist_path, &mut cache, &mut manifest_cache)
 }
 

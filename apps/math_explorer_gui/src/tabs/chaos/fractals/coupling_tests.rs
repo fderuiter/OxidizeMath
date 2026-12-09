@@ -2,7 +2,6 @@
 
 use crate::framework::InteractiveToolExt;
 use super::*;
-use crate::framework::InteractiveTool;
 use crate::url_state::{encode_share_fragment, parse_share_location, validate_url_preset_json};
 use eframe::egui;
 

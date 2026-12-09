@@ -459,22 +459,10 @@ impl crate::framework::ToolStepping for AttractorPlotter {
 }
 
 impl crate::framework::ToolSonifier for AttractorPlotter {
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        Some(self.current_sonification_frame())
-    }
-
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.audio_settings
-    }
-
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.audio_settings = settings.sanitized();
-    }
-
-    fn sample_sonification_frames(
-        &mut self,
-        frame_count: usize,
-    ) -> Vec<crate::audio::SonificationFrame> {
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> { Some(self.current_sonification_frame()) }
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings { self.audio_settings }
+    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) { self.audio_settings = settings.sanitized(); }
+    fn sample_sonification_frames(&mut self, frame_count: usize) -> Vec<crate::audio::SonificationFrame> {
         self.render_wav_frames(frame_count)
     }
 }

@@ -9,7 +9,7 @@ use super::{
     MAX_TARGET_TMAX_H, MAX_VOLUME_L, MIN_HORIZON_H, MIN_INTERVAL_H, MIN_RATE, MIN_SAMPLE_POINTS,
     MIN_VOLUME_L,
 };
-use crate::framework::{InteractiveTool, TraceSnapshotManager};
+use crate::framework::TraceSnapshotManager;
 use std::hash::{Hash, Hasher};
 
 #[derive(serde::Serialize)]

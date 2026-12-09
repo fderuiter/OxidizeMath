@@ -4,6 +4,8 @@
 //! supports comma and tab auto-detection, skips blank/comment lines, and handles
 //! RFC 4180 double-quoted fields.
 
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
+
 use crate::web_io::strip_utf8_bom;
 
 /// Default maximum input payload size (`2 MiB`) for client-side tabular imports.

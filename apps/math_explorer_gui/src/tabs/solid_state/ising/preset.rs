@@ -263,7 +263,7 @@ impl IsingModelTool {
     }
 
     pub(super) fn deserialize_ising_state(&mut self, state: &str) -> Result<(), String> {
-        use crate::framework::{decode_u8_grid, InteractiveTool};
+        use crate::framework::decode_u8_grid;
         use std::sync::Arc;
         self.state_bounds().validate_json(state)?;
         let s: IsingState =

@@ -405,7 +405,7 @@ fn test_pane_scoped_sweep_isolation() {
 #[test]
 fn test_unified_sim_drag_deferral_and_release_convergence() {
     use crate::async_sim::unified::UnifiedSimTool;
-    use crate::framework::InteractiveTool;
+    
     use crate::tabs::neuroscience::hodgkin_huxley::HodgkinHuxleyUnified;
 
     let hh_ctx = egui::Context::default();

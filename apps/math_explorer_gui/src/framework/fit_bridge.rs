@@ -1,7 +1,6 @@
 //! Bridges `egui_plot` custom regression callbacks to `math_commons::ast::CompiledExpr`
 //! while keeping `egui_plot/Cargo.toml` completely independent of `math_commons`.
 
-use crate::framework::InteractiveToolExt;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -177,7 +176,7 @@ mod tests {
 
         #[cfg(feature = "pure_math")]
         {
-            use crate::framework::InteractiveTool;
+            use crate::framework::InteractiveToolExt;
             use crate::tabs::analysis::riemann::{FunctionPreset, RiemannIntegrationTool};
 
             let mut riemann = RiemannIntegrationTool::default();

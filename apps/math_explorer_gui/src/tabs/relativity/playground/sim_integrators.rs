@@ -56,7 +56,7 @@ impl GeodesicPlaygroundTool {
         &mut self,
         num_frames: usize,
     ) -> Vec<SonificationFrame> {
-        use crate::framework::InteractiveTool;
+        
         if !self.has_finite_parameters() {
             return Vec::new();
         }

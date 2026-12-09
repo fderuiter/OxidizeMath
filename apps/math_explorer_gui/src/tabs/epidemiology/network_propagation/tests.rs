@@ -3,7 +3,6 @@
 use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::app::MathExplorerApp;
-use crate::framework::InteractiveTool;
 use eframe::egui::{self, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
 use math_explorer::epidemiology::networks::{NetworkEpidemicModel, NodeState};
 

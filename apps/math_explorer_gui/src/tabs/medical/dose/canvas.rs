@@ -8,7 +8,7 @@ use super::{CanvasKeyTarget, DoseCalculationTool, DoseDisplayMode};
 use crate::accessibility::{announce_live_status, register_canvas_accessibility};
 use crate::app::SemanticPalette;
 use crate::framework::{
-    scoped_panel_id, BrushMode, BrushStroke, InteractionContext, InteractiveTool,
+    scoped_panel_id, BrushMode, BrushStroke, InteractionContext,
 };
 use crate::tabs::medical::imrt::contours::extract_mask_boundary_segments;
 use crate::tabs::medical::imrt::{

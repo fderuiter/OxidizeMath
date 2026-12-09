@@ -6,7 +6,6 @@
 use crate::framework::InteractiveToolExt;
 use crate::async_sim::unified::UnifiedSimRunner;
 use crate::async_sim::{SimCommand, SimulationRunner};
-use crate::framework::InteractiveTool;
 use crate::tabs::clinical_trials::pharmacokinetics::challenge::{
     PkRegimenState, PkWorkspace, CHALLENGE_PK_THERAPEUTIC_WINDOW,
 };

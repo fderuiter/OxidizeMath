@@ -33,8 +33,6 @@ use systems::CustomOdeSpec;
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::framework::recovery::emit_divergence_telemetry;
 pub use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
-#[cfg(test)]
-use crate::framework::InteractiveTool;
 use crate::framework::{CalloutManager, MathExpressionInputBar, TraceSnapshotManager};
 use crate::presets::OdePreset;
 #[cfg(test)]

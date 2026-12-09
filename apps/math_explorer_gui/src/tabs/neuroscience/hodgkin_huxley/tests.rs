@@ -4,7 +4,6 @@ use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState};
 use crate::framework::recovery::FiniteStateGuard;
-use crate::framework::InteractiveTool;
 #[cfg(feature = "physics")]
 use crate::framework::SimulationFramework;
 #[cfg(feature = "physics")]

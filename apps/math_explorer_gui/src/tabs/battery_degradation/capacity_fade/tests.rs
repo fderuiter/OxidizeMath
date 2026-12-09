@@ -5,7 +5,6 @@
 use crate::framework::InteractiveToolExt;
 use super::io::{parse_calibration_csv, MAX_CALIBRATION_CSV_ROWS};
 use super::*;
-use crate::framework::InteractiveTool;
 use crate::tabs::battery_degradation::cell_card::ChemistryChoice;
 use math_explorer::engineering::battery_degradation::{Cycles, DepthOfDischarge};
 

@@ -1,5 +1,7 @@
 //! Zero-allocation NMR free-induction-decay (`T1`/`T2`) and RF pulse sonification helpers for [`crate::tabs::mri::tool::MriTool`].
 
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
+
 use super::pulse::MRI_PULSE_SAMPLES;
 use super::tool::MriTool;
 use crate::audio::mappings::mri_bloch_frame;

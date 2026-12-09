@@ -3,8 +3,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 #[cfg(all(test, feature = "physics"))]
-use crate::framework::InteractiveToolExt;
 use super::advection::MorphogenesisAdvectionState;
+#[cfg(all(test, feature = "physics"))]
+use crate::framework::InteractiveToolExt;
 use super::presets::MorphogenesisToolState;
 use super::runner::{MorphogenesisKineticsAdapter, MorphogenesisKineticsRunner};
 #[cfg(test)]
@@ -285,7 +286,7 @@ impl MorphogenesisTool {
             viscosity: adv.viscosity,
         };
         if let Ok(json) = serde_json::to_string(&preset_state) {
-            let _ = self.try_load_state(&json);
+            let _ = crate::framework::ToolPersistence::try_load_state(self, &json);
         }
     }
 

@@ -16,7 +16,7 @@ use super::state::{
 };
 use super::VolumetricFieldStudioTool;
 use crate::framework::recovery::FiniteStateGuard;
-use crate::framework::{InteractiveTool, SimulationFramework};
+use crate::framework::SimulationFramework;
 use crate::tabs::geometry_topology::export_utils::{
     count_open_and_nonmanifold_edges, signed_volume,
 };

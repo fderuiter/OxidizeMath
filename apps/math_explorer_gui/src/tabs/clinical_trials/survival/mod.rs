@@ -471,31 +471,15 @@ impl scientific_metadata::theory::TheoryDescribable for SurvivalAnalysisTool {
     }
 
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "Kaplan-Meier Product-Limit".into(),
-            "Stepwise right-censored survival probability estimation with risk-set tracking".into(),
-        );
-        map.insert(
-            "Incidence-Density Hazard Ratio".into(),
-            "Two-arm event-rate ratio HR = (d_1 / T_1) / (d_2 / T_2)".into(),
-        );
-        map
+        crate::theory_descriptions! {
+            "Kaplan-Meier Product-Limit" => "Stepwise right-censored survival probability estimation with risk-set tracking",
+            "Incidence-Density Hazard Ratio" => "Two-arm event-rate ratio HR = (d_1 / T_1) / (d_2 / T_2)",
+        }
     }
 }
 
 /// Starter preset JSON payload for Kaplan-Meier survival analysis.
-pub const STARTER_PRESET_JSON: &str = r#"{
-  "metadata": {
-    "schema_version": "1.0",
-    "title": "Kaplan-Meier Survival",
-    "domain": "clinical_trials",
-    "timestamp": "2026-11-16T00:00:00Z"
-  },
-  "config": {
-    "input_text": "3.0, 1\n5.0, 1\n6.0, 0\n8.0, 1\n11.0, 0\n14.0, 1\n18.0, 1\n21.0, 0\n24.0, 1\n30.0, 0"
-  }
-}"#;
+pub const STARTER_PRESET_JSON: &str = r#"{"metadata":{"schema_version":"1.0","title":"Kaplan-Meier Survival","domain":"clinical_trials","timestamp":"2026-11-16T00:00:00Z"},"config":{"input_text":"3.0, 1\n5.0, 1\n6.0, 0\n8.0, 1\n11.0, 0\n14.0, 1\n18.0, 1\n21.0, 0\n24.0, 1\n30.0, 0"}}"#;
 
 inventory::submit! {
     crate::starter_gallery::StarterPresetMetadata {

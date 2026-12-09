@@ -411,34 +411,10 @@ impl crate::framework::ToolPersistence for LossLandscapeTool {
     }
 
     fn clamp_parameters(&mut self) -> bool {
-        enforce_ordered_drag_range(
-            &mut self.w_min,
-            &mut self.w_max,
-            LOSS_PARAM_MIN_BOUND,
-            LOSS_PARAM_MAX_BOUND,
-            LOSS_MIN_SPAN,
-            false,
-            false,
-        );
-        enforce_ordered_drag_range(
-            &mut self.b_min,
-            &mut self.b_max,
-            LOSS_PARAM_MIN_BOUND,
-            LOSS_PARAM_MAX_BOUND,
-            LOSS_MIN_SPAN,
-            false,
-            false,
-        );
         let [ref mut x0, ref mut x1] = self.target_x_bounds;
-        enforce_ordered_drag_range(
-            x0,
-            x1,
-            LOSS_PARAM_MIN_BOUND,
-            LOSS_PARAM_MAX_BOUND,
-            LOSS_MIN_SPAN,
-            false,
-            false,
-        );
+        for (lo, hi) in [(&mut self.w_min, &mut self.w_max), (&mut self.b_min, &mut self.b_max), (x0, x1)] {
+            enforce_ordered_drag_range(lo, hi, LOSS_PARAM_MIN_BOUND, LOSS_PARAM_MAX_BOUND, LOSS_MIN_SPAN, false, false);
+        }
         self.resolution = self.resolution.clamp(10, 50);
         self.huber_delta = if self.huber_delta.is_finite() {
             self.huber_delta.clamp(0.01, 50.0)

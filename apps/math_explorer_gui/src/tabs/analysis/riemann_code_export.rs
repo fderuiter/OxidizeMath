@@ -4,7 +4,7 @@
 
 use crate::framework::InteractiveToolExt;
 use super::{FunctionPreset, RiemannIntegrationTool};
-use crate::framework::{CodeArtifact, InteractiveTool};
+use crate::framework::CodeArtifact;
 use math_commons::ast::{format_latex_scalar, format_python_float, format_rust_f64};
 use std::collections::HashMap;
 

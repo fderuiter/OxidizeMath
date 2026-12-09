@@ -19,7 +19,7 @@ use super::runner::WaveData;
 use super::WaveSimulatorTool;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::async_sim::SimCommand;
-use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
+use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 
 /// Canonical challenge ID for the 50/50 sub-barrier quantum tunneling split puzzle.
 pub const CHALLENGE_QUANTUM_BARRIER_50_SPLIT: &str = "quantum_barrier_50_split";

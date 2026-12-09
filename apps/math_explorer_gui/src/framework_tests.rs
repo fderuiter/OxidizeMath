@@ -1,4 +1,3 @@
-use crate::framework::InteractiveToolExt;
 #[cfg(test)]
 mod tests {
     use crate::framework::InteractiveToolExt;

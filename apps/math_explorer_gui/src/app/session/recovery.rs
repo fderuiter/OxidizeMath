@@ -1,5 +1,4 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-use crate::framework::InteractiveToolExt;
 use super::{SessionLifecycleState, WorkspaceSessionManager};
 use crate::app::{AppState, MathExplorerApp};
 use crate::reflective_ui::slider::state::{

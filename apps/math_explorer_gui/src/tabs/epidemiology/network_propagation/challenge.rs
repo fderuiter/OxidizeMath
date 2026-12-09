@@ -6,7 +6,7 @@
 use crate::framework::InteractiveToolExt;
 use super::analytics::compute_network_analytics;
 use super::{ContainmentMode, NetPropState, NetworkPropagationTool, DEFAULT_CONTAINMENT_BUDGET};
-use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
+use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 use math_explorer::epidemiology::networks::{NetworkEpidemicModel, NodeState};
 use oxidize_core::rng::OxidizeRng;
 

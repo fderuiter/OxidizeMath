@@ -80,7 +80,7 @@ fn test_chladni_workbench_1000_steps_verified_zero_alloc() {
 }
 
 fn apply_sample_luthiery_strokes(tool: &mut ChladniWaveTankTool) {
-    use crate::framework::{BrushStroke, InteractionContext, InteractiveTool};
+    use crate::framework::{BrushStroke, InteractionContext};
 
     let ctx = Context::default();
     let mut dummy_resp = None;

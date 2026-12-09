@@ -6,7 +6,7 @@ use super::*;
 #[cfg(feature = "epidemiology")]
 use crate::async_sim::SimulationRunner;
 use crate::framework::{
-    BranchControlAction, ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework,
+    BranchControlAction, ExportFormat, ExportStatusSeverity, SimulationFramework,
 };
 #[cfg(feature = "epidemiology")]
 use crate::tabs::epidemiology::sir::{SirTool, SirTwinStepper};

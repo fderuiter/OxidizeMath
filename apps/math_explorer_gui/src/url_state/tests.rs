@@ -465,7 +465,7 @@ fn test_export_url_preset_checks_4096_cap_before_parse_and_embeds_raw_value() {
 #[cfg(feature = "physics")]
 #[test]
 fn test_rotation_curve_omits_snapshots_in_url_while_preserving_in_session_and_presets() {
-    use crate::framework::{InteractiveTool, SimulationFramework, TraceSeries};
+    use crate::framework::{SimulationFramework, TraceSeries};
     use crate::tabs::astrophysics::rotation_curve_tool::RotationCurveExplorer;
 
     crate::test_isolation::reset_thread_local_gui_mocks();

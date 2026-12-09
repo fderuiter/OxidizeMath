@@ -11,7 +11,6 @@ use crate::app::data_bus::{
 };
 use crate::app::dataflow_bus::MAX_DATAFLOW_GRAPH_NODES;
 use crate::app::{TopologySource, MAX_NEURAL_SHARED_NODES};
-use crate::framework::InteractiveTool;
 use eframe::egui;
 use math_explorer::biology::neuroscience::HodgkinHuxleyNeuron;
 use std::f32::consts::TAU;

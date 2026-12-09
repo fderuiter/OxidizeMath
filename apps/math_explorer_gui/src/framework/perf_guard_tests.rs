@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::{ExportFormat, ExportStatusSeverity, FiniteStateGuard, InteractiveTool, InteractiveToolExt, RecoveryAction, SimulationFramework, ToolMetadata, ToolStateBounds, TraceSeries, TraceSnapshotManager, MAX_SNAPSHOT_BYTES};
+use super::{FiniteStateGuard, InteractiveTool, InteractiveToolExt, SimulationFramework, ToolMetadata, TraceSeries, TraceSnapshotManager, MAX_SNAPSHOT_BYTES};
 use eframe::egui;
 use crate::tabs::analysis::ode::OdeSolverTool;
 use crate::tabs::climate::temperature::TemperatureAnomaliesTool;

@@ -4,10 +4,12 @@
 mod tests_atlas_challenges;
 
 use crate::framework::InteractiveToolExt;
-use super::presets::{evaluate_potential_grid, POTENTIAL_CLAMP_MAX, POTENTIAL_CLAMP_MIN};
+use super::presets::{
+    evaluate_potential_grid, POTENTIAL_CLAMP_MAX, POTENTIAL_CLAMP_MIN, STARTER_PRESET_JSON,
+};
 use super::*;
 use crate::async_sim::SimulationRunner;
-use crate::framework::{BrushMode, BrushStroke, InteractiveTool, SimulationFramework};
+use crate::framework::{BrushMode, BrushStroke, SimulationFramework};
 use eframe::egui;
 use math_commons::ast::parse_equation;
 use math_explorer::physics::quantum::{construct_1d_hamiltonian, evolve_state};

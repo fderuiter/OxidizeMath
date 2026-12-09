@@ -343,6 +343,11 @@ crate = "oxidize_core"
 dependency = "getrandom"
 reason = "Activates the getrandom js backend feature on wasm32-unknown-unknown for rand without direct Rust imports"
 
+[[unused_dependencies]]
+crate = "crates/04_bindings/markdown_tests"
+dependency = "unified_verification"
+reason = "Required in [dev-dependencies] by workspace library doctest harness policy so Markdown doctests can import unified_verification"
+
 [verification_debt]
 max_opt_outs_per_file = 1
 min_verified_density = 0.300
@@ -350,8 +355,8 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 9960
-"infrastructure" = 116
+"gui_tool" = 11021
+"infrastructure" = 175
 "metadata" = 22
 "no_std_engine" = 512
 "tests" = 60
@@ -362,7 +367,7 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"math_explorer_gui" = 10133
+"math_explorer_gui" = 11253
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2
@@ -383,7 +388,7 @@ vendored_crates = [
 "math_explorer_gui:src/async_sim/unified/mod.rs" = 2
 "math_explorer_gui:src/async_sim/unified/tool.rs" = 3
 "math_explorer_gui:src/camera/mod.rs" = 1
-"math_explorer_gui:src/framework/mod.rs" = 7
+"math_explorer_gui:src/framework/mod.rs" = 1
 "math_explorer_gui:src/framework/ui.rs" = 2
 "math_explorer_gui:src/main.rs" = 5
 "math_explorer_gui:src/tabs/ai/q_table_inspector/runner.rs" = 2

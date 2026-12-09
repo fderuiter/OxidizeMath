@@ -2,7 +2,6 @@
 
 use crate::framework::InteractiveToolExt;
 use super::*;
-use crate::framework::InteractiveTool;
 
 fn compact_input() -> egui::RawInput {
     egui::RawInput {

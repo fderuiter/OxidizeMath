@@ -4,7 +4,7 @@ use eframe::egui;
 use super::presets::{PRESET_CLINICAL_ISOTONIC, PRESET_ENSEMBLE_CRPS, PRESET_OVERCONFIDENT_MLP};
 use super::state::{ForecastScenario, RecalibratorKind, WorkbenchView};
 use super::CalibrationWorkbenchTool;
-use crate::framework::{ExportCapabilities, InteractiveTool};
+use crate::framework::ExportCapabilities;
 
 #[test]
 fn test_all_views_render_and_populate_plot_exports() {

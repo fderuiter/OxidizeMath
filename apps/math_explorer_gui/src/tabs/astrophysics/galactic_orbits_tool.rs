@@ -438,50 +438,29 @@ impl crate::framework::ToolPersistence for GalacticOrbitSimulator {
 }
 
 impl crate::framework::ToolExporter for GalacticOrbitSimulator {
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_audio().with_shader()
-    }
-    fn export_shader_source(
-        &self,
-        format: crate::framework::ShaderExportFormat,
-    ) -> Result<String, String> {
+    fn export_capabilities(&self) -> ExportCapabilities { ExportCapabilities::plot().with_audio().with_shader() }
+    fn export_shader_source(&self, format: crate::framework::ShaderExportFormat) -> Result<String, String> {
         match format {
             crate::framework::ShaderExportFormat::Wgsl => self.build_galactic_wgsl_shader(),
-            crate::framework::ShaderExportFormat::Glsl => {
-                self.build_galactic_glsl_shader(ShaderDialect::WebGl2Es300)
-            }
+            crate::framework::ShaderExportFormat::Glsl => self.build_galactic_glsl_shader(ShaderDialect::WebGl2Es300),
         }
     }
-    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, String> {
-        self.build_galactic_glsl_shader(dialect)
-    }
+    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, String> { self.build_galactic_glsl_shader(dialect) }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let datasets = egui_plot::get_last_plot_datasets();
-        if datasets.is_empty() {
-            self.collect_orbital_datasets()
-        } else {
-            datasets
-        }
+        if datasets.is_empty() { self.collect_orbital_datasets() } else { datasets }
     }
 }
 
 impl crate::framework::ToolStepping for GalacticOrbitSimulator {
-    fn step_simulation(&mut self) {
-        self.advance_burst();
-    }
+    fn step_simulation(&mut self) { self.advance_burst(); }
 }
 
 impl crate::framework::ToolSonifier for GalacticOrbitSimulator {
     fn sonification_frame(&self) -> Option<SonificationFrame> {
-        Some(if self.has_finite_parameters() {
-            self.build_audio_frame()
-        } else {
-            SonificationFrame::silent()
-        })
+        Some(if self.has_finite_parameters() { self.build_audio_frame() } else { SonificationFrame::silent() })
     }
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.cfg.audio
-    }
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings { self.cfg.audio }
     fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
         self.cfg.audio = settings.sanitized();
         self.revision = self.revision.wrapping_add(1).max(1);
@@ -508,17 +487,10 @@ impl scientific_metadata::theory::TheoryDescribable for GalacticOrbitSimulator {
     fn theory_description(&self) -> String {
         format!(
             "Planar galactic orbital dynamics $\\ddot{{\\mathbf{{x}}}} = -\\frac{{v_{{\\text{{circ}}}}^2(r)}}{{r^2}}\\mathbf{{x}}$ integrated via second-order symplectic kick-drift-kick leapfrog ($\\Delta t = {:.2}\\,\\text{{Myr}}$, {} profile) conserving canonical energy $E$ and angular momentum $L_z$.",
-            self.cfg.dt_myr,
-            self.cfg.halo_kind.label()
+            self.cfg.dt_myr, self.cfg.halo_kind.label()
         )
     }
-    fn phonetic_description(&self) -> String {
-        "Symplectic leapfrog dwarf galaxy disk, slingshot, and tidal stream orbit simulator".into()
-    }
-    fn theory_citation(&self) -> String {
-        "Tillaboev, Tadjibaev & Otojanova (2025) (tillaboev2025); Binney & Tremaine (2008), Galactic Dynamics; Burkert (1995)".into()
-    }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        std::collections::HashMap::new()
-    }
+    fn phonetic_description(&self) -> String { "Symplectic leapfrog dwarf galaxy disk, slingshot, and tidal stream orbit simulator".into() }
+    fn theory_citation(&self) -> String { "Tillaboev, Tadjibaev & Otojanova (2025) (tillaboev2025); Binney & Tremaine (2008), Galactic Dynamics; Burkert (1995)".into() }
+    fn available_descriptions(&self) -> std::collections::HashMap<String, String> { std::collections::HashMap::new() }
 }

@@ -2,7 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::{CodeArtifact, CodeExportTab, ExportFormat, ExportTarget, ExportStatusSeverity, FiniteStateGuard, InteractiveTool, InteractiveToolExt, MathExpressionInputBar, RecoveryAction, ShaderDialect, ShaderExportFormat, SimulationFramework, ToolMetadata, ToolStateBounds};
+use super::{CodeExportTab, ExportFormat, ExportTarget, ExportStatusSeverity, InteractiveTool, InteractiveToolExt, MathExpressionInputBar, SimulationFramework};
 use crate::presets::OdePreset;
 use crate::tabs::analysis::complex_mapping::ComplexMappingTool;
 #[cfg(not(target_arch = "wasm32"))]

@@ -5,7 +5,7 @@
 
 use crate::framework::InteractiveToolExt;
 use super::{ChallengeMetadata, GoalChallengeMetadata, PresetStoryMetadata, StoryStep};
-use crate::framework::{CalloutSpec, InteractiveTool};
+use crate::framework::CalloutSpec;
 use crate::tabs::elliptic_curves::chord_tangent_tool::{
     CurveFieldMode, WeierstrassPlaygroundState, WeierstrassPlaygroundTool,
 };

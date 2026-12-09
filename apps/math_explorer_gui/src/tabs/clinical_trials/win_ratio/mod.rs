@@ -10,7 +10,6 @@ mod ui;
 #[cfg(test)]
 mod tests;
 
-use std::sync::mpsc::Receiver;
 use std::sync::OnceLock;
 
 use eframe::egui;

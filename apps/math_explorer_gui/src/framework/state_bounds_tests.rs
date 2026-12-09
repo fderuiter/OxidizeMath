@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "physics")]
 
-use super::{ExportFormat, ExportStatusSeverity, FiniteStateGuard, InteractiveTool, InteractiveToolExt, RecoveryAction, SimulationFramework, ToolMetadata, ToolStateBounds, MAX_JSON_ARRAY_LEN, MAX_JSON_NESTING_DEPTH, MAX_SESSION_STATE_BYTES, MAX_TOOL_STATE_BYTES};
+use super::{InteractiveToolExt, SimulationFramework, ToolStateBounds, MAX_JSON_ARRAY_LEN, MAX_JSON_NESTING_DEPTH, MAX_SESSION_STATE_BYTES, MAX_TOOL_STATE_BYTES};
 
 #[cfg(any(feature = "climate", feature = "pure_math"))]
 fn make_preset(domain: &str, title: &str, config: serde_json::Value) -> String {

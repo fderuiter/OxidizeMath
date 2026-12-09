@@ -390,7 +390,7 @@ fn render_cartographer_preview_ppm(
 #[test]
 fn test_export_atlas_verification_previews() {
     use crate::async_sim::unified::UnifiedModel;
-    use crate::framework::InteractiveTool;
+    
     use crate::presets::MorphogenesisKineticsMode;
     use crate::tabs::financial_math::parrondo::ParrondoParadoxTool;
     use crate::tabs::fluid_dynamics::lattice_boltzmann::LbmUnified;

@@ -2,7 +2,6 @@
 
 use crate::framework::InteractiveToolExt;
 use super::*;
-use crate::framework::InteractiveTool;
 
 #[test]
 fn test_ode_custom_sliders_persistence_and_legacy_fallback() {

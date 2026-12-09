@@ -3,7 +3,6 @@
 use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::SimulationRunner;
-use crate::framework::InteractiveTool;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use std::time::Duration;

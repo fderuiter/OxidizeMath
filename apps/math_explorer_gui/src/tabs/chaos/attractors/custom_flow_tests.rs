@@ -3,7 +3,6 @@
 use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::SimulationRunner;
-use crate::framework::InteractiveTool;
 use std::collections::BTreeMap;
 
 #[test]

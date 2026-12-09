@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use crate::framework::InteractiveToolExt;
-use super::{InteractiveTool, SimulationFramework};
+use super::SimulationFramework;
 use crate::async_sim::{
     BackgroundWorker, SimCommand, SimWorkerState, SimulationRunner, StateSnapshot,
 };

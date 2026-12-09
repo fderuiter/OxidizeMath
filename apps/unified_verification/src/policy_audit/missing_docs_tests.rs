@@ -1,4 +1,4 @@
-use super::{run_policy_audit_in_dir_with_whitelist, run_policy_audit_with_whitelist};
+use super::run_policy_audit_with_whitelist;
 use super::tests::write_member_crate;
 use crate::utils::test_utils::TempTestDir;
 use std::fs;
@@ -95,9 +95,9 @@ fn test_missing_docs_rejects_item_level_suppressions_in_library_crates() {
         "[missing_docs.files]\n\"math_explorer_gui/src/main.rs\" = 1\n",
     )
     .unwrap();
-    assert!(run_policy_audit_in_dir_with_whitelist(
-        &dir,
-        &["math_explorer_gui"],
+    let bin_member = crate::whitelist::lossy_slash_path(&dir.join("math_explorer_gui"));
+    assert!(run_policy_audit_with_whitelist(
+        &[bin_member.as_str()],
         &whitelist_file
     ));
 }

@@ -9,7 +9,6 @@ use super::math::{
 };
 use super::MyersonAuctionTool;
 use crate::async_sim::atlas::RegimeCartographer;
-use crate::framework::InteractiveTool;
 use scientific_metadata::theory::TheoryDescribable;
 
 #[test]

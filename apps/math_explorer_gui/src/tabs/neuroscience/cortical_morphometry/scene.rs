@@ -6,7 +6,6 @@
 use crate::framework::InteractiveToolExt;
 use super::phantom::{build_polar_faces, canonical_bits};
 use super::{CorticalMorphometryTool, CorticalOverlayMode, SurfaceDisplayMode};
-use crate::framework::InteractiveTool;
 use eframe::egui;
 use egui_plot::LineStyle;
 use engine_linalg::nalgebra::{Point3, Vector3};

@@ -1,4 +1,3 @@
-use crate::framework::InteractiveToolExt;
 #[cfg(test)]
 mod tests {
     use crate::framework::*;
@@ -430,43 +429,22 @@ mod tests {
 
     struct EmptyTool;
     impl scientific_metadata::theory::TheoryDescribable for EmptyTool {
-        fn theory_description(&self) -> String {
-            "Empty".to_string()
-        }
-        fn phonetic_description(&self) -> String {
-            "Empty".to_string()
-        }
-        fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-            std::collections::HashMap::new()
-        }
-        fn theory_citation(&self) -> String {
-            "None".to_string()
-        }
+        fn theory_description(&self) -> String { "Empty".to_string() }
+        fn phonetic_description(&self) -> String { "Empty".to_string() }
+        fn available_descriptions(&self) -> std::collections::HashMap<String, String> { std::collections::HashMap::new() }
+        fn theory_citation(&self) -> String { "None".to_string() }
     }
     impl InteractiveTool for EmptyTool {
-        fn name(&self) -> &'static str {
-            "Empty Tool"
-        }
-        fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-            self
-        }
-
-        fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-            crate::framework::ToolCapabilities { exporter: Some(self), ..Default::default() }
-        }
-        fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-            Some(self)
-        }
+        fn name(&self) -> &'static str { "Empty Tool" }
+        fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable { self }
+        fn capabilities(&self) -> ToolCapabilities<'_> { ToolCapabilities { exporter: Some(self), ..Default::default() } }
+        fn capabilities_mut(&mut self) -> Option<&mut dyn ToolCapabilitiesMut> { Some(self) }
     }
-
-    impl crate::framework::ToolCapabilitiesMut for EmptyTool {
-        fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    impl ToolCapabilitiesMut for EmptyTool {
+        fn exporter_mut(&mut self) -> Option<&mut dyn ToolExporter> { Some(self) }
     }
-
-    impl crate::framework::ToolExporter for EmptyTool {
-        fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-            Vec::new()
-        }
+    impl ToolExporter for EmptyTool {
+        fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> { Vec::new() }
     }
 
     #[test]

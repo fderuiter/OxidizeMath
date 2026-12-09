@@ -5,7 +5,6 @@ use crate::accessibility::{announce_live_assertive_status, announce_live_status}
 use crate::web_io::{spawn_save_as_file_dialog, SaveAsDialogConfig};
 use eframe::egui;
 use egui_plot::export::{copy_text_to_clipboard, escape_csv_field};
-use std::sync::mpsc::channel;
 
 const SAVE_CSV_TEARSHEET_CONFIG: SaveAsDialogConfig = SaveAsDialogConfig {
     filter_name: "CSV Risk Tear-Sheet (*.csv)",

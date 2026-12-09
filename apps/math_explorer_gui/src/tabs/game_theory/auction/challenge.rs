@@ -6,7 +6,7 @@
 use crate::framework::InteractiveToolExt;
 use super::math::{AuctionDistributionKind, AuctionPlotView, AuctionRuleMode};
 use super::{MyersonAuctionPresetConfig, MyersonAuctionTool};
-use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
+use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 
 /// Welfare-constrained reserve inverse challenge ID.
 pub const CHALLENGE_MYERSON_WELFARE_RESERVE: &str = "myerson_welfare_constrained_reserve";

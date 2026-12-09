@@ -5,7 +5,7 @@
 use crate::framework::InteractiveToolExt;
 use super::dopri5_export::{COUPLED_2D_DOPRI5_RUST, SCALAR_DOPRI5_RUST};
 use super::OdeSolverTool;
-use crate::framework::{CodeArtifact, InteractiveTool};
+use crate::framework::CodeArtifact;
 use crate::presets::OdePreset;
 use math_commons::ast::{
     format_latex_scalar, format_python_float, format_rust_f64, parse_equation, Expr,

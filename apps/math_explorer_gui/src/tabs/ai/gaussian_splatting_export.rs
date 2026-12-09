@@ -22,7 +22,7 @@ use super::scene::{
     OPACITY_THRESHOLD_MAX, OPACITY_THRESHOLD_MIN, SPLAT_GRID_SIZE,
 };
 use super::GaussianSplattingTool;
-use crate::framework::{Camera3D, ExportCell, ExportTable, InteractiveTool};
+use crate::framework::{Camera3D, ExportCell, ExportTable};
 use crate::volumetric_scene::rasterize_splats_with_workspace_into;
 
 const fn default_grad_threshold() -> f64 {

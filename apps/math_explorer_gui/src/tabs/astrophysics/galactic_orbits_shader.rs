@@ -4,7 +4,7 @@
 //! fragment shader generator for [`super::galactic_orbits_tool::GalacticOrbitSimulator`].
 
 use crate::framework::InteractiveToolExt;
-use crate::framework::{InteractiveTool, ShaderDialect};
+use crate::framework::ShaderDialect;
 use math_explorer::physics::astrophysics::{decompose_rotation_curve, OrbitParticleKind};
 
 use super::galactic_orbits_tool::GalacticOrbitSimulator;

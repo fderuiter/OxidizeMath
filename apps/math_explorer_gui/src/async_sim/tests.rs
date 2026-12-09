@@ -457,7 +457,7 @@ fn test_unified_sim_tool_panel_gating() {
 
     #[cfg(feature = "biology")]
     {
-        use crate::framework::InteractiveTool;
+        
         use crate::tabs::neuroscience::hodgkin_huxley::HodgkinHuxleyUnified;
         let hh_texts = render_tool_shape_texts(&mut UnifiedSimTool::<HodgkinHuxleyUnified>::new());
         assert!(hh_texts
