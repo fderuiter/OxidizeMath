@@ -7,6 +7,7 @@ mod ast_visitor;
 mod batch;
 mod dag_gate;
 mod doc_audit;
+mod domain_coverage;
 mod entropy_guard;
 mod error_contracts;
 mod manifest_cache;

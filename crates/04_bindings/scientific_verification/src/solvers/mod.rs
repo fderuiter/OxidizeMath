@@ -1,3 +1,4 @@
+mod actuarial_analytics_cs_or;
 /// Epidemiology, computational biology, applied PDE/game-theory, AI, and climate solver certificates (15 solvers).
 pub mod bio_epi_applied_ai;
 /// Potential-flow tracer RK4, SU(1,1) hyperbolic billiards, Platt Newton-Raphson, and PAVA isotonic certificates (4 solvers).
@@ -13,15 +14,16 @@ pub mod pure_pde_and_geom;
 use crate::mms::SolverCertificate;
 
 /// Executes manufactured-solution, exact-eigenmode, and grid-refinement convergence checks across
-/// all 55 workspace numerical solvers, returning all 55 [`SolverCertificate`] records or an error
+/// all 62 workspace numerical solvers, returning all 62 [`SolverCertificate`] records or an error
 /// describing the first failing solver.
 pub fn verify_all_solvers() -> Result<Vec<SolverCertificate>, String> {
-    let mut certs = Vec::with_capacity(55);
+    let mut certs = Vec::with_capacity(62);
     certs.extend(commons_and_ode::certify_commons_and_ode()?);
     certs.extend(pure_pde_and_geom::certify_pure_pde_and_geom()?);
     certs.extend(physics::certify_physics_solvers()?);
     certs.extend(bio_epi_applied_ai::certify_bio_epi_applied_ai()?);
     certs.extend(calibration_and_hyperbolic::certify_calibration_and_hyperbolic()?);
+    certs.extend(actuarial_analytics_cs_or::certify_actuarial_analytics_cs_or()?);
 
     for cert in &certs {
         if !cert.passed {

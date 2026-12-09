@@ -477,6 +477,9 @@
       "signature": "impl StencilOperators { pub fn conservative_upwind_flux (& self , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64 }"
     },
     {
+      "signature": "impl StencilOperators { pub fn donor_cell_face_flux (_ : f64 , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
       "signature": "impl StencilOperators { pub fn new (_ : StepSize) -> Self }"
     },
     {

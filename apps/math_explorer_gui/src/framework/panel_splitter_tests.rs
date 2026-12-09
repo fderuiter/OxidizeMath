@@ -301,6 +301,7 @@ fn test_issues_panel_keyboard_resize_and_side_panel_35_percent_cap() {
     );
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_render_panel_splitter_and_plot_axis_slider_preview_png() {
     crate::test_isolation::reset_thread_local_gui_mocks();

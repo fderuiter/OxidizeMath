@@ -26,6 +26,7 @@ pub mod manifest_model;
 pub mod math_contracts;
 mod math_contracts_parser;
 pub mod rs_fences;
+pub mod spec_parity;
 pub mod staged_guides;
 pub mod static_gates;
 pub mod toml_dep_checks;

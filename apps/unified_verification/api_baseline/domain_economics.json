@@ -339,6 +339,9 @@
     },
     {
       "signature": "pub trait Hamiltonian { fn evaluate (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait Hamiltonian { fn quadratic_coeff (& self) -> Option < f64 > }"
     }
   ],
   "domain_economics:src/economics/game_theory/mean_field/solver.rs": [

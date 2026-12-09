@@ -24,6 +24,7 @@ oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features 
 [features]
 default = []
 pure_math = ["oxidizemath/pure_math"]
+actuarial = ["pure_math", "oxidizemath/actuarial"]
 applied = ["pure_math", "oxidizemath/applied"]
 ai = ["pure_math", "oxidizemath/ai"]
 analytics = ["pure_math", "oxidizemath/analytics"]

@@ -19,6 +19,11 @@ impl<H: Hamiltonian> MfgHamiltonian for DomainHamiltonianAdapter<'_, H> {
     fn deriv(&self, p: f64) -> f64 {
         self.0.derivative(p)
     }
+
+    #[inline]
+    fn quadratic_coeff(&self) -> Option<f64> {
+        self.0.quadratic_coeff()
+    }
 }
 
 /// Returns the `SolverWorkspace<f64>` capacity required by [`FixedPointSolver::solve_into`].

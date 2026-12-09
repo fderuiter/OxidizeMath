@@ -240,6 +240,65 @@ fn test_tree_adapter_projects_application_role_selected_and_orientation() {
 }
 
 #[test]
+fn test_tree_adapter_maps_all_extended_aria_roles_and_selected_states() {
+    use super::tree_adapter::map_role_to_dom;
+
+    for (role, expected_aria) in [
+        (Role::SpinButton, "spinbutton"),
+        (Role::ListBox, "listbox"),
+        (Role::ListBoxOption, "option"),
+        (Role::ScrollBar, "scrollbar"),
+        (Role::Application, "application"),
+        (Role::TabPanel, "tabpanel"),
+        (Role::ColumnHeader, "columnheader"),
+        (Role::RowHeader, "rowheader"),
+    ] {
+        let mapped = map_role_to_dom(role);
+        assert_eq!(mapped.tag, "div", "role={role:?}");
+        assert_eq!(mapped.input_type, None, "role={role:?}");
+        assert_eq!(mapped.aria_role, Some(expected_aria), "role={role:?}");
+    }
+
+    let (root_id, list_id, opt_true, opt_false, opt_none) =
+        (NodeId(1), NodeId(2), NodeId(3), NodeId(4), NodeId(5));
+    let mut root = Node::new(Role::Window);
+    root.set_children(vec![list_id]);
+    let mut listbox = Node::new(Role::ListBox);
+    listbox.set_children(vec![opt_true, opt_false, opt_none]);
+    let mut selected_opt = Node::new(Role::ListBoxOption);
+    selected_opt.set_selected(true);
+    let mut unselected_opt = Node::new(Role::ListBoxOption);
+    unselected_opt.set_selected(false);
+    let plain_opt = Node::new(Role::ListBoxOption);
+
+    let mut adapter = AccessKitTreeAdapter::new(true);
+    let patches = adapter.process_update(make_tree_update(
+        root_id,
+        vec![
+            (root_id, root),
+            (list_id, listbox),
+            (opt_true, selected_opt),
+            (opt_false, unselected_opt),
+            (opt_none, plain_opt),
+        ],
+        opt_true,
+    ));
+
+    assert!(patches.iter().any(|p| matches!(
+        p,
+        DomPatch::Create(n) if n.id == opt_true && n.selected == Some(true)
+    )));
+    assert!(patches.iter().any(|p| matches!(
+        p,
+        DomPatch::Create(n) if n.id == opt_false && n.selected == Some(false)
+    )));
+    assert!(patches.iter().any(|p| matches!(
+        p,
+        DomPatch::Create(n) if n.id == opt_none && n.selected.is_none()
+    )));
+}
+
+#[test]
 fn test_speech_controller_silent_cold_boot_gain_scaling_ducking_and_mute() {
     reset_speech_controller_for_test();
 
