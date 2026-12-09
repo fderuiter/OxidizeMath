@@ -2,27 +2,13 @@
 // Caches shell HTML/CSS/JS, stamped .wasm/JS/manifest bundle assets, and PWA icons
 // (while excluding .pdf papers) with Content-Type and \0asm magic-byte validation
 // before cache.put so offline PWA reloads serve HTTP 200 without HTML cache poisoning.
-const SHELL_CACHE_NAME = 'math-explorer-shell-v1';
-const SHELL_CACHE_PREFIX = 'math-explorer-shell-';
+importScripts('./shell_contract_data.js');
 
-const CORE_SHELL_PATHS = [
-    './',
-    './index.html',
-    './shell_themes.css',
-    './shell_base.css',
-    './shell_recovery.css',
-    './shell_a11y.css',
-    './shell_contract_data.js',
-    './shell_storage.js',
-    './error_catalog.js',
-    './webgl_recovery_ui.js',
-    './reload.js',
-    './bootstrap_fallback.js',
-    './bootstrap_stream.js',
-    './bootstrap.js',
-    './initializer.js',
-    './sw.js',
-];
+const SHELL_PATHS = self.__mathExplorerContract.shell_paths;
+const SHELL_CACHE_NAME = 'math-explorer-shell-v1';
+const SHELL_CACHE_PREFIX = SHELL_PATHS.sw_cache_prefix;
+
+const CORE_SHELL_PATHS = SHELL_PATHS.core_sw_paths;
 
 const STAMPED_BUNDLE_PATHS = [
     './math_explorer_gui.js',
@@ -30,18 +16,7 @@ const STAMPED_BUNDLE_PATHS = [
     './traceability_manifest.json',
 ];
 
-const OPTIONAL_SHELL_PATHS = [
-    './site.webmanifest',
-    './favicon.ico',
-    './favicon.svg',
-    './32x32.png',
-    './128x128.png',
-    './180x180.png',
-    './192x192.png',
-    './256x256.png',
-    './512x512.png',
-    './512x512-maskable.png',
-];
+const OPTIONAL_SHELL_PATHS = SHELL_PATHS.optional_sw_paths;
 
 const SHELL_PATH_SET = new Set(
     CORE_SHELL_PATHS.concat(STAMPED_BUNDLE_PATHS, OPTIONAL_SHELL_PATHS).map((relPath) =>

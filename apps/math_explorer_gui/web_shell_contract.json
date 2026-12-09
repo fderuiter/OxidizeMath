@@ -105,6 +105,7 @@
   ],
   "dom_ids": {
     "canvas": "the_canvas_id",
+    "canvas_host": "canvas_host",
     "loading_indicator": "loading_indicator",
     "loading_title": "loading_title",
     "loading_subtitle": "loading_subtitle",
@@ -171,7 +172,13 @@
   },
   "globals": {
     "boot": "__mathExplorerBoot",
-    "wasm_bindings": "wasmBindings"
+    "wasm_bindings": "wasmBindings",
+    "contract": "__mathExplorerContract",
+    "shell": "__mathExplorerShell",
+    "errors": "__mathExplorerErrors",
+    "recovery_ui": "__mathExplorerRecoveryUi",
+    "bootstrap_fallback": "__mathExplorerBootstrapFallback",
+    "bootstrap_stream": "__mathExplorerBootstrapStream"
   },
   "shell_paths": {
     "stylesheets": [
@@ -179,6 +186,18 @@
       "shell_base.css",
       "shell_recovery.css",
       "shell_a11y.css"
+    ],
+    "deferred_scripts": [
+      "shell_contract_data.js",
+      "shell_storage.js",
+      "error_catalog.js",
+      "webgl_recovery_ui.js",
+      "reload.js",
+      "bootstrap_fallback.js",
+      "bootstrap_stream.js"
+    ],
+    "module_scripts": [
+      "bootstrap.js"
     ],
     "startup_assets": [
       "shell_contract_data.js",
@@ -216,7 +235,12 @@
       "./favicon.ico",
       "./favicon.svg",
       "./32x32.png",
-      "./180x180.png"
+      "./128x128.png",
+      "./180x180.png",
+      "./192x192.png",
+      "./256x256.png",
+      "./512x512.png",
+      "./512x512-maskable.png"
     ],
     "sw_cache_prefix": "math-explorer-shell-"
   }

@@ -6,12 +6,15 @@ import vm from 'node:vm';
 
 // 7. Service Worker (sw.js) immediate header streaming, async cache.put, and captive-portal defense
 export async function runServiceWorkerAndBootstrapStreamTests({
-  scripts,
+  scriptsByFile,
+  contractJson,
   createBrowserSandbox,
   runScript,
 }) {
+  const swCode = scriptsByFile.get('sw.js');
+  assert.ok(swCode, 'sw.js must be loaded from contractJson.shell_paths');
   assert.equal(
-    /\.arrayBuffer\s*\(/.test(scripts.sw),
+    /\.arrayBuffer\s*\(/.test(swCode),
     false,
     'sw.js must not call arrayBuffer() on streamed responses',
   );
@@ -55,6 +58,7 @@ export async function runServiceWorkerAndBootstrapStreamTests({
       },
     };
 
+    let ctx = null;
     const swGlobal = {
       location: new URL('http://localhost/sw.js'),
       registration: { scope: 'http://localhost/' },
@@ -62,6 +66,14 @@ export async function runServiceWorkerAndBootstrapStreamTests({
       skipWaiting: async () => {},
       addEventListener(type, fn) {
         listeners.set(type, fn);
+      },
+      importScripts(...urls) {
+        for (const rawUrl of urls) {
+          const filename = String(rawUrl).replace(/^\.\//, '');
+          const code = scriptsByFile.get(filename);
+          assert.ok(code, `importScripts: unknown shell script "${rawUrl}"`);
+          runScript(ctx, code, filename);
+        }
       },
       fetch: fetchImpl,
       caches,
@@ -76,8 +88,17 @@ export async function runServiceWorkerAndBootstrapStreamTests({
     swGlobal.self = swGlobal;
     swGlobal.globalThis = swGlobal;
 
-    const ctx = vm.createContext(swGlobal);
-    runScript(ctx, scripts.sw, 'sw.js');
+    ctx = vm.createContext(swGlobal);
+    runScript(ctx, swCode, 'sw.js');
+    assert.ok(
+      swGlobal.__mathExplorerContract,
+      'sw.js must load self.__mathExplorerContract via importScripts',
+    );
+    assert.equal(
+      swGlobal.__mathExplorerContract.shell_paths.optional_sw_paths.length,
+      contractJson.shell_paths.optional_sw_paths.length,
+      'sw.js contract must include all optional_sw_paths entries',
+    );
 
     function dispatchFetch(url, opts = {}) {
       const fetchListener = listeners.get('fetch');
@@ -246,9 +267,9 @@ export async function runServiceWorkerAndBootstrapStreamTests({
     sandbox.Uint8Array = Uint8Array;
     sandbox.DOMException = DOMException;
     sandbox.AbortController = AbortController;
-    runScript(ctx, scripts.contractData, 'shell_contract_data.js');
-    runScript(ctx, scripts.bootstrapFallback, 'bootstrap_fallback.js');
-    runScript(ctx, scripts.bootstrapStream, 'bootstrap_stream.js');
+    runScript(ctx, scriptsByFile.get('shell_contract_data.js'), 'shell_contract_data.js');
+    runScript(ctx, scriptsByFile.get('bootstrap_fallback.js'), 'bootstrap_fallback.js');
+    runScript(ctx, scriptsByFile.get('bootstrap_stream.js'), 'bootstrap_stream.js');
 
     let streamController = null;
     const chunks = [
