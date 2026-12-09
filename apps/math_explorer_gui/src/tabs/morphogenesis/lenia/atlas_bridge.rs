@@ -195,7 +195,15 @@ impl LeniaTool {
             }
         }
         self.use_custom_kernel.hash(&mut h);
-        self.growth_bar.state_fingerprint().hash(&mut h);
+        self.growth_bar.raw_text.hash(&mut h);
+        self.growth_bar.is_valid().hash(&mut h);
+        for (name, val) in self.growth_bar.params_map() {
+            if name != axis_keys.0 && name != axis_keys.1 {
+                name.hash(&mut h);
+                let bits = if val == 0.0 { 0u64 } else { val.to_bits() };
+                bits.hash(&mut h);
+            }
+        }
         self.kernel_bar.state_fingerprint().hash(&mut h);
         h.finish().max(1)
     }

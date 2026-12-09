@@ -1,23 +1,24 @@
-//! Thin twin-plant adapters (`LorenzSystem`, `SEIRModel`, `PkClosedLoopTwin`) over `domain_applied`.
+//! Thin twin-plant adapters (`LorenzSystem`, `SEIRModel`, `PkClosedLoopTwin`) over canonical domain crates.
 
 use super::state::{ClosedLoopState, PlantKind};
 use engine_linalg::nalgebra::Vector3;
-use math_explorer::applied::algorithms::kalman::{
-    seir_rhs_and_jac, FastEkf, LorenzKalmanModel, SeirKalmanModel,
+use math_explorer::engine_diffeq::ekf::FastEkf;
+use math_explorer::epidemiology::compartmental::{
+    seir_rhs_and_jac, SEIRModel, SEIRState, SeirKalmanModel,
 };
+use math_explorer::medicine::pharmacokinetics::{PkClosedLoopConfig, PkClosedLoopTwin};
+use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
 #[cfg(test)]
-use math_explorer::applied::engineering::nearest_upo_index;
-use math_explorer::applied::engineering::{
+use math_explorer::physics::chaos::upo_control::nearest_upo_index;
+use math_explorer::physics::chaos::upo_control::{
     compute_ogy_rayleigh_thrust, lorenz_sensor_variance, observe_and_score_upo_step,
     precompute_viswanath_upo, upo_features_and_bin, UpoControlConfig, LORENZ_BETA, LORENZ_RHO0,
     LORENZ_SIGMA,
 };
-pub use math_explorer::applied::engineering::{
+pub use math_explorer::physics::chaos::upo_control::{
     positive_control_fraction, quantize_bin, PlantStepOutput, LORENZ_UPO_STEPS,
 };
-use math_explorer::epidemiology::compartmental::{SEIRModel, SEIRState};
-use math_explorer::medicine::pharmacokinetics::{PkClosedLoopConfig, PkClosedLoopTwin};
-use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
+use math_explorer::physics::chaos::LorenzKalmanModel;
 use math_explorer::pure_math::analysis::ode::{RungeKutta4, TimeStepper};
 use math_explorer::rng::{sample_standard_normal_f64, OxidizeRng};
 use std::ops::{Deref, DerefMut};
@@ -33,7 +34,7 @@ pub fn sample_standard_normal(rng: &mut OxidizeRng) -> f64 {
     sample_standard_normal_f64(rng)
 }
 
-/// Chaotic `LorenzSystem` twin delegating UPO reference and OGY/EKF stepping to `domain_applied`.
+/// Chaotic `LorenzSystem` twin delegating UPO reference and OGY/EKF stepping to `domain_physics`.
 #[derive(Debug, Clone)]
 pub struct LorenzPlantTwin {
     /// Controlled `LorenzSystem` receiving OGY Rayleigh thrusts $\rho_0 + \Delta\rho(t)$.
@@ -154,7 +155,7 @@ impl LorenzPlantTwin {
     }
 }
 
-/// Thin `ClosedLoopState` adapter around `domain_applied::applied::pharmacokinetics::PkClosedLoopTwin`.
+/// Thin `ClosedLoopState` adapter around `domain_medicine::medicine::pharmacokinetics::PkClosedLoopTwin`.
 #[derive(Debug, Clone)]
 pub struct PkPlantTwin(pub PkClosedLoopTwin);
 

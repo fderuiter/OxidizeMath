@@ -1,10 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
 use super::engine::ActuarialCache;
-use super::state::ActuarialState;
-#[cfg(test)]
-use super::state::MAX_IMPORT_BYTES;
-#[cfg(test)]
+use super::state::{ActuarialState, MAX_IMPORT_BYTES};
 use math_explorer::actuarial::reserving::LossTriangle;
 
 /// Escapes spreadsheet formula prefixes (`=`, `+`, `-`, `@`) for safe CSV export.
@@ -23,7 +20,6 @@ fn csv_safe_cell(raw: &str) -> String {
 
 /// Parses a cumulative loss triangle from CSV or JSON with strict `MAX_IMPORT_BYTES` and
 /// finite-value validation.
-#[cfg(test)]
 pub fn parse_loss_triangle_payload(filename: &str, payload: &str) -> Result<LossTriangle, String> {
     if payload.len() > MAX_IMPORT_BYTES {
         return Err(format!(
@@ -31,11 +27,14 @@ pub fn parse_loss_triangle_payload(filename: &str, payload: &str) -> Result<Loss
             payload.len()
         ));
     }
-    let trimmed = payload.trim();
+    let trimmed = crate::web_io::strip_utf8_bom(payload).trim();
     if trimmed.is_empty() {
         return Err("Imported file is empty".into());
     }
-    if filename.ends_with(".json") || trimmed.starts_with('{') || trimmed.starts_with('[') {
+    if filename.to_ascii_lowercase().ends_with(".json")
+        || trimmed.starts_with('{')
+        || trimmed.starts_with('[')
+    {
         let rows: Vec<Vec<f64>> = serde_json::from_str(trimmed)
             .map_err(|e| format!("Invalid JSON loss triangle: {e}"))?;
         return LossTriangle::new(rows).map_err(|e| e.to_string());

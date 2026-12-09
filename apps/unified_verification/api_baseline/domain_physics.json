@@ -775,6 +775,17 @@
       "signature": "pub type HenonHeilesSystem = HenonHeiles"
     }
   ],
+  "domain_physics:src/physics/chaos/kalman.rs": [
+    {
+      "signature": "impl LorenzKalmanModel { pub fn q_diag (& self , _ : f64) -> [f64 ; 3] }"
+    },
+    {
+      "signature": "pub fn lorenz_rhs_and_jac (_ : & [f64 ; 3] , _ : f64 , _ : f64 , _ : f64 ,) -> ([f64 ; 3] , [[f64 ; 3] ; 3])"
+    },
+    {
+      "signature": "pub struct LorenzKalmanModel"
+    }
+  ],
   "domain_physics:src/physics/chaos/logistic.rs": [
     {
       "signature": "impl LogisticMap { pub fn new (_ : f64 , _ : f64) -> Self }"
@@ -864,7 +875,55 @@
       "signature": "pub use henon_heiles :: HenonHeilesSystem"
     },
     {
+      "signature": "pub use kalman :: LorenzKalmanModel"
+    },
+    {
+      "signature": "pub use kalman :: lorenz_rhs_and_jac"
+    },
+    {
       "signature": "pub use three_body :: ThreeBodyChoreography"
+    },
+    {
+      "signature": "pub use upo_control :: LORENZ_BETA"
+    },
+    {
+      "signature": "pub use upo_control :: LORENZ_RHO0"
+    },
+    {
+      "signature": "pub use upo_control :: LORENZ_SIGMA"
+    },
+    {
+      "signature": "pub use upo_control :: LORENZ_UPO_STEPS"
+    },
+    {
+      "signature": "pub use upo_control :: PlantStepOutput"
+    },
+    {
+      "signature": "pub use upo_control :: UpoControlConfig"
+    },
+    {
+      "signature": "pub use upo_control :: compute_ogy_rayleigh_thrust"
+    },
+    {
+      "signature": "pub use upo_control :: lorenz_sensor_variance"
+    },
+    {
+      "signature": "pub use upo_control :: nearest_upo_index"
+    },
+    {
+      "signature": "pub use upo_control :: observe_and_score_upo_step"
+    },
+    {
+      "signature": "pub use upo_control :: positive_control_fraction"
+    },
+    {
+      "signature": "pub use upo_control :: precompute_viswanath_upo"
+    },
+    {
+      "signature": "pub use upo_control :: quantize_bin"
+    },
+    {
+      "signature": "pub use upo_control :: upo_features_and_bin"
     }
   ],
   "domain_physics:src/physics/chaos/poincare.rs": [
@@ -926,6 +985,50 @@
     },
     {
       "signature": "pub use crate :: physics :: astrophysics :: nbody :: FigureEightThreeBody as ThreeBodyChoreography"
+    }
+  ],
+  "domain_physics:src/physics/chaos/upo_control.rs": [
+    {
+      "signature": "pub const LORENZ_BETA : f64"
+    },
+    {
+      "signature": "pub const LORENZ_RHO0 : f64"
+    },
+    {
+      "signature": "pub const LORENZ_SIGMA : f64"
+    },
+    {
+      "signature": "pub const LORENZ_UPO_STEPS : usize"
+    },
+    {
+      "signature": "pub fn compute_ogy_rayleigh_thrust (_ : f64 , _ : f64) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub fn lorenz_sensor_variance (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn nearest_upo_index (_ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [f64 ; 3] ,) -> (usize , f64)"
+    },
+    {
+      "signature": "pub fn observe_and_score_upo_step (_ : & mut FastEkf < 3 > , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : Vec3 < f64 > , _ : Vec3 < f64 > , _ : f64 , _ : f64 , _ : f64 , _ : UpoControlConfig , _ : & mut OxidizeRng ,) -> PlantStepOutput"
+    },
+    {
+      "signature": "pub fn precompute_viswanath_upo (_ : f64 ,) -> ([[f64 ; 3] ; LORENZ_UPO_STEPS] , [[f64 ; 3] ; LORENZ_UPO_STEPS])"
+    },
+    {
+      "signature": "pub fn upo_features_and_bin (_ : & [f64 ; 3] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] ,) -> ([f64 ; 4] , usize)"
+    },
+    {
+      "signature": "pub struct UpoControlConfig"
+    },
+    {
+      "signature": "pub use engine_diffeq :: control :: PlantStepOutput"
+    },
+    {
+      "signature": "pub use engine_diffeq :: control :: positive_control_fraction"
+    },
+    {
+      "signature": "pub use engine_diffeq :: control :: quantize_bin"
     }
   ],
   "domain_physics:src/physics/fluid_dynamics/analysis.rs": [

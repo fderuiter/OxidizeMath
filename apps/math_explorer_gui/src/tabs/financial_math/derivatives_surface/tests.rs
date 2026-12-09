@@ -33,3 +33,45 @@ fn test_derivatives_rough_vol_atlas_cartographer() {
     let cell = cart.evaluate_cell(0.10, 0.65);
     assert!(cell.primary.is_finite() && cell.primary >= 0.0);
 }
+
+#[test]
+fn test_derivatives_rough_vol_atlas_coords_and_context_signature() {
+    use crate::async_sim::atlas::AtlasTeleportEvent;
+
+    let mut tool = DerivativesRoughVolTool::default();
+    let pair = ("hurst", "vol_of_vol");
+    assert_eq!(
+        tool.active_atlas_coords(pair),
+        (tool.hurst, tool.vol_of_vol)
+    );
+    let base_sig = tool.atlas_context_signature(pair);
+
+    tool.apply_atlas_teleport(AtlasTeleportEvent {
+        x_key: "hurst",
+        y_key: "vol_of_vol",
+        x_val: 0.22,
+        y_val: 0.85,
+        regime_label: "Moderate Skew",
+    });
+    assert_eq!(tool.active_atlas_coords(pair), (0.22, 0.85));
+    assert_eq!(tool.atlas_context_signature(pair), base_sig);
+
+    let mut changed = DerivativesRoughVolTool::default();
+    changed.spot += 10.0;
+    assert_ne!(changed.atlas_context_signature(pair), base_sig);
+    changed = DerivativesRoughVolTool::default();
+    changed.rate += 0.01;
+    assert_ne!(changed.atlas_context_signature(pair), base_sig);
+    changed = DerivativesRoughVolTool::default();
+    changed.expiry += 0.25;
+    assert_ne!(changed.atlas_context_signature(pair), base_sig);
+    changed = DerivativesRoughVolTool::default();
+    changed.base_vol += 0.05;
+    assert_ne!(changed.atlas_context_signature(pair), base_sig);
+    changed = DerivativesRoughVolTool::default();
+    changed.rho = -0.35;
+    assert_ne!(changed.atlas_context_signature(pair), base_sig);
+    changed = DerivativesRoughVolTool::default();
+    changed.seed = changed.seed.wrapping_add(1);
+    assert_ne!(changed.atlas_context_signature(pair), base_sig);
+}

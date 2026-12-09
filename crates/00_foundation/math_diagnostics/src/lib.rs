@@ -3,6 +3,8 @@
 
 use core::fmt;
 
+mod macros;
+
 #[cfg(feature = "derive")]
 pub use math_diagnostics_derive::Diagnostic;
 

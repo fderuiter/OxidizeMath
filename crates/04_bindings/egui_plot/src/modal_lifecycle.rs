@@ -167,6 +167,7 @@ struct ModalLifecycleState {
 pub struct ModalLifecycle {
     id: Id,
     title: Option<RichText>,
+    accessible_name: Option<String>,
     default_width: Option<f32>,
     max_width: Option<f32>,
     max_height: Option<f32>,
@@ -180,6 +181,7 @@ impl ModalLifecycle {
         Self {
             id: id.into(),
             title: None,
+            accessible_name: None,
             default_width: None,
             max_width: None,
             max_height: None,
@@ -191,6 +193,12 @@ impl ModalLifecycle {
     /// Render an optional heading and separator at the top of the modal body.
     pub fn title(mut self, title: impl Into<RichText>) -> Self {
         self.title = Some(title.into());
+        self
+    }
+
+    /// Set an explicit accessible dialog name for custom-header modals that omit [`Self::title`].
+    pub fn accessible_name(mut self, name: impl Into<String>) -> Self {
+        self.accessible_name = Some(name.into());
         self
     }
 
@@ -247,6 +255,7 @@ impl ModalLifecycle {
             Self::record_open_frame(ctx, self.id, state_id, pass_nr);
 
         let modal_id = self.id;
+        let dialog_label = self.resolve_dialog_label();
         crate::modal_a11y::ensure_modal_isolation_plugin(ctx);
         let frame = self.frame.unwrap_or_else(|| Frame::window(&ctx.style()));
         let frame_margin = frame.total_margin();
@@ -283,6 +292,11 @@ impl ModalLifecycle {
                     },
                     add_contents,
                 )
+            });
+            ctx.accesskit_node_builder(modal_id, |builder| {
+                builder.set_role(egui::accesskit::Role::Dialog);
+                builder.set_modal();
+                builder.set_label(dialog_label);
             });
             let (output, close_requested) = modal_res.inner;
             let is_top_modal = modal_res.is_top_modal || is_top_or_first;
@@ -370,6 +384,22 @@ impl ModalLifecycle {
         }
 
         (output, frame_ctx.close_requested)
+    }
+
+    fn resolve_dialog_label(&self) -> String {
+        self.accessible_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                self.title
+                    .as_ref()
+                    .map(RichText::text)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+            })
+            .unwrap_or("Dialog")
+            .to_owned()
     }
 
     fn record_open_frame(

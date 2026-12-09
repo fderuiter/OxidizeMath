@@ -127,6 +127,7 @@ fn map_role_to_html(
         Role::ProgressIndicator => Some(("div", None, Some("progressbar"))),
         Role::Status => Some(("div", None, Some("status"))),
         Role::Alert => Some(("div", None, Some("alert"))),
+        Role::Dialog | Role::AlertDialog => Some(("div", None, Some("dialog"))),
         Role::Region => Some(("div", None, Some("region"))),
         _ => None,
     }

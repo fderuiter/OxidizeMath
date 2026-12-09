@@ -1,5 +1,7 @@
 //! Unified feature-gated error re-exports and facade umbrella error across all OxidizeMath domains.
 
+#[cfg(feature = "applied")]
+mod applied_compat;
 mod reexports;
 pub use reexports::*;
 

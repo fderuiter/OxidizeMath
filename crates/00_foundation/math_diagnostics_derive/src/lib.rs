@@ -83,9 +83,7 @@ mod tests {
             "#,
         )
         .expect("parse leaf enum");
-        let out = expand_diagnostic(&input)
-            .expect("expand leaf")
-            .to_string();
+        let out = expand_diagnostic(&input).expect("expand leaf").to_string();
         assert!(out.contains("impl :: math_diagnostics :: Diagnostic for DemoError"));
         assert!(out.contains("Severity :: Warning"));
         assert!(out.contains("Severity :: Fatal"));

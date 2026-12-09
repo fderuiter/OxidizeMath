@@ -78,16 +78,27 @@ pub mod compiled_fractal;
 pub mod double_pendulum;
 pub mod fractals;
 pub mod henon_heiles;
+/// Nonlinear Lorenz [`KalmanSystem`](engine_diffeq::kalman::KalmanSystem) observer and analytical ODE Jacobian.
+pub mod kalman;
 pub mod logistic;
 pub mod lorenz;
 pub mod metrics;
 pub mod poincare;
 pub mod three_body;
+/// Unstable Periodic Orbit (UPO) OGY control, Viswanath reference trajectory, and closed-loop telemetry.
+pub mod upo_control;
 
 pub use compiled_fractal::{CompiledFractalKernel, MAX_FRACTAL_PARAMS};
 pub use double_pendulum::DoublePendulum;
 pub use henon_heiles::{HenonHeiles, HenonHeilesSystem};
+pub use kalman::{LorenzKalmanModel, lorenz_rhs_and_jac};
 pub use three_body::ThreeBodyChoreography;
+pub use upo_control::{
+    LORENZ_BETA, LORENZ_RHO0, LORENZ_SIGMA, LORENZ_UPO_STEPS, PlantStepOutput, UpoControlConfig,
+    compute_ogy_rayleigh_thrust, lorenz_sensor_variance, nearest_upo_index,
+    observe_and_score_upo_step, positive_control_fraction, precompute_viswanath_upo, quantize_bin,
+    upo_features_and_bin,
+};
 
 #[cfg(test)]
 mod tests {

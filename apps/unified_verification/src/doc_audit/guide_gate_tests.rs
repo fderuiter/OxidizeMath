@@ -3,7 +3,7 @@ use super::catalog_and_guide_checks::{audit_examples_catalog, audit_paper_and_ga
 use super::facade_imports::audit_workspace_guides_and_manifests;
 use super::manifest_model::WorkspaceManifestModel;
 use super::toml_dep_checks::check_markdown_toml_dependencies;
-use super::trait_contracts::{TraitContractRegistry, check_markdown_trait_and_gui_contracts};
+use super::trait_contracts::{check_markdown_trait_and_gui_contracts, TraitContractRegistry};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -119,14 +119,15 @@ fn toml_dependency_check_flags_missing_or_mismatched_domain_features() {
     assert_eq!(v1.len(), 1);
     assert!(v1[0].contains("omits explicit `features = [...]`"));
 
-    let applied_dir = &model.packages_by_name["domain_applied"].member_dir;
-    let grpo_guide = root.join(applied_dir).join("src/applied/grpo/README.md");
+    let ai_dir = &model.packages_by_name["domain_ai"].member_dir;
+    let grpo_guide = root.join(ai_dir).join("src/ai/grpo/README.md");
     let wrong_dom = "```toml\n[dependencies]\noxidizemath = { version = \"0.4\", features = [\"physics\"] }\n```\n";
     let v2 = check_markdown_toml_dependencies(&grpo_guide, &root, wrong_dom, &model);
     assert_eq!(v2.len(), 1);
-    assert!(v2[0].contains("must enable feature `\"applied\"`"));
+    assert!(v2[0].contains("must enable feature `\"ai\"`"));
 
-    let right_dom = "```toml\n[dependencies]\noxidizemath = { version = \"0.4\", features = [\"applied\"] }\n```\n";
+    let right_dom =
+        "```toml\n[dependencies]\noxidizemath = { version = \"0.4\", features = [\"ai\"] }\n```\n";
     assert!(check_markdown_toml_dependencies(&grpo_guide, &root, right_dom, &model).is_empty());
 }
 
@@ -236,21 +237,15 @@ Running at 60 FPS (`dt = 0.016`).
         check_markdown_trait_and_gui_contracts(&gui_walkthrough, stale_guide, &registry);
     assert!(violations.iter().any(|v| v.contains("theory_title")));
     assert!(violations.iter().any(|v| v.contains("theory_equations")));
-    assert!(
-        violations
-            .iter()
-            .any(|v| v.contains("theory_description` signature mismatch"))
-    );
-    assert!(
-        violations
-            .iter()
-            .any(|v| v.contains("`impl ExplorerTab` defines non-existent trait method `show`"))
-    );
-    assert!(
-        violations
-            .iter()
-            .any(|v| v.contains("`impl ExplorerTab` omits required trait method `show_inside`"))
-    );
+    assert!(violations
+        .iter()
+        .any(|v| v.contains("theory_description` signature mismatch")));
+    assert!(violations
+        .iter()
+        .any(|v| v.contains("`impl ExplorerTab` defines non-existent trait method `show`")));
+    assert!(violations
+        .iter()
+        .any(|v| v.contains("`impl ExplorerTab` omits required trait method `show_inside`")));
     assert!(violations.iter().any(|v| v.contains("src/app.rs")));
     assert!(violations.iter().any(|v| v.contains("src/tabs/mod.rs")));
     assert!(violations.iter().any(|v| v.contains("step_simulation")));

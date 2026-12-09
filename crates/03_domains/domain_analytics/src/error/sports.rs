@@ -376,4 +376,3 @@ pub enum EloError {
         actual: usize,
     },
 }
-

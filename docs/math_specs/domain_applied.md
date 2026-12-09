@@ -1,6 +1,6 @@
 # Canonical Mathematical Specification: `domain_applied`
 
-Canonical governing equations, bibliography references, stability bounds, and validity domains for [`crates/domain_applied`](../../crates/03_domains/domain_applied/README.md), linked to [`papers/references.bib`](../../papers/references.bib) and workspace manuscripts.
+Canonical governing equations, bibliography references, stability bounds, and validity domains for the historical `domain_applied` specification (relocated into target Tier-3 domain crates and re-exported under [`oxidizemath::applied`](../../crates/04_bindings/oxidizemath/README.md)), linked to [`papers/references.bib`](../../papers/references.bib) and workspace manuscripts.
 
 ## 1. Markowitz Portfolio QP, Mean-Field & Spatial Games, FreeSurfer MRI/GLM, GRPO & LoRAHub (`algorithms`, `portfolio`, `freesurfer`, `game_theory`, `grpo`, `lorahub`)
 

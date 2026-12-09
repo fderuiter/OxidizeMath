@@ -22,16 +22,16 @@ static ALLOC_LOCK: Mutex<()> = Mutex::new(());
 
 #[test]
 fn promoted_kalman_plants_and_grpo_run_zero_alloc_via_math_explorer() {
-    use math_explorer::applied::algorithms::kalman::{
-        FastCvKalman, FastEkf, LorenzKalmanModel, lorenz_rhs_and_jac, rk4_step_with_jacobian,
+    use math_explorer::ai::grpo::{
+        GrpoController, GrpoUpdateParams, GRPO_GROUP_SIZE, ROLLOUT_HORIZON,
     };
-    use math_explorer::applied::engineering::{
-        LORENZ_UPO_STEPS, precompute_viswanath_upo, upo_features_and_bin,
+    use math_explorer::engine_diffeq::ekf::{rk4_step_with_jacobian, FastEkf};
+    use math_explorer::engine_diffeq::FastCvKalman;
+    use math_explorer::medicine::pharmacokinetics::{PkClosedLoopConfig, PkClosedLoopTwin};
+    use math_explorer::physics::chaos::{
+        lorenz_rhs_and_jac, precompute_viswanath_upo, upo_features_and_bin, LorenzKalmanModel,
+        LORENZ_UPO_STEPS,
     };
-    use math_explorer::applied::grpo::{
-        GRPO_GROUP_SIZE, GrpoController, GrpoUpdateParams, ROLLOUT_HORIZON,
-    };
-    use math_explorer::applied::pharmacokinetics::{PkClosedLoopConfig, PkClosedLoopTwin};
     use math_explorer::rng::OxidizeRng;
 
     let mut ekf = FastEkf::try_from_validated_builder(
@@ -90,10 +90,10 @@ fn promoted_kalman_plants_and_grpo_run_zero_alloc_via_math_explorer() {
 #[test]
 fn promoted_wardrop_and_braess_run_zero_alloc_via_math_explorer() {
     use math_explorer::applied::game_theory::equilibrium::{
-        BraessWheatstoneParams, braess_avg_physical_latency, solve_braess_wheatstone_flows,
+        braess_avg_physical_latency, solve_braess_wheatstone_flows, BraessWheatstoneParams,
     };
     use math_explorer::pure_math::graph_theory::wardrop::{
-        AffineLatency, FrankWolfeScratch, solve_wardrop_in_place,
+        solve_wardrop_in_place, AffineLatency, FrankWolfeScratch,
     };
 
     let edges = [
@@ -138,7 +138,7 @@ fn promoted_parrondo_and_auction_run_zero_alloc_via_math_explorer() {
         AuctionRuleMode,
     };
     use math_explorer::pure_math::statistics::markov::parrondo::{
-        ParrondoSchedule, solve_parrondo_ratchet_stack,
+        solve_parrondo_ratchet_stack, ParrondoSchedule,
     };
 
     let sched = ParrondoSchedule::abb();
@@ -171,8 +171,8 @@ fn promoted_parrondo_and_auction_run_zero_alloc_via_math_explorer() {
 fn promoted_relativity_and_chaos_run_zero_alloc_via_math_explorer() {
     use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
     use math_explorer::physics::high_energy::{
-        GeodesicKind, KerrEquatorialMetric, KerrRadialOrbitParams, eval_kerr_lensing_cell,
-        kerr_radial_rk4_step,
+        eval_kerr_lensing_cell, kerr_radial_rk4_step, GeodesicKind, KerrEquatorialMetric,
+        KerrRadialOrbitParams,
     };
     use math_explorer::pure_math::analysis::ode::RungeKutta4;
 
@@ -213,11 +213,11 @@ fn promoted_mri_quantum_ising_and_morphogenesis_run_zero_alloc_via_math_explorer
         classify_gray_scott_dispersion, classify_schnakenberg_dispersion,
     };
     use math_explorer::physics::mri::reconstruction::{
-        KSpaceReconWorkspace, ReconOutput, compute_forward_kspace,
+        compute_forward_kspace, KSpaceReconWorkspace, ReconOutput,
     };
     use math_explorer::physics::quantum::exact_single_k_lattice_transmission;
     use math_explorer::physics::solid_state::{
-        IsingAtlasRegime, eval_ising_order_parameter, onsager_critical_temp,
+        eval_ising_order_parameter, onsager_critical_temp, IsingAtlasRegime,
     };
 
     let gt = vec![1.0_f64; 16 * 16];

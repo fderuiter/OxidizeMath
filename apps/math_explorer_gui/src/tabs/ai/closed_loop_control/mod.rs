@@ -4,10 +4,13 @@
 
 pub mod canvas;
 pub mod controllers;
-/// Re-exports verified EKF and nonlinear plant tangent models from `domain_applied`.
+/// Re-exports verified EKF and nonlinear plant tangent models from `engine_diffeq`, `physics`, `epidemiology`, and `medicine`.
 #[cfg(test)]
 pub mod ekf {
-    pub use math_explorer::applied::algorithms::kalman::*;
+    pub use math_explorer::engine_diffeq::ekf::{rk4_step_with_jacobian, FastEkf};
+    pub use math_explorer::epidemiology::compartmental::SeirKalmanModel;
+    pub use math_explorer::medicine::pharmacokinetics::{pk_rhs_and_jac, PkKalmanModel};
+    pub use math_explorer::physics::chaos::{lorenz_rhs_and_jac, LorenzKalmanModel};
 }
 #[cfg(test)]
 mod mpc_tests;

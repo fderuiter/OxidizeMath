@@ -80,7 +80,7 @@ pub(crate) struct RunnerCore {
     pub(crate) input: input::WebInputState,
     pub(crate) text_agent: text_agent::TextAgent,
     pub(crate) a11y_dom: a11y_dom::ShadowDomA11yAdapter,
-    canvas: HtmlCanvasElement,
+    pub(crate) canvas: HtmlCanvasElement,
     last_save_sec: f64,
     raf_id: Option<i32>,
     raf_pending: bool,

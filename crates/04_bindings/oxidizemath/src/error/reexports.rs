@@ -28,7 +28,7 @@ pub use domain_analytics::error::{
 };
 
 #[cfg(feature = "applied")]
-pub use domain_applied::error::AppliedError;
+pub use super::applied_compat::AppliedError;
 
 #[cfg(feature = "biology")]
 pub use domain_biology::error::{

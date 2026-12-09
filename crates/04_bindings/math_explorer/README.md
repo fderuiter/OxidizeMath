@@ -38,7 +38,7 @@ assert!(fit.r_squared > 0.999_999);
 ### Running Criterion Benchmarks
 
 ```bash
-cargo bench --package math_explorer --features applied --bench sorting_benchmark
+cargo bench --package math_explorer --features cs --bench sorting_benchmark
 ```
 
 See [CONTRIBUTING.md](../../../CONTRIBUTING.md) for workspace facade governance.

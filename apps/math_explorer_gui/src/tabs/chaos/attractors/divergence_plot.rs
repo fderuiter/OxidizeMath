@@ -82,10 +82,11 @@ impl AttractorPlotter {
             return;
         }
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "twin_divergence_panel");
-        egui::TopBottomPanel::bottom(panel_id)
+        crate::framework::PaneBottomPanel::bottom(panel_id)
             .resizable(true)
             .default_height(185.0)
             .height_range(120.0..=280.0)
+            .splitter_label("Twin divergence panel resize handle")
             .show_inside(parent_ui, |ui| {
                 let lyap = if self.mode == AttractorMode::Lorenz {
                     self.current_lyapunov_exponent()

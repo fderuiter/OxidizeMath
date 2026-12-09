@@ -592,3 +592,209 @@ fn test_status_text_auto_color_and_export_palette_meet_wcag() {
         );
     }
 }
+
+fn find_axis_slider_node(
+    out: &FullOutput,
+    label_substr: &str,
+) -> Option<(egui::accesskit::NodeId, egui::accesskit::Node)> {
+    let upd = out.platform_output.accesskit_update.as_ref()?;
+    upd.nodes
+        .iter()
+        .find(|(_, n)| {
+            n.role() == egui::accesskit::Role::Slider
+                && n.label().is_some_and(|l| l.contains(label_substr))
+        })
+        .map(|(id, n)| (*id, n.clone()))
+}
+
+fn ak_action_raw(
+    target: egui::accesskit::NodeId,
+    action: egui::accesskit::Action,
+    data: Option<egui::accesskit::ActionData>,
+) -> RawInput {
+    RawInput {
+        events: vec![Event::AccessKitActionRequest(
+            egui::accesskit::ActionRequest {
+                action,
+                target,
+                data,
+            },
+        )],
+        ..base_input()
+    }
+}
+
+fn click_raw(pos: Pos2) -> RawInput {
+    RawInput {
+        events: vec![
+            Event::PointerMoved(pos),
+            Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: Modifiers::NONE,
+            },
+            Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: Modifiers::NONE,
+            },
+        ],
+        ..base_input()
+    }
+}
+
+#[test]
+fn test_plot_axis_sliders_focus_ring_metadata_and_keyboard_single_axis_zoom() {
+    let ctx = Context::default();
+    ctx.enable_accesskit();
+    let plot_id = Id::new("a11y_axis_slider_kb");
+    let _ = run_multi_series_plot(&ctx, plot_id, base_input());
+    // Tab 1 = Plot, Tab 2 = X-axis.
+    let _ = run_multi_series_plot(&ctx, plot_id, key_raw(Key::Tab, Modifiers::NONE));
+    let _ = run_multi_series_plot(&ctx, plot_id, key_raw(Key::Tab, Modifiers::NONE));
+    let (focused_out, _) = run_multi_series_plot(&ctx, plot_id, base_input());
+
+    let expected_ring =
+        focus_ring_stroke(&ctx.style().visuals, ctx.style().visuals.extreme_bg_color);
+    assert!(
+        focused_out
+            .shapes
+            .iter()
+            .any(|cs| contains_rect_stroke(&cs.shape, expected_ring.color)),
+        "Focused X axis strip must paint a high-contrast focus ring"
+    );
+    let (_, x_node) = find_axis_slider_node(&focused_out, "X axis zoom").unwrap();
+    assert!(x_node.numeric_value().is_some());
+    assert!(x_node.min_numeric_value().is_some());
+    assert!(x_node.max_numeric_value().is_some());
+    assert!(x_node.numeric_value_step().is_some());
+    assert!(x_node.supports_action(egui::accesskit::Action::Increment));
+    assert!(x_node.supports_action(egui::accesskit::Action::Decrement));
+    assert!(x_node.supports_action(egui::accesskit::Action::SetValue));
+
+    let before = *PlotMemory::load(&ctx, plot_id).unwrap().transform.bounds();
+    let _ = run_multi_series_plot(&ctx, plot_id, key_raw(Key::ArrowRight, Modifiers::NONE));
+    let after_in = *PlotMemory::load(&ctx, plot_id).unwrap().transform.bounds();
+    assert!(
+        after_in.width() < before.width(),
+        "ArrowRight must zoom X in"
+    );
+    assert!(
+        (after_in.height() - before.height()).abs() < 1e-6,
+        "Single-axis X zoom must keep Y span unchanged"
+    );
+    assert!(live_message(&ctx).is_some_and(|m| m.contains("X axis zoom")));
+
+    let _ = run_multi_series_plot(&ctx, plot_id, key_raw(Key::Home, Modifiers::NONE));
+    let after_reset = *PlotMemory::load(&ctx, plot_id).unwrap().transform.bounds();
+    assert!(
+        (after_reset.width() - before.width()).abs() < 1e-3,
+        "Home must reset X axis bounds"
+    );
+}
+
+#[test]
+fn test_plot_axis_slider_accesskit_actions_and_single_pointer_buttons() {
+    let ctx = Context::default();
+    ctx.enable_accesskit();
+    let plot_id = Id::new("a11y_axis_slider_ak_and_btn");
+    let _ = run_multi_series_plot(&ctx, plot_id, base_input());
+    let _ = run_multi_series_plot(&ctx, plot_id, key_raw(Key::Tab, Modifiers::NONE));
+    let _ = run_multi_series_plot(&ctx, plot_id, key_raw(Key::Tab, Modifiers::NONE));
+    let (out, _) = run_multi_series_plot(&ctx, plot_id, base_input());
+
+    let (x_node_id, _) = find_axis_slider_node(&out, "X axis zoom").unwrap();
+    let before = *PlotMemory::load(&ctx, plot_id).unwrap().transform.bounds();
+
+    let _ = run_multi_series_plot(
+        &ctx,
+        plot_id,
+        ak_action_raw(
+            x_node_id,
+            egui::accesskit::Action::SetValue,
+            Some(egui::accesskit::ActionData::NumericValue(1.0)),
+        ),
+    );
+    let after_set = *PlotMemory::load(&ctx, plot_id).unwrap().transform.bounds();
+    assert!(
+        (after_set.width() - before.width() * 0.5).abs() < 1e-2,
+        "SetValue(1.0) must zoom X span to 50%"
+    );
+    assert!((after_set.height() - before.height()).abs() < 1e-6);
+
+    let upd = out.platform_output.accesskit_update.as_ref().unwrap();
+    let (_, zoom_in_btn) = upd
+        .nodes
+        .iter()
+        .find(|(_, n)| {
+            n.role() == egui::accesskit::Role::Button
+                && n.label().is_some_and(|l| l == "Zoom in X axis zoom")
+        })
+        .expect("Focused X axis must expose single-pointer Zoom in button");
+    let b = zoom_in_btn.bounds().expect("button bounds");
+    let center = Pos2::new(((b.x0 + b.x1) * 0.5) as f32, ((b.y0 + b.y1) * 0.5) as f32);
+    let _ = run_multi_series_plot(&ctx, plot_id, click_raw(center));
+    let after_click = *PlotMemory::load(&ctx, plot_id).unwrap().transform.bounds();
+    assert!(
+        after_click.width() < after_set.width(),
+        "Clicking single-pointer Zoom in button must zoom X axis without dragging"
+    );
+}
+
+#[test]
+fn test_plot_axis_slider_respects_data_aspect_and_linked_axes() {
+    let ctx = Context::default();
+    ctx.enable_accesskit();
+    let link_group = Id::new("axis_slider_link_group");
+    let plot_a = Id::new("axis_slider_plot_a");
+    let plot_b = Id::new("axis_slider_plot_b");
+
+    let run = |raw: RawInput| {
+        ctx.run(raw, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                Plot::new(plot_a)
+                    .id(plot_a)
+                    .data_aspect(1.0)
+                    .link_axis(link_group, [true, false])
+                    .height(220.0)
+                    .show(ui, |p| {
+                        p.line(Line::new("A", vec![[0.0, 0.0], [4.0, 4.0]]));
+                    });
+                Plot::new(plot_b)
+                    .id(plot_b)
+                    .link_axis(link_group, [true, false])
+                    .height(220.0)
+                    .show(ui, |p| {
+                        p.line(Line::new("B", vec![[0.0, 0.0], [4.0, 2.0]]));
+                    });
+            });
+        })
+    };
+
+    let _ = run(base_input());
+    let out = run(base_input());
+    let (ax_id, _) = find_axis_slider_node(&out, "X axis zoom").unwrap();
+    let before_a = *PlotMemory::load(&ctx, plot_a).unwrap().transform.bounds();
+    let before_b = *PlotMemory::load(&ctx, plot_b).unwrap().transform.bounds();
+
+    let _ = run(ak_action_raw(
+        ax_id,
+        egui::accesskit::Action::Increment,
+        None,
+    ));
+    let _ = run(base_input());
+    let after_a = *PlotMemory::load(&ctx, plot_a).unwrap().transform.bounds();
+    let after_b = *PlotMemory::load(&ctx, plot_b).unwrap().transform.bounds();
+
+    assert!(after_a.width() < before_a.width(), "Plot A X must zoom in");
+    assert!(
+        after_a.height() < before_a.height(),
+        "data_aspect must lock Y zoom to X zoom"
+    );
+    assert!(
+        after_b.width() < before_b.width(),
+        "linked_axes must propagate single-axis X zoom to Plot B"
+    );
+}

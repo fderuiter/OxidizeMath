@@ -182,6 +182,64 @@ fn test_shadow_dom_events_translate_to_accesskit_action_requests() {
 }
 
 #[test]
+fn test_tree_adapter_projects_application_role_selected_and_orientation() {
+    use egui::accesskit::Orientation;
+
+    let (root_id, app_id, tablist_id, tab_id, sash_id) =
+        (NodeId(1), NodeId(2), NodeId(3), NodeId(4), NodeId(5));
+    let mut root = Node::new(Role::Window);
+    root.set_children(vec![app_id, tablist_id, sash_id]);
+
+    let mut app_pad = Node::new(Role::Application);
+    app_pad.set_label("Keyboard Sculpt Pad");
+    app_pad.add_action(Action::Focus);
+
+    let mut tablist = Node::new(Role::TabList);
+    tablist.set_orientation(Orientation::Horizontal);
+    tablist.set_children(vec![tab_id]);
+
+    let mut tab = Node::new(Role::Tab);
+    tab.set_label("Plot");
+    tab.set_selected(true);
+    tab.add_action(Action::Focus);
+
+    let mut sash = Node::new(Role::Splitter);
+    sash.set_label("Viewport Divider");
+    sash.set_orientation(Orientation::Vertical);
+    sash.add_action(Action::Focus);
+
+    let mut adapter = AccessKitTreeAdapter::new(true);
+    let patches = adapter.process_update(make_tree_update(
+        root_id,
+        vec![
+            (root_id, root),
+            (app_id, app_pad),
+            (tablist_id, tablist),
+            (tab_id, tab),
+            (sash_id, sash),
+        ],
+        tab_id,
+    ));
+
+    assert!(patches.iter().any(|p| matches!(
+        p,
+        DomPatch::Create(n) if n.id == app_id && n.mapping.aria_role == Some("application")
+    )));
+    assert!(patches.iter().any(|p| matches!(
+        p,
+        DomPatch::Create(n) if n.id == tablist_id && n.orientation == Some("horizontal")
+    )));
+    assert!(patches.iter().any(|p| matches!(
+        p,
+        DomPatch::Create(n) if n.id == tab_id && n.selected == Some(true)
+    )));
+    assert!(patches.iter().any(|p| matches!(
+        p,
+        DomPatch::Create(n) if n.id == sash_id && n.orientation == Some("vertical")
+    )));
+}
+
+#[test]
 fn test_speech_controller_silent_cold_boot_gain_scaling_ducking_and_mute() {
     reset_speech_controller_for_test();
 

@@ -297,6 +297,12 @@ fn sync_element_attributes(
     set_or_remove_attr(el, "aria-checked", node.checked);
     set_or_remove_attr(
         el,
+        "aria-selected",
+        node.selected.map(|b| if b { "true" } else { "false" }),
+    );
+    set_or_remove_attr(el, "aria-orientation", node.orientation);
+    set_or_remove_attr(
+        el,
         "aria-expanded",
         node.expanded.map(|b| if b { "true" } else { "false" }),
     );

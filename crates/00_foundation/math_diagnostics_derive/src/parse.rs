@@ -232,7 +232,9 @@ pub(crate) fn cfg_attrs(attrs: &[Attribute]) -> Vec<&Attribute> {
 }
 
 pub(crate) fn has_non_exhaustive(attrs: &[Attribute]) -> bool {
-    attrs.iter().any(|attr| attr.path().is_ident("non_exhaustive"))
+    attrs
+        .iter()
+        .any(|attr| attr.path().is_ident("non_exhaustive"))
 }
 
 pub(crate) fn find_transparent_error_attr(attrs: &[Attribute]) -> Option<Span> {

@@ -400,4 +400,60 @@ fn test_modal_lifecycle_clamps_to_compact_viewports_and_scrolls_footer() {
     }
 }
 
+#[test]
+fn test_modal_lifecycle_emits_accesskit_dialog_role_modal_flag_and_labels() {
+    let ctx = Context::default();
+    ctx.enable_accesskit();
+
+    let mut titled_open = true;
+    let titled_id = Id::new("titled_dialog_a11y");
+    let out_titled = ctx.run(screen_input(), |ctx| {
+        ModalLifecycle::new(titled_id).title("Plot Settings").show(
+            ctx,
+            &mut titled_open,
+            |ui, _| {
+                let _ = ui.button("Apply");
+            },
+        );
+    });
+    let ak_titled = out_titled
+        .platform_output
+        .accesskit_update
+        .as_ref()
+        .expect("AccessKit update expected for titled modal");
+    let (_, titled_node) = ak_titled
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == egui::accesskit::NodeId::from(titled_id.value()))
+        .expect("Titled modal container node must exist");
+    assert_eq!(titled_node.role(), egui::accesskit::Role::Dialog);
+    assert!(titled_node.is_modal());
+    assert_eq!(titled_node.label(), Some("Plot Settings"));
+
+    let ctx_named = Context::default();
+    ctx_named.enable_accesskit();
+    let mut named_open = true;
+    let named_id = Id::new("custom_header_dialog_a11y");
+    let out_named = ctx_named.run(screen_input(), |ctx| {
+        ModalLifecycle::new(named_id)
+            .accessible_name("Command Palette")
+            .show(ctx, &mut named_open, |ui, _| {
+                let _ = ui.button("Run");
+            });
+    });
+    let ak_named = out_named
+        .platform_output
+        .accesskit_update
+        .as_ref()
+        .expect("AccessKit update expected for custom-header modal");
+    let (_, named_node) = ak_named
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == egui::accesskit::NodeId::from(named_id.value()))
+        .expect("Custom-header modal container node must exist");
+    assert_eq!(named_node.role(), egui::accesskit::Role::Dialog);
+    assert!(named_node.is_modal());
+    assert_eq!(named_node.label(), Some("Command Palette"));
+}
+
 mod masking;

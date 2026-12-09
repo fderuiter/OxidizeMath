@@ -5,6 +5,10 @@ use crate::api_drift::facade::{
     is_tier2_engine_file, split_api_key,
 };
 use crate::api_drift::traversal::has_cfg_test;
+use crate::api_drift::umbrella_contracts::{
+    audit_manual_diagnostic_domain_key, collect_define_umbrella_from_sources,
+    extract_define_umbrella_enum_ident, is_macro_named, last_ident_in_stream,
+};
 use oxidize_traceability::traceability::AstCache;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -60,16 +64,6 @@ fn collect_macro_from_sources(tokens: proc_macro2::TokenStream, out: &mut BTreeS
     }
 }
 
-fn last_ident_in_stream(tokens: proc_macro2::TokenStream) -> Option<String> {
-    let mut last = None;
-    for tt in tokens {
-        if let proc_macro2::TokenTree::Ident(id) = tt {
-            last = Some(id.to_string());
-        }
-    }
-    last
-}
-
 fn collect_define_facade_error_sources(
     tokens: proc_macro2::TokenStream,
     out: &mut BTreeSet<String>,
@@ -122,11 +116,19 @@ fn discover_umbrella_file_and_ident(
         }
         let ast = cache.get_or_load_fs(&full).and_then(|e| e.ast.as_ref())?;
         for item in &ast.items {
-            if let syn::Item::Enum(en) = item
-                && matches!(en.vis, syn::Visibility::Public(_))
-                && en.ident.to_string().ends_with("Error")
-            {
-                return Some((rel, en.ident.to_string()));
+            match item {
+                syn::Item::Enum(en)
+                    if matches!(en.vis, syn::Visibility::Public(_))
+                        && en.ident.to_string().ends_with("Error") =>
+                {
+                    return Some((rel, en.ident.to_string()));
+                }
+                syn::Item::Macro(mac) if is_macro_named(&mac.mac.path, "define_umbrella_error") => {
+                    if let Some(name) = extract_define_umbrella_enum_ident(mac.mac.tokens.clone()) {
+                        return Some((rel, name));
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -163,7 +165,18 @@ fn parse_supported_from_idents(
             syn::Item::Macro(mac) if mac.mac.path.is_ident("impl_error_from") => {
                 collect_macro_from_sources(mac.mac.tokens.clone(), &mut supported);
             }
-            syn::Item::Macro(mac) if mac.mac.path.is_ident("define_facade_error") => {
+            syn::Item::Macro(mac) if is_macro_named(&mac.mac.path, "define_facade_error") => {
+                collect_define_facade_error_sources(mac.mac.tokens.clone(), &mut supported);
+            }
+            syn::Item::Macro(mac) if is_macro_named(&mac.mac.path, "define_umbrella_error") => {
+                collect_define_umbrella_from_sources(mac.mac.tokens.clone(), &mut supported);
+            }
+            syn::Item::Macro(mac)
+                if mac
+                    .ident
+                    .as_ref()
+                    .is_some_and(|id| id.to_string().starts_with("facade_error_shard_")) =>
+            {
                 collect_define_facade_error_sources(mac.mac.tokens.clone(), &mut supported);
             }
             syn::Item::Macro(mac)
@@ -400,6 +413,7 @@ pub(super) fn audit_crate_umbrella_conversions(
             .and_then(|e| e.ast.as_ref())
         {
             attrs::audit_umbrella_adr_invariants(&umbrella_rel, &umbrella_ident, ast, violations);
+            audit_manual_diagnostic_domain_key(&umbrella_rel, &umbrella_ident, ast, violations);
         }
         let supported = parse_supported_from_idents(&umbrella_path, &umbrella_ident, cache);
         let mut required = collect_referenced_engine_errors_for_pkg(

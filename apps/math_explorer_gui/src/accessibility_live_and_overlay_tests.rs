@@ -153,6 +153,30 @@ fn test_dom_overlay_projects_standard_widgets_and_custom_canvases() {
 }
 
 #[test]
+fn test_dom_overlay_projects_dialog_and_alert_dialog_roles() {
+    let mut dialog = egui::accesskit::Node::new(egui::accesskit::Role::Dialog);
+    dialog.set_label("Command Palette");
+    dialog.set_modal();
+    let mut alert_dialog = egui::accesskit::Node::new(egui::accesskit::Role::AlertDialog);
+    alert_dialog.set_label("Unsaved Changes");
+    let dialog_update = egui::accesskit::TreeUpdate {
+        nodes: vec![
+            (egui::accesskit::NodeId(100), dialog),
+            (egui::accesskit::NodeId(101), alert_dialog),
+        ],
+        tree: None,
+        focus: egui::accesskit::NodeId(100),
+    };
+    let dialog_specs = project_accesskit_update(&dialog_update, 1.0);
+    assert!(dialog_specs
+        .iter()
+        .any(|s| s.tag == "div" && s.aria_role == Some("dialog") && s.label == "Command Palette"));
+    assert!(dialog_specs
+        .iter()
+        .any(|s| s.tag == "div" && s.aria_role == Some("dialog") && s.label == "Unsaved Changes"));
+}
+
+#[test]
 fn test_dom_overlay_plugin_queues_focus_click_and_value_actions() {
     let ctx = egui::Context::default();
     install_accesskit_dom_overlay(&ctx);
