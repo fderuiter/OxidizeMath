@@ -102,7 +102,7 @@ fn is_shadow_text_control_focused(canvas: &web_sys::HtmlCanvasElement) -> bool {
         .or_else(|| {
             web_sys::window()
                 .and_then(|w| w.document())
-                .and_then(|d| d.get_element_by_id("canvas_host"))
+                .and_then(|d| d.get_element_by_id(crate::web_shell_contract::DOM_ID_CANVAS_HOST))
                 .and_then(|host| host.shadow_root())
         });
     let Some(active) = shadow_root.and_then(|sr| sr.active_element()) else {

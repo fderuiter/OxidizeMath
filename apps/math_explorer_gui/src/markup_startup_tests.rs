@@ -132,29 +132,23 @@ fn prepare_finalize_fixture(base: &Path) -> (PathBuf, PathBuf) {
     let src_dir = base.join("in");
     let out_dir = base.join("out");
     fs::create_dir_all(&src_dir).unwrap();
-    for file in [
-        "index.html",
-        "shell_themes.css",
-        "shell_base.css",
-        "shell_recovery.css",
-        "shell_a11y.css",
-        "shell_storage.js",
-        "error_catalog.js",
-        "webgl_recovery_ui.js",
-        "reload.js",
-        "bootstrap_fallback.js",
-        "bootstrap_stream.js",
-        "bootstrap.js",
-        "initializer.js",
-        "sw.js",
-    ] {
-        fs::copy(gui_dir.join(file), src_dir.join(file)).unwrap();
+    for raw_path in crate::web_shell_contract::SHELL_CORE_SW_PATHS {
+        let rel = raw_path.strip_prefix("./").unwrap_or(raw_path);
+        if rel.is_empty() || rel == "shell_contract_data.js" {
+            continue;
+        }
+        fs::copy(gui_dir.join(rel), src_dir.join(rel)).unwrap();
     }
+    let cargo_out = Path::new(env!("OUT_DIR"));
     fs::copy(
-        Path::new(env!("OUT_DIR")).join("shell_contract_data.js"),
+        cargo_out.join("shell_contract_data.js"),
         src_dir.join("shell_contract_data.js"),
     )
     .unwrap();
+    assert!(
+        cargo_out.join("shell_digest_files.txt").exists(),
+        "build.rs must emit OUT_DIR/shell_digest_files.txt"
+    );
     fs::write(
         src_dir.join("math_explorer_gui_bg.wasm"),
         b"\0asm\x01\0\0\0test_wasm_payload_bytes",
@@ -241,31 +235,29 @@ fn test_finalize_web_dist_stamps_deterministic_shell_digest_and_invalidates_on_c
 
 #[test]
 fn test_service_worker_caches_shell_only_and_returns_valid_offline_responses() {
+    use crate::web_shell_contract as contract;
+
     assert!(
         INDEX_HTML.contains("<link data-trunk rel=\"copy-file\" href=\"sw.js\"/>"),
         "index.html must stage sw.js via Trunk copy-file"
     );
-    for shell_entry in [
-        "'./'",
-        "'./index.html'",
-        "'./shell_themes.css'",
-        "'./shell_base.css'",
-        "'./shell_recovery.css'",
-        "'./shell_a11y.css'",
-        "'./shell_contract_data.js'",
-        "'./reload.js'",
-        "'./bootstrap.js'",
-        "'./initializer.js'",
-        "'./sw.js'",
-    ] {
-        assert!(
-            SW_JS.contains(shell_entry),
-            "sw.js must pre-cache pre-boot shell entry {shell_entry}"
-        );
-    }
     assert!(
-        !SW_JS.contains("math_explorer_gui_bg.wasm"),
-        "sw.js must not pre-cache the multi-MB math_explorer_gui_bg.wasm bundle"
+        SW_JS.contains("importScripts('./shell_contract_data.js');")
+            && SW_JS.contains("SHELL_PATHS.core_sw_paths")
+            && SW_JS.contains("SHELL_PATHS.optional_sw_paths")
+            && SW_JS.contains("SHELL_PATHS.sw_cache_prefix"),
+        "sw.js must import shell_contract_data.js and read shell_paths from the contract"
+    );
+    assert!(
+        contract::SHELL_CORE_SW_PATHS.contains(&"./")
+            && contract::SHELL_CORE_SW_PATHS.contains(&"./index.html")
+            && contract::SHELL_CORE_SW_PATHS.contains(&"./shell_contract_data.js")
+            && contract::SHELL_CORE_SW_PATHS.contains(&"./sw.js"),
+        "web_shell_contract.json core_sw_paths must include root, index.html, shell_contract_data.js, and sw.js"
+    );
+    assert!(
+        contract::SHELL_OPTIONAL_SW_PATHS.len() >= 10,
+        "web_shell_contract.json optional_sw_paths must declare all 10 manifest/icon entries"
     );
     assert!(
         SW_JS.contains("status: 503") && SW_JS.contains("new Response("),

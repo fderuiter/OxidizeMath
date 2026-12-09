@@ -211,12 +211,7 @@ mod tests {
             .expect("startup <script> tags must exist in index.html");
 
         let mut prev_pos = 0;
-        for css_file in [
-            "shell_themes.css",
-            "shell_base.css",
-            "shell_recovery.css",
-            "shell_a11y.css",
-        ] {
+        for css_file in crate::web_shell_contract::SHELL_STYLESHEETS {
             let link_tag = format!("<link rel=\"stylesheet\" href=\"{css_file}\">");
             let pos = INDEX_HTML
                 .find(&link_tag)

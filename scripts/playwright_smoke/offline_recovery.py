@@ -8,48 +8,28 @@ from pathlib import Path
 from playwright.sync_api import Browser, BrowserContext, Page, Route, expect
 
 from .browser import assert_zero_csp_violations, attach_csp_observer
+from .shell_contract import (
+    full_sw_cache_paths,
+    offline_manifest_and_icon_paths,
+    sw_cache_prefix,
+)
 
 
 def _wait_for_full_shell_cache(page: Page) -> None:
     page.wait_for_function(
-        """async () => {
+        """async ({ prefix, expectedPaths }) => {
             if (!navigator.serviceWorker) return false;
             await navigator.serviceWorker.ready;
             if (!navigator.serviceWorker.controller) return false;
             const names = await caches.keys();
-            const shellCacheName = names.find((name) => name.startsWith('math-explorer-shell-'));
+            const shellCacheName = names.find((name) => name.startsWith(prefix));
             if (!shellCacheName) return false;
             const cache = await caches.open(shellCacheName);
             const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
             const hasWasm = keys.some((p) => p.endsWith('.wasm'));
-            return (
-                hasWasm &&
-                keys.includes('/index.html') &&
-                keys.includes('/shell_themes.css') &&
-                keys.includes('/shell_base.css') &&
-                keys.includes('/shell_recovery.css') &&
-                keys.includes('/shell_a11y.css') &&
-                keys.includes('/shell_contract_data.js') &&
-                keys.includes('/shell_storage.js') &&
-                keys.includes('/error_catalog.js') &&
-                keys.includes('/webgl_recovery_ui.js') &&
-                keys.includes('/reload.js') &&
-                keys.includes('/bootstrap_fallback.js') &&
-                keys.includes('/bootstrap_stream.js') &&
-                keys.includes('/bootstrap.js') &&
-                keys.includes('/initializer.js') &&
-                keys.includes('/math_explorer_gui.js') &&
-                keys.includes('/traceability_manifest.json') &&
-                keys.includes('/site.webmanifest') &&
-                keys.includes('/favicon.svg') &&
-                keys.includes('/32x32.png') &&
-                keys.includes('/128x128.png') &&
-                keys.includes('/192x192.png') &&
-                keys.includes('/256x256.png') &&
-                keys.includes('/512x512.png') &&
-                keys.includes('/512x512-maskable.png')
-            );
+            return hasWasm && expectedPaths.every((p) => keys.includes(p));
         }""",
+        arg={"prefix": sw_cache_prefix(), "expectedPaths": full_sw_cache_paths()},
         timeout=15_000,
     )
 
@@ -172,25 +152,15 @@ def run_offline_sw_shell_recovery_check(
             )
 
         offline_asset_results = page.evaluate(
-            """async () => {
-                const paths = [
-                    '/traceability_manifest.json',
-                    '/site.webmanifest',
-                    '/favicon.svg',
-                    '/32x32.png',
-                    '/128x128.png',
-                    '/192x192.png',
-                    '/256x256.png',
-                    '/512x512.png',
-                    '/512x512-maskable.png',
-                ];
+            """async (paths) => {
                 const out = {};
                 for (const p of paths) {
                     const r = await fetch(p);
                     out[p] = r.status;
                 }
                 return out;
-            }"""
+            }""",
+            offline_manifest_and_icon_paths(),
         )
         bad_assets = {k: v for k, v in offline_asset_results.items() if v != 200}
         if bad_assets:

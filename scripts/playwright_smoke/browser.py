@@ -16,6 +16,8 @@ from playwright.sync_api import (
     Error as PlaywrightError,
 )
 
+from .shell_contract import unrouted_shell_suffixes
+
 
 @dataclass(frozen=True)
 class FaultExpectation:
@@ -58,22 +60,7 @@ EXPECTED_FAULTS: dict[str, FaultExpectation] = {
     ),
 }
 
-UNROUTED_SHELL_SUFFIXES = (
-    "/shell_themes.css",
-    "/shell_base.css",
-    "/shell_recovery.css",
-    "/shell_a11y.css",
-    "/shell_contract_data.js",
-    "/shell_storage.js",
-    "/error_catalog.js",
-    "/webgl_recovery_ui.js",
-    "/reload.js",
-    "/bootstrap_fallback.js",
-    "/bootstrap_stream.js",
-    "/initializer.js",
-    "/bootstrap.js",
-    "/math_explorer_gui.js",
-)
+UNROUTED_SHELL_SUFFIXES = unrouted_shell_suffixes()
 
 
 class TransientBrowserCrashError(RuntimeError):

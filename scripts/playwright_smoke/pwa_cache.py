@@ -13,31 +13,17 @@ from playwright.sync_api import Browser, BrowserContext, Page, expect
 from web_test_common import ReusableThreadingTCPServer
 
 from .browser import assert_zero_csp_violations, attach_csp_observer
+from .shell_contract import (
+    core_sw_cache_paths,
+    expected_preboot_assets,
+    sw_cache_prefix,
+)
 from .stream_progress import (
     STARTUP_TELEMETRY_PROBE_JS,
     _assert_progress_phases_and_aria,
 )
 
-EXPECTED_PREBOOT_ASSETS = frozenset(
-    {
-        "/",
-        "/shell_themes.css",
-        "/shell_base.css",
-        "/shell_recovery.css",
-        "/shell_a11y.css",
-        "/shell_contract_data.js",
-        "/shell_storage.js",
-        "/error_catalog.js",
-        "/webgl_recovery_ui.js",
-        "/reload.js",
-        "/bootstrap_fallback.js",
-        "/bootstrap_stream.js",
-        "/bootstrap.js",
-        "/initializer.js",
-        "/math_explorer_gui.js",
-        "/math_explorer_gui_bg.wasm",
-    }
-)
+EXPECTED_PREBOOT_ASSETS = expected_preboot_assets()
 
 
 def _select_encoded_payload(
@@ -227,26 +213,18 @@ def _verify_cold_boot_and_sw_install(
         )
 
     page1.wait_for_function(
-        """async () => {
+        """async ({ prefix, expectedPaths }) => {
             if (!navigator.serviceWorker) return false;
             await navigator.serviceWorker.ready;
             if (!navigator.serviceWorker.controller) return false;
             const names = await caches.keys();
-            const shellCacheName = names.find((name) => name.startsWith('math-explorer-shell-'));
+            const shellCacheName = names.find((name) => name.startsWith(prefix));
             if (!shellCacheName) return false;
             const cache = await caches.open(shellCacheName);
             const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
-            return (
-                keys.includes('/index.html') &&
-                keys.includes('/shell_themes.css') &&
-                keys.includes('/shell_base.css') &&
-                keys.includes('/shell_recovery.css') &&
-                keys.includes('/shell_a11y.css') &&
-                keys.includes('/shell_contract_data.js') &&
-                keys.includes('/shell_storage.js') &&
-                keys.includes('/bootstrap.js')
-            );
+            return expectedPaths.every((p) => keys.includes(p));
         }""",
+        arg={"prefix": sw_cache_prefix(), "expectedPaths": core_sw_cache_paths()},
         timeout=10_000,
     )
 

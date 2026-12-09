@@ -379,7 +379,7 @@ pub(super) fn install_host_focus_listeners(
 ) -> Result<(), JsValue> {
     let host_el: Element = window
         .document()
-        .and_then(|d| d.get_element_by_id("canvas_host"))
+        .and_then(|d| d.get_element_by_id(crate::web_shell_contract::DOM_ID_CANVAS_HOST))
         .unwrap_or_else(|| canvas.clone().into());
     let host_target: EventTarget = host_el.clone().into();
 

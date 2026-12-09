@@ -184,33 +184,19 @@ if [ -f "$SW_JS" ]; then
         ' "$SW_JS" > "${SW_JS}.tmp" && mv "${SW_JS}.tmp" "$SW_JS"
     fi
 
-    shell_files=(
-        index.html
-        shell_themes.css
-        shell_base.css
-        shell_recovery.css
-        shell_a11y.css
-        shell_contract_data.js
-        shell_storage.js
-        error_catalog.js
-        webgl_recovery_ui.js
-        reload.js
-        bootstrap_fallback.js
-        bootstrap_stream.js
-        bootstrap.js
-        initializer.js
-        site.webmanifest
-        favicon.ico
-        favicon.svg
-        32x32.png
-        128x128.png
-        180x180.png
-        192x192.png
-        256x256.png
-        512x512.png
-        512x512-maskable.png
-        "${stamped_bundle_files[@]}"
-    )
+    SHELL_DIGEST_FILES_SRC="$(find_cargo_artifact shell_digest_files.txt || true)"
+    if [ -z "$SHELL_DIGEST_FILES_SRC" ] && [ -f "$STAGING_DIR/shell_digest_files.txt" ]; then
+        SHELL_DIGEST_FILES_SRC="$STAGING_DIR/shell_digest_files.txt"
+    fi
+    if [ -z "$SHELL_DIGEST_FILES_SRC" ]; then
+        echo "Error: shell_digest_files.txt not found in Cargo target directory" >&2
+        exit 1
+    fi
+    shell_files=()
+    while IFS= read -r rel; do
+        [ -n "$rel" ] && shell_files+=("$rel")
+    done < "$SHELL_DIGEST_FILES_SRC"
+    shell_files+=("${stamped_bundle_files[@]}")
     shell_digest="$(
         {
             for rel in "${shell_files[@]}"; do
