@@ -1,23 +1,23 @@
 // [cite:cs]
 //! Typed leaf errors and crate-level umbrella error for `domain_cs`.
 
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use math_memory::ArenaError;
 use thiserror::Error;
 
 /// Errors returned by Marching Cubes isosurface mesh extraction.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum IsosurfaceError {
     /// The grid dimensions are too small (must be at least 2x2x2).
     #[error("Invalid isosurface grid: {0}")]
     InvalidGrid(String),
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 }
 
 /// Errors returned by `cs::vision` registration, calibration, and epipolar geometry solvers.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum VisionError {
     /// Insufficient correspondences or mismatched point-cloud dimensions.
     #[error("Vision dimension mismatch: expected {expected}, got {actual}")]
@@ -43,14 +43,16 @@ pub enum VisionError {
     },
     /// Wrapped linear algebra solver error.
     #[error("Vision linear algebra error: {0}")]
+    #[diagnostic(delegate)]
     Linalg(#[from] engine_linalg::LinalgError),
     /// Preallocated scratch arena is too small.
     #[error("Vision workspace error: {0}")]
+    #[diagnostic(delegate)]
     Arena(#[from] ArenaError),
 }
 
 /// Errors returned by `cs::dsp` spectral filterbank, IIR/FIR, and LPC solvers.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum DspError {
     /// Invalid filter order, sample rate, cutoff frequency, or window length.
     #[error("Invalid DSP parameter `{name}`: {value}")]
@@ -76,14 +78,16 @@ pub enum DspError {
     },
     /// Wrapped spectral transform error.
     #[error("DSP spectral error: {0}")]
+    #[diagnostic(delegate)]
     Spectral(#[from] engine_spectral::SpectralError),
     /// Preallocated scratch arena is too small.
     #[error("DSP workspace error: {0}")]
+    #[diagnostic(delegate)]
     Arena(#[from] ArenaError),
 }
 
 /// Errors returned by `cs::streaming` sublinear sketches and static filters.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum StreamingError {
     /// Invalid sketch precision, compression, width, depth, or quantile parameter.
     #[error("Invalid streaming parameter `{name}`: {value}")]
@@ -107,11 +111,12 @@ pub enum StreamingError {
     },
     /// Preallocated scratch arena is too small.
     #[error("Streaming workspace error: {0}")]
+    #[diagnostic(delegate)]
     Arena(#[from] ArenaError),
 }
 
 /// Errors returned by `cs::systems` Jackson networks, vector clocks, and quorum analyzers.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum SystemsError {
     /// Dimension or node-index mismatch.
     #[error("Systems dimension mismatch: expected {expected}, got {actual}")]
@@ -139,14 +144,16 @@ pub enum SystemsError {
     },
     /// Wrapped linear algebra solver error.
     #[error("Systems linear algebra error: {0}")]
+    #[diagnostic(delegate)]
     Linalg(#[from] engine_linalg::LinalgError),
     /// Preallocated scratch arena is too small.
     #[error("Systems workspace error: {0}")]
+    #[diagnostic(delegate)]
     Arena(#[from] ArenaError),
 }
 
 /// Errors returned by post-quantum cryptography, signature, and bilinear pairing kernels.
-#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[derive(Debug, Clone, PartialEq, Eq, Error, math_diagnostics::Diagnostic)]
 pub enum CryptoError {
     /// Input key, ciphertext, signature, or buffer length did not match expected protocol size.
     #[error("Cryptographic buffer length mismatch: expected {expected}, got {actual}")]
@@ -178,11 +185,12 @@ pub enum CryptoError {
     },
     /// Preallocated scratch arena or output slice is too small.
     #[error("Cryptography workspace error: {0}")]
+    #[diagnostic(delegate)]
     Arena(#[from] ArenaError),
 }
 
 /// Errors returned by CRC, Hamming SECDED, Reed-Solomon, LDPC, Polar, and ANS codecs.
-#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[derive(Debug, Clone, PartialEq, Eq, Error, math_diagnostics::Diagnostic)]
 pub enum CodingError {
     /// Input or output slice length does not satisfy codec block or capacity bounds.
     #[error("Codec length mismatch: expected {expected}, got {actual}")]
@@ -208,11 +216,12 @@ pub enum CodingError {
     },
     /// Preallocated scratch arena or output buffer is too small.
     #[error("Coding workspace error: {0}")]
+    #[diagnostic(delegate)]
     Arena(#[from] ArenaError),
 }
 
 /// Errors returned by Tseitin CNF, CDCL SAT, difference-logic SMT, automata, and temporal checkers.
-#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[derive(Debug, Clone, PartialEq, Eq, Error, math_diagnostics::Diagnostic)]
 pub enum FormalVerificationError {
     /// Formula, clause, state, or transition index is out of bounds.
     #[error("Index {index} out of bounds (limit {limit})")]
@@ -238,181 +247,8 @@ pub enum FormalVerificationError {
     },
     /// Preallocated scratch arena or output slice is too small.
     #[error("Formal verification workspace error: {0}")]
+    #[diagnostic(delegate)]
     Arena(#[from] ArenaError),
-}
-
-impl Diagnostic for IsosurfaceError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(err) = self {
-            err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "IsosurfaceError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for VoxelGridError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "VoxelGridError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for VisionError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Linalg(err) => err.severity(),
-            Self::Arena(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        match self {
-            Self::Linalg(err) => err.visit_fields(visitor),
-            Self::Arena(err) => err.visit_fields(visitor),
-            _ => {}
-        }
-        visitor.record_str("error_type", "VisionError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for DspError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Spectral(err) => err.severity(),
-            Self::Arena(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        match self {
-            Self::Spectral(err) => err.visit_fields(visitor),
-            Self::Arena(err) => err.visit_fields(visitor),
-            _ => {}
-        }
-        visitor.record_str("error_type", "DspError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for StreamingError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Arena(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Arena(err) = self {
-            err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "StreamingError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for SystemsError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Linalg(err) => err.severity(),
-            Self::Arena(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        match self {
-            Self::Linalg(err) => err.visit_fields(visitor),
-            Self::Arena(err) => err.visit_fields(visitor),
-            _ => {}
-        }
-        visitor.record_str("error_type", "SystemsError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for CryptoError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Arena(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Arena(err) = self {
-            err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "CryptoError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for CodingError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Arena(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Arena(err) = self {
-            err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "CodingError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for FormalVerificationError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Arena(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Arena(err) = self {
-            err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "FormalVerificationError");
-        visitor.record_display("description", self);
-    }
 }
 
 mod umbrella;

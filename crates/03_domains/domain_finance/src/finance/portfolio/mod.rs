@@ -63,7 +63,7 @@ const SYMMETRY_TOL: f64 = 1e-10;
 /// Stack-allocated error domain for Markowitz portfolio optimization.
 ///
 /// Kept `Copy` (zero heap fields) so error paths inside `VerifiedAllocator` never allocate.
-#[derive(Debug, Clone, Copy, PartialEq, thiserror::Error)]
+#[derive(Debug, Clone, Copy, PartialEq, thiserror::Error, math_diagnostics::Diagnostic)]
 pub enum PortfolioError {
     /// Fewer than 2 assets were supplied.
     #[error("portfolio requires at least 2 assets, got {count}")]
@@ -133,19 +133,6 @@ pub enum PortfolioError {
         /// Iteration budget exhausted.
         iterations: usize,
     },
-}
-
-impl math_diagnostics::Diagnostic for PortfolioError {
-    #[verified_engine::verified]
-    fn severity(&self) -> math_diagnostics::Severity {
-        math_diagnostics::Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn math_diagnostics::DiagnosticVisitor) {
-        visitor.record_str("error_type", "PortfolioError");
-        visitor.record_display("description", self);
-    }
 }
 
 /// Optimal or evaluated capital allocation across up to [`MAX_PORTFOLIO_ASSETS`] assets.

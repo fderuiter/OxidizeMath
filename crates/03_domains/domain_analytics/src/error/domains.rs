@@ -1,14 +1,12 @@
 //! Leaf error types for rankings, psychometrics, demography, stylometry, and music theory.
 
-use super::sports::visit_named_error;
 use engine_linalg::LinalgError;
 use engine_opt::error::FitError;
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use math_memory::ArenaError;
 use thiserror::Error;
 
 /// Errors returned by Plackett-Luce and Bradley-Terry multi-competitor ranking models.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum RankingError {
     /// Fewer than two competitors were supplied.
     #[error("at least 2 competitors are required (got {count})")]
@@ -71,7 +69,7 @@ pub enum RankingError {
 }
 
 /// Errors returned by IRT, Samejima GRM, EAP/MAP scoring, CAT, and reliability solvers.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum PsychometricsError {
     /// Item parameter (discrimination, difficulty, or guessing) is invalid.
     #[error("invalid IRT item parameter `{name}`: {value}")]
@@ -118,7 +116,7 @@ pub enum PsychometricsError {
 }
 
 /// Errors returned by Leslie/Lefkovitch matrices, Euler-Lotka solvers, and Lee-Carter models.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum DemographyError {
     /// Matrix or age/stage dimension is invalid or mismatched.
     #[error("demography dimension mismatch: expected {expected}, got {actual}")]
@@ -165,7 +163,7 @@ pub enum DemographyError {
 }
 
 /// Errors returned by Burrows's Delta, Yule's K, Zipf-Mandelbrot, and n-gram attribution.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum StylometryError {
     /// Empty corpus, feature slice, or rank table.
     #[error("empty stylometry input: {reason}")]
@@ -204,7 +202,7 @@ pub enum StylometryError {
 }
 
 /// Errors returned by prime-limit tuning, Tonnetz operators, Bjorklund rhythms, and roughness.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum MusicTheoryError {
     /// Rational frequency ratio has zero numerator or denominator.
     #[error("frequency ratio must have positive numerator and denominator (got {num}/{den})")]
@@ -246,62 +244,3 @@ pub enum MusicTheoryError {
     Arena(#[from] ArenaError),
 }
 
-impl Diagnostic for RankingError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "RankingError", self);
-    }
-}
-
-impl Diagnostic for PsychometricsError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "PsychometricsError", self);
-    }
-}
-
-impl Diagnostic for DemographyError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "DemographyError", self);
-    }
-}
-
-impl Diagnostic for StylometryError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "StylometryError", self);
-    }
-}
-
-impl Diagnostic for MusicTheoryError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "MusicTheoryError", self);
-    }
-}

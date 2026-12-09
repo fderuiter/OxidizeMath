@@ -17,7 +17,7 @@ theory_verified = true
 security_required = true
 
 [dependencies]
-math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", features = ["derive"] }
 rand = { workspace = true }
 thiserror = { workspace = true }
 oxidize_core = { path = "../../01_pure/oxidize_core" }

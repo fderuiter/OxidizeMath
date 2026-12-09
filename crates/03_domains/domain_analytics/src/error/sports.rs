@@ -1,11 +1,10 @@
 //! Sports rating, market pricing, and match-model error types.
 
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use pure_math::error::AnalysisError;
 use thiserror::Error;
 
 /// Errors returned by 2D score grids, Poisson/Dixon-Coles models, market pricers, and MLE calibration.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum MatchModelError {
     /// Requested `max_goals` cutoff exceeds the stack grid ceiling.
     #[error("max_goals {max_goals} exceeds supported grid limit {limit}")]
@@ -132,7 +131,7 @@ pub enum MatchModelError {
 }
 
 /// Errors returned by bookmaker devigging, `+EV`, arbitrage, Dutching, middle, and hedge calculators.
-#[derive(Debug, Clone, Copy, PartialEq, Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum MarketPricingError {
     /// Fewer outcomes were supplied than required by the market or calculator.
     #[error("Insufficient outcomes: got {count}, require at least {min_required}")]
@@ -224,7 +223,7 @@ pub enum MarketPricingError {
 }
 
 /// Errors returned by Glicko-2 rating updates and tournament pairings.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum Glicko2Error {
     /// Invalid rating value.
     #[error("rating must be finite (got {value})")]
@@ -302,7 +301,7 @@ pub enum Glicko2Error {
 }
 
 /// Errors returned by sports Elo rating updates, batch schedules, and line converters.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum EloError {
     /// Elo rating is non-finite (`NaN` or infinite).
     #[error("Elo rating must be finite (got {value})")]
@@ -378,60 +377,3 @@ pub enum EloError {
     },
 }
 
-#[verified_engine::verified]
-pub(super) fn visit_named_error<D: core::fmt::Display>(
-    visitor: &mut dyn DiagnosticVisitor,
-    error_type: &'static str,
-    err: &D,
-) {
-    visitor.record_str("error_type", error_type);
-    visitor.record_display("description", err);
-}
-
-impl Diagnostic for MatchModelError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "MatchModelError", self);
-    }
-}
-
-impl Diagnostic for MarketPricingError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "MarketPricingError", self);
-    }
-}
-
-impl Diagnostic for Glicko2Error {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "Glicko2Error", self);
-    }
-}
-
-impl Diagnostic for EloError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "EloError", self);
-    }
-}

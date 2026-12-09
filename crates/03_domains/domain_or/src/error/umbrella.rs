@@ -2,13 +2,14 @@
 use super::{InventoryError, NetworkFlowError, RoutingError, SchedulingError};
 use engine_opt::error::{FitError, OptError};
 use math_commons::error::{ArenaError, MathCommonsError, MathError};
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::Diagnostic;
 use pure_math::error::PureMathError;
 use thiserror::Error;
 
 /// Extensible crate-level umbrella error for `domain_or` solvers and upstream math engines.
 #[non_exhaustive]
-#[derive(Debug, Error)]
+#[derive(Debug, Error, Diagnostic)]
+#[diagnostic(umbrella, forward(Math => [&'static str]))]
 pub enum OrDomainError {
     /// Vehicle routing (TSP, CVRP, VRPTW) solver error.
     #[error("{0}")]
@@ -40,42 +41,4 @@ pub enum OrDomainError {
     /// Upstream `pure_math` umbrella error.
     #[error("{0}")]
     PureMath(#[from] PureMathError),
-}
-
-impl From<&'static str> for OrDomainError {
-    #[verified_engine::verified]
-    fn from(reason: &'static str) -> Self {
-        Self::Math(MathError::from(reason))
-    }
-}
-
-impl OrDomainError {
-    #[verified_engine::verified]
-    fn as_diagnostic(&self) -> &dyn Diagnostic {
-        match self {
-            Self::Routing(err) => err,
-            Self::NetworkFlow(err) => err,
-            Self::Scheduling(err) => err,
-            Self::Inventory(err) => err,
-            Self::Arena(err) => err,
-            Self::Math(err) => err,
-            Self::MathCommons(err) => err,
-            Self::Fit(err) => err,
-            Self::Opt(err) => err,
-            Self::PureMath(err) => err,
-        }
-    }
-}
-
-impl Diagnostic for OrDomainError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        self.as_diagnostic().severity()
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        self.as_diagnostic().visit_fields(visitor);
-        visitor.record_str("umbrella_type", "OrDomainError");
-    }
 }

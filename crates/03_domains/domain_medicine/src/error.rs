@@ -1,12 +1,11 @@
 // [cite:clinical_trials_statistics]
 //! Typed leaf errors and crate-level umbrella error for `domain_medicine`.
 
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use pure_math::pure_math::analysis::roots::AnalysisError;
 use thiserror::Error;
 
 /// Errors returned by pharmacokinetic compartmental and root-finding solvers.
-#[derive(Debug, Error)]
+#[derive(Debug, Error, math_diagnostics::Diagnostic)]
 pub enum PharmacokineticsError {
     /// An invalid parameter was provided (e.g., negative volume or rate constant).
     #[error("Invalid parameter: {0}")]
@@ -14,11 +13,12 @@ pub enum PharmacokineticsError {
 
     /// A numerical analysis method failed (e.g., root finding did not converge).
     #[error("Analysis error: {0}")]
+    #[diagnostic(delegate)]
     AnalysisError(#[from] AnalysisError),
 }
 
 /// Errors returned by FreeSurfer GLM and MRI volumetric solvers.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[derive(Debug, Clone, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum EngineeringError {
     /// Invalid parameter value (e.g. TotalBits = 0).
     #[error("Invalid engineering parameter {name}: {value}")]
@@ -80,52 +80,8 @@ pub enum EngineeringError {
     },
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
-}
-
-impl Diagnostic for PharmacokineticsError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::AnalysisError(err) = self {
-            err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "PharmacokineticsError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for EngineeringError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "EngineeringError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for crate::medicine::clinical_trials::types::ClinicalTrialError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "ClinicalTrialError");
-        visitor.record_display("description", self);
-    }
 }
 
 mod umbrella;

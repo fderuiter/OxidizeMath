@@ -2914,6 +2914,7 @@ dependencies = [
  "federated_registry",
  "math_commons",
  "math_diagnostics",
+ "math_diagnostics_derive",
  "math_explorer",
  "math_memory",
  "math_rng",
@@ -2958,8 +2959,18 @@ dependencies = [
 name = "math_diagnostics"
 version = "0.1.0"
 dependencies = [
+ "math_diagnostics_derive",
  "serde",
  "verified_engine",
+]
+
+[[package]]
+name = "math_diagnostics_derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

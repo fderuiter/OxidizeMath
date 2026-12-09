@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/00_foundation/math_diagnostics",
+    "crates/00_foundation/math_diagnostics_derive",
     "crates/00_foundation/math_memory",
     "crates/00_foundation/math_rng",
     "crates/00_foundation/math_scalars",

@@ -13,7 +13,7 @@ use std::f64::consts::PI;
 use thiserror::Error;
 
 /// Errors returned by volatility surface pricers (Carr-Madan Heston FFT and Hagan SABR).
-#[derive(Debug, Clone, Copy, PartialEq, Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum VolSurfaceError {
     /// Model or contract parameter violated positivity or domain constraints.
     #[error("Invalid volatility surface parameter `{parameter}`: {value}")]

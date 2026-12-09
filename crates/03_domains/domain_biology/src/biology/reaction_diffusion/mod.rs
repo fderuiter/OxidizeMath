@@ -93,10 +93,11 @@ pub use state::ChemicalState;
 pub use traits::{DiffusionModel, ReactionModel, STACK_REACTION_SPECIES_CAP};
 
 /// Errors related to Reaction-Diffusion systems.
-#[derive(Debug, Clone, Copy, thiserror::Error, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, thiserror::Error, PartialEq, Eq, math_diagnostics::Diagnostic)]
 pub enum ReactionDiffusionError {
     /// Underlying dimension-mismatch or numerical error from `math_commons`.
     #[error("Mathematical error: {0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
     /// Builder configured zero chemical species (`num_species == 0`).
     #[error("System requires at least one species")]
@@ -125,8 +126,10 @@ pub enum ReactionDiffusionError {
     #[error("CellMask2D byte slice length {actual} does not match expected grid size {expected}")]
     CellMaskLengthMismatch {
         /// Expected byte length (`width * height`).
+        #[diagnostic(record)]
         expected: usize,
         /// Actual byte slice length supplied.
+        #[diagnostic(record)]
         actual: usize,
     },
 }

@@ -26,6 +26,7 @@ verified_engine_macros = { path = "../../00_foundation/verified_engine_macros" }
 workspace_manifest = { path = "../../00_foundation/workspace_manifest" }
 diagnostics = { path = "../../01_pure/diagnostics" }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
+math_diagnostics_derive = { path = "../../00_foundation/math_diagnostics_derive" }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std", "serde"] }
 math_rng = { path = "../../00_foundation/math_rng", features = ["alloc", "serde"] }
 math_scalars = { path = "../../00_foundation/math_scalars" }

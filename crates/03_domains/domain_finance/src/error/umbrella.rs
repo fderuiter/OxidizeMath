@@ -5,90 +5,51 @@ use super::{
     CopulaError, ImpliedVolError, KellyError, MicrostructureError, OptionPricingError,
     PortfolioError, RoughVolError, VolSurfaceError, YieldCurveError,
 };
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::Diagnostic;
 use thiserror::Error;
 
 /// Crate-level umbrella error aggregating all `domain_finance` module errors.
-#[derive(Debug, Clone, PartialEq, Error)]
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Error, Diagnostic)]
+#[diagnostic(umbrella)]
 pub enum FinanceError {
     /// Black-Scholes option pricing error.
-    #[error(transparent)]
+    #[error("{0}")]
     OptionPricing(#[from] OptionPricingError),
     /// Implied volatility inversion error.
-    #[error(transparent)]
+    #[error("{0}")]
     ImpliedVol(#[from] ImpliedVolError),
     /// Rough volatility Volterra kernel error.
-    #[error(transparent)]
+    #[error("{0}")]
     RoughVol(#[from] RoughVolError),
     /// Fourier or SABR volatility surface error.
-    #[error(transparent)]
+    #[error("{0}")]
     VolSurface(#[from] VolSurfaceError),
     /// Affine yield curve or short-rate model error.
-    #[error(transparent)]
+    #[error("{0}")]
     YieldCurve(#[from] YieldCurveError),
     /// Limit order book or market microstructure error.
-    #[error(transparent)]
+    #[error("{0}")]
     Microstructure(#[from] MicrostructureError),
     /// Gaussian copula or parlay pricing error.
-    #[error(transparent)]
+    #[error("{0}")]
     Copula(#[from] CopulaError),
     /// Kelly criterion or multi-state wager sizing error.
-    #[error(transparent)]
+    #[error("{0}")]
     Kelly(#[from] KellyError),
     /// Markowitz mean-variance portfolio optimization error.
-    #[error(transparent)]
+    #[error("{0}")]
     Portfolio(#[from] PortfolioError),
     /// Pre-allocated `#![no_std]` byte-arena workspace error.
-    #[error(transparent)]
+    #[error("{0}")]
     Arena(#[from] math_memory::ArenaError),
     /// Differential-equation and stochastic integrator engine error.
-    #[error(transparent)]
+    #[error("{0}")]
     Diffeq(#[from] engine_diffeq::DiffeqError),
     /// Optimal-control and execution engine error.
-    #[error(transparent)]
+    #[error("{0}")]
     Opt(#[from] engine_opt::error::OptError),
     /// Partial differential equation and FFT engine error.
-    #[error(transparent)]
+    #[error("{0}")]
     Pde(#[from] engine_pde::PdeError),
-}
-
-impl Diagnostic for FinanceError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::OptionPricing(err) => err.severity(),
-            Self::ImpliedVol(err) => err.severity(),
-            Self::RoughVol(err) => err.severity(),
-            Self::VolSurface(err) => err.severity(),
-            Self::YieldCurve(err) => err.severity(),
-            Self::Microstructure(err) => err.severity(),
-            Self::Copula(err) => err.severity(),
-            Self::Kelly(err) => err.severity(),
-            Self::Portfolio(err) => err.severity(),
-            Self::Arena(err) => err.severity(),
-            Self::Diffeq(err) => err.severity(),
-            Self::Opt(err) => err.severity(),
-            Self::Pde(err) => err.severity(),
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        match self {
-            Self::OptionPricing(err) => err.visit_fields(visitor),
-            Self::ImpliedVol(err) => err.visit_fields(visitor),
-            Self::RoughVol(err) => err.visit_fields(visitor),
-            Self::VolSurface(err) => err.visit_fields(visitor),
-            Self::YieldCurve(err) => err.visit_fields(visitor),
-            Self::Microstructure(err) => err.visit_fields(visitor),
-            Self::Copula(err) => err.visit_fields(visitor),
-            Self::Kelly(err) => err.visit_fields(visitor),
-            Self::Portfolio(err) => err.visit_fields(visitor),
-            Self::Arena(err) => err.visit_fields(visitor),
-            Self::Diffeq(err) => err.visit_fields(visitor),
-            Self::Opt(err) => err.visit_fields(visitor),
-            Self::Pde(err) => err.visit_fields(visitor),
-        }
-        visitor.record_str("domain", "domain_finance");
-    }
 }

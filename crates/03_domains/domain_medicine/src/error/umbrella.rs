@@ -2,70 +2,39 @@
 //! Crate-level umbrella error for `domain_medicine`.
 
 use super::{ClinicalTrialError, EngineeringError, PharmacokineticsError};
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::Diagnostic;
 use thiserror::Error;
 
 /// Crate-level umbrella error aggregating all `domain_medicine` module errors.
-#[derive(Debug, Error)]
+#[non_exhaustive]
+#[derive(Debug, Error, Diagnostic)]
+#[diagnostic(umbrella)]
 pub enum MedicineError {
     /// Clinical trials biostatistics or win-ratio error.
-    #[error(transparent)]
+    #[error("{0}")]
     ClinicalTrial(#[from] ClinicalTrialError),
     /// Pharmacokinetics compartmental or dosing solver error.
-    #[error(transparent)]
+    #[error("{0}")]
     Pharmacokinetics(#[from] PharmacokineticsError),
     /// FreeSurfer volumetric or GLM inference error.
-    #[error(transparent)]
+    #[error("{0}")]
     Engineering(#[from] EngineeringError),
     /// Pre-allocated `#![no_std]` byte-arena workspace error.
-    #[error(transparent)]
+    #[error("{0}")]
     Arena(#[from] math_memory::ArenaError),
     /// Foundational mathematical kernel error.
-    #[error(transparent)]
+    #[error("{0}")]
     Math(#[from] math_commons::error::MathError),
     /// Foundational `#![no_std]` differential-equation solver error.
-    #[error(transparent)]
+    #[error("{0}")]
     Diffeq(#[from] engine_diffeq::DiffeqError),
     /// Foundational `#![no_std]` Kalman filter error.
-    #[error(transparent)]
+    #[error("{0}")]
     Kalman(#[from] engine_diffeq::KalmanError),
     /// Foundational `#![no_std]` curve-fitting solver error.
-    #[error(transparent)]
+    #[error("{0}")]
     Fit(#[from] engine_opt::error::FitError),
     /// Foundational `#![no_std]` optimization engine error.
-    #[error(transparent)]
+    #[error("{0}")]
     Opt(#[from] engine_opt::error::OptError),
-}
-
-impl Diagnostic for MedicineError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::ClinicalTrial(err) => err.severity(),
-            Self::Pharmacokinetics(err) => err.severity(),
-            Self::Engineering(err) => err.severity(),
-            Self::Arena(err) => err.severity(),
-            Self::Math(err) => err.severity(),
-            Self::Diffeq(err) => err.severity(),
-            Self::Kalman(err) => err.severity(),
-            Self::Fit(err) => err.severity(),
-            Self::Opt(err) => err.severity(),
-        }
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        match self {
-            Self::ClinicalTrial(err) => err.visit_fields(visitor),
-            Self::Pharmacokinetics(err) => err.visit_fields(visitor),
-            Self::Engineering(err) => err.visit_fields(visitor),
-            Self::Arena(err) => err.visit_fields(visitor),
-            Self::Math(err) => err.visit_fields(visitor),
-            Self::Diffeq(err) => err.visit_fields(visitor),
-            Self::Kalman(err) => err.visit_fields(visitor),
-            Self::Fit(err) => err.visit_fields(visitor),
-            Self::Opt(err) => err.visit_fields(visitor),
-        }
-        visitor.record_str("domain", "domain_medicine");
-    }
 }

@@ -35,7 +35,7 @@ engine_spectral = { path = "../../02_engines/engine_spectral", features = ["std"
 engine_symbolic = { path = "../../02_engines/engine_symbolic", features = ["std"] }
 rand_core = { workspace = true }
 scientific_metadata = { path = "../../00_foundation/scientific_metadata" }
-math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", features = ["derive"] }
 pure_math = { path = "../../01_pure/pure_math", features = ["nalgebra"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

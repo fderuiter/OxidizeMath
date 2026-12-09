@@ -1,8 +1,7 @@
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
 
 /// Biophysical parameter validation errors for Hodgkin-Huxley membrane conductance models.
-#[derive(Error, Debug, PartialEq)]
+#[derive(Error, Debug, PartialEq, math_diagnostics::Diagnostic)]
 pub enum HodgkinHuxleyError {
     /// Ion-channel gating variable $x \in \{n, m, h\}$ fell outside the unit interval $[0, 1]$.
     #[error("Invalid gating variable value: {0} (must be between 0 and 1)")]
@@ -12,22 +11,10 @@ pub enum HodgkinHuxleyError {
     InvalidConductance(f64),
 }
 
-impl Diagnostic for HodgkinHuxleyError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "HodgkinHuxleyError");
-        visitor.record_display("description", self);
-    }
-}
-
 pub use crate::biology::{kinetics::KineticsError, reaction_diffusion::ReactionDiffusionError};
 
 /// Errors emitted by botanical morphogenesis kernels (`lsystem` and `phyllotaxis`).
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, math_diagnostics::Diagnostic)]
 pub enum BotanicalError {
     /// Requested primordia count is zero, non-finite, or exceeds the pre-allocated capacity.
     #[error("Primordia count {count} must be between 1 and {max}")]
@@ -77,53 +64,6 @@ pub enum BotanicalError {
     /// L-system axiom cannot be empty.
     #[error("L-system axiom cannot be empty")]
     EmptyAxiom,
-}
-
-impl Diagnostic for BotanicalError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "BotanicalError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for KineticsError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("error_type", "KineticsError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for ReactionDiffusionError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        match self {
-            Self::Math(math_err) => math_err.visit_fields(visitor),
-            Self::CellMaskLengthMismatch { expected, actual } => {
-                visitor.record_usize("expected", *expected);
-                visitor.record_usize("actual", *actual);
-            }
-            _ => {}
-        }
-        visitor.record_str("error_type", "ReactionDiffusionError");
-        visitor.record_display("description", self);
-    }
 }
 
 mod umbrella;

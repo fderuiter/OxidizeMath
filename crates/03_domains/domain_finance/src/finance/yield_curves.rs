@@ -11,7 +11,7 @@ use pure_math::pure_math::statistics::ou_process::{
 use thiserror::Error;
 
 /// Errors returned by affine short-rate and yield curve models.
-#[derive(Debug, Clone, Copy, PartialEq, Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Error, math_diagnostics::Diagnostic)]
 pub enum YieldCurveError {
     /// Model or maturity parameter violated positivity or finiteness bounds.
     #[error("Invalid yield curve parameter `{parameter}`: {value}")]

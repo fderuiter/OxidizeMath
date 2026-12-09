@@ -22,7 +22,7 @@ engine_linalg = { path = "../../02_engines/engine_linalg", features = ["nalgebra
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_pde = { path = "../../02_engines/engine_pde" }
 math_commons = { path = "../../01_pure/math_commons" }
-math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", features = ["derive"] }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std"] }
 math_rng = { path = "../../00_foundation/math_rng" }
 math_scalars = { path = "../../00_foundation/math_scalars" }

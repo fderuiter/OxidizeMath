@@ -1,7 +1,7 @@
 use std::fmt;
 
 /// Domain validation errors for nuclear structure, decay, and resonance calculations.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, math_diagnostics::Diagnostic)]
 pub enum NuclearError {
     /// Mass number $A$ was zero or physically invalid.
     InvalidMassNumber(String),

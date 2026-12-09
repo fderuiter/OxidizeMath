@@ -99,6 +99,7 @@ graph TD
 
     subgraph Tier_00_Foundation["00_foundation (#![no_std] Primitives & Verification)"]
         pkg_math_diagnostics[math_diagnostics]
+        pkg_math_diagnostics_derive[math_diagnostics_derive]
         pkg_math_memory[math_memory]
         pkg_math_rng[math_rng]
         pkg_math_scalars[math_scalars]
@@ -113,7 +114,7 @@ graph TD
     pkg_unified_verification -.-> pkg_oxidize_traceability & pkg_scientific_verification & pkg_verified_engine & pkg_workspace_manifest
     pkg_xtask -.-> pkg_workspace_manifest
     pkg_egui_plot --> pkg_engine_opt & pkg_math_commons
-    pkg_markdown_tests -.-> pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_applied & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_diagnostics & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
+    pkg_markdown_tests -.-> pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_applied & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_diagnostics & pkg_math_diagnostics_derive & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
     pkg_math_explorer --> pkg_oxidizemath
     pkg_oxidize_wasm --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_scalars
     pkg_oxidizemath --> pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_applied & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine
@@ -144,6 +145,7 @@ graph TD
     pkg_oxidize_core --> pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine & pkg_workspace_manifest
     pkg_oxidize_traceability --> pkg_scientific_metadata & pkg_workspace_manifest
     pkg_pure_math --> pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_scientific_metadata & pkg_verified_engine
+    pkg_math_diagnostics --> pkg_math_diagnostics_derive
     pkg_math_memory --> pkg_math_diagnostics
     pkg_math_rng --> pkg_math_diagnostics & pkg_math_scalars
     pkg_math_scalars --> pkg_math_diagnostics & pkg_math_memory
@@ -166,6 +168,7 @@ The workspace contains all member crates declared in `Cargo.toml`:
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
 | `crates/00_foundation/math_diagnostics` | Zero-allocation `#![no_std]` Tier 0 diagnostic traits and severity contracts for OxidizeMath engines and domain solvers | [math_diagnostics](../../crates/00_foundation/math_diagnostics/README.md) |
+| `crates/00_foundation/math_diagnostics_derive` | Procedural derive macro implementing zero-allocation `math_diagnostics::Diagnostic` for leaf and umbrella error types | [math_diagnostics_derive](../../crates/00_foundation/math_diagnostics_derive/README.md) |
 | `crates/00_foundation/math_memory` | Zero-unsafe #![no_std] bytemuck byte arena, boolean views, and unified SolverWorkspace substrate | [math_memory](../../crates/00_foundation/math_memory/README.md) |
 | `crates/00_foundation/math_rng` | Zero-allocation Tier 0 no_std ChaCha8 PRNG streams, generic IEEE-754 samplers, and 64D static-table QMC views. | [math_rng](../../crates/00_foundation/math_rng/README.md) |
 | `crates/00_foundation/math_scalars` | Tier 0 no_std algebraic scalar hierarchy, 0-ULP libm IEEE-754 kernels, dual numbers, and solver workspace primitives. | [math_scalars](../../crates/00_foundation/math_scalars/README.md) |

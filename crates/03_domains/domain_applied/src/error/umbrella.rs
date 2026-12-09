@@ -5,7 +5,7 @@ use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
     ShaderEmitError,
 };
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::Diagnostic;
 use pure_math::error::{
     AnalysisError, EvolutionError, LinearAlgebraError, MonteCarloError, OptimizationError,
     PureMathError, RiskError, StochasticError, TensorError, WardropError,
@@ -14,7 +14,33 @@ use thiserror::Error;
 
 /// Extensible crate-level umbrella error for `domain_applied` modules and upstream math errors.
 #[non_exhaustive]
-#[derive(Debug, Error)]
+#[derive(Debug, Error, Diagnostic)]
+#[diagnostic(
+    umbrella,
+    forward(
+        PureMath => [
+            GameTheoryError,
+            AnalysisError,
+            EvolutionError,
+            OptimizationError,
+            LinearAlgebraError,
+            StochasticError,
+            RiskError,
+            MonteCarloError,
+            TensorError,
+            WardropError,
+        ],
+        MathCommons => [
+            ArenaError,
+            ShaderEmitError,
+            EvalError,
+            GlslError,
+            LexError,
+            ParseError,
+        ],
+        Math => [&'static str],
+    )
+)]
 pub enum AppliedError {
     /// Foundational mathematical kernel error.
     #[error("{0}")]
@@ -46,154 +72,4 @@ pub enum AppliedError {
     /// Upstream `pure_math` umbrella error.
     #[error("{0}")]
     PureMath(#[from] PureMathError),
-}
-
-impl From<GameTheoryError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: GameTheoryError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<AnalysisError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: AnalysisError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<EvolutionError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: EvolutionError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<OptimizationError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: OptimizationError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<LinearAlgebraError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: LinearAlgebraError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<StochasticError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: StochasticError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<RiskError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: RiskError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<MonteCarloError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: MonteCarloError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<TensorError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: TensorError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<WardropError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: WardropError) -> Self {
-        Self::PureMath(PureMathError::from(err))
-    }
-}
-
-impl From<ArenaError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: ArenaError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ShaderEmitError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: ShaderEmitError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<EvalError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: EvalError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<GlslError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: GlslError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<LexError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: LexError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ParseError> for AppliedError {
-    #[verified_engine::verified]
-    fn from(err: ParseError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<&'static str> for AppliedError {
-    #[verified_engine::verified]
-    fn from(reason: &'static str) -> Self {
-        Self::Math(MathError::from(reason))
-    }
-}
-
-impl AppliedError {
-    #[verified_engine::verified]
-    fn as_diagnostic(&self) -> &dyn Diagnostic {
-        match self {
-            Self::Math(err) => err,
-            Self::MathCommons(err) => err,
-            Self::Fit(err) => err,
-            Self::Opt(err) => err,
-            Self::Diffeq(err) => err,
-            Self::Kalman(err) => err,
-            Self::Linalg(err) => err,
-            Self::Pde(err) => err,
-            Self::Spectral(err) => err,
-            Self::PureMath(err) => err,
-        }
-    }
-}
-
-impl Diagnostic for AppliedError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        self.as_diagnostic().severity()
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        self.as_diagnostic().visit_fields(visitor);
-        visitor.record_str("umbrella_type", "AppliedError");
-    }
 }

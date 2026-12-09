@@ -1,10 +1,9 @@
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
 
 use crate::physics::solid_state::types::ElectronVolts;
 
 /// Error variants raised by chaotic dynamical system simulations.
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, math_diagnostics::Diagnostic)]
 pub enum ChaosError {
     /// The simulation parameters are invalid (e.g., negative time step).
     #[error("Invalid chaos simulation parameter: {0}")]
@@ -14,29 +13,12 @@ pub enum ChaosError {
     NonFiniteState,
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 }
 
-impl Diagnostic for ChaosError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "ChaosError");
-        visitor.record_display("description", self);
-    }
-}
-
 /// Error variants for Standard Model renormalization-group and Higgs-sector calculations.
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, math_diagnostics::Diagnostic)]
 pub enum StandardModelError {
     /// Energy scale must be positive.
     #[error("Invalid energy scale {scale} in {context}: must be positive")]
@@ -78,11 +60,12 @@ pub enum StandardModelError {
     },
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 }
 
 /// Error variants for solid-state BCS gap solvers, Fock states, and lattice models.
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, math_diagnostics::Diagnostic)]
 pub enum SolidStateError {
     /// The iterative solver failed to converge within the maximum number of iterations.
     #[error("Convergence failed after {0} iterations. Last value: {1}")]
@@ -115,11 +98,12 @@ pub enum SolidStateError {
     },
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 }
 
 /// Error variants for radiotherapy dose-kernel evaluation and ion-chamber fluence calibration.
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, math_diagnostics::Diagnostic)]
 pub enum DoseFluenceError {
     /// Point-spread kernel evaluated at singular origin $r = 0$.
     #[error("Radius cannot be zero (singularity at r=0)")]
@@ -143,11 +127,12 @@ pub enum DoseFluenceError {
     ZeroCalibrationVariance,
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 }
 
 /// Error variants for relativistic astrophysics, black-hole metrics, and radiation processes.
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, math_diagnostics::Diagnostic)]
 pub enum HighEnergyError {
     /// Mass must be positive.
     #[error("Mass must be positive, got {mass}")]
@@ -222,14 +207,16 @@ pub enum HighEnergyError {
     },
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
     /// Wrapped differential-geometry tensor error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Tensor(#[from] pure_math::error::TensorError),
 }
 
 /// Error variants for continuum and Lattice Boltzmann fluid-dynamics simulations.
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, math_diagnostics::Diagnostic)]
 pub enum FluidError {
     /// Density must be strictly positive.
     #[error("Fluid density must be strictly positive, got {value}")]
@@ -256,11 +243,12 @@ pub enum FluidError {
     InvalidLatticeDirection,
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 }
 
 /// Error variants for statistical-mechanics ensembles and Bose/Fermi distributions.
-#[derive(Error, Debug, Clone, PartialEq)]
+#[derive(Error, Debug, Clone, PartialEq, math_diagnostics::Diagnostic)]
 pub enum StatMechError {
     /// Temperature must be non-negative (absolute zero is allowed as a limit).
     #[error("Invalid thermodynamic temperature: {0} K")]
@@ -287,130 +275,18 @@ pub enum StatMechError {
     },
     /// Wrapped differential-equation solver error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Diffeq(#[from] engine_diffeq::DiffeqError),
     /// Wrapped partial-differential-equation solver error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Pde(#[from] engine_pde::PdeError),
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
+    #[diagnostic(delegate)]
     Math(#[from] math_commons::error::MathError),
 }
 
-impl Diagnostic for StandardModelError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "StandardModelError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for SolidStateError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "SolidStateError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for DoseFluenceError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "DoseFluenceError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for HighEnergyError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            Self::Tensor(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        match self {
-            Self::Math(math_err) => math_err.visit_fields(visitor),
-            Self::Tensor(tensor_err) => tensor_err.visit_fields(visitor),
-            _ => {}
-        }
-        visitor.record_str("error_type", "HighEnergyError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for FluidError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visitor.record_str("error_type", "FluidError");
-        visitor.record_display("description", self);
-    }
-}
-
-impl Diagnostic for StatMechError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        match self {
-            Self::Math(err) => err.severity(),
-            Self::Diffeq(err) => err.severity(),
-            Self::Pde(err) => err.severity(),
-            _ => Severity::Error,
-        }
-    }
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        match self {
-            Self::Math(math_err) => math_err.visit_fields(visitor),
-            Self::Diffeq(err) => err.visit_fields(visitor),
-            Self::Pde(err) => err.visit_fields(visitor),
-            _ => {}
-        }
-        visitor.record_str("error_type", "StatMechError");
-        visitor.record_display("description", self);
-    }
-}
 mod umbrella;
 
 pub use crate::physics::{
