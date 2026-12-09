@@ -1,4 +1,4 @@
-//! Delegated Shadow DOM assistive event listeners and role-scoped keyboard routing.
+//! Delegated Shadow DOM assistive event listeners and unified `#canvas_host` keyboard routing.
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::tree_adapter::{translate_shadow_event, ShadowDomEvent};
@@ -12,15 +12,29 @@ use web_sys::{
 };
 
 use super::events::{add_listener, ListenerHandle};
-use super::input::{modifiers_from_kb, translate_key};
+use super::input::{is_printable_key, modifiers_from_kb, translate_key};
 use super::RunnerCore;
 
 pub(super) const DATA_AK_ID: &str = "data-accesskit-id";
 
+fn parse_element_node_id(el: &Element) -> Option<NodeId> {
+    let raw = el.get_attribute(DATA_AK_ID)?;
+    raw.parse::<u64>().ok().map(NodeId)
+}
+
 fn parse_target_node_id(event: &web_sys::Event) -> Option<NodeId> {
     let target = event.target()?.dyn_into::<Element>().ok()?;
-    let raw = target.get_attribute(DATA_AK_ID)?;
-    raw.parse::<u64>().ok().map(NodeId)
+    parse_element_node_id(&target)
+}
+
+fn resolve_origin_element(event: &web_sys::Event) -> Option<Element> {
+    let path = event.composed_path();
+    if path.length() > 0 {
+        if let Ok(el) = path.get(0).dyn_into::<Element>() {
+            return Some(el);
+        }
+    }
+    event.target()?.dyn_into::<Element>().ok()
 }
 
 fn is_numeric_step_control(el: &Element) -> bool {
@@ -29,10 +43,6 @@ fn is_numeric_step_control(el: &Element) -> bool {
             el.get_attribute("role").as_deref(),
             Some("slider" | "spinbutton")
         )
-}
-
-fn is_graphics_document(el: &Element) -> bool {
-    el.get_attribute("role").as_deref() == Some("graphics-document")
 }
 
 fn is_textarea(el: &Element) -> bool {
@@ -50,83 +60,150 @@ fn is_text_entry_control(el: &Element) -> bool {
         )
 }
 
-fn should_forward_key(el: &Element, key: &str, mods: &egui::Modifiers) -> Option<egui::Key> {
+fn is_plain_tab(key: egui::Key, mods: &egui::Modifiers) -> bool {
+    key == egui::Key::Tab && !mods.ctrl && !mods.alt && !mods.mac_cmd
+}
+
+fn is_text_entry_forwarded_key(el: &Element, key: egui::Key, mods: &egui::Modifiers) -> bool {
     match key {
-        "Tab" if !mods.ctrl && !mods.alt && !mods.mac_cmd => Some(egui::Key::Tab),
-        "Escape" => Some(egui::Key::Escape),
-        "Enter" if !is_textarea(el) => Some(egui::Key::Enter),
-        " " if !is_text_entry_control(el) => Some(egui::Key::Space),
-        "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" if is_graphics_document(el) => {
-            translate_key(key)
+        egui::Key::Escape | egui::Key::F6 => true,
+        egui::Key::Tab => is_plain_tab(key, mods),
+        egui::Key::Enter => !is_textarea(el),
+        egui::Key::K
+        | egui::Key::G
+        | egui::Key::Slash
+        | egui::Key::D
+        | egui::Key::S
+        | egui::Key::O
+        | egui::Key::Z => mods.command && !mods.alt,
+        _ => false,
+    }
+}
+
+fn should_prevent_default(el: &Element, key: egui::Key, mods: &egui::Modifiers) -> bool {
+    if is_plain_tab(key, mods) || key == egui::Key::F6 {
+        return true;
+    }
+    if mods.command && !mods.alt {
+        let reserved = matches!(
+            key,
+            egui::Key::K | egui::Key::S | egui::Key::O | egui::Key::Slash
+        ) || (mods.shift && matches!(key, egui::Key::G | egui::Key::D));
+        if reserved {
+            return true;
         }
+    }
+    if key == egui::Key::Enter && !is_textarea(el) {
+        return true;
+    }
+    !is_text_entry_control(el)
+        && matches!(
+            key,
+            egui::Key::Space
+                | egui::Key::Backspace
+                | egui::Key::ArrowUp
+                | egui::Key::ArrowDown
+                | egui::Key::ArrowLeft
+                | egui::Key::ArrowRight
+                | egui::Key::Home
+                | egui::Key::End
+                | egui::Key::PageUp
+                | egui::Key::PageDown
+        )
+}
+
+fn numeric_step_event(el: &Element, key: &str, mods: &egui::Modifiers) -> Option<ShadowDomEvent> {
+    if mods.ctrl || mods.alt || mods.mac_cmd || !is_numeric_step_control(el) {
+        return None;
+    }
+    let id = parse_element_node_id(el)?;
+    match key {
+        "ArrowUp" | "ArrowRight" | "PageUp" => Some(ShadowDomEvent::Increment(id)),
+        "ArrowDown" | "ArrowLeft" | "PageDown" => Some(ShadowDomEvent::Decrement(id)),
         _ => None,
     }
 }
 
-fn forward_shadow_key(
+fn handle_host_key_event(
     core: &Rc<RefCell<Option<RunnerCore>>>,
-    key: egui::Key,
+    ev: &KeyboardEvent,
     pressed: bool,
-    repeat: bool,
-    modifiers: egui::Modifiers,
 ) {
-    if let Ok(mut guard) = core.try_borrow_mut() {
-        if let Some(runner) = guard.as_mut() {
-            runner.input.raw.modifiers = modifiers;
-            runner.input.raw.events.push(egui::Event::Key {
-                key,
-                physical_key: None,
-                pressed,
-                repeat,
-                modifiers,
-            });
+    if ev.is_composing() {
+        return;
+    }
+    let Some(origin_el) = resolve_origin_element(ev.as_ref()) else {
+        return;
+    };
+    let modifiers = modifiers_from_kb(ev);
+    let key_str = ev.key();
+    let Ok(mut guard) = core.try_borrow_mut() else {
+        return;
+    };
+    let Some(runner) = guard.as_mut() else {
+        return;
+    };
+    if origin_el == *runner.text_agent.input_element().as_ref() {
+        return;
+    }
+    if let Some(step_ev) = numeric_step_event(&origin_el, &key_str, &modifiers) {
+        if pressed {
+            ev.prevent_default();
+            let req = translate_shadow_event(step_ev);
+            runner
+                .input
+                .raw
+                .events
+                .push(egui::Event::AccessKitActionRequest(req));
             runner.request_repaint();
         }
+        return;
     }
+    let translated = translate_key(&key_str);
+    if is_text_entry_control(&origin_el)
+        && !translated.is_some_and(|k| is_text_entry_forwarded_key(&origin_el, k, &modifiers))
+    {
+        return;
+    }
+    forward_host_key(
+        runner, &origin_el, ev, &key_str, translated, pressed, modifiers,
+    );
 }
 
-fn handle_shadow_keydown(core: &Rc<RefCell<Option<RunnerCore>>>, ev: &KeyboardEvent) {
-    if ev.is_composing() {
-        return;
-    }
-    let Some(target_el) = ev.target().and_then(|t| t.dyn_into::<Element>().ok()) else {
-        return;
-    };
-    let Some(id) = parse_target_node_id(ev.as_ref()) else {
-        return;
-    };
-    let key_str = ev.key();
-    if is_numeric_step_control(&target_el) {
-        let step_ev = match key_str.as_str() {
-            "ArrowUp" | "ArrowRight" | "PageUp" => Some(ShadowDomEvent::Increment(id)),
-            "ArrowDown" | "ArrowLeft" | "PageDown" => Some(ShadowDomEvent::Decrement(id)),
-            _ => None,
-        };
-        if let Some(se) = step_ev {
+fn forward_host_key(
+    runner: &mut RunnerCore,
+    origin_el: &Element,
+    ev: &KeyboardEvent,
+    key_str: &str,
+    translated: Option<egui::Key>,
+    pressed: bool,
+    modifiers: egui::Modifiers,
+) {
+    runner.input.raw.modifiers = modifiers;
+    if let Some(key) = translated {
+        if should_prevent_default(origin_el, key, &modifiers) {
             ev.prevent_default();
-            let req = translate_shadow_event(se);
-            super::push_event_and_repaint(core, egui::Event::AccessKitActionRequest(req));
-            return;
         }
+        if pressed && is_plain_tab(key, &modifiers) {
+            runner.a11y_dom.set_host_focused(true);
+        }
+        runner.input.raw.events.push(egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed,
+            repeat: ev.repeat(),
+            modifiers,
+        });
     }
-    let modifiers = modifiers_from_kb(ev);
-    if let Some(key) = should_forward_key(&target_el, &key_str, &modifiers) {
-        ev.prevent_default();
-        forward_shadow_key(core, key, true, ev.repeat(), modifiers);
+    let canvas_el: &Element = runner.canvas.as_ref();
+    if origin_el == canvas_el && pressed && is_printable_key(key_str, &modifiers) {
+        runner
+            .input
+            .raw
+            .events
+            .push(egui::Event::Text(key_str.to_owned()));
     }
-}
-
-fn handle_shadow_keyup(core: &Rc<RefCell<Option<RunnerCore>>>, ev: &KeyboardEvent) {
-    if ev.is_composing() {
-        return;
-    }
-    let Some(target_el) = ev.target().and_then(|t| t.dyn_into::<Element>().ok()) else {
-        return;
-    };
-    let modifiers = modifiers_from_kb(ev);
-    if let Some(key) = should_forward_key(&target_el, &ev.key(), &modifiers) {
-        forward_shadow_key(core, key, false, false, modifiers);
-    }
+    runner.request_repaint();
 }
 
 fn bind_shadow_input_listener(
@@ -169,7 +246,7 @@ pub(super) fn bind_shadow_action_listeners(
     suppress_focus_echo: &Rc<Cell<bool>>,
 ) -> Result<Vec<ListenerHandle>, JsValue> {
     let target: EventTarget = tree_root.clone().into();
-    let mut handles = Vec::with_capacity(5);
+    let mut handles = Vec::with_capacity(3);
 
     let core_focus = Rc::clone(core);
     let suppress = Rc::clone(suppress_focus_echo);
@@ -197,18 +274,6 @@ pub(super) fn bind_shadow_action_listeners(
             }
         },
     )?);
-
-    let core_kd = Rc::clone(core);
-    handles.push(add_listener(
-        &target,
-        "keydown",
-        move |ev: KeyboardEvent| handle_shadow_keydown(&core_kd, &ev),
-    )?);
-
-    let core_ku = Rc::clone(core);
-    handles.push(add_listener(&target, "keyup", move |ev: KeyboardEvent| {
-        handle_shadow_keyup(&core_ku, &ev);
-    })?);
 
     handles.push(bind_shadow_input_listener(&target, core)?);
     Ok(handles)
@@ -239,6 +304,20 @@ pub(super) fn install_host_focus_listeners(
         .and_then(|d| d.get_element_by_id("canvas_host"))
         .unwrap_or_else(|| canvas.clone().into());
     let host_target: EventTarget = host_el.clone().into();
+
+    let core_kd = Rc::clone(core);
+    handles.push(add_listener(
+        &host_target,
+        "keydown",
+        move |ev: KeyboardEvent| handle_host_key_event(&core_kd, &ev, true),
+    )?);
+
+    let core_ku = Rc::clone(core);
+    handles.push(add_listener(
+        &host_target,
+        "keyup",
+        move |ev: KeyboardEvent| handle_host_key_event(&core_ku, &ev, false),
+    )?);
 
     let core_focusin = Rc::clone(core);
     handles.push(add_listener(

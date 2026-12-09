@@ -3,7 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use accesskit_consumer::{Node, Tree, TreeChangeHandler};
 use eframe::egui::accesskit::{
-    Action, ActionData, ActionRequest, Live, NodeId, Rect, Role, Toggled, TreeUpdate,
+    Action, ActionData, ActionRequest, Live, NodeId, Orientation, Rect, Role, Toggled, TreeUpdate,
 };
 
 /// Semantic HTML tag and optional explicit ARIA role for an `AccessKit` node.
@@ -42,6 +42,10 @@ pub struct ProjectedNode {
     pub numeric_value_step: Option<f64>,
     /// Toggle/checked state (`"true"`, `"false"`, `"mixed"`).
     pub checked: Option<&'static str>,
+    /// Selected state for tabs/options (`aria-selected`).
+    pub selected: Option<bool>,
+    /// Orientation for splitters/tablists/sliders (`"horizontal"` or `"vertical"`).
+    pub orientation: Option<&'static str>,
     /// Expanded state for disclosure/menu controls.
     pub expanded: Option<bool>,
     /// Whether the node is disabled.
@@ -161,6 +165,7 @@ pub const fn map_role_to_dom(role: Role) -> DomRoleMapping {
         Role::Alert => dom_map("div", None, Some("alert")),
         Role::Dialog | Role::AlertDialog => dom_map("div", None, Some("dialog")),
         Role::GraphicsDocument => dom_map("div", None, Some("graphics-document")),
+        Role::Application => dom_map("div", None, Some("application")),
         Role::Image => dom_map("div", None, Some("img")),
         Role::Region => dom_map("section", None, Some("region")),
         Role::Tab => dom_map("button", None, Some("tab")),
@@ -198,6 +203,10 @@ fn project_node(node: &Node<'_>) -> ProjectedNode {
         Live::Assertive => Some("assertive"),
         Live::Off => None,
     });
+    let orientation = data.orientation().map(|o| match o {
+        Orientation::Horizontal => "horizontal",
+        Orientation::Vertical => "vertical",
+    });
     ProjectedNode {
         id: node.id(),
         parent_id: node.parent_id(),
@@ -210,6 +219,8 @@ fn project_node(node: &Node<'_>) -> ProjectedNode {
         max_numeric_value: data.max_numeric_value(),
         numeric_value_step: data.numeric_value_step(),
         checked,
+        selected: data.is_selected(),
+        orientation,
         expanded: data.is_expanded(),
         disabled: node.is_disabled(),
         hidden: node.is_hidden(),

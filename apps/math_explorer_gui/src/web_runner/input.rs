@@ -132,6 +132,10 @@ pub(crate) fn translate_key(key: &str) -> Option<egui::Key> {
         "PageDown" => Some(egui::Key::PageDown),
         "-" => Some(egui::Key::Minus),
         "+" | "=" => Some(egui::Key::Equals),
+        "/" => Some(egui::Key::Slash),
+        "?" => Some(egui::Key::Questionmark),
+        "[" => Some(egui::Key::OpenBracket),
+        "]" => Some(egui::Key::CloseBracket),
         _ => translate_alnum_or_fn_key(key),
     }
 }
