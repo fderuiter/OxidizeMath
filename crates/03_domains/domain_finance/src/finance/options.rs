@@ -207,18 +207,17 @@ fn barrier_out_closed_form(
             if k >= h {
                 0.0
             } else {
-                term(1.0, 1.0, x1, false) - term(1.0, 1.0, x2, false) - term(1.0, -1.0, y1, true)
-                    + term(1.0, -1.0, y2, true)
+                term(1.0, 1.0, x1, false) - term(1.0, 1.0, x2, false) + term(1.0, -1.0, y1, true)
+                    - term(1.0, -1.0, y2, true)
             }
         }
         (OptionType::Put, true) => {
             if k <= h {
                 0.0
             } else {
-                term(-1.0, -1.0, x1, false)
-                    - term(-1.0, -1.0, x2, false)
-                    - term(-1.0, 1.0, y1, true)
-                    + term(-1.0, 1.0, y2, true)
+                term(-1.0, -1.0, x1, false) - term(-1.0, -1.0, x2, false)
+                    + term(-1.0, 1.0, y1, true)
+                    - term(-1.0, 1.0, y2, true)
             }
         }
         (OptionType::Put, false) => {
