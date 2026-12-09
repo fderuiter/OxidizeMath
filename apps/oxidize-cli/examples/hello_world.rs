@@ -1,4 +1,5 @@
 //! Example target for hello world.
+mod common;
 use oxidizemath::physics::quantum::clebsch_gordan;
 use std::fmt;
 
@@ -111,15 +112,24 @@ fn calculate_and_print_result(j1: f64, m1: f64, j2: f64, m2: f64, j: f64, m: f64
 }
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     print_banner();
 
-    let j1 = 1.5;
-    let m1 = -0.5;
-    let j2 = 1.0;
-    let m2 = 1.0;
-    let j = 2.5;
-    let m = 0.5;
+    let get_f = |k: &str, d: f64| {
+        io.input
+            .as_ref()
+            .and_then(|v| v.get(k).and_then(serde_json::Value::as_f64))
+            .unwrap_or(d)
+    };
+    let j1 = get_f("j1", 1.5);
+    let m1 = get_f("m1", -0.5);
+    let j2 = get_f("j2", 1.0);
+    let m2 = get_f("m2", 1.0);
+    let j = get_f("j", 2.5);
+    let m = get_f("m", 0.5);
 
     print_parameters(j1, m1, j2, m2, j, m);
     calculate_and_print_result(j1, m1, j2, m2, j, m);
+    let coeff = clebsch_gordan(j1, m1, j2, m2, j, m);
+    io.finish("hello_world", serde_json::json!({ "coefficient": coeff }));
 }

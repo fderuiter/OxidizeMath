@@ -1,5 +1,6 @@
 //! Comprehensive demonstration of all sports analytics modules.
 
+mod common;
 use oxidizemath::error::Result;
 use oxidizemath::pure_math::statistics::{
     copula::{
@@ -206,6 +207,7 @@ fn demo_market_pricing() -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    let io = common::ExampleIo::from_args();
     println!("=== Sports Analytics Framework Demo ===\n");
     demo_zip_regression()?;
     demo_ou_process()?;
@@ -215,5 +217,9 @@ fn main() -> Result<()> {
     demo_markov_chain()?;
     demo_market_pricing()?;
     println!("\n✅ All 7 sports analytics modules demonstrated successfully!");
+    io.finish(
+        "sports_analytics_demo",
+        serde_json::json!({ "status": "ok" }),
+    );
     Ok(())
 }

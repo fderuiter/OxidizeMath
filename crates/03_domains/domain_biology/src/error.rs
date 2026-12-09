@@ -75,6 +75,7 @@ mod tests {
     use diagnostics::DiagnosticBus;
     use math_commons::error::MathError;
     use math_commons::math_kernel::types::Dimension;
+    use math_diagnostics::{Diagnostic, Severity};
     use std::error::Error as StdError;
 
     #[test]

@@ -4,11 +4,13 @@
 //! `oxidizemath::applied::grpo::formulas` to compute response-level
 //! advantages and a clipped surrogate objective.
 
+mod common;
 use oxidizemath::applied::grpo::formulas::{
     clipped_surrogate_objective, normalize_group_advantages,
 };
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     println!("=== GRPO (Group Relative Policy Optimization) Demo ===");
 
     // 1. Simulate a group of 3 outputs with raw rewards
@@ -42,4 +44,5 @@ fn main() {
     );
 
     println!("GRPO Loss: {:.4}", loss);
+    io.finish("grpo_demo", serde_json::json!({ "status": "ok" }));
 }

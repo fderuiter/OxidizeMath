@@ -1,4 +1,5 @@
 //! Example target for bench stochastic.
+mod common;
 use oxidizemath::epidemiology::compartmental::SIRModel;
 use oxidizemath::epidemiology::stochastic::GillespieSolver;
 use oxidizemath::rng::OxidizeRng;
@@ -9,6 +10,7 @@ static ALLOCATOR: oxidizemath::verified_engine::allocator::VerifiedAllocator =
     oxidizemath::verified_engine::allocator::VerifiedAllocator;
 
 fn main() {
+    let io = common::ExampleIo::from_args();
     let smoke = std::env::var("MATH_EXPLORER_SMOKE")
         .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
     let (warmup, steps) = if smoke { (10, 1_000) } else { (100, 500_000) };
@@ -46,4 +48,5 @@ fn main() {
 
     println!("Deterministic Metrics:");
     println!("{:#?}", metrics);
+    io.finish("bench_stochastic", serde_json::json!({ "status": "ok" }));
 }

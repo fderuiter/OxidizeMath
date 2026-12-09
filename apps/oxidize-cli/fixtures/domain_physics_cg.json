@@ -1,0 +1,16 @@
+{
+  "name": "domain_physics_quantum_cg",
+  "solver": "physics_quantum_cg",
+  "input": {
+    "j1": 1.5,
+    "m1": -0.5,
+    "j2": 1.0,
+    "m2": 1.0,
+    "j": 2.5,
+    "m": 0.5
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "coefficient": 0.5477225575051661
+  }
+}

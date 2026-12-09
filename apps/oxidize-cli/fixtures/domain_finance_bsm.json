@@ -1,0 +1,16 @@
+{
+  "name": "domain_finance_black_scholes",
+  "solver": "finance_black_scholes",
+  "input": {
+    "spot": 100.0,
+    "strike": 100.0,
+    "rate": 0.05,
+    "volatility": 0.2,
+    "time_to_expiry": 1.0
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "call_price": 10.450583572185565,
+    "put_price": 5.573526022256971
+  }
+}

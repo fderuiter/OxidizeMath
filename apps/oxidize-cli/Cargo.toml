@@ -19,7 +19,10 @@ path = "src/main.rs"
 bench = false
 
 [dependencies]
+oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability" }
 oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
 
 [features]
 default = []
