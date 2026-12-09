@@ -187,7 +187,7 @@ mod chladni_wave_tank_packs {
     }
 }
 
-#[cfg(feature = "applied")]
+#[cfg(all(feature = "applied", feature = "economics"))]
 mod replicator_packs {
     use super::*;
 

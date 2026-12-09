@@ -24,6 +24,8 @@ pub mod chaos;
 pub mod climate;
 #[cfg(feature = "medicine")]
 pub mod clinical_trials;
+#[cfg(feature = "economics")]
+pub mod economics;
 #[cfg(feature = "pure_math")]
 pub mod elliptic_curves;
 #[cfg(feature = "epidemiology")]
@@ -34,7 +36,7 @@ pub mod favoritism;
 pub mod financial_math;
 #[cfg(feature = "physics")]
 pub mod fluid_dynamics;
-#[cfg(all(feature = "applied", feature = "economics"))]
+#[cfg(feature = "applied")]
 pub mod game_theory;
 #[cfg(feature = "pure_math")]
 pub mod geometry_topology;
@@ -52,6 +54,8 @@ pub mod mri;
 pub mod neuroscience;
 #[cfg(feature = "pure_math")]
 pub mod number_theory;
+#[cfg(feature = "or")]
+pub mod operations_research;
 #[cfg(feature = "physics")]
 pub mod optics;
 #[cfg(feature = "physics")]
