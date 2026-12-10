@@ -346,35 +346,26 @@ fn read_staged_config_content(
     fs::read_to_string(repo_root.join(rel_path)).ok()
 }
 
-/// Classifies a staged root config edit (`verification_whitelist.toml` or `traceability.toml`)
-/// against `HEAD` in `repo_root`, failing closed to [`ConfigDiffScope::FullWorkspace`] if `git show`
-/// fails or the staged file cannot be read.
-#[must_use]
-pub fn classify_staged_config_diff(
-    repo_root: &Path,
-    staged_root: &Path,
+pub(crate) fn classify_staged_config_diff_with<F, G>(
     rel_path: &str,
     crates: &[WorkspaceCrate],
-) -> ConfigDiffScope {
+    read_head: F,
+    read_staged: G,
+) -> ConfigDiffScope
+where
+    F: FnOnce(&str) -> Option<String>,
+    G: FnOnce(&str) -> Option<String>,
+{
     let norm = rel_path.trim().replace('\\', "/");
     let clean = norm.trim_start_matches("./");
     if !matches!(clean, "verification_whitelist.toml" | "traceability.toml") {
         return ConfigDiffScope::FullWorkspace;
     }
 
-    let head_spec = format!("HEAD:{clean}");
-    let Ok(head_out) = Command::new("git")
-        .current_dir(repo_root)
-        .args(["--no-optional-locks", "show", &head_spec])
-        .output()
-    else {
+    let Some(head_content) = read_head(clean) else {
         return ConfigDiffScope::FullWorkspace;
     };
-    if !head_out.status.success() {
-        return ConfigDiffScope::FullWorkspace;
-    }
-    let head_content = String::from_utf8_lossy(&head_out.stdout);
-    let Some(staged_content) = read_staged_config_content(repo_root, staged_root, clean) else {
+    let Some(staged_content) = read_staged(clean) else {
         return ConfigDiffScope::FullWorkspace;
     };
 
@@ -385,6 +376,35 @@ pub fn classify_staged_config_diff(
         "traceability.toml" => classify_traceability_diff(&head_content, &staged_content, crates),
         _ => ConfigDiffScope::FullWorkspace,
     }
+}
+
+/// Classifies a staged root config edit (`verification_whitelist.toml` or `traceability.toml`)
+/// against `HEAD` in `repo_root`, failing closed to [`ConfigDiffScope::FullWorkspace`] if `git show`
+/// fails or the staged file cannot be read.
+#[must_use]
+pub fn classify_staged_config_diff(
+    repo_root: &Path,
+    staged_root: &Path,
+    rel_path: &str,
+    crates: &[WorkspaceCrate],
+) -> ConfigDiffScope {
+    classify_staged_config_diff_with(
+        rel_path,
+        crates,
+        |clean| {
+            let head_spec = format!("HEAD:{clean}");
+            let head_out = Command::new("git")
+                .current_dir(repo_root)
+                .args(["--no-optional-locks", "show", &head_spec])
+                .output()
+                .ok()?;
+            head_out
+                .status
+                .success()
+                .then(|| String::from_utf8_lossy(&head_out.stdout).into_owned())
+        },
+        |clean| read_staged_config_content(repo_root, staged_root, clean),
+    )
 }
 
 #[cfg(test)]

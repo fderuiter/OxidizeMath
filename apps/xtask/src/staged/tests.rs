@@ -324,7 +324,6 @@ fn test_load_real_workspace_discovers_all_web_and_host_crates() {
             workspace_manifest::FacadeRole::Domain
                 | workspace_manifest::FacadeRole::Engine
                 | workspace_manifest::FacadeRole::Facade
-                | workspace_manifest::FacadeRole::CompatFacade
         ) && krate.metadata.wasm_target != Some(false)
         {
             assert!(
@@ -332,6 +331,9 @@ fn test_load_real_workspace_discovers_all_web_and_host_crates() {
                 "Expected facade-participating crate `{}` to be web-reachable",
                 krate.package_name
             );
+        }
+        if krate.metadata.facade_role == workspace_manifest::FacadeRole::CompatFacade {
+            assert_eq!(krate.metadata.wasm_target, Some(true));
         }
         if krate.metadata.wasm_target == Some(false) || krate.is_proc_macro {
             assert!(

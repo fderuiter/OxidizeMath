@@ -349,7 +349,14 @@ mod tests {
 
     #[test]
     fn test_ci_feature_matrix_installs_clippy_component() {
-        let ci_path = crate::gates::resolve_workspace_root().join(".github/workflows/ci.yml");
+        let ws_root = crate::gates::resolve_workspace_root();
+        let toolchain_toml = fs::read_to_string(ws_root.join("rust-toolchain.toml"))
+            .expect("failed to read rust-toolchain.toml");
+        assert!(
+            toolchain_toml.contains("\"clippy\""),
+            "rust-toolchain.toml must include the clippy component for setup-rust-env"
+        );
+        let ci_path = ws_root.join(".github/workflows/ci.yml");
         let ci_yaml = fs::read_to_string(&ci_path)
             .expect("failed to read ci.yml")
             .replace("\r\n", "\n");
@@ -367,16 +374,20 @@ mod tests {
         let fm_yaml = &fm_section[..fm_end];
 
         for (job, yaml, expected_restore_only) in [
-            ("feature-matrix-seed", seed_yaml, "restore-only: \"false\""),
-            ("feature-matrix", fm_yaml, "restore-only: \"true\""),
+            (
+                "feature-matrix-seed",
+                seed_yaml,
+                "cache-restore-only: \"false\"",
+            ),
+            ("feature-matrix", fm_yaml, "cache-restore-only: \"true\""),
         ] {
             assert!(
-                yaml.contains("components: clippy"),
-                "{job} must install the clippy rustup component"
+                yaml.contains("uses: ./.github/actions/setup-rust-env"),
+                "{job} must configure Rust via ./.github/actions/setup-rust-env"
             );
             assert!(
-                yaml.contains("scope: features-shared"),
-                "{job} must use scope: features-shared"
+                yaml.contains("cache-scope: features-shared"),
+                "{job} must use cache-scope: features-shared"
             );
             assert!(
                 yaml.contains(expected_restore_only),
