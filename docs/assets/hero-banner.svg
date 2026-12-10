@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 120" width="640" height="120" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">OxidizeMath</title>
+  <desc id="hero-desc">OxidizeMath wave emblem on coordinate axes paired with wordmark and subtitle.</desc>
+  <style>
+    .bg-pill { fill: #ffffff; stroke: #cbd5e1; }
+    .badge-fill { fill: #eff6ff; stroke: #2563eb; }
+    .axes { stroke: #60a5fa; stroke-opacity: 0.65; }
+    .wave { stroke: #1d4ed8; }
+    .node { fill: #2563eb; }
+    .wordmark { fill: #18181b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-weight: 800; font-size: 42px; letter-spacing: -0.025em; }
+    .wordmark-accent { fill: #2563eb; }
+    .subtitle { fill: #475569; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; font-weight: 500; letter-spacing: 0.04em; }
+    .grid-line { stroke: #2563eb; stroke-opacity: 0.07; }
+    @media (prefers-color-scheme: dark) {
+      .bg-pill { fill: #121214; stroke: #2d2d38; }
+      .badge-fill { fill: #172554; stroke: #3b82f6; }
+      .axes { stroke: #60a5fa; stroke-opacity: 0.5; }
+      .wave { stroke: #ffffff; }
+      .node { fill: #38bdf8; }
+      .wordmark { fill: #e2e8f0; }
+      .wordmark-accent { fill: #60a5fa; }
+      .subtitle { fill: #94a3b8; }
+      .grid-line { stroke: #3b82f6; stroke-opacity: 0.1; }
+    }
+  </style>
+
+  <!-- Subtle outer container -->
+  <rect class="bg-pill" x="8" y="8" width="624" height="104" rx="20" stroke-width="1.5"/>
+
+  <!-- Subtle coordinate grid lines -->
+  <g class="grid-line" stroke-width="1">
+    <line x1="120" y1="16" x2="120" y2="104"/>
+    <line x1="220" y1="16" x2="220" y2="104"/>
+    <line x1="320" y1="16" x2="320" y2="104"/>
+    <line x1="420" y1="16" x2="420" y2="104"/>
+    <line x1="520" y1="16" x2="520" y2="104"/>
+    <line x1="16" y1="60" x2="624" y2="60"/>
+  </g>
+
+  <!-- Brand wave emblem (exact 64x64 viewBox geometry from apps/math_explorer_gui/index.html) -->
+  <g transform="translate(36, 22) scale(1.1875)">
+    <rect class="badge-fill" x="4" y="4" width="56" height="56" rx="14" stroke-width="3"/>
+    <line class="axes" x1="14" y1="32" x2="50" y2="32" stroke-width="2" stroke-linecap="round"/>
+    <line class="axes" x1="32" y1="14" x2="32" y2="50" stroke-width="2" stroke-linecap="round"/>
+    <path class="wave" d="M 14 36 C 20 18, 26 18, 32 32 C 38 46, 44 46, 50 28" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle class="node" cx="32" cy="32" r="4"/>
+  </g>
+
+  <!-- Wordmark and crisp technical tagline -->
+  <text class="wordmark" x="132" y="64">Oxidize<tspan class="wordmark-accent">Math</tspan></text>
+  <text class="subtitle" x="134" y="88">NO_STD RUST MATH CORE  |  WASM WORKBENCH  |  LEAN 4 PROOFS</text>
+</svg>
