@@ -43,7 +43,8 @@ fn test_workspace_security_policy_lockfile_licenses_and_suite_discovery() {
     let cfg = load_security_policy(&ws_root, None).expect("workspace [security] policy");
     let suites =
         discover_crate_security_suites(&ws_root, &cfg.required_security_crates).expect("suites");
-    assert_eq!(suites.len(), 8);
+    assert_eq!(suites.len(), cfg.required_security_crates.len());
+    assert!(suites.len() >= 11);
     for (krate, stems) in &suites {
         assert!(
             !stems.is_empty(),

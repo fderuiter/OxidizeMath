@@ -184,7 +184,7 @@ fn test_verify_suite_coverage_only_skips_static_gates_and_enforces_thresholds() 
     let members = vec!["crates/demo".to_string()];
     let mut static_calls = 0usize;
 
-    let write_cov = parse(&["--write", "--coverage-only"]).unwrap();
+    let write_cov = parse(&["--write", "--coverage-only", "--allow-local-dev"]).unwrap();
     let mut write_cache = oxidize_traceability::traceability::AstCache::new();
     let seeded = run_verify_suite_in_dir_with(
         &temp,

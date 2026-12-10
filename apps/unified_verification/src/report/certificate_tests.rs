@@ -24,7 +24,8 @@ fn assert_tampered_trust_rejected(cert_path: &Path, loaded_trust: &VerificationT
         .lean4_proof_digests
         .insert("IntervalSoundness.lean".to_string(), "0".repeat(64));
     assert!(
-        validate_certificate_file_against_trust(cert_path, &tampered_digest).is_err(),
+        validate_certificate_file_against_trust_with_mode(cert_path, &tampered_digest, true)
+            .is_err(),
         "Lean 4 proof digest drift must fail closed"
     );
 
@@ -36,7 +37,8 @@ fn assert_tampered_trust_rejected(cert_path: &Path, loaded_trust: &VerificationT
         b.theorems.push("tampered_theorem".to_string());
     }
     assert!(
-        validate_certificate_file_against_trust(cert_path, &tampered_binding).is_err(),
+        validate_certificate_file_against_trust_with_mode(cert_path, &tampered_binding, true)
+            .is_err(),
         "Lean 4 proof binding drift must fail closed"
     );
 

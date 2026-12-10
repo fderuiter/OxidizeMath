@@ -87,7 +87,7 @@ fn test_missing_docs_rejects_item_level_suppressions_in_library_crates() {
     .unwrap();
     fs::write(
         bin_dir.join("main.rs"),
-        "#[allow(missing_docs)]\npub struct GuiState;\nfn main() {}\n",
+        "#![cfg_attr(any(), verified(opt_out = \"gui_tool\"))]\nuse eframe::egui;\n#[allow(missing_docs)]\npub struct GuiState;\nfn main() {}\n",
     )
     .unwrap();
     fs::write(

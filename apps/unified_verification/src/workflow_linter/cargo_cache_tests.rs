@@ -219,7 +219,7 @@ fn assert_rust_toolchain_pin_parity(root: &Path, ci_yaml: &Value) {
             }
         }
     }
-    assert_eq!(setup_env_count, 9, "Expected nine setup-rust-env steps");
+    assert_eq!(setup_env_count, 10, "Expected ten setup-rust-env steps");
 }
 
 fn find_job_setup_rust_step<'a>(ci_yaml: &'a Value, job: &str) -> &'a Value {

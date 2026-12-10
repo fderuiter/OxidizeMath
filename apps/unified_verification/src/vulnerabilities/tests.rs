@@ -180,7 +180,7 @@ fn test_rustsec_and_ghsa_advisories_detected() {
 #[test]
 fn test_whitelisted_advisories_enforce_crate_binding_and_documented_reasons() {
     let entries = load_ignored_advisories_from_whitelist(None).expect("load whitelist advisories");
-    assert_eq!(entries.len(), 7);
+    assert_eq!(entries.len(), 9);
     assert!(entries.iter().all(|e| !e.reason.trim().is_empty()));
 
     let res_json = serde_json::json!({
