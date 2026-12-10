@@ -72,7 +72,7 @@ jobs:
       - name: Run Scientific Verification Pyramid
         run: cargo run -p unified_verification -- verify-pyramid
       - name: Generate Pre-flight Verification Certificate
-        run: cargo run -p unified_verification -- check-certificate --output-cert target/verification/Verification_Certificate.json
+        run: cargo run -p unified_verification -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
       - name: Check Release Tag Parity
         env:
           GIT_REF: ${{ github.ref }}
@@ -155,41 +155,27 @@ jobs:
         run: cargo run -p xtask -- smoke-examples
       - name: Run Integrity Verified Suite
         if: runner.os == 'Linux'
-        run: cargo run -p unified_verification -- verify-suite --coverage-only --check --output-cert target/verification/Verification_Certificate.json
+        run: cargo run -p unified_verification -- verify-suite --coverage-only --check --allow-local-dev --output-cert target/verification/Verification_Certificate.json
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head.sha || github.sha }}
       - name: Verify Clean Working Tree After Verification Suite
         if: runner.os == 'Linux'
         run: |
           git diff --exit-code
           if [ -n "$(git status --porcelain)" ]; then git status --short >&2; exit 1; fi
+      - name: Sign and Verify Local Certificate
+        shell: bash
+        env:
+          RUNNER_OS: ${{ runner.os }}
+        run: bash scripts/ci/sign_and_verify_cert.sh
       - name: Upload Verification Certificate
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verification-certificate-${{ matrix.artifact_name }}
-          path: target/verification/Verification_Certificate.json
+          path: artifacts/Verification_Certificate.json
           if-no-files-found: error
-      - name: Sign and Verify Release Certificate (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          mkdir -p artifacts
-          cargo run -p unified_verification -- check-certificate --output-cert artifacts/Verification_Certificate.json
-          cargo run -p unified_verification -- verify-certificate --cert artifacts/Verification_Certificate.json
-      - name: Sign and Verify Release Certificate (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          mkdir -p artifacts
-          cargo run -p unified_verification -- check-certificate --output-cert artifacts/Verification_Certificate.json
-          cargo run -p unified_verification -- verify-certificate --cert artifacts/Verification_Certificate.json
-      - name: Sign and Verify Release Certificate (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          mkdir -p artifacts
-          cargo run -p unified_verification -- sign-certificate --cert target/verification/Verification_Certificate.json --out artifacts/Verification_Certificate.json
-          cargo run -p unified_verification -- verify-certificate --cert artifacts/Verification_Certificate.json
 
   build-wasm:
     name: Build and Test (Web/WASM)
@@ -277,7 +263,7 @@ jobs:
       - name: Install TeXLive
         run: sudo apt-get update && sudo apt-get install -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-science texlive-binaries
       - name: Generate Verification Certificate
-        run: cargo run -p unified_verification -- check-certificate --output-cert target/verification/Verification_Certificate.json
+        run: cargo run -p unified_verification -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
       - name: Compile Papers
         run: cargo run -p xtask -- compile-papers --cert-path target/verification/Verification_Certificate.json
       - name: Upload PDF and Interactive HTML Artifacts
@@ -409,14 +395,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          sparse-checkout: |
-            papers
-            docs/adr
-            scripts/ci
-            .github/actions/verify-sha256sums
-          sparse-checkout-cone-mode: true
-          persist-credentials: false
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { cache-scope: preflight, cache-profile: dev, cache-restore-only: "true" }
       - name: Download Web Dist Artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: wasm_web_dist, path: pages_dist }
@@ -426,8 +408,10 @@ jobs:
       - name: Download Verification Certificate
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: verification-certificate-linux_artifact, path: verification_certificate }
-      - name: Assemble Live Manifest, Stage Papers, and Generate SHA-256 Manifest
+      - name: Assemble Live Manifest, Stage Papers, and Sign Certificate
         shell: bash
+        env:
+          OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
         run: bash scripts/ci/assemble_pages_site.sh
       - name: Generate and Verify Pages SHA-256 Manifest
         uses: ./.github/actions/verify-sha256sums
@@ -484,6 +468,14 @@ jobs:
       - name: Prepare release assets
         shell: bash
         run: bash scripts/ci/prepare_release_assets.sh
+      - name: Sign and Verify Release Certificate
+        shell: bash
+        env:
+          OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
+        run: |
+          cargo run -p unified_verification -- sign-certificate --cert release-assets/Verification_Certificate.json --out release-assets/Verification_Certificate.json --artifacts-dir release-assets
+          cargo run -p unified_verification -- verify-certificate --cert release-assets/Verification_Certificate.json --artifacts-dir release-assets
+          cargo run -p oxidize-cli -- verify-certificate --cert release-assets/Verification_Certificate.json --base-dir release-assets
       - name: Generate and Verify Release Assets SHA-256 Manifest
         uses: ./.github/actions/verify-sha256sums
         with: { directory: release-assets, patterns: "*", label: release assets }

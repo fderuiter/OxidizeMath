@@ -14,64 +14,17 @@ if [ ! -s "$CERT_FILE" ]; then
   exit 1
 fi
 
-if ! jq -e '
-  type == "object"
-  and (keys | sort) == [
-    "artifact_digests",
-    "certified_solvers",
-    "commit_timestamp",
-    "git_commit_sha",
-    "interval_bounds",
-    "lean4_proof_bindings",
-    "lean4_proof_digests",
-    "max_interval_width",
-    "native_execution_coverage_pct",
-    "passed",
-    "public_key",
-    "schema_version",
-    "signature",
-    "test_assertion_density",
-    "tier_counts",
-    "total_assertion_density",
-    "total_production_assertion_density",
-    "unverified_modules_density",
-    "verified_modules_density",
-    "verified_production_assertion_density",
-    "wasm_path_coverage_pct"
-  ]
-  and (.schema_version | type == "number" and . >= 2)
-  and (.git_commit_sha | type == "string" and test("^[0-9a-f]{40}$"))
-  and (.commit_timestamp | type == "string" and length > 0)
-  and (.artifact_digests | type == "object" and ([.[]] | all(type == "string" and test("^[0-9a-f]{64}$"))))
-  and (.public_key | type == "string" and test("^[0-9a-f]{64}$"))
-  and (.signature | type == "string" and test("^[0-9a-f]{128}$"))
-  and (.native_execution_coverage_pct | type == "number" and . >= 0 and . <= 100)
-  and (.wasm_path_coverage_pct | type == "number" and . >= 0 and . <= 100)
-  and (.total_assertion_density | type == "number" and . >= 0)
-  and (.verified_modules_density | type == "number" and . >= 0)
-  and (.unverified_modules_density | type == "number" and . >= 0)
-  and (.total_production_assertion_density | type == "number" and . >= 0)
-  and (.verified_production_assertion_density | type == "number" and . >= 0)
-  and (.test_assertion_density | type == "number" and . >= 0)
-  and (.certified_solvers | type == "number" and . >= 55)
-  and (.max_interval_width | type == "number" and . >= 0 and . < 1e-9)
-  and (.tier_counts | type == "object" and (keys | sort) == [
-    "Tier1_Convergence",
-    "Tier2_Property",
-    "Tier3_Golden",
-    "Tier4_Stochastic",
-    "Tier5_Interval",
-    "Tier6_Formal"
-  ] and ([.[]] | all(type == "number" and . > 0)))
-  and (.interval_bounds | type == "object" and length > 0 and ([.[]] | all(type == "array" and length == 2 and .[0] <= .[1])))
-  and (.lean4_proof_digests | type == "object" and length >= 6 and ([.[]] | all(type == "string" and test("^[0-9a-f]{64}$"))))
-  and (.lean4_proof_bindings | type == "object" and length >= 6 and ([.[]] | all(type == "object" and .kernel_verified == true and (.rust_modules | type == "array" and length > 0) and (.theorems | type == "array" and length > 0))))
-  and (.passed | type == "boolean")
-  and .passed == true
-' "$CERT_FILE" >/dev/null; then
-  echo "Error: Invalid or failing Verification_Certificate.json schema in $CERT_FILE" >&2
-  exit 1
-fi
+run_uv() {
+  if [ -n "${UNIFIED_VERIFICATION_BIN:-}" ]; then
+    "$UNIFIED_VERIFICATION_BIN" "$@"
+  else
+    cargo run -p unified_verification -- "$@"
+  fi
+}
+
+# Validate incoming build-native certificate schema/signature (signed locally in build-native;
+# re-signed below with the release key and verified against the pinned release public key).
+run_uv verify-certificate --cert "$CERT_FILE" --allow-local-dev
 
 MANIFEST_FILE="pages_dist/traceability_manifest.json"
 if [ ! -s "$MANIFEST_FILE" ]; then
@@ -79,14 +32,6 @@ if [ ! -s "$MANIFEST_FILE" ]; then
   exit 1
 fi
 
-jq -c --slurpfile cert "$CERT_FILE" '
-  if type != "object" or (.paper_coverage | type) != "object" then
-    error("Invalid traceability_manifest.json structure")
-  else
-    .certificate = $cert[0]
-  end
-' "$MANIFEST_FILE" > "${MANIFEST_FILE}.tmp"
-mv -f "${MANIFEST_FILE}.tmp" "$MANIFEST_FILE"
 find pages_dist -type f \( -name '*.gz' -o -name '*.br' -o -name 'Verification_Certificate.json' \) -delete
 
 pdfs=()
@@ -179,3 +124,16 @@ if [ -n "$(find pages_dist -type f \( -name '*.gz' -o -name '*.br' -o -name 'Ver
   echo "Error: Unexpected sidecar or standalone certificate file in pages_dist" >&2
   exit 1
 fi
+
+# Sign certificate over staged pages_dist using OXIDIZE_SIGNING_KEY_HEX and verify against pinned key.
+run_uv sign-certificate --cert "$CERT_FILE" --out "$CERT_FILE" --artifacts-dir pages_dist
+run_uv verify-certificate --cert "$CERT_FILE" --artifacts-dir pages_dist
+
+jq -c --slurpfile cert "$CERT_FILE" '
+  if type != "object" or (.paper_coverage | type) != "object" then
+    error("Invalid traceability_manifest.json structure")
+  else
+    .certificate = $cert[0]
+  end
+' "$MANIFEST_FILE" > "${MANIFEST_FILE}.tmp"
+mv -f "${MANIFEST_FILE}.tmp" "$MANIFEST_FILE"

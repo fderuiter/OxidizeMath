@@ -102,5 +102,6 @@
     "QuantumUnitarity.lean": "e7ed375ddcf8918c897e76dc97c981fad919785966d19f7317e53966ae673277",
     "SurvivalBounds.lean": "275b6298cf2f7c19a905cee010a5c9464c75537b4a20a413c787bbaa69a96bcb",
     "SymplecticComposition.lean": "19cddf27732a4a7680065b1ff1b8de7360825f76a7fdea165165932776705b61"
-  }
+  },
+  "release_public_key": "f556d02d470fd02b784bc1d725ec2c71df22651c4443fd08c9300788daea535b"
 }

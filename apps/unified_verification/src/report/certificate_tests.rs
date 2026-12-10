@@ -1,4 +1,7 @@
-use super::certificate::{validate_certificate_file_against_trust, write_certificate_only};
+use super::certificate::{
+    validate_certificate_file_against_trust, validate_certificate_file_against_trust_with_mode,
+    write_certificate_only, write_certificate_only_with_mode,
+};
 use super::tests::baseline_metrics;
 use super::trust::{
     VerificationTrustManifest, load_trust_manifest, verify_pyramid_against_trust,
@@ -21,7 +24,8 @@ fn assert_tampered_trust_rejected(cert_path: &Path, loaded_trust: &VerificationT
         .lean4_proof_digests
         .insert("IntervalSoundness.lean".to_string(), "0".repeat(64));
     assert!(
-        validate_certificate_file_against_trust(cert_path, &tampered_digest).is_err(),
+        validate_certificate_file_against_trust_with_mode(cert_path, &tampered_digest, true)
+            .is_err(),
         "Lean 4 proof digest drift must fail closed"
     );
 
@@ -33,7 +37,8 @@ fn assert_tampered_trust_rejected(cert_path: &Path, loaded_trust: &VerificationT
         b.theorems.push("tampered_theorem".to_string());
     }
     assert!(
-        validate_certificate_file_against_trust(cert_path, &tampered_binding).is_err(),
+        validate_certificate_file_against_trust_with_mode(cert_path, &tampered_binding, true)
+            .is_err(),
         "Lean 4 proof binding drift must fail closed"
     );
 
@@ -85,8 +90,14 @@ fn test_declarative_trust_allows_volatile_density_changes_above_floors_and_block
     shifted.verified_prod_asserts += 9.0;
     let shifted_eval = evaluate_integrity_gates(91.2, 80.0, &shifted, &empty_debt, &cfg);
     assert!(shifted_eval.report.passed);
-    write_certificate_only(&shifted_eval.report, &cert_path).unwrap();
-    assert!(validate_certificate_file_against_trust(&cert_path, &loaded_trust).is_ok());
+    write_certificate_only_with_mode(&shifted_eval.report, &cert_path, true).unwrap();
+    assert!(
+        validate_certificate_file_against_trust(&cert_path, &loaded_trust).is_err(),
+        "local-dev certificate must fail pinned release trust check"
+    );
+    assert!(
+        validate_certificate_file_against_trust_with_mode(&cert_path, &loaded_trust, true).is_ok()
+    );
     assert_tampered_trust_rejected(&cert_path, &loaded_trust);
 }
 
@@ -154,9 +165,9 @@ fn test_trust_manifest_rejects_volatile_fields_and_certificate_schema_errors() {
     {
         b.kernel_verified = false;
     }
-    write_certificate_only(&unverified_binding, &cert_path).unwrap();
+    write_certificate_only_with_mode(&unverified_binding, &cert_path, true).unwrap();
     assert!(
-        validate_certificate_file_against_trust(&cert_path, &trust).is_err(),
+        validate_certificate_file_against_trust_with_mode(&cert_path, &trust, true).is_err(),
         "Certificate with kernel_verified=false must fail bounds validation"
     );
 }
@@ -189,7 +200,7 @@ fn test_write_certificate_only_emits_15_key_schema_without_touching_tracked_file
     let artifact_abs = tmp.join(PathBuf::from(
         "target/verification/Verification_Certificate.json",
     ));
-    write_certificate_only(&eval.report, &artifact_abs).unwrap();
+    write_certificate_only_with_mode(&eval.report, &artifact_abs, true).unwrap();
 
     assert!(artifact_abs.is_file() && !tmp.join("Verification_Certificate.json").exists());
     assert_eq!(fs::read_to_string(&readme_path).unwrap(), orig_readme);
@@ -254,45 +265,103 @@ fn sample_cli_report() -> IntegrityReport {
     }
 }
 
+fn seed_release_artifacts_dir(artifacts_dir: &Path) {
+    fs::create_dir_all(artifacts_dir).unwrap();
+    for (name, body) in [
+        ("sample.html", b"<!DOCTYPE html><p>ok</p>".as_slice()),
+        ("oxidize.deb", b"deb-pkg"),
+        ("oxidize.dmg", b"dmg-pkg"),
+        ("oxidize.msi", b"msi-pkg"),
+        ("oxidize-cli.zip", b"zip-pkg"),
+        ("oxidizemath.whl", b"whl-pkg"),
+        ("papers-bundle.tar.gz", b"gz-pkg"),
+        ("oxidize.wasm", b"wasm-bin"),
+        ("traceability_manifest.json", b"{\"self\":true}"),
+    ] {
+        fs::write(artifacts_dir.join(name), body).unwrap();
+    }
+}
+
+fn assert_expected_release_digests(signed_report: &IntegrityReport) {
+    for expected_file in [
+        "sample.html",
+        "oxidize.deb",
+        "oxidize.dmg",
+        "oxidize.msi",
+        "oxidize-cli.zip",
+        "oxidizemath.whl",
+        "papers-bundle.tar.gz",
+        "oxidize.wasm",
+    ] {
+        assert!(
+            signed_report.artifact_digests.contains_key(expected_file),
+            "missing artifact digest for {expected_file}"
+        );
+    }
+    assert!(
+        !signed_report
+            .artifact_digests
+            .contains_key("traceability_manifest.json")
+    );
+}
+
 #[test]
 fn test_sign_and_verify_certificate_cli_roundtrip_and_tamper_rejection() {
     let dir = TempTestDir::new("ed25519_cert_cli");
     let artifacts_dir = dir.join("artifacts");
-    fs::create_dir_all(&artifacts_dir).unwrap();
+    seed_release_artifacts_dir(&artifacts_dir);
+
+    let in_cert = dir.join("in_cert.json");
+    let out_cert = dir.join("out_cert.json");
+    assert!(write_certificate_only(&sample_cli_report(), &in_cert).is_err());
+    write_certificate_only_with_mode(&sample_cli_report(), &in_cert, true).unwrap();
+
+    let strict_sign = vec![
+        "--cert".to_string(),
+        in_cert.to_string_lossy().to_string(),
+        "--out".to_string(),
+        out_cert.to_string_lossy().to_string(),
+        "--artifacts-dir".to_string(),
+        artifacts_dir.to_string_lossy().to_string(),
+    ];
+    assert!(!signing::sign_certificate_cli(&strict_sign));
+
+    let mut local_sign = strict_sign.clone();
+    local_sign.push("--allow-local-dev".to_string());
+    assert!(signing::sign_certificate_cli(&local_sign));
+
+    let signed_report: IntegrityReport =
+        serde_json::from_str(&fs::read_to_string(&out_cert).unwrap()).unwrap();
+    assert_expected_release_digests(&signed_report);
+
+    let pinned_verify = vec![
+        "--cert".to_string(),
+        out_cert.to_string_lossy().to_string(),
+        "--artifacts-dir".to_string(),
+        artifacts_dir.to_string_lossy().to_string(),
+    ];
+    assert!(!signing::verify_certificate_cli(&pinned_verify));
+
+    let mut key_verify = pinned_verify.clone();
+    key_verify.extend(["--public-key".to_string(), signed_report.public_key.clone()]);
+    assert!(signing::verify_certificate_cli(&key_verify));
+
+    let mut wrong_key_verify = pinned_verify.clone();
+    wrong_key_verify.extend(["--public-key".to_string(), "f".repeat(64)]);
+    assert!(!signing::verify_certificate_cli(&wrong_key_verify));
+
+    fs::write(artifacts_dir.join("sample.html"), b"TAMPERED").unwrap();
+    assert!(!signing::verify_certificate_cli(&key_verify));
     fs::write(
         artifacts_dir.join("sample.html"),
         b"<!DOCTYPE html><p>ok</p>",
     )
     .unwrap();
-
-    let cert_path = dir.join("Verification_Certificate.json");
-    write_certificate_only(&sample_cli_report(), &cert_path).unwrap();
-
-    let cert_str = cert_path.to_string_lossy().to_string();
-    let art_str = artifacts_dir.to_string_lossy().to_string();
-    let args = vec![cert_str, "--artifacts-dir".to_string(), art_str];
-    assert!(signing::sign_certificate_cli(&args));
-    assert!(signing::verify_certificate_cli(&args));
-
-    // Tamper artifact on disk -> digest mismatch fails closed
-    fs::write(
-        artifacts_dir.join("sample.html"),
-        b"<!DOCTYPE html><p>TAMPERED</p>",
-    )
-    .unwrap();
-    assert!(!signing::verify_certificate_cli(&args));
-
-    // Restore artifact, tamper certificate metric -> signature mismatch fails closed
-    fs::write(
-        artifacts_dir.join("sample.html"),
-        b"<!DOCTYPE html><p>ok</p>",
-    )
-    .unwrap();
-    let tampered = fs::read_to_string(&cert_path)
+    let tampered = fs::read_to_string(&out_cert)
         .unwrap()
         .replace("84.0", "99.9");
-    fs::write(&cert_path, tampered).unwrap();
-    assert!(!signing::verify_certificate_cli(&args));
+    fs::write(&out_cert, tampered).unwrap();
+    assert!(!signing::verify_certificate_cli(&key_verify));
 }
 
 #[test]

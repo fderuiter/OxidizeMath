@@ -1,7 +1,9 @@
 //! Air-gapped offline verification of `Verification_Certificate.json`, `traceability_manifest.json`, and `SHA256SUMS`.
 
 use oxidize_traceability::traceability::{
-    TraceabilityManifestPayload, VerificationCertificate, sha256_hex,
+    PINNED_RELEASE_PUBLIC_KEY_HEX, TraceabilityManifestPayload, VerificationCertificate,
+    is_lowercase_hex_len, sha256_hex, verify_certificate_artifact_digests,
+    verify_certificate_signature,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -44,7 +46,15 @@ pub(crate) fn run_offline_verification(
     manifest_path: Option<&Path>,
     sums_path: Option<&Path>,
     base_dir: Option<&Path>,
+    public_key: Option<&str>,
 ) -> Result<VerifySummary, String> {
+    let expected_pk = public_key.unwrap_or(PINNED_RELEASE_PUBLIC_KEY_HEX);
+    if !is_lowercase_hex_len(expected_pk, 64) {
+        return Err(
+            "Invalid `--public-key`: expected 64 lowercase hexadecimal Ed25519 key characters"
+                .to_string(),
+        );
+    }
     let mut summary = VerifySummary {
         checked_certificates: 0,
         checked_manifest_files: 0,
@@ -53,16 +63,20 @@ pub(crate) fn run_offline_verification(
     let mut errors = Vec::new();
 
     if let Some(path) = cert_path {
-        match verify_standalone_certificate(path) {
-            Ok(()) => summary.checked_certificates += 1,
+        match verify_standalone_certificate(path, expected_pk, base_dir) {
+            Ok(digests) => {
+                summary.checked_certificates += 1;
+                summary.verified_checksum_files += digests;
+            }
             Err(errs) => errors.extend(errs),
         }
     }
     if let Some(path) = manifest_path {
-        match verify_manifest_certificate(path) {
-            Ok(()) => {
+        match verify_manifest_certificate(path, expected_pk, base_dir) {
+            Ok(digests) => {
                 summary.checked_manifest_files += 1;
                 summary.checked_certificates += 1;
+                summary.verified_checksum_files += digests;
             }
             Err(errs) => errors.extend(errs),
         }
@@ -85,7 +99,11 @@ pub(crate) fn run_offline_verification(
     }
 }
 
-fn verify_standalone_certificate(path: &Path) -> Result<(), Vec<String>> {
+fn verify_standalone_certificate(
+    path: &Path,
+    expected_pk: &str,
+    base_dir: Option<&Path>,
+) -> Result<usize, Vec<String>> {
     let raw = fs::read_to_string(path)
         .map_err(|e| vec![format!("Failed to read `{}`: {e}", path.display())])?;
     let val: serde_json::Value = serde_json::from_str(&raw)
@@ -97,10 +115,14 @@ fn verify_standalone_certificate(path: &Path) -> Result<(), Vec<String>> {
             path.display()
         )]
     })?;
-    validate_certificate_invariants(&cert, path)
+    validate_certificate_invariants(&cert, path, expected_pk, base_dir)
 }
 
-fn verify_manifest_certificate(path: &Path) -> Result<(), Vec<String>> {
+fn verify_manifest_certificate(
+    path: &Path,
+    expected_pk: &str,
+    base_dir: Option<&Path>,
+) -> Result<usize, Vec<String>> {
     let raw = fs::read_to_string(path)
         .map_err(|e| vec![format!("Failed to read `{}`: {e}", path.display())])?;
     let val: serde_json::Value = serde_json::from_str(&raw)
@@ -124,7 +146,7 @@ fn verify_manifest_certificate(path: &Path) -> Result<(), Vec<String>> {
             path.display()
         )]
     })?;
-    validate_certificate_invariants(&cert, path)
+    validate_certificate_invariants(&cert, path, expected_pk, base_dir)
 }
 
 fn validate_cert_json_keys(val: &serde_json::Value, path: &Path) -> Result<(), Vec<String>> {
@@ -150,15 +172,30 @@ fn validate_cert_json_keys(val: &serde_json::Value, path: &Path) -> Result<(), V
 fn validate_certificate_invariants(
     cert: &VerificationCertificate,
     path: &Path,
-) -> Result<(), Vec<String>> {
+    expected_pk: &str,
+    base_dir: Option<&Path>,
+) -> Result<usize, Vec<String>> {
     let mut errors = Vec::new();
     if !cert.passed {
         errors.push(format!("`{}` records passed=false", path.display()));
     }
     validate_numeric_floors(cert, &mut errors);
     validate_pyramid_fields(cert, &mut errors);
+    if let Err(err) = verify_certificate_signature(cert, Some(expected_pk)) {
+        errors.push(format!(
+            "Ed25519 signature verification failed for `{}`: {err}",
+            path.display()
+        ));
+    }
+    let mut verified_digests = 0;
+    if let Some(dir) = base_dir {
+        match verify_certificate_artifact_digests(cert, dir) {
+            Ok(()) => verified_digests = cert.artifact_digests.len(),
+            Err(digest_errs) => errors.extend(digest_errs),
+        }
+    }
     if errors.is_empty() {
-        Ok(())
+        Ok(verified_digests)
     } else {
         Err(errors)
     }

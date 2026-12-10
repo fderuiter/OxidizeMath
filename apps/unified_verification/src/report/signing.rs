@@ -1,12 +1,12 @@
 use super::IntegrityReport;
 use super::certificate::{
-    parse_certificate_strict_keys, validate_certificate_bounds, write_certificate_only,
+    parse_certificate_strict_keys, validate_certificate_bounds, write_certificate_only_with_mode,
 };
 #[cfg(not(target_arch = "wasm32"))]
 use oxidize_traceability::traceability::verify_certificate_artifact_digests;
 use oxidize_traceability::traceability::{
-    CERTIFICATE_SCHEMA_VERSION, VerificationCertificate, decode_hex_fixed,
-    derive_deterministic_signing_seed, sha256_hex, sign_certificate_with_seed,
+    CERTIFICATE_SCHEMA_VERSION, PINNED_RELEASE_PUBLIC_KEY_HEX, VerificationCertificate,
+    decode_hex_fixed, derive_deterministic_signing_seed, sha256_hex, sign_certificate_with_seed,
     verify_certificate_signature,
 };
 use std::collections::BTreeMap;
@@ -44,8 +44,32 @@ pub fn resolve_git_commit_provenance(repo_root: &Path) -> (String, String) {
 
 fn is_tracked_artifact_ext(path: &Path) -> bool {
     matches!(
-        path.extension().and_then(|e| e.to_str()),
-        Some("pdf" | "html" | "js" | "wasm" | "gz" | "json")
+        path.extension()
+            .and_then(|e| e.to_str())
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
+        Some(
+            "pdf"
+                | "html"
+                | "js"
+                | "wasm"
+                | "gz"
+                | "zip"
+                | "deb"
+                | "dmg"
+                | "msi"
+                | "exe"
+                | "wix"
+                | "whl"
+                | "json"
+        )
+    )
+}
+
+fn is_self_referential_manifest(path: &Path) -> bool {
+    matches!(
+        path.file_name().and_then(|n| n.to_str()),
+        Some("Verification_Certificate.json" | "traceability_manifest.json")
     )
 }
 
@@ -65,7 +89,7 @@ fn collect_dir_digests(base_dir: &Path, cur_dir: &Path, digests: &mut BTreeMap<S
         if meta.is_dir() {
             collect_dir_digests(base_dir, &path, digests);
         } else if meta.is_file() && is_tracked_artifact_ext(&path) {
-            if path.file_name().and_then(|n| n.to_str()) == Some("Verification_Certificate.json") {
+            if is_self_referential_manifest(&path) {
                 continue;
             }
             if let Ok(rel) = path.strip_prefix(base_dir)
@@ -96,17 +120,27 @@ pub fn collect_artifact_digests(
     digests
 }
 
-pub fn resolve_signing_seed(git_commit_sha: &str) -> Result<[u8; 32], String> {
+pub fn resolve_signing_seed(
+    git_commit_sha: &str,
+    allow_local_dev: bool,
+) -> Result<([u8; 32], bool), String> {
     if let Ok(raw_hex) = env::var("OXIDIZE_SIGNING_KEY_HEX") {
         let trimmed = raw_hex.trim();
         if !trimmed.is_empty() {
-            return decode_hex_fixed::<32>(trimmed).ok_or_else(|| {
+            let seed = decode_hex_fixed::<32>(trimmed).ok_or_else(|| {
                 "OXIDIZE_SIGNING_KEY_HEX must be a 64-character hexadecimal 32-byte Ed25519 seed"
                     .to_string()
-            });
+            })?;
+            return Ok((seed, false));
         }
     }
-    Ok(derive_deterministic_signing_seed(git_commit_sha))
+    if allow_local_dev {
+        return Ok((derive_deterministic_signing_seed(git_commit_sha), true));
+    }
+    Err(
+        "OXIDIZE_SIGNING_KEY_HEX is unset; refusing to derive a commit-based signing key without explicit `--allow-local-dev`"
+            .to_string(),
+    )
 }
 
 pub fn report_to_certificate(report: &IntegrityReport) -> VerificationCertificate {
@@ -139,7 +173,8 @@ pub fn sign_integrity_report(
     report: &mut IntegrityReport,
     workspace_root: &Path,
     artifacts_dir: Option<&Path>,
-) -> Result<(), String> {
+    allow_local_dev: bool,
+) -> Result<bool, String> {
     let (commit_sha, commit_ts) = resolve_git_commit_provenance(workspace_root);
     report.schema_version = CERTIFICATE_SCHEMA_VERSION;
     if report.git_commit_sha.is_empty() {
@@ -151,12 +186,12 @@ pub fn sign_integrity_report(
     if artifacts_dir.is_some() || report.artifact_digests.is_empty() {
         report.artifact_digests = collect_artifact_digests(workspace_root, artifacts_dir);
     }
-    let seed = resolve_signing_seed(&report.git_commit_sha)?;
+    let (seed, used_local_dev) = resolve_signing_seed(&report.git_commit_sha, allow_local_dev)?;
     let mut cert = report_to_certificate(report);
     sign_certificate_with_seed(&mut cert, &seed);
     report.public_key = cert.public_key;
     report.signature = cert.signature;
-    Ok(())
+    Ok(used_local_dev)
 }
 
 pub fn verify_integrity_report_signature(
@@ -172,6 +207,7 @@ struct CertCliArgs {
     output_path: Option<PathBuf>,
     artifacts_dir: Option<PathBuf>,
     public_key: Option<String>,
+    allow_local_dev: bool,
 }
 
 fn parse_cert_cli_args(args: &[String], cmd_name: &str) -> Result<CertCliArgs, String> {
@@ -179,10 +215,17 @@ fn parse_cert_cli_args(args: &[String], cmd_name: &str) -> Result<CertCliArgs, S
     let mut output_path: Option<PathBuf> = None;
     let mut artifacts_dir: Option<PathBuf> = None;
     let mut public_key: Option<String> = None;
+    let mut allow_local_dev = false;
     let mut idx = 0usize;
     while idx < args.len() {
         match args[idx].as_str() {
-            "--output" | "--output-cert" => {
+            "--cert" => {
+                idx += 1;
+                cert_path = Some(PathBuf::from(
+                    args.get(idx).ok_or("Missing value for --cert")?,
+                ));
+            }
+            "--out" | "--output" | "--output-cert" => {
                 idx += 1;
                 output_path = Some(PathBuf::from(
                     args.get(idx).ok_or("Missing value for --output")?,
@@ -203,6 +246,9 @@ fn parse_cert_cli_args(args: &[String], cmd_name: &str) -> Result<CertCliArgs, S
                         .to_ascii_lowercase(),
                 );
             }
+            "--allow-local-dev" => {
+                allow_local_dev = true;
+            }
             other if !other.starts_with('-') && cert_path.is_none() => {
                 cert_path = Some(PathBuf::from(other));
             }
@@ -219,6 +265,7 @@ fn parse_cert_cli_args(args: &[String], cmd_name: &str) -> Result<CertCliArgs, S
         output_path,
         artifacts_dir,
         public_key,
+        allow_local_dev,
     })
 }
 
@@ -247,25 +294,73 @@ pub fn sign_certificate_cli(args: &[String]) -> bool {
             return false;
         }
     };
-    if let Err(err) =
-        sign_integrity_report(&mut report, Path::new("."), parsed.artifacts_dir.as_deref())
-    {
-        eprintln!("Error: {err}");
-        return false;
-    }
+    let used_local_dev = match sign_integrity_report(
+        &mut report,
+        Path::new("."),
+        parsed.artifacts_dir.as_deref(),
+        parsed.allow_local_dev,
+    ) {
+        Ok(local) => local,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            return false;
+        }
+    };
     let out_path = parsed.output_path.as_deref().unwrap_or(&parsed.cert_path);
-    if let Err(err) = write_certificate_only(&report, out_path) {
+    if let Err(err) = write_certificate_only_with_mode(&report, out_path, parsed.allow_local_dev) {
         eprintln!("Error: {err}");
         return false;
     }
+    let mode_label = if used_local_dev {
+        "unpinned local-dev key (NOT release-verified)"
+    } else {
+        "release signing key"
+    };
     println!(
-        "Signed {} with Ed25519 public key {} (commit {}, {} artifact digests).",
+        "Signed {} with Ed25519 {} {} (commit {}, {} artifact digests).",
         out_path.display(),
+        mode_label,
         &report.public_key[..16],
         &report.git_commit_sha[..12],
         report.artifact_digests.len()
     );
     true
+}
+
+fn resolve_expected_verify_key<'a>(
+    parsed: &'a CertCliArgs,
+    env_pk: &'a Option<String>,
+) -> Option<&'a str> {
+    if let Some(pk) = parsed.public_key.as_deref() {
+        return Some(pk);
+    }
+    if let Some(pk) = env_pk.as_deref() {
+        return Some(pk);
+    }
+    if parsed.allow_local_dev {
+        None
+    } else {
+        Some(PINNED_RELEASE_PUBLIC_KEY_HEX)
+    }
+}
+
+fn load_certificate_report(path: &Path) -> Option<IntegrityReport> {
+    let raw = match fs::read_to_string(path) {
+        Ok(r) => r,
+        Err(err) => {
+            eprintln!("Error: Failed to read {}: {err}", path.display());
+            return None;
+        }
+    };
+    match parse_certificate_strict_keys(&raw, path) {
+        Ok(r) => Some(r),
+        Err(errs) => {
+            for e in errs {
+                eprintln!("[!] {e}");
+            }
+            None
+        }
+    }
 }
 
 pub fn verify_certificate_cli(args: &[String]) -> bool {
@@ -276,35 +371,16 @@ pub fn verify_certificate_cli(args: &[String]) -> bool {
             return false;
         }
     };
-    let raw = match fs::read_to_string(&parsed.cert_path) {
-        Ok(r) => r,
-        Err(err) => {
-            eprintln!(
-                "Error: Failed to read {}: {err}",
-                parsed.cert_path.display()
-            );
-            return false;
-        }
+    let Some(report) = load_certificate_report(&parsed.cert_path) else {
+        return false;
     };
-    let report = match parse_certificate_strict_keys(&raw, &parsed.cert_path) {
-        Ok(r) => r,
-        Err(errs) => {
-            for e in errs {
-                eprintln!("[!] {e}");
-            }
-            return false;
-        }
-    };
-    let mut diffs = Vec::new();
-    validate_certificate_bounds(&report, &parsed.cert_path, &mut diffs);
     let env_pk = env::var("OXIDIZE_VERIFY_PUBLIC_KEY_HEX")
         .ok()
         .map(|s| s.trim().to_ascii_lowercase())
         .filter(|s| !s.is_empty());
-    let expected_pk = parsed.public_key.as_deref().or(env_pk.as_deref());
-    if let Err(err) = verify_integrity_report_signature(&report, expected_pk) {
-        diffs.push(err);
-    }
+    let expected_pk = resolve_expected_verify_key(&parsed, &env_pk);
+    let mut diffs = Vec::new();
+    validate_certificate_bounds(&report, &parsed.cert_path, expected_pk, &mut diffs);
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = parsed.artifacts_dir.as_deref() {
         let cert = report_to_certificate(&report);
@@ -319,8 +395,13 @@ pub fn verify_certificate_cli(args: &[String]) -> bool {
         }
         return false;
     }
+    let trust_label = if expected_pk.is_some() {
+        "pinned Ed25519"
+    } else {
+        "unpinned local-dev Ed25519 (NOT release-verified)"
+    };
     println!(
-        "Verified Ed25519 certificate {} (schema v{}, commit {}, key {}…, {} digests).",
+        "Verified {trust_label} certificate {} (schema v{}, commit {}, key {}…, {} digests).",
         parsed.cert_path.display(),
         report.schema_version,
         &report.git_commit_sha[..12],

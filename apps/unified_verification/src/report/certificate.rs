@@ -22,6 +22,7 @@ pub struct CheckCertificateOptions {
     pub output_cert: Option<PathBuf>,
     pub update_trust: bool,
     pub skip_redundant_static_debt: bool,
+    pub allow_local_dev: bool,
 }
 
 pub(super) const REQUIRED_CERT_KEYS: [&str; 21] = [
@@ -48,13 +49,22 @@ pub(super) const REQUIRED_CERT_KEYS: [&str; 21] = [
     "wasm_path_coverage_pct",
 ];
 
+#[cfg(test)]
 pub fn write_certificate_only(report: &IntegrityReport, cert_path: &Path) -> Result<(), String> {
+    write_certificate_only_with_mode(report, cert_path, false)
+}
+
+pub fn write_certificate_only_with_mode(
+    report: &IntegrityReport,
+    cert_path: &Path,
+    allow_local_dev: bool,
+) -> Result<(), String> {
     let mut signed = report.clone();
     if signed.signature.is_empty()
         || signed.public_key.is_empty()
         || signed.git_commit_sha.is_empty()
     {
-        super::signing::sign_integrity_report(&mut signed, Path::new("."), None)?;
+        super::signing::sign_integrity_report(&mut signed, Path::new("."), None, allow_local_dev)?;
     }
     if let Some(parent) = cert_path.parent()
         && !parent.as_os_str().is_empty()
@@ -104,6 +114,7 @@ pub fn parse_certificate_strict_keys(
 pub fn validate_certificate_bounds(
     cert: &IntegrityReport,
     cert_path: &Path,
+    expected_public_key: Option<&str>,
     diffs: &mut Vec<String>,
 ) {
     if !cert.passed {
@@ -146,16 +157,27 @@ pub fn validate_certificate_bounds(
         }
     }
     crate::pyramid_cli::validate_pyramid_certificate_bounds(cert, diffs);
-    if let Err(sig_err) = super::signing::verify_integrity_report_signature(cert, None) {
+    if let Err(sig_err) =
+        super::signing::verify_integrity_report_signature(cert, expected_public_key)
+    {
         diffs.push(format!(
             "Certificate cryptographic verification failed: {sig_err}"
         ));
     }
 }
 
+#[cfg(test)]
 pub fn validate_certificate_file_against_trust(
     cert_path: &Path,
     trust: &VerificationTrustManifest,
+) -> Result<IntegrityReport, Vec<String>> {
+    validate_certificate_file_against_trust_with_mode(cert_path, trust, false)
+}
+
+pub fn validate_certificate_file_against_trust_with_mode(
+    cert_path: &Path,
+    trust: &VerificationTrustManifest,
+    allow_local_dev: bool,
 ) -> Result<IntegrityReport, Vec<String>> {
     let raw = fs::read_to_string(cert_path).map_err(|err| {
         vec![format!(
@@ -164,8 +186,9 @@ pub fn validate_certificate_file_against_trust(
         )]
     })?;
     let cert = parse_certificate_strict_keys(&raw, cert_path)?;
+    let expected_pk = (!allow_local_dev).then_some(trust.release_public_key.as_str());
     let mut diffs = Vec::new();
-    validate_certificate_bounds(&cert, cert_path, &mut diffs);
+    validate_certificate_bounds(&cert, cert_path, expected_pk, &mut diffs);
     check_interval_bounds_parity(&cert.interval_bounds, &trust.interval_bounds, &mut diffs);
     if cert.lean4_proof_digests != trust.lean4_proof_digests {
         diffs.push(format!(
@@ -276,12 +299,15 @@ fn write_and_verify_emitted_certificate(
     report: &IntegrityReport,
     cert_path: &Path,
     trust: &VerificationTrustManifest,
+    allow_local_dev: bool,
 ) -> bool {
-    if let Err(err) = write_certificate_only(report, cert_path) {
+    if let Err(err) = write_certificate_only_with_mode(report, cert_path, allow_local_dev) {
         eprintln!("[!] {err}");
         return false;
     }
-    if let Err(diffs) = validate_certificate_file_against_trust(cert_path, trust) {
+    if let Err(diffs) =
+        validate_certificate_file_against_trust_with_mode(cert_path, trust, allow_local_dev)
+    {
         eprintln!("\n[!] Emitted certificate validation failed:");
         for diff in diffs {
             eprintln!("  - {diff}");
@@ -334,13 +360,19 @@ fn finalize_sync_evaluation(
     eval: &GateEvaluation,
     target_cert: Option<&Path>,
     trust: &VerificationTrustManifest,
+    allow_local_dev: bool,
 ) -> bool {
     if !eval.report.passed {
         super::print_gate_failures(eval);
         return false;
     }
     if let Some(cert_path) = target_cert {
-        return write_and_verify_emitted_certificate(&eval.report, cert_path, trust);
+        return write_and_verify_emitted_certificate(
+            &eval.report,
+            cert_path,
+            trust,
+            allow_local_dev,
+        );
     }
     println!(
         "Declarative trust manifest ({TRUST_FILE_NAME}), Lean 4 proof bindings/digests, interval enclosures, and [verify_suite] quality floors verified."
@@ -431,5 +463,5 @@ pub fn sync_ast_certificate_with_cache(
             cache,
         )
     };
-    finalize_sync_evaluation(&eval, target_cert, &trust)
+    finalize_sync_evaluation(&eval, target_cert, &trust, opts.allow_local_dev)
 }

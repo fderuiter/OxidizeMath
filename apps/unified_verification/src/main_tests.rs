@@ -73,6 +73,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             coverage_only: false,
             output_cert: None,
             update_trust: false,
+            allow_local_dev: false,
         }
     );
     assert_eq!(
@@ -83,6 +84,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             coverage_only: true,
             output_cert: None,
             update_trust: false,
+            allow_local_dev: false,
         }
     );
     assert_eq!(
@@ -100,6 +102,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
                 "target/verification/Verification_Certificate.json"
             )),
             update_trust: false,
+            allow_local_dev: false,
         }
     );
     assert_eq!(
@@ -108,6 +111,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             "--auto-fix",
             "--coverage-only",
             "--update-trust",
+            "--allow-local-dev",
             "--output-cert=target/cert.json",
         ])
         .unwrap(),
@@ -117,6 +121,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             coverage_only: true,
             output_cert: Some(PathBuf::from("target/cert.json")),
             update_trust: true,
+            allow_local_dev: true,
         }
     );
 }
@@ -179,7 +184,7 @@ fn test_verify_suite_coverage_only_skips_static_gates_and_enforces_thresholds() 
     let members = vec!["crates/demo".to_string()];
     let mut static_calls = 0usize;
 
-    let write_cov = parse(&["--write", "--coverage-only"]).unwrap();
+    let write_cov = parse(&["--write", "--coverage-only", "--allow-local-dev"]).unwrap();
     let mut write_cache = oxidize_traceability::traceability::AstCache::new();
     let seeded = run_verify_suite_in_dir_with(
         &temp,
@@ -213,7 +218,13 @@ fn test_verify_suite_coverage_only_skips_static_gates_and_enforces_thresholds() 
     let out_artifact = "target/verification/custom_cert.json";
     assert!(run_cov_only_suite(
         &temp,
-        &["--coverage-only", "--check", "--output-cert", out_artifact],
+        &[
+            "--coverage-only",
+            "--check",
+            "--allow-local-dev",
+            "--output-cert",
+            out_artifact
+        ],
         &members,
         920
     ));
@@ -245,7 +256,13 @@ fn test_verify_suite_allows_density_increases_without_refresh_and_blocks_floor_o
     fs::write(temp.join("verification_whitelist.toml"), wl).unwrap();
 
     let out_cert = "target/verification/Verification_Certificate.json";
-    let check_out = ["--coverage-only", "--check", "--output-cert", out_cert];
+    let check_out = [
+        "--coverage-only",
+        "--check",
+        "--allow-local-dev",
+        "--output-cert",
+        out_cert,
+    ];
     assert!(run_cov_only_suite(&temp, &check_out, &members, 910));
     assert_eq!(
         fs::read_to_string(temp.join("verification_trust.json")).unwrap(),
@@ -258,7 +275,7 @@ fn test_verify_suite_allows_density_increases_without_refresh_and_blocks_floor_o
     assert!(!temp.join("Verification_Certificate.json").exists());
     let live_val: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(temp.join(out_cert)).unwrap()).unwrap();
-    assert_eq!(live_val.as_object().unwrap().len(), 15);
+    assert_eq!(live_val.as_object().unwrap().len(), 21);
     assert_eq!(live_val["native_execution_coverage_pct"], 91.0);
 
     // Adding Rust assertions/functions increases AST assertion density -> MUST PASS --check without refreshing any tracked file!

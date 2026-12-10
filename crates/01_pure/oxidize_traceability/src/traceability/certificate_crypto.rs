@@ -10,6 +10,10 @@ use std::fmt::Write as _;
 /// Current signed verification certificate schema version.
 pub const CERTIFICATE_SCHEMA_VERSION: u32 = 2;
 
+/// Pinned trusted Ed25519 release public key (64 lowercase hex characters),
+/// sourced at compile time from `verification_trust.json`.
+pub const PINNED_RELEASE_PUBLIC_KEY_HEX: &str = env!("OXIDIZE_PINNED_RELEASE_PUBLIC_KEY_HEX");
+
 /// Domain separation prefix for canonical Ed25519 certificate signatures.
 const SIGNING_DOMAIN_PREFIX: &str = "oxidizemath-verification-certificate-v2\n";
 
@@ -251,7 +255,6 @@ pub fn verify_certificate_signature(
 }
 
 /// Verifies every SHA-256 entry in `cert.artifact_digests` against files rooted at `base_dir`.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn verify_certificate_artifact_digests(
     cert: &VerificationCertificate,
     base_dir: &std::path::Path,
@@ -329,8 +332,19 @@ mod tests {
     #[test]
     fn signed_certificate_verifies_and_rejects_tampering() {
         let cert = sample_signed_cert();
+        assert!(is_lowercase_hex_len(PINNED_RELEASE_PUBLIC_KEY_HEX, 64));
         assert!(verify_certificate_signature(&cert, None).is_ok());
-        assert!(cert.is_cryptographically_verified());
+        assert!(
+            cert.verify_signature_with_key(Some(&cert.public_key))
+                .is_ok()
+        );
+
+        // Commit-derived local signing key must NEVER pass pinned release verification
+        assert_eq!(
+            cert.verify_signature(),
+            Err(CertificateVerificationError::PublicKeyMismatch)
+        );
+        assert!(!cert.is_cryptographically_verified());
 
         // Tamper with metric
         let mut tampered_metric = cert.clone();

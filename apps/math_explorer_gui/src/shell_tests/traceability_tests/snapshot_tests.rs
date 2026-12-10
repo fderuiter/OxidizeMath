@@ -236,9 +236,10 @@ fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorem
     let tampered_rendered = collect_certificate_panel_text(&cert);
     assert!(tampered_rendered.contains("Signature Verification Failed"));
 
-    // Re-signing with a valid Ed25519 seed restores cryptographic verification.
+    // Re-signing with an unpinned local Ed25519 seed must NOT grant pinned release status.
     cert.sign_with_seed(&[7u8; 32]);
-    assert!(super::proof_panel::is_proof_kernel_verified(
+    assert!(cert.verify_signature_with_key(Some(&cert.public_key)).is_ok());
+    assert!(!super::proof_panel::is_proof_kernel_verified(
         &cert,
         "IntervalSoundness.lean"
     ));
@@ -249,8 +250,7 @@ fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorem
 
     let rendered = collect_certificate_panel_text(&cert);
     for expected in [
-        "Ed25519 Verified",
-        "[Kernel Verified]",
+        "Unpinned Local Build (Not Release-Verified)",
         "[Unverified]",
         "math_commons",
         "Theorem Bindings (2)",
@@ -259,6 +259,8 @@ fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorem
     ] {
         assert!(rendered.contains(expected), "missing `{expected}`");
     }
+    assert!(!rendered.contains("Ed25519 Verified"));
+    assert!(!rendered.contains("[Kernel Verified]"));
     assert!(!rendered.contains("sorry-free"));
 }
 

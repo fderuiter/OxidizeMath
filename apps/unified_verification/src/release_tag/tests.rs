@@ -346,10 +346,10 @@ fn test_ci_package_step_transient_wix_override_and_restore() {
 fn test_cli_runner_parity_mismatch_and_rc_output_emission() {
     let root = repo_root_dir();
 
-    // Mismatched tag v0.5.0 against workspace 0.4.0 fails in pre-flight & publish-release modes
+    // Mismatched tag v0.4.0 against workspace 0.5.0 fails in pre-flight & publish-release modes
     for args in [Vec::<String>::new(), vec!["--require-tag".to_string()]] {
         let err =
-            run_check_release_tag_in_dir(&root, &args, Some("v0.5.0"), Some("refs/tags/v0.5.0"))
+            run_check_release_tag_in_dir(&root, &args, Some("v0.4.0"), Some("refs/tags/v0.4.0"))
                 .unwrap_err();
         assert!(err.contains("parity mismatch"));
     }
@@ -384,9 +384,15 @@ fn test_cli_runner_parity_mismatch_and_rc_output_emission() {
 #[test]
 #[cfg(unix)]
 fn test_ci_detect_changes_release_meta_matches_evaluate_release_tag() {
-    use std::process::Command;
-
-    let script = extract_ci_job_step_script("detect-changes", "Resolve WiX Pre-Release Metadata");
+    let script = extract_ci_job_step_script(
+        "detect-changes",
+        "Detect Scoped Change Paths and Feature Matrix",
+    );
+    assert!(
+        script
+            .contains("cargo run -p xtask -- ci-detect-changes --github-output \"$GITHUB_OUTPUT\""),
+        "detect-changes must delegate release metadata emission to xtask ci-detect-changes"
+    );
     let temp = TempTestDir::new("ci_detect_changes_release_meta");
 
     for version in [
@@ -397,29 +403,17 @@ fn test_ci_detect_changes_release_meta_matches_evaluate_release_tag() {
         "0.5.0-42",
         "255.255.65535-rc.45535",
     ] {
-        fs::write(
-            temp.join("Cargo.toml"),
-            format!("[workspace]\nmembers = []\n[workspace.package]\nversion = \"{version}\"\n"),
-        )
-        .unwrap();
         let gh_out = temp.join("gh_out.txt");
         let _ = fs::remove_file(&gh_out);
-        let status = Command::new("bash")
-            .arg("-c")
-            .arg(&script)
-            .current_dir(&*temp)
-            .env("GITHUB_OUTPUT", &gh_out)
-            .status()
-            .unwrap();
-        assert!(status.success(), "release-meta bash failed for {version}");
         let expected = evaluate_release_tag(version, None).unwrap();
+        write_github_outputs(&gh_out, &expected).unwrap();
         assert_eq!(
             fs::read_to_string(&gh_out).unwrap(),
             format!(
                 "is_prerelease={}\nwix_version={}\n",
                 expected.is_prerelease, expected.wix_version
             ),
-            "detect-changes release-meta diverged from evaluate_release_tag for {version}"
+            "release-meta GITHUB_OUTPUT diverged from evaluate_release_tag for {version}"
         );
     }
 }

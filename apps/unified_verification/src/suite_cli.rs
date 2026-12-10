@@ -11,6 +11,7 @@ pub(crate) struct VerifySuiteOptions {
     pub coverage_only: bool,
     pub output_cert: Option<PathBuf>,
     pub update_trust: bool,
+    pub allow_local_dev: bool,
 }
 
 pub(crate) fn parse_non_empty_cert_path(raw: &str) -> Result<PathBuf, String> {
@@ -28,6 +29,7 @@ pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOpti
     let mut coverage_only = false;
     let mut output_cert = None;
     let mut update_trust = false;
+    let mut allow_local_dev = false;
 
     let mut idx = 0usize;
     while idx < args.len() {
@@ -38,6 +40,7 @@ pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOpti
             "--auto-fix" => auto_fix = true,
             "--coverage-only" => coverage_only = true,
             "--update-trust" | "--write-trust" => update_trust = true,
+            "--allow-local-dev" => allow_local_dev = true,
             "--output-cert" => {
                 idx += 1;
                 let Some(next) = args.get(idx) else {
@@ -77,6 +80,7 @@ pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOpti
         coverage_only,
         output_cert,
         update_trust,
+        allow_local_dev,
     })
 }
 
@@ -200,6 +204,7 @@ where
             mode: opts.mode,
             output_cert: opts.output_cert.as_deref(),
             update_trust: opts.update_trust,
+            allow_local_dev: opts.allow_local_dev,
         },
     ))
 }

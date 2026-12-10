@@ -148,7 +148,7 @@ fn sample_certificate() -> VerificationCertificate {
             theorems: vec!["unit_ok".to_string()],
         },
     );
-    VerificationCertificate {
+    let mut cert = VerificationCertificate {
         native_execution_coverage_pct: 84.5,
         wasm_path_coverage_pct: 78.0,
         total_assertion_density: 0.72,
@@ -170,13 +170,25 @@ fn sample_certificate() -> VerificationCertificate {
         artifact_digests: BTreeMap::new(),
         public_key: String::new(),
         signature: String::new(),
-    }
+    };
+    cert.sign_with_seed(&[42u8; 32]);
+    cert
 }
 
 #[test]
 fn test_offline_certificate_manifest_and_sha256sums_verification_in_empty_dir() {
     let dir = fresh_temp_dir("offline_cert");
-    let cert = sample_certificate();
+    let asset_path = dir.join("release.tar.gz");
+    fs::write(&asset_path, b"release-archive-bytes").unwrap();
+
+    let mut cert = sample_certificate();
+    cert.artifact_digests.insert(
+        "release.tar.gz".to_string(),
+        sha256_hex(b"release-archive-bytes"),
+    );
+    cert.sign_with_seed(&[42u8; 32]);
+    let test_pk = cert.public_key.clone();
+
     let cert_path = dir.join("Verification_Certificate.json");
     let cert_json = serde_json::to_string_pretty(&cert).unwrap();
     fs::write(&cert_path, &cert_json).unwrap();
@@ -197,21 +209,35 @@ fn test_offline_certificate_manifest_and_sha256sums_verification_in_empty_dir() 
     );
     fs::write(&sums_path, sums_body).unwrap();
 
+    // Unpinned self-signed key MUST fail default pinned verification
+    assert!(
+        run_offline_verification(Some(&cert_path), None, None, Some(&dir), None).is_err(),
+        "self-signed cert must fail default pinned release key check"
+    );
+
     let summary = run_offline_verification(
         Some(&cert_path),
         Some(&manifest_path),
         Some(&sums_path),
         Some(&dir),
+        Some(&test_pk),
     )
-    .expect("offline verification must succeed in isolated temp dir");
+    .expect("offline verification must succeed with matching --public-key");
     assert_eq!(summary.checked_certificates, 2);
     assert_eq!(summary.checked_manifest_files, 1);
-    assert_eq!(summary.verified_checksum_files, 2);
+    assert_eq!(summary.verified_checksum_files, 4);
+
+    // Tampering with an artifact covered by artifact_digests must fail closed
+    fs::write(&asset_path, b"tampered-bytes").unwrap();
+    assert!(
+        run_offline_verification(Some(&cert_path), None, None, Some(&dir), Some(&test_pk)).is_err(),
+        "tampered artifact must fail artifact_digests verification"
+    );
 
     // Tampering with a file must fail SHA-256 verification
     fs::write(&cert_path, format!("{cert_json}\n ")).unwrap();
     assert!(
-        run_offline_verification(None, None, Some(&sums_path), Some(&dir)).is_err(),
+        run_offline_verification(None, None, Some(&sums_path), Some(&dir), None).is_err(),
         "tampered file must fail SHA256SUMS verification"
     );
 

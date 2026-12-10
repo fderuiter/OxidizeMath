@@ -17,13 +17,14 @@ pub const INTERVAL_PARITY_REL_EPSILON: f64 = 2e-15;
 const MAX_INTERVAL_WIDTH_BUDGET: f64 = 1e-11;
 
 /// Tracked low-churn declarative trust inputs (`interval_bounds`, `lean4_proof_bindings`,
-/// and `lean4_proof_digests`). Volatile workspace telemetry is excluded by `deny_unknown_fields`.
+/// `lean4_proof_digests`, and `release_public_key`). Volatile workspace telemetry is excluded by `deny_unknown_fields`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VerificationTrustManifest {
     pub interval_bounds: BTreeMap<String, [f64; 2]>,
     pub lean4_proof_bindings: BTreeMap<String, LeanProofBinding>,
     pub lean4_proof_digests: BTreeMap<String, String>,
+    pub release_public_key: String,
 }
 
 impl VerificationTrustManifest {
@@ -32,6 +33,8 @@ impl VerificationTrustManifest {
             interval_bounds: pyramid.interval_bounds.clone(),
             lean4_proof_bindings: pyramid.lean4_proof_bindings.clone(),
             lean4_proof_digests: pyramid.lean4_proof_digests.clone(),
+            release_public_key: oxidize_traceability::traceability::PINNED_RELEASE_PUBLIC_KEY_HEX
+                .to_string(),
         }
     }
 }
@@ -95,6 +98,12 @@ pub fn validate_trust_manifest_bounds(
                 trust_path.display()
             ));
         }
+    }
+    if !is_valid_sha256_hex(&trust.release_public_key) {
+        errors.push(format!(
+            "{}: release_public_key must be a 64-character lowercase hex Ed25519 public key",
+            trust_path.display()
+        ));
     }
     if errors.is_empty() {
         Ok(())

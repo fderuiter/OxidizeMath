@@ -107,6 +107,9 @@
       "signature": "pub use certificate_crypto :: CertificateVerificationError"
     },
     {
+      "signature": "pub use certificate_crypto :: PINNED_RELEASE_PUBLIC_KEY_HEX"
+    },
+    {
       "signature": "pub use certificate_crypto :: canonical_signing_payload"
     },
     {
@@ -321,6 +324,9 @@
       "signature": "pub const CERTIFICATE_SCHEMA_VERSION : u32"
     },
     {
+      "signature": "pub const PINNED_RELEASE_PUBLIC_KEY_HEX : & str"
+    },
+    {
       "signature": "pub enum CertificateVerificationError"
     },
     {
@@ -382,6 +388,9 @@
     },
     {
       "signature": "impl VerificationCertificate { pub fn verify_signature (& self ,) -> Result < () , super :: certificate_crypto :: CertificateVerificationError > }"
+    },
+    {
+      "signature": "impl VerificationCertificate { pub fn verify_signature_with_key (& self , _ : Option < & str > ,) -> Result < () , super :: certificate_crypto :: CertificateVerificationError > }"
     },
     {
       "signature": "pub struct LeanProofBinding"

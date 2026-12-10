@@ -2,9 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::speech;
-use crate::accessibility::tree_adapter::{
-    AccessKitTreeAdapter, DomPatch, DomRoleMapping, ProjectedNode,
-};
+use crate::accessibility::tree_adapter::{AccessKitTreeAdapter, DomPatch, ProjectedNode};
 use eframe::egui::accesskit::{NodeId, TreeUpdate};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -103,18 +101,12 @@ impl ShadowDomA11yAdapter {
             }
             self.apply_patch(patch, canvas_origin);
         }
-        if !saw_focus_patch {
-            self.restore_reconciled_focus(prev_shadow_active);
+        if saw_focus_patch || self.shadow_active_element().is_some() {
+            return;
         }
-    }
-
-    fn restore_reconciled_focus(&self, prev_shadow_active: Option<Element>) {
         let Some(prev) = prev_shadow_active else {
             return;
         };
-        if self.shadow_active_element().is_some() {
-            return;
-        }
         if prev.is_connected() {
             if let Ok(html_el) = prev.dyn_into::<HtmlElement>() {
                 self.suppress_focus_echo.set(true);
@@ -185,7 +177,15 @@ impl ShadowDomA11yAdapter {
 
     fn upsert_node(&mut self, projected: &ProjectedNode, canvas_origin: (f64, f64)) {
         let el = match self.nodes.get(&projected.id).cloned() {
-            Some(existing) if element_matches_mapping(&existing, projected.mapping) => existing,
+            Some(existing)
+                if existing
+                    .tag_name()
+                    .eq_ignore_ascii_case(projected.mapping.tag)
+                    && existing.get_attribute("type").as_deref()
+                        == projected.mapping.input_type =>
+            {
+                existing
+            }
             existing_mismatch => {
                 let Ok(created) = create_projected_element(&self.document, projected) else {
                     return;
@@ -242,11 +242,6 @@ impl ShadowDomA11yAdapter {
             let _ = self.canvas.focus();
         }
     }
-}
-
-fn element_matches_mapping(el: &Element, mapping: DomRoleMapping) -> bool {
-    el.tag_name().eq_ignore_ascii_case(mapping.tag)
-        && el.get_attribute("type").as_deref() == mapping.input_type
 }
 
 fn is_focusable_element(el: &Element) -> bool {
