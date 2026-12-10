@@ -93,6 +93,12 @@ job = "deploy-pages"
 allow_write = ["pages", "id-token"]
 reason = "Deploying to GitHub Pages requires pages: write and id-token: write"
 
+[[workflow_linter.exceptions]]
+workflow = ".github/workflows/readme-maintenance.yml"
+job = "refresh-visuals"
+allow_write = ["contents", "pull-requests"]
+reason = "Pushing regenerated README visuals to a branch and opening a pull request requires contents: write and pull-requests: write"
+
 [verify_suite]
 min_native_execution_coverage_pct = 80.0
 min_wasm_path_coverage_pct = 70.0

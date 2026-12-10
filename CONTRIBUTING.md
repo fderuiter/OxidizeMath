@@ -1,6 +1,6 @@
 # Contributing to OxidizeMath
 
-First off, thank you for considering contributing to OxidizeMath! It's people like you that make this tool such a great resource.
+Thanks for helping out. This guide covers the workflow, the coding standards CI enforces, and where design decisions are recorded. Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ##  The "Golden Rule" of Contribution
 

@@ -1,0 +1,9 @@
+# Link checker settings for .github/workflows/readme-maintenance.yml.
+include_fragments = "full"
+max_retries = 3
+timeout = 20
+accept = ["200..=299", "429"]
+exclude = [
+  # The advisory form redirects anonymous requests to a sign-in page.
+  "^https://github\\.com/fderuiter/OxidizeMath/security/advisories/new$",
+]

@@ -1,0 +1,14 @@
+// markdownlint settings for the README-facing files checked by
+// .github/workflows/readme-maintenance.yml.
+{
+  "config": {
+    "default": true,
+    // Prose is wrapped by sentence, not at a fixed column.
+    "MD013": false,
+    // The README hero, feature table, and <picture> elements are raw HTML.
+    "MD033": { "allowed_elements": ["div", "picture", "source", "img", "h1", "p", "table", "tr", "td", "details", "summary"] },
+    // The README opens with a centered HTML block that holds the <h1>.
+    "MD041": false
+  },
+  "globs": ["README.md", "SECURITY.md"]
+}
