@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState};
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::InteractiveToolExt;
 #[cfg(feature = "physics")]
 use crate::framework::SimulationFramework;
 #[cfg(feature = "physics")]

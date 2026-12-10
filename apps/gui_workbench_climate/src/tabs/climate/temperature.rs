@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-use crate::framework::InteractiveToolExt;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
 use std::sync::OnceLock;
@@ -114,7 +114,10 @@ impl InteractiveTool for TemperatureAnomaliesTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -122,7 +125,9 @@ impl InteractiveTool for TemperatureAnomaliesTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for TemperatureAnomaliesTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for TemperatureAnomaliesTool {

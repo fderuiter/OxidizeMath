@@ -5,11 +5,11 @@
 // [cite:dwarf_galaxy_empirical_dependencies]
 
 use crate::camera::Camera3D;
-use oxidizemath::engine_linalg::nalgebra::{Point2, Vector2, Vector3};
 use oxidizemath::ai::gaussian_splatting::projection::{
     project_scene_lensed_into, LensedProjectionOutcome, LensedSplatImageSpec, SplatCameraProjection,
 };
 use oxidizemath::constants::SOLAR_MASS;
+use oxidizemath::engine_linalg::nalgebra::{Point2, Vector2, Vector3};
 use oxidizemath::physics::astrophysics::{
     compute_splat_beaming_weight as compute_splat_beaming_weight_kernel,
     halo_lens_deflection_and_jacobian, schwarzschild_thin_lens_images,

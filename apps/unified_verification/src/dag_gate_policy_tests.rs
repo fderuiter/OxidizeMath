@@ -210,4 +210,3 @@ fn test_rejects_rand_distr_in_pure_and_domain_crates() {
         );
     }
 }
-

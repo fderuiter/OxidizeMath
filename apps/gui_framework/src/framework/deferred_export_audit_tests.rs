@@ -49,7 +49,8 @@ fn verify_single_figure_tool(meta_name: &str, tool: Box<dyn InteractiveTool>) {
         framework.export.status_message
     );
     let png_bytes = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .unwrap_or_else(|| panic!("Missing PNG bytes for {meta_name}"));
@@ -69,7 +70,8 @@ fn verify_single_figure_tool(meta_name: &str, tool: Box<dyn InteractiveTool>) {
         framework.export.status_message
     );
     let svg = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing SVG content for {meta_name}"));
@@ -292,7 +294,10 @@ impl InteractiveTool for DatasetOnlyFixtureTool {
     fn show_inside(&mut self, _ui: &mut egui::Ui) {}
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -300,7 +305,9 @@ impl InteractiveTool for DatasetOnlyFixtureTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for DatasetOnlyFixtureTool {
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolExporter for DatasetOnlyFixtureTool {
@@ -360,7 +367,8 @@ fn verify_solid_3d_tool_exports(meta_id: &str, tool: Box<dyn InteractiveTool>) {
         .iter()
         .any(|(msg, prio)| msg.contains("STL 3D Mesh saved successfully") && prio == "polite"));
     let stl_bytes = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .expect("STL bytes recorded");
@@ -373,7 +381,8 @@ fn verify_solid_3d_tool_exports(meta_id: &str, tool: Box<dyn InteractiveTool>) {
         .iter()
         .any(|(msg, prio)| msg.contains("PLY 3D Model saved successfully") && prio == "polite"));
     let ply_bytes = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .expect("PLY bytes recorded");
@@ -382,7 +391,8 @@ fn verify_solid_3d_tool_exports(meta_id: &str, tool: Box<dyn InteractiveTool>) {
     run_deferred_export_frame(&mut fw, ExportFormat::Obj, false);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let obj_text = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .expect("OBJ text recorded");
@@ -450,7 +460,8 @@ fn verify_splat_mode_ply_and_assertive_stl_obj_warnings(tool: Box<dyn Interactiv
         .iter()
         .any(|(msg, prio)| msg.contains("PLY 3D Model saved successfully") && prio == "polite"));
     let splat_ply = gs_fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .expect("3DGS PLY bytes recorded");

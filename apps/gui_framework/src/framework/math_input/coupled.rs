@@ -3,10 +3,10 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{MathExpressionInputBar, ParameterSliderBank, MAX_SYNTHESIZED_PARAMS};
-use eframe::egui;
 use crate::math_commons::ast::{
     is_universal_constant, parse, CompiledExpr, Expr, MAX_COMPILED_INSTRUCTIONS,
 };
+use eframe::egui;
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 

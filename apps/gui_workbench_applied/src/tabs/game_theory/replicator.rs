@@ -4,13 +4,13 @@ use crate::app::bus::{
 };
 use crate::framework::math_input::{MathExpressionInputBar, ParameterSliderBank};
 use crate::framework::{CalloutManager, CalloutSpec, InteractiveTool};
+use crate::math_commons::ast::{CompiledExpr, Expr};
 use crate::presets::ReplicatorPresetConfig;
 use eframe::egui;
-use oxidizemath::engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
-use crate::math_commons::ast::{CompiledExpr, Expr};
 use oxidizemath::applied::game_theory::evolutionary::{
     GraphReplicatorFitness, GraphUpdateRule, ReplicatorDynamics,
 };
+use oxidizemath::engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use std::collections::BTreeMap;
 use symbolic::build_static_symbolic_grid;
 
@@ -321,11 +321,30 @@ impl InteractiveTool for ReplicatorDynamicsTool {
         });
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
 
-impl crate::framework::ToolCapabilitiesMut for ReplicatorDynamicsTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for ReplicatorDynamicsTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
 
 impl crate::framework::ToolPersistence for ReplicatorDynamicsTool {
     fn has_finite_parameters(&self) -> bool {

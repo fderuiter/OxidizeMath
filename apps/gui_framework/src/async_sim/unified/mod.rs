@@ -19,8 +19,8 @@ use crate::async_sim::{
 use crate::framework::{
     BrushStroke, CalloutManager, ChallengeEvaluation, SpatialBrushKit, MAX_SYNTHESIZED_PARAMS,
 };
-use eframe::egui;
 use crate::math_commons::ast::CompiledExpr;
+use eframe::egui;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 use std::ops::RangeInclusive;

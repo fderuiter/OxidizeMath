@@ -4,12 +4,15 @@
 //! `[dependencies]` and emitted Tier 1 `SolverCertificate` crate names so no Tier 3 domain
 //! crate can escape automated certification.
 
+#[cfg(any(not(target_arch = "wasm32"), test))]
 use crate::doc_audit::manifest_model::WorkspaceManifestModel;
+#[cfg(any(not(target_arch = "wasm32"), test))]
 use std::collections::BTreeSet;
 use std::path::Path;
 
 /// Audits that every Tier 3 domain crate (`WorkspaceManifestModel::domain_pkgs()`) is linked
 /// in `scientific_verification/Cargo.toml` and emits at least one Tier 1 solver certificate.
+#[cfg(any(not(target_arch = "wasm32"), test))]
 #[must_use]
 pub fn audit_domain_coverage(
     model: &WorkspaceManifestModel,
@@ -48,6 +51,7 @@ pub fn audit_domain_coverage(
 }
 
 /// Evaluates metadata-driven domain coverage in `workspace_root` using `certified_crates`.
+#[cfg(any(not(target_arch = "wasm32"), test))]
 #[must_use]
 pub fn collect_domain_coverage_violations(
     workspace_root: &Path,
@@ -72,11 +76,6 @@ fn live_certified_crate_names() -> Result<BTreeSet<String>, String> {
         .into_iter()
         .map(|c| c.crate_name.to_string())
         .collect())
-}
-
-#[cfg(target_arch = "wasm32")]
-fn live_certified_crate_names() -> Result<BTreeSet<String>, String> {
-    Ok(BTreeSet::new())
 }
 
 /// Runs the fail-closed domain coverage gate against `workspace_root` using live Tier 1 certificates.

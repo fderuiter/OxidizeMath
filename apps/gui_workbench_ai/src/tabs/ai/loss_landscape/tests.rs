@@ -1,11 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::arena::RacerKind;
 use super::data::{LossMetric, TargetDataMode};
 use super::presets::{PredictorMode, NONCONVEX_SINUSOIDAL_PRESET_JSON, STARTER_PRESET_JSON};
 use super::surfaces::{LandscapeSurface, SculptBump, SurfaceEvaluator, MAX_SCULPT_BUMPS};
 use super::{CanvasInteractionMode, LandscapeViewMode, LossLandscapeTool};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InputMode, InteractionContext};
 use eframe::egui;
 
@@ -287,11 +287,12 @@ fn test_zero_allocation_arena_stepping_under_verified_allocator() {
     super::surfaces::push_sculpt_bump(&mut tool.sculpt_bumps, SculptBump::new(-1.0, 1.0, 2.5, 0.5));
     tool.reset_arena();
 
-    let (_res, metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        for _ in 0..64 {
-            tool.step_simulation();
-        }
-    });
+    let (_res, metrics) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            for _ in 0..64 {
+                tool.step_simulation();
+            }
+        });
     assert_eq!(tool.arena.step_count, 64);
     assert_eq!(metrics.memory_loads, 0);
 }
@@ -371,11 +372,12 @@ fn test_custom_loss_landscape_mse_and_preset_roundtrip() {
     assert_eq!(tool.predictor_mode, PredictorMode::Custom);
     assert!(tool.evaluate_mse_at(1.5, 0.8).unwrap().is_finite());
 
-    let (_res, metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        for _ in 0..16 {
-            tool.step_simulation();
-        }
-    });
+    let (_res, metrics) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            for _ in 0..16 {
+                tool.step_simulation();
+            }
+        });
     assert_eq!(tool.arena.step_count, 16);
     assert_eq!(metrics.memory_loads, 0);
     assert!(tool.import_preset_json(STARTER_PRESET_JSON).is_ok());

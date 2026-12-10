@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -238,8 +238,10 @@ impl crate::async_sim::unified::UnifiedModel for CountingModel {
             sonification: crate::audio::SonificationFrame::silent(),
         }
     }
-    fn parameters(
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    fn parameters() -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         std::collections::HashMap::from([(
             "rate".to_string(),
             oxidizemath::scientific_metadata::theory::ParameterConstraint {
@@ -257,7 +259,6 @@ impl crate::async_sim::unified::UnifiedModel for CountingModel {
 #[test]
 fn test_unified_sim_tool_persists_step_model_across_gif_frames_and_clears_on_reset() {
     use crate::async_sim::unified::UnifiedSimTool;
-    
 
     COUNTING_INIT_CALLS.store(0, Ordering::SeqCst);
     let mut tool = UnifiedSimTool::<CountingModel>::new();

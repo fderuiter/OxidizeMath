@@ -2,7 +2,6 @@
 
 //! Unit, accessibility, URL hydration, and export tests for [`super::StochasticProcessesTab`].
 
-use crate::framework::InteractiveToolExt;
 use super::ctmc_queue_workbench::state::{ContinuousModelMode, PoissonVariant};
 use super::ctmc_queue_workbench::CtmcQueueWorkbenchTool;
 use super::dtmc_workbench::state::DtmcModelPreset;
@@ -11,6 +10,7 @@ use super::hmm_ou_workbench::state::CalibrationMode;
 use super::hmm_ou_workbench::HmmOuWorkbenchTool;
 use super::StochasticProcessesTab;
 use crate::app::MathExplorerApp;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
 use crate::tabs::ExplorerTab;
 use eframe::egui;

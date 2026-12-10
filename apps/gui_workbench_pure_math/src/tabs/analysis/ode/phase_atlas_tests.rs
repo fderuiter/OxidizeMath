@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::atlas::{OdeAtlasRegime, OdeRegimeCartographer};
 use super::phase::PlotViewMode;
 use super::systems::eval_ode_final_state;
@@ -10,6 +9,7 @@ use crate::async_sim::atlas::{
     ATLAS_STRIDES,
 };
 use crate::async_sim::SimulationRunner;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::starter_gallery::StarterPresetMetadata;
 use crate::url_state::{parse_share_location, MAX_DECODED_URL_STATE_BYTES};
@@ -481,8 +481,9 @@ fn test_ode_regime_cartographer_symplectic_methods_zero_alloc() {
             __ode
         };
         let cart = OdeRegimeCartographer::from_tool(&tool, ("k", "c"));
-        let (cell, _) =
-            oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| cart.evaluate_cell(1.5, 0.0));
+        let (cell, _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            cart.evaluate_cell(1.5, 0.0)
+        });
         assert!(cell.primary.is_finite());
         if method.is_symplectic() {
             assert_eq!(

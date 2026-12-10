@@ -3,11 +3,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{CalloutSpec, SimulationFramework};
+use crate::framework::InteractiveToolExt;
+use crate::math_commons::ast::{parse as parse_ast, CompiledExpr, MAX_EVAL_DEPTH};
 use crate::starter_gallery::{GoalChallengeMetadata, PresetStoryMetadata};
 use eframe::egui;
-use crate::math_commons::ast::{parse as parse_ast, CompiledExpr, MAX_EVAL_DEPTH};
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 

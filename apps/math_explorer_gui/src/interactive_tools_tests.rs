@@ -30,13 +30,23 @@ mod tests {
             {
                 check_one::<crate::tabs::financial_math::bet_size::BetSizeCalculatorTool>(ctx);
                 check_one::<crate::tabs::financial_math::bankroll_growth::BankrollGrowthTool>(ctx);
-                check_one::<crate::tabs::financial_math::correlated_risk::CorrelatedRiskScenarioTool>(ctx);
-                check_one::<crate::tabs::financial_math::monte_carlo_workbench::MonteCarloWorkbenchTool>(ctx);
-                check_one::<crate::tabs::financial_math::portfolio_workbench::PortfolioCopulaWorkbenchTool>(ctx);
+                check_one::<crate::tabs::financial_math::correlated_risk::CorrelatedRiskScenarioTool>(
+                    ctx,
+                );
+                check_one::<
+                    crate::tabs::financial_math::monte_carlo_workbench::MonteCarloWorkbenchTool,
+                >(ctx);
+                check_one::<
+                    crate::tabs::financial_math::portfolio_workbench::PortfolioCopulaWorkbenchTool,
+                >(ctx);
                 check_one::<crate::tabs::financial_math::tail_risk::TailRiskDrawdownTool>(ctx);
                 check_one::<crate::tabs::financial_math::markowitz::MarkowitzFrontierTool>(ctx);
-                check_one::<crate::tabs::financial_math::derivatives_surface::DerivativesRoughVolTool>(ctx);
-                check_one::<crate::tabs::financial_math::yield_microstructure::YieldMicrostructureTool>(ctx);
+                check_one::<
+                    crate::tabs::financial_math::derivatives_surface::DerivativesRoughVolTool,
+                >(ctx);
+                check_one::<
+                    crate::tabs::financial_math::yield_microstructure::YieldMicrostructureTool,
+                >(ctx);
             }
             check_one::<crate::tabs::graph_theory::network_metrics::NetworkMetricsTool>(ctx);
             check_one::<crate::tabs::geometry_topology::vietoris_rips::VietorisRipsTool>(ctx);
@@ -275,8 +285,9 @@ mod tests {
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_portal_registration");
         });
-        let registered =
-            oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(&active_name);
+        let registered = oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(
+            &active_name,
+        );
         assert_eq!(
             registered,
             Some(expected_citation),

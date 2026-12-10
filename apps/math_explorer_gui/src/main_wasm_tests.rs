@@ -323,7 +323,8 @@ fn step_wasm_lenia_gif_frames(
         assert_eq!(framework.active_gif_progress(), expected);
     }
     assert!(framework
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .is_some_and(|b| b.starts_with(b"GIF89a")));

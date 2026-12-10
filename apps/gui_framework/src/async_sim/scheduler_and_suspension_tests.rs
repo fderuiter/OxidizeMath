@@ -17,11 +17,11 @@ use crate::tabs::mri::{MriRunner, MriSharedParams};
 #[cfg(feature = "physics")]
 use crate::tabs::solid_state::ising::{IsingRunner, IsingSharedParams};
 #[cfg(feature = "physics")]
+use num_complex::Complex;
+#[cfg(feature = "physics")]
 use oxidizemath::engine_linalg::nalgebra::Vector3;
 #[cfg(feature = "physics")]
 use oxidizemath::physics::stat_mech::ising::SpinLattice;
-#[cfg(feature = "physics")]
-use num_complex::Complex;
 #[cfg(feature = "physics")]
 use std::collections::HashMap;
 #[cfg(feature = "physics")]

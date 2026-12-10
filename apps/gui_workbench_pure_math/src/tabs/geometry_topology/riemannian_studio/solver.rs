@@ -20,9 +20,7 @@ use oxidizemath::pure_math::differential_geometry::mean_curvature_flow::MeanCurv
 #[cfg(feature = "biology")]
 use oxidizemath::biology::diffusion::CotangentMeshDiffusion;
 #[cfg(feature = "biology")]
-use oxidizemath::biology::morphogenesis::{
-    GrayScottKinetics, SchnakenbergKinetics, TuringSystem,
-};
+use oxidizemath::biology::morphogenesis::{GrayScottKinetics, SchnakenbergKinetics, TuringSystem};
 #[cfg(feature = "biology")]
 use oxidizemath::biology::neuroscience::CorticalSheetRunner;
 

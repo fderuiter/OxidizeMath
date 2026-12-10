@@ -2,9 +2,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use eframe::egui;
 #[cfg(any(feature = "physics", feature = "pure_math"))]
 use crate::math_commons::ast::ShaderTarget;
+use eframe::egui;
 
 /// Standalone GPU fragment shader source format exported by [`super::InteractiveTool::export_shader_source`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

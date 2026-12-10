@@ -17,6 +17,7 @@ pub use state::{KellyEdgeBadge, ParrondoViewMode};
 
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};
+use crate::oxidize_core::rng::OxidizeRng;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -24,7 +25,6 @@ use oxidizemath::pure_math::statistics::markov::parrondo::{
     solve_parrondo_ratchet, ParrondoEnsemble, ParrondoGame, ParrondoParams, ParrondoPhasePoint,
     ParrondoReport, ParrondoSchedule, ALLOWED_MODULI, MAX_MODULUS,
 };
-use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 const DEFAULT_WALKERS: usize = 256;
@@ -330,10 +330,41 @@ impl InteractiveTool for ParrondoParadoxTool {
         self.render_controls_panel(ui);
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            atlas: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for ParrondoParadoxTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for ParrondoParadoxTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
 impl crate::framework::ToolPersistence for ParrondoParadoxTool {
     fn has_finite_parameters(&self) -> bool {
         [self.p_a_base, self.p_b0_base, self.p_b1_base, self.epsilon]

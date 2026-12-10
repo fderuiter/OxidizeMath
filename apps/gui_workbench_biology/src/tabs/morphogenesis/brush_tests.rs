@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::brush::{apply_mask_rle_to_kinetics, apply_morpho_cells_to_system, MorphoBrushMode};
 use super::minimap::{
     build_atlas_image, build_atlas_image_for_theme, classify_gray_scott, classify_schnakenberg,
@@ -12,10 +11,11 @@ use super::presets::{
 use super::*;
 use crate::app::ThemeMode;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{decode_u8_grid, encode_u8_grid, RasterBrushStroke};
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::presets::MorphogenesisKineticsMode;
 use crate::url_state::{encode_share_fragment, parse_share_location, URL_JSON_BOUNDS};
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;

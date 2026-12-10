@@ -1,11 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::black_hole_geodesic_tool::{BlackHoleGeodesicWorkbench, GeodesicWorkbenchMode};
 use super::galactic_orbits_tool::GalacticOrbitSimulator;
 use super::relativistic_jet_tool::RelativisticJetBeamingLab;
 use super::rotation_curve_tool::RotationCurveExplorer;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{FiniteStateGuard, InteractiveTool};
 use egui_plot::export::{color32_image_to_png, format_csv, ExportOptions};
 use egui_plot::export_primitives::{

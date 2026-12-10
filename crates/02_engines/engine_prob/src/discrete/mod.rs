@@ -6,9 +6,9 @@ pub mod categorical;
 pub mod poisson_nb;
 
 pub use bernoulli_binomial::{Bernoulli, Binomial, Geometric};
+pub use categorical::Categorical;
 #[cfg(feature = "alloc")]
 pub use categorical::CategoricalOwned;
-pub use categorical::Categorical;
 pub use poisson_nb::{NegativeBinomial, Poisson, Zip};
 
 /// Log binomial coefficient $\ln \binom{n}{k} = \ln\Gamma(n+1) - \ln\Gamma(k+1) - \ln\Gamma(n-k+1)$.

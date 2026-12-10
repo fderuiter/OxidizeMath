@@ -1,6 +1,5 @@
 //! `CustomImplicitAst` zero-allocation `48^3` / `20^3` drag-preview, singularity clamping, and URL tests.
 
-use crate::framework::InteractiveToolExt;
 use super::super::ast_field::{DEFAULT_CUSTOM_3D_EXPR, GYROID_3D_EXPR, ORBITAL_4F_XYZ_EXPR};
 use super::super::state::{
     FieldSourceMode, SliceAxis, VolumetricRenderMode, VolumetricStudioConfig,
@@ -8,6 +7,7 @@ use super::super::state::{
 use super::super::VolumetricFieldStudioTool;
 use super::assert_watertight_outward_solid_stl_ply_and_obj;
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_custom_implicit_ast_zero_alloc_48_cubed_and_20_cubed_drag_preview() {

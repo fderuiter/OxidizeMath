@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::TraceSeries;
 use crate::math_commons::registry::TOLERANCE_FAST;
 use oxidizemath::medicine::pharmacokinetics::{

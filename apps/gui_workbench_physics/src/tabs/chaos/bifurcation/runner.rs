@@ -7,12 +7,10 @@ use super::{
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner, StateSnapshot};
 use crate::framework::recovery::DiagnosticReport;
 use crate::framework::{MathExpressionInputBar, MAX_SYNTHESIZED_PARAMS};
+use crate::math_commons::ast::{parse, CompiledExpr};
 use eframe::egui;
 use egui_plot::PlotPoint;
-use crate::math_commons::ast::{parse, CompiledExpr};
-use oxidizemath::physics::chaos::logistic::{
-    self, LogisticMap, ATTRACTOR_POINTS, TRANSIENT_STEPS,
-};
+use oxidizemath::physics::chaos::logistic::{self, LogisticMap, ATTRACTOR_POINTS, TRANSIENT_STEPS};
 use oxidizemath::physics::chaos::metrics::logistic_lyapunov;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};

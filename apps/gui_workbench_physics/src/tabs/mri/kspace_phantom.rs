@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::kspace_types::{KSpaceMaskPreset, PhantomPreset};
-use eframe::egui::Color32;
 use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui::Color32;
 use oxidizemath::physics::mri::phantom::fill_shepp_logan_grid;
 use std::f64::consts::PI;
 

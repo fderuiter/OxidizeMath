@@ -1,5 +1,5 @@
-use crate::framework::InteractiveToolExt;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 
 fn screen_raw() -> RawInput {

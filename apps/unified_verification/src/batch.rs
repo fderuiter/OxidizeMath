@@ -111,50 +111,32 @@ pub(crate) fn run_batch_static_with_caches(
     let mut passed = true;
 
     println!("\n--- Static Gate 1: Cargo Profile Verification ---");
-    if !crate::profile::check_profiles_with_cache(&member_refs, false, manifest_cache) {
-        passed = false;
-    }
+    passed &= crate::profile::check_profiles_with_cache(&member_refs, false, manifest_cache);
 
     println!("\n--- Static Gate 2: Architectural Decision Records ---");
-    if !crate::records::verify_records(args) {
-        passed = false;
-    }
+    passed &= crate::records::verify_records(args);
 
     println!("\n--- Static Gate 3: File Length Constraints ---");
     let length_targets = crate::utils::default_file_length_targets(&members);
-    if !print_debt_items(crate::utils::check_file_lengths(&length_targets)) {
-        passed = false;
-    }
+    passed &= print_debt_items(crate::utils::check_file_lengths(&length_targets));
 
     println!("\n--- Static Gate 4: CI Workflow Linting ---");
-    if !crate::workflow_linter::lint_workflows() {
-        passed = false;
-    }
+    passed &= crate::workflow_linter::lint_workflows();
 
     println!("\n--- Static Gate 5: Crate Documentation Audit ---");
-    if !crate::doc_audit::run_doc_audit_for_members_with_cache(&members, &[], cache) {
-        passed = false;
-    }
+    passed &= crate::doc_audit::run_doc_audit_for_members_with_cache(&members, &[], cache);
 
     println!("\n--- Static Gate 6: Single-Pass AST Checks ---");
-    if !run_batch_ast_with_caches(&members, cache, manifest_cache) {
-        passed = false;
-    }
+    passed &= run_batch_ast_with_caches(&members, cache, manifest_cache);
 
     println!("\n--- Static Gate 7: Declarative Trust & Quality Floors ---");
-    if !crate::report::certificate::check_ast_floors_after_static_gates(&members, cache) {
-        passed = false;
-    }
+    passed &= crate::report::certificate::check_ast_floors_after_static_gates(&members, cache);
 
     println!("\n--- Static Gate 8: Workspace Tier DAG & Feature Isolation ---");
-    if !crate::dag_gate::check_dag_in_dir(Path::new(".")) {
-        passed = false;
-    }
+    passed &= crate::dag_gate::check_dag_in_dir(Path::new("."));
 
     println!("\n--- Static Gate 9: Tier 3 Domain Verification Coverage ---");
-    if !crate::domain_coverage::check_domain_coverage_in_dir(Path::new(".")) {
-        passed = false;
-    }
+    passed &= crate::domain_coverage::check_domain_coverage_in_dir(Path::new("."));
 
     passed
 }
@@ -185,7 +167,11 @@ fn git_cached_paths(extra_args: &[&str]) -> Vec<String> {
 fn resolve_staged_paths(repo_dir: &Path, rel_paths: &[String]) -> Vec<String> {
     rel_paths
         .iter()
-        .map(|p| crate::manifest_cache::resolve_workspace_path_from(repo_dir, p).to_string_lossy().into_owned())
+        .map(|p| {
+            crate::manifest_cache::resolve_workspace_path_from(repo_dir, p)
+                .to_string_lossy()
+                .into_owned()
+        })
         .collect()
 }
 
@@ -208,10 +194,24 @@ fn run_staged_policy_and_md_fences(
         let member_refs: Vec<&str> = touched_members.iter().map(String::as_str).collect();
         let resolved_existing = resolve_staged_paths(repo_dir, existing_staged);
         let policy_ok = if escalate {
-            let wl = crate::manifest_cache::resolve_workspace_path_from(repo_dir, crate::whitelist::WHITELIST_FILE_NAME);
-            crate::policy_audit::run_policy_audit_in_dir_with_whitelist_and_caches(repo_dir, &member_refs, &wl, cache, manifest_cache)
+            let wl = crate::manifest_cache::resolve_workspace_path_from(
+                repo_dir,
+                crate::whitelist::WHITELIST_FILE_NAME,
+            );
+            crate::policy_audit::run_policy_audit_in_dir_with_whitelist_and_caches(
+                repo_dir,
+                &member_refs,
+                &wl,
+                cache,
+                manifest_cache,
+            )
         } else {
-            crate::policy_audit::staged_member::run_staged_policy_audit_with_caches(&member_refs, &resolved_existing, cache, manifest_cache)
+            crate::policy_audit::staged_member::run_staged_policy_audit_with_caches(
+                &member_refs,
+                &resolved_existing,
+                cache,
+                manifest_cache,
+            )
         };
         passed &= policy_ok;
     }
@@ -219,7 +219,11 @@ fn run_staged_policy_and_md_fences(
     if !escalate {
         let staged_md = resolve_staged_paths(
             repo_dir,
-            &existing_staged.iter().filter(|p| p.ends_with(".md")).cloned().collect::<Vec<_>>(),
+            &existing_staged
+                .iter()
+                .filter(|p| p.ends_with(".md"))
+                .cloned()
+                .collect::<Vec<_>>(),
         );
         if !staged_md.is_empty() && !crate::policy_audit::audit_staged_markdown_fences(&staged_md) {
             passed = false;
@@ -228,78 +232,81 @@ fn run_staged_policy_and_md_fences(
     passed
 }
 
-fn run_staged_ast_and_policy_gates(
-    repo_dir: &Path,
-    all_staged: &[String],
-    existing_staged: &[String],
-    workspace_members: &[String],
+struct StagedGateInput<'a> {
+    repo_dir: &'a Path,
+    all_staged: &'a [String],
+    existing_staged: &'a [String],
+    workspace_members: &'a [String],
     escalate: bool,
     traceability_scoped: bool,
+}
+
+fn run_staged_ast_and_policy_gates(
+    input: &StagedGateInput<'_>,
     cache: &mut AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
     let mut passed = true;
 
-    if !workspace_members.is_empty() {
-        let resolved_existing = resolve_staged_paths(repo_dir, existing_staged);
-        let clones_ok = if escalate {
+    if !input.workspace_members.is_empty() {
+        let resolved_existing = resolve_staged_paths(input.repo_dir, input.existing_staged);
+        let clones_ok = if input.escalate {
             crate::ast_visitor::run_clone_detector_with_cache(cache)
         } else {
             crate::ast_visitor::run_clone_detector_for_files_with_cache(&resolved_existing, cache)
         };
-        if !clones_ok {
-            passed = false;
-        }
-        let trace_paths: Vec<String> = if traceability_scoped {
-            all_staged
+        passed &= clones_ok;
+        let trace_paths: Vec<String> = if input.traceability_scoped {
+            input
+                .all_staged
                 .iter()
                 .filter(|p| p.as_str() != whitelist_diff::TRACEABILITY_FILE_NAME)
                 .cloned()
                 .collect()
         } else {
-            all_staged.to_vec()
+            input.all_staged.to_vec()
         };
         let trace_ok =
-            if crate::staged_traceability::requires_full_traceability(&trace_paths, escalate) {
+            if crate::staged_traceability::requires_full_traceability(&trace_paths, input.escalate)
+            {
                 run_traceability_with_cache(false, cache)
             } else {
                 crate::staged_traceability::run_staged_traceability_in_dir_with_cache(
-                    repo_dir,
-                    existing_staged,
-                    workspace_members,
+                    input.repo_dir,
+                    input.existing_staged,
+                    input.workspace_members,
                     cache,
                 )
             };
-        if !trace_ok {
-            passed = false;
-        }
+        passed &= trace_ok;
     }
 
-    let resolved_entropy = resolve_staged_paths(repo_dir, existing_staged);
-    let entropy_targets: &[String] = if escalate { &[] } else { &resolved_entropy };
-    if ((escalate && !workspace_members.is_empty()) || !existing_staged.is_empty())
+    let resolved_entropy = resolve_staged_paths(input.repo_dir, input.existing_staged);
+    let entropy_targets: &[String] = if input.escalate {
+        &[]
+    } else {
+        &resolved_entropy
+    };
+    if ((input.escalate && !input.workspace_members.is_empty())
+        || !input.existing_staged.is_empty())
         && !print_debt_items(crate::entropy_guard::check_entropy_in_dir_with_cache(
-            repo_dir,
+            input.repo_dir,
             entropy_targets,
             cache,
         ))
     {
         passed = false;
     }
-
-    if !run_staged_policy_and_md_fences(
-        repo_dir,
-        all_staged,
-        existing_staged,
-        workspace_members,
-        escalate,
-        cache,
-        manifest_cache,
-    ) {
-        passed = false;
-    }
-
     passed
+        && run_staged_policy_and_md_fences(
+            input.repo_dir,
+            input.all_staged,
+            input.existing_staged,
+            input.workspace_members,
+            input.escalate,
+            cache,
+            manifest_cache,
+        )
 }
 
 fn run_staged_profile_and_length_gates(
@@ -430,16 +437,15 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
         };
         passed &= doc_ok;
     }
-    if !run_staged_ast_and_policy_gates(
+    let gate_input = StagedGateInput {
         repo_dir,
         all_staged,
         existing_staged,
         workspace_members,
-        scope.escalate,
-        scope.traceability_scoped,
-        cache,
-        &mut mcache,
-    ) {
+        escalate: scope.escalate,
+        traceability_scoped: scope.traceability_scoped,
+    };
+    if !run_staged_ast_and_policy_gates(&gate_input, cache, &mut mcache) {
         passed = false;
     }
     if !check_staged_trust_and_floors(
@@ -464,13 +470,7 @@ pub(crate) fn run_batch_staged_for_paths(
     cache: &mut AstCache,
 ) -> bool {
     let root = crate::manifest_cache::workspace_root_dir();
-    run_batch_staged_for_paths_in_dir(
-        &root,
-        all_staged,
-        existing_staged,
-        workspace_members,
-        cache,
-    )
+    run_batch_staged_for_paths_in_dir(&root, all_staged, existing_staged, workspace_members, cache)
 }
 
 pub fn run_batch_staged() -> bool {

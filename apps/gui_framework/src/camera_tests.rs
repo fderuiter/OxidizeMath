@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use egui_plot::{Line, PlotPoints};
 
 fn screen_input(events: Vec<egui::Event>) -> egui::RawInput {

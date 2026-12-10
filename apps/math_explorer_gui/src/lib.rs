@@ -4,12 +4,6 @@
 //! Thin application shell for Math Explorer collecting domain tabs registered via [`inventory`]
 //! across the six `gui_workbench_*` crates atop [`gui_framework`].
 
-pub use gui_framework::{
-    accessibility, async_sim, audio, camera, csv_reader, framework, handoffs, macros,
-    math_commons, oxidize_core, plot3d_viewport, presets, reflective_ui, sensitivity,
-    starter_gallery, tab_metadata, telemetry, url_state, web_io, web_shell_contract,
-    ModalFrameContext, ModalLifecycle,
-};
 #[cfg(all(
     feature = "ai",
     feature = "biology",
@@ -17,6 +11,12 @@ pub use gui_framework::{
     feature = "physics"
 ))]
 pub use gui_framework::volumetric_scene;
+pub use gui_framework::{
+    accessibility, async_sim, audio, camera, csv_reader, framework, handoffs, macros, math_commons,
+    oxidize_core, plot3d_viewport, presets, reflective_ui, sensitivity, starter_gallery,
+    tab_metadata, telemetry, url_state, web_io, web_shell_contract, ModalFrameContext,
+    ModalLifecycle,
+};
 pub use oxidizemath::{
     self, diagnostics, engine_diffeq, engine_linalg, engine_opt, engine_pde, engine_spectral,
     engine_symbolic, scientific_metadata, verified_engine,
@@ -26,12 +26,12 @@ pub mod app;
 pub mod command_palette;
 pub mod tabs;
 pub mod wasm_startup;
-pub(crate) use wasm_startup::{
-    is_safe_mode_quarantine_active, notify_first_interactive_frame_rendered,
-};
 #[cfg(target_arch = "wasm32")]
 pub(crate) use wasm_startup::{
     bind_fallback_reload_listener, handle_webgl_failure, is_error_boundary_active,
+};
+pub(crate) use wasm_startup::{
+    is_safe_mode_quarantine_active, notify_first_interactive_frame_rendered,
 };
 #[cfg(target_arch = "wasm32")]
 pub mod web_runner;
@@ -90,7 +90,7 @@ mod plot_chrome_tests;
 #[cfg(test)]
 mod walkthrough_tool_tests;
 
-#[cfg(test)]
-pub(crate) use gui_framework::{test_alloc, test_isolation};
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) use gui_framework::test_rasterizer;
+#[cfg(test)]
+pub(crate) use gui_framework::{test_alloc, test_isolation};

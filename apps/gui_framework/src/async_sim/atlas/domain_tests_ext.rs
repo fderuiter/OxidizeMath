@@ -1,7 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "biology")]
 
-use crate::framework::InteractiveToolExt;
 use super::wcag_contrast_on_black;
 #[cfg(any(feature = "applied", feature = "biology", feature = "physics"))]
 use crate::async_sim::atlas::AtlasTeleportEvent;
@@ -13,6 +12,7 @@ use crate::async_sim::atlas::RegimeCartographer;
     feature = "pure_math"
 ))]
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 #[cfg(feature = "biology")]
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 #[cfg(any(
@@ -308,10 +308,11 @@ fn test_parrondo_9_state_stack_solver_parity_zero_alloc_and_wedge_teleport() {
             let sched = ParrondoSchedule::parse(sched_txt).expect("valid schedule");
             let params = ParrondoParams::new(m, 0.5, 0.1, 0.75, 0.005).expect("valid params");
             let exact = solve_parrondo_ratchet(&params, &sched).expect("exact solver");
-            let (stack, _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-                solve_parrondo_ratchet_stack(m, 0.5, 0.1, 0.75, 0.005, sched.steps())
-                    .expect("stack solver")
-            });
+            let (stack, _) =
+                oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+                    solve_parrondo_ratchet_stack(m, 0.5, 0.1, 0.75, 0.005, sched.steps())
+                        .expect("stack solver")
+                });
             assert!((stack.gain_a - exact.gain_a).abs() < 1e-9);
             assert!((stack.gain_b - exact.gain_b).abs() < 1e-9);
             assert!((stack.gain_mix - exact.gain_mix).abs() < 1e-9);

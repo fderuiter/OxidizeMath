@@ -1,8 +1,8 @@
 //! Audit and end-to-end deferred dispatch tests for [`ExportFormat::WgslCompute`].
 
 use super::super::*;
-use eframe::egui;
 use crate::math_commons::ast::MAX_GLSL_OUTPUT_BYTES;
+use eframe::egui;
 
 pub(super) fn verify_compute_shader_capability(
     meta_id: &str,
@@ -81,7 +81,8 @@ fn test_deferred_wgsl_compute_file_and_clipboard_exports_across_five_domain_tool
             Some(expected_filename)
         );
         let file_wgsl = fw
-            .export.queue
+            .export
+            .queue
             .last_exported_content
             .as_deref()
             .expect("compute wgsl content recorded");
@@ -93,7 +94,8 @@ fn test_deferred_wgsl_compute_file_and_clipboard_exports_across_five_domain_tool
         });
         assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let clip_wgsl = fw
-            .export.queue
+            .export
+            .queue
             .last_clipboard_content
             .as_deref()
             .expect("clipboard compute wgsl recorded");

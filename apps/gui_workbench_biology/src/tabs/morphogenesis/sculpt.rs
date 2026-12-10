@@ -7,9 +7,9 @@ use crate::framework::{
     decode_rle_mask, encode_rle_mask, rasterize_disk_stroke, BrushInteractionMode, BrushMode,
     BrushStroke, SpatialBrushKit,
 };
-use eframe::egui::{self, Color32, ColorImage};
 use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui::{self, Color32, ColorImage};
 use oxidizemath::biology::diffusion::{CellMask2D, MaskedFiniteDifference2D, ReactionCellRole};
 use oxidizemath::biology::morphogenesis::{ReactionKinetics, TuringSystem};
 

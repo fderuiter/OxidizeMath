@@ -253,7 +253,12 @@ impl InteractiveTool for TurbulenceTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            atlas: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -261,9 +266,15 @@ impl InteractiveTool for TurbulenceTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for TurbulenceTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for TurbulenceTool {
@@ -403,7 +414,10 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for TurbulenceT
 
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         use oxidizemath::scientific_metadata::theory::ParameterConstraint;
         let c = |min, max, step| ParameterConstraint { min, max, step };
         std::collections::HashMap::from([

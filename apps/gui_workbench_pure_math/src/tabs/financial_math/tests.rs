@@ -2,12 +2,12 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-#[cfg(feature = "analytics")]
-use crate::framework::InteractiveToolExt;
 use super::market_devig::MarketDeviggingTool;
 #[cfg(feature = "analytics")]
 use super::market_execution::{ExecutionCalculatorMode, MarketExecutionTool};
 use super::FinancialMathTab;
+#[cfg(feature = "analytics")]
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, InteractiveTool, SimulationFramework};
 use crate::tabs::ExplorerTab;
 use eframe::egui;
@@ -111,7 +111,8 @@ fn test_financial_math_workbenches_deferred_csv_json_png_svg_exports() {
 
         run_export_frame(&mut fw, ExportFormat::Png);
         let png = fw
-            .export.queue
+            .export
+            .queue
             .last_exported_bytes
             .as_deref()
             .expect("PNG exported");
@@ -130,7 +131,8 @@ fn test_financial_math_workbenches_deferred_csv_json_png_svg_exports() {
 
         run_export_frame(&mut fw, ExportFormat::Svg);
         assert!(fw
-            .export.queue
+            .export
+            .queue
             .last_exported_content
             .as_deref()
             .is_some_and(|s| s.contains("<svg")));
@@ -145,7 +147,8 @@ fn test_market_devigger_renders_1x2_and_6way_simplex_guard_with_exports() {
 
     run_export_frame(&mut framework, ExportFormat::Csv);
     let csv = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .clone()
         .expect("CSV exported");
@@ -154,7 +157,8 @@ fn test_market_devigger_renders_1x2_and_6way_simplex_guard_with_exports() {
 
     run_export_frame(&mut framework, ExportFormat::Png);
     let png = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .clone()
         .expect("PNG exported");
@@ -173,7 +177,8 @@ fn test_market_devigger_renders_1x2_and_6way_simplex_guard_with_exports() {
     framework.active_tool = Some(Box::new(six_way));
     run_export_frame(&mut framework, ExportFormat::Svg);
     let svg = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .clone()
         .expect("SVG exported");
@@ -206,7 +211,8 @@ fn test_market_execution_renders_all_four_modes_and_exports_figures() {
         framework.active_tool = Some(Box::new(tool));
         run_export_frame(&mut framework, ExportFormat::Png);
         let png = framework
-            .export.queue
+            .export
+            .queue
             .last_exported_bytes
             .clone()
             .expect("execution PNG exported");

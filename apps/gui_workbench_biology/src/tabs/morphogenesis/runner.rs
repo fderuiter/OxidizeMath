@@ -19,10 +19,10 @@ use crate::async_sim::{
     TimeTravelCheckpoint,
 };
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
+use crate::oxidize_core::rng::OxidizeRng;
 use crate::presets::MorphogenesisKineticsMode;
 use oxidizemath::biology::diffusion::MaskedFiniteDifference2D;
 use oxidizemath::biology::morphogenesis::{FusedEulerSolver, TuringSystem};
-use crate::oxidize_core::rng::OxidizeRng;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 

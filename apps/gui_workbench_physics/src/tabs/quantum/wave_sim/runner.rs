@@ -8,11 +8,11 @@ use super::presets::{
     GRID_X_MAX, GRID_X_MIN, SIGMA_MAX, SIGMA_MIN,
 };
 use crate::framework::recovery::DiagnosticReport;
-use oxidizemath::engine_linalg::nalgebra::DVector;
 use crate::math_commons::ast::Expr;
+use num_complex::Complex;
+use oxidizemath::engine_linalg::nalgebra::DVector;
 use oxidizemath::physics::quantum::{gaussian_wavepacket_into, CrankNicolson1D, QuantumState};
 use oxidizemath::registry::MAX_GRID_SIZE;
-use num_complex::Complex;
 use std::sync::{Arc, RwLock};
 
 /// Number of unitary Crank-Nicolson substeps executed per `WaveRunner` step.

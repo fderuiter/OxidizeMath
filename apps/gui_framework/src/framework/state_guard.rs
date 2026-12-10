@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::recovery::*;
 use super::SimulationFramework;
+use crate::framework::InteractiveToolExt;
 
 #[path = "state_guard/rollback.rs"]
 pub(super) mod rollback;
@@ -127,7 +127,8 @@ impl SimulationFramework {
         let (name, rev) = (tool.name(), tool.state_revision());
         let reuse_cached_state = rev > 0
             && self
-                .url_sync.rev_cache
+                .url_sync
+                .rev_cache
                 .last_snapshot_rev
                 .is_some_and(|(n, r)| n == name && r == rev)
             && self.recovery.last_valid_snapshot.is_some();

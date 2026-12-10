@@ -38,11 +38,6 @@ mod export_modal_host;
 mod export_persistence;
 mod export_preset_ui;
 mod export_queue;
-#[cfg(test)]
-mod mock_tool_tests;
-mod substates;
-#[cfg(test)]
-mod workbench_contract_tests;
 pub mod export_shader;
 #[cfg(all(
     test,
@@ -71,6 +66,8 @@ pub mod maturity_badge;
     feature = "pure_math"
 ))]
 mod metadata_label_tests;
+#[cfg(test)]
+mod mock_tool_tests;
 mod overlay_sync;
 mod pane_scope;
 pub mod panel_splitter;
@@ -125,11 +122,14 @@ mod state_bounds_tests;
 pub mod state_guard;
 pub mod state_hash;
 pub mod story_hud;
+mod substates;
 pub mod theory_links;
 mod theory_portal;
 pub mod trace_overlay;
 mod ui;
 mod url_share;
+#[cfg(test)]
+mod workbench_contract_tests;
 
 pub use bottom_panel::PaneBottomPanel;
 pub use brush_codec::*;

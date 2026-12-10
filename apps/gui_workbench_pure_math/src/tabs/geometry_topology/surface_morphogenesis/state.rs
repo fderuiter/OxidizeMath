@@ -3,13 +3,13 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{
     MorphogenesisKineticsKind, SurfaceMorphogenesisTool, SurfaceOverlayMode,
     MAX_SURFACE_MORPHO_RES, MIN_SURFACE_MORPHO_RES,
 };
 use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::Camera3D;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::geometry_topology::custom_surface::SurfaceType;
 use crate::tabs::geometry_topology::export_utils::{
     DEFAULT_WALL_THICKNESS, MAX_WALL_THICKNESS, MIN_WALL_THICKNESS,

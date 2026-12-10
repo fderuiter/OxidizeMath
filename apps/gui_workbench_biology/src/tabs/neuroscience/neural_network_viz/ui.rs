@@ -232,12 +232,13 @@ mod tests {
     fn test_neural_network_viz_zero_alloc_1000_steps_under_verified_allocator() {
         let mut tool = NeuralNetworkVizTool::default();
         {
-            let (v0, _metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-                for _ in 0..1_000 {
-                    tool.step();
-                }
-                tool.neurons[0].v()
-            });
+            let (v0, _metrics) =
+                oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+                    for _ in 0..1_000 {
+                        tool.step();
+                    }
+                    tool.neurons[0].v()
+                });
             assert!(v0.is_finite());
         }
 
@@ -256,12 +257,13 @@ mod tests {
             Some("Clamped 40 -> 32 neurons")
         );
 
-        let (v0_clamped, _metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-            for _ in 0..1_000 {
-                tool.step();
-            }
-            tool.neurons[0].v()
-        });
+        let (v0_clamped, _metrics) =
+            oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+                for _ in 0..1_000 {
+                    tool.step();
+                }
+                tool.neurons[0].v()
+            });
         assert!(v0_clamped.is_finite());
     }
 }

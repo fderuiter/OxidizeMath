@@ -12,8 +12,8 @@ mod scene;
 #[path = "cortical_morphometry/ui.rs"]
 mod ui;
 
-use crate::framework::InteractiveToolExt;
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
 use eframe::egui;
 use std::collections::HashMap;
@@ -302,7 +302,14 @@ impl InteractiveTool for CorticalMorphometryTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -310,11 +317,21 @@ impl InteractiveTool for CorticalMorphometryTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for CorticalMorphometryTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for CorticalMorphometryTool {
@@ -429,7 +446,9 @@ impl crate::framework::ToolExporter for CorticalMorphometryTool {
         ExportCapabilities::plot().with_3d_solid()
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
+    fn export_colored_mesh_3d(
+        &self,
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
         Some(self.build_colored_mesh_3d())
     }
 

@@ -374,17 +374,19 @@ impl HostWebGpuStub {
             self.retired_from_ready = true;
             self.pending_retirement_announcement =
                 Some(format!("{reason}. Clamped to 48 cubed CPU fallback."));
-            oxidizemath::diagnostics::global_bus().emit(oxidizemath::diagnostics::DiagnosticEvent {
-                severity: oxidizemath::diagnostics::Severity::Warning,
-                message: format!(
-                    "WebGPU compute session retired ({reason}); clamped to 48³ CPU fallback."
-                ),
-                metadata: std::collections::HashMap::from([(
-                    "source".to_string(),
-                    "WasmWebGpuDispatcher".to_string(),
-                )]),
-                thread_name: None,
-            });
+            oxidizemath::diagnostics::global_bus().emit(
+                oxidizemath::diagnostics::DiagnosticEvent {
+                    severity: oxidizemath::diagnostics::Severity::Warning,
+                    message: format!(
+                        "WebGPU compute session retired ({reason}); clamped to 48³ CPU fallback."
+                    ),
+                    metadata: std::collections::HashMap::from([(
+                        "source".to_string(),
+                        "WasmWebGpuDispatcher".to_string(),
+                    )]),
+                    thread_name: None,
+                },
+            );
         }
     }
 

@@ -102,7 +102,10 @@ impl fmt::Display for ProbError {
                 write!(f, "numerical instability in engine_prob: {reason}")
             }
             Self::ConvergenceFailure { max_iters } => {
-                write!(f, "iterative solver did not converge in {max_iters} iterations")
+                write!(
+                    f,
+                    "iterative solver did not converge in {max_iters} iterations"
+                )
             }
         }
     }

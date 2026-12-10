@@ -444,7 +444,10 @@ pub fn run_wasm_app() {
             canvas_el.and_then(|el| el.dyn_into::<web_sys::HtmlCanvasElement>().ok())
         else {
             eprintln!("Canvas element with id 'the_canvas_id' not found or invalid.");
-            handle_webgl_failure(Some(doc), "Canvas element 'the_canvas_id' not found in DOM.");
+            handle_webgl_failure(
+                Some(doc),
+                "Canvas element 'the_canvas_id' not found in DOM.",
+            );
             return;
         };
 

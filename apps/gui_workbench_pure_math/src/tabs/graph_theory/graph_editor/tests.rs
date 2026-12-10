@@ -1,5 +1,5 @@
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_undo_redo_add_node() {

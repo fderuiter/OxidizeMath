@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::tabs::morphogenesis::{MorphogenesisTab, MorphogenesisTool};
 use crate::tabs::ExplorerTab;

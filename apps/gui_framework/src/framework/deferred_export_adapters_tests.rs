@@ -44,7 +44,8 @@ fn verify_visual_tool_figure_exports(id: &str, fw: &mut SimulationFramework, png
     run_export_frame(fw, ExportFormat::Png);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let png = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .clone()
         .unwrap_or_else(|| panic!("Missing PNG for {id}"));
@@ -65,7 +66,8 @@ fn verify_visual_tool_figure_exports(id: &str, fw: &mut SimulationFramework, png
     run_export_frame(fw, ExportFormat::Svg);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let svg = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing SVG for {id}"));
@@ -74,7 +76,8 @@ fn verify_visual_tool_figure_exports(id: &str, fw: &mut SimulationFramework, png
     run_export_frame(fw, ExportFormat::Gif);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let gif = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .unwrap_or_else(|| panic!("Missing GIF for {id}"));
@@ -90,7 +93,8 @@ fn verify_visual_tool_dataset_exports(
     run_export_frame(fw, ExportFormat::Csv);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let csv = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .clone()
         .unwrap_or_else(|| panic!("Missing CSV for {id}"));
@@ -119,7 +123,8 @@ fn verify_visual_tool_dataset_exports(
     run_export_frame(fw, ExportFormat::Json);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     let json = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing JSON for {id}"));
@@ -187,7 +192,8 @@ fn test_visual_non_figure_tools_png_svg_gif_csv_clipboard_json_and_ply() {
             run_export_frame(&mut fw, ExportFormat::Ply);
             assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
             let ply = fw
-                .export.queue
+                .export
+                .queue
                 .last_exported_bytes
                 .as_deref()
                 .expect("Gaussian Splatting PLY bytes");
@@ -215,7 +221,8 @@ fn test_all_eight_raster_tools_bounded_matrix_csv_clipboard_and_json() {
         run_export_frame(&mut fw, ExportFormat::Csv);
         assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let csv = fw
-            .export.queue
+            .export
+            .queue
             .last_exported_content
             .clone()
             .unwrap_or_else(|| panic!("Missing CSV for {id}"));
@@ -233,7 +240,8 @@ fn test_all_eight_raster_tools_bounded_matrix_csv_clipboard_and_json() {
         run_export_frame(&mut fw, ExportFormat::Json);
         assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let json = fw
-            .export.queue
+            .export
+            .queue
             .last_exported_content
             .as_deref()
             .expect("raster JSON");
@@ -248,7 +256,8 @@ fn test_all_eight_raster_tools_bounded_matrix_csv_clipboard_and_json() {
     forked_fw.active_tool = Some(Box::new(morpho));
     run_export_frame(&mut forked_fw, ExportFormat::Csv);
     let forked_csv = forked_fw
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .expect("forked Morphogenesis CSV");
@@ -273,7 +282,8 @@ fn test_analytical_calculators_dataset_only_starter_and_invalid_input_guards() {
         run_export_frame(&mut fw, ExportFormat::Csv);
         assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let csv = fw
-            .export.queue
+            .export
+            .queue
             .last_exported_content
             .clone()
             .expect("calculator CSV");
@@ -287,7 +297,8 @@ fn test_analytical_calculators_dataset_only_starter_and_invalid_input_guards() {
         run_export_frame(&mut fw, ExportFormat::Json);
         assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
         let json = fw
-            .export.queue
+            .export
+            .queue
             .last_exported_content
             .as_deref()
             .expect("calculator JSON");

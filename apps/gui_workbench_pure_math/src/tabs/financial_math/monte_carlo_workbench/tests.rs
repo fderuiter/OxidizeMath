@@ -2,11 +2,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{
     BootstrapStatKind, MonteCarloWorkbenchTool, WorkbenchBenchmark, WorkbenchViewMode, MAX_SAMPLES,
 };
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_workbench_defaults_qmc_beat_iid_and_ess_readout() {

@@ -157,7 +157,8 @@ pub fn landmarks_from_scalar_field(
     for row in 0..field.height {
         let ny = (row as f64 / (field.height.saturating_sub(1).max(1)) as f64) * 16.0 - 8.0;
         for col in 0..field.width {
-            let idx = crate::math_commons::math_kernel::types::flatten_2d_index(col, row, field.width);
+            let idx =
+                crate::math_commons::math_kernel::types::flatten_2d_index(col, row, field.width);
             let val = field.values[idx];
             if !val.is_finite() {
                 continue;

@@ -1,13 +1,13 @@
 //! Reaction kinetics adapters, shared worker parameter state, and deterministic noise helpers
 //! for [`super::MorphogenesisTool`] and [`super::runner::MorphogenesisKineticsRunner`].
 
+use crate::oxidize_core::rng::{sample_closed_open, OxidizeRng};
 use crate::presets::MorphogenesisKineticsMode;
 use oxidizemath::biology::diffusion::SpatialDiffusion;
 use oxidizemath::biology::morphogenesis::{
     GrayScottKinetics, ReactionKinetics, SchnakenbergKinetics, SpatialSchnakenbergKinetics,
     TuringSystem,
 };
-use crate::oxidize_core::rng::{sample_closed_open, OxidizeRng};
 
 #[oxidizemath::verified_engine::verified]
 pub(crate) fn apply_uniform_noise<K: ReactionKinetics<2>, D: SpatialDiffusion<2>>(

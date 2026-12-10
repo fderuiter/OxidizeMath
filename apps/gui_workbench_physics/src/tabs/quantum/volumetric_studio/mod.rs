@@ -20,12 +20,12 @@ pub mod webgpu_runner;
 
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolMetadata, ToolStateBounds};
+use crate::oxidize_core::mesh::{ColoredMesh, Mesh};
 use crate::web_io::PlatformInstant;
 use ast_field::CustomAstFieldController;
 use eframe::egui;
 use engine::VolumetricEngine;
 use implicit::ImplicitFormulaUi;
-use crate::oxidize_core::mesh::{ColoredMesh, Mesh};
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 use state::{FieldSourceMode, VolumetricRenderMode, VolumetricStudioConfig};
 use std::hash::{Hash, Hasher};
@@ -245,10 +245,37 @@ impl InteractiveTool for VolumetricFieldStudioTool {
         }
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for VolumetricFieldStudioTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for VolumetricFieldStudioTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
 impl crate::framework::ToolPersistence for VolumetricFieldStudioTool {
     fn state_bounds(&self) -> ToolStateBounds {
         ToolStateBounds::DEFAULT

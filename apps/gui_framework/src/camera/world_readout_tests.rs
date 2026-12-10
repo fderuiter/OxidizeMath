@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, InteractiveTool, SimulationFramework};
 use crate::tabs::{
     ai::gaussian_splatting::GaussianSplattingTool,
@@ -233,7 +233,8 @@ fn test_framework_export_queue_csv_json_and_url_roundtrip_preserve_3d_state() {
         fw.show(sub_ctx, "fw_3d_csv");
     });
     let csv = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .clone()
         .expect("3D CSV content");
@@ -245,7 +246,8 @@ fn test_framework_export_queue_csv_json_and_url_roundtrip_preserve_3d_state() {
         fw.show(sub_ctx, "fw_3d_json");
     });
     let json = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .clone()
         .expect("3D JSON content");

@@ -2,12 +2,12 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{MriKSpaceScannerTool, KSPACE_CENTER, KSPACE_DIM, KSPACE_LEN};
 use crate::accessibility::init_accessibility_bridge;
 use crate::framework::InteractiveTool;
-use eframe::egui;
+use crate::framework::InteractiveToolExt;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 fn wasm_input() -> egui::RawInput {

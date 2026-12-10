@@ -1,14 +1,19 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #![doc = include_str!("../README.md")]
 
+#[cfg(all(
+    feature = "ai",
+    feature = "biology",
+    feature = "cs",
+    feature = "physics"
+))]
+pub use gui_framework::volumetric_scene;
 pub use gui_framework::{
-    accessibility, app, async_sim, audio, camera, command_palette, csv_reader, framework,
-    handoffs, macros, math_commons, oxidize_core, plot3d_viewport, presets, reflective_ui,
-    sensitivity, starter_gallery, tab_metadata, telemetry, url_state, web_io, web_shell_contract,
+    accessibility, app, async_sim, audio, camera, command_palette, csv_reader, framework, handoffs,
+    macros, math_commons, oxidize_core, plot3d_viewport, presets, reflective_ui, sensitivity,
+    starter_gallery, tab_metadata, telemetry, url_state, web_io, web_shell_contract,
     ModalFrameContext, ModalLifecycle,
 };
-#[cfg(all(feature = "ai", feature = "biology", feature = "cs", feature = "physics"))]
-pub use gui_framework::volumetric_scene;
 pub use gui_framework::{atlas_legend, theory_descriptions};
 pub use oxidizemath::{
     self, diagnostics, engine_diffeq, engine_linalg, engine_opt, engine_pde, engine_spectral,

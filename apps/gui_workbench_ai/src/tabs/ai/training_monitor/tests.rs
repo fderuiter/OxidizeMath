@@ -1,10 +1,10 @@
-use crate::framework::InteractiveToolExt;
 use super::canvas::{
     boundary_colors_for_theme, lerp_class_bg, BOUNDARY_X_MAX, BOUNDARY_X_MIN, BOUNDARY_Y_MAX,
     BOUNDARY_Y_MIN,
 };
 use super::*;
 use crate::app::{SemanticPalette, ThemeMode};
+use crate::framework::InteractiveToolExt;
 use eframe::egui::Color32;
 
 fn relative_luminance(c: Color32) -> f64 {

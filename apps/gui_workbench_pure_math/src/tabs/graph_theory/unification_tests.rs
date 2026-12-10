@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{
     algorithm_visualizer::{Algorithm, AlgorithmVisualizerTool},
     graph_editor::GraphEditorTool,
@@ -10,6 +9,7 @@ use super::{
     GraphTheoryTab, TopologyHandoffTarget,
 };
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::ExplorerTab;
 use crate::url_state::{MAX_URL_FRAGMENT_BYTES, URL_JSON_BOUNDS};
 use eframe::egui;

@@ -309,9 +309,15 @@ impl WinRatioWorkbenchTool {
 }
 
 impl InteractiveTool for WinRatioWorkbenchTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable { self }
-    fn name(&self) -> &'static str { "Win Ratio Workbench" }
-    fn domain(&self) -> &'static str { "clinical_trials" }
+    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
+    fn name(&self) -> &'static str {
+        "Win Ratio Workbench"
+    }
+    fn domain(&self) -> &'static str {
+        "clinical_trials"
+    }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_side_panel");
@@ -321,12 +327,29 @@ impl InteractiveTool for WinRatioWorkbenchTool {
         egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_plot(ui));
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for WinRatioWorkbenchTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for WinRatioWorkbenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+}
 impl crate::framework::ToolPersistence for WinRatioWorkbenchTool {
-    fn has_finite_parameters(&self) -> bool { self.weibull_cfg.is_valid() && self.tier_specs.iter().all(TierSpec::is_valid) }
+    fn has_finite_parameters(&self) -> bool {
+        self.weibull_cfg.is_valid() && self.tier_specs.iter().all(TierSpec::is_valid)
+    }
 
     fn url_state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
@@ -387,7 +410,9 @@ impl crate::framework::ToolPersistence for WinRatioWorkbenchTool {
     }
 }
 impl crate::framework::ToolExporter for WinRatioWorkbenchTool {
-    fn export_capabilities(&self) -> ExportCapabilities { ExportCapabilities::plot() }
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         if self.active_view == WinRatioView::WeibullSimulator {

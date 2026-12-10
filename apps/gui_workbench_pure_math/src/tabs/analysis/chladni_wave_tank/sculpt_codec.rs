@@ -3,9 +3,7 @@
 // [cite:graph_parameters_rust]
 
 use oxidizemath::math_kernel::types::flatten_2d_index;
-use oxidizemath::pure_math::analysis::pde::wave_2d::{
-    DriverConfig2D, Wave2DParams, Wave2DSolver,
-};
+use oxidizemath::pure_math::analysis::pde::wave_2d::{DriverConfig2D, Wave2DParams, Wave2DSolver};
 
 use super::{ChladniWaveTankTool, ClampLayout, TankPreset, WaveColormap, GRID_SIZE};
 use crate::framework::{decode_rle_mask, encode_rle_mask};

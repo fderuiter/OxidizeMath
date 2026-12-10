@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use egui_plot::{CustomFitEvaluator, MAX_FIT_PARAMS};
 use crate::math_commons::ast::{is_universal_constant, parse_equation, CompiledExpr, Expr};
+use egui_plot::{CustomFitEvaluator, MAX_FIT_PARAMS};
 
 #[derive(Debug)]
 struct CompiledCustomFitEvaluator {

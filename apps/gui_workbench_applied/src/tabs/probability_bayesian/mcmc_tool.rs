@@ -6,9 +6,9 @@ use super::dist_tool::{build_density_histogram, sample_moments};
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};
 use eframe::egui;
 use oxidizemath::engine_prob::{
-    AdviConfig, ContinuousDistribution, HmcConfig, LogDensityGrad, MhConfig, Normal, NutsConfig,
-    ProbError, RandomWalkMh, hmc_sample_into, mean_field_advi_into, nuts_sample_into,
-    summarize_chains,
+    hmc_sample_into, mean_field_advi_into, nuts_sample_into, summarize_chains, AdviConfig,
+    ContinuousDistribution, HmcConfig, LogDensityGrad, MhConfig, Normal, NutsConfig, ProbError,
+    RandomWalkMh,
 };
 use serde::{Deserialize, Serialize};
 
@@ -348,7 +348,10 @@ impl crate::framework::ToolExporter for McmcDiagnosticsTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         vec![
             ("Exact Target PDF".into(), self.metrics.exact_pdf.clone()),
-            ("Estimated Posterior".into(), self.metrics.approx_curve.clone()),
+            (
+                "Estimated Posterior".into(),
+                self.metrics.approx_curve.clone(),
+            ),
             ("Chain 1 Trace".into(), self.metrics.chain1_trace.clone()),
         ]
     }

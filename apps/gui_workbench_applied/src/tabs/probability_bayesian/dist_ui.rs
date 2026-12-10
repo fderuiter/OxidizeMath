@@ -5,9 +5,9 @@
 
 use super::dist_tool::DistributionExplorerTool;
 use super::render_tool_header;
-use crate::accessibility::{CanvasSemanticRole, register_canvas_accessibility};
+use crate::accessibility::{register_canvas_accessibility, CanvasSemanticRole};
 use crate::app::SemanticPalette;
-use crate::framework::{PaneSidePanel, StarterPresetMetadata, ToolMetadata, scoped_panel_id};
+use crate::framework::{scoped_panel_id, PaneSidePanel, StarterPresetMetadata, ToolMetadata};
 use eframe::egui;
 use egui_plot::{Legend, Line, LineStyle, MarkerShape, Plot, PlotPoints, Points};
 
@@ -173,11 +173,18 @@ impl DistributionExplorerTool {
             .y_axis_label("Density / Probability")
             .show(ui, |plot_ui| {
                 plot_ui.line(
-                    Line::new("Empirical Histogram", PlotPoints::from(m.hist_curve.clone()))
-                        .color(p.series_color(1))
-                        .width(1.6_f32),
+                    Line::new(
+                        "Empirical Histogram",
+                        PlotPoints::from(m.hist_curve.clone()),
+                    )
+                    .color(p.series_color(1))
+                    .width(1.6_f32),
                 );
-                let pdf_label = if m.is_discrete { "PMF P(X=k)" } else { "PDF f(x)" };
+                let pdf_label = if m.is_discrete {
+                    "PMF P(X=k)"
+                } else {
+                    "PDF f(x)"
+                };
                 plot_ui.line(
                     Line::new(pdf_label, PlotPoints::from(m.pdf_curve.clone()))
                         .color(p.series_color(0))
@@ -232,7 +239,10 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for Distributio
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         use oxidizemath::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([(
             "quantile_p".to_string(),

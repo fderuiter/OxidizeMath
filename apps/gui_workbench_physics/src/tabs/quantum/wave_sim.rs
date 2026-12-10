@@ -33,6 +33,8 @@ mod ui;
 #[path = "wave_sim/wasm_tests.rs"]
 mod wasm_tests;
 
+#[cfg(test)]
+use crate::framework::InteractiveToolExt;
 pub use atlas::WAVE_ATLAS_AXIS_PAIRS;
 #[cfg(test)]
 pub use atlas::{QuantumTunnelingCartographer, QuantumTunnelingRegime};
@@ -49,8 +51,6 @@ pub use challenge::CHALLENGE_FABRY_PEROT_RESONANCE;
     feature = "pure_math"
 ))]
 pub use presets::wave_parameter_label;
-#[cfg(test)]
-use crate::framework::InteractiveToolExt;
 pub use presets::{wave_parameter_constraints, WavePotentialPreset};
 pub use runner::{WaveData, WaveRunner, WaveSimConfig};
 
@@ -61,15 +61,15 @@ use crate::framework::{
     CalloutManager, CalloutSpec, ChallengeEvaluation, ExportCapabilities, InteractionContext,
     InteractiveTool, MathExpressionInputBar, SpatialBrushKit,
 };
+use crate::math_commons::ast::Expr;
 use challenges::{ActiveWaveChallenge, PreWallLatchCache};
 use eframe::egui;
-use crate::math_commons::ast::Expr;
+use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use presets::{
     build_wave_datasets, custom_formula_presets, default_compiled_expr, DEFAULT_CUSTOM_EXPR,
     DEFAULT_DT, DEFAULT_K0, DEFAULT_SIGMA, DEFAULT_STEPS_PER_FRAME, DEFAULT_V0, DEFAULT_WIDTH,
     DEFAULT_X0,
 };
-use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use sculpt::default_wave_brush_kit;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
@@ -289,11 +289,46 @@ impl InteractiveTool for WaveSimulatorTool {
         }
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            sonifier: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
 
-impl crate::framework::ToolCapabilitiesMut for WaveSimulatorTool  { fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) } fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for WaveSimulatorTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
 
 impl crate::framework::ToolInputTarget for WaveSimulatorTool {
     fn on_brush(&mut self, ctx: &InteractionContext) {

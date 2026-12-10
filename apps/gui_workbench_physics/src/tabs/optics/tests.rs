@@ -124,11 +124,7 @@ fn optics_tools_export_svg_png_csv_json_and_zero_alloc_stepping() {
                 2.6,
                 &mut bench.caustics,
             );
-            oxidizemath::physics::optics::sample_fraunhofer_profile(
-                &dcfg,
-                241,
-                &mut diff.profile,
-            );
+            oxidizemath::physics::optics::sample_fraunhofer_profile(&dcfg, 241, &mut diff.profile);
         }
     });
     assert!(metrics.function_calls >= 300);

@@ -15,8 +15,8 @@ pub use runner::{
     ATLAS_STRIDES, DEFAULT_ATLAS_SIDE, MAX_ATLAS_SIDE,
 };
 
-use eframe::egui;
 use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
+use eframe::egui;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 

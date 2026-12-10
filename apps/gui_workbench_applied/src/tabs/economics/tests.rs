@@ -1,12 +1,12 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{
     PRESET_ECON_ECONOMETRICS, PRESET_ECON_MACRO, PRESET_ECON_SOCIAL_CHOICE, PRESET_ECON_TIME_SERIES,
 };
 use super::state::{EconomicsState, EconomicsView};
 use super::EconomicsWorkbenchTool;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 #[test]

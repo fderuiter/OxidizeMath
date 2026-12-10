@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "physics")]
 
-use crate::framework::InteractiveToolExt;
 use super::{SimulationFramework, ToolMetadata};
 use crate::async_sim::unified::{UnifiedModel, UnifiedSimTool};
+use crate::framework::InteractiveToolExt;
 use crate::tabs::fluid_dynamics::lattice_boltzmann::LbmUnified;
 use crate::tabs::neuroscience::hodgkin_huxley::HodgkinHuxleyUnified;
 use crate::tabs::quantum::wave_sim::{
@@ -186,7 +186,10 @@ fn test_theory_citations_and_portal_have_no_raw_cite_tags_or_default_keys() {
     assert!(!lorenz.theory_citation().contains("[cite:"));
 
     let qstate = oxidizemath::physics::quantum::QuantumState::new(
-        oxidizemath::engine_linalg::nalgebra::DVector::from_element(2, num_complex::Complex::new(1.0, 0.0)),
+        oxidizemath::engine_linalg::nalgebra::DVector::from_element(
+            2,
+            num_complex::Complex::new(1.0, 0.0),
+        ),
     );
     assert!(!qstate.theory_citation().contains("[cite:"));
 
@@ -282,7 +285,6 @@ fn test_unified_models_expose_readable_parameter_labels_and_discrete_choices() {
     wave_ctx.enable_accesskit();
     let mut wave_tool = WaveSimulatorTool::new();
     let wave_out = wave_ctx.run(compact_input(), |ctx| {
-        
         wave_tool.show(ctx);
     });
     let wave_labels = collect_accesskit_labels(&wave_out);
@@ -305,11 +307,9 @@ fn test_hodgkin_huxley_sensitivity_cards_separate_ids_from_display_labels() {
     hh_ctx.enable_accesskit();
     let mut hh_tool = UnifiedSimTool::<HodgkinHuxleyUnified>::new();
     let _ = hh_ctx.run(compact_input(), |ctx| {
-        
         hh_tool.show(ctx);
     });
     let hh_out = hh_ctx.run(compact_input(), |ctx| {
-        
         hh_tool.show(ctx);
     });
     let hh_labels = collect_accesskit_labels(&hh_out);

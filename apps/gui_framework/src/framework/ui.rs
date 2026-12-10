@@ -275,7 +275,8 @@ impl SimulationFramework {
         let interactive_input = has_interactive_ui_input(&ctx);
         if interactive_input {
             self.url_sync.rev_cache.untracked_tool_revision = self
-                .url_sync.rev_cache
+                .url_sync
+                .rev_cache
                 .untracked_tool_revision
                 .wrapping_add(1);
         }
@@ -350,7 +351,8 @@ impl SimulationFramework {
             && crate::reflective_ui::slider::live_sweep_mutation_count(&ctx) > sweep_mut_before
         {
             self.url_sync.rev_cache.untracked_tool_revision = self
-                .url_sync.rev_cache
+                .url_sync
+                .rev_cache
                 .untracked_tool_revision
                 .wrapping_add(1);
         }

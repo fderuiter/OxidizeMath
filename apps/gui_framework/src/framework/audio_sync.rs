@@ -3,10 +3,10 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::playback::{scoped_audio_bridge_id, ScopedAudioUiBridge};
 use super::{InteractiveTool, SimulationFramework};
 use crate::audio::{AcousticSettings, SonificationFrame};
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 pub(super) fn sample_tool_sonification_frames<T: InteractiveTool + ?Sized>(

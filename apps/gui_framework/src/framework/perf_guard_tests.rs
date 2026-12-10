@@ -1,13 +1,16 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::{FiniteStateGuard, InteractiveTool, InteractiveToolExt, SimulationFramework, ToolMetadata, TraceSeries, TraceSnapshotManager, MAX_SNAPSHOT_BYTES};
-use eframe::egui;
+use super::{
+    FiniteStateGuard, InteractiveTool, InteractiveToolExt, SimulationFramework, ToolMetadata,
+    TraceSeries, TraceSnapshotManager, MAX_SNAPSHOT_BYTES,
+};
 use crate::tabs::analysis::ode::OdeSolverTool;
 use crate::tabs::climate::temperature::TemperatureAnomaliesTool;
 use crate::tabs::epidemiology::sir::SirTool;
 use crate::tabs::geometry_topology::vietoris_rips::VietorisRipsTool;
 use crate::tabs::graph_theory::graph_editor::GraphEditorTool;
 use crate::web_io::PlatformInstant;
+use eframe::egui;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -32,7 +35,11 @@ impl InteractiveTool for SaveStateTrapTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -40,8 +47,12 @@ impl InteractiveTool for SaveStateTrapTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for SaveStateTrapTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for SaveStateTrapTool {
@@ -52,8 +63,9 @@ impl crate::framework::ToolPersistence for SaveStateTrapTool {
         crate::framework::ToolPersistence::url_state_revision(&self.inner)
     }
     fn has_finite_parameters(&self) -> bool {
-        self.finite_override
-            .unwrap_or_else(|| crate::framework::ToolPersistence::has_finite_parameters(&self.inner))
+        self.finite_override.unwrap_or_else(|| {
+            crate::framework::ToolPersistence::has_finite_parameters(&self.inner)
+        })
     }
     fn save_state(&self) -> Option<String> {
         self.save_calls.fetch_add(1, Ordering::Relaxed);

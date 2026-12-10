@@ -1,13 +1,13 @@
 //! Integration tests for viewport visibility suspension, tool switching suspension,
 //! logical `SimWorkerState::Running` session preservation, and `MorphogenesisTab::default` deduplication.
 
-#[cfg(feature = "physics")]
-use crate::framework::InteractiveToolExt;
 use crate::app::domain_bar;
 #[cfg(feature = "physics")]
 use crate::app::state::AppState;
 use crate::app::{MathExplorerApp, SplitLayoutMode, ViewportLayout};
 use crate::async_sim::atlas::ParameterAtlasController;
+#[cfg(feature = "physics")]
+use crate::framework::InteractiveToolExt;
 #[cfg(all(feature = "biology", feature = "physics"))]
 use crate::tabs::morphogenesis::MorphogenesisTab;
 #[cfg(any(feature = "physics", feature = "pure_math"))]

@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::gizmo::GizmoAxis;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use egui_plot::{Line, ModalLifecycle, PlotMemory, PlotPoints};
 

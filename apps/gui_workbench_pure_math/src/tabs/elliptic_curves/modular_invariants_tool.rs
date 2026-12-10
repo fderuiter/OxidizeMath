@@ -317,11 +317,17 @@ impl ModularInvariantsTool {
 }
 
 impl InteractiveTool for ModularInvariantsTool {
-    fn name(&self) -> &'static str { "Modular Invariants & Traces" }
+    fn name(&self) -> &'static str {
+        "Modular Invariants & Traces"
+    }
 
-    fn domain(&self) -> &'static str { "elliptic_curves" }
+    fn domain(&self) -> &'static str {
+        "elliptic_curves"
+    }
 
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable { self }
+    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let panel_id = scoped_panel_id(ui, "modular_invariants_controls");
@@ -336,12 +342,41 @@ impl InteractiveTool for ModularInvariantsTool {
         });
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for ModularInvariantsTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for ModularInvariantsTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
 impl crate::framework::ToolPersistence for ModularInvariantsTool {
-    fn state_revision(&self) -> u64 { self.revision }
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
 
     fn state_bounds(&self) -> ToolStateBounds {
         MODULAR_STATE_BOUNDS
@@ -408,7 +443,9 @@ impl crate::framework::ToolChallengeHost for ModularInvariantsTool {
         }
     }
 
-    fn active_challenge_id(&self) -> Option<&'static str> { self.active_challenge }
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
 
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
         self.active_challenge.map(|_| {

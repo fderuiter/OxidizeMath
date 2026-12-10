@@ -3,8 +3,8 @@
 use super::{AtlasAxisPair, AtlasCell, RegimeCartographer};
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
 use crate::framework::recovery::DiagnosticReport;
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;

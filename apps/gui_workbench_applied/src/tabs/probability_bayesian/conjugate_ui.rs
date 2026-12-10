@@ -5,9 +5,9 @@
 
 use super::conjugate_tool::ConjugateUpdaterTool;
 use super::render_tool_header;
-use crate::accessibility::{CanvasSemanticRole, register_canvas_accessibility};
+use crate::accessibility::{register_canvas_accessibility, CanvasSemanticRole};
 use crate::app::SemanticPalette;
-use crate::framework::{PaneSidePanel, StarterPresetMetadata, ToolMetadata, scoped_panel_id};
+use crate::framework::{scoped_panel_id, PaneSidePanel, StarterPresetMetadata, ToolMetadata};
 use eframe::egui;
 use egui_plot::{Legend, Line, LineStyle, Plot, PlotPoints, VLine};
 
@@ -68,7 +68,10 @@ impl ConjugateUpdaterTool {
                 let max_k = self.state.obs_n;
                 self.state.obs_stat = self.state.obs_stat.clamp(0.0, max_k);
                 changed |= ui
-                    .add(egui::Slider::new(&mut self.state.obs_stat, 0.0..=max_k).text("Successes k"))
+                    .add(
+                        egui::Slider::new(&mut self.state.obs_stat, 0.0..=max_k)
+                            .text("Successes k"),
+                    )
                     .changed();
             }
             1 => {
@@ -136,7 +139,10 @@ impl ConjugateUpdaterTool {
         ui.label(format!("Prior Mean:      {:.4}", m.prior_mean));
         ui.label(format!("Posterior Mean:  {:.4}", m.posterior_mean));
         ui.label(format!("Posterior Std:   {:.4}", m.posterior_std));
-        ui.label(format!("95% Credible CI: [{:.4}, {:.4}]", m.ci95[0], m.ci95[1]));
+        ui.label(format!(
+            "95% Credible CI: [{:.4}, {:.4}]",
+            m.ci95[0], m.ci95[1]
+        ));
         ui.label(format!("Log Evidence:    {:.4}", m.log_evidence));
         ui.label(format!("Predictive Mean: {:.4}", m.predictive_mean));
     }
@@ -156,9 +162,12 @@ impl ConjugateUpdaterTool {
                         .width(2.0_f32),
                 );
                 plot_ui.line(
-                    Line::new("Posterior p(θ|D)", PlotPoints::from(m.posterior_curve.clone()))
-                        .color(p.series_color(0))
-                        .width(2.8_f32),
+                    Line::new(
+                        "Posterior p(θ|D)",
+                        PlotPoints::from(m.posterior_curve.clone()),
+                    )
+                    .color(p.series_color(0))
+                    .width(2.8_f32),
                 );
                 plot_ui.vline(
                     VLine::new("95% CI Lower", m.ci95[0])
@@ -205,7 +214,10 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for ConjugateUp
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         use oxidizemath::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([(
             "obs_n".to_string(),

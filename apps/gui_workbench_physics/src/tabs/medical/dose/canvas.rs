@@ -3,13 +3,13 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{CanvasKeyTarget, DoseCalculationTool, DoseDisplayMode};
 use crate::accessibility::{announce_live_status, register_canvas_accessibility};
 use crate::app::SemanticPalette;
-use crate::framework::{
-    scoped_panel_id, BrushMode, BrushStroke, InteractionContext,
-};
+use crate::framework::InteractiveToolExt;
+use crate::framework::{scoped_panel_id, BrushMode, BrushStroke, InteractionContext};
+use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::tabs::medical::imrt::contours::extract_mask_boundary_segments;
 use crate::tabs::medical::imrt::{
     IMRT_BEAM_COUNT, IMRT_GRID_DIM, IMRT_OAR_CENTER, IMRT_OAR_RADIUS_CM, IMRT_PHANTOM_SIZE_CM,
@@ -19,8 +19,6 @@ use eframe::egui::{
     self, Color32, ColorImage, EventFilter, Key, Modifiers, Pos2, RichText, Stroke, TextureOptions,
 };
 use egui_plot::{Line, Plot, PlotImage, PlotPoint, PlotPoints, PlotUi, Points, Polygon, Text};
-use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 use oxidizemath::physics::medical::dose::kernel::{DoseKernel, ExponentialKernel};
 
 /// Radius in phantom centimeters at which the 4 coplanar gantry handles orbit isocenter.

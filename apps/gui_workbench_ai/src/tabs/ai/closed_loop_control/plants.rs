@@ -1,8 +1,8 @@
 //! Thin twin-plant adapters (`LorenzSystem`, `SEIRModel`, `PkClosedLoopTwin`) over canonical domain crates.
 
 use super::state::{ClosedLoopState, PlantKind};
-use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::engine_diffeq::ekf::FastEkf;
+use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::epidemiology::compartmental::{
     seir_rhs_and_jac, SEIRModel, SEIRState, SeirKalmanModel,
 };

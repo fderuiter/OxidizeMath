@@ -11,13 +11,13 @@ use super::randomization_schedule::{
 };
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::framework::{CalloutManager, CalloutSpec};
+use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use oxidizemath::medicine::clinical_trials::{
     analysis::{calculate_risk_metrics, RiskMetrics},
     design::{BlockRandomizer, Group, Patient, StratifiedRandomizer},
     hypothesis_testing::{ChiSquare2x2, HypothesisTest, TestResult},
     types::ContingencyTable,
 };
-use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use rand::Rng;
 
 const ALPHA: f64 = 0.05;

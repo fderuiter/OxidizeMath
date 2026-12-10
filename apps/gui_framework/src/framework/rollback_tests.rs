@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::recovery::*;
 use super::{InteractiveTool, SimulationFramework};
+use crate::framework::InteractiveToolExt;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 fn latest_auto_scale_telemetry_details() -> Option<String> {
@@ -51,7 +51,10 @@ impl InteractiveTool for MockJsonTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -59,7 +62,9 @@ impl InteractiveTool for MockJsonTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for MockJsonTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for MockJsonTool {

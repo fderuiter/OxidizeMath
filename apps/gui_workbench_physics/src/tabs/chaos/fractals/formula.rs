@@ -1,7 +1,7 @@
 use crate::framework::MathExpressionInputBar;
 use crate::math_commons::ast::{parse, CompiledExpr};
-use oxidizemath::physics::chaos::CompiledFractalKernel;
 use num_complex::Complex;
+use oxidizemath::physics::chaos::CompiledFractalKernel;
 
 pub const DEFAULT_FRACTAL_EXPR: &str = "z^3 + c";
 

@@ -1,10 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::sculpt::{
     validate_rle_mask_entries, validate_sparse_potential_entries, OBSTACLES_RLE_KEY,
 };
 use super::{CompiledFormulaPayload, UnifiedFormulaSpec, UnifiedModel, UnifiedSimTool};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, MathExpressionInputBar, MAX_SYNTHESIZED_PARAMS};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;

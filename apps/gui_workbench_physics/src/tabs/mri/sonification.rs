@@ -2,9 +2,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
+use super::audio_mapping::mri_bloch_frame;
 use super::pulse::MRI_PULSE_SAMPLES;
 use super::tool::MriTool;
-use super::audio_mapping::mri_bloch_frame;
 use crate::audio::SonificationFrame;
 use oxidizemath::physics::mri::bloch::{rotating_frame_effective_field, BlochSimulator};
 use oxidizemath::physics::mri::proton;

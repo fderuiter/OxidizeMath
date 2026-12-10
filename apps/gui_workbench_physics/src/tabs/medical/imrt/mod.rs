@@ -12,12 +12,12 @@ use contours::{
     compute_isodose_dice, decode_bool_mask_rle, encode_bool_mask_rle, mask_centroid_cm,
     paint_contour_stroke, rebuild_indices_from_masks, reset_circular_contours, RleMaskRuns,
 };
+use motion::{accumulate_4d_step_in_place, DoseAccumBuffers, Imrt4dTracker};
 use oxidizemath::engine_linalg::DenseVector as DVector;
 pub use oxidizemath::physics::medical::imrt_plan::voxel_coord_cm;
 use oxidizemath::physics::medical::imrt_plan::{
     one_step_imrt_weight_hint, populate_imrt_beams_and_cost, summarize_imrt_dose, ImrtPlanParams,
 };
-use motion::{accumulate_4d_step_in_place, DoseAccumBuffers, Imrt4dTracker};
 
 /// IMRT phantom grid dimension (`64 x 64 = 4,096` voxels).
 pub const IMRT_GRID_DIM: usize = 64;

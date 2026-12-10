@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::atlas::AuctionCartographer;
 use super::challenge::{CHALLENGE_FIRST_PRICE_SHADING, CHALLENGE_MYERSON_WELFARE_RESERVE};
 use super::math::{
@@ -9,6 +8,7 @@ use super::math::{
 };
 use super::MyersonAuctionTool;
 use crate::async_sim::atlas::RegimeCartographer;
+use crate::framework::InteractiveToolExt;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 #[test]
@@ -130,26 +130,27 @@ fn test_auction_cartographer_and_workspace_zero_allocations() {
     );
     let mut ws = AuctionEvalWorkspace::default();
 
-    let (res, _metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        let mut acc = 0.0;
-        for i in 0..16 {
-            let r = i as f64 * 6.0;
-            let cell = cartographer.evaluate_cell(r, 2.0 + (i % 5) as f64);
-            acc += cell.primary + cell.secondary;
-        }
-        let summary = ws.evaluate_analytical(
-            &dist,
-            AuctionEvalInputs {
-                rule: AuctionRuleMode::FirstPrice,
-                reserve: 50.0,
-                n_bidders: 2,
-                focal_v: 100.0,
-                candidate_bid: 62.5,
-                fixed_point_tol: 0.5,
-            },
-        );
-        acc + summary.equilibrium_bid
-    });
+    let (res, _metrics) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let mut acc = 0.0;
+            for i in 0..16 {
+                let r = i as f64 * 6.0;
+                let cell = cartographer.evaluate_cell(r, 2.0 + (i % 5) as f64);
+                acc += cell.primary + cell.secondary;
+            }
+            let summary = ws.evaluate_analytical(
+                &dist,
+                AuctionEvalInputs {
+                    rule: AuctionRuleMode::FirstPrice,
+                    reserve: 50.0,
+                    n_bidders: 2,
+                    focal_v: 100.0,
+                    candidate_bid: 62.5,
+                    fixed_point_tol: 0.5,
+                },
+            );
+            acc + summary.equilibrium_bid
+        });
 
     assert!(res.is_finite());
 }

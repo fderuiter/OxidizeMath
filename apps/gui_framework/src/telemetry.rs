@@ -50,7 +50,10 @@ pub(crate) fn current_thread_label() -> Option<String> {
 /// Dispatches any domain or engine [`oxidizemath::diagnostics::Diagnostic`] through
 /// [`oxidizemath::diagnostics::DiagnosticBus::emit_diagnostic_with_source`], forwarding the
 /// structured event to [`federated_registry::global_registry`] with thread isolation intact.
-pub fn emit_diagnostic<D: oxidizemath::diagnostics::Diagnostic + ?Sized>(source: &str, diagnostic: &D) {
+pub fn emit_diagnostic<D: oxidizemath::diagnostics::Diagnostic + ?Sized>(
+    source: &str,
+    diagnostic: &D,
+) {
     let _ = global_registry();
     oxidizemath::diagnostics::global_bus().emit_diagnostic_with_source(source, diagnostic);
 }
@@ -162,8 +165,9 @@ mod tests {
             .join()
             .expect("join foreign diagnostic thread");
 
-        let local_err =
-            oxidizemath::engine_opt::error::FitError::from(oxidizemath::engine_linalg::LinalgError::SingularMatrix);
+        let local_err = oxidizemath::engine_opt::error::FitError::from(
+            oxidizemath::engine_linalg::LinalgError::SingularMatrix,
+        );
         emit_diagnostic("LocalDomainSolver", &local_err);
 
         let events = poll_app_telemetry();

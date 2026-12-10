@@ -23,8 +23,8 @@ mod wasm_tests;
 pub use data::{LossMetric, TargetDataMode};
 pub use presets::PredictorMode;
 
-use crate::framework::InteractiveToolExt;
 use crate::camera::Camera3D;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     enforce_ordered_drag_range, InteractionContext, InteractiveTool, MathExpressionInputBar,
 };
@@ -344,7 +344,14 @@ impl InteractiveTool for LossLandscapeTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -352,11 +359,21 @@ impl InteractiveTool for LossLandscapeTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for LossLandscapeTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for LossLandscapeTool {
@@ -412,8 +429,20 @@ impl crate::framework::ToolPersistence for LossLandscapeTool {
 
     fn clamp_parameters(&mut self) -> bool {
         let [ref mut x0, ref mut x1] = self.target_x_bounds;
-        for (lo, hi) in [(&mut self.w_min, &mut self.w_max), (&mut self.b_min, &mut self.b_max), (x0, x1)] {
-            enforce_ordered_drag_range(lo, hi, LOSS_PARAM_MIN_BOUND, LOSS_PARAM_MAX_BOUND, LOSS_MIN_SPAN, false, false);
+        for (lo, hi) in [
+            (&mut self.w_min, &mut self.w_max),
+            (&mut self.b_min, &mut self.b_max),
+            (x0, x1),
+        ] {
+            enforce_ordered_drag_range(
+                lo,
+                hi,
+                LOSS_PARAM_MIN_BOUND,
+                LOSS_PARAM_MAX_BOUND,
+                LOSS_MIN_SPAN,
+                false,
+                false,
+            );
         }
         self.resolution = self.resolution.clamp(10, 50);
         self.huber_delta = if self.huber_delta.is_finite() {

@@ -137,7 +137,9 @@ impl CellMask2D {
         for y in (cy - r)..=(cy + r) {
             for x in (cx - r)..=(cx + r) {
                 if x >= 0 && x < w && y >= 0 && y < h && (x - cx).pow(2) + (y - cy).pow(2) <= r_sq {
-                    self.roles[math_scalars::flatten_2d_index(y as usize, x as usize, self.width)] = role as u8;
+                    self.roles
+                        [math_scalars::flatten_2d_index(y as usize, x as usize, self.width)] =
+                        role as u8;
                 }
             }
         }
@@ -470,10 +472,8 @@ impl<const N: usize> SpatialDiffusion<N> for MaskedFiniteDifference2D {
             return;
         }
         let (w, h) = (*self.base.geometry.width, *self.base.geometry.height);
-        let inv_sq = (
-            1.0 / (*self.base.geometry.dx() * *self.base.geometry.dx()),
-            1.0 / (*self.base.geometry.dy() * *self.base.geometry.dy()),
-        );
+        let (dx, dy) = (*self.base.geometry.dx(), *self.base.geometry.dy());
+        let inv_sq = (1.0 / (dx * dx), 1.0 / (dy * dy));
         for y in 0..h {
             let (y_u, y_d) = (y.saturating_sub(1), (y + 1).min(h - 1));
             for x in 0..w {

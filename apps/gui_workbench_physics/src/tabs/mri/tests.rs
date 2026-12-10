@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::runner::MAX_MRI_STEPS_PER_FRAME;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
 use egui::{CentralPanel, Frame};
 use egui_plot::PlotPoint;
@@ -390,8 +390,10 @@ fn test_mri_reset_live_region_theory_and_preset_io() {
             .show(ctx, |ui| tab.show_inside(ui, &mut frame));
     });
     assert!(
-        oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get("MRI Bloch Relaxation")
-            .is_some_and(|c| c.contains("Bloch, F. (1946)"))
+        oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(
+            "MRI Bloch Relaxation"
+        )
+        .is_some_and(|c| c.contains("Bloch, F. (1946)"))
     );
 }
 
@@ -429,7 +431,8 @@ fn test_mri_workspace_undo_mws_and_figure_export() {
     let _ = std::fs::write(
         crate::test_isolation::unique_temp_artifact_path("mri_bloch_precession.png"),
         tab.framework
-            .export.queue
+            .export
+            .queue
             .last_exported_bytes
             .as_ref()
             .expect("MRI PNG bytes"),

@@ -1,11 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::challenge::{
     evaluate_mystery_residuals_into, MYSTERY_DWARF_TARGETS, NUM_MYSTERY_TARGETS,
 };
 use super::rotation_curve_relativity::RotationRelativityConfig;
 use super::{clamp_finite, HaloKindChoice};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{CalloutManager, FiniteStateGuard, InteractiveTool, TraceSnapshotManager};
 use eframe::egui;
 use oxidizemath::physics::astrophysics::{
@@ -300,7 +300,13 @@ impl InteractiveTool for RotationCurveExplorer {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -308,10 +314,18 @@ impl InteractiveTool for RotationCurveExplorer {
 }
 
 impl crate::framework::ToolCapabilitiesMut for RotationCurveExplorer {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for RotationCurveExplorer {
@@ -451,9 +465,15 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for RotationCur
             self.cfg.morphology.label(), self.cfg.halo_kind.label(), self.cfg.halo_log10_mass, self.cfg.halo_scale_kpc
         )
     }
-    fn phonetic_description(&self) -> String { "Dwarf galaxy baryonic and dark matter halo rotation curve decomposition".into() }
-    fn theory_citation(&self) -> String { "Tillaboev, Tadjibaev & Otojanova (2025), Empirical dependencies for irregular dwarf galaxies (tillaboev2025); Burkert (1995); Navarro, Frenk & White (1997)".into() }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> { std::collections::HashMap::new() }
+    fn phonetic_description(&self) -> String {
+        "Dwarf galaxy baryonic and dark matter halo rotation curve decomposition".into()
+    }
+    fn theory_citation(&self) -> String {
+        "Tillaboev, Tadjibaev & Otojanova (2025), Empirical dependencies for irregular dwarf galaxies (tillaboev2025); Burkert (1995); Navarro, Frenk & White (1997)".into()
+    }
+    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
+        std::collections::HashMap::new()
+    }
 }
 
 const PRESET_CORE_VS_CUSP: &str = concat!(

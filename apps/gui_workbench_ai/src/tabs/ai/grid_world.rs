@@ -12,8 +12,8 @@ use crate::framework::{
     InputMode, InteractionContext, InteractiveTool, RasterBrushState, RasterBrushStroke,
     SpatialBrushKit,
 };
-use eframe::egui;
 use crate::math_commons::primitives::UnitInterval;
+use eframe::egui;
 use oxidizemath::ai::reinforcement_learning::{
     compute_softmax_pg_delta, step_softmax_pg_into, step_tabular_q_into, BellmanSolution,
     DenseRlWorkspace, GridCellRole, GridState, MarkovDecisionProcess, Move, SculptedGridMdp,
@@ -361,7 +361,14 @@ impl InteractiveTool for GridWorldTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -369,11 +376,21 @@ impl InteractiveTool for GridWorldTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for GridWorldTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for GridWorldTool {

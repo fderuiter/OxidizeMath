@@ -10,9 +10,9 @@ use super::phase_plane::{MAX_QUIVER_GRID, MAX_SEEDED_ORBITS};
 use super::systems::{default_coupled_ode_bank, CustomOdeSpec};
 use super::{default_ode_math_inputs, default_scalar_ode_input, OdeSolverTool};
 use crate::framework::MAX_SYNTHESIZED_PARAMS;
+use crate::math_commons::ast::{LexError, MAX_EXPR_BYTES};
 use crate::presets::{checked_ode_step_count, OdePreset, MAX_ODE_STEPS};
 use eframe::egui;
-use crate::math_commons::ast::{LexError, MAX_EXPR_BYTES};
 use oxidizemath::pure_math::analysis::ode::{
     ArrayState, GaussLegendre4, ImplicitMidpoint, IntegrationMethod,
 };

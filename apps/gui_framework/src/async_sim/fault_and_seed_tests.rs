@@ -175,7 +175,6 @@ fn test_disconnected_faulted_worker_preserves_diagnostic_until_respawn() {
 #[cfg(any(feature = "biology", feature = "physics"))]
 #[test]
 fn test_unified_tools_render_non_empty_panels_on_frame_zero() {
-    
     let ctx = egui::Context::default();
 
     #[cfg(feature = "physics")]
@@ -324,7 +323,6 @@ fn test_mri_and_ising_and_qtable_seed_without_duplicate_models() {
 #[cfg(any(feature = "ai", feature = "physics"))]
 #[test]
 fn test_fault_banners_and_reset_across_rl_and_attractor_tools() {
-    
     let ctx = egui::Context::default();
 
     #[cfg(feature = "ai")]

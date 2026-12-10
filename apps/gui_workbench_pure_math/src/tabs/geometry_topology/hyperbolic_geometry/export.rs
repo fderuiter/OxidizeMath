@@ -4,11 +4,11 @@ use super::{HyperbolicGeometryTool, LabMode};
 use crate::app::{palette::DARK_PALETTE, SemanticPalette};
 use eframe::egui;
 use egui_plot::ExportPrimitive;
+use num_complex::Complex64;
 use oxidizemath::pure_math::hyperbolic::{
     cayley_complex_to_half_plane_clamped, sample_disk_geodesic_into, GeodesicSegment,
     HorocycleDisk, TiledPolygon, MAX_BILLIARD_SEGMENTS,
 };
-use num_complex::Complex64;
 use std::f64::consts::TAU;
 
 const ARC_SAMPLES: usize = 11;

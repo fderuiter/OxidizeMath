@@ -239,7 +239,8 @@ pub(in crate::framework) fn dispatch_png_clipboard_export(
     };
     let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
     let scope_id = fw
-        .url_sync.sync_state
+        .url_sync
+        .sync_state
         .last_modal_scope_id
         .unwrap_or_else(|| {
             crate::framework::export_modal_host::export_modal_scope_id(fw, &fw.domain)

@@ -307,7 +307,6 @@ pub fn sync_document_theme(theme: ThemeMode) {
     }
 }
 
-
 fn channel_to_linear(channel: u8) -> f64 {
     let srgb = f64::from(channel) / 255.0;
     if srgb <= 0.03928 {

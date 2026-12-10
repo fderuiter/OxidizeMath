@@ -270,40 +270,21 @@ fn test_verify_suite_allows_density_increases_without_refresh_and_blocks_floor_o
     );
 
     // Violating coverage or assertion density floor MUST fail closed
-    assert!(!run_cov_only_suite(
-        &temp,
-        &["--coverage-only", "--check"],
-        &members,
-        790
-    ));
+    let check_only = ["--coverage-only", "--check"];
+    assert!(!run_cov_only_suite(&temp, &check_only, &members, 790));
     fs::write(
         temp.join("verification_whitelist.toml"),
         "[verify_suite]\nmin_native_execution_coverage_pct = 80.0\nmin_total_assertion_density = 5.00\n",
     )
     .unwrap();
-    assert!(!run_cov_only_suite(
-        &temp,
-        &["--coverage-only", "--check"],
-        &members,
-        910
-    ));
+    assert!(!run_cov_only_suite(&temp, &check_only, &members, 910));
 
     // Corrupting or deleting verification_trust.json MUST fail closed
     fs::write(temp.join("verification_whitelist.toml"), wl).unwrap();
     fs::write(temp.join("verification_trust.json"), "{malformed-json").unwrap();
-    assert!(!run_cov_only_suite(
-        &temp,
-        &["--coverage-only", "--check"],
-        &members,
-        910
-    ));
+    assert!(!run_cov_only_suite(&temp, &check_only, &members, 910));
     fs::remove_file(temp.join("verification_trust.json")).unwrap();
-    assert!(!run_cov_only_suite(
-        &temp,
-        &["--coverage-only", "--check"],
-        &members,
-        910
-    ));
+    assert!(!run_cov_only_suite(&temp, &check_only, &members, 910));
 }
 
 #[test]

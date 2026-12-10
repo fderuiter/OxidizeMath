@@ -267,7 +267,8 @@ fn test_all_four_starter_presets_load_and_export_svg_png_csv_json() {
             framework.queue_export(fmt);
             let _ = ctx.run(raw_frame(), |ctx| framework.show(ctx, "analysis"));
             let filename = framework
-                .export.queue
+                .export
+                .queue
                 .last_exported_filename
                 .as_ref()
                 .expect("Export filename recorded");

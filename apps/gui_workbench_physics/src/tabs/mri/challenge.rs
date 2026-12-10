@@ -2,13 +2,13 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::kspace_runner::MriKSpaceRunner;
 use super::kspace_tool::MriKSpaceTool;
 use super::kspace_types::{
     KSpaceMaskPreset, MriKSpaceSnapshot, MriKSpaceToolState, PhantomPreset, StudioBrushMode,
 };
 use crate::async_sim::{SimWorkerState, SimulationRunner};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 use std::sync::Arc;
 

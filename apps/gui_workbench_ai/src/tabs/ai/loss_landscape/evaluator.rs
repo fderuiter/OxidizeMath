@@ -4,8 +4,8 @@
 
 use super::data::LossMetric;
 use super::surfaces::{LandscapeSurface, SculptBump};
-use oxidizemath::engine_linalg::Vec2 as Vector2;
 use crate::math_commons::ast::CompiledExpr;
+use oxidizemath::engine_linalg::Vec2 as Vector2;
 
 const CUSTOM_FD_STEP: f64 = 1e-5;
 

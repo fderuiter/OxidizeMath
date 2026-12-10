@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, ShaderExportFormat, SimulationFramework};
 use crate::url_state::{encode_share_fragment, parse_share_location, validate_url_preset_json};
 use eframe::egui;
@@ -132,7 +132,8 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
     fw.queue_export(ExportFormat::Wgsl);
     let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "test_wgsl"));
     let fname_w = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_filename
         .clone()
         .expect("saved .wgsl file");
@@ -143,7 +144,8 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
     fw.queue_export(ExportFormat::Glsl);
     let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "test_glsl"));
     let fname_g = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_filename
         .clone()
         .expect("saved .glsl file");

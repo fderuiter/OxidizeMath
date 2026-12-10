@@ -5,9 +5,9 @@
 
 use super::mcmc_tool::McmcDiagnosticsTool;
 use super::render_tool_header;
-use crate::accessibility::{CanvasSemanticRole, register_canvas_accessibility};
+use crate::accessibility::{register_canvas_accessibility, CanvasSemanticRole};
 use crate::app::SemanticPalette;
-use crate::framework::{PaneSidePanel, StarterPresetMetadata, ToolMetadata, scoped_panel_id};
+use crate::framework::{scoped_panel_id, PaneSidePanel, StarterPresetMetadata, ToolMetadata};
 use eframe::egui::{self, RichText};
 use egui_plot::{Legend, Line, LineStyle, Plot, PlotPoints};
 
@@ -103,7 +103,11 @@ impl McmcDiagnosticsTool {
         };
         ui.horizontal(|ui| {
             ui.label("Split-R̂:");
-            ui.label(RichText::new(format!("{:.4}", m.split_r_hat)).strong().color(rhat_color));
+            ui.label(
+                RichText::new(format!("{:.4}", m.split_r_hat))
+                    .strong()
+                    .color(rhat_color),
+            );
         });
         ui.label(format!("Effective Sample Size (ESS): {:.1}", m.ess));
     }
@@ -128,10 +132,13 @@ impl McmcDiagnosticsTool {
                         .width(2.0_f32),
                 );
                 plot_ui.line(
-                    Line::new("Exact Posterior p(θ|D)", PlotPoints::from(m.exact_pdf.clone()))
-                        .color(p.series_color(0))
-                        .style(LineStyle::Dashed { length: 6.0_f32 })
-                        .width(2.4_f32),
+                    Line::new(
+                        "Exact Posterior p(θ|D)",
+                        PlotPoints::from(m.exact_pdf.clone()),
+                    )
+                    .color(p.series_color(0))
+                    .style(LineStyle::Dashed { length: 6.0_f32 })
+                    .width(2.4_f32),
                 );
             });
         let summary = format!(
@@ -197,7 +204,10 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for McmcDiagnos
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         use oxidizemath::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([(
             "step_size".to_string(),

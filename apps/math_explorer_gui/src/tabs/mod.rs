@@ -3,9 +3,7 @@
 //! Thin tab aggregator collecting [`TabDescriptor`] registrations from all enabled
 //! `gui_workbench_*` crates via [`inventory`].
 
-pub use gui_framework::tabs::{
-    sorted_tab_descriptors, traceability, ExplorerTab, TabDescriptor,
-};
+pub use gui_framework::tabs::{sorted_tab_descriptors, traceability, ExplorerTab, TabDescriptor};
 
 #[cfg(feature = "ai")]
 pub use gui_workbench_ai::tabs::ai;

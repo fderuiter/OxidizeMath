@@ -55,9 +55,7 @@ pub(crate) fn is_math_explorer_gui_src_file(file_path: &str, package_name: Optio
     let norm = file_path.replace('\\', "/");
     let clean = norm.trim_start_matches("./");
     let is_gui_pkg = |name: &str| {
-        name == "math_explorer_gui"
-            || name == "gui_framework"
-            || name.starts_with("gui_workbench_")
+        name == "math_explorer_gui" || name == "gui_framework" || name.starts_with("gui_workbench_")
     };
     if clean.starts_with("apps/math_explorer_gui/src/")
         || clean.starts_with("math_explorer_gui/src/")
@@ -71,8 +69,7 @@ pub(crate) fn is_math_explorer_gui_src_file(file_path: &str, package_name: Optio
     {
         return true;
     }
-    package_name.is_some_and(is_gui_pkg)
-        && (clean.starts_with("src/") || clean.contains("/src/"))
+    package_name.is_some_and(is_gui_pkg) && (clean.starts_with("src/") || clean.contains("/src/"))
 }
 
 struct GuiOptOutAttrFinder {

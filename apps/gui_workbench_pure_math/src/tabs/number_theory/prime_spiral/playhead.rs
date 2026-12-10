@@ -3,8 +3,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use eframe::egui::{self, Pos2, Rect, Sense, Stroke, Vec2};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui::{self, Pos2, Rect, Sense, Stroke, Vec2};
 
 use super::PrimeSpiralWidget;
 use crate::accessibility::{

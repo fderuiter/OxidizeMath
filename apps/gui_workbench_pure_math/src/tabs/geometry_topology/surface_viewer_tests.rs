@@ -26,7 +26,8 @@ fn test_surface_viewer_deferred_obj_stl_ply_exports_and_live_announcements() {
 
     clear_test_announcements();
     let _ = ctx.run(egui::RawInput::default(), |sub_ctx| {
-        fw.export.queue
+        fw.export
+            .queue
             .push_target(ExportFormat::Obj, ExportTarget::Clipboard);
         fw.show(sub_ctx, "surface_obj_clipboard_audit");
     });

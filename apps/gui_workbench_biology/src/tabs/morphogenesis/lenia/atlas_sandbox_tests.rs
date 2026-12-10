@@ -4,7 +4,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::atlas::{
     gaussian_vacuum_boundary_slope, LeniaRegime, LeniaSpectralCartographer, WASHOUT_MASS_THRESHOLD,
 };
@@ -12,6 +11,7 @@ use super::challenge::CHALLENGE_ORBIUM_TAIL_REGEN;
 use super::sandbox::{CHAN_POLYNOMIAL_GROWTH_EXPR, CHAN_POLYNOMIAL_KERNEL_EXPR};
 use super::*;
 use crate::async_sim::atlas::RegimeCartographer;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::starter_gallery::{find_challenge_metadata, GoalChallengeMetadata, PresetStoryMetadata};
 use crate::url_state::{encode_base64url, MAX_DECODED_URL_STATE_BYTES};
@@ -371,15 +371,16 @@ fn test_cartographer_radius_sweep_classifies_orbium_stable_from_13_to_32() {
     let cart_mr = LeniaSpectralCartographer::from_tool(&tool, ("mu", "radius"));
     let radii = [13.0, 16.0, 20.0, 24.0, 28.0, 32.0];
 
-    let ((out_rm, out_mr), _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        let mut rm = [LeniaRegime::Extinction; 6];
-        let mut mr = [LeniaRegime::Extinction; 6];
-        for (idx, &r) in radii.iter().enumerate() {
-            rm[idx] = LeniaRegime::from_u8(cart_rm.evaluate_cell(r, 0.15).regime);
-            mr[idx] = LeniaRegime::from_u8(cart_mr.evaluate_cell(0.15, r).regime);
-        }
-        (rm, mr)
-    });
+    let ((out_rm, out_mr), _) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let mut rm = [LeniaRegime::Extinction; 6];
+            let mut mr = [LeniaRegime::Extinction; 6];
+            for (idx, &r) in radii.iter().enumerate() {
+                rm[idx] = LeniaRegime::from_u8(cart_rm.evaluate_cell(r, 0.15).regime);
+                mr[idx] = LeniaRegime::from_u8(cart_mr.evaluate_cell(0.15, r).regime);
+            }
+            (rm, mr)
+        });
     for (idx, &r) in radii.iter().enumerate() {
         assert_eq!(
             out_rm[idx],

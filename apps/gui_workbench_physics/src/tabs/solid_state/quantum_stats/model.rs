@@ -1,6 +1,7 @@
 //! Physics evaluation pipeline for `QuantumStatsPhononTool`.
 
 use super::{QuantumStatsMetrics, QuantumStatsMode, QuantumStatsPhononTool};
+use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::physics::solid_state::magnetism::{
     calculate_heisenberg_energy, magnon_dispersion,
@@ -19,7 +20,6 @@ use oxidizemath::physics::stat_mech::quantum_stats::{
     calculate_occupancy_ev, BoseEinstein, FermiDirac, MaxwellBoltzmann,
 };
 use oxidizemath::physics::stat_mech::KB;
-use crate::oxidize_core::rng::OxidizeRng;
 
 const ENERGY_SAMPLES: usize = 121;
 const K_GRID_SAMPLES: usize = 81;

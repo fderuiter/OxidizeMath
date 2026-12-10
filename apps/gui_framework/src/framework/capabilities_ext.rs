@@ -28,43 +28,63 @@ pub trait InteractiveToolExt: InteractiveTool {
 
     /// Forwards `on_hover` through the active capability provider.
     fn on_hover(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self.capabilities_mut().and_then(ToolCapabilitiesMut::input_mut) {
+        if let Some(t) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::input_mut)
+        {
             t.on_hover(ctx);
         }
     }
     /// Forwards `on_drag` through the active capability provider.
     fn on_drag(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self.capabilities_mut().and_then(ToolCapabilitiesMut::input_mut) {
+        if let Some(t) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::input_mut)
+        {
             t.on_drag(ctx);
         }
     }
     /// Forwards `on_click` through the active capability provider.
     fn on_click(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self.capabilities_mut().and_then(ToolCapabilitiesMut::input_mut) {
+        if let Some(t) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::input_mut)
+        {
             t.on_click(ctx);
         }
     }
     /// Forwards `on_brush` through the active capability provider.
     fn on_brush(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self.capabilities_mut().and_then(ToolCapabilitiesMut::input_mut) {
+        if let Some(t) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::input_mut)
+        {
             t.on_brush(ctx);
         }
     }
     /// Forwards `on_gesture` through the active capability provider.
     fn on_gesture(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self.capabilities_mut().and_then(ToolCapabilitiesMut::input_mut) {
+        if let Some(t) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::input_mut)
+        {
             t.on_gesture(ctx);
         }
     }
     /// Forwards `on_keyboard` through the active capability provider.
     fn on_keyboard(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self.capabilities_mut().and_then(ToolCapabilitiesMut::input_mut) {
+        if let Some(t) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::input_mut)
+        {
             t.on_keyboard(ctx);
         }
     }
     /// Forwards `focused_canvas_id` through the active capability provider.
     fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.capabilities().input.and_then(|t| t.focused_canvas_id())
+        self.capabilities()
+            .input
+            .and_then(|t| t.focused_canvas_id())
     }
 
     /// Forwards `state_revision` through the active capability provider.
@@ -130,7 +150,10 @@ pub trait InteractiveToolExt: InteractiveTool {
     /// Forwards `try_load_state` through the active capability provider.
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         let name = self.name();
-        match self.capabilities_mut().and_then(ToolCapabilitiesMut::persistence_mut) {
+        match self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::persistence_mut)
+        {
             Some(p) => p.try_load_state(state),
             None => Err(format!(
                 "Preset state deserialization not supported for {name}"
@@ -140,7 +163,10 @@ pub trait InteractiveToolExt: InteractiveTool {
     /// Forwards `try_load_recovery_state` through the active capability provider.
     fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
         let name = self.name();
-        match self.capabilities_mut().and_then(ToolCapabilitiesMut::persistence_mut) {
+        match self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::persistence_mut)
+        {
             Some(p) => p.try_load_recovery_state(state),
             None => Err(format!(
                 "Preset state deserialization not supported for {name}"
@@ -149,13 +175,19 @@ pub trait InteractiveToolExt: InteractiveTool {
     }
     /// Forwards `load_recovery_state` through the active capability provider.
     fn load_recovery_state(&mut self, state: &str) {
-        if let Some(p) = self.capabilities_mut().and_then(ToolCapabilitiesMut::persistence_mut) {
+        if let Some(p) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::persistence_mut)
+        {
             p.load_recovery_state(state);
         }
     }
     /// Forwards `load_state` through the active capability provider.
     fn load_state(&mut self, state: &str) {
-        if let Some(p) = self.capabilities_mut().and_then(ToolCapabilitiesMut::persistence_mut) {
+        if let Some(p) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::persistence_mut)
+        {
             p.load_state(state);
         }
     }
@@ -201,7 +233,10 @@ pub trait InteractiveToolExt: InteractiveTool {
     }
     /// Forwards `apply_atlas_teleport` through the active capability provider.
     fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
-        if let Some(a) = self.capabilities_mut().and_then(ToolCapabilitiesMut::atlas_mut) {
+        if let Some(a) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::atlas_mut)
+        {
             a.apply_atlas_teleport(ev);
         }
     }
@@ -214,13 +249,19 @@ pub trait InteractiveToolExt: InteractiveTool {
     }
     /// Forwards `sync_callouts` through the active capability provider.
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        if let Some(c) = self.capabilities_mut().and_then(ToolCapabilitiesMut::challenge_mut) {
+        if let Some(c) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::challenge_mut)
+        {
             c.sync_callouts(callouts);
         }
     }
     /// Forwards `apply_challenge` through the active capability provider.
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        match self.capabilities_mut().and_then(ToolCapabilitiesMut::challenge_mut) {
+        match self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::challenge_mut)
+        {
             Some(c) => c.apply_challenge(challenge_id),
             None => Ok(()),
         }
@@ -324,7 +365,9 @@ pub trait InteractiveToolExt: InteractiveTool {
             .and_then(ToolExporter::export_mesh_3d)
     }
     /// Forwards `export_colored_mesh_3d` through the active capability provider.
-    fn export_colored_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
+    fn export_colored_mesh_3d(
+        &self,
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
         self.capabilities()
             .exporter
             .and_then(ToolExporter::export_colored_mesh_3d)
@@ -346,13 +389,19 @@ pub trait InteractiveToolExt: InteractiveTool {
 
     /// Forwards `step_simulation` through the active capability provider.
     fn step_simulation(&mut self) {
-        if let Some(s) = self.capabilities_mut().and_then(ToolCapabilitiesMut::stepping_mut) {
+        if let Some(s) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::stepping_mut)
+        {
             s.step_simulation();
         }
     }
     /// Forwards `set_suspended` through the active capability provider.
     fn set_suspended(&mut self, suspended: bool) {
-        if let Some(s) = self.capabilities_mut().and_then(ToolCapabilitiesMut::stepping_mut) {
+        if let Some(s) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::stepping_mut)
+        {
             s.set_suspended(suspended);
         }
     }
@@ -369,8 +418,14 @@ pub trait InteractiveToolExt: InteractiveTool {
             .is_some_and(|s| s.apply_counterfactual_action(action))
     }
     /// Forwards `sample_animation_frames` through the active capability provider.
-    fn sample_animation_frames(&mut self, num_frames: usize) -> Vec<egui_plot::export::DatasetFrame> {
-        if let Some(s) = self.capabilities_mut().and_then(ToolCapabilitiesMut::stepping_mut) {
+    fn sample_animation_frames(
+        &mut self,
+        num_frames: usize,
+    ) -> Vec<egui_plot::export::DatasetFrame> {
+        if let Some(s) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::stepping_mut)
+        {
             let custom = s.sample_animation_frames(num_frames);
             if !custom.is_empty() {
                 return custom;
@@ -393,13 +448,19 @@ pub trait InteractiveToolExt: InteractiveTool {
     }
     /// Forwards `set_acoustic_settings` through the active capability provider.
     fn set_acoustic_settings(&mut self, settings: AcousticSettings) {
-        if let Some(s) = self.capabilities_mut().and_then(ToolCapabilitiesMut::sonifier_mut) {
+        if let Some(s) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::sonifier_mut)
+        {
             s.set_acoustic_settings(settings);
         }
     }
     /// Forwards `sample_sonification_frames` through the active capability provider.
     fn sample_sonification_frames(&mut self, num_frames: usize) -> Vec<SonificationFrame> {
-        if let Some(s) = self.capabilities_mut().and_then(ToolCapabilitiesMut::sonifier_mut) {
+        if let Some(s) = self
+            .capabilities_mut()
+            .and_then(ToolCapabilitiesMut::sonifier_mut)
+        {
             let custom = s.sample_sonification_frames(num_frames);
             if !custom.is_empty() {
                 return custom;
@@ -414,7 +475,8 @@ pub trait InteractiveToolExt: InteractiveTool {
     }
     /// Forwards `as_any_mut` through the active capability provider.
     fn as_any_mut(&mut self) -> Option<&mut dyn Any> {
-        self.capabilities_mut().and_then(ToolCapabilitiesMut::any_mut)
+        self.capabilities_mut()
+            .and_then(ToolCapabilitiesMut::any_mut)
     }
 }
 

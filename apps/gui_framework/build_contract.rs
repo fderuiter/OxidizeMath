@@ -209,7 +209,8 @@ fn emit_theme_and_trap_consts(out: &mut String, root: &Value) {
 
 fn emit_dom_id_consts(out: &mut String, root: &Value) {
     const WASM_ONLY: Option<&str> = Some("#[cfg(target_arch = \"wasm32\")]");
-    const WASM_OR_TEST: Option<&str> = Some("#[cfg(any(target_arch = \"wasm32\", test, feature = \"test-support\"))]");
+    const WASM_OR_TEST: Option<&str> =
+        Some("#[cfg(any(target_arch = \"wasm32\", test, feature = \"test-support\"))]");
 
     let dom = root.get("dom_ids").expect("dom_ids");
     for (const_name, field) in [
@@ -259,7 +260,8 @@ fn emit_dom_id_consts(out: &mut String, root: &Value) {
 
 fn emit_storage_global_and_status_consts(out: &mut String, root: &Value) {
     const WASM_ONLY: Option<&str> = Some("#[cfg(target_arch = \"wasm32\")]");
-    const WASM_OR_TEST: Option<&str> = Some("#[cfg(any(target_arch = \"wasm32\", test, feature = \"test-support\"))]");
+    const WASM_OR_TEST: Option<&str> =
+        Some("#[cfg(any(target_arch = \"wasm32\", test, feature = \"test-support\"))]");
     const TEST_ONLY: Option<&str> = Some("#[cfg(any(test, feature = \"test-support\"))]");
 
     let storage = root.get("storage_keys").expect("storage_keys");

@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
+use crate::oxidize_core::mesh::{Mesh, Point3D};
 use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::pure_math::differential_geometry::surface::ParametricSurface;
-use crate::oxidize_core::mesh::{Mesh, Point3D};
 use std::f64::consts::{PI, TAU};
 
 /// Minimum normal-offset shell wall thickness for non-orientable or open-patch surface printing.

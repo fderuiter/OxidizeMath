@@ -2,10 +2,10 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::state::{SculptBrush, VrSourceMode};
 use super::*;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_vietoris_rips_try_load_state_3d_bounds_and_250_2d_cap() {
@@ -139,10 +139,11 @@ fn test_vietoris_rips_zero_allocation_hot_path_under_verified_allocator() {
     };
     tool.rebuild_chaos_landmarks().unwrap();
 
-    let ((b0, _b1), _metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        tool.recompute_filtration_zero_alloc(8.0)
-            .expect("zero-alloc 3d filtration")
-    });
+    let ((b0, _b1), _metrics) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            tool.recompute_filtration_zero_alloc(8.0)
+                .expect("zero-alloc 3d filtration")
+        });
     assert_eq!(b0, 1);
 }
 

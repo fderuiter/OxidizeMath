@@ -4,8 +4,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, SimulationFramework};
 
 fn build_survival_cohort_csv(n_patients: usize) -> String {

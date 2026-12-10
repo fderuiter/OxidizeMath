@@ -4,8 +4,6 @@
 
 #[cfg(all(test, feature = "physics"))]
 use super::advection::MorphogenesisAdvectionState;
-#[cfg(all(test, feature = "physics"))]
-use crate::framework::InteractiveToolExt;
 use super::presets::MorphogenesisToolState;
 use super::runner::{MorphogenesisKineticsAdapter, MorphogenesisKineticsRunner};
 #[cfg(test)]
@@ -13,11 +11,13 @@ use super::runner::{MorphogenesisKineticsState, MorphogenesisSharedParams};
 use super::{MorphogenesisTool, SimpleRng};
 use crate::async_sim::{SculptStatePayload, SimCommand, SimWorkerState};
 use crate::framework::InteractiveTool;
+#[cfg(all(test, feature = "physics"))]
+use crate::framework::InteractiveToolExt;
+use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::presets::MorphogenesisKineticsMode;
 use eframe::egui;
 use eframe::egui::ColorImage;
-use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 #[cfg(test)]
 use oxidizemath::biology::diffusion::FiniteDifference2D;
 use oxidizemath::biology::diffusion::SpatialDiffusion;
@@ -438,7 +438,6 @@ impl MorphogenesisTool {
         Self::plot_concentration_with_contrast(data, width, height, false)
     }
 
-    
     pub fn plot_concentration_with_contrast(
         data: &[f64],
         width: usize,

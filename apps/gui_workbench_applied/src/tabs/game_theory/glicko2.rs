@@ -4,6 +4,7 @@
 
 #[cfg(test)]
 use crate::framework::InteractiveTool;
+use crate::oxidize_core::rng::OxidizeRng;
 use crate::presets::{
     Glicko2MatchPreset, Glicko2PairingMode, Glicko2PeriodPreset, Glicko2TournamentPresetConfig,
     MAX_TOURNAMENT_PERIODS, MAX_TOURNAMENT_PLAYERS,
@@ -15,7 +16,6 @@ use oxidizemath::pure_math::statistics::glicko2::{
     simulate_period_matches, swiss_pairings, GlickoPlayer, Pairing, PeriodMatch, Rating,
     RatingDeviation, SystemConstant, Volatility,
 };
-use crate::oxidize_core::rng::OxidizeRng;
 use std::collections::HashSet;
 
 #[path = "glicko2/io.rs"]

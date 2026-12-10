@@ -2,7 +2,6 @@
 #![cfg(all(feature = "applied", feature = "epidemiology", feature = "physics"))]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::ekf::{FastEkf, LorenzKalmanModel, PkKalmanModel, SeirKalmanModel};
 use super::pipeline::ClosedLoopRunner;
 use super::plants::PkPlantTwin;
@@ -12,11 +11,12 @@ use super::state::{
 };
 use super::ClosedLoopControlTool;
 use crate::async_sim::SimulationRunner;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::url_state::{MAX_DECODED_URL_STATE_BYTES, MAX_URL_FRAGMENT_BYTES, URL_JSON_BOUNDS};
 use eframe::egui::{self, vec2, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
 use oxidizemath::engine_diffeq::kalman::{KalmanFilter, KalmanSystem};
+use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
 use oxidizemath::medicine::pharmacokinetics::PharmacokineticModel;
 
 fn assert_finite_diff_jacobian<M: KalmanSystem<f64>>(model: &M, x0: &[f64], dt: f64) {

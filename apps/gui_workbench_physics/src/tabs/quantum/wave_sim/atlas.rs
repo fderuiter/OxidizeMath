@@ -15,8 +15,8 @@ use super::presets::{
 use crate::async_sim::atlas::{
     atlas_scalar_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
-use eframe::egui;
 use crate::math_commons::ast::{CompiledExpr, Expr};
+use eframe::egui;
 use oxidizemath::physics::quantum::{
     compiled_barrier_transmission, compiled_barrier_transmission_with_overrides,
     gauss_hermite_wavepacket_transmission, piecewise_potential_transmission,

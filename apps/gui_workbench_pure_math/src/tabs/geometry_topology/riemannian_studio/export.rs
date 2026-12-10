@@ -6,8 +6,8 @@ use super::super::export_utils::{extrude_surface_wall_shell, DEFAULT_WALL_THICKN
 use super::mesh_gen::ManifoldGeometry;
 use super::state::{ManifoldKind, RiemannianStudioConfig};
 use crate::math_commons::math_kernel::colormap::mapped_gradient;
-use oxidizemath::pure_math::differential_geometry::surface::KleinBottle;
 use crate::oxidize_core::mesh::{ColoredMesh, Mesh, Point3D, VertexColor};
+use oxidizemath::pure_math::differential_geometry::surface::KleinBottle;
 
 /// Maps a finite vertex scalar field onto RGB [`VertexColor`] entries.
 #[must_use]

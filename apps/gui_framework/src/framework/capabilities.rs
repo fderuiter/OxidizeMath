@@ -199,7 +199,9 @@ pub trait ToolExporter {
         None
     }
     /// Optional cold-path hook to build a per-vertex colored 3D mesh for `.ply` exports.
-    fn export_colored_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
+    fn export_colored_mesh_3d(
+        &self,
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
         None
     }
     /// Optional cold-path hook to serialize an INRIA-standard 3D Gaussian Splatting binary `.ply` scene.
@@ -227,7 +229,10 @@ pub trait ToolStepping {
         false
     }
     /// Optional override to sample custom multi-frame animation datasets for GIF export.
-    fn sample_animation_frames(&mut self, _num_frames: usize) -> Vec<egui_plot::export::DatasetFrame> {
+    fn sample_animation_frames(
+        &mut self,
+        _num_frames: usize,
+    ) -> Vec<egui_plot::export::DatasetFrame> {
         Vec::new()
     }
 }

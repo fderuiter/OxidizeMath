@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{PRESET_HAWK_DOVE_ESS, PRESET_HAWK_ESCALATION};
 use super::EvolutionaryBiologyTool;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::biochemical::BiochemicalTab;
 use crate::tabs::ExplorerTab;
 

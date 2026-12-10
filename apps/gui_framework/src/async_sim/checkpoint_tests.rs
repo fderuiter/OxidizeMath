@@ -20,10 +20,10 @@ use crate::{
 #[cfg(feature = "physics")]
 use oxidizemath::engine_linalg::nalgebra::Vector3;
 #[cfg(feature = "biology")]
+use oxidizemath::verified_engine::engine::VerifiedEngine;
+#[cfg(feature = "biology")]
 use std::collections::HashMap;
 use std::sync::RwLock;
-#[cfg(feature = "biology")]
-use oxidizemath::verified_engine::engine::VerifiedEngine;
 
 #[cfg(feature = "biology")]
 type MorphoPair<T> = (MorphogenesisKineticsRunner, Arc<RwLock<T>>);

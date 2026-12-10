@@ -217,7 +217,10 @@ fn sample_figure_eight(
     pts
 }
 
-fn sample_uniform_random(rng: &mut crate::oxidize_core::rng::OxidizeRng, count: usize) -> Vec<Point2D> {
+fn sample_uniform_random(
+    rng: &mut crate::oxidize_core::rng::OxidizeRng,
+    count: usize,
+) -> Vec<Point2D> {
     (0..count)
         .map(|_| Point2D::new(rng.gen_range(0.0..10.0), rng.gen_range(0.0..10.0)))
         .collect()

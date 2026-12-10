@@ -39,7 +39,8 @@ impl CountingVerifiedAllocator {
 
 unsafe impl GlobalAlloc for CountingVerifiedAllocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let ptr = unsafe { oxidizemath::verified_engine::allocator::VerifiedAllocator.alloc(layout) };
+        let ptr =
+            unsafe { oxidizemath::verified_engine::allocator::VerifiedAllocator.alloc(layout) };
         if !ptr.is_null() {
             Self::record_live_delta(layout.size() as isize);
         }
@@ -52,7 +53,9 @@ unsafe impl GlobalAlloc for CountingVerifiedAllocator {
     }
 
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        let ptr = unsafe { oxidizemath::verified_engine::allocator::VerifiedAllocator.alloc_zeroed(layout) };
+        let ptr = unsafe {
+            oxidizemath::verified_engine::allocator::VerifiedAllocator.alloc_zeroed(layout)
+        };
         if !ptr.is_null() {
             Self::record_live_delta(layout.size() as isize);
         }
@@ -60,8 +63,10 @@ unsafe impl GlobalAlloc for CountingVerifiedAllocator {
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        let next =
-            unsafe { oxidizemath::verified_engine::allocator::VerifiedAllocator.realloc(ptr, layout, new_size) };
+        let next = unsafe {
+            oxidizemath::verified_engine::allocator::VerifiedAllocator
+                .realloc(ptr, layout, new_size)
+        };
         if !next.is_null() {
             Self::record_live_delta(new_size as isize - layout.size() as isize);
         }

@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{PRESET_CHAOTIC_BILLIARDS_JSON, PRESET_ESCHER_TILING_JSON};
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::geometry_topology::GeometryTopologyTab;
 use crate::tabs::ExplorerTab;
 use crate::url_state::parse_share_location;

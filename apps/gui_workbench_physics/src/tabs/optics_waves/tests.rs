@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::overlays::optics_overlay_palette;
 use super::presets::{PRESET_OPTICS_DOUBLE_SLIT, PRESET_OPTICS_LUNEBURG, PRESET_OPTICS_VESELAGO};
 use super::runner::{OpticsSharedParams, OpticsWaveRunner};
@@ -12,6 +11,7 @@ use crate::app::ThemeMode;
 use crate::async_sim::SimulationRunner;
 use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::ExplorerTab;
 use eframe::egui::{self, vec2, Color32, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 use oxidizemath::physics::optics::refraction::OpticsPreset;

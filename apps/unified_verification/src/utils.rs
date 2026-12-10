@@ -217,9 +217,12 @@ mod tests {
     fn test_check_file_lengths() {
         let ws_root = crate::manifest_cache::workspace_root_dir();
         let members = vec![
-            crate::manifest_cache::resolve_workspace_path_from(&ws_root, "crates/01_pure/pure_math")
-                .to_string_lossy()
-                .into_owned(),
+            crate::manifest_cache::resolve_workspace_path_from(
+                &ws_root,
+                "crates/01_pure/pure_math",
+            )
+            .to_string_lossy()
+            .into_owned(),
         ];
         let violations = check_file_lengths(&members);
         // files should not exceed 500 lines limit in pure_math

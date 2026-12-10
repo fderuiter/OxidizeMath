@@ -1,6 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::{DiagnosticReport, FiniteStateGuard, InteractiveToolExt, SimulationFramework, StateSnapshot};
+use super::{
+    DiagnosticReport, FiniteStateGuard, InteractiveToolExt, SimulationFramework, StateSnapshot,
+};
 use crate::tabs::ai::activation_functions::{ActivationFunction, ActivationFunctionsTool};
 use crate::tabs::ai::loss_landscape::LossLandscapeTool;
 use crate::tabs::analysis::complex_mapping::ComplexMappingTool;

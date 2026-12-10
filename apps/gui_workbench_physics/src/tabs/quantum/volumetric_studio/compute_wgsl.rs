@@ -10,12 +10,12 @@ use super::state::{
 };
 use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
-use eframe::egui;
-use oxidizemath::engine_symbolic::simplify_expr;
 use crate::math_commons::ast::{
     emit_wgsl_3d_compute_kernel, parse as parse_expr, parse_equation, CompiledExpr,
     ComputeKernelConfig, Expr,
 };
+use eframe::egui;
+use oxidizemath::engine_symbolic::simplify_expr;
 
 /// Active WGSL stage displayed in the sidebar `GPU Shader Preview` drawer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

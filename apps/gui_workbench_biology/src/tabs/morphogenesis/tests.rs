@@ -1,12 +1,12 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
-use egui::{CentralPanel, Frame};
 use crate::math_commons::math_kernel::colormap::heatmap_color;
+use egui::{CentralPanel, Frame};
 use std::sync::atomic::Ordering;
 use std::{sync::Arc, thread, time::Duration};
 
@@ -460,8 +460,10 @@ fn test_morphogenesis_undo_mws_reset_live_region_theory_and_preset_io() {
     assert!(tab.framework.show_theory_portal);
     render_tab_frame(&ctx, &mut tab);
     assert!(
-        oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get("Turing Morphogenesis")
-            .is_some_and(|c| !c.is_empty())
+        oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(
+            "Turing Morphogenesis"
+        )
+        .is_some_and(|c| !c.is_empty())
     );
     assert_workspace_undo_and_mws_roundtrip(&ctx);
 }

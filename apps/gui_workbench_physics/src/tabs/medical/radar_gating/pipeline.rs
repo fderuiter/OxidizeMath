@@ -9,7 +9,9 @@ use super::spectra::{
     build_fmcw_config, compute_range_spectra, MusicEstimatorCache, SpectralSnapshot,
 };
 use super::state::RadarGatingState;
+use crate::oxidize_core::rng::{sample_closed_open, OxidizeRng};
 use crate::tabs::medical::link_bus::GatingTelemetry;
+use num_complex::Complex;
 use oxidizemath::engine_linalg::Point3;
 use oxidizemath::physics::medical::evaluation::{
     pearson_correlation, root_mean_square_error, spatial_accuracy_error,
@@ -20,8 +22,6 @@ use oxidizemath::physics::medical::radar_gating::{
     BeamState, BiQuadraticSurface, ConstantVelocityModel, EllipticalFilter, GatingLogic,
     PhaseUnwrapper, TrackingFilter,
 };
-use num_complex::Complex;
-use crate::oxidize_core::rng::{sample_closed_open, OxidizeRng};
 use std::f64::consts::PI;
 
 /// Fixed time-series ring length preallocated at startup for zero-allocation stepping.

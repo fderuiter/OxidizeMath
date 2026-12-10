@@ -1,7 +1,7 @@
 //! Cohort CSV/TSV parser, comparator configurations, and input validation for `WinRatioTool`.
 
-use crate::web_io::strip_utf8_bom;
 use crate::math_commons::registry::MAX_ITERATIONS;
+use crate::web_io::strip_utf8_bom;
 use oxidizemath::medicine::clinical_trials::design::Group;
 use oxidizemath::medicine::win_ratio::bmi::calculate_bmi;
 

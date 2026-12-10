@@ -1,10 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use crate::framework::{ExportCapabilities, InteractiveTool};
+use crate::web_io::FileDialogChannel;
 use eframe::egui;
 use egui_plot::PlotPoint;
 use oxidizemath::pure_math::statistics::ou_process::MomentumType;
-use crate::web_io::FileDialogChannel;
 
 #[path = "correlated_risk/engine.rs"]
 pub(crate) mod engine;
@@ -133,7 +133,11 @@ impl InteractiveTool for CorrelatedRiskScenarioTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -141,8 +145,12 @@ impl InteractiveTool for CorrelatedRiskScenarioTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for CorrelatedRiskScenarioTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for CorrelatedRiskScenarioTool {

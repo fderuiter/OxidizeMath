@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::recovery::*;
 use super::SimulationFramework;
+use crate::framework::InteractiveToolExt;
 
 fn shared_ds(ds: &[(String, Vec<[f64; 2]>)]) -> Vec<(String, egui_plot::SharedPoints)> {
     ds.iter()

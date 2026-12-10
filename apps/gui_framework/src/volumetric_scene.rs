@@ -10,9 +10,8 @@ pub mod lensing;
 pub mod presets;
 
 use crate::camera::Camera3D;
-use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::{Matrix2, Point2, UnitQuaternion, Vector3};
 use crate::math_commons::geometry::covariance_ellipse_ring_points;
+use eframe::egui;
 pub use oxidizemath::ai::gaussian_splatting::volumetric::VolumeCutFilter;
 use oxidizemath::ai::gaussian_splatting::{
     optimization::{determine_density_action, DensityAction},
@@ -26,6 +25,7 @@ use oxidizemath::ai::gaussian_splatting::{
     Gaussian2D, Scene, SplatRasterGrid, SplatRasterWorkspace,
 };
 use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid};
+use oxidizemath::engine_linalg::nalgebra::{Matrix2, Point2, UnitQuaternion, Vector3};
 use std::sync::Arc;
 
 /// Raster resolution for real-time CPU/WASM Gaussian splat alpha compositing.

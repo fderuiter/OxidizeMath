@@ -16,6 +16,7 @@ use crate::framework::{
     PlotBrushController, PlotBrushFrame, ShaderDialect, SimulationFramework, ToolCapabilities,
     ToolCapabilitiesMut, ToolInputTarget,
 };
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::presets::MorphogenesisKineticsMode;
 use crate::tabs::fluid_dynamics::lattice_boltzmann::{
     LbmSnapshotMetrics, LbmUnified, LBM_HEIGHT, LBM_WIDTH,
@@ -32,7 +33,6 @@ use crate::tabs::ExplorerTab;
 use crate::url_state::{parse_share_location, MAX_DECODED_URL_STATE_BYTES};
 use crate::volumetric_scene::presets::build_scene_from_2d_morphogenesis_slice;
 use eframe::egui::{self, Event, Key, Modifiers, Pos2, RawInput, Vec2};
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 use oxidizemath::biology::diffusion::ReactionCellRole;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 use std::collections::{HashMap, HashSet};
@@ -42,10 +42,18 @@ use std::time::Duration;
 struct DummyTheory;
 
 impl TheoryDescribable for DummyTheory {
-    fn theory_description(&self) -> String { String::new() }
-    fn phonetic_description(&self) -> String { String::new() }
-    fn theory_citation(&self) -> String { String::new() }
-    fn available_descriptions(&self) -> HashMap<String, String> { HashMap::new() }
+    fn theory_description(&self) -> String {
+        String::new()
+    }
+    fn phonetic_description(&self) -> String {
+        String::new()
+    }
+    fn theory_citation(&self) -> String {
+        String::new()
+    }
+    fn available_descriptions(&self) -> HashMap<String, String> {
+        HashMap::new()
+    }
 }
 
 #[derive(Default)]
@@ -59,23 +67,50 @@ struct RecordingTool {
 }
 
 impl InteractiveTool for RecordingTool {
-    fn name(&self) -> &'static str { "RecordingTool" }
-    fn theory(&self) -> &dyn TheoryDescribable { &DummyTheory }
-    fn capabilities(&self) -> ToolCapabilities<'_> { ToolCapabilities { input: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn ToolCapabilitiesMut> { Some(self) }
+    fn name(&self) -> &'static str {
+        "RecordingTool"
+    }
+    fn theory(&self) -> &dyn TheoryDescribable {
+        &DummyTheory
+    }
+    fn capabilities(&self) -> ToolCapabilities<'_> {
+        ToolCapabilities {
+            input: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
 
 impl ToolCapabilitiesMut for RecordingTool {
-    fn input_mut(&mut self) -> Option<&mut dyn ToolInputTarget> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn ToolInputTarget> {
+        Some(self)
+    }
 }
 
 impl ToolInputTarget for RecordingTool {
-    fn on_keyboard(&mut self, ctx: &InteractionContext) { self.keyboard_hits += 1; self.last_pos = ctx.pointer_pos; }
-    fn on_hover(&mut self, ctx: &InteractionContext) { self.hover_hits += 1; self.last_pos = ctx.pointer_pos; }
-    fn on_click(&mut self, ctx: &InteractionContext) { self.click_hits += 1; self.last_pos = ctx.pointer_pos; }
-    fn on_drag(&mut self, ctx: &InteractionContext) { self.drag_hits += 1; self.last_pos = ctx.pointer_pos; }
+    fn on_keyboard(&mut self, ctx: &InteractionContext) {
+        self.keyboard_hits += 1;
+        self.last_pos = ctx.pointer_pos;
+    }
+    fn on_hover(&mut self, ctx: &InteractionContext) {
+        self.hover_hits += 1;
+        self.last_pos = ctx.pointer_pos;
+    }
+    fn on_click(&mut self, ctx: &InteractionContext) {
+        self.click_hits += 1;
+        self.last_pos = ctx.pointer_pos;
+    }
+    fn on_drag(&mut self, ctx: &InteractionContext) {
+        self.drag_hits += 1;
+        self.last_pos = ctx.pointer_pos;
+    }
     fn on_brush(&mut self, ctx: &InteractionContext) {
-        if let Some(s) = ctx.brush_stroke { self.brush_strokes.push(s); }
+        if let Some(s) = ctx.brush_stroke {
+            self.brush_strokes.push(s);
+        }
     }
 }
 

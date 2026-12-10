@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::super::{ChallengeHudMode, CompiledGoalPredicate, InteractiveTool, SimulationFramework};
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 /// Atomically validates and hydrates `ShareUrlParams` (supporting inverse challenges, AST challenges, stories, and presets).

@@ -16,12 +16,12 @@ pub use crate::volumetric_scene::{
 use crate::framework::{Camera3D, ProjectionMode};
 use crate::volumetric_scene::lensing::{compute_splat_beaming_weight, evaluate_lens_mode_outcome};
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::{Matrix2x3, Point2, Point3, Vector2, Vector3};
 use oxidizemath::ai::gaussian_splatting::{
     optimization::{determine_density_action, DensityAction},
     projection, Gaussian2D, Gaussian3D, Scene,
 };
 use oxidizemath::constants::SOLAR_MASS;
+use oxidizemath::engine_linalg::nalgebra::{Matrix2x3, Point2, Point3, Vector2, Vector3};
 use oxidizemath::physics::astrophysics::{
     tangential_critical_radius_kpc, validate_christoffel_radial_connection, HaloProfile,
 };

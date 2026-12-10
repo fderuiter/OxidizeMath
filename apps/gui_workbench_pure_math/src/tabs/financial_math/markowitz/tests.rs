@@ -1,7 +1,7 @@
 //! Unit and zero-allocation tests for [`super::MarkowitzFrontierTool`].
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_markowitz_default_frontier_and_tangency_invariants() {

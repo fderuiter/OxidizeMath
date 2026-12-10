@@ -5,6 +5,7 @@ use super::{
     sorted_percentile, BankrollEnsembleLab, MAX_ENSEMBLE_BETS, MIN_POSITIVE_WEALTH,
     PUSH_PREVIEW_PATH_COUNT,
 };
+use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use egui_plot::PlotPoint;
 use oxidizemath::pure_math::statistics::kelly::{
     drawdown_constrained_push_kelly, push_expected_growth_rate, push_expected_value,
@@ -14,7 +15,6 @@ use oxidizemath::pure_math::statistics::kelly::{
 use oxidizemath::pure_math::statistics::ruin::{
     wilson_interval_95, DrawdownQuantiles, EnsembleSolvencyReport,
 };
-use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use rand::Rng;
 
 impl BankrollEnsembleLab {

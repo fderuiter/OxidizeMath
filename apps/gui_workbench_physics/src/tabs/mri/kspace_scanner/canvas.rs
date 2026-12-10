@@ -10,8 +10,8 @@ use crate::accessibility::{
     announce_live_status, lock_canvas_arrow_keys, paint_canvas_focus_ring,
     register_canvas_accessibility,
 };
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 
 impl MriKSpaceScannerTool {
     pub(crate) fn ensure_textures(&mut self, ctx: &egui::Context) {

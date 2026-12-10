@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::app::domain_bar::AcademicDomain;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, ToolMetadata};
 use crate::starter_gallery::StarterPresetMetadata;
 use crate::tabs::computer_science::ComputerScienceTab;
@@ -91,7 +91,10 @@ fn test_cs_tools_resolve_validated_maturity_badge() {
         "cs",
         None,
     );
-    assert_eq!(tier, oxidizemath::scientific_metadata::theory::MaturityTier::Validated);
+    assert_eq!(
+        tier,
+        oxidizemath::scientific_metadata::theory::MaturityTier::Validated
+    );
 }
 
 #[cfg(not(target_arch = "wasm32"))]

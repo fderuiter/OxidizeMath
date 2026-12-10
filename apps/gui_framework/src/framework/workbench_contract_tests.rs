@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::async_sim::atlas::AtlasTeleportEvent;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, ToolMetadata};
 
 fn verify_atlas_pair_contract(

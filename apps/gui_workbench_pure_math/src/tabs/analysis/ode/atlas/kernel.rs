@@ -3,9 +3,9 @@
 use super::OdeAtlasRegime;
 use crate::async_sim::atlas::AtlasCell;
 use crate::framework::math_input::MAX_SYNTHESIZED_PARAMS;
+use crate::math_commons::ast::CompiledExpr;
 use oxidizemath::engine_linalg::nalgebra::DMatrix;
 use oxidizemath::engine_linalg::nalgebra_ops::eigen;
-use crate::math_commons::ast::CompiledExpr;
 use oxidizemath::pure_math::analysis::ode::{
     ArrayState, Euler, GaussLegendre4, Heun, ImplicitMidpoint, IntegrationMethod, OdeModel,
     OdeSystem, RungeKutta4, Solver, TimeStepper,

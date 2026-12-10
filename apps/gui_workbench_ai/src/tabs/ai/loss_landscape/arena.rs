@@ -6,9 +6,10 @@
 
 use super::surfaces::SurfaceEvaluator;
 use crate::app::SemanticPalette;
+use crate::oxidize_core::rng::OxidizeRng;
 use eframe::egui::Color32;
-use oxidizemath::engine_linalg::Vec2 as Vector2;
 use oxidizemath::applied::game_theory::mean_field::physics::{Hamiltonian, QuadraticHamiltonian};
+use oxidizemath::engine_linalg::Vec2 as Vector2;
 #[cfg(feature = "physics")]
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
 use oxidizemath::pure_math::analysis::evolution::EvolutionEngine;
@@ -18,7 +19,6 @@ use oxidizemath::pure_math::analysis::momentum_dynamics::{
     MIN_TEMPERATURE,
 };
 use oxidizemath::pure_math::analysis::optimization::{Adam, AdamState2D, SGD};
-use crate::oxidize_core::rng::OxidizeRng;
 
 pub const MAX_TRAIL_POINTS: usize = 160;
 pub const LR_MIN: f64 = 1e-4;

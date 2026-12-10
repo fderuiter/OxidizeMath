@@ -10,9 +10,9 @@ use super::{
 use crate::accessibility::announce_live_status;
 use crate::app::SemanticPalette;
 use crate::framework::{BrushMode, BrushStroke, InteractionContext, MAX_JSON_ARRAY_LEN};
+use crate::math_commons::math_kernel::colormap::ensure_dark_canvas_contrast;
 use eframe::egui::Color32;
 use egui_plot::{Arrows, Line, MarkerShape, PlotPoint, PlotPoints, PlotUi, Points};
-use crate::math_commons::math_kernel::colormap::ensure_dark_canvas_contrast;
 
 pub(super) fn render_flow_layers<'a>(
     plot_ui: &mut PlotUi<'a>,

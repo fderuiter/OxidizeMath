@@ -241,8 +241,9 @@ impl VrChaosState {
 #[cfg(feature = "physics")]
 struct LorenzTrajectoryStepper {
     sys: oxidizemath::physics::chaos::lorenz::LorenzSystem,
-    solver:
-        oxidizemath::pure_math::analysis::ode::RungeKutta4<oxidizemath::engine_linalg::nalgebra::Vector3<f64>>,
+    solver: oxidizemath::pure_math::analysis::ode::RungeKutta4<
+        oxidizemath::engine_linalg::nalgebra::Vector3<f64>,
+    >,
 }
 
 #[cfg(feature = "physics")]

@@ -4,9 +4,7 @@
 
 use eframe::egui;
 use oxidizemath::engine_linalg::StaticVec as SVector;
-use oxidizemath::physics::high_energy::{
-    SymbolicLapseConnection4D, SymbolicWormholeConnection3D,
-};
+use oxidizemath::physics::high_energy::{SymbolicLapseConnection4D, SymbolicWormholeConnection3D};
 use oxidizemath::pure_math::tensor::StaticMetric;
 
 use super::super::playground::sandbox::{MIN_REGULAR_LAPSE, MIN_REGULAR_THROAT};

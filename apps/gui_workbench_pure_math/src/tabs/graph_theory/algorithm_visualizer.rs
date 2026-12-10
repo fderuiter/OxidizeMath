@@ -3,8 +3,8 @@
 use super::shared_topology::CompactTopologyState;
 use crate::app::bus::{SharedGraphSnapshot, TopologySource, WorkspaceBus};
 use crate::framework::InteractiveTool;
-use eframe::egui::{self, Pos2};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui::{self, Pos2};
 use oxidizemath::pure_math::graph_theory::graph::Graph;
 use petgraph::graph::NodeIndex;
 use std::collections::HashMap;
@@ -357,10 +357,16 @@ impl AlgorithmVisualizerTool {
 }
 
 impl InteractiveTool for AlgorithmVisualizerTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable { self }
+    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
 
-    fn name(&self) -> &'static str { "Algorithm Visualizer" }
-    fn domain(&self) -> &'static str { "graph_theory" }
+    fn name(&self) -> &'static str {
+        "Algorithm Visualizer"
+    }
+    fn domain(&self) -> &'static str {
+        "graph_theory"
+    }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
@@ -373,12 +379,41 @@ impl InteractiveTool for AlgorithmVisualizerTool {
         self.render_canvas(ui);
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for AlgorithmVisualizerTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for AlgorithmVisualizerTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
 impl crate::framework::ToolPersistence for AlgorithmVisualizerTool {
-    fn state_revision(&self) -> u64 { self.revision.max(1) }
+    fn state_revision(&self) -> u64 {
+        self.revision.max(1)
+    }
 
     fn save_state(&self) -> Option<String> {
         let on_bus = self.synced_bus_revision.is_some()
@@ -454,7 +489,9 @@ impl crate::framework::ToolChallengeHost for AlgorithmVisualizerTool {
     }
 }
 impl crate::framework::ToolExporter for AlgorithmVisualizerTool {
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities { crate::framework::ExportCapabilities::plot() }
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_visualizer_plot_primitives()
     }

@@ -256,10 +256,8 @@ pub(super) fn append_edge_triangles_and_reduce(
             if *ctx.basis_rank < ctx.curr_cycles
                 && !has_earlier_common_apex(bits_u, bits_v, bits_w, w_idx, tz)
             {
-                let e_uw =
-                    ctx.edge_lookup[math_scalars::flatten_2d_index(u, w, ctx.lookup_stride)];
-                let e_vw =
-                    ctx.edge_lookup[math_scalars::flatten_2d_index(v, w, ctx.lookup_stride)];
+                let e_uw = ctx.edge_lookup[math_scalars::flatten_2d_index(u, w, ctx.lookup_stride)];
+                let e_vw = ctx.edge_lookup[math_scalars::flatten_2d_index(v, w, ctx.lookup_stride)];
                 reduce_incremental_triangle(
                     e_uw,
                     e_vw,

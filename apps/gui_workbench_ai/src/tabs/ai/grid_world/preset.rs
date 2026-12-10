@@ -2,12 +2,12 @@
 
 use super::GridWorldTool;
 use crate::framework::{decode_u8_grid, encode_u8_grid};
+use crate::math_commons::math_kernel::types::flatten_2d_index;
+use crate::math_commons::primitives::UnitInterval;
 use crate::tabs::ai::rl_sculpt::{
     apply_rle_to_mdp, encode_custom_cells_rle, is_zero_f64, solve_bellman_with_policy,
     RlOverlayMode, RlSolverMode,
 };
-use crate::math_commons::math_kernel::types::flatten_2d_index;
-use crate::math_commons::primitives::UnitInterval;
 use oxidizemath::ai::reinforcement_learning::{
     DenseRlWorkspace, GridCellRole, GridState, SculptedGridMdp,
 };

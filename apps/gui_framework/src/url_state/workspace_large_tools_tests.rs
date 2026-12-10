@@ -3,13 +3,13 @@
 #![cfg(feature = "applied")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{
     last_replaced_browser_fragment, take_last_copied_share_url, UrlSyncController,
     MAX_DECODED_URL_STATE_BYTES, MAX_DECODED_WORKSPACE_URL_BYTES, MAX_URL_FRAGMENT_BYTES,
     URL_SYNC_DEBOUNCE_MS,
 };
 use crate::app::{MathExplorerApp, ViewportLayout};
+use crate::framework::InteractiveToolExt;
 use crate::tabs::favoritism::state::{ChildInputsState, ChildState, FavoritismToolState};
 use crate::tabs::fluid_dynamics::potential_flow::{ElementType, SerializedFlowElement};
 use crate::tabs::graph_theory::graph_editor::SerializedGraphState;

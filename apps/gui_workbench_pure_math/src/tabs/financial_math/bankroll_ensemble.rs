@@ -14,6 +14,7 @@ mod push_sim;
 mod ui;
 
 use crate::framework::CalloutManager;
+use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use egui_plot::PlotPoint;
 use oxidizemath::pure_math::statistics::bootstrap::{sample_median_in_place, BootstrapWorkspace};
 use oxidizemath::pure_math::statistics::kelly::{
@@ -27,7 +28,6 @@ use oxidizemath::pure_math::statistics::ruin::{
     kelly_barrier_risk, BankrollEnsembleWorkspace, EnsembleSolvencyReport, KellyBarrierRisk,
     ProportionalPortfolioBet,
 };
-use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use rand::RngCore;
 
 /// Maximum number of sequential wagers preallocated for zero-allocation evaluation.

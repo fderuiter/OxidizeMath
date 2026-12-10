@@ -9,12 +9,12 @@ use crate::framework::{
     field_difference_norms, sanitize_perturbation_delta, DivergenceSnapshot,
     DomainInterventionDelta, SeparationTracker,
 };
+use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
+use crate::oxidize_core::rng::{sample_closed_open, OxidizeRng};
 use crate::presets::MorphogenesisKineticsMode;
 use eframe::egui::{Color32, ColorImage};
-use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use oxidizemath::biology::diffusion::{MaskedFiniteDifference2D, SpatialDiffusion};
 use oxidizemath::biology::morphogenesis::TuringSystem;
-use crate::oxidize_core::rng::{sample_closed_open, OxidizeRng};
 use serde::{Deserialize, Serialize};
 
 /// Spatial heatmap visualization mode when a counterfactual Turing fork is active.

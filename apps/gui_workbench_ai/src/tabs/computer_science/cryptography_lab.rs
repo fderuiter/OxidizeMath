@@ -4,6 +4,7 @@ use crate::accessibility::labeled_controls::{labeled_drag_value, labeled_text_ed
 use crate::app::theme::ThemeMode;
 use crate::app::SemanticPalette;
 use crate::framework::InteractiveTool;
+use crate::oxidize_core::rng::OxidizeRng;
 use eframe::egui;
 use egui_plot::{Bar, BarChart, Legend, Plot};
 use oxidizemath::cs::cryptography::{
@@ -13,7 +14,6 @@ use oxidizemath::cs::cryptography::{
     PairingPoint,
 };
 use oxidizemath::cs::CsScratch;
-use crate::oxidize_core::rng::OxidizeRng;
 
 const SCRATCH_BYTES: usize = 512 * 1024;
 
@@ -382,11 +382,22 @@ impl InteractiveTool for CryptographyLabTool {
         });
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
 
-impl crate::framework::ToolCapabilitiesMut for CryptographyLabTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for CryptographyLabTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+}
 
 impl crate::framework::ToolPersistence for CryptographyLabTool {
     fn has_finite_parameters(&self) -> bool {

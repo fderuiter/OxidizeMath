@@ -459,17 +459,35 @@ impl UnifiedModel for LbmUnified {
 
 fn lbm_metrics_table(snapshot: &StateSnapshot) -> Option<crate::framework::ExportTable> {
     use crate::framework::{ExportCell, ExportTable};
-    let lbm = snapshot.structured_data.as_ref()?.downcast_ref::<LbmSnapshotMetrics>()?;
+    let lbm = snapshot
+        .structured_data
+        .as_ref()?
+        .downcast_ref::<LbmSnapshotMetrics>()?;
     (snapshot.custom_data.len() >= 6).then(|| {
         ExportTable::new(
             "Hydrodynamic Metrics",
-            ["f_drag", "f_lift", "drag_coeff", "lift_coeff", "max_vorticity", "solid_cells", "core_intact", "step_count"]
-                .into_iter().map(str::to_string).collect(),
+            [
+                "f_drag",
+                "f_lift",
+                "drag_coeff",
+                "lift_coeff",
+                "max_vorticity",
+                "solid_cells",
+                "core_intact",
+                "step_count",
+            ]
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
             vec![vec![
-                ExportCell::Float(snapshot.custom_data[0]), ExportCell::Float(snapshot.custom_data[1]),
-                ExportCell::Float(snapshot.custom_data[2]), ExportCell::Float(lbm.lift_coeff),
-                ExportCell::Float(lbm.max_vorticity), ExportCell::Int(snapshot.custom_data[3].round() as i64),
-                ExportCell::Bool(snapshot.custom_data[4] >= 0.5), ExportCell::Int(snapshot.custom_data[5].round() as i64),
+                ExportCell::Float(snapshot.custom_data[0]),
+                ExportCell::Float(snapshot.custom_data[1]),
+                ExportCell::Float(snapshot.custom_data[2]),
+                ExportCell::Float(lbm.lift_coeff),
+                ExportCell::Float(lbm.max_vorticity),
+                ExportCell::Int(snapshot.custom_data[3].round() as i64),
+                ExportCell::Bool(snapshot.custom_data[4] >= 0.5),
+                ExportCell::Int(snapshot.custom_data[5].round() as i64),
             ]],
         )
     })

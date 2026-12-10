@@ -81,10 +81,11 @@ impl GevDistribution {
                 value: self.sigma,
             }
         })?;
-        dist.quantile(p).map_err(|_| ActuarialError::InvalidParameter {
-            name: "p",
-            value: p,
-        })
+        dist.quantile(p)
+            .map_err(|_| ActuarialError::InvalidParameter {
+                name: "p",
+                value: p,
+            })
     }
 
     /// Evaluates the $T$-year return level $x_T = H^{-1}(1 - 1/T)$ for return period $T > 1$.

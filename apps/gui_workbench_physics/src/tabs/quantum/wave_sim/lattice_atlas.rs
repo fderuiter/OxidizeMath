@@ -14,8 +14,8 @@ use super::WaveSimulatorTool;
 use crate::async_sim::atlas::{
     atlas_scalar_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
-use eframe::egui;
 use crate::math_commons::ast::{CompiledExpr, Expr};
+use eframe::egui;
 pub use oxidizemath::physics::quantum::{
     classify_lattice_scattering_regime, compute_lattice_steady_transmission_from_slice,
     populate_lattice_potential_into, supersampled_lattice_transmission, LatticePotentialKind,

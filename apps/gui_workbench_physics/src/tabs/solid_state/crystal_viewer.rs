@@ -7,13 +7,13 @@ use crate::framework::InteractiveToolExt;
 use crate::framework::{
     Camera3D, ExportCapabilities, InteractiveTool, Plot3DViewport, Scene3DBuilder,
 };
+use crate::oxidize_core::mesh::{ColoredMesh, Mesh};
 use eframe::egui;
 use egui_plot::MarkerShape;
 use oxidizemath::engine_linalg::nalgebra::Point3;
 use oxidizemath::physics::solid_state::lattice::{
     BodyCenteredCubic, CrystalSystem, FaceCenteredCubic, SimpleCubic, UnitCell,
 };
-use crate::oxidize_core::mesh::{ColoredMesh, Mesh};
 
 /// Supported cubic Bravais crystal systems in [`CrystalViewer`].
 #[derive(Debug, PartialEq, Eq, Hash, Clone, Copy, serde::Serialize, serde::Deserialize)]
@@ -210,7 +210,11 @@ impl InteractiveTool for CrystalViewer {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -218,8 +222,12 @@ impl InteractiveTool for CrystalViewer {
 }
 
 impl crate::framework::ToolCapabilitiesMut for CrystalViewer {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for CrystalViewer {

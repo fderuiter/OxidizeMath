@@ -6,8 +6,8 @@
 
 use crate::framework::math_input::{ParameterSliderBank, MAX_SYNTHESIZED_PARAMS};
 use crate::framework::{bounded_drag_value, enforce_ordered_drag_range, MathExpressionInputBar};
-use eframe::egui;
 use crate::math_commons::ast::{is_universal_constant, parse, CompiledExpr};
+use eframe::egui;
 use oxidizemath::pure_math::differential_geometry::surface::{
     CompiledHeightfieldSurface, CompiledParametricSurface,
 };

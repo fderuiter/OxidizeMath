@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-pub use gui_framework::app::session::shortcuts::*;
 use super::{SessionLifecycleState, WorkspaceSessionManager};
 use crate::app::MathExplorerApp;
 use eframe::egui;
 use egui_plot::commands::{CommandRegistryData, CommandTrigger};
+pub use gui_framework::app::session::shortcuts::*;
 
 fn consume_and_strip_shortcut(
     ctx: &egui::Context,

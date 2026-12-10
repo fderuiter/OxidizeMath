@@ -3,8 +3,8 @@
 pub use super::custom_spec::{default_coupled_ode_bank, CustomOdeSpec};
 
 use super::OdeSolverTool;
-use crate::presets::OdePreset;
 use crate::math_commons::ast::{CompiledExpr, Instruction};
+use crate::presets::OdePreset;
 use oxidizemath::pure_math::analysis::ode::{
     ArrayState, Euler, GaussLegendre4, Heun, ImplicitMidpoint, IntegrationMethod, OdeSystem,
     RungeKutta4, Solver,

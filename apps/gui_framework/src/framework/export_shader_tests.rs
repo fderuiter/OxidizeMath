@@ -1,6 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::{ExportFormat, ExportStatusSeverity, InteractiveToolExt, ShaderDialect, SimulationFramework};
+use super::{
+    ExportFormat, ExportStatusSeverity, InteractiveToolExt, ShaderDialect, SimulationFramework,
+};
 use crate::tabs::analysis::complex_mapping::{ComplexMappingTool, MappingFunction};
 use crate::tabs::chaos::fractals::{FractalMode, FractalViewer};
 use crate::tabs::fluid_dynamics::potential_flow::{
@@ -224,7 +226,8 @@ fn test_compact_overflow_menu_and_non_shader_tool_warning_status() {
     fw.dispatch_pending_exports_with_ctx(&ctx);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Warning);
     assert!(fw
-        .export.status_message
+        .export
+        .status_message
         .as_deref()
         .unwrap_or("")
         .contains("GLSL shader export is unavailable"));

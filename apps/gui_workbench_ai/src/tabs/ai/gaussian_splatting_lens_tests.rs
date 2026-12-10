@@ -1,11 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::scene::{
     SplatLensConfig, SplatLensMode, VolumetricSplatPreset, CAMERA_DISTANCE, MAX_DYNAMIC_SPLATS,
     VIEWPORT_HALF_EXTENT,
 };
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::volumetric_scene::lensing::project_and_rasterize_lensed_workspace;
 use crate::volumetric_scene::{VolumetricSplatWorkspace, SPLAT_GRID_SIZE as VOL_SPLAT_GRID_SIZE};
 
@@ -40,18 +40,19 @@ fn test_lensed_accretion_disk_workspace_zero_alloc_verified() {
     };
 
     let telemetry = {
-        let (tel, metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-            project_and_rasterize_lensed_workspace(
-                &mut ws,
-                &cam,
-                CAMERA_DISTANCE,
-                VIEWPORT_HALF_EXTENT,
-                [0.0, 0.0],
-                1.0,
-                64,
-                &lens,
-            )
-        });
+        let (tel, metrics) =
+            oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+                project_and_rasterize_lensed_workspace(
+                    &mut ws,
+                    &cam,
+                    CAMERA_DISTANCE,
+                    VIEWPORT_HALF_EXTENT,
+                    [0.0, 0.0],
+                    1.0,
+                    64,
+                    &lens,
+                )
+            });
         assert!(metrics.function_calls > 0);
         tel
     };

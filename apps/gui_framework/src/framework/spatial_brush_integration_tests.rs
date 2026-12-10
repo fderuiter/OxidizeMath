@@ -4,10 +4,10 @@
 #![cfg(feature = "physics")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::async_sim::unified::{UnifiedModel, UnifiedSimTool};
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     BrushMode, BrushStroke, InteractionContext, InteractiveTool, SimulationFramework,
 };
@@ -23,9 +23,7 @@ use crate::tabs::quantum::wave_sim::{WaveData, WaveRunner, WaveSimConfig, WaveSi
 use crate::url_state::{encode_share_fragment, parse_share_location, MAX_DECODED_URL_STATE_BYTES};
 use crate::web_io::PlatformInstant;
 use eframe::egui;
-use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::{
-    BgkCollision, LatticeBoltzmannD2Q9,
-};
+use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::{BgkCollision, LatticeBoltzmannD2Q9};
 use std::time::Duration;
 
 const WORKER_POLL_TIMEOUT: Duration = Duration::from_secs(20);
@@ -422,7 +420,8 @@ fn export_tool_png(tool: Box<dyn InteractiveTool>, path: &str) {
         fw.show(ctx, "brush_export_fw");
     });
     let png = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .expect("sculpted PNG bytes");
     let pixels =

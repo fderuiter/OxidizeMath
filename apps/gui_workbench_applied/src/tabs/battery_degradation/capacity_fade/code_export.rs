@@ -2,13 +2,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::CapacityFadeTool;
 use crate::framework::CodeArtifact;
+use crate::framework::InteractiveToolExt;
 use crate::math_commons::ast::{format_latex_scalar, format_python_float, format_rust_f64};
-use oxidizemath::engineering::battery_degradation::{
-    DepthOfDischarge, ElectrochemicalAgingModel,
-};
+use oxidizemath::engineering::battery_degradation::{DepthOfDischarge, ElectrochemicalAgingModel};
 
 impl CapacityFadeTool {
     pub(super) fn build_code_artifact(&self) -> Option<CodeArtifact> {

@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use oxidizemath::engine_linalg::nalgebra::Point3;
 
 #[cfg(any(feature = "physics", feature = "pure_math"))]
@@ -382,7 +382,6 @@ fn run_builder_viewport_frame(
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_120x120_surfaces_batch_into_single_item_share_sidecar_and_preserve_occlusion() {
-    
     use crate::tabs::geometry_topology::{
         curvature_heatmap::CurvatureHeatmap, surface_viewer::SurfaceViewer,
     };
@@ -434,7 +433,6 @@ fn test_120x120_surfaces_batch_into_single_item_share_sidecar_and_preserve_occlu
 #[cfg(all(feature = "pure_math", feature = "biology"))]
 #[test]
 fn test_120x120_surface_morphogenesis_batches_single_item_and_caches_idle_scene() {
-    
     use crate::tabs::geometry_topology::surface_morphogenesis::SurfaceMorphogenesisTool;
 
     let mut morpho = SurfaceMorphogenesisTool::default();

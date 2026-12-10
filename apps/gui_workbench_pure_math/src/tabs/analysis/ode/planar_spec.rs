@@ -12,8 +12,8 @@ use crate::framework::math_input::{
     MathExpressionInputBar, ParameterSliderBank, MAX_COUPLED_BANK_INSTRUCTIONS,
     MAX_SYNTHESIZED_PARAMS,
 };
-use eframe::egui;
 use crate::math_commons::ast::{is_universal_constant, parse, CompiledExpr, Expr};
+use eframe::egui;
 use std::collections::{BTreeMap, HashMap};
 use std::ops::RangeInclusive;
 

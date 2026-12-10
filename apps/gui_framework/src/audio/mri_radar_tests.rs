@@ -1,8 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "physics")]
 
-use crate::tabs::mri::audio_mapping::{mri_bloch_frame, mri_kspace_frame, mri_pulse_playhead_frame, MriKSpaceAudioInput};
 use crate::framework::InteractiveToolExt;
+use crate::tabs::mri::audio_mapping::{
+    mri_bloch_frame, mri_kspace_frame, mri_pulse_playhead_frame, MriKSpaceAudioInput,
+};
 use std::sync::{Arc, RwLock};
 
 use eframe::egui;
@@ -15,12 +17,10 @@ use oxidizemath::verified_engine::engine::VerifiedEngine;
 use super::backend::MuteReason;
 use super::backend::SonificationBackend;
 use super::frame::{LIMITER_CEILING_DBFS, LIMITER_CEILING_LINEAR};
+use super::mappings::MriKSpaceAudioInput;
 #[cfg(feature = "engineering")]
 use super::mappings::{
     doppler_shift_60ghz_hz, medical_radar_frame, RadarDopplerAudioInput, RADAR_CARRIER_60GHZ_HZ,
-};
-use super::mappings::{
-    MriKSpaceAudioInput,
 };
 use super::synth::OfflinePcmSynthesizer;
 use super::tests::{

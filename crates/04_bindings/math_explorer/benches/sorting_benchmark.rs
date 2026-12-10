@@ -1,5 +1,5 @@
 //! Benchmark suite for sorting benchmark.
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use criterion::{Criterion, black_box, criterion_group, criterion_main};
 use math_explorer::cs::algorithms::sorting::divide_conquer::{merge_sort, quick_sort};
 use math_explorer::cs::algorithms::sorting::linear::radix_sort;
 use math_explorer::rand::Rng;

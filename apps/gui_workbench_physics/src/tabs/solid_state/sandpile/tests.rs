@@ -145,7 +145,8 @@ fn deferred_exports_and_visual_artifacts_succeed() {
         fw.show(ctx, "sandpile_export_verify");
     });
     let svg = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .expect("SVG generated");

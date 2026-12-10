@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{IsingModelTool, DEFAULT_ISING_SIZE};
+use crate::framework::InteractiveToolExt;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 
 /// Lattice evolution kernel selection for [`IsingModelTool`].
@@ -344,7 +344,10 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for IsingModelT
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         use oxidizemath::scientific_metadata::theory::ParameterConstraint;
         [
             ("temperature", 0.1, 6.0, 0.05),

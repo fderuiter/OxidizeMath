@@ -24,6 +24,7 @@ pub(crate) use state::{
 pub use state::{BetSizingMode, MarketRowConfig, OddsFormat, UI_MAX_MARKET_ROWS};
 
 use crate::framework::{ExportCapabilities, InteractiveTool};
+use crate::web_io::FileDialogChannel;
 use eframe::egui;
 use egui_plot::PlotPoint;
 use oxidizemath::error::KellyError;
@@ -34,7 +35,6 @@ use oxidizemath::pure_math::statistics::ruin::LundbergSolution;
 use oxidizemath::pure_math::statistics::validation::{
     devig_two_way, single_bet_clv, ClvMetrics, SampleSize95,
 };
-use crate::web_io::FileDialogChannel;
 
 /// Computed strategy row in the Kelly sizing table and CSV/Markdown exports.
 #[derive(Debug, Clone)]
@@ -368,11 +368,34 @@ impl InteractiveTool for BetSizeCalculatorTool {
         self.render_calculator(ui);
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
 
-impl crate::framework::ToolCapabilitiesMut for BetSizeCalculatorTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for BetSizeCalculatorTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
 
 impl crate::framework::ToolPersistence for BetSizeCalculatorTool {
     fn has_finite_parameters(&self) -> bool {

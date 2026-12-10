@@ -1,7 +1,7 @@
 //! Unit and zero-allocation tests for [`super::TailRiskDrawdownTool`].
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_tail_risk_default_and_cvar_dominance() {

@@ -83,7 +83,8 @@ pub(super) fn verify_tool_csv_and_json_exports(
         framework.export.status_message
     );
     let csv = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing CSV content for {meta_name}"));
@@ -97,7 +98,8 @@ pub(super) fn verify_tool_csv_and_json_exports(
         framework.export.status_message
     );
     let json = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("Missing JSON content for {meta_name}"));

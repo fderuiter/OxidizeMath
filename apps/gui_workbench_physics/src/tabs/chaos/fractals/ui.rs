@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::accessibility::{
     announce_live_status, lock_canvas_arrow_keys, paint_canvas_focus_ring,
@@ -8,8 +7,9 @@ use crate::accessibility::{
 };
 use crate::framework::bounded_drag_value;
 use crate::framework::shader_foundry::render_shader_preview_section;
-use eframe::egui;
+use crate::framework::InteractiveToolExt;
 use crate::math_commons::math_kernel::colormap::ShaderPalette;
+use eframe::egui;
 use num_complex::Complex;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 

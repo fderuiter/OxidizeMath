@@ -1,11 +1,13 @@
 pub mod certificate;
 mod coverage;
 mod dashboard;
+mod runner;
 pub mod signing;
 pub mod trust;
 
 pub use coverage::{collect_llvm_cov_json, parse_coverage};
 pub(crate) use dashboard::{print_dashboard, print_gate_failures};
+pub use runner::{ReportRunOptions, run_report_in_dir_with_options};
 
 use crate::pyramid_cli::PyramidTelemetry;
 use crate::whitelist::{
@@ -200,7 +202,11 @@ pub fn find_unverified_crates_in_dir_with_cache(
     let mut unverified = Vec::new();
     for fm in members {
         let norm_fm = fm.replace('\\', "/");
-        let last_seg = norm_fm.trim_end_matches('/').rsplit('/').next().unwrap_or(&norm_fm);
+        let last_seg = norm_fm
+            .trim_end_matches('/')
+            .rsplit('/')
+            .next()
+            .unwrap_or(&norm_fm);
         if matches!(last_seg, "egui_plot" | "scientific_verification") {
             continue;
         }
@@ -452,52 +458,6 @@ pub fn evaluate_integrity_gates(
         config,
         pyramid_res,
     )
-}
-
-pub fn run_report_in_dir_with_options(
-    ws_root: &Path,
-    native_cov_pct: f64,
-    wasm_cov_pct: f64,
-    m: &FileMetrics,
-    debt: &DebtSources<'_>,
-    mode: ReportMode,
-    output_cert: Option<&Path>,
-    update_trust: bool,
-) -> bool {
-    let wl = crate::manifest_cache::resolve_workspace_path_from(
-        ws_root,
-        crate::whitelist::WHITELIST_FILE_NAME,
-    );
-    let (config, debt_caps) = match load_suite_and_debt_configs_strict(Some(wl.as_path())) {
-        Ok(pair) => pair,
-        Err(err) => return { eprintln!("[!] {err}"); false },
-    };
-    let mut combined_extra: Vec<String> = debt.extra_debt.to_vec();
-    if let Some(cfg) = &debt_caps {
-        combined_extra.extend(crate::whitelist::debt::evaluate_opt_out_caps(
-            cfg,
-            &m.opt_outs,
-            &m.opted_out_prod_funcs,
-        ));
-    }
-    let merged_debt = DebtSources { extra_debt: &combined_extra, ..*debt };
-    let eval = evaluate_integrity_gates(native_cov_pct, wasm_cov_pct, m, &merged_debt, &config);
-    print_dashboard(&eval);
-    if !eval.report.passed
-        || !trust::verify_or_update_declarative_trust_in_dir(ws_root, &eval.report, update_trust)
-    {
-        return false;
-    }
-    let resolved_cert = output_cert
-        .map(|p| if p.is_absolute() { p.to_path_buf() } else { crate::manifest_cache::resolve_workspace_path_from(ws_root, &p.to_string_lossy()) })
-        .or_else(|| (mode == ReportMode::Write).then(|| crate::manifest_cache::resolve_workspace_path_from(ws_root, trust::DEFAULT_OUTPUT_CERT_REL)));
-    if let Some(cert_path) = resolved_cert
-        && let Err(err) = certificate::write_certificate_only(&eval.report, &cert_path)
-    {
-        eprintln!("[!] {err}");
-        return false;
-    }
-    true
 }
 
 #[cfg(test)]

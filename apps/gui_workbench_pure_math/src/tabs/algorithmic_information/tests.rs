@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::PRESET_FRACTRAN_PRIMEGAME;
 use super::state::{FractranMachineTool, FractranPreset, FractranToolConfig, MAX_STEPS_PER_FRAME};
 use super::AlgorithmicInfoTab;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::tabs::ExplorerTab;
 use eframe::egui;
@@ -82,13 +82,14 @@ fn test_algorithmic_fractran_sonification_complexity_timbre_and_cycle_mute() {
     let fib_frame = tool.current_sonification_frame();
     assert!(fib_frame.is_audible());
 
-    let (checked, _metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        let mut last = crate::audio::SonificationFrame::silent();
-        for _ in 0..200 {
-            last = tool.current_sonification_frame();
-        }
-        last
-    });
+    let (checked, _metrics) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let mut last = crate::audio::SonificationFrame::silent();
+            for _ in 0..200 {
+                last = tool.current_sonification_frame();
+            }
+            last
+        });
     assert_eq!(checked, fib_frame);
 
     let ctx = egui::Context::default();

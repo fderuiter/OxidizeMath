@@ -47,21 +47,52 @@ impl Default for SpikeAnalysisTool {
 }
 
 impl InteractiveTool for SpikeAnalysisTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable { self }
-    fn name(&self) -> &'static str { "Spike Train Analysis" }
-    fn domain(&self) -> &'static str { "neuroscience" }
+    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
+    fn name(&self) -> &'static str {
+        "Spike Train Analysis"
+    }
+    fn domain(&self) -> &'static str {
+        "neuroscience"
+    }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.draw_controls(ui);
         self.draw_plots(ui);
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            sonifier: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for SpikeAnalysisTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for SpikeAnalysisTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> {
+        Some(self)
+    }
+}
 impl crate::framework::ToolPersistence for SpikeAnalysisTool {
-    fn state_revision(&self) -> u64 { self.compute_state_revision() }
+    fn state_revision(&self) -> u64 {
+        self.compute_state_revision()
+    }
 
     fn save_state(&self) -> Option<String> {
         self.serialize_state()
@@ -72,7 +103,9 @@ impl crate::framework::ToolPersistence for SpikeAnalysisTool {
     }
 }
 impl crate::framework::ToolExporter for SpikeAnalysisTool {
-    fn export_capabilities(&self) -> ExportCapabilities { ExportCapabilities::plot().with_audio() }
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_audio()
+    }
 }
 impl crate::framework::ToolStepping for SpikeAnalysisTool {
     fn step_simulation(&mut self) {
@@ -80,9 +113,13 @@ impl crate::framework::ToolStepping for SpikeAnalysisTool {
     }
 }
 impl crate::framework::ToolSonifier for SpikeAnalysisTool {
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> { Some(self.current_sonification_frame()) }
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
+        Some(self.current_sonification_frame())
+    }
 
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings { self.get_audio_settings() }
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
+        self.get_audio_settings()
+    }
 
     fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
         self.update_audio_settings(settings);

@@ -5,7 +5,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::canvas::gantry_handle_pos_cm;
 use super::{CanvasKeyTarget, DoseCalculationTool, DoseDisplayMode};
 #[cfg(feature = "engineering")]
@@ -15,6 +14,7 @@ use crate::audio::mappings::imrt_delivery_frame;
 #[cfg(feature = "engineering")]
 use crate::audio::mappings::radar_linac_frame;
 use crate::audio::synth::OfflinePcmSynthesizer;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{BrushMode, BrushStroke, InteractionContext, InteractiveTool};
 #[cfg(feature = "engineering")]
 use crate::tabs::medical::imrt::CHALLENGE_IMRT_OAR_LIMIT_GY;

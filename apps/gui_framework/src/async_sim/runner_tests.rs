@@ -1,6 +1,6 @@
+use super::*;
 #[cfg(any(feature = "ai", feature = "biology", feature = "physics"))]
 use crate::framework::InteractiveToolExt;
-use super::*;
 
 #[cfg(feature = "biology")]
 fn build_offload_morpho_runner() -> (
@@ -338,9 +338,9 @@ fn test_physics_and_chaos_runners_step_once() {
 #[cfg(feature = "ai")]
 #[test]
 fn test_rl_runners_step_once() {
+    use crate::math_commons::primitives::UnitInterval;
     use crate::tabs::ai::q_table_inspector::QTableRunner;
     use crate::tabs::ai::reward_plots::RewardPlotsRunner;
-    use crate::math_commons::primitives::UnitInterval;
     use oxidizemath::ai::reinforcement_learning::algorithms::TabularQAgent;
     use oxidizemath::ai::reinforcement_learning::grid_world::{GridState, GridWorldEnv};
 
@@ -394,7 +394,6 @@ fn single_key_input(key: eframe::egui::Key) -> eframe::egui::RawInput {
 #[test]
 #[cfg(all(not(target_arch = "wasm32"), feature = "physics"))]
 fn test_attractor_plotter_manual_step_keeps_paused() {
-    
     use crate::tabs::chaos::attractors::AttractorPlotter;
 
     let mut plotter = AttractorPlotter::default();

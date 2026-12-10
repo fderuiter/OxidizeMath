@@ -1,13 +1,13 @@
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
 use super::state::{EconomicsState, SHAPLEY_MAX_PLAYERS};
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
 use oxidizemath::economics::social_choice::{
     borda_count, condorcet_winner, gale_shapley, instant_runoff, schulze_method, shapley_values,
 };
 use oxidizemath::economics::time_series::{
     fevd, fit_arch, fit_garch11, fit_var, svar_cholesky_irf,
 };
+use oxidizemath::engine_linalg::nalgebra::DMatrix;
 
 #[derive(Default)]
 pub struct SocialChoiceCache {

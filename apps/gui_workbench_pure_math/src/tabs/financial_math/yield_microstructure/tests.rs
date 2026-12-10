@@ -2,9 +2,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{YieldMicrostructureTool, YIELD_MICRO_ATLAS_AXIS_PAIRS};
 use crate::async_sim::atlas::AtlasTeleportEvent;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_yield_microstructure_default_and_state_roundtrip() {

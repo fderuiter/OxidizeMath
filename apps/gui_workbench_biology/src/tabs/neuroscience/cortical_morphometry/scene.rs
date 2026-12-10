@@ -3,14 +3,14 @@
 //! 3D viewport scene projection (`Scene3DBuilder` + `heatmap_color_high_contrast`) and
 //! watertight per-vertex colored `ColoredMesh` export for [`super::CorticalMorphometryTool`].
 
-use crate::framework::InteractiveToolExt;
 use super::phantom::{build_polar_faces, canonical_bits};
 use super::{CorticalMorphometryTool, CorticalOverlayMode, SurfaceDisplayMode};
+use crate::framework::InteractiveToolExt;
+use crate::math_commons::math_kernel::colormap::heatmap_color_high_contrast;
+use crate::oxidize_core::mesh::{ColoredMesh, Mesh, Point3D, VertexColor};
 use eframe::egui;
 use egui_plot::LineStyle;
 use oxidizemath::engine_linalg::nalgebra::{Point3, Vector3};
-use crate::math_commons::math_kernel::colormap::heatmap_color_high_contrast;
-use crate::oxidize_core::mesh::{ColoredMesh, Mesh, Point3D, VertexColor};
 
 const COLOR_BINS: usize = 64;
 

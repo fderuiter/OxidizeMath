@@ -329,11 +329,17 @@ impl SystemsQueueingTool {
 }
 
 impl InteractiveTool for SystemsQueueingTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable { self }
+    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
 
-    fn name(&self) -> &'static str { "Systems & Queueing" }
+    fn name(&self) -> &'static str {
+        "Systems & Queueing"
+    }
 
-    fn domain(&self) -> &'static str { "cs" }
+    fn domain(&self) -> &'static str {
+        "cs"
+    }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
@@ -365,10 +371,21 @@ impl InteractiveTool for SystemsQueueingTool {
         });
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for SystemsQueueingTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for SystemsQueueingTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+}
 impl crate::framework::ToolPersistence for SystemsQueueingTool {
     fn has_finite_parameters(&self) -> bool {
         self.arrival_rate.is_finite()

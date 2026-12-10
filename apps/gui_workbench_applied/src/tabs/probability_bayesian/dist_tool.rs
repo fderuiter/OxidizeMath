@@ -381,7 +381,10 @@ impl crate::framework::ToolExporter for DistributionExplorerTool {
         vec![
             ("PDF / PMF".into(), self.metrics.pdf_curve.clone()),
             ("CDF".into(), self.metrics.cdf_curve.clone()),
-            ("Empirical Histogram".into(), self.metrics.hist_curve.clone()),
+            (
+                "Empirical Histogram".into(),
+                self.metrics.hist_curve.clone(),
+            ),
         ]
     }
 }

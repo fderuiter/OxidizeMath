@@ -6,19 +6,19 @@
 use super::engine::{is_signed_field, mesh_ops::to_cut_plane_cap};
 use super::state::{FieldSourceMode, VolumetricStudioConfig, STUDIO_VIEWPORT_EXTENT};
 use super::VolumetricFieldStudioTool;
-use crate::volumetric_scene::{
-    extract_voxel_splats_into, rotation_from_normal, VolumeCutFilter, VolumetricSplatWorkspace,
-    MAX_DYNAMIC_SPLATS,
-};
-use oxidizemath::engine_linalg::nalgebra::{Point3, Vector3};
-use oxidizemath::ai::gaussian_splatting::Gaussian3D;
-use oxidizemath::cs::geometry::isosurface::{
-    extract_capped_isosurface, CentralDifferenceEstimator, CutPlaneCap, VoxelGrid,
-};
 use crate::oxidize_core::mesh::{
     export_splats_to_ply_binary, scale_mesh_to_millimeters, ColoredMesh, GaussianSplatPly, Mesh,
     Point3D as CorePoint3D, VertexColor,
 };
+use crate::volumetric_scene::{
+    extract_voxel_splats_into, rotation_from_normal, VolumeCutFilter, VolumetricSplatWorkspace,
+    MAX_DYNAMIC_SPLATS,
+};
+use oxidizemath::ai::gaussian_splatting::Gaussian3D;
+use oxidizemath::cs::geometry::isosurface::{
+    extract_capped_isosurface, CentralDifferenceEstimator, CutPlaneCap, VoxelGrid,
+};
+use oxidizemath::engine_linalg::nalgebra::{Point3, Vector3};
 
 const POS_LOW_RGB: [u8; 3] = [44, 152, 242];
 const POS_HIGH_RGB: [u8; 3] = [88, 224, 252];

@@ -9,9 +9,9 @@ use crate::framework::{
     decode_u8_grid, encode_u8_grid, BrushStencil, InteractionContext, RasterBrushStroke,
     SymmetryMode,
 };
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui;
 use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 use oxidizemath::physics::stat_mech::ising::SpinLattice;
 use oxidizemath::physics::stat_mech::KB;
 use oxidizemath::pure_math::game_theory::evolutionary::MatrixPayoff;

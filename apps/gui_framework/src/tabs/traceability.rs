@@ -221,7 +221,8 @@ impl TraceabilityTab {
             .map(|(k, v)| {
                 (
                     k,
-                    oxidizemath::scientific_metadata::theory::MaturityTier::parse_label(&v).unwrap_or_default(),
+                    oxidizemath::scientific_metadata::theory::MaturityTier::parse_label(&v)
+                        .unwrap_or_default(),
                 )
             })
             .collect();
@@ -231,7 +232,8 @@ impl TraceabilityTab {
             .map(|(k, v)| {
                 (
                     k,
-                    oxidizemath::scientific_metadata::theory::MaturityTier::parse_label(&v).unwrap_or_default(),
+                    oxidizemath::scientific_metadata::theory::MaturityTier::parse_label(&v)
+                        .unwrap_or_default(),
                 )
             })
             .collect();

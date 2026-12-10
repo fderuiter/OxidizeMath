@@ -6,9 +6,9 @@ use crate::async_sim::SimCommand;
 use crate::framework::{
     decode_u8_grid, draw_brush_palette_controls, encode_u8_grid, RasterBrushStroke,
 };
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::presets::MorphogenesisKineticsMode;
 use eframe::egui;
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 use oxidizemath::biology::diffusion::SpatialDiffusion;
 use oxidizemath::biology::morphogenesis::{
     ReactionKinetics, SpatialSchnakenbergKinetics, TuringSystem,

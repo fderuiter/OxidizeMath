@@ -2,9 +2,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{FunctionPreset, RiemannIntegrationTool};
 use crate::framework::CodeArtifact;
+use crate::framework::InteractiveToolExt;
 use crate::math_commons::ast::{format_latex_scalar, format_python_float, format_rust_f64};
 use std::collections::HashMap;
 

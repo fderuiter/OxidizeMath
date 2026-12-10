@@ -1,12 +1,12 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::sculpt::draw_morpho_sculpt_controls;
 use super::MorphogenesisTool;
 use crate::accessibility::AccessibleTheoryHover;
 use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     fork_marker_callout, render_divergence_strip, BrushMode, CounterfactualTransport,
     InteractiveTool, PlaybackAction, PlaybackTransport, PlotBrushController, PlotBrushFrame,

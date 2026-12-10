@@ -3,9 +3,9 @@
 //! Relativistic Doppler three-velocity helper and polyphonic [`SonificationFrame`] builder
 //! for [`GeodesicPlaygroundTool`].
 
-use crate::framework::InteractiveToolExt;
 use crate::audio::frame::{SonificationFrame, WaveformPreset};
 use crate::audio::mappings::{geodesic_bundle_frame, GeodesicVoiceSample};
+use crate::framework::InteractiveToolExt;
 
 use super::sim::MAX_BUNDLE_RAYS;
 use super::{GeodesicMode, GeodesicPlaygroundTool};
@@ -56,7 +56,6 @@ impl GeodesicPlaygroundTool {
         &mut self,
         num_frames: usize,
     ) -> Vec<SonificationFrame> {
-        
         if !self.has_finite_parameters() {
             return Vec::new();
         }

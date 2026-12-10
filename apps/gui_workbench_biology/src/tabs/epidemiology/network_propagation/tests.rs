@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::app::MathExplorerApp;
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
 use oxidizemath::epidemiology::networks::{NetworkEpidemicModel, NodeState};
 

@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-pub use gui_framework::app::viewport::compare_sync::*;
 use crate::app::MathExplorerApp;
 use eframe::egui;
+pub use gui_framework::app::viewport::compare_sync::*;
 
 /// Publishes multi-pane plot and playback comparison sync state into `egui::Context` for the frame.
 pub(crate) fn publish_multi_pane_sync_context(app: &MathExplorerApp, ctx: &egui::Context) {

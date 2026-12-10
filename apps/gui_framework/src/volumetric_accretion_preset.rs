@@ -3,8 +3,8 @@
 // [cite:gaussian_splatting]
 // [cite:general_relativity_geodesics]
 
-use oxidizemath::engine_linalg::nalgebra::{Point3, Quaternion, UnitQuaternion, Vector3};
 use oxidizemath::ai::gaussian_splatting::{Gaussian3D, Scene};
+use oxidizemath::engine_linalg::nalgebra::{Point3, Quaternion, UnitQuaternion, Vector3};
 use oxidizemath::physics::astrophysics::build_relativistic_accretion_disk_specs;
 pub use oxidizemath::physics::astrophysics::ACCRETION_WORLD_RS;
 

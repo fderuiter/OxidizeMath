@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, ExportStatusSeverity, SimulationFramework};
 
 #[test]
@@ -141,7 +141,8 @@ fn test_fractran_csv_json_png_svg_and_gif_exports() {
                 });
             }
             assert!(framework
-                .export.queue
+                .export
+                .queue
                 .last_exported_bytes
                 .as_deref()
                 .is_some_and(|b| b.starts_with(b"GIF89a")));
@@ -191,13 +192,14 @@ fn test_fractran_sonification_chords_pow2_chime_halt_mute_and_meter() {
     assert!(fib_frame.is_audible());
     assert!(fib_frame.active_voices >= 2);
 
-    let (frame_check, _metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        let mut last = crate::audio::SonificationFrame::silent();
-        for _ in 0..200 {
-            last = tool.current_sonification_frame();
-        }
-        last
-    });
+    let (frame_check, _metrics) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let mut last = crate::audio::SonificationFrame::silent();
+            for _ in 0..200 {
+                last = tool.current_sonification_frame();
+            }
+            last
+        });
     assert_eq!(frame_check, fib_frame);
 
     let ctx = egui::Context::default();

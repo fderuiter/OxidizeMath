@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::PRESET_LENIA_GEMINIUM;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework};
 use crate::presets::MorphogenesisKineticsMode;
 use crate::tabs::morphogenesis::{MorphogenesisTab, MorphogenesisToolState};
@@ -216,7 +216,8 @@ fn test_lenia_exports_png_gif_csv_json() {
                 });
             }
             assert!(framework
-                .export.queue
+                .export
+                .queue
                 .last_exported_bytes
                 .as_deref()
                 .is_some_and(|b| b.starts_with(b"GIF89a")));

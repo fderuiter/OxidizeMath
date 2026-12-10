@@ -1,5 +1,5 @@
-use crate::framework::InteractiveToolExt;
 use super::screen_raw;
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, Context, Event, Key, Modifiers, RawInput};
 
 fn node_has_accessible_name(

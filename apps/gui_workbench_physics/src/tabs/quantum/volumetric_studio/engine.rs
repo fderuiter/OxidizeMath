@@ -14,9 +14,14 @@ use super::state::{
     MIN_VOLUMETRIC_GRID, STUDIO_CAMERA_DISTANCE, STUDIO_VIEWPORT_EXTENT,
 };
 use crate::framework::recovery::DiagnosticReport;
+use crate::oxidize_core::mesh::Mesh;
 use crate::volumetric_scene::{
     extract_voxel_splats_into, presets::seed_3d_turing_gyroid, project_and_rasterize_workspace,
     VolumetricSplatWorkspace, MAX_DYNAMIC_SPLATS,
+};
+use mesh_ops::{
+    extract_slice_contours_into, inject_turing_pulse, sample_voxel_nearest, ProjectedFacet,
+    MAX_RENDERED_FACETS,
 };
 use oxidizemath::biology::diffusion::FiniteDifference3D;
 use oxidizemath::biology::morphogenesis::{DiffusionCoeff, SchnakenbergKinetics, TuringSystem};
@@ -24,11 +29,6 @@ use oxidizemath::cs::geometry::isosurface::{IsosurfaceWorkspace, Point3D, VoxelG
 use oxidizemath::math_kernel::types::{Dimension, StepSize};
 use oxidizemath::physics::quantum::{HydrogenicSuperposition3D, OrbitalQuantumNumbers};
 use oxidizemath::pure_math::special_functions::legendre::legendre_p_associated;
-use mesh_ops::{
-    extract_slice_contours_into, inject_turing_pulse, sample_voxel_nearest, ProjectedFacet,
-    MAX_RENDERED_FACETS,
-};
-use crate::oxidize_core::mesh::Mesh;
 
 const MESH_VERTEX_CAP: usize = 131_072;
 const MESH_INDEX_CAP: usize = 393_216;

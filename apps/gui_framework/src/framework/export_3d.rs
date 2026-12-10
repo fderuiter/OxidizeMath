@@ -4,11 +4,11 @@
 
 use super::export_ui::export_action_button;
 use super::*;
-use eframe::egui;
 use crate::oxidize_core::mesh::{
     export_colored_mesh_to_ply_binary, export_mesh_to_obj_string, export_mesh_to_ply_binary,
     export_mesh_to_stl_binary, ColoredMesh, Mesh,
 };
+use eframe::egui;
 
 fn resolve_solid_mesh(tool: &dyn InteractiveTool) -> Option<Result<Mesh, String>> {
     if let Some(mesh_res) = tool.export_mesh_3d() {

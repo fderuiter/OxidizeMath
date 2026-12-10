@@ -8,10 +8,10 @@ use super::super::export_utils::{
 };
 use super::{CurvatureHeatmap, CurvatureType, SurfaceType};
 use crate::math_commons::math_kernel::colormap::mapped_gradient;
+use crate::oxidize_core::mesh::{ColoredMesh, VertexColor};
 use oxidizemath::pure_math::differential_geometry::surface::{
     KleinBottle, ParametricSurface, Sphere, SurfaceAnalysis, Torus,
 };
-use crate::oxidize_core::mesh::{ColoredMesh, VertexColor};
 use std::f64::consts::{PI, TAU};
 
 #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]

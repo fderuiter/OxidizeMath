@@ -167,10 +167,7 @@ fn merge_min(cur: Option<usize>, next: Option<usize>, penalty: usize) -> Option<
 
 /// Scores a registered [`crate::framework::ToolMetadata`] across display name, ID, tags,
 /// domain, starter presets, and lazy theory summary keywords on word boundaries.
-pub fn score_tool_metadata(
-    meta: &crate::framework::ToolMetadata,
-    query: &str,
-) -> Option<usize> {
+pub fn score_tool_metadata(meta: &crate::framework::ToolMetadata, query: &str) -> Option<usize> {
     if query.trim().is_empty() {
         return Some(usize::MAX);
     }

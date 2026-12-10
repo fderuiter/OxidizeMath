@@ -6,9 +6,9 @@
 #[path = "volume_glm.rs"]
 mod volume_glm;
 
-use crate::framework::InteractiveToolExt;
 use super::CorticalMorphometryTool;
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
+use crate::framework::InteractiveToolExt;
 use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::medicine::freesurfer::{
     cortical_thickness_map_into, evolve_surface_deformable, external_energy_volume,

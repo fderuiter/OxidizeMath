@@ -215,7 +215,11 @@ impl InteractiveTool for TokenizationTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -223,8 +227,12 @@ impl InteractiveTool for TokenizationTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for TokenizationTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for TokenizationTool {
@@ -268,10 +276,7 @@ fn lerp_channel(a: u8, b: u8, t: f64) -> u8 {
     (f64::from(a) + (f64::from(b) - f64::from(a)) * t.clamp(0.0, 1.0)).round() as u8
 }
 
-pub fn embedding_cell_color(
-    val: f64,
-    palette: &crate::app::SemanticPalette,
-) -> egui::Color32 {
+pub fn embedding_cell_color(val: f64, palette: &crate::app::SemanticPalette) -> egui::Color32 {
     let base = palette.surface_fill;
     let target = if val < 0.0 {
         palette.error

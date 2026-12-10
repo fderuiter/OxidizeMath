@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::atlas::AttractorRegime;
 use super::*;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
+use crate::framework::InteractiveToolExt;
 use oxidizemath::physics::chaos::fractals::correlation_dimension_in_place;
 use oxidizemath::physics::chaos::metrics::lorenz_lyapunov;
 use oxidizemath::pure_math::analysis::ode::RungeKutta4;

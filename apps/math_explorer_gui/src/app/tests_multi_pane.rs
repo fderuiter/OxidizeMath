@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #![allow(clippy::field_reassign_with_default)]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::app::viewport::{calculate_pane_rects, calculate_pane_rects_with_ratio};
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use eframe::App;
 

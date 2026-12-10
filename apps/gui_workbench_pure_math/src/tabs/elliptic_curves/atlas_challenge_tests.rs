@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::atlas::{WeierstrassAtlasRegime, WeierstrassRegimeCartographer};
 use super::chord_tangent_tool::{CurveFieldMode, WeierstrassPlaygroundTool};
 use super::handoff::{request_elliptic_torus_handoff, EllipticHandoffTarget, EllipticTorusHandoff};
@@ -9,6 +8,7 @@ use super::observables::CHALLENGE_HASSE_WEIL_BOUNDARY_P23;
 use super::EllipticCurvesTab;
 use crate::app::domain_bar::poll_cross_tab_tool_handoffs;
 use crate::async_sim::atlas::RegimeCartographer;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{CompiledGoalPredicate, InteractiveTool};
 use crate::starter_gallery::{
     find_challenge_metadata, find_goal_challenge_by_id, find_story_by_id,

@@ -7,8 +7,8 @@ use crate::async_sim::SimulationRunner;
 use crate::async_sim::StateSnapshot;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::async_sim::{BackgroundWorker, SimCommand, SimWorkerState};
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 

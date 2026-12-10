@@ -1,5 +1,6 @@
 //! State, benchmark generation, and evaluation pipeline for `CalibrationWorkbenchTool`.
 
+use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::primitives::{PositiveFloat, UnitInterval};
 use oxidizemath::pure_math::statistics::calibration::{
     binary_log_loss, brier_score, dataset_gaussian_crps, ensemble_crps_sorted,
@@ -8,7 +9,6 @@ use oxidizemath::pure_math::statistics::calibration::{
     roc_curve, BinningStrategy, BrierDecomposition, IsotonicCalibrator, PlattScaler, PrIntegration,
     PrPoint, ReliabilityBin, RocPoint, TemperatureScaler, DEFAULT_LOG_LOSS_EPSILON,
 };
-use crate::oxidize_core::rng::OxidizeRng;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 

@@ -118,9 +118,9 @@ impl BoundedDelimitedReader {
                     self.max_rows
                 ));
             }
-            let delim = self
-                .delimiter
-                .unwrap_or_else(|| if trimmed.contains('\t') { '\t' } else { ',' });
+            let delim =
+                self.delimiter
+                    .unwrap_or_else(|| if trimmed.contains('\t') { '\t' } else { ',' });
             let fields = split_delimited_line(trimmed, delim, self.max_cols, idx + 1)?;
             rows.push(DelimitedRow {
                 line_number: idx + 1,

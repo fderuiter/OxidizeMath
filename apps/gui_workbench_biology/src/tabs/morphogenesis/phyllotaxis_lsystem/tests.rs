@@ -1,10 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{
     GuiDivergencePreset, GuiLSystemPreset, PRESET_GOLDEN_SUNFLOWER, PRESET_PARAMETRIC_CANOPY,
 };
 use super::PhyllotaxisLSystemTool;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_phyllotaxis_lsystem_golden_vs_rational_and_presets() {

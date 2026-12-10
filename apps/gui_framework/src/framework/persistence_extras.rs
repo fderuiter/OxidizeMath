@@ -3,11 +3,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
-use crate::framework::InteractiveToolExt;
 use super::atlas_host::ToolAtlasState;
 use super::state_bounds::{ToolStateBounds, MAX_SESSION_TOOL_ENTRIES};
 use super::story_hud::{AstSandboxState, ChallengeHudMode, CompiledGoalPredicate};
 use super::SimulationFramework;
+use crate::framework::InteractiveToolExt;
 use crate::starter_gallery::{
     challenge_matches_domain, domain_matches_gallery, find_challenge_metadata,
     find_goal_challenge_by_id, find_story_by_id,

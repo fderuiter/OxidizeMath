@@ -3,14 +3,14 @@ use super::kspace_types::{
     KSpaceMaskPreset, MriKSpaceSharedParams, MriKSpaceToolState, PhantomPreset, ISOCHROMAT_COUNT,
     MAX_TRAJECTORY_POINTS, STUDIO_FOV_METERS,
 };
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, Vector3};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use num_complex::Complex;
+use oxidizemath::engine_linalg::nalgebra::{DMatrix, Vector3};
 use oxidizemath::physics::mri::bloch::BlochSimulator;
 use oxidizemath::physics::mri::proton;
 use oxidizemath::physics::mri::reconstruction::Fft2dWorkspace;
 use oxidizemath::physics::mri::scanner::{accumulated_phase, k_space_coordinate};
 use oxidizemath::pure_math::analysis::ode::{RungeKutta4, TimeStepper};
-use num_complex::Complex;
 use std::collections::VecDeque;
 use std::f64::consts::PI;
 use std::sync::atomic::AtomicBool;

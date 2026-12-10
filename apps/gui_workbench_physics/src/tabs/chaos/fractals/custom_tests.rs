@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::SimulationRunner;
+use crate::framework::InteractiveToolExt;
 use std::collections::BTreeMap;
 use std::sync::atomic::Ordering;
 
@@ -15,12 +15,13 @@ fn test_custom_fractal_escape_zero_alloc() {
     bar.set_params_map(&pmap);
 
     let job = CompiledFractalJob::from_bar(&bar);
-    let ((it0, it1), _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        (
-            job.escape_time(Complex::new(0.0, 0.0), Complex::new(0.1, 0.1), 120),
-            job.escape_time(Complex::new(0.0, 0.0), Complex::new(2.0, 1.5), 120),
-        )
-    });
+    let ((it0, it1), _) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            (
+                job.escape_time(Complex::new(0.0, 0.0), Complex::new(0.1, 0.1), 120),
+                job.escape_time(Complex::new(0.0, 0.0), Complex::new(2.0, 1.5), 120),
+            )
+        });
     assert_eq!(it0, 120);
     assert!(it1 < 5);
 }

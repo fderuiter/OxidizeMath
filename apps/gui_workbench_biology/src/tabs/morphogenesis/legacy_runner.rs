@@ -8,9 +8,9 @@ use super::runner::{
 use super::MorphogenesisTool;
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
+use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::biology::diffusion::FiniteDifference2D;
 use oxidizemath::biology::morphogenesis::{SpatialSchnakenbergKinetics, TuringSystem};
-use crate::oxidize_core::rng::OxidizeRng;
 use std::sync::Arc;
 
 /// Legacy Schnakenberg-only 2D reaction-diffusion runner used in baseline unit tests.

@@ -2,7 +2,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-
 use eframe::egui;
 use egui_plot::{Bar, BarChart, HLine, Legend, Line, Plot, PlotPoints, Points};
 use oxidizemath::medicine::clinical_trials::survival_analysis::TimePoint;

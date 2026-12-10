@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements};
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use eframe::App;
 

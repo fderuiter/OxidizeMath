@@ -1,5 +1,5 @@
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 
 const ALL_THEMES: [ThemeMode; 4] = [
     ThemeMode::Dark,
@@ -183,7 +183,6 @@ fn test_legacy_yellow_selection_fails_contrast_ratio() {
 #[cfg(feature = "ai")]
 #[test]
 fn test_q_table_and_tokenization_cell_labels_meet_wcag_aa() {
-    
     for mode in ALL_THEMES {
         let visuals = mode.visuals();
         let palette = mode.palette();

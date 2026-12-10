@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::audio::synthesize_manifold_frame;
 use super::presets::{
     PRESET_CORTICAL_SPREADING_DEPRESSION_JSON, PRESET_FREESURFER_GLM_CONTRAST_JSON,
@@ -12,6 +11,7 @@ use super::state::PdeRegime;
 use super::RiemannianPdeStudio;
 use crate::accessibility::{all_announcements, clear_test_announcements};
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::geometry_topology::export_utils::{
     count_open_and_nonmanifold_edges, signed_volume,
 };

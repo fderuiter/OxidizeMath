@@ -2,11 +2,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use eframe::egui;
 use crate::math_commons::ast::{
     complex_prelude_for, format_shader_f32, Expr, ShaderEmitError, ShaderTarget,
 };
 use crate::math_commons::math_kernel::colormap::{colormap_prelude_for, ShaderPalette};
+use eframe::egui;
 
 use super::ShaderExportFormat;
 

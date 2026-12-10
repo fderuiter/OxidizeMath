@@ -1,5 +1,4 @@
 #![cfg(feature = "physics")]
-use crate::framework::InteractiveToolExt;
 use super::advection::{
     MorphogenesisAdvectionState, MAX_MORPHO_VISCOSITY, MIN_MORPHO_VISCOSITY,
     PRESET_VORTEX_WAKE_MORPHOGENESIS,
@@ -11,14 +10,15 @@ use super::runner::{
 use super::{MorphogenesisTab, MorphogenesisTool, MorphogenesisToolState};
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     BrushMode, BrushStroke, ExportFormat, ExportStatusSeverity, InteractiveTool, SpatialBrushKit,
 };
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::presets::MorphogenesisKineticsMode;
 use crate::tabs::ExplorerTab;
 use crate::url_state::{encode_share_fragment, parse_share_location, MAX_DECODED_URL_STATE_BYTES};
 use eframe::egui::{self, CentralPanel, Frame, Key, Modifiers};
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 use oxidizemath::biology::diffusion::ReactionCellRole;
 use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::MAX_LATTICE_JET_SPEED;
 use std::{sync::Arc, thread, time::Duration};
@@ -394,7 +394,8 @@ fn assert_rendered_morpho_png(tab: &mut MorphogenesisTab) {
     );
     let bytes = tab
         .framework
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_ref()
         .expect("exported PNG bytes");

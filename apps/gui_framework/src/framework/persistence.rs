@@ -245,13 +245,17 @@ impl SimulationFramework {
         self.url_sync.rev_cache.framework_revision =
             self.url_sync.rev_cache.framework_revision.wrapping_add(1);
         self.url_sync.rev_cache.untracked_tool_revision = self
-            .url_sync.rev_cache
+            .url_sync
+            .rev_cache
             .untracked_tool_revision
             .wrapping_add(1);
         self.url_sync.rev_cache.untracked_url_digest.set(None);
         *self.url_sync.rev_cache.active_tool_json.borrow_mut() = None;
         self.url_sync.rev_cache.last_snapshot_rev = None;
-        self.url_sync.rev_cache.last_snapshot_source_datasets.clear();
+        self.url_sync
+            .rev_cache
+            .last_snapshot_source_datasets
+            .clear();
     }
 
     pub(super) fn serialized_active_tool(&self) -> Option<(&'static str, Arc<str>)> {

@@ -153,7 +153,9 @@ fn eval_gamma_poisson(s: &ConjugateUpdaterState) -> ConjugateMetrics {
         posterior_mean: updated.posterior_mean(),
         posterior_std: post.std_dev().unwrap_or(0.0),
         ci95: [ci.lower, ci.upper],
-        log_evidence: model.log_marginal_likelihood(events, exposure).unwrap_or(0.0),
+        log_evidence: model
+            .log_marginal_likelihood(events, exposure)
+            .unwrap_or(0.0),
         predictive_mean: updated.posterior_predictive().mean,
     }
 }
@@ -169,8 +171,10 @@ fn eval_normal_normal(s: &ConjugateUpdaterState) -> ConjugateMetrics {
     let prior = model.posterior().unwrap();
     let updated = model.update(&data).unwrap();
     let post = updated.posterior().unwrap();
-    let lo = (mu0 - 3.5 * sig0).min(post.mean().unwrap_or(0.0) - 4.0 * post.std_dev().unwrap_or(1.0));
-    let hi = (mu0 + 3.5 * sig0).max(post.mean().unwrap_or(0.0) + 4.0 * post.std_dev().unwrap_or(1.0));
+    let lo =
+        (mu0 - 3.5 * sig0).min(post.mean().unwrap_or(0.0) - 4.0 * post.std_dev().unwrap_or(1.0));
+    let hi =
+        (mu0 + 3.5 * sig0).max(post.mean().unwrap_or(0.0) + 4.0 * post.std_dev().unwrap_or(1.0));
     let prior_curve = sample_curve(&prior, lo, hi);
     let posterior_curve = sample_curve(&post, lo, hi);
     let ci = updated.credible_interval(0.95).unwrap();
@@ -276,7 +280,10 @@ impl crate::framework::ToolExporter for ConjugateUpdaterTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         vec![
             ("Prior Density".into(), self.metrics.prior_curve.clone()),
-            ("Posterior Density".into(), self.metrics.posterior_curve.clone()),
+            (
+                "Posterior Density".into(),
+                self.metrics.posterior_curve.clone(),
+            ),
         ]
     }
 }

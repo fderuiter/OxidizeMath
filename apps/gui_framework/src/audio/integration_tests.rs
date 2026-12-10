@@ -6,9 +6,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::unified::UnifiedModel;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, InteractiveTool, SimulationFramework, ToolStateBounds};
 use crate::tabs::chaos::attractors::AttractorPlotter;
 use crate::tabs::mri::pulse::CHALLENGE_BLOCH_HAHN_ECHO;
@@ -104,35 +104,36 @@ fn test_all_six_tools_zero_allocation_hot_path_synthesis() {
     let _ = synth.set_muted_from_user_gesture(false);
     synth.set_master_volume(settings.gain);
 
-    let (peak, _metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        let frames = [
-            spike
-                .sonification_frame()
-                .unwrap_or_else(SonificationFrame::silent),
-            hh.sonification_frame()
-                .unwrap_or_else(SonificationFrame::silent),
-            lorenz
-                .sonification_frame()
-                .unwrap_or_else(SonificationFrame::silent),
-            wave.sonification_frame()
-                .unwrap_or_else(SonificationFrame::silent),
-            mri.sonification_frame()
-                .unwrap_or_else(SonificationFrame::silent),
-            spiral
-                .sonification_frame()
-                .unwrap_or_else(SonificationFrame::silent),
-        ];
-        let mut max_abs = 0.0_f32;
-        for frame in frames {
-            assert!(frame.is_audible());
-            let scaled = frame.with_pitch_scale(settings.pitch_scale);
-            synth.apply_frame(&scaled);
-            for &sample in synth.render_frames(64) {
-                max_abs = max_abs.max(sample.abs());
+    let (peak, _metrics) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let frames = [
+                spike
+                    .sonification_frame()
+                    .unwrap_or_else(SonificationFrame::silent),
+                hh.sonification_frame()
+                    .unwrap_or_else(SonificationFrame::silent),
+                lorenz
+                    .sonification_frame()
+                    .unwrap_or_else(SonificationFrame::silent),
+                wave.sonification_frame()
+                    .unwrap_or_else(SonificationFrame::silent),
+                mri.sonification_frame()
+                    .unwrap_or_else(SonificationFrame::silent),
+                spiral
+                    .sonification_frame()
+                    .unwrap_or_else(SonificationFrame::silent),
+            ];
+            let mut max_abs = 0.0_f32;
+            for frame in frames {
+                assert!(frame.is_audible());
+                let scaled = frame.with_pitch_scale(settings.pitch_scale);
+                synth.apply_frame(&scaled);
+                for &sample in synth.render_frames(64) {
+                    max_abs = max_abs.max(sample.abs());
+                }
             }
-        }
-        max_abs
-    });
+            max_abs
+        });
     assert!(peak > 0.01);
 }
 

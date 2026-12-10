@@ -1,12 +1,12 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{
     atlas_regime_color, atlas_scalar_color, clamp_atlas_dimensions, AtlasAxisPair, AtlasAxisSpec,
     AtlasCell, AtlasPassMeta, AtlasRenderRequest, AtlasRunner, ParameterAtlasController,
     RegimeCartographer, ATLAS_STRIDES, MAX_ATLAS_SIDE,
 };
 use crate::async_sim::SimulationRunner;
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -390,7 +390,7 @@ fn render_cartographer_preview_ppm(
 #[test]
 fn test_export_atlas_verification_previews() {
     use crate::async_sim::unified::UnifiedModel;
-    
+
     use crate::presets::MorphogenesisKineticsMode;
     use crate::tabs::financial_math::parrondo::ParrondoParadoxTool;
     use crate::tabs::fluid_dynamics::lattice_boltzmann::LbmUnified;

@@ -17,8 +17,8 @@ use crate::accessibility::{
 use crate::async_sim::unified::UnifiedUiExtension;
 use crate::async_sim::{SculptStatePayload, SimCommand, StateSnapshot};
 use crate::framework::{BrushStroke, CalloutManager, ChallengeEvaluation};
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use std::collections::HashMap;
 
 /// UI-side sculpting controller and challenge adapter for `UnifiedSimTool<LbmUnified>`.

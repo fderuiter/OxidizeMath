@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{
     format_or_csv, PRESET_OR_INVENTORY, PRESET_OR_NETWORK, PRESET_OR_ROUTING, PRESET_OR_SCHEDULING,
 };
@@ -8,6 +7,7 @@ use super::state::OrView;
 use super::OrWorkbenchTool;
 use crate::accessibility::{labeled_combo_box, AccessibleHoverText};
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 impl OrWorkbenchTool {

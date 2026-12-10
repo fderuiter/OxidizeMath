@@ -3,8 +3,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{ActionBarExportStatus, ExportStatusSeverity, SimulationFramework};
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use std::hash::{Hash, Hasher};
 
@@ -78,7 +78,8 @@ pub(in crate::framework) fn cached_untracked_url_digest(
         }
     }
     let digest = compute_untracked_tool_url_digest(tool);
-    fw.url_sync.rev_cache
+    fw.url_sync
+        .rev_cache
         .untracked_url_digest
         .set(Some(super::UntrackedUrlDigestCache {
             tool_name: name,

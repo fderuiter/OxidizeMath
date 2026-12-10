@@ -1,10 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::io::{format_actuarial_csv, format_actuarial_json, parse_loss_triangle_payload};
 use super::state::{ActuarialState, ActuarialView, MAX_IMPORT_BYTES};
 use super::ActuarialWorkbenchTool;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_actuarial_workbench_default_benchmarks() {

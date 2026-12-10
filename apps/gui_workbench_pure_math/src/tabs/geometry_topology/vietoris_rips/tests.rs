@@ -2,7 +2,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::io::{
     format_intervals_csv, format_intervals_json, parse_point_cloud_text, IntervalExportRow,
     MAX_IMPORT_BYTES, MAX_VIETORIS_RIPS_POINTS,
@@ -10,6 +9,7 @@ use super::io::{
 use super::plots::PersistencePlotMode;
 use super::presets::{ShapePreset, DEFAULT_PRESET_POINTS};
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::SimulationFramework;
 use crate::url_state::{UrlStateSignature, UrlSyncController, MAX_DECODED_URL_STATE_BYTES};
 use egui_plot::export::{color32_image_to_png, ExportOptions};

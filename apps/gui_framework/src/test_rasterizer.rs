@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::app::theme::ThemeMode;
-use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, TextureId};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, TextureId};
 use std::collections::HashMap;
 
 fn apply_textures_delta(atlas: &mut HashMap<TextureId, ColorImage>, delta: &egui::TexturesDelta) {

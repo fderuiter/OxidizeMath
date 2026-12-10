@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 
 pub(crate) fn collect_shape_texts(shapes: &[egui::epaint::Shape], out: &mut Vec<String>) {
     for shape in shapes {
@@ -405,7 +405,7 @@ fn test_pane_scoped_sweep_isolation() {
 #[test]
 fn test_unified_sim_drag_deferral_and_release_convergence() {
     use crate::async_sim::unified::UnifiedSimTool;
-    
+
     use crate::tabs::neuroscience::hodgkin_huxley::HodgkinHuxleyUnified;
 
     let hh_ctx = egui::Context::default();
@@ -454,8 +454,8 @@ fn test_unified_sim_drag_deferral_and_release_convergence() {
 fn test_compile_simplified_for_sensitivity_compacts_budget_cost() {
     let redundant = ["0 * a * x"; 40].join(" + ") + " + a * x + b";
     let ast = crate::math_commons::ast::parse(&redundant).expect("parse redundant expression");
-    let raw =
-        crate::math_commons::ast::CompiledExpr::compile_with_vars(&ast, &["x"]).expect("raw compile");
+    let raw = crate::math_commons::ast::CompiledExpr::compile_with_vars(&ast, &["x"])
+        .expect("raw compile");
     let simplified = compile_simplified_for_sensitivity(&ast, &["x"]).expect("simplified compile");
     assert!(raw.instruction_count() > 120);
     assert!(simplified.instruction_count() <= 6);

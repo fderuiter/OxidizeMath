@@ -1,17 +1,17 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{UnifiedModel, UnifiedSimTool};
 use crate::accessibility::AccessibleTheoryHover;
 use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::SimCommand;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     encode_bool_grid, BrushMode, InteractionContext, InteractiveTool, PlotBrushController,
     PlotBrushFrame, RasterBrushCanvas, RasterBrushStroke,
 };
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui::{self, ColorImage, TextureOptions};
 use egui_plot::{HLine, Line, LineStyle, Plot, PlotImage, PlotPoint, PlotPoints, Points};
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 
 impl<M: UnifiedModel> UnifiedSimTool<M> {
     fn draw_raster_brush_canvas(

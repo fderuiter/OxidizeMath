@@ -4,6 +4,7 @@
 
 use super::state::BankrollWagerModel;
 use super::BankrollGrowthTool;
+use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use crate::web_io::PlatformInstant;
 use egui_plot::PlotPoint;
 use oxidizemath::pure_math::statistics::kelly::{
@@ -16,7 +17,6 @@ use oxidizemath::pure_math::statistics::kelly::{
     SlateWager, UnitInterval,
 };
 use oxidizemath::pure_math::statistics::ruin::kelly_barrier_risk;
-use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use rand::Rng;
 
 #[derive(Clone, Copy)]

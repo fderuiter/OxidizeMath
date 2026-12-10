@@ -1,10 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::counterfactual::{render_morphogenesis_heatmap, MorphogenesisHeatmapMode};
 use super::*;
 use crate::app::ThemeMode;
 use crate::async_sim::SimulationRunner;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     BranchControlAction, ExportFormat, ExportStatusSeverity, SimulationFramework,
 };
@@ -86,7 +86,8 @@ fn test_mri_t2_intervention_zero_alloc_and_twin_exports() {
     run_framework_export(&mut fw, "mri", ExportFormat::Png);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(
-        fw.export.queue
+        fw.export
+            .queue
             .last_exported_bytes
             .as_deref()
             .unwrap()
@@ -200,7 +201,8 @@ fn test_morphogenesis_twin_exports_and_finite_state_guard_rollback() {
     run_framework_export(&mut fw, "biology", ExportFormat::Png);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(
-        fw.export.queue
+        fw.export
+            .queue
             .last_exported_bytes
             .as_deref()
             .unwrap()

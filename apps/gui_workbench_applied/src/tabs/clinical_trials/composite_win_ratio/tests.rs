@@ -2,11 +2,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, ToolMetadata};
-use cohort::{ComparatorKind, PairingMode, WinRatioPlotMode};
 use crate::math_commons::registry::{MAX_ITERATIONS, TOLERANCE_FAST};
+use cohort::{ComparatorKind, PairingMode, WinRatioPlotMode};
 use oxidizemath::medicine::win_ratio::bmi::calculate_bmi;
 
 #[test]

@@ -3,9 +3,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 pub(crate) use super::state::TournamentIoState;
-use crate::framework::InteractiveToolExt;
 use super::Glicko2TournamentTool;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::presets::{
     Glicko2MatchPreset, Glicko2PeriodPreset, Glicko2PlayerPreset, Glicko2TournamentPresetConfig,
     MAX_TOURNAMENT_PERIODS, MAX_TOURNAMENT_PLAYERS,

@@ -1,10 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "epidemiology")]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 #[cfg(feature = "epidemiology")]
 use crate::async_sim::SimulationRunner;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     BranchControlAction, ExportFormat, ExportStatusSeverity, SimulationFramework,
 };
@@ -223,7 +223,8 @@ fn test_sir_swap_clear_reset_and_exports() {
     run_framework_export(&mut fw, "epidemiology", ExportFormat::Png);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(
-        fw.export.queue
+        fw.export
+            .queue
             .last_exported_bytes
             .as_deref()
             .unwrap()

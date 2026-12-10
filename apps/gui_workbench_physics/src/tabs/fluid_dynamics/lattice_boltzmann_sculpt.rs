@@ -12,8 +12,8 @@ use crate::framework::{
     decode_rle_mask, encode_rle_mask, rasterize_disk_stroke, BrushInteractionMode, BrushMode,
     BrushStroke, SpatialBrushKit,
 };
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::{
     inject_velocity_jet, stamp_naca4_airfoil, stamp_venturi_nozzle, BgkCollision,
     LatticeBoltzmannD2Q9, Naca4Airfoil,

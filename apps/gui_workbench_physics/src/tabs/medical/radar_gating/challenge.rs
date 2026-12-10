@@ -3,10 +3,10 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::pipeline::{RadarPipeline, BEAM_DELAY_RING_LEN, SIM_DT};
 use super::state::{RadarGatingState, ScattererPoint};
 use super::RadarGatingTool;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 pub use oxidizemath::engine_diffeq::FastCvKalman;
 use oxidizemath::physics::medical::radar_gating::TrackingFilter;

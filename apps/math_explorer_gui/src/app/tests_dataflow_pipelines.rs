@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{MathExplorerApp, ViewportLayout};
+use crate::framework::InteractiveToolExt;
 use crate::tabs::chaos::attractors::AttractorPlotter;
 use crate::tabs::epidemiology::network_propagation::NetworkPropagationTool;
 use crate::tabs::geometry_topology::surface_viewer::SurfaceViewer;

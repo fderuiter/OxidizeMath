@@ -1,6 +1,6 @@
 use super::runner::WaveData;
-use oxidizemath::engine_linalg::nalgebra::DVector;
 use crate::math_commons::ast::{parse_equation, Expr};
+use oxidizemath::engine_linalg::nalgebra::DVector;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 

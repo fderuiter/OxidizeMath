@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{ComplexMappingTool, MappingFunction, COMPLEX_COORD_MAX, COMPLEX_COORD_MIN};
 use crate::framework::export_shader::compile_complex_bar_glsl;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, ShaderDialect};
 use crate::math_commons::ast::{format_glsl_float, GLSL_COMPLEX_HELPERS};
 use crate::math_commons::math_kernel::glsl_colormap::{

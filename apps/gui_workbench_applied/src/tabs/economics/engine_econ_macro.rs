@@ -1,8 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
 use super::state::{CovEstimatorChoice, EconomicsState};
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
-use oxidizemath::engine_linalg::OwnedByteArena;
 use oxidizemath::economics::econometrics::{
     fit_2sls, fit_gmm, fit_ols_with_workspace, fit_twfe_did, fit_zip_count_em, CovarianceType,
 };
@@ -10,6 +8,8 @@ use oxidizemath::economics::macroeconomics::{
     filter_dsge_states, solve_aiyagari_equilibrium, solve_dsge_bk, AiyagariConfig,
     BlanchardKahnStatus, DsgeKalmanModel,
 };
+use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
+use oxidizemath::engine_linalg::OwnedByteArena;
 use oxidizemath::pure_math::statistics::zip_regression::Count;
 
 #[derive(Default)]

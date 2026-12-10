@@ -6,10 +6,10 @@
 // [cite:graph_parameters_rust]
 // [cite:mmwave_radiotherapy_setup]
 
-use eframe::egui;
-use egui_plot::{Line, Plot, PlotPoints, VLine};
 use crate::math_commons::ast::{parse_equation, CompiledExpr};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
+use egui_plot::{Line, Plot, PlotPoints, VLine};
 use oxidizemath::physics::solid_state::lattice::{
     BodyCenteredCubic, CrystalSystem, FaceCenteredCubic, SimpleCubic, UnitCell,
 };

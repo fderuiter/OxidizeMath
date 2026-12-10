@@ -11,7 +11,6 @@ mod ui;
 #[cfg(test)]
 mod tests;
 
-
 use eframe::egui;
 use egui_plot::ExportPrimitive;
 use oxidizemath::medicine::pharmacokinetics::{
@@ -238,7 +237,11 @@ impl InteractiveTool for PharmacokineticRegimenTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -246,8 +249,12 @@ impl InteractiveTool for PharmacokineticRegimenTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for PharmacokineticRegimenTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for PharmacokineticRegimenTool {

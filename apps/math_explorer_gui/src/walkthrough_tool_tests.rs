@@ -1,7 +1,7 @@
 //! Unit tests verifying the `HarmonicOscillatorTool` example in `docs/architecture/interactive_tool_walkthrough.md`.
 
-use crate::framework::InteractiveToolExt;
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{scoped_panel_id, InteractiveTool, PaneSidePanel, ToolMetadata};
 use crate::starter_gallery::StarterPresetMetadata;
 use eframe::egui;
@@ -198,7 +198,11 @@ impl InteractiveTool for HarmonicOscillatorTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), stepping: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            stepping: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -206,8 +210,12 @@ impl InteractiveTool for HarmonicOscillatorTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for HarmonicOscillatorTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for HarmonicOscillatorTool {

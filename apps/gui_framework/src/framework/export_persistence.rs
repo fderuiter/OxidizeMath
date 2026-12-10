@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework};
+use crate::framework::InteractiveToolExt;
 
 pub(super) fn export_tool_preset_json<T: InteractiveTool + ?Sized>(
     tool: &T,

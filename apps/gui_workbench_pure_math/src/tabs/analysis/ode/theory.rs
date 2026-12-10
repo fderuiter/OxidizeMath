@@ -2,8 +2,8 @@
 
 //! Scientific metadata (`TheoryDescribable`) and `StarterGallery` registrations for [`OdeSolverTool`].
 
-use crate::framework::InteractiveToolExt;
 use super::OdeSolverTool;
+use crate::framework::InteractiveToolExt;
 use crate::presets::OdePreset;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
@@ -160,7 +160,7 @@ impl super::OdeSolverTool {
         use crate::framework::shader_foundry::{
             emit_ode_rollout_compute_wgsl, OdeRolloutComputeSpec,
         };
-        
+
         if !self.has_finite_parameters() {
             return Err("ODE parameters must be finite for Compute WGSL export".to_string());
         }

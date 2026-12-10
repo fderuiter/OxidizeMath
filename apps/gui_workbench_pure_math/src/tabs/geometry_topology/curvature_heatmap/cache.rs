@@ -2,10 +2,10 @@
 
 use super::super::custom_surface::SurfaceType;
 use super::{CurvatureHeatmap, CurvatureType};
+use crate::math_commons::math_kernel::colormap::mapped_gradient;
 use eframe::egui;
 use egui_plot::LineStyle;
 use oxidizemath::engine_linalg::nalgebra::Point3;
-use crate::math_commons::math_kernel::colormap::mapped_gradient;
 use oxidizemath::pure_math::differential_geometry::surface::{
     KleinBottle, ParametricSurface, Sphere, SurfaceAnalysis, Torus,
 };

@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::app::{MathExplorerApp, ThemeMode, ViewportLayout};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{StarterPresetMetadata, ToolMetadata};
 use eframe::egui;
 use std::collections::HashSet;

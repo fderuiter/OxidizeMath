@@ -9,10 +9,10 @@ use super::bus::{
     ScalarField2DPayload, SharedGraphSnapshot, SharedPointCloud3D, WorkspaceBus,
     MAX_DATAFLOW_GRAPH_EDGES, MAX_DATAFLOW_GRAPH_NODES, MAX_DATAFLOW_LANDMARKS,
 };
-use crate::framework::InteractiveToolExt;
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 use super::bus::{DagLinkError, PaneLink};
 use crate::app::viewport::focus::CURRENT_RENDERING_PANE_KEY;
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]

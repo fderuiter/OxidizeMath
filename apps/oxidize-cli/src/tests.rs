@@ -164,6 +164,12 @@ fn sample_certificate() -> VerificationCertificate {
         interval_bounds,
         lean4_proof_digests: digests,
         lean4_proof_bindings: bindings,
+        schema_version: 2,
+        git_commit_sha: "0".repeat(40),
+        commit_timestamp: "1970-01-01T00:00:00Z".to_string(),
+        artifact_digests: BTreeMap::new(),
+        public_key: String::new(),
+        signature: String::new(),
     }
 }
 

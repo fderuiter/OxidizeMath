@@ -3,9 +3,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
-use crate::starter_gallery::{ChallengeMetadata, GoalChallengeMetadata, PresetStoryMetadata, StoryStep};
 use crate::framework::CalloutSpec;
+use crate::framework::InteractiveToolExt;
+use crate::starter_gallery::{
+    ChallengeMetadata, GoalChallengeMetadata, PresetStoryMetadata, StoryStep,
+};
 use crate::tabs::elliptic_curves::chord_tangent_tool::{
     CurveFieldMode, WeierstrassPlaygroundState, WeierstrassPlaygroundTool,
 };

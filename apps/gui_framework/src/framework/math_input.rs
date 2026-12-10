@@ -12,15 +12,15 @@ mod limit_tests;
 #[cfg(test)]
 mod tests;
 
-pub use coupled::{CoupledExpressionBank, MAX_COUPLED_BANK_INSTRUCTIONS};
 pub use crate::math_commons::ast::{MAX_AST_NODES, MAX_COMPILED_INSTRUCTIONS, MAX_EXPR_BYTES};
+pub use coupled::{CoupledExpressionBank, MAX_COUPLED_BANK_INSTRUCTIONS};
 pub use params::{
     ParamSliderSpec, ParameterRangeConfig, ParameterSliderBank, MAX_SYNTHESIZED_PARAMS,
 };
 use scope::VariableScopePolicy;
 
-use eframe::egui;
 use crate::math_commons::ast::{parse_equation, CompiledExpr, Expr, LexError, ParseError};
+use eframe::egui;
 use preview::{render_presets, render_status_row, update_latex_preview};
 use std::collections::{BTreeMap, HashMap};
 use std::ops::RangeInclusive;

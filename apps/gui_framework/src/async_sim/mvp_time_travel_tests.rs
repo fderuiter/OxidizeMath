@@ -1,8 +1,8 @@
-use crate::framework::InteractiveToolExt;
 use super::*;
 #[cfg(all(feature = "biology", feature = "physics"))]
 use crate::async_sim::unified::UnifiedSimTool;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 #[cfg(feature = "biology")]
 use crate::framework::MAX_TOOL_STATE_BYTES;
 #[cfg(feature = "physics")]
@@ -94,7 +94,8 @@ fn test_attractor_and_mri_tools_end_to_end_step_back_and_scrub() {
     assert_eq!(attractor.history.len(), 4);
 
     let mut mri = MriTool::default();
-    mri.params.write().unwrap().b_field = oxidizemath::engine_linalg::nalgebra::Vector3::new(0.0, 0.0, 1.0e-7);
+    mri.params.write().unwrap().b_field =
+        oxidizemath::engine_linalg::nalgebra::Vector3::new(0.0, 0.0, 1.0e-7);
     mri.worker.send_command(SimCommand::Reset).unwrap();
     wait_for_tool_step(&ctx, &mut mri, |t| {
         t.worker.state() == SimWorkerState::Ready

@@ -1,7 +1,7 @@
-use crate::framework::InteractiveToolExt;
 use super::presets::PredictorMode;
 use super::surfaces::{push_sculpt_bump, LandscapeSurface, SculptBump};
 use super::{LandscapeViewMode, LossLandscapeTool};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, InteractiveTool, SimulationFramework};
 use eframe::egui;
 use egui_plot::{series_share_x, ExportPrimitive, TableSeriesRef};
