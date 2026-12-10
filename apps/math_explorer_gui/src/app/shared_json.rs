@@ -12,7 +12,7 @@ pub struct SharedTabJson(Arc<str>);
 impl SharedTabJson {
     /// Returns the underlying UTF-8 JSON slice.
     #[inline]
-    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn as_str(&self) -> &str {
         &self.0
     }

@@ -473,7 +473,7 @@ fn test_optimization_certified_tiers_and_neuroscience_portal_links() {
                 "optimization",
                 None
             ),
-            scientific_metadata::theory::MaturityTier::Certified,
+            oxidizemath::scientific_metadata::theory::MaturityTier::Certified,
             "{tool_id} must resolve to MaturityTier::Certified"
         );
     }
@@ -484,19 +484,11 @@ fn test_optimization_certified_tiers_and_neuroscience_portal_links() {
             "neuroscience",
         );
         assert!(
-            links
-                .iter()
-                .any(|l| l.paper_name == "computational_biology.tex"),
+            links.iter().any(|l| l.paper_name == "computational_biology.tex"),
             "NeuralNetworkVizTool must resolve computational_biology.tex; got {links:?}"
         );
         assert!(links.iter().all(|l| !l.paper_name.starts_with("spec:")));
-        assert_eq!(
-            crate::tab_metadata::canonical_tab_slug("biology"),
-            Some("morphogenesis")
-        );
-        assert_eq!(
-            crate::starter_gallery::card_academic_domain("biology"),
-            crate::app::AcademicDomain::Biology
-        );
+        assert_eq!(crate::tab_metadata::canonical_tab_slug("biology"), Some("morphogenesis"));
+        assert_eq!(crate::starter_gallery::card_academic_domain("biology"), crate::app::AcademicDomain::Biology);
     }
 }

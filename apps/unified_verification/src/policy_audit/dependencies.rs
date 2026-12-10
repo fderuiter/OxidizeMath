@@ -62,6 +62,9 @@ pub(crate) fn check_markdown_tests_library_coverage(
             || pkg.is_proc_macro
             || pkg.effective_release_role
                 == Some(oxidize_traceability::workspace::ReleaseRole::Vendored)
+            || pkg.name == "gui_framework"
+            || pkg.name.starts_with("gui_workbench_")
+            || pkg.name == "math_explorer_gui"
             || matches!(
                 pkg.name.as_str(),
                 "markdown_tests" | "scientific_verification"

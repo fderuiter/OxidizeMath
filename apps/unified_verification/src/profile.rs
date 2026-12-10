@@ -240,13 +240,15 @@ fn check_forbidden_member_profiles(
 }
 
 fn check_member_manifest(
+    ws_root: &Path,
     member: &str,
     auto_fix: bool,
     ctx: &WorkspaceVersionContext,
     policy: &WorkspaceManifestPolicyContext,
     manifest_cache: &mut ManifestCache,
 ) -> bool {
-    let path = crate::policy_audit::lint_policy::resolve_member_dir(member).join("Cargo.toml");
+    let path =
+        crate::policy_audit::lint_policy::resolve_member_dir_in(ws_root, member).join("Cargo.toml");
     let (content, parsed) = match manifest_cache.get_or_load(&path) {
         Ok(cached) => (cached.content.clone(), cached.parsed.clone()),
         Err(err) => {
@@ -272,9 +274,9 @@ fn check_member_manifest(
     passed
 }
 
-pub fn check_profiles(workspace_members: &[&str], auto_fix: bool) -> bool {
+pub fn check_profiles_in_dir(ws_root: &Path, workspace_members: &[&str], auto_fix: bool) -> bool {
     let mut manifest_cache = ManifestCache::new();
-    check_profiles_with_cache(workspace_members, auto_fix, &mut manifest_cache)
+    check_profiles_in_dir_with_cache(ws_root, workspace_members, auto_fix, &mut manifest_cache)
 }
 
 pub(crate) fn check_profiles_with_cache(
@@ -282,7 +284,17 @@ pub(crate) fn check_profiles_with_cache(
     auto_fix: bool,
     manifest_cache: &mut ManifestCache,
 ) -> bool {
-    let root_manifest = crate::manifest_cache::resolve_workspace_path("Cargo.toml");
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    check_profiles_in_dir_with_cache(&ws_root, workspace_members, auto_fix, manifest_cache)
+}
+
+pub(crate) fn check_profiles_in_dir_with_cache(
+    ws_root: &Path,
+    workspace_members: &[&str],
+    auto_fix: bool,
+    manifest_cache: &mut ManifestCache,
+) -> bool {
+    let root_manifest = crate::manifest_cache::resolve_workspace_path_from(ws_root, "Cargo.toml");
     let (mut passed, ctx, policy) =
         check_root_profile_and_version(&root_manifest, workspace_members, auto_fix, manifest_cache);
 
@@ -293,12 +305,11 @@ pub(crate) fn check_profiles_with_cache(
     }
 
     for member in workspace_members {
-        if !check_member_manifest(member, auto_fix, &ctx, &policy, manifest_cache) {
+        if !check_member_manifest(ws_root, member, auto_fix, &ctx, &policy, manifest_cache) {
             passed = false;
         }
     }
 
-    let ws_root = root_manifest.parent().unwrap_or_else(|| Path::new("."));
     if let Ok(model) = WorkspaceManifestModel::load(ws_root) {
         for violation in model.audit_tier_dependencies() {
             eprintln!("[!] {violation}");

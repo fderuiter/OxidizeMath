@@ -218,7 +218,6 @@ fn test_deprecation_expiration_and_deletion_bypass() {
 
 #[test]
 fn test_check_api_drift_runs_and_verifies_workspace_invariants() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let passed = check_api_drift();
     assert!(
         passed,

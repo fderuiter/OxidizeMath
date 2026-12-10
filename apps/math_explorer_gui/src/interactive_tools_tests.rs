@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod tests {
+    use crate::framework::InteractiveToolExt;
     #[cfg(any(
         feature = "ai",
         feature = "applied",
@@ -26,7 +27,17 @@ mod tests {
         #[cfg(feature = "pure_math")]
         {
             #[cfg(feature = "finance")]
-            crate::tabs::financial_math::tests::check_financial_math_tools(ctx);
+            {
+                check_one::<crate::tabs::financial_math::bet_size::BetSizeCalculatorTool>(ctx);
+                check_one::<crate::tabs::financial_math::bankroll_growth::BankrollGrowthTool>(ctx);
+                check_one::<crate::tabs::financial_math::correlated_risk::CorrelatedRiskScenarioTool>(ctx);
+                check_one::<crate::tabs::financial_math::monte_carlo_workbench::MonteCarloWorkbenchTool>(ctx);
+                check_one::<crate::tabs::financial_math::portfolio_workbench::PortfolioCopulaWorkbenchTool>(ctx);
+                check_one::<crate::tabs::financial_math::tail_risk::TailRiskDrawdownTool>(ctx);
+                check_one::<crate::tabs::financial_math::markowitz::MarkowitzFrontierTool>(ctx);
+                check_one::<crate::tabs::financial_math::derivatives_surface::DerivativesRoughVolTool>(ctx);
+                check_one::<crate::tabs::financial_math::yield_microstructure::YieldMicrostructureTool>(ctx);
+            }
             check_one::<crate::tabs::graph_theory::network_metrics::NetworkMetricsTool>(ctx);
             check_one::<crate::tabs::geometry_topology::vietoris_rips::VietorisRipsTool>(ctx);
             check_one::<crate::tabs::geometry_topology::hyperbolic_geometry::HyperbolicGeometryTool>(
@@ -265,7 +276,7 @@ mod tests {
             framework.show(ctx, "test_portal_registration");
         });
         let registered =
-            scientific_metadata::citation_registry::CitationRegistry::get(&active_name);
+            oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(&active_name);
         assert_eq!(
             registered,
             Some(expected_citation),
@@ -433,7 +444,7 @@ mod tests {
             r#"{"e0":0.5,"t":1.5,"a":1.2,"hbar":1.0,"m":0.8,"show_free_electron":true}"#,
         );
         let mut crystal = crate::tabs::solid_state::crystal_viewer::CrystalViewer::default();
-        assert!(crate::framework::InteractiveTool::try_load_state(
+        assert!(crate::framework::InteractiveToolExt::try_load_state(
             &mut crystal,
             r#"{"system":"SimpleCubic","lattice_constant":3.5,"yaw":0.75,"pitch":0.25,"zoom":60.0}"#
         )

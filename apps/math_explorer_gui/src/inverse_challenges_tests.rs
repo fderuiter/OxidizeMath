@@ -3,6 +3,7 @@
 #![cfg(feature = "epidemiology")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::app::{MathExplorerApp, SemanticPalette, ThemeMode};
 use crate::framework::{ChallengeMetadata, SimulationFramework};
 use crate::starter_gallery::{
@@ -275,7 +276,7 @@ fn test_tampered_challenge_url_clamps_locked_parameters() {
 #[test]
 fn test_callout_manager_adopted_by_at_least_five_tools() {
     use crate::async_sim::unified::UnifiedSimTool;
-    use crate::framework::{CalloutManager, InteractiveTool};
+    use crate::framework::CalloutManager;
     use crate::tabs::analysis::ode::OdeSolverTool;
     use crate::tabs::clinical_trials::pharmacokinetics::PharmacokineticsTool;
     use crate::tabs::fluid_dynamics::lattice_boltzmann::LbmUnified;
@@ -350,8 +351,8 @@ fn solve_new_studio_challenge(fw: &mut SimulationFramework, id: &str) {
 }
 
 fn solve_epi_challenge_on_tool(tool: &mut Box<dyn crate::framework::InteractiveTool>, vax: bool) {
-    use math_explorer::epidemiology::networks::{NetworkEpidemicModel, NodeState};
-    use oxidize_core::rng::OxidizeRng;
+    use oxidizemath::epidemiology::networks::{NetworkEpidemicModel, NodeState};
+    use crate::oxidize_core::rng::OxidizeRng;
     let mut cfg: serde_json::Value = serde_json::from_str(&tool.save_state().unwrap()).unwrap();
     let (n, beta, gamma, seed) = (
         cfg["num_nodes"].as_u64().unwrap() as usize,

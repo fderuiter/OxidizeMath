@@ -431,12 +431,6 @@ pub fn check_dag_in_dir(workspace_root: &Path) -> bool {
     false
 }
 
-/// CLI entrypoint for `unified_verification check-dag`.
-pub fn run_check_dag_cli() -> bool {
-    let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
-    check_dag_in_dir(Path::new("."))
-}
-
 #[cfg(test)]
 #[path = "dag_gate_policy_tests.rs"]
 mod policy_tests;

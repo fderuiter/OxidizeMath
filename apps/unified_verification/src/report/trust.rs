@@ -396,11 +396,13 @@ pub fn compute_static_pyramid_telemetry(
     })
 }
 
-pub(crate) fn verify_or_update_declarative_trust(
+pub(crate) fn verify_or_update_declarative_trust_in_dir(
+    ws_root: &Path,
     report: &super::IntegrityReport,
     update_trust: bool,
 ) -> bool {
-    let trust_path = Path::new(TRUST_FILE_NAME);
+    let trust_path_buf = crate::manifest_cache::resolve_workspace_path_from(ws_root, TRUST_FILE_NAME);
+    let trust_path = trust_path_buf.as_path();
     let live = PyramidTelemetry {
         certified_solvers: report.certified_solvers,
         max_interval_width: report.max_interval_width,

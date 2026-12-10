@@ -38,6 +38,8 @@ fn is_excluded_crate_prefix(path: &str) -> bool {
 fn is_core_crate_area(path: &str) -> bool {
     path.starts_with("math_explorer/")
         || path.starts_with("apps/math_explorer_gui/")
+        || path.starts_with("apps/gui_framework/")
+        || path.starts_with("apps/gui_workbench_")
         || (path.starts_with("crates/") && !is_excluded_crate_prefix(path))
 }
 

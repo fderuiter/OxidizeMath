@@ -8,6 +8,7 @@ const UI_CRATE_ROOTS: &[&str] = &[
     "eframe",
     "egui",
     "egui_plot",
+    "gui_framework",
     "js_sys",
     "muda",
     "rfd",
@@ -22,20 +23,55 @@ fn is_ui_crate_root(ident: &str) -> bool {
 }
 
 fn is_gui_tab_trait_ident(ident: &str) -> bool {
-    matches!(ident, "ExplorerTab" | "TabDescriptor" | "InteractiveTool")
+    matches!(
+        ident,
+        "ExplorerTab"
+            | "TabDescriptor"
+            | "InteractiveTool"
+            | "InteractiveToolExt"
+            | "ToolCapabilities"
+            | "ToolCapabilitiesMut"
+            | "ToolInputTarget"
+            | "ToolPersistence"
+            | "ToolAtlasProvider"
+            | "ToolChallengeHost"
+            | "ToolExporter"
+            | "ToolStepping"
+            | "ToolSonifier"
+            | "ChallengeEvaluation"
+            | "ChallengeMetadata"
+            | "CodeArtifact"
+            | "ShaderDialect"
+            | "ShaderExportFormat"
+            | "SonificationFrame"
+            | "StarterPresetMetadata"
+            | "SharedSimulationBus"
+    )
 }
 
-/// Returns `true` when `file_path` (or `package_name` + `src/`) targets `math_explorer_gui/src/`.
+/// Returns `true` when `file_path` (or `package_name` + `src/`) targets a GUI app crate
+/// (`math_explorer_gui`, `gui_framework`, or any `gui_workbench_*` crate).
 pub(crate) fn is_math_explorer_gui_src_file(file_path: &str, package_name: Option<&str>) -> bool {
     let norm = file_path.replace('\\', "/");
     let clean = norm.trim_start_matches("./");
+    let is_gui_pkg = |name: &str| {
+        name == "math_explorer_gui"
+            || name == "gui_framework"
+            || name.starts_with("gui_workbench_")
+    };
     if clean.starts_with("apps/math_explorer_gui/src/")
         || clean.starts_with("math_explorer_gui/src/")
         || clean.contains("/math_explorer_gui/src/")
+        || clean.starts_with("apps/gui_framework/src/")
+        || clean.starts_with("gui_framework/src/")
+        || clean.contains("/gui_framework/src/")
+        || clean.starts_with("apps/gui_workbench_") && clean.contains("/src/")
+        || clean.starts_with("gui_workbench_") && clean.contains("/src/")
+        || clean.contains("/gui_workbench_") && clean.contains("/src/")
     {
         return true;
     }
-    package_name == Some("math_explorer_gui")
+    package_name.is_some_and(is_gui_pkg)
         && (clean.starts_with("src/") || clean.contains("/src/"))
 }
 
@@ -86,7 +122,12 @@ impl UiImportDetector {
         }
         if segs.len() >= 2 && is_gui_tab_trait_ident(segs[segs.len() - 1].as_str()) {
             let root = segs[0].as_str();
-            if root == "crate" && matches!(segs[1].as_str(), "tabs" | "framework") {
+            if root == "crate"
+                && matches!(
+                    segs[1].as_str(),
+                    "tabs" | "framework" | "audio" | "starter_gallery" | "app" | "handoffs"
+                )
+            {
                 self.has_ui_reference = true;
             }
         }

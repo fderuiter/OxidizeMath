@@ -2,6 +2,7 @@
 //! logical `SimWorkerState::Running` session preservation, and `MorphogenesisTab::default` deduplication.
 
 #[cfg(feature = "physics")]
+use crate::framework::InteractiveToolExt;
 use crate::app::domain_bar;
 #[cfg(feature = "physics")]
 use crate::app::state::AppState;

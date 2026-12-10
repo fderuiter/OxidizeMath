@@ -1,5 +1,6 @@
 //! Multi-pane cross-domain coupling, isolation, node-budget, and `.mws` session tests.
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::app::bus::ui::{read_pane_sync_meta, write_pane_sync_meta};
 use crate::app::bus::{

@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod tests {
+    use crate::framework::InteractiveToolExt;
     use crate::framework::SimulationFramework;
 
     #[test]
@@ -152,7 +153,7 @@ mod tests {
         let ctx = eframe::egui::Context::default();
         let mut framework = SimulationFramework::new("analysis");
 
-        assert!(!framework.show_export_modal);
+        assert!(!framework.export.show_modal);
 
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_export_ui");
@@ -165,11 +166,11 @@ mod tests {
             assert!(datasets.is_empty() || !datasets.is_empty());
         }
 
-        framework.show_export_modal = true;
+        framework.export.show_modal = true;
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_export_ui");
         });
-        assert!(framework.show_export_modal);
+        assert!(framework.export.show_modal);
 
         framework.reset_parameters();
         assert_eq!(
@@ -483,5 +484,5 @@ mod tests {
     }
 }
 
-#[path = "framework/toolbar_reset_tests.rs"]
+#[path = "toolbar_reset_tests.rs"]
 mod toolbar_reset_tests;

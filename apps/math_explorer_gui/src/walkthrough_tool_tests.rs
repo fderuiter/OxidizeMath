@@ -1,10 +1,11 @@
 //! Unit tests verifying the `HarmonicOscillatorTool` example in `docs/architecture/interactive_tool_walkthrough.md`.
 
+use crate::framework::InteractiveToolExt;
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::framework::{scoped_panel_id, InteractiveTool, PaneSidePanel, ToolMetadata};
 use crate::starter_gallery::StarterPresetMetadata;
 use eframe::egui;
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
+use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -154,14 +155,6 @@ impl InteractiveTool for HarmonicOscillatorTool {
         self
     }
 
-    fn save_state(&self) -> Option<String> {
-        self.serialize_state_json()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.restore_state_json(state)
-    }
-
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = scoped_panel_id(parent_ui, "harmonic_oscillator_controls");
         PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
@@ -204,6 +197,30 @@ impl InteractiveTool for HarmonicOscillatorTool {
         });
     }
 
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities { persistence: Some(self), stepping: Some(self), ..Default::default() }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+
+impl crate::framework::ToolCapabilitiesMut for HarmonicOscillatorTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+}
+
+impl crate::framework::ToolPersistence for HarmonicOscillatorTool {
+    fn save_state(&self) -> Option<String> {
+        self.serialize_state_json()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.restore_state_json(state)
+    }
+}
+
+impl crate::framework::ToolStepping for HarmonicOscillatorTool {
     fn step_simulation(&mut self) {
         self.advance_step(0.05);
     }

@@ -295,7 +295,7 @@ fn pane_export_options(app: &MathExplorerApp, pane_idx: usize) -> egui_plot::exp
         .unwrap()
         .framework()
         .unwrap()
-        .export_options
+        .export.options
         .clone()
 }
 
@@ -312,7 +312,7 @@ fn verify_framework_export_modal(
         .unwrap()
         .framework_mut()
         .unwrap()
-        .show_export_modal = true;
+        .export.show_modal = true;
     let _ = run_app(ctx, app, Vec::new());
     let _ = run_app(ctx, app, Vec::new());
 
@@ -347,7 +347,7 @@ fn verify_framework_export_modal(
             .unwrap()
             .framework()
             .unwrap()
-            .show_export_modal
+            .export.show_modal
     );
     assert_eq!(ctx.memory(|m| m.focused()), Some(prior));
 }

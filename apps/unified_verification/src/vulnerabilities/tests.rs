@@ -179,7 +179,6 @@ fn test_rustsec_and_ghsa_advisories_detected() {
 
 #[test]
 fn test_whitelisted_advisories_enforce_crate_binding_and_documented_reasons() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let entries = load_ignored_advisories_from_whitelist(None).expect("load whitelist advisories");
     assert_eq!(entries.len(), 7);
     assert!(entries.iter().all(|e| !e.reason.trim().is_empty()));

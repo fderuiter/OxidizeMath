@@ -1,3 +1,4 @@
+use crate::framework::InteractiveToolExt;
 use super::screen_raw;
 use eframe::egui::{self, Context, Event, Key, Modifiers, RawInput};
 

@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 #[cfg(feature = "pure_math")]
+use crate::framework::InteractiveToolExt;
 use super::{
     assign_pane_tool, pane_tool_mut, pane_tool_ref, run_app_frame, seed_two_community_bridge_graph,
 };
@@ -34,9 +35,9 @@ fn test_two_workspaces_isolated_3d_landmark_streams_and_zero_globals() {
         request_open_vietoris_rips, submit_chaos_landmark_handoff, take_chaos_landmark_handoff,
         take_open_vietoris_rips_request, ChaosLandmarkHandoff,
     };
-    use math_explorer::pure_math::statistics::tda::Point3D;
+    use oxidizemath::pure_math::statistics::tda::Point3D;
 
-    let handoff_src = include_str!("../../tabs/geometry_topology/vietoris_rips/handoff.rs");
+    let handoff_src = include_str!("../../../../gui_framework/src/handoffs.rs");
     let non_comment_code: String = handoff_src
         .lines()
         .filter(|line| !line.trim_start().starts_with("//"))

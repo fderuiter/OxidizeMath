@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::*;
 use eframe::egui;
 use eframe::App;
@@ -350,13 +351,13 @@ fn test_same_domain_scoped_overlays_and_export_modal_isolation() {
         let fw0 = app.pane_tab_mut(0).unwrap().framework_mut().unwrap();
         fw0.show_theory_portal = true;
         fw0.show_starter_gallery = true;
-        fw0.show_export_modal = true;
+        fw0.export.show_modal = true;
     }
     run_split_frames(&ctx, &mut app, 3);
     let fw0 = app.pane_tab(0).unwrap().framework().unwrap();
     let fw1 = app.pane_tab(1).unwrap().framework().unwrap();
-    assert!(fw0.show_theory_portal && fw0.show_starter_gallery && fw0.show_export_modal);
-    assert!(!fw1.show_theory_portal && !fw1.show_starter_gallery && !fw1.show_export_modal);
+    assert!(fw0.show_theory_portal && fw0.show_starter_gallery && fw0.export.show_modal);
+    assert!(!fw1.show_theory_portal && !fw1.show_starter_gallery && !fw1.export.show_modal);
 }
 
 #[cfg(feature = "epidemiology")]

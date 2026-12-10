@@ -2,9 +2,9 @@ use super::*;
 use crate::report::ReportMode;
 use crate::report::certificate::CheckCertificateOptions;
 use crate::report::trust::{VerificationTrustManifest, write_trust_manifest};
-use crate::utils::test_utils::{CurrentDirGuard, TempTestDir};
+use crate::utils::test_utils::TempTestDir;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn parse(args: &[&str]) -> Result<VerifySuiteOptions, String> {
     let owned: Vec<String> = args.iter().map(|s| (*s).to_string()).collect();
@@ -173,18 +173,16 @@ fn verify_suite_and_check_certificate_reject_invalid_flag_combinations() {
 
 #[test]
 fn test_verify_suite_coverage_only_skips_static_gates_and_enforces_thresholds() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let _guard = CurrentDirGuard(env::current_dir().unwrap());
     let temp = TempTestDir::new("verify_suite_cov_only");
     seed_temp_verify_suite_workspace(&temp);
-    env::set_current_dir(&*temp).unwrap();
 
     let members = vec!["crates/demo".to_string()];
     let mut static_calls = 0usize;
 
     let write_cov = parse(&["--write", "--coverage-only"]).unwrap();
     let mut write_cache = oxidize_traceability::traceability::AstCache::new();
-    let seeded = run_verify_suite_with(
+    let seeded = run_verify_suite_in_dir_with(
+        &temp,
         write_cov,
         &members,
         &mut write_cache,
@@ -201,27 +199,30 @@ fn test_verify_suite_coverage_only_skips_static_gates_and_enforces_thresholds() 
     assert!(seeded && static_calls == 0);
     assert_eq!(write_cache.parse_calls(), 1);
     assert!(
-        std::path::Path::new("target/verification/Verification_Certificate.json").is_file()
-            && !std::path::Path::new("Verification_Certificate.json").exists(),
+        temp.join("target/verification/Verification_Certificate.json")
+            .is_file()
+            && !temp.join("Verification_Certificate.json").exists(),
         "--write must emit target/verification/Verification_Certificate.json without creating root Verification_Certificate.json"
     );
 
     assert!(
-        !run_cov_only_suite(&["--coverage-only"], &members, 499),
+        !run_cov_only_suite(&temp, &["--coverage-only"], &members, 499),
         "49.9% coverage must fail 50.0%"
     );
 
     let out_artifact = "target/verification/custom_cert.json";
     assert!(run_cov_only_suite(
+        &temp,
         &["--coverage-only", "--check", "--output-cert", out_artifact],
         &members,
         920
     ));
-    assert!(std::path::Path::new(out_artifact).is_file());
+    assert!(temp.join(out_artifact).is_file());
 }
 
-fn run_cov_only_suite(args: &[&str], members: &[String], covered: u64) -> bool {
-    run_verify_suite_with(
+fn run_cov_only_suite(ws_root: &Path, args: &[&str], members: &[String], covered: u64) -> bool {
+    run_verify_suite_in_dir_with(
+        ws_root,
         parse(args).unwrap(),
         members,
         &mut oxidize_traceability::traceability::AstCache::new(),
@@ -233,68 +234,72 @@ fn run_cov_only_suite(args: &[&str], members: &[String], covered: u64) -> bool {
 
 #[test]
 fn test_verify_suite_allows_density_increases_without_refresh_and_blocks_floor_or_trust_failures() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let _guard = CurrentDirGuard(env::current_dir().unwrap());
     let temp = TempTestDir::new("verify_suite_ratchet_check");
     seed_temp_verify_suite_workspace(&temp);
-    env::set_current_dir(&*temp).unwrap();
 
     let members = vec!["crates/demo".to_string()];
-    let trust_before = fs::read_to_string("verification_trust.json").unwrap();
-    let readme_before = fs::read_to_string("README.md").unwrap();
+    let trust_before = fs::read_to_string(temp.join("verification_trust.json")).unwrap();
+    let readme_before = fs::read_to_string(temp.join("README.md")).unwrap();
 
     let wl = "[verify_suite]\nmin_native_execution_coverage_pct = 80.0\nmin_total_assertion_density = 0.80\nmin_verified_assertion_density = 0.40\nmin_total_production_density = 0.20\nmin_verified_production_density = 0.20\nmin_test_assertion_density = 0.80\n";
-    fs::write("verification_whitelist.toml", wl).unwrap();
+    fs::write(temp.join("verification_whitelist.toml"), wl).unwrap();
 
     let out_cert = "target/verification/Verification_Certificate.json";
     let check_out = ["--coverage-only", "--check", "--output-cert", out_cert];
-    assert!(run_cov_only_suite(&check_out, &members, 910));
+    assert!(run_cov_only_suite(&temp, &check_out, &members, 910));
     assert_eq!(
-        fs::read_to_string("verification_trust.json").unwrap(),
+        fs::read_to_string(temp.join("verification_trust.json")).unwrap(),
         trust_before
     );
-    assert_eq!(fs::read_to_string("README.md").unwrap(), readme_before);
-    assert!(!std::path::Path::new("Verification_Certificate.json").exists());
+    assert_eq!(
+        fs::read_to_string(temp.join("README.md")).unwrap(),
+        readme_before
+    );
+    assert!(!temp.join("Verification_Certificate.json").exists());
     let live_val: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(out_cert).unwrap()).unwrap();
+        serde_json::from_str(&fs::read_to_string(temp.join(out_cert)).unwrap()).unwrap();
     assert_eq!(live_val.as_object().unwrap().len(), 15);
     assert_eq!(live_val["native_execution_coverage_pct"], 91.0);
 
     // Adding Rust assertions/functions increases AST assertion density -> MUST PASS --check without refreshing any tracked file!
     let richer_rs = "#[verified_engine::verified]\npub fn step(x: f64) -> f64 { assert!(x.is_finite()); assert!(x >= 0.0); x }\ntheory_verification! { module = \"demo\", test = { assert_eq!(step(1.0), 1.0); assert_eq!(step(2.0), 2.0); } }\n";
-    fs::write("crates/demo/src/lib.rs", richer_rs).unwrap();
+    fs::write(temp.join("crates/demo/src/lib.rs"), richer_rs).unwrap();
     assert!(
-        run_cov_only_suite(&["--coverage-only", "--check"], &members, 910),
+        run_cov_only_suite(&temp, &["--coverage-only", "--check"], &members, 910),
         "Increasing AST assertion density above floors must not require refreshing tracked files"
     );
 
     // Violating coverage or assertion density floor MUST fail closed
     assert!(!run_cov_only_suite(
+        &temp,
         &["--coverage-only", "--check"],
         &members,
         790
     ));
     fs::write(
-        "verification_whitelist.toml",
+        temp.join("verification_whitelist.toml"),
         "[verify_suite]\nmin_native_execution_coverage_pct = 80.0\nmin_total_assertion_density = 5.00\n",
     )
     .unwrap();
     assert!(!run_cov_only_suite(
+        &temp,
         &["--coverage-only", "--check"],
         &members,
         910
     ));
 
     // Corrupting or deleting verification_trust.json MUST fail closed
-    fs::write("verification_whitelist.toml", wl).unwrap();
-    fs::write("verification_trust.json", "{malformed-json").unwrap();
+    fs::write(temp.join("verification_whitelist.toml"), wl).unwrap();
+    fs::write(temp.join("verification_trust.json"), "{malformed-json").unwrap();
     assert!(!run_cov_only_suite(
+        &temp,
         &["--coverage-only", "--check"],
         &members,
         910
     ));
-    fs::remove_file("verification_trust.json").unwrap();
+    fs::remove_file(temp.join("verification_trust.json")).unwrap();
     assert!(!run_cov_only_suite(
+        &temp,
         &["--coverage-only", "--check"],
         &members,
         910
@@ -303,22 +308,21 @@ fn test_verify_suite_allows_density_increases_without_refresh_and_blocks_floor_o
 
 #[test]
 fn test_verify_suite_shares_ast_cache_and_propagates_coverage_errors() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let _guard = CurrentDirGuard(env::current_dir().unwrap());
     let temp = TempTestDir::new("verify_suite_shared_ast");
     seed_temp_verify_suite_workspace(&temp);
-    env::set_current_dir(&*temp).unwrap();
 
     let members = vec!["crates/demo".to_string()];
     let mut static_calls = 0usize;
     let mut shared_cache = oxidize_traceability::traceability::AstCache::new();
-    let full = run_verify_suite_with(
+    let lib_rs = temp.join("crates/demo/src/lib.rs");
+    let full = run_verify_suite_in_dir_with(
+        &temp,
         parse(&[]).unwrap(),
         &members,
         &mut shared_cache,
         |_, _, cache| {
             static_calls += 1;
-            let _ = cache.get_or_load_fs(std::path::Path::new("crates/demo/src/lib.rs"));
+            let _ = cache.get_or_load_fs(&lib_rs);
             Vec::new()
         },
         |_| Ok(sample_cov_json(1000, 510)),
@@ -327,7 +331,8 @@ fn test_verify_suite_shares_ast_cache_and_propagates_coverage_errors() {
     assert!(full && static_calls == 1);
     assert_eq!(shared_cache.parse_calls(), 1);
     assert!(
-        run_verify_suite_with(
+        run_verify_suite_in_dir_with(
+            &temp,
             parse(&["--coverage-only"]).unwrap(),
             &members,
             &mut shared_cache,
@@ -340,14 +345,7 @@ fn test_verify_suite_shares_ast_cache_and_propagates_coverage_errors() {
 
 #[test]
 fn test_verify_suite_security_checks_parse_each_member_manifest_once() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let _guard = CurrentDirGuard(env::current_dir().unwrap());
-    let root = manifest_cache::workspace_root_dir();
-    if root != std::path::Path::new(".") {
-        env::set_current_dir(root).unwrap();
-    }
-
-    let (_, members) = manifest_cache::discover_workspace();
+    let (root, members) = manifest_cache::discover_workspace();
     let members_for_job = members.clone();
     let (passed, entropy_debt, manifests) = crate::with_workspace_ast_cache(move |ast_cache| {
         let member_refs: Vec<&str> = members_for_job.iter().map(String::as_str).collect();
@@ -367,35 +365,28 @@ fn test_verify_suite_security_checks_parse_each_member_manifest_once() {
     assert_eq!(manifests.lint_check_calls(), members.len());
     assert_eq!(manifests.parse_calls(), members.len() + 1);
     for member in &members {
-        let manifest = std::path::Path::new(member).join("Cargo.toml");
+        let manifest =
+            manifest_cache::resolve_workspace_path_from(&root, member).join("Cargo.toml");
         assert_eq!(manifests.parse_count_for(&manifest), 1);
     }
 }
 
 #[test]
 fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let _guard = CurrentDirGuard(env::current_dir().unwrap());
     let root = manifest_cache::workspace_root_dir();
-    if root != std::path::Path::new(".") {
-        env::set_current_dir(root).unwrap();
-    }
-
-    let rs_files = report::collect_rs_files();
+    let rs_files = report::collect_rs_files_in_dir(&root);
     let suite_metrics = crate::with_workspace_ast_cache(move |cache| {
         report::analyze_files_with_cache(&rs_files, cache)
     });
-    let pure_dir = oxidize_traceability::workspace::find_package_member_path_std(
-        &manifest_cache::workspace_root_dir(),
-        "pure_math",
-    )
-    .expect("pure_math member path");
+    let pure_dir =
+        oxidize_traceability::workspace::find_package_member_path_std(&root, "pure_math")
+            .expect("pure_math member path");
     let expected_evol = format!("{pure_dir}/src/pure_math/analysis/evolution.rs");
     assert!(
         suite_metrics
             .opt_outs
             .iter()
-            .any(|(f, r)| f == &expected_evol && r == "infrastructure"),
+            .any(|(f, r)| f.ends_with(&expected_evol) && r == "infrastructure"),
         "expected cfg_attr opt_out in evolution.rs to be detected"
     );
 
@@ -431,7 +422,7 @@ fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
     let mut tighter_file = base_debt;
     *tighter_file
         .file_opt_out_caps
-        .get_mut("math_explorer_gui:src/tabs/paradox_lab/mod.rs")
+        .get_mut("gui_workbench_applied:src/tabs/paradox_lab/mod.rs")
         .unwrap() = 2;
     assert!(!eval(&tighter_file).is_empty());
 }

@@ -48,6 +48,13 @@ The following Mermaid diagram shows the primary dependency graph across all work
 graph TD
     subgraph Apps_and_Tooling["apps/ & Developer Tooling"]
         pkg_benchmarks[benchmarks]
+        pkg_gui_framework[gui_framework]
+        pkg_gui_workbench_ai[gui_workbench_ai]
+        pkg_gui_workbench_applied[gui_workbench_applied]
+        pkg_gui_workbench_biology[gui_workbench_biology]
+        pkg_gui_workbench_climate[gui_workbench_climate]
+        pkg_gui_workbench_physics[gui_workbench_physics]
+        pkg_gui_workbench_pure_math[gui_workbench_pure_math]
         pkg_math_explorer_gui[math_explorer_gui]
         pkg_oxidize_cli["oxidize-cli"]
         pkg_unified_verification[unified_verification]
@@ -113,12 +120,19 @@ graph TD
     end
 
     pkg_benchmarks --> pkg_oxidizemath
-    pkg_math_explorer_gui --> pkg_diagnostics & pkg_egui_plot & pkg_engine_linalg & pkg_engine_opt & pkg_engine_prob & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_explorer & pkg_oxidize_core & pkg_oxidize_traceability & pkg_scientific_metadata & pkg_verified_engine
+    pkg_gui_framework --> pkg_egui_plot & pkg_federated_registry & pkg_oxidize_traceability & pkg_oxidizemath
+    pkg_gui_workbench_ai --> pkg_egui_plot & pkg_gui_framework & pkg_oxidizemath
+    pkg_gui_workbench_applied --> pkg_egui_plot & pkg_federated_registry & pkg_gui_framework & pkg_oxidizemath
+    pkg_gui_workbench_biology --> pkg_egui_plot & pkg_federated_registry & pkg_gui_framework & pkg_oxidizemath
+    pkg_gui_workbench_climate --> pkg_egui_plot & pkg_gui_framework & pkg_oxidizemath
+    pkg_gui_workbench_physics --> pkg_egui_plot & pkg_gui_framework & pkg_oxidizemath
+    pkg_gui_workbench_pure_math --> pkg_egui_plot & pkg_federated_registry & pkg_gui_framework & pkg_oxidizemath
+    pkg_math_explorer_gui --> pkg_egui_plot & pkg_federated_registry & pkg_gui_framework & pkg_gui_workbench_ai & pkg_gui_workbench_applied & pkg_gui_workbench_biology & pkg_gui_workbench_climate & pkg_gui_workbench_physics & pkg_gui_workbench_pure_math & pkg_oxidize_traceability & pkg_oxidizemath
     pkg_oxidize_cli --> pkg_oxidize_traceability & pkg_oxidizemath
     pkg_unified_verification -.-> pkg_oxidize_traceability & pkg_scientific_verification & pkg_verified_engine & pkg_workspace_manifest
     pkg_xtask -.-> pkg_workspace_manifest
     pkg_egui_plot --> pkg_engine_opt & pkg_math_commons
-    pkg_markdown_tests -.-> pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_diagnostics & pkg_math_diagnostics_derive & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_ffi & pkg_oxidize_py & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
+    pkg_markdown_tests -.-> pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_diagnostics & pkg_math_diagnostics_derive & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_ffi & pkg_oxidize_py & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_unified_verification & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
     pkg_math_explorer --> pkg_oxidizemath
     pkg_oxidize_ffi --> pkg_math_diagnostics & pkg_oxidizemath
     pkg_oxidize_py --> pkg_math_diagnostics & pkg_oxidizemath
@@ -217,6 +231,13 @@ The workspace contains all member crates declared in `Cargo.toml`:
 | `crates/04_bindings/oxidizemath` | Unified public facade crate re-exporting verified mathematical kernels, `#![no_std]` Tier 2 numerical engines, runtime verification primitives, and domain simulation modules | [oxidizemath](../../crates/04_bindings/oxidizemath/README.md) |
 | `crates/04_bindings/scientific_verification` | Host-only 6-tier scientific verification harness, solver convergence engine, and proof-certificate generator for the OxidizeMath workspace | [scientific_verification](../../crates/04_bindings/scientific_verification/README.md) |
 | `apps/benchmarks` | Centralized performance regression suite for the `oxidizemath` Tier 2 numerical engines and Tier 3 scientific domain solvers | [benchmarks](../../apps/benchmarks/README.md) |
+| `apps/gui_framework` | Shared GUI framework, capability traits, async simulation runtime, camera, audio, accessibility, and URL state primitives for OxidizeMath workbenches | [gui_framework](../../apps/gui_framework/README.md) |
+| `apps/gui_workbench_ai` | Interactive artificial intelligence and computer science workbench (AI/ML, Gaussian splatting, reinforcement learning, algorithms & data structures) for OxidizeMath | [gui_workbench_ai](../../apps/gui_workbench_ai/README.md) |
+| `apps/gui_workbench_applied` | Interactive applied mathematics workbench (actuarial, battery degradation, clinical trials, economics, favoritism, game theory, operations research, optimization, paradox lab) for OxidizeMath | [gui_workbench_applied](../../apps/gui_workbench_applied/README.md) |
+| `apps/gui_workbench_biology` | Interactive biology and epidemiology workbench (biochemical kinetics, cannibalism, epidemiology, morphogenesis, neuroscience) for OxidizeMath | [gui_workbench_biology](../../apps/gui_workbench_biology/README.md) |
+| `apps/gui_workbench_climate` | Interactive climate dynamics and energy-balance workbench for OxidizeMath | [gui_workbench_climate](../../apps/gui_workbench_climate/README.md) |
+| `apps/gui_workbench_physics` | Interactive physics domain workbench (astrophysics, chaos, fluid dynamics, medical physics, MRI, optics, quantum, relativity, solid state) for OxidizeMath | [gui_workbench_physics](../../apps/gui_workbench_physics/README.md) |
+| `apps/gui_workbench_pure_math` | Interactive pure mathematics and quantitative finance workbench (algorithmic information, analysis, elliptic curves, financial math, geometry & topology, graph theory, hyperbolic geometry, number theory, stochastic processes) for OxidizeMath | [gui_workbench_pure_math](../../apps/gui_workbench_pure_math/README.md) |
 | `apps/math_explorer_gui` | Interactive scientific simulation and mathematical visualization desktop and web GUI | [math_explorer_gui](../../apps/math_explorer_gui/README.md) |
 | `apps/oxidize-cli` | Command-line application, offline verification tool, and runnable example suite for the `oxidizemath` scientific simulation library | [oxidize-cli](../../apps/oxidize-cli/README.md) |
 | `apps/unified_verification` | Unified verification CLI and quality gate enforcing architecture records, file lengths, and code traceability | [unified_verification](../../apps/unified_verification/README.md) |

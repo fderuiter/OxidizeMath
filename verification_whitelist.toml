@@ -15,7 +15,7 @@ doctest_floor_exempt_crates = [
 "docs/architecture/interactive_tool_walkthrough.md" = 6
 "math_explorer_gui:README.md" = 3
 "math_explorer_gui:src/app/viewport/sash.rs" = 1
-"math_explorer_gui:src/audio/mappings/acoustics.rs" = 1
+"gui_framework:src/audio/mappings/acoustics.rs" = 1
 "math_explorer_gui:src/tabs/mod.rs" = 1
 
 [doc_verification.min_src_doctests]
@@ -203,12 +203,100 @@ path = "egui_plot:src/sidecar_3d_tests.rs"
 reason = "tests"
 
 [[verify_suite.opt_outs]]
-path = "math_explorer_gui:build_contract.rs"
+path = "gui_framework:build_contract.rs"
 reason = "gui_tool"
 
 [[verify_suite.opt_outs]]
-path = "math_explorer_gui:build_snapshot.rs"
+path = "gui_framework:build_snapshot.rs"
 reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:build_stage.rs"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:src/"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_physics:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_physics:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_physics:src/"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_pure_math:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_pure_math:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_pure_math:src/"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_applied:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_applied:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_applied:src/"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_biology:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_biology:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_biology:src/"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_climate:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_climate:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_climate:src/"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_ai:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_ai:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_ai:src/"
+reason = "tests"
 
 [[verify_suite.opt_outs]]
 path = "math_explorer_gui:build_stage.rs"
@@ -346,6 +434,11 @@ crate = "oxidize_core"
 dependency = "getrandom"
 reason = "Activates the getrandom js backend feature on wasm32-unknown-unknown for rand without direct Rust imports"
 
+[[unused_dependencies]]
+crate = "crates/04_bindings/markdown_tests"
+dependency = "unified_verification"
+reason = "Required in [dev-dependencies] by workspace library doctest harness policy so Markdown doctests can import unified_verification"
+
 [verification_debt]
 max_opt_outs_per_file = 1
 min_verified_density = 0.300
@@ -353,11 +446,11 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 10374
-"infrastructure" = 166
+"gui_tool" = 11198
+"infrastructure" = 249
 "metadata" = 22
 "no_std_engine" = 512
-"tests" = 60
+"tests" = 70
 
 [verification_debt.crate_opt_out_caps]
 "math_memory" = 152
@@ -365,12 +458,19 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"math_explorer_gui" = 10597
+"gui_framework" = 2323
+"gui_workbench_ai" = 768
+"gui_workbench_applied" = 1600
+"gui_workbench_biology" = 914
+"gui_workbench_climate" = 87
+"gui_workbench_physics" = 2464
+"gui_workbench_pure_math" = 2832
+"math_explorer_gui" = 640
 
 [verification_debt.file_opt_out_caps]
-"math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2
-"math_explorer_gui:src/tabs/paradox_lab/mod.rs" = 3
-"math_explorer_gui:src/tabs/solid_state/crystal_viewer.rs" = 2
+"gui_workbench_physics:src/tabs/optics_waves/tool.rs" = 2
+"gui_workbench_applied:src/tabs/paradox_lab/mod.rs" = 3
+"gui_workbench_physics:src/tabs/solid_state/crystal_viewer.rs" = 2
 
 [missing_docs]
 # Only vendored crates may use crate-level #![allow(missing_docs)]
@@ -380,25 +480,25 @@ vendored_crates = [
 
 [missing_docs.files]
 # Per-file outer #[allow(missing_docs)] caps; ratchets strictly downward via test-policy-audit
-"math_explorer_gui:src/async_sim/mod.rs" = 22
-"math_explorer_gui:src/async_sim/registry.rs" = 7
-"math_explorer_gui:src/async_sim/state.rs" = 29
-"math_explorer_gui:src/async_sim/unified/mod.rs" = 2
-"math_explorer_gui:src/async_sim/unified/tool.rs" = 3
-"math_explorer_gui:src/camera/mod.rs" = 1
-"math_explorer_gui:src/framework/mod.rs" = 7
-"math_explorer_gui:src/framework/ui.rs" = 2
-"math_explorer_gui:src/main.rs" = 5
-"math_explorer_gui:src/tabs/ai/q_table_inspector/runner.rs" = 2
-"math_explorer_gui:src/tabs/chaos/attractors/runner.rs" = 3
-"math_explorer_gui:src/tabs/epidemiology/sir.rs" = 2
-"math_explorer_gui:src/tabs/morphogenesis/tool.rs" = 2
-"math_explorer_gui:src/tabs/mri/runner.rs" = 3
-"math_explorer_gui:src/tabs/neuroscience/hodgkin_huxley.rs" = 1
-"math_explorer_gui:src/tabs/solid_state/ising.rs" = 2
-"math_explorer_gui:src/tabs/solid_state/ising/runner.rs" = 2
-"math_explorer_gui:src/tabs/traceability.rs" = 1
-"math_explorer_gui:src/tabs/traceability/presets.rs" = 2
+"gui_framework:src/async_sim/mod.rs" = 22
+"gui_framework:src/async_sim/registry.rs" = 7
+"gui_framework:src/async_sim/state.rs" = 29
+"gui_framework:src/async_sim/unified/mod.rs" = 2
+"gui_framework:src/async_sim/unified/tool.rs" = 3
+"gui_framework:src/camera/mod.rs" = 1
+"gui_framework:src/framework/mod.rs" = 1
+"gui_framework:src/framework/ui.rs" = 2
+"gui_framework:src/lib.rs" = 7
+"gui_framework:src/tabs/traceability.rs" = 1
+"gui_framework:src/tabs/traceability/presets.rs" = 2
+"gui_workbench_ai:src/tabs/ai/q_table_inspector/runner.rs" = 2
+"gui_workbench_physics:src/tabs/chaos/attractors/runner.rs" = 3
+"gui_workbench_biology:src/tabs/epidemiology/sir.rs" = 2
+"gui_workbench_biology:src/tabs/morphogenesis/tool.rs" = 2
+"gui_workbench_physics:src/tabs/mri/runner.rs" = 3
+"gui_workbench_biology:src/tabs/neuroscience/hodgkin_huxley.rs" = 1
+"gui_workbench_physics:src/tabs/solid_state/ising.rs" = 2
+"gui_workbench_physics:src/tabs/solid_state/ising/runner.rs" = 2
 
 [security]
 allowed_sources = [

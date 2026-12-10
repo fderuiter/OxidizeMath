@@ -192,7 +192,8 @@ impl TdaFiltrationWorkspace {
     #[verified_engine::verified]
     pub fn distance(&self, n: usize, i: usize, j: usize) -> f64 {
         debug_assert!(i < n && j < n);
-        self.arena.region_slice(self.regions.dist)[i * self.max_points + j]
+        let idx = math_scalars::flatten_2d_index(i, j, self.max_points);
+        self.arena.region_slice(self.regions.dist)[idx]
     }
 
     /// Returns the canonical `[i, j]` 1-simplices from the most recent [`Self::evaluate_radius`] call.

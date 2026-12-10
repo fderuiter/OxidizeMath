@@ -219,7 +219,8 @@ impl OdeJacobian<f32> for DecoupledDecayF32 {
     fn jacobian(&self, _t: f32, _y: &[f32], out_jac: &mut [f32]) {
         out_jac.fill(0.0);
         for i in 0..self.dim {
-            out_jac[i * self.dim + i] = -((i + 1) as f32);
+            let idx = i * (self.dim + 1);
+            out_jac[idx] = -((i + 1) as f32);
         }
     }
 }

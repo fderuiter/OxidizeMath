@@ -212,7 +212,10 @@ Note that the interactive frame loop invokes `show_inside()` every frame (never 
 
 ```rust,ignore
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
-use crate::framework::{InteractiveTool, PaneSidePanel, scoped_panel_id};
+use crate::framework::{
+    InteractiveTool, PaneSidePanel, ToolCapabilities, ToolCapabilitiesMut, ToolPersistence,
+    ToolStepping, scoped_panel_id,
+};
 use eframe::egui;
 use scientific_metadata::theory::TheoryDescribable;
 
@@ -229,12 +232,16 @@ impl InteractiveTool for HarmonicOscillatorTool {
         self
     }
 
-    fn save_state(&self) -> Option<String> {
-        self.serialize_state_json()
+    fn capabilities(&self) -> ToolCapabilities<'_> {
+        ToolCapabilities {
+            persistence: Some(self),
+            stepping: Some(self),
+            ..Default::default()
+        }
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.restore_state_json(state)
+    fn capabilities_mut(&mut self) -> Option<&mut dyn ToolCapabilitiesMut> {
+        Some(self)
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
@@ -278,7 +285,28 @@ impl InteractiveTool for HarmonicOscillatorTool {
             painter.circle_filled(bob_pos, 15.0, egui::Color32::from_rgb(50, 150, 250));
         });
     }
+}
 
+impl ToolCapabilitiesMut for HarmonicOscillatorTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn ToolPersistence> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn ToolStepping> {
+        Some(self)
+    }
+}
+
+impl ToolPersistence for HarmonicOscillatorTool {
+    fn save_state(&self) -> Option<String> {
+        self.serialize_state_json()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.restore_state_json(state)
+    }
+}
+
+impl ToolStepping for HarmonicOscillatorTool {
     /// Invoked exclusively during offscreen multi-frame GIF animation export (`sample_animation_frames`).
     fn step_simulation(&mut self) {
         self.advance_step(0.05);

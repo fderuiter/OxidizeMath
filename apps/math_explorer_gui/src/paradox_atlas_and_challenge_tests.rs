@@ -1,9 +1,10 @@
 //! End-to-end acceptance tests for Parrondo `ToolMetadata` disambiguation, legacy alias
 //! routing, zero-allocation 2D paradox cartographers, `CalloutManager` teleportation,
-//! challenge-mode spoiler gating, and `math_commons::ast` (`CompiledExpr`) stories/challenges.
+//! challenge-mode spoiler gating, and `crate::math_commons::ast` (`CompiledExpr`) stories/challenges.
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use crate::app::MathExplorerApp;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::command_palette::CommandPalette;
@@ -21,8 +22,8 @@ use crate::tabs::paradox_lab::braess_atlas::BraessCartographer;
 use crate::tabs::paradox_lab::parrondo::{ParrondoJumpRatchetTool, ParrondoVariant};
 use crate::tabs::paradox_lab::parrondo_atlas::ParrondoJumpCartographer;
 use eframe::egui;
-use scientific_metadata::citation_registry::CitationRegistry;
-use scientific_metadata::theory::TheoryDescribable;
+use oxidizemath::scientific_metadata::citation_registry::CitationRegistry;
+use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashSet;
 
 fn contrast_on_black(c: egui::Color32) -> f64 {
@@ -40,7 +41,7 @@ fn contrast_on_black(c: egui::Color32) -> f64 {
 
 fn assert_cartographer_zero_alloc_and_contrast<C: RegimeCartographer>(cart: &C) {
     let axes = cart.axes();
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
         for sy in 0..32 {
             for sx in 0..32 {
                 let (p1, p2) = axes.pixel_to_coords(sx, sy, 32, 32);

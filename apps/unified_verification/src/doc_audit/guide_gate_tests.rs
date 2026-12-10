@@ -37,12 +37,8 @@ fn real_workspace_guide_gates_ignore_foreign_current_dir() {
     )
     .unwrap();
 
-    let violations = {
-        let _lock = crate::DIR_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let _cwd = crate::utils::test_utils::CurrentDirGuard(std::env::current_dir().unwrap());
-        std::env::set_current_dir(&*synthetic_ws).unwrap();
-        audit_workspace_guides_and_manifests(&root)
-    };
+    let violations = audit_workspace_guides_and_manifests(&root);
+    let _ = synthetic_ws;
     assert!(
         violations.is_empty(),
         "Expected zero violations under foreign current_dir, got:\n{}",

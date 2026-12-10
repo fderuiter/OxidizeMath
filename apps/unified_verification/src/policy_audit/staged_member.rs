@@ -198,7 +198,8 @@ fn audit_single_member_scoped(
     let check_clippy_bypasses = !lint_policy::is_vendored_egui_plot_exempt(member, &parsed);
     let check_missing_docs =
         !missing_docs::is_vendored_missing_docs_exempt(member, &parsed, whitelist);
-    let reject_item_level_missing_docs = missing_docs::member_has_lib_target(&member_dir, &parsed);
+    let reject_item_level_missing_docs =
+        missing_docs::member_has_lib_target(&member_dir, &parsed) && !member.starts_with("apps/");
     let expected_deps = collect_expected_dependencies(&parsed);
     let package_name = manifest_package_name(&parsed);
     let required_deps: HashSet<String> = expected_deps

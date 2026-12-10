@@ -225,7 +225,7 @@ impl CountMinSketch {
         let tbl = self.arena.raw_cursor().region_mut(tbl_reg);
         for row in 0..self.depth {
             let col = (h1.wrapping_add((row as u64).wrapping_mul(h2)) as usize) % self.width;
-            let idx = row * self.width + col;
+            let idx = math_scalars::flatten_2d_index(row, col, self.width);
             tbl[idx] = tbl[idx].saturating_add(count);
         }
     }
@@ -240,7 +240,7 @@ impl CountMinSketch {
         let mut best = u64::MAX;
         for row in 0..self.depth {
             let col = (h1.wrapping_add((row as u64).wrapping_mul(h2)) as usize) % self.width;
-            best = best.min(tbl[row * self.width + col]);
+            best = best.min(tbl[math_scalars::flatten_2d_index(row, col, self.width)]);
         }
         best
     }

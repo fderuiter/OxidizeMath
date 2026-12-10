@@ -167,15 +167,6 @@ fn test_valid_action_pinning_local_action() {
     let yaml = "jobs:\n  test:\n    steps:\n      - uses: ./.github/actions/local-test\n";
     assert_eq!(validate_action_in_dir_str(yaml, &temp), Ok(()));
 
-    {
-        let _lock = crate::DIR_LOCK.lock().unwrap();
-        let prev = std::env::current_dir().unwrap();
-        std::env::set_current_dir(&temp).unwrap();
-        let res = validate_action_str(yaml);
-        std::env::set_current_dir(prev).unwrap();
-        assert_eq!(res, Ok(()));
-    }
-
     let missing = "jobs:\n  test:\n    steps:\n      - uses: ./.github/actions/missing-action\n";
     assert!(validate_action_in_dir_str(missing, &temp).is_err());
     let _ = fs::remove_dir_all(&temp);

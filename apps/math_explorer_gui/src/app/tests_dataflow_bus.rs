@@ -9,6 +9,7 @@ use super::bus::{
     ScalarField2DPayload, SharedGraphSnapshot, SharedPointCloud3D, WorkspaceBus,
     MAX_DATAFLOW_GRAPH_EDGES, MAX_DATAFLOW_GRAPH_NODES, MAX_DATAFLOW_LANDMARKS,
 };
+use crate::framework::InteractiveToolExt;
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 use super::bus::{DagLinkError, PaneLink};
 use crate::app::viewport::focus::CURRENT_RENDERING_PANE_KEY;
@@ -31,7 +32,7 @@ use crate::url_state::pipeline::{
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 use crate::url_state::{encode_base64url, MAX_DECODED_URL_STATE_BYTES};
 #[cfg(feature = "pure_math")]
-use math_explorer::pure_math::statistics::tda::Point3D;
+use oxidizemath::pure_math::statistics::tda::Point3D;
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 use std::collections::BTreeMap;
 
@@ -378,7 +379,7 @@ fn test_over_200_node_pipeline_url_rejected_atomically() {
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_vietoris_rips_handoff_contains_zero_oncelock_and_isolates_contexts() {
-    let handoff_src = include_str!("../tabs/geometry_topology/vietoris_rips/handoff.rs");
+    let handoff_src = include_str!("../../../gui_framework/src/handoffs.rs");
     assert!(
         !handoff_src.contains("OnceLock") && !handoff_src.contains("Mutex"),
         "vietoris_rips/handoff.rs must not contain process-global OnceLock or Mutex statics"

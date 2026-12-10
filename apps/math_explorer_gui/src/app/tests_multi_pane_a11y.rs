@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::viewport::focus::{focus_pane_interactive, pane_focus_border_color};
 use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements, with_live_region};

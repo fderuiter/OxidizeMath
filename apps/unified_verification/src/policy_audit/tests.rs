@@ -1,5 +1,5 @@
 use super::*;
-use crate::utils::test_utils::{CurrentDirGuard, TempTestDir};
+use crate::utils::test_utils::TempTestDir;
 use std::fs;
 
 pub(super) fn write_member_crate(root: &Path, member: &str, lib_source: &str) -> String {
@@ -34,14 +34,11 @@ fn scan_snippet(source: &str, allowed: Vec<DeadCodeEntry>) -> bool {
 
 #[test]
 fn test_policy_audit_workspace_run() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let root = crate::manifest_cache::workspace_root_dir();
     let pure_dir =
         oxidize_traceability::workspace::find_package_member_path_std(&root, "pure_math")
             .expect("pure_math member path");
-    let full = crate::whitelist::lossy_slash_path(&root.join(&pure_dir));
-    let members = vec![full.as_str()];
-    let success = run_policy_audit(&members);
+    let success = run_policy_audit_in_dir(&root, &[pure_dir.as_str()]);
     assert!(success, "pure_math should pass policy audit");
 }
 
@@ -208,15 +205,11 @@ fn test_invalid_toml_and_unknown_dead_code_fields_fail_closed() {
         &whitelist_file
     ));
 
-    // Also verify run_policy_audit() directly in a directory with invalid verification_whitelist.toml
+    // Also verify run_policy_audit_in_dir() directly in a directory with invalid verification_whitelist.toml
     {
-        let _lock = crate::DIR_LOCK.lock().unwrap();
-        let orig = std::env::current_dir().unwrap();
-        let _guard = CurrentDirGuard(orig);
         let _ = fs::remove_dir_all(&whitelist_file);
         fs::write(&whitelist_file, "invalid = [unclosed").unwrap();
-        std::env::set_current_dir(&*dir).unwrap();
-        assert!(!run_policy_audit(&["crates/clean"]));
+        assert!(!run_policy_audit_in_dir(&dir, &["crates/clean"]));
     }
 }
 
@@ -418,9 +411,7 @@ fn test_dead_code_visitor_nested_paren_and_qself_rejection() {
 
 #[test]
 fn test_standalone_policy_audit_rejects_missing_lints_from_root_and_subdir() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let dir = TempTestDir::new("policy_audit_root_and_subdir");
-    let _guard = CurrentDirGuard(std::env::current_dir().unwrap());
 
     fs::write(
         dir.join("Cargo.toml"),
@@ -435,13 +426,11 @@ fn test_standalone_policy_audit_rejects_missing_lints_from_root_and_subdir() {
     )
     .unwrap();
 
-    std::env::set_current_dir(&*dir).unwrap();
-    assert!(run_policy_audit(&["crates/good"]));
-    assert!(!run_policy_audit(&["crates/good", "crates/bad"]));
-
-    std::env::set_current_dir(dir.join("crates/good")).unwrap();
-    assert!(run_policy_audit(&["crates/good"]));
-    assert!(!run_policy_audit(&["crates/good", "crates/bad"]));
+    assert!(run_policy_audit_in_dir(&dir, &["crates/good"]));
+    assert!(!run_policy_audit_in_dir(
+        &dir,
+        &["crates/good", "crates/bad"]
+    ));
 }
 
 #[test]

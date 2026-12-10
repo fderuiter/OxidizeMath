@@ -4,7 +4,6 @@ use std::collections::HashSet;
 
 #[test]
 fn test_cargo_cache_action_pins_v5_node24_and_hashes_cargo_toml() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let root = crate::manifest_cache::workspace_root_dir();
     let content = fs::read_to_string(root.join(".github/actions/cargo-cache/action.yml"))
         .expect("cargo-cache action.yml should be readable");
@@ -150,7 +149,6 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
 
 #[test]
 fn test_ci_tool_cache_action_isolates_binaries_outside_cargo_bin() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let root = crate::manifest_cache::workspace_root_dir();
     let action_path = root.join(".github/actions/ci-tool-cache/action.yml");
     let content =
@@ -309,7 +307,6 @@ fn assert_ci_cache_scoping_and_seeding(ci_yaml: &Value) {
 
 #[test]
 fn test_ci_workflow_shares_feature_matrix_cache_and_caches_pinned_tools() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let root = crate::manifest_cache::workspace_root_dir();
     let ci_content = fs::read_to_string(root.join(".github/workflows/ci.yml"))
         .expect("ci.yml should be readable");

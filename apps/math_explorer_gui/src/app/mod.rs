@@ -10,7 +10,7 @@ mod macos_menu;
 pub(crate) mod macos_menu_edit;
 #[cfg(target_os = "macos")]
 mod macos_menu_view;
-pub mod palette;
+pub use gui_framework::app::palette;
 mod palette_dispatch;
 mod pane_clone;
 mod pane_ops;

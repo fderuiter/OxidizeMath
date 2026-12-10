@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::InteractiveToolExt;
 use super::{MathExplorerApp, ViewportLayout};
-use crate::framework::InteractiveTool;
 use crate::tabs::chaos::attractors::AttractorPlotter;
 use crate::tabs::epidemiology::network_propagation::NetworkPropagationTool;
 use crate::tabs::geometry_topology::surface_viewer::SurfaceViewer;
@@ -202,12 +202,12 @@ fn test_gui_hodgkin_huxley_and_kuramoto_step_zero_alloc_under_verified_engine() 
     km_tool.mode = NeuralDynamicsMode::Kuramoto;
     km_tool.step();
 
-    let ((), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let ((), _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
         for _ in 0..32 {
             hh_tool.step();
         }
     });
-    let ((r, psi), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let ((r, psi), _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
         for _ in 0..32 {
             km_tool.step();
         }
