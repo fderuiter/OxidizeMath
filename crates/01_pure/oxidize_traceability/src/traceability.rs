@@ -23,9 +23,9 @@ mod summary;
 #[cfg(not(target_arch = "wasm32"))]
 pub use certificate_crypto::verify_certificate_artifact_digests;
 pub use certificate_crypto::{
-    CERTIFICATE_SCHEMA_VERSION, CertificateVerificationError, canonical_signing_payload,
-    derive_deterministic_signing_seed, is_lowercase_hex_len, sign_certificate_with_seed,
-    verify_certificate_signature,
+    CERTIFICATE_SCHEMA_VERSION, CertificateVerificationError, PINNED_RELEASE_PUBLIC_KEY_HEX,
+    canonical_signing_payload, derive_deterministic_signing_seed, is_lowercase_hex_len,
+    sign_certificate_with_seed, verify_certificate_signature,
 };
 pub use ed25519::{
     decode_hex_fixed, ed25519_public_key, ed25519_sign, ed25519_verify, encode_hex_lower,

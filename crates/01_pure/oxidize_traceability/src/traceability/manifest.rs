@@ -153,14 +153,25 @@ impl VerificationCertificate {
         super::certificate_crypto::sign_certificate_with_seed(self, seed);
     }
 
-    /// Validates provenance fields and verifies the Ed25519 signature (fail-closed).
+    /// Validates provenance fields and verifies the Ed25519 signature against the pinned release public key (fail-closed).
     pub fn verify_signature(
         &self,
     ) -> Result<(), super::certificate_crypto::CertificateVerificationError> {
-        super::certificate_crypto::verify_certificate_signature(self, None)
+        super::certificate_crypto::verify_certificate_signature(
+            self,
+            Some(super::certificate_crypto::PINNED_RELEASE_PUBLIC_KEY_HEX),
+        )
     }
 
-    /// Returns `true` iff `self.passed` is true and the Ed25519 signature verifies cleanly.
+    /// Validates provenance fields and verifies the Ed25519 signature against an explicit expected public key (or unpinned when `None`).
+    pub fn verify_signature_with_key(
+        &self,
+        expected_public_key_hex: Option<&str>,
+    ) -> Result<(), super::certificate_crypto::CertificateVerificationError> {
+        super::certificate_crypto::verify_certificate_signature(self, expected_public_key_hex)
+    }
+
+    /// Returns `true` iff `self.passed` is true and the Ed25519 signature verifies against the pinned release public key.
     #[must_use]
     pub fn is_cryptographically_verified(&self) -> bool {
         self.passed && self.verify_signature().is_ok()

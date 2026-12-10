@@ -97,6 +97,7 @@ pub(crate) fn parse_check_certificate_opts(
     let mut saw_write = false;
     let mut output_cert = None;
     let mut update_trust = false;
+    let mut allow_local_dev = false;
     let mut idx = 0usize;
     while idx < args.len() {
         let arg = args[idx].as_str();
@@ -104,6 +105,7 @@ pub(crate) fn parse_check_certificate_opts(
             "--check" => saw_check = true,
             "--write" => saw_write = true,
             "--update-trust" | "--write-trust" => update_trust = true,
+            "--allow-local-dev" => allow_local_dev = true,
             "--output-cert" => {
                 idx += 1;
                 let Some(next) = args.get(idx) else {
@@ -118,7 +120,7 @@ pub(crate) fn parse_check_certificate_opts(
             }
             _ => {
                 return Err(
-                    "Usage: unified_verification check-certificate [--check | --write] [--output-cert <path>] [--write-trust | --update-trust]"
+                    "Usage: unified_verification check-certificate [--check | --write] [--output-cert <path>] [--write-trust | --update-trust] [--allow-local-dev]"
                         .to_string(),
                 );
             }
@@ -138,6 +140,7 @@ pub(crate) fn parse_check_certificate_opts(
         output_cert,
         update_trust,
         skip_redundant_static_debt: false,
+        allow_local_dev,
     })
 }
 

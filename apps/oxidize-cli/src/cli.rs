@@ -34,6 +34,7 @@ pub(crate) enum CliCommand {
         manifest: Option<PathBuf>,
         sums: Option<PathBuf>,
         base_dir: Option<PathBuf>,
+        public_key: Option<String>,
     },
 }
 
@@ -137,6 +138,7 @@ fn parse_verify_certificate(args: &[String]) -> Result<CliCommand, String> {
     let mut manifest = None;
     let mut sums = None;
     let mut base_dir = None;
+    let mut public_key = None;
     let mut idx = 0;
     while idx < args.len() {
         match args[idx].as_str() {
@@ -147,6 +149,13 @@ fn parse_verify_certificate(args: &[String]) -> Result<CliCommand, String> {
             "--sums" => sums = Some(PathBuf::from(next_value(args, &mut idx, "--sums")?)),
             "--base-dir" => {
                 base_dir = Some(PathBuf::from(next_value(args, &mut idx, "--base-dir")?))
+            }
+            "--public-key" => {
+                public_key = Some(
+                    next_value(args, &mut idx, "--public-key")?
+                        .trim()
+                        .to_ascii_lowercase(),
+                );
             }
             "-h" | "--help" => return Ok(CliCommand::Help),
             other => {
@@ -168,6 +177,7 @@ fn parse_verify_certificate(args: &[String]) -> Result<CliCommand, String> {
         manifest,
         sums,
         base_dir,
+        public_key,
     })
 }
 
@@ -178,6 +188,6 @@ pub(crate) fn usage_text() -> &'static str {
        list-solvers [--format text|json]\n\
        run --solver <id> [--input <file.json|file.csv>] [--output <file>] [--format json|csv|obj]\n\
        check-fixtures [--dir <fixtures_dir>] [--solver <id>]\n\
-       verify-certificate [--cert <Verification_Certificate.json>] [--manifest <traceability_manifest.json>] [--sums <SHA256SUMS>] [--base-dir <dir>]\n\
+       verify-certificate [--cert <Verification_Certificate.json>] [--manifest <traceability_manifest.json>] [--sums <SHA256SUMS>] [--base-dir <dir>] [--public-key <64-hex>]\n\
        --help | -h"
 }

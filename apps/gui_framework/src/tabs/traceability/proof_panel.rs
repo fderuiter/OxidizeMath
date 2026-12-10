@@ -5,12 +5,12 @@ use super::web_snapshot::{lean_proof_url, VerificationCertificate};
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::maturity_badge::badge_colors_for_tier;
 use eframe::egui;
-use oxidize_traceability::traceability::LeanProofBinding;
+use oxidize_traceability::traceability::{CertificateVerificationError, LeanProofBinding};
 use oxidizemath::scientific_metadata::theory::MaturityTier;
 use std::collections::BTreeMap;
 
 /// Returns `true` iff `module_name` has a kernel-verified, non-empty theorem binding in a passing,
-/// cryptographically verified Ed25519 certificate.
+/// cryptographically verified Ed25519 certificate matching the pinned release public key.
 #[must_use]
 pub fn is_proof_kernel_verified(cert: &VerificationCertificate, module_name: &str) -> bool {
     if !cert.is_cryptographically_verified() {
@@ -26,7 +26,20 @@ pub fn is_proof_kernel_verified(cert: &VerificationCertificate, module_name: &st
     }
 }
 
-/// Verifies `cert` fail-closed using pure-Rust Ed25519 and renders status + provenance metadata.
+fn render_certificate_provenance_line(ui: &mut egui::Ui, cert: &VerificationCertificate) {
+    let short_sha = cert
+        .git_commit_sha
+        .get(..12)
+        .unwrap_or(&cert.git_commit_sha);
+    let short_pk = cert.public_key.get(..16).unwrap_or(&cert.public_key);
+    ui.monospace(format!(
+        "Schema v{} | Commit {short_sha} | Key ed25519:{short_pk}… | Digests: {}",
+        cert.schema_version,
+        cert.artifact_digests.len()
+    ));
+}
+
+/// Verifies `cert` fail-closed against the pinned release Ed25519 key and renders status + provenance metadata.
 pub(super) fn render_certificate_signature_status(
     ui: &mut egui::Ui,
     cert: &VerificationCertificate,
@@ -39,16 +52,7 @@ pub(super) fn render_certificate_signature_status(
                     .color(palette.success)
                     .strong(),
             );
-            let short_sha = cert
-                .git_commit_sha
-                .get(..12)
-                .unwrap_or(&cert.git_commit_sha);
-            let short_pk = cert.public_key.get(..16).unwrap_or(&cert.public_key);
-            ui.monospace(format!(
-                "Schema v{} | Commit {short_sha} | Key ed25519:{short_pk}… | Digests: {}",
-                cert.schema_version,
-                cert.artifact_digests.len()
-            ));
+            render_certificate_provenance_line(ui, cert);
         }
         Ok(()) => {
             ui.label(
@@ -56,6 +60,18 @@ pub(super) fn render_certificate_signature_status(
                     .color(palette.error)
                     .strong(),
             );
+        }
+        Err(CertificateVerificationError::PublicKeyMismatch)
+            if cert.verify_signature_with_key(None).is_ok() =>
+        {
+            ui.label(
+                egui::RichText::new(
+                    "Verification Certificate: Unpinned Local Build (Not Release-Verified)",
+                )
+                .color(palette.warning)
+                .strong(),
+            );
+            render_certificate_provenance_line(ui, cert);
         }
         Err(err) => {
             ui.label(

@@ -10,6 +10,7 @@ pub struct ReportRunOptions<'a> {
     pub mode: ReportMode,
     pub output_cert: Option<&'a Path>,
     pub update_trust: bool,
+    pub allow_local_dev: bool,
 }
 
 pub fn run_report_in_dir_with_options(
@@ -56,7 +57,11 @@ pub fn run_report_in_dir_with_options(
     }
     let resolved_cert = resolve_cert_path(ws_root, options.mode, options.output_cert);
     if let Some(cert_path) = resolved_cert
-        && let Err(err) = certificate::write_certificate_only(&eval.report, &cert_path)
+        && let Err(err) = certificate::write_certificate_only_with_mode(
+            &eval.report,
+            &cert_path,
+            options.allow_local_dev,
+        )
     {
         eprintln!("[!] {err}");
         return false;

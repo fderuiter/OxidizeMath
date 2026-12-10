@@ -65,12 +65,14 @@ fn execute_command(cmd: CliCommand) -> Result<(), String> {
             manifest,
             sums,
             base_dir,
+            public_key,
         } => {
             let summary = run_offline_verification(
                 cert.as_deref(),
                 manifest.as_deref(),
                 sums.as_deref(),
                 base_dir.as_deref(),
+                public_key.as_deref(),
             )?;
             println!(
                 "Offline verification passed: {} certificate(s), {} manifest(s), {} SHA-256 file(s).",
