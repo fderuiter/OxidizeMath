@@ -1,0 +1,133 @@
+name: README Maintenance
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  pull_request:
+    branches: [ "main", "master" ]
+    paths:
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+      - "docs/assets/**"
+      - "scripts/check_readme_humanization.py"
+      - "scripts/capture_readme_assets.py"
+      - ".github/workflows/readme-maintenance.yml"
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+      - "docs/assets/**"
+      - "scripts/check_readme_humanization.py"
+      - "scripts/capture_readme_assets.py"
+      - ".github/workflows/readme-maintenance.yml"
+  workflow_dispatch:
+  schedule:
+    # Weekly visual freshness check (Monday 06:23 UTC).
+    - cron: "23 6 * * 1"
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  readme-lint:
+    name: Humanization, Links & Script Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with:
+          cache-scope: readme-lint
+          cache-profile: dev
+      - name: Check README Humanization, Punctuation & Anchors
+        shell: bash
+        run: python3 scripts/check_readme_humanization.py
+      - name: Lint Python Scripts (ruff)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user ruff==0.17.6 || python3 -m pip install --break-system-packages ruff==0.17.6
+          PATH="$HOME/.local/bin:$PATH" ruff check scripts
+      - name: Check Markdown Links
+        run: cargo run -p xtask -- check-markdown-links
+      - name: Check README Version Parity
+        run: cargo run -p xtask -- check-profiles
+
+  quickstart-verify:
+    name: Executable Quickstart Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with:
+          cache-scope: readme-quickstart
+          cache-profile: dev
+      - name: Run hello_world Quickstart Example
+        run: cargo run --package oxidize-cli --features physics --example hello_world
+      - name: Run oxidizemath Doc Tests
+        run: cargo test --doc -p oxidizemath
+
+  refresh-visuals:
+    name: Refresh README Visual Captures
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with:
+          targets: wasm32-unknown-unknown
+          cache-scope: readme-visuals
+          cache-profile: release
+          cache-target: wasm32-unknown-unknown
+      - name: Install Compression Utilities
+        run: command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y brotli)
+      - name: Install trunk
+        uses: ./.github/actions/ci-tool-cache
+        with: { tool: trunk, version: "0.22.2" }
+      - name: Install wasm-bindgen-cli
+        uses: ./.github/actions/ci-tool-cache
+        with: { tool: wasm-bindgen-cli, version: "0.2.130", binary: wasm-bindgen }
+      - name: Cache Trunk WebAssembly Tools
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/trunk
+          key: ${{ runner.os }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
+          restore-keys: ${{ runner.os }}-trunk-cache-
+      - name: Install Playwright Chromium & Pillow
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user playwright pillow || python3 -m pip install --break-system-packages playwright pillow
+          python3 -m playwright install --with-deps chromium
+      - name: Build Math Explorer WebAssembly App
+        working-directory: apps/math_explorer_gui
+        run: trunk build --release
+      - name: Capture Light & Dark README Assets
+        shell: bash
+        run: python3 scripts/capture_readme_assets.py --render-social-preview
+      - name: Upload Refreshed Visual Assets Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: readme-visual-assets
+          path: docs/assets/
+          if-no-files-found: error
+          retention-days: 14

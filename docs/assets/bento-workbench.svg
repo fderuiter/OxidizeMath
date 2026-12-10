@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 140" width="420" height="140" role="img" aria-labelledby="b3-title">
+  <title id="b3-title">Native and WebAssembly Workbench Visual</title>
+  <style>
+    .bg { fill: #f8f8f8; stroke: #cbd5e1; }
+    .frame { fill: #ffffff; stroke: #cbd5e1; }
+    .wave { stroke: #2563eb; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+    .wave2 { stroke: #38bdf8; fill: none; stroke-width: 2; stroke-linecap: round; }
+    .accent { fill: #2563eb; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; }
+    .sub { fill: #475569; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #121214; stroke: #2d2d38; }
+      .frame { fill: #1a1a1f; stroke: #334155; }
+      .wave { stroke: #60a5fa; }
+      .wave2 { stroke: #38bdf8; }
+      .accent { fill: #38bdf8; }
+      .sub { fill: #94a3b8; }
+    }
+  </style>
+  <rect class="bg" x="2" y="2" width="416" height="136" rx="12" stroke-width="1.5"/>
+  <text class="accent" x="18" y="28">EFRAME / EGUI DESKTOP &amp; WASM WORKBENCH</text>
+  <rect class="frame" x="18" y="40" width="384" height="66" rx="8" stroke-width="1"/>
+  <path class="wave" d="M 32 76 C 68 44, 108 102, 152 68 C 196 36, 236 100, 280 68 C 324 38, 354 88, 388 64"/>
+  <path class="wave2" d="M 32 82 C 74 96, 114 48, 162 78 C 208 102, 250 48, 296 78 C 338 98, 362 58, 388 74"/>
+  <text class="sub" x="18" y="124">Async workers, URL presets, AccessKit a11y, &lt; 5 MB WASM budget</text>
+</svg>

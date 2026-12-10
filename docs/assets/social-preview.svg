@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="social-title social-desc">
+  <title id="social-title">OxidizeMath Social Preview</title>
+  <desc id="social-desc">GitHub repository social preview card for OxidizeMath showing the wave emblem, title, 5-tier Rust math stack, and key verification metrics.</desc>
+  <style>
+    .bg { fill: #0d1117; }
+    .panel { fill: #121214; stroke: #2d2d38; }
+    .grid { stroke: #3b82f6; stroke-opacity: 0.12; }
+    .badge-fill { fill: #172554; stroke: #3b82f6; }
+    .axes { stroke: #60a5fa; stroke-opacity: 0.55; }
+    .wave { stroke: #ffffff; }
+    .node { fill: #38bdf8; }
+    .title { fill: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 74px; font-weight: 800; letter-spacing: -0.03em; }
+    .accent { fill: #60a5fa; }
+    .tagline { fill: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 400; }
+    .pill { fill: #1a1a1f; stroke: #334155; }
+    .pill-accent { fill: #172554; stroke: #3b82f6; }
+    .pill-text { fill: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 18px; font-weight: 600; }
+    .pill-sub { fill: #38bdf8; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 18px; font-weight: 700; }
+    .footer { fill: #94a3b8; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 18px; }
+  </style>
+
+  <rect class="bg" x="0" y="0" width="1280" height="640"/>
+
+  <!-- Subtle coordinate background grid -->
+  <g class="grid" stroke-width="1">
+    <line x1="0" y1="80" x2="1280" y2="80"/>
+    <line x1="0" y1="160" x2="1280" y2="160"/>
+    <line x1="0" y1="240" x2="1280" y2="240"/>
+    <line x1="0" y1="320" x2="1280" y2="320"/>
+    <line x1="0" y1="400" x2="1280" y2="400"/>
+    <line x1="0" y1="480" x2="1280" y2="480"/>
+    <line x1="0" y1="560" x2="1280" y2="560"/>
+    <line x1="160" y1="0" x2="160" y2="640"/>
+    <line x1="320" y1="0" x2="320" y2="640"/>
+    <line x1="480" y1="0" x2="480" y2="640"/>
+    <line x1="640" y1="0" x2="640" y2="640"/>
+    <line x1="800" y1="0" x2="800" y2="640"/>
+    <line x1="960" y1="0" x2="960" y2="640"/>
+    <line x1="1120" y1="0" x2="1120" y2="640"/>
+  </g>
+
+  <!-- Main framed card -->
+  <rect class="panel" x="56" y="56" width="1168" height="528" rx="28" stroke-width="2"/>
+
+  <!-- Brand emblem -->
+  <g transform="translate(110, 126) scale(2.1)">
+    <rect class="badge-fill" x="4" y="4" width="56" height="56" rx="14" stroke-width="3"/>
+    <line class="axes" x1="14" y1="32" x2="50" y2="32" stroke-width="2" stroke-linecap="round"/>
+    <line class="axes" x1="32" y1="14" x2="32" y2="50" stroke-width="2" stroke-linecap="round"/>
+    <path class="wave" d="M 14 36 C 20 18, 26 18, 32 32 C 38 46, 44 46, 50 28" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle class="node" cx="32" cy="32" r="4"/>
+  </g>
+
+  <!-- Wordmark and summary -->
+  <text class="title" x="284" y="210">Oxidize<tspan class="accent">Math</tspan></text>
+  <text class="tagline" x="288" y="264">Verified #![no_std] Rust mathematical engines, interactive</text>
+  <text class="tagline" x="288" y="302">WASM workbench, and polyglot bindings backed by Lean 4.</text>
+
+  <!-- Capability pills -->
+  <g transform="translate(110, 370)">
+    <rect class="pill-accent" x="0" y="0" width="248" height="60" rx="14" stroke-width="1.5"/>
+    <text class="pill-sub" x="22" y="37">5-TIER DAG</text>
+    <text class="pill-text" x="150" y="37">no_std</text>
+
+    <rect class="pill" x="268" y="0" width="256" height="60" rx="14" stroke-width="1.5"/>
+    <text class="pill-sub" x="290" y="37">13 DOMAINS</text>
+    <text class="pill-text" x="418" y="37">+ pure</text>
+
+    <rect class="pill" x="544" y="0" width="256" height="60" rx="14" stroke-width="1.5"/>
+    <text class="pill-sub" x="566" y="37">6-TIER</text>
+    <text class="pill-text" x="646" y="37">Verification</text>
+
+    <rect class="pill" x="820" y="0" width="248" height="60" rx="14" stroke-width="1.5"/>
+    <text class="pill-sub" x="838" y="37">POLYGLOT</text>
+    <text class="pill-text" x="938" y="37">Py/WASM/C</text>
+  </g>
+
+  <!-- Bottom metadata bar -->
+  <text class="footer" x="110" y="528">github.com/fderuiter/OxidizeMath</text>
+  <text class="footer" x="876" y="528">v0.5.0  |  AGPL-3.0-or-later</text>
+</svg>

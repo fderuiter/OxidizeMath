@@ -1,12 +1,12 @@
 # Contributing to OxidizeMath
 
-First off, thank you for considering contributing to OxidizeMath! It's people like you that make this tool such a great resource.
+This guide covers branch workflow, local Git hooks, workspace verification gates, documentation rules, and safety standards for contributing to OxidizeMath.
 
-##  The "Golden Rule" of Contribution
+## The "Golden Rule" of Contribution
 
 **"Code explains HOW; Docs explain WHY."**
 
-When you submit a PR, you aren't just merging code; you are merging knowledge. Ensure your contributions are accessible to others.
+Every pull request adds both executable code and technical context. Keep public APIs documented and backed by deterministic tests.
 
 ## Architecture Guides
 

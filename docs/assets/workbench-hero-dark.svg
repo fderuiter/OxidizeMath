@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="wb-dark-title wb-dark-desc">
+  <title id="wb-dark-title">Math Explorer Workbench Preview (Dark Theme)</title>
+  <desc id="wb-dark-desc">Dark theme preview of the Math Explorer desktop and WebAssembly workbench displaying multi-domain simulation tabs, Lorenz attractor trajectory plot, parameter sliders, and maturity badge.</desc>
+  <style>
+    .bg { fill: #0d1117; stroke: #2d2d38; }
+    .topbar { fill: #121214; stroke: #262630; }
+    .sidebar { fill: #121214; stroke: #262630; }
+    .card { fill: #121214; stroke: #2d2d38; }
+    .plot-bg { fill: #1a1a1f; stroke: #2d2d38; }
+    .grid { stroke: #334155; stroke-opacity: 0.5; }
+    .axis { stroke: #64748b; stroke-width: 1.5; }
+    .curve-primary { stroke: #3b82f6; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+    .curve-accent { stroke: #38bdf8; fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 5 4; }
+    .tab-active { fill: #172554; stroke: #3b82f6; }
+    .tab-idle { fill: #1a1a1f; stroke: #2d2d38; }
+    .text-main { fill: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; font-weight: 600; }
+    .text-muted { fill: #94a3b8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; }
+    .text-mono { fill: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+    .text-primary { fill: #60a5fa; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; }
+    .slider-track { fill: #1e293b; }
+    .slider-fill { fill: #3b82f6; }
+    .badge-cert { fill: #172554; stroke: #38bdf8; }
+    .badge-text { fill: #38bdf8; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 700; }
+  </style>
+
+  <!-- Window shell -->
+  <rect class="bg" x="4" y="4" width="952" height="532" rx="14" stroke-width="1.5"/>
+  <!-- Top navigation bar -->
+  <rect class="topbar" x="4" y="4" width="952" height="48" rx="14" stroke-width="1"/>
+  <circle cx="28" cy="28" r="6" fill="#ef4444"/>
+  <circle cx="48" cy="28" r="6" fill="#f59e0b"/>
+  <circle cx="68" cy="28" r="6" fill="#22c55e"/>
+  <text class="text-main" x="96" y="33">Math Explorer Workbench</text>
+
+  <!-- Domain tabs -->
+  <rect class="tab-active" x="284" y="14" width="84" height="28" rx="7" stroke-width="1.5"/><text class="text-primary" x="302" y="32">Physics</text>
+  <rect class="tab-idle" x="376" y="14" width="86" height="28" rx="7" stroke-width="1"/><text class="text-muted" x="396" y="32">Biology</text>
+  <rect class="tab-idle" x="470" y="14" width="98" height="28" rx="7" stroke-width="1"/><text class="text-muted" x="484" y="32">Pure Math</text>
+  <rect class="tab-idle" x="576" y="14" width="106" height="28" rx="7" stroke-width="1"/><text class="text-muted" x="590" y="32">Engineering</text>
+  <rect class="tab-idle" x="690" y="14" width="112" height="28" rx="7" stroke-width="1"/><text class="text-muted" x="704" y="32">Traceability</text>
+
+  <rect class="badge-cert" x="850" y="17" width="86" height="22" rx="6" stroke-width="1"/>
+  <text class="badge-text" x="862" y="32">[CERT] 0.5.0</text>
+
+  <!-- Left parameter control sidebar -->
+  <rect class="sidebar" x="18" y="66" width="234" height="456" rx="10" stroke-width="1"/>
+  <text class="text-main" x="34" y="92">Chaos / Lorenz Attractor</text>
+  <text class="text-muted" x="34" y="110">Zero-allocation RK4 integrator</text>
+
+  <text class="text-mono" x="34" y="144">sigma (Prandtl)    10.00</text>
+  <rect class="slider-track" x="34" y="152" width="200" height="8" rx="4"/>
+  <rect class="slider-fill" x="34" y="152" width="112" height="8" rx="4"/>
+
+  <text class="text-mono" x="34" y="188">rho (Rayleigh)     28.00</text>
+  <rect class="slider-track" x="34" y="196" width="200" height="8" rx="4"/>
+  <rect class="slider-fill" x="34" y="196" width="146" height="8" rx="4"/>
+
+  <text class="text-mono" x="34" y="232">beta (Geometry)     2.67</text>
+  <rect class="slider-track" x="34" y="240" width="200" height="8" rx="4"/>
+  <rect class="slider-fill" x="34" y="240" width="86" height="8" rx="4"/>
+
+  <text class="text-mono" x="34" y="276">dt (Step size)     0.005</text>
+  <rect class="slider-track" x="34" y="284" width="200" height="8" rx="4"/>
+  <rect class="slider-fill" x="34" y="284" width="60" height="8" rx="4"/>
+
+  <!-- Telemetry card -->
+  <rect class="plot-bg" x="34" y="318" width="200" height="108" rx="8" stroke-width="1"/>
+  <text class="text-primary" x="46" y="340">VERIFIED TELEMETRY</text>
+  <text class="text-mono" x="46" y="362">Lyapunov L1:  +0.9056</text>
+  <text class="text-mono" x="46" y="382">Heap allocs:  0 bytes</text>
+  <text class="text-mono" x="46" y="402">RNG seed:     ChaCha8</text>
+
+  <rect class="tab-active" x="34" y="446" width="200" height="32" rx="8" stroke-width="1.5"/>
+  <text class="text-primary" x="62" y="466">Theory Context Portal</text>
+  <text class="text-muted" x="40" y="502">Vector preview (CI captures PNG)</text>
+
+  <!-- Main viewport card -->
+  <rect class="card" x="266" y="66" width="676" height="456" rx="10" stroke-width="1"/>
+  <text class="text-main" x="286" y="92">Phase Space Projection (x, z) &amp; Lyapunov Regime</text>
+  <text class="text-muted" x="772" y="92">eframe / WebGL2</text>
+
+  <rect class="plot-bg" x="286" y="106" width="636" height="396" rx="8" stroke-width="1"/>
+  <g class="grid" stroke-width="1">
+    <line x1="286" y1="185" x2="922" y2="185"/>
+    <line x1="286" y1="264" x2="922" y2="264"/>
+    <line x1="286" y1="343" x2="922" y2="343"/>
+    <line x1="286" y1="422" x2="922" y2="422"/>
+    <line x1="413" y1="106" x2="413" y2="502"/>
+    <line x1="540" y1="106" x2="540" y2="502"/>
+    <line x1="667" y1="106" x2="667" y2="502"/>
+    <line x1="794" y1="106" x2="794" y2="502"/>
+  </g>
+  <line class="axis" x1="286" y1="304" x2="922" y2="304"/>
+  <line class="axis" x1="604" y1="106" x2="604" y2="502"/>
+
+  <!-- Double-wing Lorenz attractor vector loops -->
+  <path class="curve-primary" d="M 604 384 C 540 310, 420 200, 466 154 C 512 108, 594 178, 596 276 C 598 370, 680 436, 742 386 C 804 336, 774 202, 712 164 C 650 126, 608 214, 604 316 C 600 400, 484 440, 434 374 C 384 308, 438 190, 504 170 C 566 152, 602 238, 604 328"/>
+  <path class="curve-accent" d="M 604 368 C 556 300, 456 218, 492 178 C 528 138, 588 200, 594 282 C 600 356, 668 408, 720 366 C 768 326, 748 220, 696 188 C 646 158, 610 232, 604 318"/>
+  <circle cx="604" cy="304" r="5" fill="#60a5fa"/>
+  <circle cx="486" cy="236" r="4" fill="#38bdf8"/>
+  <circle cx="722" cy="236" r="4" fill="#38bdf8"/>
+</svg>

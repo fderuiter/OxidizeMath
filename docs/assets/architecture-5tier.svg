@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" width="920" height="560" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">OxidizeMath 5-Tier Workspace Architecture</title>
+  <desc id="arch-desc">Downward dependency graph from 00_foundation through 01_pure, 02_engines, 03_domains, to 04_bindings and apps.</desc>
+  <style>
+    .canvas { fill: #f8f8f8; stroke: #cbd5e1; }
+    .title { fill: #18181b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 18px; font-weight: 700; }
+    .sub { fill: #475569; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; }
+    .tier-box { fill: #ffffff; stroke: #cbd5e1; }
+    .tier-accent { fill: #eff6ff; stroke: #2563eb; }
+    .tier-label { fill: #2563eb; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; }
+    .tier-name { fill: #18181b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 700; }
+    .crate-pill { fill: #f1f5f9; stroke: #cbd5e1; }
+    .crate-text { fill: #18181b; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+    .badge-nostd { fill: #dbeafe; stroke: #2563eb; }
+    .badge-nostd-text { fill: #1d4ed8; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 700; }
+    .arrow { stroke: #2563eb; fill: none; stroke-width: 2; }
+    .arrow-head { fill: #2563eb; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; stroke: #2d2d38; }
+      .title { fill: #e2e8f0; }
+      .sub { fill: #94a3b8; }
+      .tier-box { fill: #121214; stroke: #2d2d38; }
+      .tier-accent { fill: #172554; stroke: #3b82f6; }
+      .tier-label { fill: #60a5fa; }
+      .tier-name { fill: #e2e8f0; }
+      .crate-pill { fill: #1a1a1f; stroke: #334155; }
+      .crate-text { fill: #e2e8f0; }
+      .badge-nostd { fill: #172554; stroke: #38bdf8; }
+      .badge-nostd-text { fill: #38bdf8; }
+      .arrow { stroke: #3b82f6; }
+      .arrow-head { fill: #3b82f6; }
+    }
+  </style>
+
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon class="arrow-head" points="0 0, 8 3, 0 6"/>
+    </marker>
+  </defs>
+
+  <rect class="canvas" x="4" y="4" width="912" height="552" rx="16" stroke-width="1.5"/>
+  <text class="title" x="28" y="36">OxidizeMath 5-Tier Dependency Architecture</text>
+  <text class="sub" x="28" y="54">Strict downward DAG enforced by xtask dag-gate. Higher tiers depend only on lower tiers.</text>
+
+  <!-- Tier 00 -->
+  <rect class="tier-box" x="28" y="72" width="864" height="72" rx="12" stroke-width="1.5"/>
+  <text class="tier-label" x="44" y="94">crates/00_foundation</text>
+  <text class="tier-name" x="210" y="94">Primitives, Zero-Allocation Memory &amp; Verification Contracts</text>
+  <rect class="badge-nostd" x="782" y="80" width="94" height="20" rx="6" stroke-width="1"/>
+  <text class="badge-nostd-text" x="795" y="94">#![no_std]</text>
+  <g transform="translate(44, 106)">
+    <rect class="crate-pill" x="0" y="0" width="118" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="10" y="16">math_scalars</text>
+    <rect class="crate-pill" x="128" y="0" width="112" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="138" y="16">math_memory</text>
+    <rect class="crate-pill" x="250" y="0" width="92" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="260" y="16">math_rng</text>
+    <rect class="crate-pill" x="352" y="0" width="134" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="362" y="16">verified_engine</text>
+    <rect class="crate-pill" x="496" y="0" width="166" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="506" y="16">scientific_metadata</text>
+    <rect class="crate-pill" x="672" y="0" width="160" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="682" y="16">+ 4 macro/diag crates</text>
+  </g>
+
+  <line class="arrow" x1="460" y1="144" x2="460" y2="164" marker-end="url(#arrowhead)"/>
+
+  <!-- Tier 01 -->
+  <rect class="tier-box" x="28" y="168" width="864" height="72" rx="12" stroke-width="1.5"/>
+  <text class="tier-label" x="44" y="190">crates/01_pure</text>
+  <text class="tier-name" x="210" y="190">Core Math Primitives, Algebra, Number Theory &amp; Traceability</text>
+  <rect class="badge-nostd" x="782" y="176" width="94" height="20" rx="6" stroke-width="1"/>
+  <text class="badge-nostd-text" x="795" y="190">#![no_std]</text>
+  <g transform="translate(44, 202)">
+    <rect class="crate-pill" x="0" y="0" width="124" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="10" y="16">math_commons</text>
+    <rect class="crate-pill" x="134" y="0" width="104" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="144" y="16">pure_math</text>
+    <rect class="crate-pill" x="248" y="0" width="124" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="258" y="16">oxidize_core</text>
+    <rect class="crate-pill" x="382" y="0" width="114" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="392" y="16">diagnostics</text>
+    <rect class="crate-pill" x="506" y="0" width="154" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="516" y="16">federated_registry</text>
+    <rect class="crate-pill" x="670" y="0" width="162" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="680" y="16">oxidize_traceability</text>
+  </g>
+
+  <line class="arrow" x1="460" y1="240" x2="460" y2="260" marker-end="url(#arrowhead)"/>
+
+  <!-- Tier 02 -->
+  <rect class="tier-box" x="28" y="264" width="864" height="72" rx="12" stroke-width="1.5"/>
+  <text class="tier-label" x="44" y="286">crates/02_engines</text>
+  <text class="tier-name" x="210" y="286">Numerical Solver Engines (Linear Algebra, ODE/SDE, PDE, Spectral, Symbolic)</text>
+  <rect class="badge-nostd" x="782" y="272" width="94" height="20" rx="6" stroke-width="1"/>
+  <text class="badge-nostd-text" x="795" y="286">#![no_std]</text>
+  <g transform="translate(44, 298)">
+    <rect class="crate-pill" x="0" y="0" width="118" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="8" y="16">engine_linalg</text>
+    <rect class="crate-pill" x="126" y="0" width="118" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="134" y="16">engine_diffeq</text>
+    <rect class="crate-pill" x="252" y="0" width="102" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="260" y="16">engine_pde</text>
+    <rect class="crate-pill" x="362" y="0" width="100" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="370" y="16">engine_opt</text>
+    <rect class="crate-pill" x="470" y="0" width="106" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="478" y="16">engine_prob</text>
+    <rect class="crate-pill" x="584" y="0" width="124" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="592" y="16">engine_spectral</text>
+    <rect class="crate-pill" x="716" y="0" width="116" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="722" y="16">engine_symbolic</text>
+  </g>
+
+  <line class="arrow" x1="460" y1="336" x2="460" y2="356" marker-end="url(#arrowhead)"/>
+
+  <!-- Tier 03 -->
+  <rect class="tier-box" x="28" y="360" width="864" height="76" rx="12" stroke-width="1.5"/>
+  <text class="tier-label" x="44" y="382">crates/03_domains</text>
+  <text class="tier-name" x="210" y="382">Isolated Scientific &amp; Quantitative Domain Verticals (13 Crates)</text>
+  <g transform="translate(44, 394)">
+    <rect class="crate-pill" x="0" y="0" width="88" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="10" y="16">physics</text>
+    <rect class="crate-pill" x="96" y="0" width="88" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="106" y="16">biology</text>
+    <rect class="crate-pill" x="192" y="0" width="114" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="200" y="16">engineering</text>
+    <rect class="crate-pill" x="314" y="0" width="118" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="322" y="16">epidemiology</text>
+    <rect class="crate-pill" x="440" y="0" width="88" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="450" y="16">finance</text>
+    <rect class="crate-pill" x="536" y="0" width="98" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="546" y="16">actuarial</text>
+    <rect class="crate-pill" x="642" y="0" width="190" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="654" y="16">+ 7 more domain crates</text>
+  </g>
+
+  <line class="arrow" x1="250" y1="436" x2="250" y2="456" marker-end="url(#arrowhead)"/>
+  <line class="arrow" x1="670" y1="436" x2="670" y2="456" marker-end="url(#arrowhead)"/>
+
+  <!-- Tier 04 & Apps side by side -->
+  <rect class="tier-accent" x="28" y="460" width="420" height="76" rx="12" stroke-width="1.5"/>
+  <text class="tier-label" x="44" y="482">crates/04_bindings</text>
+  <text class="tier-name" x="198" y="482">Facades &amp; Polyglot SDKs</text>
+  <g transform="translate(44, 496)">
+    <rect class="crate-pill" x="0" y="0" width="96" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="8" y="16">oxidizemath</text>
+    <rect class="crate-pill" x="104" y="0" width="90" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="110" y="16">oxidize_py</text>
+    <rect class="crate-pill" x="202" y="0" width="102" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="208" y="16">oxidize_wasm</text>
+    <rect class="crate-pill" x="312" y="0" width="76" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="318" y="16">C/Jl/R</text>
+  </g>
+
+  <rect class="tier-accent" x="472" y="460" width="420" height="76" rx="12" stroke-width="1.5"/>
+  <text class="tier-label" x="488" y="482">apps/*</text>
+  <text class="tier-name" x="556" y="482">Workbenches, CLI &amp; Verification</text>
+  <g transform="translate(488, 496)">
+    <rect class="crate-pill" x="0" y="0" width="136" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="8" y="16">math_explorer_gui</text>
+    <rect class="crate-pill" x="144" y="0" width="96" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="152" y="16">oxidize-cli</text>
+    <rect class="crate-pill" x="248" y="0" width="140" height="24" rx="6" stroke-width="1"/><text class="crate-text" x="264" y="16">xtask + verify</text>
+  </g>
+</svg>
