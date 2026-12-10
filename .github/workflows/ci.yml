@@ -59,10 +59,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
-        with:
-          targets: thumbv7em-none-eabihf
-          cache-scope: preflight
-          cache-profile: dev
+        with: { targets: thumbv7em-none-eabihf, cache-scope: preflight, cache-profile: dev }
       - name: Set up Lean 4 toolchain and build proofs
         uses: ./.github/actions/setup-lean
       - name: Build Unified Verification Tool
@@ -131,11 +128,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
-        with:
-          targets: ${{ matrix.target }}
-          cache-scope: build-and-test
-          cache-profile: mixed
-          cache-target: ${{ matrix.target }}
+        with: { targets: "${{ matrix.target }}", cache-scope: build-and-test, cache-profile: mixed, cache-target: "${{ matrix.target }}" }
       - name: Set up Lean 4 toolchain and build proofs
         uses: ./.github/actions/setup-lean
       - name: Build Unified Verification Tool
@@ -208,11 +201,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
-        with:
-          targets: wasm32-unknown-unknown
-          cache-scope: build-and-test
-          cache-profile: mixed
-          cache-target: wasm32-unknown-unknown
+        with: { targets: wasm32-unknown-unknown, cache-scope: build-and-test, cache-profile: mixed, cache-target: wasm32-unknown-unknown }
       - name: Run Clippy (WASM)
         run: cargo clippy --workspace --lib --bins --tests --target wasm32-unknown-unknown --all-features -- -D warnings
       - name: Install Compression Utilities
@@ -454,6 +443,20 @@ jobs:
     name: Polyglot Bindings (Python & C FFI)
     permissions: { contents: read }
     uses: ./.github/workflows/bindings.yml
+
+  ci-gate:
+    name: CI Gate
+    if: always()
+    needs: [detect-changes, pre-flight, build-native, build-wasm, compile-papers, feature-matrix-seed, feature-matrix, package, bindings]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every upstream job to succeed or be skipped
+        env: { RESULTS: "${{ join(needs.*.result, ' ') }}" }
+        run: |
+          echo "Upstream results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
 
   publish-release:
     name: Publish Release
