@@ -61,7 +61,7 @@ impl ExportCell {
     }
 }
 
-/// Named multi-column table returned by [`super::InteractiveTool::export_tables`].
+/// Named multi-column table returned by `ToolExporter::export_tables`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExportTable {
     /// Human-readable table name used in multi-table CSV `Table` columns and JSON object keys.

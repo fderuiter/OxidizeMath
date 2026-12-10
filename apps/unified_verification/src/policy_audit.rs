@@ -6,11 +6,11 @@ pub(crate) mod missing_docs;
 mod runner;
 pub(crate) mod staged_member;
 
+#[cfg(test)]
+pub(crate) use runner::run_policy_audit_with_whitelist;
 pub(crate) use runner::{
     audit_staged_markdown_fences, run_policy_audit_in_dir_with_whitelist_and_caches,
 };
-#[cfg(test)]
-pub(crate) use runner::run_policy_audit_with_whitelist;
 
 pub use crate::whitelist::DeadCodeEntry;
 use crate::whitelist::{PathMatchOptions, ROOT_ONLY_WHITELIST_CANDIDATES, VerificationWhitelist};

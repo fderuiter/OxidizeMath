@@ -18,6 +18,7 @@ pub(crate) use web_snapshot::embedded_traceability_report;
 use web_snapshot::PaperStatus;
 pub use web_snapshot::{paper_tex_url, render_paper_links};
 
+/// Interactive traceability and scientific verification dashboard tab.
 pub struct TraceabilityTab {
     papers: HashMap<String, PaperStatus>,
     orphaned_papers: Vec<String>,
@@ -39,6 +40,7 @@ pub struct TraceabilityTab {
     cert_rx: Option<std::sync::mpsc::Receiver<Option<web_snapshot::VerificationCertificate>>>,
     certificate: Option<web_snapshot::VerificationCertificate>,
     pub(crate) has_initial_scan: bool,
+    /// Current traceability scan and manifest state.
     pub state: TraceabilityScanState,
 }
 

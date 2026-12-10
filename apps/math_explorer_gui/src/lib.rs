@@ -24,6 +24,13 @@ pub use oxidizemath::{
 
 pub mod app;
 pub mod command_palette;
+/// Tab registration and workbench linking entrypoint.
+///
+/// # Examples
+///
+/// ```rust
+/// math_explorer_gui::tabs::link_workbenches();
+/// ```
 pub mod tabs;
 pub mod wasm_startup;
 #[cfg(target_arch = "wasm32")]

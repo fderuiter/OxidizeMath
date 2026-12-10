@@ -2,7 +2,7 @@
 
 Interactive biology and epidemiology workbench (biochemical kinetics, cannibalism, epidemiology, morphogenesis, neuroscience) for OxidizeMath.
 
-## Architecture
+## 1. Overview & Architecture
 
 `gui_workbench_biology` (`tier = "apps"`) is one of the six `AcademicDomain` GUI workbench crates built atop `gui_framework` and `oxidizemath`. Isolating domain tabs into per-domain library crates enables parallel feature development and incremental Cargo compilation without rebuilding unrelated scientific domains.
 
@@ -14,7 +14,7 @@ Interactive biology and epidemiology workbench (biochemical kinetics, cannibalis
 - `morphogenesis` (`#[cfg(feature = "biology")]`)
 - `neuroscience` (`#[cfg(feature = "biology")]`)
 
-All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and [`gui_framework::app::SharedSimulationBus`].
+All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and `gui_framework::app::WorkspaceBus`.
 
 ## Dependency Policy
 
@@ -26,7 +26,7 @@ All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inve
 gui_workbench_biology::register_workbench();
 ```
 
-## Verification
+## 2. Developer Instructions
 
 ```bash
 cargo check -p gui_workbench_biology --all-features

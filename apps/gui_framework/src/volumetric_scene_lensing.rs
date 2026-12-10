@@ -346,6 +346,7 @@ pub fn project_and_rasterize_lensed_workspace(
     }
 }
 
+/// Computes the relativistic Doppler beaming weight for a volumetric splat.
 pub fn compute_splat_beaming_weight(
     bh: &SchwarzschildBlackHole,
     world_pos: &Vector3<f64>,
@@ -365,6 +366,7 @@ pub fn compute_splat_beaming_weight(
 }
 
 #[allow(clippy::too_many_arguments)]
+/// Evaluates the gravitational lensing ray-deflection outcome for a given lens mode.
 pub fn evaluate_lens_mode_outcome(
     bh: &SchwarzschildBlackHole,
     lens: &SplatLensConfig,

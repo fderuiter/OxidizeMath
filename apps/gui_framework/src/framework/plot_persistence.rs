@@ -128,7 +128,7 @@ pub(super) fn deserialize_plot_states<'de, D: Deserializer<'de>>(
     deserializer.deserialize_map(PlotStatesVisitor)
 }
 
-/// Merges migrated legacy [`crate::app::WorkspaceEnvelope::callout_manager`] callouts into a serialized
+/// Merges migrated legacy `WorkspaceEnvelope::callout_manager` callouts into a serialized
 /// [`SimulationFramework`] tab state JSON string under `plot_states`.
 pub fn merge_migrated_callouts_into_tab_json(
     existing_tab_json: Option<&str>,

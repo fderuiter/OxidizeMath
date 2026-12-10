@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 impl oxidizemath::scientific_metadata::theory::TheoryDescribable for OdeSolverTool {
     fn maturity_tier(&self) -> oxidizemath::scientific_metadata::theory::MaturityTier {
-        oxidizemath::scientific_metadata::theory::MaturityTier::Certified
+        oxidizemath::scientific_metadata::theory::MaturityTier::Experimental
     }
     fn theory_description(&self) -> String {
         match self.params.preset {

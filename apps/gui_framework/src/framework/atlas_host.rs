@@ -1,7 +1,7 @@
 //! Framework-hosted progressive 2D parameter-space atlas overlay for [`InteractiveTool`]s.
 //!
-//! Any [`InteractiveTool`] that overrides [`InteractiveTool::atlas_axis_pairs`] and
-//! [`InteractiveTool::build_atlas_cartographer`] automatically receives a toolbar toggle and a
+//! Any [`InteractiveTool`] that overrides `ToolAtlasProvider::atlas_axis_pairs` and
+//! `ToolAtlasProvider::build_atlas_cartographer` automatically receives a toolbar toggle and a
 //! progressive, non-blocking 2D regime explorer inside [`SimulationFramework`] without needing
 //! bespoke UI wiring or extra fields in `#[serde(deny_unknown_fields)]` state structs.
 

@@ -404,7 +404,7 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for KnotBraidSt
     }
 
     fn maturity_tier(&self) -> oxidizemath::scientific_metadata::theory::MaturityTier {
-        oxidizemath::scientific_metadata::theory::MaturityTier::Validated
+        oxidizemath::scientific_metadata::theory::MaturityTier::Experimental
     }
 
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {

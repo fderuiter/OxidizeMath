@@ -33,12 +33,12 @@ pub struct InteractionContext<'a> {
     pub keys_down: std::collections::HashSet<egui::Key>,
     /// Active keyboard modifiers (`Ctrl`, `Shift`, `Alt`, `Cmd`).
     pub modifiers: egui::Modifiers,
-    /// Optional interpolated plot-space [`BrushStroke`] for [`InteractiveTool::on_brush`].
+    /// Optional interpolated plot-space [`BrushStroke`] for `ToolInputTarget::on_brush`.
     pub brush_stroke: Option<BrushStroke>,
 }
 
 impl<'a> InteractionContext<'a> {
-    /// Builds an [`InteractionContext`] carrying an interpolated [`BrushStroke`] for [`InteractiveTool::on_brush`].
+    /// Builds an [`InteractionContext`] carrying an interpolated [`BrushStroke`] for `ToolInputTarget::on_brush`.
     #[must_use]
     pub fn from_brush_stroke(response: &'a egui::Response, stroke: BrushStroke) -> Self {
         Self {

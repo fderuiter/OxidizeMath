@@ -132,6 +132,7 @@ thread_local! {
 }
 
 #[cfg(any(test, feature = "test-support"))]
+/// Resets the global audio controller state for deterministic unit tests.
 pub fn reset_audio_controller_for_test() {
     controller::reset_force_mute_epoch_for_test();
     AUDIO_CONTROLLER.with(|cell| {

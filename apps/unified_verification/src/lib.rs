@@ -1,8 +1,16 @@
+#![doc = include_str!("../README.md")]
 //! Workspace verification library for OxidizeMath.
 //!
 //! Exposes explicit-path [`WorkspaceContext`] entrypoints for all static, AST,
 //! DAG, profile, policy, entropy, and certificate verification gates without
 //! mutating process-global working directory state.
+//!
+//! # Examples
+//!
+//! ```rust
+//! let ctx = unified_verification::WorkspaceContext::new(".");
+//! assert_eq!(ctx.root(), std::path::Path::new("."));
+//! ```
 
 pub(crate) mod alloc_audit;
 pub(crate) mod api_drift;

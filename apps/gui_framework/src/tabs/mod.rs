@@ -5,6 +5,7 @@
 
 use eframe::egui;
 
+/// Verification traceability and certificate viewer tab.
 pub mod traceability;
 
 /// Static registration descriptor for a GUI domain tab collected via [`inventory`].

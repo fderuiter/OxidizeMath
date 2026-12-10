@@ -1,5 +1,5 @@
 //! Cross-tab deep-link handoff payloads and `inventory`-registered dispatchers backed by
-//! [`crate::app::SharedSimulationBus`] so workbench crates exchange typed requests without
+//! `crate::app::WorkspaceBus` so workbench crates exchange typed requests without
 //! cross-workbench crate dependencies.
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]

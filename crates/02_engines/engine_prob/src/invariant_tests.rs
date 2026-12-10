@@ -4,9 +4,9 @@
 use crate::{
     Bernoulli, Beta, BetaBinomial, Binomial, Categorical, ChiSquared, ContinuousDistribution,
     DirichletMultinomial, DiscreteDistribution, Exponential, Gamma, GammaPoisson, Geometric, Gev,
-    Gpd, LogNormal, NegativeBinomial, Normal, NormalInverseGamma, NormalNormal,
-    Poisson, Quantile, SeededSampler, SinkhornConfig, StudentT, Uniform, Weibull, Zip,
-    sinkhorn_ot_into, sinkhorn_scratch_len, wasserstein_1d_sorted,
+    Gpd, LogNormal, NegativeBinomial, Normal, NormalInverseGamma, NormalNormal, Poisson, Quantile,
+    SeededSampler, SinkhornConfig, StudentT, Uniform, Weibull, Zip, sinkhorn_ot_into,
+    sinkhorn_scratch_len, wasserstein_1d_sorted,
 };
 use math_rng::OxidizeRng;
 

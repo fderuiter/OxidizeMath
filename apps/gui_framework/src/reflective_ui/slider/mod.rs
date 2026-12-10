@@ -3,7 +3,9 @@
 //! Animated parameter slider widget with unclamped soft entry, finite hard bounds,
 //! GeoGebra-parity sweep repeat modes, and a keyboard-accessible `⚙` settings popover.
 
+/// Precision numeric popover editor for reflective sliders.
 pub mod popover;
+/// Persistent state for reflective slider controls.
 pub mod state;
 #[cfg(test)]
 mod tests;
