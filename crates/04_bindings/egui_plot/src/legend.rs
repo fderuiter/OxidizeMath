@@ -480,7 +480,7 @@ fn render_legend_frame_contents(
     let mut focus_on_item = None;
     let response_union = if let Some(max_h) = layout.scroll_max_h {
         let clamped_h = max_h.min(ui.available_height().max(24.0));
-        egui::ScrollArea::vertical()
+        let scroll = egui::ScrollArea::vertical()
             .id_salt(("plot_legend_scroll", target_plot_id))
             .max_height(clamped_h)
             .auto_shrink([true, true])
@@ -489,8 +489,23 @@ fn render_legend_frame_contents(
                     render_legend_entries(ui, config, entries, layout.min_row_h, &mut focus_on_item)
                 })
                 .inner
-            })
-            .inner
+            });
+        let ctx = ui.ctx();
+        if ctx.read_response(scroll.id.with(1usize)).is_some() {
+            ctx.accesskit_node_builder(scroll.id.with(1usize), |builder| {
+                builder.set_role(egui::accesskit::Role::ScrollBar);
+                builder.set_label("Plot legend vertical scrollbar");
+                builder.set_orientation(egui::accesskit::Orientation::Vertical);
+            });
+        }
+        if ctx.read_response(scroll.id.with("area")).is_some() {
+            ctx.accesskit_node_builder(scroll.id.with("area"), |builder| {
+                builder.set_role(egui::accesskit::Role::ScrollView);
+                builder.set_label("Plot legend scroll region");
+                builder.remove_action(egui::accesskit::Action::Focus);
+            });
+        }
+        scroll.inner
     } else {
         render_legend_entries(ui, config, entries, layout.min_row_h, &mut focus_on_item)
     };

@@ -334,6 +334,46 @@ mod full_app_tests {
         idx
     }
 
+    struct UntrackedNavTool;
+
+    impl oxidizemath::scientific_metadata::theory::TheoryDescribable for UntrackedNavTool {
+        fn theory_description(&self) -> String {
+            "Untracked navigation test tool".into()
+        }
+        fn phonetic_description(&self) -> String {
+            "Untracked navigation test tool".into()
+        }
+        fn theory_citation(&self) -> String {
+            "Test fixture".into()
+        }
+        fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
+            std::collections::HashMap::new()
+        }
+        fn theory_parameters(
+            &self,
+        ) -> std::collections::HashMap<
+            String,
+            oxidizemath::scientific_metadata::theory::ParameterConstraint,
+        > {
+            std::collections::HashMap::new()
+        }
+    }
+
+    impl crate::framework::InteractiveTool for UntrackedNavTool {
+        fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
+            self
+        }
+        fn name(&self) -> &'static str {
+            "UntrackedNavTool"
+        }
+        fn domain(&self) -> &'static str {
+            "chaos"
+        }
+        fn show_inside(&mut self, ui: &mut egui::Ui) {
+            ui.label("Untracked navigation fixture");
+        }
+    }
+
     #[test]
     fn test_untracked_navigation_skips_url_sync_and_schedules_no_repaints() {
         crate::test_isolation::reset_thread_local_gui_mocks();
@@ -341,6 +381,7 @@ mod full_app_tests {
         let mut frame = eframe::Frame::_new_kittest();
         let mut app = MathExplorerApp::default();
         let chaos_idx = select_chaos_tool(&mut app, "BifurcationDiagram");
+        app.tabs[chaos_idx].framework_mut().unwrap().active_tool = Some(Box::new(UntrackedNavTool));
         let active = app.tabs[chaos_idx]
             .framework()
             .unwrap()

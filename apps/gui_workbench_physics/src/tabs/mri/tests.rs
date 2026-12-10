@@ -285,28 +285,22 @@ fn test_mri_poisoned_lock_recovery_and_plot_buffers_reuse() {
 fn click_mri_button(ctx: &egui::Context, tab: &mut MriTab, label_substr: &str) {
     let mut frame = eframe::Frame::_new_kittest();
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
-    let _ = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(screen_rect),
-            ..Default::default()
-        },
-        |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-        },
-    );
-    let out = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(screen_rect),
-            ..Default::default()
-        },
-        |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-        },
-    );
+    let mut run_frame = |events: Vec<egui::Event>| {
+        ctx.run(
+            egui::RawInput {
+                screen_rect: Some(screen_rect),
+                events,
+                ..Default::default()
+            },
+            |ctx| {
+                CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+            },
+        )
+    };
+    let _ = run_frame(Vec::new());
+    let out = run_frame(Vec::new());
     let ak = out.platform_output.accesskit_update.as_ref().unwrap();
     let bounds = ak
         .nodes
@@ -318,32 +312,21 @@ fn click_mri_button(ctx: &egui::Context, tab: &mut MriTab, label_substr: &str) {
         ((bounds.x0 + bounds.x1) * 0.5) as f32,
         ((bounds.y0 + bounds.y1) * 0.5) as f32,
     );
-    let _ = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(screen_rect),
-            events: vec![
-                egui::Event::PointerMoved(center),
-                egui::Event::PointerButton {
-                    pos: center,
-                    button: egui::PointerButton::Primary,
-                    pressed: true,
-                    modifiers: egui::Modifiers::NONE,
-                },
-                egui::Event::PointerButton {
-                    pos: center,
-                    button: egui::PointerButton::Primary,
-                    pressed: false,
-                    modifiers: egui::Modifiers::NONE,
-                },
-            ],
-            ..Default::default()
+    let _ = run_frame(vec![
+        egui::Event::PointerMoved(center),
+        egui::Event::PointerButton {
+            pos: center,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
         },
-        |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        egui::Event::PointerButton {
+            pos: center,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: egui::Modifiers::NONE,
         },
-    );
+    ]);
 }
 
 #[test]

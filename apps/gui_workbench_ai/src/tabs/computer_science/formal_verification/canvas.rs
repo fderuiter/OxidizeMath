@@ -1,8 +1,12 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::VerificationOutcome;
+use crate::accessibility::{
+    paint_canvas_focus_ring, register_canvas_accessibility, CanvasSemanticRole,
+};
 use crate::app::SemanticPalette;
 use eframe::egui;
+use egui_plot::ExportPrimitive;
 
 pub(super) fn render_two_column_canvas(
     ui: &mut egui::Ui,
@@ -32,8 +36,19 @@ fn render_implication_graph(
 
     let avail = ui.available_size();
     let desired = egui::vec2(avail.x.max(240.0_f32), (avail.y - 44.0_f32).max(200.0_f32));
-    let (rect, _) = ui.allocate_exact_size(desired, egui::Sense::hover());
+    let (rect, response) = ui.allocate_exact_size(
+        desired,
+        egui::Sense::click() | egui::Sense::focusable_noninteractive(),
+    );
     paint_implication_nodes(ui, rect, palette, outcome);
+    register_canvas_accessibility(
+        ui,
+        &response,
+        CanvasSemanticRole::GraphicsDocument,
+        "Formal Verification Implication Graph",
+        Some(&outcome.status_banner),
+    );
+    paint_canvas_focus_ring(ui, &response);
 
     ui.add_space(4.0_f32);
     let watched: Vec<String> = outcome
@@ -108,6 +123,55 @@ fn paint_implication_nodes(
             palette.muted_text,
         );
     }
+    record_implication_exports(ui.visuals().panel_fill, palette, outcome, count);
+}
+
+fn record_implication_exports(
+    panel_fill: egui::Color32,
+    palette: &SemanticPalette,
+    outcome: &VerificationOutcome,
+    count: usize,
+) {
+    let mut primitives = Vec::with_capacity(count * 2);
+    let mut node_points = Vec::with_capacity(count);
+    for i in 0..count.saturating_sub(1) {
+        let color = if i % 2 == 0 {
+            palette.info
+        } else {
+            palette.success
+        };
+        primitives.push(ExportPrimitive::Arrow {
+            name: format!("Implication {}", i + 1),
+            origin: [f64::from(i as u32), if i % 2 == 0 { 1.0 } else { -1.0 }],
+            tip: [
+                f64::from((i + 1) as u32),
+                if (i + 1) % 2 == 0 { 1.0 } else { -1.0 },
+            ],
+            tip_length: Some(8.0),
+            color,
+        });
+    }
+    for i in 0..count {
+        let border = if i == 0 {
+            palette.info
+        } else {
+            palette.success
+        };
+        let (var_name, _, level) = &outcome.assignments[i];
+        let x = f64::from(i as u32);
+        let y = if i % 2 == 0 { 1.0 } else { -1.0 };
+        node_points.push([x, y]);
+        primitives.push(ExportPrimitive::Bar {
+            name: format!("{var_name}{level}"),
+            min: [x - 0.35, y - 0.35],
+            max: [x + 0.35, y + 0.35],
+            fill: panel_fill,
+            stroke_color: border,
+            stroke_width: 1.5,
+        });
+    }
+    egui_plot::append_last_plot_primitives(&primitives);
+    egui_plot::append_last_plot_datasets(&[("Implication Graph Nodes".to_string(), node_points)]);
 }
 
 fn render_assignment_panel(

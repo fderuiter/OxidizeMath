@@ -12,6 +12,7 @@ use super::bus::{
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 use super::bus::{DagLinkError, PaneLink};
 use crate::app::viewport::focus::CURRENT_RENDERING_PANE_KEY;
+#[allow(unused_imports)]
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
 

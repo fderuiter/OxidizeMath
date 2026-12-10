@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Shared interactive 3D camera, viewport, projection modes, and depth-sorted scene builder.
 
 use std::hash::{Hash, Hasher};
@@ -139,6 +137,7 @@ impl Default for Camera3D {
 
 impl Camera3D {
     /// Constructs a 3D camera with configured default reset `pitch`, `yaw`, and `zoom`.
+    #[oxidizemath::verified_engine::verified]
     #[must_use]
     pub fn new(pitch: f32, yaw: f32, zoom: f32) -> Self {
         Self {
@@ -167,6 +166,7 @@ impl Camera3D {
     }
 
     /// Returns true if orientation, zoom, and pan offsets are finite and within safe bounds.
+    #[oxidizemath::verified_engine::verified]
     #[must_use]
     pub fn is_valid(&self) -> bool {
         self.pitch.is_finite()
@@ -182,6 +182,7 @@ impl Camera3D {
     }
 
     /// Applies orientation, zoom, pan, and projection from `pose` while preserving reset defaults.
+    #[oxidizemath::verified_engine::verified]
     pub fn apply_pose(&mut self, pose: Self) {
         self.pitch = pose.pitch;
         self.yaw = pose.yaw;
@@ -192,6 +193,7 @@ impl Camera3D {
     }
 
     /// Restores camera pitch, yaw, zoom, pan offsets, and projection mode to configured defaults.
+    #[oxidizemath::verified_engine::verified]
     pub fn reset(&mut self) {
         self.pitch = self.reset_pitch;
         self.yaw = self.reset_yaw;
@@ -261,24 +263,28 @@ impl Camera3D {
     }
 
     /// Snaps camera orientation to Top view (XY plane).
+    #[oxidizemath::verified_engine::verified]
     pub fn snap_to_xy(&mut self) {
         self.pitch = 0.0_f32;
         self.yaw = 0.0_f32;
     }
 
     /// Snaps camera orientation to Front view (XZ plane).
+    #[oxidizemath::verified_engine::verified]
     pub fn snap_to_xz(&mut self) {
         self.pitch = -std::f32::consts::FRAC_PI_2;
         self.yaw = 0.0_f32;
     }
 
     /// Snaps camera orientation to Side view (YZ plane).
+    #[oxidizemath::verified_engine::verified]
     pub fn snap_to_yz(&mut self) {
         self.pitch = -std::f32::consts::FRAC_PI_2;
         self.yaw = -std::f32::consts::FRAC_PI_2;
     }
 
     /// Snaps camera orientation to Isometric view.
+    #[oxidizemath::verified_engine::verified]
     pub fn snap_to_iso(&mut self) {
         self.pitch = 0.5_f32;
         self.yaw = 0.5_f32;

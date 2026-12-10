@@ -123,6 +123,7 @@ impl MathExplorerApp {
 mod tests {
     use crate::app::session::SessionLifecycleState;
     use crate::app::{MathExplorerApp, ThemeMode, ViewportLayout};
+    #[allow(unused_imports)]
     use crate::framework::InteractiveToolExt;
     use eframe::egui;
     use std::path::PathBuf;

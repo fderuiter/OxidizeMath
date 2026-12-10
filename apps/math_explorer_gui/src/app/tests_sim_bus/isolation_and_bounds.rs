@@ -14,6 +14,7 @@ use crate::app::*;
 ))]
 use crate::framework::InteractiveTool;
 #[cfg(feature = "pure_math")]
+#[allow(unused_imports)]
 use crate::framework::InteractiveToolExt;
 #[cfg(feature = "pure_math")]
 use crate::framework::ToolStateBounds;

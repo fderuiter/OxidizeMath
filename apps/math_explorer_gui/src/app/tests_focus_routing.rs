@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements};
+#[allow(unused_imports)]
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use eframe::App;

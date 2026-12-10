@@ -345,7 +345,7 @@ pub(super) fn render_spectra_plot(
     let center = 0.5 * (state.primary_target.range_m() + state.secondary_target.range_m());
     let half_rayleigh = 0.5 * pipeline.spectra.rayleigh_limit_m;
 
-    Plot::new("radar_range_super_resolution_plot")
+    let resp = Plot::new("radar_range_super_resolution_plot")
         .height(height)
         .legend(Legend::default())
         .x_axis_label("Slant Range R (m)")
@@ -374,6 +374,14 @@ pub(super) fn render_spectra_plot(
             plot_ui
                 .vline(VLine::new("c / 2B Upper", center + half_rayleigh).color(palette.warning));
         });
+    register_canvas_accessibility(
+        ui,
+        &resp.response,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
+        "Radar Range Super-Resolution Spectrum",
+        Some("Coarse FFT, Spatial CZT Zoom, and MUSIC pseudospectrum versus slant range"),
+    );
+    paint_canvas_focus_ring(ui, &resp.response);
 }
 
 pub(super) fn render_gating_timeline_plot(
@@ -384,7 +392,7 @@ pub(super) fn render_gating_timeline_plot(
     height: f32,
 ) {
     let palette = SemanticPalette::from_visuals(ui.visuals());
-    Plot::new("radar_kalman_gating_timeline_plot")
+    let resp = Plot::new("radar_kalman_gating_timeline_plot")
         .height(height)
         .legend(Legend::default())
         .x_axis_label("Simulation Time (s)")
@@ -393,6 +401,16 @@ pub(super) fn render_gating_timeline_plot(
             draw_gating_timeline_traces(plot_ui, state, pipeline, &palette);
             callouts.render_on_plot(plot_ui);
         });
+    register_canvas_accessibility(
+        ui,
+        &resp.response,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
+        "Radar Kalman Gating Timeline",
+        Some(
+            "Ground-truth displacement, unwrapped radar phase, Kalman estimate, and gating windows",
+        ),
+    );
+    paint_canvas_focus_ring(ui, &resp.response);
 }
 
 fn draw_gating_timeline_traces(

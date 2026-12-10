@@ -123,4 +123,6 @@ pub fn instantiate_tab(index: usize) -> Option<Box<dyn ExplorerTab>> {
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
+mod build_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) mod tests;

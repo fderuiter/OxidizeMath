@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 /// Serializable state for [`McmcDiagnosticsTool`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct McmcDiagnosticsState {
     /// Sampler: 0=Random-Walk MH, 1=HMC, 2=NUTS, 3=Mean-Field ADVI.
     pub sampler: u8,

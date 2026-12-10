@@ -1,8 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+#[cfg(feature = "pure_math")]
 #[path = "tests_sim_bus/isolation_and_bounds.rs"]
 mod isolation_and_bounds;
 
+#[cfg(feature = "pure_math")]
 use super::*;
 #[cfg(feature = "pure_math")]
 use crate::framework::InteractiveToolExt;

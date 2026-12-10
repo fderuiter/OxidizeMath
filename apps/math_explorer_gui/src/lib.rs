@@ -96,12 +96,30 @@ mod modal_accessibility_tests;
 mod paradox_atlas_and_challenge_tests;
 #[cfg(test)]
 mod plot_chrome_tests;
-#[cfg(test)]
+#[cfg(all(
+    test,
+    feature = "actuarial",
+    feature = "ai",
+    feature = "analytics",
+    feature = "applied",
+    feature = "biology",
+    feature = "climate",
+    feature = "cs",
+    feature = "economics",
+    feature = "engineering",
+    feature = "epidemiology",
+    feature = "finance",
+    feature = "medicine",
+    feature = "or",
+    feature = "physics",
+    feature = "pure_math"
+))]
 mod tests;
 #[cfg(test)]
 mod walkthrough_tool_tests;
 
 #[cfg(test)]
+#[allow(unused_imports)]
 pub(crate) use gui_framework::test_alloc;
 #[cfg(test)]
 pub(crate) use gui_framework::test_isolation;

@@ -92,6 +92,7 @@ impl<'a> AnimatedSlider<'a> {
     /// Sets custom animation sweep speed in parameter units per second.
     #[cfg(any(
         test,
+        feature = "test-support",
         all(
             feature = "ai",
             feature = "applied",

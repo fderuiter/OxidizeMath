@@ -2494,7 +2494,6 @@ dependencies = [
  "oxidize_traceability",
  "oxidizemath",
  "png",
- "rand 0.8.8",
  "rfd",
  "serde",
  "serde_json",
@@ -2516,6 +2515,7 @@ dependencies = [
  "rand 0.8.8",
  "serde",
  "serde_json",
+ "wasm-bindgen-test",
 ]
 
 [[package]]
@@ -2531,6 +2531,7 @@ dependencies = [
  "rand 0.8.8",
  "serde",
  "serde_json",
+ "wasm-bindgen-test",
 ]
 
 [[package]]
@@ -2539,14 +2540,15 @@ version = "0.5.0"
 dependencies = [
  "eframe",
  "egui_plot",
- "federated_registry",
  "gui_framework",
  "inventory",
  "num-complex",
  "oxidizemath",
+ "png",
  "rand 0.8.8",
  "serde",
  "serde_json",
+ "wasm-bindgen-test",
 ]
 
 [[package]]
@@ -2573,9 +2575,11 @@ dependencies = [
  "inventory",
  "num-complex",
  "oxidizemath",
+ "png",
  "rand 0.8.8",
  "serde",
  "serde_json",
+ "wasm-bindgen-test",
  "web-sys",
 ]
 
@@ -2594,6 +2598,7 @@ dependencies = [
  "rand 0.8.8",
  "serde",
  "serde_json",
+ "wasm-bindgen-test",
  "web-sys",
 ]
 
@@ -3196,6 +3201,7 @@ dependencies = [
  "egui_plot",
  "epaint_default_fonts",
  "federated_registry",
+ "flate2",
  "futures",
  "gui_framework",
  "gui_workbench_ai",
@@ -3207,9 +3213,11 @@ dependencies = [
  "inventory",
  "js-sys",
  "muda",
+ "num-complex",
  "oxidize_traceability",
  "oxidizemath",
  "png",
+ "rand 0.8.8",
  "serde",
  "serde_json",
  "wasm-bindgen",

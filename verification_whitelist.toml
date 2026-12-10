@@ -489,7 +489,7 @@ vendored_crates = [
 
 [missing_docs.files]
 # Per-file outer #[allow(missing_docs)] caps; ratchets strictly downward via test-policy-audit
-"gui_framework:src/async_sim/mod.rs" = 22
+"gui_framework:src/async_sim/mod.rs" = 21
 "gui_framework:src/async_sim/registry.rs" = 7
 "gui_framework:src/async_sim/state.rs" = 29
 "gui_framework:src/async_sim/unified/mod.rs" = 2
@@ -500,7 +500,7 @@ vendored_crates = [
 "gui_framework:src/lib.rs" = 7
 "gui_framework:src/tabs/traceability.rs" = 1
 "gui_framework:src/tabs/traceability/presets.rs" = 2
-"gui_workbench_ai:src/tabs/ai/q_table_inspector/runner.rs" = 2
+"gui_workbench_ai:src/tabs/ai/q_table_inspector/runner.rs" = 1
 "gui_workbench_physics:src/tabs/chaos/attractors/runner.rs" = 3
 "gui_workbench_biology:src/tabs/epidemiology/sir.rs" = 2
 "gui_workbench_biology:src/tabs/morphogenesis/tool.rs" = 2

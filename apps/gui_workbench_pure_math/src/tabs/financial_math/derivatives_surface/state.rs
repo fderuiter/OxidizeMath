@@ -8,6 +8,7 @@ use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescri
 use std::collections::HashMap;
 
 #[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 struct DerivativesStatePayload {
     spot: f64,
     strike: f64,

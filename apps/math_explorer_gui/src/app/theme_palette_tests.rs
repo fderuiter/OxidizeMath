@@ -1,4 +1,5 @@
 use super::*;
+#[allow(unused_imports)]
 use crate::framework::InteractiveToolExt;
 
 const ALL_THEMES: [ThemeMode; 4] = [

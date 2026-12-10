@@ -32,8 +32,10 @@ fn collect_focusable_a11y_violations(update: &egui::accesskit::TreeUpdate) -> Ve
         }
         if node.role() == egui::accesskit::Role::Unknown {
             violations.push(format!(
-                "Role::Unknown focusable node (val={:?})",
-                node.value()
+                "Role::Unknown focusable node (label={:?}, val={:?}, bounds={:?})",
+                node.label(),
+                node.value(),
+                node.bounds()
             ));
         } else if !node_has_accessible_name(node, &map) {
             violations.push(format!(

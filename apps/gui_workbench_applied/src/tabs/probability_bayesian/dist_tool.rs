@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 /// Serializable state for [`DistributionExplorerTool`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct DistExplorerState {
     /// Distribution family: 0=Normal, 1=Beta, 2=Gamma, 3=StudentT, 4=Weibull, 5=GPD, 6=Poisson, 7=Binomial.
     pub family: u8,

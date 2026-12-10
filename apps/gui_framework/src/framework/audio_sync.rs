@@ -62,6 +62,12 @@ pub(in crate::framework) fn begin_frame_audio_bridge(
     fw: &mut SimulationFramework,
     ctx: &egui::Context,
 ) {
+    if fw.recovery.is_diverged {
+        let tool_name = fw.active_tool.as_ref().map_or("simulation", |t| t.name());
+        fw.session
+            .audio_controller
+            .auto_mute_on_divergence(tool_name);
+    }
     let settings = fw
         .active_tool
         .as_ref()

@@ -662,6 +662,9 @@ fn paint_anchored_point_popup(
     title: &str,
     body_lines: &[(String, bool)],
 ) {
+    if egui::Popup::is_any_open(&plot_area_response.ctx) {
+        return;
+    }
     let tooltip_width = plot_area_response.ctx.style().spacing.tooltip_width;
     let mut tooltip = Tooltip::always_open(
         plot_area_response.ctx.clone(),
