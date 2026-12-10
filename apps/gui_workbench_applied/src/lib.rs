@@ -2,9 +2,9 @@
 #![doc = include_str!("../README.md")]
 
 pub use gui_framework::{
-    accessibility, app, async_sim, audio, camera, command_palette, csv_reader, framework,
-    handoffs, macros, math_commons, oxidize_core, plot3d_viewport, presets, reflective_ui,
-    sensitivity, starter_gallery, tab_metadata, telemetry, url_state, web_io, web_shell_contract,
+    accessibility, app, async_sim, audio, camera, command_palette, csv_reader, framework, handoffs,
+    macros, math_commons, oxidize_core, plot3d_viewport, presets, reflective_ui, sensitivity,
+    starter_gallery, tab_metadata, telemetry, url_state, web_io, web_shell_contract, GuiError,
     ModalFrameContext, ModalLifecycle,
 };
 pub use gui_framework::{atlas_legend, theory_descriptions};
@@ -17,10 +17,21 @@ pub mod tabs;
 
 /// Anchor function invoked by `math_explorer_gui` so linkers retain all `inventory::submit!`
 /// registrations emitted by `gui_workbench_applied`.
+///
+/// # Examples
+///
+/// ```rust
+/// gui_workbench_applied::register_workbench();
+/// ```
 #[inline]
 pub fn register_workbench() {}
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(test)]
 #[global_allocator]
 static TEST_ALLOCATOR: oxidizemath::verified_engine::allocator::VerifiedAllocator =
     oxidizemath::verified_engine::allocator::VerifiedAllocator;
+
+#[cfg(test)]
+pub(crate) use gui_framework::test_isolation;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) use gui_framework::test_rasterizer;

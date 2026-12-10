@@ -4,16 +4,16 @@
 use super::{
     MorphogenesisKineticsKind, PulseBrushAction, SurfaceMorphogenesisTool, SurfaceOverlayMode,
 };
+use crate::math_commons::math_kernel::types::{flatten_2d_index, Dimension};
 use crate::tabs::geometry_topology::custom_surface::SurfaceType;
 use crate::tabs::geometry_topology::export_utils::{
     has_direct_periodic_seams, has_klein_seam_topology, has_polar_singularities,
     is_standard_tau_domain,
 };
-use oxidizemath::engine_linalg::Point3;
-use crate::math_commons::math_kernel::types::{flatten_2d_index, Dimension};
 use oxidizemath::biology::diffusion::LaplaceBeltramiDiffusion2D;
 use oxidizemath::biology::morphogenesis::reaction::{GrayScottKinetics, SchnakenbergKinetics};
 use oxidizemath::biology::morphogenesis::{DiffusionCoeff, TuringSystem};
+use oxidizemath::engine_linalg::Point3;
 use oxidizemath::pure_math::differential_geometry::buckled_flow::{
     BuckledSurfaceFlow, SurfaceTopology,
 };

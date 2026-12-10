@@ -24,7 +24,7 @@ security_required = false
 
 [features]
 default = []
-test-support = ["dep:png"]
+test-support = ["dep:png", "oxidizemath/runtime-metrics"]
 pure_math = []
 actuarial = ["oxidizemath/actuarial"]
 ai = ["oxidizemath/ai"]
@@ -49,7 +49,6 @@ federated_registry = { path = "../../crates/01_pure/federated_registry" }
 oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability" }
 oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
 num-complex = { workspace = true }
-rand = { workspace = true }
 inventory = { workspace = true }
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }

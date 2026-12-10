@@ -487,10 +487,10 @@ impl<'ast> Visit<'ast> for ClippyBypassVisitor {
             ),
         };
         if let Some(lint) = lint {
-            let scope = self.current_item.as_deref().map_or_else(
-                || format!("item {suffix}"),
-                |it| format!("{it} {suffix}"),
-            );
+            let scope = self
+                .current_item
+                .as_deref()
+                .map_or_else(|| format!("item {suffix}"), |it| format!("{it} {suffix}"));
             self.report_violation(line, &scope, lint);
         }
         syn::visit::visit_attribute(self, i);

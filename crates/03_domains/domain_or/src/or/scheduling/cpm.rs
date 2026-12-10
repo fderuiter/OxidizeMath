@@ -56,8 +56,8 @@ fn kahn_topological_sort(
     }
     for u in 0..n {
         head_offsets[u + 1] += head_offsets[u];
-        write_cursor[u] = head_offsets[u];
     }
+    write_cursor[..n].copy_from_slice(&head_offsets[..n]);
     for &(u, v) in precedences {
         let p = write_cursor[u];
         csr_to[p] = v;

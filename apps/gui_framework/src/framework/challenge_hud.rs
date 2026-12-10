@@ -2,10 +2,10 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::challenge::ChallengeEvaluation;
 use super::{scoped_panel_id, AccessibleHoverText, SimulationFramework};
 use crate::app::SemanticPalette;
+use crate::framework::InteractiveToolExt;
 use crate::starter_gallery::ChallengeMetadata;
 use eframe::egui;
 

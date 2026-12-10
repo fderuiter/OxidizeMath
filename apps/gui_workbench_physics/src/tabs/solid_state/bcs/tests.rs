@@ -2,9 +2,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{export, BcsPlotView, BcsSuperconductivityTool};
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, accesskit::Role};
 
 fn test_screen() -> egui::RawInput {

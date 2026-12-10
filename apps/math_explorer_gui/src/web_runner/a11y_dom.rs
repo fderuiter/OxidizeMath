@@ -33,6 +33,7 @@ pub(crate) struct ShadowDomA11yAdapter {
     nodes: HashMap<NodeId, Element>,
     suppress_focus_echo: Rc<Cell<bool>>,
     is_composing: Rc<Cell<bool>>,
+    shadow_focus_engaged: Cell<bool>,
     listeners: Vec<ListenerHandle>,
     zoom_factor: f32,
 }
@@ -63,25 +64,65 @@ impl ShadowDomA11yAdapter {
             nodes: HashMap::new(),
             suppress_focus_echo,
             is_composing,
+            shadow_focus_engaged: Cell::new(true),
             listeners,
             zoom_factor: 1.0,
         })
+    }
+
+    /// Controls whether `AccessKit` focus patches transfer DOM focus from `#the_canvas_id`
+    /// into projected `#a11y_tree_root` controls.
+    pub(crate) fn set_shadow_focus_engaged(&self, engaged: bool) {
+        self.shadow_focus_engaged.set(engaged);
     }
 
     /// Consumes a post-pass `AccessKit` `TreeUpdate` and applies incremental Shadow DOM diffs.
     pub(crate) fn apply_update(&mut self, update: TreeUpdate, zoom_factor: f32) {
         self.zoom_factor = zoom_factor;
         let patches = self.adapter.process_update(update);
-        for patch in patches {
-            self.apply_patch(patch);
-        }
+        self.apply_patches(patches);
     }
 
     /// Synchronizes host focus state with the `accesskit_consumer::Tree`.
     pub(crate) fn set_host_focused(&mut self, focused: bool) {
         let patches = self.adapter.set_host_focused(focused);
+        self.apply_patches(patches);
+    }
+
+    fn apply_patches(&mut self, patches: Vec<DomPatch>) {
+        if patches.is_empty() {
+            return;
+        }
+        let prev_shadow_active = self.shadow_active_element();
+        let rect = self.canvas.get_bounding_client_rect();
+        let canvas_origin = (rect.left(), rect.top());
+        let mut saw_focus_patch = false;
         for patch in patches {
-            self.apply_patch(patch);
+            if matches!(patch, DomPatch::SetFocus { .. }) {
+                saw_focus_patch = true;
+            }
+            self.apply_patch(patch, canvas_origin);
+        }
+        if !saw_focus_patch {
+            self.restore_reconciled_focus(prev_shadow_active);
+        }
+    }
+
+    fn restore_reconciled_focus(&self, prev_shadow_active: Option<Element>) {
+        let Some(prev) = prev_shadow_active else {
+            return;
+        };
+        if self.shadow_active_element().is_some() {
+            return;
+        }
+        if prev.is_connected() {
+            if let Ok(html_el) = prev.dyn_into::<HtmlElement>() {
+                self.suppress_focus_echo.set(true);
+                let _ = html_el.focus();
+                self.suppress_focus_echo.set(false);
+            }
+        } else {
+            let _ = self.canvas.focus();
         }
     }
 
@@ -120,10 +161,10 @@ impl ShadowDomA11yAdapter {
             .and_then(|sr| sr.active_element())
     }
 
-    fn apply_patch(&mut self, patch: DomPatch) {
+    fn apply_patch(&mut self, patch: DomPatch, canvas_origin: (f64, f64)) {
         match patch {
             DomPatch::Create(projected) | DomPatch::Update(projected) => {
-                self.upsert_node(&projected);
+                self.upsert_node(&projected, canvas_origin);
             }
             DomPatch::Remove(id) => {
                 if let Some(el) = self.nodes.remove(&id) {
@@ -142,7 +183,7 @@ impl ShadowDomA11yAdapter {
         }
     }
 
-    fn upsert_node(&mut self, projected: &ProjectedNode) {
+    fn upsert_node(&mut self, projected: &ProjectedNode, canvas_origin: (f64, f64)) {
         let el = match self.nodes.get(&projected.id).cloned() {
             Some(existing) if element_matches_mapping(&existing, projected.mapping) => existing,
             existing_mismatch => {
@@ -161,7 +202,6 @@ impl ShadowDomA11yAdapter {
             }
         };
 
-        let rect = self.canvas.get_bounding_client_rect();
         let zoom = if self.zoom_factor.is_finite() && self.zoom_factor > 0.0 {
             f64::from(self.zoom_factor)
         } else {
@@ -169,13 +209,7 @@ impl ShadowDomA11yAdapter {
         };
         let is_composing_active =
             self.is_composing.get() && self.shadow_active_element().as_ref() == Some(&el);
-        sync_element_attributes(
-            &el,
-            projected,
-            (rect.left(), rect.top()),
-            zoom,
-            is_composing_active,
-        );
+        sync_element_attributes(&el, projected, canvas_origin, zoom, is_composing_active);
 
         let parent = projected
             .parent_id
@@ -188,7 +222,7 @@ impl ShadowDomA11yAdapter {
     }
 
     fn sync_dom_focus(&self, node_id: Option<NodeId>) {
-        if !self.has_focus() {
+        if !self.shadow_focus_engaged.get() || !self.has_focus() {
             return;
         }
         if let Some(el) = node_id.and_then(|id| self.nodes.get(&id)) {

@@ -9,10 +9,10 @@ use super::RiemannianPdeStudio;
 use crate::accessibility::register_canvas_accessibility;
 use crate::app::SemanticPalette;
 use crate::framework::{Plot3DViewport, CAMERA_3D_HELPER_TEXT};
+use crate::math_commons::math_kernel::colormap::mapped_gradient;
 use eframe::egui;
 use egui_plot::Polygon;
 use oxidizemath::engine_linalg::nalgebra::Point3;
-use crate::math_commons::math_kernel::colormap::mapped_gradient;
 
 impl RiemannianPdeStudio {
     pub(super) fn draw_viewport(&mut self, parent_ui: &mut egui::Ui) {

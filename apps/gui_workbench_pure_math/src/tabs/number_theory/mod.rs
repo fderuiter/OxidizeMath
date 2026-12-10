@@ -9,12 +9,16 @@ pub mod elliptic_curve_hasse;
 pub mod elliptic_curve_playground;
 #[cfg(test)]
 mod elliptic_curve_tests;
+/// `factorization` (a module).
 pub mod factorization;
 pub mod fractran_machine;
+/// `partitions_widget` (a module).
 pub mod partitions_widget;
 pub mod prime_spiral;
+/// `ualbf_widget` (a module).
 pub mod ualbf_widget;
 
+/// `NumberTheoryTab` (a struct).
 pub struct NumberTheoryTab {
     framework: crate::framework::SimulationFramework,
 }

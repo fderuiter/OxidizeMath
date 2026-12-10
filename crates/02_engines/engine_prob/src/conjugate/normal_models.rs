@@ -2,9 +2,7 @@
 //! Normal-Normal (known variance) and Normal-Inverse-Gamma (unknown mean & variance)
 //! `#![no_std]` conjugate Bayesian models.
 
-use crate::conjugate::{
-    CredibleInterval, PosteriorPredictiveSummary, validate_credible_level,
-};
+use crate::conjugate::{CredibleInterval, PosteriorPredictiveSummary, validate_credible_level};
 use crate::continuous::{Normal, StudentT};
 use crate::error::ProbError;
 use crate::traits::Quantile;
@@ -259,11 +257,12 @@ impl NormalInverseGamma {
         }
         let n = data.len() as f64;
         let post = self.update(data)?;
-        Ok(ln_gamma(post.alpha0) - ln_gamma(self.alpha0)
-            + self.alpha0 * log(self.beta0)
-            - post.alpha0 * log(post.beta0)
-            + 0.5 * log(self.kappa0 / post.kappa0)
-            - 0.5 * n * log(2.0 * PI))
+        Ok(
+            ln_gamma(post.alpha0) - ln_gamma(self.alpha0) + self.alpha0 * log(self.beta0)
+                - post.alpha0 * log(post.beta0)
+                + 0.5 * log(self.kappa0 / post.kappa0)
+                - 0.5 * n * log(2.0 * PI),
+        )
     }
 
     /// Log Bayes factor $\ln \mathrm{BF}_{10}$ comparing `self` against `null` on `data`.

@@ -20,12 +20,15 @@ fn csv_safe_cell(raw: &str) -> String {
 
 /// Parses a cumulative loss triangle from CSV or JSON with strict `MAX_IMPORT_BYTES` and
 /// finite-value validation.
-pub fn parse_loss_triangle_payload(filename: &str, payload: &str) -> Result<LossTriangle, String> {
+pub fn parse_loss_triangle_payload(
+    filename: &str,
+    payload: &str,
+) -> Result<LossTriangle, crate::GuiError> {
     if payload.len() > MAX_IMPORT_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Import file exceeds 2 MiB limit ({} bytes)",
             payload.len()
-        ));
+        )));
     }
     let trimmed = crate::web_io::strip_utf8_bom(payload).trim();
     if trimmed.is_empty() {
@@ -37,7 +40,7 @@ pub fn parse_loss_triangle_payload(filename: &str, payload: &str) -> Result<Loss
     {
         let rows: Vec<Vec<f64>> = serde_json::from_str(trimmed)
             .map_err(|e| format!("Invalid JSON loss triangle: {e}"))?;
-        return LossTriangle::new(rows).map_err(|e| e.to_string());
+        return (LossTriangle::new(rows).map_err(|e| e.to_string())).map_err(crate::GuiError::from);
     }
     let parsed_rows = crate::csv_reader::BoundedDelimitedReader::new()
         .with_max_bytes(2 * 1024 * 1024)
@@ -53,10 +56,10 @@ pub fn parse_loss_triangle_payload(filename: &str, payload: &str) -> Result<Loss
                 format!("Non-numeric cell '{}' on line {}", tok, parsed.line_number)
             })?;
             if !val.is_finite() || val < 0.0 {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Invalid non-finite or negative value on line {}",
                     parsed.line_number
-                ));
+                )));
             }
             row.push(val);
         }
@@ -64,7 +67,7 @@ pub fn parse_loss_triangle_payload(filename: &str, payload: &str) -> Result<Loss
             rows.push(row);
         }
     }
-    LossTriangle::new(rows).map_err(|e| e.to_string())
+    (LossTriangle::new(rows).map_err(|e| e.to_string())).map_err(crate::GuiError::from)
 }
 
 fn push_csv_row(out: &mut String, dom: &str, metric: &str, val: String) {

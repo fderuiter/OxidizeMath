@@ -58,7 +58,7 @@ impl MathExplorerApp {
         for pane in panes {
             if let Some(ref json) = pane.state_json {
                 if let Err(cap_err) = crate::url_state::pipeline::enforce_url_graph_node_cap(json) {
-                    return Some(Err(cap_err));
+                    return Some(Err(String::from(cap_err)));
                 }
                 if json.len() > MAX_DECODED_URL_STATE_BYTES {
                     return None;
@@ -129,8 +129,8 @@ impl MathExplorerApp {
             if let Err(err) =
                 instance.import_url_preset_json(desc.tool.as_deref(), desc.state_json.as_deref())
             {
-                self.record_invalid_share_url(err.clone(), ctx);
-                return Err(err);
+                self.record_invalid_share_url(String::from(err.clone()), ctx);
+                return Err(String::from(err));
             }
             candidates.push((tab_idx, instance));
         }

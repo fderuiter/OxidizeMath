@@ -222,7 +222,7 @@ pub fn collect_export_datasets(tool: &SurvivalAnalysisTool) -> Vec<(String, Vec<
 }
 
 /// Renders a standalone vector SVG of the active Kaplan-Meier survival step curve(s).
-pub fn render_survival_svg(tool: &SurvivalAnalysisTool) -> Result<String, String> {
+pub fn render_survival_svg(tool: &SurvivalAnalysisTool) -> Result<String, crate::GuiError> {
     let step_datasets: Vec<(String, Vec<[f64; 2]>)> = if tool.arms.len() <= 1 {
         vec![("Survival Probability".to_string(), tool.build_step_points())]
     } else {
@@ -232,7 +232,7 @@ pub fn render_survival_svg(tool: &SurvivalAnalysisTool) -> Result<String, String
             .collect()
     };
     let opts = egui_plot::export::ExportOptions::default();
-    egui_plot::export::export_custom_svg(&step_datasets, &opts)
+    (egui_plot::export::export_custom_svg(&step_datasets, &opts)).map_err(crate::GuiError::from)
 }
 
 // [cite:clinical_trials_statistics]

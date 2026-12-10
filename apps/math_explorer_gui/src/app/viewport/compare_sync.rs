@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-pub use gui_framework::app::viewport::compare_sync::*;
 use crate::app::MathExplorerApp;
 use eframe::egui;
+pub use gui_framework::app::viewport::compare_sync::*;
 
 /// Publishes multi-pane plot and playback comparison sync state into `egui::Context` for the frame.
 pub(crate) fn publish_multi_pane_sync_context(app: &MathExplorerApp, ctx: &egui::Context) {
@@ -31,19 +31,6 @@ pub(crate) fn publish_multi_pane_sync_context(app: &MathExplorerApp, ctx: &egui:
                 state.active_broadcast = None;
             }
         }
-    });
-}
-
-/// Clears multi-pane comparison sync flags on `egui::Context` when rendering single-pane mode.
-pub(super) fn clear_single_pane_sync_context(ctx: &egui::Context) {
-    egui_plot::set_ambient_plot_link_config(ctx, egui_plot::AmbientPlotLinkConfig::default());
-    ctx.data_mut(|d| {
-        let state: &mut PlaybackSyncFrameState =
-            d.get_temp_mut_or_default(egui::Id::new(SYNC_PLAYBACK_STATE_KEY));
-        state.frame_seq = state.frame_seq.wrapping_add(1);
-        state.enabled = false;
-        state.pending_key = None;
-        state.active_broadcast = None;
     });
 }
 

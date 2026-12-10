@@ -360,30 +360,15 @@ impl FormalVerificationTool {
     }
 }
 
-impl InteractiveTool for FormalVerificationTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable { self }
-
-    fn name(&self) -> &'static str { "Formal Verification" }
-
-    fn domain(&self) -> &'static str { "cs" }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
-        let outcome = self.evaluate();
-        egui::TopBottomPanel::top("cs_fv_controls").show_inside(parent_ui, |ui| {
-            self.draw_top_strip(ui, &outcome.meta_badge);
-        });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            canvas::render_two_column_canvas(ui, &palette, &outcome);
-        });
+impl crate::framework::ToolCapabilitiesMut for FormalVerificationTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
     }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
 }
-impl crate::framework::ToolCapabilitiesMut for FormalVerificationTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } }
 impl crate::framework::ToolPersistence for FormalVerificationTool {
-    fn has_finite_parameters(&self) -> bool { (16..=4096).contains(&self.max_conflicts) && (-100..=100).contains(&self.smt_bound) }
+    fn has_finite_parameters(&self) -> bool {
+        (16..=4096).contains(&self.max_conflicts) && (-100..=100).contains(&self.smt_bound)
+    }
 
     fn state_revision(&self) -> u64 {
         crate::framework::hash_state_revision(&(
@@ -410,7 +395,7 @@ impl crate::framework::ToolPersistence for FormalVerificationTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: FormalVerificationState =
             serde_json::from_str(state).map_err(|e| format!("Invalid FV state: {e}"))?;
         if !(16..=4096).contains(&parsed.max_conflicts) || !(-100..=100).contains(&parsed.smt_bound)
@@ -492,3 +477,6 @@ inventory::submit! {
 }
 
 // [cite:cs]
+
+#[path = "formal_verification_impls.rs"]
+mod formal_verification_impls;

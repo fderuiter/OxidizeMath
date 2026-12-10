@@ -254,3 +254,20 @@ impl AudioEngineController {
         }
     }
 }
+
+#[cfg(all(test, target_arch = "wasm32"))]
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_controller_starts_muted_and_silences_without_gesture() {
+        let mut ctrl = AudioEngineController::new();
+        assert!(!ctrl.has_audio_context());
+        ctrl.update_frame(Some(SonificationFrame::silent()));
+        assert_eq!(
+            ctrl.current_gain_after_elapsed(std::time::Duration::ZERO),
+            0.0
+        );
+    }
+}

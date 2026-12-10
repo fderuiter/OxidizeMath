@@ -24,15 +24,19 @@ pub type ToolPlotSnapshotMap = BTreeMap<String, egui_plot::PlotOverlaySnapshot>;
 /// Deterministically ordered map from tool identifier/name to [`ToolPlotSnapshotMap`].
 pub type SavedPlotStatesMap = BTreeMap<String, ToolPlotSnapshotMap>;
 
-fn cap_tool_plot_map(plot_map: &mut ToolPlotSnapshotMap) -> Result<(), String> {
+fn cap_tool_plot_map(plot_map: &mut ToolPlotSnapshotMap) -> Result<(), crate::GuiError> {
     if plot_map.len() > MAX_PLOTS_PER_TOOL {
-        return Err("plot_states per-tool plot count limit exceeded".to_owned());
+        return Err(crate::GuiError::from(
+            "plot_states per-tool plot count limit exceeded".to_owned(),
+        ));
     }
     let mut non_default_keys = Vec::with_capacity(plot_map.len());
     let mut total_points = 0_usize;
     for (plot_key, snap) in plot_map.iter_mut() {
         if plot_key.len() > MAX_TOOL_KEY_BYTES {
-            return Err("plot_states plot_key length limit exceeded".to_owned());
+            return Err(crate::GuiError::from(
+                "plot_states plot_key length limit exceeded".to_owned(),
+            ));
         }
         snap.sanitize_and_validate()?;
         let pts: usize = snap.imported_datasets.iter().map(|d| d.points.len()).sum();
@@ -128,7 +132,7 @@ pub(super) fn deserialize_plot_states<'de, D: Deserializer<'de>>(
     deserializer.deserialize_map(PlotStatesVisitor)
 }
 
-/// Merges migrated legacy [`crate::app::WorkspaceEnvelope::callout_manager`] callouts into a serialized
+/// Merges migrated legacy `WorkspaceEnvelope::callout_manager` callouts into a serialized
 /// [`SimulationFramework`] tab state JSON string under `plot_states`.
 pub fn merge_migrated_callouts_into_tab_json(
     existing_tab_json: Option<&str>,

@@ -2,9 +2,9 @@
 
 // [cite:battery_degradation]
 
-use crate::framework::InteractiveToolExt;
 use super::duty::{DutyPhaseKind, DutySegmentSpec};
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::battery_degradation::cell_card::ChemistryChoice;
 use crate::url_state::URL_JSON_BOUNDS;
 
@@ -103,7 +103,8 @@ fn test_lifetime_estimator_deferred_png_and_svg_export() {
         fw.show(ctx, "lifetime_export_png");
     });
     let png = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .expect("PNG exported");
@@ -116,7 +117,8 @@ fn test_lifetime_estimator_deferred_png_and_svg_export() {
         fw.show(ctx, "lifetime_export_svg");
     });
     let svg = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .expect("SVG exported");

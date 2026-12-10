@@ -1,13 +1,13 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+#[cfg(feature = "pure_math")]
 #[path = "tests_sim_bus/isolation_and_bounds.rs"]
 mod isolation_and_bounds;
 
 #[cfg(feature = "pure_math")]
-use crate::framework::InteractiveToolExt;
 use super::*;
 #[cfg(feature = "pure_math")]
-use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 #[cfg(feature = "pure_math")]
 use eframe::egui::{self, Pos2};
 #[cfg(feature = "pure_math")]

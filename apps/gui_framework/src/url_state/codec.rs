@@ -60,14 +60,16 @@ pub(super) fn percent_encode_component(raw: &str) -> String {
     out
 }
 
-fn percent_decode_component(raw: &str) -> Result<String, String> {
+fn percent_decode_component(raw: &str) -> Result<String, crate::GuiError> {
     let bytes = raw.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' {
             if i + 2 >= bytes.len() {
-                return Err("Incomplete percent-encoding sequence in URL parameter".to_string());
+                return Err(crate::GuiError::from(
+                    "Incomplete percent-encoding sequence in URL parameter".to_string(),
+                ));
             }
             let hi = (bytes[i + 1] as char)
                 .to_digit(16)
@@ -82,7 +84,8 @@ fn percent_decode_component(raw: &str) -> Result<String, String> {
             i += 1;
         }
     }
-    String::from_utf8(out).map_err(|_| "URL parameter is not valid UTF-8".to_string())
+    (String::from_utf8(out).map_err(|_| "URL parameter is not valid UTF-8".to_string()))
+        .map_err(crate::GuiError::from)
 }
 
 pub use super::json_validator::validate_url_preset_json;
@@ -93,7 +96,7 @@ pub fn encode_share_fragment(
     tab_slug: &str,
     tool_id: Option<&str>,
     preset_json: Option<&str>,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     encode_share_fragment_with_hud(tab_slug, tool_id, None, None, None, preset_json)
 }
 
@@ -104,7 +107,7 @@ pub fn encode_share_fragment_with_challenge(
     tool_id: Option<&str>,
     challenge_id: Option<&str>,
     preset_json: Option<&str>,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     encode_share_fragment_with_hud(tab_slug, tool_id, None, challenge_id, None, preset_json)
 }
 
@@ -116,12 +119,16 @@ pub fn encode_share_fragment_with_hud(
     challenge_id: Option<&str>,
     step_idx: Option<usize>,
     preset_json: Option<&str>,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     if tab_slug.trim().is_empty() {
-        return Err("Cannot encode share URL with an empty tab slug".to_string());
+        return Err(crate::GuiError::from(
+            "Cannot encode share URL with an empty tab slug".to_string(),
+        ));
     }
     if preset_id.is_some() && challenge_id.is_some() {
-        return Err("Cannot encode both 'preset' and 'challenge' in one share URL".to_string());
+        return Err(crate::GuiError::from(
+            "Cannot encode both 'preset' and 'challenge' in one share URL".to_string(),
+        ));
     }
     let mut fragment = format!("#tab={}", percent_encode_component(tab_slug));
     if let Some(tool) = tool_id.filter(|t| !t.trim().is_empty()) {
@@ -148,10 +155,10 @@ pub fn encode_share_fragment_with_hud(
         fragment.push_str(&encoded_state);
     }
     if fragment.len() > MAX_URL_FRAGMENT_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Encoded URL fragment ({} bytes) exceeds maximum allowed limit ({MAX_URL_FRAGMENT_BYTES} bytes)",
             fragment.len()
-        ));
+        )));
     }
     Ok(fragment)
 }
@@ -172,12 +179,12 @@ fn has_any_share_param_key(raw: &str) -> bool {
 pub fn parse_workspace_or_share_location(
     hash: &str,
     search: &str,
-) -> Result<Option<ParsedShareLocation>, String> {
+) -> Result<Option<ParsedShareLocation>, crate::GuiError> {
     if hash.len() > MAX_URL_FRAGMENT_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "URL fragment length ({} bytes) exceeds maximum allowed limit ({MAX_URL_FRAGMENT_BYTES} bytes)",
             hash.len()
-        ));
+        )));
     }
     let raw_hash = hash.strip_prefix('#').unwrap_or(hash).trim();
     if !raw_hash.is_empty() && raw_hash != "the_canvas_id" && has_any_share_param_key(raw_hash) {
@@ -185,10 +192,10 @@ pub fn parse_workspace_or_share_location(
     }
 
     if search.len() > MAX_URL_FRAGMENT_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "URL query string length ({} bytes) exceeds maximum allowed limit ({MAX_URL_FRAGMENT_BYTES} bytes)",
             search.len()
-        ));
+        )));
     }
     let raw_search = search.strip_prefix('?').unwrap_or(search).trim();
     if raw_search.is_empty() {
@@ -199,7 +206,10 @@ pub fn parse_workspace_or_share_location(
 
 /// Parses `location.hash` first, falling back to `location.search` (ignoring unrelated query
 /// parameters like `stall_timeout_ms`) when no hash share parameters are present.
-pub fn parse_share_location(hash: &str, search: &str) -> Result<Option<ShareUrlParams>, String> {
+pub fn parse_share_location(
+    hash: &str,
+    search: &str,
+) -> Result<Option<ShareUrlParams>, crate::GuiError> {
     match parse_workspace_or_share_location(hash, search)? {
         None => Ok(None),
         Some(ParsedShareLocation::SinglePane(params)) => Ok(Some(params)),
@@ -208,9 +218,9 @@ pub fn parse_share_location(hash: &str, search: &str) -> Result<Option<ShareUrlP
         {
             Ok(ws.panes.into_iter().next())
         }
-        Some(ParsedShareLocation::Workspace(_)) => {
-            Err("Multi-pane '#ws=...' workspace URL requires workspace hydration".to_string())
-        }
+        Some(ParsedShareLocation::Workspace(_)) => Err(crate::GuiError::from(
+            "Multi-pane '#ws=...' workspace URL requires workspace hydration".to_string(),
+        )),
     }
 }
 
@@ -240,14 +250,16 @@ impl RawParamAccum {
 fn parse_location_pairs(
     raw: &str,
     strict_keys: bool,
-) -> Result<Option<ParsedShareLocation>, String> {
+) -> Result<Option<ParsedShareLocation>, crate::GuiError> {
     let mut ws_b64: Option<String> = None;
     let mut acc = RawParamAccum::default();
 
     for pair in raw.split('&').filter(|s| !s.is_empty()) {
         let Some((k_raw, v_raw)) = pair.split_once('=') else {
             if strict_keys {
-                return Err(format!("Malformed URL fragment parameter '{pair}'"));
+                return Err(crate::GuiError::from(format!(
+                    "Malformed URL fragment parameter '{pair}'"
+                )));
             }
             continue;
         };
@@ -261,7 +273,9 @@ fn parse_location_pairs(
             "step" => set_unique_param(&mut acc.step_raw, v_raw, "step")?,
             "pipe" => set_unique_param(&mut acc.pipe_b64, v_raw, "pipe")?,
             _ if strict_keys => {
-                return Err(format!("Unknown URL fragment parameter '{k_raw}'"));
+                return Err(crate::GuiError::from(format!(
+                    "Unknown URL fragment parameter '{k_raw}'"
+                )));
             }
             _ => {}
         }
@@ -269,7 +283,9 @@ fn parse_location_pairs(
 
     if let Some(ws_raw) = ws_b64 {
         if !acc.is_empty() {
-            return Err("Shared URL cannot combine 'ws' with single-pane parameters".to_string());
+            return Err(crate::GuiError::from(
+                "Shared URL cannot combine 'ws' with single-pane parameters".to_string(),
+            ));
         }
         let ws_params = decode_workspace_share_param(&ws_raw)?;
         return Ok(Some(ParsedShareLocation::Workspace(ws_params)));
@@ -280,31 +296,39 @@ fn parse_location_pairs(
     Ok(build_validated_share_params(acc)?.map(ParsedShareLocation::SinglePane))
 }
 
-fn set_unique_param(slot: &mut Option<String>, raw_val: &str, name: &str) -> Result<(), String> {
+fn set_unique_param(
+    slot: &mut Option<String>,
+    raw_val: &str,
+    name: &str,
+) -> Result<(), crate::GuiError> {
     if slot.is_some() {
-        return Err(format!("Duplicate '{name}' parameter in shared URL"));
+        return Err(crate::GuiError::from(format!(
+            "Duplicate '{name}' parameter in shared URL"
+        )));
     }
     *slot = Some(percent_decode_component(raw_val)?);
     Ok(())
 }
 
-pub(super) fn validate_url_identifier(raw: &str, label: &str) -> Result<String, String> {
+pub(super) fn validate_url_identifier(raw: &str, label: &str) -> Result<String, crate::GuiError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Err(format!("Shared URL contains an empty '{label}' parameter"));
+        return Err(crate::GuiError::from(format!(
+            "Shared URL contains an empty '{label}' parameter"
+        )));
     }
     if trimmed.len() > MAX_URL_ID_PARAM_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Shared URL '{label}' identifier exceeds {MAX_URL_ID_PARAM_BYTES} bytes"
-        ));
+        )));
     }
     if !trimmed
         .bytes()
         .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
     {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Shared URL '{label}' identifier contains invalid characters"
-        ));
+        )));
     }
     Ok(trimmed.to_string())
 }
@@ -312,24 +336,28 @@ pub(super) fn validate_url_identifier(raw: &str, label: &str) -> Result<String, 
 fn parse_optional_step(
     step_raw: Option<String>,
     has_preset: bool,
-) -> Result<Option<usize>, String> {
+) -> Result<Option<usize>, crate::GuiError> {
     let Some(raw) = step_raw else {
         return Ok(None);
     };
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Err("Shared URL contains an empty 'step' parameter".to_string());
+        return Err(crate::GuiError::from(
+            "Shared URL contains an empty 'step' parameter".to_string(),
+        ));
     }
     if !has_preset {
-        return Err("Shared URL 'step' parameter requires a 'preset' story identifier".to_string());
+        return Err(crate::GuiError::from(
+            "Shared URL 'step' parameter requires a 'preset' story identifier".to_string(),
+        ));
     }
     let idx = trimmed
         .parse::<usize>()
         .map_err(|_| format!("Invalid non-negative integer '{trimmed}' for URL 'step'"))?;
     if idx > MAX_URL_STORY_STEPS {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Shared URL 'step' index ({idx}) exceeds maximum ({MAX_URL_STORY_STEPS})"
-        ));
+        )));
     }
     Ok(Some(idx))
 }
@@ -358,7 +386,7 @@ pub(super) fn clamp_decoded_url_grid_state(
     tab: &str,
     tool: Option<&str>,
     json_str: &str,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     let cleaned = egui_plot::export::strip_utf8_bom(json_str);
     let is_fluid = matches_tab_slug(tab, "fluid_dynamics", "Fluid Dynamics")
         || tool.is_some_and(|t| matches_tab_slug(t, "PotentialFlowTool", "Potential Flow"));
@@ -391,7 +419,8 @@ pub(super) fn clamp_decoded_url_grid_state(
         }
     }
     if clamped {
-        serde_json::to_string(&root).map_err(|e| format!("Invalid URL state JSON: {e}"))
+        (serde_json::to_string(&root).map_err(|e| format!("Invalid URL state JSON: {e}")))
+            .map_err(crate::GuiError::from)
     } else {
         Ok(json_str.to_string())
     }
@@ -401,12 +430,14 @@ pub(super) fn decode_optional_state_json(
     tab: &str,
     tool: Option<&str>,
     state_b64: Option<String>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, crate::GuiError> {
     let Some(raw_b64) = state_b64 else {
         return Ok(None);
     };
     if raw_b64.trim().is_empty() {
-        return Err("Shared URL contains an empty 'state' parameter".to_string());
+        return Err(crate::GuiError::from(
+            "Shared URL contains an empty 'state' parameter".to_string(),
+        ));
     }
     let decoded_bytes = base64url::decode(raw_b64.trim(), MAX_DECODED_URL_STATE_BYTES)?;
     let json_str = String::from_utf8(decoded_bytes)
@@ -415,7 +446,9 @@ pub(super) fn decode_optional_state_json(
     Ok(Some(clamp_decoded_url_grid_state(tab, tool, &json_str)?))
 }
 
-fn build_validated_share_params(acc: RawParamAccum) -> Result<Option<ShareUrlParams>, String> {
+fn build_validated_share_params(
+    acc: RawParamAccum,
+) -> Result<Option<ShareUrlParams>, crate::GuiError> {
     let tab_val = acc
         .tab
         .map(|t| t.trim().to_string())
@@ -423,7 +456,9 @@ fn build_validated_share_params(acc: RawParamAccum) -> Result<Option<ShareUrlPar
         .ok_or_else(|| "Shared URL is missing a valid 'tab' parameter".to_string())?;
     let tool_val = match acc.tool {
         Some(t) if t.trim().is_empty() => {
-            return Err("Shared URL contains an empty 'tool' parameter".to_string());
+            return Err(crate::GuiError::from(
+                "Shared URL contains an empty 'tool' parameter".to_string(),
+            ));
         }
         Some(t) => Some(t.trim().to_string()),
         None => None,
@@ -437,7 +472,9 @@ fn build_validated_share_params(acc: RawParamAccum) -> Result<Option<ShareUrlPar
         .map(|c| validate_url_identifier(&c, "challenge"))
         .transpose()?;
     if preset_val.is_some() && challenge_val.is_some() {
-        return Err("Shared URL cannot specify both 'preset' and 'challenge'".to_string());
+        return Err(crate::GuiError::from(
+            "Shared URL cannot specify both 'preset' and 'challenge'".to_string(),
+        ));
     }
     let step_val = parse_optional_step(acc.step_raw, preset_val.is_some())?;
     let state_json = decode_optional_state_json(&tab_val, tool_val.as_deref(), acc.state_b64)?;
@@ -453,36 +490,6 @@ fn build_validated_share_params(acc: RawParamAccum) -> Result<Option<ShareUrlPar
     }))
 }
 
-fn normalize_slug_tokens(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut prev_sep = true;
-    for ch in raw.chars() {
-        if ch.is_ascii_alphanumeric() {
-            out.push(ch.to_ascii_lowercase());
-            prev_sep = false;
-        } else if !prev_sep {
-            out.push('_');
-            prev_sep = true;
-        }
-    }
-    if out.ends_with('_') {
-        out.pop();
-    }
-    out
-}
-
-/// Returns true if `requested` matches a tab's canonical `url_slug`, display `tab_name`, or `legacy_aliases`.
-#[must_use]
-pub fn matches_tab_slug(requested: &str, canonical_slug: &str, tab_name: &str) -> bool {
-    let req = normalize_slug_tokens(requested);
-    if req.is_empty() {
-        return false;
-    }
-    req == normalize_slug_tokens(canonical_slug)
-        || req == normalize_slug_tokens(tab_name)
-        || crate::tab_metadata::tab_descriptor_by_slug(canonical_slug).is_some_and(|desc| {
-            desc.legacy_aliases
-                .iter()
-                .any(|alias| normalize_slug_tokens(alias) == req)
-        })
-}
+#[path = "slug_match.rs"]
+mod slug_match;
+pub use slug_match::matches_tab_slug;

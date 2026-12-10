@@ -122,7 +122,12 @@ fn test_conjugate_bayesian_models() {
     let bb_post = bb_prior.update(8, 10).unwrap();
     let ci = bb_post.credible_interval(0.95).unwrap();
     assert!(ci.lower < bb_post.posterior_mean() && bb_post.posterior_mean() < ci.upper);
-    assert!(bb_prior.log_bayes_factor_vs_point(0.5, 8, 10).unwrap().is_finite());
+    assert!(
+        bb_prior
+            .log_bayes_factor_vs_point(0.5, 8, 10)
+            .unwrap()
+            .is_finite()
+    );
 
     let gp_prior = GammaPoisson::new(2.0, 1.0).unwrap();
     let gp_post = gp_prior.update(15, 3.0).unwrap();
@@ -146,6 +151,58 @@ fn test_conjugate_bayesian_models() {
     assert!(dm_prior.log_marginal_likelihood(&[10, 5, 5]).is_finite());
 }
 
+fn run_verified_mcmc_samplers(
+    target: &StandardGaussianTarget,
+    mh_out: &mut [f64],
+    mh_scratch: &mut [f64],
+    hmc_out: &mut [f64],
+    hmc_scratch: &mut [f64],
+    nuts_out: &mut [f64],
+    nuts_scratch: &mut [f64],
+) {
+    let mut rng = OxidizeRng::new(77);
+    let n = Normal::new(1.0, 2.0).unwrap();
+    let _ = n.log_pdf(1.5) + n.cdf(1.5) + n.sample_with_rng(&mut rng);
+
+    let mh = RandomWalkMh::new(MhConfig {
+        step_size: 0.6,
+        burn_in: 100,
+        thin: 1,
+        seed: 101,
+    })
+    .unwrap();
+    let mh_rep = mh
+        .sample_into(
+            |q| -0.5 * ((q[0] - 1.5).powi(2) + 4.0 * (q[1] + 0.5).powi(2)),
+            &[0.0, 0.0],
+            200,
+            mh_out,
+            mh_scratch,
+        )
+        .unwrap();
+    assert_eq!(mh_rep.samples_recorded, 200);
+
+    let hmc_cfg = HmcConfig {
+        step_size: 0.2,
+        leapfrog_steps: 6,
+        burn_in: 50,
+        seed: 202,
+    };
+    let hmc_rep = hmc_sample_into(target, hmc_cfg, &[0.0, 0.0], 200, hmc_out, hmc_scratch).unwrap();
+    assert!(hmc_rep.acceptance_rate > 0.5);
+
+    let nuts_cfg = NutsConfig {
+        step_size: 0.2,
+        max_tree_depth: 4,
+        max_delta_energy: 1000.0,
+        burn_in: 30,
+        seed: 303,
+    };
+    let nuts_rep =
+        nuts_sample_into(target, nuts_cfg, &[0.0, 0.0], 100, nuts_out, nuts_scratch).unwrap();
+    assert_eq!(nuts_rep.samples_recorded, 100);
+}
+
 #[test]
 fn test_zero_allocation_mcmc_and_diagnostics() {
     let target = StandardGaussianTarget {
@@ -160,35 +217,15 @@ fn test_zero_allocation_mcmc_and_diagnostics() {
     let mut nuts_scratch = [0.0_f64; 20];
 
     VerifiedEngine::run_verified(|| {
-        let mut rng = OxidizeRng::new(77);
-        let n = Normal::new(1.0, 2.0).unwrap();
-        let _ = n.log_pdf(1.5) + n.cdf(1.5) + n.sample_with_rng(&mut rng);
-
-        let mh = RandomWalkMh::new(MhConfig {
-            step_size: 0.6,
-            burn_in: 100,
-            thin: 1,
-            seed: 101,
-        })
-        .unwrap();
-        let mh_rep = mh
-            .sample_into(
-                |q| -0.5 * ((q[0] - 1.5).powi(2) + 4.0 * (q[1] + 0.5).powi(2)),
-                &[0.0, 0.0],
-                200,
-                &mut mh_out,
-                &mut mh_scratch,
-            )
-            .unwrap();
-        assert_eq!(mh_rep.samples_recorded, 200);
-
-        let hmc_cfg = HmcConfig { step_size: 0.2, leapfrog_steps: 6, burn_in: 50, seed: 202 };
-        let hmc_rep = hmc_sample_into(&target, hmc_cfg, &[0.0, 0.0], 200, &mut hmc_out, &mut hmc_scratch).unwrap();
-        assert!(hmc_rep.acceptance_rate > 0.5);
-
-        let nuts_cfg = NutsConfig { step_size: 0.2, max_tree_depth: 4, max_delta_energy: 1000.0, burn_in: 30, seed: 303 };
-        let nuts_rep = nuts_sample_into(&target, nuts_cfg, &[0.0, 0.0], 100, &mut nuts_out, &mut nuts_scratch).unwrap();
-        assert_eq!(nuts_rep.samples_recorded, 100);
+        run_verified_mcmc_samplers(
+            &target,
+            &mut mh_out,
+            &mut mh_scratch,
+            &mut hmc_out,
+            &mut hmc_scratch,
+            &mut nuts_out,
+            &mut nuts_scratch,
+        );
     });
 
     let mut c0 = [0.0_f64; 100];
@@ -216,8 +253,20 @@ fn test_zero_allocation_advi_and_ot() {
     let mut w_b = [4.0_f64, 2.0, 3.0];
 
     VerifiedEngine::run_verified(|| {
-        let advi_cfg = AdviConfig { learning_rate: 0.05, iterations: 300, mc_samples: 4, seed: 404 };
-        let advi_rep = mean_field_advi_into(&target, advi_cfg, &mut advi_mu, &mut advi_log_std, &mut advi_scratch).unwrap();
+        let advi_cfg = AdviConfig {
+            learning_rate: 0.05,
+            iterations: 300,
+            mc_samples: 4,
+            seed: 404,
+        };
+        let advi_rep = mean_field_advi_into(
+            &target,
+            advi_cfg,
+            &mut advi_mu,
+            &mut advi_log_std,
+            &mut advi_scratch,
+        )
+        .unwrap();
         assert!(advi_rep.final_elbo.is_finite());
 
         let ot_res = sinkhorn_ot_into(
@@ -231,7 +280,8 @@ fn test_zero_allocation_advi_and_ot() {
         .unwrap();
         assert!(ot_res.converged && ot_res.transport_cost < 0.05);
 
-        let w1 = wasserstein_1d_into(&[1.0, 2.0, 3.0], &[2.0, 3.0, 4.0], &mut w_a, &mut w_b).unwrap();
+        let w1 =
+            wasserstein_1d_into(&[1.0, 2.0, 3.0], &[2.0, 3.0, 4.0], &mut w_a, &mut w_b).unwrap();
         assert!((w1 - 1.0).abs() < 1e-12);
     });
 

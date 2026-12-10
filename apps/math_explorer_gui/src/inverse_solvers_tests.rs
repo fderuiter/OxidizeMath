@@ -3,9 +3,9 @@
 #![cfg(all(feature = "applied", feature = "physics"))]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::async_sim::unified::UnifiedSimRunner;
 use crate::async_sim::{SimCommand, SimulationRunner};
+use crate::framework::InteractiveToolExt;
 use crate::tabs::clinical_trials::pharmacokinetics::challenge::{
     PkRegimenState, PkWorkspace, CHALLENGE_PK_THERAPEUTIC_WINDOW,
 };
@@ -356,13 +356,14 @@ fn test_ground_truth_ising_cartographer_and_workspace_zero_alloc() {
         spin: 1,
     }];
 
-    let (passed_pair, _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        let ic = ising_cart.evaluate_cell(1.25, -0.1);
-        let inuc = ising_ws.evaluate_ising_nucleation(&seed);
-        let fnuc = ising_ws.evaluate_fermi_nucleation(&seed);
-        assert!(ic.primary.is_finite());
-        (inuc.passed, fnuc.passed)
-    });
+    let (passed_pair, _) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let ic = ising_cart.evaluate_cell(1.25, -0.1);
+            let inuc = ising_ws.evaluate_ising_nucleation(&seed);
+            let fnuc = ising_ws.evaluate_fermi_nucleation(&seed);
+            assert!(ic.primary.is_finite());
+            (inuc.passed, fnuc.passed)
+        });
     assert_eq!(passed_pair, (true, true));
 }
 

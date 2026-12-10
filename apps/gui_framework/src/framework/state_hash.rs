@@ -1,4 +1,4 @@
-//! Zero-allocation deterministic `serde::Serialize` hasher for [`super::InteractiveTool::state_revision`].
+//! Zero-allocation deterministic `serde::Serialize` hasher for `ToolPersistence::state_revision`.
 
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 

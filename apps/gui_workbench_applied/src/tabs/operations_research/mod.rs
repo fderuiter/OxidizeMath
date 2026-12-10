@@ -5,9 +5,13 @@ use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 use oxidizemath::or::OrScratch;
 
+/// `engine_inv_net` (a module).
 pub mod engine_inv_net;
+/// `engine_route_sched` (a module).
 pub mod engine_route_sched;
+/// `presets` (a module).
 pub mod presets;
+/// `state` (a module).
 pub mod state;
 mod ui;
 mod ui_controls;
@@ -16,6 +20,7 @@ use engine_inv_net::{compute_inventory, compute_network, InventoryCache, Network
 use engine_route_sched::{compute_routing, compute_scheduling, RoutingCache, SchedulingCache};
 use state::{OrState, OrView};
 
+/// `OperationsResearchTab` (a struct).
 pub struct OperationsResearchTab {
     framework: crate::framework::SimulationFramework,
 }
@@ -75,6 +80,7 @@ inventory::submit! {
     }
 }
 
+/// `OrWorkbenchTool` (a struct).
 pub struct OrWorkbenchTool {
     pub(crate) state: OrState,
     pub(crate) scratch: OrScratch,
@@ -144,7 +150,11 @@ impl InteractiveTool for OrWorkbenchTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -152,8 +162,12 @@ impl InteractiveTool for OrWorkbenchTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for OrWorkbenchTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for OrWorkbenchTool {
@@ -173,7 +187,7 @@ impl crate::framework::ToolPersistence for OrWorkbenchTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state_json: &str) -> Result<(), crate::GuiError> {
         let parsed: OrState = serde_json::from_str(state_json)
             .map_err(|e| format!("Invalid OrWorkbenchTool state: {e}"))?;
         parsed.validate()?;

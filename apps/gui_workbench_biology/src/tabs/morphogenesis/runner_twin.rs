@@ -11,13 +11,13 @@ use super::sculpt::enforce_system_mask;
 use super::MorphogenesisTool;
 use crate::framework::decode_rle_mask;
 use crate::framework::recovery::FiniteStateGuard;
+use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::biology::diffusion::{FiniteDifference2D, MaskedFiniteDifference2D};
 use oxidizemath::biology::morphogenesis::{DiffusionCoeff, FusedEulerSolver, TuringSystem};
 use oxidizemath::math_kernel::types::{Dimension, StepSize};
 #[cfg(feature = "physics")]
 use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::LatticeBoltzmannD2Q9;
 use oxidizemath::pure_math::analysis::pde::advection_2d::advection_diffusion_cfl_limit;
-use crate::oxidize_core::rng::OxidizeRng;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -169,7 +169,7 @@ impl MorphogenesisKineticsRunner {
     }
 
     /// Creates a deterministically seeded multi-kinetics runner at `step_count = 0`.
-    #[cfg(test)]
+    #[doc(hidden)]
     pub fn new_with_kinetics(
         params: &Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
         kinetics_state: &Arc<std::sync::RwLock<MorphogenesisKineticsState>>,
@@ -180,11 +180,19 @@ impl MorphogenesisKineticsRunner {
         let adv = Arc::new(std::sync::RwLock::new(
             MorphogenesisAdvectionState::default(),
         ));
-        Self::new_with_advection(params, kinetics_state, &adv, mask_rle, width, height)
+        let auto_dt = Arc::new(AtomicBool::new(true));
+        Self::new_with_advection_and_cfl(
+            params,
+            kinetics_state,
+            &adv,
+            &auto_dt,
+            mask_rle,
+            (width, height),
+        )
     }
 
     /// Creates a deterministically seeded Schnakenberg runner at `step_count = 0`.
-    #[cfg(test)]
+    #[doc(hidden)]
     pub fn new_seeded(
         params: &Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
         width: usize,

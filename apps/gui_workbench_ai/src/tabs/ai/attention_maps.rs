@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::framework::{InputMode, InteractiveTool};
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
 use oxidizemath::ai::transformer::{Decoder, Encoder, Transformer};
+use oxidizemath::engine_linalg::nalgebra::DMatrix;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 pub use crate::app::ThemeMode as ThemeContrastMode;
@@ -12,6 +12,7 @@ mod heatmap;
 pub use heatmap::cell_at_pos;
 pub use heatmap::{compute_attention_cell_color, HeatmapTexture};
 
+/// `AttentionMapsTool` (a struct).
 pub struct AttentionMapsTool {
     q_matrix: DMatrix<f64>,
     k_matrix: DMatrix<f64>,
@@ -43,25 +44,30 @@ impl Default for AttentionMapsTool {
 
 impl AttentionMapsTool {
     #[cfg(test)]
+    /// Returns the attention weights heatmap texture.
     pub fn weights_texture(&self) -> &HeatmapTexture {
         &self.weights_texture
     }
 
     #[cfg(test)]
+    /// Returns the attention output heatmap texture.
     pub fn output_texture(&self) -> &HeatmapTexture {
         &self.output_texture
     }
 
     #[cfg(test)]
+    /// Returns the computed attention weight matrix.
     pub fn attention_weights(&self) -> &DMatrix<f64> {
         &self.attention_weights
     }
 
     #[cfg(test)]
+    /// Returns the computed attention output matrix.
     pub fn output_matrix(&self) -> &DMatrix<f64> {
         &self.output_matrix
     }
 
+    /// `recalculate` (a method).
     pub fn recalculate(&mut self) {
         let (output, weights) =
             oxidizemath::ai::transformer::attention::scaled_dot_product_attention(
@@ -177,7 +183,11 @@ impl InteractiveTool for AttentionMapsTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -185,8 +195,12 @@ impl InteractiveTool for AttentionMapsTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for AttentionMapsTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for AttentionMapsTool {
@@ -196,8 +210,8 @@ impl crate::framework::ToolPersistence for AttentionMapsTool {
     fn save_state(&self) -> Option<String> {
         self.save_preset_state()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.try_load_preset_state(state)).map_err(crate::GuiError::from)
     }
 }
 

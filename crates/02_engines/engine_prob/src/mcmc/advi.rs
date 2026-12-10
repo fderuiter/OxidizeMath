@@ -112,7 +112,7 @@ pub fn mean_field_advi_into<M: LogDensityGrad>(
             mu_out[i] += config.learning_rate * g_m / (sqrt(acc_mu[i]) + 1e-6);
             log_std_out[i] = (log_std_out[i]
                 + config.learning_rate * g_w / (sqrt(acc_omega[i]) + 1e-6))
-            .clamp(-10.0, 10.0);
+                .clamp(-10.0, 10.0);
             entropy += entropy_const + log_std_out[i];
         }
         last_elbo = lp_sum * inv_mc + entropy;

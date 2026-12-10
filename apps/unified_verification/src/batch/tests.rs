@@ -281,7 +281,11 @@ fn test_run_batch_staged_for_paths_catches_guide_gate_violations() {
         "[package]\nname = \"xtask\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lints]\nworkspace = true\n",
     )
     .unwrap();
-    fs::write(tmp.join("apps/xtask/README.md"), "# xtask\n\nValid helper crate.\n").unwrap();
+    fs::write(
+        tmp.join("apps/xtask/README.md"),
+        "# xtask\n\nValid helper crate.\n",
+    )
+    .unwrap();
     fs::write(
         tmp.join("apps/xtask/src/main.rs"),
         "#![doc = include_str!(\"../README.md\")]\n#![cfg_attr(any(), verified(opt_out = \"tests\"))]\nfn main() {}\n",
@@ -292,7 +296,11 @@ fn test_run_batch_staged_for_paths_catches_guide_gate_violations() {
         "#![cfg_attr(any(), verified(opt_out = \"tests\"))]\npub fn compile() { let _ = \"pdflatex\"; }\n",
     )
     .unwrap();
-    fs::write(tmp.join("README.md"), "Build academic papers with Tectonic 0.15.0.\n").unwrap();
+    fs::write(
+        tmp.join("README.md"),
+        "Build academic papers with Tectonic 0.15.0.\n",
+    )
+    .unwrap();
 
     let staged = vec!["README.md".to_string()];
     let members = vec!["apps/xtask".to_string()];
@@ -416,8 +424,8 @@ fn test_batch_static_parses_each_member_manifest_and_checks_lints_once() {
     assert_eq!(manifest_cache.lint_check_calls(), members.len());
     assert_eq!(manifest_cache.parse_calls(), members.len() + 1);
     for member in &members {
-        let manifest = crate::manifest_cache::resolve_workspace_path_from(&root, member)
-            .join("Cargo.toml");
+        let manifest =
+            crate::manifest_cache::resolve_workspace_path_from(&root, member).join("Cargo.toml");
         assert_eq!(manifest_cache.parse_count_for(&manifest), 1);
     }
 }
@@ -432,7 +440,11 @@ fn test_batch_staged_enforces_js_file_length_ceiling() {
         .map(|i| format!("export const v{i} = {i};"))
         .collect::<Vec<_>>()
         .join("\n");
-    fs::write(tmp.join("apps/math_explorer_gui/oversized.js"), oversized_js).unwrap();
+    fs::write(
+        tmp.join("apps/math_explorer_gui/oversized.js"),
+        oversized_js,
+    )
+    .unwrap();
     let staged = vec!["apps/math_explorer_gui/oversized.js".to_string()];
     assert!(!run_batch_staged_for_paths_in_dir(
         &tmp,

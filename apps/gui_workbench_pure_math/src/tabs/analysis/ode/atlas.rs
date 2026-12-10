@@ -12,10 +12,10 @@ use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
 use crate::framework::math_input::MAX_SYNTHESIZED_PARAMS;
+use crate::math_commons::ast::CompiledExpr;
 use crate::presets::OdePreset;
 use eframe::egui;
 use kernel::{classify_stack_dynamics, StackOdeDynamics};
-use crate::math_commons::ast::CompiledExpr;
 use oxidizemath::pure_math::analysis::ode::{ArrayState, IntegrationMethod};
 use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;

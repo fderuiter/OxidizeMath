@@ -4,9 +4,13 @@ use crate::framework::{ExportCapabilities, InteractiveTool};
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `engine_econ_macro` (a module).
 pub mod engine_econ_macro;
+/// `engine_social_ts` (a module).
 pub mod engine_social_ts;
+/// `presets` (a module).
 pub mod presets;
+/// `state` (a module).
 pub mod state;
 mod ui;
 mod ui_controls;
@@ -19,6 +23,7 @@ use engine_social_ts::{
 };
 use state::{EconomicsState, EconomicsView};
 
+/// `EconomicsTab` (a struct).
 pub struct EconomicsTab {
     framework: crate::framework::SimulationFramework,
 }
@@ -78,6 +83,7 @@ inventory::submit! {
     }
 }
 
+/// `EconomicsWorkbenchTool` (a struct).
 pub struct EconomicsWorkbenchTool {
     pub(crate) state: EconomicsState,
     pub(crate) econ_cache: Option<EconometricsCache>,
@@ -145,7 +151,11 @@ impl InteractiveTool for EconomicsWorkbenchTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -153,8 +163,12 @@ impl InteractiveTool for EconomicsWorkbenchTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for EconomicsWorkbenchTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for EconomicsWorkbenchTool {
@@ -174,7 +188,7 @@ impl crate::framework::ToolPersistence for EconomicsWorkbenchTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state_json: &str) -> Result<(), crate::GuiError> {
         let parsed: EconomicsState = serde_json::from_str(state_json)
             .map_err(|e| format!("Invalid EconomicsWorkbenchTool state: {e}"))?;
         parsed.validate()?;

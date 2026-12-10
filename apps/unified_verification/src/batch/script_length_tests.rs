@@ -9,7 +9,11 @@ fn test_staged_length_gate_rejects_oversized_py_sh_mjs_and_ignores_pycache() {
     fs::create_dir_all(tmp.join("scripts/__pycache__")).unwrap();
     fs::write(tmp.join("scripts/oversized.py"), "x = 1\n".repeat(501)).unwrap();
     fs::write(tmp.join("scripts/oversized.sh"), "echo ok\n".repeat(501)).unwrap();
-    fs::write(tmp.join("scripts/oversized.mjs"), "const x = 1;\n".repeat(501)).unwrap();
+    fs::write(
+        tmp.join("scripts/oversized.mjs"),
+        "const x = 1;\n".repeat(501),
+    )
+    .unwrap();
     fs::write(
         tmp.join("scripts/__pycache__/cached.py"),
         "x = 1\n".repeat(501),
@@ -71,15 +75,7 @@ fn test_escalated_staged_length_gate_scans_scripts_dir() {
     let mut mcache = crate::manifest_cache::ManifestCache::new();
     let staged = vec!["Cargo.toml".to_string()];
     assert!(
-        !run_staged_profile_and_length_gates(
-            &tmp,
-            &staged,
-            &staged,
-            &[],
-            &[],
-            true,
-            &mut mcache
-        ),
+        !run_staged_profile_and_length_gates(&tmp, &staged, &staged, &[], &[], true, &mut mcache),
         "Expected escalated length gate to scan scripts/ and reject oversized.py"
     );
 }

@@ -8,12 +8,17 @@ pub use gui_framework::tabs::{
 };
 
 #[cfg(feature = "biology")]
+/// `biochemical` (a module).
 pub mod biochemical;
 #[cfg(feature = "biology")]
+/// `cannibalism` (a module).
 pub mod cannibalism;
 #[cfg(feature = "epidemiology")]
+/// `epidemiology` (a module).
 pub mod epidemiology;
 #[cfg(feature = "biology")]
+/// `morphogenesis` (a module).
 pub mod morphogenesis;
 #[cfg(feature = "biology")]
+/// `neuroscience` (a module).
 pub mod neuroscience;

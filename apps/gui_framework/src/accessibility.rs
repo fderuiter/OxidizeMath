@@ -439,3 +439,18 @@ mod tests;
 
 #[cfg(test)]
 mod adapter_tests;
+
+#[cfg(all(test, target_arch = "wasm32"))]
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_announce_live_status_records_message() {
+        let ctx = eframe::egui::Context::default();
+        announce_live_status(&ctx, "WASM verification ready");
+        assert!(ctx.data(|d| d
+            .get_temp::<String>(eframe::egui::Id::new("aria_live_message"))
+            .is_some()));
+    }
+}

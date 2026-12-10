@@ -1,8 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
 use super::state::{CovEstimatorChoice, EconomicsState};
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
-use oxidizemath::engine_linalg::OwnedByteArena;
 use oxidizemath::economics::econometrics::{
     fit_2sls, fit_gmm, fit_ols_with_workspace, fit_twfe_did, fit_zip_count_em, CovarianceType,
 };
@@ -10,35 +8,61 @@ use oxidizemath::economics::macroeconomics::{
     filter_dsge_states, solve_aiyagari_equilibrium, solve_dsge_bk, AiyagariConfig,
     BlanchardKahnStatus, DsgeKalmanModel,
 };
+use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
+use oxidizemath::engine_linalg::OwnedByteArena;
 use oxidizemath::pure_math::statistics::zip_regression::Count;
 
 #[derive(Default)]
+/// `EconometricsCache` (a struct).
 pub struct EconometricsCache {
+    /// `error` (a struct field).
     pub error: Option<String>,
+    /// `ols_slope` (a struct field).
     pub ols_slope: f64,
+    /// `ols_se` (a struct field).
     pub ols_se: f64,
+    /// `ols_r2` (a struct field).
     pub ols_r2: f64,
+    /// `tsls_slope` (a struct field).
     pub tsls_slope: f64,
+    /// `gmm_hansen_j` (a struct field).
     pub gmm_hansen_j: f64,
+    /// `gmm_j_p` (a struct field).
     pub gmm_j_p: f64,
+    /// `did_att` (a struct field).
     pub did_att: f64,
+    /// `did_p` (a struct field).
     pub did_p: f64,
+    /// `zip_aic` (a struct field).
     pub zip_aic: f64,
+    /// `scatter_pts` (a struct field).
     pub scatter_pts: Vec<[f64; 2]>,
+    /// `ols_fit_line` (a struct field).
     pub ols_fit_line: Vec<[f64; 2]>,
+    /// `tsls_fit_line` (a struct field).
     pub tsls_fit_line: Vec<[f64; 2]>,
 }
 
 #[derive(Default)]
+/// `MacroeconomicsCache` (a struct).
 pub struct MacroeconomicsCache {
+    /// `error` (a struct field).
     pub error: Option<String>,
+    /// `dsge_status` (a struct field).
     pub dsge_status: String,
+    /// `dsge_stable` (a struct field).
     pub dsge_stable: usize,
+    /// `dsge_unstable` (a struct field).
     pub dsge_unstable: usize,
+    /// `aiyagari_r` (a struct field).
     pub aiyagari_r: f64,
+    /// `aiyagari_w` (a struct field).
     pub aiyagari_w: f64,
+    /// `aiyagari_k` (a struct field).
     pub aiyagari_k: f64,
+    /// `wealth_dist` (a struct field).
     pub wealth_dist: Vec<[f64; 2]>,
+    /// `kalman_states` (a struct field).
     pub kalman_states: Vec<[f64; 2]>,
 }
 
@@ -142,6 +166,7 @@ fn simulate_iv_sample(state: &EconomicsState) -> IvSample {
     }
 }
 
+/// `compute_econometrics` (a function).
 pub fn compute_econometrics(state: &EconomicsState) -> EconometricsCache {
     let cov = to_cov_type(state.cov_choice);
     let sample = simulate_iv_sample(state);
@@ -256,6 +281,7 @@ fn solve_aiyagari_view(state: &EconomicsState) -> Result<AiyagariSummary, String
     })
 }
 
+/// `compute_macroeconomics` (a function).
 pub fn compute_macroeconomics(state: &EconomicsState) -> MacroeconomicsCache {
     let a_lead = DMatrix::from_row_slice(2, 2, &[1.0, 0.0, 0.0, 1.0]);
     let b_curr = DMatrix::from_row_slice(

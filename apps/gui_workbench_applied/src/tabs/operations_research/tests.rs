@@ -1,12 +1,12 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{
     PRESET_OR_INVENTORY, PRESET_OR_NETWORK, PRESET_OR_ROUTING, PRESET_OR_SCHEDULING,
 };
 use super::state::{OrState, OrView};
 use super::OrWorkbenchTool;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 #[test]

@@ -14,11 +14,11 @@ use super::randomization_schedule::{
 use super::simpson_paradox::{SimpsonParadoxConfig, SimpsonParadoxLab};
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
+use crate::oxidize_core::rng::OxidizeRng;
 use eframe::egui;
 use oxidizemath::medicine::clinical_trials::design::{
     AllocationStrategy, BlockRandomizer, Group, SimpleRandomizer, StratifiedRandomizer,
 };
-use crate::oxidize_core::rng::OxidizeRng;
 
 /// Clinical trial subject allocation scheme.
 #[derive(PartialEq, Eq, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
@@ -199,7 +199,7 @@ impl RandomizationTool {
                     .collect();
                 self.schedule = build_stratified_schedule_from_map(&patients, &map);
             }
-            Err(err) => self.error_message = Some(err),
+            Err(err) => self.error_message = Some(String::from(err)),
         }
     }
 
@@ -307,43 +307,19 @@ impl RandomizationTool {
     }
 }
 
-impl InteractiveTool for RandomizationTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-
-    fn name(&self) -> &'static str {
-        "Randomization"
-    }
-
-    fn domain(&self) -> &'static str {
-        "clinical_trials"
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.io_state.poll_save("allocation schedule");
-        let panel_id = crate::framework::scoped_panel_id(ui, "randomization_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id)
-            .min_width(300.0)
-            .show_inside(ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| self.render_controls_panel(ui));
-            });
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_panel(ui));
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+impl crate::framework::ToolCapabilitiesMut for RandomizationTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
     }
-}
-
-impl crate::framework::ToolCapabilitiesMut for RandomizationTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for RandomizationTool {
@@ -374,7 +350,7 @@ impl crate::framework::ToolPersistence for RandomizationTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: RandomizationState =
             serde_json::from_str(state).map_err(|e| format!("Invalid randomization state: {e}"))?;
@@ -408,7 +384,7 @@ impl crate::framework::ToolPersistence for RandomizationTool {
         self.simpson_lab.recalculate();
         self.recompute_schedule();
         if let Some(err) = &self.error_message {
-            return Err(err.clone());
+            return Err(crate::GuiError::from(err.clone()));
         }
         Ok(())
     }
@@ -428,12 +404,18 @@ impl crate::framework::ToolChallengeHost for RandomizationTool {
 }
 
 impl crate::framework::ToolExporter for RandomizationTool {
-    fn export_capabilities(&self) -> ExportCapabilities { ExportCapabilities::plot() }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> { build_cumulative_balance_datasets(self.active_schedule()) }
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        build_cumulative_balance_datasets(self.active_schedule())
+    }
 }
 
 impl crate::framework::ToolStepping for RandomizationTool {
-    fn set_suspended(&mut self, suspended: bool) { self.simpson_lab.atlas.set_suspended(suspended); }
+    fn set_suspended(&mut self, suspended: bool) {
+        self.simpson_lab.atlas.set_suspended(suspended);
+    }
 }
 
 inventory::submit! {
@@ -462,10 +444,21 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for Randomizati
             scheme, self.effective_seed(), self.active_schedule().len()
         )
     }
-    fn phonetic_description(&self) -> String { "Clinical trial randomization allocation theory".into() }
-    fn theory_citation(&self) -> String { "Randomization in Clinical Trials: Theory and Practice (Rosenberger & Lachin, 2015)".into() }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> { randomization_available_descriptions() }
-    fn theory_parameters(&self) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    fn phonetic_description(&self) -> String {
+        "Clinical trial randomization allocation theory".into()
+    }
+    fn theory_citation(&self) -> String {
+        "Randomization in Clinical Trials: Theory and Practice (Rosenberger & Lachin, 2015)".into()
+    }
+    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
+        randomization_available_descriptions()
+    }
+    fn theory_parameters(
+        &self,
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         super::simpson_atlas::simpson_theory_parameters()
     }
 }
@@ -488,3 +481,6 @@ inventory::submit! {
 mod tests;
 
 // [cite:clinical_trials_statistics]
+
+#[path = "randomization_impls.rs"]
+mod randomization_impls;

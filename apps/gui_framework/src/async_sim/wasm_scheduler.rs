@@ -129,18 +129,24 @@ pub(super) fn sync_controller_state(handle: u32, running: bool, suspended: bool)
     }
 }
 
-#[cfg(all(test, feature = "physics"))]
-pub(in crate::async_sim) fn test_active_running_count() -> usize {
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+#[oxidizemath::verified_engine::verified]
+pub fn test_active_running_count() -> usize {
     COORDINATOR.with(|c| c.borrow().active_running.len())
 }
 
-#[cfg(test)]
-pub(in crate::async_sim) fn test_worker_slice_budget(handle: u32) -> Duration {
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+#[oxidizemath::verified_engine::verified]
+pub fn test_worker_slice_budget(handle: u32) -> Duration {
     COORDINATOR.with(|c| compute_worker_slice_budget(&mut c.borrow_mut(), handle, false))
 }
 
-#[cfg(all(test, feature = "physics"))]
-pub(in crate::async_sim) fn test_current_epoch_elapsed() -> Duration {
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+#[oxidizemath::verified_engine::verified]
+pub fn test_current_epoch_elapsed() -> Duration {
     COORDINATOR.with(|c| c.borrow().epoch_elapsed)
 }
 

@@ -1,6 +1,5 @@
 //! Multi-pane cross-domain coupling, isolation, node-budget, and `.mws` session tests.
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::app::bus::ui::{read_pane_sync_meta, write_pane_sync_meta};
 use crate::app::bus::{
@@ -8,6 +7,7 @@ use crate::app::bus::{
     MAX_EPIDEMIC_NODE_BUDGET, MAX_GAME_NODE_BUDGET, MAX_HH_NEURON_BUDGET, MAX_SPIN_NODE_BUDGET,
 };
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::epidemiology::network_propagation::NetworkPropagationTool;
 use crate::tabs::epidemiology::sir::SirTool;
 use crate::tabs::game_theory::replicator::ReplicatorDynamicsTool;

@@ -112,16 +112,18 @@ impl RiemannianPdeStudio {
 
     fn build_export_colored_mesh(&self) -> Result<crate::oxidize_core::mesh::ColoredMesh, String> {
         if let (Some(geom), Some(eng)) = (&self.geometry, &self.engine) {
-            return build_studio_colored_mesh(
+            return (build_studio_colored_mesh(
                 geom,
                 &self.config,
                 &self.custom_sandbox,
                 &eng.scalar_field,
-            );
+            ))
+            .map_err(String::from);
         }
         let geom = build_manifold_geometry(&self.config, &self.custom_sandbox);
         let eng = RiemannianSimulationEngine::new(&geom, &self.config, 0);
-        build_studio_colored_mesh(&geom, &self.config, &self.custom_sandbox, &eng.scalar_field)
+        (build_studio_colored_mesh(&geom, &self.config, &self.custom_sandbox, &eng.scalar_field))
+            .map_err(String::from)
     }
 
     fn current_sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
@@ -153,7 +155,15 @@ impl InteractiveTool for RiemannianPdeStudio {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            sonifier: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -161,12 +171,24 @@ impl InteractiveTool for RiemannianPdeStudio {
 }
 
 impl crate::framework::ToolCapabilitiesMut for RiemannianPdeStudio {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for RiemannianPdeStudio {
@@ -223,7 +245,7 @@ impl crate::framework::ToolPersistence for RiemannianPdeStudio {
         serde_json::to_string(&cfg).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let mut loaded: RiemannianStudioConfig = serde_json::from_str(state)
             .map_err(|e| format!("Invalid Riemannian PDE Studio state: {e}"))?;
@@ -254,12 +276,14 @@ impl crate::framework::ToolExporter for RiemannianPdeStudio {
         ExportCapabilities::plot().with_audio().with_3d_solid()
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_export_colored_mesh())
+    fn export_colored_mesh_3d(
+        &self,
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
+        Some((self.build_export_colored_mesh()).map_err(crate::GuiError::from))
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_export_colored_mesh().map(|cm| cm.mesh))
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
+        Some((self.build_export_colored_mesh().map(|cm| cm.mesh)).map_err(crate::GuiError::from))
     }
 }
 

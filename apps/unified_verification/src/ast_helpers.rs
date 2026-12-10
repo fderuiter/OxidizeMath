@@ -20,8 +20,7 @@ pub(crate) fn with_workspace_ast_cache<R: Send + 'static>(
         });
         std::sync::Mutex::new(tx)
     });
-    let (res_tx, res_rx) =
-        std::sync::mpsc::sync_channel::<std::thread::Result<R>>(1);
+    let (res_tx, res_rx) = std::sync::mpsc::sync_channel::<std::thread::Result<R>>(1);
     tx.lock()
         .unwrap_or_else(|e| e.into_inner())
         .send(Box::new(move |cache| {

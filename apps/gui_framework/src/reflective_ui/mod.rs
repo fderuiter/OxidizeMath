@@ -4,7 +4,7 @@ use eframe::egui;
 
 pub mod slider;
 pub use slider::AnimatedSlider;
-#[cfg(all(test, feature = "physics"))]
+#[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
 pub use slider::AnimatedSliderState;
 #[cfg(all(
     feature = "ai",

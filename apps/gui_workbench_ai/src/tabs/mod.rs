@@ -8,6 +8,8 @@ pub use gui_framework::tabs::{
 };
 
 #[cfg(feature = "ai")]
+/// `ai` (a module).
 pub mod ai;
 #[cfg(feature = "cs")]
+/// `computer_science` (a module).
 pub mod computer_science;

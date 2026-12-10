@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
-use crate::framework::{InteractiveTool, TraceSeries};
+use crate::framework::InteractiveToolExt;
+use crate::framework::TraceSeries;
 use crate::tabs::analysis::ode::OdeSolverTool;
 use crate::tabs::epidemiology::sir::SirTool;
 use crate::web_io::PlatformInstant;

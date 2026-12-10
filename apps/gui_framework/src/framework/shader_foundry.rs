@@ -2,11 +2,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use eframe::egui;
 use crate::math_commons::ast::{
     complex_prelude_for, format_shader_f32, Expr, ShaderEmitError, ShaderTarget,
 };
 use crate::math_commons::math_kernel::colormap::{colormap_prelude_for, ShaderPalette};
+use eframe::egui;
 
 use super::ShaderExportFormat;
 
@@ -329,7 +329,7 @@ pub fn emit_fractal_shader(
     step_expr: &Expr,
     use_julia_seed: bool,
     defaults: &ShaderUniformDefaults,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     validate_complex_shader_vars(step_expr)?;
     let target = format.ast_target();
     let expr_code = step_expr
@@ -361,7 +361,7 @@ pub fn emit_domain_coloring_shader(
     format: ShaderExportFormat,
     map_expr: &Expr,
     defaults: &ShaderUniformDefaults,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     validate_complex_shader_vars(map_expr)?;
     let target = format.ast_target();
     let expr_code = map_expr

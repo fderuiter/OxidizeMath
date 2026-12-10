@@ -75,6 +75,7 @@ pub struct NetworkMetricsTool {
     is_custom_topology: bool,
 
     selected_metric: MetricType,
+    /// `topology_source` (a struct field).
     pub topology_source: TopologySource,
     synced_bus_revision: Option<u64>,
     highlight_vertex_cover: bool,
@@ -87,6 +88,7 @@ pub struct NetworkMetricsTool {
     tw_scratch: TreewidthScratch,
     revision: u64,
     file_io: super::io_helpers::GraphFileIoState,
+    /// `follow_workspace_graph` (a struct field).
     pub follow_workspace_graph: bool,
     pub(crate) applied_bus_revision: u64,
     active_shared_graph: Option<Arc<SharedGraphSnapshot>>,
@@ -409,7 +411,13 @@ impl InteractiveTool for NetworkMetricsTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -417,10 +425,18 @@ impl InteractiveTool for NetworkMetricsTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for NetworkMetricsTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for NetworkMetricsTool {
@@ -432,8 +448,8 @@ impl crate::framework::ToolPersistence for NetworkMetricsTool {
         self.save_metrics_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_metrics_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_metrics_state(state)).map_err(crate::GuiError::from)
     }
 }
 

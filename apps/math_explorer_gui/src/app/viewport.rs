@@ -10,7 +10,6 @@ mod sash_tests;
 use crate::app::MathExplorerApp;
 use eframe::egui;
 use pane_chrome::{build_pane_region_ui, render_pane_content, render_pane_header};
-use serde::{Deserialize, Serialize};
 
 pub use gui_framework::app::viewport::{ViewportLayout, CURRENT_PANE_RECT_KEY};
 
@@ -187,7 +186,9 @@ pub(super) fn render_single_pane_viewport(
             focus::finish_pending_pane_focus(ctx, should_focus, 0);
             focus::record_resolved_pane_focus(ctx, 0);
         });
-    crate::starter_gallery::flush_deferred_starter_galleries(ctx, |c, p, id, open, sel| app.apply_deferred_starter_gallery_selection(c, p, id, open, sel));
+    crate::starter_gallery::flush_deferred_starter_galleries(ctx, |c, p, id, open, sel| {
+        app.apply_deferred_starter_gallery_selection(c, p, id, open, sel)
+    });
 }
 
 fn render_multi_pane_regions(
@@ -351,5 +352,7 @@ pub fn render_multi_pane_manager(
             );
         }
     });
-    crate::starter_gallery::flush_deferred_starter_galleries(ctx, |c, p, id, open, sel| app.apply_deferred_starter_gallery_selection(c, p, id, open, sel));
+    crate::starter_gallery::flush_deferred_starter_galleries(ctx, |c, p, id, open, sel| {
+        app.apply_deferred_starter_gallery_selection(c, p, id, open, sel)
+    });
 }

@@ -2,12 +2,12 @@
 
 use super::state::{KSpaceMaskFilter, KSpaceTrajectory, MriKSpaceScannerState};
 use super::{DEFAULT_FOV_METERS, KSPACE_CENTER, KSPACE_DIM, KSPACE_LEN};
-use oxidizemath::engine_linalg::nalgebra::Vector3;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use crate::oxidize_core::rng::OxidizeRng;
+use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use oxidizemath::physics::mri::proton::GYROMAGNETIC_RATIO;
 use oxidizemath::physics::mri::scanner::{accumulated_phase, k_space_coordinate};
-use crate::oxidize_core::rng::OxidizeRng;
 use rand::Rng;
 use std::f64::consts::PI;
 

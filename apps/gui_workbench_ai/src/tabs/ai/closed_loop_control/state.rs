@@ -178,7 +178,7 @@ impl ClosedLoopState {
     }
 
     /// Validates all physical, RL, and therapeutic window bounds.
-    pub fn validate_bounds(&self) -> Result<(), String> {
+    pub fn validate_bounds(&self) -> Result<(), crate::GuiError> {
         check_range("sensor_noise", self.sensor_noise, 0.0, 5.0)?;
         check_range("actuation_budget", self.actuation_budget, 0.0, 6.0)?;
         check_range("process_noise", self.process_noise, 1.0e-6, 2.0)?;
@@ -192,16 +192,16 @@ impl ClosedLoopState {
         check_range("pk_mec", self.pk_mec, 0.2, 5.0)?;
         check_range("pk_mtc", self.pk_mtc, 2.0, 15.0)?;
         if self.pk_mtc <= self.pk_mec + 0.25 {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "pk_mtc ({}) must exceed pk_mec ({}) by at least 0.25 mg/L",
                 self.pk_mtc, self.pk_mec
-            ));
+            )));
         }
         if self.warmup_episodes > 20 {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "warmup_episodes out of [0, 20]: {}",
                 self.warmup_episodes
-            ));
+            )));
         }
         Ok(())
     }
@@ -291,7 +291,7 @@ pub const STARTER_SEIR_OUTBREAK_JSON: &str = r#"{
     "kick_magnitude": 1.1,
     "pk_mec": 1.2,
     "pk_mtc": 3.2,
-    "warmup_episodes": 8,
+    "warmup_episodes": 12,
     "rng_seed": 2027
   }
 }"#;

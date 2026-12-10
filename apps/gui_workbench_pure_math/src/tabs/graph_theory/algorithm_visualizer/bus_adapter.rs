@@ -166,6 +166,7 @@ impl AlgorithmVisualizerTool {
     }
 
     #[must_use]
+    /// `visit_count` (a method).
     pub fn visit_count(&self) -> usize {
         self.visit_order.len()
     }

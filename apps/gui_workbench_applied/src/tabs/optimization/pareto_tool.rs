@@ -23,9 +23,11 @@ pub enum ParetoBenchmarkKind {
 }
 
 impl ParetoBenchmarkKind {
+    /// `ALL` (an associated constant).
     pub const ALL: [Self; 2] = [Self::NonConvexConcave, Self::ConvexBiQuadratic];
 
     #[must_use]
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::NonConvexConcave => "Non-Convex Concave Front (Weighted-Sum Gap)",
@@ -111,6 +113,7 @@ fn uniform_epsilons(max_val: f64, samples: usize) -> Vec<f64> {
 impl ParetoWorkbenchTool {
     #[cfg(test)]
     #[must_use]
+    /// Returns the number of points on the epsilon-constraint Pareto frontier.
     pub fn epsilon_frontier_len(&self) -> usize {
         self.epsilon_front.len()
     }
@@ -263,7 +266,12 @@ impl InteractiveTool for ParetoWorkbenchTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -271,9 +279,15 @@ impl InteractiveTool for ParetoWorkbenchTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for ParetoWorkbenchTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for ParetoWorkbenchTool {
@@ -286,7 +300,7 @@ impl crate::framework::ToolPersistence for ParetoWorkbenchTool {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
-    fn try_load_state(&mut self, json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, json: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(json)?;
         let parsed: ParetoWorkbenchState =
             serde_json::from_str(json).map_err(|e| format!("Invalid Pareto state: {e}"))?;

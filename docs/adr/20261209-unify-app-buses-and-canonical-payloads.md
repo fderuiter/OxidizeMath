@@ -1,7 +1,10 @@
 # ADR: Unify App-Level GUI Buses and Canonical Graph/Point-Cloud Payloads
 
+## Status
+
+Accepted
+
 - **Date**: 2026-12-09
-- **Status**: Accepted
 - **Scope**: `apps/math_explorer_gui`
 
 ## Context

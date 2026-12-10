@@ -182,7 +182,7 @@ impl Default for MriKSpaceScannerState {
 
 impl MriKSpaceScannerState {
     /// Validates finiteness, physical parameter ranges, and optional custom mask hex encoding.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let float_checks = [
             ("tr_s", self.tr_s, 0.1, 5.0),
             ("te_s", self.te_s, 0.005, 0.5),
@@ -194,9 +194,9 @@ impl MriKSpaceScannerState {
         ];
         for (name, val, min, max) in float_checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "k-Space scanner parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         let int_checks = [
@@ -209,9 +209,9 @@ impl MriKSpaceScannerState {
         ];
         for (name, val, min, max) in int_checks {
             if val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "k-Space scanner integer '{name}' = {val} must be within [{min}, {max}]"
-                ));
+                )));
             }
         }
         if let Some(ref hex) = self.custom_mask_hex {
@@ -274,10 +274,15 @@ impl MriKSpaceScannerState {
     }
 }
 
-/// Encodes a `4096`-bin boolean k-space mask into a `"0x"`-prefixed 1024-nybble hex string.
-#[must_use]
-pub fn encode_mask_hex(mask: &[bool]) -> String {
-    assert_eq!(mask.len(), KSPACE_LEN);
+/// Fallible companion to [`encode_mask_hex`] validating that `mask.len() == KSPACE_LEN`.
+#[oxidizemath::verified_engine::verified(alloc_ok = "GUI hex encoding boundary")]
+pub fn try_encode_mask_hex(mask: &[bool]) -> Result<String, crate::GuiError> {
+    if mask.len() != KSPACE_LEN {
+        return Err(crate::GuiError::validation(format!(
+            "expected mask of length {KSPACE_LEN}, got {}",
+            mask.len()
+        )));
+    }
     let mut out = String::with_capacity(2 + HEX_CHARS_LEN);
     out.push_str("0x");
     for chunk in mask.as_chunks::<4>().0 {
@@ -290,20 +295,26 @@ pub fn encode_mask_hex(mask: &[bool]) -> String {
         let ch = char::from_digit(u32::from(nybble), 16).unwrap_or('0');
         out.push(ch);
     }
-    out
+    Ok(out)
+}
+
+/// Encodes a `4096`-bin boolean k-space mask into a `"0x"`-prefixed 1024-nybble hex string.
+#[must_use]
+pub fn encode_mask_hex(mask: &[bool]) -> String {
+    try_encode_mask_hex(mask).expect("k-space mask length must equal KSPACE_LEN")
 }
 
 /// Decodes a `"0x"`-prefixed 1024-nybble hex string into a `4096`-bin boolean k-space mask.
-pub fn decode_mask_hex(hex: &str) -> Result<Vec<bool>, String> {
+pub fn decode_mask_hex(hex: &str) -> Result<Vec<bool>, crate::GuiError> {
     let body = hex
         .strip_prefix("0x")
         .or_else(|| hex.strip_prefix("0X"))
         .unwrap_or(hex);
     if body.len() != HEX_CHARS_LEN {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Custom k-space mask hex length ({}) must equal {HEX_CHARS_LEN}",
             body.len()
-        ));
+        )));
     }
     let mut mask = Vec::with_capacity(KSPACE_LEN);
     for ch in body.chars() {

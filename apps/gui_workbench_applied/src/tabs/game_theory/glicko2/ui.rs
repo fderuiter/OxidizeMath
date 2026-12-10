@@ -2,11 +2,10 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{BottomViewTab, Glicko2TournamentTool};
 use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
-use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::presets::{Glicko2PairingMode, MAX_TOURNAMENT_PERIODS, MAX_TOURNAMENT_PLAYERS};
 use eframe::egui;
 use oxidizemath::pure_math::statistics::glicko2::{
@@ -137,7 +136,7 @@ impl Glicko2TournamentTool {
                 "Simulate next scheduled rating period with OxidizeRng",
             ) {
                 if let Err(err) = self.simulate_next_period() {
-                    self.io_state.status_message = Some((true, err));
+                    self.io_state.status_message = Some((true, String::from(err)));
                 }
             }
             if io_btn(
@@ -146,7 +145,7 @@ impl Glicko2TournamentTool {
                 "Simulate remaining periods up to Target Rounds",
             ) {
                 if let Err(err) = self.simulate_to_target_rounds() {
-                    self.io_state.status_message = Some((true, err));
+                    self.io_state.status_message = Some((true, String::from(err)));
                 }
             }
             if io_btn(
@@ -440,7 +439,7 @@ impl Glicko2TournamentTool {
             });
         if commit_clicked {
             if let Err(err) = self.commit_manual_period() {
-                self.io_state.status_message = Some((true, err));
+                self.io_state.status_message = Some((true, String::from(err)));
             }
         }
     }

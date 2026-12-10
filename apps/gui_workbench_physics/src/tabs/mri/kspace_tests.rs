@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::kspace_runner::MriKSpaceRunner;
 use super::kspace_types::{
     KSpaceMaskPreset, MriKSpaceSharedParams, MriKSpaceToolState, PhantomPreset, StudioBrushMode,
@@ -9,6 +8,7 @@ use super::kspace_types::{
 use super::{MriKSpaceTool, MriTab};
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::ExplorerTab;
 use crate::url_state::{
     encode_share_fragment, parse_share_location, validate_url_preset_json,

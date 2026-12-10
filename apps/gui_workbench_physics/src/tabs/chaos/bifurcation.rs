@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::async_sim::BackgroundWorker;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, MathExpressionInputBar};
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -12,6 +12,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, RwLock};
 
 #[path = "bifurcation/runner.rs"]
+/// `runner` (a module).
 pub mod runner;
 #[cfg(test)]
 use runner::burned_logistic_lyapunov;
@@ -20,8 +21,9 @@ pub use runner::BifurcationSweepSnapshot;
 pub use runner::{BifurcationRunner, BifurcationSweepRequest, CompiledMap1DJob};
 
 #[path = "bifurcation/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::BifurcationCartographer;
 use atlas::{BifurcationState, BIFURCATION_ATLAS_AXIS_PAIRS};
 
@@ -88,7 +90,8 @@ pub struct BifurcationDiagram {
     pub(crate) steps: usize,
     /// Active growth rate `r` tracked by pointer hover, click pin, keyboard stepping, or audio sweep.
     pub selected_r: f64,
-    pub(crate) probe_r: f64,
+    #[doc(hidden)]
+    pub probe_r: f64,
     /// Initial state `x_0` used for orbit, cobweb, and Lyapunov evaluation.
     pub x0: f64,
     /// Whether `selected_r` is pinned against pointer hover updates.
@@ -113,13 +116,15 @@ pub struct BifurcationDiagram {
     pub(crate) cobweb_cycle: Vec<PlotPoint>,
     pub(crate) orbit_points: Vec<PlotPoint>,
     pub(crate) focused_canvas: Option<egui::Id>,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
     pub(crate) request_generation: u64,
     pub(crate) completed_generation: u64,
     pub(crate) shared_request: Arc<RwLock<BifurcationSweepRequest>>,
     pub(crate) shared_formula: Arc<RwLock<Option<Arc<CompiledMap1DJob>>>>,
     pub(crate) latest_generation: Arc<AtomicU64>,
-    pub(crate) worker: BackgroundWorker<BifurcationRunner>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<BifurcationRunner>,
 }
 
 impl Default for BifurcationDiagram {
@@ -253,40 +258,6 @@ impl BifurcationDiagram {
     }
 }
 
-impl TheoryDescribable for BifurcationDiagram {
-    fn theory_description(&self) -> String {
-        match self.map_mode {
-            BifurcationMapMode::Logistic => format!(
-                "Logistic map bifurcation diagram, r range: {:.2} to {:.2}, selected r: {:.3}",
-                self.r_min, self.r_max, self.selected_r
-            ),
-            BifurcationMapMode::Custom => format!(
-                "Custom 1D map bifurcation x_{{n+1}} = {}, r range: {:.2} to {:.2}, selected r: {:.3}",
-                self.math_input.raw_text, self.r_min, self.r_max, self.selected_r
-            ),
-        }
-    }
-
-    fn phonetic_description(&self) -> String {
-        self.theory_description()
-    }
-
-    fn theory_citation(&self) -> String {
-        "May, R. M. (1976). Simple mathematical models with very complicated dynamics. Nature, 261(5560), 459-467; Feigenbaum, M. J. (1978). Quantitative universality for a class of nonlinear transformations. Journal of Statistical Physics, 19(1), 25-52.".to_string()
-    }
-
-    fn available_descriptions(&self) -> HashMap<String, String> {
-        HashMap::from([(
-            "default".to_string(),
-            "Logistic map bifurcation diagram".to_string(),
-        )])
-    }
-
-    fn theory_parameters(&self) -> HashMap<String, ParameterConstraint> {
-        self.build_theory_parameters()
-    }
-}
-
 impl InteractiveTool for BifurcationDiagram {
     fn theory(&self) -> &dyn TheoryDescribable {
         self
@@ -308,7 +279,13 @@ impl InteractiveTool for BifurcationDiagram {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -316,10 +293,18 @@ impl InteractiveTool for BifurcationDiagram {
 }
 
 impl crate::framework::ToolCapabilitiesMut for BifurcationDiagram {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for BifurcationDiagram {
@@ -401,7 +386,7 @@ impl crate::framework::ToolPersistence for BifurcationDiagram {
         self.build_state_json(false)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: BifurcationState =
             serde_json::from_str(state).map_err(|e| format!("Invalid bifurcation state: {e}"))?;
         let (mode, sel_r, x0, expr_str) = s.validate()?;
@@ -498,3 +483,6 @@ inventory::submit! {
 #[cfg(test)]
 #[path = "bifurcation/tests.rs"]
 mod tests;
+
+#[path = "bifurcation_impls.rs"]
+mod bifurcation_impls;

@@ -6,6 +6,7 @@ use eframe::egui;
 pub mod bankroll_ensemble;
 pub mod bankroll_growth;
 pub mod bet_size;
+/// `correlated_risk` (a module).
 pub mod correlated_risk;
 #[cfg(feature = "finance")]
 pub mod derivatives_surface;
@@ -16,6 +17,7 @@ pub mod market_execution;
 pub mod markowitz;
 pub mod monte_carlo_workbench;
 pub mod parrondo;
+/// `portfolio_workbench` (a module).
 pub mod portfolio_workbench;
 pub mod tail_risk;
 #[cfg(test)]
@@ -23,6 +25,7 @@ pub(crate) mod tests;
 #[cfg(feature = "finance")]
 pub mod yield_microstructure;
 
+/// `FinancialMathTab` (a struct).
 pub struct FinancialMathTab {
     framework: crate::framework::SimulationFramework,
 }

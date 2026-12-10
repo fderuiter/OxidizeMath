@@ -21,7 +21,8 @@ const CUSTOM_FD_STEP: f64 = 1e-5;
 const DEFAULT_ACTIVATION_EXPR: &str = "clamp(a * x, -1, 1)";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) enum ActivationFunction {
+#[doc(hidden)]
+pub enum ActivationFunction {
     ReLU,
     Sigmoid,
     Tanh,
@@ -42,12 +43,17 @@ struct ActivationFunctionsState {
     custom_params: BTreeMap<String, f64>,
 }
 
+/// `ActivationFunctionsTool` (a struct).
 pub struct ActivationFunctionsTool {
-    pub(crate) selected_function: ActivationFunction,
-    pub(crate) x_min: f64,
-    pub(crate) x_max: f64,
+    #[doc(hidden)]
+    pub selected_function: ActivationFunction,
+    #[doc(hidden)]
+    pub x_min: f64,
+    #[doc(hidden)]
+    pub x_max: f64,
     pub(crate) points: usize,
-    pub(crate) math_input: MathExpressionInputBar,
+    #[doc(hidden)]
+    pub math_input: MathExpressionInputBar,
 }
 
 impl Default for ActivationFunctionsTool {
@@ -193,7 +199,11 @@ impl InteractiveTool for ActivationFunctionsTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -201,8 +211,12 @@ impl InteractiveTool for ActivationFunctionsTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for ActivationFunctionsTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for ActivationFunctionsTool {
@@ -246,7 +260,7 @@ impl crate::framework::ToolPersistence for ActivationFunctionsTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: ActivationFunctionsState =
             serde_json::from_str(state).map_err(|e| format!("Invalid activation state: {e}"))?;
         if !parsed.x_min.is_finite()

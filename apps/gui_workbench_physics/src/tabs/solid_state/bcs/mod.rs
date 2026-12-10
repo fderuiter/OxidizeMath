@@ -166,7 +166,13 @@ impl InteractiveTool for BcsSuperconductivityTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -174,10 +180,18 @@ impl InteractiveTool for BcsSuperconductivityTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for BcsSuperconductivityTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for BcsSuperconductivityTool {
@@ -254,7 +268,7 @@ impl crate::framework::ToolPersistence for BcsSuperconductivityTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: BcsState =
             serde_json::from_str(state).map_err(|e| format!("Invalid BCS state JSON: {e}"))?;

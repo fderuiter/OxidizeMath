@@ -131,7 +131,7 @@ pub struct EpidemicTraceSignal {
 
 impl EpidemicTraceSignal {
     /// Validates sample counts and numeric finiteness for session or URL deserialization.
-    pub fn validate(&self, max_points: usize) -> Result<(), String> {
+    pub fn validate(&self, max_points: usize) -> Result<(), crate::GuiError> {
         if self.population == 0 || self.population > SESSION_MAX_BUS_NODES {
             return Err("EpidemicTraceSignal has invalid population bound".into());
         }
@@ -145,10 +145,10 @@ impl EpidemicTraceSignal {
         }
         for series in [&self.susceptible, &self.infected, &self.recovered] {
             if series.len() > max_points {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "EpidemicTraceSignal series length ({}) exceeds limit ({max_points})",
                     series.len()
-                ));
+                )));
             }
             if series
                 .iter()

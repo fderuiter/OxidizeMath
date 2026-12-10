@@ -141,7 +141,7 @@ fn wasm_cannibalism_tab_url_hydration_stepping_and_lexis_image() {
 
     let mut tool = crate::tabs::cannibalism::PopulationStructureTool::default();
     let t_before = tool.mvf_solver.time();
-    crate::framework::InteractiveTool::step_simulation(&mut tool);
+    crate::framework::InteractiveToolExt::step_simulation(&mut tool);
     assert!(tool.mvf_solver.time() > t_before);
 
     let img = tool.compute_lexis_image(true);

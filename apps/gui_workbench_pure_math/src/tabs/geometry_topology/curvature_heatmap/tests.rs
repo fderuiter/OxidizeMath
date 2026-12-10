@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::CUSTOM_SADDLE_CURVATURE_PRESET_JSON;
 use super::*;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn curvature_heatmap_camera_preset_and_export_work() {

@@ -10,9 +10,9 @@ use crate::accessibility::{
 };
 use crate::app::SemanticPalette;
 use crate::framework::{BrushMode, PlotBrushController, PlotBrushFrame};
+use crate::math_commons::math_kernel::colormap::ensure_dark_canvas_contrast;
 use eframe::egui::{self, Color32};
 use egui_plot::{Legend, Line, MarkerShape, Plot, PlotUi, Points};
-use crate::math_commons::math_kernel::colormap::ensure_dark_canvas_contrast;
 
 fn contrast_safe(color: Color32, dark: bool) -> Color32 {
     if dark {

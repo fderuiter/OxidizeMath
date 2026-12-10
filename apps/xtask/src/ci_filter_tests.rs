@@ -136,7 +136,8 @@ fn assert_parallel_dag_invariants(ci_yaml: &str) {
     assert!(publish_release.contains(
         "\n    needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix, bindings]\n"
     ));
-    assert!(publish_release.contains("cache-scope: preflight\n          cache-profile: dev"));
+    assert!(publish_release.contains("cache-scope: preflight"));
+    assert!(publish_release.contains("cache-profile: dev"));
 }
 
 pub(super) fn assert_detect_changes_invariants(ci_yaml: &str) {

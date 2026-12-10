@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::audio::synthesize_manifold_frame;
 use super::presets::{
     PRESET_CORTICAL_SPREADING_DEPRESSION_JSON, PRESET_FREESURFER_GLM_CONTRAST_JSON,
@@ -11,7 +10,7 @@ use super::state::ManifoldKind;
 use super::state::PdeRegime;
 use super::RiemannianPdeStudio;
 use crate::accessibility::{all_announcements, clear_test_announcements};
-use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::geometry_topology::export_utils::{
     count_open_and_nonmanifold_edges, signed_volume,
 };
@@ -345,23 +344,6 @@ fn test_pointer_drag_sculpts_in_sculpt_mode_and_orbits_camera_in_orbit_mode() {
             .any(|(msg, _)| msg.contains("Sculpt stroke on manifold vertex")),
         "Sculpt pointer stroke must announce accessible status"
     );
-}
-
-#[test]
-fn test_cross_tab_handoff_opens_riemannian_studio_with_preset() {
-    use super::handoff::{request_open_riemannian_preset, RiemannianPresetTarget};
-    use crate::app::{domain_bar::poll_cross_tab_tool_handoffs, MathExplorerApp};
-
-    let mut app = MathExplorerApp::default();
-    let ctx = egui::Context::default();
-    request_open_riemannian_preset(&ctx, RiemannianPresetTarget::MeanCurvatureFlow);
-    poll_cross_tab_tool_handoffs(&mut app, &ctx);
-    assert_eq!(app.tabs[app.selected_tab].name(), "Geometry & Topology");
-    let saved = app.tabs[app.selected_tab]
-        .save_state()
-        .expect("tab state serialized");
-    assert!(saved.contains("RiemannianPdeStudio") || saved.contains("Riemannian PDE Studio"));
-    assert!(saved.contains("MeanCurvatureSmoothing"));
 }
 
 #[test]

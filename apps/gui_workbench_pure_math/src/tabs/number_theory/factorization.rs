@@ -22,6 +22,7 @@ fn factorize_bounded(num: u64) -> FactorizationResult {
 }
 
 #[derive(Default)]
+/// `FactorizationTool` (a struct).
 pub struct FactorizationTool {
     input_text: String,
     results: Option<FactorizationResult>,
@@ -29,8 +30,8 @@ pub struct FactorizationTool {
 }
 
 impl FactorizationTool {
-    #[cfg(test)]
-    pub(crate) fn set_test_input(&mut self, input: &str) {
+    #[doc(hidden)]
+    pub fn set_test_input(&mut self, input: &str) {
         self.input_text = input.to_string();
         self.results = None;
     }
@@ -67,7 +68,11 @@ impl InteractiveTool for FactorizationTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -75,8 +80,12 @@ impl InteractiveTool for FactorizationTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for FactorizationTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for FactorizationTool {
@@ -91,7 +100,7 @@ impl crate::framework::ToolPersistence for FactorizationTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: FactorizationState =
             serde_json::from_str(state).map_err(|e| format!("Invalid factorization state: {e}"))?;

@@ -50,18 +50,18 @@ impl AcousticSettings {
     }
 
     /// Validates finiteness and safe acoustic bounds for preset and URL deserialization.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.gain.is_finite() || !(0.0..=1.0).contains(&self.gain) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Acoustic gain {} must be finite within [0.0, 1.0]",
                 self.gain
-            ));
+            )));
         }
         if !self.pitch_scale.is_finite() || !(0.25..=4.0).contains(&self.pitch_scale) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Acoustic pitch_scale {} must be finite within [0.25, 4.0]",
                 self.pitch_scale
-            ));
+            )));
         }
         Ok(())
     }

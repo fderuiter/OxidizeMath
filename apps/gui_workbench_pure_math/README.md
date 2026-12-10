@@ -2,7 +2,7 @@
 
 Interactive pure mathematics and quantitative finance workbench (algorithmic information, analysis, elliptic curves, financial math, geometry & topology, graph theory, hyperbolic geometry, number theory, stochastic processes) for OxidizeMath.
 
-## Architecture
+## 1. Overview & Architecture
 
 `gui_workbench_pure_math` (`tier = "apps"`) is one of the six `AcademicDomain` GUI workbench crates built atop `gui_framework` and `oxidizemath`. Isolating domain tabs into per-domain library crates enables parallel feature development and incremental Cargo compilation without rebuilding unrelated scientific domains.
 
@@ -18,7 +18,7 @@ Interactive pure mathematics and quantitative finance workbench (algorithmic inf
 - `number_theory` (`#[cfg(feature = "pure_math")]`)
 - `stochastic_processes` (`#[cfg(feature = "pure_math")]`)
 
-All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and [`gui_framework::app::SharedSimulationBus`].
+All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and `gui_framework::app::WorkspaceBus`.
 
 ## Dependency Policy
 
@@ -30,7 +30,7 @@ All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inve
 gui_workbench_pure_math::register_workbench();
 ```
 
-## Verification
+## 2. Developer Instructions
 
 ```bash
 cargo check -p gui_workbench_pure_math --all-features

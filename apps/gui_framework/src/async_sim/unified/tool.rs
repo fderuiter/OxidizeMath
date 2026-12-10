@@ -19,9 +19,12 @@ mod export;
 
 #[allow(missing_docs)]
 pub struct UnifiedSimTool<M: UnifiedModel> {
-    pub(crate) controller: BackgroundWorker<UnifiedSimRunner<M>>,
-    pub(crate) params: Arc<RwLock<HashMap<String, f64>>>,
-    pub(crate) sculpt_state: Arc<RwLock<SculptStatePayload>>,
+    #[doc(hidden)]
+    pub controller: BackgroundWorker<UnifiedSimRunner<M>>,
+    #[doc(hidden)]
+    pub params: Arc<RwLock<HashMap<String, f64>>>,
+    #[doc(hidden)]
+    pub sculpt_state: Arc<RwLock<SculptStatePayload>>,
     pub(crate) brush_kit: SpatialBrushKit,
     pub(crate) shared_formula: Arc<RwLock<Option<CompiledFormulaPayload>>>,
     pub(crate) formula_bar: Option<MathExpressionInputBar>,
@@ -31,7 +34,8 @@ pub struct UnifiedSimTool<M: UnifiedModel> {
     pub(super) steps_per_frame: usize,
     pub(crate) texture: Option<egui::TextureHandle>,
     pub(super) dirty: bool,
-    pub(crate) step_model: Option<M>,
+    #[doc(hidden)]
+    pub step_model: Option<M>,
     pub(super) stepped_snapshot: Option<StateSnapshot>,
     pub(super) cached_theory_desc: String,
     pub(super) cached_latex_eq: Option<String>,
@@ -40,14 +44,16 @@ pub struct UnifiedSimTool<M: UnifiedModel> {
     pub(super) cached_descs: HashMap<String, String>,
     pub(super) cached_param_labels: Vec<String>,
     pub(super) cached_observable_label: Option<&'static str>,
-    pub(crate) sensitivity_engine: crate::sensitivity::SensitivityEngine,
+    #[doc(hidden)]
+    pub sensitivity_engine: crate::sensitivity::SensitivityEngine,
     pub(super) brush_state: crate::framework::RasterBrushState,
     pub(super) obstacle_rle: Arc<RwLock<Option<String>>>,
     pub(super) local_obstacles: Option<Vec<bool>>,
     pub(crate) audio_settings: crate::audio::AcousticSettings,
     pub callout_manager: CalloutManager,
     pub(super) ui_extension: Option<Box<dyn UnifiedUiExtension>>,
-    pub(crate) atlas: Option<crate::async_sim::atlas::ParameterAtlasController>,
+    #[doc(hidden)]
+    pub atlas: Option<crate::async_sim::atlas::ParameterAtlasController>,
     _marker: std::marker::PhantomData<M>,
 }
 
@@ -197,7 +203,19 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
         }
     }
 
-    pub(crate) fn reset_simulation(&mut self, ctx: Option<&egui::Context>) {
+    /// Returns the shared parameter map handle for test inspection and fault injection.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn params_arc(&self) -> &Arc<RwLock<HashMap<String, f64>>> {
+        &self.params
+    }
+    /// Returns mutable access to the background worker controller for test stepping.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn controller_mut(&mut self) -> &mut BackgroundWorker<UnifiedSimRunner<M>> {
+        &mut self.controller
+    }
+
+    /// Resets the unified simulation worker and clears transient sculpt state when no challenge is active.
+    pub fn reset_simulation(&mut self, ctx: Option<&egui::Context>) {
         if self
             .ui_extension
             .as_ref()
@@ -292,7 +310,16 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            sonifier: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -300,13 +327,27 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
 }
 
 impl<M: UnifiedModel> crate::framework::ToolCapabilitiesMut for UnifiedSimTool<M> {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl<M: UnifiedModel> crate::framework::ToolInputTarget for UnifiedSimTool<M> {
@@ -358,8 +399,8 @@ impl<M: UnifiedModel> crate::framework::ToolPersistence for UnifiedSimTool<M> {
         self.serialize_tool_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_tool_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_tool_state(state)).map_err(crate::GuiError::from)
     }
 
     fn clamp_parameters(&mut self) -> bool {
@@ -371,13 +412,13 @@ impl<M: UnifiedModel> crate::framework::ToolPersistence for UnifiedSimTool<M> {
 }
 
 impl<M: UnifiedModel> crate::framework::ToolChallengeHost for UnifiedSimTool<M> {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
         let Some(ext) = &mut self.ui_extension else {
             return if let Some(id) = challenge_id {
-                Err(format!(
+                Err(crate::GuiError::from(format!(
                     "Tool '{}' does not support challenge '{id}'",
                     M::name()
-                ))
+                )))
             } else {
                 Ok(())
             };
@@ -448,36 +489,5 @@ impl<M: UnifiedModel> crate::framework::ToolExporter for UnifiedSimTool<M> {
     }
 }
 
-impl<M: UnifiedModel> crate::framework::ToolStepping for UnifiedSimTool<M> {
-    fn step_simulation(&mut self) {
-        self.step_unified_model();
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.controller.set_suspended(suspended);
-        if let Some(atlas) = &mut self.atlas {
-            atlas.set_suspended(suspended);
-        }
-    }
-}
-
-impl<M: UnifiedModel> crate::framework::ToolSonifier for UnifiedSimTool<M> {
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        self.current_sonification_frame()
-    }
-
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.audio_settings
-    }
-
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.audio_settings = settings.sanitized();
-    }
-
-    fn sample_sonification_frames(
-        &mut self,
-        num_frames: usize,
-    ) -> Vec<crate::audio::SonificationFrame> {
-        self.sample_model_sonification_frames(num_frames)
-    }
-}
+#[path = "tool_impls.rs"]
+mod tool_impls;

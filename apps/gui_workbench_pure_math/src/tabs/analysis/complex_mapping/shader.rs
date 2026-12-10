@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{ComplexMappingTool, MappingFunction, COMPLEX_COORD_MAX, COMPLEX_COORD_MIN};
 use crate::framework::export_shader::compile_complex_bar_glsl;
-use crate::framework::{InteractiveTool, ShaderDialect};
+use crate::framework::InteractiveToolExt;
+use crate::framework::ShaderDialect;
 use crate::math_commons::ast::{format_glsl_float, GLSL_COMPLEX_HELPERS};
 use crate::math_commons::math_kernel::glsl_colormap::{
     glsl_cyclic_cosine_palette_fn, glsl_ensure_dark_canvas_contrast_fn,
@@ -26,12 +26,13 @@ impl ComplexMappingTool {
             MappingFunction::Exponential => Ok((String::new(), "cexp(z)".to_string())),
             MappingFunction::Sine => Ok((String::new(), "csin(z)".to_string())),
             MappingFunction::Inverse => Ok((String::new(), "cdiv(vec2(1.0, 0.0), z)".to_string())),
-            MappingFunction::Custom => compile_complex_bar_glsl(
+            MappingFunction::Custom => (compile_complex_bar_glsl(
                 &self.math_input,
                 &["z"],
                 MAPPING_SHADER_RESERVED,
                 "Custom complex expression is invalid",
-            ),
+            ))
+            .map_err(String::from),
         }
     }
 

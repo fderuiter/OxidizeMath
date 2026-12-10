@@ -340,7 +340,11 @@ impl InteractiveTool for FavoritismTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -348,8 +352,12 @@ impl InteractiveTool for FavoritismTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for FavoritismTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for FavoritismTool {
@@ -369,14 +377,18 @@ impl crate::framework::ToolPersistence for FavoritismTool {
         serde_json::to_string(&self.to_tool_state()).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         if state.len() > 262_144 {
-            return Err("Favoritism state payload exceeds 256 KB limit".to_string());
+            return Err(crate::GuiError::from(
+                "Favoritism state payload exceeds 256 KB limit".to_string(),
+            ));
         }
         let parsed: FavoritismToolState =
             serde_json::from_str(state).map_err(|e| format!("Invalid Favoritism state: {e}"))?;
         if parsed.children.len() > 128 {
-            return Err("Favoritism children count exceeds maximum of 128".to_string());
+            return Err(crate::GuiError::from(
+                "Favoritism children count exceeds maximum of 128".to_string(),
+            ));
         }
         for child in &parsed.children {
             child.inputs.validate()?;

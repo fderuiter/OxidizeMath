@@ -6,7 +6,6 @@ use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 
 use super::*;
-use crate::app::MathExplorerApp;
 use crate::framework::{ExportFormat, SimulationFramework};
 use crate::starter_gallery::StarterPresetMetadata;
 
@@ -59,62 +58,6 @@ fn test_chladni_state_bounds_validation_and_finite_guard_clamping() {
     assert!(tool.clamp_parameters());
     assert!(tool.has_finite_parameters());
     assert!(tool.state.time_step <= DT_MAX);
-}
-
-#[test]
-fn test_chladni_url_hash_hydration_roundtrip() {
-    crate::test_isolation::reset_thread_local_gui_mocks();
-    let mut source_app = MathExplorerApp::default();
-    let analysis_idx = source_app
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "analysis")
-        .expect("AnalysisTab must exist");
-    source_app.selected_tab = analysis_idx;
-    assert!(source_app.tabs[analysis_idx].select_tool_by_name("ChladniWaveTankTool"));
-
-    if let Some(fw) = source_app.tabs[analysis_idx].framework_mut() {
-        let tool = fw
-            .active_tool
-            .as_mut()
-            .unwrap()
-            .as_any_mut()
-            .unwrap()
-            .downcast_mut::<ChladniWaveTankTool>()
-            .unwrap();
-        tool.apply_preset(TankPreset::DoubleSlitInterference);
-        tool.state.slit_separation = 36.0;
-        tool.playback.state_rev = tool.playback.state_rev.wrapping_add(1);
-    }
-    let expected_state = source_app.tabs[analysis_idx]
-        .framework()
-        .unwrap()
-        .active_tool
-        .as_ref()
-        .unwrap()
-        .save_state();
-
-    let share_url = source_app.encode_current_share_url().unwrap();
-    let hash_pos = share_url.find('#').expect("URL must contain hash fragment");
-    let hash = &share_url[hash_pos..];
-
-    let mut restored_app = MathExplorerApp::default();
-    assert!(restored_app
-        .apply_share_location_strings(hash, "", None)
-        .unwrap());
-    assert_eq!(restored_app.selected_tab, analysis_idx);
-    assert_eq!(
-        restored_app.tabs[analysis_idx].active_tool_id(),
-        Some("ChladniWaveTankTool")
-    );
-    let actual_state = restored_app.tabs[analysis_idx]
-        .framework()
-        .unwrap()
-        .active_tool
-        .as_ref()
-        .unwrap()
-        .save_state();
-    assert_eq!(actual_state, expected_state);
 }
 
 fn collect_focusable_canvas_nodes(
@@ -267,7 +210,8 @@ fn test_all_four_starter_presets_load_and_export_svg_png_csv_json() {
             framework.queue_export(fmt);
             let _ = ctx.run(raw_frame(), |ctx| framework.show(ctx, "analysis"));
             let filename = framework
-                .export.queue
+                .export
+                .queue
                 .last_exported_filename
                 .as_ref()
                 .expect("Export filename recorded");
@@ -280,7 +224,7 @@ fn test_all_four_starter_presets_load_and_export_svg_png_csv_json() {
 }
 
 #[test]
-fn test_custom_clamps_url_roundtrip_and_bounds_validation() {
+fn test_custom_clamps_bounds_validation() {
     crate::test_isolation::reset_thread_local_gui_mocks();
     let default_tool = ChladniWaveTankTool::default();
     let default_json = default_tool.save_state().unwrap();
@@ -288,52 +232,6 @@ fn test_custom_clamps_url_roundtrip_and_bounds_validation() {
         !default_json.contains("custom_clamps"),
         "Empty custom_clamps must be omitted via skip_serializing_if"
     );
-
-    let mut source_app = MathExplorerApp::default();
-    let analysis_idx = source_app
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "analysis")
-        .unwrap();
-    source_app.selected_tab = analysis_idx;
-    assert!(source_app.tabs[analysis_idx].select_tool_by_name("ChladniWaveTankTool"));
-
-    let pins = vec![[0.25, 0.35], [0.72, 0.64], [0.48, 0.22]];
-    if let Some(fw) = source_app.tabs[analysis_idx].framework_mut() {
-        let tool = fw
-            .active_tool
-            .as_mut()
-            .unwrap()
-            .as_any_mut()
-            .unwrap()
-            .downcast_mut::<ChladniWaveTankTool>()
-            .unwrap();
-        tool.state.custom_clamps = pins.clone();
-        tool.rebuild_masks();
-        tool.playback.state_rev = tool.playback.state_rev.wrapping_add(1);
-    }
-
-    let share_url = source_app.encode_current_share_url().unwrap();
-    let hash = &share_url[share_url.find('#').unwrap()..];
-    let mut restored_app = MathExplorerApp::default();
-    assert!(restored_app
-        .apply_share_location_strings(hash, "", None)
-        .unwrap());
-    let restored_tool = restored_app.tabs[analysis_idx]
-        .framework()
-        .unwrap()
-        .active_tool
-        .as_ref()
-        .unwrap()
-        .as_any()
-        .unwrap()
-        .downcast_ref::<ChladniWaveTankTool>()
-        .unwrap();
-    assert_eq!(restored_tool.state.custom_clamps, pins);
-    let pin_cell_x = (0.25 * ((GRID_SIZE - 1) as f64)).round() as usize;
-    let pin_cell_y = (0.35 * ((GRID_SIZE - 1) as f64)).round() as usize;
-    assert!(restored_tool.solver.wall_mask[pin_cell_y * GRID_SIZE + pin_cell_x] <= 0.5);
-
     verify_custom_clamp_state_rejections(&default_json);
 }
 

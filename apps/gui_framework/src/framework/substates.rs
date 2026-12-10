@@ -26,8 +26,10 @@ pub struct ExportController {
     pub status_severity: ExportStatusSeverity,
     /// Deferred export queue drained after frame rendering completes.
     pub queue: ExportQueue,
-    pub(in crate::framework) show_code_export_modal: bool,
-    pub(in crate::framework) code_export_tab: CodeExportTab,
+    #[doc(hidden)]
+    pub show_code_export_modal: bool,
+    #[doc(hidden)]
+    pub code_export_tab: CodeExportTab,
     pub(in crate::framework) export_bg_dark: bool,
     pub(in crate::framework) export_gif_fps: u32,
     pub(in crate::framework) gif_job: Option<FrameworkGifJob>,
@@ -52,12 +54,15 @@ impl Default for ExportController {
 }
 
 /// Saved tool/plot states, preset dialog, and baseline state for [`super::SimulationFramework`].
-pub(in crate::framework) struct FrameworkPersistenceState {
-    pub(in crate::framework) saved_tool_states: std::collections::HashMap<String, String>,
+#[doc(hidden)]
+pub struct FrameworkPersistenceState {
+    #[doc(hidden)]
+    pub saved_tool_states: std::collections::HashMap<String, String>,
     pub(in crate::framework) saved_plot_states: SavedPlotStatesMap,
     pub(in crate::framework) plot_sync_generation: u64,
     pub(in crate::framework) preset_dialog: crate::presets::PresetDialogState,
-    pub(in crate::framework) baseline_tool_state: Option<String>,
+    #[doc(hidden)]
+    pub baseline_tool_state: Option<String>,
 }
 
 impl Default for FrameworkPersistenceState {
@@ -77,10 +82,13 @@ impl Default for FrameworkPersistenceState {
 pub struct RecoveryController {
     /// Whether the active tool is currently in a diverged or invalid numerical state.
     pub is_diverged: bool,
-    pub(in crate::framework) last_valid_snapshot: Option<StateSnapshot>,
-    pub(in crate::framework) current_valid_plot_datasets: Vec<(String, egui_plot::SharedPoints)>,
+    #[doc(hidden)]
+    pub last_valid_snapshot: Option<StateSnapshot>,
+    #[doc(hidden)]
+    pub current_valid_plot_datasets: Vec<(String, egui_plot::SharedPoints)>,
     pub(in crate::framework) current_valid_plot_datasets_3d: Vec<(String, Vec<[f64; 3]>)>,
-    pub(in crate::framework) diagnostic_report: Option<DiagnosticReport>,
+    #[doc(hidden)]
+    pub diagnostic_report: Option<DiagnosticReport>,
     pub(in crate::framework) last_announced_fault: Option<String>,
     pub(in crate::framework) step_counter: usize,
     pub(in crate::framework) branch_engine: CounterfactualBranchEngine,
@@ -102,8 +110,10 @@ pub struct UrlSyncController {
 }
 
 /// Tool-selection search, audio, atlas host, and suspension state for [`super::SimulationFramework`].
-pub(in crate::framework) struct FrameworkSessionState {
-    pub(in crate::framework) selected_tool_index: Option<usize>,
+#[doc(hidden)]
+pub struct FrameworkSessionState {
+    #[doc(hidden)]
+    pub selected_tool_index: Option<usize>,
     pub(in crate::framework) input_mode: InputMode,
     pub(in crate::framework) search_query: String,
     pub(in crate::framework) last_announced_count: Option<usize>,

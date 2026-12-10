@@ -1,14 +1,14 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Multi-particle optimizer arena racing `SGD`, `Adam`, `HamiltonianLeapfrog2D`
 //! (`QuadraticHamiltonian`), `LangevinBaoab2D` (`OxidizeRng`), and optional
 //! `#[cfg(feature = "physics")]` `LorenzSystem` chaotic forcing.
 
 use super::surfaces::SurfaceEvaluator;
 use crate::app::SemanticPalette;
+use crate::oxidize_core::rng::OxidizeRng;
 use eframe::egui::Color32;
-use oxidizemath::engine_linalg::Vec2 as Vector2;
 use oxidizemath::applied::game_theory::mean_field::physics::{Hamiltonian, QuadraticHamiltonian};
+use oxidizemath::engine_linalg::Vec2 as Vector2;
 #[cfg(feature = "physics")]
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
 use oxidizemath::pure_math::analysis::evolution::EvolutionEngine;
@@ -18,22 +18,28 @@ use oxidizemath::pure_math::analysis::momentum_dynamics::{
     MIN_TEMPERATURE,
 };
 use oxidizemath::pure_math::analysis::optimization::{Adam, AdamState2D, SGD};
-use crate::oxidize_core::rng::OxidizeRng;
-
+/// Undocumented a constant.
 pub const MAX_TRAIL_POINTS: usize = 160;
+/// Undocumented a constant.
 pub const LR_MIN: f64 = 1e-4;
+/// Undocumented a constant.
 pub const LR_MAX: f64 = 1.0;
-
+/// Undocumented an enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum RacerKind {
+    /// Undocumented a variant.
     Sgd,
+    /// Undocumented a variant.
     Adam,
+    /// Undocumented a variant.
     HamiltonianLeapfrog,
+    /// Undocumented a variant.
     LangevinThermal,
+    /// Undocumented a variant.
     LorenzChaotic,
 }
-
 impl RacerKind {
+    /// Undocumented an associated constant.
     pub const ALL: [Self; 5] = [
         Self::Sgd,
         Self::Adam,
@@ -41,7 +47,7 @@ impl RacerKind {
         Self::LangevinThermal,
         Self::LorenzChaotic,
     ];
-
+    /// Undocumented a method.
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -52,13 +58,13 @@ impl RacerKind {
             Self::LorenzChaotic => "Lorenz Chaotic",
         }
     }
-
+    /// Undocumented a method.
     #[inline]
     #[must_use]
     pub const fn is_available_in_build(self) -> bool {
         !matches!(self, Self::LorenzChaotic) || cfg!(feature = "physics")
     }
-
+    /// Undocumented a method.
     #[must_use]
     pub const fn color(self, palette: &SemanticPalette) -> Color32 {
         match self {
@@ -70,22 +76,31 @@ impl RacerKind {
         }
     }
 }
-
+/// Undocumented a struct.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ArenaConfig {
+    /// Undocumented a struct field.
     pub mass: f64,
+    /// Undocumented a struct field.
     pub damping: f64,
+    /// Undocumented a struct field.
     pub temperature: f64,
+    /// Undocumented a struct field.
     pub dt: f64,
+    /// Undocumented a struct field.
     pub learning_rate: f64,
+    /// Undocumented a struct field.
     pub restitution: f64,
+    /// Undocumented a struct field.
     pub rng_seed: u64,
+    /// Undocumented a struct field.
     pub spawn: [f64; 2],
+    /// Undocumented a struct field.
     pub slingshot_velocity: [f64; 2],
+    /// Undocumented a struct field.
     pub enabled_racers: [bool; 5],
 }
-
 impl Default for ArenaConfig {
     fn default() -> Self {
         Self {
@@ -102,8 +117,8 @@ impl Default for ArenaConfig {
         }
     }
 }
-
 impl ArenaConfig {
+    /// Undocumented a method.
     #[must_use]
     pub fn is_valid(&self) -> bool {
         self.mass.is_finite()
@@ -124,7 +139,7 @@ impl ArenaConfig {
                 .iter()
                 .all(|v| v.is_finite() && v.abs() <= 200.0)
     }
-
+    /// Undocumented a method.
     pub fn clamp_in_place(&mut self) {
         self.mass = clamp_mass(self.mass);
         self.damping = clamp_damping(self.damping);
@@ -156,13 +171,12 @@ impl ArenaConfig {
         }
     }
 }
-
+/// Undocumented a struct.
 pub struct TrailRing {
     buf: Box<[[f64; 2]; MAX_TRAIL_POINTS]>,
     start: usize,
     len: usize,
 }
-
 impl Default for TrailRing {
     fn default() -> Self {
         Self {
@@ -172,13 +186,13 @@ impl Default for TrailRing {
         }
     }
 }
-
 impl TrailRing {
+    /// Undocumented a method.
     #[inline]
     pub fn clear(&mut self) {
         (self.start, self.len) = (0, 0);
     }
-
+    /// Undocumented a method.
     #[inline]
     pub fn push(&mut self, pt: [f64; 2]) {
         if self.len < MAX_TRAIL_POINTS {
@@ -189,27 +203,38 @@ impl TrailRing {
             self.start = (self.start + 1) % MAX_TRAIL_POINTS;
         }
     }
-
+    /// Returns the number of points currently stored in the trail ring.
     #[inline]
     #[must_use]
     pub const fn len(&self) -> usize {
         self.len
     }
-
+    /// Returns `true` if the trail ring contains no points.
+    #[inline]
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+    /// Undocumented a method.
     pub fn iter(&self) -> impl Iterator<Item = [f64; 2]> + '_ {
         (0..self.len).map(move |i| self.buf[(self.start + i) % MAX_TRAIL_POINTS])
     }
 }
-
+/// Undocumented a struct.
 pub struct RacerTrack {
+    /// Undocumented a struct field.
     pub kind: RacerKind,
+    /// Undocumented a struct field.
     pub phase: PhasePoint2D,
+    /// Undocumented a struct field.
     pub adam_state: AdamState2D<f64>,
+    /// Undocumented a struct field.
     pub kinetic_energy: f64,
+    /// Undocumented a struct field.
     pub potential_energy: f64,
+    /// Undocumented a struct field.
     pub trail: TrailRing,
 }
-
 impl RacerTrack {
     fn new(kind: RacerKind) -> Self {
         Self {
@@ -222,16 +247,17 @@ impl RacerTrack {
         }
     }
 }
-
+/// Undocumented a struct.
 pub struct ParticleArena {
+    /// Undocumented a struct field.
     pub racers: [RacerTrack; 5],
+    /// Undocumented a struct field.
     pub step_count: u64,
     rng: OxidizeRng,
     adam_proto: Adam<f64, ()>,
     #[cfg(feature = "physics")]
     lorenz: LorenzSystem,
 }
-
 impl Default for ParticleArena {
     fn default() -> Self {
         Self {
@@ -244,8 +270,8 @@ impl Default for ParticleArena {
         }
     }
 }
-
 impl ParticleArena {
+    /// Undocumented a method.
     pub fn reset(
         &mut self,
         cfg: &ArenaConfig,
@@ -262,7 +288,6 @@ impl ParticleArena {
         let raw_pot = eval.evaluate(q0.x, q0.y);
         let pot0 = if raw_pot.is_finite() { raw_pot } else { 0.0 };
         let kin0 = quad_h.evaluate(p0.x) + quad_h.evaluate(p0.y);
-
         self.step_count = 0;
         self.rng = OxidizeRng::new(cfg.rng_seed);
         if let Ok(adam) = Adam::new(cfg.learning_rate.clamp(LR_MIN, LR_MAX)) {
@@ -272,7 +297,6 @@ impl ParticleArena {
         {
             self.lorenz = LorenzBuilder::new().build(LorenzState::new(10.0, 10.0, 10.0));
         }
-
         for racer in &mut self.racers {
             let first_order = matches!(racer.kind, RacerKind::Sgd | RacerKind::Adam);
             racer.phase = if first_order {
@@ -287,7 +311,7 @@ impl ParticleArena {
             racer.trail.push([q0.x, q0.y]);
         }
     }
-
+    /// Undocumented a method.
     pub fn launch_slingshot(
         &mut self,
         cfg: &mut ArenaConfig,
@@ -306,7 +330,7 @@ impl ParticleArena {
         ];
         self.reset(cfg, eval, bounds);
     }
-
+    /// Undocumented a method.
     pub fn step_once(
         &mut self,
         cfg: &ArenaConfig,
@@ -321,13 +345,11 @@ impl ParticleArena {
             Vector2::new(bounds.0, bounds.2),
             Vector2::new(bounds.1, bounds.3),
         );
-
         let quad_h = QuadraticHamiltonian::new(mass);
         let mut sgd = SGD::new(lr);
         self.adam_proto.learning_rate = lr;
         let leapfrog = HamiltonianLeapfrog2D::new(mass, damping);
         let baoab = LangevinBaoab2D::new(mass, damping, temperature);
-
         #[cfg(feature = "physics")]
         let chaotic_drive = if cfg.enabled_racers[4] {
             self.lorenz.step(dt);
@@ -336,7 +358,6 @@ impl ParticleArena {
         } else {
             Vector2::zeros()
         };
-
         let mut solvers = StepSolvers {
             sgd: &mut sgd,
             adam: &mut self.adam_proto,
@@ -356,7 +377,6 @@ impl ParticleArena {
             #[cfg(feature = "physics")]
             chaotic_drive,
         };
-
         for (idx, racer) in self.racers.iter_mut().enumerate() {
             if !cfg.enabled_racers[idx] || !racer.kind.is_available_in_build() {
                 continue;
@@ -371,7 +391,6 @@ impl ParticleArena {
         self.step_count += 1;
     }
 }
-
 struct StepSolvers<'a> {
     sgd: &'a mut SGD<f64>,
     adam: &'a mut Adam<f64, ()>,
@@ -380,7 +399,6 @@ struct StepSolvers<'a> {
     quad_h: &'a QuadraticHamiltonian,
     rng: &'a mut OxidizeRng,
 }
-
 struct StepScalars<'a> {
     eval: SurfaceEvaluator<'a>,
     dt: f64,
@@ -392,7 +410,6 @@ struct StepScalars<'a> {
     #[cfg(feature = "physics")]
     chaotic_drive: Vector2<f64>,
 }
-
 fn step_racer(racer: &mut RacerTrack, s: &mut StepSolvers<'_>, sc: &StepScalars<'_>) {
     let mut grad_fn = |q: Vector2<f64>| sc.eval.gradient(q.x, q.y);
     match racer.kind {
@@ -427,7 +444,6 @@ fn step_racer(racer: &mut RacerTrack, s: &mut StepSolvers<'_>, sc: &StepScalars<
         }
     }
 }
-
 fn step_momentum_racer(
     racer: &mut RacerTrack,
     s: &mut StepSolvers<'_>,

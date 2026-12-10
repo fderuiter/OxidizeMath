@@ -2,7 +2,6 @@
 // [cite:hurwitz_kronecker]
 // [cite:modular_polynomials_review]
 
-use crate::framework::InteractiveToolExt;
 use super::atlas::WeierstrassRegimeCartographer;
 use super::chord_tangent_canvas::{fmt_fp_pt, fmt_real_pt};
 use super::chord_tangent_tool::{
@@ -13,6 +12,7 @@ use super::handoff::{
 };
 use super::singular_scene::snap_real_singular_point;
 use crate::accessibility::AccessibleHoverText;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{bounded_drag_value, InteractiveTool, PlaybackAction, PlaybackTransport};
 use eframe::egui;
 use oxidizemath::pure_math::elliptic_curves::{

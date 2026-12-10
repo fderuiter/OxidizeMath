@@ -1,19 +1,5 @@
 #[allow(missing_docs)]
 pub mod atlas;
-#[cfg(all(test, any(feature = "biology", feature = "physics")))]
-mod checkpoint_tests;
-#[cfg(test)]
-mod fault_and_seed_tests;
-#[cfg(all(test, any(feature = "biology", feature = "physics")))]
-mod mvp_time_travel_tests;
-#[cfg(test)]
-mod runner_tests;
-#[cfg(test)]
-mod scheduler_and_suspension_tests;
-#[cfg(test)]
-mod step_tests;
-#[cfg(test)]
-mod tests;
 pub use atlas::{
     AtlasAxisPair, AtlasAxisSpec, AtlasCell, AtlasPassMeta, AtlasRenderRequest, AtlasRunner,
     AtlasTeleportEvent, ParameterAtlasController, RegimeCartographer, ATLAS_SLICE_BUDGET,
@@ -23,6 +9,10 @@ pub use atlas::{
 pub mod ui;
 #[allow(missing_docs)]
 pub mod unified;
+/// Background worker frame-stepping helpers exposed for integration testing.
+#[cfg(any(test, feature = "test-support"))]
+pub mod worker;
+#[cfg(not(any(test, feature = "test-support")))]
 mod worker;
 
 mod background_worker;
@@ -155,7 +145,8 @@ pub struct SimulationController {
     #[cfg(not(target_arch = "wasm32"))]
     native_suspension: controller_suspend::NativeSuspensionDropGuard,
     #[cfg(target_arch = "wasm32")]
-    handle: u32,
+    #[doc(hidden)]
+    pub handle: u32,
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -198,8 +189,8 @@ impl SimulationController {
         ));
     }
 
-    #[cfg(test)]
-    #[allow(missing_docs)]
+    /// Overrides the cached worker state for deterministic state-machine unit tests.
+    #[cfg(any(test, feature = "test-support"))]
     pub fn set_state_for_test(&mut self, state: SimWorkerState) {
         if state.is_faulted() || state.is_terminated() {
             self.state_rx.clear();
@@ -260,8 +251,9 @@ impl SimulationController {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn wait_until_paused(&mut self) {
+    /// Polls until the background worker acknowledges a pending pause request.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn wait_until_paused(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
         for _ in 0..400 {
             if self.update().is_some() {
@@ -487,7 +479,8 @@ use registry::{
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 #[cfg(target_arch = "wasm32")]
-mod wasm_scheduler;
+#[doc(hidden)]
+pub mod wasm_scheduler;
 #[cfg(target_arch = "wasm32")]
 use wasm::run_simulation_worker;
 #[cfg(target_arch = "wasm32")]
@@ -496,4 +489,4 @@ use wasm_scheduler::{
     sync_controller_state as sync_wasm_worker_state, wake_worker,
 };
 #[cfg(all(test, target_arch = "wasm32"))]
-mod wasm_tests;
+mod wasm_unit_tests;

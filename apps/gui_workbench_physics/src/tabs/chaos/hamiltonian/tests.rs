@@ -2,7 +2,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::preset::{
     PRESET_DOUBLE_PENDULUM_DRIFT, PRESET_FIGURE_EIGHT_CHOREOGRAPHY, PRESET_HENON_HEILES_KAM,
 };
@@ -10,6 +9,7 @@ use super::{
     HamiltonianChaosLab, HamiltonianModelKind, SymplecticSolverChoice, MAX_ORBITS,
     MAX_SECTION_POINTS,
 };
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, Context, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
 
 fn raw_viewport() -> RawInput {
@@ -245,7 +245,8 @@ fn test_simulation_framework_exports_csv_json_png_svg_gif() {
             fw.export.status_message
         );
         let bytes = fw
-            .export.queue
+            .export
+            .queue
             .last_exported_bytes
             .as_deref()
             .expect("exported bytes");

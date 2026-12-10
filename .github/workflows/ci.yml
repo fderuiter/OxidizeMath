@@ -452,6 +452,7 @@ jobs:
 
   bindings:
     name: Polyglot Bindings (Python & C FFI)
+    permissions: { contents: read }
     uses: ./.github/workflows/bindings.yml
 
   publish-release:

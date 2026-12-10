@@ -9,10 +9,10 @@ mod accretion_preset;
 pub use accretion_preset::{build_relativistic_accretion_disk_scene, ACCRETION_WORLD_RS};
 
 use super::{extract_voxel_splats_into, VolumetricSplatWorkspace, MAX_DYNAMIC_SPLATS};
-use oxidizemath::engine_linalg::nalgebra::{Point3, UnitQuaternion, Vector3};
 use oxidizemath::ai::gaussian_splatting::{Gaussian3D, Scene};
 use oxidizemath::biology::morphogenesis::{DiffusionCoeff, SchnakenbergKinetics, TuringSystem};
 use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid};
+use oxidizemath::engine_linalg::nalgebra::{Point3, UnitQuaternion, Vector3};
 use oxidizemath::math_kernel::types::{flatten_2d_index, flatten_3d_index, Dimension, StepSize};
 use oxidizemath::physics::quantum::{
     HydrogenicSuperposition3D, OrbitalQuantumNumbers, QuantumFieldObservable,

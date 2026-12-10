@@ -1,7 +1,7 @@
-use crate::framework::InteractiveToolExt;
 use super::tests::{dispatch_key, last_announcement, run_tool_frame};
 use super::*;
 use crate::app::{contrast_ratio, focus_outline_color, ThemeMode};
+use crate::framework::InteractiveToolExt;
 use egui_plot::commands::{CommandRegistryData, CommandTrigger};
 
 fn key_press(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {

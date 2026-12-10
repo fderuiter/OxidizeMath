@@ -5,7 +5,6 @@
 #[path = "tests_ast.rs"]
 mod tests_ast;
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{
     PRESET_1S_2PZ_DIPOLE_JSON, PRESET_3DZ2_CONE_JSON, PRESET_3D_IMPLICIT_GYROID_AST_JSON,
     PRESET_3D_TURING_GYROID_JSON, PRESET_CSG_BOOLEAN_SOLID_JSON, PRESET_GYROID_TPMS_JSON,
@@ -16,13 +15,14 @@ use super::state::{
 };
 use super::VolumetricFieldStudioTool;
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::InteractiveToolExt;
 use crate::framework::SimulationFramework;
-use crate::tabs::geometry_topology::export_utils::{
-    count_open_and_nonmanifold_edges, signed_volume,
+use crate::oxidize_core::mesh::{
+    export_colored_mesh_to_ply_binary, export_mesh_to_stl_binary, Mesh,
 };
+use crate::test_isolation::{count_open_and_nonmanifold_edges, signed_volume};
 use crate::url_state::URL_JSON_BOUNDS;
 use eframe::egui;
-use crate::oxidize_core::mesh::{export_colored_mesh_to_ply_binary, export_mesh_to_stl_binary, Mesh};
 
 #[test]
 fn test_zero_alloc_hot_path_quantum_turing_and_implicit_under_verified_allocator() {

@@ -1,9 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-use crate::framework::InteractiveToolExt;
 use crate::framework::InteractiveTool;
+#[cfg(test)]
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
 
+/// Undocumented a struct.
 pub struct Co2ProjectionsTool {
     reduction_scenario: f64,
     synthetic_walk: bool,
@@ -82,7 +84,10 @@ impl InteractiveTool for Co2ProjectionsTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -90,7 +95,9 @@ impl InteractiveTool for Co2ProjectionsTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for Co2ProjectionsTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for Co2ProjectionsTool {
@@ -106,7 +113,7 @@ impl crate::framework::ToolPersistence for Co2ProjectionsTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: Co2State =
             serde_json::from_str(state).map_err(|e| format!("Invalid CO2 state: {e}"))?;
         if !s.reduction_scenario.is_finite() || !(0.0..=1.0).contains(&s.reduction_scenario) {

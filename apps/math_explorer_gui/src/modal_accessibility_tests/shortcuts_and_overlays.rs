@@ -66,7 +66,8 @@ fn assert_shortcut_blocked_over_modal(
             .unwrap()
             .framework()
             .unwrap()
-            .export.show_modal
+            .export
+            .show_modal
     );
 }
 
@@ -86,7 +87,8 @@ fn test_nine_global_shortcuts_blocked_over_open_modal_and_preserve_prior_focus()
         .unwrap()
         .framework_mut()
         .unwrap()
-        .export.show_modal = true;
+        .export
+        .show_modal = true;
     let _ = run_app(&ctx, &mut app, Vec::new());
     let _ = run_app(&ctx, &mut app, Vec::new());
 
@@ -116,7 +118,8 @@ fn test_nine_global_shortcuts_blocked_over_open_modal_and_preserve_prior_focus()
             .unwrap()
             .framework()
             .unwrap()
-            .export.show_modal
+            .export
+            .show_modal
     );
     assert_eq!(ctx.memory(|m| m.focused()), Some(prior_focus));
 }

@@ -124,7 +124,7 @@ impl IsingModelTool {
         }
     }
 
-    /// Synchronizes [`GraphSpinSystem`] with [`SharedSimulationBus`] or reverts to the 100x100 lattice.
+    /// Synchronizes [`GraphSpinSystem`] with [`WorkspaceBus`] or reverts to the 100x100 lattice.
     pub fn sync_shared_topology(&mut self, ctx: &egui::Context) {
         if self.active_challenge.is_some() {
             self.detach_shared_csr_graph(true);

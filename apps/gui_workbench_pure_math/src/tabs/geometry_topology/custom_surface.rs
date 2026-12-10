@@ -6,35 +6,51 @@
 
 use crate::framework::math_input::{ParameterSliderBank, MAX_SYNTHESIZED_PARAMS};
 use crate::framework::{bounded_drag_value, enforce_ordered_drag_range, MathExpressionInputBar};
-use eframe::egui;
 use crate::math_commons::ast::{is_universal_constant, parse, CompiledExpr};
+use eframe::egui;
 use oxidizemath::pure_math::differential_geometry::surface::{
     CompiledHeightfieldSurface, CompiledParametricSurface,
 };
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
 
+/// `DEFAULT_HEIGHTFIELD_EXPR` (a constant).
 pub const DEFAULT_HEIGHTFIELD_EXPR: &str = "a * (x^2 - y^2)";
+/// `DEFAULT_PARAM_X_EXPR` (a constant).
 pub const DEFAULT_PARAM_X_EXPR: &str = "(2 + a * cos(v)) * cos(u)";
+/// `DEFAULT_PARAM_Y_EXPR` (a constant).
 pub const DEFAULT_PARAM_Y_EXPR: &str = "(2 + a * cos(v)) * sin(u)";
+/// `DEFAULT_PARAM_Z_EXPR` (a constant).
 pub const DEFAULT_PARAM_Z_EXPR: &str = "a * sin(v) + 0.3 * sin(2 * u)";
 
+/// `CUSTOM_DOMAIN_MIN_BOUND` (a constant).
 pub const CUSTOM_DOMAIN_MIN_BOUND: f64 = -50.0;
+/// `CUSTOM_DOMAIN_MAX_BOUND` (a constant).
 pub const CUSTOM_DOMAIN_MAX_BOUND: f64 = 50.0;
+/// `CUSTOM_DOMAIN_MIN_SPAN` (a constant).
 pub const CUSTOM_DOMAIN_MIN_SPAN: f64 = 0.05;
+/// `DEFAULT_HF_BOUNDS` (a constant).
 pub const DEFAULT_HF_BOUNDS: [f64; 2] = [-2.0, 2.0];
+/// `DEFAULT_PARAM_BOUNDS` (a constant).
 pub const DEFAULT_PARAM_BOUNDS: [f64; 2] = [0.0, 2.0 * PI];
 
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+/// `SurfaceType` (an enum).
 pub enum SurfaceType {
+    /// `Sphere` (a variant).
     Sphere,
+    /// `Torus` (a variant).
     Torus,
+    /// `KleinBottle` (a variant).
     KleinBottle,
+    /// `CustomHeightfield` (a variant).
     CustomHeightfield,
+    /// `CustomParametric` (a variant).
     CustomParametric,
 }
 
 impl SurfaceType {
+    /// `fn` (a method).
     pub const fn uv_domain(self) -> ((f64, f64), (f64, f64)) {
         match self {
             Self::CustomHeightfield => (
@@ -49,16 +65,27 @@ impl SurfaceType {
     }
 }
 
+/// `CustomSurfaceSandbox` (a struct).
 pub struct CustomSurfaceSandbox {
+    /// `heightfield_bar` (a struct field).
     pub heightfield_bar: MathExpressionInputBar,
+    /// `param_x_bar` (a struct field).
     pub param_x_bar: MathExpressionInputBar,
+    /// `param_y_bar` (a struct field).
     pub param_y_bar: MathExpressionInputBar,
+    /// `param_z_bar` (a struct field).
     pub param_z_bar: MathExpressionInputBar,
+    /// `param_sliders` (a struct field).
     pub param_sliders: ParameterSliderBank,
+    /// `parametric_error` (a struct field).
     pub parametric_error: Option<String>,
+    /// `hf_u_bounds` (a struct field).
     pub hf_u_bounds: [f64; 2],
+    /// `hf_v_bounds` (a struct field).
     pub hf_v_bounds: [f64; 2],
+    /// `param_u_bounds` (a struct field).
     pub param_u_bounds: [f64; 2],
+    /// `param_v_bounds` (a struct field).
     pub param_v_bounds: [f64; 2],
     cached_heightfield_zero: CompiledExpr,
     cached_parametric: (CompiledExpr, CompiledExpr, CompiledExpr),
@@ -113,6 +140,7 @@ impl Default for CustomSurfaceSandbox {
 
 impl CustomSurfaceSandbox {
     #[must_use]
+    /// `fn` (a method).
     pub const fn uv_domain_for(&self, surface_type: SurfaceType) -> ((f64, f64), (f64, f64)) {
         match surface_type {
             SurfaceType::CustomHeightfield => (
@@ -127,12 +155,13 @@ impl CustomSurfaceSandbox {
         }
     }
 
+    /// `set_uv_bounds` (a method).
     pub fn set_uv_bounds(
         &mut self,
         surface_type: SurfaceType,
         u_bounds: [f64; 2],
         v_bounds: [f64; 2],
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         validate_domain_pair(u_bounds, "u")?;
         validate_domain_pair(v_bounds, "v")?;
         match surface_type {
@@ -149,6 +178,7 @@ impl CustomSurfaceSandbox {
         Ok(())
     }
 
+    /// `state_fingerprint` (a method).
     pub fn state_fingerprint(&self, surface_type: SurfaceType) -> u64 {
         use std::hash::{Hash as _, Hasher as _};
         match surface_type {
@@ -178,6 +208,7 @@ impl CustomSurfaceSandbox {
         }
     }
 
+    /// `ui_for_type` (a method).
     pub fn ui_for_type(&mut self, ui: &mut egui::Ui, surface_type: SurfaceType) {
         match surface_type {
             SurfaceType::CustomHeightfield => {
@@ -217,6 +248,7 @@ impl CustomSurfaceSandbox {
         }
     }
 
+    /// `build_heightfield` (a method).
     pub fn build_heightfield(&self) -> CompiledHeightfieldSurface {
         let compiled = self
             .heightfield_bar
@@ -226,11 +258,13 @@ impl CustomSurfaceSandbox {
         CompiledHeightfieldSurface::new(compiled, self.heightfield_bar.param_slice())
     }
 
+    /// `build_parametric` (a method).
     pub fn build_parametric(&self) -> CompiledParametricSurface {
         let (cx, cy, cz) = self.cached_parametric.clone();
         CompiledParametricSurface::new(cx, cy, cz, self.param_sliders.param_slice())
     }
 
+    /// `recompile_parametric_triple` (a method).
     pub fn recompile_parametric_triple(&mut self) {
         let (Some(ex), Some(ey), Some(ez)) = (
             self.param_x_bar.expr(),
@@ -271,6 +305,7 @@ impl CustomSurfaceSandbox {
         }
     }
 
+    /// `export_fields` (a method).
     pub fn export_fields(
         &self,
         surface_type: SurfaceType,
@@ -300,6 +335,7 @@ impl CustomSurfaceSandbox {
     }
 
     #[must_use]
+    /// `export_domain_bounds` (a method).
     pub fn export_domain_bounds(
         &self,
         surface_type: SurfaceType,
@@ -319,6 +355,7 @@ impl CustomSurfaceSandbox {
         }
     }
 
+    /// `load_fields` (a method).
     pub fn load_fields(
         &mut self,
         custom_expr: Option<&str>,
@@ -344,12 +381,13 @@ impl CustomSurfaceSandbox {
         self.recompile_parametric_triple();
     }
 
+    /// `load_domain_bounds` (a method).
     pub fn load_domain_bounds(
         &mut self,
         surface_type: SurfaceType,
         u_bounds: Option<[f64; 2]>,
         v_bounds: Option<[f64; 2]>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         self.hf_u_bounds = DEFAULT_HF_BOUNDS;
         self.hf_v_bounds = DEFAULT_HF_BOUNDS;
         self.param_u_bounds = DEFAULT_PARAM_BOUNDS;

@@ -317,8 +317,9 @@ fn counts_explicit_verified_items_inside_file_opt_out_scope_including_elliptic_a
     assert!(synthetic.first_unverified_fn.is_none());
 
     let ws_root = crate::workspace::find_workspace_root().expect("workspace root");
-    let gui_dir = crate::workspace::find_package_member_path_std(&ws_root, "math_explorer_gui")
-        .expect("math_explorer_gui member path");
+    let gui_dir =
+        crate::workspace::find_package_member_path_std(&ws_root, "gui_workbench_pure_math")
+            .expect("gui_workbench_pure_math member path");
     let atlas_src = std::fs::read_to_string(
         ws_root.join(format!("{gui_dir}/src/tabs/elliptic_curves/atlas.rs")),
     )

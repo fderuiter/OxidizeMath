@@ -84,7 +84,7 @@ impl Default for RfPulseConfig {
 
 impl RfPulseConfig {
     /// Validates finiteness and bounds for all RF pulse fields.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let checks = [
             ("b1_amp", self.b1_amp, 0.0, 2.0e-4),
             ("duration_tau", self.duration_tau, 0.0002, 0.050),
@@ -94,9 +94,9 @@ impl RfPulseConfig {
         ];
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "MRI pulse parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         Ok(())

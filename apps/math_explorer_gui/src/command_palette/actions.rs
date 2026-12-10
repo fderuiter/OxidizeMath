@@ -10,90 +10,179 @@ use eframe::egui;
 /// Executable workspace, layout, theme, export, preset, playback, camera, or plot action.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PaletteAction {
+    /// Undocumented a variant.
     OpenWorkspaceSession,
+    /// Undocumented a variant.
     SaveWorkspaceSession,
+    /// Undocumented a variant.
     SaveWorkspaceSessionAs,
+    /// Undocumented a variant.
     CopyShareLink,
+    /// Undocumented a variant.
     Undo,
+    /// Undocumented a variant.
     Redo,
+    /// Undocumented a variant.
     Quit,
+    /// Undocumented a variant.
     SetLayoutSingle,
+    /// Undocumented a variant.
     SetLayoutSplitHorizontal,
+    /// Undocumented a variant.
     SetLayoutSplitVertical,
+    /// Undocumented a variant.
     SetLayoutQuadGrid,
+    /// Undocumented a variant.
     DuplicateFocusedPane,
+    /// Undocumented a variant.
     SwapPanes,
+    /// Undocumented a variant.
     RotatePanesClockwise,
+    /// Undocumented a variant.
     RotatePanesCounterClockwise,
+    /// Undocumented a variant.
     FocusNextPane,
+    /// Undocumented a variant.
     FocusPreviousPane,
+    /// Undocumented a variant.
     FocusPane(usize),
+    /// Undocumented a variant.
     ToggleLinkPlotAxes,
+    /// Undocumented a variant.
     ToggleLinkPlotCursors,
+    /// Undocumented a variant.
     ToggleSyncPlayback,
+    /// Undocumented a variant.
     SetThemeDark,
+    /// Undocumented a variant.
     SetThemeLight,
+    /// Undocumented a variant.
     SetThemeHighContrast,
+    /// Undocumented a variant.
     SetThemeHighContrastLight,
+    /// Undocumented a variant.
     OpenStarterGallery,
+    /// Undocumented a variant.
     ToggleTheoryPortal,
+    /// Undocumented a variant.
     ToggleDiagnosticsPanel,
+    /// Undocumented a variant.
     ToggleKeyboardShortcuts,
+    /// Undocumented a variant.
     ExportCsv,
+    /// Undocumented a variant.
     CopyCsvClipboard,
+    /// Undocumented a variant.
     ExportJson,
+    /// Undocumented a variant.
     OpenExportImageModal,
+    /// Undocumented a variant.
     ExportWebGl2Shader,
+    /// Undocumented a variant.
     CopyWebGl2Shader,
+    /// Undocumented a variant.
     ExportShadertoyShader,
+    /// Undocumented a variant.
     CopyShadertoyShader,
+    /// Undocumented a variant.
     ImportPresetJson,
+    /// Undocumented a variant.
     ExportPresetJson,
+    /// Undocumented a variant.
     ResetParameters,
+    /// Undocumented a variant.
     PlayPauseSimulation,
+    /// Undocumented a variant.
     StepSimulationForward,
+    /// Undocumented a variant.
     StepSimulationBack,
+    /// Undocumented a variant.
     JumpPreviousKeyframe,
+    /// Undocumented a variant.
     ResetSimulationPlayback,
+    /// Undocumented a variant.
     CameraResetView,
+    /// Undocumented a variant.
     CameraToggleProjection,
+    /// Undocumented a variant.
     CameraZoomIn,
+    /// Undocumented a variant.
     CameraZoomOut,
+    /// Undocumented a variant.
     CameraPitchUp,
+    /// Undocumented a variant.
     CameraPitchDown,
+    /// Undocumented a variant.
     CameraYawLeft,
+    /// Undocumented a variant.
     CameraYawRight,
+    /// Undocumented a variant.
     CameraPanUp,
+    /// Undocumented a variant.
     CameraPanDown,
+    /// Undocumented a variant.
     CameraPanLeft,
+    /// Undocumented a variant.
     CameraPanRight,
+    /// Undocumented a variant.
     PlotZoomIn,
+    /// Undocumented a variant.
     PlotZoomOut,
+    /// Undocumented a variant.
     PlotResetBounds,
+    /// Undocumented a variant.
     PlotPanLeft,
+    /// Undocumented a variant.
     PlotPanRight,
+    /// Undocumented a variant.
     PlotPanUp,
+    /// Undocumented a variant.
     PlotPanDown,
+    /// Undocumented a variant.
     PlotNextDataset,
+    /// Undocumented a variant.
     PlotPreviousDataset,
+    /// Undocumented a variant.
     PlotNextPoint,
+    /// Undocumented a variant.
     PlotPreviousPoint,
+    /// Undocumented a variant.
     PlotNextCriticalPoint,
+    /// Undocumented a variant.
     PlotPreviousCriticalPoint,
+    /// Undocumented a variant.
     PlotIsolateSeries,
+    /// Undocumented a variant.
     PlotFitLinear,
+    /// Undocumented a variant.
     PlotFitQuadratic,
+    /// Undocumented a variant.
     PlotFitCubic,
+    /// Undocumented a variant.
     PlotFitExponential,
+    /// Undocumented a variant.
     PlotFitPowerLaw,
+    /// Undocumented a variant.
     PlotFitLogarithmic,
+    /// Undocumented a variant.
     PlotFitLogistic,
+    /// Undocumented a variant.
     PlotFitSinusoidal,
+    /// Undocumented a variant.
     PlotClearFit,
+    /// Undocumented a variant.
     PlotToggleFitResiduals,
+    /// Undocumented a variant.
     PlotToggleDataTable,
+    /// Undocumented a variant.
     PlotOpenSettings,
-    DispatchedCommand { name: String, context: String },
+    /// Dispatched command palette entry.
+    DispatchedCommand {
+        /// Command name.
+        name: String,
+        /// Execution context description.
+        context: String,
+    },
 }
 
 #[derive(Clone, Copy)]

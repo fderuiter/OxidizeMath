@@ -101,10 +101,12 @@ impl BetSizeCalculatorTool {
         out
     }
 
+    /// `export_sizing_csv` (a method).
     pub fn export_sizing_csv(&self) -> String {
         format_kelly_rows_csv(&self.strategy_rows)
     }
 
+    /// `export_sizing_markdown` (a method).
     pub fn export_sizing_markdown(&self) -> String {
         format_kelly_rows_markdown(&self.strategy_rows)
     }

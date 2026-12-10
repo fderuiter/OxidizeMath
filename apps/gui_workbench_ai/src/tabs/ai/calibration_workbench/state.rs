@@ -1,5 +1,6 @@
 //! State, benchmark generation, and evaluation pipeline for `CalibrationWorkbenchTool`.
 
+use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::primitives::{PositiveFloat, UnitInterval};
 use oxidizemath::pure_math::statistics::calibration::{
     binary_log_loss, brier_score, dataset_gaussian_crps, ensemble_crps_sorted,
@@ -8,7 +9,6 @@ use oxidizemath::pure_math::statistics::calibration::{
     roc_curve, BinningStrategy, BrierDecomposition, IsotonicCalibrator, PlattScaler, PrIntegration,
     PrPoint, ReliabilityBin, RocPoint, TemperatureScaler, DEFAULT_LOG_LOSS_EPSILON,
 };
-use crate::oxidize_core::rng::OxidizeRng;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
@@ -161,7 +161,7 @@ impl Default for CalibrationWorkbenchConfig {
 
 impl CalibrationWorkbenchConfig {
     /// Validates finite numeric ranges for safe URL and preset deserialization.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.logit_scale.is_finite() || !(0.1..=8.0).contains(&self.logit_scale) {
             return Err("logit_scale must be finite and within [0.1, 8.0]".into());
         }
@@ -345,17 +345,22 @@ fn compute_snapshot(
     (snap, bins, roc, pr)
 }
 
-/// Samples deterministic calibration and held-out splits, fits the active recalibrator,
-/// and evaluates all proper scoring rules and diagnostic curves.
-pub fn evaluate_workbench(cfg: &CalibrationWorkbenchConfig) -> WorkbenchEvaluation {
+/// Fallible companion to [`evaluate_workbench`] returning a typed [`crate::GuiError`] on invalid probabilities.
+#[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+pub fn try_evaluate_workbench(
+    cfg: &CalibrationWorkbenchConfig,
+) -> Result<WorkbenchEvaluation, crate::GuiError> {
     let mut rng = OxidizeRng::new(cfg.seed);
     let (cal_logits, cal_outcomes) = sample_cohort(&mut rng, cfg.sample_count, cfg);
     let (eval_logits, eval_outcomes) = sample_cohort(&mut rng, cfg.sample_count, cfg);
 
     let raw_probs: Vec<UnitInterval> = eval_logits
         .iter()
-        .map(|&z| UnitInterval::new(sigmoid(z).clamp(0.0, 1.0)).unwrap())
-        .collect();
+        .map(|&z| {
+            UnitInterval::new(sigmoid(z).clamp(0.0, 1.0))
+                .map_err(|e| crate::GuiError::validation(format!("invalid probability: {e:?}")))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let raw_scores: Vec<f64> = raw_probs.iter().map(|p| p.value()).collect();
 
     let (cal_probs, fit_summary) =
@@ -371,7 +376,7 @@ pub fn evaluate_workbench(cfg: &CalibrationWorkbenchConfig) -> WorkbenchEvaluati
         (eval_outcomes.iter().filter(|&&y| y).count() as f64) / (eval_outcomes.len().max(1) as f64);
     let crps = compute_crps_series(&mut rng, cfg);
 
-    WorkbenchEvaluation {
+    Ok(WorkbenchEvaluation {
         raw_metrics,
         cal_metrics,
         raw_bins,
@@ -387,7 +392,13 @@ pub fn evaluate_workbench(cfg: &CalibrationWorkbenchConfig) -> WorkbenchEvaluati
         mean_raw_crps: crps.mean_raw,
         mean_cal_crps: crps.mean_cal,
         fit_summary,
-    }
+    })
+}
+
+/// Samples deterministic calibration and held-out splits, fits the active recalibrator,
+/// and evaluates all proper scoring rules and diagnostic curves.
+pub fn evaluate_workbench(cfg: &CalibrationWorkbenchConfig) -> WorkbenchEvaluation {
+    try_evaluate_workbench(cfg).expect("clamped sigmoid probabilities are valid UnitInterval")
 }
 
 fn apply_recalibrator(

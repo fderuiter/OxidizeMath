@@ -12,8 +12,8 @@ use crate::framework::{
     InputMode, InteractionContext, InteractiveTool, RasterBrushState, RasterBrushStroke,
     SpatialBrushKit,
 };
-use eframe::egui;
 use crate::math_commons::primitives::UnitInterval;
+use eframe::egui;
 use oxidizemath::ai::reinforcement_learning::{
     compute_softmax_pg_delta, step_softmax_pg_into, step_tabular_q_into, BellmanSolution,
     DenseRlWorkspace, GridCellRole, GridState, MarkovDecisionProcess, Move, SculptedGridMdp,
@@ -361,7 +361,14 @@ impl InteractiveTool for GridWorldTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -369,11 +376,21 @@ impl InteractiveTool for GridWorldTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for GridWorldTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for GridWorldTool {
@@ -402,8 +419,8 @@ impl crate::framework::ToolPersistence for GridWorldTool {
     fn save_state(&self) -> Option<String> {
         self.save_preset_state()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.try_load_preset_state(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -464,29 +481,5 @@ inventory::submit! {
     }
 }
 
-impl oxidizemath::scientific_metadata::theory::TheoryDescribable for GridWorldTool {
-    fn theory_description(&self) -> String {
-        format!(
-            "Sculptable Markov Decision Process with bounce-back walls, wind slip $p = {:.2}$, Bellman optimality $V^*(s) = \\max_a \\sum_{{s'}} P(s'|s,a)[R + \\gamma V^*(s')]$, and {} ($\\alpha = {:.2}, \\gamma = {:.2}, \\epsilon = {:.2}$).",
-            self.mdp.wind_slip_prob,
-            self.solver_mode.label(),
-            self.learning_rate,
-            self.discount_factor,
-            self.exploration_rate
-        )
-    }
-    fn phonetic_description(&self) -> String {
-        "Reinforcement Learning involves an agent navigating a sculptable Markov Decision Process using Bellman optimality value iteration, Q-learning, or policy gradients.".into()
-    }
-    fn theory_citation(&self) -> String {
-        "Sutton, R. S., & Barto, A. G. (2018). Reinforcement Learning: An Introduction. MIT press."
-            .into()
-    }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        crate::theory_descriptions! {
-            "learning_rate" => "Step size α updating Q-values or softmax policy preferences.",
-            "discount_factor" => "Discount factor γ weighting future cumulative rewards.",
-            "exploration_rate" => "Epsilon-greedy probability ε of sampling exploratory moves.",
-        }
-    }
-}
+#[path = "grid_world_impls.rs"]
+mod grid_world_impls;

@@ -1,4 +1,3 @@
-use crate::framework::InteractiveToolExt;
 use super::model::{DiagramEditOp, StudioFamily};
 use super::presets::{
     BORROMEAN_RINGS_PRESET_JSON, CHIRAL_TREFOIL_PRESET_JSON, FIGURE_EIGHT_ISOTOPY_PRESET_JSON,
@@ -7,6 +6,7 @@ use super::viewport::diagram_theme_colors;
 use super::KnotBraidStudioTool;
 use crate::app::theme::{contrast_ratio, ThemeMode};
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 use eframe::egui;
 use std::collections::HashMap;
@@ -202,11 +202,13 @@ fn exported_3d_tubular_mesh_is_watertight_and_orientable() {
     let obj = crate::oxidize_core::mesh::export_mesh_to_obj_string(&mesh).expect("OBJ export");
     assert!(obj.contains("v ") && obj.contains("f "));
 
-    let stl_bin = crate::oxidize_core::mesh::export_mesh_to_stl_binary(&mesh).expect("binary STL export");
+    let stl_bin =
+        crate::oxidize_core::mesh::export_mesh_to_stl_binary(&mesh).expect("binary STL export");
     let tri_count = mesh.indices.len() / 3;
     assert_eq!(stl_bin.len(), 84 + 50 * tri_count);
 
-    let stl_ascii = crate::oxidize_core::mesh::export_mesh_to_stl_ascii(&mesh).expect("ASCII STL export");
+    let stl_ascii =
+        crate::oxidize_core::mesh::export_mesh_to_stl_ascii(&mesh).expect("ASCII STL export");
     assert!(stl_ascii.starts_with("solid ") && stl_ascii.contains("facet normal"));
 }
 

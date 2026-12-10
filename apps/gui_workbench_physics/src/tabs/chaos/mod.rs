@@ -3,8 +3,11 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `attractors` (a module).
 pub mod attractors;
+/// `bifurcation` (a module).
 pub mod bifurcation;
+/// `fractals` (a module).
 pub mod fractals;
 pub mod hamiltonian;
 

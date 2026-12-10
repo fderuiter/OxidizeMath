@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
-use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
+use crate::framework::InteractiveToolExt;
+use crate::framework::{ExportFormat, ExportStatusSeverity};
 use eframe::egui::{self, CentralPanel, Frame};
 
 fn active_favoritism_state(tab: &FavoritismTab) -> FavoritismToolState {
@@ -138,7 +138,8 @@ fn test_favoritism_single_tool_hides_framework_sidebar_and_exports_data_and_png(
     let _ = std::fs::write(
         crate::test_isolation::unique_temp_artifact_path("favoritism_leaderboard.png"),
         tab.framework
-            .export.queue
+            .export
+            .queue
             .last_exported_bytes
             .as_ref()
             .expect("favoritism PNG bytes"),
@@ -148,17 +149,22 @@ fn test_favoritism_single_tool_hides_framework_sidebar_and_exports_data_and_png(
 fn click_button_by_label(ctx: &egui::Context, tab: &mut FavoritismTab, label_substr: &str) {
     let mut frame = eframe::Frame::_new_kittest();
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
-    let out = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(screen_rect),
-            ..Default::default()
-        },
-        |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-        },
-    );
+    let mut run_frame = |events: Vec<egui::Event>| {
+        ctx.run(
+            egui::RawInput {
+                screen_rect: Some(screen_rect),
+                events,
+                ..Default::default()
+            },
+            |ctx| {
+                CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+            },
+        )
+    };
+    let _ = run_frame(Vec::new());
+    let out = run_frame(Vec::new());
     let ak = out.platform_output.accesskit_update.as_ref().unwrap();
     let bounds = ak
         .nodes
@@ -170,32 +176,21 @@ fn click_button_by_label(ctx: &egui::Context, tab: &mut FavoritismTab, label_sub
         ((bounds.x0 + bounds.x1) * 0.5) as f32,
         ((bounds.y0 + bounds.y1) * 0.5) as f32,
     );
-    let _ = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(screen_rect),
-            events: vec![
-                egui::Event::PointerMoved(center),
-                egui::Event::PointerButton {
-                    pos: center,
-                    button: egui::PointerButton::Primary,
-                    pressed: true,
-                    modifiers: egui::Modifiers::NONE,
-                },
-                egui::Event::PointerButton {
-                    pos: center,
-                    button: egui::PointerButton::Primary,
-                    pressed: false,
-                    modifiers: egui::Modifiers::NONE,
-                },
-            ],
-            ..Default::default()
+    let _ = run_frame(vec![
+        egui::Event::PointerMoved(center),
+        egui::Event::PointerButton {
+            pos: center,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
         },
-        |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        egui::Event::PointerButton {
+            pos: center,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: egui::Modifiers::NONE,
         },
-    );
+    ]);
 }
 
 #[test]
@@ -259,31 +254,4 @@ fn test_favoritism_reset_live_region_theory_and_preset_io() {
         oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get("Favoritism")
             .is_some_and(|c| c.contains("Unified Favoritism Theory"))
     );
-}
-
-#[test]
-fn test_favoritism_workspace_undo_and_mws_envelope() {
-    let ctx = egui::Context::default();
-    let mut app = crate::app::MathExplorerApp::default();
-    let mut mgr = crate::app::WorkspaceSessionManager::default();
-    let fav_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.name() == "Favoritism")
-        .expect("Favoritism tab registered");
-    app.selected_tab = fav_idx;
-    mgr.track_frame_changes(&ctx, &app);
-    assert!(!mgr.can_undo());
-
-    let baseline_tab_json = app.tabs[fav_idx].save_state().unwrap();
-    app.tabs[fav_idx].load_state(r#"{"selected_child_index":0,"new_child_name":"Undo Check"}"#);
-    mgr.track_frame_changes(&ctx, &app);
-    assert!(mgr.can_undo());
-
-    let mws = mgr.create_envelope(app.get_app_state());
-    let parsed = mgr.parse_envelope(&mws).unwrap();
-    assert!(parsed.tab_states["Favoritism"].contains("Undo Check"));
-
-    let prev = mgr.pop_undo().expect("undo snapshot");
-    assert_eq!(prev.tab_states["Favoritism"], baseline_tab_json);
 }

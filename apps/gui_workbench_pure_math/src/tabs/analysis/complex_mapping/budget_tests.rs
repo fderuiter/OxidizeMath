@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::cache::MAX_CONFORMAL_SYNC_INSTRUCTIONS;
 use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements};
+use crate::framework::InteractiveToolExt;
 use crate::framework::SimulationFramework;
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 use crate::web_io::PlatformInstant;
@@ -111,7 +111,8 @@ fn assert_starter_presets_and_export_png(ctx: &egui::Context, tool: ComplexMappi
         export_fw.show(c, "cm_budget_fw");
     });
     let png = export_fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .expect("export budgeted complex mapping contours PNG");

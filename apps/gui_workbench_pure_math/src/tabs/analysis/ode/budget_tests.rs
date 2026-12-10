@@ -1,16 +1,16 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::budget::{
     MAX_ODE_COMPARISON_SYNC_INSTRUCTIONS, MAX_ODE_SYNC_INSTRUCTIONS, MIN_ODE_BUDGET_STEPS,
 };
 use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{SimulationFramework, MAX_TOOL_STATE_BYTES};
+use crate::math_commons::ast::{MAX_AST_NODES, MAX_EXPR_BYTES};
 use crate::presets::ReplicatorPresetConfig;
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 use crate::web_io::PlatformInstant;
-use crate::math_commons::ast::{MAX_AST_NODES, MAX_EXPR_BYTES};
 
 /// Wall-clock ceiling for the "stays fast" checks below. The instruction caps are the real
 /// budget guarantee; this only catches pathological blow-ups. It is deliberately generous

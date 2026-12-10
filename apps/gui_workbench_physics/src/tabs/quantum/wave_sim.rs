@@ -16,8 +16,10 @@ pub mod lattice_atlas;
 mod persistence;
 #[path = "wave_sim/plot_ui.rs"]
 mod plot_ui;
+/// Undocumented a module.
 #[path = "wave_sim/presets.rs"]
 pub mod presets;
+/// Undocumented a module.
 #[path = "wave_sim/runner.rs"]
 pub mod runner;
 #[path = "wave_sim/sculpt.rs"]
@@ -49,8 +51,6 @@ pub use challenge::CHALLENGE_FABRY_PEROT_RESONANCE;
     feature = "pure_math"
 ))]
 pub use presets::wave_parameter_label;
-#[cfg(test)]
-use crate::framework::InteractiveToolExt;
 pub use presets::{wave_parameter_constraints, WavePotentialPreset};
 pub use runner::{WaveData, WaveRunner, WaveSimConfig};
 
@@ -61,15 +61,15 @@ use crate::framework::{
     CalloutManager, CalloutSpec, ChallengeEvaluation, ExportCapabilities, InteractionContext,
     InteractiveTool, MathExpressionInputBar, SpatialBrushKit,
 };
+use crate::math_commons::ast::Expr;
 use challenges::{ActiveWaveChallenge, PreWallLatchCache};
 use eframe::egui;
-use crate::math_commons::ast::Expr;
+use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use presets::{
     build_wave_datasets, custom_formula_presets, default_compiled_expr, DEFAULT_CUSTOM_EXPR,
     DEFAULT_DT, DEFAULT_K0, DEFAULT_SIGMA, DEFAULT_STEPS_PER_FRAME, DEFAULT_V0, DEFAULT_WIDTH,
     DEFAULT_X0,
 };
-use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use sculpt::default_wave_brush_kit;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
@@ -89,7 +89,8 @@ pub struct WaveSimulatorTool {
     pub(crate) brush_kit: SpatialBrushKit,
     pub(crate) sparse_potential: Vec<(u16, f64)>,
     pub(crate) shared_config: Arc<RwLock<WaveSimConfig>>,
-    pub(crate) worker: BackgroundWorker<WaveRunner>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<WaveRunner>,
     pub(crate) export_runner: Option<WaveRunner>,
     pub(crate) export_data: Option<WaveData>,
     pub(crate) audio_settings: crate::audio::AcousticSettings,
@@ -171,7 +172,7 @@ impl WaveSimulatorTool {
     }
 
     /// Current worker lifecycle state.
-    #[cfg(test)]
+    #[doc(hidden)]
     #[must_use]
     pub fn state(&self) -> SimWorkerState {
         self.worker.state()
@@ -185,7 +186,8 @@ impl WaveSimulatorTool {
             .load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    pub(crate) fn bump_revision(&mut self) {
+    #[doc(hidden)]
+    pub fn bump_revision(&mut self) {
         self.revision = self.revision.wrapping_add(1).max(1);
     }
 
@@ -289,11 +291,46 @@ impl InteractiveTool for WaveSimulatorTool {
         }
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            sonifier: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
 
-impl crate::framework::ToolCapabilitiesMut for WaveSimulatorTool  { fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) } fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for WaveSimulatorTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
 
 impl crate::framework::ToolInputTarget for WaveSimulatorTool {
     fn on_brush(&mut self, ctx: &InteractionContext) {
@@ -307,53 +344,9 @@ impl crate::framework::ToolInputTarget for WaveSimulatorTool {
     }
 }
 
-impl crate::framework::ToolPersistence for WaveSimulatorTool {
-    fn state_revision(&self) -> u64 {
-        self.compute_state_revision()
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.parameters_are_valid()
-    }
-
-    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
-        crate::async_sim::ui::worker_divergence_status(
-            self.worker.state(),
-            self.worker.diagnostic_report(),
-        )
-    }
-
-    fn apply_runtime_recovery(&mut self, action: RecoveryAction) -> bool {
-        self.handle_recovery_action(action, None);
-        true
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_state()
-    }
-
-    fn save_recovery_state(&self) -> Option<String> {
-        self.serialize_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state)
-    }
-
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
-        self.deserialize_state(state)
-    }
-
-    fn clamp_parameters(&mut self) -> bool {
-        self.clamp_wave_parameters();
-        true
-    }
-}
-
 impl crate::framework::ToolChallengeHost for WaveSimulatorTool {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.apply_wave_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.apply_wave_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {
@@ -380,8 +373,8 @@ impl crate::framework::ToolExporter for WaveSimulatorTool {
             .with_compute_shader()
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_wave_compute_wgsl()
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
+        (self.build_wave_compute_wgsl()).map_err(crate::GuiError::from)
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
@@ -489,3 +482,6 @@ inventory::submit! {
         build: || Box::new(WaveSimulatorTool::new()),
     }
 }
+
+#[path = "wave_sim_impls.rs"]
+mod wave_sim_impls;

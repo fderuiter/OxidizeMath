@@ -28,8 +28,10 @@ use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
-pub(crate) const LBM_WIDTH: usize = 100;
-pub(crate) const LBM_HEIGHT: usize = 50;
+#[doc(hidden)]
+pub const LBM_WIDTH: usize = 100;
+#[doc(hidden)]
+pub const LBM_HEIGHT: usize = 50;
 pub(crate) const LBM_INLET_U: f64 = 0.1;
 
 /// Live hydrodynamic force and vorticity diagnostics attached to LBM snapshots.
@@ -43,18 +45,25 @@ pub struct LbmSnapshotMetrics {
     pub max_vorticity: f64,
 }
 
+/// `LbmUnified` (a struct).
 pub struct LbmUnified {
-    pub(crate) solver: LatticeBoltzmannD2Q9<BgkCollision>,
-    pub(crate) latest_aero: AerodynamicCoefficients,
+    #[doc(hidden)]
+    pub solver: LatticeBoltzmannD2Q9<BgkCollision>,
+    #[doc(hidden)]
+    pub latest_aero: AerodynamicCoefficients,
     pub(crate) inlet_velocity: f64,
-    pub(crate) stamped_airfoil: Option<(u16, f64)>,
+    #[doc(hidden)]
+    pub stamped_airfoil: Option<(u16, f64)>,
     pub(crate) active_profile_param: f64,
     pub(crate) challenge_core_locked: bool,
     pub(crate) display_vorticity: bool,
-    pub(crate) high_contrast: bool,
+    #[doc(hidden)]
+    pub high_contrast: bool,
     pub(crate) diverged: bool,
-    pub(crate) diagnostic_report: Option<DiagnosticReport>,
-    pub(crate) step_count: usize,
+    #[doc(hidden)]
+    pub diagnostic_report: Option<DiagnosticReport>,
+    #[doc(hidden)]
+    pub step_count: usize,
 }
 
 impl LbmUnified {
@@ -127,30 +136,6 @@ impl LbmUnified {
             }
         }
         self.refresh_diagnostics();
-    }
-}
-
-impl FiniteStateGuard for LbmUnified {
-    fn is_finite_state(&self) -> bool {
-        if self.diverged {
-            return false;
-        }
-        let (f_drag, f_lift) = self.solver.hydrodynamic_forces();
-        f_drag.is_finite() && f_lift.is_finite()
-    }
-
-    fn diagnostic_report(&self) -> Option<&DiagnosticReport> {
-        self.diagnostic_report.as_ref()
-    }
-
-    fn diverged(&self) -> bool {
-        self.diverged || !FiniteStateGuard::is_finite_state(self)
-    }
-
-    fn reset_parameters(&mut self) {
-        self.diverged = false;
-        self.diagnostic_report = None;
-        self.step_count = 0;
     }
 }
 
@@ -365,7 +350,7 @@ impl UnifiedModel for LbmUnified {
         Some(default_lbm_obstacle_mask())
     }
 
-    fn validate_obstacle_rle(encoded: &str) -> Result<Vec<bool>, String> {
+    fn validate_obstacle_rle(encoded: &str) -> Result<Vec<bool>, crate::GuiError> {
         crate::framework::decode_bool_grid(encoded, LBM_WIDTH, LBM_HEIGHT)
     }
 
@@ -459,17 +444,35 @@ impl UnifiedModel for LbmUnified {
 
 fn lbm_metrics_table(snapshot: &StateSnapshot) -> Option<crate::framework::ExportTable> {
     use crate::framework::{ExportCell, ExportTable};
-    let lbm = snapshot.structured_data.as_ref()?.downcast_ref::<LbmSnapshotMetrics>()?;
+    let lbm = snapshot
+        .structured_data
+        .as_ref()?
+        .downcast_ref::<LbmSnapshotMetrics>()?;
     (snapshot.custom_data.len() >= 6).then(|| {
         ExportTable::new(
             "Hydrodynamic Metrics",
-            ["f_drag", "f_lift", "drag_coeff", "lift_coeff", "max_vorticity", "solid_cells", "core_intact", "step_count"]
-                .into_iter().map(str::to_string).collect(),
+            [
+                "f_drag",
+                "f_lift",
+                "drag_coeff",
+                "lift_coeff",
+                "max_vorticity",
+                "solid_cells",
+                "core_intact",
+                "step_count",
+            ]
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
             vec![vec![
-                ExportCell::Float(snapshot.custom_data[0]), ExportCell::Float(snapshot.custom_data[1]),
-                ExportCell::Float(snapshot.custom_data[2]), ExportCell::Float(lbm.lift_coeff),
-                ExportCell::Float(lbm.max_vorticity), ExportCell::Int(snapshot.custom_data[3].round() as i64),
-                ExportCell::Bool(snapshot.custom_data[4] >= 0.5), ExportCell::Int(snapshot.custom_data[5].round() as i64),
+                ExportCell::Float(snapshot.custom_data[0]),
+                ExportCell::Float(snapshot.custom_data[1]),
+                ExportCell::Float(snapshot.custom_data[2]),
+                ExportCell::Float(lbm.lift_coeff),
+                ExportCell::Float(lbm.max_vorticity),
+                ExportCell::Int(snapshot.custom_data[3].round() as i64),
+                ExportCell::Bool(snapshot.custom_data[4] >= 0.5),
+                ExportCell::Int(snapshot.custom_data[5].round() as i64),
             ]],
         )
     })
@@ -489,3 +492,6 @@ pub(crate) mod render;
 #[cfg(test)]
 #[path = "lbm_tests.rs"]
 mod tests;
+
+#[path = "lattice_boltzmann_impls.rs"]
+mod lattice_boltzmann_impls;

@@ -132,8 +132,10 @@ pub struct SurfaceMorphogenesisTool {
     pub(crate) dt: f64,
     pub(crate) steps_per_frame: usize,
     pub(crate) is_playing: bool,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
     custom_sandbox: CustomSurfaceSandbox,
     engine: Option<MorphogenesisSurfaceEngine>,
     reseed_counter: u64,
@@ -255,7 +257,9 @@ impl SurfaceMorphogenesisTool {
     /// Advances the coupled reaction-diffusion and mean-curvature buckling simulation by one step.
     pub fn step_once(&mut self) -> bool {
         self.ensure_engine();
-        let mut eng = self.engine.take().expect("engine initialized");
+        let Some(mut eng) = self.engine.take() else {
+            return false;
+        };
         let ok = eng.step_coupled(self);
         self.engine = Some(eng);
         ok
@@ -304,7 +308,12 @@ impl InteractiveTool for SurfaceMorphogenesisTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -312,9 +321,15 @@ impl InteractiveTool for SurfaceMorphogenesisTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for SurfaceMorphogenesisTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for SurfaceMorphogenesisTool {
@@ -369,9 +384,9 @@ impl crate::framework::ToolPersistence for SurfaceMorphogenesisTool {
         self.encode_state_json()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         // Zero PDE steps inside try_load_state(); lazy engine rebuild deferred to step/UI/export
-        self.apply_loaded_state(state)
+        (self.apply_loaded_state(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -401,12 +416,14 @@ impl crate::framework::ToolExporter for SurfaceMorphogenesisTool {
         vec![(self.overlay_mode.label().to_string(), profile)]
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_buckled_mesh_3d())
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
+        Some((self.build_buckled_mesh_3d()).map_err(crate::GuiError::from))
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_buckled_colored_mesh_3d())
+    fn export_colored_mesh_3d(
+        &self,
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
+        Some((self.build_buckled_colored_mesh_3d()).map_err(crate::GuiError::from))
     }
 }
 

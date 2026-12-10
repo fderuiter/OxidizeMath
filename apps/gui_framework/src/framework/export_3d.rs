@@ -4,18 +4,18 @@
 
 use super::export_ui::export_action_button;
 use super::*;
-use eframe::egui;
 use crate::oxidize_core::mesh::{
     export_colored_mesh_to_ply_binary, export_mesh_to_obj_string, export_mesh_to_ply_binary,
-    export_mesh_to_stl_binary, ColoredMesh, Mesh,
+    export_mesh_to_stl_binary, Mesh,
 };
+use eframe::egui;
 
-fn resolve_solid_mesh(tool: &dyn InteractiveTool) -> Option<Result<Mesh, String>> {
+fn resolve_solid_mesh(tool: &dyn InteractiveTool) -> Option<Result<Mesh, crate::GuiError>> {
     if let Some(mesh_res) = tool.export_mesh_3d() {
         return Some(mesh_res);
     }
     tool.export_colored_mesh_3d()
-        .map(|res: Result<ColoredMesh, String>| res.map(|cm| cm.mesh))
+        .map(|res| res.map(|cm| cm.mesh))
 }
 
 /// Renders `Export STL`, `Export PLY`, and `Export OBJ` toolbar/menu buttons for 3D-capable tools.
@@ -99,7 +99,9 @@ pub(in crate::framework) fn dispatch_stl_file(
         );
         return;
     };
-    match mesh_res.and_then(|mesh| export_mesh_to_stl_binary(&mesh).map_err(|e| e.to_string())) {
+    match mesh_res.and_then(|mesh| {
+        (export_mesh_to_stl_binary(&mesh).map_err(|e| e.to_string())).map_err(crate::GuiError::from)
+    }) {
         Ok(bytes) => {
             let filename = crate::framework::export_persistence::build_export_filename(
                 tool_name,
@@ -163,19 +165,23 @@ pub(in crate::framework) fn dispatch_ply_file(
 
 pub(in crate::framework) fn serialize_active_tool_ply(
     fw: &SimulationFramework,
-) -> Option<Result<Vec<u8>, String>> {
+) -> Option<Result<Vec<u8>, crate::GuiError>> {
     let tool = fw.active_tool.as_deref()?;
     if let Some(splat_res) = tool.export_splat_ply_3d() {
         return Some(splat_res);
     }
     if let Some(colored_res) = tool.export_colored_mesh_3d() {
-        return Some(
-            colored_res
-                .and_then(|cm| export_colored_mesh_to_ply_binary(&cm).map_err(|e| e.to_string())),
-        );
+        return Some(colored_res.and_then(|cm| {
+            (export_colored_mesh_to_ply_binary(&cm).map_err(|e| e.to_string()))
+                .map_err(crate::GuiError::from)
+        }));
     }
-    tool.export_mesh_3d()
-        .map(|res| res.and_then(|m| export_mesh_to_ply_binary(&m).map_err(|e| e.to_string())))
+    tool.export_mesh_3d().map(|res| {
+        res.and_then(|m| {
+            (export_mesh_to_ply_binary(&m).map_err(|e| e.to_string()))
+                .map_err(crate::GuiError::from)
+        })
+    })
 }
 
 pub(in crate::framework) fn dispatch_obj_file(
@@ -194,7 +200,9 @@ pub(in crate::framework) fn dispatch_obj_file(
         );
         return;
     };
-    match mesh_res.and_then(|mesh| export_mesh_to_obj_string(&mesh).map_err(|e| e.to_string())) {
+    match mesh_res.and_then(|mesh| {
+        (export_mesh_to_obj_string(&mesh).map_err(|e| e.to_string())).map_err(crate::GuiError::from)
+    }) {
         Ok(obj_text) => {
             let filename = crate::framework::export_persistence::build_export_filename(
                 tool_name,

@@ -16,7 +16,7 @@ pub const MAX_DATAFLOW_GRAPH_NODES: usize = 200;
 pub const MAX_DATAFLOW_GRAPH_EDGES: usize = 2_000;
 /// Upper bound on 3D landmarks routed over pane pipelines.
 pub const MAX_DATAFLOW_LANDMARKS: usize = 64;
-/// Upper bound on 3D landmarks stored in workspace-wide [`SharedPointCloud3D`].
+/// Upper bound on 3D landmarks stored in workspace-wide `SharedPointCloud3D`.
 pub const MAX_SHARED_LANDMARKS: usize = 128;
 /// Upper bound per axis on 2D scalar field grids routed over pane pipelines.
 pub const MAX_DATAFLOW_FIELD_DIM: usize = 64;
@@ -300,18 +300,18 @@ impl SharedGraphSnapshot {
     }
 
     /// Validates structural bounds, coordinate finiteness, and endpoint indices.
-    pub fn validate(&self, max_nodes: usize, max_edges: usize) -> Result<(), String> {
+    pub fn validate(&self, max_nodes: usize, max_edges: usize) -> Result<(), crate::GuiError> {
         if self.node_ids.len() > max_nodes {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "SharedGraphSnapshot node count ({}) exceeds limit ({max_nodes})",
                 self.node_ids.len()
-            ));
+            )));
         }
         if self.edges.len() > max_edges {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "SharedGraphSnapshot edge count ({}) exceeds limit ({max_edges})",
                 self.edges.len()
-            ));
+            )));
         }
         for &[x, y] in &self.normalized_positions {
             if !x.is_finite()

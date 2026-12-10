@@ -365,21 +365,11 @@ fn test_wasm_test_and_smoke_ci_parity() {
     let discovered = workspace_wasm::discover_wasm_crates(&ws_root)
         .expect("must discover wasm32 workspace crates");
     let invocations = workspace_wasm::build_wasm_cargo_test_invocations(&discovered);
-    assert_eq!(invocations.len(), 2);
+    assert_eq!(invocations.len(), 1);
     assert!(invocations[0].contains(&"oxidize_core".to_string()));
     assert!(invocations[0].contains(&"egui_plot".to_string()));
+    assert!(invocations[0].contains(&"math_explorer_gui".to_string()));
     assert!(invocations[0].contains(&"--lib".to_string()));
-    assert_eq!(
-        invocations[1],
-        vec![
-            "test",
-            "--target",
-            "wasm32-unknown-unknown",
-            "-p",
-            "math_explorer_gui",
-            "--bins",
-        ]
-    );
     let ci_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci.yml"))
         .expect("failed to read ci.yml")
         .replace("\r\n", "\n");

@@ -1,17 +1,15 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 #![cfg(feature = "applied")]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{
     PRESET_GLM_ATROPHY_JSON, PRESET_MRF_DEFORMABLE_JSON, PRESET_SULCAL_THICKNESS_JSON,
 };
 use super::{CorticalMorphometryTool, CorticalOverlayMode, SurfaceDisplayMode};
 use crate::framework::recovery::FiniteStateGuard;
-use crate::tabs::geometry_topology::export_utils::{
-    count_open_and_nonmanifold_edges, signed_volume,
-};
-use eframe::egui;
+use crate::framework::InteractiveToolExt;
 use crate::oxidize_core::mesh::{export_colored_mesh_to_ply_binary, export_mesh_to_stl_binary};
+use crate::test_isolation::{count_open_and_nonmanifold_edges, signed_volume};
+use eframe::egui;
 
 #[test]
 fn test_presets_roundtrip_and_url_state_bounds() {

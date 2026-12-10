@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{export, QuantumPhononView, QuantumStatsMode, QuantumStatsPhononTool};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use eframe::egui::{self, accesskit::Role};
 

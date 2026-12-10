@@ -1,13 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_attractor_watertight_tube_export_and_cold_path_stepping() {
-    use crate::tabs::geometry_topology::export_utils::{
-        count_open_and_nonmanifold_edges, signed_volume,
-    };
+    use crate::test_isolation::{count_open_and_nonmanifold_edges, signed_volume};
 
     let mut plotter = AttractorPlotter {
         tube_radius: 0.25,

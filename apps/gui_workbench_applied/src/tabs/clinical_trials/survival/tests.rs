@@ -1,10 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::export::{
     format_markdown_summary, format_risk_set_csv, format_risk_table_csv, render_survival_svg,
 };
 use super::*;
+use crate::framework::InteractiveToolExt;
 use egui_plot::{HLine, Line};
 
 #[test]

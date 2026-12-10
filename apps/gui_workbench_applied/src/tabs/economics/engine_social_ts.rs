@@ -1,40 +1,63 @@
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
 use super::state::{EconomicsState, SHAPLEY_MAX_PLAYERS};
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
 use oxidizemath::economics::social_choice::{
     borda_count, condorcet_winner, gale_shapley, instant_runoff, schulze_method, shapley_values,
 };
 use oxidizemath::economics::time_series::{
     fevd, fit_arch, fit_garch11, fit_var, svar_cholesky_irf,
 };
+use oxidizemath::engine_linalg::nalgebra::DMatrix;
 
 #[derive(Default)]
+/// `SocialChoiceCache` (a struct).
 pub struct SocialChoiceCache {
+    /// `error` (a struct field).
     pub error: Option<String>,
+    /// `condorcet_winner` (a struct field).
     pub condorcet_winner: Option<usize>,
+    /// `schulze_winner` (a struct field).
     pub schulze_winner: usize,
+    /// `borda_winner` (a struct field).
     pub borda_winner: usize,
+    /// `irv_winner` (a struct field).
     pub irv_winner: usize,
+    /// `matching_pairs` (a struct field).
     pub matching_pairs: Vec<(usize, usize)>,
+    /// `shapley_vals` (a struct field).
     pub shapley_vals: Vec<f64>,
+    /// `borda_bars` (a struct field).
     pub borda_bars: Vec<[f64; 2]>,
+    /// `shapley_bars` (a struct field).
     pub shapley_bars: Vec<[f64; 2]>,
 }
 
 #[derive(Default)]
+/// `TimeSeriesCache` (a struct).
 pub struct TimeSeriesCache {
+    /// `error` (a struct field).
     pub error: Option<String>,
+    /// `var_effective_obs` (a struct field).
     pub var_effective_obs: usize,
+    /// `var_lag` (a struct field).
     pub var_lag: usize,
+    /// `irf_own` (a struct field).
     pub irf_own: Vec<[f64; 2]>,
+    /// `irf_cross` (a struct field).
     pub irf_cross: Vec<[f64; 2]>,
+    /// `fevd_share_h` (a struct field).
     pub fevd_share_h: f64,
+    /// `arch_omega` (a struct field).
     pub arch_omega: f64,
+    /// `garch_omega` (a struct field).
     pub garch_omega: f64,
+    /// `garch_alpha` (a struct field).
     pub garch_alpha: f64,
+    /// `garch_beta` (a struct field).
     pub garch_beta: f64,
+    /// `garch_ll` (a struct field).
     pub garch_ll: f64,
+    /// `garch_vol_curve` (a struct field).
     pub garch_vol_curve: Vec<[f64; 2]>,
 }
 
@@ -126,6 +149,7 @@ fn compute_social_choice_inner(state: &EconomicsState) -> Result<SocialChoiceCac
     })
 }
 
+/// `compute_social_choice` (a function).
 pub fn compute_social_choice(state: &EconomicsState) -> SocialChoiceCache {
     compute_social_choice_inner(state).unwrap_or_else(|e| SocialChoiceCache {
         error: Some(e),
@@ -213,6 +237,7 @@ fn compute_time_series_inner(state: &EconomicsState) -> Result<TimeSeriesCache, 
     })
 }
 
+/// `compute_time_series` (a function).
 pub fn compute_time_series(state: &EconomicsState) -> TimeSeriesCache {
     compute_time_series_inner(state).unwrap_or_else(|e| TimeSeriesCache {
         error: Some(e),

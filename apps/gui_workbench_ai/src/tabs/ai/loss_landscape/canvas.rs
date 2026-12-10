@@ -10,7 +10,7 @@ use super::surfaces::{lerp_color, ARENA_3D_HALF_EXTENT};
 use super::{CanvasInteractionMode, LossLandscapeTool};
 use crate::app::SemanticPalette;
 use crate::camera::{Plot3DViewport, CAMERA_3D_HELPER_TEXT};
-use crate::framework::{InputMode, InteractionContext, InteractiveTool};
+use crate::framework::{InputMode, InteractionContext};
 use eframe::egui::{self, RichText, Stroke};
 use egui_plot::{
     CoordinatesFormatter, Line, MarkerShape, Plot, PlotImage, PlotPoint, PlotUi, Points,

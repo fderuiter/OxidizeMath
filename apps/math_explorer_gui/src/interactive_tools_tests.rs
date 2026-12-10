@@ -22,22 +22,26 @@ mod tests {
         });
     }
 
+    #[cfg(all(feature = "pure_math", feature = "finance"))]
+    fn check_finance_tools(ctx: &eframe::egui::Context) {
+        use crate::tabs::financial_math as fm;
+        check_one::<fm::bet_size::BetSizeCalculatorTool>(ctx);
+        check_one::<fm::bankroll_growth::BankrollGrowthTool>(ctx);
+        check_one::<fm::correlated_risk::CorrelatedRiskScenarioTool>(ctx);
+        check_one::<fm::monte_carlo_workbench::MonteCarloWorkbenchTool>(ctx);
+        check_one::<fm::portfolio_workbench::PortfolioCopulaWorkbenchTool>(ctx);
+        check_one::<fm::tail_risk::TailRiskDrawdownTool>(ctx);
+        check_one::<fm::markowitz::MarkowitzFrontierTool>(ctx);
+        check_one::<fm::derivatives_surface::DerivativesRoughVolTool>(ctx);
+        check_one::<fm::yield_microstructure::YieldMicrostructureTool>(ctx);
+    }
+
     #[cfg(any(feature = "applied", feature = "engineering", feature = "pure_math"))]
     fn check_math_and_applied_tools(ctx: &eframe::egui::Context) {
         #[cfg(feature = "pure_math")]
         {
             #[cfg(feature = "finance")]
-            {
-                check_one::<crate::tabs::financial_math::bet_size::BetSizeCalculatorTool>(ctx);
-                check_one::<crate::tabs::financial_math::bankroll_growth::BankrollGrowthTool>(ctx);
-                check_one::<crate::tabs::financial_math::correlated_risk::CorrelatedRiskScenarioTool>(ctx);
-                check_one::<crate::tabs::financial_math::monte_carlo_workbench::MonteCarloWorkbenchTool>(ctx);
-                check_one::<crate::tabs::financial_math::portfolio_workbench::PortfolioCopulaWorkbenchTool>(ctx);
-                check_one::<crate::tabs::financial_math::tail_risk::TailRiskDrawdownTool>(ctx);
-                check_one::<crate::tabs::financial_math::markowitz::MarkowitzFrontierTool>(ctx);
-                check_one::<crate::tabs::financial_math::derivatives_surface::DerivativesRoughVolTool>(ctx);
-                check_one::<crate::tabs::financial_math::yield_microstructure::YieldMicrostructureTool>(ctx);
-            }
+            check_finance_tools(ctx);
             check_one::<crate::tabs::graph_theory::network_metrics::NetworkMetricsTool>(ctx);
             check_one::<crate::tabs::geometry_topology::vietoris_rips::VietorisRipsTool>(ctx);
             check_one::<crate::tabs::geometry_topology::hyperbolic_geometry::HyperbolicGeometryTool>(
@@ -275,8 +279,9 @@ mod tests {
         let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_portal_registration");
         });
-        let registered =
-            oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(&active_name);
+        let registered = oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(
+            &active_name,
+        );
         assert_eq!(
             registered,
             Some(expected_citation),
@@ -475,15 +480,14 @@ mod tests {
     #[test]
     fn test_traceability_tab_state_roundtrip() {
         crate::test_isolation::reset_thread_local_gui_mocks();
-        let manifest_dir_raw =
-            std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set");
-        let valid_repo_dir = oxidize_traceability::path_utils::normalize_path(
-            std::path::Path::new(&manifest_dir_raw)
-                .canonicalize()
-                .expect("canonical manifest dir"),
-        );
+        let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
+        let canon = std::path::Path::new(&manifest_dir)
+            .canonicalize()
+            .expect("canon");
+        let valid_repo_dir = oxidize_traceability::path_utils::normalize_path(&canon);
+        let mut tab = crate::tabs::traceability::TraceabilityTab::default();
         assert_tab_roundtrip(
-            &mut crate::tabs::traceability::TraceabilityTab::default(),
+            &mut tab,
             &serde_json::json!({ "repo_path": valid_repo_dir }).to_string(),
         );
     }

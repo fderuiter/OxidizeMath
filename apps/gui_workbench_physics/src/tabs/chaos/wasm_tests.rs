@@ -7,7 +7,7 @@ use super::bifurcation::{
 use super::fractals::{FractalMode, FractalRenderRequest, FractalRunner, FractalViewer};
 use crate::async_sim::atlas::{AtlasRenderRequest, AtlasRunner, AtlasTeleportEvent};
 use crate::async_sim::SimulationRunner;
-use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::web_io::PlatformInstant;
 use num_complex::Complex;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;

@@ -150,16 +150,19 @@ impl Default for ChristoffelInspectorState {
 
 /// Evaluated analytical and central-difference Christoffel slice at the current point.
 #[derive(Debug, Clone)]
-pub(crate) struct ChristoffelEvaluation {
+#[doc(hidden)]
+pub struct ChristoffelEvaluation {
     pub(crate) dim: usize,
     pub(crate) analytical: [[[f64; 4]; 4]; 4],
     pub(crate) numerical: [[[f64; 4]; 4]; 4],
-    pub(crate) max_abs_diff: f64,
+    #[doc(hidden)]
+    pub max_abs_diff: f64,
 }
 
 /// Interactive Christoffel symbol table and radial connection profile cross-validator.
 pub struct ChristoffelInspectorTool {
-    pub(crate) state: ChristoffelInspectorState,
+    #[doc(hidden)]
+    pub state: ChristoffelInspectorState,
     pub(crate) sandbox: MetricSandbox,
     pub(crate) callouts: CalloutManager,
     pub(crate) revision: u64,
@@ -224,7 +227,8 @@ impl ChristoffelInspectorTool {
         s.selected_mu = s.selected_mu.min(s.manifold.dim() - 1);
     }
 
-    pub(crate) fn evaluate_current(&self) -> Option<ChristoffelEvaluation> {
+    #[doc(hidden)]
+    pub fn evaluate_current(&self) -> Option<ChristoffelEvaluation> {
         let s = &self.state;
         match s.manifold {
             InspectorManifold::Schwarzschild4D => {
@@ -301,7 +305,13 @@ impl InteractiveTool for ChristoffelInspectorTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -309,10 +319,18 @@ impl InteractiveTool for ChristoffelInspectorTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for ChristoffelInspectorTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for ChristoffelInspectorTool {
@@ -347,7 +365,7 @@ impl crate::framework::ToolPersistence for ChristoffelInspectorTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, raw: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, raw: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(raw)?;
         let loaded: ChristoffelInspectorState = serde_json::from_str(raw)
             .map_err(|e| format!("Invalid Christoffel inspector JSON: {e}"))?;

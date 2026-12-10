@@ -2,15 +2,15 @@
 
 //! Scientific metadata (`TheoryDescribable`) and `StarterGallery` registrations for [`OdeSolverTool`].
 
-use crate::framework::InteractiveToolExt;
 use super::OdeSolverTool;
+use crate::framework::InteractiveToolExt;
 use crate::presets::OdePreset;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
 impl oxidizemath::scientific_metadata::theory::TheoryDescribable for OdeSolverTool {
     fn maturity_tier(&self) -> oxidizemath::scientific_metadata::theory::MaturityTier {
-        oxidizemath::scientific_metadata::theory::MaturityTier::Certified
+        oxidizemath::scientific_metadata::theory::MaturityTier::Experimental
     }
     fn theory_description(&self) -> String {
         match self.params.preset {
@@ -160,7 +160,7 @@ impl super::OdeSolverTool {
         use crate::framework::shader_foundry::{
             emit_ode_rollout_compute_wgsl, OdeRolloutComputeSpec,
         };
-        
+
         if !self.has_finite_parameters() {
             return Err("ODE parameters must be finite for Compute WGSL export".to_string());
         }
@@ -352,10 +352,12 @@ impl crate::framework::recovery::FiniteStateGuard for OdeSolverTool {
 }
 
 impl super::OdeSolverTool {
-    pub(crate) fn sync_series_cache(&mut self) {
+    #[doc(hidden)]
+    pub fn sync_series_cache(&mut self) {
         super::series_cache::sync_series_cache(self);
     }
-    pub(crate) fn build_current_trace_series(&self) -> Vec<crate::framework::TraceSeries> {
+    #[doc(hidden)]
+    pub fn build_current_trace_series(&self) -> Vec<crate::framework::TraceSeries> {
         super::series_cache::build_current_trace_series(self)
     }
     pub(crate) fn build_full_export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {

@@ -2,8 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-#[cfg(test)]
-use crate::framework::InteractiveTool;
+use crate::oxidize_core::rng::OxidizeRng;
 use crate::presets::{
     Glicko2MatchPreset, Glicko2PairingMode, Glicko2PeriodPreset, Glicko2TournamentPresetConfig,
     MAX_TOURNAMENT_PERIODS, MAX_TOURNAMENT_PLAYERS,
@@ -15,7 +14,6 @@ use oxidizemath::pure_math::statistics::glicko2::{
     simulate_period_matches, swiss_pairings, GlickoPlayer, Pairing, PeriodMatch, Rating,
     RatingDeviation, SystemConstant, Volatility,
 };
-use crate::oxidize_core::rng::OxidizeRng;
 use std::collections::HashSet;
 
 #[path = "glicko2/io.rs"]
@@ -31,11 +29,16 @@ mod ui;
 #[path = "glicko2/tests.rs"]
 mod tests;
 
+/// Undocumented an enum.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Glicko2PlotMode {
+    /// Undocumented a variant.
     ConfidenceBands,
+    /// Undocumented a variant.
     Volatility,
+    /// Undocumented a variant.
     WinMatrix,
+    /// Undocumented a variant.
     SequentialDrift,
 }
 
@@ -46,17 +49,28 @@ pub(crate) enum BottomViewTab {
     WinMatrixTable,
 }
 
+/// Undocumented a struct.
 #[derive(Clone, Debug)]
 pub struct CompetitorEntry {
+    /// Undocumented a struct field.
     pub name: String,
+    /// Undocumented a struct field.
     pub initial: GlickoPlayer,
+    /// Undocumented a struct field.
     pub current: GlickoPlayer,
+    /// Undocumented a struct field.
     pub sequential: GlickoPlayer,
+    /// Undocumented a struct field.
     pub inactive: bool,
+    /// Undocumented a struct field.
     pub points: f64,
+    /// Undocumented a struct field.
     pub wins: usize,
+    /// Undocumented a struct field.
     pub draws: usize,
+    /// Undocumented a struct field.
     pub losses: usize,
+    /// Undocumented a struct field.
     pub byes: usize,
 }
 
@@ -77,19 +91,27 @@ impl CompetitorEntry {
     }
 }
 
+/// Undocumented a struct.
 #[derive(Clone, Debug)]
 pub struct PeriodSnapshot {
+    /// Undocumented a struct field.
     pub period: usize,
+    /// Undocumented a struct field.
     pub frozen: Vec<GlickoPlayer>,
+    /// Undocumented a struct field.
     pub sequential: Vec<GlickoPlayer>,
 }
 
+/// Undocumented a struct.
 #[derive(Clone, Debug)]
 pub struct ScheduledPairingRow {
+    /// Undocumented a struct field.
     pub pairing: Pairing,
+    /// Undocumented a struct field.
     pub manual_score_a: f64,
 }
 
+/// Undocumented a struct.
 pub struct Glicko2TournamentTool {
     pub(crate) tau: f64,
     pub(crate) draw_probability: f64,
@@ -174,7 +196,8 @@ impl Glicko2TournamentTool {
         self.state_rev = self.state_rev.wrapping_add(1).max(1);
     }
 
-    pub fn rebuild_trajectory(&mut self) -> Result<(), String> {
+    /// Undocumented a method.
+    pub fn rebuild_trajectory(&mut self) -> Result<(), crate::GuiError> {
         let tau = SystemConstant::new(self.tau).map_err(|e| e.to_string())?;
         let mut frozen: Vec<GlickoPlayer> = self.competitors.iter().map(|c| c.initial).collect();
         let mut sequential = frozen.clone();
@@ -289,11 +312,12 @@ impl Glicko2TournamentTool {
         }
     }
 
-    pub fn simulate_next_period(&mut self) -> Result<(), String> {
+    /// Undocumented a method.
+    pub fn simulate_next_period(&mut self) -> Result<(), crate::GuiError> {
         if self.completed_periods.len() >= MAX_TOURNAMENT_PERIODS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Maximum period cap ({MAX_TOURNAMENT_PERIODS}) reached"
-            ));
+            )));
         }
         let pairings: Vec<Pairing> = self.next_pairings.iter().map(|r| r.pairing).collect();
         let roster: Vec<GlickoPlayer> = self.competitors.iter().map(|c| c.current).collect();
@@ -313,11 +337,12 @@ impl Glicko2TournamentTool {
         self.rebuild_trajectory()
     }
 
-    pub fn commit_manual_period(&mut self) -> Result<(), String> {
+    /// Undocumented a method.
+    pub fn commit_manual_period(&mut self) -> Result<(), crate::GuiError> {
         if self.completed_periods.len() >= MAX_TOURNAMENT_PERIODS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Maximum period cap ({MAX_TOURNAMENT_PERIODS}) reached"
-            ));
+            )));
         }
         let matches = self
             .next_pairings
@@ -337,18 +362,21 @@ impl Glicko2TournamentTool {
         self.rebuild_trajectory()
     }
 
-    pub fn simulate_to_target_rounds(&mut self) -> Result<(), String> {
+    /// Undocumented a method.
+    pub fn simulate_to_target_rounds(&mut self) -> Result<(), crate::GuiError> {
         while self.completed_periods.len() < self.target_rounds {
             self.simulate_next_period()?;
         }
         Ok(())
     }
 
+    /// Undocumented a method.
     pub fn reset_periods(&mut self) {
         self.completed_periods.clear();
         let _ = self.rebuild_trajectory();
     }
 
+    /// Undocumented a method.
     #[must_use]
     pub fn standings_order(&self) -> Vec<usize> {
         let mut order: Vec<usize> = (0..self.competitors.len()).collect();
@@ -373,9 +401,12 @@ impl Glicko2TournamentTool {
         order
     }
 
-    pub fn add_competitor(&mut self) -> Result<(), String> {
+    /// Undocumented a method.
+    pub fn add_competitor(&mut self) -> Result<(), crate::GuiError> {
         if self.competitors.len() >= MAX_TOURNAMENT_PLAYERS {
-            return Err(format!("Roster capped at {MAX_TOURNAMENT_PLAYERS} players"));
+            return Err(crate::GuiError::from(format!(
+                "Roster capped at {MAX_TOURNAMENT_PLAYERS} players"
+            )));
         }
         let base = if self.new_player_name.trim().is_empty() {
             "Player"
@@ -397,9 +428,12 @@ impl Glicko2TournamentTool {
         self.rebuild_trajectory()
     }
 
-    pub fn remove_competitor(&mut self, idx: usize) -> Result<(), String> {
+    /// Undocumented a method.
+    pub fn remove_competitor(&mut self, idx: usize) -> Result<(), crate::GuiError> {
         if self.competitors.len() <= 2 || idx >= self.competitors.len() {
-            return Err("Tournament roster requires at least 2 competitors".to_string());
+            return Err(crate::GuiError::from(
+                "Tournament roster requires at least 2 competitors".to_string(),
+            ));
         }
         self.competitors.remove(idx);
         self.focus_player = match self.focus_player {
@@ -439,6 +473,6 @@ impl Glicko2TournamentTool {
         {
             self.focus_player = None;
         }
-        self.rebuild_trajectory()
+        (self.rebuild_trajectory()).map_err(String::from)
     }
 }

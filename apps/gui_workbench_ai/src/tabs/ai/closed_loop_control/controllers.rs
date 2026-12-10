@@ -36,12 +36,15 @@ pub struct DiscreteQController {
 }
 
 impl DiscreteQController {
-    /// Constructs a `DiscreteQController` seeded deterministically from `cfg.rng_seed`.
+    /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on invalid hyperparameters.
     #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
-    pub fn new(cfg: &ClosedLoopState) -> Self {
-        let alpha = UnitInterval::new(cfg.q_alpha.clamp(0.01, 0.99)).expect("clamped alpha");
-        let gamma = UnitInterval::new(cfg.q_gamma.clamp(0.01, 0.999)).expect("clamped gamma");
-        let eps = UnitInterval::new(cfg.q_epsilon.clamp(0.0, 0.99)).expect("clamped epsilon");
+    pub fn try_new(cfg: &ClosedLoopState) -> Result<Self, crate::GuiError> {
+        let alpha = UnitInterval::new(cfg.q_alpha.clamp(0.01, 0.99))
+            .map_err(|e| crate::GuiError::validation(format!("invalid q_alpha: {e:?}")))?;
+        let gamma = UnitInterval::new(cfg.q_gamma.clamp(0.01, 0.999))
+            .map_err(|e| crate::GuiError::validation(format!("invalid q_gamma: {e:?}")))?;
+        let eps = UnitInterval::new(cfg.q_epsilon.clamp(0.0, 0.99))
+            .map_err(|e| crate::GuiError::validation(format!("invalid q_epsilon: {e:?}")))?;
         let mut agent = QLearningAgent::new_generic(
             FixedArrayQFunction::new(),
             alpha,
@@ -50,7 +53,7 @@ impl DiscreteQController {
             Some(cfg.rng_seed),
         );
         agent.rng.set_stream(2);
-        Self {
+        Ok(Self {
             agent,
             actions: [
                 DiscreteAction(0),
@@ -63,17 +66,33 @@ impl DiscreteQController {
             ],
             q_scratch: [0.0; Q_ACTION_BINS],
             last_episode_return: 0.0,
-        }
+        })
     }
 
-    /// Resets Q-values and RNG seed in place without heap allocations.
-    pub fn reset_untrained(&mut self, cfg: &ClosedLoopState) {
-        let alpha = UnitInterval::new(cfg.q_alpha.clamp(0.01, 0.99)).expect("clamped alpha");
-        let gamma = UnitInterval::new(cfg.q_gamma.clamp(0.01, 0.999)).expect("clamped gamma");
+    /// Constructs a `DiscreteQController` seeded deterministically from `cfg.rng_seed`.
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    pub fn new(cfg: &ClosedLoopState) -> Self {
+        Self::try_new(cfg).expect("clamped Q-learning hyperparameters")
+    }
+
+    /// Fallible companion to [`Self::reset_untrained`] returning a typed [`crate::GuiError`] on invalid hyperparameters.
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+    pub fn try_reset_untrained(&mut self, cfg: &ClosedLoopState) -> Result<(), crate::GuiError> {
+        let alpha = UnitInterval::new(cfg.q_alpha.clamp(0.01, 0.99))
+            .map_err(|e| crate::GuiError::validation(format!("invalid q_alpha: {e:?}")))?;
+        let gamma = UnitInterval::new(cfg.q_gamma.clamp(0.01, 0.999))
+            .map_err(|e| crate::GuiError::validation(format!("invalid q_gamma: {e:?}")))?;
         self.agent.q_func.reset();
         self.agent.set_learning_params(alpha, gamma);
         self.agent.rng = OxidizeRng::new(cfg.rng_seed).with_stream(2);
         self.last_episode_return = 0.0;
+        Ok(())
+    }
+
+    /// Resets Q-values and RNG seed in place without heap allocations.
+    pub fn reset_untrained(&mut self, cfg: &ClosedLoopState) {
+        self.try_reset_untrained(cfg)
+            .expect("clamped Q-learning hyperparameters");
     }
 
     /// Selects an exploratory action via `QLearningAgent::select_action_into` with zero heap allocations.

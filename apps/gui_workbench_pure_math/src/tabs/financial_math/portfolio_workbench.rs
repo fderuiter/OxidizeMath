@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use crate::framework::{ExportCapabilities, InteractiveTool};
-use eframe::egui;
 use crate::web_io::FileDialogChannel;
+use eframe::egui;
 
 #[path = "portfolio_workbench/engine.rs"]
 pub(crate) mod engine;
@@ -25,6 +25,7 @@ use engine::{
 };
 use state::{PortfolioWorkbenchState, WorkbenchView};
 
+/// `PortfolioCopulaWorkbenchTool` (a struct).
 pub struct PortfolioCopulaWorkbenchTool {
     pub(crate) state: PortfolioWorkbenchState,
     pub(crate) imported: Option<ImportedDatasetSummary>,
@@ -127,7 +128,12 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -135,9 +141,15 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for PortfolioCopulaWorkbenchTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for PortfolioCopulaWorkbenchTool {
@@ -174,7 +186,7 @@ impl crate::framework::ToolPersistence for PortfolioCopulaWorkbenchTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let mut map: serde_json::Map<String, serde_json::Value> = serde_json::from_str(state)
             .map_err(|e| format!("Invalid PortfolioCopulaWorkbenchTool state: {e}"))?;
         let imported = match map.remove("imported") {

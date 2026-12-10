@@ -3,8 +3,8 @@
 pub use super::custom_spec::{default_coupled_ode_bank, CustomOdeSpec};
 
 use super::OdeSolverTool;
-use crate::presets::OdePreset;
 use crate::math_commons::ast::{CompiledExpr, Instruction};
+use crate::presets::OdePreset;
 use oxidizemath::pure_math::analysis::ode::{
     ArrayState, Euler, GaussLegendre4, Heun, ImplicitMidpoint, IntegrationMethod, OdeSystem,
     RungeKutta4, Solver,
@@ -122,7 +122,9 @@ impl OdeSolverTool {
 }
 
 #[derive(Clone, Copy, Debug)]
+/// `ExponentialOde` (a struct).
 pub struct ExponentialOde {
+    /// `k` (a struct field).
     pub k: f64,
 }
 
@@ -136,7 +138,9 @@ impl OdeSystem<ArrayState<1>> for ExponentialOde {
 }
 
 #[derive(Clone, Copy, Debug)]
+/// `HarmonicOscillatorOde` (a struct).
 pub struct HarmonicOscillatorOde {
+    /// `k` (a struct field).
     pub k: f64,
 }
 
@@ -151,8 +155,11 @@ impl OdeSystem<ArrayState<2>> for HarmonicOscillatorOde {
 }
 
 #[derive(Clone, Copy, Debug)]
+/// `LogisticGrowthOde` (a struct).
 pub struct LogisticGrowthOde {
+    /// `r` (a struct field).
     pub r: f64,
+    /// `cap_k` (a struct field).
     pub cap_k: f64,
 }
 
@@ -168,7 +175,9 @@ impl OdeSystem<ArrayState<1>> for LogisticGrowthOde {
 }
 
 #[derive(Clone, Copy, Debug)]
+/// `Linear2DOde` (a struct).
 pub struct Linear2DOde {
+    /// `matrix_a` (a struct field).
     pub matrix_a: [[f64; 2]; 2],
 }
 
@@ -188,7 +197,7 @@ impl OdeSystem<ArrayState<2>> for Linear2DOde {
 }
 
 #[cfg(test)]
-pub fn eval_ode_final_state(
+pub(crate) fn eval_ode_final_state(
     preset: OdePreset,
     method: IntegrationMethod,
     dt: f64,
@@ -216,6 +225,7 @@ pub fn eval_ode_final_state(
     eval_ode_final_state_planar(&spec, p_map)
 }
 
+/// `eval_ode_final_state_planar` (a function).
 pub fn eval_ode_final_state_planar(
     spec: &super::comparison::OdeSimSpec<'_>,
     p_map: &HashMap<String, f64>,

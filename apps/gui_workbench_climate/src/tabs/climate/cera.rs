@@ -7,11 +7,11 @@ use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard, RecoveryAct
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
 use oxidizemath::climate::{
     autoencoder::Autoencoder, cera::Cera, config::CeraConfig, predictor::Predictor,
     training::CeraTrainer,
 };
+use oxidizemath::engine_linalg::nalgebra::DMatrix;
 use rand::Rng;
 
 const MAX_IN_CHANNELS: usize = 10;
@@ -25,18 +25,31 @@ const EPOCHS_PER_CLICK: usize = 3;
 type PersistedCeraModel = Cera<Autoencoder, Predictor>;
 type ModelArchSignature = (usize, usize, usize, usize, usize);
 
+/// Undocumented a struct.
 pub struct CeraTool {
+    /// Undocumented a struct field.
     pub in_channels: usize,
+    /// Undocumented a struct field.
     pub latent_channels: usize,
+    /// Undocumented a struct field.
     pub aligned_channels: usize,
+    /// Undocumented a struct field.
     pub num_levels: usize,
+    /// Undocumented a struct field.
     pub output_size: usize,
+    /// Undocumented a struct field.
     pub prediction_result: Option<Result<Vec<f64>, String>>,
+    /// Undocumented a struct field.
     pub diverged: bool,
+    /// Undocumented a struct field.
     pub diagnostic_report: Option<DiagnosticReport>,
+    /// Undocumented a struct field.
     pub model: Option<PersistedCeraModel>,
+    /// Undocumented a struct field.
     pub model_signature: Option<ModelArchSignature>,
+    /// Undocumented a struct field.
     pub loss_history: Vec<f32>,
+    /// Undocumented a struct field.
     pub epochs_trained: usize,
 }
 
@@ -69,20 +82,17 @@ impl CeraTool {
             self.output_size,
         )
     }
-
     pub(crate) fn clear_persisted_model(&mut self) {
         self.model = None;
         self.model_signature = None;
         self.loss_history.clear();
         self.epochs_trained = 0;
     }
-
     pub(super) fn build_training_batches(&self) -> (DMatrix<f32>, DMatrix<f32>, DMatrix<f32>) {
         let mut rng = crate::oxidize_core::rng::OxidizeRng::new(0x00CE_2A13_2026_0001);
         let rows = TRAIN_SAMPLES * self.num_levels;
         let levels = self.num_levels.max(1) as f32;
         let out_dim = self.output_size.max(1) as f32;
-
         let control_inputs = DMatrix::from_fn(rows, self.in_channels, |r, c| {
             let level_frac = (r % self.num_levels.max(1)) as f32 / levels;
             let channel_phase = (c + 1) as f32 * 0.25;
@@ -99,8 +109,8 @@ impl CeraTool {
         });
         (control_inputs, control_targets, warm_inputs)
     }
-
-    pub(crate) fn train_epochs(&mut self, epochs: usize) {
+    #[doc(hidden)]
+    pub fn train_epochs(&mut self, epochs: usize) {
         let bounded_epochs = epochs.clamp(1, 5);
         let sig = self.current_signature();
         if self.model.is_none() || self.model_signature != Some(sig) {
@@ -130,16 +140,13 @@ impl CeraTool {
                 }
             }
         }
-
         let (control_inputs, control_targets, warm_inputs) = self.build_training_batches();
         let eval_sample = control_inputs.rows(0, self.num_levels).clone_owned();
-
         if let Some(model) = self.model.as_mut() {
             model.config.epochs = bounded_epochs;
             let mut trainer = CeraTrainer::new(model);
             let epoch_losses = trainer.train(&control_inputs, &control_targets, &warm_inputs);
             let prediction = model.predict(&eval_sample);
-
             let non_finite = epoch_losses.iter().any(|v| !v.is_finite())
                 || prediction.iter().any(|v| !v.is_finite());
             if non_finite {
@@ -161,7 +168,6 @@ impl CeraTool {
             }
         }
     }
-
     fn draw_controls(&mut self, ui: &mut egui::Ui) {
         let mut arch_changed = false;
         arch_changed |= ui
@@ -195,12 +201,10 @@ impl CeraTool {
         arch_changed |= ui
             .add(egui::Slider::new(&mut self.output_size, 1..=MAX_OUTPUT_SIZE).text("Output Size"))
             .changed();
-
         if arch_changed {
             self.clear_persisted_model();
             self.prediction_result = None;
         }
-
         ui.horizontal(|ui| {
             if ui
                 .button("▶ Train & Predict (3 Epochs)")
@@ -221,7 +225,6 @@ impl CeraTool {
             }
         });
     }
-
     fn draw_results(&self, ui: &mut egui::Ui) {
         if !self.loss_history.is_empty() {
             let latest_loss = self.loss_history.last().copied().unwrap_or(0.0);
@@ -246,7 +249,6 @@ impl CeraTool {
             self.draw_cold_start_preview_plot(ui);
         }
         ui.separator();
-
         match &self.prediction_result {
             Some(Ok(predictions)) => {
                 ui.label("Trained Atmospheric Channel Predictions:");
@@ -277,14 +279,12 @@ impl FiniteStateGuard for CeraTool {
     fn diverged(&self) -> bool {
         self.diverged
     }
-
     fn auto_scale_step_size(&mut self) {
         self.num_levels = (self.num_levels / 2).max(1);
         self.diverged = false;
         self.diagnostic_report = None;
         self.clear_persisted_model();
     }
-
     fn clamp_parameters(&mut self) {
         self.in_channels = self.in_channels.clamp(1, MAX_IN_CHANNELS);
         self.latent_channels = self.latent_channels.clamp(1, MAX_LATENT_CHANNELS);
@@ -295,7 +295,6 @@ impl FiniteStateGuard for CeraTool {
         self.diagnostic_report = None;
         self.clear_persisted_model();
     }
-
     fn reset_parameters(&mut self) {
         self.in_channels = 2;
         self.latent_channels = 4;
@@ -329,7 +328,6 @@ impl InteractiveTool for CeraTool {
     fn domain(&self) -> &'static str {
         "climate"
     }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default().show_inside(ui, |ui| {
             ui.heading("CERA Climate Representation Alignment");
@@ -340,20 +338,18 @@ impl InteractiveTool for CeraTool {
             }
         });
     }
-
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
     }
-}
-
-impl crate::framework::ToolCapabilitiesMut for CeraTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
 }
 
 impl crate::framework::ToolPersistence for CeraTool {
@@ -377,15 +373,12 @@ impl crate::framework::ToolPersistence for CeraTool {
             && (1..=MAX_NUM_LEVELS).contains(&self.num_levels)
             && (1..=MAX_OUTPUT_SIZE).contains(&self.output_size)
     }
-
     fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
         crate::framework::guard_divergence_status(self)
     }
-
     fn apply_runtime_recovery(&mut self, action: RecoveryAction) -> bool {
         crate::framework::apply_guard_recovery(self, action)
     }
-
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&CeraState {
             in_channels: self.in_channels,
@@ -396,8 +389,7 @@ impl crate::framework::ToolPersistence for CeraTool {
         })
         .ok()
     }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: CeraState =
             serde_json::from_str(state).map_err(|e| format!("Invalid CERA state: {e}"))?;
@@ -407,9 +399,9 @@ impl crate::framework::ToolPersistence for CeraTool {
             || !(1..=MAX_NUM_LEVELS).contains(&s.num_levels)
             || !(1..=MAX_OUTPUT_SIZE).contains(&s.output_size)
         {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "CERA parameters out of bounds (expected in_channels in 1..={MAX_IN_CHANNELS}, latent_channels in 1..={MAX_LATENT_CHANNELS}, aligned_channels in 1..=latent_channels, num_levels in 1..={MAX_NUM_LEVELS}, output_size in 1..={MAX_OUTPUT_SIZE})"
-            ));
+            )));
         }
         self.in_channels = s.in_channels;
         self.latent_channels = s.latent_channels;
@@ -422,7 +414,6 @@ impl crate::framework::ToolPersistence for CeraTool {
         self.clear_persisted_model();
         Ok(())
     }
-
     fn clamp_parameters(&mut self) -> bool {
         FiniteStateGuard::clamp_parameters(self);
         true
@@ -486,3 +477,6 @@ inventory::submit! {
 #[cfg(test)]
 #[path = "cera_tests.rs"]
 mod tests;
+
+#[path = "cera_impls.rs"]
+mod cera_impls;

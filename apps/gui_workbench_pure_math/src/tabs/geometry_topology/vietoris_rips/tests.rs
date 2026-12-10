@@ -2,7 +2,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::io::{
     format_intervals_csv, format_intervals_json, parse_point_cloud_text, IntervalExportRow,
     MAX_IMPORT_BYTES, MAX_VIETORIS_RIPS_POINTS,
@@ -10,6 +9,7 @@ use super::io::{
 use super::plots::PersistencePlotMode;
 use super::presets::{ShapePreset, DEFAULT_PRESET_POINTS};
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::SimulationFramework;
 use crate::url_state::{UrlStateSignature, UrlSyncController, MAX_DECODED_URL_STATE_BYTES};
 use egui_plot::export::{color32_image_to_png, ExportOptions};
@@ -173,7 +173,9 @@ fn test_custom_250_points_skips_url_sync_and_roundtrips_session() {
         ..sig0
     };
     let _ = sync.poll_at_millis(sig1, false, 100, 300, || unreachable!());
-    let _ = sync.poll_at_millis(sig1, false, 500, 300, || fw.encode_share_url());
+    let _ = sync.poll_at_millis(sig1, false, 500, 300, || {
+        fw.encode_share_url().map_err(|e| e.to_string())
+    });
     assert_eq!(sync.last_synced_fragment(), Some(""));
 
     let preset_250 = fw

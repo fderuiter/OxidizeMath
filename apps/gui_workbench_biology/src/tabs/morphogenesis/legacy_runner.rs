@@ -8,20 +8,27 @@ use super::runner::{
 use super::MorphogenesisTool;
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
+use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::biology::diffusion::FiniteDifference2D;
 use oxidizemath::biology::morphogenesis::{SpatialSchnakenbergKinetics, TuringSystem};
-use crate::oxidize_core::rng::OxidizeRng;
 use std::sync::Arc;
 
 /// Legacy Schnakenberg-only 2D reaction-diffusion runner used in baseline unit tests.
 pub struct MorphogenesisRunner {
-    pub(crate) system: TuringSystem<2, SpatialSchnakenbergKinetics, FiniteDifference2D>,
-    pub(crate) params: Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
-    pub(crate) width: usize,
-    pub(crate) height: usize,
-    pub(crate) step_count: usize,
-    pub(crate) rng: OxidizeRng,
-    pub(crate) noise_amplitude: f64,
+    #[doc(hidden)]
+    pub system: TuringSystem<2, SpatialSchnakenbergKinetics, FiniteDifference2D>,
+    #[doc(hidden)]
+    pub params: Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
+    #[doc(hidden)]
+    pub width: usize,
+    #[doc(hidden)]
+    pub height: usize,
+    #[doc(hidden)]
+    pub step_count: usize,
+    #[doc(hidden)]
+    pub rng: OxidizeRng,
+    #[doc(hidden)]
+    pub noise_amplitude: f64,
 }
 
 impl FiniteStateGuard for MorphogenesisRunner {

@@ -2,25 +2,28 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework};
+use crate::framework::InteractiveToolExt;
 
 pub(super) fn export_tool_preset_json<T: InteractiveTool + ?Sized>(
     tool: &T,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     if let Some(state_str) = tool.save_state() {
         let config: serde_json::Value =
             serde_json::from_str(&state_str).map_err(|e| format!("Serialization error: {e}"))?;
         crate::presets::serialize_preset_envelope(tool.name(), tool.domain(), config)
     } else {
-        Err(format!("Preset export not supported for {}", tool.name()))
+        Err(crate::GuiError::from(format!(
+            "Preset export not supported for {}",
+            tool.name()
+        )))
     }
 }
 
 pub(super) fn import_tool_preset_json<T: InteractiveTool + ?Sized>(
     tool: &mut T,
     json_str: &str,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     let bounds = tool.state_bounds();
     let config: Box<serde_json::value::RawValue> =
         crate::presets::deserialize_preset_envelope_bounded(
@@ -75,9 +78,11 @@ pub(in crate::framework) fn persist_export_bytes(
     filename: &str,
     bytes: &[u8],
     text_content: Option<String>,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     if bytes.is_empty() {
-        return Err("Refusing to write empty export payload".to_string());
+        return Err(crate::GuiError::from(
+            "Refusing to write empty export payload".to_string(),
+        ));
     }
     fw.export.queue.last_exported_filename = Some(filename.to_string());
     fw.export.queue.last_exported_content = text_content;

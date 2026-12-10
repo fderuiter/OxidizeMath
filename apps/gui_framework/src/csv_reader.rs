@@ -97,13 +97,13 @@ impl BoundedDelimitedReader {
     /// # Errors
     /// Returns a human-readable error if `raw` exceeds `max_bytes`, `max_rows`,
     /// or `max_cols`, or contains an unterminated quoted field.
-    pub fn parse_rows(&self, raw: &str) -> Result<Vec<DelimitedRow>, String> {
+    pub fn parse_rows(&self, raw: &str) -> Result<Vec<DelimitedRow>, crate::GuiError> {
         if raw.len() > self.max_bytes {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Tabular payload exceeds {} byte limit ({} bytes)",
                 self.max_bytes,
                 raw.len()
-            ));
+            )));
         }
         let clean = strip_utf8_bom(raw);
         let mut rows = Vec::new();
@@ -113,14 +113,14 @@ impl BoundedDelimitedReader {
                 continue;
             }
             if rows.len() >= self.max_rows {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Tabular payload exceeds maximum of {} rows",
                     self.max_rows
-                ));
+                )));
             }
-            let delim = self
-                .delimiter
-                .unwrap_or_else(|| if trimmed.contains('\t') { '\t' } else { ',' });
+            let delim =
+                self.delimiter
+                    .unwrap_or_else(|| if trimmed.contains('\t') { '\t' } else { ',' });
             let fields = split_delimited_line(trimmed, delim, self.max_cols, idx + 1)?;
             rows.push(DelimitedRow {
                 line_number: idx + 1,
@@ -137,7 +137,7 @@ pub fn split_delimited_line(
     delimiter: char,
     max_cols: usize,
     line_number: usize,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, crate::GuiError> {
     let mut fields = Vec::new();
     let mut current = String::new();
     let mut in_quotes = false;
@@ -161,9 +161,9 @@ pub fn split_delimited_line(
         } else if ch == delimiter {
             fields.push(current.trim().to_string());
             if fields.len() >= max_cols {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Line {line_number}: row exceeds maximum of {max_cols} columns"
-                ));
+                )));
             }
             current.clear();
         } else {
@@ -171,7 +171,9 @@ pub fn split_delimited_line(
         }
     }
     if in_quotes {
-        return Err(format!("Line {line_number}: unterminated quoted CSV field"));
+        return Err(crate::GuiError::from(format!(
+            "Line {line_number}: unterminated quoted CSV field"
+        )));
     }
     fields.push(current.trim().to_string());
     Ok(fields)

@@ -1,11 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{AccessibleHoverText, InputMode, SimulationFramework};
 use crate::app::session::shortcuts::{
     is_workspace_history_active, read_workspace_history_bridge, request_workspace_redo,
     request_workspace_undo,
 };
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use std::hash::{Hash, Hasher};
 

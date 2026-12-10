@@ -11,7 +11,6 @@ mod ui;
 #[cfg(test)]
 mod tests;
 
-
 use eframe::egui;
 use egui_plot::ExportPrimitive;
 use oxidizemath::medicine::pharmacokinetics::{
@@ -101,7 +100,7 @@ impl PharmacokineticRegimenTool {
             Ok(ev) => ev,
             Err(err) => {
                 self.curves.summary = None;
-                self.curves.error = Some(err);
+                self.curves.error = Some(String::from(err));
                 return;
             }
         };
@@ -238,7 +237,11 @@ impl InteractiveTool for PharmacokineticRegimenTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -246,8 +249,12 @@ impl InteractiveTool for PharmacokineticRegimenTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for PharmacokineticRegimenTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for PharmacokineticRegimenTool {
@@ -273,7 +280,7 @@ impl crate::framework::ToolPersistence for PharmacokineticRegimenTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, raw: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, raw: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(raw)?;
         let loaded: RegimenState = serde_json::from_str(raw)
             .map_err(|e| format!("Invalid PharmacokineticRegimen state: {e}"))?;

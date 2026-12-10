@@ -5,10 +5,10 @@
 
 use super::{CtmcPlotView, DtmcPlotView, HmmPlotView, MarkovSequenceWorkbenchTool};
 use crate::app::{SemanticPalette, ThemeMode};
+use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use crate::presets::MarkovWorkbenchMode;
 use eframe::egui;
 use egui_plot::{Bar, BarChart, HLine, Legend, Line, LineStyle, Plot, Points, Polygon, VLine};
-use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 
 fn posterior_cell_color(prob: f64, high_contrast: bool) -> egui::Color32 {
     let rgb = if high_contrast {

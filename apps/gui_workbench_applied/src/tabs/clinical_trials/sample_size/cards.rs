@@ -54,7 +54,7 @@ impl HypothesisCardsState {
     }
 
     /// Validates that sample text lengths and contingency counts fall within safe bounds.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if self.treatment_samples.len() > 8_192 || self.control_samples.len() > 8_192 {
             return Err("Sample vector text exceeds 8 KiB bound".into());
         }

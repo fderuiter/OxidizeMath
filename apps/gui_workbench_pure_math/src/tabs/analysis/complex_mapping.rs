@@ -7,10 +7,10 @@ use crate::framework::shader_foundry::{
 use crate::framework::{
     ExportCapabilities, InteractiveTool, MathExpressionInputBar, ShaderExportFormat,
 };
-use eframe::egui;
 use crate::math_commons::ast::{parse, Expr};
 use crate::math_commons::math_kernel::colormap::{domain_color_with_palette, ShaderPalette};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use num_complex::Complex64;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -24,7 +24,8 @@ mod cache;
 #[path = "complex_mapping/code_export.rs"]
 mod code_export;
 #[path = "complex_mapping/shader.rs"]
-mod shader;
+#[doc(hidden)]
+pub mod shader;
 #[path = "complex_mapping/ui.rs"]
 mod ui;
 
@@ -37,7 +38,8 @@ const NAN_COMPLEX: Complex64 = Complex64::new(f64::NAN, f64::NAN);
 pub(super) const DEFAULT_CUSTOM_MAPPING_EXPR: &str = "z^3 - 1/z";
 
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
-pub(crate) enum MappingFunction {
+#[doc(hidden)]
+pub enum MappingFunction {
     ZSquared,
     Exponential,
     Sine,
@@ -121,16 +123,23 @@ impl MappingFunction {
     }
 }
 
+/// `ComplexMappingTool` (a struct).
 pub struct ComplexMappingTool {
-    pub(crate) function: MappingFunction,
-    pub(crate) grid_min: f64,
-    pub(crate) grid_max: f64,
+    #[doc(hidden)]
+    pub function: MappingFunction,
+    #[doc(hidden)]
+    pub grid_min: f64,
+    #[doc(hidden)]
+    pub grid_max: f64,
     pub(crate) grid_density: usize,
-    pub(crate) inspection_point: [f64; 2],
-    pub(crate) math_input: MathExpressionInputBar,
+    #[doc(hidden)]
+    pub inspection_point: [f64; 2],
+    #[doc(hidden)]
+    pub math_input: MathExpressionInputBar,
     pub(crate) domain_coloring: bool,
     pub(crate) palette: ShaderPalette,
-    pub(crate) high_contrast: bool,
+    #[doc(hidden)]
+    pub high_contrast: bool,
     pub(crate) shader_preview: ShaderPreviewState,
     pub(crate) domain_texture: Option<egui::TextureHandle>,
     pub(crate) domain_texture_key: Option<u64>,
@@ -313,18 +322,17 @@ impl InteractiveTool for ComplexMappingTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
     }
-}
-
-impl crate::framework::ToolCapabilitiesMut for ComplexMappingTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
 }
 
 impl crate::framework::ToolPersistence for ComplexMappingTool {
@@ -354,7 +362,7 @@ impl crate::framework::ToolPersistence for ComplexMappingTool {
         serde_json::to_string(&self.to_serializable_state()).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: ComplexMappingState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid complex mapping state: {e}"))?;
         let palette = s.validate()?;
@@ -389,7 +397,7 @@ impl crate::framework::ToolExporter for ComplexMappingTool {
         self.build_code_artifact()
     }
 
-    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
+    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, crate::GuiError> {
         let expr = self.resolve_active_shader_expr()?;
         emit_domain_coloring_shader(format, &expr, &self.shader_uniform_defaults())
     }
@@ -400,8 +408,8 @@ impl crate::framework::ToolExporter for ComplexMappingTool {
     fn export_glsl_shader(
         &self,
         dialect: crate::framework::ShaderDialect,
-    ) -> Result<String, String> {
-        self.build_glsl_shader(dialect)
+    ) -> Result<String, crate::GuiError> {
+        (self.build_glsl_shader(dialect)).map_err(crate::GuiError::from)
     }
 }
 
@@ -487,3 +495,6 @@ mod shader_tests;
 #[cfg(test)]
 #[path = "complex_mapping/tests.rs"]
 mod tests;
+
+#[path = "complex_mapping_impls.rs"]
+mod complex_mapping_impls;

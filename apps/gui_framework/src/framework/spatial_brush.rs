@@ -100,7 +100,7 @@ impl BrushMode {
     }
 }
 
-/// Continuous brush segment in plot coordinates dispatched to [`super::InteractiveTool::on_brush`].
+/// Continuous brush segment in plot coordinates dispatched to `ToolInputTarget::on_brush`.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct BrushStroke {
     /// Segment start position `[x, y]` in plot coordinates.

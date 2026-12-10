@@ -10,11 +10,11 @@ use super::kspace_types::{
 };
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
 use crate::framework::recovery::DiagnosticReport;
-use eframe::egui::Color32;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
-use oxidizemath::physics::mri::proton;
+use eframe::egui::Color32;
 use num_complex::Complex;
+use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::physics::mri::proton;
 use std::f64::consts::PI;
 use std::sync::Arc;
 

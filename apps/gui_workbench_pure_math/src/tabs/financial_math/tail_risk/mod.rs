@@ -12,6 +12,7 @@ mod state;
 mod tests;
 
 use crate::framework::{CalloutManager, ExportCapabilities, InteractiveTool};
+use crate::oxidize_core::rng::{sample_open, OxidizeRng, BASE_SEED};
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -19,7 +20,6 @@ use oxidizemath::pure_math::statistics::risk::{
     cornish_fisher_cvar, cornish_fisher_var, drawdown_series_from_returns, gaussian_cvar,
     gaussian_var, historical_cvar, historical_var, summarize_return_risk, RiskSummary,
 };
-use crate::oxidize_core::rng::{sample_open, OxidizeRng, BASE_SEED};
 use rand::Rng;
 
 /// Maximum simulated periodic return horizon preallocated on startup.
@@ -219,7 +219,12 @@ impl InteractiveTool for TailRiskDrawdownTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -227,9 +232,15 @@ impl InteractiveTool for TailRiskDrawdownTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for TailRiskDrawdownTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for TailRiskDrawdownTool {
@@ -257,8 +268,8 @@ impl crate::framework::ToolPersistence for TailRiskDrawdownTool {
     fn save_state(&self) -> Option<String> {
         self.save_state_json()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_state_json(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_state_json(state)).map_err(crate::GuiError::from)
     }
 }
 

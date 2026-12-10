@@ -3,8 +3,6 @@
 use super::OdeAtlasRegime;
 use crate::async_sim::atlas::AtlasCell;
 use crate::framework::math_input::MAX_SYNTHESIZED_PARAMS;
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
-use oxidizemath::engine_linalg::nalgebra_ops::eigen;
 use crate::math_commons::ast::CompiledExpr;
 use oxidizemath::pure_math::analysis::ode::{
     ArrayState, Euler, GaussLegendre4, Heun, ImplicitMidpoint, IntegrationMethod, OdeModel,
@@ -202,20 +200,9 @@ fn jacobian_invariants_2d(
     let j01 = (fp.0[0] - fm.0[0]) / (2.0 * eps);
     let j11 = (fp.0[1] - fm.0[1]) / (2.0 * eps);
 
-    let jac = DMatrix::from_row_slice(2, 2, &[j00, j01, j10, j11]);
-    let trace = jac.trace();
-    let det = jac.determinant();
-    let disc = match eigen::try_matrix_eigenvalues(&jac) {
-        Ok(eigs) if eigs.len() == 2 => {
-            if eigs[0].im.abs() > 1.0e-12 {
-                -4.0 * eigs[0].im * eigs[0].im
-            } else {
-                let diff = eigs[0].re - eigs[1].re;
-                diff * diff
-            }
-        }
-        _ => trace * trace - 4.0 * det,
-    };
+    let trace = j00 + j11;
+    let det = j00 * j11 - j01 * j10;
+    let disc = trace * trace - 4.0 * det;
     (trace, det, disc)
 }
 

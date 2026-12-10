@@ -23,14 +23,14 @@ mod canvas;
 mod controls;
 mod interact;
 mod presets;
-mod shader;
-#[cfg(all(test, feature = "epidemiology", feature = "pure_math"))]
-pub(crate) use shader::MAX_SHADER_SINGULARITIES;
-
+#[doc(hidden)]
+pub mod shader;
 pub(crate) const FLOW_STRENGTH_MIN: f64 = -1_000.0;
 pub(crate) const FLOW_STRENGTH_MAX: f64 = 1_000.0;
-pub(crate) const FLOW_POS_MIN: f64 = -50.0;
-pub(crate) const FLOW_POS_MAX: f64 = 50.0;
+#[doc(hidden)]
+pub const FLOW_POS_MIN: f64 = -50.0;
+#[doc(hidden)]
+pub const FLOW_POS_MAX: f64 = 50.0;
 pub(crate) const FLOW_ANGLE_MIN: f64 = -180.0;
 pub(crate) const FLOW_ANGLE_MAX: f64 = 180.0;
 pub(crate) const FLOW_VIEW_MIN: f64 = 0.1;
@@ -50,16 +50,22 @@ pub(crate) struct DyeStreak {
 /// Interactive 2D potential-flow simulation tool.
 pub struct PotentialFlowTool {
     pub(crate) field: PotentialFlowField,
-    pub(crate) elements: Vec<SerializedFlowElement>,
+    #[doc(hidden)]
+    pub elements: Vec<SerializedFlowElement>,
     pub(crate) grid_size: usize,
     pub(crate) view_range: f64,
-    pub(crate) selected_element_type: ElementType,
-    pub(crate) new_element_strength: f64,
-    pub(crate) new_element_x: f64,
-    pub(crate) new_element_y: f64,
+    #[doc(hidden)]
+    pub selected_element_type: ElementType,
+    #[doc(hidden)]
+    pub new_element_strength: f64,
+    #[doc(hidden)]
+    pub new_element_x: f64,
+    #[doc(hidden)]
+    pub new_element_y: f64,
     pub(crate) new_element_angle: f64,
     pub(crate) brush_kit: SpatialBrushKit,
-    pub(crate) active_drag_element: Option<usize>,
+    #[doc(hidden)]
+    pub active_drag_element: Option<usize>,
     pub(crate) show_arrows: bool,
     pub(crate) show_streamlines: bool,
     pub(crate) show_stagnation_points: bool,
@@ -76,10 +82,12 @@ pub struct PotentialFlowTool {
     pub(crate) plot_focused: bool,
     pub(crate) cached_field_key: u64,
     pub(crate) cached_streamlines: Vec<([f64; 2], [f64; 2])>,
-    pub(crate) cached_polylines: Vec<Vec<[f64; 2]>>,
+    #[doc(hidden)]
+    pub cached_polylines: Vec<Vec<[f64; 2]>>,
     pub(crate) cached_stagnation: Vec<[f64; 2]>,
     pub(crate) dye_streaks: Vec<DyeStreak>,
-    pub(crate) high_contrast: bool,
+    #[doc(hidden)]
+    pub high_contrast: bool,
     pub(crate) callout_manager: CalloutManager,
     pub(crate) origins: Vec<PlotPoint>,
     pub(crate) tips: Vec<PlotPoint>,
@@ -91,7 +99,8 @@ pub struct PotentialFlowTool {
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) enum ElementType {
+#[doc(hidden)]
+pub enum ElementType {
     Uniform,
     #[default]
     Source,
@@ -114,15 +123,21 @@ impl ElementType {
 
 #[derive(PartialEq, Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct SerializedFlowElement {
-    pub(crate) element_type: ElementType,
-    pub(crate) strength: f64,
+#[doc(hidden)]
+pub struct SerializedFlowElement {
+    #[doc(hidden)]
+    pub element_type: ElementType,
+    #[doc(hidden)]
+    pub strength: f64,
     #[serde(default)]
-    pub(crate) x: f64,
+    #[doc(hidden)]
+    pub x: f64,
     #[serde(default)]
-    pub(crate) y: f64,
+    #[doc(hidden)]
+    pub y: f64,
     #[serde(default)]
-    pub(crate) angle: f64,
+    #[doc(hidden)]
+    pub angle: f64,
 }
 
 impl SerializedFlowElement {
@@ -297,8 +312,9 @@ impl PotentialFlowTool {
         self.reseed_dye_emitters();
     }
 
-    #[cfg(all(test, feature = "ai", feature = "physics", feature = "pure_math"))]
-    pub(crate) fn compute_arrow_field(&self) -> (Vec<[f64; 2]>, Vec<[f64; 2]>) {
+    /// Computes velocity arrow origins and tips for potential-flow integration tests.
+    #[doc(hidden)]
+    pub fn compute_arrow_field(&self) -> (Vec<[f64; 2]>, Vec<[f64; 2]>) {
         if !self.view_range.is_finite() || self.view_range <= 0.0 || self.grid_size < 2 {
             return (Vec::new(), Vec::new());
         }
@@ -373,40 +389,26 @@ impl PotentialFlowTool {
     }
 }
 
-impl InteractiveTool for PotentialFlowTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
+impl crate::framework::ToolCapabilitiesMut for PotentialFlowTool {
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
     }
-
-    fn name(&self) -> &'static str {
-        "Potential Flow"
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
     }
-
-    fn domain(&self) -> &'static str {
-        "fluid_dynamics"
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.high_contrast = crate::app::ThemeMode::from_visuals(ui.visuals())
-            == crate::app::ThemeMode::HighContrast;
-        self.reconcile_arrows();
-        self.ensure_contour_cache();
-        if self.dye_playing && self.show_dye_streaks {
-            let dt = ui
-                .ctx()
-                .input(|i| i.stable_dt.clamp(1.0 / 120.0, 0.05) as f64)
-                * self.dye_speed;
-            self.step_dye_tracers(dt);
-            ui.ctx().request_repaint();
-        }
-        self.draw_sidebar_controls(ui);
-        self.draw_wind_tunnel_canvas(ui);
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
     }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for PotentialFlowTool  { fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) } fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
 impl crate::framework::ToolInputTarget for PotentialFlowTool {
     fn on_click(&mut self, ctx: &InteractionContext) {
         self.handle_flow_click(ctx);
@@ -437,8 +439,8 @@ impl crate::framework::ToolPersistence for PotentialFlowTool {
         self.save_state_json()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_state_json(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_state_json(state)).map_err(crate::GuiError::from)
     }
 }
 impl crate::framework::ToolChallengeHost for PotentialFlowTool {
@@ -458,20 +460,15 @@ impl crate::framework::ToolExporter for PotentialFlowTool {
     fn export_shader_source(
         &self,
         format: crate::framework::ShaderExportFormat,
-    ) -> Result<String, String> {
-        self.build_shader_source(format)
+    ) -> Result<String, crate::GuiError> {
+        (self.build_shader_source(format)).map_err(crate::GuiError::from)
     }
 
     fn export_glsl_shader(
         &self,
         dialect: crate::framework::ShaderDialect,
-    ) -> Result<String, String> {
-        self.build_glsl_shader(dialect)
-    }
-}
-impl crate::framework::ToolStepping for PotentialFlowTool {
-    fn step_simulation(&mut self) {
-        self.step_dye_tracers(0.03 * self.dye_speed);
+    ) -> Result<String, crate::GuiError> {
+        (self.build_glsl_shader(dialect)).map_err(crate::GuiError::from)
     }
 }
 
@@ -496,3 +493,5 @@ mod tests;
 
 #[cfg(all(test, target_arch = "wasm32"))]
 mod wasm_tests;
+
+mod trait_impls;

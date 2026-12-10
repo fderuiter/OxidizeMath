@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ShaderDialect, SimulationFramework};
 use std::collections::BTreeMap;
 

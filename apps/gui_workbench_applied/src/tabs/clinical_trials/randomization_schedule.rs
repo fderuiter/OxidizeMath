@@ -45,7 +45,7 @@ pub fn is_default_strata_spec(spec: &str) -> bool {
 }
 
 /// Parses comma- or newline-delimited `'StratumName:Count'` specifications into `Patient` records.
-pub fn parse_strata_patients(spec: &str) -> Result<Vec<Patient>, String> {
+pub fn parse_strata_patients(spec: &str) -> Result<Vec<Patient>, crate::GuiError> {
     let mut patients = Vec::new();
     for raw_token in spec.split([',', '\n']) {
         let token = raw_token.trim();
@@ -64,13 +64,15 @@ pub fn parse_strata_patients(spec: &str) -> Result<Vec<Patient>, String> {
             .parse::<usize>()
             .map_err(|_| format!("Invalid count in stratum '{token}'"))?;
         if count == 0 {
-            return Err(format!("Stratum '{stratum}' count must be at least 1"));
+            return Err(crate::GuiError::from(format!(
+                "Stratum '{stratum}' count must be at least 1"
+            )));
         }
         if patients.len().saturating_add(count) > crate::math_commons::registry::MAX_ITERATIONS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Total stratified subjects exceed maximum limit ({})",
                 crate::math_commons::registry::MAX_ITERATIONS
-            ));
+            )));
         }
         for _ in 0..count {
             let idx = patients.len() + 1;

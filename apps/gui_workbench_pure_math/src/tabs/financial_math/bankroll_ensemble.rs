@@ -14,6 +14,7 @@ mod push_sim;
 mod ui;
 
 use crate::framework::CalloutManager;
+use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use egui_plot::PlotPoint;
 use oxidizemath::pure_math::statistics::bootstrap::{sample_median_in_place, BootstrapWorkspace};
 use oxidizemath::pure_math::statistics::kelly::{
@@ -27,7 +28,6 @@ use oxidizemath::pure_math::statistics::ruin::{
     kelly_barrier_risk, BankrollEnsembleWorkspace, EnsembleSolvencyReport, KellyBarrierRisk,
     ProportionalPortfolioBet,
 };
-use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use rand::RngCore;
 
 /// Maximum number of sequential wagers preallocated for zero-allocation evaluation.
@@ -167,12 +167,17 @@ impl Default for BankrollEnsembleLab {
 }
 
 impl BankrollEnsembleLab {
-    /// Constructs a new ensemble lab backed by a preallocated [`BankrollEnsembleWorkspace`].
-    pub fn new() -> Self {
+    /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on workspace allocation error.
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI workspace preallocation boundary")]
+    pub fn try_new() -> Result<Self, crate::GuiError> {
         let cap = MAX_ENSEMBLE_BETS + 1;
         let workspace = BankrollEnsembleWorkspace::with_capacity(ENSEMBLE_PATH_COUNT, 0)
-            .expect("positive ensemble path capacity");
-        Self {
+            .map_err(|e| crate::GuiError::validation(format!("ensemble workspace error: {e:?}")))?;
+        let bootstrap_ws = BootstrapWorkspace::new(ENSEMBLE_PATH_COUNT, BOOTSTRAP_REPLICATES)
+            .map_err(|e| {
+                crate::GuiError::validation(format!("bootstrap workspace error: {e:?}"))
+            })?;
+        Ok(Self {
             custom_fraction: DEFAULT_CUSTOM_FRACTION,
             barrier_floor_ratio: DEFAULT_BARRIER_FLOOR_RATIO,
             hypothesis: None,
@@ -190,8 +195,7 @@ impl BankrollEnsembleLab {
             fan_25_75_poly: Vec::with_capacity(2 * cap),
             underwater_points: Vec::with_capacity(cap),
             workspace,
-            bootstrap_ws: BootstrapWorkspace::new(ENSEMBLE_PATH_COUNT, BOOTSTRAP_REPLICATES)
-                .expect("valid preallocated bootstrap capacity"),
+            bootstrap_ws,
             path_wealths: vec![0.0; ENSEMBLE_PATH_COUNT],
             peak_wealths: vec![0.0; PUSH_PREVIEW_PATH_COUNT],
             max_drawdowns: vec![0.0; PUSH_PREVIEW_PATH_COUNT],
@@ -217,7 +221,12 @@ impl BankrollEnsembleLab {
             is_ruin_zone: false,
             last_barrier_risk: None,
             last_solvency_report: None,
-        }
+        })
+    }
+
+    /// Constructs a new ensemble lab backed by a preallocated [`BankrollEnsembleWorkspace`].
+    pub fn new() -> Self {
+        Self::try_new().expect("valid preallocated ensemble lab capacity")
     }
 
     /// Resets custom fraction, barrier floor, hypothesis state, and callouts to defaults.

@@ -3,7 +3,9 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `activation_functions` (a module).
 pub mod activation_functions;
+/// `attention_maps` (a module).
 pub mod attention_maps;
 pub mod calibration_workbench;
 #[cfg(all(
@@ -20,6 +22,7 @@ pub mod closed_loop_control;
     feature = "biology",
     feature = "physics"
 ))]
+/// `gaussian_splatting` (a module).
 pub mod gaussian_splatting;
 pub mod grid_world;
 #[cfg(all(feature = "ai", feature = "applied", feature = "physics"))]
@@ -27,9 +30,12 @@ pub mod loss_landscape;
 pub mod q_table_inspector;
 pub mod reward_plots;
 pub mod rl_sculpt;
+/// `tokenization` (a module).
 pub mod tokenization;
+/// `training_monitor` (a module).
 pub mod training_monitor;
 
+/// `AiTab` (a struct).
 pub struct AiTab {
     framework: crate::framework::SimulationFramework,
 }

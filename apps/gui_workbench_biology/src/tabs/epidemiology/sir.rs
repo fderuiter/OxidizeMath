@@ -1,16 +1,17 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 #[path = "sir/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
 mod metadata;
 mod metrics;
 
-use crate::framework::InteractiveToolExt;
 use crate::async_sim::atlas::ParameterAtlasController;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, TraceSeries, TraceSnapshotManager};
 use crate::reflective_ui::AnimatedSlider;
 use atlas::{default_sir_atlas_axes, is_default_sir_atlas_axes, SIR_ATLAS_AXIS_PAIRS};
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::{SirCartographer, SirRegime};
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -78,18 +79,27 @@ struct SirState {
 
 #[allow(missing_docs)]
 pub struct SirTool {
-    pub(crate) n: f64,
-    pub(crate) i0: f64,
-    pub(crate) beta: f64,
-    pub(crate) gamma: f64,
-    pub(crate) duration: f64,
+    #[doc(hidden)]
+    pub n: f64,
+    #[doc(hidden)]
+    pub i0: f64,
+    #[doc(hidden)]
+    pub beta: f64,
+    #[doc(hidden)]
+    pub gamma: f64,
+    #[doc(hidden)]
+    pub duration: f64,
     pub(crate) show_network_overlay: bool,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
 
     // Cached plot data (full-resolution trajectories for metrics and exports)
-    pub(crate) s_points: Vec<PlotPoint>,
-    pub(crate) i_points: Vec<PlotPoint>,
-    pub(crate) r_points: Vec<PlotPoint>,
+    #[doc(hidden)]
+    pub s_points: Vec<PlotPoint>,
+    #[doc(hidden)]
+    pub i_points: Vec<PlotPoint>,
+    #[doc(hidden)]
+    pub r_points: Vec<PlotPoint>,
     // Decimated display buffers capped at MAX_DISPLAY_POLYLINE_POINTS
     pub(crate) display_s: std::sync::Arc<Vec<PlotPoint>>,
     pub(crate) display_i: std::sync::Arc<Vec<PlotPoint>>,
@@ -218,7 +228,8 @@ impl SirTool {
         changed
     }
 
-    pub(crate) fn recalculate(&mut self) {
+    #[doc(hidden)]
+    pub fn recalculate(&mut self) {
         self.revision = self.revision.wrapping_add(1).max(1);
         self.s_points.clear();
         self.i_points.clear();
@@ -354,51 +365,20 @@ impl SirTool {
     }
 }
 
-impl InteractiveTool for SirTool {
-    fn theory(&self) -> &dyn TheoryDescribable {
-        self
+impl crate::framework::ToolCapabilitiesMut for SirTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
     }
-    fn name(&self) -> &'static str {
-        "SIR Model"
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
     }
-    fn domain(&self) -> &'static str {
-        "epidemiology"
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            self.sync_series_cache();
-            ui.vertical(|ui| {
-                ui.heading("Parameters");
-                let sweeps_before =
-                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx());
-                let changed = self.render_parameter_controls(ui);
-                let sweep_active =
-                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx())
-                        > sweeps_before;
-                if changed {
-                    self.record_history_and_recalculate(sweep_active);
-                }
-                metrics::render_epidemic_metrics(ui, self);
-                self.render_sir_readouts_and_atlas(ui);
-                self.render_counterfactual_bar(ui);
-                ui.separator();
-                let net_trace = crate::app::bus::read_epidemic_trace(ui.ctx());
-                metrics::render_simulation_plot(ui, self, net_trace.as_deref());
-                ui.add_space(6.0);
-                self.render_snapshot_bar(ui);
-                let defer_sensitivity =
-                    crate::sensitivity::is_transient_parameter_gesture(ui.ctx(), sweep_active);
-                self.evaluate_sensitivity(ui, defer_sensitivity);
-            });
-        });
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
 }
-
-impl crate::framework::ToolCapabilitiesMut for SirTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
 
 impl crate::framework::ToolPersistence for SirTool {
     fn state_revision(&self) -> u64 {
@@ -450,12 +430,12 @@ impl crate::framework::ToolPersistence for SirTool {
         self.serialize_sir_state(false)
     }
 
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_sir_state(state, true)
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_sir_state(state, true)).map_err(crate::GuiError::from)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_sir_state(state, false)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_sir_state(state, false)).map_err(crate::GuiError::from)
     }
 }
 
@@ -498,3 +478,6 @@ impl crate::framework::ToolStepping for SirTool {
 
 #[cfg(test)]
 mod tests;
+
+#[path = "sir_impls.rs"]
+mod sir_impls;

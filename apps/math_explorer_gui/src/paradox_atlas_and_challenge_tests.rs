@@ -4,11 +4,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::app::MathExplorerApp;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::command_palette::CommandPalette;
-use crate::framework::{InteractiveTool, SimulationFramework, ToolMetadata};
+use crate::framework::InteractiveToolExt;
+use crate::framework::{SimulationFramework, ToolMetadata};
 use crate::starter_gallery::{GoalChallengeMetadata, PresetStoryMetadata};
 use crate::tabs::clinical_trials::randomization::RandomizationTool;
 use crate::tabs::clinical_trials::simpson_atlas::{simpson_theory_parameters, SimpsonCartographer};

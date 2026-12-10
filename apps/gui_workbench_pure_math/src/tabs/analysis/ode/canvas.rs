@@ -44,7 +44,14 @@ impl InteractiveTool for OdeSolverTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -52,11 +59,21 @@ impl InteractiveTool for OdeSolverTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for OdeSolverTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for OdeSolverTool {
@@ -103,13 +120,13 @@ impl crate::framework::ToolPersistence for OdeSolverTool {
         self.serialize_recovery_state()
     }
 
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
-        self.deserialize_state(state, true)
+        (self.deserialize_state(state, true)).map_err(crate::GuiError::from)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state, false)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_state(state, false)).map_err(crate::GuiError::from)
     }
 
     fn clamp_parameters(&mut self) -> bool {
@@ -123,8 +140,8 @@ impl crate::framework::ToolExporter for OdeSolverTool {
         crate::framework::ExportCapabilities::plot_with_code().with_compute_shader()
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_ode_compute_wgsl()
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
+        (self.build_ode_compute_wgsl()).map_err(crate::GuiError::from)
     }
 
     fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {

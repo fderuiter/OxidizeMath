@@ -339,8 +339,9 @@ where
     let y_minus = eval_fn(baseline_map);
     set_map_value(baseline_map, name, p_val);
 
-    let est =
-        oxidizemath::engine_opt::sensitivity::central_difference_estimate(p_val, y0, y_plus, y_minus, delta);
+    let est = oxidizemath::engine_opt::sensitivity::central_difference_estimate(
+        p_val, y0, y_plus, y_minus, delta,
+    );
     SensitivityMetric {
         param_name: name.to_string(),
         baseline_value: p_val,
@@ -353,7 +354,3 @@ where
 #[path = "sensitivity_ui.rs"]
 mod sensitivity_ui;
 pub use sensitivity_ui::{render_labeled_sensitivity_panel_ui, render_sensitivity_panel_ui};
-
-#[cfg(test)]
-#[path = "sensitivity_tests.rs"]
-pub(crate) mod tests;

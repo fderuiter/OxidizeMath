@@ -4,7 +4,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-#[cfg(test)]
 use super::LeniaSpeciesPreset;
 use super::LeniaTool;
 use crate::async_sim::atlas::{
@@ -12,6 +11,7 @@ use crate::async_sim::atlas::{
 };
 use crate::framework::InteractiveTool;
 use eframe::egui;
+use num_complex::Complex;
 use oxidizemath::biology::lenia::{
     evaluate_lenia_probe_32, evaluate_lenia_probe_32_preseeded, fft_2d_forward_32,
     fft_2d_inverse_32, precompute_probe_kernel_hat_32, seed_probe_species_32, CompiledGrowthRule,
@@ -19,7 +19,6 @@ use oxidizemath::biology::lenia::{
     MAX_KERNEL_RADIUS, MAX_KERNEL_RINGS, MAX_LENIA_RULE_PARAMS, MIN_KERNEL_RADIUS, PROBE_CELLS,
     PROBE_STEPS,
 };
-use num_complex::Complex;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
@@ -201,7 +200,7 @@ fn precompute_invariant_kernel_hat(
 
 impl LeniaCartographer {
     /// Precomputes the `32x32` 2D FFT soliton seed and invariant kernel spectrum for `axis_keys`.
-    #[cfg(test)]
+    #[doc(hidden)]
     #[must_use]
     pub fn new(
         theory_params: &HashMap<String, ParameterConstraint>,

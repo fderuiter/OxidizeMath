@@ -19,8 +19,8 @@ use crate::async_sim::{
 use crate::framework::{
     BrushStroke, CalloutManager, ChallengeEvaluation, SpatialBrushKit, MAX_SYNTHESIZED_PARAMS,
 };
-use eframe::egui;
 use crate::math_commons::ast::CompiledExpr;
+use eframe::egui;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 use std::ops::RangeInclusive;
@@ -40,7 +40,7 @@ pub trait UnifiedUiExtension: Send {
         &mut self,
         _state: &str,
         _params: &mut HashMap<String, f64>,
-    ) -> Option<Result<Vec<SimCommand>, String>> {
+    ) -> Option<Result<Vec<SimCommand>, crate::GuiError>> {
         None
     }
 
@@ -48,9 +48,11 @@ pub trait UnifiedUiExtension: Send {
         &mut self,
         challenge_id: Option<&str>,
         _params: &mut HashMap<String, f64>,
-    ) -> Result<Vec<SimCommand>, String> {
+    ) -> Result<Vec<SimCommand>, crate::GuiError> {
         if let Some(id) = challenge_id {
-            Err(format!("Challenge '{id}' is not supported by this model"))
+            Err(crate::GuiError::from(format!(
+                "Challenge '{id}' is not supported by this model"
+            )))
         } else {
             Ok(Vec::new())
         }
@@ -316,11 +318,13 @@ pub trait UnifiedModel:
     }
 
     /// Validates an encoded RLE obstacle mask prior to applying state changes.
-    fn validate_obstacle_rle(_encoded: &str) -> Result<Vec<bool>, String>
+    fn validate_obstacle_rle(_encoded: &str) -> Result<Vec<bool>, crate::GuiError>
     where
         Self: Sized,
     {
-        Err("Obstacle RLE masks are not supported for this model".to_string())
+        Err(crate::GuiError::from(
+            "Obstacle RLE masks are not supported for this model".to_string(),
+        ))
     }
 
     /// Applies a validated RLE obstacle mask onto this model instance.

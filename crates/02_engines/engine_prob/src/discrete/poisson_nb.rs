@@ -6,9 +6,7 @@ use crate::error::ProbError;
 use crate::traits::{DiscreteDistribution, LogDensity, Quantile, SeededSampler};
 use libm::{exp, log, log1p, sqrt};
 use math_commons::math_kernel::types::sample_open_unit;
-use math_commons::special_functions::{
-    ln_gamma, reg_incomplete_beta, reg_upper_incomplete_gamma,
-};
+use math_commons::special_functions::{ln_gamma, reg_incomplete_beta, reg_upper_incomplete_gamma};
 use rand_core::RngCore;
 
 fn sample_poisson_knuth<R: RngCore + ?Sized>(lambda: f64, rng: &mut R) -> u64 {
@@ -85,7 +83,12 @@ impl Quantile<u64> for Poisson {
         if q == 1.0 {
             return Ok(u64::MAX);
         }
-        Ok(invert_discrete_cdf(|k| self.cdf(k), q, self.lambda, sqrt(self.lambda)))
+        Ok(invert_discrete_cdf(
+            |k| self.cdf(k),
+            q,
+            self.lambda,
+            sqrt(self.lambda),
+        ))
     }
 }
 
@@ -127,7 +130,10 @@ impl NegativeBinomial {
     /// Constructs a validated $\operatorname{NegBin}(r, p)$ distribution.
     pub fn new(r: f64, p: f64) -> Result<Self, ProbError> {
         if !r.is_finite() || r <= 0.0 {
-            return Err(ProbError::InvalidParameter { name: "r", value: r });
+            return Err(ProbError::InvalidParameter {
+                name: "r",
+                value: r,
+            });
         }
         if !p.is_finite() || p <= 0.0 || p > 1.0 {
             return Err(ProbError::InvalidProbability { value: p });

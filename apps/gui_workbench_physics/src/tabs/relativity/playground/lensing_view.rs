@@ -6,8 +6,8 @@ use crate::accessibility::{
     paint_canvas_focus_ring, register_canvas_accessibility, AccessibleTheoryHover,
 };
 use crate::app::SemanticPalette;
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use oxidizemath::physics::high_energy::{
     LensedRayHit, LensingMetricSpec, EINSTEIN_RING_IMPACT_FACTOR,
 };
@@ -171,11 +171,12 @@ impl GeodesicPlaygroundTool {
             rgb[2] as f32,
         ));
         if self.high_contrast {
-            let [r, g, b] = crate::math_commons::math_kernel::colormap::ensure_dark_canvas_contrast([
-                base.r(),
-                base.g(),
-                base.b(),
-            ]);
+            let [r, g, b] =
+                crate::math_commons::math_kernel::colormap::ensure_dark_canvas_contrast([
+                    base.r(),
+                    base.g(),
+                    base.b(),
+                ]);
             egui::Color32::from_rgb(r, g, b)
         } else {
             base

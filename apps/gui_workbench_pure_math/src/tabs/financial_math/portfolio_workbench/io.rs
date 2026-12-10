@@ -270,6 +270,7 @@ fn build_spd_sample_correlation(cov: &[Vec<f64>], cols: usize) -> (Vec<f64>, f64
 }
 
 impl PortfolioCopulaWorkbenchTool {
+    /// `import_return_series_str` (a method).
     pub fn import_return_series_str(&mut self, filename: &str, raw: &str) -> Result<(), String> {
         let cal = parse_return_series_payload(filename, raw, self.state.ou_dt)?;
         self.state.assets = cal.assets;

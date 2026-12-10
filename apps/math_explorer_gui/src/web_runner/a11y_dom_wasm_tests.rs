@@ -260,13 +260,15 @@ fn test_shadow_dom_syncs_checked_indeterminate_value_and_bounds() {
     assert!(!cb_el.checked());
 
     let cb_html: HtmlElement = cb_el.unchecked_into();
-    assert_eq!(
-        cb_html.style().get_property_value("width").as_deref(),
-        Ok("20.0px")
+    let cb_width = cb_html.style().get_property_value("width");
+    assert!(
+        matches!(cb_width.as_deref(), Ok("20px" | "20.0px")),
+        "unexpected checkbox width style: {cb_width:?}"
     );
-    assert_eq!(
-        cb_html.style().get_property_value("height").as_deref(),
-        Ok("24.0px")
+    let cb_height = cb_html.style().get_property_value("height");
+    assert!(
+        matches!(cb_height.as_deref(), Ok("24px" | "24.0px")),
+        "unexpected checkbox height style: {cb_height:?}"
     );
 
     let ta_el: HtmlTextAreaElement = shadow

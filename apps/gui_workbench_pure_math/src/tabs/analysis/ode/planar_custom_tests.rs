@@ -1,9 +1,9 @@
-use crate::framework::InteractiveToolExt;
 use super::atlas::{OdeAtlasRegime, OdeRegimeCartographer};
 use super::phase::PlotViewMode;
 use super::*;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::InteractiveToolExt;
 use crate::framework::SimulationFramework;
 use oxidizemath::pure_math::analysis::ode::{OdeModel, RungeKutta4, TimeStepper, VecState};
 

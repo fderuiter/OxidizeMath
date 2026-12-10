@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use egui_plot::ExportPrimitive;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use egui_plot::ExportPrimitive;
 use oxidizemath::ai::reinforcement_learning::grid_world::{GridState, Move};
 use oxidizemath::ai::reinforcement_learning::{
     move_to_index, DenseRlWorkspace, GridCellRole, MarkovDecisionProcess,

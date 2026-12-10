@@ -1,6 +1,6 @@
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner, TimelineMetadata};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, PlaybackTransport};
 use eframe::egui;
 use std::time::Duration;
@@ -106,7 +106,7 @@ fn test_lorenz_twin_1e_minus_9_tracks_8_orders_over_28_48_time_units_and_lyapuno
     let out = ctx.run(egui::RawInput::default(), |ctx| plotter.show(ctx));
     let mut texts = Vec::new();
     for cs in &out.shapes {
-        crate::sensitivity::tests::collect_shape_texts(std::slice::from_ref(&cs.shape), &mut texts);
+        crate::test_isolation::collect_shape_texts(std::slice::from_ref(&cs.shape), &mut texts);
     }
     assert!(texts.iter().any(|t| t.contains("Twin Separation")));
 }
@@ -122,35 +122,36 @@ fn test_custom_ast_flow_and_lorenz_twin_zero_heap_allocations() {
         .set_expressions(&["-y - z", "x + a * y", "b + z * (x - c)"]);
     let job = CompiledFlowJob::from_bank(&plotter.flow_bank);
 
-    let ((primary, shadow), _) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        let mut p = Vector3::new(1.0, 0.5, 0.25);
-        let mut s = Vector3::new(1.0 + 1e-9, 0.5, 0.25);
-        for _ in 0..64 {
-            let (np, ns) = twin::step_twin_pair(
-                AttractorMode::Custom,
-                [10.0, 28.0, 8.0 / 3.0],
-                0.01,
-                Some(&job),
-                p,
-                s,
-            );
-            p = np;
-            s = ns;
-        }
-        for _ in 0..32 {
-            let (np, ns) = twin::step_twin_pair(
-                AttractorMode::Lorenz,
-                [10.0, 28.0, 8.0 / 3.0],
-                0.01,
-                None,
-                p,
-                s,
-            );
-            p = np;
-            s = ns;
-        }
-        (p, s)
-    });
+    let ((primary, shadow), _) =
+        oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let mut p = Vector3::new(1.0, 0.5, 0.25);
+            let mut s = Vector3::new(1.0 + 1e-9, 0.5, 0.25);
+            for _ in 0..64 {
+                let (np, ns) = twin::step_twin_pair(
+                    AttractorMode::Custom,
+                    [10.0, 28.0, 8.0 / 3.0],
+                    0.01,
+                    Some(&job),
+                    p,
+                    s,
+                );
+                p = np;
+                s = ns;
+            }
+            for _ in 0..32 {
+                let (np, ns) = twin::step_twin_pair(
+                    AttractorMode::Lorenz,
+                    [10.0, 28.0, 8.0 / 3.0],
+                    0.01,
+                    None,
+                    p,
+                    s,
+                );
+                p = np;
+                s = ns;
+            }
+            (p, s)
+        });
     assert!(primary.x.is_finite() && shadow.x.is_finite());
     assert!((shadow - primary).norm() > 0.0);
 }

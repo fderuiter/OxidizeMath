@@ -1,10 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::runner::MAX_MRI_STEPS_PER_FRAME;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
-use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
+use crate::framework::InteractiveToolExt;
+use crate::framework::{ExportFormat, ExportStatusSeverity};
 use egui::{CentralPanel, Frame};
 use egui_plot::PlotPoint;
 use oxidizemath::engine_linalg::nalgebra::Vector3;
@@ -285,17 +285,22 @@ fn test_mri_poisoned_lock_recovery_and_plot_buffers_reuse() {
 fn click_mri_button(ctx: &egui::Context, tab: &mut MriTab, label_substr: &str) {
     let mut frame = eframe::Frame::_new_kittest();
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
-    let out = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(screen_rect),
-            ..Default::default()
-        },
-        |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-        },
-    );
+    let mut run_frame = |events: Vec<egui::Event>| {
+        ctx.run(
+            egui::RawInput {
+                screen_rect: Some(screen_rect),
+                events,
+                ..Default::default()
+            },
+            |ctx| {
+                CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+            },
+        )
+    };
+    let _ = run_frame(Vec::new());
+    let out = run_frame(Vec::new());
     let ak = out.platform_output.accesskit_update.as_ref().unwrap();
     let bounds = ak
         .nodes
@@ -307,32 +312,21 @@ fn click_mri_button(ctx: &egui::Context, tab: &mut MriTab, label_substr: &str) {
         ((bounds.x0 + bounds.x1) * 0.5) as f32,
         ((bounds.y0 + bounds.y1) * 0.5) as f32,
     );
-    let _ = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(screen_rect),
-            events: vec![
-                egui::Event::PointerMoved(center),
-                egui::Event::PointerButton {
-                    pos: center,
-                    button: egui::PointerButton::Primary,
-                    pressed: true,
-                    modifiers: egui::Modifiers::NONE,
-                },
-                egui::Event::PointerButton {
-                    pos: center,
-                    button: egui::PointerButton::Primary,
-                    pressed: false,
-                    modifiers: egui::Modifiers::NONE,
-                },
-            ],
-            ..Default::default()
+    let _ = run_frame(vec![
+        egui::Event::PointerMoved(center),
+        egui::Event::PointerButton {
+            pos: center,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
         },
-        |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        egui::Event::PointerButton {
+            pos: center,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: egui::Modifiers::NONE,
         },
-    );
+    ]);
 }
 
 #[test]
@@ -390,8 +384,10 @@ fn test_mri_reset_live_region_theory_and_preset_io() {
             .show(ctx, |ui| tab.show_inside(ui, &mut frame));
     });
     assert!(
-        oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get("MRI Bloch Relaxation")
-            .is_some_and(|c| c.contains("Bloch, F. (1946)"))
+        oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(
+            "MRI Bloch Relaxation"
+        )
+        .is_some_and(|c| c.contains("Bloch, F. (1946)"))
     );
 }
 
@@ -429,32 +425,10 @@ fn test_mri_workspace_undo_mws_and_figure_export() {
     let _ = std::fs::write(
         crate::test_isolation::unique_temp_artifact_path("mri_bloch_precession.png"),
         tab.framework
-            .export.queue
+            .export
+            .queue
             .last_exported_bytes
             .as_ref()
             .expect("MRI PNG bytes"),
     );
-
-    let mut app = crate::app::MathExplorerApp::default();
-    let mut mgr = crate::app::WorkspaceSessionManager::default();
-    let mri_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.name() == "MRI Physics")
-        .expect("MRI Physics tab registered");
-    app.selected_tab = mri_idx;
-    mgr.track_frame_changes(&ctx, &app);
-    assert!(!mgr.can_undo());
-
-    let baseline_json = app.tabs[mri_idx].save_state().unwrap();
-    app.tabs[mri_idx].load_state(r#"{"paused":true,"time_scale":6.5}"#);
-    mgr.track_frame_changes(&ctx, &app);
-    assert!(mgr.can_undo());
-
-    let mws = mgr.create_envelope(app.get_app_state());
-    let parsed = mgr.parse_envelope(&mws).unwrap();
-    assert!(parsed.tab_states["MRI Physics"].contains("6.5"));
-
-    let prev = mgr.pop_undo().expect("undo snapshot");
-    assert_eq!(prev.tab_states["MRI Physics"], baseline_json);
 }

@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, ShaderExportFormat, SimulationFramework};
 use crate::url_state::{encode_share_fragment, parse_share_location, validate_url_preset_json};
 
@@ -75,7 +75,8 @@ fn test_complex_mapping_url_bookmark_and_export_queue_roundtrip() {
     fw.queue_export(ExportFormat::Glsl);
     let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "test_cm_glsl"));
     let fname = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_filename
         .clone()
         .expect("saved .glsl file");

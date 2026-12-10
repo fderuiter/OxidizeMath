@@ -26,18 +26,31 @@ struct HyperbolicBilliardsState {
 /// Interactive twin-particle geodesic billiards inside regular $\{p, q\}$ hyperbolic polygons
 /// with analytical circle-inversion reflections and finite-time Lyapunov divergence plotting.
 pub struct HyperbolicBilliardsTool {
+    /// `model` (a struct field).
     pub model: HyperbolicModel,
+    /// `p` (a struct field).
     pub p: usize,
+    /// `q` (a struct field).
     pub q: usize,
+    /// `initial_re` (a struct field).
     pub initial_re: f64,
+    /// `initial_im` (a struct field).
     pub initial_im: f64,
+    /// `initial_angle` (a struct field).
     pub initial_angle: f64,
+    /// `log10_epsilon` (a struct field).
     pub log10_epsilon: f64,
+    /// `step_ds` (a struct field).
     pub step_ds: f64,
+    /// `steps_per_frame` (a struct field).
     pub steps_per_frame: usize,
+    /// `is_playing` (a struct field).
     pub is_playing: bool,
+    /// `system` (a struct field).
     pub system: HyperbolicBilliardSystem,
+    /// `revision` (a struct field).
     pub revision: u64,
+    /// `last_canvas_id` (a struct field).
     pub last_canvas_id: Option<egui::Id>,
 }
 
@@ -81,7 +94,7 @@ impl HyperbolicBilliardsTool {
     }
 
     /// Rebuilds the underlying [`HyperbolicBilliardSystem`] and optionally runs warmup steps.
-    pub fn rebuild_system(&mut self, with_warmup: bool) -> Result<(), String> {
+    pub fn rebuild_system(&mut self, with_warmup: bool) -> Result<(), crate::GuiError> {
         let cfg = HyperbolicBilliardConfig {
             p: self.p,
             q: self.q,
@@ -142,7 +155,14 @@ impl InteractiveTool for HyperbolicBilliardsTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -150,11 +170,21 @@ impl InteractiveTool for HyperbolicBilliardsTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for HyperbolicBilliardsTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for HyperbolicBilliardsTool {
@@ -242,15 +272,15 @@ impl crate::framework::ToolPersistence for HyperbolicBilliardsTool {
         serde_json::to_string(&state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: HyperbolicBilliardsState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid HyperbolicBilliardsTool state: {e}"))?;
         if !is_hyperbolic_schlafli(s.p, s.q) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Schlafli symbol {{{}, {}}} is not hyperbolic",
                 s.p, s.q
-            ));
+            )));
         }
         if !s.initial_re.is_finite()
             || !s.initial_im.is_finite()

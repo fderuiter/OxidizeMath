@@ -20,14 +20,18 @@ pub(crate) const MAX_CC_TOLERANCE: f64 = 1e-2;
 const DEFAULT_RIEMANN_EXPR: &str = "clamp(sin(k * x), -0.5, 0.8)";
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
+/// `QuadratureMethod` (an enum).
 pub enum QuadratureMethod {
     #[default]
+    /// `Trapezoidal` (a variant).
     Trapezoidal,
+    /// `ClenshawCurtis` (a variant).
     ClenshawCurtis,
 }
 
 impl QuadratureMethod {
     #[must_use]
+    /// `fn` (a method).
     pub const fn name(self) -> &'static str {
         match self {
             Self::Trapezoidal => "Composite Trapezoidal",
@@ -37,7 +41,8 @@ impl QuadratureMethod {
 }
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
-pub(crate) enum FunctionPreset {
+#[doc(hidden)]
+pub enum FunctionPreset {
     SinX,
     XSquared,
     EToX,
@@ -70,16 +75,21 @@ impl FunctionPreset {
     }
 }
 
+/// `RiemannIntegrationTool` (a struct).
 pub struct RiemannIntegrationTool {
-    pub(crate) preset: FunctionPreset,
+    #[doc(hidden)]
+    pub preset: FunctionPreset,
     pub(crate) quadrature_method: QuadratureMethod,
     pub(crate) cc_tolerance: f64,
-    pub(crate) min_x: f64,
-    pub(crate) max_x: f64,
+    #[doc(hidden)]
+    pub min_x: f64,
+    #[doc(hidden)]
+    pub max_x: f64,
     pub(crate) steps: usize,
     pub(crate) result: f64,
     pub(crate) error_estimate: f64,
-    pub(crate) math_input: MathExpressionInputBar,
+    #[doc(hidden)]
+    pub math_input: MathExpressionInputBar,
     cached_trapezoid_polygons: Vec<Vec<[f64; 2]>>,
     cached_true_curve: Vec<[f64; 2]>,
 }
@@ -158,7 +168,8 @@ impl RiemannIntegrationTool {
         }
     }
 
-    pub(crate) fn recalculate(&mut self) {
+    #[doc(hidden)]
+    pub fn recalculate(&mut self) {
         if !self.min_x.is_finite()
             || !self.max_x.is_finite()
             || self.min_x >= self.max_x
@@ -285,7 +296,12 @@ impl InteractiveTool for RiemannIntegrationTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -293,9 +309,15 @@ impl InteractiveTool for RiemannIntegrationTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for RiemannIntegrationTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for RiemannIntegrationTool {
@@ -347,7 +369,7 @@ impl crate::framework::ToolPersistence for RiemannIntegrationTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: RiemannState =
             serde_json::from_str(state).map_err(|e| format!("Invalid Riemann state: {e}"))?;
         if !s.min_x.is_finite()
@@ -399,34 +421,6 @@ inventory::submit! {
         paper_tokens: &[],
         default_priority: 1,
         build: || Box::new(RiemannIntegrationTool::default()),
-    }
-}
-
-impl oxidizemath::scientific_metadata::theory::TheoryDescribable for RiemannIntegrationTool {
-    fn theory_description(&self) -> String {
-        format!(
-            "Numerical approximation of the definite integral $\\int_a^b f(x) dx$ for {} using {} over interval [{:.2}, {:.2}] (estimated error {:.2e}).",
-            self.preset.name(),
-            self.quadrature_method.name(),
-            self.min_x,
-            self.max_x,
-            self.error_estimate
-        )
-    }
-    fn phonetic_description(&self) -> String {
-        "Riemann integration, composite trapezoidal, and Clenshaw-Curtis Chebyshev quadrature theory"
-            .into()
-    }
-    fn theory_citation(&self) -> String {
-        "Calculus, Vol. 1 (Apostol, 1967); Clenshaw & Curtis (1960), Numerische Mathematik".into()
-    }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        crate::theory_descriptions! {
-            "SinX" => "Integral of sin(x) showing oscillatory area cancellation",
-            "XSquared" => "Integral of x^2 demonstrating parabolic quadrature",
-            "EToX" => "Integral of e^x demonstrating exponential growth integration",
-            "Custom" => "Composite trapezoidal and Clenshaw-Curtis quadrature over compiled formulas",
-        }
     }
 }
 
@@ -493,3 +487,6 @@ inventory::submit! {
 #[cfg(test)]
 #[path = "riemann/tests.rs"]
 mod tests;
+
+#[path = "riemann_impls.rs"]
+mod riemann_impls;

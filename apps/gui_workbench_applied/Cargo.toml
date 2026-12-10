@@ -49,5 +49,11 @@ serde_json = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 eframe = { workspace = true, default-features = true }
 
+[dev-dependencies]
+gui_framework = { path = "../gui_framework", default-features = false, features = ["test-support"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+
 [lints]
 workspace = true

@@ -2,10 +2,10 @@
 
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
-use eframe::egui::ColorImage;
 use crate::math_commons::math_kernel::colormap::{
     ensure_dark_canvas_contrast, heatmap_color, heatmap_color_high_contrast,
 };
+use eframe::egui::ColorImage;
 use oxidizemath::physics::optics::caustics::HamiltonianRayTracer;
 use oxidizemath::physics::optics::refraction::{OpticalMediumConfig, OpticsPreset};
 use oxidizemath::physics::optics::sensing::{

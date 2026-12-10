@@ -1,13 +1,13 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Shared interactive 3D camera, viewport, projection modes, and depth-sorted scene builder.
 
 use std::hash::{Hash, Hasher};
 
-#[cfg(test)]
-use eframe::egui;
-
 mod commands;
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+#[path = "../camera_gizmo.rs"]
+pub mod gizmo;
+#[cfg(not(any(test, feature = "test-support")))]
 #[path = "../camera_gizmo.rs"]
 mod gizmo;
 mod interaction;
@@ -137,6 +137,7 @@ impl Default for Camera3D {
 
 impl Camera3D {
     /// Constructs a 3D camera with configured default reset `pitch`, `yaw`, and `zoom`.
+    #[oxidizemath::verified_engine::verified]
     #[must_use]
     pub fn new(pitch: f32, yaw: f32, zoom: f32) -> Self {
         Self {
@@ -165,6 +166,7 @@ impl Camera3D {
     }
 
     /// Returns true if orientation, zoom, and pan offsets are finite and within safe bounds.
+    #[oxidizemath::verified_engine::verified]
     #[must_use]
     pub fn is_valid(&self) -> bool {
         self.pitch.is_finite()
@@ -180,6 +182,7 @@ impl Camera3D {
     }
 
     /// Applies orientation, zoom, pan, and projection from `pose` while preserving reset defaults.
+    #[oxidizemath::verified_engine::verified]
     pub fn apply_pose(&mut self, pose: Self) {
         self.pitch = pose.pitch;
         self.yaw = pose.yaw;
@@ -190,6 +193,7 @@ impl Camera3D {
     }
 
     /// Restores camera pitch, yaw, zoom, pan offsets, and projection mode to configured defaults.
+    #[oxidizemath::verified_engine::verified]
     pub fn reset(&mut self) {
         self.pitch = self.reset_pitch;
         self.yaw = self.reset_yaw;
@@ -224,14 +228,18 @@ impl Camera3D {
         yaw: Option<f32>,
         zoom: Option<f32>,
         fallback: Option<Self>,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, crate::GuiError> {
         let has_legacy = pitch.is_some() || yaw.is_some() || zoom.is_some();
         if let Some(cam) = camera {
             if has_legacy {
-                return Err("Conflicting camera and legacy pitch/yaw/zoom fields".to_string());
+                return Err(crate::GuiError::from(
+                    "Conflicting camera and legacy pitch/yaw/zoom fields".to_string(),
+                ));
             }
             if !cam.is_valid() {
-                return Err("Camera parameters out of valid bounds".to_string());
+                return Err(crate::GuiError::from(
+                    "Camera parameters out of valid bounds".to_string(),
+                ));
             }
             return Ok(cam);
         }
@@ -239,49 +247,46 @@ impl Camera3D {
             (Some(p), Some(y), Some(z)) => {
                 let cam = Self::new(p, y, z);
                 if !cam.is_valid() {
-                    return Err("Camera parameters out of valid bounds".to_string());
+                    return Err(crate::GuiError::from(
+                        "Camera parameters out of valid bounds".to_string(),
+                    ));
                 }
                 Ok(cam)
             }
-            (None, None, None) => {
-                fallback.ok_or_else(|| "Missing camera configuration in preset state".to_string())
-            }
-            _ => Err("Incomplete legacy camera fields: pitch, yaw, and zoom required".to_string()),
+            (None, None, None) => (fallback
+                .ok_or_else(|| "Missing camera configuration in preset state".to_string()))
+            .map_err(crate::GuiError::from),
+            _ => Err(crate::GuiError::from(
+                "Incomplete legacy camera fields: pitch, yaw, and zoom required".to_string(),
+            )),
         }
     }
 
     /// Snaps camera orientation to Top view (XY plane).
+    #[oxidizemath::verified_engine::verified]
     pub fn snap_to_xy(&mut self) {
         self.pitch = 0.0_f32;
         self.yaw = 0.0_f32;
     }
 
     /// Snaps camera orientation to Front view (XZ plane).
+    #[oxidizemath::verified_engine::verified]
     pub fn snap_to_xz(&mut self) {
         self.pitch = -std::f32::consts::FRAC_PI_2;
         self.yaw = 0.0_f32;
     }
 
     /// Snaps camera orientation to Side view (YZ plane).
+    #[oxidizemath::verified_engine::verified]
     pub fn snap_to_yz(&mut self) {
         self.pitch = -std::f32::consts::FRAC_PI_2;
         self.yaw = -std::f32::consts::FRAC_PI_2;
     }
 
     /// Snaps camera orientation to Isometric view.
+    #[oxidizemath::verified_engine::verified]
     pub fn snap_to_iso(&mut self) {
         self.pitch = 0.5_f32;
         self.yaw = 0.5_f32;
     }
 }
-
-#[cfg(test)]
-#[path = "../camera_gizmo_tests.rs"]
-mod gizmo_tests;
-#[cfg(test)]
-mod scene_tests;
-#[cfg(test)]
-#[path = "../camera_tests.rs"]
-mod tests;
-#[cfg(all(test, feature = "ai", feature = "physics", feature = "pure_math"))]
-mod world_readout_tests;

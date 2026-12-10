@@ -62,7 +62,7 @@ pub struct LeniaToolState {
 impl LeniaToolState {
     /// Enforces `URL_JSON_BOUNDS`-compatible domain limits (`grid_size` in `32..=256`, `rings` in `1..=4`).
     #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let scalar_bounds = [
             ("radius", self.radius, MIN_KERNEL_RADIUS, MAX_KERNEL_RADIUS),
             ("mu", self.mu, 0.01, 0.60),
@@ -73,19 +73,19 @@ impl LeniaToolState {
         ];
         for (name, value, min, max) in scalar_bounds {
             if !value.is_finite() || value < min || value > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Lenia parameter '{name}' = {value} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         if !(MIN_GRID_SIZE..=MAX_GRID_SIZE).contains(&self.grid_size) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Lenia grid_size {} must be within {}..={}",
                 self.grid_size, MIN_GRID_SIZE, MAX_GRID_SIZE
-            ));
+            )));
         }
         self.validate_rings()?;
-        self.validate_sandboxes()
+        (self.validate_sandboxes()).map_err(crate::GuiError::from)
     }
 
     fn validate_rings(&self) -> Result<(), String> {

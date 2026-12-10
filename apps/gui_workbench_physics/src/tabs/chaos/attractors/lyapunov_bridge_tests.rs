@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::atlas::AttractorRegime;
 use super::*;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
+use crate::framework::InteractiveToolExt;
 use oxidizemath::physics::chaos::fractals::correlation_dimension_in_place;
 use oxidizemath::physics::chaos::metrics::lorenz_lyapunov;
 use oxidizemath::pure_math::analysis::ode::RungeKutta4;
@@ -122,10 +122,7 @@ fn test_partial_history_under_landmark_budget_seeds_full_64_landmarks() {
     let handoff = plotter
         .send_landmarks_to_vietoris_rips(None)
         .expect("partial finite history should seed full landmark cloud");
-    assert_eq!(
-        handoff.points.len(),
-        crate::tabs::geometry_topology::vietoris_rips::MAX_CHAOS_LANDMARKS
-    );
+    assert_eq!(handoff.points.len(), crate::handoffs::MAX_CHAOS_LANDMARKS);
 
     let seeded_for_bus = plotter.collect_or_seed_trajectory(900);
     assert_eq!(seeded_for_bus.len(), 900);

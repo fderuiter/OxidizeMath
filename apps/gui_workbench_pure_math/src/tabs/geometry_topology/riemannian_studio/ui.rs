@@ -2,7 +2,6 @@
 
 //! Side-panel controls, telemetry readouts, and sonification panel for [`super::RiemannianPdeStudio`].
 
-use crate::framework::InteractiveToolExt;
 use super::super::surface_brush::{BrushPolarity, ViewportBrushMode};
 use super::audio::synthesize_manifold_frame;
 use super::handoff::RiemannianPresetTarget;
@@ -11,7 +10,8 @@ use super::state::FreeSurferOverlayKind;
 use super::state::{ManifoldKind, PdeRegime, MAX_MANIFOLD_VERTICES};
 use super::RiemannianPdeStudio;
 use crate::accessibility::AccessibleHoverText;
-use crate::framework::{InteractiveTool, PaneSidePanel, PlaybackAction, PlaybackTransport};
+use crate::framework::InteractiveToolExt;
+use crate::framework::{PaneSidePanel, PlaybackAction, PlaybackTransport};
 use eframe::egui;
 
 impl RiemannianPdeStudio {

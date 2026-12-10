@@ -73,9 +73,8 @@ fn test_export_promoted_curve_solver_fits_png() {
     };
     osc.recalculate();
     let series = (&osc.time_series[..], &osc.y_series[..]);
-    let fit =
-        oxidizemath::fit::fit_model(&series, oxidizemath::fit::FitModel::Sinusoidal, false)
-            .expect("sinusoidal fit");
+    let fit = oxidizemath::fit::fit_model(&series, oxidizemath::fit::FitModel::Sinusoidal, false)
+        .expect("sinusoidal fit");
     let raw: Vec<[f64; 2]> = osc
         .time_series
         .iter()

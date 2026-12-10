@@ -2,12 +2,13 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::YieldMicrostructureTool;
+use crate::framework::InteractiveToolExt;
 use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;
 
 #[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 struct YieldMicroState {
     short_rate: f64,
     kappa: f64,

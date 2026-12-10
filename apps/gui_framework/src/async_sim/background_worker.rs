@@ -60,7 +60,7 @@ impl<T: SimulationRunner> BackgroundWorker<T> {
     }
 
     /// Overrides the cached worker state for deterministic state-machine unit tests.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn set_state_for_test(&mut self, state: SimWorkerState) {
         self.controller.set_state_for_test(state);
     }

@@ -111,7 +111,10 @@ impl InteractiveTool for MarketDeviggingTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -119,7 +122,9 @@ impl InteractiveTool for MarketDeviggingTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for MarketDeviggingTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for MarketDeviggingTool {
@@ -173,7 +178,7 @@ impl crate::framework::ToolPersistence for MarketDeviggingTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: MarketDevigState =
             serde_json::from_str(state).map_err(|e| format!("Invalid devigger state: {e}"))?;
         if !s.bankroll.is_finite()

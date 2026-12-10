@@ -9,6 +9,7 @@ use super::{
     hot_hand_hmm_config, market_regime_hmm_config, redundant_server_ctmc_config, CtmcComputed,
     DtmcComputed, HmmComputed, MarkovScenario, MarkovSequenceWorkbenchTool,
 };
+use crate::oxidize_core::rng::OxidizeRng;
 use crate::presets::{
     DtmcStateKind, MarkovWorkbenchMode, MarkovWorkbenchPresetConfig, MAX_OBSERVATION_SEQUENCE_LEN,
 };
@@ -22,7 +23,6 @@ use oxidizemath::pure_math::statistics::markov::{
     BaumWelchConfig, BaumWelchReport, ContinuousMarkovChain, HiddenMarkovModel, MarkovChain,
     StateType,
 };
-use crate::oxidize_core::rng::OxidizeRng;
 
 const WORKBENCH_OPEN_CONFIG: OpenDialogConfig = OpenDialogConfig {
     filter_name: "Markov Sequence, Matrix, or Preset (.csv, .json)",

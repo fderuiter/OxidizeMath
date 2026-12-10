@@ -8,6 +8,7 @@ use std::collections::HashMap;
 
 use crate::framework::InteractiveTool;
 
+/// `ClebschGordanTool` (a struct).
 pub struct ClebschGordanTool {
     j1: f64,
     m1: f64,
@@ -235,7 +236,11 @@ impl InteractiveTool for ClebschGordanTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -243,8 +248,12 @@ impl InteractiveTool for ClebschGordanTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for ClebschGordanTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for ClebschGordanTool {
@@ -264,7 +273,7 @@ impl crate::framework::ToolPersistence for ClebschGordanTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: ClebschGordanState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid Clebsch-Gordan state: {e}"))?;
         if ![

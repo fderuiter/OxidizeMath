@@ -192,7 +192,7 @@ fn render_filtration_toolbar(tool: &mut VietorisRipsTool, ui: &mut egui::Ui) {
         }
         if ui.button("Download .json").clicked() {
             if let Err(err) = tool.io_tasks.trigger_intervals_json_save(&tool.persistence) {
-                tool.error_msg = Some(err);
+                tool.error_msg = Some(String::from(err));
             }
         }
     });

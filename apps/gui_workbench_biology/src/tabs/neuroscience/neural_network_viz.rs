@@ -41,6 +41,7 @@ impl NeuralDynamicsMode {
     }
 }
 
+/// `NeuralNetworkVizTool` (a struct).
 pub struct NeuralNetworkVizTool {
     pub(crate) neurons: Vec<HodgkinHuxleyNeuron>,
     pub(crate) positions: Vec<[f32; 2]>,
@@ -52,12 +53,16 @@ pub struct NeuralNetworkVizTool {
     pub(crate) csr_row_ptr: Vec<usize>,
     pub(crate) csr_col_idx: Vec<usize>,
     pub(crate) csr_weights: Vec<f64>,
+    /// `topology_source` (a struct field).
     pub topology_source: TopologySource,
     pub(crate) synced_bus_revision: Option<u64>,
     pub(super) clamped_source_nodes: Option<usize>,
+    /// `mode` (a struct field).
     pub mode: NeuralDynamicsMode,
+    /// `kuramoto` (a struct field).
     pub kuramoto: KuramotoNetwork,
     pub(crate) order_history: VecDeque<[f64; 2]>,
+    /// `is_running` (a struct field).
     pub is_running: bool,
     pub(crate) dt: f64,
     pub(crate) follow_workspace_graph: bool,
@@ -257,7 +262,14 @@ impl InteractiveTool for NeuralNetworkVizTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -265,11 +277,21 @@ impl InteractiveTool for NeuralNetworkVizTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for NeuralNetworkVizTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for NeuralNetworkVizTool {
@@ -281,8 +303,8 @@ impl crate::framework::ToolPersistence for NeuralNetworkVizTool {
         self.save_nn_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_nn_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_nn_state(state)).map_err(crate::GuiError::from)
     }
 }
 

@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{PRESET_ALLOSTERIC_HILL, PRESET_AUTOCATALYTIC_WAVE};
 use super::BiochemicalDynamicsTool;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_biochemical_dynamics_cooperativity_and_rd_stepping() {

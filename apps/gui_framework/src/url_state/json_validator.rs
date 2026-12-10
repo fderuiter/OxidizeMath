@@ -182,22 +182,23 @@ impl<'de> Visitor<'de> for StreamingJsonValidator {
 
 /// Validates that `json_str` fits within the 4,096-byte URL state cap, obeys structural nesting
 /// and array bounds, and parses as JSON containing only finite numbers in a single streaming pass.
-pub fn validate_url_preset_json(json_str: &str) -> Result<(), String> {
+pub fn validate_url_preset_json(json_str: &str) -> Result<(), crate::GuiError> {
     validate_json_streaming_with_bounds(json_str, URL_JSON_BOUNDS)?;
     crate::app::bus::validate_embedded_url_bus_json(json_str)
 }
 
-pub(crate) fn validate_json_streaming_with_bounds(
+#[doc(hidden)]
+pub fn validate_json_streaming_with_bounds(
     json_str: &str,
     bounds: ToolStateBounds,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     let cleaned = egui_plot::export::strip_utf8_bom(json_str);
     if cleaned.len() > bounds.max_bytes {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "JSON state size ({} bytes) exceeds maximum allowed limit ({} bytes)",
             cleaned.len(),
             bounds.max_bytes
-        ));
+        )));
     }
     let mut de = serde_json::Deserializer::from_str(cleaned);
     let validator = StreamingJsonValidator {
@@ -209,5 +210,5 @@ pub(crate) fn validate_json_streaming_with_bounds(
     validator
         .deserialize(&mut de)
         .map_err(|e| format!("Invalid URL state JSON: {e}"))?;
-    de.end().map_err(|e| format!("Invalid URL state JSON: {e}"))
+    (de.end().map_err(|e| format!("Invalid URL state JSON: {e}"))).map_err(crate::GuiError::from)
 }

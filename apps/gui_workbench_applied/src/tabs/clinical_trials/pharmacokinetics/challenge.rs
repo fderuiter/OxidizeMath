@@ -2,9 +2,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::model::project_plot_y;
 use super::{AbsorptionMode, EntityMode, PharmacokineticsTool, ReleaseMode, MAX_DOSES};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{CalloutManager, ChallengeEvaluation, ChallengeMetadata};
 use oxidizemath::medicine::pharmacokinetics::{
     half_life, solve_ka, t_max, BatemanModel, PKParameters, PharmacokineticModel,

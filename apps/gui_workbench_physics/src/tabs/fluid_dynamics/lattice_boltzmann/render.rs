@@ -7,15 +7,13 @@ use super::super::lbm_fairing::{LbmFairingMetrics, LBM_CORE_RADIUS, LBM_CORE_X, 
 use super::LbmSnapshotMetrics;
 use crate::async_sim::StateSnapshot;
 use crate::framework::CalloutManager;
-use eframe::egui::{self, Color32};
-use egui_plot::{Points, Polygon};
 use crate::math_commons::math_kernel::colormap::{
     ensure_dark_canvas_contrast, heatmap_color, heatmap_color_high_contrast,
 };
 use crate::math_commons::math_kernel::types::flatten_2d_index;
-use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::{
-    BgkCollision, LatticeBoltzmannD2Q9,
-};
+use eframe::egui::{self, Color32};
+use egui_plot::{Points, Polygon};
+use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::{BgkCollision, LatticeBoltzmannD2Q9};
 
 pub(crate) fn inspect_solver_solid_and_core(
     solver: &LatticeBoltzmannD2Q9<BgkCollision>,

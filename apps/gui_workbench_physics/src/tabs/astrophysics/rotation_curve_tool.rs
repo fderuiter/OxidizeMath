@@ -1,11 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::challenge::{
     evaluate_mystery_residuals_into, MYSTERY_DWARF_TARGETS, NUM_MYSTERY_TARGETS,
 };
 use super::rotation_curve_relativity::RotationRelativityConfig;
 use super::{clamp_finite, HaloKindChoice};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{CalloutManager, FiniteStateGuard, InteractiveTool, TraceSnapshotManager};
 use eframe::egui;
 use oxidizemath::physics::astrophysics::{
@@ -204,43 +204,6 @@ impl RotationCurveExplorer {
     }
 }
 
-impl FiniteStateGuard for RotationCurveExplorer {
-    fn is_finite_state(&self) -> bool {
-        let c = &self.cfg;
-        [
-            c.distance_mpc,
-            c.abs_magnitude_v,
-            c.gas_fraction,
-            c.disk_scale_kpc,
-            c.halo_log10_mass,
-            c.halo_scale_kpc,
-            c.halo_concentration,
-            c.max_radius_kpc,
-        ]
-        .into_iter()
-        .all(f64::is_finite)
-            && c.relativity.is_valid()
-            && self.samples.iter().all(|s| s.v_circ_kms.is_finite())
-    }
-
-    fn clamp_parameters(&mut self) {
-        let c = &mut self.cfg;
-        c.distance_mpc = clamp_finite(c.distance_mpc, 0.5, 250.0, 12.0);
-        c.abs_magnitude_v = clamp_finite(c.abs_magnitude_v, -22.0, -8.0, -15.5);
-        c.gas_fraction = clamp_finite(c.gas_fraction, 0.0, 0.95, 0.60);
-        c.disk_scale_kpc = clamp_finite(c.disk_scale_kpc, 0.2, 5.0, 0.80);
-        c.halo_log10_mass = clamp_finite(c.halo_log10_mass, 8.0, 12.0, 10.0);
-        c.halo_scale_kpc = clamp_finite(c.halo_scale_kpc, 0.3, 10.0, 2.2);
-        c.halo_concentration = clamp_finite(c.halo_concentration, 4.0, 25.0, 12.0);
-        c.max_radius_kpc = clamp_finite(c.max_radius_kpc, 2.0, 25.0, 12.0);
-        c.relativity.clamp_in_place();
-        if self.is_challenge_locked() {
-            Self::enforce_challenge_locks_on_state(&mut self.cfg);
-        }
-        self.recalculate();
-    }
-}
-
 impl InteractiveTool for RotationCurveExplorer {
     fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
         self
@@ -300,7 +263,13 @@ impl InteractiveTool for RotationCurveExplorer {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -308,10 +277,18 @@ impl InteractiveTool for RotationCurveExplorer {
 }
 
 impl crate::framework::ToolCapabilitiesMut for RotationCurveExplorer {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for RotationCurveExplorer {
@@ -355,22 +332,22 @@ impl crate::framework::ToolPersistence for RotationCurveExplorer {
         let _ = &mut recovery_cfg;
         serde_json::to_string(&recovery_cfg).ok()
     }
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: RotationCurveState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid rotation curve recovery state: {e}"))?;
-        self.apply_loaded_state(parsed, true)
+        (self.apply_loaded_state(parsed, true)).map_err(crate::GuiError::from)
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: RotationCurveState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid rotation curve state: {e}"))?;
-        self.apply_loaded_state(parsed, false)
+        (self.apply_loaded_state(parsed, false)).map_err(crate::GuiError::from)
     }
 }
 
 impl crate::framework::ToolChallengeHost for RotationCurveExplorer {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_astro_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_astro_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
     fn active_challenge_id(&self) -> Option<&'static str> {
         self.active_challenge
@@ -451,9 +428,15 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for RotationCur
             self.cfg.morphology.label(), self.cfg.halo_kind.label(), self.cfg.halo_log10_mass, self.cfg.halo_scale_kpc
         )
     }
-    fn phonetic_description(&self) -> String { "Dwarf galaxy baryonic and dark matter halo rotation curve decomposition".into() }
-    fn theory_citation(&self) -> String { "Tillaboev, Tadjibaev & Otojanova (2025), Empirical dependencies for irregular dwarf galaxies (tillaboev2025); Burkert (1995); Navarro, Frenk & White (1997)".into() }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> { std::collections::HashMap::new() }
+    fn phonetic_description(&self) -> String {
+        "Dwarf galaxy baryonic and dark matter halo rotation curve decomposition".into()
+    }
+    fn theory_citation(&self) -> String {
+        "Tillaboev, Tadjibaev & Otojanova (2025), Empirical dependencies for irregular dwarf galaxies (tillaboev2025); Burkert (1995); Navarro, Frenk & White (1997)".into()
+    }
+    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
+        std::collections::HashMap::new()
+    }
 }
 
 const PRESET_CORE_VS_CUSP: &str = concat!(
@@ -493,3 +476,6 @@ inventory::submit! {
         preset_generator: || PRESET_KEPLERIAN_FALLOFF,
     }
 }
+
+#[path = "rotation_curve_tool_impls.rs"]
+mod rotation_curve_tool_impls;

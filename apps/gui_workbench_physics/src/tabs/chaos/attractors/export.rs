@@ -1,12 +1,12 @@
 //! Cold-path rotation-minimizing tube extrusion for [`super::AttractorPlotter`] 3D exports.
 
 use super::{AttractorMode, AttractorPlotter, CompiledFlowJob};
-use oxidizemath::engine_linalg::nalgebra::Vector3;
 use crate::math_commons::math_kernel::colormap::mapped_gradient;
-use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use crate::oxidize_core::mesh::{
     extrude_polyline_tube, ColoredMesh, Mesh, Point3D, VertexColor, MAX_TUBE_RADIAL_SEGMENTS,
 };
+use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 
 /// Minimum swept tube radius for 3D Lorenz trajectory export.
 pub const MIN_TUBE_RADIUS: f64 = 0.05;

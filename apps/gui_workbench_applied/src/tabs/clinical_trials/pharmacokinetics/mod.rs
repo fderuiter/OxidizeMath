@@ -329,7 +329,14 @@ impl InteractiveTool for PharmacokineticsTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            atlas: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -337,11 +344,21 @@ impl InteractiveTool for PharmacokineticsTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for PharmacokineticsTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for PharmacokineticsTool {
@@ -369,12 +386,12 @@ impl crate::framework::ToolPersistence for PharmacokineticsTool {
         self.serialize_recovery_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_pk_state(state, false)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_pk_state(state, false)).map_err(crate::GuiError::from)
     }
 
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_pk_state(state, true)
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_pk_state(state, true)).map_err(crate::GuiError::from)
     }
 }
 
@@ -405,8 +422,8 @@ impl crate::framework::ToolAtlasProvider for PharmacokineticsTool {
 }
 
 impl crate::framework::ToolChallengeHost for PharmacokineticsTool {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_pk_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_pk_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {

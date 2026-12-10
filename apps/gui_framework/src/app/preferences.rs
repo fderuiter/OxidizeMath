@@ -77,4 +77,3 @@ pub fn is_reduced_motion_active(ctx: &egui::Context) -> bool {
             .unwrap_or(false)
     })
 }
-

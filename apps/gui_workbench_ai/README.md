@@ -2,7 +2,7 @@
 
 Interactive artificial intelligence and computer science workbench (AI/ML, Gaussian splatting, reinforcement learning, algorithms & data structures) for OxidizeMath.
 
-## Architecture
+## 1. Overview & Architecture
 
 `gui_workbench_ai` (`tier = "apps"`) is one of the six `AcademicDomain` GUI workbench crates built atop `gui_framework` and `oxidizemath`. Isolating domain tabs into per-domain library crates enables parallel feature development and incremental Cargo compilation without rebuilding unrelated scientific domains.
 
@@ -11,7 +11,7 @@ Interactive artificial intelligence and computer science workbench (AI/ML, Gauss
 - `ai` (`#[cfg(feature = "ai")]`)
 - `computer_science` (`#[cfg(feature = "cs")]`)
 
-All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and [`gui_framework::app::SharedSimulationBus`].
+All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and `gui_framework::app::WorkspaceBus`.
 
 ## Dependency Policy
 
@@ -23,7 +23,7 @@ All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inve
 gui_workbench_ai::register_workbench();
 ```
 
-## Verification
+## 2. Developer Instructions
 
 ```bash
 cargo check -p gui_workbench_ai --all-features

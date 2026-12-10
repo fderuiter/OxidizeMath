@@ -1,15 +1,13 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::kspace_tool::MriKSpaceTool;
 use super::kspace_types::{KSpaceMaskPreset, PhantomPreset, StudioBrushMode};
 use crate::accessibility::{
     lock_canvas_arrow_keys, paint_canvas_focus_ring, register_canvas_accessibility,
 };
 use crate::async_sim::{SimCommand, SimWorkerState};
-use crate::framework::{
-    InputMode, InteractionContext, InteractiveTool, PlaybackAction, PlaybackTransport,
-};
+use crate::framework::InteractiveToolExt;
+use crate::framework::{InputMode, InteractionContext, PlaybackAction, PlaybackTransport};
 use eframe::egui;
 use eframe::egui::ColorImage;
 

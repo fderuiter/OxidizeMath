@@ -81,7 +81,9 @@ impl ExportFormat {
     }
 
     /// Returns the standard file extension for this format.
-    pub(crate) const fn extension(&self) -> &'static str {
+    #[doc(hidden)]
+    #[oxidizemath::verified_engine::verified]
+    pub const fn extension(&self) -> &'static str {
         self.meta().0
     }
 
@@ -103,7 +105,7 @@ impl ExportFormat {
 
 /// Output destination target for deferred simulation dataset and figure export.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) enum ExportTarget {
+pub enum ExportTarget {
     /// Save serialized dataset or figure to disk via file save dialog or browser download.
     File,
     /// Copy serialized dataset text or rendered figure image directly to the system clipboard.
@@ -112,11 +114,11 @@ pub(crate) enum ExportTarget {
 
 /// A deferred export request combining format and output destination target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) struct ExportRequest {
+pub struct ExportRequest {
     /// Dataset or figure serialization format.
-    pub(crate) format: ExportFormat,
+    pub format: ExportFormat,
     /// Output destination target.
-    pub(crate) target: ExportTarget,
+    pub target: ExportTarget,
 }
 
 /// Inline status feedback for action-bar export operations.
@@ -134,26 +136,27 @@ pub(crate) struct ActionBarExportStatus {
 pub(crate) type CustomExportWriter = Arc<dyn Fn(&str, &[u8]) + Send + Sync>;
 
 /// Type alias for custom clipboard text writer function (useful for deterministic testing).
-pub(crate) type CustomClipboardWriter = Arc<dyn Fn(&str) -> Result<(), String> + Send + Sync>;
+pub type CustomClipboardWriter = Arc<dyn Fn(&str) -> Result<(), crate::GuiError> + Send + Sync>;
 
 /// Manages pending dataset and figure export requests deferred to the end of the rendering frame.
 #[derive(Default)]
 pub struct ExportQueue {
     target_requests: Vec<ExportRequest>,
     /// Optional directory to directly write exported files (useful in headless/automated test runs).
-    pub(crate) destination_dir: Option<PathBuf>,
+    pub destination_dir: Option<PathBuf>,
     /// Optional custom sink callback to receive exported filenames and file bytes.
-    pub(crate) custom_writer: Option<CustomExportWriter>,
+    #[doc(hidden)]
+    pub custom_writer: Option<CustomExportWriter>,
     /// Optional custom clipboard sink callback to receive serialized text content.
-    pub(crate) custom_clipboard_writer: Option<CustomClipboardWriter>,
+    pub custom_clipboard_writer: Option<CustomClipboardWriter>,
     /// Retains the last exported filename (for inspection and verification).
-    pub(crate) last_exported_filename: Option<String>,
+    pub last_exported_filename: Option<String>,
     /// Retains the last exported file or clipboard text content (for CSV/JSON/SVG inspection).
-    pub(crate) last_exported_content: Option<String>,
+    pub last_exported_content: Option<String>,
     /// Retains the last exported raw byte payload (for PNG/GIF/SVG/CSV/JSON verification).
-    pub(crate) last_exported_bytes: Option<Vec<u8>>,
+    pub last_exported_bytes: Option<Vec<u8>>,
     /// Retains the last content copied directly to the clipboard.
-    pub(crate) last_clipboard_content: Option<String>,
+    pub last_clipboard_content: Option<String>,
     /// Current inline status feedback for action-bar export actions.
     pub(crate) status: Option<ActionBarExportStatus>,
 }
@@ -182,7 +185,8 @@ impl ExportQueue {
     }
 
     /// Queues an export request for a specific output target, deduplicating identical `(format, target)` pairs.
-    pub(crate) fn push_target(&mut self, format: ExportFormat, target: ExportTarget) -> bool {
+    #[oxidizemath::verified_engine::verified]
+    pub fn push_target(&mut self, format: ExportFormat, target: ExportTarget) -> bool {
         let req = ExportRequest { format, target };
         if self.target_requests.contains(&req) {
             return false;
@@ -197,19 +201,22 @@ impl ExportQueue {
     }
 
     /// Returns `true` if there are no pending export requests.
-    pub(crate) fn is_empty(&self) -> bool {
+    #[oxidizemath::verified_engine::verified]
+    pub fn is_empty(&self) -> bool {
         self.target_requests.is_empty()
     }
 
     /// Returns the number of pending export requests across all targets.
-    #[cfg(test)]
-    pub(crate) fn len(&self) -> usize {
+    #[cfg(any(test, feature = "test-support"))]
+    #[oxidizemath::verified_engine::verified]
+    pub fn len(&self) -> usize {
         self.target_requests.len()
     }
 
     /// Returns a slice of all pending target-aware export requests.
-    #[cfg(test)]
-    pub(crate) fn export_requests(&self) -> &[ExportRequest] {
+    #[cfg(any(test, feature = "test-support"))]
+    #[oxidizemath::verified_engine::verified]
+    pub fn export_requests(&self) -> &[ExportRequest] {
         &self.target_requests
     }
 
@@ -267,7 +274,8 @@ impl SimulationFramework {
     }
 
     /// Dispatches all pending export requests with an `egui::Context` for repaint scheduling and async callbacks.
-    pub(crate) fn dispatch_pending_exports_with_ctx(&mut self, ctx: &egui::Context) {
+    #[doc(hidden)]
+    pub fn dispatch_pending_exports_with_ctx(&mut self, ctx: &egui::Context) {
         if self.export.queue.is_empty() {
             return;
         }
@@ -359,23 +367,25 @@ impl SimulationFramework {
     pub fn launch_challenge_card(
         &mut self,
         card: &crate::starter_gallery::ChallengeCard,
-    ) -> Result<(), String> {
-        super::challenge::launch_challenge_card(self, card)
+    ) -> Result<(), crate::GuiError> {
+        (super::challenge::launch_challenge_card(self, card)).map_err(crate::GuiError::from)
     }
 
     pub fn launch_challenge_by_id(
         &mut self,
         challenge_id: &str,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
-        super::challenge::launch_challenge_by_id(self, challenge_id, ctx)
+    ) -> Result<(), crate::GuiError> {
+        (super::challenge::launch_challenge_by_id(self, challenge_id, ctx))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn reset_active_challenge_baseline(
         &mut self,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
-        super::challenge::reset_active_challenge_baseline(self, ctx)
+    ) -> Result<(), crate::GuiError> {
+        (super::challenge::reset_active_challenge_baseline(self, ctx))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn exit_active_challenge(&mut self, ctx: Option<&egui::Context>) {
@@ -390,64 +400,70 @@ impl SimulationFramework {
         super::url_share::url_state_revision(self)
     }
 
-    pub fn export_url_preset_json(&self) -> Result<Option<String>, String> {
-        super::url_share::export_url_preset_json(self)
+    pub fn export_url_preset_json(&self) -> Result<Option<String>, crate::GuiError> {
+        (super::url_share::export_url_preset_json(self)).map_err(crate::GuiError::from)
     }
 
-    pub fn export_workspace_url_preset_json(&self) -> Result<Option<String>, String> {
-        super::url_share::export_workspace_url_preset_json(self)
+    pub fn export_workspace_url_preset_json(&self) -> Result<Option<String>, crate::GuiError> {
+        (super::url_share::export_workspace_url_preset_json(self)).map_err(crate::GuiError::from)
     }
 
     #[cfg(test)]
     pub fn export_share_url_params(
         &self,
         tab_slug: &str,
-    ) -> Result<crate::url_state::ShareUrlParams, String> {
-        super::url_share::export_share_url_params(self, tab_slug)
+    ) -> Result<crate::url_state::ShareUrlParams, crate::GuiError> {
+        super::url_share::export_share_url_params(self, tab_slug).map_err(crate::GuiError::from)
     }
 
     pub fn export_workspace_share_url_params(
         &self,
         tab_slug: &str,
-    ) -> Result<crate::url_state::ShareUrlParams, String> {
-        super::url_share::export_workspace_share_url_params(self, tab_slug)
+    ) -> Result<crate::url_state::ShareUrlParams, crate::GuiError> {
+        (super::url_share::export_workspace_share_url_params(self, tab_slug))
+            .map_err(crate::GuiError::from)
     }
 
-    #[cfg(test)]
-    pub fn encode_share_fragment_for_tab(&self, tab_slug: &str) -> Result<String, String> {
+    /// Encodes a shareable URL fragment (`#tab=...&tool=...&state=...`) for a specific tab slug.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn encode_share_fragment_for_tab(&self, tab_slug: &str) -> Result<String, crate::GuiError> {
         super::url_share::encode_share_fragment_for_tab(self, tab_slug)
+            .map_err(crate::GuiError::from)
     }
 
-    #[cfg(test)]
-    pub fn encode_share_url(&self) -> Result<String, String> {
-        super::url_share::encode_share_url(self)
+    /// Encodes a full shareable web URL (`https://...#tab=...&tool=...&state=...`) for the active tool.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn encode_share_url(&self) -> Result<String, crate::GuiError> {
+        super::url_share::encode_share_url(self).map_err(crate::GuiError::from)
     }
 
-    pub fn encode_single_pane_share_url(&self) -> Result<String, String> {
-        super::url_share::encode_single_pane_share_url(self)
+    pub fn encode_single_pane_share_url(&self) -> Result<String, crate::GuiError> {
+        (super::url_share::encode_single_pane_share_url(self)).map_err(crate::GuiError::from)
     }
 
     pub fn import_url_preset_json(
         &mut self,
         tool_id: Option<&str>,
         preset_json: Option<&str>,
-    ) -> Result<(), String> {
-        super::url_share::import_url_preset_json(self, tool_id, preset_json)
+    ) -> Result<(), crate::GuiError> {
+        (super::url_share::import_url_preset_json(self, tool_id, preset_json))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn import_workspace_url_preset_json(
         &mut self,
         tool_id: Option<&str>,
         preset_json: Option<&str>,
-    ) -> Result<(), String> {
-        super::url_share::import_workspace_url_preset_json(self, tool_id, preset_json)
+    ) -> Result<(), crate::GuiError> {
+        (super::url_share::import_workspace_url_preset_json(self, tool_id, preset_json))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn import_url_share_params(
         &mut self,
         params: &crate::url_state::ShareUrlParams,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         super::url_share::hydrate::import_url_share_params(self, params, ctx)
     }
 
@@ -455,33 +471,7 @@ impl SimulationFramework {
         &mut self,
         params: &crate::url_state::ShareUrlParams,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         super::url_share::hydrate::import_workspace_url_share_params(self, params, ctx)
     }
 }
-
-#[cfg(all(
-    test,
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
-#[path = "deferred_export_audit_tests.rs"]
-mod deferred_export_audit_tests;
-
-#[cfg(all(
-    test,
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
-#[path = "deferred_export_adapters_tests.rs"]
-mod deferred_export_adapters_tests;

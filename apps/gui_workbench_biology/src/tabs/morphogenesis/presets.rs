@@ -219,7 +219,7 @@ pub struct MorphogenesisToolState {
 
 impl MorphogenesisToolState {
     /// Validates finiteness and mode-specific domain bounds for reaction-diffusion parameters.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let base_checks = [
             ("a", self.a, 0.0, 1.0),
             ("b", self.b, 0.0, 2.0),
@@ -246,16 +246,16 @@ impl MorphogenesisToolState {
             ],
         }) {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Morphogenesis parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         if self.width == 0 || self.width > 512 || self.height == 0 || self.height > 512 {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Morphogenesis dimensions {}x{} must be within 1..=512",
                 self.width, self.height
-            ));
+            )));
         }
         if let Some(ref fork) = self.fork {
             fork.validate()?;
@@ -271,10 +271,10 @@ impl MorphogenesisToolState {
             .chain(super::gray_scott_atlas::GRAY_SCOTT_ATLAS_AXIS_PAIRS.iter())
             .any(|&(xk, yk)| xk == self.atlas_axes[0] && yk == self.atlas_axes[1]);
         if !valid_axes {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Invalid Morphogenesis atlas axes ('{}', '{}')",
                 self.atlas_axes[0], self.atlas_axes[1]
-            ));
+            )));
         }
         Ok(())
     }
@@ -321,7 +321,8 @@ impl SimpleRng {
 /// GUI [`TheoryDescribable`] wrapper around [`SchnakenbergKinetics`] and [`GrayScottKinetics`].
 #[derive(Clone, Debug)]
 pub struct MorphogenesisTheory {
-    pub(crate) mode: MorphogenesisKineticsMode,
+    #[doc(hidden)]
+    pub mode: MorphogenesisKineticsMode,
     schnakenberg: SchnakenbergKinetics,
     gray_scott: GrayScottKinetics,
 }

@@ -32,8 +32,10 @@ fn is_default_c_rate(val: &f64) -> bool {
     (*val - 1.0).abs() < 1e-12
 }
 
+/// `CapacityFadeTool` (a struct).
 pub struct CapacityFadeTool {
-    pub(crate) dod: f64,
+    #[doc(hidden)]
+    pub dod: f64,
     pub(crate) temperature: f64,
     pub(crate) cycles_to_simulate: f64,
     pub(crate) chemistry: ChemistryChoice,
@@ -106,7 +108,13 @@ impl InteractiveTool for CapacityFadeTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            atlas: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -114,10 +122,18 @@ impl InteractiveTool for CapacityFadeTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for CapacityFadeTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for CapacityFadeTool {
@@ -158,7 +174,7 @@ impl crate::framework::ToolPersistence for CapacityFadeTool {
         self.serialize_state(false)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: CapacityFadeState =
             serde_json::from_str(state).map_err(|e| format!("Invalid capacity fade state: {e}"))?;
         validate_capacity_fade_state(&s)?;
@@ -306,6 +322,7 @@ impl CapacityFadeTool {
     }
 
     #[must_use]
+    /// `active_model` (a method).
     pub fn active_model(&self) -> ElectrochemicalAgingModel {
         let preset = self.chemistry.to_preset();
         let alpha = self
@@ -386,6 +403,7 @@ impl CapacityFadeTool {
     }
 
     #[must_use]
+    /// `build_cell_card` (a method).
     pub fn build_cell_card(&self) -> BatteryCellCard {
         let cal = self.last_fit.as_ref().map(|f| (f.rmse, f.sample_count));
         BatteryCellCard::from_model("CapacityFadeTool", &self.active_model(), self.dod, cal)
@@ -429,7 +447,10 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for CapacityFad
 
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         use oxidizemath::scientific_metadata::theory::ParameterConstraint;
         let c = |min, max, step| ParameterConstraint { min, max, step };
         std::collections::HashMap::from([

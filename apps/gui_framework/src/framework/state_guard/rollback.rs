@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::StateSnapshot;
 use crate::framework::recovery::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::SimulationFramework;
 
 fn tool_is_healthy(tool: &dyn crate::framework::InteractiveTool) -> bool {

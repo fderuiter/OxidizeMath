@@ -290,53 +290,67 @@ impl RegimenState {
     }
 
     /// Validates all scalar and schedule bounds for preset/URL loading.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.is_finite() {
-            return Err("All pharmacokinetic regimen parameters must be finite".to_string());
+            return Err(crate::GuiError::from(
+                "All pharmacokinetic regimen parameters must be finite".to_string(),
+            ));
         }
         if !(1.0..=5000.0).contains(&self.maintenance_dose_mg) {
-            return Err("maintenance_dose_mg must be in [1.0, 5000.0]".to_string());
+            return Err(crate::GuiError::from(
+                "maintenance_dose_mg must be in [1.0, 5000.0]".to_string(),
+            ));
         }
         if !(1.0..=72.0).contains(&self.tau_h) || !(6.0..=168.0).contains(&self.horizon_h) {
-            return Err("tau_h must be in [1, 72] and horizon_h in [6, 168]".to_string());
+            return Err(crate::GuiError::from(
+                "tau_h must be in [1, 72] and horizon_h in [6, 168]".to_string(),
+            ));
         }
         if !(0.05..=1.0).contains(&self.f)
             || !(0.05..=10.0).contains(&self.ka)
             || !(0.01..=2.0).contains(&self.ke)
             || !(0.5..=500.0).contains(&self.v)
         {
-            return Err("PK parameters (f, ka, ke, v) out of valid physical range".to_string());
+            return Err(crate::GuiError::from(
+                "PK parameters (f, ka, ke, v) out of valid physical range".to_string(),
+            ));
         }
         if !(0.0..=24.0).contains(&self.xr_lag_h)
             || !(0.0..=1.0).contains(&self.xr_f1)
             || !(0.0..=1.0).contains(&self.chiral_f_d)
             || !(0.01..=2.0).contains(&self.chiral_l_ke)
         {
-            return Err("XR or chiral parameters out of valid physical range".to_string());
+            return Err(crate::GuiError::from(
+                "XR or chiral parameters out of valid physical range".to_string(),
+            ));
         }
         if !(0.1..=24.0).contains(&self.cal_t_max_h)
             || !(0.5..=72.0).contains(&self.cal_half_life_h)
         {
-            return Err("Calibration T_max or half_life out of range".to_string());
+            return Err(crate::GuiError::from(
+                "Calibration T_max or half_life out of range".to_string(),
+            ));
         }
         TherapeuticWindow::new(self.mec, self.mtc).map_err(|e| e.to_string())?;
         if self.events.is_empty() || self.events.len() > MAX_REGIMEN_EVENTS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Regimen must contain 1..={MAX_REGIMEN_EVENTS} dose events"
-            ));
+            )));
         }
         let _ = self.to_domain_events()?;
         Ok(())
     }
 
     /// Converts compact GUI events into validated domain [`DoseEvent`]s.
-    pub fn to_domain_events(&self) -> Result<Vec<DoseEvent>, String> {
+    pub fn to_domain_events(&self) -> Result<Vec<DoseEvent>, crate::GuiError> {
         let mut out = Vec::with_capacity(self.events.len());
         let f1 = self.xr_f1;
         let f2 = (1.0 - f1).max(0.0);
         for ev in &self.events {
             if ev.d > 5000.0 || ev.t > 768.0 {
-                return Err("DoseEvent time or mass exceeds planner bounds".to_string());
+                return Err(crate::GuiError::from(
+                    "DoseEvent time or mass exceeds planner bounds".to_string(),
+                ));
             }
             let use_xr = ev.xr || self.model == PkModelKind::BiphasicXr;
             let formulation = if use_xr {

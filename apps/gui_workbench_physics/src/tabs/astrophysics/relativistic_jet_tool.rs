@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::clamp_finite;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     ExportCapabilities, FiniteStateGuard, InteractiveTool, ToolStateBounds, TraceSnapshotManager,
 };
@@ -160,9 +160,10 @@ impl RelativisticJetBeamingLab {
     /// Evaluates observables and pre-allocated angular profiles inside `VerifiedEngine::run_verified`.
     #[cfg(test)]
     pub(crate) fn recalculate_inside_verified_engine(&mut self) -> (u64, u64) {
-        let ((), metrics) = oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-            self.refresh_buffers();
-        });
+        let ((), metrics) =
+            oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
+                self.refresh_buffers();
+            });
         (metrics.function_calls, metrics.arithmetic_ops)
     }
 
@@ -280,7 +281,12 @@ impl InteractiveTool for RelativisticJetBeamingLab {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -288,9 +294,15 @@ impl InteractiveTool for RelativisticJetBeamingLab {
 }
 
 impl crate::framework::ToolCapabilitiesMut for RelativisticJetBeamingLab {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for RelativisticJetBeamingLab {
@@ -338,17 +350,17 @@ impl crate::framework::ToolPersistence for RelativisticJetBeamingLab {
         };
         serde_json::to_string(&recovery_cfg).ok()
     }
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: RelativisticJetState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid jet beaming recovery state: {e}"))?;
-        self.apply_loaded_state(parsed, true)
+        (self.apply_loaded_state(parsed, true)).map_err(crate::GuiError::from)
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: RelativisticJetState =
             serde_json::from_str(state).map_err(|e| format!("Invalid jet beaming state: {e}"))?;
-        self.apply_loaded_state(parsed, false)
+        (self.apply_loaded_state(parsed, false)).map_err(crate::GuiError::from)
     }
 }
 

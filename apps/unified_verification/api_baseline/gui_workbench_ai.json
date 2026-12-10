@@ -1,0 +1,1071 @@
+{
+  "gui_workbench_ai:src/lib.rs": [
+    {
+      "signature": "pub fn register_workbench ()"
+    },
+    {
+      "signature": "pub use gui_framework :: GuiError"
+    },
+    {
+      "signature": "pub use gui_framework :: ModalFrameContext"
+    },
+    {
+      "signature": "pub use gui_framework :: ModalLifecycle"
+    },
+    {
+      "signature": "pub use gui_framework :: accessibility"
+    },
+    {
+      "signature": "pub use gui_framework :: app"
+    },
+    {
+      "signature": "pub use gui_framework :: async_sim"
+    },
+    {
+      "signature": "pub use gui_framework :: atlas_legend"
+    },
+    {
+      "signature": "pub use gui_framework :: audio"
+    },
+    {
+      "signature": "pub use gui_framework :: camera"
+    },
+    {
+      "signature": "pub use gui_framework :: command_palette"
+    },
+    {
+      "signature": "pub use gui_framework :: csv_reader"
+    },
+    {
+      "signature": "pub use gui_framework :: framework"
+    },
+    {
+      "signature": "pub use gui_framework :: handoffs"
+    },
+    {
+      "signature": "pub use gui_framework :: macros"
+    },
+    {
+      "signature": "pub use gui_framework :: math_commons"
+    },
+    {
+      "signature": "pub use gui_framework :: oxidize_core"
+    },
+    {
+      "signature": "pub use gui_framework :: plot3d_viewport"
+    },
+    {
+      "signature": "pub use gui_framework :: presets"
+    },
+    {
+      "signature": "pub use gui_framework :: reflective_ui"
+    },
+    {
+      "signature": "pub use gui_framework :: sensitivity"
+    },
+    {
+      "signature": "pub use gui_framework :: starter_gallery"
+    },
+    {
+      "signature": "pub use gui_framework :: tab_metadata"
+    },
+    {
+      "signature": "pub use gui_framework :: telemetry"
+    },
+    {
+      "signature": "pub use gui_framework :: theory_descriptions"
+    },
+    {
+      "signature": "pub use gui_framework :: url_state"
+    },
+    {
+      "signature": "pub use gui_framework :: volumetric_scene"
+    },
+    {
+      "signature": "pub use gui_framework :: web_io"
+    },
+    {
+      "signature": "pub use gui_framework :: web_shell_contract"
+    },
+    {
+      "signature": "pub use oxidizemath :: diagnostics"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_diffeq"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_linalg"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_opt"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_pde"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_spectral"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_symbolic"
+    },
+    {
+      "signature": "pub use oxidizemath :: scientific_metadata"
+    },
+    {
+      "signature": "pub use oxidizemath :: self"
+    },
+    {
+      "signature": "pub use oxidizemath :: verified_engine"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/activation_functions.rs": [
+    {
+      "signature": "pub enum ActivationFunction"
+    },
+    {
+      "signature": "pub struct ActivationFunctionsTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/attention_maps.rs": [
+    {
+      "signature": "impl AttentionMapsTool { pub fn recalculate (& mut self) }"
+    },
+    {
+      "signature": "pub struct AttentionMapsTool"
+    },
+    {
+      "signature": "pub use crate :: app :: ThemeMode as ThemeContrastMode"
+    },
+    {
+      "signature": "pub use heatmap :: HeatmapTexture"
+    },
+    {
+      "signature": "pub use heatmap :: compute_attention_cell_color"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/calibration_workbench/mod.rs": [
+    {
+      "signature": "impl CalibrationWorkbenchTool { pub fn recompute (& mut self) }"
+    },
+    {
+      "signature": "pub struct CalibrationWorkbenchTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/calibration_workbench/plots.rs": [
+    {
+      "signature": "pub fn draw_workbench_plot (_ : & mut egui :: Ui , _ : & CalibrationWorkbenchConfig , _ : & WorkbenchEvaluation ,)"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/calibration_workbench/presets.rs": [
+    {
+      "signature": "pub const PRESET_CLINICAL_ISOTONIC : & str"
+    },
+    {
+      "signature": "pub const PRESET_ENSEMBLE_CRPS : & str"
+    },
+    {
+      "signature": "pub const PRESET_OVERCONFIDENT_MLP : & str"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/calibration_workbench/state.rs": [
+    {
+      "signature": "impl CalibrationWorkbenchConfig { pub fn clamp_in_place (& mut self) -> bool }"
+    },
+    {
+      "signature": "impl CalibrationWorkbenchConfig { pub fn validate (& self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl ForecastScenario { pub const ALL : [Self ; 4] }"
+    },
+    {
+      "signature": "impl ForecastScenario { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl RecalibratorKind { pub const ALL : [Self ; 4] }"
+    },
+    {
+      "signature": "impl RecalibratorKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl WorkbenchView { pub const ALL : [Self ; 5] }"
+    },
+    {
+      "signature": "impl WorkbenchView { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum ForecastScenario"
+    },
+    {
+      "signature": "pub enum RecalibratorKind"
+    },
+    {
+      "signature": "pub enum WorkbenchView"
+    },
+    {
+      "signature": "pub fn evaluate_workbench (_ : & CalibrationWorkbenchConfig) -> WorkbenchEvaluation"
+    },
+    {
+      "signature": "pub fn try_evaluate_workbench (_ : & CalibrationWorkbenchConfig ,) -> Result < WorkbenchEvaluation , crate :: GuiError >"
+    },
+    {
+      "signature": "pub struct CalibrationWorkbenchConfig"
+    },
+    {
+      "signature": "pub struct MetricSnapshot"
+    },
+    {
+      "signature": "pub struct WorkbenchEvaluation"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/calibration_workbench/ui.rs": [
+    {
+      "signature": "pub fn draw_controls_panel (_ : & mut egui :: Ui , _ : & mut CalibrationWorkbenchConfig , _ : & WorkbenchEvaluation ,) -> bool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/closed_loop_control/canvas.rs": [
+    {
+      "signature": "pub fn show_phase_kick_canvas (_ : & mut egui :: Ui , _ : & ClosedLoopState , _ : & ClosedLoopPipeline , _ : f32 ,) -> PhaseCanvasInteraction"
+    },
+    {
+      "signature": "pub struct PhaseCanvasInteraction"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/closed_loop_control/controllers.rs": [
+    {
+      "signature": "impl DiscreteQController { pub fn act_greedy (& self , _ : usize) -> f64 }"
+    },
+    {
+      "signature": "impl DiscreteQController { pub fn is_finite (& self) -> bool }"
+    },
+    {
+      "signature": "impl DiscreteQController { pub fn new (_ : & ClosedLoopState) -> Self }"
+    },
+    {
+      "signature": "impl DiscreteQController { pub fn reset_untrained (& mut self , _ : & ClosedLoopState) }"
+    },
+    {
+      "signature": "impl DiscreteQController { pub fn select_exploratory_action (& mut self , _ : usize) -> (DiscreteAction , f64) }"
+    },
+    {
+      "signature": "impl DiscreteQController { pub fn try_new (_ : & ClosedLoopState) -> Result < Self , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl DiscreteQController { pub fn try_reset_untrained (& mut self , _ : & ClosedLoopState) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl DiscreteQController { pub fn update_transition (& mut self , _ : usize , _ : DiscreteAction , _ : f64 , _ : usize ,) }"
+    },
+    {
+      "signature": "pub const Q_ACTION_BINS : usize"
+    },
+    {
+      "signature": "pub const Q_STATE_BINS : usize"
+    },
+    {
+      "signature": "pub struct DiscreteQController"
+    },
+    {
+      "signature": "pub use mpc :: MpcController"
+    },
+    {
+      "signature": "pub use oxidizemath :: ai :: grpo :: GRPO_GROUP_SIZE"
+    },
+    {
+      "signature": "pub use oxidizemath :: ai :: grpo :: GrpoController"
+    },
+    {
+      "signature": "pub use oxidizemath :: ai :: grpo :: GrpoUpdateParams"
+    },
+    {
+      "signature": "pub use oxidizemath :: ai :: grpo :: ROLLOUT_HORIZON"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/closed_loop_control/controllers/mpc.rs": [
+    {
+      "signature": "impl MpcController { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl MpcController { pub fn act_for_plant (& mut self , _ : & ClosedLoopState , _ : & FastEkf < 3 > , _ : & [f64 ; 4] ,) -> f64 }"
+    },
+    {
+      "signature": "impl MpcController { pub fn act_pk_normalized (& mut self , _ : & FastEkf < 3 > , _ : & ClosedLoopState) -> f64 }"
+    },
+    {
+      "signature": "impl MpcController { pub fn reset_in_place (& mut self) }"
+    },
+    {
+      "signature": "impl MpcController { pub fn solve_pk_dose_mg (& mut self , _ : & FastEkf < 3 > , _ : & ClosedLoopState) -> f64 }"
+    },
+    {
+      "signature": "pub const MPC_PK_HORIZON : usize"
+    },
+    {
+      "signature": "pub struct MpcController"
+    },
+    {
+      "signature": "pub struct PkMpcModel"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/closed_loop_control/mod.rs": [
+    {
+      "signature": "impl ClosedLoopControlTool { pub fn apply_kick (& mut self , _ : f64 , _ : f64) -> PlantStepOutput }"
+    },
+    {
+      "signature": "impl ClosedLoopControlTool { pub fn poll_training_worker (& mut self) -> bool }"
+    },
+    {
+      "signature": "impl ClosedLoopControlTool { pub fn rebuild_simulation (& mut self) }"
+    },
+    {
+      "signature": "impl ClosedLoopControlTool { pub fn reset_untrained_policy (& mut self) }"
+    },
+    {
+      "signature": "impl ClosedLoopControlTool { pub fn start_async_training (& mut self , _ : usize) }"
+    },
+    {
+      "signature": "impl ClosedLoopControlTool { pub fn step_closed_loop (& mut self) -> PlantStepOutput }"
+    },
+    {
+      "signature": "impl ClosedLoopControlTool { pub fn train_episodes_sync (& mut self , _ : usize) }"
+    },
+    {
+      "signature": "pub struct ClosedLoopControlTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/closed_loop_control/pipeline.rs": [
+    {
+      "signature": "impl ClosedLoopPipeline { pub fn apply_state_kick (& mut self , _ : f64 , _ : f64 , _ : & ClosedLoopState ,) -> PlantStepOutput }"
+    },
+    {
+      "signature": "impl ClosedLoopPipeline { pub fn apply_training_snapshot (& mut self , _ : & ClosedLoopTrainingSnapshot) }"
+    },
+    {
+      "signature": "impl ClosedLoopPipeline { pub fn new (_ : & ClosedLoopState) -> Self }"
+    },
+    {
+      "signature": "impl ClosedLoopPipeline { pub fn rebuild_all (& mut self , _ : & ClosedLoopState) }"
+    },
+    {
+      "signature": "impl ClosedLoopPipeline { pub fn reset_live_traces_only (& mut self , _ : & ClosedLoopState) }"
+    },
+    {
+      "signature": "impl ClosedLoopPipeline { pub fn reset_untrained (& mut self , _ : & ClosedLoopState) }"
+    },
+    {
+      "signature": "impl ClosedLoopPipeline { pub fn step_zero_alloc (& mut self , _ : & ClosedLoopState) -> PlantStepOutput }"
+    },
+    {
+      "signature": "impl ClosedLoopPipeline { pub fn train_episode_zero_alloc (& mut self , _ : & ClosedLoopState) -> f64 }"
+    },
+    {
+      "signature": "pub const HISTORY_CAPACITY : usize"
+    },
+    {
+      "signature": "pub const MAX_RETURN_HISTORY : usize"
+    },
+    {
+      "signature": "pub struct ClosedLoopPipeline"
+    },
+    {
+      "signature": "pub use super :: runner :: ClosedLoopRunner"
+    },
+    {
+      "signature": "pub use super :: runner :: ClosedLoopTrainingSnapshot"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/closed_loop_control/plants.rs": [
+    {
+      "signature": "impl LorenzPlantTwin { pub fn features_and_bin (& self) -> ([f64 ; 4] , usize) }"
+    },
+    {
+      "signature": "impl LorenzPlantTwin { pub fn new (_ : & ClosedLoopState) -> Self }"
+    },
+    {
+      "signature": "impl LorenzPlantTwin { pub fn reset_in_place (& mut self , _ : [f64 ; 3]) }"
+    },
+    {
+      "signature": "impl LorenzPlantTwin { pub fn step (& mut self , _ : f64 , _ : & ClosedLoopState , _ : & mut OxidizeRng ,) -> PlantStepOutput }"
+    },
+    {
+      "signature": "impl PkPlantTwin { pub fn features_and_bin (& self , _ : & ClosedLoopState) -> ([f64 ; 4] , usize) }"
+    },
+    {
+      "signature": "impl PkPlantTwin { pub fn new (_ : & ClosedLoopState) -> Self }"
+    },
+    {
+      "signature": "impl PkPlantTwin { pub fn step (& mut self , _ : f64 , _ : & ClosedLoopState , _ : & mut OxidizeRng ,) -> PlantStepOutput }"
+    },
+    {
+      "signature": "impl PkPlantTwin { pub fn try_new (_ : & ClosedLoopState) -> Result < Self , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl SeirPlantTwin { pub fn features_and_bin (& self) -> ([f64 ; 4] , usize) }"
+    },
+    {
+      "signature": "impl SeirPlantTwin { pub fn new (_ : & ClosedLoopState) -> Self }"
+    },
+    {
+      "signature": "impl SeirPlantTwin { pub fn reset_in_place (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl SeirPlantTwin { pub fn step (& mut self , _ : f64 , _ : & ClosedLoopState , _ : & mut OxidizeRng ,) -> PlantStepOutput }"
+    },
+    {
+      "signature": "impl SeirPlantTwin { pub fn try_new (_ : & ClosedLoopState) -> Result < Self , crate :: GuiError > }"
+    },
+    {
+      "signature": "pub fn sample_standard_normal (_ : & mut OxidizeRng) -> f64"
+    },
+    {
+      "signature": "pub struct LorenzPlantTwin"
+    },
+    {
+      "signature": "pub struct PkPlantTwin"
+    },
+    {
+      "signature": "pub struct SeirPlantTwin"
+    },
+    {
+      "signature": "pub use oxidizemath :: physics :: chaos :: upo_control :: LORENZ_UPO_STEPS"
+    },
+    {
+      "signature": "pub use oxidizemath :: physics :: chaos :: upo_control :: PlantStepOutput"
+    },
+    {
+      "signature": "pub use oxidizemath :: physics :: chaos :: upo_control :: positive_control_fraction"
+    },
+    {
+      "signature": "pub use oxidizemath :: physics :: chaos :: upo_control :: quantize_bin"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/closed_loop_control/runner.rs": [
+    {
+      "signature": "impl ClosedLoopRunner { pub fn from_state_and_pipeline (_ : ClosedLoopState , _ : & ClosedLoopPipeline) -> Self }"
+    },
+    {
+      "signature": "pub struct ClosedLoopRunner"
+    },
+    {
+      "signature": "pub struct ClosedLoopTrainingSnapshot"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/closed_loop_control/state.rs": [
+    {
+      "signature": "impl ClosedLoopState { pub const STATE_BOUNDS : ToolStateBounds }"
+    },
+    {
+      "signature": "impl ClosedLoopState { pub fn clamp_in_place (& mut self) }"
+    },
+    {
+      "signature": "impl ClosedLoopState { pub fn is_finite (& self) -> bool }"
+    },
+    {
+      "signature": "impl ClosedLoopState { pub fn validate_bounds (& self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl ControllerKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl PlantKind { pub const fn actuation_label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl PlantKind { pub const fn dt (self) -> f64 }"
+    },
+    {
+      "signature": "impl PlantKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl PlantKind { pub const fn latent_label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl PlantKind { pub const fn primary_y_label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl PlantKind { pub const fn x_axis_label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub const STARTER_LORENZ_OGY_JSON : & str"
+    },
+    {
+      "signature": "pub const STARTER_PK_DOSING_JSON : & str"
+    },
+    {
+      "signature": "pub const STARTER_SEIR_OUTBREAK_JSON : & str"
+    },
+    {
+      "signature": "pub enum ControllerKind"
+    },
+    {
+      "signature": "pub enum PlantKind"
+    },
+    {
+      "signature": "pub struct ClosedLoopState"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/closed_loop_control/ui.rs": [
+    {
+      "signature": "pub fn show_tool_inside (_ : & mut ClosedLoopControlTool , _ : & mut egui :: Ui)"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/gaussian_splatting.rs": [
+    {
+      "signature": "impl GaussianSplattingTool { pub fn drag_lens_to (& mut self , _ : [f64 ; 2]) }"
+    },
+    {
+      "signature": "impl GaussianSplattingTool { pub fn project_splat_point (& self , _ : Point3 < f64 >) -> [f64 ; 2] }"
+    },
+    {
+      "signature": "impl GaussianSplattingTool { pub fn set_scene_preset (& mut self , _ : VolumetricSplatPreset) }"
+    },
+    {
+      "signature": "pub struct GaussianSplattingTool"
+    },
+    {
+      "signature": "pub use scene :: DensityActionCounts"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/grid_world.rs": [
+    {
+      "signature": "impl GridBrushMode { pub const ALL : [Self ; 5] }"
+    },
+    {
+      "signature": "impl GridBrushMode { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl GridWorldTool { pub fn apply_brush_stroke (& mut self , _ : RasterBrushStroke) }"
+    },
+    {
+      "signature": "impl GridWorldTool { pub fn clear_sculpted_obstacles (& mut self) }"
+    },
+    {
+      "signature": "pub enum GridBrushMode"
+    },
+    {
+      "signature": "pub struct GridWorldTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/loss_landscape/arena.rs": [
+    {
+      "signature": "impl ArenaConfig { pub fn clamp_in_place (& mut self) }"
+    },
+    {
+      "signature": "impl ArenaConfig { pub fn is_valid (& self) -> bool }"
+    },
+    {
+      "signature": "impl ParticleArena { pub fn launch_slingshot (& mut self , _ : & mut ArenaConfig , _ : [f64 ; 2] , _ : [f64 ; 2] , _ : SurfaceEvaluator < '_ > , _ : (f64 , f64 , f64 , f64) ,) }"
+    },
+    {
+      "signature": "impl ParticleArena { pub fn reset (& mut self , _ : & ArenaConfig , _ : SurfaceEvaluator < '_ > , _ : (f64 , f64 , f64 , f64) ,) }"
+    },
+    {
+      "signature": "impl ParticleArena { pub fn step_once (& mut self , _ : & ArenaConfig , _ : SurfaceEvaluator < '_ > , _ : (f64 , f64 , f64 , f64) ,) }"
+    },
+    {
+      "signature": "impl RacerKind { pub const ALL : [Self ; 5] }"
+    },
+    {
+      "signature": "impl RacerKind { pub const fn color (self , _ : & SemanticPalette) -> Color32 }"
+    },
+    {
+      "signature": "impl RacerKind { pub const fn is_available_in_build (self) -> bool }"
+    },
+    {
+      "signature": "impl RacerKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl TrailRing { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl TrailRing { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl TrailRing { pub fn clear (& mut self) }"
+    },
+    {
+      "signature": "impl TrailRing { pub fn iter (& self) -> impl Iterator < Item = [f64 ; 2] > + '_ }"
+    },
+    {
+      "signature": "impl TrailRing { pub fn push (& mut self , _ : [f64 ; 2]) }"
+    },
+    {
+      "signature": "pub const LR_MAX : f64"
+    },
+    {
+      "signature": "pub const LR_MIN : f64"
+    },
+    {
+      "signature": "pub const MAX_TRAIL_POINTS : usize"
+    },
+    {
+      "signature": "pub enum RacerKind"
+    },
+    {
+      "signature": "pub struct ArenaConfig"
+    },
+    {
+      "signature": "pub struct ParticleArena"
+    },
+    {
+      "signature": "pub struct RacerTrack"
+    },
+    {
+      "signature": "pub struct TrailRing"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/loss_landscape/box_barrier.rs": [
+    {
+      "signature": "impl BoxBarrierConfig { pub const fn is_disabled (& self) -> bool }"
+    },
+    {
+      "signature": "impl BoxBarrierConfig { pub fn clamp_in_place (& mut self) }"
+    },
+    {
+      "signature": "impl BoxBarrierConfig { pub fn draw_2d_overlay (& self , _ : & mut PlotUi < '_ > , _ : & SemanticPalette) }"
+    },
+    {
+      "signature": "impl BoxBarrierConfig { pub fn draw_ui (& mut self , _ : & mut egui :: Ui) -> bool }"
+    },
+    {
+      "signature": "impl BoxBarrierConfig { pub fn is_valid (& self) -> bool }"
+    },
+    {
+      "signature": "impl BoxBarrierConfig { pub fn populate_3d_overlay (& self , _ : & mut Scene3DBuilder , _ : & SurfaceGrid , _ : SurfaceEvaluator < '_ > , _ : & SemanticPalette ,) }"
+    },
+    {
+      "signature": "impl BoxBarrierConfig { pub fn project_arena_racers (& self , _ : & mut ParticleArena , _ : SurfaceEvaluator < '_ >) }"
+    },
+    {
+      "signature": "pub struct BoxBarrierConfig"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/loss_landscape/data.rs": [
+    {
+      "signature": "impl LossMetric { pub const fn is_mse (& self) -> bool }"
+    },
+    {
+      "signature": "impl LossMetric { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl LossMetric { pub fn point_loss (self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl LossMetric { pub fn point_loss_derivative (self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl TargetDataMode { pub const fn is_preset_linear (& self) -> bool }"
+    },
+    {
+      "signature": "impl TargetDataMode { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub const DEFAULT_HUBER_DELTA : f64"
+    },
+    {
+      "signature": "pub const DEFAULT_TABLE_TEXT : & str"
+    },
+    {
+      "signature": "pub const DEFAULT_TARGET_EXPR : & str"
+    },
+    {
+      "signature": "pub const DEFAULT_TARGET_SAMPLES : usize"
+    },
+    {
+      "signature": "pub const DEFAULT_TARGET_X_BOUNDS : [f64 ; 2]"
+    },
+    {
+      "signature": "pub const MAX_TABLE_ROWS : usize"
+    },
+    {
+      "signature": "pub const fn default_huber_delta () -> f64"
+    },
+    {
+      "signature": "pub enum LossMetric"
+    },
+    {
+      "signature": "pub enum TargetDataMode"
+    },
+    {
+      "signature": "pub fn default_preset_targets () -> Vec < [f64 ; 2] >"
+    },
+    {
+      "signature": "pub fn default_target_formula_bar () -> MathExpressionInputBar"
+    },
+    {
+      "signature": "pub fn format_target_table (_ : & [[f64 ; 2]]) -> String"
+    },
+    {
+      "signature": "pub fn is_default_huber_delta (_ : & f64) -> bool"
+    },
+    {
+      "signature": "pub fn parse_target_table (_ : & str) -> Result < Vec < [f64 ; 2] > , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn sample_formula_targets (_ : & MathExpressionInputBar , _ : [f64 ; 2] , _ : usize ,) -> Option < Vec < [f64 ; 2] > >"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/loss_landscape/evaluator.rs": [
+    {
+      "signature": "impl < 'a > EmpiricalConfig < 'a > { pub fn evaluate_base (self , _ : f64 , _ : f64) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl < 'a > EmpiricalConfig < 'a > { pub fn gradient_base (self , _ : f64 , _ : f64) -> Vector2 < f64 > }"
+    },
+    {
+      "signature": "impl < 'a > SurfaceEvaluator < 'a > { pub const fn global_minima (self) -> & 'static [[f64 ; 2]] }"
+    },
+    {
+      "signature": "impl < 'a > SurfaceEvaluator < 'a > { pub const fn new (_ : LandscapeSurface , _ : & 'a [SculptBump] , _ : Option < EmpiricalConfig < 'a > > ,) -> Self }"
+    },
+    {
+      "signature": "impl < 'a > SurfaceEvaluator < 'a > { pub fn evaluate (self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl < 'a > SurfaceEvaluator < 'a > { pub fn gradient (self , _ : f64 , _ : f64) -> Vector2 < f64 > }"
+    },
+    {
+      "signature": "pub struct EmpiricalConfig < 'a >"
+    },
+    {
+      "signature": "pub struct SurfaceEvaluator < 'a >"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/loss_landscape/mod.rs": [
+    {
+      "signature": "impl LossLandscapeTool { pub const fn domain_bounds (& self) -> (f64 , f64 , f64 , f64) }"
+    },
+    {
+      "signature": "impl LossLandscapeTool { pub fn apply_surface_preset (& mut self , _ : LandscapeSurface) }"
+    },
+    {
+      "signature": "impl LossLandscapeTool { pub fn empirical_config (& self) -> EmpiricalConfig < '_ > }"
+    },
+    {
+      "signature": "impl LossLandscapeTool { pub fn refresh_target_samples (& mut self) }"
+    },
+    {
+      "signature": "impl LossLandscapeTool { pub fn reset_arena (& mut self) }"
+    },
+    {
+      "signature": "impl LossLandscapeTool { pub fn surface_evaluator (& self) -> SurfaceEvaluator < '_ > }"
+    },
+    {
+      "signature": "pub enum CanvasInteractionMode"
+    },
+    {
+      "signature": "pub enum LandscapeViewMode"
+    },
+    {
+      "signature": "pub struct LossLandscapeTool"
+    },
+    {
+      "signature": "pub use data :: LossMetric"
+    },
+    {
+      "signature": "pub use data :: TargetDataMode"
+    },
+    {
+      "signature": "pub use presets :: PredictorMode"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/loss_landscape/presets.rs": [
+    {
+      "signature": "impl PredictorMode { pub const fn is_linear (& self) -> bool }"
+    },
+    {
+      "signature": "pub enum PredictorMode"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/loss_landscape/surfaces.rs": [
+    {
+      "signature": "impl LandscapeSurface { pub const ALL : [Self ; 4] }"
+    },
+    {
+      "signature": "impl LandscapeSurface { pub const fn default_bounds (self) -> (f64 , f64 , f64 , f64) }"
+    },
+    {
+      "signature": "impl LandscapeSurface { pub const fn global_minima (self) -> & 'static [[f64 ; 2]] }"
+    },
+    {
+      "signature": "impl LandscapeSurface { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl LandscapeSurface { pub fn base_gradient (self , _ : f64 , _ : f64) -> Vector2 < f64 > }"
+    },
+    {
+      "signature": "impl LandscapeSurface { pub fn base_loss (self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl SculptBump { pub fn evaluate (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl SculptBump { pub fn gradient (& self , _ : f64 , _ : f64) -> Vector2 < f64 > }"
+    },
+    {
+      "signature": "impl SculptBump { pub fn is_valid (& self) -> bool }"
+    },
+    {
+      "signature": "impl SculptBump { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl SurfaceGrid { pub fn contour_segments_fixed (& self , _ : usize) -> Vec < (f64 , Vec < [[f64 ; 2] ; 2] >) > }"
+    },
+    {
+      "signature": "impl SurfaceGrid { pub fn normalized_height (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl SurfaceGrid { pub fn sample_eval (_ : SurfaceEvaluator < '_ > , _ : (f64 , f64 , f64 , f64) , _ : usize ,) -> Self }"
+    },
+    {
+      "signature": "impl SurfaceGrid { pub fn world_point (& self , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> [f64 ; 3] }"
+    },
+    {
+      "signature": "pub const ARENA_3D_HALF_EXTENT : f64"
+    },
+    {
+      "signature": "pub const MAX_SCULPT_BUMPS : usize"
+    },
+    {
+      "signature": "pub const SCULPT_AMP_MAX : f64"
+    },
+    {
+      "signature": "pub const SCULPT_AMP_MIN : f64"
+    },
+    {
+      "signature": "pub const SCULPT_SIGMA_MAX : f64"
+    },
+    {
+      "signature": "pub const SCULPT_SIGMA_MIN : f64"
+    },
+    {
+      "signature": "pub enum LandscapeSurface"
+    },
+    {
+      "signature": "pub fn lerp_channel (_ : u8 , _ : u8 , _ : f64) -> u8"
+    },
+    {
+      "signature": "pub fn lerp_color (_ : Color32 , _ : Color32 , _ : f64) -> Color32"
+    },
+    {
+      "signature": "pub fn map_2d_rect_pos (_ : egui :: Rect , _ : egui :: Pos2 , _ : (f64 , f64 , f64 , f64) ,) -> [f64 ; 2]"
+    },
+    {
+      "signature": "pub fn push_sculpt_bump (_ : & mut Vec < SculptBump > , _ : SculptBump)"
+    },
+    {
+      "signature": "pub fn unproject_3d_rect_pos (_ : & Camera3D , _ : egui :: Rect , _ : egui :: Pos2 , _ : (f64 , f64 , f64 , f64) ,) -> [f64 ; 2]"
+    },
+    {
+      "signature": "pub struct SculptBump"
+    },
+    {
+      "signature": "pub struct SurfaceGrid"
+    },
+    {
+      "signature": "pub use super :: evaluator :: SurfaceEvaluator"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/mod.rs": [
+    {
+      "signature": "pub struct AiTab"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/q_table_inspector.rs": [
+    {
+      "signature": "impl QTableInspectorTool { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "pub struct QTableInspectorTool"
+    },
+    {
+      "signature": "pub use canvas :: q_value_cell_color"
+    },
+    {
+      "signature": "pub use runner :: *"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/reward_plots.rs": [
+    {
+      "signature": "impl RewardPlotsTool { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "pub struct RewardPlotsTool"
+    },
+    {
+      "signature": "pub use runner :: RewardPlotsRunner"
+    },
+    {
+      "signature": "pub use runner :: RlSnapshotData"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/rl_sculpt.rs": [
+    {
+      "signature": "impl RlMazePreset { pub const ALL : [Self ; 5] }"
+    },
+    {
+      "signature": "impl RlMazePreset { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl RlMazePreset { pub fn build_mdp (self , _ : i32 , _ : i32 , _ : f64) -> SculptedGridMdp }"
+    },
+    {
+      "signature": "impl RlOverlayMode { pub const fn is_default (& self) -> bool }"
+    },
+    {
+      "signature": "impl RlOverlayMode { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl RlSolverMode { pub const fn is_default (& self) -> bool }"
+    },
+    {
+      "signature": "impl RlSolverMode { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl RlSolverMode { pub const fn to_code (self) -> f64 }"
+    },
+    {
+      "signature": "impl RlSolverMode { pub fn from_code (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub const RL_BRUSH_MODES : [(BrushMode , & str) ; 8]"
+    },
+    {
+      "signature": "pub const fn brush_mode_to_cell_role (_ : BrushMode) -> GridCellRole"
+    },
+    {
+      "signature": "pub const fn role_glyph (_ : GridCellRole) -> Option < & 'static str >"
+    },
+    {
+      "signature": "pub enum RlMazePreset"
+    },
+    {
+      "signature": "pub enum RlOverlayMode"
+    },
+    {
+      "signature": "pub enum RlSolverMode"
+    },
+    {
+      "signature": "pub fn apply_rl_brush_stroke (_ : & mut SculptedGridMdp , _ : & BrushStroke) -> bool"
+    },
+    {
+      "signature": "pub fn apply_rl_sculpt_payload (_ : & mut SculptedGridMdp , _ : & mut RlSolverMode , _ : & SculptStatePayload ,) -> Result < () , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn apply_rle_to_mdp (_ : & mut SculptedGridMdp , _ : & [[u32 ; 2]] ,) -> Result < () , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn build_rl_sculpt_payload (_ : & SculptedGridMdp , _ : RlSolverMode) -> SculptStatePayload"
+    },
+    {
+      "signature": "pub fn encode_custom_cells_rle (_ : & SculptedGridMdp) -> Vec < [u32 ; 2] >"
+    },
+    {
+      "signature": "pub fn is_zero_f64 (_ : & f64) -> bool"
+    },
+    {
+      "signature": "pub fn mean_bellman_residual (_ : & SculptedGridMdp , _ : & DenseRlWorkspace , _ : RlSolverMode , _ : & BellmanSolution ,) -> f64"
+    },
+    {
+      "signature": "pub fn new_rl_brush_kit () -> SpatialBrushKit"
+    },
+    {
+      "signature": "pub fn paint_policy_arrow (_ : & egui :: Painter , _ : egui :: Pos2 , _ : Move , _ : f32 , _ : egui :: Stroke ,)"
+    },
+    {
+      "signature": "pub fn render_rl_sculpt_toolbar (_ : & mut egui :: Ui , _ : & str , _ : & mut SculptedGridMdp , _ : & mut SpatialBrushKit , _ : & mut RlMazePreset ,) -> bool"
+    },
+    {
+      "signature": "pub fn role_base_fill (_ : GridCellRole , _ : & SemanticPalette) -> egui :: Color32"
+    },
+    {
+      "signature": "pub fn solve_bellman_with_policy (_ : & SculptedGridMdp , _ : & DenseRlWorkspace , _ : RlSolverMode ,) -> BellmanSolution"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/tokenization.rs": [
+    {
+      "signature": "pub fn embedding_cell_color (_ : f64 , _ : & crate :: app :: SemanticPalette) -> egui :: Color32"
+    },
+    {
+      "signature": "pub struct TokenizationTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/ai/training_monitor.rs": [
+    {
+      "signature": "impl OptimizerChoice { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl TrainingMonitorTool { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "impl WeightInitChoice { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum OptimizerChoice"
+    },
+    {
+      "signature": "pub enum WeightInitChoice"
+    },
+    {
+      "signature": "pub struct TrainingMonitorTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/computer_science/coding_lab.rs": [
+    {
+      "signature": "pub struct CodingLabTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/computer_science/cryptography_lab.rs": [
+    {
+      "signature": "pub struct CryptographyLabTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/computer_science/dsp_lab.rs": [
+    {
+      "signature": "pub struct DspLabTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/computer_science/formal_verification.rs": [
+    {
+      "signature": "pub struct FormalVerificationTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/computer_science/mod.rs": [
+    {
+      "signature": "pub struct ComputerScienceTab"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/computer_science/streaming_sketches.rs": [
+    {
+      "signature": "pub struct StreamingSketchesTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/computer_science/systems_queueing.rs": [
+    {
+      "signature": "pub struct SystemsQueueingTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/computer_science/vision_registration.rs": [
+    {
+      "signature": "pub struct VisionRegistrationTool"
+    }
+  ],
+  "gui_workbench_ai:src/tabs/mod.rs": [
+    {
+      "signature": "pub use gui_framework :: tabs :: ExplorerTab"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: TabDescriptor"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: instantiate_tab"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: instantiate_tabs"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: sorted_tab_descriptors"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: traceability"
+    }
+  ]
+}

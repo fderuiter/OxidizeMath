@@ -10,9 +10,9 @@ use std::f64::consts::{PI, TAU};
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
 use eframe::egui;
 use egui_plot::{LineStyle, MarkerShape};
+use num_complex::Complex;
 use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector, Point3};
 use oxidizemath::physics::quantum::{evolve_state_in_place, spin, QuantumOperator, QuantumState};
-use num_complex::Complex;
 use spin_interaction::{b_field_visual_tip, BlochSteerTarget};
 
 /// Interactive quantum spin-1/2 Bloch sphere visualizer built on `Plot3DViewport` and `Scene3DBuilder`.
@@ -22,8 +22,10 @@ pub struct SpinVisualizer {
     pub(crate) initial_bloch_angles: Option<[f64; 2]>,
     pub(crate) time: f64,
     pub(crate) paused: bool,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
     pub(crate) active_drag: Option<BlochSteerTarget>,
     pub(crate) steer_target: BlochSteerTarget,
     pub(crate) last_plot_rect: Option<egui::Rect>,
@@ -235,7 +237,13 @@ impl InteractiveTool for SpinVisualizer {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -243,10 +251,18 @@ impl InteractiveTool for SpinVisualizer {
 }
 
 impl crate::framework::ToolCapabilitiesMut for SpinVisualizer {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for SpinVisualizer {
@@ -279,7 +295,7 @@ impl crate::framework::ToolPersistence for SpinVisualizer {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let loaded: SpinVisualizerState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid SpinVisualizer state: {e}"))?;
@@ -288,7 +304,9 @@ impl crate::framework::ToolPersistence for SpinVisualizer {
             .iter()
             .all(|v| v.is_finite() && (-5.0..=5.0).contains(v))
         {
-            return Err("b_field components must be finite in [-5.0, 5.0]".to_string());
+            return Err(crate::GuiError::from(
+                "b_field components must be finite in [-5.0, 5.0]".to_string(),
+            ));
         }
         if let Some([theta, phi]) = loaded.initial_bloch_angles {
             if !theta.is_finite()
@@ -296,10 +314,10 @@ impl crate::framework::ToolPersistence for SpinVisualizer {
                 || !phi.is_finite()
                 || !(-TAU..=TAU).contains(&phi)
             {
-                return Err(
+                return Err(crate::GuiError::from(
                     "initial_bloch_angles must have finite theta in [0, pi] and phi in [-2pi, 2pi]"
                         .to_string(),
-                );
+                ));
             }
         }
         let camera = Camera3D::from_preset_fields(
@@ -342,12 +360,14 @@ impl crate::framework::ToolExporter for SpinVisualizer {
         ExportCapabilities::plot().with_3d_solid()
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_bloch_colored_mesh_3d())
+    fn export_colored_mesh_3d(
+        &self,
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
+        Some((self.build_bloch_colored_mesh_3d()).map_err(crate::GuiError::from))
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_bloch_colored_mesh_3d().map(|cm| cm.mesh))
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
+        Some((self.build_bloch_colored_mesh_3d().map(|cm| cm.mesh)).map_err(crate::GuiError::from))
     }
 }
 

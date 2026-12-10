@@ -112,12 +112,9 @@ impl SnapshotHistory {
 
     /// Truncates any retained frames strictly newer than `step` when resuming forward integration.
     pub fn truncate_after(&mut self, step: usize) {
-        while let Some(back) = self.entries.back() {
-            if back.step > step {
-                let removed = self.entries.pop_back().expect("checked back");
+        while self.entries.back().is_some_and(|back| back.step > step) {
+            if let Some(removed) = self.entries.pop_back() {
                 self.total_bytes = self.total_bytes.saturating_sub(removed.bytes);
-            } else {
-                break;
             }
         }
     }

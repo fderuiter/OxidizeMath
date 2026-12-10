@@ -186,14 +186,17 @@ impl Default for GeodesicPlaygroundState {
 
 /// Interactive curved-spacetime geodesic, slingshot, gravitational lensing, and sonification studio.
 pub struct GeodesicPlaygroundTool {
-    pub(crate) state: GeodesicPlaygroundState,
+    #[doc(hidden)]
+    pub state: GeodesicPlaygroundState,
     pub(crate) samples: Vec<TrajectorySample>,
     pub(crate) twin_samples: Vec<TrajectorySample>,
     pub(crate) bundle_rays: Vec<BundleRay>,
-    pub(crate) active_ray_count: usize,
+    #[doc(hidden)]
+    pub active_ray_count: usize,
     pub(crate) halted_near_singularity: bool,
     pub(crate) twin_halted_near_singularity: bool,
-    pub(crate) launch_energy: f64,
+    #[doc(hidden)]
+    pub launch_energy: f64,
     pub(crate) twin_launch_energy: f64,
     pub(crate) deflection_table: DeflectionTable,
     pub(crate) lensing_dirty: bool,
@@ -206,7 +209,8 @@ pub struct GeodesicPlaygroundTool {
     pub(crate) focused_canvas: Option<egui::Id>,
     pub(crate) high_contrast: bool,
     pub(crate) sandbox: MetricSandbox,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
     pub(crate) callouts: CalloutManager,
     pub(crate) last_tick: PlatformInstant,
     pub(crate) revision: u64,
@@ -277,7 +281,16 @@ impl InteractiveTool for GeodesicPlaygroundTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            sonifier: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -285,13 +298,27 @@ impl InteractiveTool for GeodesicPlaygroundTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for GeodesicPlaygroundTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for GeodesicPlaygroundTool {
@@ -345,12 +372,14 @@ impl crate::framework::ToolPersistence for GeodesicPlaygroundTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, raw: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, raw: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(raw)?;
         let loaded: GeodesicPlaygroundState =
             serde_json::from_str(raw).map_err(|e| format!("Invalid geodesic state JSON: {e}"))?;
         if !loaded.camera.is_valid() {
-            return Err("Camera parameters out of valid bounds".to_string());
+            return Err(crate::GuiError::from(
+                "Camera parameters out of valid bounds".to_string(),
+            ));
         }
         loaded.audio.validate()?;
         let mut next_sandbox = MetricSandbox::default();
@@ -386,31 +415,6 @@ impl crate::framework::ToolChallengeHost for GeodesicPlaygroundTool {
 
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.callouts.sync_specs(callouts);
-    }
-}
-
-impl crate::framework::ToolExporter for GeodesicPlaygroundTool {
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_audio().with_shader()
-    }
-
-    fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        Some(self.build_lensing_color_image())
-    }
-
-    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
-        match format {
-            ShaderExportFormat::Wgsl => self.build_lensing_wgsl_shader(),
-            ShaderExportFormat::Glsl => self.build_lensing_glsl_shader(ShaderDialect::WebGl2Es300),
-        }
-    }
-
-    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, String> {
-        self.build_lensing_glsl_shader(dialect)
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_export_datasets()
     }
 }
 
@@ -489,3 +493,6 @@ inventory::submit! {
         build: || Box::new(GeodesicPlaygroundTool::default()),
     }
 }
+
+#[path = "playground_impls.rs"]
+mod playground_impls;

@@ -248,14 +248,19 @@ pub fn sinkhorn_ot_into(
         run_sinkhorn_loop(n, m, cost, log_a, log_b, f_pot, g_pot, inv_reg, config);
 
     let mut total_cost = 0.0;
-    for i in 0..n {
+    for (i, (cost_row, plan_row)) in cost
+        .chunks_exact(m)
+        .zip(plan_out.chunks_exact_mut(m))
+        .enumerate()
+    {
         for j in 0..m {
-            let c_ij = cost[i * m + j];
+            let c_ij = cost_row[j];
             let p_ij = exp(f_pot[i] + g_pot[j] - c_ij * inv_reg);
-            plan_out[i * m + j] = p_ij;
+            plan_row[j] = p_ij;
             total_cost += p_ij * c_ij;
         }
     }
+    debug_assert!(total_cost.is_finite());
     Ok(SinkhornResult {
         transport_cost: total_cost,
         iterations,
@@ -263,6 +268,7 @@ pub fn sinkhorn_ot_into(
     })
 }
 
+#[verified_engine::verified]
 #[allow(clippy::too_many_arguments)]
 fn run_sinkhorn_loop(
     n: usize,
@@ -275,19 +281,22 @@ fn run_sinkhorn_loop(
     inv_reg: f64,
     config: SinkhornConfig,
 ) -> (usize, bool) {
+    debug_assert_eq!(cost.len(), n * m);
+    debug_assert_eq!(f_pot.len(), n);
+    debug_assert_eq!(g_pot.len(), m);
     for iter in 0..config.max_iters {
         let mut max_diff = 0.0_f64;
-        for i in 0..n {
+        for (i, cost_row) in cost.chunks_exact(m).enumerate() {
             let mut max_v = f64::NEG_INFINITY;
             for j in 0..m {
-                let v = g_pot[j] - cost[i * m + j] * inv_reg;
+                let v = g_pot[j] - cost_row[j] * inv_reg;
                 if v > max_v {
                     max_v = v;
                 }
             }
             let mut sum_exp = 0.0;
             for j in 0..m {
-                sum_exp += exp(g_pot[j] - cost[i * m + j] * inv_reg - max_v);
+                sum_exp += exp(g_pot[j] - cost_row[j] * inv_reg - max_v);
             }
             let next_f = log_a[i] - (max_v + log(sum_exp));
             let diff = fabs(next_f - f_pot[i]);
@@ -298,15 +307,15 @@ fn run_sinkhorn_loop(
         }
         for j in 0..m {
             let mut max_v = f64::NEG_INFINITY;
-            for i in 0..n {
-                let v = f_pot[i] - cost[i * m + j] * inv_reg;
+            for (i, cost_row) in cost.chunks_exact(m).enumerate() {
+                let v = f_pot[i] - cost_row[j] * inv_reg;
                 if v > max_v {
                     max_v = v;
                 }
             }
             let mut sum_exp = 0.0;
-            for i in 0..n {
-                sum_exp += exp(f_pot[i] - cost[i * m + j] * inv_reg - max_v);
+            for (i, cost_row) in cost.chunks_exact(m).enumerate() {
+                sum_exp += exp(f_pot[i] - cost_row[j] * inv_reg - max_v);
             }
             let next_g = log_b[j] - (max_v + log(sum_exp));
             let diff = fabs(next_g - g_pot[j]);

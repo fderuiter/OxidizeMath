@@ -193,62 +193,61 @@ fn audit_single_member_scoped(
             return false;
         }
     };
-
     let mut success = manifest_cache.check_manifest_lints_once(member, &cargo_toml_path, &parsed);
-    let check_clippy_bypasses = !lint_policy::is_vendored_egui_plot_exempt(member, &parsed);
-    let check_missing_docs =
-        !missing_docs::is_vendored_missing_docs_exempt(member, &parsed, whitelist);
-    let reject_item_level_missing_docs =
-        missing_docs::member_has_lib_target(&member_dir, &parsed) && !member.starts_with("apps/");
     let expected_deps = collect_expected_dependencies(&parsed);
     let package_name = manifest_package_name(&parsed);
-    let required_deps: HashSet<String> = expected_deps
-        .iter()
-        .filter(|dep| {
-            !is_whitelisted_unused_dep(member, package_name, dep, &whitelist.unused_dependencies)
-        })
-        .cloned()
-        .collect();
+    let required_deps = collect_required_deps(member, package_name, &expected_deps, whitelist);
     let mut dep_visitor = DependencyVisitor::new(expected_deps.clone());
     let mut visited_md = HashSet::new();
-
     let ctx = MemberAuditContext {
         member_dir: &member_dir,
         package_name,
         whitelist,
-        check_clippy_bypasses,
-        check_missing_docs,
-        reject_item_level_missing_docs,
+        check_clippy_bypasses: !lint_policy::is_vendored_egui_plot_exempt(member, &parsed),
+        check_missing_docs: !missing_docs::is_vendored_missing_docs_exempt(
+            member, &parsed, whitelist,
+        ),
+        reject_item_level_missing_docs: missing_docs::member_has_lib_target(&member_dir, &parsed)
+            && !member.starts_with("apps/"),
         max_fn_lines,
     };
-    if !audit_member_sources_scoped(
+    success &= audit_member_sources_scoped(
         &ctx,
         staged_rs_set,
         &required_deps,
         &mut dep_visitor,
         &mut visited_md,
         cache,
-    ) {
-        success = false;
-    }
-
+    );
     if !required_deps.is_subset(&dep_visitor.used_deps)
         && doctests::is_markdown_tests_crate(member, package_name)
     {
         doctests::audit_workspace_markdown_files(&member_dir, &mut visited_md, &mut dep_visitor);
     }
-
-    if !report_unused_dependencies(
-        member,
-        &cargo_toml_path,
-        package_name,
-        expected_deps,
-        &dep_visitor.used_deps,
-        &whitelist.unused_dependencies,
-    ) {
-        success = false;
-    }
     success
+        && report_unused_dependencies(
+            member,
+            &cargo_toml_path,
+            package_name,
+            expected_deps,
+            &dep_visitor.used_deps,
+            &whitelist.unused_dependencies,
+        )
+}
+
+fn collect_required_deps(
+    member: &str,
+    package_name: Option<&str>,
+    expected_deps: &HashSet<String>,
+    whitelist: &VerificationWhitelist,
+) -> HashSet<String> {
+    expected_deps
+        .iter()
+        .filter(|dep| {
+            !is_whitelisted_unused_dep(member, package_name, dep, &whitelist.unused_dependencies)
+        })
+        .cloned()
+        .collect()
 }
 
 pub(crate) fn run_staged_policy_audit_with_caches(

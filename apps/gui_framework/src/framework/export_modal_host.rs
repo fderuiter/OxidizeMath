@@ -157,7 +157,8 @@ pub(in crate::framework) fn show_export_modal_dialog(
         gif_filename: &gif_filename,
     };
     let status_color = fw
-        .export.status_severity
+        .export
+        .status_severity
         .palette_color(&ctx.style().visuals);
     let gif_progress = crate::framework::export_gif_job::active_gif_progress(fw);
     let mut cancel_gif_requested = false;

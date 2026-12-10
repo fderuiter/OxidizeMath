@@ -12,6 +12,7 @@ use state::{evaluate_control, evaluate_iid, evaluate_snis, WorkbenchState};
 pub use state::{BootstrapStatKind, WorkbenchBenchmark, WorkbenchViewMode};
 
 use crate::framework::{ExportCapabilities, InteractiveTool};
+use crate::oxidize_core::rng::{sample_open, OxidizeRng};
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -21,7 +22,6 @@ use oxidizemath::pure_math::statistics::bootstrap::{
 };
 use oxidizemath::pure_math::statistics::monte_carlo::{MonteCarloEstimate, MonteCarloWorkspace};
 use oxidizemath::registry::MAX_ITERATIONS;
-use crate::oxidize_core::rng::{sample_open, OxidizeRng};
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 pub(super) const MIN_SAMPLES: usize = 32;
@@ -388,30 +388,20 @@ impl MonteCarloWorkbenchTool {
     }
 }
 
-impl InteractiveTool for MonteCarloWorkbenchTool {
-    fn name(&self) -> &'static str {
-        "Monte Carlo & Bootstrap Workbench"
+impl crate::framework::ToolCapabilitiesMut for MonteCarloWorkbenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
     }
-
-    fn domain(&self) -> &'static str {
-        "financial_math"
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
     }
-
-    fn theory(&self) -> &dyn TheoryDescribable {
-        self
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
-    fn show_ui(&mut self, ui: &mut egui::Ui) {
-        self.render_controls_panel(ui);
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
 }
-impl crate::framework::ToolCapabilitiesMut for MonteCarloWorkbenchTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
 impl crate::framework::ToolPersistence for MonteCarloWorkbenchTool {
     fn has_finite_parameters(&self) -> bool {
         self.confidence_level.is_finite() && self.importance_tilt.is_finite()
@@ -457,7 +447,7 @@ impl crate::framework::ToolPersistence for MonteCarloWorkbenchTool {
     fn state_bounds(&self) -> crate::framework::ToolStateBounds {
         crate::framework::ToolStateBounds::new(crate::url_state::MAX_DECODED_URL_STATE_BYTES, 8, 64)
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: WorkbenchState =
             serde_json::from_str(state).map_err(|e| format!("Invalid workbench state: {e}"))?;
@@ -479,8 +469,8 @@ impl crate::framework::ToolExporter for MonteCarloWorkbenchTool {
         ExportCapabilities::plot().with_compute_shader()
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_mc_compute_wgsl()
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
+        (self.build_mc_compute_wgsl()).map_err(crate::GuiError::from)
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
@@ -497,3 +487,5 @@ impl crate::framework::ToolStepping for MonteCarloWorkbenchTool {
 }
 
 // [cite:clinical_trials_statistics]
+
+mod trait_impls;

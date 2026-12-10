@@ -1,5 +1,5 @@
 //! Cross-tab deep-link handoff payloads and `inventory`-registered dispatchers backed by
-//! [`crate::app::SharedSimulationBus`] so workbench crates exchange typed requests without
+//! `crate::app::WorkspaceBus` so workbench crates exchange typed requests without
 //! cross-workbench crate dependencies.
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
@@ -139,9 +139,11 @@ pub fn take_open_vietoris_rips_request(ctx: &egui::Context) -> bool {
 pub fn landmarks_from_scalar_field(
     field: &ScalarField2DPayload,
     max_landmarks: usize,
-) -> Result<Vec<Point3D>, String> {
+) -> Result<Vec<Point3D>, crate::GuiError> {
     if field.width == 0 || field.height == 0 || field.values.len() < field.width * field.height {
-        return Err("Empty scalar field payload".to_string());
+        return Err(crate::GuiError::from(
+            "Empty scalar field payload".to_string(),
+        ));
     }
     let mut v_min = f64::INFINITY;
     let mut v_max = f64::NEG_INFINITY;
@@ -157,7 +159,8 @@ pub fn landmarks_from_scalar_field(
     for row in 0..field.height {
         let ny = (row as f64 / (field.height.saturating_sub(1).max(1)) as f64) * 16.0 - 8.0;
         for col in 0..field.width {
-            let idx = crate::math_commons::math_kernel::types::flatten_2d_index(col, row, field.width);
+            let idx =
+                crate::math_commons::math_kernel::types::flatten_2d_index(col, row, field.width);
             let val = field.values[idx];
             if !val.is_finite() {
                 continue;
@@ -168,7 +171,8 @@ pub fn landmarks_from_scalar_field(
         }
     }
     let target = max_landmarks.clamp(4, MAX_CHAOS_LANDMARKS);
-    farthest_point_landmarks(&candidates, target).map_err(|e| format!("{e:?}"))
+    (farthest_point_landmarks(&candidates, target).map_err(|e| format!("{e:?}")))
+        .map_err(crate::GuiError::from)
 }
 
 /// Target preset launched when navigating across tabs into `RiemannianPdeStudio`.

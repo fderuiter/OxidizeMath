@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{UnifiedModel, UnifiedSimTool};
+use crate::framework::InteractiveToolExt;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
@@ -138,7 +138,9 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
     }
 }
 
-impl<M: UnifiedModel> oxidizemath::scientific_metadata::theory::TheoryDescribable for UnifiedSimTool<M> {
+impl<M: UnifiedModel> oxidizemath::scientific_metadata::theory::TheoryDescribable
+    for UnifiedSimTool<M>
+{
     fn theory_description(&self) -> String {
         self.cached_theory_desc.clone()
     }

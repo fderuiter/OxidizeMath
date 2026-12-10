@@ -6,9 +6,7 @@ use super::state::{FractranMachineTool, FractranPreset, MAX_INITIAL_VALUE, MAX_S
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::{PlaybackAction, PlaybackTransport};
 use eframe::egui;
-use oxidizemath::pure_math::algorithmic_information::fractran::{
-    FractranProgram, FIRST_64_PRIMES,
-};
+use oxidizemath::pure_math::algorithmic_information::fractran::{FractranProgram, FIRST_64_PRIMES};
 
 impl FractranMachineTool {
     pub(crate) fn select_preset(&mut self, preset: FractranPreset) {

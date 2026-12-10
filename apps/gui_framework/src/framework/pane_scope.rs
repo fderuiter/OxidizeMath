@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{AccessibleHoverText, BrushMode, BrushStroke, InteractiveTool, PaneSidePanel};
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 /// Active pointer or touch input modality for an interactive simulation pane.
@@ -33,12 +33,12 @@ pub struct InteractionContext<'a> {
     pub keys_down: std::collections::HashSet<egui::Key>,
     /// Active keyboard modifiers (`Ctrl`, `Shift`, `Alt`, `Cmd`).
     pub modifiers: egui::Modifiers,
-    /// Optional interpolated plot-space [`BrushStroke`] for [`InteractiveTool::on_brush`].
+    /// Optional interpolated plot-space [`BrushStroke`] for `ToolInputTarget::on_brush`.
     pub brush_stroke: Option<BrushStroke>,
 }
 
 impl<'a> InteractionContext<'a> {
-    /// Builds an [`InteractionContext`] carrying an interpolated [`BrushStroke`] for [`InteractiveTool::on_brush`].
+    /// Builds an [`InteractionContext`] carrying an interpolated [`BrushStroke`] for `ToolInputTarget::on_brush`.
     #[must_use]
     pub fn from_brush_stroke(response: &'a egui::Response, stroke: BrushStroke) -> Self {
         Self {

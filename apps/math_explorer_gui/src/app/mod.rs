@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod bus;
+/// `domain_bar` (a module).
 pub mod domain_bar;
 mod domain_bar_overflow;
 pub(crate) mod global_shortcuts;
@@ -15,12 +16,14 @@ mod palette_dispatch;
 mod pane_clone;
 mod pane_ops;
 mod pane_slots;
+/// `preferences` (a module).
 pub mod preferences;
 pub(crate) mod session;
 mod share_link;
 pub mod shared_json;
 mod state;
 pub(crate) mod state_history;
+/// `theme` (a module).
 pub mod theme;
 pub(crate) mod ui_panels;
 pub(crate) mod viewport;
@@ -184,16 +187,26 @@ pub(in crate::app) struct AppBusHub {
     pub(in crate::app) pipeline_dag: PanePipelineDag,
 }
 
+/// `MathExplorerApp` (a struct).
 pub struct MathExplorerApp {
     pub(super) tabs: Vec<Box<dyn ExplorerTab>>,
+    /// `selected_tab` (a struct field).
     pub selected_tab: usize,
+    /// `split_ratio` (a struct field).
     pub split_ratio: f32,
+    /// `show_starter_gallery` (a struct field).
     pub show_starter_gallery: bool,
+    /// `theme` (a struct field).
     pub theme: ThemeMode,
+    /// `character_shortcuts_enabled` (a struct field).
     pub character_shortcuts_enabled: bool,
+    /// `motion_preference` (a struct field).
     pub motion_preference: MotionPreference,
+    /// `session_manager` (a struct field).
     pub session_manager: WorkspaceSessionManager,
+    /// `viewport_layout` (a struct field).
     pub viewport_layout: ViewportLayout,
+    /// `focused_pane` (a struct field).
     pub focused_pane: usize,
     diagnostics: AppDiagnosticsState,
     chrome: AppChromeState,
@@ -263,6 +276,7 @@ impl Default for MathExplorerApp {
 }
 
 impl MathExplorerApp {
+    /// `new` (an associated function).
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         #[cfg(target_arch = "wasm32")]
         wasm_fonts::install_compact_fonts(&cc.egui_ctx);

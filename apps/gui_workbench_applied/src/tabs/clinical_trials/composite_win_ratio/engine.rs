@@ -120,7 +120,7 @@ impl WinRatioTool {
             match super::cohort::parse_composite_cohort(&self.cohort_text, self.derive_bmi_tier3) {
                 Ok(c) => c,
                 Err(err) => {
-                    self.error_message = Some(err);
+                    self.error_message = Some(String::from(err));
                     return;
                 }
             };

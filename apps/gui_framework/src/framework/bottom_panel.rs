@@ -12,7 +12,7 @@ const DEFAULT_BOTTOM_HEIGHT: f32 = 200.0;
 const DEFAULT_BOTTOM_MIN_HEIGHT: f32 = 80.0;
 
 /// Resizable bottom panel wrapper around [`egui::TopBottomPanel::bottom`] that disables `egui`'s
-/// drag-only handle and attaches the shared focusable [`Role::Splitter`] widget.
+/// drag-only handle and attaches the shared focusable `Role::Splitter` widget.
 pub struct PaneBottomPanel {
     id: egui::Id,
     resizable: bool,

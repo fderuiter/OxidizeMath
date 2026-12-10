@@ -39,7 +39,10 @@ impl Camera3D {
 
     /// Builds a 4x4 pinhole world-to-camera matrix (`[right, up, depth]` with `depth = camera_distance - viewer_z`).
     #[must_use]
-    pub fn view_matrix(&self, camera_distance: f64) -> oxidizemath::engine_linalg::nalgebra::Matrix4<f64> {
+    pub fn view_matrix(
+        &self,
+        camera_distance: f64,
+    ) -> oxidizemath::engine_linalg::nalgebra::Matrix4<f64> {
         let c0 = self.rotate_to_camera_space(&[1.0, 0.0, 0.0]);
         let c1 = self.rotate_to_camera_space(&[0.0, 1.0, 0.0]);
         let c2 = self.rotate_to_camera_space(&[0.0, 0.0, 1.0]);

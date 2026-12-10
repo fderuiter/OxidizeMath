@@ -106,7 +106,7 @@ impl ToolPersistence for MockPhysicsFreeTool {
         ))
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let val: serde_json::Value =
             serde_json::from_str(state).map_err(|e| format!("invalid json: {e}"))?;
         if let Some(g) = val.get("gain").and_then(serde_json::Value::as_f64) {

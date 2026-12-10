@@ -157,6 +157,7 @@ pub(crate) fn store_gallery_filter_state(
     ctx.data_mut(|d| d.insert_temp(filter_state_id(modal_id), state));
 }
 
+/// Clears cached starter-gallery filter state for the given modal ID.
 pub fn clear_gallery_filter_state(ctx: &egui::Context, modal_id: egui::Id) {
     ctx.data_mut(|d| {
         d.remove::<GalleryFilterState>(filter_state_id(modal_id));

@@ -7,6 +7,7 @@ use crate::framework::{ExportCapabilities, ExportCell, ExportTable, InteractiveT
 use eframe::egui;
 use oxidizemath::pure_math::number_theory::ualbf::{ualbf_search, UalbfSearchResult};
 
+/// `UalbfWidget` (a struct).
 pub struct UalbfWidget {
     limit_p: u64,
     max_exponent: u32,
@@ -71,7 +72,11 @@ impl InteractiveTool for UalbfWidget {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -79,8 +84,12 @@ impl InteractiveTool for UalbfWidget {
 }
 
 impl crate::framework::ToolCapabilitiesMut for UalbfWidget {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for UalbfWidget {
@@ -101,7 +110,7 @@ impl crate::framework::ToolPersistence for UalbfWidget {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: UalbfState =
             serde_json::from_str(state).map_err(|e| format!("Invalid UALBF state: {e}"))?;
         if !(100..=10_000).contains(&parsed.limit_p)

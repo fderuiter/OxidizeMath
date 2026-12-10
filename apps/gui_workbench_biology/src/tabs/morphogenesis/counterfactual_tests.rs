@@ -1,15 +1,13 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::counterfactual::{render_morphogenesis_heatmap, MorphogenesisHeatmapMode};
 use super::*;
 use crate::app::ThemeMode;
 use crate::async_sim::SimulationRunner;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     BranchControlAction, ExportFormat, ExportStatusSeverity, SimulationFramework,
 };
-#[cfg(feature = "physics")]
-use crate::tabs::mri::MriTool;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -26,88 +24,6 @@ fn run_framework_export(fw: &mut SimulationFramework, domain: &str, format: Expo
         fw.export.show_modal = true;
         fw.queue_export(format);
         fw.show(ctx, domain);
-    });
-}
-
-#[cfg(feature = "physics")]
-#[test]
-fn test_mri_1000_step_parity_and_spin_echo_180_refocusing_gain() {
-    let mut mri_parity = MriTool::default();
-    mri_parity.step_simulation();
-    assert!(mri_parity.apply_counterfactual_action(BranchControlAction::SetPerturbation(0.0)));
-    assert!(mri_parity.apply_counterfactual_action(BranchControlAction::ForkHere));
-    for _ in 0..1_000 {
-        mri_parity.step_simulation();
-    }
-    let p_snap = mri_parity.counterfactual_snapshot().expect("MRI parity");
-    assert_eq!(p_snap.l2_separation, 0.0);
-    assert_eq!(p_snap.peak_separation, 0.0);
-
-    let mut echo_tool = MriTool::default();
-    echo_tool
-        .import_preset_json(crate::starter_gallery::PRESET_MRI_SPIN_ECHO_REFOCUSING)
-        .expect("spin-echo preset loads");
-    let echo_snap = echo_tool
-        .counterfactual_snapshot()
-        .expect("spin-echo snapshot");
-    let echo_gain = echo_snap.primary_delta.as_ref().unwrap().raw_value;
-    assert!(
-        echo_gain > 0.15,
-        "Expected positive ΔM_xy Hahn spin-echo recovery gain at 2*tau, got {echo_gain}"
-    );
-    assert!(echo_tool.swap_branches());
-    let swapped_gain = echo_tool
-        .counterfactual_snapshot()
-        .unwrap()
-        .primary_delta
-        .unwrap()
-        .raw_value;
-    assert!((swapped_gain + echo_gain).abs() < 1e-9);
-    assert!(echo_tool.clear_fork());
-    assert!(echo_tool.counterfactual_snapshot().is_none());
-}
-
-#[cfg(feature = "physics")]
-#[test]
-fn test_mri_t2_intervention_zero_alloc_and_twin_exports() {
-    let mut fw = SimulationFramework::new("mri");
-    fw.apply_starter_card(
-        "MRI Spin-Echo Refocusing",
-        Some("MriTool"),
-        Some(crate::starter_gallery::PRESET_MRI_SPIN_ECHO_REFOCUSING),
-    )
-    .expect("MRI preset applies");
-
-    run_framework_export(&mut fw, "mri", ExportFormat::Csv);
-    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
-    let csv = fw.export.queue.last_exported_content.as_deref().unwrap();
-    assert!(csv.contains("Branch B") && csv.contains("Branch A"));
-
-    run_framework_export(&mut fw, "mri", ExportFormat::Png);
-    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
-    assert!(
-        fw.export.queue
-            .last_exported_bytes
-            .as_deref()
-            .unwrap()
-            .len()
-            > 1_000
-    );
-
-    let tool = MriTool::default();
-    let mut runner = crate::tabs::mri::MriRunner::new(
-        std::sync::Arc::clone(&tool.params),
-        oxidizemath::engine_linalg::nalgebra::Vector3::new(1.0, 0.0, 0.0),
-        1.0,
-    );
-    runner.step_once();
-    runner.process_command(crate::async_sim::SimCommand::Custom("refocus_180".into()));
-    assert!(runner.has_counterfactual_twin());
-    runner.step();
-
-    oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
-        runner.step_branch_a();
-        runner.step_branch_b();
     });
 }
 
@@ -200,7 +116,8 @@ fn test_morphogenesis_twin_exports_and_finite_state_guard_rollback() {
     run_framework_export(&mut fw, "biology", ExportFormat::Png);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(
-        fw.export.queue
+        fw.export
+            .queue
             .last_exported_bytes
             .as_deref()
             .unwrap()

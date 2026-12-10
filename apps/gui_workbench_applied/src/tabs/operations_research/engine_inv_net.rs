@@ -13,33 +13,58 @@ use oxidizemath::or::network::{
 use oxidizemath::or::OrScratch;
 
 #[derive(Default)]
+/// `InventoryCache` (a struct).
 pub struct InventoryCache {
+    /// `error` (a struct field).
     pub error: Option<String>,
+    /// `eoq_q` (a struct field).
     pub eoq_q: f64,
+    /// `eoq_cost` (a struct field).
     pub eoq_cost: f64,
+    /// `qr_reorder_point` (a struct field).
     pub qr_reorder_point: f64,
+    /// `qr_safety_stock` (a struct field).
     pub qr_safety_stock: f64,
+    /// `ww_total_cost` (a struct field).
     pub ww_total_cost: f64,
+    /// `ss_reorder_s` (a struct field).
     pub ss_reorder_s: Option<usize>,
+    /// `ss_order_up_to` (a struct field).
     pub ss_order_up_to: Option<usize>,
+    /// `newsvendor_q` (a struct field).
     pub newsvendor_q: f64,
+    /// `newsvendor_fractile` (a struct field).
     pub newsvendor_fractile: f64,
+    /// `bullwhip_ratio` (a struct field).
     pub bullwhip_ratio: f64,
+    /// `eoq_curve` (a struct field).
     pub eoq_curve: Vec<[f64; 2]>,
+    /// `ww_curve` (a struct field).
     pub ww_curve: Vec<[f64; 2]>,
 }
 
 #[derive(Default)]
+/// `NetworkCache` (a struct).
 pub struct NetworkCache {
+    /// `error` (a struct field).
     pub error: Option<String>,
+    /// `hungarian_cost` (a struct field).
     pub hungarian_cost: f64,
+    /// `mcf_total_flow` (a struct field).
     pub mcf_total_flow: f64,
+    /// `mcf_total_cost` (a struct field).
     pub mcf_total_cost: f64,
+    /// `mcf_arc_flows` (a struct field).
     pub mcf_arc_flows: Vec<(usize, usize, f64, f64, f64)>,
+    /// `knapsack_weight` (a struct field).
     pub knapsack_weight: usize,
+    /// `knapsack_value` (a struct field).
     pub knapsack_value: f64,
+    /// `facility_open` (a struct field).
     pub facility_open: Vec<bool>,
+    /// `facility_cost` (a struct field).
     pub facility_cost: f64,
+    /// `flow_bars` (a struct field).
     pub flow_bars: Vec<[f64; 2]>,
 }
 
@@ -148,6 +173,7 @@ fn compute_inventory_inner(
     })
 }
 
+/// `compute_inventory` (a function).
 pub fn compute_inventory(state: &OrState, scratch: &mut OrScratch) -> InventoryCache {
     compute_inventory_inner(state, scratch).unwrap_or_else(|e| InventoryCache {
         error: Some(e),
@@ -264,6 +290,7 @@ fn compute_network_inner(state: &OrState, scratch: &mut OrScratch) -> Result<Net
     })
 }
 
+/// `compute_network` (a function).
 pub fn compute_network(state: &OrState, scratch: &mut OrScratch) -> NetworkCache {
     compute_network_inner(state, scratch).unwrap_or_else(|e| NetworkCache {
         error: Some(e),

@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use num_complex::Complex;
 use oxidizemath::engine_spectral::{fft_1d_workspace_bytes, try_fft_1d_inplace};
 use oxidizemath::math_memory::OwnedByteArena;
-use num_complex::Complex;
 use oxidizemath::verified_engine::engine::VerifiedEngine;
 
 use super::backend::{MuteReason, SonificationBackend};
@@ -118,6 +118,7 @@ fn test_soft_clip_tanh_limiter_and_20ms_silence_ramp() {
     env.ramp_to(0.8);
     assert!((env.sample_after_elapsed(std::time::Duration::from_millis(20)) - 0.8).abs() < 1e-5);
 
+    #[cfg(not(target_arch = "wasm32"))]
     std::thread::sleep(std::time::Duration::from_millis(18));
     let _ = env.advance();
     env.ramp_to_zero();

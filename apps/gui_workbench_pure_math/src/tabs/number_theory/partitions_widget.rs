@@ -25,6 +25,7 @@ struct PartitionsState {
     f_k_val: usize,
 }
 
+/// `PartitionsWidget` (a struct).
 pub struct PartitionsWidget {
     precision: usize,
     selected_function: PartitionFunctionType,
@@ -206,7 +207,10 @@ impl InteractiveTool for PartitionsWidget {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -214,7 +218,9 @@ impl InteractiveTool for PartitionsWidget {
 }
 
 impl crate::framework::ToolCapabilitiesMut for PartitionsWidget {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for PartitionsWidget {
@@ -235,7 +241,7 @@ impl crate::framework::ToolPersistence for PartitionsWidget {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: PartitionsState =
             serde_json::from_str(state).map_err(|e| format!("Invalid partitions state: {e}"))?;
         if !(1..=200).contains(&parsed.precision) || !(1..=100).contains(&parsed.f_k_val) {

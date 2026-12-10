@@ -105,7 +105,7 @@ impl SonificationBackend for WebAudioNodeBackend {
         self.muted
     }
 
-    fn set_muted_from_user_gesture(&mut self, muted: bool) -> Result<(), String> {
+    fn set_muted_from_user_gesture(&mut self, muted: bool) -> Result<(), crate::GuiError> {
         if muted {
             self.mute_and_suspend(MuteReason::UserMuted);
             return Ok(());
@@ -358,7 +358,7 @@ fn build_chaotic_noise_strip(
 pub fn create_periodic_wave(
     ctx: &AudioContext,
     harmonics: &HarmonicWeights,
-) -> Result<PeriodicWave, String> {
+) -> Result<PeriodicWave, crate::GuiError> {
     let mut real = [0.0_f32; NUM_HARMONICS + 1];
     let mut imag = [0.0_f32; NUM_HARMONICS + 1];
     real[1..].copy_from_slice(&harmonics.cos_a);
@@ -369,7 +369,7 @@ pub fn create_periodic_wave(
     let opts = PeriodicWaveOptions::new();
     opts.set_real(real_arr.as_ref());
     opts.set_imag(imag_arr.as_ref());
-    PeriodicWave::new_with_options(ctx, &opts).map_err(format_js_err)
+    PeriodicWave::new_with_options(ctx, &opts).map_err(|e| crate::GuiError::from(format_js_err(e)))
 }
 
 fn apply_frame_to_graph(

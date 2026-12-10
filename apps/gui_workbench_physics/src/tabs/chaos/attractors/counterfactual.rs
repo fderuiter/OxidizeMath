@@ -368,7 +368,7 @@ impl AttractorPlotter {
     }
 
     /// Populates `self.scene_builder` with world `Point3<f64>` attractor trajectory segments.
-    #[cfg(test)]
+    #[doc(hidden)]
     pub fn populate_scene(&mut self, series_color: egui::Color32) {
         self.populate_scene_colors(
             series_color,

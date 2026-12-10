@@ -23,7 +23,8 @@ pub use runner::{RewardPlotsRunner, RlSnapshotData};
 
 /// Interactive RL episodic return and Bellman convergence curve visualizer.
 pub struct RewardPlotsTool {
-    pub(crate) controller: SimulationController,
+    #[doc(hidden)]
+    pub controller: SimulationController,
     pub(super) mdp: SculptedGridMdp,
     pub(super) solver_mode: RlSolverMode,
     pub(super) maze_preset: RlMazePreset,
@@ -311,7 +312,11 @@ impl InteractiveTool for RewardPlotsTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), stepping: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            stepping: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -319,8 +324,12 @@ impl InteractiveTool for RewardPlotsTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for RewardPlotsTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for RewardPlotsTool {
@@ -330,8 +339,8 @@ impl crate::framework::ToolPersistence for RewardPlotsTool {
     fn save_state(&self) -> Option<String> {
         self.save_preset_state()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.try_load_preset_state(state)).map_err(crate::GuiError::from)
     }
 
     fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {

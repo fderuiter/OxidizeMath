@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use eframe::egui;
 use serde::{Deserialize, Serialize};
 
 /// Temp context key storing the `egui::Rect` of the currently rendering viewport pane.
@@ -72,40 +71,36 @@ impl ViewportLayout {
     }
 }
 
-
-
 pub mod focus {
     pub const CURRENT_RENDERING_PANE_KEY: &str = "CURRENT_RENDERING_PANE";
     pub const SHELL_MODAL_OR_SASH_FOCUSED_KEY: &str = "SHELL_MODAL_OR_SASH_FOCUSED";
-
 }
 
 pub mod sash {
     use eframe::egui;
     pub fn split_sash_id() -> egui::Id {
-    egui::Id::new("viewport_split_sash")
-}
+        egui::Id::new("viewport_split_sash")
+    }
     pub fn quad_vertical_sash_id() -> egui::Id {
-    egui::Id::new("viewport_quad_vertical_sash")
-}
+        egui::Id::new("viewport_quad_vertical_sash")
+    }
     pub fn quad_horizontal_sash_id() -> egui::Id {
-    egui::Id::new("viewport_quad_horizontal_sash")
-}
+        egui::Id::new("viewport_quad_horizontal_sash")
+    }
 
     pub fn is_any_sash_id(id: egui::Id) -> bool {
         id == split_sash_id() || id == quad_vertical_sash_id() || id == quad_horizontal_sash_id()
     }
-
 }
 
 pub mod compare_sync {
-    
+
     pub use crate::framework::PlaybackAction;
     use eframe::egui;
     use serde::{Deserialize, Serialize};
-    
+
     pub const SYNC_PLAYBACK_STATE_KEY: &str = "COMPARE_SYNC_PLAYBACK_STATE";
-    
+
     /// Persistent multi-pane comparison synchronization toggles stored in `AppState`.
     #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
     pub struct ComparisonSyncConfig {
@@ -122,7 +117,7 @@ pub mod compare_sync {
         #[serde(default)]
         pub link_topology: bool,
     }
-    
+
     #[derive(Clone, Debug, Default)]
     pub struct PlaybackSyncFrameState {
         pub enabled: bool,
@@ -130,7 +125,7 @@ pub mod compare_sync {
         pub pending_key: Option<PendingSyncKey>,
         pub active_broadcast: Option<PlaybackBroadcastEvent>,
     }
-    
+
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub enum PendingSyncKey {
         TogglePlayPause,
@@ -138,7 +133,7 @@ pub mod compare_sync {
         StepBack,
         PreviousKeyframe,
     }
-    
+
     /// Capabilities of an active [`crate::framework::PlaybackTransport`] when claiming workspace sync shortcuts.
     #[derive(Clone, Copy, Debug)]
     pub struct SyncTransportCaps {
@@ -148,7 +143,7 @@ pub mod compare_sync {
         pub can_step_back: bool,
         pub prev_keyframe_step: Option<usize>,
     }
-    
+
     #[derive(Clone, Debug)]
     pub struct PlaybackBroadcastEvent {
         pub action: PlaybackAction,
@@ -157,12 +152,12 @@ pub mod compare_sync {
         pub consumed_key: Option<egui::Key>,
         pub delivered_ids: Vec<egui::Id>,
     }
-    
+
     #[cfg(any(test, feature = "test-support"))]
     pub fn has_workspace_sync_key(ctx: &egui::Context) -> bool {
         detect_workspace_sync_key(ctx).is_some()
     }
-    
+
     pub fn detect_workspace_sync_key(ctx: &egui::Context) -> Option<PendingSyncKey> {
         if !crate::app::theme::are_character_shortcuts_enabled(ctx) {
             return None;
@@ -195,10 +190,9 @@ pub mod compare_sync {
             }
         })
     }
-    
-    
+
     /// Clears multi-pane comparison sync flags on `egui::Context` when rendering single-pane mode.
-    pub(super) fn clear_single_pane_sync_context(ctx: &egui::Context) {
+    pub fn clear_single_pane_sync_context(ctx: &egui::Context) {
         egui_plot::set_ambient_plot_link_config(ctx, egui_plot::AmbientPlotLinkConfig::default());
         ctx.data_mut(|d| {
             let state: &mut PlaybackSyncFrameState =
@@ -209,7 +203,7 @@ pub mod compare_sync {
             state.active_broadcast = None;
         });
     }
-    
+
     /// Consumes a pre-detected workspace sync shortcut (`Space`, `.`, `,`, or `[`) for the first eligible transport.
     pub fn claim_pending_sync_key(
         ctx: &egui::Context,
@@ -254,7 +248,7 @@ pub mod compare_sync {
         });
         Some((action, key))
     }
-    
+
     /// Emits a new synchronized playback broadcast from `origin_id` and returns whether this caller should announce.
     pub fn emit_playback_broadcast(
         ctx: &egui::Context,
@@ -279,7 +273,7 @@ pub mod compare_sync {
             true
         })
     }
-    
+
     /// Polls whether an active synchronized playback broadcast applies to `transport_id`.
     /// Returns `(action, should_announce)` when delivered.
     pub fn poll_playback_broadcast(

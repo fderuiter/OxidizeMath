@@ -2,12 +2,12 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{MetricType, NetworkMetricsState, NetworkMetricsTool};
 use crate::app::bus::{
     read_shared_graph, sync_consumer_follow_flag, SharedGraphSnapshot, TopologySource,
     WorkspaceBus, SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES,
 };
+use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, Pos2};
 use oxidizemath::pure_math::graph_theory::graph::Graph;
 use std::sync::Arc;

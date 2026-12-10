@@ -1,11 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::chord_tangent_canvas::toroidal_secant_segments;
 use super::chord_tangent_tool::{CurveFieldMode, WeierstrassPlaygroundTool};
 use super::modular_invariants_tool::{ModularInvariantsTool, ModularPlotMode, ModularQSeriesKind};
 use super::EllipticCurvesTab;
-use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::ExplorerTab;
 use eframe::egui;
 
@@ -154,7 +153,7 @@ fn test_playground_canvas_accesskit_keyboard_and_step_simulation() {
     assert!(tool.focused_canvas_id().is_some());
     assert!(crate::accessibility::all_announcements()
         .iter()
-        .any(|(msg, _)| msg.contains("Torus F_")));
+        .any(|(msg, _)| msg.contains("Torus F sub ")));
 
     let k_before = tool.state.scalar_k;
     tool.step_simulation();

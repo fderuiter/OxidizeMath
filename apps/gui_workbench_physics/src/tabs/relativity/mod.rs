@@ -92,4 +92,13 @@ mod tests_atlas;
 mod tests_lensing;
 
 #[cfg(all(test, target_arch = "wasm32"))]
-mod wasm_tests;
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_relativity_tab_constructs_with_default_tools() {
+        let tab = RelativityTab::default();
+        assert_eq!(tab.url_slug(), "relativity");
+    }
+}

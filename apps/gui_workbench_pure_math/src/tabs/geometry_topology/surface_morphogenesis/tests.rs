@@ -1,15 +1,15 @@
 // [cite:modular_polynomials_review]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
+use crate::oxidize_core::mesh::{
+    export_colored_mesh_to_ply_binary, export_mesh_to_obj_string, export_mesh_to_stl_binary,
+};
 use crate::tabs::geometry_topology::export_utils::{
     count_open_and_nonmanifold_edges, signed_volume,
 };
 use crate::url_state::URL_JSON_BOUNDS;
-use crate::oxidize_core::mesh::{
-    export_colored_mesh_to_ply_binary, export_mesh_to_obj_string, export_mesh_to_stl_binary,
-};
 
 #[test]
 fn default_and_try_load_state_run_zero_pde_steps_and_fit_url_bounds() {

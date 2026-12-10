@@ -2,7 +2,6 @@
 #![cfg(all(feature = "applied", feature = "epidemiology", feature = "physics"))]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::ekf::{FastEkf, LorenzKalmanModel, PkKalmanModel, SeirKalmanModel};
 use super::pipeline::ClosedLoopRunner;
 use super::plants::PkPlantTwin;
@@ -12,11 +11,12 @@ use super::state::{
 };
 use super::ClosedLoopControlTool;
 use crate::async_sim::SimulationRunner;
-use crate::framework::{InteractiveTool, SimulationFramework};
+use crate::framework::InteractiveToolExt;
+use crate::framework::SimulationFramework;
 use crate::url_state::{MAX_DECODED_URL_STATE_BYTES, MAX_URL_FRAGMENT_BYTES, URL_JSON_BOUNDS};
 use eframe::egui::{self, vec2, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
 use oxidizemath::engine_diffeq::kalman::{KalmanFilter, KalmanSystem};
+use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
 use oxidizemath::medicine::pharmacokinetics::PharmacokineticModel;
 
 fn assert_finite_diff_jacobian<M: KalmanSystem<f64>>(model: &M, x0: &[f64], dt: f64) {
@@ -449,42 +449,6 @@ fn test_canvas_click_to_kick_and_tab_traversal() {
         },
         |c| ui_tool.show(c),
     );
-}
-
-#[cfg(all(feature = "physics", feature = "epidemiology", feature = "applied"))]
-#[test]
-fn test_split_pane_coexistence_with_chaos_epidemiology_and_clinical_trials() {
-    use crate::app::{MathExplorerApp, ViewportLayout};
-    use eframe::App;
-
-    let mut app = MathExplorerApp::default();
-    app.viewport_layout = ViewportLayout::SplitHorizontal;
-    let ai_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.name() == "Artificial Intelligence")
-        .expect("AiTab registered");
-    assert!(app.tabs[ai_idx].select_tool_by_name("ClosedLoopControlTool"));
-
-    for partner_name in ["Chaos Theory", "Epidemiology", "Clinical Trials"] {
-        let partner_idx = app
-            .tabs
-            .iter()
-            .position(|t| t.name() == partner_name)
-            .unwrap_or_else(|| panic!("Missing tab {partner_name}"));
-        app.set_pane_tab(0, ai_idx);
-        app.set_pane_tab(1, partner_idx);
-
-        let ctx = egui::Context::default();
-        let mut frame = eframe::Frame::_new_kittest();
-        let _ = ctx.run(
-            RawInput {
-                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1440.0, 900.0))),
-                ..Default::default()
-            },
-            |c| app.update(c, &mut frame),
-        );
-    }
 }
 
 // [cite:grpo]

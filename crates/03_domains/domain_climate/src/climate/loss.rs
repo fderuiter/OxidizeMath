@@ -128,11 +128,9 @@ pub fn try_earth_movers_distance_with_workspace<
             workspace.col2.push(z2[(r, i)]);
         }
 
-        let emd_i = engine_prob::ot::wasserstein_1d_f32_inplace(
-            &mut workspace.col1,
-            &mut workspace.col2,
-        )
-        .unwrap_or(0.0);
+        let emd_i =
+            engine_prob::ot::wasserstein_1d_f32_inplace(&mut workspace.col1, &mut workspace.col2)
+                .unwrap_or(0.0);
         total_emd += emd_i;
     }
 

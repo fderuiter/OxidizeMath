@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::clinical_trials::randomization_schedule::{
     format_schedule_csv, format_schedule_json,
 };

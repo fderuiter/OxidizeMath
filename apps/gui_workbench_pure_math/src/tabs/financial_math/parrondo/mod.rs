@@ -9,7 +9,7 @@ mod tests;
 mod ui;
 pub mod wedge_interaction;
 
-#[cfg(all(test, feature = "biology"))]
+#[doc(hidden)]
 pub use atlas::solve_parrondo_ratchet_stack;
 pub use atlas::{ParrondoCartographer, PARRONDO_ATLAS_AXIS_PAIRS};
 use state::ParrondoToolState;
@@ -17,6 +17,7 @@ pub use state::{KellyEdgeBadge, ParrondoViewMode};
 
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};
+use crate::oxidize_core::rng::OxidizeRng;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -24,7 +25,6 @@ use oxidizemath::pure_math::statistics::markov::parrondo::{
     solve_parrondo_ratchet, ParrondoEnsemble, ParrondoGame, ParrondoParams, ParrondoPhasePoint,
     ParrondoReport, ParrondoSchedule, ALLOWED_MODULI, MAX_MODULUS,
 };
-use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 const DEFAULT_WALKERS: usize = 256;
@@ -309,31 +309,26 @@ fn fill_plot_points(dst: &mut Vec<PlotPoint>, values: &[f64]) {
     }
 }
 
-impl InteractiveTool for ParrondoParadoxTool {
-    fn name(&self) -> &'static str {
-        "Parrondo's Kelly Ratchet"
+impl crate::framework::ToolCapabilitiesMut for ParrondoParadoxTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
     }
-
-    fn domain(&self) -> &'static str {
-        "financial_math"
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> {
+        Some(self)
     }
-
-    fn theory(&self) -> &dyn TheoryDescribable {
-        self
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
     }
-
-    fn show_ui(&mut self, ui: &mut egui::Ui) {
-        self.render_controls_panel(ui);
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
     }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for ParrondoParadoxTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
 impl crate::framework::ToolPersistence for ParrondoParadoxTool {
     fn has_finite_parameters(&self) -> bool {
         [self.p_a_base, self.p_b0_base, self.p_b1_base, self.epsilon]
@@ -393,7 +388,7 @@ impl crate::framework::ToolPersistence for ParrondoParadoxTool {
         h.finish().max(1)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: ParrondoToolState =
             serde_json::from_str(state).map_err(|e| format!("Invalid Parrondo state: {e}"))?;
@@ -401,7 +396,9 @@ impl crate::framework::ToolPersistence for ParrondoParadoxTool {
             || !(MIN_STEPS..=MAX_STEPS).contains(&parsed.num_steps)
             || !(-0.05..=0.10).contains(&parsed.epsilon)
         {
-            return Err("Parrondo simulation bounds exceeded".to_string());
+            return Err(crate::GuiError::from(
+                "Parrondo simulation bounds exceeded".to_string(),
+            ));
         }
         let sched = ParrondoSchedule::parse(&parsed.schedule)
             .map_err(|e| format!("Invalid Parrondo schedule: {e}"))?;
@@ -493,3 +490,5 @@ impl crate::framework::ToolStepping for ParrondoParadoxTool {
 }
 
 // [cite:clinical_trials_statistics]
+
+mod trait_impls;

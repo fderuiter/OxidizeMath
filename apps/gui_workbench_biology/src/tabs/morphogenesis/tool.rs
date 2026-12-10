@@ -30,22 +30,29 @@ pub struct MorphogenesisTool {
     pub worker: BackgroundWorker<MorphogenesisKineticsRunner>,
     /// Progressive 2D parameter regime atlas controller.
     pub atlas: ParameterAtlasController,
-    pub(crate) params: Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
-    pub(crate) kinetics_state: Arc<std::sync::RwLock<MorphogenesisKineticsState>>,
+    #[doc(hidden)]
+    pub params: Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
+    #[doc(hidden)]
+    pub kinetics_state: Arc<std::sync::RwLock<MorphogenesisKineticsState>>,
     pub(crate) advection_state: Arc<std::sync::RwLock<MorphogenesisAdvectionState>>,
     pub(crate) auto_dt: Arc<AtomicBool>,
-    pub(crate) mask_rle: Arc<std::sync::RwLock<Vec<[u32; 2]>>>,
+    #[doc(hidden)]
+    pub mask_rle: Arc<std::sync::RwLock<Vec<[u32; 2]>>>,
     pub(crate) minimap_cache: super::minimap::AtlasCache,
     pub(crate) brush_kit: SpatialBrushKit,
-    pub(crate) width: usize,
-    pub(crate) height: usize,
+    #[doc(hidden)]
+    pub width: usize,
+    #[doc(hidden)]
+    pub height: usize,
     pub(crate) texture: Option<egui::TextureHandle>,
     pub(crate) pixels: Vec<egui::Color32>,
     pub(crate) live_velocity_peaks: [f64; 2],
     pub(crate) dirty: bool,
     pub(crate) stepped_pixels: Option<(usize, usize, Vec<egui::Color32>)>,
-    pub(crate) step_runner: Option<MorphogenesisKineticsRunner>,
+    #[doc(hidden)]
+    pub step_runner: Option<MorphogenesisKineticsRunner>,
     pub(crate) local_runner: MorphogenesisKineticsRunner,
+    /// `pending_initial_start` (a struct field).
     pub pending_initial_start: bool,
     pub(crate) has_rendered: bool,
     pub(crate) last_theme_mode: Option<ThemeMode>,
@@ -201,19 +208,18 @@ impl InteractiveTool for MorphogenesisTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
     }
-}
-
-impl crate::framework::ToolCapabilitiesMut for MorphogenesisTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
 }
 
 impl crate::framework::ToolInputTarget for MorphogenesisTool {
@@ -334,7 +340,7 @@ impl crate::framework::ToolPersistence for MorphogenesisTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: MorphogenesisToolState =
             serde_json::from_str(state).map_err(|e| format!("Invalid Morphogenesis state: {e}"))?;
@@ -429,8 +435,8 @@ impl crate::framework::ToolExporter for MorphogenesisTool {
         self.build_morphogenesis_export_tables()
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_morphogenesis_compute_shader_wgsl()
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
+        (self.build_morphogenesis_compute_shader_wgsl()).map_err(crate::GuiError::from)
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
@@ -488,3 +494,6 @@ inventory::submit! {
         build: || Box::new(MorphogenesisTool::default()),
     }
 }
+
+#[path = "tool_impls.rs"]
+mod tool_impls;

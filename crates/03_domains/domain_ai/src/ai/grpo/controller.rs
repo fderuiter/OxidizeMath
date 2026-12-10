@@ -179,11 +179,13 @@ impl GrpoController {
         let mut candidate = old_weights;
         let mut best_weights = old_weights;
         let mut best_loss = loss_before;
+        let mut step_lr = params.lr;
 
         for _epoch in 0..4 {
             let grad = self.compute_clipped_gradient(&candidate, &old_weights, params);
-            for (cand_w, &g_d) in candidate.iter_mut().zip(grad.iter()) {
-                *cand_w = (*cand_w + params.lr * g_d).clamp(-6.0, 6.0);
+            let mut next = candidate;
+            for (cand_w, &g_d) in next.iter_mut().zip(grad.iter()) {
+                *cand_w = (*cand_w + step_lr * g_d).clamp(-6.0, 6.0);
             }
             for ((lp_slot, phis), acts) in self
                 .log_pi_new
@@ -191,9 +193,9 @@ impl GrpoController {
                 .zip(self.group_phis.iter())
                 .zip(self.group_actions.iter())
             {
-                *lp_slot = trajectory_log_likelihood(&candidate, phis, acts);
+                *lp_slot = trajectory_log_likelihood(&next, phis, acts);
             }
-            let kl = mean_gaussian_kl(&candidate, &old_weights, &self.group_phis);
+            let kl = mean_gaussian_kl(&next, &old_weights, &self.group_phis);
             let loss = try_clipped_surrogate_objective_log_probs(
                 &self.log_pi_new,
                 &self.log_pi_old,
@@ -206,7 +208,11 @@ impl GrpoController {
             .unwrap_or(f64::INFINITY);
             if loss <= best_loss {
                 best_loss = loss;
-                best_weights = candidate;
+                best_weights = next;
+                candidate = next;
+            } else {
+                candidate = best_weights;
+                step_lr *= 0.5;
             }
         }
 

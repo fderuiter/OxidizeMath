@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use oxidizemath::pure_math::statistics::kelly::{DrawdownConstraint, PushWager};
 
 #[test]

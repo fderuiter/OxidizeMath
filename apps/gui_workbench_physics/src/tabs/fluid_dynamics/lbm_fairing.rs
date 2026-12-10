@@ -228,13 +228,16 @@ pub fn encode_mask_hex(mask: &[bool; LBM_CELL_COUNT]) -> String {
 }
 
 /// Decodes a `1,250`-character hex string into `mask`.
-pub fn decode_mask_hex(hex: &str, mask: &mut [bool; LBM_CELL_COUNT]) -> Result<(), String> {
+pub fn decode_mask_hex(
+    hex: &str,
+    mask: &mut [bool; LBM_CELL_COUNT],
+) -> Result<(), crate::GuiError> {
     if hex.len() != LBM_MASK_BYTES * 2 {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Invalid LBM obstacle mask length {} (expected {})",
             hex.len(),
             LBM_MASK_BYTES * 2
-        ));
+        )));
     }
     let bytes = hex.as_bytes();
     for byte_idx in 0..LBM_MASK_BYTES {
@@ -296,6 +299,7 @@ pub struct LbmFairingMetrics {
 pub struct LbmFairingEvaluator {
     solver: LatticeBoltzmannD2Q9<BgkCollision>,
     c_d_cylinder: f64,
+    /// `latest` (a struct field).
     pub latest: LbmFairingMetrics,
 }
 

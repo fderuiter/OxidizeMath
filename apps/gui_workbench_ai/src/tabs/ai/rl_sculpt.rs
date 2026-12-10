@@ -280,7 +280,10 @@ pub fn encode_custom_cells_rle(mdp: &SculptedGridMdp) -> Vec<[u32; 2]> {
 }
 
 /// Restores `rle_mask` onto `mdp` (empty `rle_mask` restores `default_with_traps` cells).
-pub fn apply_rle_to_mdp(mdp: &mut SculptedGridMdp, rle_mask: &[[u32; 2]]) -> Result<(), String> {
+pub fn apply_rle_to_mdp(
+    mdp: &mut SculptedGridMdp,
+    rle_mask: &[[u32; 2]],
+) -> Result<(), crate::GuiError> {
     if rle_mask.is_empty() {
         let wind = mdp.wind_slip_prob;
         let gamma = mdp.gamma;
@@ -290,7 +293,7 @@ pub fn apply_rle_to_mdp(mdp: &mut SculptedGridMdp, rle_mask: &[[u32; 2]]) -> Res
     }
     let expected = (mdp.width as usize) * (mdp.height as usize);
     let raw = decode_rle_mask(rle_mask, expected)?;
-    mdp.apply_cells_u8(&raw).map_err(|err| err.to_string())
+    (mdp.apply_cells_u8(&raw).map_err(|err| err.to_string())).map_err(crate::GuiError::from)
 }
 
 /// Packs `mdp` and `solver` into a worker-synchronizable [`SculptStatePayload`].
@@ -313,7 +316,7 @@ pub fn apply_rl_sculpt_payload(
     mdp: &mut SculptedGridMdp,
     solver: &mut RlSolverMode,
     payload: &SculptStatePayload,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     let mut w = mdp.width;
     let mut h = mdp.height;
     let mut wind = mdp.wind_slip_prob;

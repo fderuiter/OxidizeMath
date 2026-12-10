@@ -39,6 +39,7 @@ fn is_default_c_rate(v: &f64) -> bool {
     (*v - 1.0).abs() < 1e-12
 }
 
+/// `LifetimeEstimatorTool` (a struct).
 pub struct LifetimeEstimatorTool {
     pub(crate) target_capacity: f64,
     pub(crate) dod: f64,
@@ -107,7 +108,11 @@ impl InteractiveTool for LifetimeEstimatorTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -115,8 +120,12 @@ impl InteractiveTool for LifetimeEstimatorTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for LifetimeEstimatorTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for LifetimeEstimatorTool {
@@ -158,7 +167,7 @@ impl crate::framework::ToolPersistence for LifetimeEstimatorTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: LifetimeEstimatorState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid lifetime estimator state: {e}"))?;
         validate_lifetime_state(&s)?;
@@ -208,7 +217,7 @@ fn validate_lifetime_state(s: &LifetimeEstimatorState) -> Result<(), String> {
             return Err("Stretched exponent z out of bounds [0.1, 2.0]".into());
         }
     }
-    validate_duty_segments(&s.duty_segments)
+    (validate_duty_segments(&s.duty_segments)).map_err(String::from)
 }
 
 impl LifetimeEstimatorTool {
@@ -226,6 +235,7 @@ impl LifetimeEstimatorTool {
     }
 
     #[must_use]
+    /// `active_model` (a method).
     pub fn active_model(&self) -> ElectrochemicalAgingModel {
         let preset = self.chemistry.to_preset();
         ElectrochemicalAgingModel::new(
@@ -239,6 +249,7 @@ impl LifetimeEstimatorTool {
     }
 
     #[must_use]
+    /// `effective_duty_segments` (a method).
     pub fn effective_duty_segments(&self) -> Vec<DutySegment> {
         if self.duty_segments.is_empty() {
             vec![DutySegment::new(
@@ -258,6 +269,7 @@ impl LifetimeEstimatorTool {
     }
 
     #[must_use]
+    /// `lifetime_summary` (a method).
     pub fn lifetime_summary(&self) -> DutyLifetimeSummary {
         let model = self.active_model();
         let segs = self.effective_duty_segments();
@@ -282,6 +294,7 @@ impl LifetimeEstimatorTool {
     }
 
     #[must_use]
+    /// `build_cell_card` (a method).
     pub fn build_cell_card(&self) -> BatteryCellCard {
         BatteryCellCard::from_model(
             "LifetimeEstimatorTool",

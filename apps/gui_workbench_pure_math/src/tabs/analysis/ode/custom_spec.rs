@@ -39,15 +39,22 @@ pub fn default_coupled_ode_bank() -> CoupledExpressionBank {
 pub enum CustomOdeSpec {
     /// Scalar 1st-order ODE `y' = f(t, y)`.
     Scalar {
+        /// Undocumented a struct field.
         expr: CompiledExpr,
+        /// Undocumented a struct field.
         params: [f64; MAX_SYNTHESIZED_PARAMS],
+        /// Undocumented a struct field.
         param_len: usize,
     },
     /// Coupled 2-state ODE `y' = f(t, y, v), v' = g(t, y, v)`.
     Coupled {
+        /// Undocumented a struct field.
         dy: CompiledExpr,
+        /// Undocumented a struct field.
         dv: CompiledExpr,
+        /// Undocumented a struct field.
         params: [f64; MAX_SYNTHESIZED_PARAMS],
+        /// Undocumented a struct field.
         param_len: usize,
     },
 }
@@ -82,7 +89,6 @@ impl CustomOdeSpec {
             params,
         })
     }
-
     /// Builds a coupled 2-state [`CustomOdeSpec`] from a [`CoupledExpressionBank`] with `(t, y, v)` axes.
     #[must_use]
     pub fn from_coupled_bank(bank: &CoupledExpressionBank) -> Option<Self> {
@@ -102,17 +108,14 @@ impl CustomOdeSpec {
             param_len: slice.len(),
         })
     }
-
     /// Returns whether this custom ODE integrates a second state component `v(t)`.
     #[must_use]
     pub const fn is_coupled(&self) -> bool {
         matches!(self, Self::Coupled { .. })
     }
-
     /// Hashes compiled bytecode and active inline parameter values for baseline state verification.
     pub(super) fn hash_with_params<H: std::hash::Hasher>(&self, state: &mut H) {
         use std::hash::Hash;
-
         super::systems::CustomOdeContext(Some(self)).hash(state);
         let (params, len) = match self {
             Self::Scalar {
@@ -127,7 +130,6 @@ impl CustomOdeSpec {
             crate::sensitivity::canonical_f64_bits(val).hash(state);
         }
     }
-
     /// Returns `true` when `self` uses identical parameter bindings to `eval_ode_final_state` for `param_refs`.
     #[must_use]
     pub(super) fn matches_baseline_params(&self, param_refs: &[(&str, f64)]) -> bool {
@@ -156,7 +158,6 @@ impl CustomOdeSpec {
                     })
         })
     }
-
     /// Clones this spec while overriding named parameter slots from `p_map` (for sensitivity sweeps).
     #[must_use]
     pub fn with_param_overrides(&self, p_map: &HashMap<String, f64>) -> Self {
@@ -189,7 +190,6 @@ impl OdeSystem<ArrayState<1>> for CustomOdeSpec {
         self.derivative_in_place(t, state, &mut out);
         out
     }
-
     fn derivative_in_place(&self, t: f64, state: &ArrayState<1>, out: &mut ArrayState<1>) {
         match self {
             Self::Scalar {
@@ -217,7 +217,6 @@ impl OdeSystem<ArrayState<2>> for CustomOdeSpec {
         self.derivative_in_place(t, state, &mut out);
         out
     }
-
     fn derivative_in_place(&self, t: f64, state: &ArrayState<2>, out: &mut ArrayState<2>) {
         match self {
             Self::Scalar {
@@ -249,7 +248,6 @@ impl OdeSystem<VecState> for CustomOdeSpec {
         self.derivative_in_place(t, state, &mut out);
         out
     }
-
     fn derivative_in_place(&self, t: f64, state: &VecState, out: &mut VecState) {
         match self {
             Self::Scalar {

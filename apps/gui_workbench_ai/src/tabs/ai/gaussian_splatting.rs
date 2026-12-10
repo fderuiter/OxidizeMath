@@ -14,8 +14,9 @@ use crate::framework::ProjectionMode;
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
 use crate::volumetric_scene::{rasterize_splats_with_workspace_into, RecycledColorImagePair};
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Point3;
 use oxidizemath::ai::gaussian_splatting::{Gaussian2D, Scene, SplatRasterWorkspace};
+use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 #[cfg(test)]
 use scene::evaluate_density_counts_with_thresholds;
 use scene::{
@@ -25,7 +26,6 @@ use scene::{
     DEFAULT_OPACITY_THRESHOLD, ELLIPSE_POINTS, GRAD_THRESHOLD_MAX, GRAD_THRESHOLD_MIN,
     MAX_DYNAMIC_SPLATS, OPACITY_THRESHOLD_MAX, OPACITY_THRESHOLD_MIN, VIEWPORT_HALF_EXTENT,
 };
-use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 pub use scene::DensityActionCounts;
 #[cfg(test)]
@@ -320,7 +320,13 @@ impl InteractiveTool for GaussianSplattingTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -328,10 +334,18 @@ impl InteractiveTool for GaussianSplattingTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for GaussianSplattingTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for GaussianSplattingTool {
@@ -389,8 +403,8 @@ impl crate::framework::ToolPersistence for GaussianSplattingTool {
         self.serialize_tool_state_json()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_tool_state_json(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_tool_state_json(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -398,8 +412,8 @@ impl crate::framework::ToolExporter for GaussianSplattingTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot().with_3d_splat_ply()
     }
-    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
-        Some(self.serialize_splats_ply_binary())
+    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, crate::GuiError>> {
+        Some((self.serialize_splats_ply_binary()).map_err(crate::GuiError::from))
     }
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_lensed_figure_primitives()

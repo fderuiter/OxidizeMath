@@ -43,16 +43,27 @@ struct HyperbolicDiskState {
 /// Interactive Poincaré and Beltrami-Klein disk explorer with Fuchsian $\{p, q\}$ tessellations,
 /// Möbius drag-panning, and Gauss-Bonnet geodesic triangle rulers.
 pub struct HyperbolicDiskTool {
+    /// `model` (a struct field).
     pub model: HyperbolicModel,
+    /// `p` (a struct field).
     pub p: usize,
+    /// `q` (a struct field).
     pub q: usize,
+    /// `depth` (a struct field).
     pub depth: usize,
+    /// `tiling` (a struct field).
     pub tiling: HyperbolicTilingBuffer,
+    /// `ruler_vertices` (a struct field).
     pub ruler_vertices: [Complex64; 3],
+    /// `active_ruler_target` (a struct field).
     pub active_ruler_target: RulerTarget,
+    /// `show_ruler` (a struct field).
     pub show_ruler: bool,
+    /// `status_note` (a struct field).
     pub status_note: Option<String>,
+    /// `revision` (a struct field).
     pub revision: u64,
+    /// `last_canvas_id` (a struct field).
     pub last_canvas_id: Option<egui::Id>,
     pub(crate) arc_scratch: [Complex64; ARC_SAMPLE_POINTS],
 }
@@ -203,7 +214,14 @@ impl InteractiveTool for HyperbolicDiskTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -211,11 +229,21 @@ impl InteractiveTool for HyperbolicDiskTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for HyperbolicDiskTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for HyperbolicDiskTool {
@@ -285,21 +313,21 @@ impl crate::framework::ToolPersistence for HyperbolicDiskTool {
         serde_json::to_string(&state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: HyperbolicDiskState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid HyperbolicDiskTool state: {e}"))?;
         if !is_hyperbolic_schlafli(parsed.p, parsed.q) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Schlafli symbol {{{}, {}}} does not satisfy (p - 2)*(q - 2) > 4",
                 parsed.p, parsed.q
-            ));
+            )));
         }
         if !(1..=MAX_TILING_DEPTH).contains(&parsed.depth) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Tiling depth {} outside 1..={MAX_TILING_DEPTH}",
                 parsed.depth
-            ));
+            )));
         }
         let view = Su11Matrix::from_coeffs(parsed.view_coeffs)
             .map_err(|e| format!("Invalid SU(1,1) view matrix: {e}"))?;

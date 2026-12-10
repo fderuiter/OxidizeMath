@@ -3,7 +3,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::phantom::{spin_echo_weight_from_bloch, synthesize_phantom, synthesize_shepp_logan};
 use super::state::{
     decode_mask_hex, KSpaceBrushMode, KSpaceMaskFilter, KSpaceTrajectory, MriKSpaceScannerState,
@@ -12,13 +11,14 @@ use super::state::{
 use super::trajectory::{build_parametric_mask, evaluate_bin_scanner_physics};
 use super::{MriKSpaceScannerTool, KSPACE_CENTER, KSPACE_DIM, KSPACE_LEN};
 use crate::async_sim::SimulationRunner;
-use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
+use crate::framework::InteractiveToolExt;
+use crate::framework::{ExportFormat, ExportStatusSeverity};
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::tabs::mri::{MriRunner, MriSharedParams, MriTab};
 use crate::tabs::ExplorerTab;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use oxidizemath::engine_linalg::nalgebra::Vector3;
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 use std::sync::Arc;
 
 fn test_raw_input() -> egui::RawInput {
@@ -320,7 +320,8 @@ fn pump_mri_gif_until_settled(ctx: &egui::Context, tab: &mut MriTab, frame: &mut
     }
     assert!(tab
         .framework
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .is_some_and(|b| b.starts_with(b"GIF89a")));

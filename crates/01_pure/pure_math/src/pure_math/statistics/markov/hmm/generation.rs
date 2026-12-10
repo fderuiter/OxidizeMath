@@ -44,7 +44,12 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
 
         // Sample initial observation
         weight_buf.clear();
-        weight_buf.extend(self.emissions.row(current_state).iter().map(|&x| x.to_f64()));
+        weight_buf.extend(
+            self.emissions
+                .row(current_state)
+                .iter()
+                .map(|&x| x.to_f64()),
+        );
         let obs0 = sample_categorical_index(&weight_buf, rng).ok_or({
             crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {
                 reason: "Failed to create emission distribution",
@@ -69,7 +74,12 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
             states.push(current_state);
 
             weight_buf.clear();
-            weight_buf.extend(self.emissions.row(current_state).iter().map(|&x| x.to_f64()));
+            weight_buf.extend(
+                self.emissions
+                    .row(current_state)
+                    .iter()
+                    .map(|&x| x.to_f64()),
+            );
             let obs = sample_categorical_index(&weight_buf, rng).ok_or({
                 crate::error::MarkovError::Math(math_commons::error::MathError::NumericalError {
                     reason: "Failed to create emission distribution",

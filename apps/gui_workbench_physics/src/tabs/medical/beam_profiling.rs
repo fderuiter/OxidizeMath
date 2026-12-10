@@ -2,14 +2,16 @@
 
 use crate::framework::InteractiveToolExt;
 use crate::framework::{CodeArtifact, ExportCapabilities, InteractiveTool};
+use crate::math_commons::ast::{format_latex_scalar, format_python_float, format_rust_f64};
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
-use crate::math_commons::ast::{format_latex_scalar, format_python_float, format_rust_f64};
 use oxidizemath::physics::medical::dose::algorithm::calculate_terma;
 
+/// `BeamProfilingTool` (a struct).
 pub struct BeamProfilingTool {
     pub(crate) incident_fluence: f64,
-    pub(crate) mu: f64,
+    #[doc(hidden)]
+    pub mu: f64,
 }
 
 impl Default for BeamProfilingTool {
@@ -80,7 +82,12 @@ impl InteractiveTool for BeamProfilingTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -88,9 +95,15 @@ impl InteractiveTool for BeamProfilingTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for BeamProfilingTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for BeamProfilingTool {
@@ -113,18 +126,21 @@ impl crate::framework::ToolPersistence for BeamProfilingTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let loaded: BeamProfilingState =
             serde_json::from_str(state).map_err(|e| format!("Invalid BeamProfiling state: {e}"))?;
         if !loaded.incident_fluence.is_finite() || !(0.0..=200.0).contains(&loaded.incident_fluence)
         {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "incident_fluence out of [0.0, 200.0]: {}",
                 loaded.incident_fluence
-            ));
+            )));
         }
         if !loaded.mu.is_finite() || !(0.0..=1.0).contains(&loaded.mu) {
-            return Err(format!("mu out of [0.0, 1.0]: {}", loaded.mu));
+            return Err(crate::GuiError::from(format!(
+                "mu out of [0.0, 1.0]: {}",
+                loaded.mu
+            )));
         }
         self.incident_fluence = loaded.incident_fluence;
         self.mu = loaded.mu;

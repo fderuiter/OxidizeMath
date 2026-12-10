@@ -2,10 +2,10 @@
 
 //! Cached 3D scene projection for [`super::SurfaceMorphogenesisTool`].
 
-use eframe::egui;
-use egui_plot::LineStyle;
 use crate::math_commons::math_kernel::colormap::mapped_gradient;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
+use egui_plot::LineStyle;
 use oxidizemath::pure_math::differential_geometry::buckled_flow::SurfaceTopology;
 
 use super::SurfaceMorphogenesisTool;

@@ -7,8 +7,8 @@ use super::state::{KSpaceBrushMode, KSpaceMaskFilter, KSpaceTrajectory, PhantomS
 use super::tool::MriKSpaceScannerTool;
 use super::trajectory::evaluate_bin_scanner_physics;
 use super::{KSPACE_DIM, KSPACE_LEN};
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 
 impl MriKSpaceScannerTool {
     fn draw_phantom_controls(&mut self, ui: &mut egui::Ui) {

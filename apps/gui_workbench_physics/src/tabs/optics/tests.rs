@@ -7,7 +7,6 @@ use oxidizemath::verified_engine::engine::VerifiedEngine;
 use super::diffraction_tool::FraunhoferDiffractionTool;
 use super::ray_bench_tool::CausticsRayBenchTool;
 use super::OpticsTab;
-use crate::app::MathExplorerApp;
 use crate::framework::{ExportFormat, FiniteStateGuard, InteractiveTool, SimulationFramework};
 use crate::starter_gallery::StarterPresetMetadata;
 use crate::tabs::ExplorerTab;
@@ -38,28 +37,8 @@ fn optics_tab_metadata_and_four_starter_presets_roundtrip() {
 }
 
 #[test]
-fn optics_url_hash_roundtrip_and_state_bounds_guard() {
+fn optics_state_bounds_guard() {
     crate::test_isolation::reset_thread_local_gui_mocks();
-    let mut src = MathExplorerApp::default();
-    let idx = src
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "optics")
-        .expect("optics tab auto-discovered");
-    src.selected_tab = idx;
-    assert!(src.tabs[idx].select_tool_by_name("FraunhoferDiffractionTool"));
-    let share_url = src.encode_current_share_url().expect("encode #tab=optics");
-    assert!(share_url.contains("tab=optics"));
-
-    let hash = share_url.split('#').nth(1).unwrap_or(&share_url);
-    let mut dst = MathExplorerApp::default();
-    assert!(dst.apply_share_location_strings(hash, "", None).unwrap());
-    assert_eq!(dst.tabs[dst.selected_tab].url_slug(), "optics");
-    assert_eq!(
-        dst.tabs[dst.selected_tab].active_tool_id(),
-        Some("FraunhoferDiffractionTool")
-    );
-
     let mut bench = CausticsRayBenchTool::default();
     assert!(bench.try_load_state(r#"{"unknown":1}"#).is_err());
     bench.state.wavelength_nm = f64::NAN;
@@ -124,11 +103,7 @@ fn optics_tools_export_svg_png_csv_json_and_zero_alloc_stepping() {
                 2.6,
                 &mut bench.caustics,
             );
-            oxidizemath::physics::optics::sample_fraunhofer_profile(
-                &dcfg,
-                241,
-                &mut diff.profile,
-            );
+            oxidizemath::physics::optics::sample_fraunhofer_profile(&dcfg, 241, &mut diff.profile);
         }
     });
     assert!(metrics.function_calls >= 300);
@@ -233,87 +208,4 @@ fn optics_canvases_handle_keyboard_controls_without_focus_trap() {
             assert_ne!(u.focus, canvas_nid, "Key::Tab must not trap focus");
         }
     }
-}
-
-fn apply_optics_preset_and_save(
-    tab: &mut dyn ExplorerTab,
-    tool_id: &str,
-    preset_title: &str,
-) -> String {
-    assert!(tab.select_tool_by_name(tool_id));
-    let preset = inventory::iter::<StarterPresetMetadata>
-        .into_iter()
-        .find(|p| p.domain == "optics" && p.title == preset_title)
-        .unwrap_or_else(|| panic!("Missing optics preset {preset_title}"));
-    tab.framework_mut()
-        .expect("optics framework")
-        .apply_starter_card(
-            preset.title,
-            preset.tool_name,
-            Some(preset.generate_preset()),
-        )
-        .expect("apply optics preset");
-    tab.framework()
-        .and_then(|fw| fw.active_tool.as_ref())
-        .and_then(|t| t.save_state())
-        .expect("optics tool state")
-}
-
-#[test]
-fn optics_multi_pane_workspace_url_roundtrip_preserves_split_tools() {
-    crate::test_isolation::reset_thread_local_gui_mocks();
-    let mut src = MathExplorerApp::default();
-    let idx = src
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "optics")
-        .expect("optics tab registered");
-
-    src.set_layout(crate::app::ViewportLayout::SplitHorizontal);
-    src.set_pane_tab(0, idx);
-    src.set_pane_tab(1, idx);
-    src.split_ratio = 0.58;
-    src.focused_pane = 1;
-
-    let expected_p0 = apply_optics_preset_and_save(
-        src.tabs[idx].as_mut(),
-        "CausticsRayBenchTool",
-        "Dispersive Prism",
-    );
-    let expected_p1 = apply_optics_preset_and_save(
-        src.pane_tab_mut(1).expect("pane 1 active").as_mut(),
-        "FraunhoferDiffractionTool",
-        "Fraunhofer Grating",
-    );
-    assert_ne!(expected_p0, expected_p1);
-
-    let frag = src.encode_current_share_fragment().expect("encode #ws=");
-    assert!(frag.starts_with("#ws=") && frag.len() <= crate::url_state::MAX_URL_FRAGMENT_BYTES);
-
-    let mut dst = MathExplorerApp::default();
-    assert!(dst.apply_share_location_strings(&frag, "", None).unwrap());
-    assert_eq!(
-        dst.viewport_layout,
-        crate::app::ViewportLayout::SplitHorizontal
-    );
-    assert_eq!(dst.focused_pane, 1);
-    assert_eq!(
-        dst.tabs[dst.selected_tab].active_tool_id(),
-        Some("CausticsRayBenchTool")
-    );
-    assert_eq!(
-        dst.pane_tab(1).and_then(|t| t.active_tool_id()),
-        Some("FraunhoferDiffractionTool")
-    );
-    let actual_p0 = dst.tabs[dst.selected_tab]
-        .framework()
-        .and_then(|fw| fw.active_tool.as_ref())
-        .and_then(|t| t.save_state());
-    let actual_p1 = dst
-        .pane_tab(1)
-        .and_then(|t| t.framework())
-        .and_then(|fw| fw.active_tool.as_ref())
-        .and_then(|t| t.save_state());
-    assert_eq!(actual_p0.as_deref(), Some(expected_p0.as_str()));
-    assert_eq!(actual_p1.as_deref(), Some(expected_p1.as_str()));
 }

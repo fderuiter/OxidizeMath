@@ -1,11 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::async_sim::SimulationRunner;
-use eframe::egui::{self, vec2, Event, Modifiers, PointerButton, Pos2, RawInput, Rect};
+use crate::framework::InteractiveToolExt;
 use crate::math_commons::ast::parse_equation;
+use eframe::egui::{self, vec2, Event, Modifiers, PointerButton, Pos2, RawInput, Rect};
 use std::sync::{Arc, RwLock};
 
 fn wcag_contrast_on_black(color: egui::Color32) -> f64 {

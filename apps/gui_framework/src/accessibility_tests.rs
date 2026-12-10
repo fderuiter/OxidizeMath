@@ -197,16 +197,6 @@ fn raw_frame_input(hover_pos: Option<egui::Pos2>, events: Vec<egui::Event>) -> e
     }
 }
 
-fn escape_key_events() -> Vec<egui::Event> {
-    vec![egui::Event::Key {
-        key: egui::Key::Escape,
-        physical_key: None,
-        pressed: true,
-        repeat: false,
-        modifiers: egui::Modifiers::NONE,
-    }]
-}
-
 fn run_hover_button_frame(
     ctx: &egui::Context,
     hover_pos: Option<egui::Pos2>,

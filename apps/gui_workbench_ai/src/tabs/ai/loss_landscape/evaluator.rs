@@ -4,22 +4,28 @@
 
 use super::data::LossMetric;
 use super::surfaces::{LandscapeSurface, SculptBump};
-use oxidizemath::engine_linalg::Vec2 as Vector2;
 use crate::math_commons::ast::CompiledExpr;
+use oxidizemath::engine_linalg::Vec2 as Vector2;
 
 const CUSTOM_FD_STEP: f64 = 1e-5;
 
 /// Zero-allocation empirical dataset and loss configuration for [`LandscapeSurface::LinearMse`].
 #[derive(Clone, Copy)]
 pub struct EmpiricalConfig<'a> {
+    /// `targets` (a struct field).
     pub targets: &'a [[f64; 2]],
+    /// `metric` (a struct field).
     pub metric: LossMetric,
+    /// `huber_delta` (a struct field).
     pub huber_delta: f64,
+    /// `is_preset_linear_target` (a struct field).
     pub is_preset_linear_target: bool,
+    /// `custom_predictor` (a struct field).
     pub custom_predictor: Option<(&'a CompiledExpr, &'a [f64])>,
 }
 
 impl<'a> EmpiricalConfig<'a> {
+    /// Evaluates the unregularized empirical risk at `(w, b)`.
     #[must_use]
     #[oxidizemath::verified_engine::verified]
     pub fn evaluate_base(self, w: f64, b: f64) -> Option<f64> {
@@ -51,6 +57,7 @@ impl<'a> EmpiricalConfig<'a> {
     }
 
     #[must_use]
+    /// `gradient_base` (a method).
     pub fn gradient_base(self, w: f64, b: f64) -> Vector2<f64> {
         let n = self.targets.len();
         if n == 0 {
@@ -88,14 +95,18 @@ impl<'a> EmpiricalConfig<'a> {
 /// Zero-allocation potential and gradient evaluator over benchmark or empirical surfaces.
 #[derive(Clone, Copy)]
 pub struct SurfaceEvaluator<'a> {
+    /// `surface` (a struct field).
     pub surface: LandscapeSurface,
+    /// `bumps` (a struct field).
     pub bumps: &'a [SculptBump],
+    /// `empirical` (a struct field).
     pub empirical: Option<EmpiricalConfig<'a>>,
 }
 
 impl<'a> SurfaceEvaluator<'a> {
     #[inline]
     #[must_use]
+    /// `fn` (an associated function).
     pub const fn new(
         surface: LandscapeSurface,
         bumps: &'a [SculptBump],
@@ -110,6 +121,7 @@ impl<'a> SurfaceEvaluator<'a> {
 
     #[inline]
     #[must_use]
+    /// `fn` (a method).
     pub const fn global_minima(self) -> &'static [[f64; 2]] {
         if matches!(self.surface, LandscapeSurface::LinearMse) {
             if let Some(emp) = self.empirical {
@@ -123,6 +135,7 @@ impl<'a> SurfaceEvaluator<'a> {
 
     #[inline]
     #[must_use]
+    /// `evaluate` (a method).
     pub fn evaluate(self, w: f64, b: f64) -> f64 {
         let base = match (self.surface, self.empirical) {
             (LandscapeSurface::LinearMse, Some(emp)) => emp.evaluate_base(w, b).unwrap_or(f64::NAN),
@@ -140,6 +153,7 @@ impl<'a> SurfaceEvaluator<'a> {
 
     #[inline]
     #[must_use]
+    /// `gradient` (a method).
     pub fn gradient(self, w: f64, b: f64) -> Vector2<f64> {
         let mut grad = match (self.surface, self.empirical) {
             (LandscapeSurface::LinearMse, Some(emp)) => emp.gradient_base(w, b),

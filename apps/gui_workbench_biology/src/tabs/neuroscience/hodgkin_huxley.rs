@@ -1,9 +1,10 @@
 // [cite:biology]
 
 #[path = "hodgkin_huxley/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
 
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::HodgkinHuxleyRegime;
 use atlas::HodgkinHuxleyUiExtension;
 pub use atlas::{HodgkinHuxleyCartographer, HH_ATLAS_AXIS_PAIRS};
@@ -11,11 +12,11 @@ pub use atlas::{HodgkinHuxleyCartographer, HH_ATLAS_AXIS_PAIRS};
 use crate::async_sim::atlas::RegimeCartographer;
 use crate::async_sim::unified::{UnifiedModel, UnifiedSimTool, UnifiedUiExtension};
 use crate::async_sim::{CheckpointParams, CheckpointPayload, StateSnapshot, TimeTravelCheckpoint};
+use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::biology::neuroscience::{
     HodgkinHuxleyModel, HodgkinHuxleyParameters, HodgkinHuxleyState,
 };
 use oxidizemath::pure_math::analysis::ode::{Euler, SolverExt};
-use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};

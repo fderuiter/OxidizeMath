@@ -7,9 +7,9 @@ use super::{LeniaBrushMode, LeniaTool};
 use crate::accessibility::{
     lock_canvas_arrow_keys, paint_canvas_focus_ring, register_canvas_accessibility,
 };
+use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use eframe::egui;
 use eframe::egui::ColorImage;
-use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use oxidizemath::biology::lenia::presets::stamp_species_at;
 
 impl LeniaTool {

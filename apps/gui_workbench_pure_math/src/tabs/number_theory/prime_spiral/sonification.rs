@@ -2,9 +2,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::PrimeSpiralWidget;
 use crate::audio::SonificationFrame;
+use crate::framework::InteractiveToolExt;
 use oxidizemath::pure_math::number_theory::primes::primes_up_to;
 
 impl PrimeSpiralWidget {

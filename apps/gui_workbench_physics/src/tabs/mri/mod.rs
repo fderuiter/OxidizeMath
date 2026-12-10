@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::async_sim::SimWorkerState;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 use serde::{Deserialize, Serialize};
@@ -10,27 +10,38 @@ pub mod audio_mapping;
 pub mod challenge;
 pub mod counterfactual;
 mod counterfactual_tool;
+/// `kspace_bloch_view` (a module).
 pub mod kspace_bloch_view;
+/// `kspace_phantom` (a module).
 pub mod kspace_phantom;
+/// `kspace_runner` (a module).
 pub mod kspace_runner;
 pub mod kspace_scanner;
+/// `kspace_tool` (a module).
 pub mod kspace_tool;
+/// `kspace_types` (a module).
 pub mod kspace_types;
+/// `kspace_ui` (a module).
 pub mod kspace_ui;
+/// `kspace_worker` (a module).
 pub mod kspace_worker;
 pub mod pulse;
+/// `runner` (a module).
 pub mod runner;
 pub mod sonification;
 mod state;
+/// `theory` (a module).
 pub mod theory;
+/// `tool` (a module).
 pub mod tool;
+/// `ui` (a module).
 pub mod ui;
 
 pub use counterfactual::*;
-#[cfg(test)]
+#[doc(hidden)]
 pub use kspace_tool::MriKSpaceTool;
 pub use runner::sanitize_mri_time_scale;
-#[cfg(test)]
+#[doc(hidden)]
 pub use runner::{MriRunner, MriSharedParams, MriSnapshot, MAX_MRI_TIME_SCALE, MIN_MRI_TIME_SCALE};
 pub use tool::MriTool;
 pub use tool::MriToolState;

@@ -1,5 +1,5 @@
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 
 fn click_analyze_button(ctx: &egui::Context, tool: &mut FactorizationTool) {
     let rect = Some(egui::Rect::from_min_size(

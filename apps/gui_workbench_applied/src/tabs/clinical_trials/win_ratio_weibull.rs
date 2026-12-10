@@ -105,7 +105,9 @@ fn probability_wr_at_horizon(params: &SimulationParams, c: f64) -> (f64, f64, f6
 }
 
 /// Evaluates `BivariateWeibullModel` marginal survival curves and `ProbabilityWinRatioContext` trajectories.
-pub fn evaluate_weibull_simulator(cfg: &WeibullSimConfig) -> Result<WeibullEvaluation, String> {
+pub fn evaluate_weibull_simulator(
+    cfg: &WeibullSimConfig,
+) -> Result<WeibullEvaluation, crate::GuiError> {
     if !cfg.is_valid() {
         return Err("Weibull simulator parameters are out of valid finite bounds".into());
     }

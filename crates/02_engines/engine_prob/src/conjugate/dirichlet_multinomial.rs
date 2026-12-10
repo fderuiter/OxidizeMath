@@ -1,9 +1,7 @@
 // [cite:engine_prob]
 //! Fixed-dimension `#![no_std]` Dirichlet-Multinomial conjugate Bayesian model.
 
-use crate::conjugate::{
-    CredibleInterval, PosteriorPredictiveSummary, validate_credible_level,
-};
+use crate::conjugate::{CredibleInterval, PosteriorPredictiveSummary, validate_credible_level};
 use crate::continuous::Beta;
 use crate::error::ProbError;
 use crate::traits::Quantile;

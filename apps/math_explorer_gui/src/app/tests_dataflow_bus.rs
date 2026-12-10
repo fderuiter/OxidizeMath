@@ -9,10 +9,11 @@ use super::bus::{
     ScalarField2DPayload, SharedGraphSnapshot, SharedPointCloud3D, WorkspaceBus,
     MAX_DATAFLOW_GRAPH_EDGES, MAX_DATAFLOW_GRAPH_NODES, MAX_DATAFLOW_LANDMARKS,
 };
-use crate::framework::InteractiveToolExt;
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 use super::bus::{DagLinkError, PaneLink};
 use crate::app::viewport::focus::CURRENT_RENDERING_PANE_KEY;
+#[allow(unused_imports)]
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
@@ -270,7 +271,11 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
         from_url.buses.pipeline_dag.links(),
         app.buses.pipeline_dag.links()
     );
+    assert_bounded_dataflow_graph_cap();
+}
 
+#[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
+fn assert_bounded_dataflow_graph_cap() {
     let raw_nodes: Vec<_> = (0..(MAX_DATAFLOW_GRAPH_NODES + 25))
         .map(|i| (i, [1.0, 2.0]))
         .collect();

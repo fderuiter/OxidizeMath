@@ -146,7 +146,11 @@ impl VrChaosState {
             self.trajectory_buf.push(Point3D::new(1.0, 1.0, 1.0));
             self.scalar_trace.push(1.0);
         }
-        self.current_state = *self.trajectory_buf.last().unwrap();
+        self.current_state = self
+            .trajectory_buf
+            .last()
+            .copied()
+            .unwrap_or_else(|| Point3D::new(1.0, 1.0, 1.0));
     }
 
     /// Advances the live trajectory by `steps` ODE ticks without heap allocations.
@@ -172,7 +176,7 @@ impl VrChaosState {
     }
 
     /// Extracts up to `landmark_count` 3D points for either `Lorenz3D` or `Takens3D`.
-    pub fn build_landmarks(&mut self, mode: VrSourceMode) -> Result<Vec<Point3D>, String> {
+    pub fn build_landmarks(&mut self, mode: VrSourceMode) -> Result<Vec<Point3D>, crate::GuiError> {
         let count = self.landmark_count.clamp(4, MAX_CHAOS_LANDMARKS);
         match mode {
             VrSourceMode::Takens3D => {
@@ -241,8 +245,9 @@ impl VrChaosState {
 #[cfg(feature = "physics")]
 struct LorenzTrajectoryStepper {
     sys: oxidizemath::physics::chaos::lorenz::LorenzSystem,
-    solver:
-        oxidizemath::pure_math::analysis::ode::RungeKutta4<oxidizemath::engine_linalg::nalgebra::Vector3<f64>>,
+    solver: oxidizemath::pure_math::analysis::ode::RungeKutta4<
+        oxidizemath::engine_linalg::nalgebra::Vector3<f64>,
+    >,
 }
 
 #[cfg(feature = "physics")]

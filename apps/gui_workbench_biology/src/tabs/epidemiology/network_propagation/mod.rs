@@ -46,6 +46,7 @@ pub enum ContainmentMode {
 pub struct NetworkPropagationTool {
     pub(super) model: NetworkEpidemicModel,
     pub(super) local_num_nodes: usize,
+    /// `topology_source` (a struct field).
     pub topology_source: TopologySource,
     pub(super) synced_bus_revision: Option<u64>,
     pub(super) rng: crate::oxidize_core::rng::OxidizeRng,
@@ -64,6 +65,7 @@ pub struct NetworkPropagationTool {
     pub(super) active_challenge: Option<&'static str>,
     pub(super) revision: u64,
     pub(crate) follow_workspace_graph: bool,
+    /// `applied_bus_revision` (a struct field).
     pub applied_bus_revision: u64,
     pub(super) clamped_source_nodes: Option<usize>,
     pub(super) active_shared_graph: Option<Arc<SharedGraphSnapshot>>,
@@ -297,6 +299,7 @@ impl NetworkPropagationTool {
         Ok(true)
     }
 
+    /// `step_once` (a method).
     pub fn step_once(&mut self) {
         if self.is_running {
             self.is_running = false;
@@ -354,7 +357,14 @@ impl InteractiveTool for NetworkPropagationTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -362,11 +372,21 @@ impl InteractiveTool for NetworkPropagationTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for NetworkPropagationTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for NetworkPropagationTool {
@@ -405,8 +425,8 @@ impl crate::framework::ToolPersistence for NetworkPropagationTool {
         self.serialize_net_prop_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_validated_state_json(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_validated_state_json(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -415,8 +435,8 @@ impl crate::framework::ToolChallengeHost for NetworkPropagationTool {
         self.topology_observables()
     }
 
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_epi_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_epi_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {

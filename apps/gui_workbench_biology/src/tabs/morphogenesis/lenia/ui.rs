@@ -8,12 +8,12 @@ use super::{LeniaBrushMode, LeniaSpeciesPreset, LeniaTool};
 use crate::async_sim::SimWorkerState;
 use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::{PlaybackAction, PlaybackTransport};
+use crate::math_commons::math_kernel::colormap::ensure_dark_canvas_contrast;
 use crate::reflective_ui::AnimatedSlider;
 use eframe::egui;
 use egui_plot::{
     Bar, BarChart, HLine, Legend, Line, LineStyle, Plot, PlotPoints, PlotUi, Polygon, VLine,
 };
-use crate::math_commons::math_kernel::colormap::ensure_dark_canvas_contrast;
 use oxidizemath::biology::lenia::{MAX_KERNEL_RADIUS, MAX_KERNEL_RINGS, MIN_KERNEL_RADIUS};
 
 impl LeniaTool {

@@ -4,9 +4,13 @@ use super::{
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
-pub(super) enum FrameTickOutcome {
+/// Outcome of advancing a single running worker frame.
+pub enum FrameTickOutcome {
+    /// Worker remains in the running state.
     ContinueRunning,
+    /// Worker reached a completed or faulted state.
     CompletedOrFaulted,
+    /// Command channel disconnected.
     Disconnected,
 }
 
@@ -220,7 +224,8 @@ fn dispatch_worker_command<R: SimulationRunner + ?Sized>(
     }
 }
 
-pub(super) fn drain_worker_commands<R: SimulationRunner + ?Sized>(
+/// Drains pending worker commands and updates worker state.
+pub fn drain_worker_commands<R: SimulationRunner + ?Sized>(
     first_cmd: SimCommand,
     cmd_rx: &Receiver<SimCommand>,
     runner: &mut R,
@@ -375,7 +380,8 @@ fn step_running_frame_loop<R: SimulationRunner + ?Sized>(
     true
 }
 
-pub(super) fn advance_running_frame<R: SimulationRunner + ?Sized>(
+/// Advances a running worker frame within the configured slice budget.
+pub fn advance_running_frame<R: SimulationRunner + ?Sized>(
     runner: &mut R,
     ring: &mut Option<CheckpointRing>,
     steps_per_frame: usize,
@@ -405,5 +411,35 @@ pub(super) fn advance_running_frame<R: SimulationRunner + ?Sized>(
         FrameTickOutcome::Disconnected
     } else {
         FrameTickOutcome::ContinueRunning
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl super::SimulationController {
+    /// Constructs a faulted controller with a disconnected worker channel for recovery tests.
+    pub fn new_faulted_for_test(
+        cmd_tx: std::sync::mpsc::Sender<SimCommand>,
+        state_rx: super::SimStateReceiver,
+        seed: super::StateSnapshot,
+        report: crate::framework::DiagnosticReport,
+    ) -> Self {
+        Self {
+            cmd_tx,
+            state_rx,
+            latest_snapshot: Some(seed),
+            timeline_metadata: None,
+            snapshot_history: None,
+            pending_snapshot: false,
+            awaiting_pause_ack: false,
+            suspended: false,
+            state: SimWorkerState::Faulted,
+            diagnostic_report: Some(report),
+            #[cfg(not(target_arch = "wasm32"))]
+            native_suspension: super::controller_suspend::NativeSuspensionDropGuard(
+                super::controller_suspend::NativeSuspension::new(false),
+            ),
+            #[cfg(target_arch = "wasm32")]
+            handle: 0,
+        }
     }
 }

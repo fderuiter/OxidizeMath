@@ -139,7 +139,7 @@ struct WireWorkspaceEnvelope {
 
 /// Validates that `json_str` fits within the 32,768-byte `#ws=...` preset cap, obeys structural
 /// nesting/array bounds, and contains only finite JSON numbers.
-pub fn validate_workspace_url_preset_json(json_str: &str) -> Result<(), String> {
+pub fn validate_workspace_url_preset_json(json_str: &str) -> Result<(), crate::GuiError> {
     validate_json_streaming_with_bounds(json_str, WORKSPACE_PRESET_JSON_BOUNDS)?;
     crate::app::bus::validate_embedded_url_bus_json(json_str)
 }
@@ -154,7 +154,7 @@ fn validate_wire_hud_fields(
     raw_preset: Option<&str>,
     raw_challenge: Option<&str>,
     raw_step: Option<usize>,
-) -> Result<ValidatedWireHud, String> {
+) -> Result<ValidatedWireHud, crate::GuiError> {
     let preset = raw_preset
         .filter(|p| !p.trim().is_empty())
         .map(|p| validate_url_identifier(p, "preset"))
@@ -164,18 +164,20 @@ fn validate_wire_hud_fields(
         .map(|c| validate_url_identifier(c, "challenge"))
         .transpose()?;
     if preset.is_some() && challenge.is_some() {
-        return Err("Shared URL cannot specify both 'preset' and 'challenge'".to_string());
+        return Err(crate::GuiError::from(
+            "Shared URL cannot specify both 'preset' and 'challenge'".to_string(),
+        ));
     }
     if let Some(idx) = raw_step {
         if preset.is_none() {
-            return Err(
+            return Err(crate::GuiError::from(
                 "Shared URL 'step' parameter requires a 'preset' story identifier".to_string(),
-            );
+            ));
         }
         if idx > MAX_URL_STORY_STEPS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Shared URL 'step' index ({idx}) exceeds maximum ({MAX_URL_STORY_STEPS})"
-            ));
+            )));
         }
     }
     Ok(ValidatedWireHud {
@@ -185,12 +187,14 @@ fn validate_wire_hud_fields(
     })
 }
 
-fn build_wire_panes(panes: &[ShareUrlParams]) -> Result<Vec<WirePaneShareEntry>, String> {
+fn build_wire_panes(panes: &[ShareUrlParams]) -> Result<Vec<WirePaneShareEntry>, crate::GuiError> {
     let mut out = Vec::with_capacity(panes.len());
     for pane in panes {
         let tab = pane.tab.trim();
         if tab.is_empty() {
-            return Err("Cannot encode workspace URL with an empty pane tab slug".to_string());
+            return Err(crate::GuiError::from(
+                "Cannot encode workspace URL with an empty pane tab slug".to_string(),
+            ));
         }
         let tool = pane
             .tool
@@ -204,10 +208,10 @@ fn build_wire_panes(panes: &[ShareUrlParams]) -> Result<Vec<WirePaneShareEntry>,
             Some(raw_json) => {
                 let cleaned = egui_plot::export::strip_utf8_bom(raw_json);
                 if cleaned.len() > MAX_DECODED_WORKSPACE_URL_BYTES {
-                    return Err(format!(
+                    return Err(crate::GuiError::from(format!(
                         "Workspace URL payload ({} bytes) exceeds maximum limit ({MAX_DECODED_WORKSPACE_URL_BYTES} bytes); {MWS_EXPORT_GUIDANCE}",
                         cleaned.len()
-                    ));
+                    )));
                 }
                 validate_workspace_url_preset_json(cleaned)?;
                 let boxed = RawValue::from_string(cleaned.to_string())
@@ -228,31 +232,37 @@ fn build_wire_panes(panes: &[ShareUrlParams]) -> Result<Vec<WirePaneShareEntry>,
     Ok(out)
 }
 
-fn validate_workspace_params_invariants(params: &WorkspaceShareParams) -> Result<(), String> {
+fn validate_workspace_params_invariants(
+    params: &WorkspaceShareParams,
+) -> Result<(), crate::GuiError> {
     let expected_panes = params.layout.pane_count();
     if params.panes.is_empty() || params.panes.len() > 4 || params.panes.len() != expected_panes {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Workspace layout '{}' requires {expected_panes} pane(s), found {}",
             params.layout.name(),
             params.panes.len()
-        ));
+        )));
     }
     if params.focused_pane >= expected_panes {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Focused pane index {} is out of range for '{}' ({expected_panes} pane(s))",
             params.focused_pane,
             params.layout.name()
-        ));
+        )));
     }
     if !params.split_ratio.is_finite()
         || !params.quad_split_ratios.0.is_finite()
         || !params.quad_split_ratios.1.is_finite()
     {
-        return Err("Workspace split ratios must be finite".to_string());
+        return Err(crate::GuiError::from(
+            "Workspace split ratios must be finite".to_string(),
+        ));
     }
     if !params.links.is_empty() {
         if expected_panes <= 1 {
-            return Err("Single-pane workspace URL cannot contain pipeline links".to_string());
+            return Err(crate::GuiError::from(
+                "Single-pane workspace URL cannot contain pipeline links".to_string(),
+            ));
         }
         let mut dag = PanePipelineDag::default();
         dag.restore_links(&params.links, expected_panes)
@@ -268,7 +278,9 @@ fn validate_workspace_params_invariants(params: &WorkspaceShareParams) -> Result
 
 /// Compresses `params` into a `#ws=<base64url>` fragment while enforcing the 32 KiB raw JSON
 /// ceiling and 8 KiB URL fragment ceiling.
-pub fn encode_workspace_share_fragment(params: &WorkspaceShareParams) -> Result<String, String> {
+pub fn encode_workspace_share_fragment(
+    params: &WorkspaceShareParams,
+) -> Result<String, crate::GuiError> {
     validate_workspace_params_invariants(params)?;
     let wire = WireWorkspaceEnvelope {
         v: WORKSPACE_SHARE_SCHEMA_VERSION,
@@ -290,10 +302,10 @@ pub fn encode_workspace_share_fragment(params: &WorkspaceShareParams) -> Result<
     let wire_json = serde_json::to_string(&wire)
         .map_err(|e| format!("Failed to serialize workspace URL envelope: {e}"))?;
     if wire_json.len() > MAX_DECODED_WORKSPACE_URL_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Workspace URL payload ({} bytes) exceeds maximum limit ({MAX_DECODED_WORKSPACE_URL_BYTES} bytes); {MWS_EXPORT_GUIDANCE}",
             wire_json.len()
-        ));
+        )));
     }
     let mut encoder = DeflateEncoder::new(Vec::new(), Compression::best());
     encoder
@@ -304,10 +316,10 @@ pub fn encode_workspace_share_fragment(params: &WorkspaceShareParams) -> Result<
         .map_err(|e| format!("Failed to finalize DEFLATE stream: {e}"))?;
     let fragment = format!("#ws={}", base64url::encode(&compressed));
     if fragment.len() > MAX_URL_FRAGMENT_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Compressed workspace URL fragment ({} bytes) exceeds maximum limit ({MAX_URL_FRAGMENT_BYTES} bytes); {MWS_EXPORT_GUIDANCE}",
             fragment.len()
-        ));
+        )));
     }
     Ok(fragment)
 }
@@ -318,7 +330,7 @@ pub fn encode_single_pane_smart_fragment(
     tab_slug: &str,
     tool_id: Option<&str>,
     preset_json: Option<&str>,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     encode_single_pane_smart_fragment_with_challenge(tab_slug, tool_id, None, preset_json)
 }
 
@@ -329,7 +341,7 @@ pub fn encode_single_pane_smart_fragment_with_challenge(
     tool_id: Option<&str>,
     challenge_id: Option<&str>,
     preset_json: Option<&str>,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     encode_single_pane_smart_fragment_from_params(&ShareUrlParams {
         tab: tab_slug.to_string(),
         tool: tool_id.map(str::to_string),
@@ -345,7 +357,7 @@ pub fn encode_single_pane_smart_fragment_with_challenge(
 /// bytes, falling back to a compressed 1-pane `#ws=...` envelope up to 32,768 bytes.
 pub fn encode_single_pane_smart_fragment_from_params(
     params: &ShareUrlParams,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     let fits_legacy = params
         .state_json
         .as_deref()
@@ -374,7 +386,7 @@ pub fn encode_single_pane_smart_fragment_from_params(
     encode_workspace_share_fragment(&single_ws)
 }
 
-fn inflate_bounded_deflate(compressed: &[u8]) -> Result<String, String> {
+fn inflate_bounded_deflate(compressed: &[u8]) -> Result<String, crate::GuiError> {
     let decoder = DeflateDecoder::new(compressed);
     let max_plus_one = (MAX_DECODED_WORKSPACE_URL_BYTES + 1) as u64;
     let mut decompressed = Vec::with_capacity(compressed.len().min(4096));
@@ -383,39 +395,48 @@ fn inflate_bounded_deflate(compressed: &[u8]) -> Result<String, String> {
         .read_to_end(&mut decompressed)
         .map_err(|e| format!("Corrupted DEFLATE stream in 'ws' URL parameter: {e}"))?;
     if decompressed.len() > MAX_DECODED_WORKSPACE_URL_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Decompressed workspace URL payload exceeds maximum allowed limit ({MAX_DECODED_WORKSPACE_URL_BYTES} bytes)"
-        ));
+        )));
     }
-    String::from_utf8(decompressed)
-        .map_err(|_| "Decompressed workspace URL payload is not valid UTF-8".to_string())
+    (String::from_utf8(decompressed)
+        .map_err(|_| "Decompressed workspace URL payload is not valid UTF-8".to_string()))
+    .map_err(crate::GuiError::from)
 }
 
-fn decode_wire_panes(panes: Vec<WirePaneShareEntry>) -> Result<Vec<ShareUrlParams>, String> {
+fn decode_wire_panes(
+    panes: Vec<WirePaneShareEntry>,
+) -> Result<Vec<ShareUrlParams>, crate::GuiError> {
     let mut out = Vec::with_capacity(panes.len());
     for entry in panes {
         let tab = entry.tab.trim().to_string();
         if tab.is_empty() {
-            return Err("Workspace URL pane is missing a valid 'tab' slug".to_string());
+            return Err(crate::GuiError::from(
+                "Workspace URL pane is missing a valid 'tab' slug".to_string(),
+            ));
         }
         let tool = match entry.tool {
             Some(t) if t.trim().is_empty() => {
-                return Err("Workspace URL pane contains an empty 'tool' identifier".to_string());
+                return Err(crate::GuiError::from(
+                    "Workspace URL pane contains an empty 'tool' identifier".to_string(),
+                ));
             }
             Some(t) => Some(t.trim().to_string()),
             None => None,
         };
         let preset = match entry.preset {
             Some(ref p) if p.trim().is_empty() => {
-                return Err("Workspace URL pane contains an empty 'preset' identifier".to_string());
+                return Err(crate::GuiError::from(
+                    "Workspace URL pane contains an empty 'preset' identifier".to_string(),
+                ));
             }
             other => other,
         };
         let challenge = match entry.challenge {
             Some(ref c) if c.trim().is_empty() => {
-                return Err(
+                return Err(crate::GuiError::from(
                     "Workspace URL pane contains an empty 'challenge' identifier".to_string(),
-                );
+                ));
             }
             other => other,
         };
@@ -445,46 +466,6 @@ fn decode_wire_panes(panes: Vec<WirePaneShareEntry>) -> Result<Vec<ShareUrlParam
     Ok(out)
 }
 
-/// Decodes, inflates (capped at 32,768 bytes), and structurally validates a `#ws=<base64url>` value.
-pub fn decode_workspace_share_param(raw_b64: &str) -> Result<WorkspaceShareParams, String> {
-    let trimmed = raw_b64.trim();
-    if trimmed.is_empty() {
-        return Err("Shared URL contains an empty 'ws' parameter".to_string());
-    }
-    let compressed = base64url::decode(trimmed, MAX_URL_FRAGMENT_BYTES)?;
-    let json_str = inflate_bounded_deflate(&compressed)?;
-    let cleaned = egui_plot::export::strip_utf8_bom(&json_str);
-    validate_json_streaming_with_bounds(cleaned, WORKSPACE_URL_JSON_BOUNDS)?;
-
-    let wire: WireWorkspaceEnvelope = serde_json::from_str(cleaned)
-        .map_err(|e| format!("Invalid workspace URL envelope: {e}"))?;
-    if wire.v != WORKSPACE_SHARE_SCHEMA_VERSION {
-        return Err(format!(
-            "Unsupported workspace URL schema version '{}' (expected {})",
-            wire.v, WORKSPACE_SHARE_SCHEMA_VERSION
-        ));
-    }
-    let panes = decode_wire_panes(wire.panes)?;
-    let params = WorkspaceShareParams {
-        layout: wire.layout,
-        split_ratio: wire.split_ratio,
-        quad_split_ratios: wire.quad_split_ratios,
-        focused_pane: wire.focused_pane,
-        compare_sync: if wire.layout == ViewportLayout::Single {
-            ComparisonSyncConfig::default()
-        } else {
-            wire.compare_sync
-        },
-        panes,
-        links: wire.links,
-    };
-    validate_workspace_params_invariants(&params)?;
-    Ok(WorkspaceShareParams {
-        split_ratio: params.split_ratio.clamp(0.20, 0.80),
-        quad_split_ratios: (
-            params.quad_split_ratios.0.clamp(0.20, 0.80),
-            params.quad_split_ratios.1.clamp(0.20, 0.80),
-        ),
-        ..params
-    })
-}
+#[path = "workspace_decode.rs"]
+mod workspace_decode;
+pub use workspace_decode::decode_workspace_share_param;

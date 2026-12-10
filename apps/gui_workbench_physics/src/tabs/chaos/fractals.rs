@@ -1,26 +1,28 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::async_sim::{BackgroundWorker, SimCommand, SimWorkerState, StateSnapshot};
 use crate::framework::shader_foundry::{emit_fractal_shader, ShaderPreviewState};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, MathExpressionInputBar, ShaderExportFormat};
-use eframe::egui;
 use crate::math_commons::math_kernel::colormap::ShaderPalette;
+use eframe::egui;
 use num_complex::Complex;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 #[path = "fractals/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
 #[path = "fractals/export.rs"]
 mod export;
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::FractalCartographer;
 use atlas::FRACTAL_ATLAS_AXIS_PAIRS;
 
 #[path = "fractals/formula.rs"]
+/// `formula` (a module).
 pub mod formula;
 pub use formula::{default_fractal_input_bar, CompiledFractalJob, DEFAULT_FRACTAL_EXPR};
 
@@ -36,7 +38,8 @@ mod overlay;
 pub use overlay::*;
 
 #[path = "fractals/shader.rs"]
-mod shader;
+#[doc(hidden)]
+pub mod shader;
 
 #[path = "fractals/ui.rs"]
 mod ui;
@@ -53,20 +56,26 @@ pub const DEFAULT_JULIA_CENTER: Complex<f64> = Complex::new(0.0, 0.0);
 
 /// Interactive Mandelbrot, Julia, and custom complex escape fractal viewer backed by progressive background passes.
 pub struct FractalViewer {
-    pub(crate) center: Complex<f64>,
-    pub(crate) zoom: f64,
+    #[doc(hidden)]
+    pub center: Complex<f64>,
+    #[doc(hidden)]
+    pub zoom: f64,
     pub(crate) c_plane_view: (Complex<f64>, f64),
     pub(crate) z_plane_view: (Complex<f64>, f64),
     pub(crate) max_iter: u32,
-    pub(crate) mode: FractalMode,
-    pub(crate) julia_c: Complex<f64>,
+    #[doc(hidden)]
+    pub mode: FractalMode,
+    #[doc(hidden)]
+    pub julia_c: Complex<f64>,
     /// Whether `julia_c` is pinned against Mandelbrot pointer hover updates.
     pub c_pinned: bool,
     /// Whether clicking or pressing `Enter` on the Mandelbrot plane teleports directly to `J_c`.
     pub linked_explorer: bool,
-    pub(crate) math_input: MathExpressionInputBar,
+    #[doc(hidden)]
+    pub math_input: MathExpressionInputBar,
     pub(crate) quadratic_job: CompiledFractalJob,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
     pub(crate) high_contrast: bool,
     pub(crate) smooth_coloring: bool,
     pub(crate) palette: ShaderPalette,
@@ -86,7 +95,8 @@ pub struct FractalViewer {
     pub(crate) shared_formula: Arc<RwLock<Option<Arc<CompiledFractalJob>>>>,
     pub(crate) shared_style: Arc<RwLock<FractalColorStyle>>,
     pub(crate) latest_generation: Arc<AtomicU64>,
-    pub(crate) worker: BackgroundWorker<FractalRunner>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<FractalRunner>,
 }
 
 type SharedFormulaSlot = Arc<RwLock<Option<Arc<CompiledFractalJob>>>>;
@@ -217,7 +227,13 @@ impl InteractiveTool for FractalViewer {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -225,32 +241,17 @@ impl InteractiveTool for FractalViewer {
 }
 
 impl crate::framework::ToolCapabilitiesMut for FractalViewer {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
-}
-
-impl crate::framework::ToolPersistence for FractalViewer {
-    fn has_finite_parameters(&self) -> bool {
-        self.build_state(false).validate_bounds().is_ok()
-            && self
-                .math_input
-                .param_slice()
-                .iter()
-                .all(|v| v.is_finite() && (-1.0e4..=1.0e4).contains(v))
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
     }
-
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&self.build_state(true))
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
     }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.build_state(true)).ok()
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
     }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.apply_loaded_state(state)
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
 }
 
@@ -262,8 +263,8 @@ impl crate::framework::ToolExporter for FractalViewer {
     fn export_glsl_shader(
         &self,
         dialect: crate::framework::ShaderDialect,
-    ) -> Result<String, String> {
-        self.build_glsl_shader(dialect)
+    ) -> Result<String, crate::GuiError> {
+        (self.build_glsl_shader(dialect)).map_err(crate::GuiError::from)
     }
 
     fn export_raster_image(&self) -> Option<egui::ColorImage> {
@@ -274,7 +275,7 @@ impl crate::framework::ToolExporter for FractalViewer {
         self.build_fractal_export_tables()
     }
 
-    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
+    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, crate::GuiError> {
         let (expr, use_julia_seed) = self.resolve_active_shader_expr()?;
         emit_fractal_shader(
             format,
@@ -489,3 +490,6 @@ mod custom_tests;
 #[cfg(test)]
 #[path = "fractals/shader_tests.rs"]
 mod shader_tests;
+
+#[path = "fractals_impls.rs"]
+mod fractals_impls;

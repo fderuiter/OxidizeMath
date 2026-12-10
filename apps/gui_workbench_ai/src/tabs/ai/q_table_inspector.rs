@@ -69,7 +69,8 @@ pub struct QTableInspectorTool {
     pub(super) view: HeatmapView,
     pub(super) latest_audio: SonificationFrame,
     pub(super) revision: u64,
-    pub(crate) worker: BackgroundWorker<SculptedQTableRunner>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<SculptedQTableRunner>,
 }
 
 impl Default for QTableInspectorTool {
@@ -216,6 +217,7 @@ impl QTableInspectorTool {
     }
 
     #[cfg(test)]
+    /// Runs `episodes` Q-learning training episodes for tests.
     pub fn train(&mut self, episodes: u32) {
         let target = self.episodes_trained + episodes;
         let _ = self
@@ -383,7 +385,13 @@ impl InteractiveTool for QTableInspectorTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -391,10 +399,18 @@ impl InteractiveTool for QTableInspectorTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for QTableInspectorTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for QTableInspectorTool {
@@ -419,8 +435,8 @@ impl crate::framework::ToolPersistence for QTableInspectorTool {
     fn save_state(&self) -> Option<String> {
         self.save_preset_state()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.try_load_preset_state(state)).map_err(crate::GuiError::from)
     }
 
     fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {

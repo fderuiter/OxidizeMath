@@ -16,7 +16,8 @@ pub(crate) const MAX_REFRACTIVE_PARAMS: usize = 6;
 pub(crate) const PARAM_BOUND_MIN: f64 = -10.0;
 pub(crate) const PARAM_BOUND_MAX: f64 = 10.0;
 
-pub(crate) const DEFAULT_LUNEBURG_EXPR: &str =
+#[doc(hidden)]
+pub const DEFAULT_LUNEBURG_EXPR: &str =
     "sqrt(1 + a * max(0, 1 - ((x - 0.45)^2 + (y - 0.5)^2) / r^2))";
 pub(crate) const DEFAULT_GRIN_EXPR: &str =
     "1 + g * max(0, 1 - ((x - 0.44) / w)^2) * max(0, 1 - ((y - 0.5) / 0.34)^2)";
@@ -30,7 +31,8 @@ const REFRACTIVE_PRESETS: &[(&str, &str)] = &[
 ];
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) enum RefractiveMode {
+#[doc(hidden)]
+pub enum RefractiveMode {
     #[default]
     Biconvex,
     Formula,
@@ -49,8 +51,10 @@ impl RefractiveMode {
     }
 }
 
-pub(crate) struct RefractiveSandbox {
-    pub(crate) input_bar: MathExpressionInputBar,
+#[doc(hidden)]
+pub struct RefractiveSandbox {
+    #[doc(hidden)]
+    pub input_bar: MathExpressionInputBar,
 }
 
 impl Default for RefractiveSandbox {
@@ -87,7 +91,8 @@ impl RefractiveSandbox {
         }
     }
 
-    pub(crate) fn sync_to_state(&self, state: &mut ChladniWaveTankState) {
+    #[doc(hidden)]
+    pub fn sync_to_state(&self, state: &mut ChladniWaveTankState) {
         if self.input_bar.is_valid() {
             let raw = self.input_bar.raw_text.trim();
             if raw.len() <= MAX_REFRACTIVE_EXPR_BYTES {
@@ -232,8 +237,8 @@ impl ChladniWaveTankTool {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn set_refractive_formula(&mut self, expr: &str) {
+    #[doc(hidden)]
+    pub fn set_refractive_formula(&mut self, expr: &str) {
         self.state.lens_enabled = true;
         self.state.refractive_mode = RefractiveMode::Formula;
         self.refractive.input_bar.set_expression(expr);

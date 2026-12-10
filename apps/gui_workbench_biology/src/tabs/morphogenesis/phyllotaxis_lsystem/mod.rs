@@ -18,9 +18,7 @@ use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
 use eframe::egui;
 use egui_plot::ExportPrimitive;
 use oxidizemath::biology::lsystem::{LSystemEngine, MAX_LSYSTEM_SYMBOLS};
-use oxidizemath::biology::phyllotaxis::{
-    VogelPhyllotaxisEngine, GOLDEN_ANGLE_DEG, MAX_PRIMORDIA,
-};
+use oxidizemath::biology::phyllotaxis::{VogelPhyllotaxisEngine, GOLDEN_ANGLE_DEG, MAX_PRIMORDIA};
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 use std::hash::{Hash, Hasher};
 
@@ -300,7 +298,13 @@ impl InteractiveTool for PhyllotaxisLSystemTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -308,10 +312,18 @@ impl InteractiveTool for PhyllotaxisLSystemTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for PhyllotaxisLSystemTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for PhyllotaxisLSystemTool {
@@ -356,7 +368,7 @@ impl crate::framework::ToolPersistence for PhyllotaxisLSystemTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: PhyllotaxisLSystemState =
             serde_json::from_str(state).map_err(|e| format!("Invalid botanical state: {e}"))?;

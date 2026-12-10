@@ -208,7 +208,7 @@ fn render_export_actions(tool: &mut SurvivalAnalysisTool, ui: &mut egui::Ui) {
                 Ok(svg) => tool
                     .io_state
                     .trigger_save_svg("kaplan_meier_curve.svg", svg),
-                Err(err) => tool.io_state.record_error(err),
+                Err(err) => tool.io_state.record_error(String::from(err)),
             }
         }
         if ui

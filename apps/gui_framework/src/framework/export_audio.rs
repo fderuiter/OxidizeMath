@@ -2,13 +2,13 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::export_ui::export_action_button;
 use super::{ExportCapabilities, ExportFormat, ExportStatusSeverity, SimulationFramework};
 use crate::audio::{
     synthesize_wav_16bit, DEFAULT_WAV_DURATION_SECS, DEFAULT_WAV_FRAME_COUNT,
     DEFAULT_WAV_SAMPLE_RATE,
 };
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use std::hash::{Hash, Hasher};
 

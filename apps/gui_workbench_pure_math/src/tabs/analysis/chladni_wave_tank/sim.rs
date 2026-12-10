@@ -9,7 +9,8 @@ use super::{eigenmodes, presets, sculpt, ChladniWaveTankTool, TankPreset, GRID_S
 
 impl ChladniWaveTankTool {
     #[oxidizemath::verified_engine::verified]
-    pub(crate) fn apply_preset(&mut self, preset: TankPreset) {
+    #[doc(hidden)]
+    pub fn apply_preset(&mut self, preset: TankPreset) {
         self.sculpt.sculpt_mask.fill(0);
         self.state = presets::default_state_for_preset(preset);
         self.active_mode = eigenmodes::default_mode_for_preset(preset);
@@ -59,7 +60,8 @@ impl ChladniWaveTankTool {
         }
     }
 
-    pub(crate) fn rebuild_masks(&mut self) {
+    #[doc(hidden)]
+    pub fn rebuild_masks(&mut self) {
         self.solver.wall_mask.fill(1.0);
         self.solver.sponge_mask.fill(0.0);
         self.solver.wave_speed_mask.fill(1.0);

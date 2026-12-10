@@ -75,7 +75,7 @@ impl ChildInputsState {
     }
 
     /// Validates that every numeric parameter is finite and within safe domain bounds.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let checks = [
             ("days_integrated", self.days_integrated, 1.0, 3650.0),
             ("distance_km", self.distance_km, 0.0, 1000.0),
@@ -101,9 +101,9 @@ impl ChildInputsState {
         ];
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         Ok(())

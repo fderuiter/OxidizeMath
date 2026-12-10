@@ -380,91 +380,9 @@ fn map_latex_symbol(cmd: &str) -> String {
     format!("<mtext>\\{}</mtext>", escape_xml(cmd))
 }
 
-fn lookup_greek_or_ident(cmd: &str) -> Option<&'static str> {
-    match cmd {
-        "alpha" => Some("&#x3B1;"),
-        "beta" => Some("&#x3B2;"),
-        "gamma" => Some("&#x3B3;"),
-        "delta" => Some("&#x3B4;"),
-        "epsilon" | "varepsilon" => Some("&#x3B5;"),
-        "zeta" => Some("&#x3B6;"),
-        "eta" => Some("&#x3B7;"),
-        "theta" | "vartheta" => Some("&#x3B8;"),
-        "iota" => Some("&#x3B9;"),
-        "kappa" => Some("&#x3BA;"),
-        "lambda" => Some("&#x3BB;"),
-        "mu" => Some("&#x3BC;"),
-        "nu" => Some("&#x3BD;"),
-        "xi" => Some("&#x3BE;"),
-        "pi" => Some("&#x3C0;"),
-        "rho" | "varrho" => Some("&#x3C1;"),
-        "sigma" | "varsigma" => Some("&#x3C3;"),
-        "tau" => Some("&#x3C4;"),
-        "upsilon" => Some("&#x3C5;"),
-        "phi" | "varphi" => Some("&#x3C6;"),
-        "chi" => Some("&#x3C7;"),
-        "psi" => Some("&#x3C8;"),
-        "omega" => Some("&#x3C9;"),
-        "Gamma" => Some("&#x393;"),
-        "Delta" => Some("&#x394;"),
-        "Theta" => Some("&#x398;"),
-        "Lambda" => Some("&#x39B;"),
-        "Xi" => Some("&#x39E;"),
-        "Pi" => Some("&#x3A0;"),
-        "Sigma" => Some("&#x3A3;"),
-        "Phi" => Some("&#x3A6;"),
-        "Psi" => Some("&#x3A8;"),
-        "Omega" => Some("&#x3A9;"),
-        "infty" => Some("&#x221E;"),
-        "hbar" => Some("&#x210F;"),
-        "ell" => Some("&#x2113;"),
-        _ => None,
-    }
-}
-
-fn lookup_operator(cmd: &str) -> Option<&'static str> {
-    match cmd {
-        "sum" => Some("&#x2211;"),
-        "prod" => Some("&#x220F;"),
-        "int" | "oint" => Some("&#x222B;"),
-        "partial" => Some("&#x2202;"),
-        "nabla" => Some("&#x2207;"),
-        "pm" => Some("&#xB1;"),
-        "mp" => Some("&#x2213;"),
-        "times" => Some("&#xD7;"),
-        "cdot" | "cdots" => Some("&#x22C5;"),
-        "dots" | "ldots" => Some("&#x2026;"),
-        "le" | "leq" => Some("&#x2264;"),
-        "ge" | "geq" => Some("&#x2265;"),
-        "neq" | "ne" => Some("&#x2260;"),
-        "approx" => Some("&#x2248;"),
-        "equiv" => Some("&#x2261;"),
-        "sim" => Some("&#x223C;"),
-        "propto" => Some("&#x221D;"),
-        "in" => Some("&#x2208;"),
-        "notin" => Some("&#x2209;"),
-        "subset" => Some("&#x2282;"),
-        "subseteq" => Some("&#x2286;"),
-        "cup" => Some("&#x222A;"),
-        "cap" => Some("&#x2229;"),
-        "forall" => Some("&#x2200;"),
-        "exists" => Some("&#x2203;"),
-        "to" | "rightarrow" => Some("&#x2192;"),
-        "leftarrow" => Some("&#x2190;"),
-        "mapsto" => Some("&#x21A6;"),
-        "Rightarrow" | "implies" => Some("&#x21D2;"),
-        "Leftrightarrow" | "iff" => Some("&#x21D4;"),
-        "otimes" => Some("&#x2297;"),
-        "oplus" => Some("&#x2295;"),
-        "langle" => Some("&#x27E8;"),
-        "rangle" => Some("&#x27E9;"),
-        "|" | "Vert" => Some("&#x2016;"),
-        "circ" => Some("&#x2218;"),
-        "dagger" => Some("&#x2020;"),
-        "perp" => Some("&#x22A5;"),
-        _ => None,
-    }
-}
+#[path = "latex_math_symbols.rs"]
+mod symbols;
+use symbols::{lookup_greek_or_ident, lookup_operator};
 
 fn escape_xml_char(ch: char) -> String {
     match ch {

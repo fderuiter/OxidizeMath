@@ -2,10 +2,8 @@
 // [cite:quantum_mechanics]
 // [cite:isosurface_extraction]
 // [cite:gaussian_splatting]
-
 #[path = "engine_mesh.rs"]
 pub mod mesh_ops;
-
 use super::ast_field::{CompiledAstFieldKernel, PREVIEW_DRAG_GRID};
 use super::export_3d::extract_implicit_splats_into;
 use super::implicit::ImplicitRuntimeEvaluator;
@@ -14,9 +12,14 @@ use super::state::{
     MIN_VOLUMETRIC_GRID, STUDIO_CAMERA_DISTANCE, STUDIO_VIEWPORT_EXTENT,
 };
 use crate::framework::recovery::DiagnosticReport;
+use crate::oxidize_core::mesh::Mesh;
 use crate::volumetric_scene::{
     extract_voxel_splats_into, presets::seed_3d_turing_gyroid, project_and_rasterize_workspace,
     VolumetricSplatWorkspace, MAX_DYNAMIC_SPLATS,
+};
+use mesh_ops::{
+    extract_slice_contours_into, inject_turing_pulse, sample_voxel_nearest, ProjectedFacet,
+    MAX_RENDERED_FACETS,
 };
 use oxidizemath::biology::diffusion::FiniteDifference3D;
 use oxidizemath::biology::morphogenesis::{DiffusionCoeff, SchnakenbergKinetics, TuringSystem};
@@ -24,17 +27,10 @@ use oxidizemath::cs::geometry::isosurface::{IsosurfaceWorkspace, Point3D, VoxelG
 use oxidizemath::math_kernel::types::{Dimension, StepSize};
 use oxidizemath::physics::quantum::{HydrogenicSuperposition3D, OrbitalQuantumNumbers};
 use oxidizemath::pure_math::special_functions::legendre::legendre_p_associated;
-use mesh_ops::{
-    extract_slice_contours_into, inject_turing_pulse, sample_voxel_nearest, ProjectedFacet,
-    MAX_RENDERED_FACETS,
-};
-use crate::oxidize_core::mesh::Mesh;
-
 const MESH_VERTEX_CAP: usize = 131_072;
 const MESH_INDEX_CAP: usize = 393_216;
 const SLICE_CONTOUR_CAP: usize = 2_048;
 const TURING_SEED: u64 = 0x517C_C1B7_2722_0A95;
-
 /// Scalar & angular harmonic readout captured at the interactive 3D viewport probe.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ProbeReadout {
@@ -45,34 +41,48 @@ pub struct ProbeReadout {
     /// Exact associated Legendre angular value $P_{\ell_1}^{m_1}(\cos\theta)$ at `world_pos`.
     pub legendre_polar: f64,
 }
-
 type QuantumStructKey = (u32, u32, i32, u32, u32, i32, usize, u64);
 type TuringStructKey = (usize, u64, u64, u64, u64);
-
 /// Pre-allocated workspace executing zero-allocation 3D stepping, `MarchingCubes`, and `Gaussian3D` projection.
 pub struct VolumetricEngine {
+    /// Undocumented a struct field.
     pub voxel_grid: VoxelGrid,
+    /// Undocumented a struct field.
     pub padded_grid: VoxelGrid,
+    /// Undocumented a struct field.
     pub quantum: HydrogenicSuperposition3D,
+    /// Undocumented a struct field.
     pub turing: TuringSystem<2, SchnakenbergKinetics, FiniteDifference3D>,
+    /// Undocumented a struct field.
     pub implicit_eval: ImplicitRuntimeEvaluator,
+    /// Undocumented a struct field.
     pub ast_kernel: CompiledAstFieldKernel,
+    /// Undocumented a struct field.
     pub preview_drag_active: bool,
+    /// Undocumented a struct field.
     pub iso_ws: IsosurfaceWorkspace,
+    /// Undocumented a struct field.
     pub pos_mesh: Mesh,
+    /// Undocumented a struct field.
     pub neg_mesh: Mesh,
+    /// Undocumented a struct field.
     pub splat_ws: VolumetricSplatWorkspace,
+    /// Undocumented a struct field.
     pub projected_facets: Vec<ProjectedFacet>,
+    /// Undocumented a struct field.
     pub slice_contours: Vec<[[f64; 3]; 2]>,
+    /// Undocumented a struct field.
     pub probe: Option<ProbeReadout>,
+    /// Undocumented a struct field.
     pub step_count: usize,
+    /// Undocumented a struct field.
     pub diverged: bool,
+    /// Undocumented a struct field.
     pub diagnostic_report: Option<DiagnosticReport>,
     cached_q_key: QuantumStructKey,
     cached_mix_phase: (u64, u64),
     cached_t_key: TuringStructKey,
 }
-
 impl VolumetricEngine {
     /// Allocates all 3D voxel, PDE, implicit CAD/AST, `MarchingCubes`, and `Gaussian3D` buffers up front.
     #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
@@ -127,7 +137,6 @@ impl VolumetricEngine {
         engine.step_and_extract_zero_alloc(cfg, false);
         engine
     }
-
     /// Synchronizes basis grids, 3D Turing lattices, and implicit kernels at full `grid_resolution^3`.
     pub fn sync_structural_config(&mut self, cfg: &VolumetricStudioConfig) {
         let _ = self
@@ -135,7 +144,6 @@ impl VolumetricEngine {
             .sync_from_config_expr(&cfg.custom_expr, &cfg.custom_params);
         self.sync_structural_config_with_preview(cfg, false);
     }
-
     /// Reconfigures `voxel_grid` in place, using a `20^3` preview grid during active 3D AST drags.
     pub fn sync_structural_config_with_preview(
         &mut self,
@@ -163,7 +171,6 @@ impl VolumetricEngine {
             FieldSourceMode::CustomImplicitAst => {}
         }
     }
-
     fn sync_quantum_basis(&mut self, cfg: &VolumetricStudioConfig, dim: usize) {
         let qk = quantum_key(cfg, dim);
         let mp = mix_phase_bits(cfg);
@@ -183,7 +190,6 @@ impl VolumetricEngine {
             self.cached_mix_phase = mp;
         }
     }
-
     fn sync_turing_lattice(&mut self, cfg: &VolumetricStudioConfig, dim: usize) {
         let tk = turing_key(cfg, dim);
         if self.cached_t_key != tk {
@@ -198,7 +204,6 @@ impl VolumetricEngine {
             self.cached_t_key = tk;
         }
     }
-
     /// Resets quantum phase, re-seeds the 3D Turing gyroid field, or refreshes the 3D implicit grid.
     pub fn reset_simulation(&mut self, cfg: &VolumetricStudioConfig) {
         self.diverged = false;
@@ -224,7 +229,6 @@ impl VolumetricEngine {
         }
         self.step_and_extract_zero_alloc(cfg, false);
     }
-
     /// Executes one hot-path PDE/quantum step + `MarchingCubes` + `Gaussian3D` projection with zero heap allocations.
     pub fn step_and_extract_zero_alloc(
         &mut self,
@@ -246,7 +250,6 @@ impl VolumetricEngine {
         self.populate_voxel_grid_in_place(cfg);
         self.extract_current_grid_zero_alloc(cfg);
     }
-
     /// Runs `MarchingCubes`, `Gaussian3D`, and slice contours on the populated `voxel_grid`.
     pub fn extract_current_grid_zero_alloc(&mut self, cfg: &VolumetricStudioConfig) {
         if !self.voxel_grid.data().iter().all(|v| v.is_finite()) {
@@ -298,7 +301,6 @@ impl VolumetricEngine {
             &mut self.slice_contours,
         );
     }
-
     fn advance_source_in_place(&mut self, cfg: &VolumetricStudioConfig) {
         self.step_count += 1;
         match cfg.source {
@@ -337,7 +339,6 @@ impl VolumetricEngine {
             FieldSourceMode::CustomImplicit | FieldSourceMode::CustomImplicitAst => {}
         }
     }
-
     fn populate_voxel_grid_in_place(&mut self, cfg: &VolumetricStudioConfig) {
         match cfg.source {
             FieldSourceMode::QuantumSuperposition => {
@@ -362,7 +363,6 @@ impl VolumetricEngine {
             }
         }
     }
-
     /// Samples `world_pt`, evaluates `legendre_p_associated`, and optionally injects a 3D perturbation pulse.
     pub fn apply_probe_or_pulse(
         &mut self,
@@ -414,7 +414,6 @@ impl VolumetricEngine {
         readout
     }
 }
-
 pub(super) fn is_signed_field(cfg: &VolumetricStudioConfig) -> bool {
     matches!(
         cfg.source,
@@ -422,14 +421,12 @@ pub(super) fn is_signed_field(cfg: &VolumetricStudioConfig) -> bool {
     ) || (cfg.source == FieldSourceMode::QuantumSuperposition
         && cfg.observable == QuantumObservableChoice::SignedWavefunction)
 }
-
 fn mix_phase_bits(cfg: &VolumetricStudioConfig) -> (u64, u64) {
     (
         cfg.superposition_mix.to_bits(),
         cfg.relative_phase.to_bits(),
     )
 }
-
 fn build_studio_grids(dim: usize, half_extents: [f64; 3]) -> (VoxelGrid, VoxelGrid) {
     let mut backing = Vec::with_capacity(MAX_VOLUMETRIC_GRID.pow(3));
     backing.resize(dim * dim * dim, 0.0_f32);
@@ -453,7 +450,6 @@ fn build_studio_grids(dim: usize, half_extents: [f64; 3]) -> (VoxelGrid, VoxelGr
         .expect("valid studio padded apron grid");
     (voxel_grid, padded_grid)
 }
-
 fn grid_step_and_origin_3d(dim: usize, ext: [f64; 3]) -> (Point3D, Point3D) {
     let s = 2.0 / ((dim.max(2) - 1) as f64);
     let step = Point3D::new(
@@ -464,7 +460,6 @@ fn grid_step_and_origin_3d(dim: usize, ext: [f64; 3]) -> (Point3D, Point3D) {
     let orig = Point3D::new(-(ext[0] as f32), -(ext[1] as f32), -(ext[2] as f32));
     (step, orig)
 }
-
 fn quantum_key(c: &VolumetricStudioConfig, d: usize) -> QuantumStructKey {
     (
         c.n1,
@@ -477,12 +472,10 @@ fn quantum_key(c: &VolumetricStudioConfig, d: usize) -> QuantumStructKey {
         c.quantum_dt.to_bits(),
     )
 }
-
 fn turing_key(c: &VolumetricStudioConfig, d: usize) -> TuringStructKey {
     let (a, b) = (c.turing_a.to_bits(), c.turing_b.to_bits());
     (d, a, b, c.turing_du.to_bits(), c.turing_dv.to_bits())
 }
-
 fn build_turing_3d(
     dim: usize,
     cfg: &VolumetricStudioConfig,

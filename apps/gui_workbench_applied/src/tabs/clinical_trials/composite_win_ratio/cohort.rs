@@ -1,7 +1,7 @@
 //! Cohort CSV/TSV parser, comparator configurations, and input validation for `WinRatioTool`.
 
-use crate::web_io::strip_utf8_bom;
 use crate::math_commons::registry::MAX_ITERATIONS;
+use crate::web_io::strip_utf8_bom;
 use oxidizemath::medicine::clinical_trials::design::Group;
 use oxidizemath::medicine::win_ratio::bmi::calculate_bmi;
 
@@ -212,7 +212,7 @@ fn parse_cohort_row(
 pub fn parse_composite_cohort(
     raw_text: &str,
     derive_bmi_tier3: bool,
-) -> Result<ParsedCompositeCohort, String> {
+) -> Result<ParsedCompositeCohort, crate::GuiError> {
     let cleaned = strip_utf8_bom(raw_text);
     let mut cohort = ParsedCompositeCohort::default();
     let mut total_rows = 0usize;
@@ -232,21 +232,21 @@ pub fn parse_composite_cohort(
         }
         saw_data_row = true;
         if total_rows >= MAX_ITERATIONS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Line {}: Maximum of {} cohort rows exceeded",
                 idx + 1,
                 MAX_ITERATIONS
-            ));
+            )));
         }
         let (group, outcomes, bmi_opt) = parse_cohort_row(&fields, idx + 1, derive_bmi_tier3)?;
         if let Some(cols) = expected_cols {
             if outcomes.len() != cols {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Line {}: Inconsistent endpoint tier count (expected {}, got {})",
                     idx + 1,
                     cols,
                     outcomes.len()
-                ));
+                )));
             }
         } else {
             expected_cols = Some(outcomes.len());

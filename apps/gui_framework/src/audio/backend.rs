@@ -50,7 +50,7 @@ pub trait SonificationBackend {
     ///
     /// # Errors
     /// Returns a human-readable error message if the browser rejects `AudioContext` creation.
-    fn set_muted_from_user_gesture(&mut self, muted: bool) -> Result<(), String>;
+    fn set_muted_from_user_gesture(&mut self, muted: bool) -> Result<(), crate::GuiError>;
 
     /// Ramps output to silence within `<= 30 ms` and suspends active audio resources.
     fn mute_and_suspend(&mut self, reason: MuteReason);

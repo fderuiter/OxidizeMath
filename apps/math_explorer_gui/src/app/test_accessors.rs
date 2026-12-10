@@ -38,7 +38,23 @@ impl MathExplorerApp {
     pub(crate) fn show_diagnostics_panel(&self) -> bool {
         self.diagnostics.show_diagnostics_panel
     }
-    #[cfg(feature = "physics")]
+    #[cfg(all(
+        feature = "actuarial",
+        feature = "ai",
+        feature = "analytics",
+        feature = "applied",
+        feature = "biology",
+        feature = "climate",
+        feature = "cs",
+        feature = "economics",
+        feature = "engineering",
+        feature = "epidemiology",
+        feature = "finance",
+        feature = "medicine",
+        feature = "or",
+        feature = "physics",
+        feature = "pure_math"
+    ))]
     pub(crate) fn pane_tabs(&self) -> &[usize] {
         &self.layout.pane_tabs
     }

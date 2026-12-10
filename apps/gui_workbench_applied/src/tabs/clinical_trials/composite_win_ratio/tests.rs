@@ -2,11 +2,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, ToolMetadata};
-use cohort::{ComparatorKind, PairingMode, WinRatioPlotMode};
 use crate::math_commons::registry::{MAX_ITERATIONS, TOLERANCE_FAST};
+use cohort::{ComparatorKind, PairingMode, WinRatioPlotMode};
 use oxidizemath::medicine::win_ratio::bmi::calculate_bmi;
 
 #[test]
@@ -215,55 +215,10 @@ fn test_win_ratio_state_roundtrip() {
 #[cfg(target_arch = "wasm32")]
 mod wasm_browser_tests {
     use super::*;
-    use crate::app::MathExplorerApp;
-    use crate::starter_gallery::StarterPresetMetadata;
-    use crate::url_state::MAX_URL_FRAGMENT_BYTES;
     use wasm_bindgen_test::wasm_bindgen_test;
 
     #[wasm_bindgen_test]
-    fn wasm_win_ratio_presets_url_roundtrip_and_report_downloads() {
-        for preset_id in [
-            "win_ratio_composite_starter",
-            "win_ratio_weibull_prc_starter",
-        ] {
-            let preset = inventory::iter::<StarterPresetMetadata>
-                .into_iter()
-                .find(|p| p.id == preset_id)
-                .expect("WinRatio starter preset registered");
-
-            let mut app = MathExplorerApp::default();
-            let tab_idx = app
-                .tabs
-                .iter()
-                .position(|t| t.url_slug() == "clinical_trials")
-                .expect("clinical_trials tab exists");
-            app.selected_tab = tab_idx;
-            app.tabs[tab_idx]
-                .framework_mut()
-                .expect("framework present")
-                .apply_starter_card(
-                    preset.title,
-                    preset.tool_name,
-                    Some(preset.generate_preset()),
-                )
-                .expect("starter card applies cleanly");
-
-            let share_url = app.encode_current_share_url().unwrap();
-            let hash_idx = share_url.find('#').unwrap();
-            let fragment = &share_url[hash_idx..];
-            assert!(fragment.contains("tool=WinRatioTool"));
-            assert!(fragment.len() <= MAX_URL_FRAGMENT_BYTES);
-
-            let mut restored = MathExplorerApp::default();
-            assert!(restored
-                .apply_share_location_strings(fragment, "", None)
-                .unwrap());
-            assert_eq!(
-                restored.tabs[tab_idx].active_tool_id(),
-                Some("WinRatioTool")
-            );
-        }
-
+    fn wasm_win_ratio_report_downloads() {
         let mut tool = WinRatioTool::default();
         let md = export::format_markdown_report(&tool);
         tool.io_state

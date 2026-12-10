@@ -153,20 +153,20 @@ impl ToolStateBounds {
 
     /// Validates that `raw` satisfies byte-length, nesting-depth, array-length, and object-member
     /// bounds without allocating a `serde_json` value tree or target struct.
-    pub fn validate_json(&self, raw: &str) -> Result<(), String> {
+    pub fn validate_json(&self, raw: &str) -> Result<(), crate::GuiError> {
         let cleaned = egui_plot::export::strip_utf8_bom(raw);
         if cleaned.len() > self.max_bytes {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "JSON state size ({} bytes) exceeds maximum allowed limit ({} bytes)",
                 cleaned.len(),
                 self.max_bytes
-            ));
+            )));
         }
         scan_json_bounds(cleaned.as_bytes(), *self)
     }
 }
 
-fn scan_json_bounds(bytes: &[u8], bounds: ToolStateBounds) -> Result<(), String> {
+fn scan_json_bounds(bytes: &[u8], bounds: ToolStateBounds) -> Result<(), crate::GuiError> {
     let mut stack = ScopeStack::new();
     let mut in_string = false;
     let mut escaped = false;
@@ -194,26 +194,26 @@ fn mark_non_empty_container(
     b: u8,
     stack: &mut ScopeStack,
     bounds: ToolStateBounds,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     match stack.last_mut() {
         Some(JsonScope::Array { len, empty }) if b != b']' && *empty => {
             *empty = false;
             *len = 1;
             if *len > bounds.max_array_len {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "JSON array length ({len}) exceeds maximum allowed limit ({})",
                     bounds.max_array_len
-                ));
+                )));
             }
         }
         Some(JsonScope::Object { len, empty }) if b != b'}' && *empty => {
             *empty = false;
             *len = 1;
             if *len > bounds.max_object_len {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "JSON object member count ({len}) exceeds maximum allowed limit ({})",
                     bounds.max_object_len
-                ));
+                )));
             }
         }
         _ => {}
@@ -226,7 +226,7 @@ fn step_structural_byte(
     stack: &mut ScopeStack,
     in_string: &mut bool,
     bounds: ToolStateBounds,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     mark_non_empty_container(b, stack, bounds)?;
 
     match b {
@@ -254,24 +254,27 @@ fn step_structural_byte(
     Ok(())
 }
 
-fn increment_scope_len(stack: &mut ScopeStack, bounds: ToolStateBounds) -> Result<(), String> {
+fn increment_scope_len(
+    stack: &mut ScopeStack,
+    bounds: ToolStateBounds,
+) -> Result<(), crate::GuiError> {
     match stack.last_mut() {
         Some(JsonScope::Array { len, empty: false }) => {
             *len = len.saturating_add(1);
             if *len > bounds.max_array_len {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "JSON array length ({len}) exceeds maximum allowed limit ({})",
                     bounds.max_array_len
-                ));
+                )));
             }
         }
         Some(JsonScope::Object { len, empty: false }) => {
             *len = len.saturating_add(1);
             if *len > bounds.max_object_len {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "JSON object member count ({len}) exceeds maximum allowed limit ({})",
                     bounds.max_object_len
-                ));
+                )));
             }
         }
         _ => {}
@@ -279,12 +282,16 @@ fn increment_scope_len(stack: &mut ScopeStack, bounds: ToolStateBounds) -> Resul
     Ok(())
 }
 
-fn push_scope(stack: &mut ScopeStack, scope: JsonScope, max_depth: usize) -> Result<(), String> {
+fn push_scope(
+    stack: &mut ScopeStack,
+    scope: JsonScope,
+    max_depth: usize,
+) -> Result<(), crate::GuiError> {
     let next_depth = stack.len().saturating_add(1);
     if next_depth > max_depth {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "JSON nesting depth ({next_depth}) exceeds maximum allowed limit ({max_depth})"
-        ));
+        )));
     }
     stack.push(scope);
     Ok(())

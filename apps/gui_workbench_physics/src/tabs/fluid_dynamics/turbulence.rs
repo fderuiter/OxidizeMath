@@ -23,16 +23,20 @@ struct TurbulenceState {
     geometry: Geometry,
 }
 
+/// `TurbulenceTool` (a struct).
 pub struct TurbulenceTool {
     // Physics Parameters
     pub(crate) density: f64,           // kg/m^3
     pub(crate) dynamic_viscosity: f64, // Pa.s
-    pub(crate) velocity: f64,          // m/s
+    #[doc(hidden)]
+    pub velocity: f64, // m/s
     pub(crate) length: f64,            // m (Diameter or Length)
     pub(crate) geometry: Geometry,
 
     // Visualization State
+    /// `time` (a struct field).
     pub time: f64,
+    /// `paused` (a struct field).
     pub paused: bool,
 }
 
@@ -253,7 +257,12 @@ impl InteractiveTool for TurbulenceTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), atlas: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            atlas: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -261,9 +270,15 @@ impl InteractiveTool for TurbulenceTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for TurbulenceTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn atlas_mut(&mut self) -> Option<&mut dyn crate::framework::ToolAtlasProvider> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for TurbulenceTool {
@@ -289,7 +304,7 @@ impl crate::framework::ToolPersistence for TurbulenceTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let loaded: TurbulenceState =
             serde_json::from_str(state).map_err(|e| format!("Invalid turbulence state: {e}"))?;
         if ![
@@ -345,6 +360,7 @@ impl crate::framework::ToolAtlasProvider for TurbulenceTool {
 }
 
 impl TurbulenceTool {
+    /// `update` (a method).
     pub fn update(&mut self, dt: f64) {
         self.time += dt;
     }
@@ -403,7 +419,10 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for TurbulenceT
 
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         use oxidizemath::scientific_metadata::theory::ParameterConstraint;
         let c = |min, max, step| ParameterConstraint { min, max, step };
         std::collections::HashMap::from([

@@ -2,7 +2,6 @@
 // [cite:hurwitz_kronecker]
 // [cite:modular_polynomials_review]
 
-use crate::framework::InteractiveToolExt;
 use super::atlas::{
     build_real_and_fp_observables, default_elliptic_atlas_axes, evaluate_hasse_weil_p23,
     is_default_elliptic_atlas_axes, CHALLENGE_HASSE_WEIL_BOUNDARY_P23, ELLIPTIC_ATLAS_AXIS_PAIRS,
@@ -10,6 +9,7 @@ use super::atlas::{
 use super::handoff::curve_point_to_affine_fp;
 use super::{chord_tangent_canvas, chord_tangent_scene, chord_tangent_ui};
 use crate::async_sim::atlas::{AtlasTeleportEvent, ParameterAtlasController};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     scoped_panel_id, CalloutSpec, ChallengeEvaluation, InteractiveTool, PaneSidePanel,
     ToolStateBounds,
@@ -319,49 +319,35 @@ impl InteractiveTool for WeierstrassPlaygroundTool {
         });
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
-}
-impl crate::framework::ToolCapabilitiesMut for WeierstrassPlaygroundTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
-impl crate::framework::ToolPersistence for WeierstrassPlaygroundTool {
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.state.real_a.is_finite()
-            && self.state.real_b.is_finite()
-            && self.state.real_px.is_finite()
-            && self.state.real_qx.is_finite()
-    }
-
-    fn state_bounds(&self) -> ToolStateBounds {
-        PLAYGROUND_STATE_BOUNDS
-    }
-
-    fn save_state(&self) -> Option<String> {
-        let mut out = self.state.clone();
-        let (xk, yk) = self.atlas.axis_keys();
-        out.atlas_visible = self.atlas.is_visible();
-        out.atlas_axes = [xk.to_string(), yk.to_string()];
-        serde_json::to_string(&out).ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
-        let parsed: WeierstrassPlaygroundState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid Weierstrass playground state: {e}"))?;
-        validate_playground_state(&parsed)?;
-        self.atlas
-            .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
-        self.atlas.set_visible(parsed.atlas_visible);
-        self.state = parsed;
-        if self.active_challenge.is_some() {
-            self.state.field_mode = CurveFieldMode::FiniteField;
-            self.state.prime_p = 23;
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
         }
-        self.rebuild_lattice();
-        Ok(())
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
+}
+impl crate::framework::ToolCapabilitiesMut for WeierstrassPlaygroundTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
 }
 impl crate::framework::ToolChallengeHost for WeierstrassPlaygroundTool {
@@ -386,7 +372,7 @@ impl crate::framework::ToolChallengeHost for WeierstrassPlaygroundTool {
         self.callouts = callouts.to_vec();
     }
 
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
         match challenge_id {
             None => {
                 self.active_challenge = None;
@@ -401,9 +387,9 @@ impl crate::framework::ToolChallengeHost for WeierstrassPlaygroundTool {
                 self.rebuild_lattice();
                 Ok(())
             }
-            Some(other) => Err(format!(
+            Some(other) => Err(crate::GuiError::from(format!(
                 "Unsupported challenge '{other}' for WeierstrassPlaygroundTool"
-            )),
+            ))),
         }
     }
 
@@ -494,3 +480,6 @@ inventory::submit! {
         preset_generator: || PLAYGROUND_STARTER_PRESET_JSON,
     }
 }
+
+#[path = "chord_tangent_tool_impls.rs"]
+mod chord_tangent_tool_impls;

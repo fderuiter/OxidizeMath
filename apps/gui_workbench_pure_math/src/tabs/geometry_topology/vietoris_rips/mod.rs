@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+/// Undocumented a module.
 pub mod chaos_bridge;
 #[cfg(test)]
 mod chaos_tests;
@@ -56,6 +57,7 @@ pub(super) enum CloudSource {
 /// Interactive Vietoris-Rips & Persistent Homology workbench supporting 2D/N-D clouds up to 250 points
 /// and 3D chaotic strange-attractor / Takens delay-embedding filtrations.
 pub struct VietorisRipsTool {
+    /// Undocumented a struct field.
     pub mode: VrSourceMode,
     pub(crate) brush: SculptBrush,
     pub(crate) brush_radius: f64,
@@ -67,10 +69,12 @@ pub struct VietorisRipsTool {
     pub(super) min_persistence: f64,
     pub(super) points: Vec<Point2D>,
     pub(super) cached_points: Vec<Point2D>,
+    /// Undocumented a struct field.
     pub points_3d: Vec<Point3D>,
     pub(super) cached_points_3d: Vec<Point3D>,
     pub(crate) view_center_3d: [f64; 3],
     pub(crate) camera: Camera3D,
+    /// Undocumented a struct field.
     pub chaos: chaos_bridge::VrChaosState,
     pub(super) distance_matrix: Vec<Vec<f64>>,
     pub(super) persistence: RipsPersistenceResult,
@@ -150,11 +154,12 @@ impl Default for VietorisRipsTool {
 }
 
 impl VietorisRipsTool {
+    /// Undocumented a method.
     #[must_use]
     pub fn is_triangle_truncated(&self) -> bool {
         self.persistence.truncated_triangles || self.complex_truncated
     }
-
+    /// Undocumented a method.
     #[must_use]
     pub fn active_generator(&self) -> Option<GeneratorDescriptor> {
         if self.mode.is_3d() {
@@ -165,7 +170,7 @@ impl VietorisRipsTool {
             _ => None,
         }
     }
-
+    /// Undocumented a method.
     #[must_use]
     pub fn ambient_dimension(&self) -> usize {
         if self.mode.is_3d() {
@@ -176,7 +181,7 @@ impl VietorisRipsTool {
             _ => 2,
         }
     }
-
+    /// Undocumented a method.
     #[must_use]
     pub fn projection_axes(&self) -> (usize, usize) {
         match &self.source {
@@ -184,7 +189,7 @@ impl VietorisRipsTool {
             _ => (0, 1),
         }
     }
-
+    /// Undocumented a method.
     pub fn select_shape_preset(&mut self, preset: ShapePreset) {
         let mut desc = self.active_generator().unwrap_or_default();
         desc.preset = preset;
@@ -196,7 +201,7 @@ impl VietorisRipsTool {
             self.status_msg = None;
         }
     }
-
+    /// Undocumented a method.
     pub fn apply_generator(&mut self, desc: GeneratorDescriptor) {
         let radius = if self.mode.is_3d() {
             desc.preset.default_radius()
@@ -208,26 +213,26 @@ impl VietorisRipsTool {
             self.error_msg = Some(err);
         }
     }
-
+    /// Undocumented a method.
     pub fn set_radius(&mut self, radius: f64) {
         self.radius = radius;
         self.update_complex();
     }
-
+    /// Undocumented a method.
     pub fn set_plot_mode(&mut self, mode: PersistencePlotMode) {
         if self.plot_mode != mode {
             self.plot_mode = mode;
             self.bump_revision();
         }
     }
-
+    /// Undocumented a method.
     pub fn set_min_persistence(&mut self, min_p: f64) {
         if min_p.is_finite() && min_p >= 0.0 {
             self.min_persistence = min_p;
             self.bump_revision();
         }
     }
-
+    /// Undocumented a method.
     pub fn set_projection_axes(&mut self, axis_x: usize, axis_y: usize) {
         let CloudSource::CustomNd { cloud, .. } = &self.source else {
             return;
@@ -251,9 +256,12 @@ impl VietorisRipsTool {
             Err(e) => self.error_msg = Some(format!("Projection error: {e}")),
         }
     }
-
     /// Parses and applies an imported `.csv`, `.tsv`, or `.json` file without mutating state on error.
-    pub fn import_point_cloud_text(&mut self, filename: &str, content: &str) -> Result<(), String> {
+    pub fn import_point_cloud_text(
+        &mut self,
+        filename: &str,
+        content: &str,
+    ) -> Result<(), crate::GuiError> {
         let imported = parse_point_cloud_text(filename, content)?;
         match imported {
             ImportedCloud::Points2D(pts) => {
@@ -277,21 +285,19 @@ impl VietorisRipsTool {
         }
         Ok(())
     }
-
     /// Ingests a one-click 3D chaotic landmark handoff from `AttractorPlotter`.
     pub fn ingest_chaos_handoff(
         &mut self,
         handoff: handoff::ChaosLandmarkHandoff,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         let subsampled = farthest_point_landmarks(&handoff.points, MAX_CHAOS_LANDMARKS)
             .map_err(|e| format!("{e:?}"))?;
         self.chaos.sigma = handoff.sigma.clamp(0.0, 50.0);
         self.chaos.rho = handoff.rho.clamp(0.0, 100.0);
         self.chaos.beta = handoff.beta.clamp(0.0, 10.0);
         self.chaos.dt = handoff.dt.clamp(0.001, 0.05);
-        self.load_validated_3d_points(subsampled, 7.5)
+        (self.load_validated_3d_points(subsampled, 7.5)).map_err(crate::GuiError::from)
     }
-
     pub(crate) fn ingest_live_stream_landmarks(
         &mut self,
         handoff: handoff::ChaosLandmarkHandoff,
@@ -307,11 +313,9 @@ impl VietorisRipsTool {
         self.mode = prev_mode;
         Ok(())
     }
-
     pub(super) fn bump_revision(&mut self) {
         self.revision = self.revision.wrapping_add(1).max(1);
     }
-
     pub(super) fn refresh_url_budget_flag(&mut self) {
         let over_cap = if self.mode.is_3d() {
             false
@@ -333,21 +337,23 @@ impl InteractiveTool for VietorisRipsTool {
     fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
         self
     }
-
     fn name(&self) -> &'static str {
         "Vietoris-Rips Complex"
     }
-
     fn domain(&self) -> &'static str {
         "geometry_topology"
     }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         plots::render_workbench(self, ui);
     }
-
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -355,10 +361,18 @@ impl InteractiveTool for VietorisRipsTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for VietorisRipsTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for VietorisRipsTool {
@@ -379,7 +393,6 @@ impl crate::framework::ToolPersistence for VietorisRipsTool {
         self.chaos.takens_lag.hash(&mut h);
         h.finish().max(1)
     }
-
     fn has_finite_parameters(&self) -> bool {
         self.radius.is_finite()
             && self.min_persistence.is_finite()
@@ -392,14 +405,12 @@ impl crate::framework::ToolPersistence for VietorisRipsTool {
                 .all(|p| p.x.is_finite() && p.y.is_finite())
             && self.points_3d.iter().all(Point3D::is_finite)
     }
-
     fn save_state(&self) -> Option<String> {
         serialize_tool_state(self)
     }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
-        deserialize_tool_state(self, state)
+        (deserialize_tool_state(self, state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -407,11 +418,9 @@ impl crate::framework::ToolExporter for VietorisRipsTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
-
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         export::build_export_datasets(self)
     }
-
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         export::build_export_primitives(self)
     }
@@ -454,15 +463,12 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for VietorisRip
             self.ambient_dimension()
         )
     }
-
     fn phonetic_description(&self) -> String {
         "Vietoris-Rips simplicial filtration, Z2 persistent homology, and Takens delay embedding theory".into()
     }
-
     fn theory_citation(&self) -> String {
         "Computational Topology: An Introduction (Edelsbrunner & Harer, 2010); Detecting Strange Attractors in Turbulence (Takens, 1981)".into()
     }
-
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
         std::collections::HashMap::new()
     }

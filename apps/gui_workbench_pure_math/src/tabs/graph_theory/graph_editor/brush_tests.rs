@@ -1,6 +1,6 @@
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::app::bus::read_shared_graph;
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 #[test]

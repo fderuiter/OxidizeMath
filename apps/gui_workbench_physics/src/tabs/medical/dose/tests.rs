@@ -5,16 +5,14 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::canvas::gantry_handle_pos_cm;
 use super::{CanvasKeyTarget, DoseCalculationTool, DoseDisplayMode};
-#[cfg(feature = "engineering")]
-use crate::app::{MathExplorerApp, ViewportLayout, WorkspaceSessionManager};
 use crate::audio::backend::{MuteReason, SonificationBackend};
 use crate::audio::mappings::imrt_delivery_frame;
 #[cfg(feature = "engineering")]
 use crate::audio::mappings::radar_linac_frame;
 use crate::audio::synth::OfflinePcmSynthesizer;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{BrushMode, BrushStroke, InteractionContext, InteractiveTool};
 #[cfg(feature = "engineering")]
 use crate::tabs::medical::imrt::CHALLENGE_IMRT_OAR_LIMIT_GY;
@@ -250,8 +248,6 @@ fn test_brush_sculpt_rle_url_bounds_and_mws_split_session_roundtrip() {
         tool.imrt_workspace.organ_indices
     );
 
-    #[cfg(feature = "engineering")]
-    verify_split_horizontal_mws_roundtrip(&saved);
     tool.apply_challenge(Some(CHALLENGE_IMRT_OAR_SPARING))
         .expect("apply challenge");
     assert!(!tool.imrt_workspace.custom_contours);
@@ -278,52 +274,6 @@ fn sculpt_sample_contours(tool: &mut DoseCalculationTool) {
             });
         });
     }
-}
-
-#[cfg(feature = "engineering")]
-fn verify_split_horizontal_mws_roundtrip(sculpted_dose_json: &str) {
-    let mut app = MathExplorerApp::default();
-    let med_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.name() == "Medical Physics")
-        .expect("Medical Physics tab");
-    app.set_layout(ViewportLayout::SplitHorizontal);
-    app.set_pane_tab(0, med_idx);
-    app.set_pane_tab(1, med_idx);
-    assert!(app
-        .pane_tab_mut(0)
-        .unwrap()
-        .framework_mut()
-        .unwrap()
-        .select_tool_by_name("RadarGatingTool"));
-    let fw1 = app.pane_tab_mut(1).unwrap().framework_mut().unwrap();
-    assert!(fw1.select_tool_by_name("DoseCalculationTool"));
-    fw1.active_tool
-        .as_mut()
-        .unwrap()
-        .load_state(sculpted_dose_json);
-
-    let mgr = WorkspaceSessionManager::default();
-    let mws = mgr.create_envelope(app.get_app_state());
-    let mut restored_app = MathExplorerApp::default();
-    restored_app.load_state_from_json(&mws);
-    assert_eq!(
-        restored_app.viewport_layout,
-        ViewportLayout::SplitHorizontal
-    );
-    let fw1_after = restored_app
-        .pane_tab_mut(1)
-        .unwrap()
-        .framework_mut()
-        .unwrap();
-    let dose_json_after = fw1_after
-        .active_tool
-        .as_ref()
-        .unwrap()
-        .save_state()
-        .expect("restored DoseCalculationTool state");
-    assert_eq!(dose_json_after, sculpted_dose_json);
 }
 
 #[test]

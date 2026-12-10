@@ -119,5 +119,5 @@ assert_eq!(predictions.ncols(), 5);
 
 - CERA implementation: [`crates/domain_climate/src/climate/cera.rs`](../../crates/03_domains/domain_climate/src/climate/cera.rs)
 - Climate module entry point: [`crates/domain_climate/src/climate/mod.rs`](../../crates/03_domains/domain_climate/src/climate/mod.rs)
-- Interactive CERA simulation tab: [`math_explorer_gui/src/tabs/climate/cera.rs`](../../apps/math_explorer_gui/src/tabs/climate/cera.rs)
+- Interactive CERA simulation tab: [`math_explorer_gui/src/tabs/climate/cera.rs`](../../apps/gui_workbench_climate/src/tabs/climate/cera.rs)
 - [System Overview](system_overview.md)

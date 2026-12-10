@@ -15,6 +15,7 @@ pub(super) struct TokenData {
     pub(super) embedding: Vec<f64>,
 }
 
+/// `TokenizationTool` (a struct).
 pub struct TokenizationTool {
     input_text: String,
     d_model: usize,
@@ -215,7 +216,11 @@ impl InteractiveTool for TokenizationTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -223,8 +228,12 @@ impl InteractiveTool for TokenizationTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for TokenizationTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for TokenizationTool {
@@ -241,7 +250,7 @@ impl crate::framework::ToolPersistence for TokenizationTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: TokenizationState =
             serde_json::from_str(state).map_err(|e| format!("Invalid tokenization state: {e}"))?;
         if !(4..=32).contains(&parsed.d_model) {
@@ -268,10 +277,8 @@ fn lerp_channel(a: u8, b: u8, t: f64) -> u8 {
     (f64::from(a) + (f64::from(b) - f64::from(a)) * t.clamp(0.0, 1.0)).round() as u8
 }
 
-pub fn embedding_cell_color(
-    val: f64,
-    palette: &crate::app::SemanticPalette,
-) -> egui::Color32 {
+/// `embedding_cell_color` (a function).
+pub fn embedding_cell_color(val: f64, palette: &crate::app::SemanticPalette) -> egui::Color32 {
     let base = palette.surface_fill;
     let target = if val < 0.0 {
         palette.error

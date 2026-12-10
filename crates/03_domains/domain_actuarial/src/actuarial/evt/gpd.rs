@@ -68,18 +68,17 @@ impl GpdDistribution {
         validate_pot_inputs(threshold, exceedance_rate, confidence)?;
         let tail_ratio = (1.0 - confidence) / exceedance_rate;
         if tail_ratio > 0.0 && tail_ratio < 1.0 {
-            let dist = Gpd::new(self.sigma, self.xi).map_err(|_| {
-                ActuarialError::InvalidParameter {
+            let dist =
+                Gpd::new(self.sigma, self.xi).map_err(|_| ActuarialError::InvalidParameter {
                     name: "sigma",
                     value: self.sigma,
-                }
-            })?;
-            let q = dist.quantile(1.0 - tail_ratio).map_err(|_| {
-                ActuarialError::InvalidParameter {
-                    name: "confidence",
-                    value: confidence,
-                }
-            })?;
+                })?;
+            let q =
+                dist.quantile(1.0 - tail_ratio)
+                    .map_err(|_| ActuarialError::InvalidParameter {
+                        name: "confidence",
+                        value: confidence,
+                    })?;
             return Ok(threshold + q);
         }
         if self.xi.abs() < 1e-8 {

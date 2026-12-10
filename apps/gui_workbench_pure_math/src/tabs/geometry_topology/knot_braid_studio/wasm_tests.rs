@@ -1,6 +1,6 @@
 use super::presets::{BORROMEAN_RINGS_PRESET_JSON, CHIRAL_TREFOIL_PRESET_JSON};
 use super::KnotBraidStudioTool;
-use crate::framework::InteractiveTool;
+use crate::framework::{InteractiveTool, InteractiveToolExt};
 use eframe::egui;
 use wasm_bindgen_test::*;
 
@@ -50,7 +50,8 @@ fn wasm_knot_braid_studio_render_reidemeister_and_export_roundtrip() {
         assert_eq!(half_edges.get(&(v, u)).copied(), Some(1));
     }
 
-    let stl_bin = crate::oxidize_core::mesh::export_mesh_to_stl_binary(&mesh).expect("wasm STL export");
+    let stl_bin =
+        crate::oxidize_core::mesh::export_mesh_to_stl_binary(&mesh).expect("wasm STL export");
     assert_eq!(stl_bin.len(), 84 + 50 * (mesh.indices.len() / 3));
     let obj = crate::oxidize_core::mesh::export_mesh_to_obj_string(&mesh).expect("wasm OBJ export");
     assert!(obj.contains("v ") && obj.contains("f "));

@@ -1,17 +1,23 @@
 //! Interactive Physics tab for 2D FDTD wave propagation, Hamiltonian ray caustics, and optical sensing.
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
+use crate::framework::InteractiveToolExt;
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
 mod export;
+/// `overlays` (a module).
 pub mod overlays;
+/// `presets` (a module).
 pub mod presets;
+/// `runner` (a module).
 pub mod runner;
+/// `state` (a module).
 pub mod state;
+/// `tool` (a module).
 pub mod tool;
+/// `ui` (a module).
 pub mod ui;
 
 pub use tool::OpticsWaveTool;

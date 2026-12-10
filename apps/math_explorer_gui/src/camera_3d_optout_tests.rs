@@ -1,7 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::camera::{Camera3D, Plot3DViewport};
+#[allow(unused_imports)]
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use egui_plot::{CanvasCallout, Line, PlotMemory, PlotPoints, SavedCallout};
 

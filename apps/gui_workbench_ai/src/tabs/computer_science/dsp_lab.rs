@@ -356,7 +356,10 @@ impl InteractiveTool for DspLabTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -364,7 +367,9 @@ impl InteractiveTool for DspLabTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for DspLabTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for DspLabTool {
@@ -404,7 +409,7 @@ impl crate::framework::ToolPersistence for DspLabTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: DspLabState =
             serde_json::from_str(state).map_err(|e| format!("Invalid DSP state: {e}"))?;
         if !parsed.freq1_hz.is_finite()

@@ -12,9 +12,10 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 
 #[path = "attractors/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
 use atlas::ATTRACTOR_ATLAS_AXIS_PAIRS;
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::{lorenz_hopf_threshold, AttractorCartographer};
 
 #[path = "attractors/counterfactual.rs"]
@@ -22,6 +23,7 @@ mod counterfactual;
 pub use counterfactual::*;
 
 #[path = "attractors/flow.rs"]
+/// `flow` (a module).
 pub mod flow;
 pub use flow::{default_flow_bank, AttractorMode, CompiledFlowJob, DEFAULT_FLOW_EXPRS};
 
@@ -59,103 +61,60 @@ pub mod export;
 
 pub(crate) const DEFAULT_FIXED_CALLOUT_OFFSETS: [[f32; 2]; 2] = [[35.0, -25.0], [-35.0, 25.0]];
 
+/// `AttractorPlotter` (a struct).
 pub struct AttractorPlotter {
-    pub(crate) mode: AttractorMode,
-    pub(crate) flow_bank: CoupledExpressionBank,
-    pub(crate) system: LorenzSystem,
+    #[doc(hidden)]
+    pub mode: AttractorMode,
+    #[doc(hidden)]
+    pub flow_bank: CoupledExpressionBank,
+    #[doc(hidden)]
+    pub system: LorenzSystem,
     pub(crate) twin_cfg: TwinConfig,
     pub(crate) twin_state: TwinRunnerState,
-    pub(crate) execution_state: SolverExecutionState,
-    pub(crate) step_count: usize,
+    #[doc(hidden)]
+    pub execution_state: SolverExecutionState,
+    #[doc(hidden)]
+    pub step_count: usize,
     pub(crate) simulation_speed: usize,
     pub(crate) dt: f64,
     pub(crate) tube_radius: f64,
-    pub(crate) history: VecDeque<Vector3<f64>>,
+    #[doc(hidden)]
+    pub history: VecDeque<Vector3<f64>>,
     pub(crate) max_points: usize,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
     pub(crate) trajectory_scratch: Vec<Point3<f64>>,
     pub(crate) twin_scratch: Vec<Point3<f64>>,
-    pub(crate) params: Arc<std::sync::RwLock<AttractorSharedParams>>,
-    pub(crate) worker: BackgroundWorker<AttractorRunner>,
+    #[doc(hidden)]
+    pub params: Arc<std::sync::RwLock<AttractorSharedParams>>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<AttractorRunner>,
+    /// `show_annotations` (a struct field).
     pub show_annotations: bool,
     pub(crate) fixed_callout_offsets: [egui::Vec2; 2],
     pub(crate) dragged_callout: Option<usize>,
     pub(crate) audio_settings: crate::audio::AcousticSettings,
     pub(crate) twin: Option<AttractorTwinState>,
+    /// `branch_engine` (a struct field).
     pub branch_engine: crate::framework::CounterfactualBranchEngine,
     pub(crate) latest_sonification: crate::audio::SonificationFrame,
     pub(crate) invariants_cache: invariants::CachedAttractorInvariants,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
     pub(crate) bus_cache: dataflow::AttractorBusCache,
-}
-
-impl Default for AttractorPlotter {
-    fn default() -> Self {
-        let twin = TwinConfig::default();
-        let init = twin.initial_state;
-        let system = LorenzBuilder::new().build(LorenzState::new(init.x, init.y, init.z));
-        let flow_bank = default_flow_bank();
-        let custom_flow = Some(Arc::new(CompiledFlowJob::from_bank(&flow_bank)));
-        let params = Arc::new(std::sync::RwLock::new(AttractorSharedParams {
-            sigma: system.sigma,
-            rho: system.rho,
-            beta: system.beta,
-            dt: 0.01,
-            simulation_speed: 5,
-            max_points: 2000,
-            mode: AttractorMode::Lorenz,
-            custom_flow,
-            twin,
-            sim_bus: None,
-        }));
-        let runner = AttractorRunner::from_params(Arc::clone(&params));
-        let worker = BackgroundWorker::new(runner);
-        let camera = Camera3D::new(0.0, 0.0, 1.0).with_perspective_distance(75.0);
-        Self {
-            mode: AttractorMode::Lorenz,
-            flow_bank,
-            system,
-            twin_cfg: twin,
-            twin_state: TwinRunnerState::from_config(twin, 2000),
-            execution_state: SolverExecutionState::Ready,
-            step_count: 0,
-            simulation_speed: 5,
-            dt: 0.01,
-            tube_radius: export::DEFAULT_TUBE_RADIUS,
-            history: VecDeque::with_capacity(ATTRACTOR_RING_CAPACITY),
-            max_points: 2000,
-            camera,
-            scene_builder: Scene3DBuilder::new(camera),
-            trajectory_scratch: Vec::with_capacity(2000),
-            twin_scratch: Vec::new(),
-            params,
-            worker,
-            show_annotations: true,
-            fixed_callout_offsets: DEFAULT_FIXED_CALLOUT_OFFSETS.map(egui::Vec2::from),
-            dragged_callout: None,
-            audio_settings: crate::audio::AcousticSettings::default(),
-            twin: None,
-            branch_engine: crate::framework::CounterfactualBranchEngine::default(),
-            latest_sonification: crate::audio::mappings::attractor_frame(
-                [init.x, init.y, init.z],
-                [0.0, 26.0, -1.67],
-                false,
-            ),
-            invariants_cache: invariants::CachedAttractorInvariants::default(),
-            atlas: ParameterAtlasController::new(ATTRACTOR_ATLAS_AXIS_PAIRS.to_vec()),
-            bus_cache: dataflow::AttractorBusCache::default(),
-        }
-    }
 }
 
 impl AttractorPlotter {
     #[must_use]
+    /// `diverged` (a method).
     pub fn diverged(&self) -> bool {
         matches!(self.execution_state, SolverExecutionState::Diverged { .. })
     }
 
     #[must_use]
+    /// `is_paused` (a method).
     pub fn is_paused(&self) -> bool {
         matches!(
             self.execution_state,
@@ -164,6 +123,7 @@ impl AttractorPlotter {
     }
 
     #[must_use]
+    /// `is_finite_state` (a method).
     pub fn is_finite_state(&self) -> bool {
         let v = self.system.state.vec;
         let sv = self.twin_state.shadow_vec;
@@ -184,13 +144,18 @@ impl AttractorPlotter {
             && self.flow_bank.param_slice().iter().all(|x| x.is_finite())
     }
 
-    pub fn try_resume(&mut self) -> Result<(), &'static str> {
+    /// `try_resume` (a method).
+    pub fn try_resume(&mut self) -> Result<(), crate::GuiError> {
         let v = self.system.state.vec;
         if !v.x.is_finite() || !v.y.is_finite() || !v.z.is_finite() {
-            return Err("Cannot resume simulation: state coordinates are non-finite.");
+            return Err(crate::GuiError::validation(
+                "Cannot resume simulation: state coordinates are non-finite.",
+            ));
         }
         if !self.is_finite_state() {
-            return Err("Cannot resume simulation: system parameters are non-finite.");
+            return Err(crate::GuiError::validation(
+                "Cannot resume simulation: system parameters are non-finite.",
+            ));
         }
         self.execution_state = SolverExecutionState::Running;
         let _ = self.worker.send_command(SimCommand::Start);
@@ -211,6 +176,7 @@ impl AttractorPlotter {
         p.twin = self.twin_cfg;
     }
 
+    /// `on_slider_changed` (a method).
     pub fn on_slider_changed(&mut self) {
         self.sync_shared_params();
         if self.diverged() && self.is_finite_state() {
@@ -218,6 +184,7 @@ impl AttractorPlotter {
         }
     }
 
+    /// `reset` (a method).
     pub fn reset(&mut self) {
         self.twin_cfg = self.twin_cfg.sanitized();
         let init = self.twin_cfg.initial_state;
@@ -353,7 +320,14 @@ impl InteractiveTool for AttractorPlotter {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), sonifier: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            sonifier: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -361,11 +335,21 @@ impl InteractiveTool for AttractorPlotter {
 }
 
 impl crate::framework::ToolCapabilitiesMut for AttractorPlotter {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn sonifier_mut(&mut self) -> Option<&mut dyn crate::framework::ToolSonifier> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for AttractorPlotter {
@@ -397,8 +381,8 @@ impl crate::framework::ToolPersistence for AttractorPlotter {
         self.serialize_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_state(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -407,12 +391,14 @@ impl crate::framework::ToolExporter for AttractorPlotter {
         ExportCapabilities::plot().with_audio().with_3d_solid()
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_trajectory_mesh_3d())
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
+        Some((self.build_trajectory_mesh_3d()).map_err(crate::GuiError::from))
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_trajectory_colored_mesh_3d())
+    fn export_colored_mesh_3d(
+        &self,
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
+        Some((self.build_trajectory_colored_mesh_3d()).map_err(crate::GuiError::from))
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
@@ -459,10 +445,19 @@ impl crate::framework::ToolStepping for AttractorPlotter {
 }
 
 impl crate::framework::ToolSonifier for AttractorPlotter {
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> { Some(self.current_sonification_frame()) }
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings { self.audio_settings }
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) { self.audio_settings = settings.sanitized(); }
-    fn sample_sonification_frames(&mut self, frame_count: usize) -> Vec<crate::audio::SonificationFrame> {
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
+        Some(self.current_sonification_frame())
+    }
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
+        self.audio_settings
+    }
+    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
+        self.audio_settings = settings.sanitized();
+    }
+    fn sample_sonification_frames(
+        &mut self,
+        frame_count: usize,
+    ) -> Vec<crate::audio::SonificationFrame> {
         self.render_wav_frames(frame_count)
     }
 }
@@ -494,3 +489,6 @@ mod export_tests;
 #[cfg(test)]
 #[path = "attractors/twin_tests.rs"]
 mod twin_tests;
+
+#[path = "attractors_impls.rs"]
+mod attractors_impls;

@@ -8,6 +8,9 @@ use super::StateSnapshot;
 use crate::framework::ExportTable;
 use std::any::Any;
 
+/// Callback extracting 2D `(series_name, points)` export datasets for a snapshot payload.
+pub type SnapshotDatasetExporter = fn(&dyn Any) -> Option<Vec<(String, Vec<[f64; 2]>)>>;
+
 /// Registered adapter for a concrete `StateSnapshot::structured_data` payload type.
 #[derive(Clone, Copy)]
 pub struct SnapshotAdapter {
@@ -16,7 +19,7 @@ pub struct SnapshotAdapter {
     /// Estimates heap bytes for a recognized structured payload, returning `None` if unrecognized.
     pub estimate_bytes: fn(&dyn Any) -> Option<usize>,
     /// Extracts 2D `(series_name, points)` export datasets for a recognized payload.
-    pub export_datasets: fn(&dyn Any) -> Option<Vec<(String, Vec<[f64; 2]>)>>,
+    pub export_datasets: SnapshotDatasetExporter,
     /// Builds a structured metrics [`ExportTable`] for a recognized snapshot payload.
     pub export_metrics_table: fn(&StateSnapshot) -> Option<ExportTable>,
 }

@@ -104,11 +104,11 @@ impl MathExplorerApp {
                 .tabs
                 .get(tab_idx)
                 .ok_or_else(|| "No active primary simulation tab selected".to_string())?;
-            return tab.export_share_url_params();
+            return (tab.export_share_url_params()).map_err(String::from);
         }
         let tab_idx = self.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0);
         if let Some(tab) = self.pane_tab(pane_idx) {
-            return tab.export_share_url_params();
+            return tab.export_share_url_params().map_err(String::from);
         }
         let mut temp_tab = crate::tabs::instantiate_tab(tab_idx)
             .ok_or_else(|| format!("Invalid tab index {tab_idx} in secondary pane {pane_idx}"))?;
@@ -117,14 +117,14 @@ impl MathExplorerApp {
                 temp_tab.load_state(saved);
             }
         }
-        temp_tab.export_share_url_params()
+        (temp_tab.export_share_url_params()).map_err(String::from)
     }
 
     pub(super) fn encode_workspace_or_single_fragment(&self) -> Result<String, String> {
         let layout = self.viewport_layout;
         if layout == ViewportLayout::Single {
             let primary = self.export_pane_share_params(0)?;
-            return encode_single_pane_smart_fragment_from_params(&primary);
+            return (encode_single_pane_smart_fragment_from_params(&primary)).map_err(String::from);
         }
         let pane_count = layout.pane_count();
         let focused_pane = self.active_focused_pane();
@@ -149,7 +149,7 @@ impl MathExplorerApp {
             panes,
             links: self.buses.pipeline_dag.links().to_vec(),
         };
-        encode_workspace_share_fragment(&ws_params)
+        (encode_workspace_share_fragment(&ws_params)).map_err(String::from)
     }
 
     fn build_validated_candidate_tab(
@@ -418,7 +418,7 @@ impl MathExplorerApp {
                 let _ = self.hydrate_parsed_location(parsed, Some(ctx), Some(prev_state));
             }
             Err(err) => {
-                self.record_invalid_share_url(err, Some(ctx));
+                self.record_invalid_share_url(String::from(err), Some(ctx));
             }
         }
     }

@@ -262,7 +262,10 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for ChladniWave
 
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         super::atlas::chladni_parameter_constraints()
     }
 }

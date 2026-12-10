@@ -1,6 +1,7 @@
 //! Host and headless Chromium (`wasm32`) tests for [`super::VolumetricWorkerBridge`].
 
 use super::*;
+#[cfg(any(target_arch = "wasm32", feature = "biology"))]
 use crate::math_commons::math_kernel::types::flatten_3d_index;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsCast;
@@ -35,7 +36,7 @@ fn transport_selection_respects_cross_origin_isolation_matrix() {
     );
 }
 
-#[cfg(feature = "biology")]
+#[cfg(all(not(target_arch = "wasm32"), feature = "biology"))]
 #[test]
 fn native_worker_bridge_roundtrips_3d_schnakenberg_step() {
     let mut bridge = VolumetricWorkerBridge::new();

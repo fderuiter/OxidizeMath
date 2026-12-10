@@ -1,6 +1,6 @@
 use crate::framework::{ExportCell, ExportTable};
-use crate::tabs::medical::imrt::{IMRT_BEAM_COUNT, IMRT_GRID_DIM, IMRT_PHANTOM_SIZE_CM};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use crate::tabs::medical::imrt::{IMRT_BEAM_COUNT, IMRT_GRID_DIM, IMRT_PHANTOM_SIZE_CM};
 use oxidizemath::physics::medical::dose::kernel::{DoseKernel, ExponentialKernel};
 
 use super::canvas::active_imrt_dose_slice;

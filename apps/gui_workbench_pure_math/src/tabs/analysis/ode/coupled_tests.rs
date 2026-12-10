@@ -1,9 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::systems::CustomOdeSpec;
 use super::*;
-use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use oxidizemath::pure_math::analysis::ode::{OdeModel, RungeKutta4, TimeStepper, VecState};
 
 #[test]

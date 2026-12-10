@@ -6,9 +6,9 @@ use crate::async_sim::{
     CheckpointParams, SimCommand, SimulationRunner, StateSnapshot, TimeTravelCheckpoint,
 };
 use crate::framework::recovery::DiagnosticReport;
+use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
-use crate::oxidize_core::rng::OxidizeRng;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
@@ -16,13 +16,20 @@ use std::sync::Arc;
 pub const MAX_SIMULATION_SPEED: usize = 50;
 
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+/// `SolverExecutionState` (an enum).
 pub enum SolverExecutionState {
+    /// `Ready` (a variant).
     Ready,
+    /// `Running` (a variant).
     Running,
+    /// `Paused` (a variant).
     Paused,
+    /// `Diverged` (a variant).
     Diverged {
         #[serde(with = "serde_vec3")]
+        /// Public a struct field.
         invalid_vec: Vector3<f64>,
+        /// Public a struct field.
         diverged_at_step: usize,
     },
 }

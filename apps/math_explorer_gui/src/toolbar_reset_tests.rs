@@ -112,6 +112,14 @@ fn test_toolbar_reset_button_click_restores_baseline_and_requests_repaint() {
     );
 
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 800.0));
+    // Warm up layout one frame so wrapped toolbar heights settle before reading AccessKit bounds.
+    let _ = ctx.run(
+        egui::RawInput {
+            screen_rect: Some(screen_rect),
+            ..Default::default()
+        },
+        |ctx| framework.show(ctx, "toolbar_reset_click_test"),
+    );
     let first_out = ctx.run(
         egui::RawInput {
             screen_rect: Some(screen_rect),

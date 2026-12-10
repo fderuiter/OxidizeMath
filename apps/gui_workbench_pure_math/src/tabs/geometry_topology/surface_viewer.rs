@@ -84,9 +84,12 @@ pub struct SurfaceViewer {
     wall_thickness: f64,
     u_resolution: usize,
     v_resolution: usize,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
-    pub(crate) custom_sandbox: CustomSurfaceSandbox,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub custom_sandbox: CustomSurfaceSandbox,
     live_feed: field_surface::LiveSurfaceFeedState,
     cache: cache::SurfaceGeometryCache,
 }
@@ -191,7 +194,12 @@ impl InteractiveTool for SurfaceViewer {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -199,9 +207,15 @@ impl InteractiveTool for SurfaceViewer {
 }
 
 impl crate::framework::ToolCapabilitiesMut for SurfaceViewer {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for SurfaceViewer {
@@ -255,7 +269,7 @@ impl crate::framework::ToolPersistence for SurfaceViewer {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let loaded: SurfaceViewerState =
             serde_json::from_str(state).map_err(|e| format!("Invalid SurfaceViewer state: {e}"))?;
@@ -296,7 +310,7 @@ impl crate::framework::ToolExporter for SurfaceViewer {
         ExportCapabilities::plot().with_3d_solid()
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
         let surface = self.create_surface();
         let (u_range, v_range) = self.active_uv_domain();
         Some(

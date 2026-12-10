@@ -118,11 +118,11 @@ impl DutySegmentSpec {
 }
 
 /// Validates decoded duty segments against `1..=8` count and finite physical bounds.
-pub fn validate_duty_segments(segments: &[DutySegmentSpec]) -> Result<(), String> {
+pub fn validate_duty_segments(segments: &[DutySegmentSpec]) -> Result<(), crate::GuiError> {
     if segments.len() > MAX_DUTY_SEGMENTS {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Duty schedule exceeds maximum of {MAX_DUTY_SEGMENTS} segments"
-        ));
+        )));
     }
     for (idx, seg) in segments.iter().enumerate() {
         let ok = seg.days.is_finite()
@@ -136,10 +136,10 @@ pub fn validate_duty_segments(segments: &[DutySegmentSpec]) -> Result<(), String
             && seg.c_rate.is_finite()
             && (MIN_C_RATE..=MAX_C_RATE).contains(&seg.c_rate);
         if !ok {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Duty segment {} has out-of-bounds parameters",
                 idx + 1
-            ));
+            )));
         }
     }
     Ok(())

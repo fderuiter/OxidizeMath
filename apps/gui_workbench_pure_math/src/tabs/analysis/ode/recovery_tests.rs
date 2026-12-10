@@ -1,11 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::framework::recovery::{
     emit_recovery_telemetry, render_recovery_action_buttons, render_recovery_banner,
     DiagnosticReport, FiniteStateGuard, RecoveryAction,
 };
+use crate::framework::InteractiveToolExt;
 use crate::presets::OdePreset;
 use eframe::egui;
 
@@ -454,7 +454,6 @@ fn test_ode_nan_initial_condition() {
 
 #[test]
 fn test_ode_untrusted_preset_and_session_step_caps() {
-    
     use crate::presets::MAX_ODE_STEPS;
     use std::collections::HashMap;
     use systems::eval_ode_final_state;

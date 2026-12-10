@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-use crate::framework::InteractiveToolExt;
 use crate::framework::InteractiveTool;
+#[cfg(test)]
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
 use std::sync::OnceLock;
@@ -22,6 +23,7 @@ fn static_synthetic_temperature_series() -> &'static [[f64; 2]] {
         .as_slice()
 }
 
+/// Undocumented a struct.
 pub struct TemperatureAnomaliesTool {
     custom_series: Option<Vec<[f64; 2]>>,
     synthetic_walk: bool,
@@ -114,7 +116,10 @@ impl InteractiveTool for TemperatureAnomaliesTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -122,7 +127,9 @@ impl InteractiveTool for TemperatureAnomaliesTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for TemperatureAnomaliesTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for TemperatureAnomaliesTool {
@@ -144,7 +151,7 @@ impl crate::framework::ToolPersistence for TemperatureAnomaliesTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: TempState =
             serde_json::from_str(state).map_err(|e| format!("Invalid temperature state: {e}"))?;
         if let Some(series) = s.time_series {

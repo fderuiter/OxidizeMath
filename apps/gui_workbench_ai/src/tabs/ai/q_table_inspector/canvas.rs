@@ -2,15 +2,15 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{HeatmapView, QTableInspectorTool};
 use crate::accessibility::{register_canvas_accessibility, AccessibleHoverText};
 use crate::app::{contrasting_text_color, SemanticPalette};
 use crate::async_sim::ui::render_empty_plot_guidance;
-use crate::framework::{BrushMode, InteractionContext, InteractiveTool};
+use crate::framework::InteractiveToolExt;
+use crate::framework::{BrushMode, InteractionContext};
+use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::tabs::ai::rl_sculpt::{paint_policy_arrow, role_base_fill, role_glyph, RlSolverMode};
 use eframe::egui;
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 use oxidizemath::ai::reinforcement_learning::{
     move_to_index, GridCellRole, GridState, MarkovDecisionProcess, Move,
 };
@@ -19,6 +19,7 @@ fn lerp_q_channel(a: u8, b: u8, t: f64) -> u8 {
     (f64::from(a) + (f64::from(b) - f64::from(a)) * t.clamp(0.0, 1.0)).round() as u8
 }
 
+/// Undocumented a function.
 pub fn q_value_cell_color(normalized: f64, palette: &SemanticPalette) -> egui::Color32 {
     let low = palette.axis_z;
     let high = palette.accent;

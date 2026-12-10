@@ -2,9 +2,9 @@
 #![doc = include_str!("../README.md")]
 
 pub use gui_framework::{
-    accessibility, app, async_sim, audio, camera, command_palette, csv_reader, framework,
-    handoffs, macros, math_commons, oxidize_core, plot3d_viewport, presets, reflective_ui,
-    sensitivity, starter_gallery, tab_metadata, telemetry, url_state, web_io, web_shell_contract,
+    accessibility, app, async_sim, audio, camera, command_palette, csv_reader, framework, handoffs,
+    macros, math_commons, oxidize_core, plot3d_viewport, presets, reflective_ui, sensitivity,
+    starter_gallery, tab_metadata, telemetry, url_state, web_io, web_shell_contract, GuiError,
     ModalFrameContext, ModalLifecycle,
 };
 pub use gui_framework::{atlas_legend, theory_descriptions};
@@ -17,6 +17,12 @@ pub mod tabs;
 
 /// Anchor function invoked by `math_explorer_gui` so linkers retain all `inventory::submit!`
 /// registrations emitted by `gui_workbench_climate`.
+///
+/// # Examples
+///
+/// ```rust
+/// gui_workbench_climate::register_workbench();
+/// ```
 #[inline]
 pub fn register_workbench() {}
 

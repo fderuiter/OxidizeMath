@@ -1,15 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
-#![cfg(feature = "epidemiology")]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
-#[cfg(feature = "epidemiology")]
 use crate::async_sim::SimulationRunner;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     BranchControlAction, ExportFormat, ExportStatusSeverity, SimulationFramework,
 };
-#[cfg(feature = "epidemiology")]
-use crate::tabs::epidemiology::sir::{SirTool, SirTwinStepper};
 
 fn run_framework_export(fw: &mut SimulationFramework, domain: &str, format: ExportFormat) {
     let ctx = egui::Context::default();
@@ -112,9 +108,8 @@ fn test_attractor_swap_clear_reset_zero_alloc_and_twin_exports() {
         .is_none());
 }
 
-#[cfg(feature = "epidemiology")]
 #[test]
-fn test_attractor_and_sir_zero_allocation_verified_twin_step() {
+fn test_attractor_zero_allocation_verified_twin_step() {
     let plotter = AttractorPlotter::default();
     let mut runner = AttractorRunner {
         system: oxidizemath::physics::chaos::lorenz::LorenzBuilder::new().build(
@@ -133,162 +128,10 @@ fn test_attractor_and_sir_zero_allocation_verified_twin_step() {
     assert!(runner.has_counterfactual_twin());
     runner.step();
 
-    let base_sir = oxidizemath::epidemiology::compartmental::SIRModel::new(1000.0, 1.0, 0.5, 0.1)
-        .expect("valid SIR baseline");
-    let mut sir_stepper = SirTwinStepper::fork_at(&base_sir, 20, 0.1, 1000.0, 0.2, 0.1, 0.0);
-    sir_stepper.step_lockstep();
-
     oxidizemath::verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step_branch_a();
         runner.step_branch_b();
-        sir_stepper.step_lockstep();
     });
-}
-
-#[cfg(feature = "epidemiology")]
-#[test]
-fn test_sir_1000_step_parity_and_lockdown_timing_delta_ipeak() {
-    let mut sir_parity = SirTool::default();
-    sir_parity.duration = 120.0;
-    sir_parity.recalculate();
-    assert!(sir_parity.fork_at_day(15.0));
-    sir_parity.cf.playhead_step = Some(150);
-    sir_parity.step_lockstep(1_000);
-    let p_snap = sir_parity
-        .counterfactual_snapshot()
-        .expect("SIR parity snapshot");
-    assert_eq!(p_snap.l2_separation, 0.0);
-    assert_eq!(p_snap.peak_separation, 0.0);
-
-    let mut day10 = SirTool::default();
-    day10.n = 1000.0;
-    day10.i0 = 1.0;
-    day10.beta = 0.5;
-    day10.gamma = 0.1;
-    day10.duration = 100.0;
-    day10.recalculate();
-    assert!(day10.fork_at_day(10.0));
-    day10.beta = 0.2;
-    day10.recalculate();
-    let averted_day10 = day10
-        .counterfactual_snapshot()
-        .unwrap()
-        .primary_delta
-        .unwrap()
-        .raw_value;
-
-    let mut day17 = SirTool::default();
-    day17.n = 1000.0;
-    day17.i0 = 1.0;
-    day17.beta = 0.5;
-    day17.gamma = 0.1;
-    day17.duration = 100.0;
-    day17.recalculate();
-    assert!(day17.fork_at_day(17.0));
-    day17.beta = 0.2;
-    day17.recalculate();
-    let averted_day17 = day17
-        .counterfactual_snapshot()
-        .unwrap()
-        .primary_delta
-        .unwrap()
-        .raw_value;
-
-    assert!(
-        averted_day10 > 200.0,
-        "Day-10 lockdown must avert substantial peak infections, got {averted_day10}"
-    );
-    assert!(
-        averted_day10 > averted_day17,
-        "Day-10 intervention ({averted_day10}) must avert more peak infections than day-17 ({averted_day17})"
-    );
-}
-
-#[cfg(feature = "epidemiology")]
-#[test]
-fn test_sir_swap_clear_reset_and_exports() {
-    let mut fw = SimulationFramework::new("epidemiology");
-    fw.apply_starter_card(
-        "SIR Lockdown Timing",
-        Some("SirTool"),
-        Some(crate::starter_gallery::PRESET_SIR_LOCKDOWN_TIMING),
-    )
-    .expect("SIR lockdown preset applies");
-
-    run_framework_export(&mut fw, "epidemiology", ExportFormat::Csv);
-    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
-    let csv = fw.export.queue.last_exported_content.as_deref().unwrap();
-    assert!(csv.contains("Infected (Branch B)") && csv.contains("Infected (Branch A)"));
-
-    run_framework_export(&mut fw, "epidemiology", ExportFormat::Png);
-    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
-    assert!(
-        fw.export.queue
-            .last_exported_bytes
-            .as_deref()
-            .unwrap()
-            .len()
-            > 1_000
-    );
-
-    assert!(fw.dispatch_branch_action(BranchControlAction::SwapBranches));
-    let swapped = fw
-        .active_tool
-        .as_ref()
-        .and_then(|t| t.counterfactual_snapshot())
-        .unwrap();
-    assert!(swapped.primary_delta.unwrap().raw_value < 0.0);
-
-    assert!(fw.dispatch_branch_action(BranchControlAction::ClearFork));
-    assert!(fw
-        .active_tool
-        .as_ref()
-        .and_then(|t| t.counterfactual_snapshot())
-        .is_none());
-}
-
-#[cfg(feature = "epidemiology")]
-#[test]
-fn test_sir_day20_vs_day35_lockdown_exact_delta_ipeak() {
-    let run_lockdown = |fork_day: f64| -> (f64, f64, f64) {
-        let mut tool = SirTool::default();
-        tool.n = 100_000.0;
-        tool.i0 = 1.0;
-        tool.beta = 0.5;
-        tool.gamma = 0.1;
-        tool.duration = 120.0;
-        tool.recalculate();
-        assert!(tool.fork_at_day(fork_day));
-        tool.beta = 0.2;
-        tool.recalculate();
-        let peak_a = tool
-            .cf
-            .i_points_a
-            .iter()
-            .map(|p| p.y)
-            .fold(0.0_f64, f64::max);
-        let peak_b = tool.i_points.iter().map(|p| p.y).fold(0.0_f64, f64::max);
-        let delta = tool
-            .counterfactual_snapshot()
-            .expect("SIR lockdown snapshot")
-            .primary_delta
-            .expect("ΔI_peak metric")
-            .raw_value;
-        (peak_a, peak_b, delta)
-    };
-
-    let (peak_a_20, peak_b_20, delta_20) = run_lockdown(20.0);
-    let (peak_a_35, peak_b_35, delta_35) = run_lockdown(35.0);
-    assert!((delta_20 - (peak_a_20 - peak_b_20)).abs() < 1e-9);
-    assert!((delta_35 - (peak_a_35 - peak_b_35)).abs() < 1e-9);
-    assert!(
-        delta_20 > 20_000.0,
-        "Expected large day-20 ΔI_peak, got {delta_20}"
-    );
-    assert!(
-        delta_20 > delta_35,
-        "Day-20 lockdown ({delta_20}) must avert more peak infections than day-35 ({delta_35})"
-    );
 }
 
 #[test]

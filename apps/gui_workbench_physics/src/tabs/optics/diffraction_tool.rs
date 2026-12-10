@@ -69,7 +69,8 @@ impl Default for FraunhoferDiffractionState {
 
 /// Interactive Fraunhofer far-field diffraction pattern and critical-point profiler.
 pub struct FraunhoferDiffractionTool {
-    pub(crate) state: FraunhoferDiffractionState,
+    #[doc(hidden)]
+    pub state: FraunhoferDiffractionState,
     pub(crate) profile: FraunhoferProfileBuffer,
     pub(super) screen_pixels: Vec<Color32>,
     pub(super) texture: Option<egui::TextureHandle>,
@@ -275,7 +276,13 @@ impl InteractiveTool for FraunhoferDiffractionTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -283,10 +290,18 @@ impl InteractiveTool for FraunhoferDiffractionTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for FraunhoferDiffractionTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for FraunhoferDiffractionTool {
@@ -309,7 +324,7 @@ impl crate::framework::ToolPersistence for FraunhoferDiffractionTool {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: FraunhoferDiffractionState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid FraunhoferDiffractionTool state JSON: {e}"))?;

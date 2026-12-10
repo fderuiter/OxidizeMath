@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::SimulationFramework;
+use crate::framework::InteractiveToolExt;
 use crate::starter_gallery::{
     challenge_matches_domain, find_challenge_metadata, ChallengeCard, ChallengeMetadata,
 };

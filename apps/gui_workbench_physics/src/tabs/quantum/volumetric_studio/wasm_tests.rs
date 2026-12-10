@@ -1,16 +1,15 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 //! Headless WebAssembly (`wasm32-unknown-unknown`) browser tests for `VolumetricFieldStudioTool`.
 
-use crate::framework::InteractiveToolExt;
 use super::presets::{
     PRESET_1S_2PZ_DIPOLE_JSON, PRESET_3D_TURING_GYROID_JSON, PRESET_CSG_BOOLEAN_SOLID_JSON,
     PRESET_GYROID_TPMS_JSON,
 };
 use super::state::{SliceAxis, VolumetricRenderMode};
 use super::VolumetricFieldStudioTool;
-use crate::framework::InteractiveTool;
-use eframe::egui;
+use crate::framework::InteractiveToolExt;
 use crate::oxidize_core::mesh::{export_colored_mesh_to_ply_binary, export_mesh_to_stl_binary};
+use eframe::egui;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 #[wasm_bindgen_test]

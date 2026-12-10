@@ -4,9 +4,12 @@ use crate::framework::InteractiveToolExt;
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `algorithm_visualizer` (a module).
 pub mod algorithm_visualizer;
+/// `graph_editor` (a module).
 pub mod graph_editor;
 pub mod io_helpers;
+/// `network_metrics` (a module).
 pub mod network_metrics;
 pub mod plot_export;
 pub mod shared_topology;
@@ -17,6 +20,7 @@ mod unification_tests;
 pub use shared_topology::parse_topology_document;
 pub use shared_topology::{SharedGraphTopology, TopologyHandoffTarget};
 
+/// `GraphTheoryTab` (a struct).
 pub struct GraphTheoryTab {
     framework: crate::framework::SimulationFramework,
     /// Shared custom network topology buffer synchronized across Editor, Visualizer, and Metrics.

@@ -3,19 +3,17 @@
 
 use super::solver::MorphogenesisSurfaceEngine;
 use super::{SurfaceMorphogenesisTool, SurfaceOverlayMode};
+use crate::math_commons::math_kernel::colormap::mapped_gradient;
+use crate::math_commons::math_kernel::types::flatten_2d_index;
+use crate::oxidize_core::mesh::{ColoredMesh, Mesh, VertexColor};
 use crate::tabs::geometry_topology::export_utils::{
     clamp_grid_res, extrude_open_patch_wall_shell, extrude_surface_wall_shell,
     periodic_surface_to_manifold_mesh, polar_surface_to_manifold_mesh,
     surface_to_mesh_with_domain_and_thickness,
 };
 use oxidizemath::engine_linalg::{Point3, Vec3 as Vector3};
-use crate::math_commons::math_kernel::colormap::mapped_gradient;
-use crate::math_commons::math_kernel::types::flatten_2d_index;
 use oxidizemath::pure_math::differential_geometry::buckled_flow::SurfaceTopology;
-use oxidizemath::pure_math::differential_geometry::surface::{
-    ParametricSurface, SurfaceAnalysis,
-};
-use crate::oxidize_core::mesh::{ColoredMesh, Mesh, VertexColor};
+use oxidizemath::pure_math::differential_geometry::surface::{ParametricSurface, SurfaceAnalysis};
 use std::f64::consts::{PI, TAU};
 
 struct BuckledParametricSurface<'a> {
@@ -243,14 +241,15 @@ impl SurfaceMorphogenesisTool {
             | SurfaceTopology::TwistedKlein => ((0.0, TAU), (0.0, TAU)),
             SurfaceTopology::OpenNeumann => (eng.range_u, eng.range_v),
         };
-        surface_to_mesh_with_domain_and_thickness(
+        (surface_to_mesh_with_domain_and_thickness(
             &buckled,
             u_dom,
             v_dom,
             clamp_grid_res(self.u_resolution),
             clamp_grid_res(self.v_resolution),
             self.wall_thickness,
-        )
+        ))
+        .map_err(String::from)
     }
 
     pub(super) fn build_buckled_colored_mesh_3d(&self) -> Result<ColoredMesh, String> {

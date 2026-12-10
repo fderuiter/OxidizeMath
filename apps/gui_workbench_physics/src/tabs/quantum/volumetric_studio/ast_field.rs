@@ -6,8 +6,8 @@
 
 use super::state::{clamp_finite, VolumetricStudioConfig, STUDIO_VIEWPORT_EXTENT};
 use crate::framework::math_input::{MathExpressionInputBar, MAX_SYNTHESIZED_PARAMS};
-use eframe::egui;
 use crate::math_commons::ast::{parse_equation, CompiledExpr};
+use eframe::egui;
 use oxidizemath::cs::geometry::isosurface::VoxelGrid;
 use oxidizemath::math_kernel::types::flatten_3d_index;
 use std::collections::BTreeMap;
@@ -41,12 +41,12 @@ pub fn custom_3d_formula_templates() -> Vec<(&'static str, &'static str)> {
 
 /// Validates that `raw_expr` fits byte bounds, parses, and compiles over `["x", "y", "z"]`
 /// with at most [`MAX_SYNTHESIZED_PARAMS`] free parameters.
-pub fn validate_custom_3d_formula(raw_expr: &str) -> Result<CompiledExpr, String> {
+pub fn validate_custom_3d_formula(raw_expr: &str) -> Result<CompiledExpr, crate::GuiError> {
     if raw_expr.len() > MAX_CUSTOM_3D_EXPR_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "custom_expr length {} exceeds {MAX_CUSTOM_3D_EXPR_BYTES} bytes",
             raw_expr.len()
-        ));
+        )));
     }
     let trimmed = raw_expr.trim();
     if trimmed.is_empty() {
@@ -57,34 +57,40 @@ pub fn validate_custom_3d_formula(raw_expr: &str) -> Result<CompiledExpr, String
     let compiled = CompiledExpr::compile_with_vars(&expr, &["x", "y", "z"])
         .map_err(|e| format!("Invalid 3D custom_expr bytecode: {e}"))?;
     if compiled.param_names().len() > MAX_SYNTHESIZED_PARAMS {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "3D custom_expr defines {} free parameters (max {MAX_SYNTHESIZED_PARAMS})",
             compiled.param_names().len()
-        ));
+        )));
     }
     Ok(compiled)
 }
 
 /// Validates `custom_expr` and `custom_params` on [`VolumetricStudioConfig`].
-pub fn validate_custom_ast_config(cfg: &VolumetricStudioConfig) -> Result<(), String> {
+pub fn validate_custom_ast_config(cfg: &VolumetricStudioConfig) -> Result<(), crate::GuiError> {
     validate_custom_3d_formula(&cfg.custom_expr)?;
     let mut probe = CustomAstFieldController::default();
     probe.load_from_config(&cfg.custom_expr, &cfg.custom_params);
     if let Some(err) = probe.bar.error_message() {
-        return Err(format!("Invalid 3D custom_expr: {err}"));
+        return Err(crate::GuiError::from(format!(
+            "Invalid 3D custom_expr: {err}"
+        )));
     }
     if cfg.custom_params.len() > MAX_SYNTHESIZED_PARAMS {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "custom_params count {} exceeds {MAX_SYNTHESIZED_PARAMS}",
             cfg.custom_params.len()
-        ));
+        )));
     }
     for (name, &val) in &cfg.custom_params {
         if name.is_empty() || name.len() > 32 {
-            return Err(format!("Invalid custom_params key '{name}'"));
+            return Err(crate::GuiError::from(format!(
+                "Invalid custom_params key '{name}'"
+            )));
         }
         if !val.is_finite() || !(-1.0e4..=1.0e4).contains(&val) {
-            return Err(format!("custom_params['{name}']={val} out of finite range"));
+            return Err(crate::GuiError::from(format!(
+                "custom_params['{name}']={val} out of finite range"
+            )));
         }
     }
     Ok(())

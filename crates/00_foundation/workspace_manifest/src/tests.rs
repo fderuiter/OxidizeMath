@@ -1,6 +1,8 @@
 use super::*;
 use std::collections::BTreeSet;
+#[cfg(not(target_arch = "wasm32"))]
 use std::fs;
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 
 const GOLDEN_MANIFEST: &str = r#"
@@ -24,6 +26,7 @@ security_required = true
 oxidize_core = { path = "../../01_pure/oxidize_core" }
 "#;
 
+#[cfg(not(target_arch = "wasm32"))]
 fn unique_temp_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("workspace_manifest_{tag}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -69,6 +72,47 @@ fn root_escalation_includes_traceability_and_proofs() {
     assert!(!is_root_escalation_path("docs/README.md"));
 }
 
+#[test]
+fn builds_wasm_cargo_test_invocations_for_lib_and_bin_specs() {
+    let specs = vec![
+        WasmCrateSpec {
+            member_path: "crates/lib_ok".into(),
+            package_name: "lib_ok".into(),
+            target_kind: WasmTestTargetKind::Lib,
+        },
+        WasmCrateSpec {
+            member_path: "apps/bin_ok".into(),
+            package_name: "bin_ok".into(),
+            target_kind: WasmTestTargetKind::Bin,
+        },
+    ];
+    let invocations = build_wasm_cargo_test_invocations(&specs);
+    assert_eq!(invocations.len(), 2);
+    assert_eq!(
+        invocations[0],
+        vec![
+            "test",
+            "--target",
+            "wasm32-unknown-unknown",
+            "-p",
+            "lib_ok",
+            "--lib",
+        ]
+    );
+    assert_eq!(
+        invocations[1],
+        vec![
+            "test",
+            "--target",
+            "wasm32-unknown-unknown",
+            "-p",
+            "bin_ok",
+            "--bins",
+        ]
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn discovers_wasm_crates_from_metadata_and_excludes_host_only() {
     let root = unique_temp_dir("wasm_meta");

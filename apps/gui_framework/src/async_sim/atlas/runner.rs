@@ -3,8 +3,8 @@
 use super::{AtlasAxisPair, AtlasCell, RegimeCartographer};
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
 use crate::framework::recovery::DiagnosticReport;
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
@@ -233,7 +233,7 @@ impl AtlasRunner {
     }
 
     /// Steps the current progressive pass without time-slice truncation (used in deterministic tests).
-    #[cfg(test)]
+    #[doc(hidden)]
     pub fn step_without_budget(&mut self) {
         let _ = self.sync_request();
         if self.stride_idx >= ATLAS_STRIDES.len()

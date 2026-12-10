@@ -39,11 +39,13 @@ impl Default for BoxBarrierConfig {
 impl BoxBarrierConfig {
     #[inline]
     #[must_use]
+    /// `fn` (a method).
     pub const fn is_disabled(&self) -> bool {
         !self.enabled
     }
 
     #[must_use]
+    /// `is_valid` (a method).
     pub fn is_valid(&self) -> bool {
         let [w0, w1] = self.w_bounds;
         let [b0, b1] = self.b_bounds;
@@ -59,6 +61,7 @@ impl BoxBarrierConfig {
             && b0 < b1
     }
 
+    /// `clamp_in_place` (a method).
     pub fn clamp_in_place(&mut self) {
         let [w_min, w_max] = &mut self.w_bounds;
         enforce_ordered_drag_range(

@@ -6,15 +6,15 @@ use super::dist_tool::{build_density_histogram, sample_moments};
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};
 use eframe::egui;
 use oxidizemath::engine_prob::{
-    AdviConfig, ContinuousDistribution, HmcConfig, LogDensityGrad, MhConfig, Normal, NutsConfig,
-    ProbError, RandomWalkMh, hmc_sample_into, mean_field_advi_into, nuts_sample_into,
-    summarize_chains,
+    hmc_sample_into, mean_field_advi_into, nuts_sample_into, summarize_chains, AdviConfig,
+    ContinuousDistribution, HmcConfig, LogDensityGrad, MhConfig, Normal, NutsConfig, ProbError,
+    RandomWalkMh,
 };
 use serde::{Deserialize, Serialize};
 
 /// Serializable state for [`McmcDiagnosticsTool`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct McmcDiagnosticsState {
     /// Sampler: 0=Random-Walk MH, 1=HMC, 2=NUTS, 3=Mean-Field ADVI.
     pub sampler: u8,
@@ -64,15 +64,25 @@ impl McmcDiagnosticsState {
 /// Precomputed trace, posterior density comparison, and convergence diagnostics.
 #[derive(Debug, Clone, Default)]
 pub struct McmcDiagnosticsMetrics {
+    /// `chain1_trace` (a struct field).
     pub chain1_trace: Vec<[f64; 2]>,
+    /// `chain2_trace` (a struct field).
     pub chain2_trace: Vec<[f64; 2]>,
+    /// `exact_pdf` (a struct field).
     pub exact_pdf: Vec<[f64; 2]>,
+    /// `approx_curve` (a struct field).
     pub approx_curve: Vec<[f64; 2]>,
+    /// `est_mean` (a struct field).
     pub est_mean: f64,
+    /// `est_std` (a struct field).
     pub est_std: f64,
+    /// `split_r_hat` (a struct field).
     pub split_r_hat: f64,
+    /// `ess` (a struct field).
     pub ess: f64,
+    /// `str` (a struct field).
     pub metric_label: &'static str,
+    /// `metric_value` (a struct field).
     pub metric_value: f64,
 }
 
@@ -113,6 +123,7 @@ impl Default for McmcDiagnosticsTool {
 impl McmcDiagnosticsTool {
     #[cfg(test)]
     #[must_use]
+    /// Returns the latest MCMC diagnostics summary metrics.
     pub fn metrics(&self) -> &McmcDiagnosticsMetrics {
         &self.metrics
     }
@@ -321,7 +332,7 @@ impl crate::framework::ToolPersistence for McmcDiagnosticsTool {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
-    fn try_load_state(&mut self, json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, json: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(json)?;
         let parsed: McmcDiagnosticsState =
             serde_json::from_str(json).map_err(|e| format!("Invalid MCMC state: {e}"))?;
@@ -348,7 +359,10 @@ impl crate::framework::ToolExporter for McmcDiagnosticsTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         vec![
             ("Exact Target PDF".into(), self.metrics.exact_pdf.clone()),
-            ("Estimated Posterior".into(), self.metrics.approx_curve.clone()),
+            (
+                "Estimated Posterior".into(),
+                self.metrics.approx_curve.clone(),
+            ),
             ("Chain 1 Trace".into(), self.metrics.chain1_trace.clone()),
         ]
     }

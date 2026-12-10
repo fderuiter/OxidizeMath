@@ -1,7 +1,9 @@
 use super::*;
 use crate::metadata::{FacadeRole, OxidizeMetadata, TierKind};
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+#[cfg(not(target_arch = "wasm32"))]
 static GIT_TEST_NONCE: AtomicUsize = AtomicUsize::new(0);
 
 fn sample_crates() -> Vec<WorkspaceCrate> {
@@ -222,6 +224,39 @@ engine_opt = \"Validated\"
     );
 }
 
+#[test]
+fn staged_config_diff_fails_closed_on_injected_git_failure() {
+    let crates = sample_crates();
+    let staged_wl = "[verification_debt]\nmax_total_opt_outs = 1\n";
+
+    let head_failed = classify_staged_config_diff_with(
+        "verification_whitelist.toml",
+        &crates,
+        |_| None,
+        |_| Some(staged_wl.to_string()),
+    );
+    let staged_failed = classify_staged_config_diff_with(
+        "verification_whitelist.toml",
+        &crates,
+        |_| Some(staged_wl.to_string()),
+        |_| None,
+    );
+    let unknown_scope = classify_staged_config_diff_with(
+        "Cargo.toml",
+        &crates,
+        |_| Some(String::new()),
+        |_| Some(String::new()),
+    );
+    let missing_traceability =
+        classify_staged_config_diff_with("traceability.toml", &crates, |_| None, |_| None);
+
+    assert_eq!(head_failed, ConfigDiffScope::FullWorkspace);
+    assert_eq!(staged_failed, ConfigDiffScope::FullWorkspace);
+    assert_eq!(unknown_scope, ConfigDiffScope::FullWorkspace);
+    assert_eq!(missing_traceability, ConfigDiffScope::FullWorkspace);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn staged_config_diff_fails_closed_when_git_show_fails() {
     let id = GIT_TEST_NONCE.fetch_add(1, Ordering::SeqCst);

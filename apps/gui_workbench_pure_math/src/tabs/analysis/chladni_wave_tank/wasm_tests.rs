@@ -10,7 +10,7 @@ use wasm_bindgen_test::*;
 
 use super::*;
 use crate::audio::{web_audio::WebAudioNodeBackend, MuteReason, SonificationBackend};
-use crate::framework::{BrushInteractionMode, BrushMode, InteractiveTool};
+use crate::framework::{BrushInteractionMode, BrushMode};
 
 fn wasm_key(key: Key) -> RawInput {
     let mut raw = RawInput {

@@ -24,6 +24,7 @@ pub(crate) use state::{
 pub use state::{BetSizingMode, MarketRowConfig, OddsFormat, UI_MAX_MARKET_ROWS};
 
 use crate::framework::{ExportCapabilities, InteractiveTool};
+use crate::web_io::FileDialogChannel;
 use eframe::egui;
 use egui_plot::PlotPoint;
 use oxidizemath::error::KellyError;
@@ -34,7 +35,6 @@ use oxidizemath::pure_math::statistics::ruin::LundbergSolution;
 use oxidizemath::pure_math::statistics::validation::{
     devig_two_way, single_bet_clv, ClvMetrics, SampleSize95,
 };
-use crate::web_io::FileDialogChannel;
 
 /// Computed strategy row in the Kelly sizing table and CSV/Markdown exports.
 #[derive(Debug, Clone)]
@@ -50,12 +50,18 @@ pub(crate) struct KellyStrategyRow {
 /// Interactive multi-state and portfolio Kelly bet size calculator.
 pub struct BetSizeCalculatorTool {
     pub(crate) probability_input: f64,
-    pub(crate) odds_format: OddsFormat,
-    pub(crate) decimal_odds: f64,
-    pub(crate) american_odds: f64,
-    pub(crate) fractional_numerator: f64,
-    pub(crate) fractional_denominator: f64,
-    pub(crate) implied_probability_input: f64,
+    #[doc(hidden)]
+    pub odds_format: OddsFormat,
+    #[doc(hidden)]
+    pub decimal_odds: f64,
+    #[doc(hidden)]
+    pub american_odds: f64,
+    #[doc(hidden)]
+    pub fractional_numerator: f64,
+    #[doc(hidden)]
+    pub fractional_denominator: f64,
+    #[doc(hidden)]
+    pub implied_probability_input: f64,
     pub(crate) bankroll: f64,
     pub(crate) drawdown_floor_pct: f64,
     pub(crate) closing_line_enabled: bool,
@@ -351,28 +357,20 @@ impl BetSizeCalculatorTool {
     }
 }
 
-impl InteractiveTool for BetSizeCalculatorTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
+impl crate::framework::ToolCapabilitiesMut for BetSizeCalculatorTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
     }
-
-    fn name(&self) -> &'static str {
-        "Bet Size Calculator"
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
     }
-
-    fn domain(&self) -> &'static str {
-        "financial_math"
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_calculator(ui);
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
 }
-
-impl crate::framework::ToolCapabilitiesMut for BetSizeCalculatorTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
 
 impl crate::framework::ToolPersistence for BetSizeCalculatorTool {
     fn has_finite_parameters(&self) -> bool {
@@ -389,7 +387,7 @@ impl crate::framework::ToolPersistence for BetSizeCalculatorTool {
         serde_json::to_string(&self.to_serializable_state(include_imp)).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: BetSizeState =
             serde_json::from_str(state).map_err(|e| format!("Invalid bet size state: {e}"))?;
         let odds = s.validate()?;
@@ -490,3 +488,5 @@ inventory::submit! {
 }
 
 // [cite:clinical_trials_statistics]
+
+mod trait_impls;

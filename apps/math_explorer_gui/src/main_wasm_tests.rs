@@ -1,4 +1,4 @@
-use super::{
+use crate::wasm_startup::{
     bind_fallback_reload_listener, clear_global_wasm_bindings, finish_wasm_startup,
     handle_runtime_failure, handle_webgl_failure, is_error_boundary_active,
     is_safe_mode_quarantine_active, mark_boot_initialized, notify_first_interactive_frame_rendered,
@@ -323,7 +323,8 @@ fn step_wasm_lenia_gif_frames(
         assert_eq!(framework.active_gif_progress(), expected);
     }
     assert!(framework
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .is_some_and(|b| b.starts_with(b"GIF89a")));

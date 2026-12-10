@@ -78,27 +78,29 @@ pub fn quantize_url_coord(value: f64) -> f64 {
 }
 
 /// Parses a `.csv`, `.tsv`, or `.json` point-cloud payload strictly within safety bounds.
-pub fn parse_point_cloud_text(filename: &str, raw: &str) -> Result<ImportedCloud, String> {
+pub fn parse_point_cloud_text(filename: &str, raw: &str) -> Result<ImportedCloud, crate::GuiError> {
     if raw.len() > MAX_IMPORT_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Point-cloud file size ({} bytes) exceeds maximum limit ({MAX_IMPORT_BYTES} bytes)",
             raw.len()
-        ));
+        )));
     }
     let cleaned = strip_utf8_bom(raw);
     let trimmed = cleaned.trim();
     if trimmed.is_empty() {
-        return Err("Point-cloud file is empty".to_string());
+        return Err(crate::GuiError::from(
+            "Point-cloud file is empty".to_string(),
+        ));
     }
 
     let lower = filename.trim().to_ascii_lowercase();
     if lower.ends_with(".json")
         || (!lower.ends_with(".csv") && !lower.ends_with(".tsv") && trimmed.starts_with(['[', '{']))
     {
-        parse_json_point_cloud(trimmed)
+        (parse_json_point_cloud(trimmed)).map_err(crate::GuiError::from)
     } else {
         let delimiter = resolve_delimiter(&lower, trimmed);
-        parse_delimited_point_cloud(trimmed, delimiter)
+        (parse_delimited_point_cloud(trimmed, delimiter)).map_err(crate::GuiError::from)
     }
 }
 
@@ -288,7 +290,7 @@ pub fn format_intervals_csv(result: &RipsPersistenceResult) -> String {
 }
 
 /// Formats persistence intervals as a structured `.json` document.
-pub fn format_intervals_json(result: &RipsPersistenceResult) -> Result<String, String> {
+pub fn format_intervals_json(result: &RipsPersistenceResult) -> Result<String, crate::GuiError> {
     let envelope = IntervalJsonEnvelope {
         max_radius: result.max_radius,
         truncated_triangles: result.truncated_triangles,
@@ -298,8 +300,9 @@ pub fn format_intervals_json(result: &RipsPersistenceResult) -> Result<String, S
             .map(IntervalExportRow::from)
             .collect(),
     };
-    serde_json::to_string_pretty(&envelope)
-        .map_err(|e| format!("Failed to serialize persistence intervals: {e}"))
+    (serde_json::to_string_pretty(&envelope)
+        .map_err(|e| format!("Failed to serialize persistence intervals: {e}")))
+    .map_err(crate::GuiError::from)
 }
 
 /// Asynchronous channel state for non-blocking client-side open/save file dialogs.
@@ -347,7 +350,7 @@ impl PendingIoTasks {
     pub fn trigger_intervals_json_save(
         &mut self,
         result: &RipsPersistenceResult,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         let payload = format_intervals_json(result)?;
         let cfg = SaveAsDialogConfig {
             filter_name: "Persistence Intervals JSON (*.json)",
@@ -381,7 +384,7 @@ pub(super) fn poll_tool_io(tool: &mut super::VietorisRipsTool) {
         match open_res {
             Ok((name, text)) => {
                 if let Err(err) = tool.import_point_cloud_text(&name, &text) {
-                    tool.error_msg = Some(err);
+                    tool.error_msg = Some(String::from(err));
                 }
             }
             Err(err) => tool.error_msg = Some(err),

@@ -30,10 +30,7 @@ fn test_curated_cold_start_tab_and_flagship_tool_ordering() {
     }
 
     #[cfg(feature = "ai")]
-    assert_eq!(
-        app.tabs.last().map(|t| t.name()),
-        Some("Artificial Intelligence")
-    );
+    assert_eq!(app.tabs.last().map(|t| t.name()), Some("Computer Science"));
 
     let domain_ranks: Vec<usize> = app
         .tabs

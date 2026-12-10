@@ -7,8 +7,8 @@ use crate::async_sim::SimulationRunner;
 use crate::async_sim::StateSnapshot;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::async_sim::{BackgroundWorker, SimCommand, SimWorkerState};
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
@@ -169,15 +169,15 @@ impl ParameterAtlasController {
     }
 
     /// Restores persisted `(x_key, y_key)` axis keys, returning `Err` if unsupported by this tool.
-    pub fn set_axis_keys(&mut self, x_key: &str, y_key: &str) -> Result<(), String> {
+    pub fn set_axis_keys(&mut self, x_key: &str, y_key: &str) -> Result<(), crate::GuiError> {
         let Some(idx) = self
             .axis_pair_options
             .iter()
             .position(|&(xk, yk)| xk == x_key && yk == y_key)
         else {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Unsupported parameter atlas axis pair ('{x_key}', '{y_key}')"
-            ));
+            )));
         };
         if self.selected_pair_idx != idx {
             self.selected_pair_idx = idx;

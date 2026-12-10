@@ -6,6 +6,9 @@
 use super::super::state::{FieldSourceMode, VolumetricStudioConfig, STUDIO_VIEWPORT_EXTENT};
 use super::{is_signed_field, VolumetricEngine};
 use crate::camera::Camera3D;
+#[cfg(test)]
+use crate::oxidize_core::mesh::export_mesh_to_obj_string;
+use crate::oxidize_core::mesh::{scale_mesh_to_millimeters, Mesh, Point3D as CorePoint3D};
 use crate::volumetric_scene::VolumeCutFilter;
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -15,9 +18,6 @@ use oxidizemath::cs::geometry::isosurface::{
     extract_capped_isosurface, extract_capped_isosurface_into, CutPlaneCap, VoxelGrid,
 };
 use oxidizemath::math_kernel::types::flatten_3d_index;
-#[cfg(test)]
-use crate::oxidize_core::mesh::export_mesh_to_obj_string;
-use crate::oxidize_core::mesh::{scale_mesh_to_millimeters, Mesh, Point3D as CorePoint3D};
 
 /// Maximum painter facets emitted per frame to keep `egui_plot::Polygon` crisp at 60 FPS.
 pub const MAX_RENDERED_FACETS: usize = 2_400;

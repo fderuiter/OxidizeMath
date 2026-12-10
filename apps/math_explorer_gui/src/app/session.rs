@@ -145,6 +145,7 @@ impl WorkspaceSessionManager {
             )
         )
     ))]
+    /// Returns the number of undo snapshots currently on the stack.
     #[must_use]
     pub fn undo_depth(&self) -> usize {
         self.undo_stack.len()

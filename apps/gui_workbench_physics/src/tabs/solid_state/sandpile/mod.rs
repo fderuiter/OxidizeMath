@@ -129,6 +129,7 @@ pub struct AbelianSandpileStudio {
     pub(crate) subgroup_summary: String,
     pub(crate) rgba_pixels: Vec<egui::Color32>,
     pub(crate) texture: Option<egui::TextureHandle>,
+    /// `paused` (a struct field).
     pub paused: bool,
     last_reduced_motion: bool,
     pub(crate) last_wavefront_sites: usize,
@@ -350,7 +351,13 @@ impl InteractiveTool for AbelianSandpileStudio {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -358,10 +365,18 @@ impl InteractiveTool for AbelianSandpileStudio {
 }
 
 impl crate::framework::ToolCapabilitiesMut for AbelianSandpileStudio {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for AbelianSandpileStudio {
@@ -387,7 +402,7 @@ impl crate::framework::ToolPersistence for AbelianSandpileStudio {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: SandpileStudioState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid Abelian Sandpile Studio state JSON: {e}"))?;

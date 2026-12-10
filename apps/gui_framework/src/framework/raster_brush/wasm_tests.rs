@@ -1,6 +1,6 @@
 use super::*;
-use eframe::egui::{self, vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui::{self, vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 use wasm_bindgen_test::wasm_bindgen_test;
 
 fn wasm_key_press(key: Key) -> Event {

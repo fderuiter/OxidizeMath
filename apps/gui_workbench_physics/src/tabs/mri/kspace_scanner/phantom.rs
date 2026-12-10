@@ -2,8 +2,8 @@
 
 use super::state::{MriKSpaceScannerState, PhantomSource};
 use super::{KSPACE_DIM, KSPACE_LEN};
-use oxidizemath::engine_linalg::nalgebra::Vector3;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::physics::mri::bloch::BlochSimulator;
 use oxidizemath::pure_math::analysis::ode::TimeStepper;
 
@@ -223,12 +223,10 @@ pub const fn is_biology_phantom_available() -> bool {
 
 #[cfg(feature = "biology")]
 fn compute_turing_activator(seed: u64, steps: usize) -> Vec<f64> {
-    use oxidizemath::biology::diffusion::FiniteDifference2D;
-    use oxidizemath::biology::morphogenesis::{
-        DiffusionCoeff, SchnakenbergKinetics, TuringSystem,
-    };
-    use oxidizemath::math_kernel::types::{Dimension, StepSize};
     use crate::oxidize_core::rng::OxidizeRng;
+    use oxidizemath::biology::diffusion::FiniteDifference2D;
+    use oxidizemath::biology::morphogenesis::{DiffusionCoeff, SchnakenbergKinetics, TuringSystem};
+    use oxidizemath::math_kernel::types::{Dimension, StepSize};
     use rand::Rng;
 
     let a = 0.1_f64;

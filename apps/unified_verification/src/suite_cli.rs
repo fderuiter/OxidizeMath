@@ -157,7 +157,8 @@ where
     let rs_files = report::collect_rs_files_in_dir(ws_root);
     let (native_lines_total, native_lines_covered) = report::parse_coverage(&cov_json);
     let m = report::analyze_files_with_cache(&rs_files, cache);
-    let unverified_crates = report::find_unverified_crates_in_dir_with_cache(ws_root, members, cache);
+    let unverified_crates =
+        report::find_unverified_crates_in_dir_with_cache(ws_root, members, cache);
     let file_len_debt = if opts.coverage_only {
         Vec::new()
     } else {
@@ -195,9 +196,11 @@ where
         wasm_cov_pct,
         &m,
         &debt,
-        opts.mode,
-        opts.output_cert.as_deref(),
-        opts.update_trust,
+        report::ReportRunOptions {
+            mode: opts.mode,
+            output_cert: opts.output_cert.as_deref(),
+            update_trust: opts.update_trust,
+        },
     ))
 }
 
@@ -241,7 +244,14 @@ where
     } else {
         run_static_gates(members, opts.auto_fix, cache)
     };
-    evaluate_coverage_and_report_in_dir_with(ws_root, members, &entropy_debt, &opts, cache, collect_cov)
+    evaluate_coverage_and_report_in_dir_with(
+        ws_root,
+        members,
+        &entropy_debt,
+        &opts,
+        cache,
+        collect_cov,
+    )
 }
 
 pub(crate) fn verify_suite(args: &[String]) {

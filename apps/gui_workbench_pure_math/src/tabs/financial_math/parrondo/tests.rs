@@ -1,8 +1,8 @@
 //! Unit and WASM contract tests for [`super::ParrondoParadoxTool`].
 
-use crate::framework::InteractiveToolExt;
 use super::{KellyEdgeBadge, ParrondoParadoxTool, ParrondoViewMode};
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use egui_plot::PlotPoints;
 
 #[test]

@@ -1,8 +1,16 @@
+#![doc = include_str!("../README.md")]
 //! Workspace verification library for OxidizeMath.
 //!
 //! Exposes explicit-path [`WorkspaceContext`] entrypoints for all static, AST,
 //! DAG, profile, policy, entropy, and certificate verification gates without
 //! mutating process-global working directory state.
+//!
+//! # Examples
+//!
+//! ```rust
+//! let ctx = unified_verification::WorkspaceContext::from_root(".");
+//! assert_eq!(ctx.root(), std::path::Path::new("."));
+//! ```
 
 pub(crate) mod alloc_audit;
 pub(crate) mod api_drift;
@@ -199,9 +207,7 @@ pub fn dispatch_cli_in_workspace(ctx: &WorkspaceContext, args: &[String]) -> boo
         "lint-workflows" => workflow_linter::lint_workflows(),
         "check-docs" => doc_audit::run_doc_audit(&args[2..]),
         "list-examples" => doc_audit::list_registered_examples_cli(),
-        cmd if pyramid_cli::is_pyramid_command(cmd) => {
-            run_pyramid_cli_entry(ctx, cmd, &args[2..])
-        }
+        cmd if pyramid_cli::is_pyramid_command(cmd) => run_pyramid_cli_entry(ctx, cmd, &args[2..]),
         _ => {
             eprintln!("Unknown command: {}", args[1]);
             false

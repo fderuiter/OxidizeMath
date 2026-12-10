@@ -394,13 +394,13 @@ impl VolumetricStudioConfig {
     }
 
     /// Strictly validates quantum numbers, PDE rates, implicit CAD/AST formulas, and `Camera3D` pose.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let max_grid = self.max_grid_resolution();
         if !(MIN_VOLUMETRIC_GRID..=max_grid).contains(&self.grid_resolution) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "grid_resolution={} must be in {MIN_VOLUMETRIC_GRID}..={max_grid}",
                 self.grid_resolution
-            ));
+            )));
         }
         OrbitalQuantumNumbers::new(self.n1, self.l1, self.m1).map_err(|err| err.to_string())?;
         OrbitalQuantumNumbers::new(self.n2, self.l2, self.m2).map_err(|err| err.to_string())?;

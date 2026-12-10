@@ -1,14 +1,16 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use crate::async_sim::SimWorkerState;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 use serde::{Deserialize, Serialize};
 
 pub mod advection;
+/// `atlas` (a module).
 pub mod atlas;
 mod atlas_bridge;
+/// `brush` (a module).
 pub mod brush;
 pub mod counterfactual;
 mod counterfactual_tool;
@@ -16,36 +18,40 @@ mod dataflow;
 mod export;
 pub mod gray_scott_atlas;
 pub mod kinetics;
-#[cfg(test)]
-mod legacy_runner;
+#[doc(hidden)]
+pub mod legacy_runner;
 pub mod lenia;
 pub mod minimap;
 pub mod phyllotaxis_lsystem;
+/// `presets` (a module).
 pub mod presets;
+/// `runner` (a module).
 pub mod runner;
 mod runner_twin;
 pub mod sculpt;
 mod seeding;
 mod starter_presets;
+/// `tool` (a module).
 pub mod tool;
+/// `ui` (a module).
 pub mod ui;
 
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::{
     classify_schnakenberg_regime, grid_u_variance, MorphogenesisCartographer, MorphogenesisRegime,
 };
-#[cfg(test)]
+#[doc(hidden)]
 pub use counterfactual::MorphogenesisHeatmapMode;
-#[cfg(test)]
+#[doc(hidden)]
 pub use gray_scott_atlas::{
     classify_gray_scott_regime, GrayScottCartographer, GrayScottRegime, GRAY_SCOTT_ATLAS_AXIS_PAIRS,
 };
 pub use lenia::LeniaTool;
 pub use phyllotaxis_lsystem::PhyllotaxisLSystemTool;
-#[cfg(test)]
+#[doc(hidden)]
 pub use presets::MorphogenesisTheory;
 pub use presets::SimpleRng;
-#[cfg(test)]
+#[doc(hidden)]
 pub use runner::{MorphogenesisKineticsRunner, MorphogenesisRunner, MorphogenesisSharedParams};
 pub use tool::{MorphogenesisTool, MorphogenesisToolState};
 

@@ -4,8 +4,8 @@ use super::{
     BifurcationDiagram, CUSTOM_BURN_IN, CUSTOM_ESCAPE_GUARD, CUSTOM_ORBIT_SAMPLES, DEFAULT_X0,
     LYAPUNOV_ITERATIONS,
 };
-use egui_plot::PlotPoint;
 use crate::math_commons::ast::CompiledExpr;
+use egui_plot::PlotPoint;
 use oxidizemath::physics::chaos::logistic::{self, LogisticMap};
 use oxidizemath::physics::chaos::metrics::logistic_lyapunov;
 

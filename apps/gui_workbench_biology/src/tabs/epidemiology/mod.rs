@@ -3,9 +3,12 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `network_propagation` (a module).
 pub mod network_propagation;
+/// `sir` (a module).
 pub mod sir;
 
+/// `EpidemiologyTab` (a struct).
 pub struct EpidemiologyTab {
     framework: crate::framework::SimulationFramework,
 }

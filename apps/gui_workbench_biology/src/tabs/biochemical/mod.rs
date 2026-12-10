@@ -2,6 +2,7 @@
 
 // [cite:biology]
 
+#[cfg(test)]
 use crate::framework::InteractiveToolExt;
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;

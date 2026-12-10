@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
+use crate::oxidize_core::mesh::{Mesh, Point3D};
 use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::pure_math::differential_geometry::surface::ParametricSurface;
-use crate::oxidize_core::mesh::{Mesh, Point3D};
 use std::f64::consts::{PI, TAU};
 
 /// Minimum normal-offset shell wall thickness for non-orientable or open-patch surface printing.
@@ -67,13 +67,15 @@ pub fn polar_surface_to_manifold_mesh(
     surface: &dyn ParametricSurface,
     u_res: usize,
     v_res: usize,
-) -> Result<Mesh, String> {
+) -> Result<Mesh, crate::GuiError> {
     let nu = clamp_grid_res(u_res);
     let nv = clamp_grid_res(v_res);
     let north = surface.position(0.0, 0.0);
     let south = surface.position(0.0, PI);
     if !north.coords.iter().all(|c| c.is_finite()) || !south.coords.iter().all(|c| c.is_finite()) {
-        return Err("Surface pole coordinates must be finite".to_string());
+        return Err(crate::GuiError::from(
+            "Surface pole coordinates must be finite".to_string(),
+        ));
     }
 
     let num_verts = 2 + (nv - 1) * nu;
@@ -90,7 +92,9 @@ pub fn polar_surface_to_manifold_mesh(
             let u = TAU * (i as f64 / nu as f64);
             let p = surface.position(u, v);
             if !p.coords.iter().all(|c| c.is_finite()) {
-                return Err("Surface position contains non-finite coordinate".to_string());
+                return Err(crate::GuiError::from(
+                    "Surface position contains non-finite coordinate".to_string(),
+                ));
             }
             let radial = safe_unit_vector(p.coords, Vector3::new(0.0, 0.0, 1.0));
             let outward = safe_unit_vector(
@@ -138,7 +142,7 @@ pub fn periodic_surface_to_manifold_mesh(
     surface: &dyn ParametricSurface,
     u_res: usize,
     v_res: usize,
-) -> Result<Mesh, String> {
+) -> Result<Mesh, crate::GuiError> {
     let nu = clamp_grid_res(u_res);
     let nv = clamp_grid_res(v_res);
     let mut vertices = Vec::with_capacity(nu * nv);
@@ -150,7 +154,9 @@ pub fn periodic_surface_to_manifold_mesh(
             let v = TAU * (j as f64 / nv as f64);
             let p = surface.position(u, v);
             if !p.coords.iter().all(|c| c.is_finite()) {
-                return Err("Surface position contains non-finite coordinate".to_string());
+                return Err(crate::GuiError::from(
+                    "Surface position contains non-finite coordinate".to_string(),
+                ));
             }
             let n = safe_unit_vector(
                 surface.partial_u(u, v).cross(&surface.partial_v(u, v)),
@@ -227,9 +233,11 @@ pub fn extrude_surface_wall_shell(
     u_res: usize,
     v_res: usize,
     wall_thickness: f64,
-) -> Result<Mesh, String> {
+) -> Result<Mesh, crate::GuiError> {
     if !wall_thickness.is_finite() {
-        return Err("Wall thickness must be finite".to_string());
+        return Err(crate::GuiError::from(
+            "Wall thickness must be finite".to_string(),
+        ));
     }
     let half_t = 0.5 * wall_thickness.clamp(MIN_WALL_THICKNESS, MAX_WALL_THICKNESS);
     let nu = clamp_grid_res(u_res);
@@ -249,7 +257,9 @@ pub fn extrude_surface_wall_shell(
             let v = TAU * (j as f64 / nv as f64);
             let p = surface.position(u, v);
             if !p.coords.iter().all(|c| c.is_finite()) {
-                return Err("Surface position contains non-finite coordinate".to_string());
+                return Err(crate::GuiError::from(
+                    "Surface position contains non-finite coordinate".to_string(),
+                ));
             }
             let n = safe_unit_vector(
                 surface.partial_u(u, v).cross(&surface.partial_v(u, v)),
@@ -334,9 +344,11 @@ pub fn extrude_open_patch_wall_shell(
     u_res: usize,
     v_res: usize,
     wall_thickness: f64,
-) -> Result<Mesh, String> {
+) -> Result<Mesh, crate::GuiError> {
     if !wall_thickness.is_finite() {
-        return Err("Wall thickness must be finite".to_string());
+        return Err(crate::GuiError::from(
+            "Wall thickness must be finite".to_string(),
+        ));
     }
     let thickness = wall_thickness.clamp(MIN_WALL_THICKNESS, MAX_WALL_THICKNESS);
     let nu = clamp_grid_res(u_res);
@@ -354,7 +366,9 @@ pub fn extrude_open_patch_wall_shell(
             let v = v_min + (v_max - v_min) * (j as f64 / nv as f64);
             let p = surface.position(u, v);
             if !p.coords.iter().all(|c| c.is_finite()) {
-                return Err("Surface position contains non-finite coordinate".to_string());
+                return Err(crate::GuiError::from(
+                    "Surface position contains non-finite coordinate".to_string(),
+                ));
             }
             let n = safe_unit_vector(
                 surface.partial_u(u, v).cross(&surface.partial_v(u, v)),
@@ -420,7 +434,7 @@ pub fn surface_to_mesh_with_domain_and_thickness(
     u_res: usize,
     v_res: usize,
     wall_thickness: f64,
-) -> Result<Mesh, String> {
+) -> Result<Mesh, crate::GuiError> {
     if is_standard_tau_domain(u_range, v_range) {
         if has_polar_singularities(surface) {
             return polar_surface_to_manifold_mesh(surface, u_res, v_res);

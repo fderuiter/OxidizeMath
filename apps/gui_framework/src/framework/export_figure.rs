@@ -17,8 +17,8 @@ use super::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFrame
 #[path = "export_gif_sampler.rs"]
 mod gif_sampler;
 
-#[cfg(test)]
-pub(super) use gif_sampler::encode_progressive_primitive_gif;
+#[cfg(any(test, feature = "test-support"))]
+pub use gif_sampler::encode_progressive_primitive_gif;
 pub(super) use gif_sampler::{
     render_progressive_primitive_slice, sample_tool_animation_frames, sample_tool_gif_payload,
     GifJobPayload,
@@ -239,7 +239,8 @@ pub(in crate::framework) fn dispatch_png_clipboard_export(
     };
     let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
     let scope_id = fw
-        .url_sync.sync_state
+        .url_sync
+        .sync_state
         .last_modal_scope_id
         .unwrap_or_else(|| {
             crate::framework::export_modal_host::export_modal_scope_id(fw, &fw.domain)

@@ -1,11 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::phase_plane::{MAX_QUIVER_GRID, MAX_SEEDED_ORBITS};
 use super::poincare_map::{
     classify_equilibrium, companion_matrix_from_trace_det, trace_det_from_matrix, EquilibriumRegime,
 };
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{SimulationFramework, TraceSeries};
 use crate::presets::{OdePreset, MAX_ODE_STEPS};
 use eframe::egui;

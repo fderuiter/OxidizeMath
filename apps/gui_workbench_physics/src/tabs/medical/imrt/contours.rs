@@ -130,11 +130,13 @@ pub fn encode_bool_mask_rle(mask: &[bool; IMRT_VOXEL_COUNT]) -> RleMaskRuns {
 pub fn decode_bool_mask_rle(
     runs: &[[u32; 2]],
     dst: &mut [bool; IMRT_VOXEL_COUNT],
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     let decoded = decode_rle_mask(runs, IMRT_VOXEL_COUNT)?;
     for (slot, byte) in dst.iter_mut().zip(decoded) {
         if byte > 1 {
-            return Err(format!("Boolean contour RLE cell value {byte} exceeds 1"));
+            return Err(crate::GuiError::from(format!(
+                "Boolean contour RLE cell value {byte} exceeds 1"
+            )));
         }
         *slot = byte == 1;
     }

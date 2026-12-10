@@ -1,7 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-#[cfg(feature = "pure_math")]
-use crate::framework::InteractiveToolExt;
 use super::{
     assign_pane_tool, pane_tool_mut, pane_tool_ref, run_app_frame, seed_two_community_bridge_graph,
 };
@@ -15,6 +13,9 @@ use crate::app::*;
     feature = "epidemiology"
 ))]
 use crate::framework::InteractiveTool;
+#[cfg(feature = "pure_math")]
+#[allow(unused_imports)]
+use crate::framework::InteractiveToolExt;
 #[cfg(feature = "pure_math")]
 use crate::framework::ToolStateBounds;
 #[cfg(all(

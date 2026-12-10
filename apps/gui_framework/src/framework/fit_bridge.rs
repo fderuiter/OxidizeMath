@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use egui_plot::{CustomFitEvaluator, MAX_FIT_PARAMS};
 use crate::math_commons::ast::{is_universal_constant, parse_equation, CompiledExpr, Expr};
+use egui_plot::{CustomFitEvaluator, MAX_FIT_PARAMS};
 
 #[derive(Debug)]
 struct CompiledCustomFitEvaluator {
@@ -80,7 +80,9 @@ impl CustomFitEvaluator for CompiledCustomFitEvaluator {
 
 /// Compiles a raw user formula (e.g. `"a * exp(-b * x) + c"`) into a zero-allocation
 /// [`CustomFitEvaluator`] with up to [`MAX_FIT_PARAMS`] (6) free parameters.
-pub fn compile_custom_fit_expr(raw_formula: &str) -> Result<Arc<dyn CustomFitEvaluator>, String> {
+pub fn compile_custom_fit_expr(
+    raw_formula: &str,
+) -> Result<Arc<dyn CustomFitEvaluator>, crate::GuiError> {
     let (_lhs, expr) = parse_equation(raw_formula).map_err(|e| e.user_message())?;
     let free = expr.free_variables();
     let axis = if free.iter().any(|v| v == "x") || !free.iter().any(|v| v == "t") {
@@ -96,10 +98,10 @@ pub fn compile_custom_fit_expr(raw_formula: &str) -> Result<Arc<dyn CustomFitEva
         }
     }
     if params.len() > MAX_FIT_PARAMS {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Custom fit supports at most {MAX_FIT_PARAMS} free parameters (found {})",
             params.len()
-        ));
+        )));
     }
 
     let param_refs: Vec<&str> = params.iter().map(String::as_str).collect();
@@ -116,7 +118,9 @@ pub fn compile_custom_fit_expr(raw_formula: &str) -> Result<Arc<dyn CustomFitEva
 
 /// Registers the `CompiledExpr`-backed custom regression compiler with `egui_plot`.
 pub fn ensure_custom_fit_bridge() {
-    egui_plot::register_custom_fit_callback(compile_custom_fit_expr);
+    egui_plot::register_custom_fit_callback(|expr| {
+        compile_custom_fit_expr(expr).map_err(String::from)
+    });
 }
 
 #[cfg(test)]
@@ -173,28 +177,5 @@ mod tests {
         assert!(eval.export_latex(&cal).unwrap().contains("300"));
         assert!(eval.export_rust_body(&cal).unwrap().contains("300.0_f64"));
         assert!(eval.export_python_body(&cal).unwrap().contains("300.0"));
-
-        #[cfg(feature = "pure_math")]
-        {
-            use crate::framework::InteractiveToolExt;
-            use crate::tabs::analysis::riemann::{FunctionPreset, RiemannIntegrationTool};
-
-            let mut riemann = RiemannIntegrationTool::default();
-            riemann.preset = FunctionPreset::Custom;
-            riemann.math_input.set_expression("a * exp(-x / T)");
-            riemann
-                .math_input
-                .set_params_map(&std::collections::BTreeMap::from([
-                    ("a".to_string(), 2.0),
-                    ("T".to_string(), 300.0),
-                ]));
-            riemann.recalculate();
-            let art = riemann
-                .export_code_artifact()
-                .expect("riemann uppercase T export");
-            assert!(art.calibrated_latex.contains("300"));
-            assert!(art.rust_source.contains("2.0_f64 * (-x / 300.0_f64).exp()"));
-            assert!(art.python_source.contains("2.0 * np.exp(-x / 300.0)"));
-        }
     }
 }

@@ -6,8 +6,8 @@ use super::{
     metrics, AbsorptionMode, FormulationKind, PharmacokineticsTool, LOG10_CONC_FLOOR, MAX_DOSES,
     MAX_SAMPLE_POINTS, MIN_SAMPLE_POINTS, SOLVE_KA_MAX_ITER,
 };
-use egui_plot::PlotPoint;
 use crate::math_commons::registry::TOLERANCE_FAST;
+use egui_plot::PlotPoint;
 use oxidizemath::error::PharmacokineticsError;
 use oxidizemath::medicine::pharmacokinetics::{
     solve_ka, BatemanModel, EnantiomerModel, PKParameters, PharmacokineticModel,

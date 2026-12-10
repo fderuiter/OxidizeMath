@@ -9,7 +9,7 @@ pub(crate) use super::kinetics::apply_uniform_noise;
 pub use super::kinetics::{
     MorphogenesisKineticsAdapter, MorphogenesisKineticsState, MorphogenesisSharedParams,
 };
-#[cfg(test)]
+#[doc(hidden)]
 pub use super::legacy_runner::MorphogenesisRunner;
 use super::sculpt::{apply_sculpt_sim_command, overlay_cell_mask_colors};
 use super::MorphogenesisTool;
@@ -19,10 +19,10 @@ use crate::async_sim::{
     TimeTravelCheckpoint,
 };
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
+use crate::oxidize_core::rng::OxidizeRng;
 use crate::presets::MorphogenesisKineticsMode;
 use oxidizemath::biology::diffusion::MaskedFiniteDifference2D;
 use oxidizemath::biology::morphogenesis::{FusedEulerSolver, TuringSystem};
-use crate::oxidize_core::rng::OxidizeRng;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -35,17 +35,23 @@ pub const MAX_CFL_SUBSTEPS: usize = 100;
 /// [`MaskedFiniteDifference2D`] microfluidic field sculpting, `K = 16` zero-allocation
 /// time-travel checkpoint replay, and counterfactual shadow twins.
 pub struct MorphogenesisKineticsRunner {
-    pub(crate) system: TuringSystem<2, MorphogenesisKineticsAdapter, MaskedFiniteDifference2D>,
+    #[doc(hidden)]
+    pub system: TuringSystem<2, MorphogenesisKineticsAdapter, MaskedFiniteDifference2D>,
     pub(crate) wind_tunnel: MorphoWindTunnel,
     pub(crate) params: Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
     pub(crate) kinetics_state: Arc<std::sync::RwLock<MorphogenesisKineticsState>>,
     pub(crate) advection_state: Arc<std::sync::RwLock<MorphogenesisAdvectionState>>,
     pub(crate) auto_dt: Arc<AtomicBool>,
-    pub(crate) width: usize,
-    pub(crate) height: usize,
-    pub(crate) step_count: usize,
-    pub(crate) rng: OxidizeRng,
-    pub(crate) noise_amplitude: f64,
+    #[doc(hidden)]
+    pub width: usize,
+    #[doc(hidden)]
+    pub height: usize,
+    #[doc(hidden)]
+    pub step_count: usize,
+    #[doc(hidden)]
+    pub rng: OxidizeRng,
+    #[doc(hidden)]
+    pub noise_amplitude: f64,
     pub(crate) twin: Option<MorphogenesisTwinState>,
 }
 

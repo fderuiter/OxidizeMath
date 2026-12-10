@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::DerivativesRoughVolTool;
+use crate::framework::InteractiveToolExt;
 
 #[test]
 fn test_derivatives_rough_vol_tool_defaults_and_roundtrip() {

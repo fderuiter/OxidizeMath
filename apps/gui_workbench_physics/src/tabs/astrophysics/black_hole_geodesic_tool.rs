@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::clamp_finite;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportCapabilities, FiniteStateGuard, InteractiveTool, ToolStateBounds};
 use eframe::egui;
 use oxidizemath::physics::high_energy::{
@@ -315,18 +315,17 @@ impl InteractiveTool for BlackHoleGeodesicWorkbench {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
     }
-}
-
-impl crate::framework::ToolCapabilitiesMut for BlackHoleGeodesicWorkbench {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
 }
 
 impl crate::framework::ToolPersistence for BlackHoleGeodesicWorkbench {
@@ -364,11 +363,11 @@ impl crate::framework::ToolPersistence for BlackHoleGeodesicWorkbench {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.cfg).ok()
     }
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         crate::framework::ToolPersistence::try_load_state(self, state)
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let s: BlackHoleGeodesicState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid Schwarzschild geodesic state: {e}"))?;
@@ -488,3 +487,6 @@ inventory::submit! {
         preset_generator: || PRESET_ISCO_PLUNGE_CLIFF,
     }
 }
+
+#[path = "black_hole_geodesic_tool_impls.rs"]
+mod black_hole_geodesic_tool_impls;

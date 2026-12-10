@@ -7,8 +7,8 @@ use std::collections::HashMap;
 use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
-use eframe::egui;
 use crate::math_commons::ast::CompiledExpr;
+use eframe::egui;
 use oxidizemath::physics::high_energy::{
     eval_custom_lapse_lensing_cell, eval_kerr_lensing_cell, eval_wormhole_lensing_cell,
     RadialAtlasSummary,

@@ -1,8 +1,8 @@
 //! Thin twin-plant adapters (`LorenzSystem`, `SEIRModel`, `PkClosedLoopTwin`) over canonical domain crates.
 
 use super::state::{ClosedLoopState, PlantKind};
-use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::engine_diffeq::ekf::FastEkf;
+use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::epidemiology::compartmental::{
     seir_rhs_and_jac, SEIRModel, SEIRState, SeirKalmanModel,
 };
@@ -173,12 +173,17 @@ impl DerefMut for PkPlantTwin {
 }
 
 impl PkPlantTwin {
+    /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on invalid parameters.
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+    pub fn try_new(cfg: &ClosedLoopState) -> Result<Self, crate::GuiError> {
+        PkClosedLoopTwin::try_new(pk_cfg(cfg))
+            .map(Self)
+            .map_err(|e| crate::GuiError::validation(format!("invalid PK parameters: {e:?}")))
+    }
+
     /// Constructs the ADME twin via `PkClosedLoopTwin::try_new`.
     pub fn new(cfg: &ClosedLoopState) -> Self {
-        Self(
-            PkClosedLoopTwin::try_new(pk_cfg(cfg))
-                .expect("valid PKClosedLoopTwin parameters from ClosedLoopState"),
-        )
+        Self::try_new(cfg).expect("valid PKClosedLoopTwin parameters from ClosedLoopState")
     }
 
     /// Extracts normalized 4D features and `0..64` discrete bin from EKF `[A_g, C_p, k_e]`.
@@ -222,11 +227,14 @@ pub struct SeirPlantTwin {
 }
 
 impl SeirPlantTwin {
-    /// Constructs the `SEIRModel` twin and validates `SeirKalmanModel` via `KalmanFilter::builder`.
-    pub fn new(cfg: &ClosedLoopState) -> Self {
+    /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on invalid SEIR parameters.
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+    pub fn try_new(cfg: &ClosedLoopState) -> Result<Self, crate::GuiError> {
         let dt = PlantKind::SeirEpidemic.dt();
         let mut controlled = SEIRModel::new(SEIR_POP_N, 12.0, SEIR_BETA0, SEIR_SIGMA, SEIR_GAMMA)
-            .expect("valid SEIR parameters");
+            .map_err(|e| {
+            crate::GuiError::validation(format!("invalid SEIR parameters: {e:?}"))
+        })?;
         set_seir_state(controlled.get_state_mut(), 35.0, 12.0);
         let uncontrolled = controlled.clone();
         let model = SeirKalmanModel {
@@ -243,12 +251,17 @@ impl SeirPlantTwin {
             [975.0, 8.0, 17.0, 0.0],
             [400.0, 350.0, 80.0, 25.0],
         );
-        Self {
+        Ok(Self {
             controlled,
             uncontrolled,
             ekf,
             time: 0.0,
-        }
+        })
+    }
+
+    /// Constructs the `SEIRModel` twin and validates `SeirKalmanModel` via `KalmanFilter::builder`.
+    pub fn new(cfg: &ClosedLoopState) -> Self {
+        Self::try_new(cfg).expect("valid SEIR parameters")
     }
 
     /// Resets both `SEIRModel` instances and EKF in place without heap allocations.

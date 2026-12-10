@@ -330,7 +330,10 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for LpSimplexTo
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, oxidizemath::scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<
+        String,
+        oxidizemath::scientific_metadata::theory::ParameterConstraint,
+    > {
         use oxidizemath::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([
             (

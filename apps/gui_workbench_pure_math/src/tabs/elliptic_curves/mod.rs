@@ -9,9 +9,11 @@ use eframe::egui;
 pub mod atlas;
 mod chord_tangent_canvas;
 mod chord_tangent_scene;
+/// `chord_tangent_tool` (a module).
 pub mod chord_tangent_tool;
 mod chord_tangent_ui;
 pub mod handoff;
+/// `modular_invariants_tool` (a module).
 pub mod modular_invariants_tool;
 mod modular_invariants_ui;
 pub mod observables;

@@ -385,14 +385,18 @@ impl Default for RiemannianStudioConfig {
 
 impl RiemannianStudioConfig {
     /// Validates numeric finiteness, parameter bounds, and the `<= 4,096` vertex cap.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !(MIN_STUDIO_RES..=MAX_STUDIO_RES).contains(&self.u_res)
             || !(MIN_STUDIO_RES..=MAX_STUDIO_RES).contains(&self.v_res)
         {
-            return Err("Mesh resolution must stay within [8, 64]".to_string());
+            return Err(crate::GuiError::from(
+                "Mesh resolution must stay within [8, 64]".to_string(),
+            ));
         }
         if self.estimated_vertices() > MAX_MANIFOLD_VERTICES {
-            return Err("Mesh exceeds 4,096 vertex budget".to_string());
+            return Err(crate::GuiError::from(
+                "Mesh exceeds 4,096 vertex budget".to_string(),
+            ));
         }
         let scalars = [
             self.dt,
@@ -411,13 +415,19 @@ impl RiemannianStudioConfig {
             self.brush_strength,
         ];
         if !scalars.iter().all(|v| v.is_finite()) {
-            return Err("All PDE and morphometry parameters must be finite".to_string());
+            return Err(crate::GuiError::from(
+                "All PDE and morphometry parameters must be finite".to_string(),
+            ));
         }
         if !(1e-5..=0.1).contains(&self.dt) {
-            return Err("Integration step dt must stay within [1e-5, 0.1]".to_string());
+            return Err(crate::GuiError::from(
+                "Integration step dt must stay within [1e-5, 0.1]".to_string(),
+            ));
         }
         if !self.camera.is_valid() {
-            return Err("Camera3D parameters are out of valid bounds".to_string());
+            return Err(crate::GuiError::from(
+                "Camera3D parameters are out of valid bounds".to_string(),
+            ));
         }
         self.audio.validate()?;
         Ok(())

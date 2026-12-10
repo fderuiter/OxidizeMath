@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::camera::CAMERA_3D_HELPER_TEXT;
+use crate::framework::InteractiveToolExt;
 
 fn test_input(events: Vec<egui::Event>) -> egui::RawInput {
     egui::RawInput {
@@ -271,7 +271,8 @@ fn test_gaussian_splatting_16_9_frustum_rasterizes_beyond_2_5_and_thresholds_var
     let right_lit = (0..SPLAT_GRID_SIZE)
         .flat_map(|r| (min_right_col..SPLAT_GRID_SIZE).map(move |c| (r, c)))
         .filter(|&(r, c)| {
-            let idx = crate::math_commons::math_kernel::types::flatten_2d_index(c, r, SPLAT_GRID_SIZE);
+            let idx =
+                crate::math_commons::math_kernel::types::flatten_2d_index(c, r, SPLAT_GRID_SIZE);
             tool.pixel_buffer[idx].a() > 16
         })
         .count();
@@ -370,8 +371,8 @@ fn test_gaussian_splatting_exports_valid_inria_3dgs_ply_binary() {
 
 #[test]
 fn test_opaque_dark_splat_retains_alpha_and_perspective_culls_behind_camera() {
-    use oxidizemath::engine_linalg::nalgebra::{UnitQuaternion, Vector3};
     use oxidizemath::ai::gaussian_splatting::Gaussian3D;
+    use oxidizemath::engine_linalg::nalgebra::{UnitQuaternion, Vector3};
 
     let mut camera = Camera3D::new(0.0, 0.0, 1.0).with_perspective_distance(5.0);
     camera.projection = ProjectionMode::Perspective;

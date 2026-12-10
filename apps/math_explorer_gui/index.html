@@ -67,7 +67,7 @@
     <script type="module" src="bootstrap.js" defer></script>
     <link data-trunk rel="copy-file" href="bootstrap.js"/>
     <link data-trunk rel="copy-file" href="initializer.js"/>
-    <link data-trunk rel="rust" href="Cargo.toml" data-bin="math_explorer_gui" data-wasm-opt="z" data-reference-types data-initializer="initializer.js"/>
+    <link data-trunk rel="rust" href="Cargo.toml" data-bin="math_explorer_gui" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals" data-reference-types data-initializer="initializer.js"/>
 </head>
 <body>
     <noscript>

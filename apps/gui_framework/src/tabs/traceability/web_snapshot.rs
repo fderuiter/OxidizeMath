@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Document-relative path to the precomputed traceability manifest in `dist/`.
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", test, feature = "test-support"))]
 pub const MANIFEST_REL_URL: &str = "./traceability_manifest.json";
 
 /// Canonical GitHub repository tree base for `.tex` paper sources.
@@ -42,7 +42,7 @@ pub fn parse_certificate_json(raw: &str) -> Result<VerificationCertificate, Stri
 }
 
 /// Validates that a web fetch path is document-relative (`./...`) without parent traversal.
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", test, feature = "test-support"))]
 pub fn is_relative_same_origin_url(url: &str) -> bool {
     url.starts_with("./")
         && !url.contains('\\')
@@ -227,10 +227,14 @@ pub(super) struct ReadyReportData<'a> {
     pub orphaned_papers: &'a [String],
     pub unlinked_code: &'a [String],
     pub invalid_links: &'a [(String, String)],
-    pub crate_maturity_tiers:
-        &'a std::collections::BTreeMap<String, oxidizemath::scientific_metadata::theory::MaturityTier>,
-    pub module_maturity_tiers:
-        &'a std::collections::BTreeMap<String, oxidizemath::scientific_metadata::theory::MaturityTier>,
+    pub crate_maturity_tiers: &'a std::collections::BTreeMap<
+        String,
+        oxidizemath::scientific_metadata::theory::MaturityTier,
+    >,
+    pub module_maturity_tiers: &'a std::collections::BTreeMap<
+        String,
+        oxidizemath::scientific_metadata::theory::MaturityTier,
+    >,
     pub live_proof_bindings: &'a std::collections::BTreeMap<
         String,
         oxidize_traceability::traceability::LeanProofBinding,
@@ -239,7 +243,10 @@ pub(super) struct ReadyReportData<'a> {
 }
 
 fn count_tiers(
-    tiers: &std::collections::BTreeMap<String, oxidizemath::scientific_metadata::theory::MaturityTier>,
+    tiers: &std::collections::BTreeMap<
+        String,
+        oxidizemath::scientific_metadata::theory::MaturityTier,
+    >,
 ) -> (usize, usize, usize) {
     use oxidizemath::scientific_metadata::theory::MaturityTier;
     let mut cert = 0;
@@ -292,7 +299,10 @@ fn render_maturity_summary(ui: &mut egui::Ui, data: &ReadyReportData<'_>) {
 
 fn render_crate_maturity_section(
     ui: &mut egui::Ui,
-    crate_tiers: &std::collections::BTreeMap<String, oxidizemath::scientific_metadata::theory::MaturityTier>,
+    crate_tiers: &std::collections::BTreeMap<
+        String,
+        oxidizemath::scientific_metadata::theory::MaturityTier,
+    >,
 ) {
     if crate_tiers.is_empty() {
         return;
@@ -407,7 +417,10 @@ fn render_diagnostics(
 fn render_matrix_section(
     ui: &mut egui::Ui,
     papers_map: &HashMap<String, PaperStatus>,
-    module_tiers: &std::collections::BTreeMap<String, oxidizemath::scientific_metadata::theory::MaturityTier>,
+    module_tiers: &std::collections::BTreeMap<
+        String,
+        oxidizemath::scientific_metadata::theory::MaturityTier,
+    >,
     palette: &crate::app::SemanticPalette,
     paper_pdf_fn: fn(&str) -> Option<String>,
 ) {

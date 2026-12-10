@@ -5,8 +5,11 @@ use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 use oxidizemath::actuarial::reserving::LossTriangle;
 
+/// `engine` (a module).
 pub mod engine;
+/// `io` (a module).
 pub mod io;
+/// `state` (a module).
 pub mod state;
 mod ui;
 mod ui_controls;
@@ -14,6 +17,7 @@ mod ui_controls;
 use engine::{recompute_all, ActuarialCache};
 use state::{ActuarialState, ActuarialView};
 
+/// `ActuarialTab` (a struct).
 pub struct ActuarialTab {
     framework: crate::framework::SimulationFramework,
 }
@@ -73,6 +77,7 @@ inventory::submit! {
     }
 }
 
+/// `ActuarialWorkbenchTool` (a struct).
 pub struct ActuarialWorkbenchTool {
     pub(crate) state: ActuarialState,
     pub(crate) cache: ActuarialCache,
@@ -177,7 +182,12 @@ impl InteractiveTool for ActuarialWorkbenchTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -185,9 +195,15 @@ impl InteractiveTool for ActuarialWorkbenchTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for ActuarialWorkbenchTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for ActuarialWorkbenchTool {
@@ -207,7 +223,7 @@ impl crate::framework::ToolPersistence for ActuarialWorkbenchTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state_json: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state_json)?;
         let parsed: ActuarialState = serde_json::from_str(state_json)
             .map_err(|e| format!("Invalid ActuarialWorkbenchTool state: {e}"))?;

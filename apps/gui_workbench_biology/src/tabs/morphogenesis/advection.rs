@@ -7,8 +7,8 @@
 use super::runner::MorphogenesisKineticsRunner;
 use super::MorphogenesisTool;
 use crate::app::SemanticPalette;
-use eframe::egui;
 use crate::math_commons::math_kernel::types::{flatten_2d_index, StepSize};
+use eframe::egui;
 use oxidizemath::biology::diffusion::{CellMask2D, ReactionCellRole};
 #[cfg(feature = "physics")]
 pub use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::MAX_LATTICE_JET_SPEED;

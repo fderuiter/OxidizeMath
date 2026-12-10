@@ -80,11 +80,13 @@ pub trait ToolPersistence {
         ToolStateBounds::DEFAULT
     }
     /// Fallibly deserializes and restores tool-specific parameters from a JSON state string.
-    fn try_load_state(&mut self, _state: &str) -> Result<(), String> {
-        Err("Preset state deserialization not supported".to_string())
+    fn try_load_state(&mut self, _state: &str) -> Result<(), crate::GuiError> {
+        Err(crate::GuiError::from(
+            "Preset state deserialization not supported".to_string(),
+        ))
     }
     /// Fallibly restores parameter-only recovery state without clobbering pinned comparison overlays.
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         self.try_load_state(state)
     }
@@ -139,7 +141,7 @@ pub trait ToolChallengeHost {
     /// Synchronizes declarative guided story or challenge callout pins onto the tool's plot.
     fn sync_callouts(&mut self, _callouts: &[CalloutSpec]) {}
     /// Activates or clears an inverse challenge contract (`None` exits challenge mode).
-    fn apply_challenge(&mut self, _challenge_id: Option<&str>) -> Result<(), String> {
+    fn apply_challenge(&mut self, _challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
         Ok(())
     }
     /// Returns the canonical ID of the active challenge on this tool, if any.
@@ -163,12 +165,16 @@ pub trait ToolExporter {
         None
     }
     /// Optional hook to generate standalone `.wgsl` or `.glsl` fragment shader source code.
-    fn export_shader_source(&self, _format: ShaderExportFormat) -> Result<String, String> {
-        Err("Standalone shader export is not supported".to_string())
+    fn export_shader_source(&self, _format: ShaderExportFormat) -> Result<String, crate::GuiError> {
+        Err(crate::GuiError::from(
+            "Standalone shader export is not supported".to_string(),
+        ))
     }
     /// Optional hook to generate a standalone WebGPU `@compute` `.wgsl` shader kernel.
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        Err("WebGPU compute shader export is not supported".to_string())
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
+        Err(crate::GuiError::from(
+            "WebGPU compute shader export is not supported".to_string(),
+        ))
     }
     /// Optional hook to export multi-column tables and stride-bounded 2D matrices for CSV and JSON exports.
     fn export_tables(&self) -> Vec<ExportTable> {
@@ -195,20 +201,24 @@ pub trait ToolExporter {
         None
     }
     /// Optional cold-path hook to build a watertight 3D triangle mesh for `.stl`, `.ply`, and `.obj` exports.
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
         None
     }
     /// Optional cold-path hook to build a per-vertex colored 3D mesh for `.ply` exports.
-    fn export_colored_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
+    fn export_colored_mesh_3d(
+        &self,
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
         None
     }
     /// Optional cold-path hook to serialize an INRIA-standard 3D Gaussian Splatting binary `.ply` scene.
-    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
+    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, crate::GuiError>> {
         None
     }
     /// Optional hook to emit a standalone GLSL fragment shader for the requested [`ShaderDialect`].
-    fn export_glsl_shader(&self, _dialect: ShaderDialect) -> Result<String, String> {
-        Err("GLSL shader export is not supported".to_string())
+    fn export_glsl_shader(&self, _dialect: ShaderDialect) -> Result<String, crate::GuiError> {
+        Err(crate::GuiError::from(
+            "GLSL shader export is not supported".to_string(),
+        ))
     }
 }
 
@@ -227,7 +237,10 @@ pub trait ToolStepping {
         false
     }
     /// Optional override to sample custom multi-frame animation datasets for GIF export.
-    fn sample_animation_frames(&mut self, _num_frames: usize) -> Vec<egui_plot::export::DatasetFrame> {
+    fn sample_animation_frames(
+        &mut self,
+        _num_frames: usize,
+    ) -> Vec<egui_plot::export::DatasetFrame> {
         Vec::new()
     }
 }

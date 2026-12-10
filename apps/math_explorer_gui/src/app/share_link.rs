@@ -138,7 +138,7 @@ impl MathExplorerApp {
             Ok(Some(p)) => p,
             Ok(None) => return false,
             Err(err) => {
-                self.record_invalid_share_url(err, ctx);
+                self.record_invalid_share_url(String::from(err), ctx);
                 return false;
             }
         };
@@ -160,8 +160,9 @@ impl MathExplorerApp {
             Ok(Some(params)) => params,
             Ok(None) => return Ok(false),
             Err(err) => {
-                self.record_invalid_share_url(err.clone(), ctx);
-                return Err(err);
+                let err_msg = err.to_string();
+                self.record_invalid_share_url(err_msg.clone(), ctx);
+                return Err(err_msg);
             }
         };
         self.hydrate_parsed_location(parsed, ctx, None)
@@ -183,13 +184,6 @@ impl MathExplorerApp {
             crate::accessibility::announce_live_assertive_status(egui_ctx, &warning);
         }
         crate::accessibility::announce_status_with_priority(&warning, "assertive");
-    }
-
-    /// Returns the most recently flushed URL fragment in tests.
-    #[cfg(test)]
-    #[must_use]
-    pub(crate) fn url_sync_last_fragment_for_test(&self) -> Option<&str> {
-        self.chrome.url_sync.last_synced_fragment()
     }
 
     /// Drains queued `hashchange`/`popstate` navigations, registers `Ctrl+Shift+L` / `Cmd+Shift+L`

@@ -30,14 +30,22 @@ pub use snapshot::{
 };
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default)]
+/// `EditorMode` (an enum).
 pub enum EditorMode {
     #[default]
+    /// `AddNode` (a variant).
     AddNode,
+    /// `AddEdge` (a variant).
     AddEdge,
+    /// `ExcitatoryBrush` (a variant).
     ExcitatoryBrush,
+    /// `InhibitoryBrush` (a variant).
     InhibitoryBrush,
+    /// `HubStamp` (a variant).
     HubStamp,
+    /// `SeverStroke` (a variant).
     SeverStroke,
+    /// `Remove` (a variant).
     Remove,
 }
 
@@ -150,7 +158,13 @@ impl InteractiveTool for GraphEditorTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { input: Some(self), persistence: Some(self), exporter: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            input: Some(self),
+            persistence: Some(self),
+            exporter: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -158,10 +172,18 @@ impl InteractiveTool for GraphEditorTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for GraphEditorTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> { Some(self) }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
+        Some(self)
+    }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolInputTarget for GraphEditorTool {
@@ -259,8 +281,8 @@ impl crate::framework::ToolPersistence for GraphEditorTool {
         self.serialize_borrowed_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_serialized_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_serialized_state(state)).map_err(crate::GuiError::from)
     }
 }
 

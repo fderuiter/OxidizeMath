@@ -3,10 +3,10 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::preset::{FermiGamePreset, IsingInteractionMode};
 use super::runner::{apply_circular_droplet, DropletSeed, MAX_DROPLET_SEEDS};
 use super::{IsingModelTool, IsingState, DEFAULT_ISING_SIZE};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 use oxidizemath::physics::stat_mech::ising::SpinLattice;
@@ -43,6 +43,7 @@ pub struct IsingNucleationSummary {
 pub struct IsingChallengeWorkspace {
     lattice: SpinLattice,
     pd_payoff: MatrixPayoff,
+    /// `summary` (a struct field).
     pub summary: IsingNucleationSummary,
 }
 

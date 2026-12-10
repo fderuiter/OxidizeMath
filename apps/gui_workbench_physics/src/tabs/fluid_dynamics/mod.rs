@@ -3,6 +3,7 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `lattice_boltzmann` (a module).
 pub mod lattice_boltzmann;
 pub mod lattice_boltzmann_sculpt;
 pub mod lbm_atlas;
@@ -11,9 +12,11 @@ pub mod lbm_fairing_ui;
 mod lbm_presets;
 pub mod potential_flow;
 mod potential_flow_brush;
+/// `turbulence` (a module).
 pub mod turbulence;
 pub mod turbulence_atlas;
 
+/// `FluidDynamicsTab` (a struct).
 pub struct FluidDynamicsTab {
     framework: crate::framework::SimulationFramework,
 }

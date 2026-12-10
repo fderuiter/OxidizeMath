@@ -1,17 +1,17 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::cache::ContourBatch;
 use super::*;
 use crate::accessibility::AccessibleTheoryHover;
 use crate::framework::shader_foundry::render_shader_preview_section;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{bounded_drag_value, enforce_ordered_drag_range};
+use crate::math_commons::math_kernel::colormap::ShaderPalette;
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
 use egui_plot::{Plot, PlotPoint};
-use crate::math_commons::math_kernel::colormap::ShaderPalette;
-use oxidizemath::pure_math::analysis::complex::mapping::conformal_scale_factor;
 use num_complex::Complex64;
+use oxidizemath::pure_math::analysis::complex::mapping::conformal_scale_factor;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 pub(super) const CONTOUR_RESOLUTION: usize = 161;
@@ -221,7 +221,7 @@ impl ComplexMappingTool {
             "complex_mapping_shader_preview",
             &mut preview,
             rev,
-            |fmt| self.export_shader_source(fmt),
+            |fmt| (self.export_shader_source(fmt)).map_err(String::from),
         );
         self.shader_preview = preview;
     }

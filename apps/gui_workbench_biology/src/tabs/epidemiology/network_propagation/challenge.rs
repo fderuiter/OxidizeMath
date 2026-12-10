@@ -3,12 +3,12 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::analytics::compute_network_analytics;
 use super::{ContainmentMode, NetPropState, NetworkPropagationTool, DEFAULT_CONTAINMENT_BUDGET};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
-use oxidizemath::epidemiology::networks::{NetworkEpidemicModel, NodeState};
 use crate::oxidize_core::rng::OxidizeRng;
+use oxidizemath::epidemiology::networks::{NetworkEpidemicModel, NodeState};
 
 /// Canonical challenge ID for budgeted super-spreader hub immunization.
 pub const CHALLENGE_EPI_HUB_VACCINATION: &str = "epidemiology_hub_vaccination";

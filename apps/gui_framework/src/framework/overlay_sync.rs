@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{InteractiveTool, SimulationFramework};
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 /// Compile-time inventory registration metadata for an [`InteractiveTool`] implementation.
@@ -48,11 +48,7 @@ pub(crate) fn record_default_theory_portal_toggle(ctx: &egui::Context, toggle_id
     });
 }
 
-pub fn record_theory_portal_toggle(
-    ctx: &egui::Context,
-    trigger_id: egui::Id,
-    next_open: bool,
-) {
+pub fn record_theory_portal_toggle(ctx: &egui::Context, trigger_id: egui::Id, next_open: bool) {
     ctx.data_mut(|d| {
         d.insert_temp(egui::Id::new("SHOW_THEORY_PORTAL"), next_open);
         if let Some(inst_key) =
@@ -234,7 +230,8 @@ pub(in crate::framework) fn close_theory_portal_and_restore_focus(
     fw.url_sync.sync_state.theory_portal = Some(false);
     write_overlay_keys(fw, ctx, id_source);
     let restore_id = fw
-        .url_sync.sync_state
+        .url_sync
+        .sync_state
         .theory_portal_trigger
         .take()
         .or(fw.url_sync.sync_state.default_theory_toggle);

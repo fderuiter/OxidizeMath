@@ -72,7 +72,7 @@ impl Default for EvolutionaryBiologyState {
 
 impl EvolutionaryBiologyState {
     /// Validates all parameters against `URL_JSON_BOUNDS` and evolutionary game invariants.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let checks = [
             ("resource_value", self.resource_value, 0.1, 20.0),
             ("injury_cost", self.injury_cost, 0.1, 30.0),
@@ -82,9 +82,9 @@ impl EvolutionaryBiologyState {
         ];
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Evolutionary parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         Ok(())

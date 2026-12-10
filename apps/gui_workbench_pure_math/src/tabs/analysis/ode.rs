@@ -5,6 +5,7 @@ pub mod atlas;
 pub mod budget;
 mod canvas;
 mod code_export;
+/// Undocumented a module.
 pub mod comparison;
 mod custom_spec;
 mod dopri5_export;
@@ -13,17 +14,19 @@ pub mod phase;
 pub mod phase_plane;
 mod planar_spec;
 pub mod poincare_map;
+/// Undocumented a module.
 pub mod recovery;
 mod series_cache;
 mod substates;
 pub mod systems;
 mod theory;
+/// Undocumented a module.
 pub mod ui;
 
 use comparison::simulate_ode;
 #[cfg(test)]
 use comparison::simulate_preset;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 use comparison::SolverDiscrepancy;
 pub(super) use planar_spec::default_ode_math_inputs;
 use poincare_map::trace_det_from_matrix;
@@ -37,16 +40,24 @@ use crate::framework::{CalloutManager, MathExpressionInputBar, TraceSnapshotMana
 use crate::presets::OdePreset;
 #[cfg(test)]
 use eframe::egui;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 use oxidizemath::pure_math::analysis::ode::IntegrationMethod;
 
+/// Undocumented a struct.
 pub struct OdeSolverTool {
+    /// Undocumented a struct field.
     pub time_series: Vec<f64>,
+    /// Undocumented a struct field.
     pub y_series: Vec<f64>,
+    /// Undocumented a struct field.
     pub v_series: Vec<f64>,
+    /// Undocumented a struct field.
     pub atlas: ParameterAtlasController,
+    /// Undocumented a struct field.
     pub snapshot_manager: TraceSnapshotManager,
+    /// Undocumented a struct field.
     pub callout_manager: CalloutManager,
+    /// Undocumented a struct field.
     pub show_annotations: bool,
     params: OdeModelParams,
     display: OdeDisplayState,
@@ -109,17 +120,17 @@ impl Default for OdeSolverTool {
 }
 
 impl OdeSolverTool {
-    pub(crate) fn bump_revision(&mut self) {
+    #[doc(hidden)]
+    pub fn bump_revision(&mut self) {
         self.display.revision = self.display.revision.wrapping_add(1).max(1);
     }
-
     #[must_use]
     pub(crate) fn has_second_state(&self) -> bool {
         self.params.preset.is_2d()
             || (self.params.preset == OdePreset::Custom && self.custom.custom_coupled)
     }
-
     #[must_use]
+    #[oxidizemath::verified_engine::verified]
     pub(crate) fn active_state_labels(
         &self,
     ) -> (&'static str, &'static str, &'static str, &'static str) {
@@ -129,12 +140,12 @@ impl OdeSolverTool {
             self.params.preset.state_labels()
         }
     }
-
     #[must_use]
+    #[oxidizemath::verified_engine::verified]
     pub(crate) fn second_state_label(&self) -> &'static str {
         self.active_state_labels().1
     }
-
+    #[oxidizemath::verified_engine::verified]
     pub(crate) fn has_custom_input_error(&self) -> bool {
         match self.params.preset {
             OdePreset::Custom if self.custom.custom_coupled => !self.custom.coupled_bank.is_valid(),
@@ -146,7 +157,7 @@ impl OdeSolverTool {
             _ => false,
         }
     }
-
+    #[oxidizemath::verified_engine::verified]
     pub(crate) fn build_custom_ode_spec(&self) -> Option<CustomOdeSpec> {
         match self.params.preset {
             OdePreset::Custom if self.custom.custom_coupled => {
@@ -171,7 +182,8 @@ impl OdeSolverTool {
             _ => None,
         }
     }
-
+    /// Undocumented a method.
+    #[oxidizemath::verified_engine::verified]
     pub fn param_summary(&self) -> String {
         match self.params.preset {
             OdePreset::Exponential | OdePreset::HarmonicOscillator => {
@@ -202,91 +214,89 @@ impl OdeSolverTool {
             }
         }
     }
-
+    /// Undocumented a method.
     #[must_use]
+    #[oxidizemath::verified_engine::verified]
     pub fn diverged(&self) -> bool {
         self.analysis.diverged || !FiniteStateGuard::is_finite_state(self)
     }
-
+    /// Undocumented a method.
     #[must_use]
+    #[oxidizemath::verified_engine::verified]
     pub fn diagnostic_report(&self) -> Option<&DiagnosticReport> {
         self.analysis.diagnostic_report.as_ref()
     }
-
-    #[cfg(test)]
+    /// Returns the active integration method.
+    #[cfg(any(test, feature = "test-support"))]
     #[must_use]
+    #[oxidizemath::verified_engine::verified]
     pub fn method(&self) -> IntegrationMethod {
         self.params.method
     }
-
-    #[cfg(test)]
+    /// Sets the active integration method and recalculates.
+    #[cfg(any(test, feature = "test-support"))]
+    #[oxidizemath::verified_engine::verified]
     pub fn set_method(&mut self, method: IntegrationMethod) {
         self.params.method = method;
         self.recalculate();
     }
-
-    #[cfg(test)]
+    /// Returns whether multi-method comparison mode is enabled.
+    #[cfg(any(test, feature = "test-support"))]
     #[must_use]
+    #[oxidizemath::verified_engine::verified]
     pub fn comparison_mode(&self) -> bool {
         self.analysis.comparison_mode
     }
-
-    #[cfg(test)]
+    /// Enables or disables multi-method comparison mode and recalculates.
+    #[cfg(any(test, feature = "test-support"))]
+    #[oxidizemath::verified_engine::verified]
     pub fn set_comparison_mode(&mut self, enabled: bool) {
         self.analysis.comparison_mode = enabled;
         self.recalculate();
     }
-
-    #[cfg(test)]
+    /// Returns the Euler vs RK4 solver discrepancy.
+    #[cfg(any(test, feature = "test-support"))]
     #[must_use]
+    #[oxidizemath::verified_engine::verified]
     pub fn discrepancy_euler_rk4(&self) -> SolverDiscrepancy {
         self.analysis.discrepancy_euler_rk4
     }
-
-    #[cfg(test)]
+    /// Returns the Heun vs RK4 solver discrepancy.
+    #[cfg(any(test, feature = "test-support"))]
     #[must_use]
     pub fn discrepancy_heun_rk4(&self) -> SolverDiscrepancy {
         self.analysis.discrepancy_heun_rk4
     }
-
-    #[cfg(test)]
+    /// Returns the Euler vs Heun solver discrepancy.
+    #[cfg(any(test, feature = "test-support"))]
     #[must_use]
     pub fn discrepancy_euler_heun(&self) -> SolverDiscrepancy {
         self.analysis.discrepancy_euler_heun
     }
-
-    #[cfg(test)]
+    /// Returns a reference to the trace snapshot comparison manager.
+    #[cfg(any(test, feature = "test-support"))]
     #[must_use]
     pub fn comparison_manager(&self) -> &TraceSnapshotManager {
         &self.analysis.comparison_manager
     }
-
-    #[cfg(test)]
-    pub(crate) fn comparison_manager_mut(&mut self) -> &mut TraceSnapshotManager {
+    /// Returns a mutable reference to the trace snapshot comparison manager.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn comparison_manager_mut(&mut self) -> &mut TraceSnapshotManager {
         &mut self.analysis.comparison_manager
     }
-
+    /// Returns the primary scalar parameter `k`.
     #[must_use]
     pub fn param_k(&self) -> f64 {
         self.params.param_k
     }
-
-    #[cfg(all(
-        test,
-        feature = "ai",
-        feature = "applied",
-        feature = "biology",
-        feature = "climate",
-        feature = "epidemiology",
-        feature = "physics",
-        feature = "pure_math"
-    ))]
-    pub(crate) fn set_param_k(&mut self, k: f64) {
+    /// Sets the primary scalar parameter `k` for tests.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn set_param_k(&mut self, k: f64) {
         self.params.param_k = k;
     }
-
-    #[cfg(test)]
-    pub(crate) fn configure_logistic_test(
+    /// Configures the logistic growth preset parameters for tests.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn configure_logistic_test(
         &mut self,
         method: IntegrationMethod,
         total_time: f64,
@@ -303,9 +313,9 @@ impl OdeSolverTool {
         self.params.param_cap_k = param_cap_k;
         self.params.ic_y0 = ic_y0;
     }
-
-    #[cfg(test)]
-    pub(crate) fn logistic_test_params(&self) -> (f64, f64, f64, f64) {
+    /// Returns `(param_r, param_cap_k, ic_y0, total_time)` for logistic tests.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn logistic_test_params(&self) -> (f64, f64, f64, f64) {
         (
             self.params.param_r,
             self.params.param_cap_k,
@@ -313,9 +323,9 @@ impl OdeSolverTool {
             self.params.total_time,
         )
     }
-
-    #[cfg(test)]
-    pub(crate) fn configure_code_export_test(
+    /// Configures ODE preset and optional parameters for code-export tests.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn configure_code_export_test(
         &mut self,
         preset: OdePreset,
         expr: Option<&str>,
@@ -341,7 +351,6 @@ impl OdeSolverTool {
             self.params.total_time = t;
         }
     }
-
     pub(super) fn apply_sidebar_changes(&mut self, changed: bool, sweep_active: bool) {
         if sweep_active {
             if changed {
@@ -354,7 +363,6 @@ impl OdeSolverTool {
             }
             return;
         }
-
         if let Some((summary, series)) = self.analysis.pending_sweep_run.take() {
             self.snapshot_manager.push_history_run(summary, series);
             if changed {
@@ -369,7 +377,7 @@ impl OdeSolverTool {
             self.recalculate();
         }
     }
-
+    /// Undocumented a method.
     pub fn recalculate(&mut self) {
         crate::tabs::analysis::ode::custom_spec::sync_custom_params(self);
         self.bump_revision();
@@ -384,7 +392,6 @@ impl OdeSolverTool {
         self.analysis.budget_state.effective_dt = primary_dt;
         self.analysis.budget_state.primary_notice = primary_notice;
         self.analysis.budget_state.comparison_notice = None;
-
         self.recalculate_active(primary_dt);
         crate::tabs::analysis::ode::phase_plane::recalculate_seeded_orbits(self, primary_dt);
         self.display.series_cache.rebuild(
@@ -411,7 +418,6 @@ impl OdeSolverTool {
         self.params.last_param_summary = self.param_summary();
         self.update_callouts();
     }
-
     fn recalculate_active(&mut self, primary_dt: f64) {
         let input_has_err = self.has_custom_input_error();
         let custom_spec = self.build_custom_ode_spec();
@@ -427,7 +433,6 @@ impl OdeSolverTool {
         self.y_series = active_traj.y_series;
         self.v_series = active_traj.v_series;
         self.analysis.diverged = active_traj.diverged;
-
         if let Some((t_div, step_idx, var_name)) = active_traj.divergence_info {
             self.analysis.diverged = true;
             let message = format!(

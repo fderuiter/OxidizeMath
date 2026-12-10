@@ -1,4 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+#![doc = include_str!("../README.md")]
 
 //! Thin `math_explorer_gui` desktop and WebAssembly binary entrypoint.
 

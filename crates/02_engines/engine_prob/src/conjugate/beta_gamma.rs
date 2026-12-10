@@ -1,9 +1,7 @@
 // [cite:engine_prob]
 //! Beta-Binomial and Gamma-Poisson `#![no_std]` conjugate Bayesian models.
 
-use crate::conjugate::{
-    CredibleInterval, PosteriorPredictiveSummary, validate_credible_level,
-};
+use crate::conjugate::{CredibleInterval, PosteriorPredictiveSummary, validate_credible_level};
 use crate::continuous::{Beta, Gamma};
 use crate::discrete::ln_choose;
 use crate::error::ProbError;
@@ -106,8 +104,10 @@ impl BetaBinomial {
         }
         let k = successes as f64;
         let f = (trials - successes) as f64;
-        Ok(ln_choose(trials, successes) + ln_beta(self.alpha + k, self.beta + f)
-            - ln_beta(self.alpha, self.beta))
+        Ok(
+            ln_choose(trials, successes) + ln_beta(self.alpha + k, self.beta + f)
+                - ln_beta(self.alpha, self.beta),
+        )
     }
 
     /// Log Bayes factor $\ln \mathrm{BF}_{10} = \ln P(k \mid \text{self}) - \ln P(k \mid \text{null})$.
@@ -221,10 +221,12 @@ impl GammaPoisson {
             });
         }
         let k = count as f64;
-        Ok(self.shape * log(self.rate) - ln_gamma(self.shape) + ln_gamma(self.shape + k)
-            - ln_gamma(k + 1.0)
-            + k * log(exposure)
-            - (self.shape + k) * log(self.rate + exposure))
+        Ok(
+            self.shape * log(self.rate) - ln_gamma(self.shape) + ln_gamma(self.shape + k)
+                - ln_gamma(k + 1.0)
+                + k * log(exposure)
+                - (self.shape + k) * log(self.rate + exposure),
+        )
     }
 
     /// Log Bayes factor $\ln \mathrm{BF}_{10}$ comparing `self` against `null` on `(count, exposure)`.

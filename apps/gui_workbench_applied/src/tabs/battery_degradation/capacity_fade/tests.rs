@@ -2,9 +2,9 @@
 
 // [cite:battery_degradation]
 
-use crate::framework::InteractiveToolExt;
 use super::io::{parse_calibration_csv, MAX_CALIBRATION_CSV_ROWS};
 use super::*;
+use crate::framework::InteractiveToolExt;
 use crate::tabs::battery_degradation::cell_card::ChemistryChoice;
 use oxidizemath::engineering::battery_degradation::{Cycles, DepthOfDischarge};
 
@@ -32,9 +32,8 @@ fn test_first_life_80_threshold_error_and_power_law_fit() {
             [dod as f64, life70]
         })
         .collect();
-    let fit =
-        oxidizemath::fit::fit_model(&n70_curve, oxidizemath::fit::FitModel::PowerLaw, false)
-            .expect("power law fit");
+    let fit = oxidizemath::fit::fit_model(&n70_curve, oxidizemath::fit::FitModel::PowerLaw, false)
+        .expect("power law fit");
     assert!(fit.r_squared >= 0.99);
 }
 
@@ -190,7 +189,8 @@ fn test_capacity_fade_deferred_png_export_and_residuals_view() {
         fw.show(ctx, "capacity_fade_export_test");
     });
     let png = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .expect("PNG exported");

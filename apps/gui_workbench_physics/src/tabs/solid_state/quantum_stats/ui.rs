@@ -2,7 +2,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::{
     export, QuantumPhononView, QuantumStatsMode, QuantumStatsPhononTool, MAX_EMIN_EV, MAX_ESPAN_EV,
     MAX_EXCHANGE_MEV, MAX_K_TF, MAX_MU_EV, MAX_OPTICAL_MEV, MAX_SOUND_V, MAX_TEMP_K, MAX_THETA_D_K,
@@ -13,7 +12,8 @@ use crate::accessibility::{
     paint_canvas_focus_ring, register_canvas_accessibility, AccessibleHoverText,
 };
 use crate::app::SemanticPalette;
-use crate::framework::{scoped_panel_id, InteractiveTool, PaneSidePanel};
+use crate::framework::InteractiveToolExt;
+use crate::framework::{scoped_panel_id, PaneSidePanel};
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
 use egui_plot::{Corner, HLine, Legend, Line, LineStyle, Plot, PlotPoints, PlotUi, VLine};

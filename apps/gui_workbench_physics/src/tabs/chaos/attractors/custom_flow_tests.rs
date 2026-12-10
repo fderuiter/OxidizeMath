@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
 use crate::async_sim::SimulationRunner;
+use crate::framework::InteractiveToolExt;
 use std::collections::BTreeMap;
 
 #[test]

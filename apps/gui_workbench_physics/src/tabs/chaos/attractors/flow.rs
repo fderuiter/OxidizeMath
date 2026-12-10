@@ -1,8 +1,9 @@
 use crate::framework::{CoupledExpressionBank, MAX_SYNTHESIZED_PARAMS};
-use oxidizemath::engine_linalg::nalgebra::Vector3;
 use crate::math_commons::ast::CompiledExpr;
+use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::pure_math::analysis::ode::{rk4_step_copy, OdeSystem};
 
+/// `DEFAULT_FLOW_EXPRS` (a constant).
 pub const DEFAULT_FLOW_EXPRS: [&str; 3] = ["-y - z", "x + a * y", "b + z * (x - c)"];
 
 /// Dynamical flow mode for [`super::AttractorPlotter`].
@@ -17,6 +18,7 @@ pub enum AttractorMode {
 
 impl AttractorMode {
     #[must_use]
+    /// `fn` (a method).
     pub const fn is_lorenz(&self) -> bool {
         matches!(self, Self::Lorenz)
     }

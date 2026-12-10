@@ -1,7 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::*;
+#[allow(unused_imports)]
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use eframe::App;
 

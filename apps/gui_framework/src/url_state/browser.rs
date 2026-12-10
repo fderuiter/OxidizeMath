@@ -219,7 +219,7 @@ fn build_self_sync_history_state(
 
 /// Updates the browser address bar in place via `History::replaceState` without pushing a history
 /// entry, tagging `History.state` with self-sync metadata so reloads preserve `localStorage`.
-pub fn replace_browser_url_fragment(fragment: &str) -> Result<(), String> {
+pub fn replace_browser_url_fragment(fragment: &str) -> Result<(), crate::GuiError> {
     let hash_part = normalize_hash_fragment(fragment);
     record_self_synced_fragment(&hash_part);
     #[cfg(not(any(test, feature = "test-support")))]
@@ -410,5 +410,13 @@ pub fn copy_share_url_to_clipboard(
 }
 
 #[cfg(all(test, target_arch = "wasm32"))]
-#[path = "browser_wasm_tests.rs"]
-mod wasm_tests;
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_url_browser_mock_reset_and_replace_succeed() {
+        reset_browser_mocks_for_test();
+        assert!(replace_browser_url_fragment("#tab=ode").is_ok());
+    }
+}

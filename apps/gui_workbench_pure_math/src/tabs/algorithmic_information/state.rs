@@ -119,25 +119,31 @@ impl Default for FractranToolConfig {
 
 impl FractranToolConfig {
     /// Validates numeric ranges, finiteness, prime factor caps, and custom fraction syntax.
-    pub fn validate(&self) -> Result<(FractranProgram, FractranState), String> {
+    pub fn validate(&self) -> Result<(FractranProgram, FractranState), crate::GuiError> {
         if !self.playback_rate.is_finite() || !(0.25..=16.0).contains(&self.playback_rate) {
-            return Err("playback_rate must be finite within [0.25, 16.0]".to_string());
+            return Err(crate::GuiError::from(
+                "playback_rate must be finite within [0.25, 16.0]".to_string(),
+            ));
         }
         if self.steps_per_frame == 0 || self.steps_per_frame > MAX_STEPS_PER_FRAME {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "steps_per_frame must be within 1..={MAX_STEPS_PER_FRAME}"
-            ));
+            )));
         }
         if self.warmup_steps > MAX_WARMUP_STEPS {
-            return Err(format!("warmup_steps must be <= {MAX_WARMUP_STEPS}"));
+            return Err(crate::GuiError::from(format!(
+                "warmup_steps must be <= {MAX_WARMUP_STEPS}"
+            )));
         }
         if self.initial_value == 0 || self.initial_value > MAX_INITIAL_VALUE {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "initial_value must be within 1..={MAX_INITIAL_VALUE}"
-            ));
+            )));
         }
         if self.custom_fractions.len() > MAX_CUSTOM_FRACTIONS_LEN {
-            return Err("custom_fractions exceeds maximum length budget".to_string());
+            return Err(crate::GuiError::from(
+                "custom_fractions exceeds maximum length budget".to_string(),
+            ));
         }
         let program = match self.preset {
             FractranPreset::Primegame => FractranProgram::primegame(),
@@ -183,32 +189,6 @@ pub struct FractranMachineTool {
     pub(crate) initial_input_text: String,
     pub(crate) dyadic_demo_k: f64,
     pub(crate) revision: u64,
-}
-
-impl Default for FractranMachineTool {
-    fn default() -> Self {
-        let cfg = FractranToolConfig::default();
-        let (program, live) = cfg
-            .validate()
-            .expect("default FractranToolConfig must be valid");
-        let mut tool = Self {
-            initial_input_text: cfg.initial_value.to_string(),
-            config: cfg,
-            program,
-            live,
-            is_playing: false,
-            last_rule_index: None,
-            next_rule_index: None,
-            emitted_primes: Vec::new(),
-            trajectory: Vec::new(),
-            validation_error: None,
-            status_banner: None,
-            dyadic_demo_k: 0.0,
-            revision: 1,
-        };
-        tool.rebuild_machine(tool.config.warmup_steps);
-        tool
-    }
 }
 
 impl FractranMachineTool {
@@ -346,7 +326,7 @@ impl FractranMachineTool {
     }
 
     /// Validates and applies a new [`FractranToolConfig`].
-    pub fn apply_config(&mut self, cfg: FractranToolConfig) -> Result<(), String> {
+    pub fn apply_config(&mut self, cfg: FractranToolConfig) -> Result<(), crate::GuiError> {
         let (program, live) = cfg.validate()?;
         let warmup = cfg.warmup_steps;
         self.config = cfg;
@@ -417,7 +397,13 @@ impl InteractiveTool for FractranMachineTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), any: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -425,10 +411,18 @@ impl InteractiveTool for FractranMachineTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for FractranMachineTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for FractranMachineTool {
@@ -463,7 +457,7 @@ impl crate::framework::ToolPersistence for FractranMachineTool {
         serde_json::to_string(&self.config).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: FractranToolConfig =
             serde_json::from_str(state).map_err(|e| format!("Invalid FRACTRAN state: {e}"))?;
@@ -492,3 +486,6 @@ impl crate::framework::ToolStepping for FractranMachineTool {
 }
 
 // [cite:algorithmic_information_rust]
+
+#[path = "state_impls.rs"]
+mod state_impls;

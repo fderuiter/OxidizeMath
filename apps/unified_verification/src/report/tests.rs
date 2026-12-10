@@ -212,11 +212,9 @@ fn test_collect_rs_files_and_unverified_modules() {
     let pure_dir =
         oxidize_traceability::workspace::find_package_member_path_std(&ws_root, "pure_math")
             .unwrap();
-    let core_dir = oxidize_traceability::workspace::find_package_member_path_std(
-        &ws_root,
-        "oxidize_core",
-    )
-    .unwrap();
+    let core_dir =
+        oxidize_traceability::workspace::find_package_member_path_std(&ws_root, "oxidize_core")
+            .unwrap();
     let unverified = check_unverified_modules(&[
         "crates/04_bindings/egui_plot".to_string(),
         pure_dir.clone(),

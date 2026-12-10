@@ -85,6 +85,24 @@ pub(crate) fn leapfrog_step<M: LogDensityGrad>(
     Ok(lp)
 }
 
+fn run_leapfrog_trajectory<M: LogDensityGrad>(
+    model: &M,
+    q_prop: &mut [f64],
+    p_buf: &mut [f64],
+    g_prop: &mut [f64],
+    config: HmcConfig,
+    initial_lp: f64,
+) -> Option<f64> {
+    let mut lp_prop = initial_lp;
+    for _ in 0..config.leapfrog_steps {
+        match leapfrog_step(model, q_prop, p_buf, g_prop, config.step_size) {
+            Ok(lp) if lp.is_finite() => lp_prop = lp,
+            _ => return None,
+        }
+    }
+    Some(lp_prop)
+}
+
 /// Runs zero-allocation leapfrog HMC starting from `initial`, writing `n_samples` flattened states
 /// into `samples_out` (length `>= n_samples * dim`) using `scratch` (length `>= 5 * dim`).
 pub fn hmc_sample_into<M: LogDensityGrad>(
@@ -95,7 +113,13 @@ pub fn hmc_sample_into<M: LogDensityGrad>(
     samples_out: &mut [f64],
     scratch: &mut [f64],
 ) -> Result<HmcReport, ProbError> {
-    validate_hmc_args(config, initial.len(), n_samples, samples_out.len(), scratch.len())?;
+    validate_hmc_args(
+        config,
+        initial.len(),
+        n_samples,
+        samples_out.len(),
+        scratch.len(),
+    )?;
     let dim = initial.len();
     let (q_cur, rest) = scratch.split_at_mut(dim);
     let (g_cur, rest) = rest.split_at_mut(dim);
@@ -122,21 +146,9 @@ pub fn hmc_sample_into<M: LogDensityGrad>(
         let k_cur = kinetic_energy(p_buf);
         q_prop.copy_from_slice(q_cur);
         g_prop.copy_from_slice(g_cur);
-
-        let mut lp_prop = lp_cur;
-        let mut ok = true;
-        for _ in 0..config.leapfrog_steps {
-            match leapfrog_step(model, q_prop, p_buf, g_prop, config.step_size) {
-                Ok(lp) if lp.is_finite() => lp_prop = lp,
-                _ => {
-                    ok = false;
-                    break;
-                }
-            }
-        }
-        if ok {
-            let k_prop = kinetic_energy(p_buf);
-            let log_alpha = (lp_prop - k_prop) - (lp_cur - k_cur);
+        if let Some(lp_prop) = run_leapfrog_trajectory(model, q_prop, p_buf, g_prop, config, lp_cur)
+        {
+            let log_alpha = (lp_prop - kinetic_energy(p_buf)) - (lp_cur - k_cur);
             if log(sample_open_unit::<f64, _>(&mut rng)) < log_alpha {
                 q_cur.copy_from_slice(q_prop);
                 g_cur.copy_from_slice(g_prop);
@@ -202,7 +214,7 @@ fn validate_hmc_args(
 }
 
 /// Reverse-mode AD log-density adapter powered by `engine_symbolic::ReverseTape` (enabled with
-/// the `symbolic` feature), computing exact gradients over a caller-provided [`ByteArena`] buffer.
+/// the `symbolic` feature), computing exact gradients over a caller-provided `ByteArena` buffer.
 #[cfg(feature = "symbolic")]
 pub struct TapeLogDensity<'a, F> {
     arena_bytes: core::cell::RefCell<&'a mut [u8]>,
@@ -251,12 +263,13 @@ where
         let mut bytes = self.arena_bytes.borrow_mut();
         let avail = bytes.len();
         let mut arena = math_memory::ByteArena::new(*bytes);
-        let mut tape = engine_symbolic::ReverseTape::<f64>::new(&mut arena, self.cap).map_err(
-            |_| ProbError::InsufficientScratch {
-                required: engine_symbolic::tape_workspace_bytes::<f64>(self.cap),
-                available: avail,
-            },
-        )?;
+        let mut tape =
+            engine_symbolic::ReverseTape::<f64>::new(&mut arena, self.cap).map_err(|_| {
+                ProbError::InsufficientScratch {
+                    required: engine_symbolic::tape_workspace_bytes::<f64>(self.cap),
+                    available: avail,
+                }
+            })?;
         let mut vars = [engine_symbolic::TapeVar(0); MAX_TAPE_DIM];
         for (i, &val) in q.iter().enumerate() {
             vars[i] = tape
@@ -270,16 +283,21 @@ where
                 reason: "symbolic tape evaluation failed",
             }
         })?;
-        let val = tape.value(out_var).map_err(|_| ProbError::NumericalInstability {
-            reason: "failed to read tape output value",
-        })?;
-        tape.backward(out_var).map_err(|_| ProbError::NumericalInstability {
-            reason: "symbolic tape reverse pass failed",
-        })?;
-        for i in 0..q.len() {
-            grad_out[i] = tape.grad(vars[i]).map_err(|_| ProbError::NumericalInstability {
-                reason: "failed to read tape gradient",
+        let val = tape
+            .value(out_var)
+            .map_err(|_| ProbError::NumericalInstability {
+                reason: "failed to read tape output value",
             })?;
+        tape.backward(out_var)
+            .map_err(|_| ProbError::NumericalInstability {
+                reason: "symbolic tape reverse pass failed",
+            })?;
+        for i in 0..q.len() {
+            grad_out[i] = tape
+                .grad(vars[i])
+                .map_err(|_| ProbError::NumericalInstability {
+                    reason: "failed to read tape gradient",
+                })?;
         }
         Ok(val)
     }

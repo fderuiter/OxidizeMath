@@ -2,8 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::AccessibleHoverText;
-use eframe::egui;
 use crate::math_commons::ast::Expr;
+use eframe::egui;
 use std::collections::HashMap;
 
 pub(super) fn update_latex_preview(

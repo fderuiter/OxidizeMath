@@ -4,13 +4,13 @@ use crate::app::bus::{
 };
 use crate::framework::math_input::{MathExpressionInputBar, ParameterSliderBank};
 use crate::framework::{CalloutManager, CalloutSpec, InteractiveTool};
+use crate::math_commons::ast::{CompiledExpr, Expr};
 use crate::presets::ReplicatorPresetConfig;
 use eframe::egui;
-use oxidizemath::engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
-use crate::math_commons::ast::{CompiledExpr, Expr};
 use oxidizemath::applied::game_theory::evolutionary::{
     GraphReplicatorFitness, GraphUpdateRule, ReplicatorDynamics,
 };
+use oxidizemath::engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use std::collections::BTreeMap;
 use symbolic::build_static_symbolic_grid;
 
@@ -57,6 +57,7 @@ struct ReplicatorToolState {
     frozen_graph: Option<SharedGraphSnapshot>,
 }
 
+/// `ReplicatorDynamicsTool` (a struct).
 pub struct ReplicatorDynamicsTool {
     payoff_matrix: DMatrix<f64>,
     initial_population: DVector<f64>,
@@ -71,50 +72,17 @@ pub struct ReplicatorDynamicsTool {
     callout_manager: CalloutManager,
     spatial: spatial::SpatialReplicatorState,
     symbolic_mode: bool,
-    pub(crate) symbolic_bars: Vec<Vec<MathExpressionInputBar>>,
+    #[doc(hidden)]
+    pub symbolic_bars: Vec<Vec<MathExpressionInputBar>>,
     last_valid_exprs: Vec<Vec<Expr>>,
     symbolic_compiled: Vec<Vec<Option<CompiledExpr>>>,
-    pub(crate) symbolic_sliders: ParameterSliderBank,
+    #[doc(hidden)]
+    pub symbolic_sliders: ParameterSliderBank,
     symbolic_error: Option<String>,
+    /// `topology_source` (a struct field).
     pub topology_source: TopologySource,
     pub(crate) synced_bus_revision: Option<u64>,
     pub(crate) shared_mean_degree: Option<f64>,
-}
-
-impl Default for ReplicatorDynamicsTool {
-    fn default() -> Self {
-        let payoff = DMatrix::from_row_slice(2, 2, &[-1.0, 2.0, 0.0, 1.0]);
-        let init = DVector::from_vec(vec![0.1, 0.9]);
-        let (bars, exprs) = build_static_symbolic_grid(presets::HAWK_DOVE_FORMULAS);
-        let rows = bars.len();
-        let mut sliders = ParameterSliderBank::new().with_range(-5.0..=10.0, 2.0);
-        sliders.set_params_map(&presets::default_hawk_dove_params());
-        let mut tool = Self {
-            payoff_matrix: payoff,
-            initial_population: init,
-            trajectory: Vec::new(),
-            mean_fitness_series: Vec::new(),
-            time_horizon: 20.0,
-            dt: 0.05,
-            strategy_names: vec!["Hawk".to_string(), "Dove".to_string()],
-            playback_time: 0.0,
-            is_playing: false,
-            playback_speed: 1.0,
-            callout_manager: CalloutManager::new(),
-            spatial: spatial::SpatialReplicatorState::default(),
-            symbolic_mode: false,
-            symbolic_bars: bars,
-            last_valid_exprs: exprs,
-            symbolic_compiled: vec![vec![None; rows]; rows],
-            symbolic_sliders: sliders,
-            symbolic_error: None,
-            topology_source: TopologySource::SharedBus,
-            synced_bus_revision: None,
-            shared_mean_degree: None,
-        };
-        tool.run_simulation();
-        tool
-    }
 }
 
 impl ReplicatorDynamicsTool {
@@ -321,11 +289,30 @@ impl InteractiveTool for ReplicatorDynamicsTool {
         });
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), any: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            any: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
 
-impl crate::framework::ToolCapabilitiesMut for ReplicatorDynamicsTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) } fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> { Some(self) } }
+impl crate::framework::ToolCapabilitiesMut for ReplicatorDynamicsTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
 
 impl crate::framework::ToolPersistence for ReplicatorDynamicsTool {
     fn has_finite_parameters(&self) -> bool {
@@ -379,7 +366,7 @@ impl crate::framework::ToolPersistence for ReplicatorDynamicsTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: ReplicatorToolState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid ReplicatorDynamicsTool state: {e}"))?;
@@ -489,3 +476,6 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for ReplicatorD
         std::collections::HashMap::new()
     }
 }
+
+#[path = "replicator_impls.rs"]
+mod replicator_impls;

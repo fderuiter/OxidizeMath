@@ -15,13 +15,17 @@ use oxidizemath::ai::optimization::{cross_entropy_softmax_prime, Adam, Optimizer
 use std::f64::consts::PI;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// `OptimizerChoice` (an enum).
 pub enum OptimizerChoice {
+    /// `Sgd` (a variant).
     Sgd,
     #[default]
+    /// `Adam` (a variant).
     Adam,
 }
 
 impl OptimizerChoice {
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::Sgd => "SGD",
@@ -31,13 +35,17 @@ impl OptimizerChoice {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// `WeightInitChoice` (an enum).
 pub enum WeightInitChoice {
     #[default]
+    /// `HeRelu` (a variant).
     HeRelu,
+    /// `XavierGlorot` (a variant).
     XavierGlorot,
 }
 
 impl WeightInitChoice {
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::HeRelu => "He (ReLU)",
@@ -46,6 +54,7 @@ impl WeightInitChoice {
     }
 }
 
+/// `TrainingMonitorTool` (a struct).
 pub struct TrainingMonitorTool {
     training_loop: TrainingLoop<TwoLayerMLP>,
     data: Vec<(Vector, Vector)>,
@@ -130,6 +139,7 @@ impl TrainingMonitorTool {
         self.boundary_cache.invalidate();
     }
 
+    /// `reset` (a method).
     pub fn reset(&mut self) {
         self.reinit_model();
     }
@@ -336,7 +346,10 @@ impl InteractiveTool for TrainingMonitorTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -344,7 +357,9 @@ impl InteractiveTool for TrainingMonitorTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for TrainingMonitorTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for TrainingMonitorTool {
@@ -369,7 +384,7 @@ impl crate::framework::ToolPersistence for TrainingMonitorTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: TrainingMonitorState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid training monitor state: {e}"))?;
         if !parsed.learning_rate.is_finite()
@@ -446,27 +461,6 @@ inventory::submit! {
     }
 }
 
-impl oxidizemath::scientific_metadata::theory::TheoryDescribable for TrainingMonitorTool {
-    fn theory_description(&self) -> String {
-        format!(
-            "Neural network training dynamics for a two-layer MLP with hidden dimension {}, {} initialization, and {} optimizer ($\\alpha = {:.4}$): empirical risk minimization with live $p(y=0 \\mid x) = 0.50$ decision-boundary contour.",
-            self.hidden_dim,
-            self.weight_init.label(),
-            self.optimizer_choice.label(),
-            self.learning_rate
-        )
-    }
-    fn phonetic_description(&self) -> String {
-        "Neural network training monitor and optimization theory".into()
-    }
-    fn theory_citation(&self) -> String {
-        "Adam: A Method for Stochastic Optimization (Kingma & Ba, 2014); Delving Deep into Rectifiers (He et al., 2015); Deep Learning (Goodfellow et al., 2016)".into()
-    }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        std::collections::HashMap::new()
-    }
-}
-
 const STARTER_PRESET_JSON: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
@@ -495,3 +489,6 @@ inventory::submit! {
         preset_generator: || STARTER_PRESET_JSON,
     }
 }
+
+#[path = "training_monitor_impls.rs"]
+mod training_monitor_impls;

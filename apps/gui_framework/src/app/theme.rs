@@ -183,7 +183,8 @@ fn media_query_matches(window: &web_sys::Window, query: &str) -> bool {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn query_browser_media_flags() -> (bool, bool, bool) {
+#[doc(hidden)]
+pub fn query_browser_media_flags() -> (bool, bool, bool) {
     if let Some(window) = web_sys::window() {
         (
             media_query_matches(&window, "(forced-colors: active)"),
@@ -196,7 +197,8 @@ fn query_browser_media_flags() -> (bool, bool, bool) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-const fn query_browser_media_flags() -> (bool, bool, bool) {
+#[doc(hidden)]
+pub const fn query_browser_media_flags() -> (bool, bool, bool) {
     (false, false, false)
 }
 
@@ -306,7 +308,6 @@ pub fn sync_document_theme(theme: ThemeMode) {
         }
     }
 }
-
 
 fn channel_to_linear(channel: u8) -> f64 {
     let srgb = f64::from(channel) / 255.0;

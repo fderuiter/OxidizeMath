@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Serializable state for [`ConjugateUpdaterTool`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct ConjugateUpdaterState {
     /// Model family: 0=Beta-Binomial, 1=Gamma-Poisson, 2=Normal-Normal.
     pub model: u8,
@@ -58,13 +58,21 @@ impl ConjugateUpdaterState {
 /// Precomputed prior/posterior densities and Bayesian summaries.
 #[derive(Debug, Clone, Default)]
 pub struct ConjugateMetrics {
+    /// `prior_curve` (a struct field).
     pub prior_curve: Vec<[f64; 2]>,
+    /// `posterior_curve` (a struct field).
     pub posterior_curve: Vec<[f64; 2]>,
+    /// `prior_mean` (a struct field).
     pub prior_mean: f64,
+    /// `posterior_mean` (a struct field).
     pub posterior_mean: f64,
+    /// `posterior_std` (a struct field).
     pub posterior_std: f64,
+    /// `ci95` (a struct field).
     pub ci95: [f64; 2],
+    /// `log_evidence` (a struct field).
     pub log_evidence: f64,
+    /// `predictive_mean` (a struct field).
     pub predictive_mean: f64,
 }
 
@@ -92,6 +100,7 @@ impl Default for ConjugateUpdaterTool {
 impl ConjugateUpdaterTool {
     #[cfg(test)]
     #[must_use]
+    /// Returns the latest conjugate-prior inference metrics.
     pub fn metrics(&self) -> &ConjugateMetrics {
         &self.metrics
     }
@@ -153,7 +162,9 @@ fn eval_gamma_poisson(s: &ConjugateUpdaterState) -> ConjugateMetrics {
         posterior_mean: updated.posterior_mean(),
         posterior_std: post.std_dev().unwrap_or(0.0),
         ci95: [ci.lower, ci.upper],
-        log_evidence: model.log_marginal_likelihood(events, exposure).unwrap_or(0.0),
+        log_evidence: model
+            .log_marginal_likelihood(events, exposure)
+            .unwrap_or(0.0),
         predictive_mean: updated.posterior_predictive().mean,
     }
 }
@@ -169,8 +180,10 @@ fn eval_normal_normal(s: &ConjugateUpdaterState) -> ConjugateMetrics {
     let prior = model.posterior().unwrap();
     let updated = model.update(&data).unwrap();
     let post = updated.posterior().unwrap();
-    let lo = (mu0 - 3.5 * sig0).min(post.mean().unwrap_or(0.0) - 4.0 * post.std_dev().unwrap_or(1.0));
-    let hi = (mu0 + 3.5 * sig0).max(post.mean().unwrap_or(0.0) + 4.0 * post.std_dev().unwrap_or(1.0));
+    let lo =
+        (mu0 - 3.5 * sig0).min(post.mean().unwrap_or(0.0) - 4.0 * post.std_dev().unwrap_or(1.0));
+    let hi =
+        (mu0 + 3.5 * sig0).max(post.mean().unwrap_or(0.0) + 4.0 * post.std_dev().unwrap_or(1.0));
     let prior_curve = sample_curve(&prior, lo, hi);
     let posterior_curve = sample_curve(&post, lo, hi);
     let ci = updated.credible_interval(0.95).unwrap();
@@ -248,7 +261,7 @@ impl crate::framework::ToolPersistence for ConjugateUpdaterTool {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
-    fn try_load_state(&mut self, json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, json: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(json)?;
         let parsed: ConjugateUpdaterState =
             serde_json::from_str(json).map_err(|e| format!("Invalid conjugate state: {e}"))?;
@@ -276,7 +289,10 @@ impl crate::framework::ToolExporter for ConjugateUpdaterTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         vec![
             ("Prior Density".into(), self.metrics.prior_curve.clone()),
-            ("Posterior Density".into(), self.metrics.posterior_curve.clone()),
+            (
+                "Posterior Density".into(),
+                self.metrics.posterior_curve.clone(),
+            ),
         ]
     }
 }

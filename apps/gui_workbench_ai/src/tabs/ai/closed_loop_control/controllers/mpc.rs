@@ -3,13 +3,13 @@
 //! Zero-allocation receding-horizon projected `MPC` controller (`MpcController`) for `PkPlantTwin`.
 
 use super::super::state::{ClosedLoopState, PlantKind};
+use crate::math_commons::math_kernel::types::flatten_2d_index;
+use oxidizemath::engine_diffeq::ekf::{rk4_step_with_jacobian, FastEkf};
 use oxidizemath::engine_opt::ilqr::ControlModel;
 use oxidizemath::engine_opt::mpc::{
     mpc_workspace_len, solve_mpc, warm_start_shift_controls, MpcConfig, MpcProblem, MpcStats,
 };
 use oxidizemath::engine_opt::{OptError, ScalarWorkspace};
-use crate::math_commons::math_kernel::types::flatten_2d_index;
-use oxidizemath::engine_diffeq::ekf::{rk4_step_with_jacobian, FastEkf};
 use oxidizemath::medicine::pharmacokinetics::pk_rhs_and_jac;
 
 /// Receding prediction horizon $N = 12$ steps (`6.0 h` at $\Delta t = 0.5\text{ h}$) for ADME `MPC`.

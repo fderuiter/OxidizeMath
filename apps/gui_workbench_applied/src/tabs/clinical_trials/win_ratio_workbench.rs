@@ -44,7 +44,8 @@ fn default_tier_specs() -> Vec<TierSpec> {
 
 /// Interactive workbench for prioritized Win Ratio cohort analysis and Weibull power curves.
 pub struct WinRatioWorkbenchTool {
-    pub(crate) cohort_text: String,
+    #[doc(hidden)]
+    pub cohort_text: String,
     pairing_mode: PairingMode,
     active_view: WinRatioView,
     tier_specs: Vec<TierSpec>,
@@ -95,7 +96,8 @@ impl WinRatioWorkbenchTool {
         })
         .ok()
     }
-    pub(crate) fn recalculate(&mut self) {
+    #[doc(hidden)]
+    pub fn recalculate(&mut self) {
         self.error_message = None;
         match parse_win_ratio_cohort(&self.cohort_text)
             .and_then(|cohort| evaluate_cohort(&cohort, &self.tier_specs, self.pairing_mode))
@@ -103,7 +105,7 @@ impl WinRatioWorkbenchTool {
             Ok(eval) => self.cohort_eval = Some(eval),
             Err(err) => {
                 self.cohort_eval = None;
-                self.error_message = Some(err);
+                self.error_message = Some(String::from(err));
             }
         }
         match evaluate_weibull_simulator(&self.weibull_cfg) {
@@ -111,7 +113,7 @@ impl WinRatioWorkbenchTool {
             Err(err) => {
                 self.weibull_eval = None;
                 if self.error_message.is_none() {
-                    self.error_message = Some(err);
+                    self.error_message = Some(String::from(err));
                 }
             }
         }
@@ -308,25 +310,18 @@ impl WinRatioWorkbenchTool {
     }
 }
 
-impl InteractiveTool for WinRatioWorkbenchTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable { self }
-    fn name(&self) -> &'static str { "Win Ratio Workbench" }
-    fn domain(&self) -> &'static str { "clinical_trials" }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id)
-            .min_width(310.0)
-            .show_inside(ui, |ui| self.render_side_controls(ui));
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_plot(ui));
+impl crate::framework::ToolCapabilitiesMut for WinRatioWorkbenchTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
     }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
-impl crate::framework::ToolCapabilitiesMut for WinRatioWorkbenchTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) } }
 impl crate::framework::ToolPersistence for WinRatioWorkbenchTool {
-    fn has_finite_parameters(&self) -> bool { self.weibull_cfg.is_valid() && self.tier_specs.iter().all(TierSpec::is_valid) }
+    fn has_finite_parameters(&self) -> bool {
+        self.weibull_cfg.is_valid() && self.tier_specs.iter().all(TierSpec::is_valid)
+    }
 
     fn url_state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
@@ -353,7 +348,7 @@ impl crate::framework::ToolPersistence for WinRatioWorkbenchTool {
         self.serialize_state(false)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: WinRatioState =
             serde_json::from_str(state).map_err(|e| format!("Invalid win ratio state: {e}"))?;
@@ -387,7 +382,9 @@ impl crate::framework::ToolPersistence for WinRatioWorkbenchTool {
     }
 }
 impl crate::framework::ToolExporter for WinRatioWorkbenchTool {
-    fn export_capabilities(&self) -> ExportCapabilities { ExportCapabilities::plot() }
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         if self.active_view == WinRatioView::WeibullSimulator {
@@ -492,3 +489,6 @@ inventory::submit! {
 #[cfg(test)]
 #[path = "win_ratio_tests.rs"]
 mod tests;
+
+#[path = "win_ratio_workbench_impls.rs"]
+mod win_ratio_workbench_impls;

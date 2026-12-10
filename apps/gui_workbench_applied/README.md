@@ -2,7 +2,7 @@
 
 Interactive applied mathematics workbench (actuarial, battery degradation, clinical trials, economics, favoritism, game theory, operations research, optimization, paradox lab) for OxidizeMath.
 
-## Architecture
+## 1. Overview & Architecture
 
 `gui_workbench_applied` (`tier = "apps"`) is one of the six `AcademicDomain` GUI workbench crates built atop `gui_framework` and `oxidizemath`. Isolating domain tabs into per-domain library crates enables parallel feature development and incremental Cargo compilation without rebuilding unrelated scientific domains.
 
@@ -18,7 +18,7 @@ Interactive applied mathematics workbench (actuarial, battery degradation, clini
 - `optimization` (`#[cfg(feature = "applied")]`)
 - `paradox_lab` (`#[cfg(all(feature = "applied", feature = "economics"))]`)
 
-All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and [`gui_framework::app::SharedSimulationBus`].
+All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and `gui_framework::app::WorkspaceBus`.
 
 ## Dependency Policy
 
@@ -30,7 +30,7 @@ All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inve
 gui_workbench_applied::register_workbench();
 ```
 
-## Verification
+## 2. Developer Instructions
 
 ```bash
 cargo check -p gui_workbench_applied --all-features

@@ -17,8 +17,8 @@ use crate::accessibility::{
 use crate::async_sim::unified::UnifiedUiExtension;
 use crate::async_sim::{SculptStatePayload, SimCommand, StateSnapshot};
 use crate::framework::{BrushStroke, CalloutManager, ChallengeEvaluation};
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use std::collections::HashMap;
 
 /// UI-side sculpting controller and challenge adapter for `UnifiedSimTool<LbmUnified>`.
@@ -76,18 +76,22 @@ impl LbmUiExtension {
     pub fn toggle_cursor_cell(
         &mut self,
         viscosity: f64,
-    ) -> Result<(bool, Vec<SimCommand>), &'static str> {
+    ) -> Result<(bool, Vec<SimCommand>), crate::GuiError> {
         let x = self.cursor_x as usize;
         let y = self.cursor_y as usize;
         if x < LBM_INLET_COLS {
-            return Err("Inlet columns x < 2 are locked open for uniform inflow");
+            return Err(crate::GuiError::validation(
+                "Inlet columns x < 2 are locked open for uniform inflow",
+            ));
         }
         let dx = self.cursor_x - LBM_CORE_X;
         let dy = self.cursor_y - LBM_CORE_Y;
         let in_core = dx * dx + dy * dy <= LBM_CORE_RADIUS * LBM_CORE_RADIUS;
         let idx = flatten_2d_index(x, y, LBM_WIDTH);
         if in_core && self.mask[idx] {
-            return Err("Protected core cell (R_core = 4) cannot be erased");
+            return Err(crate::GuiError::validation(
+                "Protected core cell (R_core = 4) cannot be erased",
+            ));
         }
         let next_solid = !self.mask[idx];
         self.mask[idx] = next_solid;
@@ -266,7 +270,7 @@ impl UnifiedUiExtension for LbmUiExtension {
         &mut self,
         state: &str,
         params: &mut HashMap<String, f64>,
-    ) -> Option<Result<Vec<SimCommand>, String>> {
+    ) -> Option<Result<Vec<SimCommand>, crate::GuiError>> {
         let has_mask_hex = serde_json::from_str::<serde_json::Value>(state)
             .ok()
             .is_some_and(|v| v.get("mask_hex").is_some());
@@ -275,13 +279,17 @@ impl UnifiedUiExtension for LbmUiExtension {
         }
         let parsed: LbmSerializedState = match serde_json::from_str(state) {
             Ok(s) => s,
-            Err(e) => return Some(Err(format!("Invalid LBM state JSON: {e}"))),
+            Err(e) => {
+                return Some(Err(crate::GuiError::from(format!(
+                    "Invalid LBM state JSON: {e}"
+                ))))
+            }
         };
         if !parsed.viscosity.is_finite() || !(0.00333..=0.5).contains(&parsed.viscosity) {
-            return Some(Err(format!(
+            return Some(Err(crate::GuiError::from(format!(
                 "LBM viscosity out of [0.00333, 0.5]: {}",
                 parsed.viscosity
-            )));
+            ))));
         }
         let mut next_mask = self.default_mask;
         if let Some(hex) = &parsed.mask_hex {
@@ -313,7 +321,7 @@ impl UnifiedUiExtension for LbmUiExtension {
         &mut self,
         challenge_id: Option<&str>,
         params: &mut HashMap<String, f64>,
-    ) -> Result<Vec<SimCommand>, String> {
+    ) -> Result<Vec<SimCommand>, crate::GuiError> {
         match challenge_id {
             None => {
                 self.active_challenge = None;
@@ -334,9 +342,9 @@ impl UnifiedUiExtension for LbmUiExtension {
                     self.sync_mask_command(),
                 ])
             }
-            Some(other) => Err(format!(
+            Some(other) => Err(crate::GuiError::from(format!(
                 "Unsupported challenge '{other}' for LatticeBoltzmannTool"
-            )),
+            ))),
         }
     }
 

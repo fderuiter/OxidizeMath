@@ -2,7 +2,7 @@
 
 Interactive physics domain workbench (astrophysics, chaos, fluid dynamics, medical physics, MRI, optics, quantum, relativity, solid state) for OxidizeMath.
 
-## Architecture
+## 1. Overview & Architecture
 
 `gui_workbench_physics` (`tier = "apps"`) is one of the six `AcademicDomain` GUI workbench crates built atop `gui_framework` and `oxidizemath`. Isolating domain tabs into per-domain library crates enables parallel feature development and incremental Cargo compilation without rebuilding unrelated scientific domains.
 
@@ -19,7 +19,7 @@ Interactive physics domain workbench (astrophysics, chaos, fluid dynamics, medic
 - `relativity` (`#[cfg(feature = "physics")]`)
 - `solid_state` (`#[cfg(feature = "physics")]`)
 
-All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and [`gui_framework::app::SharedSimulationBus`].
+All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inventory::submit!`, and cross-tab handoffs route through [`gui_framework::handoffs`] and `gui_framework::app::WorkspaceBus`.
 
 ## Dependency Policy
 
@@ -31,7 +31,7 @@ All tabs register their [`gui_framework::tabs::TabDescriptor`] entries via `inve
 gui_workbench_physics::register_workbench();
 ```
 
-## Verification
+## 2. Developer Instructions
 
 ```bash
 cargo check -p gui_workbench_physics --all-features

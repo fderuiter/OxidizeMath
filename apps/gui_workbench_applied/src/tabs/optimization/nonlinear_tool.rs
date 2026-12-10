@@ -27,13 +27,14 @@ pub enum ConstrainedSolverKind {
 }
 
 impl ConstrainedSolverKind {
+    /// Undocumented an associated constant.
     pub const ALL: [Self; 4] = [
         Self::AugmentedLagrangian,
         Self::LbfgsB,
         Self::ProjectedGradient,
         Self::NelderMead,
     ];
-
+    /// Undocumented a method.
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -58,8 +59,9 @@ pub enum NonlinearLandscapeKind {
 }
 
 impl NonlinearLandscapeKind {
+    /// Undocumented an associated constant.
     pub const ALL: [Self; 3] = [Self::Rosenbrock, Self::Himmelblau, Self::QuadraticBowl];
-
+    /// Undocumented a method.
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -68,7 +70,7 @@ impl NonlinearLandscapeKind {
             Self::QuadraticBowl => "Anisotropic Quadratic Bowl",
         }
     }
-
+    /// Undocumented a method.
     #[must_use]
     pub fn eval_and_grad(self, x: &[f64], g: &mut [f64]) -> f64 {
         let (x0, x1) = (x[0], x[1]);
@@ -169,13 +171,21 @@ impl ConstrainedContourState {
 /// Converged solution and multiplier diagnostics for [`ConstrainedContourTool`].
 #[derive(Clone, Debug, Default)]
 pub struct ConstrainedContourMetrics {
+    /// Undocumented a struct field.
     pub x_opt: [f64; 2],
+    /// Undocumented a struct field.
     pub objective: f64,
+    /// Undocumented a struct field.
     pub stationarity: f64,
+    /// Undocumented a struct field.
     pub max_violation: f64,
+    /// Undocumented a struct field.
     pub iterations: usize,
+    /// Undocumented a struct field.
     pub converged: bool,
+    /// Undocumented a struct field.
     pub disk_multiplier: Option<f64>,
+    /// Undocumented a struct field.
     pub eq_multiplier: Option<f64>,
 }
 
@@ -203,12 +213,12 @@ impl Default for ConstrainedContourTool {
 }
 
 impl ConstrainedContourTool {
+    /// Returns the latest constrained contour optimization metrics.
     #[cfg(test)]
     #[must_use]
     pub fn metrics(&self) -> &ConstrainedContourMetrics {
         &self.metrics
     }
-
     pub(super) fn recompute(&mut self) {
         let [lx, ux, ly, uy] = self.state.box_bounds;
         let Ok(bounds) = BoxBounds::new(
@@ -399,9 +409,13 @@ impl InteractiveTool for ConstrainedContourTool {
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.render_nonlinear_inside(parent_ui);
     }
-
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), challenge: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            challenge: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -409,9 +423,15 @@ impl InteractiveTool for ConstrainedContourTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for ConstrainedContourTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for ConstrainedContourTool {
@@ -424,7 +444,7 @@ impl crate::framework::ToolPersistence for ConstrainedContourTool {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
-    fn try_load_state(&mut self, json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, json: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(json)?;
         let parsed: ConstrainedContourState = serde_json::from_str(json)
             .map_err(|e| format!("Invalid ConstrainedContour state: {e}"))?;

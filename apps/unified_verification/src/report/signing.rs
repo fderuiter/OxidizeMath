@@ -2,10 +2,12 @@ use super::IntegrityReport;
 use super::certificate::{
     parse_certificate_strict_keys, validate_certificate_bounds, write_certificate_only,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use oxidize_traceability::traceability::verify_certificate_artifact_digests;
 use oxidize_traceability::traceability::{
     CERTIFICATE_SCHEMA_VERSION, VerificationCertificate, decode_hex_fixed,
     derive_deterministic_signing_seed, sha256_hex, sign_certificate_with_seed,
-    verify_certificate_artifact_digests, verify_certificate_signature,
+    verify_certificate_signature,
 };
 use std::collections::BTreeMap;
 use std::env;
@@ -303,6 +305,7 @@ pub fn verify_certificate_cli(args: &[String]) -> bool {
     if let Err(err) = verify_integrity_report_signature(&report, expected_pk) {
         diffs.push(err);
     }
+    #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = parsed.artifacts_dir.as_deref() {
         let cert = report_to_certificate(&report);
         if let Err(digest_errs) = verify_certificate_artifact_digests(&cert, dir) {

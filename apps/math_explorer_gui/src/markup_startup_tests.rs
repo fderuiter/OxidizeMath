@@ -42,13 +42,44 @@ fn repo_root() -> PathBuf {
         .to_path_buf()
 }
 
+fn gui_framework_out_dir(required_file: &str) -> PathBuf {
+    let own_out = Path::new(env!("OUT_DIR"));
+    if own_out.join(required_file).exists() {
+        return own_out.to_path_buf();
+    }
+    let build_root = own_out
+        .parent()
+        .and_then(Path::parent)
+        .expect("OUT_DIR must reside under target/<profile>/build/<pkg>/out");
+    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
+    if let Ok(entries) = fs::read_dir(build_root) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            if !name.to_string_lossy().starts_with("gui_framework-") {
+                continue;
+            }
+            let cand_out = entry.path().join("out");
+            let marker = cand_out.join(required_file);
+            if let Ok(meta) = fs::metadata(&marker) {
+                let mtime = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
+                if best.as_ref().is_none_or(|(prev, _)| mtime >= *prev) {
+                    best = Some((mtime, cand_out));
+                }
+            }
+        }
+    }
+    best.map(|(_, p)| p)
+        .unwrap_or_else(|| own_out.to_path_buf())
+}
+
 #[test]
 fn test_web_shell_contract_node_runtime_suite() {
     let script = repo_root().join("scripts/test_web_shell_contract.mjs");
-    let contract_js = Path::new(env!("OUT_DIR")).join("shell_contract_data.js");
+    let contract_js =
+        gui_framework_out_dir("shell_contract_data.js").join("shell_contract_data.js");
     assert!(
         contract_js.exists(),
-        "build.rs must emit OUT_DIR/shell_contract_data.js"
+        "gui_framework build.rs must emit OUT_DIR/shell_contract_data.js"
     );
 
     let output = Command::new("node")
@@ -139,7 +170,7 @@ fn prepare_finalize_fixture(base: &Path) -> (PathBuf, PathBuf) {
         }
         fs::copy(gui_dir.join(rel), src_dir.join(rel)).unwrap();
     }
-    let cargo_out = Path::new(env!("OUT_DIR"));
+    let cargo_out = gui_framework_out_dir("shell_contract_data.js");
     fs::copy(
         cargo_out.join("shell_contract_data.js"),
         src_dir.join("shell_contract_data.js"),
@@ -147,7 +178,7 @@ fn prepare_finalize_fixture(base: &Path) -> (PathBuf, PathBuf) {
     .unwrap();
     assert!(
         cargo_out.join("shell_digest_files.txt").exists(),
-        "build.rs must emit OUT_DIR/shell_digest_files.txt"
+        "gui_framework build.rs must emit OUT_DIR/shell_digest_files.txt"
     );
     fs::write(
         src_dir.join("math_explorer_gui_bg.wasm"),
@@ -405,7 +436,7 @@ fn test_recovery_download_and_webgl_in_place_recovery_contracts() {
     for rust_contract in [
         "\"webglcontextlost\"",
         "\"webglcontextrestored\"",
-        "capture_recovery_snapshot()",
+        "capture_recovery_snapshot_with_ctx(",
         "restore_recovery_snapshot(",
         "crate::web_runner::WebRunner::new()",
     ] {

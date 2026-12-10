@@ -97,7 +97,7 @@ impl TraceabilityTab {
     }
 
     /// Exports current `TraceabilityTab` configuration as compact `PresetWrapper` JSON.
-    pub fn to_compact_url_json(&self) -> Result<String, String> {
+    pub fn to_compact_url_json(&self) -> Result<String, crate::GuiError> {
         let shareable_repo_path = if self.user_picked_repo {
             None
         } else {
@@ -116,7 +116,7 @@ impl TraceabilityTab {
 
     /// Validates and applies a `PresetWrapper` JSON payload to `TraceabilityTab`.
     #[allow(clippy::wrong_self_convention)]
-    pub fn from_json_str(&mut self, json_str: &str) -> Result<(), String> {
+    pub fn from_json_str(&mut self, json_str: &str) -> Result<(), crate::GuiError> {
         self.from_json_str_with_max_bytes(json_str, crate::url_state::MAX_DECODED_URL_STATE_BYTES)
     }
 
@@ -126,7 +126,7 @@ impl TraceabilityTab {
         &mut self,
         json_str: &str,
         max_bytes: usize,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         let bounds = crate::framework::ToolStateBounds::new(
             max_bytes,
             crate::framework::MAX_JSON_NESTING_DEPTH,
@@ -138,15 +138,17 @@ impl TraceabilityTab {
             None => None,
             Some(ref raw) => {
                 if scanner::has_traversal_sequence(raw) || raw.trim().is_empty() {
-                    return Err("Invalid repository path in shared Traceability URL".to_string());
+                    return Err(crate::GuiError::from(
+                        "Invalid repository path in shared Traceability URL".to_string(),
+                    ));
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 {
                     let Some(clean) = scanner::validate_session_repo_path(raw) else {
-                        return Err(
+                        return Err(crate::GuiError::from(
                             "Shared Traceability repository path is outside the active workspace"
                                 .to_string(),
-                        );
+                        ));
                     };
                     Some(clean)
                 }
@@ -167,7 +169,7 @@ impl TraceabilityTab {
     }
 
     /// Builds a shareable web URL for the `TraceabilityTab` view.
-    pub fn encode_share_url(&self) -> Result<String, String> {
+    pub fn encode_share_url(&self) -> Result<String, crate::GuiError> {
         let json = self.to_compact_url_json()?;
         let frag = crate::url_state::encode_share_fragment(self.url_slug(), None, Some(&json))?;
         Ok(crate::url_state::build_share_url_from_fragment(&frag))

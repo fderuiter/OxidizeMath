@@ -12,8 +12,8 @@ use crate::framework::{
     decode_rle_mask, encode_rle_mask, rasterize_disk_stroke, BrushInteractionMode, BrushMode,
     BrushStroke, SpatialBrushKit,
 };
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::{
     inject_velocity_jet, stamp_naca4_airfoil, stamp_venturi_nozzle, BgkCollision,
     LatticeBoltzmannD2Q9, Naca4Airfoil,
@@ -163,7 +163,8 @@ pub(crate) fn record_stroke_in_rle(
     sculpt_state.rle_mask = encode_rle_mask(&mask);
 }
 
-pub(crate) fn export_solver_rle(solver: &LatticeBoltzmannD2Q9<BgkCollision>) -> Vec<[u32; 2]> {
+#[doc(hidden)]
+pub fn export_solver_rle(solver: &LatticeBoltzmannD2Q9<BgkCollision>) -> Vec<[u32; 2]> {
     let (w, h) = (solver.width(), solver.height());
     let mut bytes = vec![0_u8; w * h];
     for y in 0..h {
@@ -174,7 +175,8 @@ pub(crate) fn export_solver_rle(solver: &LatticeBoltzmannD2Q9<BgkCollision>) -> 
     encode_rle_mask(&bytes)
 }
 
-pub(crate) fn stamp_airfoil_on_solver(
+#[doc(hidden)]
+pub fn stamp_airfoil_on_solver(
     solver: &mut LatticeBoltzmannD2Q9<BgkCollision>,
     code: u16,
     aoa_deg: f64,

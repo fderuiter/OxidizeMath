@@ -152,18 +152,23 @@ impl CompactBrushStroke {
     }
 
     /// Validates stroke mode, coordinates, and radius against `grid_size`.
-    pub fn validate(self, grid_size: usize) -> Result<(StudioBrushMode, i32, i32, i32), String> {
+    pub fn validate(
+        self,
+        grid_size: usize,
+    ) -> Result<(StudioBrushMode, i32, i32, i32), crate::GuiError> {
         let [code, cx, cy, r] = self.0;
         let mode = StudioBrushMode::from_code(code)
             .ok_or_else(|| format!("Invalid MRI brush stroke mode code {code}"))?;
         let max_coord = grid_size as i32;
         if cx < 0 || cx >= max_coord || cy < 0 || cy >= max_coord {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Brush stroke ({cx}, {cy}) outside 0..{grid_size} grid"
-            ));
+            )));
         }
         if !(1..=24).contains(&r) {
-            return Err(format!("Brush stroke radius {r} must be in 1..=24"));
+            return Err(crate::GuiError::from(format!(
+                "Brush stroke radius {r} must be in 1..=24"
+            )));
         }
         Ok((mode, cx, cy, r))
     }
@@ -240,7 +245,7 @@ impl Default for MriKSpaceToolState {
 
 impl MriKSpaceToolState {
     /// Validates finiteness, discrete resolution caps (`64` or `128`), camera pose, and bounded strokes.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let checks = [
             ("flip_angle_deg", self.flip_angle_deg, 5.0, 180.0),
             ("tr", self.tr, 0.1, 5.0),
@@ -251,35 +256,39 @@ impl MriKSpaceToolState {
         ];
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "MRI studio '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         if !matches!(self.grid_size, 64 | 128) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "MRI studio grid_size {} must be 64 or 128",
                 self.grid_size
-            ));
+            )));
         }
         if !(4..=64).contains(&self.radial_spokes) || !(1..=8).contains(&self.cartesian_stride) {
-            return Err("MRI studio mask spoke/stride bounds out of range".to_string());
-        }
-        if !(1..=16).contains(&self.brush_radius) {
-            return Err(format!(
-                "MRI studio brush_radius {} must be within 1..=16",
-                self.brush_radius
+            return Err(crate::GuiError::from(
+                "MRI studio mask spoke/stride bounds out of range".to_string(),
             ));
         }
+        if !(1..=16).contains(&self.brush_radius) {
+            return Err(crate::GuiError::from(format!(
+                "MRI studio brush_radius {} must be within 1..=16",
+                self.brush_radius
+            )));
+        }
         if self.selected_voxel[0] >= self.grid_size || self.selected_voxel[1] >= self.grid_size {
-            return Err("MRI studio selected_voxel exceeds grid_size".to_string());
+            return Err(crate::GuiError::from(
+                "MRI studio selected_voxel exceeds grid_size".to_string(),
+            ));
         }
         if self.strokes.len() > MAX_STUDIO_STROKES {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "MRI studio stroke count {} exceeds cap {}",
                 self.strokes.len(),
                 MAX_STUDIO_STROKES
-            ));
+            )));
         }
         let _ = Camera3D::from_preset_fields(Some(self.camera), None, None, None, None)?;
         for s in &self.strokes {

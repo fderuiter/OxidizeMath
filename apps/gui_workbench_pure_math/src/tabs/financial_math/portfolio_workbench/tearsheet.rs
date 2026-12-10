@@ -21,6 +21,7 @@ const SAVE_JSON_TEARSHEET_CONFIG: SaveAsDialogConfig = SaveAsDialogConfig {
 };
 
 impl PortfolioCopulaWorkbenchTool {
+    /// `export_tearsheet_csv` (a method).
     pub fn export_tearsheet_csv(&self) -> String {
         let mut out = String::from("Section,Item,Metric,Value\n");
         let push_row = |buf: &mut String, sec: &str, item: &str, metric: &str, val: f64| {
@@ -200,6 +201,7 @@ impl PortfolioCopulaWorkbenchTool {
         (ou, bsm)
     }
 
+    /// `export_tearsheet_json` (a method).
     pub fn export_tearsheet_json(&self) -> String {
         let fmt_tail = |t: Option<oxidizemath::pure_math::statistics::kelly::TailRiskMetrics>| {
             t.map(|m| {

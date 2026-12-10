@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::galactic_orbits_tool::GalacticOrbitSimulator;
 use crate::audio::wav::synthesize_frames_to_wav;
+use crate::framework::InteractiveToolExt;
 use crate::framework::{
     BrushInteractionMode, BrushMode, BrushStroke, FiniteStateGuard, InteractionContext,
     InteractiveTool, ShaderDialect,

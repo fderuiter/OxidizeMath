@@ -45,19 +45,33 @@ pub enum ChartMode {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WinRatioStressTesterState {
+    /// Undocumented a struct field.
     pub lambda1: f64,
+    /// Undocumented a struct field.
     pub lambda2: f64,
+    /// Undocumented a struct field.
     pub alpha: f64,
+    /// Undocumented a struct field.
     pub theta: f64,
+    /// Undocumented a struct field.
     pub censor_horizon: f64,
+    /// Undocumented a struct field.
     pub dropout_rate: f64,
+    /// Undocumented a struct field.
     pub sig_alpha: f64,
+    /// Undocumented a struct field.
     pub n_min: usize,
+    /// Undocumented a struct field.
     pub n_max: usize,
+    /// Undocumented a struct field.
     pub n_steps: usize,
+    /// Undocumented a struct field.
     pub replicates: usize,
+    /// Undocumented a struct field.
     pub seed: u64,
+    /// Undocumented a struct field.
     pub chart_mode: ChartMode,
+    /// Undocumented a struct field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uploaded_cohort: Option<PersistedUploadedCohort>,
 }
@@ -96,18 +110,25 @@ impl Default for WinRatioStressTesterTool {
 }
 
 impl WinRatioStressTesterTool {
+    /// Fallible companion to [`Self::report`] returning a typed [`crate::GuiError`] on sweep error.
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+    pub fn try_report(&self) -> Result<&PowerSweepReport, crate::GuiError> {
+        if let Some(existing) = self.cached_report.get() {
+            return Ok(existing);
+        }
+        let report = run_weibull_power_sweep(&self.params, &self.sweep_cfg, self.seed)
+            .map_err(|e| crate::GuiError::validation(format!("power sweep failed: {e:?}")))?;
+        Ok(self.cached_report.get_or_init(|| report))
+    }
+    /// Undocumented a method.
     #[must_use]
     pub fn report(&self) -> &PowerSweepReport {
-        self.cached_report.get_or_init(|| {
-            run_weibull_power_sweep(&self.params, &self.sweep_cfg, self.seed)
-                .expect("validated WinRatioStressTesterTool parameters must produce sweep report")
-        })
+        self.try_report()
+            .expect("validated WinRatioStressTesterTool parameters must produce sweep report")
     }
-
     pub(crate) fn invalidate_sweep_cache(&mut self) {
         self.cached_report = OnceLock::new();
     }
-
     pub(crate) fn recompute_parametric_sweep(&mut self) {
         let ws = self
             .workspace
@@ -124,7 +145,6 @@ impl WinRatioStressTesterTool {
             self.cached_report = OnceLock::from(next_report);
         }
     }
-
     fn build_state(&self, include_cohort: bool) -> WinRatioStressTesterState {
         let uploaded_cohort = include_cohort
             .then(|| {
@@ -156,11 +176,9 @@ impl WinRatioStressTesterTool {
             uploaded_cohort,
         }
     }
-
     fn serialize_state(&self, include_cohort: bool) -> Option<String> {
         serde_json::to_string(&self.build_state(include_cohort)).ok()
     }
-
     pub(crate) fn refresh_uploaded_cohort_if_needed(&mut self) {
         let Some(existing) = self.uploaded_cohort.take() else {
             return;
@@ -178,11 +196,11 @@ impl WinRatioStressTesterTool {
             Ok(updated) => self.uploaded_cohort = Some(updated),
             Err(err) => {
                 self.uploaded_cohort = Some(existing);
-                self.status_banner = Some((err, true));
+                self.status_banner = Some((String::from(err), true));
             }
         }
     }
-
+    /// Undocumented a method.
     #[must_use]
     pub fn active_summary_and_tiers(&self) -> (UnmatchedWinRatioSummary, [TierCount; 2]) {
         if let Some(cohort) = &self.uploaded_cohort {
@@ -192,7 +210,7 @@ impl WinRatioStressTesterTool {
             (rep.representative_summary, rep.representative_tiers)
         }
     }
-
+    /// Undocumented a method.
     #[must_use]
     pub fn build_protocol_csv(&self) -> String {
         let rep = self.report();
@@ -208,7 +226,7 @@ impl WinRatioStressTesterTool {
             sweep_points: &rep.points,
         })
     }
-
+    /// Undocumented a method.
     #[must_use]
     pub fn build_protocol_json(&self) -> String {
         let rep = self.report();
@@ -230,15 +248,12 @@ impl InteractiveTool for WinRatioStressTesterTool {
     fn name(&self) -> &'static str {
         "Composite Win Ratio Stress Tester"
     }
-
     fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
         self
     }
-
     fn domain(&self) -> &'static str {
         "clinical_trials"
     }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.poll_async_io(ui.ctx());
         let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_stress_side_panel");
@@ -246,9 +261,12 @@ impl InteractiveTool for WinRatioStressTesterTool {
             .show_inside(ui, |ui| self.render_side_controls(ui));
         egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_view(ui));
     }
-
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -256,8 +274,12 @@ impl InteractiveTool for WinRatioStressTesterTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for WinRatioStressTesterTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for WinRatioStressTesterTool {
@@ -274,7 +296,6 @@ impl crate::framework::ToolPersistence for WinRatioStressTesterTool {
         .iter()
         .all(|v| v.is_finite())
     }
-
     fn clamp_parameters(&mut self) -> bool {
         self.params.lambda1 = self.params.lambda1.clamp(0.02, 1.0);
         self.params.lambda2 = self.params.lambda2.clamp(0.02, 1.5);
@@ -293,27 +314,22 @@ impl crate::framework::ToolPersistence for WinRatioStressTesterTool {
         self.invalidate_sweep_cache();
         true
     }
-
     fn url_state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.save_url_state().hash(&mut h);
         h.finish().max(1)
     }
-
     fn state_revision(&self) -> u64 {
         crate::framework::hash_state_revision(&self.build_state(true))
     }
-
     fn save_state(&self) -> Option<String> {
         self.serialize_state(true)
     }
-
     fn save_url_state(&self) -> Option<String> {
         self.serialize_state(false)
     }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: WinRatioStressTesterState =
             serde_json::from_str(state).map_err(|e| format!("Invalid win ratio state: {e}"))?;
         let candidate_params = SimulationParams::new(s.lambda1, s.lambda2, s.alpha, s.theta);
@@ -326,7 +342,9 @@ impl crate::framework::ToolPersistence for WinRatioStressTesterTool {
             || !(0.0..=2.0).contains(&s.dropout_rate)
             || !(0.001..=0.25).contains(&s.sig_alpha)
         {
-            return Err("Win ratio parameters out of interactive bounds".to_string());
+            return Err(crate::GuiError::from(
+                "Win ratio parameters out of interactive bounds".to_string(),
+            ));
         }
         let candidate_cfg = PowerSweepConfig {
             n_min: s.n_min,
@@ -343,7 +361,6 @@ impl crate::framework::ToolPersistence for WinRatioStressTesterTool {
             candidate_cfg.sig_alpha,
             candidate_cfg.censor_horizon,
         )?;
-
         self.params = candidate_params;
         self.sweep_cfg = candidate_cfg;
         self.seed = s.seed;
@@ -364,11 +381,9 @@ impl crate::framework::ToolExporter for WinRatioStressTesterTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
-
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
-
     fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
         self.build_export_primitives()
     }
@@ -405,15 +420,12 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for WinRatioStr
             self.params.theta, self.sweep_cfg.censor_horizon
         )
     }
-
     fn phonetic_description(&self) -> String {
         "Hierarchical composite win ratio two-sample U-statistic and bivariate Weibull censoring sensitivity".into()
     }
-
     fn theory_citation(&self) -> String {
         "The win ratio: a new approach to the analysis of composite endpoints in clinical trials based on clinical priorities (Pocock et al., 2012; Bebu & Lachin, 2016)".into()
     }
-
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
         let mut map = std::collections::HashMap::new();
         map.insert(

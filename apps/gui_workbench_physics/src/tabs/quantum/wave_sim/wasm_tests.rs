@@ -34,8 +34,8 @@ fn wasm_smoke_quantum_tunneling_atlas_and_double_barrier_latch() {
     }));
     let gen = Arc::new(AtomicU64::new(1));
     let mut atlas_runner = AtlasRunner::new(req, gen);
-    for _ in 0..48 {
-        atlas_runner.step();
+    atlas_runner.step();
+    for _ in 0..4 {
         let snap = atlas_runner.get_snapshot();
         if snap
             .structured_data
@@ -45,6 +45,7 @@ fn wasm_smoke_quantum_tunneling_atlas_and_double_barrier_latch() {
         {
             break;
         }
+        atlas_runner.step_without_budget();
     }
     let final_snap = atlas_runner.get_snapshot();
     let meta = final_snap

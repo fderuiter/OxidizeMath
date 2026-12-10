@@ -3,17 +3,16 @@
 #[path = "crystal_export.rs"]
 mod crystal_export;
 
-use crate::framework::InteractiveToolExt;
 use crate::framework::{
     Camera3D, ExportCapabilities, InteractiveTool, Plot3DViewport, Scene3DBuilder,
 };
+use crate::oxidize_core::mesh::{ColoredMesh, Mesh};
 use eframe::egui;
 use egui_plot::MarkerShape;
 use oxidizemath::engine_linalg::nalgebra::Point3;
 use oxidizemath::physics::solid_state::lattice::{
     BodyCenteredCubic, CrystalSystem, FaceCenteredCubic, SimpleCubic, UnitCell,
 };
-use crate::oxidize_core::mesh::{ColoredMesh, Mesh};
 
 /// Supported cubic Bravais crystal systems in [`CrystalViewer`].
 #[derive(Debug, PartialEq, Eq, Hash, Clone, Copy, serde::Serialize, serde::Deserialize)]
@@ -50,8 +49,10 @@ impl CrystalSystemEnum {
 pub struct CrystalViewer {
     system: CrystalSystemEnum,
     lattice_constant: f64,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
     atoms_scratch: Vec<Point3<f64>>,
 }
 
@@ -210,7 +211,11 @@ impl InteractiveTool for CrystalViewer {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -218,8 +223,12 @@ impl InteractiveTool for CrystalViewer {
 }
 
 impl crate::framework::ToolCapabilitiesMut for CrystalViewer {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for CrystalViewer {
@@ -241,15 +250,15 @@ impl crate::framework::ToolPersistence for CrystalViewer {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let s: CrystalState =
             serde_json::from_str(state).map_err(|e| format!("Invalid CrystalViewer state: {e}"))?;
         if !s.lattice_constant.is_finite() || !(0.5..=5.0).contains(&s.lattice_constant) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "lattice_constant out of [0.5, 5.0]: {}",
                 s.lattice_constant
-            ));
+            )));
         }
         let normalized_zoom = s.zoom.map(|z| {
             if (10.0_f32..=200.0_f32).contains(&z) {
@@ -279,12 +288,12 @@ impl crate::framework::ToolExporter for CrystalViewer {
         ExportCapabilities::plot().with_3d_solid()
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, String>> {
-        Some(self.build_crystal_colored_mesh())
+    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, crate::GuiError>> {
+        Some((self.build_crystal_colored_mesh()).map_err(crate::GuiError::from))
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<Mesh, String>> {
-        Some(self.build_crystal_colored_mesh().map(|cm| cm.mesh))
+    fn export_mesh_3d(&self) -> Option<Result<Mesh, crate::GuiError>> {
+        Some((self.build_crystal_colored_mesh().map(|cm| cm.mesh)).map_err(crate::GuiError::from))
     }
 }
 
@@ -385,6 +394,7 @@ mod tests {
     #![cfg_attr(any(), verified(opt_out = "tests"))]
 
     use super::*;
+    use crate::framework::InteractiveToolExt;
 
     #[test]
     fn crystal_viewer_camera_preset_and_export_work() {
@@ -425,12 +435,10 @@ mod tests {
                 .expect("crystal mesh builds");
             assert_eq!(cm.colors.len(), cm.mesh.vertices.len());
             assert_eq!(
-                crate::tabs::geometry_topology::export_utils::count_open_and_nonmanifold_edges(
-                    &cm.mesh
-                ),
+                crate::test_isolation::count_open_and_nonmanifold_edges(&cm.mesh),
                 (0, 0)
             );
-            assert!(crate::tabs::geometry_topology::export_utils::signed_volume(&cm.mesh) > 0.0);
+            assert!(crate::test_isolation::signed_volume(&cm.mesh) > 0.0);
         }
     }
 }

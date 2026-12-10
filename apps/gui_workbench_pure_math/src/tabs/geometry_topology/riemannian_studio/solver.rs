@@ -20,9 +20,7 @@ use oxidizemath::pure_math::differential_geometry::mean_curvature_flow::MeanCurv
 #[cfg(feature = "biology")]
 use oxidizemath::biology::diffusion::CotangentMeshDiffusion;
 #[cfg(feature = "biology")]
-use oxidizemath::biology::morphogenesis::{
-    GrayScottKinetics, SchnakenbergKinetics, TuringSystem,
-};
+use oxidizemath::biology::morphogenesis::{GrayScottKinetics, SchnakenbergKinetics, TuringSystem};
 #[cfg(feature = "biology")]
 use oxidizemath::biology::neuroscience::CorticalSheetRunner;
 
@@ -47,12 +45,14 @@ pub struct RiemannianSimulationEngine {
     hh_pulse_frames_remaining: u8,
     mcf_flow: MeanCurvatureFlow,
     #[cfg(feature = "medicine")]
+    /// `freesurfer` (a struct field).
     pub freesurfer: FreeSurferMorphometryState,
     #[cfg(feature = "biology")]
     schnakenberg: TuringSystem<2, SchnakenbergKinetics, CotangentMeshDiffusion>,
     #[cfg(feature = "biology")]
     gray_scott: TuringSystem<2, GrayScottKinetics, CotangentMeshDiffusion>,
     #[cfg(feature = "biology")]
+    /// `cortical_sheet` (a struct field).
     pub cortical_sheet: CorticalSheetRunner,
 }
 

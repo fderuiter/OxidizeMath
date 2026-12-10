@@ -3,9 +3,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::framework::InteractiveToolExt;
 use super::math::{AuctionDistributionKind, AuctionPlotView, AuctionRuleMode};
 use super::{MyersonAuctionPresetConfig, MyersonAuctionTool};
+use crate::framework::InteractiveToolExt;
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 
 /// Welfare-constrained reserve inverse challenge ID.

@@ -359,6 +359,7 @@ impl GraphEditorTool {
         base + egui::vec2(wrap, NODE_OFFSET_STEP)
     }
 
+    /// `insert_node_from_keyboard` (a method).
     pub fn insert_node_from_keyboard(&mut self, viewport: egui::Rect) {
         if self.node_positions.len() >= super::MAX_GRAPH_NODES {
             announce_status("Cannot add node: maximum graph node limit reached");

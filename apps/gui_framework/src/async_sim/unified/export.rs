@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-use eframe::egui::{Color32, ColorImage};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui::{Color32, ColorImage};
 
 use crate::async_sim::StateSnapshot;
 use crate::framework::{ExportCell, ExportTable};
@@ -8,7 +8,8 @@ use crate::framework::{ExportCell, ExportTable};
 use super::{UnifiedModel, UnifiedSimTool};
 
 fn build_snapshot_metrics_table(snapshot: &StateSnapshot) -> Option<ExportTable> {
-    if let Some(table) = crate::async_sim::snapshot_adapter::export_structured_metrics_table(snapshot)
+    if let Some(table) =
+        crate::async_sim::snapshot_adapter::export_structured_metrics_table(snapshot)
     {
         return Some(table);
     }

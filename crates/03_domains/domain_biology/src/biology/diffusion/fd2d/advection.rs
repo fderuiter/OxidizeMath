@@ -251,6 +251,8 @@ fn step_masked_free_cell<const N: usize, K: ReactionKinetics<N>>(
     }
     let rates = kinetics.reaction_at(idx, curr);
 
+    let mut transport = [0.0; N];
+    let mut max_depletion = 0.0_f64;
     for s in 0..N {
         let u_c = curr[s];
         let u_l = wall_reflected(roles, state[s], u_c, idx_l, s, N);
@@ -267,7 +269,22 @@ fn step_masked_free_cell<const N: usize, K: ReactionKinetics<N>>(
         let diff = d_s
             * (((u_l - u_c) + (u_r - u_c)) * inv_dx_sq + ((u_u - u_c) + (u_d - u_c)) * inv_dy_sq);
         let adv = upwind_advection_cell_2d(u_c, [u_l, u_r, u_u, u_d], fvel, inv_dx, inv_dy);
-        next_state[s][idx] = u_c + dt * (diff + adv + rates[s]);
+        let t_val = u_c + dt * (diff + adv);
+        transport[s] = t_val;
+        if rates[s] < 0.0 && t_val > 1e-12 && t_val + dt * rates[s] < 0.0 {
+            let ratio = (-dt * rates[s]) / t_val;
+            if ratio > max_depletion {
+                max_depletion = ratio;
+            }
+        }
+    }
+    let rxn_scale = if max_depletion > 0.0 {
+        1.0 / (1.0 + max_depletion)
+    } else {
+        1.0
+    };
+    for s in 0..N {
+        next_state[s][idx] = transport[s] + dt * rxn_scale * rates[s];
     }
 }
 

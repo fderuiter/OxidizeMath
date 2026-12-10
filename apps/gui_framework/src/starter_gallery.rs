@@ -1,12 +1,6 @@
 //! Starter Template Gallery component providing guided empty-state cards
 //! for simulation tabs and instant preset model execution.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-#[cfg(test)]
-use crate::framework::ToolMetadata;
-#[cfg(all(test, feature = "pure_math"))]
-use eframe::egui;
-
 /// Pre-configured starter simulation template card.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StarterCard {
@@ -59,6 +53,7 @@ impl Eq for StarterPresetMetadata {}
 
 impl StarterPresetMetadata {
     /// Generates the JSON preset payload.
+    #[oxidizemath::verified_engine::verified]
     #[inline]
     pub fn generate_preset(&self) -> &'static str {
         (self.preset_generator)()
@@ -414,25 +409,3 @@ pub use root_host::{
     show_starter_gallery_with_challenges, try_defer_starter_gallery, StarterGalleryTab,
 };
 pub use stories::*;
-
-#[cfg(test)]
-#[path = "starter_gallery/tests.rs"]
-mod tests;
-
-#[cfg(all(
-    test,
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "engineering",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
-#[path = "starter_gallery/contract_tests.rs"]
-mod contract_tests;
-
-#[cfg(test)]
-#[path = "starter_gallery/search_tests.rs"]
-mod search_tests;

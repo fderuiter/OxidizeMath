@@ -4,8 +4,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use crate::framework::InteractiveToolExt;
-use eframe::egui;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
+use eframe::egui;
 
 use super::playhead::{eval_ulam_quadratic, UlamPlayheadMode};
 use super::PrimeSpiralWidget;

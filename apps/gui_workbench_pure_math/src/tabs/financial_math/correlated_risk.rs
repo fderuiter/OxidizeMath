@@ -1,10 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use crate::framework::{ExportCapabilities, InteractiveTool};
+use crate::web_io::FileDialogChannel;
 use eframe::egui;
 use egui_plot::PlotPoint;
 use oxidizemath::pure_math::statistics::ou_process::MomentumType;
-use crate::web_io::FileDialogChannel;
 
 #[path = "correlated_risk/engine.rs"]
 pub(crate) mod engine;
@@ -16,11 +16,15 @@ mod ui;
 use engine::{CopulaCacheKey, CopulaSweepRow, CorrelatedRiskState, OuCacheKey, OuSummaryStats};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// `RiskAnalysisMode` (an enum).
 pub enum RiskAnalysisMode {
+    /// `CopulaCorrelation` (a variant).
     CopulaCorrelation,
+    /// `OrnsteinUhlenbeck` (a variant).
     OrnsteinUhlenbeck,
 }
 
+/// `CorrelatedRiskScenarioTool` (a struct).
 pub struct CorrelatedRiskScenarioTool {
     pub(crate) scenario_label: String,
     pub(crate) mode: RiskAnalysisMode,
@@ -133,7 +137,11 @@ impl InteractiveTool for CorrelatedRiskScenarioTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -141,8 +149,12 @@ impl InteractiveTool for CorrelatedRiskScenarioTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for CorrelatedRiskScenarioTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for CorrelatedRiskScenarioTool {
@@ -202,7 +214,7 @@ impl crate::framework::ToolPersistence for CorrelatedRiskScenarioTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: CorrelatedRiskState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid CorrelatedRiskScenarioTool state: {e}"))?;
         parsed.validate()?;

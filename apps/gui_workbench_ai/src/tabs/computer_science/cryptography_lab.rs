@@ -4,6 +4,7 @@ use crate::accessibility::labeled_controls::{labeled_drag_value, labeled_text_ed
 use crate::app::theme::ThemeMode;
 use crate::app::SemanticPalette;
 use crate::framework::InteractiveTool;
+use crate::oxidize_core::rng::OxidizeRng;
 use eframe::egui;
 use egui_plot::{Bar, BarChart, Legend, Plot};
 use oxidizemath::cs::cryptography::{
@@ -13,7 +14,6 @@ use oxidizemath::cs::cryptography::{
     PairingPoint,
 };
 use oxidizemath::cs::CsScratch;
-use crate::oxidize_core::rng::OxidizeRng;
 
 const SCRATCH_BYTES: usize = 512 * 1024;
 
@@ -382,53 +382,20 @@ impl InteractiveTool for CryptographyLabTool {
         });
     }
 
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> { crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() } }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> { Some(self) }
+    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            ..Default::default()
+        }
+    }
+    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
+        Some(self)
+    }
 }
 
-impl crate::framework::ToolCapabilitiesMut for CryptographyLabTool  { fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) } }
-
-impl crate::framework::ToolPersistence for CryptographyLabTool {
-    fn has_finite_parameters(&self) -> bool {
-        self.seed >= 1 && self.security_tier <= 2
-    }
-
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&(
-            self.mode,
-            &self.message,
-            self.seed,
-            self.security_tier,
-            self.pairing_scalar_a,
-            self.pairing_scalar_b,
-        ))
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&CryptoLabState {
-            mode: self.mode,
-            message: self.message.clone(),
-            seed: self.seed,
-            security_tier: self.security_tier,
-            pairing_scalar_a: self.pairing_scalar_a,
-            pairing_scalar_b: self.pairing_scalar_b,
-        })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let parsed: CryptoLabState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid crypto state: {e}"))?;
-        if parsed.seed == 0 || parsed.security_tier > 2 {
-            return Err("Seed must be >= 1 and security tier in 0..=2".into());
-        }
-        self.mode = parsed.mode;
-        self.message = parsed.message;
-        self.seed = parsed.seed;
-        self.security_tier = parsed.security_tier;
-        self.pairing_scalar_a = parsed.pairing_scalar_a.clamp(1, 4);
-        self.pairing_scalar_b = parsed.pairing_scalar_b.clamp(1, 4);
-        Ok(())
+impl crate::framework::ToolCapabilitiesMut for CryptographyLabTool {
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
     }
 }
 
@@ -495,3 +462,6 @@ inventory::submit! {
 }
 
 // [cite:cs]
+
+#[path = "cryptography_lab_impls.rs"]
+mod cryptography_lab_impls;

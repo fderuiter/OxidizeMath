@@ -2,7 +2,7 @@
 
 use super::surfaces::{LandscapeSurface, MAX_SCULPT_BUMPS};
 use super::{CanvasInteractionMode, LandscapeViewMode, LossLandscapeTool};
-use crate::framework::{InputMode, InteractionContext, InteractiveTool};
+use crate::framework::{InputMode, InteractionContext, InteractiveToolExt};
 use eframe::egui;
 use wasm_bindgen_test::wasm_bindgen_test;
 

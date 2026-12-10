@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
 use super::export::{format_kelly_rows_csv, format_kelly_rows_markdown};
 use super::*;
 use crate::framework::InteractiveTool;
+use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use egui_plot::PlotPoint;
 use oxidizemath::pure_math::statistics::kelly::{
