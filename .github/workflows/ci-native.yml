@@ -93,6 +93,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # Matches pre-split main: Windows/macOS native workspace builds run on push, nightly schedule,
+  # workflow_dispatch, and blocking on v* tags. Pre-merge cross-OS coverage is provided by
+  # `package` (ci-artifacts.yml, on installer_changed/merge_group) and `bindings` (bindings.yml,
+  # on bindings_changed/merge_group).
   build-desktop:
     name: Build and Test (${{ matrix.name }})
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group'

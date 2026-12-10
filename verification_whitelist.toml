@@ -467,7 +467,7 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 11198
+"gui_tool" = 11162
 "infrastructure" = 249
 "metadata" = 22
 "no_std_engine" = 512
