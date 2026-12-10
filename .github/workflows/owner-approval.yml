@@ -1,0 +1,44 @@
+name: Owner Approval
+
+# Required status check for `main`: pull requests opened by the repository owner pass
+# immediately; every other pull request (Stitch, Dependabot, forks) passes only once the
+# owner's latest review is an approval that GitHub has not dismissed as stale.
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+on:
+  # pull_request_target runs the workflow from the base branch, so a PR cannot edit this gate
+  # for its own push events. It never checks out PR code.
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+jobs:
+  owner-approval:
+    name: Owner Approval
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { pull-requests: read }
+    steps:
+      - name: Pass for owner-authored PRs, otherwise require the owner's live approval
+        env:
+          OWNER: fderuiter
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          if [ "$PR_AUTHOR" = "$OWNER" ]; then
+            echo "PR authored by $OWNER: no approval needed."; exit 0
+          fi
+          latest=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews?per_page=100" \
+            --jq '.[] | select(.user.login == env.OWNER and .state != "COMMENTED" and .state != "PENDING") | .state' | tail -n 1)
+          echo "Latest review state from $OWNER: ${latest:-none}"
+          if [ "$latest" = "APPROVED" ]; then exit 0; fi
+          echo "::error::PR by $PR_AUTHOR needs an approving review from $OWNER before it can merge."
+          exit 1
