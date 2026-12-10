@@ -233,11 +233,9 @@ fn test_local_reusable_workflow_forwards_exceptions_and_detects_cycles() {
     let _ = fs::remove_dir_all(&repo);
 }
 
-#[test]
-fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() {
-    let root = crate::manifest_cache::workspace_root_dir();
+fn assert_workflow_least_privilege_and_pins(root: &Path, wf_rel: &str) {
     let ci_raw =
-        fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("ci.yml readable");
+        fs::read_to_string(root.join(wf_rel)).unwrap_or_else(|e| panic!("{wf_rel} readable: {e}"));
     for deprecated_node20_or_branch_sha in [
         "11bd71901bbe5b1630ceea73d27597364c9af683",
         "0057852bfaa89a56745cba8c7296529d2fc39830",
@@ -249,17 +247,18 @@ fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() 
     ] {
         assert!(
             !ci_raw.contains(deprecated_node20_or_branch_sha),
-            "Deprecated Node 20 or untagged branch SHA must not appear in ci.yml: {deprecated_node20_or_branch_sha}"
+            "Deprecated Node 20 or untagged branch SHA must not appear in {wf_rel}: {deprecated_node20_or_branch_sha}"
         );
     }
 
-    let ci_yaml: Value = serde_saphyr::from_str(&ci_raw).expect("valid ci.yml");
-    let root_perms = ci_yaml["permissions"]
-        .as_object()
-        .expect("ci.yml root permissions must be a least-privilege scope mapping, not read-all");
+    let ci_yaml: Value =
+        serde_saphyr::from_str(&ci_raw).unwrap_or_else(|e| panic!("valid {wf_rel}: {e}"));
+    let root_perms = ci_yaml["permissions"].as_object().unwrap_or_else(|| {
+        panic!("{wf_rel} root permissions must be a least-privilege scope mapping")
+    });
     assert!(
         root_perms.is_empty(),
-        "ci.yml root permissions must be empty (`permissions: {{}}`) with per-job least-privilege grants"
+        "{wf_rel} root permissions must be empty (`permissions: {{}}`) with per-job least-privilege grants"
     );
 
     for (job_name, job_val) in ci_yaml["jobs"].as_object().expect("jobs mapping") {
@@ -268,11 +267,25 @@ fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() 
                 if let Some(run_script) = step.get("run").and_then(Value::as_str) {
                     assert!(
                         !run_script.contains("${{"),
-                        "Job '{job_name}' run script must bind dynamic values via env: instead of interpolating '${{{{' directly:\n{run_script}"
+                        "{wf_rel} job '{job_name}' run script must bind dynamic values via env: instead of interpolating '${{{{' directly:\n{run_script}"
                     );
                 }
             }
         }
+    }
+}
+
+#[test]
+fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() {
+    let root = crate::manifest_cache::workspace_root_dir();
+    for wf_rel in [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ci-preflight.yml",
+        ".github/workflows/ci-native.yml",
+        ".github/workflows/ci-wasm.yml",
+        ".github/workflows/ci-release.yml",
+    ] {
+        assert_workflow_least_privilege_and_pins(&root, wf_rel);
     }
 
     for action_rel in [

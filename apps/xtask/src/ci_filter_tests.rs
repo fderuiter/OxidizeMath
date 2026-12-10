@@ -1,20 +1,46 @@
-use crate::ci_matrix::evaluate_changed_paths;
+use crate::ci_matrix::{ScopedChangeFlags, evaluate_changed_paths};
 use crate::staged::parse_workspace_members;
 use std::fs;
 use std::path::Path;
 
-const NON_INSTALLER_MEMBERS: &[&str] = &[
+const INSTALLER_MEMBERS: &[&str] = &["apps/math_explorer_gui", "apps/oxidize-cli"];
+const BINDINGS_MEMBERS: &[&str] = &[
+    "crates/04_bindings/oxidize_ffi",
+    "crates/04_bindings/oxidize_py",
+];
+const NON_WASM_MEMBERS: &[&str] = &[
+    "apps/benchmarks",
     "apps/xtask",
-    "crates/04_bindings/markdown_tests",
     "apps/unified_verification",
+    "crates/04_bindings/markdown_tests",
+    "crates/04_bindings/oxidize_ffi",
+    "crates/04_bindings/oxidize_py",
 ];
 
-pub(super) fn assert_ci_static_and_dedup_parity(ci_yaml: &str) {
+pub(super) fn read_modular_ci_workflows(ws_root: &Path) -> String {
+    [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ci-preflight.yml",
+        ".github/workflows/ci-native.yml",
+        ".github/workflows/ci-wasm.yml",
+        ".github/workflows/ci-release.yml",
+    ]
+    .iter()
+    .map(|rel| {
+        fs::read_to_string(ws_root.join(rel))
+            .unwrap_or_else(|e| panic!("failed to read {rel}: {e}"))
+            .replace("\r\n", "\n")
+    })
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
+pub(super) fn assert_ci_static_and_dedup_parity(combined_ci_yaml: &str) {
     for required_cmd in [
         "cargo build -p unified_verification",
         "cargo run -p unified_verification -- batch-static",
         "cargo run -p unified_verification -- check-release-tag",
-        "cargo run -p unified_verification -- check-release-tag --require-tag --github-output \"$GITHUB_OUTPUT\"",
+        "check-release-tag --require-tag --github-output \"$GITHUB_OUTPUT\"",
         "cargo run -p unified_verification -- verify-suite --coverage-only",
         "cargo run -p xtask -- ci-detect-changes --github-output \"$GITHUB_OUTPUT\"",
         "uses: ./.github/actions/setup-lean",
@@ -24,8 +50,8 @@ pub(super) fn assert_ci_static_and_dedup_parity(ci_yaml: &str) {
         "- name: Build (Native)\n        if: runner.os != 'Linux'",
     ] {
         assert!(
-            ci_yaml.contains(required_cmd),
-            "ci.yml missing expected CI command: {required_cmd}"
+            combined_ci_yaml.contains(required_cmd),
+            "modular CI workflows missing expected command: {required_cmd}"
         );
     }
     for forbidden in [
@@ -34,8 +60,8 @@ pub(super) fn assert_ci_static_and_dedup_parity(ci_yaml: &str) {
         "name: Check Workspace Tests (WASM)",
     ] {
         assert!(
-            !ci_yaml.contains(forbidden),
-            "ci.yml must not retain redundant step or release verification flag: {forbidden}"
+            !combined_ci_yaml.contains(forbidden),
+            "modular CI workflows must not retain redundant step or release flag: {forbidden}"
         );
     }
 }
@@ -95,52 +121,52 @@ fn assert_parallel_dag_invariants(ci_yaml: &str) {
     let feature_matrix_seed =
         slice_job_block(ci_yaml, "feature-matrix-seed", Some("feature-matrix"));
     let feature_matrix = slice_job_block(ci_yaml, "feature-matrix", Some("package"));
-    let package = slice_job_block(ci_yaml, "package", Some("deploy-pages"));
+    let package = slice_job_block(ci_yaml, "package", Some("bindings"));
+    let bindings = slice_job_block(ci_yaml, "bindings", Some("ci-gate"));
+    let ci_gate = slice_job_block(ci_yaml, "ci-gate", Some("deploy-pages"));
     let deploy_pages = slice_job_block(ci_yaml, "deploy-pages", Some("publish-release"));
     let publish_release = slice_job_block(ci_yaml, "publish-release", None);
 
     assert!(detect_changes.contains("timeout-minutes: 5"));
-    assert!(detect_changes.contains("feature_matrix:"));
-    assert!(!detect_changes.contains("cache_seed_feature:"));
-
-    for (job_name, block) in [
-        ("pre-flight", preflight),
-        ("build-native", build_native),
-        ("build-wasm", build_wasm),
-        ("feature-matrix-seed", feature_matrix_seed),
+    for output_key in [
+        "docs_only:",
+        "rust_changed:",
+        "wasm_changed:",
+        "bindings_changed:",
+        "installer_changed:",
+        "papers_changed:",
+        "feature_matrix:",
     ] {
         assert!(
-            !block.contains("\n    needs:"),
-            "{job_name} must start immediately without job-level needs"
+            detect_changes.contains(output_key),
+            "detect-changes missing output {output_key}"
         );
     }
+
+    assert!(preflight.contains("uses: ./.github/workflows/ci-preflight.yml"));
+    assert!(build_native.contains("uses: ./.github/workflows/ci-native.yml"));
+    assert!(build_native.contains("needs.detect-changes.outputs.rust_changed == 'true'"));
+    assert!(build_wasm.contains("uses: ./.github/workflows/ci-wasm.yml"));
+    assert!(build_wasm.contains("needs.detect-changes.outputs.wasm_changed == 'true'"));
+    assert!(compile_papers.contains("uses: ./.github/workflows/ci-release.yml"));
+    assert!(compile_papers.contains("needs.detect-changes.outputs.papers_changed == 'true'"));
+    assert!(package.contains("uses: ./.github/workflows/ci-release.yml"));
+    assert!(package.contains("needs.detect-changes.outputs.installer_changed == 'true'"));
+    assert!(bindings.contains("uses: ./.github/workflows/bindings.yml"));
+    assert!(bindings.contains("needs.detect-changes.outputs.bindings_changed == 'true'"));
+    assert!(ci_gate.contains("name: CI Gate"));
+    assert!(ci_gate.contains("if: always()"));
     assert_feature_matrix_dynamic(feature_matrix_seed, feature_matrix);
 
-    assert!(!preflight.contains("\n    outputs:"));
-    assert!(!ci_yaml.contains("needs.detect-changes.outputs.native_matrix"));
-    assert!(!build_native.contains("needs.detect-changes"));
-    assert!(!build_wasm.contains("needs.detect-changes"));
-    assert!(build_native.contains(
-        "fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group')"
-    ));
-    assert!(compile_papers.contains("\n    needs: detect-changes\n"));
-    assert!(compile_papers.contains("needs.detect-changes.outputs.papers_changed == 'true'"));
-    assert!(package.contains("\n    needs: detect-changes\n"));
-    assert!(package.contains("needs.detect-changes.outputs.installer_changed == 'true'"));
-    assert!(package.contains("IS_PRERELEASE: ${{ needs.detect-changes.outputs.is_prerelease }}"));
-    assert!(package.contains("WIX_VERSION: ${{ needs.detect-changes.outputs.wix_version }}"));
-    assert!(!ci_yaml.contains("needs.pre-flight.outputs."));
     assert!(deploy_pages.contains(
         "\n    needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]\n"
     ));
     assert!(publish_release.contains(
         "\n    needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix, bindings]\n"
     ));
-    assert!(publish_release.contains("cache-scope: preflight"));
-    assert!(publish_release.contains("cache-profile: dev"));
 }
 
-pub(super) fn assert_detect_changes_invariants(ci_yaml: &str) {
+pub(super) fn assert_detect_changes_invariants(ci_yaml: &str, release_yaml: &str) {
     let detect_job = slice_job_block(ci_yaml, "detect-changes", Some("pre-flight"));
     for env_binding in ["EVENT_NAME:", "BASE_SHA:", "HEAD_SHA:"] {
         assert!(
@@ -157,8 +183,8 @@ pub(super) fn assert_detect_changes_invariants(ci_yaml: &str) {
         !ci_yaml.contains("No GUI or workspace manifest changes detected"),
         "stale package skip message must be updated"
     );
-    assert!(ci_yaml.contains("MATRIX_TARGET: ${{ matrix.target }}"));
-    assert!(ci_yaml.contains("bash scripts/ci/package_installer.sh"));
+    assert!(release_yaml.contains("MATRIX_TARGET: ${{ matrix.target }}"));
+    assert!(release_yaml.contains("bash scripts/ci/package_installer.sh"));
     assert_parallel_dag_invariants(ci_yaml);
 }
 
@@ -169,91 +195,192 @@ pub(super) fn assert_workspace_members_parity(root_toml: &str) {
         "expected full root workspace member list, got {}",
         members.len()
     );
-    let mut linked_count = 0usize;
+    let mut wasm_count = 0usize;
     for member in &members {
         let probe = format!("{member}/Cargo.toml");
-        let (_, installer) = evaluate_changed_paths(&[probe.as_str()]);
-        if NON_INSTALLER_MEMBERS.contains(&member.as_str()) {
+        let flags = evaluate_changed_paths(&[probe.as_str()]);
+        assert!(
+            !flags.docs_only && flags.rust_changed,
+            "workspace member {member} must set rust_changed=true and docs_only=false"
+        );
+        assert_eq!(
+            flags.installer_changed,
+            INSTALLER_MEMBERS.contains(&member.as_str()),
+            "unexpected installer_changed for workspace member {member}"
+        );
+        assert_eq!(
+            flags.bindings_changed,
+            BINDINGS_MEMBERS.contains(&member.as_str()),
+            "unexpected bindings_changed for workspace member {member}"
+        );
+        if NON_WASM_MEMBERS.contains(&member.as_str()) {
             assert!(
-                !installer,
-                "non-linked workspace member {member} should not set installer_changed"
+                !flags.wasm_changed,
+                "non-WASM workspace member {member} should not set wasm_changed"
             );
         } else {
-            linked_count += 1;
+            wasm_count += 1;
             assert!(
-                installer,
-                "linked workspace member {member} must set installer_changed"
+                flags.wasm_changed,
+                "WASM-relevant workspace member {member} must set wasm_changed"
             );
         }
     }
     assert!(
-        linked_count >= 17,
-        "expected math_explorer_gui plus 16 linked crates, got {linked_count}"
+        wasm_count >= 15,
+        "expected math_explorer_gui plus linked WASM crates, got {wasm_count}"
     );
-    assert_eq!(
-        evaluate_changed_paths(&["crates/future_new_crate/src/lib.rs"]),
-        (false, true),
-        "new crates under crates/* must automatically trigger installer_changed"
+    let future = evaluate_changed_paths(&["crates/future_new_crate/src/lib.rs"]);
+    assert!(
+        future.rust_changed && future.wasm_changed && !future.installer_changed,
+        "new crates under crates/* must trigger rust+wasm without triggering installer"
     );
 }
 
-const EXPECTED_SCOPED_CASES: &[(&str, bool, bool)] = &[
-    ("LICENSE", false, true),
-    ("apps/math_explorer_gui/src/main.rs", false, true),
-    ("apps/oxidize-cli/src/main.rs", false, true),
-    ("crates/04_bindings/oxidizemath/src/lib.rs", false, true),
-    ("crates/04_bindings/math_explorer/src/lib.rs", false, true),
-    ("crates/04_bindings/egui_plot/src/lib.rs", false, true),
-    ("crates/01_pure/oxidize_core/build.rs", false, true),
+// Tuple: (path, docs_only, rust_changed, wasm_changed, bindings_changed, installer_changed, papers_changed)
+const EXPECTED_SCOPED_CASES: &[(&str, bool, bool, bool, bool, bool, bool)] = &[
+    ("LICENSE", false, true, false, false, true, false),
     (
-        "crates/00_foundation/verified_engine_macros/src/embed_theory.rs",
+        "apps/math_explorer_gui/src/main.rs",
+        false,
+        true,
+        true,
+        false,
+        true,
+        false,
+    ),
+    (
+        "apps/oxidize-cli/src/main.rs",
+        false,
+        true,
+        true,
+        false,
+        true,
+        false,
+    ),
+    (
+        "crates/04_bindings/oxidize_ffi/src/lib.rs",
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+    ),
+    (
+        "crates/04_bindings/oxidize_py/src/lib.rs",
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+    ),
+    (
+        "crates/01_pure/oxidize_core/build.rs",
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+    ),
+    (
+        "papers/cera_framework.tex",
+        false,
+        false,
+        false,
+        false,
         false,
         true,
     ),
-    ("papers/cera_framework.tex", true, true),
-    ("apps/xtask/Cargo.toml", true, false),
-    ("apps/xtask/README.md", true, false),
-    ("apps/xtask/src/main.rs", true, false),
-    ("apps/xtask/src/papers/bundle.rs", true, false),
-    ("traceability.toml", true, false),
-    ("verification_trust.json", true, false),
-    ("verification_whitelist.toml", true, false),
-    ("proofs/OxidizeMath/IntervalSoundness.lean", true, true),
-    ("Cargo.toml", true, true),
-    ("Cargo.lock", true, true),
-    ("rust-toolchain.toml", true, true),
-    (".cargo/config.toml", true, true),
-    (".github/actions/cargo-cache/action.yml", true, true),
-    (".github/actions/ci-tool-cache/action.yml", false, true),
-    (".github/actions/setup-rust-env/action.yml", true, true),
-    (".github/actions/verify-sha256sums/action.yml", false, true),
-    ("scripts/ci/package_installer.sh", true, true),
-    ("scripts/ci/assemble_pages_site.sh", true, true),
-    (".github/workflows/ci.yml", true, true),
-    ("docs/README.md", false, false),
-    ("docs/adr/0001-dynamic-workspace-discovery.md", false, false),
-    ("AGENTS.md", false, false),
-    ("CONTRIBUTING.md", false, false),
-    ("apps/unified_verification/src/main.rs", false, false),
-    ("crates/04_bindings/markdown_tests/build.rs", false, false),
+    (
+        "apps/xtask/Cargo.toml",
+        false,
+        true,
+        false,
+        false,
+        false,
+        true,
+    ),
+    ("traceability.toml", false, true, true, false, false, true),
+    ("Cargo.toml", false, true, true, true, true, true),
+    ("Cargo.lock", false, true, true, true, true, true),
+    ("rust-toolchain.toml", false, true, true, true, true, true),
+    (".cargo/config.toml", false, true, true, true, true, true),
+    (
+        ".github/workflows/ci.yml",
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+    ),
+    ("docs/README.md", true, false, false, false, false, false),
+    (
+        "docs/adr/0001-dynamic-workspace-discovery.md",
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+    ),
+    ("AGENTS.md", true, false, false, false, false, false),
+    ("CONTRIBUTING.md", true, false, false, false, false, false),
+    (
+        "apps/unified_verification/src/main.rs",
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+    ),
+    (
+        "crates/04_bindings/markdown_tests/build.rs",
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+    ),
 ];
 
 pub(super) fn assert_scoped_triggers_and_skips() {
-    for &(path, exp_papers, exp_installer) in EXPECTED_SCOPED_CASES {
+    for &(path, docs, rust, wasm, bindings, installer, papers) in EXPECTED_SCOPED_CASES {
+        let expected = ScopedChangeFlags {
+            docs_only: docs,
+            rust_changed: rust,
+            wasm_changed: wasm,
+            bindings_changed: bindings,
+            installer_changed: installer,
+            papers_changed: papers,
+        };
         assert_eq!(
             evaluate_changed_paths(&[path]),
-            (exp_papers, exp_installer),
-            "unexpected (papers_changed, installer_changed) for {path}"
+            expected,
+            "unexpected ScopedChangeFlags for {path}"
         );
     }
+    let mixed = evaluate_changed_paths(&[
+        "crates/03_domains/domain_physics/src/lib.rs",
+        "apps/unified_verification/src/main.rs",
+        "docs/README.md",
+    ]);
     assert_eq!(
-        evaluate_changed_paths(&[
-            "crates/03_domains/domain_physics/src/lib.rs",
-            "apps/unified_verification/src/main.rs",
-            "docs/README.md",
-        ]),
-        (false, true),
-        "ignored trailing paths must not reset installer_changed once set"
+        mixed,
+        ScopedChangeFlags {
+            docs_only: false,
+            rust_changed: true,
+            wasm_changed: true,
+            bindings_changed: false,
+            installer_changed: false,
+            papers_changed: false,
+        },
+        "mixed Rust + docs paths must keep docs_only=false and rust+wasm=true"
     );
 }
 

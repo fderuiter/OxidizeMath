@@ -1,0 +1,126 @@
+name: CI Pre-flight
+
+permissions: {}
+
+concurrency:
+  group: ci-preflight-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  workflow_call:
+    inputs:
+      docs_only:
+        type: string
+        required: true
+      rust_changed:
+        type: string
+        required: true
+      base_sha:
+        type: string
+        required: false
+        default: ""
+      head_sha:
+        type: string
+        required: false
+        default: ""
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  preflight-static:
+    name: Pre-flight Static & Lean
+    if: inputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { cache-scope: linux-dev, cache-profile: dev }
+      - name: Set up Lean 4 toolchain and build proofs
+        uses: ./.github/actions/setup-lean
+      - name: Build Unified Verification Tool
+        run: cargo build -p unified_verification
+      - name: Run Batched Static Verification
+        run: cargo run -p unified_verification -- batch-static
+        env:
+          BASE_SHA: ${{ inputs.base_sha }}
+          HEAD_SHA: ${{ inputs.head_sha }}
+      - name: Run Scientific Verification Pyramid
+        run: cargo run -p unified_verification -- verify-pyramid
+      - name: Generate Pre-flight Verification Certificate
+        run: cargo run -p unified_verification -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
+      - name: Check Release Tag Parity
+        env:
+          GIT_REF: ${{ github.ref }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+        run: cargo run -p unified_verification -- check-release-tag
+      - name: Install cargo-machete
+        uses: ./.github/actions/ci-tool-cache
+        with: { tool: cargo-machete, version: "0.9.1" }
+      - name: Check Unused Dependencies
+        run: cargo machete
+      - name: Run Security and Lockfile Policy Gate
+        run: cargo run -p xtask -- check-security
+      - name: Check Formatting
+        run: cargo fmt --all -- --check
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh
+
+  preflight-docs:
+    name: Pre-flight Docs & Scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { cache-scope: linux-dev, cache-profile: dev, cache-restore-only: "true" }
+      - name: Check Workspace Documentation
+        if: inputs.docs_only != 'true'
+        env: { RUSTDOCFLAGS: -D warnings }
+        run: cargo doc --workspace --no-deps --all-features
+      - name: Run Doc Tests
+        if: inputs.docs_only != 'true'
+        run: cargo test --doc --workspace --all-features
+      - name: Check Markdown Links
+        run: cargo run -p xtask -- check-markdown-links
+      - name: Check System Overview Freshness
+        run: cargo run -p xtask -- generate-overview --check
+      - name: Lint Python Scripts (ruff)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user ruff==0.17.6 || python3 -m pip install --break-system-packages ruff==0.17.6
+          PATH="$HOME/.local/bin:$PATH" ruff check scripts
+      - name: Lint Shell Scripts (shellcheck)
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y shellcheck)
+          shellcheck scripts/*.sh scripts/ci/*.sh
+
+  preflight-nostd:
+    name: Pre-flight no_std & Bare-Metal
+    if: inputs.docs_only != 'true' && inputs.rust_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { targets: thumbv7em-none-eabihf, cache-scope: nostd, cache-profile: dev, cache-target: thumbv7em-none-eabihf }
+      - name: Check no_std Crates and Bare-Metal Target
+        run: cargo run -p xtask -- check-no-std --skip-std-default-docs
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh

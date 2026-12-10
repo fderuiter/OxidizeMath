@@ -1,0 +1,135 @@
+name: CI Native Build & Verification
+
+permissions: {}
+
+concurrency:
+  group: ci-native-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  workflow_call:
+    inputs:
+      base_sha:
+        type: string
+        required: false
+        default: ""
+      head_sha:
+        type: string
+        required: false
+        default: ""
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  native-lint-bench:
+    name: Native Lint, Benches & Examples (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { targets: x86_64-unknown-linux-gnu, cache-scope: linux-dev, cache-profile: dev, cache-target: x86_64-unknown-linux-gnu, cache-restore-only: "true" }
+      - name: Run Clippy (Native)
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Check Workspace Benchmarks (Native)
+        run: cargo run -p xtask -- check-benches
+      - name: Verify Callgrind Benchmarks & CLI Fixtures (Linux)
+        run: cargo bench -p benchmarks --bench solvers_callgrind --no-run && cargo run -p oxidize-cli --all-features -- check-fixtures
+      - name: Smoke Test Registered Examples (Native)
+        run: cargo run -p xtask -- smoke-examples
+
+  native-coverage:
+    name: Native Integrity Verified Suite (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { targets: x86_64-unknown-linux-gnu, cache-scope: linux-dev, cache-profile: dev, cache-target: x86_64-unknown-linux-gnu, cache-restore-only: "true" }
+      - name: Set up Lean 4 toolchain and build proofs
+        uses: ./.github/actions/setup-lean
+      - name: Build Unified Verification Tool
+        run: cargo build -p unified_verification
+      - name: Install cargo-llvm-cov
+        uses: ./.github/actions/ci-tool-cache
+        with: { tool: cargo-llvm-cov, version: "0.9.2" }
+      - name: Run Integrity Verified Suite
+        run: cargo run -p unified_verification -- verify-suite --coverage-only --check --allow-local-dev --output-cert target/verification/Verification_Certificate.json
+        env:
+          BASE_SHA: ${{ inputs.base_sha }}
+          HEAD_SHA: ${{ inputs.head_sha }}
+      - name: Verify Clean Working Tree After Verification Suite
+        run: |
+          git diff --exit-code
+          if [ -n "$(git status --porcelain)" ]; then git status --short >&2; exit 1; fi
+      - name: Sign and Verify Local Certificate
+        shell: bash
+        env:
+          RUNNER_OS: ${{ runner.os }}
+          UNIFIED_VERIFICATION_BIN: target/debug/unified_verification
+        run: bash scripts/ci/sign_and_verify_cert.sh
+      - name: Upload Verification Certificate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-certificate-linux_artifact
+          path: artifacts/Verification_Certificate.json
+          if-no-files-found: error
+      - name: Upload Unified Verification Binary
+        if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unified-verification-linux
+          path: target/debug/unified_verification
+          if-no-files-found: error
+          retention-days: 1
+
+  build-desktop:
+    name: Build and Test (${{ matrix.name }})
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions: { contents: read }
+    # Desktop (macOS/Windows) legs report failures without blocking Pages; they stay blocking on v* tags.
+    continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: Windows Native, artifact_name: windows_installer }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: macOS Native, artifact_name: macos_app }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { targets: "${{ matrix.target }}", cache-scope: desktop-dev, cache-profile: dev, cache-target: "${{ matrix.target }}" }
+      - name: Set up Lean 4 toolchain and build proofs
+        uses: ./.github/actions/setup-lean
+      - name: Build (Native)
+        if: runner.os != 'Linux'
+        run: cargo build --workspace --verbose --all-features
+      - name: Run Clippy (Native)
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Run Workspace Tests (Native)
+        if: runner.os != 'Linux'
+        run: cargo test --workspace --lib --tests --all-features --no-fail-fast
+      - name: Check Workspace Benchmarks (Native)
+        run: cargo run -p xtask -- check-benches
+      - name: Smoke Test Registered Examples (Native)
+        run: cargo run -p xtask -- smoke-examples
+      - name: Sign and Verify Local Certificate
+        shell: bash
+        env:
+          RUNNER_OS: ${{ runner.os }}
+        run: bash scripts/ci/sign_and_verify_cert.sh
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh

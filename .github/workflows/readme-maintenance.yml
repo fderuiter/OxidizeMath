@@ -38,7 +38,7 @@ env:
 
 jobs:
   readme-lint:
-    name: Humanization, Links & Script Lint
+    name: Humanization & Version Parity
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: { contents: read }
@@ -48,19 +48,12 @@ jobs:
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with:
-          cache-scope: readme-lint
+          cache-scope: linux-dev
           cache-profile: dev
+          cache-restore-only: "true"
       - name: Check README Humanization, Punctuation & Anchors
         shell: bash
         run: python3 scripts/check_readme_humanization.py
-      - name: Lint Python Scripts (ruff)
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --user ruff==0.17.6 || python3 -m pip install --break-system-packages ruff==0.17.6
-          PATH="$HOME/.local/bin:$PATH" ruff check scripts
-      - name: Check Markdown Links
-        run: cargo run -p xtask -- check-markdown-links
       - name: Check README Version Parity
         run: cargo run -p xtask -- check-profiles
 
@@ -75,12 +68,11 @@ jobs:
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with:
-          cache-scope: readme-quickstart
+          cache-scope: linux-dev
           cache-profile: dev
+          cache-restore-only: "true"
       - name: Run hello_world Quickstart Example
         run: cargo run --package oxidize-cli --features physics --example hello_world
-      - name: Run oxidizemath Doc Tests
-        run: cargo test --doc -p oxidizemath
 
   refresh-visuals:
     name: Refresh README Visual Captures
