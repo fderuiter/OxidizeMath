@@ -255,7 +255,6 @@ pub fn verify_certificate_signature(
 }
 
 /// Verifies every SHA-256 entry in `cert.artifact_digests` against files rooted at `base_dir`.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn verify_certificate_artifact_digests(
     cert: &VerificationCertificate,
     base_dir: &std::path::Path,
