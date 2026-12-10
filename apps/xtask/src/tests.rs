@@ -356,6 +356,10 @@ fn test_native_bench_and_smoke_ci_parity() {
     assert!(ci_yaml.contains(
         "- name: Smoke Test Registered Examples (Native)\n        run: cargo run -p xtask -- smoke-examples"
     ));
+    let (lint_bench, _) = ci_yaml.split_once("native-coverage:").unwrap();
+    let lean = lint_bench.find("uses: ./.github/actions/setup-lean");
+    let bench = lint_bench.find("run: cargo run -p xtask -- check-benches");
+    assert!(lean.is_some() && lean < bench);
 }
 
 #[test]

@@ -34,6 +34,8 @@ jobs:
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with: { targets: x86_64-unknown-linux-gnu, cache-scope: linux-dev, cache-profile: dev, cache-target: x86_64-unknown-linux-gnu, cache-restore-only: "true" }
+      - name: Set up Lean 4 toolchain and build proofs
+        uses: ./.github/actions/setup-lean
       - name: Run Clippy (Native)
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - name: Check Workspace Benchmarks (Native)
