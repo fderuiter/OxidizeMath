@@ -3,6 +3,7 @@
 use super::super::*;
 use crate::math_commons::ast::MAX_GLSL_OUTPUT_BYTES;
 use eframe::egui;
+use std::sync::{Arc, Mutex};
 
 pub(super) fn verify_compute_shader_capability(
     meta_id: &str,
@@ -33,6 +34,54 @@ pub(super) fn verify_compute_shader_capability(
     true
 }
 
+fn assert_compute_wgsl_clipboard_export(
+    ctx: &egui::Context,
+    raw_input: &egui::RawInput,
+    tool_id: &str,
+    fw: &mut SimulationFramework,
+    captured_clip: &Arc<Mutex<Vec<String>>>,
+    file_wgsl: &str,
+) {
+    let _ = ctx.run(raw_input.clone(), |ctx| {
+        fw.queue_shader_clipboard_export(ExportFormat::WgslCompute);
+        fw.show(ctx, "compute_wgsl_clip_audit");
+    });
+    assert_eq!(
+        fw.export.status_severity,
+        ExportStatusSeverity::Success,
+        "Clipboard WGSL export failed for {tool_id}: {:?}",
+        fw.export.status_message
+    );
+    let clip_wgsl = fw
+        .export
+        .queue
+        .last_clipboard_content
+        .as_deref()
+        .unwrap_or_else(|| {
+            panic!(
+                "clipboard compute wgsl not recorded for {tool_id}: {:?}",
+                fw.export.status_message
+            )
+        });
+    assert_eq!(
+        clip_wgsl, file_wgsl,
+        "Recorded clipboard WGSL mismatch for {tool_id}: {:?}",
+        fw.export.status_message
+    );
+    let writes = captured_clip.lock().unwrap();
+    assert_eq!(
+        writes.as_slice(),
+        &[file_wgsl.to_owned()],
+        "Captured clipboard WGSL mismatch for {tool_id}: {:?}",
+        fw.export.status_message
+    );
+    assert!(
+        clip_wgsl.contains("fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>)"),
+        "Missing compute entry point in clipboard WGSL for {tool_id}: {:?}",
+        fw.export.status_message
+    );
+}
+
 fn verify_compute_shader_tool_export(
     ctx: &egui::Context,
     raw_input: &egui::RawInput,
@@ -50,13 +99,24 @@ fn verify_compute_shader_tool_export(
     );
 
     let mut fw = SimulationFramework::new("__audit_compute_wgsl__");
+    let captured_clip = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&captured_clip);
+    fw.export.queue.custom_clipboard_writer = Some(Arc::new(move |text| {
+        sink.lock().unwrap().push(text.to_owned());
+        Ok(())
+    }));
     fw.active_tool = Some(tool);
 
     let _ = ctx.run(raw_input.clone(), |ctx| {
         fw.queue_export(ExportFormat::WgslCompute);
         fw.show(ctx, "compute_wgsl_file_audit");
     });
-    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
+    assert_eq!(
+        fw.export.status_severity,
+        ExportStatusSeverity::Success,
+        "File WGSL export failed for {tool_id}: {:?}",
+        fw.export.status_message
+    );
     assert_eq!(
         fw.export.queue.last_exported_filename.as_deref(),
         Some(expected_filename)
@@ -65,22 +125,23 @@ fn verify_compute_shader_tool_export(
         .export
         .queue
         .last_exported_content
-        .as_deref()
-        .expect("compute wgsl content recorded");
+        .clone()
+        .unwrap_or_else(|| {
+            panic!(
+                "compute wgsl content not recorded for {tool_id}: {:?}",
+                fw.export.status_message
+            )
+        });
     assert!(file_wgsl.contains("@compute") && file_wgsl.contains("@workgroup_size("));
 
-    let _ = ctx.run(raw_input.clone(), |ctx| {
-        fw.queue_shader_clipboard_export(ExportFormat::WgslCompute);
-        fw.show(ctx, "compute_wgsl_clip_audit");
-    });
-    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
-    let clip_wgsl = fw
-        .export
-        .queue
-        .last_clipboard_content
-        .as_deref()
-        .expect("clipboard compute wgsl recorded");
-    assert!(clip_wgsl.contains("fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>)"));
+    assert_compute_wgsl_clipboard_export(
+        ctx,
+        raw_input,
+        tool_id,
+        &mut fw,
+        &captured_clip,
+        &file_wgsl,
+    );
 }
 
 #[test]

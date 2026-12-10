@@ -2,6 +2,47 @@ use super::*;
 use crate::test_isolation::decode_rgba_pixels;
 use eframe::egui;
 use std::collections::HashSet;
+use std::sync::{Arc, Mutex};
+
+fn install_clipboard_capture(fw: &mut SimulationFramework) -> Arc<Mutex<Vec<String>>> {
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&captured);
+    fw.export.queue.custom_clipboard_writer = Some(Arc::new(move |text| {
+        sink.lock().unwrap().push(text.to_owned());
+        Ok(())
+    }));
+    captured
+}
+
+fn assert_clipboard_csv_export(
+    id: &str,
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+    captured: &Arc<Mutex<Vec<String>>>,
+    expected_csv: &str,
+) {
+    fw.queue_clipboard_export();
+    fw.dispatch_pending_exports_with_ctx(ctx);
+    assert_eq!(
+        fw.export.status_severity,
+        ExportStatusSeverity::Success,
+        "Clipboard CSV export failed for {id}: {:?}",
+        fw.export.status_message
+    );
+    assert_eq!(
+        fw.export.queue.last_clipboard_content.as_deref(),
+        Some(expected_csv),
+        "Recorded clipboard CSV mismatch for {id}: {:?}",
+        fw.export.status_message
+    );
+    let writes = captured.lock().unwrap();
+    assert_eq!(
+        writes.as_slice(),
+        &[expected_csv.to_owned()],
+        "Captured clipboard CSV mismatch for {id}: {:?}",
+        fw.export.status_message
+    );
+}
 
 fn build_tool(id: &str) -> Box<dyn InteractiveTool> {
     let meta = inventory::iter::<crate::framework::ToolMetadata>
@@ -87,11 +128,17 @@ fn verify_visual_tool_figure_exports(id: &str, fw: &mut SimulationFramework, png
 fn verify_visual_tool_dataset_exports(
     id: &str,
     fw: &mut SimulationFramework,
+    captured_clip: &Arc<Mutex<Vec<String>>>,
     expect_multi_table: bool,
 ) {
     let ctx = egui::Context::default();
     run_export_frame(fw, ExportFormat::Csv);
-    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
+    assert_eq!(
+        fw.export.status_severity,
+        ExportStatusSeverity::Success,
+        "CSV export failed for {id}: {:?}",
+        fw.export.status_message
+    );
     let csv = fw
         .export
         .queue
@@ -112,13 +159,7 @@ fn verify_visual_tool_dataset_exports(
         );
     }
 
-    fw.queue_clipboard_export();
-    fw.dispatch_pending_exports_with_ctx(&ctx);
-    assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
-    assert_eq!(
-        fw.export.queue.last_clipboard_content.as_deref(),
-        Some(csv.as_str())
-    );
+    assert_clipboard_csv_export(id, fw, &ctx, captured_clip, &csv);
 
     run_export_frame(fw, ExportFormat::Json);
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
@@ -180,13 +221,14 @@ fn test_visual_non_figure_tools_png_svg_gif_csv_clipboard_json_and_ply() {
             "{id} must support figure+dataset"
         );
         let mut fw = SimulationFramework::new("__adapter_visual__");
+        let captured_clip = install_clipboard_capture(&mut fw);
         fw.export.options.width = 480;
         fw.export.options.height = 320;
         fw.export.gif_frames = 4;
         fw.active_tool = Some(tool);
 
         verify_visual_tool_figure_exports(id, &mut fw, png_out);
-        verify_visual_tool_dataset_exports(id, &mut fw, expect_multi_table);
+        verify_visual_tool_dataset_exports(id, &mut fw, &captured_clip, expect_multi_table);
 
         if id == "Gaussian Splatting" {
             run_export_frame(&mut fw, ExportFormat::Ply);
@@ -217,6 +259,7 @@ fn test_all_eight_raster_tools_bounded_matrix_csv_clipboard_and_json() {
     let ctx = egui::Context::default();
     for id in raster_ids {
         let mut fw = SimulationFramework::new("__adapter_raster__");
+        let captured_clip = install_clipboard_capture(&mut fw);
         fw.active_tool = Some(build_tool(id));
         run_export_frame(&mut fw, ExportFormat::Csv);
         assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
@@ -232,10 +275,7 @@ fn test_all_eight_raster_tools_bounded_matrix_csv_clipboard_and_json() {
             "Unexpected row count {data_rows} for {id}"
         );
 
-        fw.queue_clipboard_export();
-        fw.dispatch_pending_exports_with_ctx(&ctx);
-        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
-        assert!(fw.export.queue.last_clipboard_content.is_some());
+        assert_clipboard_csv_export(id, &mut fw, &ctx, &captured_clip, &csv);
 
         run_export_frame(&mut fw, ExportFormat::Json);
         assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
@@ -277,6 +317,7 @@ fn test_analytical_calculators_dataset_only_starter_and_invalid_input_guards() {
             ExportCapabilities::dataset_only()
         );
         let mut fw = SimulationFramework::new("__adapter_calc__");
+        let captured_clip = install_clipboard_capture(&mut fw);
         fw.active_tool = Some(tool);
 
         run_export_frame(&mut fw, ExportFormat::Csv);
@@ -289,10 +330,7 @@ fn test_analytical_calculators_dataset_only_starter_and_invalid_input_guards() {
             .expect("calculator CSV");
         assert!(csv.lines().count() >= 2);
 
-        fw.queue_clipboard_export();
-        fw.dispatch_pending_exports_with_ctx(&ctx);
-        assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
-        assert_eq!(fw.export.queue.last_clipboard_content, Some(csv));
+        assert_clipboard_csv_export(id, &mut fw, &ctx, &captured_clip, &csv);
 
         run_export_frame(&mut fw, ExportFormat::Json);
         assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
