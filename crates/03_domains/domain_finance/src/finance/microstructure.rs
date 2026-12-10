@@ -1,4 +1,5 @@
 // [cite:quantitative_finance]
+// [cite:finance]
 //! Discrete price-time limit order book, Avellaneda-Stoikov market-making quotes, and
 //! Almgren-Chriss optimal execution trajectories driven by multivariate Hawkes order flow.
 

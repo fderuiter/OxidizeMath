@@ -72,7 +72,7 @@ pub trait ContinuousDistribution: LogDensity<f64> + Quantile<f64> + SeededSample
         }
     }
 
-    /// Analytical mean $\mathbb{E}[X]$, or `None` if undefined/infinite.
+    /// Analytical mean $\mathbb{E}\[X\]$, or `None` if undefined/infinite.
     fn mean(&self) -> Option<f64>;
 
     /// Analytical variance $\operatorname{Var}(X)$, or `None` if undefined/infinite.
@@ -109,7 +109,7 @@ pub trait DiscreteDistribution: LogDensity<u64> + Quantile<u64> + SeededSampler<
         }
     }
 
-    /// Analytical mean $\mathbb{E}[X]$, or `None` if undefined/infinite.
+    /// Analytical mean $\mathbb{E}\[X\]$, or `None` if undefined/infinite.
     fn mean(&self) -> Option<f64>;
 
     /// Analytical variance $\operatorname{Var}(X)$, or `None` if undefined/infinite.

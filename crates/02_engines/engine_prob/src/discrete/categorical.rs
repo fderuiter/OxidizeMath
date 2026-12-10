@@ -1,6 +1,6 @@
 // [cite:engine_prob]
 //! `#![no_std]` zero-allocation slice-backed [`Categorical`] distribution and optional
-//! `alloc`-backed [`CategoricalOwned`] convenience wrapper.
+//! `alloc`-backed `CategoricalOwned` convenience wrapper.
 
 use crate::error::ProbError;
 use crate::traits::{DiscreteDistribution, LogDensity, Quantile, SeededSampler};

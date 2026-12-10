@@ -21,7 +21,6 @@ default = []
 alloc = [
     "math_memory/alloc",
     "math_rng/alloc",
-    "math_scalars/alloc",
     "math_commons/alloc",
     "engine_symbolic?/alloc",
     "serde?/alloc",
@@ -31,7 +30,6 @@ serde = [
     "math_diagnostics/serde",
     "math_memory/serde",
     "math_rng/serde",
-    "math_scalars/serde",
     "math_commons/serde",
     "engine_symbolic?/serde",
 ]
@@ -40,10 +38,10 @@ std = [
     "math_diagnostics/std",
     "math_memory/std",
     "math_rng/std",
-    "math_scalars/std",
     "math_commons/std",
     "engine_symbolic?/std",
     "serde?/std",
+    "verified_engine/std",
 ]
 symbolic = ["dep:engine_symbolic"]
 
@@ -54,13 +52,12 @@ math_commons = { path = "../../01_pure/math_commons", default-features = false }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false }
 math_memory = { path = "../../00_foundation/math_memory", default-features = false }
 math_rng = { path = "../../00_foundation/math_rng", default-features = false }
-math_scalars = { path = "../../00_foundation/math_scalars", default-features = false }
 rand_core = { workspace = true }
 serde = { workspace = true, optional = true }
+verified_engine = { path = "../../00_foundation/verified_engine", default-features = false }
 
 [dev-dependencies]
-serde_json = { workspace = true }
-verified_engine = { path = "../../00_foundation/verified_engine" }
+verified_engine = { path = "../../00_foundation/verified_engine", features = ["std"] }
 
 [lints]
 workspace = true

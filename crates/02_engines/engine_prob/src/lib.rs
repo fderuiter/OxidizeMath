@@ -82,3 +82,6 @@ pub use ot::{
 pub use traits::{
     ContinuousDistribution, DiscreteDistribution, LogDensity, Quantile, SeededSampler,
 };
+
+#[cfg(test)]
+mod invariant_tests;

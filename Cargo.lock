@@ -1766,10 +1766,8 @@ dependencies = [
  "math_diagnostics",
  "math_memory",
  "math_rng",
- "math_scalars",
  "rand_core 0.6.4",
  "serde",
- "serde_json",
  "verified_engine",
 ]
 
