@@ -6,11 +6,17 @@ use eframe::egui;
 const GIZMO_TOOLBAR_CLEARANCE_PX: f32 = 30.0_f32;
 const GIZMO_MIN_TARGET_PX: f32 = 24.0_f32;
 
+/// Internal camera gizmo axis identifier exposed for test harnesses.
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) enum GizmoAxis {
+pub enum GizmoAxis {
+    /// X axis.
     X,
+    /// Y axis.
     Y,
+    /// Z axis.
     Z,
+    /// Isometric view.
     Iso,
 }
 
@@ -52,13 +58,20 @@ impl GizmoAxis {
     }
 }
 
+/// Internal camera gizmo handle layout exposed for test harnesses.
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug)]
-pub(super) struct GizmoHandle {
-    pub(super) axis: GizmoAxis,
-    pub(super) color: egui::Color32,
-    pub(super) screen_pos: egui::Pos2,
-    pub(super) button_rect: egui::Rect,
-    pub(super) depth: f32,
+pub struct GizmoHandle {
+    /// Axis represented by this handle.
+    pub axis: GizmoAxis,
+    /// Handle stroke/fill color.
+    pub color: egui::Color32,
+    /// Center position in screen coordinates.
+    pub screen_pos: egui::Pos2,
+    /// Interactive button bounding rectangle.
+    pub button_rect: egui::Rect,
+    /// Depth sort key.
+    pub depth: f32,
 }
 
 fn build_gizmo_handle(
@@ -85,7 +98,26 @@ fn build_gizmo_handle(
 }
 
 impl Camera3D {
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn gizmo_geometry(
+        &self,
+        rect: egui::Rect,
+        palette: &crate::app::SemanticPalette,
+    ) -> (egui::Pos2, f32, f32, [GizmoHandle; 4]) {
+        self.gizmo_geometry_inner(rect, palette)
+    }
+
+    #[cfg(not(any(test, feature = "test-support")))]
     pub(super) fn gizmo_geometry(
+        &self,
+        rect: egui::Rect,
+        palette: &crate::app::SemanticPalette,
+    ) -> (egui::Pos2, f32, f32, [GizmoHandle; 4]) {
+        self.gizmo_geometry_inner(rect, palette)
+    }
+
+    fn gizmo_geometry_inner(
         &self,
         rect: egui::Rect,
         palette: &crate::app::SemanticPalette,
@@ -159,7 +191,26 @@ impl Camera3D {
         pos.distance(center) <= bg_radius || handles.iter().any(|h| h.button_rect.contains(pos))
     }
 
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn pick_frontmost_gizmo_axis(
+        handles: &[GizmoHandle; 4],
+        pos: egui::Pos2,
+        knob_radius: f32,
+    ) -> Option<GizmoAxis> {
+        Self::pick_frontmost_gizmo_axis_inner(handles, pos, knob_radius)
+    }
+
+    #[cfg(not(any(test, feature = "test-support")))]
     pub(super) fn pick_frontmost_gizmo_axis(
+        handles: &[GizmoHandle; 4],
+        pos: egui::Pos2,
+        knob_radius: f32,
+    ) -> Option<GizmoAxis> {
+        Self::pick_frontmost_gizmo_axis_inner(handles, pos, knob_radius)
+    }
+
+    fn pick_frontmost_gizmo_axis_inner(
         handles: &[GizmoHandle; 4],
         pos: egui::Pos2,
         knob_radius: f32,

@@ -53,7 +53,7 @@ fn test_inventory_tabs_preserve_deterministic_slug_order() {
     ))]
     {
         assert_eq!(slugs.first().copied(), Some("quantum"));
-        assert_eq!(slugs.last().copied(), Some("ai"));
+        assert_eq!(slugs.last().copied(), Some("cs"));
     }
 }
 

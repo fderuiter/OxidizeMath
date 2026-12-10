@@ -54,6 +54,12 @@ impl ConjugateUpdaterTool {
                     }
                 }
             });
+        changed |= self.render_conjugate_model_sliders(ui);
+        changed
+    }
+
+    fn render_conjugate_model_sliders(&mut self, ui: &mut egui::Ui) -> bool {
+        let mut changed = false;
         match self.state.model {
             0 => {
                 changed |= ui

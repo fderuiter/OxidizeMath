@@ -13,14 +13,16 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 #[path = "fractals/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
 #[path = "fractals/export.rs"]
 mod export;
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::FractalCartographer;
 use atlas::FRACTAL_ATLAS_AXIS_PAIRS;
 
 #[path = "fractals/formula.rs"]
+/// `formula` (a module).
 pub mod formula;
 pub use formula::{default_fractal_input_bar, CompiledFractalJob, DEFAULT_FRACTAL_EXPR};
 
@@ -36,7 +38,8 @@ mod overlay;
 pub use overlay::*;
 
 #[path = "fractals/shader.rs"]
-mod shader;
+#[doc(hidden)]
+pub mod shader;
 
 #[path = "fractals/ui.rs"]
 mod ui;
@@ -53,20 +56,26 @@ pub const DEFAULT_JULIA_CENTER: Complex<f64> = Complex::new(0.0, 0.0);
 
 /// Interactive Mandelbrot, Julia, and custom complex escape fractal viewer backed by progressive background passes.
 pub struct FractalViewer {
-    pub(crate) center: Complex<f64>,
-    pub(crate) zoom: f64,
+    #[doc(hidden)]
+    pub center: Complex<f64>,
+    #[doc(hidden)]
+    pub zoom: f64,
     pub(crate) c_plane_view: (Complex<f64>, f64),
     pub(crate) z_plane_view: (Complex<f64>, f64),
     pub(crate) max_iter: u32,
-    pub(crate) mode: FractalMode,
-    pub(crate) julia_c: Complex<f64>,
+    #[doc(hidden)]
+    pub mode: FractalMode,
+    #[doc(hidden)]
+    pub julia_c: Complex<f64>,
     /// Whether `julia_c` is pinned against Mandelbrot pointer hover updates.
     pub c_pinned: bool,
     /// Whether clicking or pressing `Enter` on the Mandelbrot plane teleports directly to `J_c`.
     pub linked_explorer: bool,
-    pub(crate) math_input: MathExpressionInputBar,
+    #[doc(hidden)]
+    pub math_input: MathExpressionInputBar,
     pub(crate) quadratic_job: CompiledFractalJob,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
     pub(crate) high_contrast: bool,
     pub(crate) smooth_coloring: bool,
     pub(crate) palette: ShaderPalette,
@@ -86,7 +95,8 @@ pub struct FractalViewer {
     pub(crate) shared_formula: Arc<RwLock<Option<Arc<CompiledFractalJob>>>>,
     pub(crate) shared_style: Arc<RwLock<FractalColorStyle>>,
     pub(crate) latest_generation: Arc<AtomicU64>,
-    pub(crate) worker: BackgroundWorker<FractalRunner>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<FractalRunner>,
 }
 
 type SharedFormulaSlot = Arc<RwLock<Option<Arc<CompiledFractalJob>>>>;

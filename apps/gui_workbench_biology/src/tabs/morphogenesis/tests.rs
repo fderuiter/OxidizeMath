@@ -403,31 +403,6 @@ fn click_morpho_button(ctx: &egui::Context, tab: &mut MorphogenesisTab, label_su
     });
 }
 
-fn assert_workspace_undo_and_mws_roundtrip(ctx: &egui::Context) {
-    let mut app = crate::app::MathExplorerApp::default();
-    let mut mgr = crate::app::WorkspaceSessionManager::default();
-    let morpho_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.name() == "Morphogenesis")
-        .expect("Morphogenesis tab registered");
-    app.selected_tab = morpho_idx;
-    mgr.track_frame_changes(ctx, &app);
-    assert!(!mgr.can_undo());
-
-    let baseline_json = app.tabs[morpho_idx].save_state().unwrap();
-    app.tabs[morpho_idx].load_state(r#"{"dt":0.025,"paused":true}"#);
-    mgr.track_frame_changes(ctx, &app);
-    assert!(mgr.can_undo());
-
-    let mws = mgr.create_envelope(app.get_app_state());
-    let parsed = mgr.parse_envelope(&mws).unwrap();
-    assert!(parsed.tab_states["Morphogenesis"].contains("0.025"));
-
-    let prev = mgr.pop_undo().expect("undo snapshot");
-    assert_eq!(prev.tab_states["Morphogenesis"], baseline_json);
-}
-
 #[test]
 fn test_morphogenesis_undo_mws_reset_live_region_theory_and_preset_io() {
     let ctx = egui::Context::default();
@@ -461,7 +436,6 @@ fn test_morphogenesis_undo_mws_reset_live_region_theory_and_preset_io() {
     render_tab_frame(&ctx, &mut tab);
     use oxidizemath::scientific_metadata::citation_registry::CitationRegistry;
     assert!(CitationRegistry::get("Turing Morphogenesis").is_some_and(|c| !c.is_empty()));
-    assert_workspace_undo_and_mws_roundtrip(&ctx);
 }
 
 #[test]

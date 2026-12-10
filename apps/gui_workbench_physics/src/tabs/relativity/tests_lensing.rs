@@ -93,8 +93,7 @@ fn relativity_tools_export_valid_png_svg_csv_and_glsl_artifacts() {
             assert_eq!(fw.export.status_severity, ExportStatusSeverity::Success);
             if format == ExportFormat::Png {
                 let bytes = fw.export.queue.last_exported_bytes.as_deref().unwrap();
-                let px =
-                    crate::framework::deferred_export_tests::decode_rgba_pixels(bytes).unwrap();
+                let px = crate::test_isolation::decode_rgba_pixels(bytes).unwrap();
                 let colors: HashSet<[u8; 4]> = px.into_iter().collect();
                 assert!(colors.len() >= 2);
             }
@@ -135,7 +134,7 @@ fn flagship_lensing_and_slingshot_png_exports_have_distinct_palettes() {
             fw.show(ctx, "flagship_relativity_png");
         });
         let png = fw.export.queue.last_exported_bytes.as_deref().unwrap();
-        let px = crate::framework::deferred_export_tests::decode_rgba_pixels(png).unwrap();
+        let px = crate::test_isolation::decode_rgba_pixels(png).unwrap();
         let colors: HashSet<[u8; 4]> = px.into_iter().collect();
         assert!(
             colors.len() >= 8,
@@ -176,7 +175,7 @@ fn flagship_galactic_slingshot_png_export_has_distinct_palette() {
         fw.show(ctx, "flagship_galactic_png");
     });
     let gal_png = fw.export.queue.last_exported_bytes.as_deref().unwrap();
-    let gal_px = crate::framework::deferred_export_tests::decode_rgba_pixels(gal_png).unwrap();
+    let gal_px = crate::test_isolation::decode_rgba_pixels(gal_png).unwrap();
     let gal_colors: HashSet<[u8; 4]> = gal_px.into_iter().collect();
     assert!(gal_colors.len() >= 4);
     let _ = std::fs::write(

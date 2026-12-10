@@ -129,6 +129,7 @@ pub struct AbelianSandpileStudio {
     pub(crate) subgroup_summary: String,
     pub(crate) rgba_pixels: Vec<egui::Color32>,
     pub(crate) texture: Option<egui::TextureHandle>,
+    /// `paused` (a struct field).
     pub paused: bool,
     last_reduced_motion: bool,
     pub(crate) last_wavefront_sites: usize,

@@ -13,37 +13,57 @@ use serde::{Deserialize, Serialize};
 /// Trajectory result from an individual ODE numerical solver run.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SolverTrajectory {
+    /// `method` (a struct field).
     pub method: IntegrationMethod,
+    /// `time_series` (a struct field).
     pub time_series: Vec<f64>,
+    /// `y_series` (a struct field).
     pub y_series: Vec<f64>,
+    /// `v_series` (a struct field).
     pub v_series: Vec<f64>,
+    /// `diverged` (a struct field).
     pub diverged: bool,
+    /// `divergence_info` (a struct field).
     pub divergence_info: Option<(f64, usize, String)>,
 }
 
 /// Quantitative discrepancy metrics between two numerical solvers across active state variables.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SolverDiscrepancy {
+    /// `max_error` (a struct field).
     pub max_error: f64,
+    /// `rms_error` (a struct field).
     pub rms_error: f64,
 }
 
 /// Complete specification for simulating a 1D scalar or 2D coupled/planar ODE run.
 pub struct OdeSimSpec<'a> {
+    /// `preset` (a struct field).
     pub preset: OdePreset,
+    /// `method` (a struct field).
     pub method: IntegrationMethod,
+    /// `dt` (a struct field).
     pub dt: f64,
+    /// `total_time` (a struct field).
     pub total_time: f64,
+    /// `param_k` (a struct field).
     pub param_k: f64,
+    /// `param_r` (a struct field).
     pub param_r: f64,
+    /// `param_cap_k` (a struct field).
     pub param_cap_k: f64,
+    /// `ic_y0` (a struct field).
     pub ic_y0: f64,
+    /// `ic_v0` (a struct field).
     pub ic_v0: f64,
+    /// `matrix_a` (a struct field).
     pub matrix_a: [[f64; 2]; 2],
+    /// `custom_spec` (a struct field).
     pub custom_spec: Option<&'a CustomOdeSpec>,
 }
 
 impl OdeSimSpec<'_> {
+    /// Returns whether the ODE system evolves a second coupled state variable.
     #[must_use]
     #[oxidizemath::verified_engine::verified]
     pub fn has_second_state(&self) -> bool {
@@ -53,6 +73,7 @@ impl OdeSimSpec<'_> {
     }
 
     #[must_use]
+    /// `state_labels` (a method).
     pub fn state_labels(&self) -> (&'static str, &'static str, &'static str, &'static str) {
         if self.preset == OdePreset::Custom
             && self.custom_spec.is_some_and(CustomOdeSpec::is_coupled)

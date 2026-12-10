@@ -22,32 +22,26 @@ mod tests {
         });
     }
 
+    #[cfg(all(feature = "pure_math", feature = "finance"))]
+    fn check_finance_tools(ctx: &eframe::egui::Context) {
+        use crate::tabs::financial_math as fm;
+        check_one::<fm::bet_size::BetSizeCalculatorTool>(ctx);
+        check_one::<fm::bankroll_growth::BankrollGrowthTool>(ctx);
+        check_one::<fm::correlated_risk::CorrelatedRiskScenarioTool>(ctx);
+        check_one::<fm::monte_carlo_workbench::MonteCarloWorkbenchTool>(ctx);
+        check_one::<fm::portfolio_workbench::PortfolioCopulaWorkbenchTool>(ctx);
+        check_one::<fm::tail_risk::TailRiskDrawdownTool>(ctx);
+        check_one::<fm::markowitz::MarkowitzFrontierTool>(ctx);
+        check_one::<fm::derivatives_surface::DerivativesRoughVolTool>(ctx);
+        check_one::<fm::yield_microstructure::YieldMicrostructureTool>(ctx);
+    }
+
     #[cfg(any(feature = "applied", feature = "engineering", feature = "pure_math"))]
     fn check_math_and_applied_tools(ctx: &eframe::egui::Context) {
         #[cfg(feature = "pure_math")]
         {
             #[cfg(feature = "finance")]
-            {
-                check_one::<crate::tabs::financial_math::bet_size::BetSizeCalculatorTool>(ctx);
-                check_one::<crate::tabs::financial_math::bankroll_growth::BankrollGrowthTool>(ctx);
-                check_one::<crate::tabs::financial_math::correlated_risk::CorrelatedRiskScenarioTool>(
-                    ctx,
-                );
-                check_one::<
-                    crate::tabs::financial_math::monte_carlo_workbench::MonteCarloWorkbenchTool,
-                >(ctx);
-                check_one::<
-                    crate::tabs::financial_math::portfolio_workbench::PortfolioCopulaWorkbenchTool,
-                >(ctx);
-                check_one::<crate::tabs::financial_math::tail_risk::TailRiskDrawdownTool>(ctx);
-                check_one::<crate::tabs::financial_math::markowitz::MarkowitzFrontierTool>(ctx);
-                check_one::<
-                    crate::tabs::financial_math::derivatives_surface::DerivativesRoughVolTool,
-                >(ctx);
-                check_one::<
-                    crate::tabs::financial_math::yield_microstructure::YieldMicrostructureTool,
-                >(ctx);
-            }
+            check_finance_tools(ctx);
             check_one::<crate::tabs::graph_theory::network_metrics::NetworkMetricsTool>(ctx);
             check_one::<crate::tabs::geometry_topology::vietoris_rips::VietorisRipsTool>(ctx);
             check_one::<crate::tabs::geometry_topology::hyperbolic_geometry::HyperbolicGeometryTool>(

@@ -17,8 +17,8 @@ use super::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFrame
 #[path = "export_gif_sampler.rs"]
 mod gif_sampler;
 
-#[cfg(test)]
-pub(super) use gif_sampler::encode_progressive_primitive_gif;
+#[cfg(any(test, feature = "test-support"))]
+pub use gif_sampler::encode_progressive_primitive_gif;
 pub(super) use gif_sampler::{
     render_progressive_primitive_slice, sample_tool_animation_frames, sample_tool_gif_payload,
     GifJobPayload,

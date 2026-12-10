@@ -57,6 +57,7 @@ struct ReplicatorToolState {
     frozen_graph: Option<SharedGraphSnapshot>,
 }
 
+/// `ReplicatorDynamicsTool` (a struct).
 pub struct ReplicatorDynamicsTool {
     payoff_matrix: DMatrix<f64>,
     initial_population: DVector<f64>,
@@ -71,11 +72,14 @@ pub struct ReplicatorDynamicsTool {
     callout_manager: CalloutManager,
     spatial: spatial::SpatialReplicatorState,
     symbolic_mode: bool,
-    pub(crate) symbolic_bars: Vec<Vec<MathExpressionInputBar>>,
+    #[doc(hidden)]
+    pub symbolic_bars: Vec<Vec<MathExpressionInputBar>>,
     last_valid_exprs: Vec<Vec<Expr>>,
     symbolic_compiled: Vec<Vec<Option<CompiledExpr>>>,
-    pub(crate) symbolic_sliders: ParameterSliderBank,
+    #[doc(hidden)]
+    pub symbolic_sliders: ParameterSliderBank,
     symbolic_error: Option<String>,
+    /// `topology_source` (a struct field).
     pub topology_source: TopologySource,
     pub(crate) synced_bus_revision: Option<u64>,
     pub(crate) shared_mean_degree: Option<f64>,

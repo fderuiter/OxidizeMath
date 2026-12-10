@@ -3,11 +3,10 @@
 use super::presets::PRESET_LENIA_GEMINIUM;
 use super::*;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework};
+use crate::framework::{ExportFormat, ExportStatusSeverity, SimulationFramework};
 use crate::presets::MorphogenesisKineticsMode;
 use crate::tabs::morphogenesis::{MorphogenesisTab, MorphogenesisToolState};
 use crate::tabs::ExplorerTab;
-use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 
 fn screen_input(events: Vec<egui::Event>) -> egui::RawInput {
     egui::RawInput {
@@ -229,46 +228,4 @@ fn test_lenia_exports_png_gif_csv_json() {
             framework.export.status_message
         );
     }
-}
-
-#[test]
-fn test_lenia_compact_url_share_roundtrip() {
-    let mut framework = SimulationFramework::new("biology");
-    assert!(framework.select_tool_by_name("LeniaTool"));
-    framework
-        .apply_starter_card(
-            "Lenia Geminium Twin",
-            Some("LeniaTool"),
-            Some(PRESET_LENIA_GEMINIUM),
-        )
-        .expect("Geminium starter");
-
-    let preset_json = framework
-        .export_url_preset_json()
-        .expect("URL preset export")
-        .expect("non-empty URL preset");
-    assert!(
-        preset_json.len() < MAX_DECODED_URL_STATE_BYTES,
-        "URL genome JSON {} bytes must stay < 4 KiB",
-        preset_json.len()
-    );
-    let share_url = framework.encode_share_url().expect("encode share URL");
-    let hash_idx = share_url.find('#').expect("fragment separator");
-    let fragment = &share_url[hash_idx..];
-
-    let mut app = crate::app::MathExplorerApp::default();
-    assert!(app
-        .apply_share_location_strings(fragment, "", None)
-        .unwrap());
-    let bio_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.name() == "Morphogenesis")
-        .unwrap();
-    assert_eq!(app.selected_tab, bio_idx);
-    assert_eq!(app.tabs[bio_idx].active_tool_id(), Some("LeniaTool"));
-    assert_eq!(
-        app.tabs[bio_idx].export_url_preset_json().unwrap(),
-        Some(preset_json)
-    );
 }

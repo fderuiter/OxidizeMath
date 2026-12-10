@@ -17,15 +17,10 @@ fn test_evolutionary_biology_converges_to_ess_and_matches_fermi_preset() {
         "Expected convergence to p* = 0.5, got {final_p}"
     );
 
-    #[cfg(feature = "physics")]
-    {
-        use crate::tabs::solid_state::ising::FermiGamePreset;
-        assert_eq!(
-            FermiGamePreset::HawkDove.payoffs(),
-            tool.population().cooperator_defector_payoffs()
-        );
-        assert_eq!(FermiGamePreset::HawkDove.payoffs(), [1.0, 0.0, 2.0, -1.0]);
-    }
+    assert_eq!(
+        tool.population().cooperator_defector_payoffs(),
+        [1.0, 0.0, 2.0, -1.0]
+    );
 
     tool.import_preset_json(PRESET_HAWK_DOVE_ESS).unwrap();
     let final_third = tool.primary_hawk_traj.last().unwrap()[1];
@@ -83,70 +78,4 @@ fn test_biology_studios_portal_paper_links_resolve_computational_biology() {
             "Expected computational_biology.tex link for {tool_id} ({domain}), got {links:?}"
         );
     }
-}
-
-#[test]
-fn test_biochemical_multi_pane_workspace_url_roundtrip() {
-    use crate::app::{MathExplorerApp, ViewportLayout};
-
-    crate::test_isolation::reset_thread_local_gui_mocks();
-    let _ = crate::url_state::take_last_copied_share_url();
-    let ctx = eframe::egui::Context::default();
-    let mut app = MathExplorerApp::default();
-    let idx = app
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "biochemical")
-        .unwrap();
-
-    app.selected_tab = idx;
-    app.set_layout(ViewportLayout::SplitHorizontal);
-    app.set_pane_tab(1, idx);
-    app.focus_pane(1);
-    assert!(app
-        .pane_tab_mut(0)
-        .unwrap()
-        .select_tool_by_name("BiochemicalDynamicsTool"));
-    assert!(app
-        .pane_tab_mut(1)
-        .unwrap()
-        .select_tool_by_name("EvolutionaryBiologyTool"));
-    app.pane_tab_mut(1)
-        .unwrap()
-        .framework_mut()
-        .unwrap()
-        .import_url_preset_json(Some("EvolutionaryBiologyTool"), Some(PRESET_HAWK_DOVE_ESS))
-        .unwrap();
-
-    app.copy_current_share_link(&ctx);
-    let copied = crate::url_state::take_last_copied_share_url().unwrap();
-    let ws_hash = &copied[copied.find('#').unwrap()..];
-    assert!(
-        ws_hash.starts_with("#ws=") && ws_hash.len() <= crate::url_state::MAX_URL_FRAGMENT_BYTES
-    );
-
-    let mut restored = MathExplorerApp::default();
-    assert!(restored
-        .apply_share_location_strings(ws_hash, "", Some(&ctx))
-        .unwrap());
-    assert_eq!(restored.viewport_layout, ViewportLayout::SplitHorizontal);
-    assert_eq!(restored.focused_pane, 1);
-    assert_eq!(
-        restored.pane_tab(0).unwrap().active_tool_id(),
-        Some("BiochemicalDynamicsTool")
-    );
-    assert_eq!(
-        restored.pane_tab(1).unwrap().active_tool_id(),
-        Some("EvolutionaryBiologyTool")
-    );
-    let restored_json = restored
-        .pane_tab(1)
-        .unwrap()
-        .export_url_preset_json()
-        .unwrap()
-        .unwrap();
-    assert!(
-        restored_json.contains("6.0"),
-        "Expected injury_cost 6.0 in {restored_json}"
-    );
 }

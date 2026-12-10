@@ -6,8 +6,8 @@ use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::SimWorkerState;
 use crate::framework::InteractiveToolExt;
 use crate::framework::{
-    fork_marker_callout, render_divergence_strip, CounterfactualTransport, InteractiveTool,
-    PlaybackTransport, Plot3DViewport,
+    fork_marker_callout, render_divergence_strip, CounterfactualTransport, PlaybackTransport,
+    Plot3DViewport,
 };
 use eframe::egui::{self, Color32, CornerRadius, Stroke, Vec2};
 use egui_plot::{Callout, PlotPoint};

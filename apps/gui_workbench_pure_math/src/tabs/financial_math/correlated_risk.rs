@@ -16,11 +16,15 @@ mod ui;
 use engine::{CopulaCacheKey, CopulaSweepRow, CorrelatedRiskState, OuCacheKey, OuSummaryStats};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// `RiskAnalysisMode` (an enum).
 pub enum RiskAnalysisMode {
+    /// `CopulaCorrelation` (a variant).
     CopulaCorrelation,
+    /// `OrnsteinUhlenbeck` (a variant).
     OrnsteinUhlenbeck,
 }
 
+/// `CorrelatedRiskScenarioTool` (a struct).
 pub struct CorrelatedRiskScenarioTool {
     pub(crate) scenario_label: String,
     pub(crate) mode: RiskAnalysisMode,

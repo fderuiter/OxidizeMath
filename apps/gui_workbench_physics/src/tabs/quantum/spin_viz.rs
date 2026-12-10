@@ -22,8 +22,10 @@ pub struct SpinVisualizer {
     pub(crate) initial_bloch_angles: Option<[f64; 2]>,
     pub(crate) time: f64,
     pub(crate) paused: bool,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
     pub(crate) active_drag: Option<BlochSteerTarget>,
     pub(crate) steer_target: BlochSteerTarget,
     pub(crate) last_plot_rect: Option<egui::Rect>,

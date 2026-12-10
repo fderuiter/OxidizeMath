@@ -15,6 +15,7 @@ pub(super) struct TokenData {
     pub(super) embedding: Vec<f64>,
 }
 
+/// `TokenizationTool` (a struct).
 pub struct TokenizationTool {
     input_text: String,
     d_model: usize,
@@ -276,6 +277,7 @@ fn lerp_channel(a: u8, b: u8, t: f64) -> u8 {
     (f64::from(a) + (f64::from(b) - f64::from(a)) * t.clamp(0.0, 1.0)).round() as u8
 }
 
+/// `embedding_cell_color` (a function).
 pub fn embedding_cell_color(val: f64, palette: &crate::app::SemanticPalette) -> egui::Color32 {
     let base = palette.surface_fill;
     let target = if val < 0.0 {

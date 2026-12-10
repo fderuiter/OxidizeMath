@@ -75,6 +75,7 @@ pub struct NetworkMetricsTool {
     is_custom_topology: bool,
 
     selected_metric: MetricType,
+    /// `topology_source` (a struct field).
     pub topology_source: TopologySource,
     synced_bus_revision: Option<u64>,
     highlight_vertex_cover: bool,
@@ -87,6 +88,7 @@ pub struct NetworkMetricsTool {
     tw_scratch: TreewidthScratch,
     revision: u64,
     file_io: super::io_helpers::GraphFileIoState,
+    /// `follow_workspace_graph` (a struct field).
     pub follow_workspace_graph: bool,
     pub(crate) applied_bus_revision: u64,
     active_shared_graph: Option<Arc<SharedGraphSnapshot>>,

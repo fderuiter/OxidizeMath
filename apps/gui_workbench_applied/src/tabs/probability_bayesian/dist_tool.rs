@@ -63,14 +63,23 @@ impl DistExplorerState {
 /// Precomputed curves, histogram, and moments for [`DistributionExplorerTool`].
 #[derive(Debug, Clone, Default)]
 pub struct DistExplorerMetrics {
+    /// Undocumented a struct field.
     pub pdf_curve: Vec<[f64; 2]>,
+    /// Undocumented a struct field.
     pub cdf_curve: Vec<[f64; 2]>,
+    /// Undocumented a struct field.
     pub hist_curve: Vec<[f64; 2]>,
+    /// Undocumented a struct field.
     pub quantile_x: f64,
+    /// Undocumented a struct field.
     pub analytical_mean: Option<f64>,
+    /// Undocumented a struct field.
     pub analytical_std: Option<f64>,
+    /// Undocumented a struct field.
     pub sample_mean: f64,
+    /// Undocumented a struct field.
     pub sample_std: f64,
+    /// Undocumented a struct field.
     pub is_discrete: bool,
 }
 
@@ -96,6 +105,7 @@ impl Default for DistributionExplorerTool {
 }
 
 impl DistributionExplorerTool {
+    /// Returns the latest distribution explorer summary metrics.
     #[cfg(test)]
     #[must_use]
     pub fn metrics(&self) -> &DistExplorerMetrics {
@@ -107,87 +117,107 @@ impl DistributionExplorerTool {
         let n_draw = s.n_samples.clamp(50, 4000);
         let mut rng = OxidizeRng::new(s.seed);
         self.metrics = match s.family {
-            0 => eval_continuous(
-                &Normal::new(s.param1, s.param2.max(0.05)).unwrap(),
-                s.param1 - 4.0 * s.param2.max(0.05),
-                s.param1 + 4.0 * s.param2.max(0.05),
-                s.quantile_p,
-                n_draw,
-                &mut rng,
-            ),
-            1 => eval_continuous(
-                &Beta::new(s.param1.max(0.1), s.param2.max(0.1)).unwrap(),
-                0.002,
-                0.998,
-                s.quantile_p,
-                n_draw,
-                &mut rng,
-            ),
-            2 => {
-                let a = s.param1.max(0.2);
-                let b = s.param2.max(0.1);
-                let upper = (a / b + 4.5 * a.sqrt() / b).max(2.0);
-                eval_continuous(
-                    &Gamma::new(a, b).unwrap(),
-                    0.01,
-                    upper,
-                    s.quantile_p,
-                    n_draw,
-                    &mut rng,
-                )
-            }
-            3 => eval_continuous(
-                &StudentT::new(s.param1.max(1.2)).unwrap(),
-                -6.0,
-                6.0,
-                s.quantile_p,
-                n_draw,
-                &mut rng,
-            ),
-            4 => {
-                let k = s.param1.max(0.3);
-                let lam = s.param2.max(0.1);
-                eval_continuous(
-                    &Weibull::new(k, lam).unwrap(),
-                    0.01,
-                    (lam * 4.0).max(2.0),
-                    s.quantile_p,
-                    n_draw,
-                    &mut rng,
-                )
-            }
-            5 => {
-                let sig = s.param1.max(0.1);
-                let xi = s.param2.clamp(-0.3, 0.45);
-                eval_continuous(
-                    &Gpd::new(sig, xi).unwrap(),
-                    0.0,
-                    (sig * 6.0).max(2.0),
-                    s.quantile_p,
-                    n_draw,
-                    &mut rng,
-                )
-            }
-            6 => eval_discrete(
-                &Poisson::new(s.param1.clamp(0.2, 30.0)).unwrap(),
-                ((s.param1.clamp(0.2, 30.0) + 4.0 * s.param1.max(1.0).sqrt()) as u64).clamp(8, 60),
-                s.quantile_p,
-                n_draw,
-                &mut rng,
-            ),
-            _ => {
-                let n_trials = (s.param1.round() as u64).clamp(1, 50);
-                let prob = s.param2.clamp(0.01, 0.99);
-                eval_discrete(
-                    &Binomial::new(n_trials, prob).unwrap(),
-                    n_trials,
-                    s.quantile_p,
-                    n_draw,
-                    &mut rng,
-                )
-            }
+            0..=3 => eval_primary_continuous(s, n_draw, &mut rng),
+            _ => eval_secondary_family(s, n_draw, &mut rng),
         };
         self.revision = self.revision.wrapping_add(1);
+    }
+}
+
+fn eval_primary_continuous(
+    s: &DistExplorerState,
+    n_draw: usize,
+    rng: &mut OxidizeRng,
+) -> DistExplorerMetrics {
+    match s.family {
+        0 => eval_continuous(
+            &Normal::new(s.param1, s.param2.max(0.05)).unwrap(),
+            s.param1 - 4.0 * s.param2.max(0.05),
+            s.param1 + 4.0 * s.param2.max(0.05),
+            s.quantile_p,
+            n_draw,
+            rng,
+        ),
+        1 => eval_continuous(
+            &Beta::new(s.param1.max(0.1), s.param2.max(0.1)).unwrap(),
+            0.002,
+            0.998,
+            s.quantile_p,
+            n_draw,
+            rng,
+        ),
+        2 => {
+            let a = s.param1.max(0.2);
+            let b = s.param2.max(0.1);
+            let upper = (a / b + 4.5 * a.sqrt() / b).max(2.0);
+            eval_continuous(
+                &Gamma::new(a, b).unwrap(),
+                0.01,
+                upper,
+                s.quantile_p,
+                n_draw,
+                rng,
+            )
+        }
+        _ => eval_continuous(
+            &StudentT::new(s.param1.max(1.2)).unwrap(),
+            -6.0,
+            6.0,
+            s.quantile_p,
+            n_draw,
+            rng,
+        ),
+    }
+}
+
+fn eval_secondary_family(
+    s: &DistExplorerState,
+    n_draw: usize,
+    rng: &mut OxidizeRng,
+) -> DistExplorerMetrics {
+    match s.family {
+        4 => {
+            let k = s.param1.max(0.3);
+            let lam = s.param2.max(0.1);
+            eval_continuous(
+                &Weibull::new(k, lam).unwrap(),
+                0.01,
+                (lam * 4.0).max(2.0),
+                s.quantile_p,
+                n_draw,
+                rng,
+            )
+        }
+        5 => {
+            let sig = s.param1.max(0.1);
+            let xi = s.param2.clamp(-0.3, 0.45);
+            eval_continuous(
+                &Gpd::new(sig, xi).unwrap(),
+                0.0,
+                (sig * 6.0).max(2.0),
+                s.quantile_p,
+                n_draw,
+                rng,
+            )
+        }
+        6 => eval_discrete(
+            &Poisson::new(s.param1.clamp(0.2, 30.0)).unwrap(),
+            ((s.param1.clamp(0.2, 30.0) + 4.0 * s.param1.max(1.0).sqrt()) as u64).clamp(8, 60),
+            s.quantile_p,
+            n_draw,
+            rng,
+        ),
+        _ => {
+            let n_trials = (s.param1.round() as u64).clamp(1, 50);
+            let prob = s.param2.clamp(0.01, 0.99);
+            eval_discrete(
+                &Binomial::new(n_trials, prob).unwrap(),
+                n_trials,
+                s.quantile_p,
+                n_draw,
+                rng,
+            )
+        }
     }
 }
 

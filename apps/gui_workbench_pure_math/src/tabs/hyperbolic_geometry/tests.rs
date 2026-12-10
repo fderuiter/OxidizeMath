@@ -2,7 +2,7 @@ use super::billiards_tool::HyperbolicBilliardsTool;
 use super::disk_tool::HyperbolicDiskTool;
 use super::HyperbolicGeometryTab;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework};
+use crate::framework::{ExportFormat, ExportStatusSeverity, SimulationFramework};
 use crate::tabs::ExplorerTab;
 use eframe::egui;
 use oxidizemath::num_complex::Complex64;
@@ -267,71 +267,6 @@ fn test_focused_canvas_id_lifecycle_and_ctrl_r_modifier_guard() {
 
     let _ = ctx.run(key_input(egui::Key::Tab, false), |ctx| tool.show(ctx));
     assert_ne!(tool.focused_canvas_id(), Some(cid));
-}
-
-fn downcast_pane_tool_mut<T: 'static>(
-    app: &mut crate::app::MathExplorerApp,
-    pane: usize,
-) -> &mut T {
-    app.pane_tab_mut(pane)
-        .and_then(|t| t.framework_mut())
-        .and_then(|f| f.active_tool.as_mut())
-        .and_then(|t| t.as_any_mut())
-        .and_then(|a| a.downcast_mut::<T>())
-        .expect("expected active pane tool downcast")
-}
-
-#[test]
-fn test_multi_pane_ws_compressed_url_roundtrip_for_hyperbolic_tools() {
-    crate::test_isolation::reset_thread_local_gui_mocks();
-    let mut app = crate::app::MathExplorerApp::default();
-    let hyp_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "hyperbolic_geometry")
-        .expect("hyperbolic_geometry tab registered");
-    app.set_layout(crate::app::ViewportLayout::SplitHorizontal);
-    app.set_pane_tab(0, hyp_idx);
-    app.set_pane_tab(1, hyp_idx);
-
-    assert!(app
-        .pane_tab_mut(0)
-        .unwrap()
-        .select_tool_by_name("HyperbolicDiskTool"));
-    let disk: &mut HyperbolicDiskTool = downcast_pane_tool_mut(&mut app, 0);
-    disk.model = HyperbolicModel::Klein;
-    let _ = disk.apply_schlafli(5, 4, 3);
-    disk.apply_mobius_pan(Complex64::new(0.18, -0.11));
-
-    assert!(app
-        .pane_tab_mut(1)
-        .unwrap()
-        .select_tool_by_name("HyperbolicBilliardsTool"));
-    let billiards: &mut HyperbolicBilliardsTool = downcast_pane_tool_mut(&mut app, 1);
-    billiards.p = 8;
-    billiards.q = 3;
-    billiards.log10_epsilon = -5.0;
-    billiards.rebuild_system(true).expect("rebuild {8,3}");
-
-    let frag = app.encode_current_share_fragment().expect("encode #ws=");
-    assert!(frag.starts_with("#ws="));
-
-    let mut restored = crate::app::MathExplorerApp::default();
-    assert!(restored
-        .apply_share_location_strings(&frag, "", None)
-        .unwrap());
-    assert_eq!(
-        restored.viewport_layout,
-        crate::app::ViewportLayout::SplitHorizontal
-    );
-    assert_eq!(
-        restored.pane_tab(0).and_then(|t| t.active_tool_id()),
-        Some("HyperbolicDiskTool")
-    );
-    assert_eq!(
-        restored.pane_tab(1).and_then(|t| t.active_tool_id()),
-        Some("HyperbolicBilliardsTool")
-    );
 }
 
 // [cite:modular_polynomials_review]

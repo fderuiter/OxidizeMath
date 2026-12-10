@@ -150,16 +150,19 @@ impl Default for ChristoffelInspectorState {
 
 /// Evaluated analytical and central-difference Christoffel slice at the current point.
 #[derive(Debug, Clone)]
-pub(crate) struct ChristoffelEvaluation {
+#[doc(hidden)]
+pub struct ChristoffelEvaluation {
     pub(crate) dim: usize,
     pub(crate) analytical: [[[f64; 4]; 4]; 4],
     pub(crate) numerical: [[[f64; 4]; 4]; 4],
-    pub(crate) max_abs_diff: f64,
+    #[doc(hidden)]
+    pub max_abs_diff: f64,
 }
 
 /// Interactive Christoffel symbol table and radial connection profile cross-validator.
 pub struct ChristoffelInspectorTool {
-    pub(crate) state: ChristoffelInspectorState,
+    #[doc(hidden)]
+    pub state: ChristoffelInspectorState,
     pub(crate) sandbox: MetricSandbox,
     pub(crate) callouts: CalloutManager,
     pub(crate) revision: u64,
@@ -224,7 +227,8 @@ impl ChristoffelInspectorTool {
         s.selected_mu = s.selected_mu.min(s.manifold.dim() - 1);
     }
 
-    pub(crate) fn evaluate_current(&self) -> Option<ChristoffelEvaluation> {
+    #[doc(hidden)]
+    pub fn evaluate_current(&self) -> Option<ChristoffelEvaluation> {
         let s = &self.state;
         match s.manifold {
             InspectorManifold::Schwarzschild4D => {

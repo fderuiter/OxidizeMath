@@ -14,6 +14,7 @@ use crate::framework::{
 };
 use crate::reflective_ui::render_copyable_metric;
 
+#[oxidizemath::verified_engine::verified]
 pub(super) fn validate_sir_fork_descriptor(
     f: &SirForkDescriptor,
     max_steps: usize,
@@ -40,6 +41,7 @@ pub(super) fn validate_sir_fork_descriptor(
 }
 
 impl SirTool {
+    #[oxidizemath::verified_engine::verified]
     pub(super) fn collect_sir_export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let mut datasets = Vec::new();
         if !self.s_points.is_empty() {
@@ -78,6 +80,7 @@ impl SirTool {
         datasets
     }
 
+    #[oxidizemath::verified_engine::verified]
     pub(super) fn current_series_key(&self) -> (usize, usize, usize, usize, usize, usize) {
         (
             self.s_points.as_ptr() as usize,
@@ -89,7 +92,8 @@ impl SirTool {
         )
     }
 
-    pub(crate) fn sync_series_cache(&mut self) {
+    #[doc(hidden)]
+    pub fn sync_series_cache(&mut self) {
         let key = self.current_series_key();
         if self.series_key != key {
             self.series_finite = self

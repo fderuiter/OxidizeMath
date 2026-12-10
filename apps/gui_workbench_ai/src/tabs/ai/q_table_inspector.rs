@@ -69,7 +69,8 @@ pub struct QTableInspectorTool {
     pub(super) view: HeatmapView,
     pub(super) latest_audio: SonificationFrame,
     pub(super) revision: u64,
-    pub(crate) worker: BackgroundWorker<SculptedQTableRunner>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<SculptedQTableRunner>,
 }
 
 impl Default for QTableInspectorTool {
@@ -216,6 +217,7 @@ impl QTableInspectorTool {
     }
 
     #[cfg(test)]
+    /// Runs `episodes` Q-learning training episodes for tests.
     pub fn train(&mut self, episodes: u32) {
         let target = self.episodes_trained + episodes;
         let _ = self

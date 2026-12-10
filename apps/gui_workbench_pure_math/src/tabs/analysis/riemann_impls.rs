@@ -1,6 +1,7 @@
 use super::*;
 
 impl oxidizemath::scientific_metadata::theory::TheoryDescribable for RiemannIntegrationTool {
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
     fn theory_description(&self) -> String {
         format!(
             "Numerical approximation of the definite integral $\\int_a^b f(x) dx$ for {} using {} over interval [{:.2}, {:.2}] (estimated error {:.2e}).",

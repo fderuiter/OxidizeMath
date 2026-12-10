@@ -1,27 +1,39 @@
 use crate::framework::MathExpressionInputBar;
 
+/// `DEFAULT_TARGET_EXPR` (a constant).
 pub const DEFAULT_TARGET_EXPR: &str = "2 * x + 1";
+/// `DEFAULT_TARGET_X_BOUNDS` (a constant).
 pub const DEFAULT_TARGET_X_BOUNDS: [f64; 2] = [0.0, 4.0];
+/// `DEFAULT_TARGET_SAMPLES` (a constant).
 pub const DEFAULT_TARGET_SAMPLES: usize = 9;
+/// `DEFAULT_HUBER_DELTA` (a constant).
 pub const DEFAULT_HUBER_DELTA: f64 = 1.0;
+/// `MAX_TABLE_ROWS` (a constant).
 pub const MAX_TABLE_ROWS: usize = 128;
+/// `DEFAULT_TABLE_TEXT` (a constant).
 pub const DEFAULT_TABLE_TEXT: &str = "0.0, 1.0\n1.0, 3.0\n2.0, 5.0\n3.0, 7.0\n4.0, 9.0";
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// `LossMetric` (an enum).
 pub enum LossMetric {
     #[default]
+    /// `Mse` (a variant).
     Mse,
+    /// `Mae` (a variant).
     Mae,
+    /// `Huber` (a variant).
     Huber,
 }
 
 impl LossMetric {
     #[must_use]
+    /// `fn` (a method).
     pub const fn is_mse(&self) -> bool {
         matches!(self, Self::Mse)
     }
 
     #[must_use]
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::Mse => "MSE (Mean Squared)",
@@ -30,6 +42,7 @@ impl LossMetric {
         }
     }
 
+    /// Computes the per-point loss for a residual under the selected metric.
     #[inline]
     #[must_use]
     #[oxidizemath::verified_engine::verified]
@@ -51,6 +64,7 @@ impl LossMetric {
 
     #[inline]
     #[must_use]
+    /// `point_loss_derivative` (a method).
     pub fn point_loss_derivative(self, residual: f64, huber_delta: f64) -> f64 {
         match self {
             Self::Mse => 2.0 * residual,
@@ -76,30 +90,38 @@ impl LossMetric {
 }
 
 #[must_use]
+/// `fn` (a function).
 pub const fn default_huber_delta() -> f64 {
     DEFAULT_HUBER_DELTA
 }
 
 #[must_use]
+/// `is_default_huber_delta` (a function).
 pub fn is_default_huber_delta(v: &f64) -> bool {
     (*v - DEFAULT_HUBER_DELTA).abs() < 1e-12
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// `TargetDataMode` (an enum).
 pub enum TargetDataMode {
     #[default]
+    /// `PresetLinear` (a variant).
     PresetLinear,
+    /// `Formula` (a variant).
     Formula,
+    /// `Table` (a variant).
     Table,
 }
 
 impl TargetDataMode {
     #[must_use]
+    /// `fn` (a method).
     pub const fn is_preset_linear(&self) -> bool {
         matches!(self, Self::PresetLinear)
     }
 
     #[must_use]
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::PresetLinear => "Preset (y = 2x + 1)",
@@ -110,11 +132,13 @@ impl TargetDataMode {
 }
 
 #[must_use]
+/// `default_preset_targets` (a function).
 pub fn default_preset_targets() -> Vec<[f64; 2]> {
     vec![[0.0, 1.0], [1.0, 3.0], [2.0, 5.0], [3.0, 7.0], [4.0, 9.0]]
 }
 
 #[must_use]
+/// `default_target_formula_bar` (a function).
 pub fn default_target_formula_bar() -> MathExpressionInputBar {
     MathExpressionInputBar::new(
         "y(x)",
@@ -129,6 +153,7 @@ pub fn default_target_formula_bar() -> MathExpressionInputBar {
     .with_axes(&["x"])
 }
 
+/// `sample_formula_targets` (a function).
 pub fn sample_formula_targets(
     bar: &MathExpressionInputBar,
     x_bounds: [f64; 2],
@@ -157,6 +182,7 @@ pub fn sample_formula_targets(
     Some(pts)
 }
 
+/// `parse_target_table` (a function).
 pub fn parse_target_table(text: &str) -> Result<Vec<[f64; 2]>, crate::GuiError> {
     let mut rows = Vec::new();
     for (idx, raw_line) in text.lines().enumerate() {
@@ -208,6 +234,7 @@ pub fn parse_target_table(text: &str) -> Result<Vec<[f64; 2]>, crate::GuiError> 
 }
 
 #[must_use]
+/// `format_target_table` (a function).
 pub fn format_target_table(rows: &[[f64; 2]]) -> String {
     rows.iter()
         .map(|[x, y]| format!("{x}, {y}"))

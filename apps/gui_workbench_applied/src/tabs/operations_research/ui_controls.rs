@@ -6,7 +6,6 @@ use super::presets::{
 use super::state::OrView;
 use super::OrWorkbenchTool;
 use crate::accessibility::{labeled_combo_box, AccessibleHoverText};
-use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
 

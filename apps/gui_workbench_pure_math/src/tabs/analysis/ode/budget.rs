@@ -46,8 +46,11 @@ pub const fn stages_for_method(method: IntegrationMethod) -> usize {
 /// Tracks active step-scaling budget notices and deduplicates polite live-region announcements.
 #[derive(Clone, Debug)]
 pub struct OdeBudgetState {
+    /// `effective_dt` (a struct field).
     pub effective_dt: f64,
+    /// `primary_notice` (a struct field).
     pub primary_notice: Option<String>,
+    /// `comparison_notice` (a struct field).
     pub comparison_notice: Option<String>,
     last_announced_primary: Option<String>,
     last_announced_comparison: Option<String>,

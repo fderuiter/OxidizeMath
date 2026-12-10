@@ -299,6 +299,7 @@ pub struct LbmFairingMetrics {
 pub struct LbmFairingEvaluator {
     solver: LatticeBoltzmannD2Q9<BgkCollision>,
     c_d_cylinder: f64,
+    /// `latest` (a struct field).
     pub latest: LbmFairingMetrics,
 }
 

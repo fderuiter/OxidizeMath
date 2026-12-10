@@ -67,7 +67,7 @@ struct AudioController {
     history_head: usize,
     history_len: usize,
     latest_frame: SonificationFrame,
-    #[cfg(all(test, feature = "physics"))]
+    #[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
     last_exported_wav: Option<(String, Vec<u8>)>,
 }
 
@@ -87,7 +87,7 @@ impl AudioController {
             history_head: 0,
             history_len: 0,
             latest_frame: SonificationFrame::silent(),
-            #[cfg(all(test, feature = "physics"))]
+            #[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
             last_exported_wav: None,
         }
     }
@@ -325,7 +325,7 @@ pub fn export_current_tool_wav(tool_id: &'static str) {
         master_vol,
     );
     let filename = format!("{tool_id}_sonification.wav");
-    #[cfg(all(test, feature = "physics"))]
+    #[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
     AUDIO_CONTROLLER.with(|cell| {
         cell.borrow_mut().last_exported_wav = Some((filename.clone(), wav_bytes.clone()));
     });
@@ -345,8 +345,9 @@ pub fn export_current_tool_wav(tool_id: &'static str) {
     announce_status(&format!("Exported {filename} stereo PCM audio."));
 }
 
-#[cfg(all(test, feature = "physics"))]
-pub(crate) fn take_last_exported_wav() -> Option<(String, Vec<u8>)> {
+/// Takes and returns the most recently exported WAV filename and bytes (for tests).
+#[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
+pub fn take_last_exported_wav() -> Option<(String, Vec<u8>)> {
     AUDIO_CONTROLLER.with(|cell| cell.borrow_mut().last_exported_wav.take())
 }
 
@@ -423,13 +424,15 @@ mod tests;
 mod acoustics_tests;
 #[cfg(all(test, feature = "pure_math"))]
 mod chladni_tests;
-#[cfg(all(test, feature = "biology", feature = "physics", feature = "pure_math"))]
-mod integration_tests;
-#[cfg(all(test, feature = "physics"))]
-mod mri_radar_tests;
-#[cfg(all(test, feature = "physics"))]
-mod relativity_tests;
 
 #[cfg(all(test, target_arch = "wasm32"))]
-#[path = "audio_wasm_tests.rs"]
-mod wasm_tests;
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_sonification_frame_silent_has_zero_voices() {
+        let frame = SonificationFrame::silent();
+        assert_eq!(frame.active_voices, 0);
+    }
+}

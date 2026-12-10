@@ -30,14 +30,22 @@ pub use snapshot::{
 };
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default)]
+/// `EditorMode` (an enum).
 pub enum EditorMode {
     #[default]
+    /// `AddNode` (a variant).
     AddNode,
+    /// `AddEdge` (a variant).
     AddEdge,
+    /// `ExcitatoryBrush` (a variant).
     ExcitatoryBrush,
+    /// `InhibitoryBrush` (a variant).
     InhibitoryBrush,
+    /// `HubStamp` (a variant).
     HubStamp,
+    /// `SeverStroke` (a variant).
     SeverStroke,
+    /// `Remove` (a variant).
     Remove,
 }
 

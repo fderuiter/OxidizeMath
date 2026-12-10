@@ -187,7 +187,8 @@ pub fn validate_url_preset_json(json_str: &str) -> Result<(), crate::GuiError> {
     crate::app::bus::validate_embedded_url_bus_json(json_str)
 }
 
-pub(crate) fn validate_json_streaming_with_bounds(
+#[doc(hidden)]
+pub fn validate_json_streaming_with_bounds(
     json_str: &str,
     bounds: ToolStateBounds,
 ) -> Result<(), crate::GuiError> {

@@ -1129,6 +1129,9 @@
   ],
   "gui_workbench_applied:src/tabs/clinical_trials/win_ratio_workbench.rs": [
     {
+      "signature": "impl WinRatioWorkbenchTool { pub fn recalculate (& mut self) }"
+    },
+    {
       "signature": "pub struct WinRatioWorkbenchTool"
     }
   ],

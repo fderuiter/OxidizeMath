@@ -4,9 +4,13 @@ use crate::framework::{ExportCapabilities, InteractiveTool};
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `engine_econ_macro` (a module).
 pub mod engine_econ_macro;
+/// `engine_social_ts` (a module).
 pub mod engine_social_ts;
+/// `presets` (a module).
 pub mod presets;
+/// `state` (a module).
 pub mod state;
 mod ui;
 mod ui_controls;
@@ -19,6 +23,7 @@ use engine_social_ts::{
 };
 use state::{EconomicsState, EconomicsView};
 
+/// `EconomicsTab` (a struct).
 pub struct EconomicsTab {
     framework: crate::framework::SimulationFramework,
 }
@@ -78,6 +83,7 @@ inventory::submit! {
     }
 }
 
+/// `EconomicsWorkbenchTool` (a struct).
 pub struct EconomicsWorkbenchTool {
     pub(crate) state: EconomicsState,
     pub(crate) econ_cache: Option<EconometricsCache>,

@@ -50,7 +50,12 @@ impl WinRatioStressTesterTool {
         }
     }
 
-    pub(crate) fn apply_cohort_content(&mut self, name: &str, content: &str) -> Result<(), String> {
+    #[doc(hidden)]
+    pub fn apply_cohort_content(
+        &mut self,
+        name: &str,
+        content: &str,
+    ) -> Result<(), crate::GuiError> {
         let horizon = self
             .apply_horizon_to_cohort
             .then_some(self.sweep_cfg.censor_horizon);

@@ -270,6 +270,7 @@ impl Glicko2TournamentTool {
     }
 
     #[must_use]
+    /// `estimated_url_state_bytes` (a method).
     pub fn estimated_url_state_bytes(&self) -> usize {
         serde_json::to_value(self.export_config())
             .ok()
@@ -281,6 +282,7 @@ impl Glicko2TournamentTool {
     }
 
     #[must_use]
+    /// `url_share_warning` (a method).
     pub fn url_share_warning(&self) -> Option<String> {
         let (bytes, cap) = (
             self.estimated_url_state_bytes(),

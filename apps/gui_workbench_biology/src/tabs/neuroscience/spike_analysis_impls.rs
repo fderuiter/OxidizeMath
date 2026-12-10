@@ -205,7 +205,7 @@ impl SpikeAnalysisTool {
         );
     }
 
-    fn record_spike(&mut self, time: f64) {
+    pub(super) fn record_spike(&mut self, time: f64) {
         if let Some(&last_spike_time) = self.spike_times.last() {
             let isi = time - last_spike_time;
             self.isis.push_back(isi);

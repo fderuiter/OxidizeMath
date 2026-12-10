@@ -291,7 +291,7 @@ pub const STARTER_SEIR_OUTBREAK_JSON: &str = r#"{
     "kick_magnitude": 1.1,
     "pk_mec": 1.2,
     "pk_mtc": 3.2,
-    "warmup_episodes": 8,
+    "warmup_episodes": 12,
     "rng_seed": 2027
   }
 }"#;

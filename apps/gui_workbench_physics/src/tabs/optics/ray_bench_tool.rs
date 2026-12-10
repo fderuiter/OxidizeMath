@@ -66,7 +66,8 @@ pub struct CausticsRayBenchState {
 
 /// Interactive 2D geometric ray-tracing, GRIN metamaterial, and caustic envelope tool.
 pub struct CausticsRayBenchTool {
-    pub(crate) state: CausticsRayBenchState,
+    #[doc(hidden)]
+    pub state: CausticsRayBenchState,
     pub(crate) workspace: RayFanWorkspace,
     pub(crate) caustics: CausticEnvelopeBuffer,
     pub(super) revision: u64,

@@ -37,10 +37,12 @@ impl Default for SpatialReplicatorState {
 }
 
 impl ReplicatorDynamicsTool {
+    /// `spatial_trajectory` (a method).
     pub fn spatial_trajectory(&self) -> &[(f64, Vec<f64>)] {
         &self.spatial.trajectory
     }
 
+    /// `follow_workspace_graph` (a method).
     pub fn follow_workspace_graph(&self) -> bool {
         self.spatial.follow_workspace_graph
     }

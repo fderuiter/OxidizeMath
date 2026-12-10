@@ -245,7 +245,6 @@ pub fn apply_morpho_cells_to_system<K: MorphoSpatialKinetics, D: SpatialDiffusio
 }
 
 /// Dispatches `clear_mask`, `ApplyBrushCells`, and `ApplyBrush` worker commands onto `system`.
-#[cfg(test)]
 pub(crate) fn apply_brush_sim_command<K: MorphoSpatialKinetics, D: SpatialDiffusion<2>>(
     system: &mut TuringSystem<2, K, D>,
     width: usize,

@@ -282,16 +282,19 @@ impl NeuralNetworkVizTool {
     }
 
     #[must_use]
+    /// `synced_bus_revision` (a method).
     pub fn synced_bus_revision(&self) -> Option<u64> {
         self.synced_bus_revision
     }
 
     #[must_use]
+    /// `neuron_count` (a method).
     pub fn neuron_count(&self) -> usize {
         self.neurons.len()
     }
 
     #[must_use]
+    /// `synaptic_weight` (a method).
     pub fn synaptic_weight(&self, pre: usize, post: usize) -> f64 {
         self.weights
             .get(post)

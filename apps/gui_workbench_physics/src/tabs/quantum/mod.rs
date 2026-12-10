@@ -3,7 +3,9 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `clebsch` (a module).
 pub mod clebsch;
+/// `spin_viz` (a module).
 pub mod spin_viz;
 pub mod story_packs;
 #[cfg(all(
@@ -13,8 +15,10 @@ pub mod story_packs;
     feature = "physics"
 ))]
 pub mod volumetric_studio;
+/// `wave_sim` (a module).
 pub mod wave_sim;
 
+/// `QuantumTab` (a struct).
 pub struct QuantumTab {
     framework: crate::framework::SimulationFramework,
 }

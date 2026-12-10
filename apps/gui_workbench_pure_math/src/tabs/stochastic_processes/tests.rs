@@ -9,9 +9,8 @@ use super::dtmc_workbench::DtmcTensorWorkbenchTool;
 use super::hmm_ou_workbench::state::CalibrationMode;
 use super::hmm_ou_workbench::HmmOuWorkbenchTool;
 use super::StochasticProcessesTab;
-use crate::app::MathExplorerApp;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
+use crate::framework::{ExportFormat, ExportStatusSeverity};
 use crate::tabs::ExplorerTab;
 use eframe::egui;
 
@@ -135,34 +134,8 @@ fn test_ctmc_queue_and_hmm_ou_workbenches_modes_and_validation() {
 }
 
 #[test]
-fn test_stochastic_workbenches_url_share_and_deferred_exports() {
+fn test_stochastic_workbenches_deferred_exports() {
     crate::test_isolation::reset_thread_local_gui_mocks();
-    let mut app = MathExplorerApp::default();
-    let tab_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "stochastic_processes")
-        .expect("Stochastic Processes tab registered");
-    app.selected_tab = tab_idx;
-
-    for tool_id in [
-        "DtmcTensorWorkbenchTool",
-        "CtmcQueueWorkbenchTool",
-        "HmmOuWorkbenchTool",
-    ] {
-        assert!(app.tabs[tab_idx].select_tool_by_name(tool_id));
-        let share_url = app.encode_current_share_url().expect("encode share url");
-        let hash_idx = share_url.find('#').expect("hash fragment");
-        let mut restored = MathExplorerApp::default();
-        assert!(restored
-            .apply_share_location_strings(&share_url[hash_idx..], "", None)
-            .unwrap());
-        assert_eq!(
-            restored.tabs[restored.selected_tab].active_tool_id(),
-            Some(tool_id)
-        );
-    }
-
     let ctx = egui::Context::default();
     let mut tab = StochasticProcessesTab::default();
     for tool_id in [

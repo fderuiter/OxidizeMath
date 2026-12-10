@@ -25,6 +25,7 @@ struct PartitionsState {
     f_k_val: usize,
 }
 
+/// `PartitionsWidget` (a struct).
 pub struct PartitionsWidget {
     precision: usize,
     selected_function: PartitionFunctionType,

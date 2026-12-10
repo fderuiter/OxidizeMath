@@ -174,7 +174,7 @@ impl SimStateReceiver {
     }
 
     /// Clears pending snapshots and control events for deterministic test state overrides.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn clear(&self) {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         guard.latest_snapshot = None;

@@ -120,6 +120,9 @@
   ],
   "gui_workbench_ai:src/tabs/ai/activation_functions.rs": [
     {
+      "signature": "pub enum ActivationFunction"
+    },
+    {
       "signature": "pub struct ActivationFunctionsTool"
     }
   ],
@@ -568,6 +571,9 @@
     },
     {
       "signature": "impl RacerKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl TrailRing { pub const fn is_empty (& self) -> bool }"
     },
     {
       "signature": "impl TrailRing { pub const fn len (& self) -> usize }"

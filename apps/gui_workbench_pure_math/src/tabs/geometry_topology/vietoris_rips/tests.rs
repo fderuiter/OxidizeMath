@@ -173,7 +173,9 @@ fn test_custom_250_points_skips_url_sync_and_roundtrips_session() {
         ..sig0
     };
     let _ = sync.poll_at_millis(sig1, false, 100, 300, || unreachable!());
-    let _ = sync.poll_at_millis(sig1, false, 500, 300, || fw.encode_share_url());
+    let _ = sync.poll_at_millis(sig1, false, 500, 300, || {
+        fw.encode_share_url().map_err(|e| e.to_string())
+    });
     assert_eq!(sync.last_synced_fragment(), Some(""));
 
     let preset_250 = fw

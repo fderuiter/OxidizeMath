@@ -24,7 +24,8 @@ mod cache;
 #[path = "complex_mapping/code_export.rs"]
 mod code_export;
 #[path = "complex_mapping/shader.rs"]
-mod shader;
+#[doc(hidden)]
+pub mod shader;
 #[path = "complex_mapping/ui.rs"]
 mod ui;
 
@@ -37,7 +38,8 @@ const NAN_COMPLEX: Complex64 = Complex64::new(f64::NAN, f64::NAN);
 pub(super) const DEFAULT_CUSTOM_MAPPING_EXPR: &str = "z^3 - 1/z";
 
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
-pub(crate) enum MappingFunction {
+#[doc(hidden)]
+pub enum MappingFunction {
     ZSquared,
     Exponential,
     Sine,
@@ -121,16 +123,23 @@ impl MappingFunction {
     }
 }
 
+/// `ComplexMappingTool` (a struct).
 pub struct ComplexMappingTool {
-    pub(crate) function: MappingFunction,
-    pub(crate) grid_min: f64,
-    pub(crate) grid_max: f64,
+    #[doc(hidden)]
+    pub function: MappingFunction,
+    #[doc(hidden)]
+    pub grid_min: f64,
+    #[doc(hidden)]
+    pub grid_max: f64,
     pub(crate) grid_density: usize,
-    pub(crate) inspection_point: [f64; 2],
-    pub(crate) math_input: MathExpressionInputBar,
+    #[doc(hidden)]
+    pub inspection_point: [f64; 2],
+    #[doc(hidden)]
+    pub math_input: MathExpressionInputBar,
     pub(crate) domain_coloring: bool,
     pub(crate) palette: ShaderPalette,
-    pub(crate) high_contrast: bool,
+    #[doc(hidden)]
+    pub high_contrast: bool,
     pub(crate) shader_preview: ShaderPreviewState,
     pub(crate) domain_texture: Option<egui::TextureHandle>,
     pub(crate) domain_texture_key: Option<u64>,

@@ -240,6 +240,12 @@
       "signature": "pub struct AttractorPlotter"
     },
     {
+      "signature": "pub use atlas :: AttractorCartographer"
+    },
+    {
+      "signature": "pub use atlas :: lorenz_hopf_threshold"
+    },
+    {
       "signature": "pub use counterfactual :: *"
     },
     {
@@ -290,6 +296,9 @@
       "signature": "pub struct BifurcationDiagram"
     },
     {
+      "signature": "pub use atlas :: BifurcationCartographer"
+    },
+    {
       "signature": "pub use runner :: BifurcationRunner"
     },
     {
@@ -308,6 +317,9 @@
     },
     {
       "signature": "pub struct FractalViewer"
+    },
+    {
+      "signature": "pub use atlas :: FractalCartographer"
     },
     {
       "signature": "pub use formula :: CompiledFractalJob"
@@ -391,10 +403,24 @@
       "signature": "impl LbmUnified { pub fn reset_equilibrium_preserving_obstacles (& mut self , _ : & HashMap < String , f64 >) }"
     },
     {
+      "signature": "pub const LBM_HEIGHT : usize"
+    },
+    {
+      "signature": "pub const LBM_WIDTH : usize"
+    },
+    {
       "signature": "pub struct LbmSnapshotMetrics"
     },
     {
       "signature": "pub struct LbmUnified"
+    }
+  ],
+  "gui_workbench_physics:src/tabs/fluid_dynamics/lattice_boltzmann_sculpt.rs": [
+    {
+      "signature": "pub fn export_solver_rle (_ : & LatticeBoltzmannD2Q9 < BgkCollision >) -> Vec < [u32 ; 2] >"
+    },
+    {
+      "signature": "pub fn stamp_airfoil_on_solver (_ : & mut LatticeBoltzmannD2Q9 < BgkCollision > , _ : u16 , _ : f64 ,)"
     }
   ],
   "gui_workbench_physics:src/tabs/fluid_dynamics/lbm_atlas.rs": [
@@ -530,7 +556,27 @@
   ],
   "gui_workbench_physics:src/tabs/fluid_dynamics/potential_flow/mod.rs": [
     {
+      "signature": "impl PotentialFlowTool { pub fn compute_arrow_field (& self) -> (Vec < [f64 ; 2] > , Vec < [f64 ; 2] >) }"
+    },
+    {
+      "signature": "pub const FLOW_POS_MAX : f64"
+    },
+    {
+      "signature": "pub const FLOW_POS_MIN : f64"
+    },
+    {
+      "signature": "pub enum ElementType"
+    },
+    {
       "signature": "pub struct PotentialFlowTool"
+    },
+    {
+      "signature": "pub struct SerializedFlowElement"
+    }
+  ],
+  "gui_workbench_physics:src/tabs/fluid_dynamics/potential_flow/shader.rs": [
+    {
+      "signature": "pub const MAX_SHADER_SINGULARITIES : usize"
     }
   ],
   "gui_workbench_physics:src/tabs/fluid_dynamics/turbulence.rs": [
@@ -1540,6 +1586,24 @@
       "signature": "pub use counterfactual :: *"
     },
     {
+      "signature": "pub use kspace_tool :: MriKSpaceTool"
+    },
+    {
+      "signature": "pub use runner :: MAX_MRI_TIME_SCALE"
+    },
+    {
+      "signature": "pub use runner :: MIN_MRI_TIME_SCALE"
+    },
+    {
+      "signature": "pub use runner :: MriRunner"
+    },
+    {
+      "signature": "pub use runner :: MriSharedParams"
+    },
+    {
+      "signature": "pub use runner :: MriSnapshot"
+    },
+    {
       "signature": "pub use runner :: sanitize_mri_time_scale"
     },
     {
@@ -1980,6 +2044,9 @@
       "signature": "impl VolumetricFieldStudioTool { pub fn refresh_zero_alloc (& mut self) }"
     },
     {
+      "signature": "impl VolumetricFieldStudioTool { pub fn set_custom_expression (& mut self , _ : & str) -> Result < () , crate :: GuiError > }"
+    },
+    {
       "signature": "impl VolumetricFieldStudioTool { pub fn step_zero_alloc (& mut self) }"
     },
     {
@@ -2165,7 +2232,13 @@
   ],
   "gui_workbench_physics:src/tabs/quantum/wave_sim.rs": [
     {
+      "signature": "impl WaveSimulatorTool { pub fn bump_revision (& mut self) }"
+    },
+    {
       "signature": "impl WaveSimulatorTool { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl WaveSimulatorTool { pub fn state (& self) -> SimWorkerState }"
     },
     {
       "signature": "impl WaveSimulatorTool { pub fn sync_config_and_reset (& mut self , _ : Option < & egui :: Context >) }"
@@ -2194,6 +2267,9 @@
   ],
   "gui_workbench_physics:src/tabs/relativity/inspector.rs": [
     {
+      "signature": "impl ChristoffelInspectorTool { pub fn evaluate_current (& self) -> Option < ChristoffelEvaluation > }"
+    },
+    {
       "signature": "impl ChristoffelInspectorTool { pub fn set_custom_lapse_expression (& mut self , _ : & str) }"
     },
     {
@@ -2216,6 +2292,9 @@
     },
     {
       "signature": "pub enum InspectorManifold"
+    },
+    {
+      "signature": "pub struct ChristoffelEvaluation"
     },
     {
       "signature": "pub struct ChristoffelInspectorState"

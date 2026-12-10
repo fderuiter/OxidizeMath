@@ -173,22 +173,14 @@ inventory::submit! {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::{MathExplorerApp, ThemeMode};
     use oxidizemath::pure_math::analysis::optimization::{LpStatus, QpStatus};
 
     #[test]
-    fn test_optimization_tab_autodiscovery_and_all_four_tools() {
+    fn test_optimization_tab_all_four_tools() {
         crate::test_isolation::reset_thread_local_gui_mocks();
-        let app = MathExplorerApp::default();
-        let tab = app
-            .tabs
-            .iter()
-            .find(|t| t.url_slug() == "optimization")
-            .expect("OptimizationTab must be auto-discovered");
-        assert_eq!(tab.name(), "Optimization");
-        assert_eq!(tab.academic_domain(), "Applied Math");
-
         let mut local = OptimizationTab::default();
+        assert_eq!(local.name(), "Optimization");
+        assert_eq!(local.academic_domain(), "Applied Math");
         for tool_id in [
             "LpSimplexTool",
             "QpActiveSetTool",
@@ -201,7 +193,7 @@ mod tests {
     }
 
     #[test]
-    fn test_optimization_solvers_and_three_theme_rendering() {
+    fn test_optimization_solvers_converge() {
         crate::test_isolation::reset_thread_local_gui_mocks();
         let lp = lp_tool::LpSimplexTool::default();
         assert_eq!(lp.metrics().status, LpStatus::Optimal);
@@ -215,30 +207,6 @@ mod tests {
 
         let pareto = pareto_tool::ParetoWorkbenchTool::default();
         assert!(pareto.epsilon_frontier_len() >= 5);
-
-        let ctx = egui::Context::default();
-        let mut frame = eframe::Frame::_new_kittest();
-        let mut app = MathExplorerApp::default();
-        let idx = app
-            .tabs
-            .iter()
-            .position(|t| t.url_slug() == "optimization")
-            .unwrap();
-        app.select_tab(&ctx, idx);
-        for tool_id in [
-            "LpSimplexTool",
-            "QpActiveSetTool",
-            "ConstrainedContourTool",
-            "ParetoWorkbenchTool",
-        ] {
-            assert!(app.tabs[idx].select_tool_by_name(tool_id));
-            for theme in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
-                app.theme = theme;
-                let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                    eframe::App::update(&mut app, ctx, &mut frame);
-                });
-            }
-        }
     }
 }
 

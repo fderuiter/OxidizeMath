@@ -33,6 +33,7 @@ impl ParrondoViewMode {
         Self::PhaseWedge,
     ];
 
+    /// Undocumented a method.
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -48,15 +49,21 @@ impl ParrondoViewMode {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum KellyEdgeBadge {
     /// `kelly_fraction` returned [`KellyError::NoEdge`] ($p_{\text{eff}} \le 0.5$).
-    NoEdge { win_prob: f64 },
+    NoEdge {
+        /// Effective single-step win probability.
+        win_prob: f64,
+    },
     /// `kelly_fraction` returned a positive optimal fraction $f^* > 0$.
     PositiveEdge {
+        /// Undocumented a struct field.
         optimal_fraction: f64,
+        /// Undocumented a struct field.
         win_prob: f64,
     },
 }
 
 impl KellyEdgeBadge {
+    /// Undocumented an associated function.
     #[must_use]
     pub fn evaluate(expected_step_gain: f64) -> Self {
         let win_prob = (0.5 * (1.0 + expected_step_gain)).clamp(1e-6, 1.0 - 1e-6);
@@ -75,11 +82,13 @@ impl KellyEdgeBadge {
         }
     }
 
+    /// Undocumented a method.
     #[must_use]
     pub const fn is_no_edge(self) -> bool {
         matches!(self, Self::NoEdge { .. })
     }
 
+    /// Undocumented a method.
     #[must_use]
     pub fn badge_text(self) -> String {
         match self {

@@ -1,9 +1,10 @@
 // [cite:biology]
 
 #[path = "hodgkin_huxley/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
 
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::HodgkinHuxleyRegime;
 use atlas::HodgkinHuxleyUiExtension;
 pub use atlas::{HodgkinHuxleyCartographer, HH_ATLAS_AXIS_PAIRS};

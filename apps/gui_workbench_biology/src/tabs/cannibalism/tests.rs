@@ -3,7 +3,7 @@
 use super::state::{PopulationStructureState, PopulationViewMode};
 use super::*;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{ExportFormat, ExportStatusSeverity, FiniteStateGuard, InteractiveTool};
+use crate::framework::{ExportFormat, ExportStatusSeverity, FiniteStateGuard};
 use crate::tabs::ExplorerTab;
 use eframe::egui;
 

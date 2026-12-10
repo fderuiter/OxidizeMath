@@ -1,6 +1,7 @@
 use super::*;
 
 impl FiniteStateGuard for RotationCurveExplorer {
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
     fn is_finite_state(&self) -> bool {
         let c = &self.cfg;
         [

@@ -72,25 +72,42 @@ impl PaletteSelection {
 /// Unified zero-prefix search result item in the command palette.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PaletteItem {
+    /// `Tab` (a variant).
     Tab {
+        /// Public a struct field.
         index: usize,
+        /// `str` (a struct field).
         name: &'static str,
     },
+    /// `Tool` (a variant).
     Tool {
+        /// Public a struct field.
         tab_index: usize,
+        /// `str` (a struct field).
         name: &'static str,
+        /// `str` (a struct field).
         domain: &'static str,
+        /// `str` (a struct field).
         tags: &'static [&'static str],
     },
+    /// `Preset` (a variant).
     Preset {
+        /// Public a struct field.
         tab_index: usize,
+        /// `crate` (a struct field).
         preset: &'static crate::starter_gallery::StarterPresetMetadata,
     },
+    /// `Command` (a variant).
     Command {
+        /// Public a struct field.
         action: PaletteAction,
+        /// Public a struct field.
         title: String,
+        /// Public a struct field.
         category: String,
+        /// Public a struct field.
         shortcut: Option<String>,
+        /// Public a struct field.
         description: String,
     },
 }

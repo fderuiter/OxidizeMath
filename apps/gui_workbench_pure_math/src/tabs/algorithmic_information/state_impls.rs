@@ -1,6 +1,7 @@
 use super::*;
 
 impl Default for FractranMachineTool {
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
     fn default() -> Self {
         let cfg = FractranToolConfig::default();
         let (program, live) = cfg

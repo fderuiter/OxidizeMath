@@ -137,16 +137,17 @@ pub struct FractalRunner {
 
 impl FractalRunner {
     /// Creates a new [`FractalRunner`] seeded with an initial lightweight coarse preview.
-    #[cfg(test)]
+    #[doc(hidden)]
     #[must_use]
     pub fn new(
         shared_request: Arc<RwLock<FractalRenderRequest>>,
         latest_generation: Arc<AtomicU64>,
     ) -> Self {
-        Self::with_formula(
+        Self::with_formula_and_style(
             shared_request,
             latest_generation,
             Arc::new(RwLock::new(None)),
+            Arc::new(RwLock::new(FractalColorStyle::default())),
         )
     }
 

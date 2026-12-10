@@ -10,7 +10,6 @@ use oxidizemath::verified_engine::engine::VerifiedEngine;
 
 use super::elliptic_curve_playground::{ActivePointSelector, EllipticCurvePlayground};
 use super::NumberTheoryTab;
-use crate::command_palette::CommandPalette;
 use crate::framework::{InteractiveTool, StarterPresetMetadata, ToolMetadata};
 use crate::tabs::ExplorerTab;
 
@@ -42,16 +41,6 @@ fn test_elliptic_curve_registered_in_sidebar_palette_and_starter_gallery() {
         has_starter,
         "StarterPresetMetadata must register elliptic_curve_fp_starter"
     );
-
-    let tabs: Vec<Box<dyn ExplorerTab>> = vec![Box::new(NumberTheoryTab::default())];
-    let mut palette = CommandPalette::default();
-    palette.open();
-    palette.query = "Elliptic Curve Playground".to_string();
-    let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        let action = palette.show(ctx, &tabs);
-        assert!(action.is_none());
-    });
 }
 
 #[test]

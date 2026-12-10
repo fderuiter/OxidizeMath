@@ -12,6 +12,7 @@ mod heatmap;
 pub use heatmap::cell_at_pos;
 pub use heatmap::{compute_attention_cell_color, HeatmapTexture};
 
+/// `AttentionMapsTool` (a struct).
 pub struct AttentionMapsTool {
     q_matrix: DMatrix<f64>,
     k_matrix: DMatrix<f64>,
@@ -43,25 +44,30 @@ impl Default for AttentionMapsTool {
 
 impl AttentionMapsTool {
     #[cfg(test)]
+    /// Returns the attention weights heatmap texture.
     pub fn weights_texture(&self) -> &HeatmapTexture {
         &self.weights_texture
     }
 
     #[cfg(test)]
+    /// Returns the attention output heatmap texture.
     pub fn output_texture(&self) -> &HeatmapTexture {
         &self.output_texture
     }
 
     #[cfg(test)]
+    /// Returns the computed attention weight matrix.
     pub fn attention_weights(&self) -> &DMatrix<f64> {
         &self.attention_weights
     }
 
     #[cfg(test)]
+    /// Returns the computed attention output matrix.
     pub fn output_matrix(&self) -> &DMatrix<f64> {
         &self.output_matrix
     }
 
+    /// `recalculate` (a method).
     pub fn recalculate(&mut self) {
         let (output, weights) =
             oxidizemath::ai::transformer::attention::scaled_dot_product_attention(

@@ -44,7 +44,8 @@ fn default_tier_specs() -> Vec<TierSpec> {
 
 /// Interactive workbench for prioritized Win Ratio cohort analysis and Weibull power curves.
 pub struct WinRatioWorkbenchTool {
-    pub(crate) cohort_text: String,
+    #[doc(hidden)]
+    pub cohort_text: String,
     pairing_mode: PairingMode,
     active_view: WinRatioView,
     tier_specs: Vec<TierSpec>,
@@ -95,7 +96,8 @@ impl WinRatioWorkbenchTool {
         })
         .ok()
     }
-    pub(crate) fn recalculate(&mut self) {
+    #[doc(hidden)]
+    pub fn recalculate(&mut self) {
         self.error_message = None;
         match parse_win_ratio_cohort(&self.cohort_text)
             .and_then(|cohort| evaluate_cohort(&cohort, &self.tier_specs, self.pairing_mode))

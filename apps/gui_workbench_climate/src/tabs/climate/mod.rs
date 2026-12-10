@@ -1,12 +1,16 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+/// `cera` (a module).
 pub mod cera;
+/// `co2_projections` (a module).
 pub mod co2_projections;
+/// `temperature` (a module).
 pub mod temperature;
 
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `ClimateTab` (a struct).
 pub struct ClimateTab {
     framework: crate::framework::SimulationFramework,
 }

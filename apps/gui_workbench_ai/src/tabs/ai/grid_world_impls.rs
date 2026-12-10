@@ -1,6 +1,7 @@
 use super::*;
 
 impl oxidizemath::scientific_metadata::theory::TheoryDescribable for GridWorldTool {
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
     fn theory_description(&self) -> String {
         format!(
             "Sculptable Markov Decision Process with bounce-back walls, wind slip $p = {:.2}$, Bellman optimality $V^*(s) = \\max_a \\sum_{{s'}} P(s'|s,a)[R + \\gamma V^*(s')]$, and {} ($\\alpha = {:.2}, \\gamma = {:.2}, \\epsilon = {:.2}$).",

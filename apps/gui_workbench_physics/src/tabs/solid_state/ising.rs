@@ -41,6 +41,7 @@ pub use runner::*;
 pub(crate) const DEFAULT_ISING_SIZE: usize = 100;
 const MAX_SPATIAL_HISTORY: usize = 512;
 
+/// Undocumented a struct.
 pub struct IsingModelTool {
     pub(crate) temperature: f64,
     pub(crate) j_coupling: f64,
@@ -71,6 +72,7 @@ pub struct IsingModelTool {
     pub(crate) stepped_pixels: Option<(usize, usize, Vec<egui::Color32>)>,
     pub(crate) last_theme: Option<crate::app::ThemeMode>,
     pub(crate) dirty: bool,
+    /// Undocumented a struct field.
     pub topology_source: crate::app::bus::TopologySource,
     pub(super) graph_system: Option<oxidizemath::physics::stat_mech::GraphSpinSystem>,
     pub(super) shared_topology: Option<Arc<crate::app::bus::SharedGraphSnapshot>>,
@@ -82,8 +84,10 @@ pub struct IsingModelTool {
     pub(crate) challenge_workspace: IsingChallengeWorkspace,
     pub(crate) brush_state: RasterBrushState,
     pub(crate) brush_mode: IsingBrushMode,
+    /// Undocumented a struct field.
     pub pin_cells: Vec<u8>,
     pub(crate) params: Arc<std::sync::RwLock<IsingSharedParams>>,
+    /// Undocumented a struct field.
     pub worker: BackgroundWorker<IsingRunner>,
     graph_mode: graph_mode::GraphSpinMode,
 }
@@ -102,7 +106,6 @@ impl IsingModelTool {
             params: Arc::clone(params),
         }
     }
-
     #[cfg(test)]
     #[allow(missing_docs)]
     pub fn restart_worker(&mut self) {
@@ -118,13 +121,11 @@ impl IsingModelTool {
         self.reset_trajectory_overlays();
         self.dirty = true;
     }
-
     #[cfg(test)]
     #[allow(missing_docs)]
     pub fn retry(&mut self) {
         self.restart_worker();
     }
-
     /// Resets the worker lattice in place or respawns a disconnected worker.
     pub fn reset(&mut self) {
         if self.is_graph_mode() && self.reset_graph_spins() {
@@ -221,7 +222,6 @@ impl InteractiveTool for IsingModelTool {
     fn domain(&self) -> &'static str {
         "solid_state"
     }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.sync_shared_topology(&ctx);
@@ -258,18 +258,15 @@ impl InteractiveTool for IsingModelTool {
                 self.dirty = true;
             }
         }
-
         if matches!(
             self.worker.state(),
             SimWorkerState::Running | SimWorkerState::Stepping
         ) {
             ctx.request_repaint();
         }
-
         self.draw_side_panel(ui, &ctx);
         self.draw_central_panel(ui, &ctx);
     }
-
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
         crate::framework::ToolCapabilities {
             input: Some(self),
@@ -313,7 +310,6 @@ impl crate::framework::ToolInputTarget for IsingModelTool {
             .then_some(self.brush_state.focused_id)
             .flatten()
     }
-
     fn on_brush(&mut self, ctx: &InteractionContext) {
         self.handle_plot_brush(ctx);
     }
@@ -349,7 +345,6 @@ impl crate::framework::ToolPersistence for IsingModelTool {
         std::mem::discriminant(&self.worker.state()).hash(&mut h);
         h.finish().max(1)
     }
-
     fn has_finite_parameters(&self) -> bool {
         [
             self.temperature,
@@ -361,19 +356,16 @@ impl crate::framework::ToolPersistence for IsingModelTool {
         .all(f64::is_finite)
             && self.game_payoffs.iter().all(|v| v.is_finite())
     }
-
     fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
         crate::async_sim::ui::worker_divergence_status(
             self.worker.state(),
             self.worker.diagnostic_report(),
         )
     }
-
     fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
         self.reset();
         true
     }
-
     fn clamp_parameters(&mut self) -> bool {
         let fin =
             |v: f64, lo: f64, hi: f64, d: f64| if v.is_finite() { v.clamp(lo, hi) } else { d };
@@ -390,11 +382,9 @@ impl crate::framework::ToolPersistence for IsingModelTool {
         self.recompute_replicator_curve();
         true
     }
-
     fn save_state(&self) -> Option<String> {
         self.serialize_ising_state()
     }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         (self.deserialize_ising_state(state)).map_err(crate::GuiError::from)
     }
@@ -418,15 +408,12 @@ impl crate::framework::ToolChallengeHost for IsingModelTool {
             ),
         ]
     }
-
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
         (self.set_ising_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
-
     fn active_challenge_id(&self) -> Option<&'static str> {
         self.active_challenge
     }
-
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
         self.eval_ising_challenge()
     }
@@ -436,11 +423,9 @@ impl crate::framework::ToolExporter for IsingModelTool {
     fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
         crate::framework::ExportCapabilities::plot()
     }
-
     fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
         self.build_ising_export_tables()
     }
-
     fn export_raster_image(&self) -> Option<egui::ColorImage> {
         if let Some((w, h, ref px)) = self.stepped_pixels {
             if w > 0 && h > 0 && !px.is_empty() {
@@ -461,7 +446,6 @@ impl crate::framework::ToolStepping for IsingModelTool {
         self.worker.set_suspended(suspended);
         self.atlas.set_suspended(suspended);
     }
-
     fn step_simulation(&mut self) {
         if self.is_graph_mode() {
             let trials = self.steps_per_frame.clamp(16, 2_000);

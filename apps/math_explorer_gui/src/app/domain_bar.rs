@@ -2,7 +2,6 @@
 
 use crate::accessibility::{announce_live_status, AccessibleHoverText};
 use crate::app::MathExplorerApp;
-use crate::framework::InteractiveToolExt;
 use eframe::egui;
 
 pub use gui_framework::app::AcademicDomain;

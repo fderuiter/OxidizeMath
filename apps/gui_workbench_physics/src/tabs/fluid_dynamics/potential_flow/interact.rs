@@ -239,7 +239,8 @@ impl PotentialFlowTool {
         self.apply_flow_stroke_with_drag(stroke, ic.is_dragging);
     }
 
-    pub(crate) fn apply_flow_stroke_with_drag(&mut self, stroke: &BrushStroke, is_dragging: bool) {
+    #[doc(hidden)]
+    pub fn apply_flow_stroke_with_drag(&mut self, stroke: &BrushStroke, is_dragging: bool) {
         if !stroke.start[0].is_finite()
             || !stroke.start[1].is_finite()
             || !stroke.end[0].is_finite()

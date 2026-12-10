@@ -4,8 +4,11 @@ use crate::framework::InteractiveToolExt;
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `state` (a module).
 pub mod state;
+/// `theory` (a module).
 pub mod theory;
+/// `tool` (a module).
 pub mod tool;
 
 pub use state::{FavoritismToolState, LegacyFavoritismState};

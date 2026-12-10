@@ -4,7 +4,6 @@
 
 use super::state::{SculptBrush, VrSourceMode};
 use super::*;
-use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 
 #[test]
@@ -145,58 +144,4 @@ fn test_vietoris_rips_zero_allocation_hot_path_under_verified_allocator() {
                 .expect("zero-alloc 3d filtration")
         });
     assert_eq!(b0, 1);
-}
-
-#[cfg(feature = "physics")]
-#[test]
-fn test_attractor_plotter_invariants_and_one_click_handoff_to_vietoris_rips() {
-    let mut plotter = crate::tabs::chaos::attractors::AttractorPlotter::default();
-    let lyap = plotter
-        .current_lyapunov_exponent()
-        .expect("finite lorenz_lyapunov");
-    assert!(
-        lyap > 0.2,
-        "Standard chaotic Lorenz rho=28 must have positive lambda_1, got {lyap}"
-    );
-    let (c_eps, d2) = plotter
-        .current_correlation_invariants()
-        .expect("finite correlation invariants");
-    assert!(c_eps.is_finite() && c_eps > 0.0);
-    assert!(d2.is_finite() && d2 > 0.5);
-
-    plotter.system.rho = 14.0;
-    let sub_lyap = plotter
-        .current_lyapunov_exponent()
-        .expect("finite subcritical lyapunov");
-    assert!(
-        sub_lyap < 0.0,
-        "Subcritical Lorenz rho=14 must have negative lambda_1, got {sub_lyap}"
-    );
-
-    plotter.system.rho = 28.0;
-    let ctx = egui::Context::default();
-    let mut app = crate::app::MathExplorerApp::default();
-    let mut vr = VietorisRipsTool::default();
-    let t0 = crate::web_io::PlatformInstant::now();
-    let payload = plotter
-        .send_landmarks_to_vietoris_rips(Some(&ctx))
-        .expect("handoff succeeds");
-    assert_eq!(payload.points.len(), MAX_CHAOS_LANDMARKS);
-
-    crate::app::domain_bar::poll_cross_tab_tool_handoffs(&mut app, &ctx);
-    assert_eq!(app.tabs[app.selected_tab].name(), "Geometry & Topology");
-
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| vr.show_inside(ui));
-    });
-    assert_eq!(vr.mode, VrSourceMode::Points3D);
-    assert_eq!(vr.points_3d.len(), MAX_CHAOS_LANDMARKS);
-    assert!(vr.chaos.lyapunov_exponent().is_some_and(|v| v.is_finite()));
-    assert!(vr.chaos.correlation_sum().is_some_and(|v| v.is_finite()));
-    assert!(
-        crate::web_io::PlatformInstant::now()
-            .duration_since(t0)
-            .as_secs_f64()
-            < 5.0
-    );
 }

@@ -26,7 +26,8 @@ pub(crate) mod lock_in;
 #[cfg(feature = "physics")]
 mod metamaterial;
 mod presets;
-mod refractive;
+#[doc(hidden)]
+pub mod refractive;
 mod sculpt;
 mod sculpt_codec;
 mod sim;
@@ -34,7 +35,8 @@ mod sonification;
 mod ui;
 mod ui_readouts;
 
-pub(crate) use refractive::RefractiveMode;
+#[doc(hidden)]
+pub use refractive::RefractiveMode;
 
 #[cfg(test)]
 mod atlas_tests;
@@ -47,7 +49,8 @@ mod wasm_tests;
 #[cfg(test)]
 mod workbench_tests;
 
-pub(crate) const GRID_SIZE: usize = 128;
+#[doc(hidden)]
+pub const GRID_SIZE: usize = 128;
 pub(crate) const SAND_COUNT: usize = 4_000;
 pub(crate) const FREQ_MIN: f64 = 0.02;
 pub(crate) const FREQ_MAX: f64 = 40.0;
@@ -67,7 +70,8 @@ pub(crate) const REFRACTIVE_MIN: f64 = 0.6;
 pub(crate) const REFRACTIVE_MAX: f64 = 3.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) enum TankPreset {
+#[doc(hidden)]
+pub enum TankPreset {
     SquareChladniPlate,
     CircularDrumhead,
     DoubleSlitInterference,
@@ -75,7 +79,8 @@ pub(crate) enum TankPreset {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) enum ClampLayout {
+#[doc(hidden)]
+pub enum ClampLayout {
     None,
     CenterPin,
     QuadSymmetry,
@@ -83,14 +88,16 @@ pub(crate) enum ClampLayout {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) enum WaveColormap {
+#[doc(hidden)]
+pub enum WaveColormap {
     PerceptualThermal,
     BipolarPhase,
     WcagHighContrast,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) enum SecondaryPlotMode {
+#[doc(hidden)]
+pub enum SecondaryPlotMode {
     DetectorCrossSection,
     RadialFftSpectrum,
     PhononDispersion,
@@ -98,7 +105,8 @@ pub(crate) enum SecondaryPlotMode {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct ChladniWaveTankState {
+#[doc(hidden)]
+pub struct ChladniWaveTankState {
     pub preset: TankPreset,
     pub medium: Wave2DMedium,
     pub boundary: BoundaryMode2D,
@@ -181,23 +189,29 @@ pub(super) struct ChladniRenderState {
     pub(super) callout_manager: CalloutManager,
 }
 
-pub(super) struct ChladniPlaybackState {
+#[doc(hidden)]
+pub struct ChladniPlaybackState {
     pub(super) paused: bool,
     pub(super) last_reduced_motion: bool,
     pub(super) steps_per_frame: usize,
     pub(super) last_step_ms: f64,
     pub(super) last_substeps: usize,
-    pub(super) state_rev: u64,
+    #[doc(hidden)]
+    pub state_rev: u64,
     pub(super) analysis_dirty: bool,
     pub(super) active_challenge: Option<&'static str>,
 }
 
+/// `ChladniWaveTankTool` (a struct).
 pub struct ChladniWaveTankTool {
-    state: ChladniWaveTankState,
+    #[doc(hidden)]
+    pub state: ChladniWaveTankState,
     active_mode: (usize, usize),
-    refractive: refractive::RefractiveSandbox,
+    #[doc(hidden)]
+    pub refractive: refractive::RefractiveSandbox,
     audio: sonification::ChladniSonificationState,
-    solver: Wave2DSolver,
+    #[doc(hidden)]
+    pub solver: Wave2DSolver,
     sand: ChladniSandSystem,
     #[cfg(feature = "physics")]
     metamaterial: metamaterial::MetamaterialWorkbench,
@@ -205,7 +219,8 @@ pub struct ChladniWaveTankTool {
     sculpt: ChladniSculptState,
     spectral: ChladniSpectralState,
     render: ChladniRenderState,
-    playback: ChladniPlaybackState,
+    #[doc(hidden)]
+    pub playback: ChladniPlaybackState,
 }
 
 impl Default for ChladniWaveTankTool {

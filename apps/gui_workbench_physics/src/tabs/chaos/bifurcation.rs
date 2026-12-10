@@ -12,6 +12,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, RwLock};
 
 #[path = "bifurcation/runner.rs"]
+/// `runner` (a module).
 pub mod runner;
 #[cfg(test)]
 use runner::burned_logistic_lyapunov;
@@ -20,8 +21,9 @@ pub use runner::BifurcationSweepSnapshot;
 pub use runner::{BifurcationRunner, BifurcationSweepRequest, CompiledMap1DJob};
 
 #[path = "bifurcation/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::BifurcationCartographer;
 use atlas::{BifurcationState, BIFURCATION_ATLAS_AXIS_PAIRS};
 
@@ -88,7 +90,8 @@ pub struct BifurcationDiagram {
     pub(crate) steps: usize,
     /// Active growth rate `r` tracked by pointer hover, click pin, keyboard stepping, or audio sweep.
     pub selected_r: f64,
-    pub(crate) probe_r: f64,
+    #[doc(hidden)]
+    pub probe_r: f64,
     /// Initial state `x_0` used for orbit, cobweb, and Lyapunov evaluation.
     pub x0: f64,
     /// Whether `selected_r` is pinned against pointer hover updates.
@@ -113,13 +116,15 @@ pub struct BifurcationDiagram {
     pub(crate) cobweb_cycle: Vec<PlotPoint>,
     pub(crate) orbit_points: Vec<PlotPoint>,
     pub(crate) focused_canvas: Option<egui::Id>,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
     pub(crate) request_generation: u64,
     pub(crate) completed_generation: u64,
     pub(crate) shared_request: Arc<RwLock<BifurcationSweepRequest>>,
     pub(crate) shared_formula: Arc<RwLock<Option<Arc<CompiledMap1DJob>>>>,
     pub(crate) latest_generation: Arc<AtomicU64>,
-    pub(crate) worker: BackgroundWorker<BifurcationRunner>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<BifurcationRunner>,
 }
 
 impl Default for BifurcationDiagram {

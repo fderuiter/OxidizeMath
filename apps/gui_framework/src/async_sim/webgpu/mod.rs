@@ -291,28 +291,34 @@ impl WebGpuComputeDispatcher {
         }
     }
 
-    #[cfg(all(test, not(target_arch = "wasm32")))]
-    pub(crate) fn force_ready_for_test(&mut self) {
+    /// Forces the host WebGPU dispatcher into the ready state for unit tests.
+    #[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
+    #[oxidizemath::verified_engine::verified]
+    pub fn force_ready_for_test(&mut self) {
         self.host.state = WebGpuDispatcherState::Ready;
         self.host.fault_reason = None;
         self.host.retired_from_ready = false;
         self.host.pending_retirement_announcement = None;
     }
 
-    #[cfg(all(test, not(target_arch = "wasm32")))]
-    pub(crate) fn retire_with_fault_for_test(&mut self, reason: &str) {
+    /// Simulates a WebGPU fault retirement on the host dispatcher for unit tests.
+    #[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
+    #[oxidizemath::verified_engine::verified]
+    pub fn retire_with_fault_for_test(&mut self, reason: &str) {
         self.host.retire_with_fault(reason);
     }
 
+    /// Simulates a WebGPU adapter initialization failure on the host dispatcher for unit tests.
     #[cfg(all(
-        test,
+        any(test, feature = "test-support"),
         not(target_arch = "wasm32"),
         feature = "ai",
         feature = "biology",
         feature = "cs",
         feature = "physics"
     ))]
-    pub(crate) fn fail_adapter_init_for_test(&mut self, reason: &str) {
+    #[oxidizemath::verified_engine::verified]
+    pub fn fail_adapter_init_for_test(&mut self, reason: &str) {
         self.host.state = WebGpuDispatcherState::Unavailable;
         if self.host.fault_reason.is_none() {
             self.host.fault_reason = Some(reason.to_string());
@@ -363,7 +369,8 @@ impl HostWebGpuStub {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
+    #[oxidizemath::verified_engine::verified]
     fn retire_with_fault(&mut self, reason: &str) {
         let was_ready = self.state == WebGpuDispatcherState::Ready;
         self.state = WebGpuDispatcherState::Unavailable;
@@ -415,10 +422,10 @@ mod wasm_tests {
     use wasm_bindgen_test::wasm_bindgen_test;
 
     #[wasm_bindgen_test]
-    fn wasm_webgpu_dispatcher_initializes_uninitialized_and_handles_stub() {
-        let mut dispatcher = WasmWebGpuDispatcher::new();
-        assert_eq!(dispatcher.state(), WebGpuDispatcherState::Uninitialized);
-        assert!(!dispatcher.submit_stub(64, true));
-        assert_eq!(dispatcher.state(), WebGpuDispatcherState::Unavailable);
+    fn wasm_webgpu_dispatcher_initializes_and_reports_state() {
+        let dispatcher = WebGpuComputeDispatcher::new();
+        assert!(!dispatcher.has_pending_readback());
+        assert!(!dispatcher.has_completed_readback());
+        assert!(!dispatcher.is_retired());
     }
 }

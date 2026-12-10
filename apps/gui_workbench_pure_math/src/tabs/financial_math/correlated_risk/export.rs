@@ -25,6 +25,7 @@ fn sanitize_markdown_cell(text: &str) -> String {
 }
 
 impl CorrelatedRiskScenarioTool {
+    /// `export_scenario_csv` (a method).
     pub fn export_scenario_csv(&self) -> String {
         let safe_label = escape_csv_field(&self.scenario_label);
         match self.mode {
@@ -54,6 +55,7 @@ impl CorrelatedRiskScenarioTool {
         }
     }
 
+    /// `export_scenario_markdown` (a method).
     pub fn export_scenario_markdown(&self) -> String {
         let label = sanitize_markdown_cell(&self.scenario_label);
         let mut out = format!("### Correlated Risk Scenario: {label}\n\n");

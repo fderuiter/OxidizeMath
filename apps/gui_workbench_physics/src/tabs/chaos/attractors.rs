@@ -12,9 +12,10 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 
 #[path = "attractors/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
 use atlas::ATTRACTOR_ATLAS_AXIS_PAIRS;
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::{lorenz_hopf_threshold, AttractorCartographer};
 
 #[path = "attractors/counterfactual.rs"]
@@ -22,6 +23,7 @@ mod counterfactual;
 pub use counterfactual::*;
 
 #[path = "attractors/flow.rs"]
+/// `flow` (a module).
 pub mod flow;
 pub use flow::{default_flow_bank, AttractorMode, CompiledFlowJob, DEFAULT_FLOW_EXPRS};
 
@@ -59,44 +61,60 @@ pub mod export;
 
 pub(crate) const DEFAULT_FIXED_CALLOUT_OFFSETS: [[f32; 2]; 2] = [[35.0, -25.0], [-35.0, 25.0]];
 
+/// `AttractorPlotter` (a struct).
 pub struct AttractorPlotter {
-    pub(crate) mode: AttractorMode,
-    pub(crate) flow_bank: CoupledExpressionBank,
-    pub(crate) system: LorenzSystem,
+    #[doc(hidden)]
+    pub mode: AttractorMode,
+    #[doc(hidden)]
+    pub flow_bank: CoupledExpressionBank,
+    #[doc(hidden)]
+    pub system: LorenzSystem,
     pub(crate) twin_cfg: TwinConfig,
     pub(crate) twin_state: TwinRunnerState,
-    pub(crate) execution_state: SolverExecutionState,
-    pub(crate) step_count: usize,
+    #[doc(hidden)]
+    pub execution_state: SolverExecutionState,
+    #[doc(hidden)]
+    pub step_count: usize,
     pub(crate) simulation_speed: usize,
     pub(crate) dt: f64,
     pub(crate) tube_radius: f64,
-    pub(crate) history: VecDeque<Vector3<f64>>,
+    #[doc(hidden)]
+    pub history: VecDeque<Vector3<f64>>,
     pub(crate) max_points: usize,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
     pub(crate) trajectory_scratch: Vec<Point3<f64>>,
     pub(crate) twin_scratch: Vec<Point3<f64>>,
-    pub(crate) params: Arc<std::sync::RwLock<AttractorSharedParams>>,
-    pub(crate) worker: BackgroundWorker<AttractorRunner>,
+    #[doc(hidden)]
+    pub params: Arc<std::sync::RwLock<AttractorSharedParams>>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<AttractorRunner>,
+    /// `show_annotations` (a struct field).
     pub show_annotations: bool,
     pub(crate) fixed_callout_offsets: [egui::Vec2; 2],
     pub(crate) dragged_callout: Option<usize>,
     pub(crate) audio_settings: crate::audio::AcousticSettings,
     pub(crate) twin: Option<AttractorTwinState>,
+    /// `branch_engine` (a struct field).
     pub branch_engine: crate::framework::CounterfactualBranchEngine,
     pub(crate) latest_sonification: crate::audio::SonificationFrame,
     pub(crate) invariants_cache: invariants::CachedAttractorInvariants,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
     pub(crate) bus_cache: dataflow::AttractorBusCache,
 }
 
 impl AttractorPlotter {
     #[must_use]
+    /// `diverged` (a method).
     pub fn diverged(&self) -> bool {
         matches!(self.execution_state, SolverExecutionState::Diverged { .. })
     }
 
     #[must_use]
+    /// `is_paused` (a method).
     pub fn is_paused(&self) -> bool {
         matches!(
             self.execution_state,
@@ -105,6 +123,7 @@ impl AttractorPlotter {
     }
 
     #[must_use]
+    /// `is_finite_state` (a method).
     pub fn is_finite_state(&self) -> bool {
         let v = self.system.state.vec;
         let sv = self.twin_state.shadow_vec;
@@ -125,6 +144,7 @@ impl AttractorPlotter {
             && self.flow_bank.param_slice().iter().all(|x| x.is_finite())
     }
 
+    /// `try_resume` (a method).
     pub fn try_resume(&mut self) -> Result<(), crate::GuiError> {
         let v = self.system.state.vec;
         if !v.x.is_finite() || !v.y.is_finite() || !v.z.is_finite() {
@@ -156,6 +176,7 @@ impl AttractorPlotter {
         p.twin = self.twin_cfg;
     }
 
+    /// `on_slider_changed` (a method).
     pub fn on_slider_changed(&mut self) {
         self.sync_shared_params();
         if self.diverged() && self.is_finite_state() {
@@ -163,6 +184,7 @@ impl AttractorPlotter {
         }
     }
 
+    /// `reset` (a method).
     pub fn reset(&mut self) {
         self.twin_cfg = self.twin_cfg.sanitized();
         let init = self.twin_cfg.initial_state;

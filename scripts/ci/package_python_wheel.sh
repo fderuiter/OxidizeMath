@@ -2,11 +2,22 @@
 set -euo pipefail
 
 OUT_DIR="target/python-wheels"
-rm -rf "$OUT_DIR"
+VENV_DIR="target/python-wheels-venv"
+rm -rf "$OUT_DIR" "$VENV_DIR"
 mkdir -p "$OUT_DIR"
 
-python3 -m pip install --upgrade pip >/dev/null
-python3 -m pip install --quiet "maturin>=1.7,<2.0" "numpy>=1.26" "pytest>=8.0"
+python3 -m venv "$VENV_DIR"
+if [ -x "$VENV_DIR/Scripts/python.exe" ]; then
+  VENV_PY="$VENV_DIR/Scripts/python.exe"
+  VENV_BIN="$VENV_DIR/Scripts"
+else
+  VENV_PY="$VENV_DIR/bin/python"
+  VENV_BIN="$VENV_DIR/bin"
+fi
+export PATH="$VENV_BIN:$PATH"
+
+"$VENV_PY" -m pip install --upgrade pip >/dev/null
+"$VENV_PY" -m pip install --quiet "maturin>=1.7,<2.0" "numpy>=1.26" "pytest>=8.0"
 
 maturin build --release \
   --manifest-path crates/04_bindings/oxidize_py/Cargo.toml \
@@ -20,5 +31,5 @@ if [ "${#wheels[@]}" -eq 0 ]; then
   exit 1
 fi
 
-python3 -m pip install --force-reinstall "${wheels[0]}"
-pytest -v crates/04_bindings/oxidize_py/tests/test_oxidize_py.py
+"$VENV_PY" -m pip install --force-reinstall "${wheels[0]}"
+"$VENV_PY" -m pytest -v crates/04_bindings/oxidize_py/tests/test_oxidize_py.py

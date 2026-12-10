@@ -170,8 +170,9 @@ impl LeniaTool {
         false
     }
 
-    #[cfg(test)]
-    pub(crate) fn is_finite_and_extinct_for_test(&self) -> bool {
+    /// Returns whether the Lenia field mass is finite and at or below the extinction floor.
+    #[doc(hidden)]
+    pub fn is_finite_and_extinct_for_test(&self) -> bool {
         let mass = self.engine.telemetry().total_mass;
         mass.is_finite() && mass <= EXTINCTION_MASS_FLOOR
     }

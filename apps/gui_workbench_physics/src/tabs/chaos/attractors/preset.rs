@@ -150,6 +150,7 @@ struct AttractorState {
 }
 
 impl AttractorPlotter {
+    /// `reset_parameters` (a method).
     pub fn reset_parameters(&mut self) {
         self.system.sigma = 10.0;
         self.system.rho = 28.0;

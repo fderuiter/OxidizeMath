@@ -7,7 +7,6 @@ use super::presets::{
 };
 use super::state::{SliceAxis, VolumetricRenderMode};
 use super::VolumetricFieldStudioTool;
-use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 use crate::oxidize_core::mesh::{export_colored_mesh_to_ply_binary, export_mesh_to_stl_binary};
 use eframe::egui;

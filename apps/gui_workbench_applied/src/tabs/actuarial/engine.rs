@@ -15,73 +15,127 @@ use oxidizemath::actuarial::risk::{
 };
 
 #[derive(Debug, Clone, Default)]
+/// `LifeCache` (a struct).
 pub struct LifeCache {
+    /// `a_x` (a struct field).
     pub a_x: f64,
+    /// `annuity_due` (a struct field).
     pub annuity_due: f64,
+    /// `annual_premium` (a struct field).
     pub annual_premium: f64,
+    /// `discrete_reserve_t` (a struct field).
     pub discrete_reserve_t: f64,
+    /// `thiele_reserve_t` (a struct field).
     pub thiele_reserve_t: f64,
+    /// `thiele_premium` (a struct field).
     pub thiele_premium: f64,
+    /// `discrete_curve` (a struct field).
     pub discrete_curve: Vec<PlotPoint>,
+    /// `thiele_curve` (a struct field).
     pub thiele_curve: Vec<PlotPoint>,
+    /// `survival_curve` (a struct field).
     pub survival_curve: Vec<PlotPoint>,
+    /// `error` (a struct field).
     pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
+/// `RuinCache` (a struct).
 pub struct RuinCache {
+    /// `pareto_ruin_at_u` (a struct field).
     pub pareto_ruin_at_u: f64,
+    /// `exp_ruin_at_u` (a struct field).
     pub exp_ruin_at_u: f64,
+    /// `xl_expected_loss` (a struct field).
     pub xl_expected_loss: f64,
+    /// `stop_loss_premium` (a struct field).
     pub stop_loss_premium: f64,
+    /// `panjer_mean` (a struct field).
     pub panjer_mean: f64,
+    /// `pareto_ruin_curve` (a struct field).
     pub pareto_ruin_curve: Vec<PlotPoint>,
+    /// `exp_ruin_curve` (a struct field).
     pub exp_ruin_curve: Vec<PlotPoint>,
+    /// `panjer_pmf_curve` (a struct field).
     pub panjer_pmf_curve: Vec<PlotPoint>,
+    /// `error` (a struct field).
     pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
+/// `ReservingCache` (a struct).
 pub struct ReservingCache {
+    /// `total_paid` (a struct field).
     pub total_paid: f64,
+    /// `total_ibnr` (a struct field).
     pub total_ibnr: f64,
+    /// `total_ultimate` (a struct field).
     pub total_ultimate: f64,
+    /// `total_se` (a struct field).
     pub total_se: f64,
+    /// `bf_total_ibnr` (a struct field).
     pub bf_total_ibnr: f64,
+    /// `credibility_z` (a struct field).
     pub credibility_z: f64,
+    /// `credibility_premium` (a struct field).
     pub credibility_premium: f64,
+    /// `link_ratios` (a struct field).
     pub link_ratios: Vec<f64>,
+    /// `paid_bars` (a struct field).
     pub paid_bars: Vec<PlotPoint>,
+    /// `ibnr_bars` (a struct field).
     pub ibnr_bars: Vec<PlotPoint>,
+    /// `error` (a struct field).
     pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
+/// `EvtCopulaCache` (a struct).
 pub struct EvtCopulaCache {
+    /// `scr_995` (a struct field).
     pub scr_995: f64,
+    /// `pml_996` (a struct field).
     pub pml_996: f64,
+    /// `es_995` (a struct field).
     pub es_995: f64,
+    /// `p_gaussian` (a struct field).
     pub p_gaussian: f64,
+    /// `p_student_t` (a struct field).
     pub p_student_t: f64,
+    /// `p_clayton` (a struct field).
     pub p_clayton: f64,
+    /// `p_gumbel` (a struct field).
     pub p_gumbel: f64,
+    /// `clayton_amp` (a struct field).
     pub clayton_amp: f64,
+    /// `student_t_amp` (a struct field).
     pub student_t_amp: f64,
+    /// `gpd_var_curve` (a struct field).
     pub gpd_var_curve: Vec<PlotPoint>,
+    /// `clayton_curve` (a struct field).
     pub clayton_curve: Vec<PlotPoint>,
+    /// `student_t_curve` (a struct field).
     pub student_t_curve: Vec<PlotPoint>,
+    /// `gaussian_curve` (a struct field).
     pub gaussian_curve: Vec<PlotPoint>,
+    /// `error` (a struct field).
     pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
+/// `ActuarialCache` (a struct).
 pub struct ActuarialCache {
+    /// `life` (a struct field).
     pub life: LifeCache,
+    /// `ruin` (a struct field).
     pub ruin: RuinCache,
+    /// `reserving` (a struct field).
     pub reserving: ReservingCache,
+    /// `evt` (a struct field).
     pub evt: EvtCopulaCache,
 }
 
+/// `recompute_all` (a function).
 pub fn recompute_all(
     state: &ActuarialState,
     custom_triangle: Option<&LossTriangle>,

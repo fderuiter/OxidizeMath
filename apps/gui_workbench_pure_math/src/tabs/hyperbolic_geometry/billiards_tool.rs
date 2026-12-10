@@ -26,18 +26,31 @@ struct HyperbolicBilliardsState {
 /// Interactive twin-particle geodesic billiards inside regular $\{p, q\}$ hyperbolic polygons
 /// with analytical circle-inversion reflections and finite-time Lyapunov divergence plotting.
 pub struct HyperbolicBilliardsTool {
+    /// `model` (a struct field).
     pub model: HyperbolicModel,
+    /// `p` (a struct field).
     pub p: usize,
+    /// `q` (a struct field).
     pub q: usize,
+    /// `initial_re` (a struct field).
     pub initial_re: f64,
+    /// `initial_im` (a struct field).
     pub initial_im: f64,
+    /// `initial_angle` (a struct field).
     pub initial_angle: f64,
+    /// `log10_epsilon` (a struct field).
     pub log10_epsilon: f64,
+    /// `step_ds` (a struct field).
     pub step_ds: f64,
+    /// `steps_per_frame` (a struct field).
     pub steps_per_frame: usize,
+    /// `is_playing` (a struct field).
     pub is_playing: bool,
+    /// `system` (a struct field).
     pub system: HyperbolicBilliardSystem,
+    /// `revision` (a struct field).
     pub revision: u64,
+    /// `last_canvas_id` (a struct field).
     pub last_canvas_id: Option<egui::Id>,
 }
 

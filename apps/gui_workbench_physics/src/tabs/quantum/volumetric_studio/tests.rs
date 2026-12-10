@@ -20,9 +20,7 @@ use crate::framework::SimulationFramework;
 use crate::oxidize_core::mesh::{
     export_colored_mesh_to_ply_binary, export_mesh_to_stl_binary, Mesh,
 };
-use crate::tabs::geometry_topology::export_utils::{
-    count_open_and_nonmanifold_edges, signed_volume,
-};
+use crate::test_isolation::{count_open_and_nonmanifold_edges, signed_volume};
 use crate::url_state::URL_JSON_BOUNDS;
 use eframe::egui;
 

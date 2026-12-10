@@ -5,8 +5,6 @@ mod isolation_and_bounds;
 
 use super::*;
 #[cfg(feature = "pure_math")]
-use crate::framework::InteractiveTool;
-#[cfg(feature = "pure_math")]
 use crate::framework::InteractiveToolExt;
 #[cfg(feature = "pure_math")]
 use eframe::egui::{self, Pos2};

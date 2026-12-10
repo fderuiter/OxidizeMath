@@ -315,6 +315,7 @@ impl PrimeSpiralWidget {
         }
     }
 
+    /// `populate_ulam_pixels` (an associated function).
     pub fn populate_ulam_pixels(
         size: usize,
         theme: crate::app::ThemeMode,

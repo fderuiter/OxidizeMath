@@ -1,6 +1,7 @@
 use super::*;
 
 impl Default for CodingLabTool {
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
     fn default() -> Self {
         Self {
             mode: CodingMode::ReedSolomon,

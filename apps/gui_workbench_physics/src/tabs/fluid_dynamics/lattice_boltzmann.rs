@@ -28,8 +28,10 @@ use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
-pub(crate) const LBM_WIDTH: usize = 100;
-pub(crate) const LBM_HEIGHT: usize = 50;
+#[doc(hidden)]
+pub const LBM_WIDTH: usize = 100;
+#[doc(hidden)]
+pub const LBM_HEIGHT: usize = 50;
 pub(crate) const LBM_INLET_U: f64 = 0.1;
 
 /// Live hydrodynamic force and vorticity diagnostics attached to LBM snapshots.
@@ -43,18 +45,25 @@ pub struct LbmSnapshotMetrics {
     pub max_vorticity: f64,
 }
 
+/// `LbmUnified` (a struct).
 pub struct LbmUnified {
-    pub(crate) solver: LatticeBoltzmannD2Q9<BgkCollision>,
-    pub(crate) latest_aero: AerodynamicCoefficients,
+    #[doc(hidden)]
+    pub solver: LatticeBoltzmannD2Q9<BgkCollision>,
+    #[doc(hidden)]
+    pub latest_aero: AerodynamicCoefficients,
     pub(crate) inlet_velocity: f64,
-    pub(crate) stamped_airfoil: Option<(u16, f64)>,
+    #[doc(hidden)]
+    pub stamped_airfoil: Option<(u16, f64)>,
     pub(crate) active_profile_param: f64,
     pub(crate) challenge_core_locked: bool,
     pub(crate) display_vorticity: bool,
-    pub(crate) high_contrast: bool,
+    #[doc(hidden)]
+    pub high_contrast: bool,
     pub(crate) diverged: bool,
-    pub(crate) diagnostic_report: Option<DiagnosticReport>,
-    pub(crate) step_count: usize,
+    #[doc(hidden)]
+    pub diagnostic_report: Option<DiagnosticReport>,
+    #[doc(hidden)]
+    pub step_count: usize,
 }
 
 impl LbmUnified {

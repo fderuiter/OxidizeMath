@@ -84,9 +84,12 @@ pub struct CurvatureHeatmap {
     klein_radius: f64,
     u_resolution: usize,
     v_resolution: usize,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
-    pub(crate) custom_sandbox: CustomSurfaceSandbox,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub custom_sandbox: CustomSurfaceSandbox,
     cache: cache::CurvatureGeometryCache,
 }
 

@@ -10,13 +10,16 @@ pub(crate) const DEFAULT_LOSS_EXPR: &str = "w * sin(b * x)";
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum PredictorMode {
     #[default]
+    /// `Linear` (a variant).
     Linear,
+    /// `Custom` (a variant).
     Custom,
 }
 
 impl PredictorMode {
     #[inline]
     #[must_use]
+    /// `fn` (a method).
     pub const fn is_linear(&self) -> bool {
         matches!(self, Self::Linear)
     }

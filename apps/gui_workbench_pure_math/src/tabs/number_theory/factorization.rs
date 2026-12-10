@@ -22,6 +22,7 @@ fn factorize_bounded(num: u64) -> FactorizationResult {
 }
 
 #[derive(Default)]
+/// `FactorizationTool` (a struct).
 pub struct FactorizationTool {
     input_text: String,
     results: Option<FactorizationResult>,
@@ -29,8 +30,8 @@ pub struct FactorizationTool {
 }
 
 impl FactorizationTool {
-    #[cfg(test)]
-    pub(crate) fn set_test_input(&mut self, input: &str) {
+    #[doc(hidden)]
+    pub fn set_test_input(&mut self, input: &str) {
         self.input_text = input.to_string();
         self.results = None;
     }

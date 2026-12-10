@@ -16,8 +16,10 @@ pub mod lattice_atlas;
 mod persistence;
 #[path = "wave_sim/plot_ui.rs"]
 mod plot_ui;
+/// Undocumented a module.
 #[path = "wave_sim/presets.rs"]
 pub mod presets;
+/// Undocumented a module.
 #[path = "wave_sim/runner.rs"]
 pub mod runner;
 #[path = "wave_sim/sculpt.rs"]
@@ -33,8 +35,6 @@ mod ui;
 #[path = "wave_sim/wasm_tests.rs"]
 mod wasm_tests;
 
-#[cfg(test)]
-use crate::framework::InteractiveToolExt;
 pub use atlas::WAVE_ATLAS_AXIS_PAIRS;
 #[cfg(test)]
 pub use atlas::{QuantumTunnelingCartographer, QuantumTunnelingRegime};
@@ -89,7 +89,8 @@ pub struct WaveSimulatorTool {
     pub(crate) brush_kit: SpatialBrushKit,
     pub(crate) sparse_potential: Vec<(u16, f64)>,
     pub(crate) shared_config: Arc<RwLock<WaveSimConfig>>,
-    pub(crate) worker: BackgroundWorker<WaveRunner>,
+    #[doc(hidden)]
+    pub worker: BackgroundWorker<WaveRunner>,
     pub(crate) export_runner: Option<WaveRunner>,
     pub(crate) export_data: Option<WaveData>,
     pub(crate) audio_settings: crate::audio::AcousticSettings,
@@ -171,7 +172,7 @@ impl WaveSimulatorTool {
     }
 
     /// Current worker lifecycle state.
-    #[cfg(test)]
+    #[doc(hidden)]
     #[must_use]
     pub fn state(&self) -> SimWorkerState {
         self.worker.state()
@@ -185,7 +186,8 @@ impl WaveSimulatorTool {
             .load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    pub(crate) fn bump_revision(&mut self) {
+    #[doc(hidden)]
+    pub fn bump_revision(&mut self) {
         self.revision = self.revision.wrapping_add(1).max(1);
     }
 

@@ -15,7 +15,7 @@ mod atlas_sandbox_tests;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::{LeniaCartographer, LeniaRegime, LENIA_ATLAS_AXIS_PAIRS};
 pub use presets::{LeniaBrushMode, LeniaSpeciesPreset, LeniaTheory, LeniaToolState};
 #[cfg(test)]
@@ -83,7 +83,8 @@ pub struct LeniaTool {
     pub(crate) high_contrast: bool,
     pub(crate) history: VecDeque<LeniaTelemetry>,
     pub(crate) last_step_ms: f64,
-    pub(crate) diagnostic: Option<DiagnosticReport>,
+    #[doc(hidden)]
+    pub diagnostic: Option<DiagnosticReport>,
     pub(crate) focused_canvas: Option<egui::Id>,
     pub(crate) user_mutation_nonce: u64,
     theory: LeniaTheory,

@@ -1,6 +1,6 @@
 use super::presets::{BORROMEAN_RINGS_PRESET_JSON, CHIRAL_TREFOIL_PRESET_JSON};
 use super::KnotBraidStudioTool;
-use crate::framework::InteractiveTool;
+use crate::framework::{InteractiveTool, InteractiveToolExt};
 use eframe::egui;
 use wasm_bindgen_test::*;
 

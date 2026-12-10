@@ -28,13 +28,21 @@ const JSON_SAVE_CONFIG: SaveAsDialogConfig = SaveAsDialogConfig {
 /// Borrowed inputs for formatting structured `.csv` and `.json` protocol takeaway artifacts.
 #[derive(Clone, Copy)]
 pub struct ProtocolExportContext<'a> {
+    /// `params` (a struct field).
     pub params: &'a SimulationParams,
+    /// `cfg` (a struct field).
     pub cfg: &'a PowerSweepConfig,
+    /// `seed` (a struct field).
     pub seed: u64,
+    /// `theoretical_wr` (a struct field).
     pub theoretical_wr: f64,
+    /// `active_summary` (a struct field).
     pub active_summary: &'a UnmatchedWinRatioSummary,
+    /// `active_tiers` (a struct field).
     pub active_tiers: &'a [TierCount; 2],
+    /// `cohort` (a struct field).
     pub cohort: Option<&'a LoadedCohortAnalysis>,
+    /// `sweep_points` (a struct field).
     pub sweep_points: &'a [SampleSizePowerPoint],
 }
 

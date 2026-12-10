@@ -6,6 +6,7 @@ pub mod arena;
 pub mod box_barrier;
 pub(crate) mod cache;
 mod canvas;
+/// Undocumented a module.
 pub mod data;
 pub mod evaluator;
 mod persistence;
@@ -57,21 +58,29 @@ pub(super) const fn default_sculpt_sigma() -> f64 {
     0.45
 }
 
+/// Undocumented an enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum LandscapeViewMode {
+    /// Undocumented a variant.
     #[default]
     View3D,
+    /// Undocumented a variant.
     Contour2D,
 }
 
+/// Undocumented an enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CanvasInteractionMode {
+    /// Undocumented a variant.
     #[default]
     Orbit,
+    /// Undocumented a variant.
     Slingshot,
+    /// Undocumented a variant.
     SculptBrush,
 }
 
+/// Undocumented a struct.
 pub struct LossLandscapeTool {
     pub(super) cached_targets: Vec<[f64; 2]>,
     pub(crate) predictor_mode: PredictorMode,
@@ -83,22 +92,38 @@ pub struct LossLandscapeTool {
     pub(crate) target_sample_count: usize,
     pub(crate) target_table_text: String,
     pub(crate) table_parse_error: Option<String>,
-    pub(crate) w_min: f64,
-    pub(crate) w_max: f64,
-    pub(crate) b_min: f64,
-    pub(crate) b_max: f64,
+    #[doc(hidden)]
+    pub w_min: f64,
+    #[doc(hidden)]
+    pub w_max: f64,
+    #[doc(hidden)]
+    pub b_min: f64,
+    #[doc(hidden)]
+    pub b_max: f64,
     pub(crate) resolution: usize,
-    pub(crate) math_input: MathExpressionInputBar,
+    #[doc(hidden)]
+    pub math_input: MathExpressionInputBar,
+    /// Undocumented a struct field.
     pub surface: LandscapeSurface,
+    /// Undocumented a struct field.
     pub view_mode: LandscapeViewMode,
+    /// Undocumented a struct field.
     pub interaction_mode: CanvasInteractionMode,
+    /// Undocumented a struct field.
     pub camera: Camera3D,
+    /// Undocumented a struct field.
     pub arena_config: ArenaConfig,
+    /// Undocumented a struct field.
     pub sculpt_amplitude: f64,
+    /// Undocumented a struct field.
     pub sculpt_sigma: f64,
+    /// Undocumented a struct field.
     pub sculpt_bumps: Vec<SculptBump>,
+    /// Undocumented a struct field.
     pub box_barrier: box_barrier::BoxBarrierConfig,
+    /// Undocumented a struct field.
     pub is_playing: bool,
+    /// Undocumented a struct field.
     pub arena: ParticleArena,
     pub(super) slingshot_anchor: Option<[f64; 2]>,
     pub(super) slingshot_current: Option<[f64; 2]>,
@@ -159,19 +184,20 @@ impl Default for LossLandscapeTool {
 }
 
 impl LossLandscapeTool {
+    /// Undocumented a method.
     #[inline]
     #[must_use]
     pub const fn domain_bounds(&self) -> (f64, f64, f64, f64) {
         (self.w_min, self.w_max, self.b_min, self.b_max)
     }
-
+    /// Sets the target table text and refreshes target samples for tests.
     #[cfg(test)]
     pub fn set_target_table_text(&mut self, text: &str) {
         self.target_mode = TargetDataMode::Table;
         self.target_table_text = text.to_string();
         self.refresh_target_samples();
     }
-
+    /// Undocumented a method.
     pub fn refresh_target_samples(&mut self) {
         match self.target_mode {
             TargetDataMode::PresetLinear => {
@@ -199,7 +225,7 @@ impl LossLandscapeTool {
             },
         }
     }
-
+    /// Undocumented a method.
     #[inline]
     #[must_use]
     pub fn empirical_config(&self) -> EmpiricalConfig<'_> {
@@ -218,26 +244,23 @@ impl LossLandscapeTool {
             custom_predictor,
         }
     }
-
     #[cfg(test)]
     #[must_use]
     pub(crate) fn evaluate_loss_at(&self, w: f64, b: f64) -> Option<f64> {
         self.empirical_config().evaluate_base(w, b)
     }
-
     #[cfg(test)]
     #[must_use]
     pub(crate) fn evaluate_mse_at(&self, w: f64, b: f64) -> Option<f64> {
         self.evaluate_loss_at(w, b)
     }
-
+    /// Undocumented a method.
     #[must_use]
     pub fn surface_evaluator(&self) -> SurfaceEvaluator<'_> {
         let empirical =
             (self.surface == LandscapeSurface::LinearMse).then(|| self.empirical_config());
         SurfaceEvaluator::new(self.surface, &self.sculpt_bumps, empirical)
     }
-
     #[inline]
     #[must_use]
     pub(super) fn build_empirical<'a>(
@@ -263,7 +286,7 @@ impl LossLandscapeTool {
             custom_predictor,
         })
     }
-
+    /// Undocumented a method.
     pub fn reset_arena(&mut self) {
         let bounds = self.domain_bounds();
         let emp = Self::build_empirical(
@@ -279,7 +302,7 @@ impl LossLandscapeTool {
         self.arena.reset(&self.arena_config, eval, bounds);
         self.box_barrier.project_arena_racers(&mut self.arena, eval);
     }
-
+    /// Undocumented a method.
     pub fn apply_surface_preset(&mut self, surface: LandscapeSurface) {
         self.surface = surface;
         if surface != LandscapeSurface::LinearMse {
@@ -301,7 +324,6 @@ impl LossLandscapeTool {
         self.arena_config.temperature = temp;
         self.reset_arena();
     }
-
     pub(super) fn pointer_to_wb(&self, rect: egui::Rect, pos: egui::Pos2) -> [f64; 2] {
         match self.view_mode {
             LandscapeViewMode::View3D => {
@@ -380,7 +402,6 @@ impl crate::framework::ToolPersistence for LossLandscapeTool {
             && self.sculpt_bumps.iter().all(SculptBump::is_valid)
             && self.box_barrier.is_valid()
     }
-
     fn clamp_parameters(&mut self) -> bool {
         let [ref mut x0, ref mut x1] = self.target_x_bounds;
         for (lo, hi) in [
@@ -415,7 +436,6 @@ impl crate::framework::ToolPersistence for LossLandscapeTool {
         self.box_barrier.clamp_in_place();
         true
     }
-
     fn state_revision(&self) -> u64 {
         persistence::state_revision(self)
     }
@@ -431,7 +451,6 @@ impl crate::framework::ToolExporter for LossLandscapeTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.resolve_export_datasets_2d()
     }
-
     fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
         self.resolve_export_datasets_3d()
     }

@@ -22,9 +22,9 @@ pub use oxidizemath::{
     engine_symbolic, scientific_metadata, verified_engine,
 };
 
-#[allow(missing_docs)]
+/// Undocumented a module.
 pub mod app;
-#[allow(missing_docs)]
+/// Undocumented a module.
 pub mod command_palette;
 /// Tab registration and workbench linking entrypoint.
 ///
@@ -34,7 +34,6 @@ pub mod command_palette;
 /// math_explorer_gui::tabs::link_workbenches();
 /// ```
 pub mod tabs;
-#[allow(missing_docs)]
 pub mod wasm_startup;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use wasm_startup::{
@@ -98,9 +97,13 @@ mod paradox_atlas_and_challenge_tests;
 #[cfg(test)]
 mod plot_chrome_tests;
 #[cfg(test)]
+mod tests;
+#[cfg(test)]
 mod walkthrough_tool_tests;
 
+#[cfg(test)]
+pub(crate) use gui_framework::test_alloc;
+#[cfg(test)]
+pub(crate) use gui_framework::test_isolation;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) use gui_framework::test_rasterizer;
-#[cfg(test)]
-pub(crate) use gui_framework::{test_alloc, test_isolation};

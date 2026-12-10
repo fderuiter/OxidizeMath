@@ -30,22 +30,29 @@ pub struct MorphogenesisTool {
     pub worker: BackgroundWorker<MorphogenesisKineticsRunner>,
     /// Progressive 2D parameter regime atlas controller.
     pub atlas: ParameterAtlasController,
-    pub(crate) params: Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
-    pub(crate) kinetics_state: Arc<std::sync::RwLock<MorphogenesisKineticsState>>,
+    #[doc(hidden)]
+    pub params: Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
+    #[doc(hidden)]
+    pub kinetics_state: Arc<std::sync::RwLock<MorphogenesisKineticsState>>,
     pub(crate) advection_state: Arc<std::sync::RwLock<MorphogenesisAdvectionState>>,
     pub(crate) auto_dt: Arc<AtomicBool>,
-    pub(crate) mask_rle: Arc<std::sync::RwLock<Vec<[u32; 2]>>>,
+    #[doc(hidden)]
+    pub mask_rle: Arc<std::sync::RwLock<Vec<[u32; 2]>>>,
     pub(crate) minimap_cache: super::minimap::AtlasCache,
     pub(crate) brush_kit: SpatialBrushKit,
-    pub(crate) width: usize,
-    pub(crate) height: usize,
+    #[doc(hidden)]
+    pub width: usize,
+    #[doc(hidden)]
+    pub height: usize,
     pub(crate) texture: Option<egui::TextureHandle>,
     pub(crate) pixels: Vec<egui::Color32>,
     pub(crate) live_velocity_peaks: [f64; 2],
     pub(crate) dirty: bool,
     pub(crate) stepped_pixels: Option<(usize, usize, Vec<egui::Color32>)>,
-    pub(crate) step_runner: Option<MorphogenesisKineticsRunner>,
+    #[doc(hidden)]
+    pub step_runner: Option<MorphogenesisKineticsRunner>,
     pub(crate) local_runner: MorphogenesisKineticsRunner,
+    /// `pending_initial_start` (a struct field).
     pub pending_initial_start: bool,
     pub(crate) has_rendered: bool,
     pub(crate) last_theme_mode: Option<ThemeMode>,

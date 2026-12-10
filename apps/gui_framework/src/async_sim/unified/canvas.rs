@@ -57,7 +57,8 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
         }
     }
 
-    pub(crate) fn apply_brush_stroke(&mut self, stroke: RasterBrushStroke, ctx: &egui::Context) {
+    /// Applies a raster brush stroke to the unified simulation's spatial sculpt state.
+    pub fn apply_brush_stroke(&mut self, stroke: RasterBrushStroke, ctx: &egui::Context) {
         let Some((grid_w, grid_h, _)) = M::raster_brush_grid() else {
             return;
         };

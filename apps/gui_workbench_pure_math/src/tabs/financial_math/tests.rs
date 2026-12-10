@@ -23,7 +23,10 @@ fn smoke_check_tool<T: InteractiveTool + Default>(ctx: &egui::Context) {
     });
 }
 
-pub(crate) fn check_financial_math_tools(ctx: &egui::Context) {
+#[test]
+fn test_financial_math_tools_smoke() {
+    let ctx = egui::Context::default();
+    let ctx = &ctx;
     smoke_check_tool::<super::bet_size::BetSizeCalculatorTool>(ctx);
     smoke_check_tool::<super::bankroll_growth::BankrollGrowthTool>(ctx);
     smoke_check_tool::<super::correlated_risk::CorrelatedRiskScenarioTool>(ctx);

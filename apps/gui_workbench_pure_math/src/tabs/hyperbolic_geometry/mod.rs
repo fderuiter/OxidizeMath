@@ -3,15 +3,27 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `billiards_tool` (a module).
 pub mod billiards_tool;
 mod billiards_ui;
+/// `disk_tool` (a module).
 pub mod disk_tool;
 mod disk_ui;
 
 #[cfg(test)]
 mod tests;
+
 #[cfg(all(test, target_arch = "wasm32"))]
-mod wasm_tests;
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_hyperbolic_route_helper_formats_tab_fragment() {
+        let route = sync_wasm_hyperbolic_route(Some("HyperbolicDiskTool"));
+        assert_eq!(route, "#tab=hyperbolic_geometry&tool=HyperbolicDiskTool");
+    }
+}
 
 pub(crate) fn unmodified_key_pressed(i: &egui::InputState, target: egui::Key) -> bool {
     !i.modifiers.any()
@@ -31,7 +43,8 @@ pub(crate) fn unmodified_key_pressed(i: &egui::InputState, target: egui::Key) ->
 /// Synchronizes the canonical URL hash route for [`HyperbolicGeometryTab`] onto `#the_canvas_id`
 /// in browser builds and returns the canonical route fragment.
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn sync_wasm_hyperbolic_route(active_tool_id: Option<&str>) -> String {
+#[doc(hidden)]
+pub fn sync_wasm_hyperbolic_route(active_tool_id: Option<&str>) -> String {
     let route = match active_tool_id {
         Some(tool_id) if !tool_id.is_empty() => {
             format!("#tab=hyperbolic_geometry&tool={tool_id}")

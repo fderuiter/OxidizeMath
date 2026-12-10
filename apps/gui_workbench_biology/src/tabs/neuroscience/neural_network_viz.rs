@@ -41,6 +41,7 @@ impl NeuralDynamicsMode {
     }
 }
 
+/// `NeuralNetworkVizTool` (a struct).
 pub struct NeuralNetworkVizTool {
     pub(crate) neurons: Vec<HodgkinHuxleyNeuron>,
     pub(crate) positions: Vec<[f32; 2]>,
@@ -52,12 +53,16 @@ pub struct NeuralNetworkVizTool {
     pub(crate) csr_row_ptr: Vec<usize>,
     pub(crate) csr_col_idx: Vec<usize>,
     pub(crate) csr_weights: Vec<f64>,
+    /// `topology_source` (a struct field).
     pub topology_source: TopologySource,
     pub(crate) synced_bus_revision: Option<u64>,
     pub(super) clamped_source_nodes: Option<usize>,
+    /// `mode` (a struct field).
     pub mode: NeuralDynamicsMode,
+    /// `kuramoto` (a struct field).
     pub kuramoto: KuramotoNetwork,
     pub(crate) order_history: VecDeque<[f64; 2]>,
+    /// `is_running` (a struct field).
     pub is_running: bool,
     pub(crate) dt: f64,
     pub(crate) follow_workspace_graph: bool,

@@ -4,10 +4,12 @@
 
 use std::hash::{Hash, Hasher};
 
-#[cfg(test)]
-use eframe::egui;
-
 mod commands;
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+#[path = "../camera_gizmo.rs"]
+pub mod gizmo;
+#[cfg(not(any(test, feature = "test-support")))]
 #[path = "../camera_gizmo.rs"]
 mod gizmo;
 mod interaction;
@@ -282,14 +284,3 @@ impl Camera3D {
         self.yaw = 0.5_f32;
     }
 }
-
-#[cfg(test)]
-#[path = "../camera_gizmo_tests.rs"]
-mod gizmo_tests;
-#[cfg(test)]
-mod scene_tests;
-#[cfg(test)]
-#[path = "../camera_tests.rs"]
-mod tests;
-#[cfg(all(test, feature = "ai", feature = "physics", feature = "pure_math"))]
-mod world_readout_tests;

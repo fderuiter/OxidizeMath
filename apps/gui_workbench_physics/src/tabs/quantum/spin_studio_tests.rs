@@ -94,12 +94,10 @@ fn test_spin_visualizer_viewport_and_watertight_b_arrow_export() {
     assert_eq!(cm_with_b.colors.len(), cm_with_b.mesh.vertices.len());
     assert!(cm_with_b.mesh.normals.iter().all(|n| n.is_finite()));
     assert_eq!(
-        crate::tabs::geometry_topology::export_utils::count_open_and_nonmanifold_edges(
-            &cm_with_b.mesh
-        ),
+        crate::test_isolation::count_open_and_nonmanifold_edges(&cm_with_b.mesh),
         (0, 0)
     );
-    assert!(crate::tabs::geometry_topology::export_utils::signed_volume(&cm_with_b.mesh) > 0.0);
+    assert!(crate::test_isolation::signed_volume(&cm_with_b.mesh) > 0.0);
 
     viz.b_field = [0.0, 0.0, 0.0];
     let cm_zero_b = viz.export_colored_mesh_3d().unwrap().unwrap();

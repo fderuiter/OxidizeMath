@@ -20,7 +20,6 @@ pub use oxidizemath::{
     engine_symbolic, scientific_metadata, verified_engine,
 };
 
-#[allow(missing_docs)]
 pub mod tabs;
 
 /// Anchor function invoked by `math_explorer_gui` so linkers retain all `inventory::submit!`
@@ -38,3 +37,8 @@ pub fn register_workbench() {}
 #[global_allocator]
 static TEST_ALLOCATOR: oxidizemath::verified_engine::allocator::VerifiedAllocator =
     oxidizemath::verified_engine::allocator::VerifiedAllocator;
+
+#[cfg(test)]
+pub(crate) use gui_framework::test_isolation;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) use gui_framework::test_rasterizer;

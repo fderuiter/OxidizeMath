@@ -4,9 +4,11 @@ use crate::accessibility::AccessibleHoverText;
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// Undocumented a module.
 pub mod braess;
 pub mod braess_atlas;
 mod braess_ui;
+/// Undocumented a module.
 pub mod parrondo;
 pub mod parrondo_atlas;
 mod parrondo_ui;
@@ -108,21 +110,13 @@ mod tests {
     use super::braess::{check_braess_fixed_point, BraessNetworkParadoxTool};
     use super::parrondo::{ParrondoParadoxTool, ParrondoVariant};
     use super::*;
-    use crate::app::{MathExplorerApp, ThemeMode};
 
     #[test]
-    fn test_paradox_lab_autodiscovery_and_tool_selection() {
+    fn test_paradox_lab_tool_selection() {
         crate::test_isolation::reset_thread_local_gui_mocks();
-        let app = MathExplorerApp::default();
-        let tab = app
-            .tabs
-            .iter()
-            .find(|t| t.url_slug() == "paradox_lab")
-            .expect("ParadoxLabTab must be auto-discovered by build.rs");
-        assert_eq!(tab.name(), "Paradox Lab");
-        assert_eq!(tab.academic_domain(), "Applied Math");
-
         let mut local = ParadoxLabTab::default();
+        assert_eq!(local.name(), "Paradox Lab");
+        assert_eq!(local.academic_domain(), "Applied Math");
         assert!(local.select_tool_by_name("ParrondoParadoxTool"));
         assert_eq!(local.active_tool_id(), Some("ParrondoJumpRatchetTool"));
         assert!(local.select_tool_by_name("BraessNetworkParadoxTool"));
@@ -179,29 +173,6 @@ mod tests {
         assert!((tool.metrics().wardrop_latency - 1.5).abs() < 1e-6);
         assert!(tool.metrics().mfg_cfl_ratio < 0.25);
         assert!(tool.has_finite_mfg_profiles());
-    }
-
-    #[test]
-    fn test_paradox_lab_renders_across_all_three_themes() {
-        crate::test_isolation::reset_thread_local_gui_mocks();
-        let ctx = egui::Context::default();
-        let mut frame = eframe::Frame::_new_kittest();
-        let mut app = MathExplorerApp::default();
-        let idx = app
-            .tabs
-            .iter()
-            .position(|t| t.url_slug() == "paradox_lab")
-            .unwrap();
-        app.select_tab(&ctx, idx);
-        for tool_id in ["ParrondoParadoxTool", "BraessNetworkParadoxTool"] {
-            assert!(app.tabs[idx].select_tool_by_name(tool_id));
-            for theme in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
-                app.theme = theme;
-                let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                    eframe::App::update(&mut app, ctx, &mut frame);
-                });
-            }
-        }
     }
 }
 

@@ -1,6 +1,7 @@
 use super::*;
 
 impl TheoryDescribable for BifurcationDiagram {
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
     fn theory_description(&self) -> String {
         match self.map_mode {
             BifurcationMapMode::Logistic => format!(

@@ -186,14 +186,17 @@ impl Default for GeodesicPlaygroundState {
 
 /// Interactive curved-spacetime geodesic, slingshot, gravitational lensing, and sonification studio.
 pub struct GeodesicPlaygroundTool {
-    pub(crate) state: GeodesicPlaygroundState,
+    #[doc(hidden)]
+    pub state: GeodesicPlaygroundState,
     pub(crate) samples: Vec<TrajectorySample>,
     pub(crate) twin_samples: Vec<TrajectorySample>,
     pub(crate) bundle_rays: Vec<BundleRay>,
-    pub(crate) active_ray_count: usize,
+    #[doc(hidden)]
+    pub active_ray_count: usize,
     pub(crate) halted_near_singularity: bool,
     pub(crate) twin_halted_near_singularity: bool,
-    pub(crate) launch_energy: f64,
+    #[doc(hidden)]
+    pub launch_energy: f64,
     pub(crate) twin_launch_energy: f64,
     pub(crate) deflection_table: DeflectionTable,
     pub(crate) lensing_dirty: bool,
@@ -206,7 +209,8 @@ pub struct GeodesicPlaygroundTool {
     pub(crate) focused_canvas: Option<egui::Id>,
     pub(crate) high_contrast: bool,
     pub(crate) sandbox: MetricSandbox,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
     pub(crate) callouts: CalloutManager,
     pub(crate) last_tick: PlatformInstant,
     pub(crate) revision: u64,

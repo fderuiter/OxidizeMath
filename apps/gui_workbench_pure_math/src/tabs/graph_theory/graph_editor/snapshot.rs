@@ -86,32 +86,7 @@ pub struct SerializedGraphState {
 impl SerializedGraphState {
     /// Validates node/edge count caps, finiteness, node counter headroom, node index existence, and affine latency bounds.
     pub fn validate(&self) -> Result<(), crate::GuiError> {
-        if self.node_positions.len() > MAX_GRAPH_NODES {
-            return Err(crate::GuiError::from(format!(
-                "Graph node count ({}) exceeds maximum allowed limit ({MAX_GRAPH_NODES})",
-                self.node_positions.len()
-            )));
-        }
-        if self.edges.len() > MAX_GRAPH_EDGES {
-            return Err(crate::GuiError::from(format!(
-                "Graph edge count ({}) exceeds maximum allowed limit ({MAX_GRAPH_EDGES})",
-                self.edges.len()
-            )));
-        }
-        if self.next_node_id > MAX_NEXT_NODE_ID {
-            return Err(crate::GuiError::from(format!(
-                "next_node_id ({}) exceeds safe headroom limit ({MAX_NEXT_NODE_ID})",
-                self.next_node_id
-            )));
-        }
-        if let Some(&max_id) = self.node_positions.keys().next_back() {
-            if self.next_node_id <= max_id {
-                return Err(crate::GuiError::from(format!(
-                    "next_node_id ({}) must exceed maximum node ID ({max_id})",
-                    self.next_node_id
-                )));
-            }
-        }
+        self.validate_counts_and_ids()?;
         if !self
             .node_positions
             .values()
@@ -151,6 +126,36 @@ impl SerializedGraphState {
             return Err(crate::GuiError::from(
                 "Congestion parameters must be finite".to_string(),
             ));
+        }
+        Ok(())
+    }
+
+    fn validate_counts_and_ids(&self) -> Result<(), crate::GuiError> {
+        if self.node_positions.len() > MAX_GRAPH_NODES {
+            return Err(crate::GuiError::from(format!(
+                "Graph node count ({}) exceeds maximum allowed limit ({MAX_GRAPH_NODES})",
+                self.node_positions.len()
+            )));
+        }
+        if self.edges.len() > MAX_GRAPH_EDGES {
+            return Err(crate::GuiError::from(format!(
+                "Graph edge count ({}) exceeds maximum allowed limit ({MAX_GRAPH_EDGES})",
+                self.edges.len()
+            )));
+        }
+        if self.next_node_id > MAX_NEXT_NODE_ID {
+            return Err(crate::GuiError::from(format!(
+                "next_node_id ({}) exceeds safe headroom limit ({MAX_NEXT_NODE_ID})",
+                self.next_node_id
+            )));
+        }
+        if let Some(&max_id) = self.node_positions.keys().next_back() {
+            if self.next_node_id <= max_id {
+                return Err(crate::GuiError::from(format!(
+                    "next_node_id ({}) must exceed maximum node ID ({max_id})",
+                    self.next_node_id
+                )));
+            }
         }
         Ok(())
     }

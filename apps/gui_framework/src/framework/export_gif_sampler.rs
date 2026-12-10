@@ -211,8 +211,9 @@ pub(in crate::framework) fn render_progressive_primitive_slice(
     egui_plot::export_primitives::render_primitives_image_with_bounds(slice, options, bounds)
 }
 
-#[cfg(test)]
-pub(in crate::framework) fn encode_progressive_primitive_gif(
+/// Encodes a sequence of progressive primitive frames into a GIF byte payload for tests.
+#[cfg(any(test, feature = "test-support"))]
+pub fn encode_progressive_primitive_gif(
     primitives: &[ExportPrimitive],
     options: &ExportOptions,
     count: usize,

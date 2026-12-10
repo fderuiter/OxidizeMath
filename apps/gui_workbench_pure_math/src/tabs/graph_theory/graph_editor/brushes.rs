@@ -44,6 +44,7 @@ pub(super) fn segments_intersect_or_near(a: Pos2, b: Pos2, c: Pos2, d: Pos2, tol
 }
 
 impl GraphEditorTool {
+    /// `with_brush_config` (an associated function).
     pub fn with_brush_config(mode: EditorMode, hub_spokes: usize, brush_weight: f64) -> Self {
         Self {
             mode,

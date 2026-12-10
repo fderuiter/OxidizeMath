@@ -39,6 +39,7 @@ fn is_default_c_rate(v: &f64) -> bool {
     (*v - 1.0).abs() < 1e-12
 }
 
+/// `LifetimeEstimatorTool` (a struct).
 pub struct LifetimeEstimatorTool {
     pub(crate) target_capacity: f64,
     pub(crate) dod: f64,
@@ -234,6 +235,7 @@ impl LifetimeEstimatorTool {
     }
 
     #[must_use]
+    /// `active_model` (a method).
     pub fn active_model(&self) -> ElectrochemicalAgingModel {
         let preset = self.chemistry.to_preset();
         ElectrochemicalAgingModel::new(
@@ -247,6 +249,7 @@ impl LifetimeEstimatorTool {
     }
 
     #[must_use]
+    /// `effective_duty_segments` (a method).
     pub fn effective_duty_segments(&self) -> Vec<DutySegment> {
         if self.duty_segments.is_empty() {
             vec![DutySegment::new(
@@ -266,6 +269,7 @@ impl LifetimeEstimatorTool {
     }
 
     #[must_use]
+    /// `lifetime_summary` (a method).
     pub fn lifetime_summary(&self) -> DutyLifetimeSummary {
         let model = self.active_model();
         let segs = self.effective_duty_segments();
@@ -290,6 +294,7 @@ impl LifetimeEstimatorTool {
     }
 
     #[must_use]
+    /// `build_cell_card` (a method).
     pub fn build_cell_card(&self) -> BatteryCellCard {
         BatteryCellCard::from_model(
             "LifetimeEstimatorTool",

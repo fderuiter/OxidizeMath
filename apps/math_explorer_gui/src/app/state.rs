@@ -113,50 +113,73 @@ impl TabStateCache {
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq)]
+/// `AppState` (a struct).
 pub struct AppState {
+    /// `selected_tab` (a struct field).
     pub selected_tab: usize,
+    /// `selected_tab_name` (a struct field).
     pub selected_tab_name: Option<String>,
+    /// `show_info` (a struct field).
     pub show_info: bool,
+    /// `show_warnings` (a struct field).
     pub show_warnings: bool,
+    /// `show_errors` (a struct field).
     pub show_errors: bool,
     #[serde(default)]
+    /// `show_diagnostics_panel` (a struct field).
     pub show_diagnostics_panel: bool,
     #[serde(default)]
+    /// `theme` (a struct field).
     pub theme: ThemeMode,
     #[serde(default = "default_character_shortcuts_enabled")]
+    /// `character_shortcuts_enabled` (a struct field).
     pub character_shortcuts_enabled: bool,
     #[serde(default)]
+    /// `motion_preference` (a struct field).
     pub motion_preference: MotionPreference,
+    /// `tab_states` (a struct field).
     pub tab_states: HashMap<String, SharedTabJson>,
     #[serde(default)]
+    /// `split_layout_mode` (a struct field).
     pub split_layout_mode: SplitLayoutMode,
     #[serde(default = "default_secondary_tab")]
+    /// `secondary_tab` (a struct field).
     pub secondary_tab: usize,
     #[serde(default)]
+    /// `secondary_tab_name` (a struct field).
     pub secondary_tab_name: Option<String>,
     #[serde(default = "default_split_ratio")]
+    /// `split_ratio` (a struct field).
     pub split_ratio: f32,
     /// Horizontal and vertical split ratios `(x, y)` for `ViewportLayout::QuadGrid`.
     #[serde(default = "default_quad_split_ratios")]
     pub quad_split_ratios: (f32, f32),
     #[serde(default)]
+    /// `viewport_layout` (a struct field).
     pub viewport_layout: ViewportLayout,
     #[serde(default)]
+    /// `pane_tabs` (a struct field).
     pub pane_tabs: Vec<usize>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    /// `pane_tab_names` (a struct field).
     pub pane_tab_names: Vec<String>,
     #[serde(default)]
+    /// `focused_pane` (a struct field).
     pub focused_pane: usize,
     #[serde(default)]
+    /// `pane_tab_states` (a struct field).
     pub pane_tab_states: Vec<HashMap<String, SharedTabJson>>,
     #[serde(default)]
+    /// `compare_sync` (a struct field).
     pub compare_sync: ComparisonSyncConfig,
     #[serde(
         default,
         skip_serializing_if = "super::bus::WorkspaceDataBusSnapshot::is_empty"
     )]
+    /// `data_bus` (a struct field).
     pub data_bus: super::bus::WorkspaceDataBusSnapshot,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    /// `pipeline_links` (a struct field).
     pub pipeline_links: Vec<super::bus::PaneLink>,
 }
 

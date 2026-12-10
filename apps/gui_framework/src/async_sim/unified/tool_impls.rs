@@ -20,3 +20,16 @@ impl<M: UnifiedModel> crate::framework::ToolSonifier for UnifiedSimTool<M> {
         self.sample_model_sonification_frames(num_frames)
     }
 }
+
+impl<M: UnifiedModel> crate::framework::ToolStepping for UnifiedSimTool<M> {
+    fn step_simulation(&mut self) {
+        self.step_unified_model();
+    }
+
+    fn set_suspended(&mut self, suspended: bool) {
+        self.controller.set_suspended(suspended);
+        if let Some(atlas) = &mut self.atlas {
+            atlas.set_suspended(suspended);
+        }
+    }
+}

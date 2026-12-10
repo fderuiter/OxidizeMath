@@ -262,9 +262,12 @@ mod wasm_tests {
 
     #[wasm_bindgen_test]
     fn wasm_controller_starts_muted_and_silences_without_gesture() {
-        let mut ctrl = SonificationController::new();
-        assert!(ctrl.is_muted());
-        ctrl.update(Some(SonificationFrame::silent()), false);
-        assert_eq!(ctrl.envelope_gain(), 0.0);
+        let mut ctrl = AudioEngineController::new();
+        assert!(!ctrl.has_audio_context());
+        ctrl.update_frame(Some(SonificationFrame::silent()));
+        assert_eq!(
+            ctrl.current_gain_after_elapsed(std::time::Duration::ZERO),
+            0.0
+        );
     }
 }

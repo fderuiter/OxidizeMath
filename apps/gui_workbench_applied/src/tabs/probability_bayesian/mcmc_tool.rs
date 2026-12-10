@@ -64,15 +64,25 @@ impl McmcDiagnosticsState {
 /// Precomputed trace, posterior density comparison, and convergence diagnostics.
 #[derive(Debug, Clone, Default)]
 pub struct McmcDiagnosticsMetrics {
+    /// `chain1_trace` (a struct field).
     pub chain1_trace: Vec<[f64; 2]>,
+    /// `chain2_trace` (a struct field).
     pub chain2_trace: Vec<[f64; 2]>,
+    /// `exact_pdf` (a struct field).
     pub exact_pdf: Vec<[f64; 2]>,
+    /// `approx_curve` (a struct field).
     pub approx_curve: Vec<[f64; 2]>,
+    /// `est_mean` (a struct field).
     pub est_mean: f64,
+    /// `est_std` (a struct field).
     pub est_std: f64,
+    /// `split_r_hat` (a struct field).
     pub split_r_hat: f64,
+    /// `ess` (a struct field).
     pub ess: f64,
+    /// `str` (a struct field).
     pub metric_label: &'static str,
+    /// `metric_value` (a struct field).
     pub metric_value: f64,
 }
 
@@ -113,6 +123,7 @@ impl Default for McmcDiagnosticsTool {
 impl McmcDiagnosticsTool {
     #[cfg(test)]
     #[must_use]
+    /// Returns the latest MCMC diagnostics summary metrics.
     pub fn metrics(&self) -> &McmcDiagnosticsMetrics {
         &self.metrics
     }

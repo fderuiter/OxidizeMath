@@ -1,6 +1,7 @@
 use super::*;
 
 impl Default for ReplicatorDynamicsTool {
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
     fn default() -> Self {
         let payoff = DMatrix::from_row_slice(2, 2, &[-1.0, 2.0, 0.0, 1.0]);
         let init = DVector::from_vec(vec![0.1, 0.9]);

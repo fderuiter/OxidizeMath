@@ -163,7 +163,8 @@ pub(crate) fn record_stroke_in_rle(
     sculpt_state.rle_mask = encode_rle_mask(&mask);
 }
 
-pub(crate) fn export_solver_rle(solver: &LatticeBoltzmannD2Q9<BgkCollision>) -> Vec<[u32; 2]> {
+#[doc(hidden)]
+pub fn export_solver_rle(solver: &LatticeBoltzmannD2Q9<BgkCollision>) -> Vec<[u32; 2]> {
     let (w, h) = (solver.width(), solver.height());
     let mut bytes = vec![0_u8; w * h];
     for y in 0..h {
@@ -174,7 +175,8 @@ pub(crate) fn export_solver_rle(solver: &LatticeBoltzmannD2Q9<BgkCollision>) -> 
     encode_rle_mask(&bytes)
 }
 
-pub(crate) fn stamp_airfoil_on_solver(
+#[doc(hidden)]
+pub fn stamp_airfoil_on_solver(
     solver: &mut LatticeBoltzmannD2Q9<BgkCollision>,
     code: u16,
     aoa_deg: f64,

@@ -12,7 +12,7 @@ use super::trajectory::{build_parametric_mask, evaluate_bin_scanner_physics};
 use super::{MriKSpaceScannerTool, KSPACE_CENTER, KSPACE_DIM, KSPACE_LEN};
 use crate::async_sim::SimulationRunner;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
+use crate::framework::{ExportFormat, ExportStatusSeverity};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::tabs::mri::{MriRunner, MriSharedParams, MriTab};
 use crate::tabs::ExplorerTab;

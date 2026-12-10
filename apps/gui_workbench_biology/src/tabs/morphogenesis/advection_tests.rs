@@ -136,7 +136,15 @@ fn test_coupled_wind_tunnel_50_steps_zero_heap_allocations() {
 fn test_microfluidic_maze_serpentine_plume_transport_and_wall_sealing() {
     let coupled = build_maze_test_runner(true);
     let uncoupled = build_maze_test_runner(false);
-    assert!(FiniteStateGuard::is_finite_state(&coupled));
+    assert!(
+        FiniteStateGuard::is_finite_state(&coupled),
+        "coupled finite check failed: u_fin={} v_fin={} wt_fin={} max_ux={} max_uy={}",
+        coupled.system.u().iter().all(|x| x.is_finite()),
+        coupled.system.v().iter().all(|x| x.is_finite()),
+        coupled.wind_tunnel.is_finite_state(),
+        coupled.wind_tunnel.max_abs_ux,
+        coupled.wind_tunnel.max_abs_uy,
+    );
     let mut downstream_coupled = 0.0;
     let mut downstream_uncoupled = 0.0;
     for y in 0..36 {

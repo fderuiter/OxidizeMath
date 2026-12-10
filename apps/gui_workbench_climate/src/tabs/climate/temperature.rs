@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::framework::InteractiveTool;
+#[cfg(test)]
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
@@ -22,6 +23,7 @@ fn static_synthetic_temperature_series() -> &'static [[f64; 2]] {
         .as_slice()
 }
 
+/// Undocumented a struct.
 pub struct TemperatureAnomaliesTool {
     custom_series: Option<Vec<[f64; 2]>>,
     synthetic_walk: bool,

@@ -19,7 +19,6 @@ use super::refractive::{
     detector_focal_metrics, DEFAULT_BICONVEX_EXPR, DEFAULT_GRIN_EXPR, DEFAULT_LUNEBURG_EXPR,
 };
 use super::*;
-use crate::app::MathExplorerApp;
 use crate::framework::SimulationFramework;
 use crate::starter_gallery::{find_challenge_by_id, find_story_by_id, StarterPresetMetadata};
 use crate::url_state::URL_JSON_BOUNDS;
@@ -234,51 +233,6 @@ fn test_sixteen_custom_clamps_byte_budget_and_formula_url_roundtrip() {
         compact_json.len()
     );
     assert!(URL_JSON_BOUNDS.validate_json(&compact_json).is_ok());
-
-    let mut source_app = MathExplorerApp::default();
-    let idx = source_app
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "analysis")
-        .unwrap();
-    source_app.selected_tab = idx;
-    assert!(source_app.tabs[idx].select_tool_by_name("ChladniWaveTankTool"));
-    if let Some(fw) = source_app.tabs[idx].framework_mut() {
-        let active = fw
-            .active_tool
-            .as_mut()
-            .unwrap()
-            .as_any_mut()
-            .unwrap()
-            .downcast_mut::<ChladniWaveTankTool>()
-            .unwrap();
-        active.state.custom_clamps = tool.state.custom_clamps.clone();
-        active.set_refractive_formula(DEFAULT_LUNEBURG_EXPR);
-        active.refractive.input_bar.set_param("a", 1.25);
-        active.refractive.sync_to_state(&mut active.state);
-        active.rebuild_masks();
-    }
-    let url = source_app.encode_current_share_url().unwrap();
-    let hash = &url[url.find('#').unwrap()..];
-
-    let mut restored_app = MathExplorerApp::default();
-    assert!(restored_app
-        .apply_share_location_strings(hash, "", None)
-        .unwrap());
-    let restored = restored_app.tabs[idx]
-        .framework()
-        .unwrap()
-        .active_tool
-        .as_ref()
-        .unwrap()
-        .as_any()
-        .unwrap()
-        .downcast_ref::<ChladniWaveTankTool>()
-        .unwrap();
-    assert_eq!(restored.state.custom_clamps.len(), 16);
-    assert_eq!(restored.state.refractive_mode, RefractiveMode::Formula);
-    assert_eq!(restored.state.refractive_expr, DEFAULT_LUNEBURG_EXPR);
-    assert_eq!(restored.state.refractive_params.get("a"), Some(&1.25));
 }
 
 #[test]

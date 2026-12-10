@@ -11,16 +11,22 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 
 #[derive(Default)]
-struct HistoryBridgeState {
-    egui_ctx: Option<egui::Context>,
+#[doc(hidden)]
+pub struct HistoryBridgeState {
+    #[doc(hidden)]
+    pub egui_ctx: Option<egui::Context>,
     #[cfg(target_arch = "wasm32")]
-    listeners_installed: bool,
-    last_self_synced_hash: Option<String>,
-    pending_navigations: VecDeque<(String, String)>,
+    #[doc(hidden)]
+    pub listeners_installed: bool,
+    #[doc(hidden)]
+    pub last_self_synced_hash: Option<String>,
+    #[doc(hidden)]
+    pub pending_navigations: VecDeque<(String, String)>,
 }
 
 std::thread_local! {
-    static HISTORY_BRIDGE: RefCell<HistoryBridgeState> = RefCell::new(HistoryBridgeState::default());
+    #[doc(hidden)]
+    pub static HISTORY_BRIDGE: RefCell<HistoryBridgeState> = RefCell::new(HistoryBridgeState::default());
 }
 
 pub(super) fn normalize_hash_fragment(fragment: &str) -> String {
@@ -140,5 +146,13 @@ fn install_wasm_window_listeners() {
 }
 
 #[cfg(all(test, target_arch = "wasm32"))]
-#[path = "history_bridge_wasm_tests.rs"]
-mod wasm_tests;
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_history_bridge_normalizes_hash_fragments() {
+        assert_eq!(normalize_hash_fragment("tab=ode"), "#tab=ode");
+        assert_eq!(normalize_hash_fragment("#"), "");
+    }
+}

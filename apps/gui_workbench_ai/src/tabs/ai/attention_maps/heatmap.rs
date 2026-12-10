@@ -119,21 +119,25 @@ impl HeatmapTexture {
     }
 
     #[cfg(test)]
+    /// Returns whether the heatmap texture needs re-uploading.
     pub fn is_dirty(&self) -> bool {
         self.dirty
     }
 
     #[cfg(test)]
+    /// Returns the uploaded GPU texture handle, if present.
     pub fn texture(&self) -> Option<&egui::TextureHandle> {
         self.texture.as_ref()
     }
 
     #[cfg(test)]
+    /// Returns the allocated RGBA pixel buffer capacity.
     pub fn buffer_capacity(&self) -> usize {
         self.pixels_buffer.capacity()
     }
 
     #[cfg(test)]
+    /// Returns the currently focused heatmap cell coordinates.
     pub fn cursor(&self) -> (usize, usize) {
         self.cursor
     }

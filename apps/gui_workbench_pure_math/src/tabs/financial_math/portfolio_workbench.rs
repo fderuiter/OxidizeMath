@@ -25,6 +25,7 @@ use engine::{
 };
 use state::{PortfolioWorkbenchState, WorkbenchView};
 
+/// `PortfolioCopulaWorkbenchTool` (a struct).
 pub struct PortfolioCopulaWorkbenchTool {
     pub(crate) state: PortfolioWorkbenchState,
     pub(crate) imported: Option<ImportedDatasetSummary>,

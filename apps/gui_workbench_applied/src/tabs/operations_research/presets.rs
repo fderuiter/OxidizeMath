@@ -5,6 +5,7 @@ use super::engine_route_sched::{RoutingCache, SchedulingCache};
 use super::state::{OrState, OrView};
 use crate::framework::StarterPresetMetadata;
 
+/// `PRESET_OR_INVENTORY` (a constant).
 pub const PRESET_OR_INVENTORY: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
@@ -39,6 +40,7 @@ pub const PRESET_OR_INVENTORY: &str = r#"{
   }
 }"#;
 
+/// `PRESET_OR_NETWORK` (a constant).
 pub const PRESET_OR_NETWORK: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
@@ -73,6 +75,7 @@ pub const PRESET_OR_NETWORK: &str = r#"{
   }
 }"#;
 
+/// `PRESET_OR_ROUTING` (a constant).
 pub const PRESET_OR_ROUTING: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
@@ -107,6 +110,7 @@ pub const PRESET_OR_ROUTING: &str = r#"{
   }
 }"#;
 
+/// `PRESET_OR_SCHEDULING` (a constant).
 pub const PRESET_OR_SCHEDULING: &str = r#"{
   "metadata": {
     "schema_version": "1.0",

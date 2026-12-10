@@ -45,3 +45,9 @@ impl InteractiveTool for PotentialFlowTool {
         Some(self)
     }
 }
+
+impl crate::framework::ToolStepping for PotentialFlowTool {
+    fn step_simulation(&mut self) {
+        self.step_dye_tracers(0.03 * self.dye_speed);
+    }
+}

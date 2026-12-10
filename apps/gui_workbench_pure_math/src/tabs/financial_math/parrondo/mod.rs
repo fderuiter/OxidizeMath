@@ -9,7 +9,7 @@ mod tests;
 mod ui;
 pub mod wedge_interaction;
 
-#[cfg(all(test, feature = "biology"))]
+#[doc(hidden)]
 pub use atlas::solve_parrondo_ratchet_stack;
 pub use atlas::{ParrondoCartographer, PARRONDO_ATLAS_AXIS_PAIRS};
 use state::ParrondoToolState;

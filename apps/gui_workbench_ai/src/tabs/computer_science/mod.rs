@@ -3,12 +3,19 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `coding_lab` (a module).
 pub mod coding_lab;
+/// `cryptography_lab` (a module).
 pub mod cryptography_lab;
+/// `dsp_lab` (a module).
 pub mod dsp_lab;
+/// `formal_verification` (a module).
 pub mod formal_verification;
+/// `streaming_sketches` (a module).
 pub mod streaming_sketches;
+/// `systems_queueing` (a module).
 pub mod systems_queueing;
+/// `vision_registration` (a module).
 pub mod vision_registration;
 
 #[cfg(test)]

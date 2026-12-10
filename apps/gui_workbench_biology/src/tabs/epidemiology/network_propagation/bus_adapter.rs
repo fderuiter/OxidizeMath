@@ -449,6 +449,7 @@ impl NetworkPropagationTool {
     }
 
     #[must_use]
+    /// `synced_bus_revision` (a method).
     pub fn synced_bus_revision(&self) -> Option<u64> {
         self.synced_bus_revision
     }
@@ -460,11 +461,13 @@ impl NetworkPropagationTool {
     }
 
     #[must_use]
+    /// `active_node_count` (a method).
     pub fn active_node_count(&self) -> usize {
         self.model.num_nodes()
     }
 
     #[must_use]
+    /// `sim_steps` (a method).
     pub fn sim_steps(&self) -> u64 {
         self.sim_steps
     }
@@ -475,6 +478,7 @@ impl NetworkPropagationTool {
     }
 
     #[must_use]
+    /// `current_effective_r0` (a method).
     pub fn current_effective_r0(&self) -> f64 {
         super::analytics::compute_network_analytics(&self.model).effective_r0
     }

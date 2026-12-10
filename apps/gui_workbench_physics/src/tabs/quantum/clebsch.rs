@@ -8,6 +8,7 @@ use std::collections::HashMap;
 
 use crate::framework::InteractiveTool;
 
+/// `ClebschGordanTool` (a struct).
 pub struct ClebschGordanTool {
     j1: f64,
     m1: f64,

@@ -10,7 +10,6 @@ mod sash_tests;
 use crate::app::MathExplorerApp;
 use eframe::egui;
 use pane_chrome::{build_pane_region_ui, render_pane_content, render_pane_header};
-use serde::{Deserialize, Serialize};
 
 pub use gui_framework::app::viewport::{ViewportLayout, CURRENT_PANE_RECT_KEY};
 

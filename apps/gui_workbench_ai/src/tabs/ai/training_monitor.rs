@@ -15,13 +15,17 @@ use oxidizemath::ai::optimization::{cross_entropy_softmax_prime, Adam, Optimizer
 use std::f64::consts::PI;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// `OptimizerChoice` (an enum).
 pub enum OptimizerChoice {
+    /// `Sgd` (a variant).
     Sgd,
     #[default]
+    /// `Adam` (a variant).
     Adam,
 }
 
 impl OptimizerChoice {
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::Sgd => "SGD",
@@ -31,13 +35,17 @@ impl OptimizerChoice {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// `WeightInitChoice` (an enum).
 pub enum WeightInitChoice {
     #[default]
+    /// `HeRelu` (a variant).
     HeRelu,
+    /// `XavierGlorot` (a variant).
     XavierGlorot,
 }
 
 impl WeightInitChoice {
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::HeRelu => "He (ReLU)",
@@ -46,6 +54,7 @@ impl WeightInitChoice {
     }
 }
 
+/// `TrainingMonitorTool` (a struct).
 pub struct TrainingMonitorTool {
     training_loop: TrainingLoop<TwoLayerMLP>,
     data: Vec<(Vector, Vector)>,
@@ -130,6 +139,7 @@ impl TrainingMonitorTool {
         self.boundary_cache.invalidate();
     }
 
+    /// `reset` (a method).
     pub fn reset(&mut self) {
         self.reinit_model();
     }

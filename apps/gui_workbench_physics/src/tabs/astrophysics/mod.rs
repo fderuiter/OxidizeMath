@@ -4,16 +4,20 @@ use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 use oxidizemath::physics::astrophysics::HaloProfile;
 
+/// `black_hole_geodesic_tool` (a module).
 pub mod black_hole_geodesic_tool;
 mod black_hole_geodesic_ui;
 pub mod challenge;
 pub(crate) mod galactic_orbits_relativity;
 mod galactic_orbits_shader;
+/// `galactic_orbits_tool` (a module).
 pub mod galactic_orbits_tool;
 mod galactic_orbits_ui;
+/// `relativistic_jet_tool` (a module).
 pub mod relativistic_jet_tool;
 mod relativistic_jet_ui;
 mod rotation_curve_relativity;
+/// `rotation_curve_tool` (a module).
 pub mod rotation_curve_tool;
 mod rotation_curve_ui;
 

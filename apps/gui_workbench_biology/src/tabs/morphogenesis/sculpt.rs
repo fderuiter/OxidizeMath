@@ -13,6 +13,7 @@ use eframe::egui::{self, Color32, ColorImage};
 use oxidizemath::biology::diffusion::{CellMask2D, MaskedFiniteDifference2D, ReactionCellRole};
 use oxidizemath::biology::morphogenesis::{ReactionKinetics, TuringSystem};
 
+#[oxidizemath::verified_engine::verified]
 pub(crate) fn default_morpho_brush_kit() -> SpatialBrushKit {
     SpatialBrushKit::new(BrushMode::ZeroFluxWall, 2.0)
         .with_interaction_mode(BrushInteractionMode::Sculpt)
@@ -20,6 +21,7 @@ pub(crate) fn default_morpho_brush_kit() -> SpatialBrushKit {
         .with_cursor_step(2.0, 2.0)
 }
 
+#[oxidizemath::verified_engine::verified]
 pub(crate) fn mode_to_cell_role(mode: BrushMode) -> ReactionCellRole {
     match mode {
         BrushMode::ZeroFluxWall | BrushMode::Solid => ReactionCellRole::ZeroFluxWall,
@@ -30,6 +32,7 @@ pub(crate) fn mode_to_cell_role(mode: BrushMode) -> ReactionCellRole {
     }
 }
 
+#[oxidizemath::verified_engine::verified]
 pub(crate) fn apply_stroke_to_morpho_system<K: ReactionKinetics<2>>(
     system: &mut TuringSystem<2, K, MaskedFiniteDifference2D>,
     width: usize,
@@ -62,6 +65,7 @@ pub(crate) fn apply_stroke_to_morpho_system<K: ReactionKinetics<2>>(
     });
 }
 
+#[oxidizemath::verified_engine::verified]
 pub(crate) fn enforce_system_mask<K: ReactionKinetics<2>>(
     system: &mut TuringSystem<2, K, MaskedFiniteDifference2D>,
     _width: usize,
@@ -131,7 +135,8 @@ pub(crate) fn record_morpho_stroke_rle(
     *rle = encode_rle_mask(&bytes);
 }
 
-pub(crate) fn build_maze_rle(width: usize, height: usize) -> Vec<[u32; 2]> {
+#[doc(hidden)]
+pub fn build_maze_rle(width: usize, height: usize) -> Vec<[u32; 2]> {
     let mut mask = CellMask2D::new(width, height);
     mask.stamp_microfluidic_maze();
     encode_rle_mask(mask.roles())

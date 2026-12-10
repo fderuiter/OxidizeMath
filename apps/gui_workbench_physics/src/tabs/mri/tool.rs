@@ -111,7 +111,8 @@ pub struct MriTool {
     pub time_scale: f64,
     /// Current simulated time in seconds.
     pub current_time: f64,
-    pub(crate) history: VecDeque<(f64, Vector3<f64>)>,
+    #[doc(hidden)]
+    pub history: VecDeque<(f64, Vector3<f64>)>,
     pub(crate) max_history: usize,
     /// Cached plot series for `Mx(t)`.
     pub mx_points: Vec<PlotPoint>,

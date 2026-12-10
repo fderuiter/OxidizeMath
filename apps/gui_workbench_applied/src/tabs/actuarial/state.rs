@@ -9,13 +9,18 @@ pub const MAX_IMPORT_BYTES: usize = 2 * 1024 * 1024;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum ActuarialView {
     #[default]
+    /// `LifeAndThiele` (a variant).
     LifeAndThiele,
+    /// `PanjerAndRuin` (a variant).
     PanjerAndRuin,
+    /// `ChainLadderCredibility` (a variant).
     ChainLadderCredibility,
+    /// `GpdAndTailCopulas` (a variant).
     GpdAndTailCopulas,
 }
 
 impl ActuarialView {
+    /// `ALL` (an associated constant).
     pub const ALL: [Self; 4] = [
         Self::LifeAndThiele,
         Self::PanjerAndRuin,
@@ -23,6 +28,7 @@ impl ActuarialView {
         Self::GpdAndTailCopulas,
     ];
 
+    /// `label` (a method).
     pub fn label(self) -> &'static str {
         match self {
             Self::LifeAndThiele => "Life & Thiele",
@@ -37,37 +43,65 @@ impl ActuarialView {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActuarialState {
+    /// `view` (a struct field).
     pub view: ActuarialView,
     // Life & Thiele (SOA SULT defaults)
+    /// `issue_age` (a struct field).
     pub issue_age: usize,
+    /// `duration` (a struct field).
     pub duration: usize,
+    /// `face_benefit` (a struct field).
     pub face_benefit: f64,
+    /// `interest_rate` (a struct field).
     pub interest_rate: f64,
+    /// `gm_a` (a struct field).
     pub gm_a: f64,
+    /// `gm_b` (a struct field).
     pub gm_b: f64,
+    /// `gm_c` (a struct field).
     pub gm_c: f64,
     // Panjer & Ruin
+    /// `poisson_lambda` (a struct field).
     pub poisson_lambda: f64,
+    /// `pareto_alpha` (a struct field).
     pub pareto_alpha: f64,
+    /// `pareto_scale` (a struct field).
     pub pareto_scale: f64,
+    /// `safety_loading` (a struct field).
     pub safety_loading: f64,
+    /// `initial_surplus` (a struct field).
     pub initial_surplus: f64,
+    /// `xl_deductible` (a struct field).
     pub xl_deductible: f64,
+    /// `xl_limit` (a struct field).
     pub xl_limit: f64,
     // Chain-Ladder & Credibility
+    /// `triangle_scale` (a struct field).
     pub triangle_scale: f64,
+    /// `cred_exposure` (a struct field).
     pub cred_exposure: f64,
+    /// `cred_class_mean` (a struct field).
     pub cred_class_mean: f64,
+    /// `cred_collective_mean` (a struct field).
     pub cred_collective_mean: f64,
+    /// `cred_k` (a struct field).
     pub cred_k: f64,
     // GPD & Tail Copulas
+    /// `gpd_threshold` (a struct field).
     pub gpd_threshold: f64,
+    /// `gpd_xi` (a struct field).
     pub gpd_xi: f64,
+    /// `gpd_beta` (a struct field).
     pub gpd_beta: f64,
+    /// `gpd_exceedance_rate` (a struct field).
     pub gpd_exceedance_rate: f64,
+    /// `copula_rho` (a struct field).
     pub copula_rho: f64,
+    /// `copula_dim` (a struct field).
     pub copula_dim: usize,
+    /// `copula_q` (a struct field).
     pub copula_q: f64,
+    /// `copula_t_nu` (a struct field).
     pub copula_t_nu: f64,
 }
 

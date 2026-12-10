@@ -8,4 +8,5 @@ pub use gui_framework::tabs::{
 };
 
 #[cfg(feature = "climate")]
+/// `climate` (a module).
 pub mod climate;

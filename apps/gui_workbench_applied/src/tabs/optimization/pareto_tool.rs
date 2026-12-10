@@ -23,9 +23,11 @@ pub enum ParetoBenchmarkKind {
 }
 
 impl ParetoBenchmarkKind {
+    /// `ALL` (an associated constant).
     pub const ALL: [Self; 2] = [Self::NonConvexConcave, Self::ConvexBiQuadratic];
 
     #[must_use]
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::NonConvexConcave => "Non-Convex Concave Front (Weighted-Sum Gap)",
@@ -111,6 +113,7 @@ fn uniform_epsilons(max_val: f64, samples: usize) -> Vec<f64> {
 impl ParetoWorkbenchTool {
     #[cfg(test)]
     #[must_use]
+    /// Returns the number of points on the epsilon-constraint Pareto frontier.
     pub fn epsilon_frontier_len(&self) -> usize {
         self.epsilon_front.len()
     }

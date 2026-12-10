@@ -7,6 +7,7 @@ use crate::framework::{ExportCapabilities, ExportCell, ExportTable, InteractiveT
 use eframe::egui;
 use oxidizemath::pure_math::number_theory::ualbf::{ualbf_search, UalbfSearchResult};
 
+/// `UalbfWidget` (a struct).
 pub struct UalbfWidget {
     limit_p: u64,
     max_exponent: u32,

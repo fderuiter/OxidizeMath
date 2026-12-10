@@ -104,12 +104,14 @@ pub struct WaveData {
 /// Background worker runner evolving the 1D time-dependent Schrödinger equation with zero per-step allocations.
 pub struct WaveRunner {
     pub(crate) config: Arc<RwLock<WaveSimConfig>>,
-    pub(crate) psi: QuantumState,
+    #[doc(hidden)]
+    pub psi: QuantumState,
     pub(crate) solver: CrankNicolson1D,
     pub(crate) cached_dt: Option<f64>,
     pub(crate) propagator_rebuilds: Arc<std::sync::atomic::AtomicUsize>,
     pub(crate) prob_scratch: Vec<f64>,
-    pub(crate) potential: DVector<f64>,
+    #[doc(hidden)]
+    pub potential: DVector<f64>,
     pub(crate) base_potential: Vec<f64>,
     pub(crate) x_axis: Vec<f64>,
     pub(crate) x_left: f64,
@@ -130,7 +132,8 @@ pub struct WaveRunner {
     pub(crate) latched_transmission: Option<f64>,
     pub(crate) diverged: bool,
     pub(crate) diagnostic_report: Option<DiagnosticReport>,
-    pub(crate) step_count: usize,
+    #[doc(hidden)]
+    pub step_count: usize,
     pub(crate) prev_mode_phases: [f64; 8],
     pub(crate) sonification: crate::audio::SonificationFrame,
 }

@@ -9,8 +9,6 @@ mod scope;
 
 #[cfg(test)]
 mod limit_tests;
-#[cfg(test)]
-mod tests;
 
 pub use crate::math_commons::ast::{MAX_AST_NODES, MAX_COMPILED_INSTRUCTIONS, MAX_EXPR_BYTES};
 pub use coupled::{CoupledExpressionBank, MAX_COUPLED_BANK_INSTRUCTIONS};

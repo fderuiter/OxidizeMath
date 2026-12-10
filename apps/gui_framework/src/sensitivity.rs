@@ -354,7 +354,3 @@ where
 #[path = "sensitivity_ui.rs"]
 mod sensitivity_ui;
 pub use sensitivity_ui::{render_labeled_sensitivity_panel_ui, render_sensitivity_panel_ui};
-
-#[cfg(test)]
-#[path = "sensitivity_tests.rs"]
-pub(crate) mod tests;

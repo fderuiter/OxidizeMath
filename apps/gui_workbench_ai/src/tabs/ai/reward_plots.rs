@@ -23,7 +23,8 @@ pub use runner::{RewardPlotsRunner, RlSnapshotData};
 
 /// Interactive RL episodic return and Bellman convergence curve visualizer.
 pub struct RewardPlotsTool {
-    pub(crate) controller: SimulationController,
+    #[doc(hidden)]
+    pub controller: SimulationController,
     pub(super) mdp: SculptedGridMdp,
     pub(super) solver_mode: RlSolverMode,
     pub(super) maze_preset: RlMazePreset,

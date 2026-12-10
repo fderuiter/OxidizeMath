@@ -3,6 +3,7 @@ use crate::math_commons::ast::{parse, CompiledExpr};
 use num_complex::Complex;
 use oxidizemath::physics::chaos::CompiledFractalKernel;
 
+/// `DEFAULT_FRACTAL_EXPR` (a constant).
 pub const DEFAULT_FRACTAL_EXPR: &str = "z^3 + c";
 
 /// Immutable, `Arc`-shareable compiled complex escape formula $z_{n+1} = f(z_n, c)$

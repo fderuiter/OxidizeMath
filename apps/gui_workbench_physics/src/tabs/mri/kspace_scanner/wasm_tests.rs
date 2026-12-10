@@ -4,7 +4,6 @@
 
 use super::{MriKSpaceScannerTool, KSPACE_CENTER, KSPACE_DIM, KSPACE_LEN};
 use crate::accessibility::init_accessibility_bridge;
-use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui;

@@ -12,41 +12,71 @@ use oxidizemath::or::scheduling::{
 use oxidizemath::or::OrScratch;
 
 #[derive(Default)]
+/// `RoutingCache` (a struct).
 pub struct RoutingCache {
+    /// `error` (a struct field).
     pub error: Option<String>,
+    /// `coords` (a struct field).
     pub coords: Vec<[f64; 2]>,
+    /// `tsp_cost` (a struct field).
     pub tsp_cost: f64,
+    /// `two_opt_cost` (a struct field).
     pub two_opt_cost: f64,
+    /// `cvrp_routes` (a struct field).
     pub cvrp_routes: Vec<Vec<usize>>,
+    /// `cvrp_cost` (a struct field).
     pub cvrp_cost: f64,
+    /// `vrptw_routes` (a struct field).
     pub vrptw_routes: Vec<Vec<usize>>,
+    /// `vrptw_cost` (a struct field).
     pub vrptw_cost: f64,
+    /// `tsp_polyline` (a struct field).
     pub tsp_polyline: Vec<[f64; 2]>,
+    /// `cvrp_polylines` (a struct field).
     pub cvrp_polylines: Vec<Vec<[f64; 2]>>,
 }
 
 #[derive(Clone)]
+/// `ScheduledTaskRow` (a struct).
 pub struct ScheduledTaskRow {
+    /// `name` (a struct field).
     pub name: String,
+    /// `duration` (a struct field).
     pub duration: f64,
+    /// `es` (a struct field).
     pub es: f64,
+    /// `ef` (a struct field).
     pub ef: f64,
+    /// `lf` (a struct field).
     pub lf: f64,
+    /// `slack` (a struct field).
     pub slack: f64,
+    /// `is_critical` (a struct field).
     pub is_critical: bool,
+    /// `rcpsp_start` (a struct field).
     pub rcpsp_start: usize,
 }
 
 #[derive(Default)]
+/// `SchedulingCache` (a struct).
 pub struct SchedulingCache {
+    /// `error` (a struct field).
     pub error: Option<String>,
+    /// `tasks` (a struct field).
     pub tasks: Vec<ScheduledTaskRow>,
+    /// `cpm_makespan` (a struct field).
     pub cpm_makespan: f64,
+    /// `critical_count` (a struct field).
     pub critical_count: usize,
+    /// `max_slack` (a struct field).
     pub max_slack: f64,
+    /// `johnson_makespan` (a struct field).
     pub johnson_makespan: f64,
+    /// `job_shop_makespan` (a struct field).
     pub job_shop_makespan: f64,
+    /// `rcpsp_makespan` (a struct field).
     pub rcpsp_makespan: usize,
+    /// `gantt_points` (a struct field).
     pub gantt_points: Vec<[f64; 2]>,
 }
 
@@ -166,6 +196,7 @@ fn compute_routing_inner(state: &OrState, scratch: &mut OrScratch) -> Result<Rou
     })
 }
 
+/// `compute_routing` (a function).
 pub fn compute_routing(state: &OrState, scratch: &mut OrScratch) -> RoutingCache {
     compute_routing_inner(state, scratch).unwrap_or_else(|e| RoutingCache {
         error: Some(e),
@@ -244,6 +275,7 @@ fn solve_shop_variants(durations: &[f64], scratch: &mut OrScratch) -> (f64, f64)
     (johnson_mk, job_shop_mk)
 }
 
+/// `compute_scheduling` (a function).
 pub fn compute_scheduling(state: &OrState, scratch: &mut OrScratch) -> SchedulingCache {
     let n = state.job_count.clamp(3, 12);
     let (durations, precedences, demands) = build_project_dag(n, state.duration_scale);

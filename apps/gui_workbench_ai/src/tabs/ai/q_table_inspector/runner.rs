@@ -5,14 +5,11 @@ use crate::tabs::ai::rl_sculpt::{
     apply_rl_brush_stroke, apply_rl_sculpt_payload, solve_bellman_with_policy, RlSolverMode,
 };
 use oxidizemath::ai::reinforcement_learning::grid_world::Move;
-#[cfg(test)]
 use oxidizemath::ai::reinforcement_learning::grid_world::{GridState, GridWorldEnv};
-#[cfg(test)]
 use oxidizemath::ai::reinforcement_learning::{algorithms::TabularQAgent, MarkovDecisionProcess};
 use oxidizemath::ai::reinforcement_learning::{
     step_softmax_pg_into, step_tabular_q_into, BellmanSolution, DenseRlWorkspace, SculptedGridMdp,
 };
-#[cfg(test)]
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -36,7 +33,6 @@ pub(crate) fn episode_step_budget(mdp: &SculptedGridMdp) -> usize {
     ((mdp.width as usize) * (mdp.height as usize) * 4).max(100)
 }
 
-#[cfg(test)]
 pub(crate) fn default_grid_env() -> GridWorldEnv {
     GridWorldEnv {
         width: 5,
@@ -49,7 +45,6 @@ pub(crate) fn default_grid_env() -> GridWorldEnv {
     }
 }
 
-#[cfg(test)]
 pub(crate) fn default_q_agent() -> TabularQAgent<GridState, Move> {
     TabularQAgent::new(
         UnitInterval::new(0.1).unwrap(),
@@ -60,8 +55,7 @@ pub(crate) fn default_q_agent() -> TabularQAgent<GridState, Move> {
 }
 
 /// Legacy baseline runner preserved with exact public fields for existing integration tests.
-#[cfg(test)]
-#[allow(missing_docs)]
+#[doc(hidden)]
 pub struct QTableRunner {
     pub env: GridWorldEnv,
     pub agent: TabularQAgent<GridState, Move>,
@@ -70,14 +64,12 @@ pub struct QTableRunner {
     pub is_training: bool,
 }
 
-#[cfg(test)]
 impl Default for QTableRunner {
     fn default() -> Self {
         Self::new()
     }
 }
 
-#[cfg(test)]
 impl QTableRunner {
     /// Creates an initialized baseline Q-learning background runner.
     pub fn new() -> Self {
@@ -112,7 +104,6 @@ impl QTableRunner {
     }
 }
 
-#[cfg(test)]
 impl SimulationRunner for QTableRunner {
     fn process_command(&mut self, cmd: SimCommand) {
         match cmd {

@@ -5,8 +5,8 @@ use super::galactic_orbits_tool::GalacticOrbitSimulator;
 use super::relativistic_jet_tool::RelativisticJetBeamingLab;
 use super::rotation_curve_tool::RotationCurveExplorer;
 use super::*;
+use crate::framework::FiniteStateGuard;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{FiniteStateGuard, InteractiveTool};
 use egui_plot::export::{color32_image_to_png, format_csv, ExportOptions};
 use egui_plot::export_primitives::{
     datasets_to_primitives, export_primitives_svg, render_primitives_image,

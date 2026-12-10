@@ -7,9 +7,11 @@ use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
 use oxidizemath::physics::medical::dose::algorithm::calculate_terma;
 
+/// `BeamProfilingTool` (a struct).
 pub struct BeamProfilingTool {
     pub(crate) incident_fluence: f64,
-    pub(crate) mu: f64,
+    #[doc(hidden)]
+    pub mu: f64,
 }
 
 impl Default for BeamProfilingTool {

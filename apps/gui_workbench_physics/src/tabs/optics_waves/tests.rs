@@ -10,7 +10,6 @@ use crate::app::theme::contrast_ratio;
 use crate::app::ThemeMode;
 use crate::async_sim::SimulationRunner;
 use crate::framework::recovery::FiniteStateGuard;
-use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 use crate::tabs::ExplorerTab;
 use eframe::egui::{self, vec2, Color32, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};

@@ -5,10 +5,14 @@ use eframe::egui;
 
 #[cfg(feature = "medicine")]
 pub mod cortical_morphometry;
+/// `hodgkin_huxley` (a module).
 pub mod hodgkin_huxley;
+/// `neural_network_viz` (a module).
 pub mod neural_network_viz;
+/// `spike_analysis` (a module).
 pub mod spike_analysis;
 
+/// `NeuroscienceTab` (a struct).
 pub struct NeuroscienceTab {
     framework: crate::framework::SimulationFramework,
 }

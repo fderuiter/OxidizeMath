@@ -8,7 +8,6 @@ use super::{
     shared_topology::queue_topology_handoff,
     GraphTheoryTab, TopologyHandoffTarget,
 };
-use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 use crate::tabs::ExplorerTab;
 use crate::url_state::{MAX_URL_FRAGMENT_BYTES, URL_JSON_BOUNDS};

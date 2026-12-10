@@ -117,6 +117,9 @@
   ],
   "gui_workbench_climate:src/tabs/climate/cera.rs": [
     {
+      "signature": "impl CeraTool { pub fn train_epochs (& mut self , _ : usize) }"
+    },
+    {
       "signature": "pub struct CeraTool"
     }
   ],

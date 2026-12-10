@@ -4,7 +4,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-#[cfg(test)]
 use super::LeniaSpeciesPreset;
 use super::LeniaTool;
 use crate::async_sim::atlas::{
@@ -201,7 +200,7 @@ fn precompute_invariant_kernel_hat(
 
 impl LeniaCartographer {
     /// Precomputes the `32x32` 2D FFT soliton seed and invariant kernel spectrum for `axis_keys`.
-    #[cfg(test)]
+    #[doc(hidden)]
     #[must_use]
     pub fn new(
         theory_params: &HashMap<String, ParameterConstraint>,

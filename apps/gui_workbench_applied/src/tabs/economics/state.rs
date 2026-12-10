@@ -9,13 +9,18 @@ pub const SHAPLEY_MAX_PLAYERS: usize = 20;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum EconomicsView {
     #[default]
+    /// `Econometrics` (a variant).
     Econometrics,
+    /// `Macroeconomics` (a variant).
     Macroeconomics,
+    /// `SocialChoice` (a variant).
     SocialChoice,
+    /// `TimeSeries` (a variant).
     TimeSeries,
 }
 
 impl EconomicsView {
+    /// `ALL` (an associated constant).
     pub const ALL: [Self; 4] = [
         Self::Econometrics,
         Self::Macroeconomics,
@@ -23,6 +28,7 @@ impl EconomicsView {
         Self::TimeSeries,
     ];
 
+    /// `label` (a method).
     pub fn label(self) -> &'static str {
         match self {
             Self::Econometrics => "Econometrics",
@@ -36,16 +42,23 @@ impl EconomicsView {
 /// Covariance estimator choice for Econometrics regressions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum CovEstimatorChoice {
+    /// `Classical` (a variant).
     Classical,
+    /// `Hc0` (a variant).
     Hc0,
+    /// `Hc1` (a variant).
     Hc1,
+    /// `Hc2` (a variant).
     Hc2,
     #[default]
+    /// `Hc3` (a variant).
     Hc3,
+    /// `NeweyWest` (a variant).
     NeweyWest,
 }
 
 impl CovEstimatorChoice {
+    /// `ALL` (an associated constant).
     pub const ALL: [Self; 6] = [
         Self::Classical,
         Self::Hc0,
@@ -55,6 +68,7 @@ impl CovEstimatorChoice {
         Self::NeweyWest,
     ];
 
+    /// `label` (a method).
     pub fn label(self) -> &'static str {
         match self {
             Self::Classical => "Classical OLS",
@@ -71,32 +85,55 @@ impl CovEstimatorChoice {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EconomicsState {
+    /// `view` (a struct field).
     pub view: EconomicsView,
     // Econometrics
+    /// `sample_size` (a struct field).
     pub sample_size: usize,
+    /// `true_slope` (a struct field).
     pub true_slope: f64,
+    /// `noise_std` (a struct field).
     pub noise_std: f64,
+    /// `endogeneity` (a struct field).
     pub endogeneity: f64,
+    /// `did_effect` (a struct field).
     pub did_effect: f64,
+    /// `cov_choice` (a struct field).
     pub cov_choice: CovEstimatorChoice,
     // Macroeconomics
+    /// `dsge_taylor_phi` (a struct field).
     pub dsge_taylor_phi: f64,
+    /// `dsge_persistence` (a struct field).
     pub dsge_persistence: f64,
+    /// `aiyagari_beta` (a struct field).
     pub aiyagari_beta: f64,
+    /// `aiyagari_sigma` (a struct field).
     pub aiyagari_sigma: f64,
+    /// `aiyagari_alpha` (a struct field).
     pub aiyagari_alpha: f64,
+    /// `aiyagari_delta` (a struct field).
     pub aiyagari_delta: f64,
     // Social Choice
+    /// `voter_count` (a struct field).
     pub voter_count: usize,
+    /// `polarization` (a struct field).
     pub polarization: f64,
+    /// `shapley_players` (a struct field).
     pub shapley_players: usize,
+    /// `matching_pairs` (a struct field).
     pub matching_pairs: usize,
     // Time Series
+    /// `ts_length` (a struct field).
     pub ts_length: usize,
+    /// `var_lag` (a struct field).
     pub var_lag: usize,
+    /// `irf_horizon` (a struct field).
     pub irf_horizon: usize,
+    /// `var_persistence` (a struct field).
     pub var_persistence: f64,
+    /// `garch_alpha` (a struct field).
     pub garch_alpha: f64,
+    /// `garch_beta` (a struct field).
     pub garch_beta: f64,
 }
 

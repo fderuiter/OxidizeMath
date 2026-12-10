@@ -3,7 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{MathExplorerApp, ViewportLayout};
 use crate::app::bus::{publish_shared_graph, read_epidemic_trace, SharedGraphSnapshot, SharedNode};
-use crate::framework::InteractiveTool;
+use crate::framework::{InteractiveTool, InteractiveToolExt};
 use crate::tabs::epidemiology::network_propagation::NetworkPropagationTool;
 use crate::tabs::epidemiology::sir::SirTool;
 use crate::tabs::game_theory::replicator::ReplicatorDynamicsTool;

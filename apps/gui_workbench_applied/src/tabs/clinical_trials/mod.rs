@@ -17,6 +17,7 @@ pub mod win_ratio_io;
 pub mod win_ratio_weibull;
 pub mod win_ratio_workbench;
 
+/// `ClinicalTrialsTab` (a struct).
 pub struct ClinicalTrialsTab {
     framework: crate::framework::SimulationFramework,
 }

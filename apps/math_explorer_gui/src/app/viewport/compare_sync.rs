@@ -34,19 +34,6 @@ pub(crate) fn publish_multi_pane_sync_context(app: &MathExplorerApp, ctx: &egui:
     });
 }
 
-/// Clears multi-pane comparison sync flags on `egui::Context` when rendering single-pane mode.
-pub(super) fn clear_single_pane_sync_context(ctx: &egui::Context) {
-    egui_plot::set_ambient_plot_link_config(ctx, egui_plot::AmbientPlotLinkConfig::default());
-    ctx.data_mut(|d| {
-        let state: &mut PlaybackSyncFrameState =
-            d.get_temp_mut_or_default(egui::Id::new(SYNC_PLAYBACK_STATE_KEY));
-        state.frame_seq = state.frame_seq.wrapping_add(1);
-        state.enabled = false;
-        state.pending_key = None;
-        state.active_broadcast = None;
-    });
-}
-
 /// Renders comparison sync checkboxes (`Link Plot Axes`, `Link Plot Cursors`, `Sync Playback`).
 pub(crate) fn render_comparison_sync_checkboxes(
     app: &mut MathExplorerApp,

@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Document-relative path to the precomputed traceability manifest in `dist/`.
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", test, feature = "test-support"))]
 pub const MANIFEST_REL_URL: &str = "./traceability_manifest.json";
 
 /// Canonical GitHub repository tree base for `.tex` paper sources.
@@ -42,7 +42,7 @@ pub fn parse_certificate_json(raw: &str) -> Result<VerificationCertificate, Stri
 }
 
 /// Validates that a web fetch path is document-relative (`./...`) without parent traversal.
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", test, feature = "test-support"))]
 pub fn is_relative_same_origin_url(url: &str) -> bool {
     url.starts_with("./")
         && !url.contains('\\')

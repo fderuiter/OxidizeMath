@@ -4,7 +4,6 @@ use super::presets::PRESET_OPTICS_VESELAGO;
 use super::tool::OpticsWaveTool;
 use super::OpticsWaveTab;
 use crate::app::ThemeMode;
-use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 use crate::tabs::ExplorerTab;
 use eframe::egui::{vec2, Context, Pos2, RawInput, Rect};

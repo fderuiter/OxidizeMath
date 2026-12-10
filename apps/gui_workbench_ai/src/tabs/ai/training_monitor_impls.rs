@@ -1,6 +1,7 @@
 use super::*;
 
 impl oxidizemath::scientific_metadata::theory::TheoryDescribable for TrainingMonitorTool {
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
     fn theory_description(&self) -> String {
         format!(
             "Neural network training dynamics for a two-layer MLP with hidden dimension {}, {} initialization, and {} optimizer ($\\alpha = {:.4}$): empirical risk minimization with live $p(y=0 \\mid x) = 0.50$ decision-boundary contour.",

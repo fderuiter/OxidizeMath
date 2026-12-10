@@ -43,6 +43,7 @@ pub struct IsingNucleationSummary {
 pub struct IsingChallengeWorkspace {
     lattice: SpinLattice,
     pd_payoff: MatrixPayoff,
+    /// `summary` (a struct field).
     pub summary: IsingNucleationSummary,
 }
 

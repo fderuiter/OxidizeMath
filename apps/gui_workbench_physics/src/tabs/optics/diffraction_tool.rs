@@ -69,7 +69,8 @@ impl Default for FraunhoferDiffractionState {
 
 /// Interactive Fraunhofer far-field diffraction pattern and critical-point profiler.
 pub struct FraunhoferDiffractionTool {
-    pub(crate) state: FraunhoferDiffractionState,
+    #[doc(hidden)]
+    pub state: FraunhoferDiffractionState,
     pub(crate) profile: FraunhoferProfileBuffer,
     pub(super) screen_pixels: Vec<Color32>,
     pub(super) texture: Option<egui::TextureHandle>,

@@ -221,6 +221,7 @@ impl DoseCalculationTool {
         self.texture = None;
     }
 
+    /// `compute_dose_image_for_contrast` (a method).
     pub fn compute_dose_image_for_contrast(&self, high_contrast: bool) -> ColorImage {
         canvas::compute_dose_image_for_contrast(self, high_contrast)
     }

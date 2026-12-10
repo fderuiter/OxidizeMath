@@ -225,6 +225,7 @@ impl crate::framework::ToolPersistence for HarmonicOscillatorTool {
 
     fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.restore_state_json(state)
+            .map_err(crate::GuiError::from)
     }
 }
 

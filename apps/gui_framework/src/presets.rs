@@ -122,9 +122,10 @@ pub fn deserialize_preset_envelope_bounded<T: for<'de> Deserialize<'de>>(
 #[derive(Default)]
 pub struct PresetDialogState {
     /// Pending channel receiver for imported file `(filename, json_content)`.
-    pub(crate) import_rx: FileDialogChannel<Result<(String, String), String>>,
+    pub import_rx: FileDialogChannel<Result<(String, String), String>>,
     /// Pending channel receiver for exported preset `filename`.
-    export_rx: FileDialogChannel<Result<String, String>>,
+    #[doc(hidden)]
+    pub export_rx: FileDialogChannel<Result<String, String>>,
     /// Inline toast error message to show user on file import/export failure.
     pub toast_error: Option<String>,
     /// Inline toast info message to show user on file import/export success.
@@ -232,7 +233,3 @@ impl PresetDialogState {
         loaded
     }
 }
-
-#[cfg(test)]
-#[path = "presets/tests.rs"]
-mod tests;

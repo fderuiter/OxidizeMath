@@ -8,11 +8,17 @@ use crate::camera::Camera3D;
 use eframe::egui::{self, Color32};
 use oxidizemath::engine_linalg::Vec2 as Vector2;
 
+/// `MAX_SCULPT_BUMPS` (a constant).
 pub const MAX_SCULPT_BUMPS: usize = 32;
+/// `SCULPT_AMP_MIN` (a constant).
 pub const SCULPT_AMP_MIN: f64 = -20.0;
+/// `SCULPT_AMP_MAX` (a constant).
 pub const SCULPT_AMP_MAX: f64 = 20.0;
+/// `SCULPT_SIGMA_MIN` (a constant).
 pub const SCULPT_SIGMA_MIN: f64 = 0.1;
+/// `SCULPT_SIGMA_MAX` (a constant).
 pub const SCULPT_SIGMA_MAX: f64 = 5.0;
+/// `ARENA_3D_HALF_EXTENT` (a constant).
 pub const ARENA_3D_HALF_EXTENT: f64 = 1.65;
 
 pub(super) const LINEAR_MSE_X: [f64; 5] = [0.0, 1.0, 2.0, 3.0, 4.0];
@@ -24,12 +30,14 @@ fn round4(val: f64) -> f64 {
 }
 
 #[inline]
+/// `lerp_channel` (a function).
 pub fn lerp_channel(low: u8, high: u8, t: f64) -> u8 {
     let clamped = t.clamp(0.0, 1.0);
     (f64::from(low) + (f64::from(high) - f64::from(low)) * clamped).round() as u8
 }
 
 #[inline]
+/// `lerp_color` (a function).
 pub fn lerp_color(low: Color32, high: Color32, t: f64) -> Color32 {
     Color32::from_rgb(
         lerp_channel(low.r(), high.r(), t),
@@ -42,16 +50,21 @@ pub fn lerp_color(low: Color32, high: Color32, t: f64) -> Color32 {
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SculptBump {
+    /// `w` (a struct field).
     pub w: f64,
+    /// `b` (a struct field).
     pub b: f64,
     #[serde(rename = "a", alias = "amplitude")]
+    /// `amplitude` (a struct field).
     pub amplitude: f64,
     #[serde(rename = "s", alias = "sigma")]
+    /// `sigma` (a struct field).
     pub sigma: f64,
 }
 
 impl SculptBump {
     #[must_use]
+    /// `new` (an associated function).
     pub fn new(w: f64, b: f64, amplitude: f64, sigma: f64) -> Self {
         let safe_amp = if amplitude.is_finite() {
             amplitude.clamp(SCULPT_AMP_MIN, SCULPT_AMP_MAX)
@@ -72,6 +85,7 @@ impl SculptBump {
     }
 
     #[must_use]
+    /// `is_valid` (a method).
     pub fn is_valid(&self) -> bool {
         self.w.is_finite()
             && self.b.is_finite()
@@ -85,6 +99,7 @@ impl SculptBump {
 
     #[inline]
     #[must_use]
+    /// `evaluate` (a method).
     pub fn evaluate(&self, w: f64, b: f64) -> f64 {
         let (dw, db) = (w - self.w, b - self.b);
         self.amplitude * (-(dw * dw + db * db) / (2.0 * self.sigma * self.sigma)).exp()
@@ -92,6 +107,7 @@ impl SculptBump {
 
     #[inline]
     #[must_use]
+    /// `gradient` (a method).
     pub fn gradient(&self, w: f64, b: f64) -> Vector2<f64> {
         let (dw, db) = (w - self.w, b - self.b);
         let var = self.sigma * self.sigma;
@@ -113,13 +129,18 @@ pub fn push_sculpt_bump(bumps: &mut Vec<SculptBump>, bump: SculptBump) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum LandscapeSurface {
     #[default]
+    /// `LinearMse` (a variant).
     LinearMse,
+    /// `Rosenbrock` (a variant).
     Rosenbrock,
+    /// `Rastrigin` (a variant).
     Rastrigin,
+    /// `MonkeySaddle` (a variant).
     MonkeySaddle,
 }
 
 impl LandscapeSurface {
+    /// `ALL` (an associated constant).
     pub const ALL: [Self; 4] = [
         Self::LinearMse,
         Self::Rosenbrock,
@@ -128,6 +149,7 @@ impl LandscapeSurface {
     ];
 
     #[must_use]
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::LinearMse => "Linear Regression MSE",
@@ -138,6 +160,7 @@ impl LandscapeSurface {
     }
 
     #[must_use]
+    /// `fn` (a method).
     pub const fn default_bounds(self) -> (f64, f64, f64, f64) {
         match self {
             Self::LinearMse => (0.0, 4.0, -1.0, 3.0),
@@ -148,6 +171,7 @@ impl LandscapeSurface {
     }
 
     #[must_use]
+    /// `fn` (a method).
     pub const fn global_minima(self) -> &'static [[f64; 2]] {
         match self {
             Self::LinearMse => &[[2.0, 1.0]],
@@ -158,6 +182,7 @@ impl LandscapeSurface {
     }
 
     #[must_use]
+    /// `base_loss` (a method).
     pub fn base_loss(self, w: f64, b: f64) -> f64 {
         match self {
             Self::LinearMse => {
@@ -184,6 +209,7 @@ impl LandscapeSurface {
     }
 
     #[must_use]
+    /// `base_gradient` (a method).
     pub fn base_gradient(self, w: f64, b: f64) -> Vector2<f64> {
         match self {
             Self::LinearMse => {
@@ -218,6 +244,7 @@ impl LandscapeSurface {
     #[cfg(test)]
     #[inline]
     #[must_use]
+    /// Evaluates the sculpted loss surface at `(w, b)`.
     pub fn evaluate(self, bumps: &[SculptBump], w: f64, b: f64) -> f64 {
         let mut total = self.base_loss(w, b);
         for bump in bumps {
@@ -229,6 +256,7 @@ impl LandscapeSurface {
     #[cfg(test)]
     #[inline]
     #[must_use]
+    /// Computes the sculpted loss surface gradient at `(w, b)`.
     pub fn gradient(self, bumps: &[SculptBump], w: f64, b: f64) -> Vector2<f64> {
         let mut grad = self.base_gradient(w, b);
         for bump in bumps {
@@ -240,14 +268,19 @@ impl LandscapeSurface {
 
 /// Sampled 2D surface heightfield for 3D wireframes and 2D iso-contours.
 pub struct SurfaceGrid {
+    /// `rows` (a struct field).
     pub rows: Vec<Vec<[f64; 3]>>,
+    /// `min_loss` (a struct field).
     pub min_loss: f64,
+    /// `max_loss` (a struct field).
     pub max_loss: f64,
+    /// `bounds` (a struct field).
     pub bounds: (f64, f64, f64, f64),
 }
 
 impl SurfaceGrid {
     #[must_use]
+    /// `sample_eval` (an associated function).
     pub fn sample_eval(
         eval: SurfaceEvaluator<'_>,
         bounds: (f64, f64, f64, f64),
@@ -288,6 +321,7 @@ impl SurfaceGrid {
 
     #[inline]
     #[must_use]
+    /// `normalized_height` (a method).
     pub fn normalized_height(&self, loss: f64) -> f64 {
         let span = self.max_loss - self.min_loss;
         if span <= 1e-12 || !loss.is_finite() {
@@ -303,6 +337,7 @@ impl SurfaceGrid {
 
     #[inline]
     #[must_use]
+    /// `world_point` (a method).
     pub fn world_point(&self, w: f64, b: f64, loss: f64, z_offset: f64) -> [f64; 3] {
         let (w_min, w_max, b_min, b_max) = self.bounds;
         let wx = ((w - w_min) / (w_max - w_min).max(1e-9)) * 2.0 - 1.0;
@@ -312,6 +347,7 @@ impl SurfaceGrid {
     }
 
     #[must_use]
+    /// `contour_segments_fixed` (a method).
     pub fn contour_segments_fixed(&self, num_levels: usize) -> Vec<(f64, Vec<[[f64; 2]; 2]>)> {
         let levels = num_levels.clamp(2, 16);
         let mut result = Vec::with_capacity(levels);
@@ -366,6 +402,7 @@ fn collect_cell_iso_segments(
 }
 
 #[must_use]
+/// `unproject_3d_rect_pos` (a function).
 pub fn unproject_3d_rect_pos(
     camera: &Camera3D,
     rect: egui::Rect,
@@ -398,6 +435,7 @@ pub fn unproject_3d_rect_pos(
 }
 
 #[must_use]
+/// `map_2d_rect_pos` (a function).
 pub fn map_2d_rect_pos(
     rect: egui::Rect,
     pos: egui::Pos2,

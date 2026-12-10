@@ -9,8 +9,10 @@ pub mod auction;
 pub mod glicko2;
 pub mod markov;
 #[cfg(feature = "economics")]
+/// `replicator` (a module).
 pub mod replicator;
 
+/// `GameTheoryTab` (a struct).
 pub struct GameTheoryTab {
     framework: crate::framework::SimulationFramework,
 }

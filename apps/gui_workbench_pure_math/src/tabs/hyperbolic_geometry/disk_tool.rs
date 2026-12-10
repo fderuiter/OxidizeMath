@@ -43,16 +43,27 @@ struct HyperbolicDiskState {
 /// Interactive Poincaré and Beltrami-Klein disk explorer with Fuchsian $\{p, q\}$ tessellations,
 /// Möbius drag-panning, and Gauss-Bonnet geodesic triangle rulers.
 pub struct HyperbolicDiskTool {
+    /// `model` (a struct field).
     pub model: HyperbolicModel,
+    /// `p` (a struct field).
     pub p: usize,
+    /// `q` (a struct field).
     pub q: usize,
+    /// `depth` (a struct field).
     pub depth: usize,
+    /// `tiling` (a struct field).
     pub tiling: HyperbolicTilingBuffer,
+    /// `ruler_vertices` (a struct field).
     pub ruler_vertices: [Complex64; 3],
+    /// `active_ruler_target` (a struct field).
     pub active_ruler_target: RulerTarget,
+    /// `show_ruler` (a struct field).
     pub show_ruler: bool,
+    /// `status_note` (a struct field).
     pub status_note: Option<String>,
+    /// `revision` (a struct field).
     pub revision: u64,
+    /// `last_canvas_id` (a struct field).
     pub last_canvas_id: Option<egui::Id>,
     pub(crate) arc_scratch: [Complex64; ARC_SAMPLE_POINTS],
 }

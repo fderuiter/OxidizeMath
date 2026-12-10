@@ -5,23 +5,19 @@
 #[cfg(all(test, feature = "physics"))]
 use super::advection::MorphogenesisAdvectionState;
 use super::presets::MorphogenesisToolState;
-use super::runner::{MorphogenesisKineticsAdapter, MorphogenesisKineticsRunner};
-#[cfg(test)]
-use super::runner::{MorphogenesisKineticsState, MorphogenesisSharedParams};
+use super::runner::{
+    MorphogenesisKineticsAdapter, MorphogenesisKineticsRunner, MorphogenesisKineticsState,
+    MorphogenesisSharedParams,
+};
 use super::{MorphogenesisTool, SimpleRng};
 use crate::async_sim::{SculptStatePayload, SimCommand, SimWorkerState};
-use crate::framework::InteractiveTool;
-#[cfg(all(test, feature = "physics"))]
-use crate::framework::InteractiveToolExt;
 use crate::math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::presets::MorphogenesisKineticsMode;
 use eframe::egui;
 use eframe::egui::ColorImage;
-#[cfg(test)]
 use oxidizemath::biology::diffusion::FiniteDifference2D;
 use oxidizemath::biology::diffusion::SpatialDiffusion;
-#[cfg(test)]
 use oxidizemath::biology::morphogenesis::ReactionKinetics;
 use oxidizemath::biology::morphogenesis::TuringSystem;
 use oxidizemath::rand::Rng;
@@ -34,8 +30,8 @@ impl MorphogenesisTool {
         self.atlas.set_suspended(suspended);
     }
 
-    #[cfg(test)]
-    pub(crate) fn create_runner(
+    #[doc(hidden)]
+    pub fn create_runner(
         params: &Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
         width: usize,
         height: usize,
@@ -43,8 +39,9 @@ impl MorphogenesisTool {
         MorphogenesisKineticsRunner::new_seeded(params, width, height)
     }
 
-    #[cfg(test)]
-    pub(crate) fn create_kinetics_runner(
+    /// Constructs a kinetics-enabled morphogenesis runner for integration tests.
+    #[doc(hidden)]
+    pub fn create_kinetics_runner(
         params: &Arc<std::sync::RwLock<MorphogenesisSharedParams>>,
         kinetics_state: &Arc<std::sync::RwLock<MorphogenesisKineticsState>>,
         mask_rle: &Arc<std::sync::RwLock<Vec<[u32; 2]>>>,
@@ -333,8 +330,8 @@ impl MorphogenesisTool {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn initialize_system<K: ReactionKinetics<2>>(
+    #[doc(hidden)]
+    pub fn initialize_system<K: ReactionKinetics<2>>(
         system: &mut TuringSystem<2, K, FiniteDifference2D>,
         width: usize,
         height: usize,
@@ -433,11 +430,12 @@ impl MorphogenesisTool {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn plot_concentration(data: &[f64], width: usize, height: usize) -> ColorImage {
+    #[doc(hidden)]
+    pub fn plot_concentration(data: &[f64], width: usize, height: usize) -> ColorImage {
         Self::plot_concentration_with_contrast(data, width, height, false)
     }
 
+    /// Undocumented an associated function.
     pub fn plot_concentration_with_contrast(
         data: &[f64],
         width: usize,

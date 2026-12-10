@@ -3,7 +3,6 @@
 #[path = "crystal_export.rs"]
 mod crystal_export;
 
-use crate::framework::InteractiveToolExt;
 use crate::framework::{
     Camera3D, ExportCapabilities, InteractiveTool, Plot3DViewport, Scene3DBuilder,
 };
@@ -50,8 +49,10 @@ impl CrystalSystemEnum {
 pub struct CrystalViewer {
     system: CrystalSystemEnum,
     lattice_constant: f64,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
     atoms_scratch: Vec<Point3<f64>>,
 }
 
@@ -393,6 +394,7 @@ mod tests {
     #![cfg_attr(any(), verified(opt_out = "tests"))]
 
     use super::*;
+    use crate::framework::InteractiveToolExt;
 
     #[test]
     fn crystal_viewer_camera_preset_and_export_work() {
@@ -433,12 +435,10 @@ mod tests {
                 .expect("crystal mesh builds");
             assert_eq!(cm.colors.len(), cm.mesh.vertices.len());
             assert_eq!(
-                crate::tabs::geometry_topology::export_utils::count_open_and_nonmanifold_edges(
-                    &cm.mesh
-                ),
+                crate::test_isolation::count_open_and_nonmanifold_edges(&cm.mesh),
                 (0, 0)
             );
-            assert!(crate::tabs::geometry_topology::export_utils::signed_volume(&cm.mesh) > 0.0);
+            assert!(crate::test_isolation::signed_volume(&cm.mesh) > 0.0);
         }
     }
 }

@@ -233,7 +233,7 @@ impl AtlasRunner {
     }
 
     /// Steps the current progressive pass without time-slice truncation (used in deterministic tests).
-    #[cfg(test)]
+    #[doc(hidden)]
     pub fn step_without_budget(&mut self) {
         let _ = self.sync_request();
         if self.stride_idx >= ATLAS_STRIDES.len()

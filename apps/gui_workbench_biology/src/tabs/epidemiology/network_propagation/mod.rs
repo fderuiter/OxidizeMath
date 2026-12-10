@@ -46,6 +46,7 @@ pub enum ContainmentMode {
 pub struct NetworkPropagationTool {
     pub(super) model: NetworkEpidemicModel,
     pub(super) local_num_nodes: usize,
+    /// `topology_source` (a struct field).
     pub topology_source: TopologySource,
     pub(super) synced_bus_revision: Option<u64>,
     pub(super) rng: crate::oxidize_core::rng::OxidizeRng,
@@ -64,6 +65,7 @@ pub struct NetworkPropagationTool {
     pub(super) active_challenge: Option<&'static str>,
     pub(super) revision: u64,
     pub(crate) follow_workspace_graph: bool,
+    /// `applied_bus_revision` (a struct field).
     pub applied_bus_revision: u64,
     pub(super) clamped_source_nodes: Option<usize>,
     pub(super) active_shared_graph: Option<Arc<SharedGraphSnapshot>>,
@@ -297,6 +299,7 @@ impl NetworkPropagationTool {
         Ok(true)
     }
 
+    /// `step_once` (a method).
     pub fn step_once(&mut self) {
         if self.is_running {
             self.is_running = false;

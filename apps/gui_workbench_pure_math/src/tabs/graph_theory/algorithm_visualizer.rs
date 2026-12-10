@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::shared_topology::CompactTopologyState;
-use crate::app::bus::{SharedGraphSnapshot, TopologySource, WorkspaceBus};
+use crate::app::bus::{SharedGraphSnapshot, TopologySource};
 use crate::framework::InteractiveTool;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui::{self, Pos2};
@@ -74,6 +74,7 @@ pub struct AlgorithmVisualizerTool {
     is_custom_topology: bool,
 
     selected_algorithm: Algorithm,
+    /// Undocumented a struct field.
     pub topology_source: TopologySource,
     synced_bus_revision: Option<u64>,
     start_node: Option<usize>,

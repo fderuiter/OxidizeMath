@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 #[path = "spike_analysis/sonification.rs"]
 mod sonification;
 
+/// `SpikeAnalysisTool` (a struct).
 pub struct SpikeAnalysisTool {
     pub(super) neuron: HodgkinHuxleyNeuron,
     time: f64,

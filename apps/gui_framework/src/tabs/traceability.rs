@@ -12,10 +12,10 @@ pub(crate) mod proof_panel;
 mod scanner;
 mod web_snapshot;
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
-use scanner::execute_workspace_scan;
 pub(crate) use web_snapshot::embedded_traceability_report;
 use web_snapshot::PaperStatus;
+#[cfg(any(test, feature = "test-support"))]
+pub use web_snapshot::{is_relative_same_origin_url, MANIFEST_REL_URL};
 pub use web_snapshot::{paper_tex_url, render_paper_links};
 
 /// Interactive traceability and scientific verification dashboard tab.
@@ -77,21 +77,28 @@ impl TraceabilityTab {
         self.state.error()
     }
 
-    #[cfg(all(test, not(target_arch = "wasm32")))]
-    pub(crate) fn has_workspace_header(manifest: &str) -> bool {
+    /// Returns `true` if `manifest` declares a `[workspace]` section header.
+    #[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
+    #[oxidizemath::verified_engine::verified]
+    pub fn has_workspace_header(manifest: &str) -> bool {
         scanner::has_workspace_header(manifest)
     }
 
-    #[cfg(all(test, not(target_arch = "wasm32")))]
-    pub(crate) fn canonical_workspace_root() -> Option<std::path::PathBuf> {
+    /// Resolves the canonical workspace root directory when running host tests.
+    #[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
+    #[oxidizemath::verified_engine::verified]
+    pub fn canonical_workspace_root() -> Option<std::path::PathBuf> {
         scanner::canonical_workspace_root()
     }
 
-    #[cfg(all(test, not(target_arch = "wasm32")))]
-    pub(crate) fn join_relative_segments(base: &std::path::Path, rel: &str) -> std::path::PathBuf {
+    /// Joins relative path segments onto `base` for traceability path tests.
+    #[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
+    #[oxidizemath::verified_engine::verified]
+    pub fn join_relative_segments(base: &std::path::Path, rel: &str) -> std::path::PathBuf {
         scanner::join_relative_segments(base, rel)
     }
 
+    #[oxidizemath::verified_engine::verified]
     pub(crate) fn paper_url_for_target(name: &str, is_wasm: bool) -> Option<String> {
         let trimmed = name.trim();
         let clean = trimmed.strip_prefix("papers/").unwrap_or(trimmed);
@@ -112,8 +119,9 @@ impl TraceabilityTab {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn paper_html_url_for_target(name: &str, is_wasm: bool) -> Option<String> {
+    /// Resolves the HTML URL for a paper name given whether the target is WASM.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn paper_html_url_for_target(name: &str, is_wasm: bool) -> Option<String> {
         proof_panel::paper_html_url_for_target(name, is_wasm)
     }
 

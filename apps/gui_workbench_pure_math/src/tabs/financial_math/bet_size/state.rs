@@ -87,6 +87,7 @@ impl BetSizingMode {
     ];
 
     #[must_use]
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::Binary => "Binary",

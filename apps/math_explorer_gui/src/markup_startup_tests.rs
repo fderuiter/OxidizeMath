@@ -405,7 +405,7 @@ fn test_recovery_download_and_webgl_in_place_recovery_contracts() {
     for rust_contract in [
         "\"webglcontextlost\"",
         "\"webglcontextrestored\"",
-        "capture_recovery_snapshot()",
+        "capture_recovery_snapshot_with_ctx(",
         "restore_recovery_snapshot(",
         "crate::web_runner::WebRunner::new()",
     ] {

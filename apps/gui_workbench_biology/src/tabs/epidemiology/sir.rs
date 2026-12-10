@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 #[path = "sir/atlas.rs"]
+/// `atlas` (a module).
 pub mod atlas;
 mod metadata;
 mod metrics;
@@ -10,7 +11,7 @@ use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, TraceSeries, TraceSnapshotManager};
 use crate::reflective_ui::AnimatedSlider;
 use atlas::{default_sir_atlas_axes, is_default_sir_atlas_axes, SIR_ATLAS_AXIS_PAIRS};
-#[cfg(test)]
+#[doc(hidden)]
 pub use atlas::{SirCartographer, SirRegime};
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -78,18 +79,27 @@ struct SirState {
 
 #[allow(missing_docs)]
 pub struct SirTool {
-    pub(crate) n: f64,
-    pub(crate) i0: f64,
-    pub(crate) beta: f64,
-    pub(crate) gamma: f64,
-    pub(crate) duration: f64,
+    #[doc(hidden)]
+    pub n: f64,
+    #[doc(hidden)]
+    pub i0: f64,
+    #[doc(hidden)]
+    pub beta: f64,
+    #[doc(hidden)]
+    pub gamma: f64,
+    #[doc(hidden)]
+    pub duration: f64,
     pub(crate) show_network_overlay: bool,
-    pub(crate) atlas: ParameterAtlasController,
+    #[doc(hidden)]
+    pub atlas: ParameterAtlasController,
 
     // Cached plot data (full-resolution trajectories for metrics and exports)
-    pub(crate) s_points: Vec<PlotPoint>,
-    pub(crate) i_points: Vec<PlotPoint>,
-    pub(crate) r_points: Vec<PlotPoint>,
+    #[doc(hidden)]
+    pub s_points: Vec<PlotPoint>,
+    #[doc(hidden)]
+    pub i_points: Vec<PlotPoint>,
+    #[doc(hidden)]
+    pub r_points: Vec<PlotPoint>,
     // Decimated display buffers capped at MAX_DISPLAY_POLYLINE_POINTS
     pub(crate) display_s: std::sync::Arc<Vec<PlotPoint>>,
     pub(crate) display_i: std::sync::Arc<Vec<PlotPoint>>,
@@ -218,7 +228,8 @@ impl SirTool {
         changed
     }
 
-    pub(crate) fn recalculate(&mut self) {
+    #[doc(hidden)]
+    pub fn recalculate(&mut self) {
         self.revision = self.revision.wrapping_add(1).max(1);
         self.s_points.clear();
         self.i_points.clear();

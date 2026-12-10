@@ -3,9 +3,12 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `curvature_heatmap` (a module).
 pub mod curvature_heatmap;
 pub mod custom_surface;
+/// `export_utils` (a module).
 pub mod export_utils;
+/// `hyperbolic_geometry` (a module).
 pub mod hyperbolic_geometry;
 pub mod knot_braid_studio;
 #[cfg(all(feature = "applied", feature = "biology"))]
@@ -16,9 +19,11 @@ pub mod surface_brush;
 pub mod surface_brush_kernel;
 #[cfg(feature = "biology")]
 pub mod surface_morphogenesis;
+/// `surface_viewer` (a module).
 pub mod surface_viewer;
 pub mod vietoris_rips;
 
+/// `GeometryTopologyTab` (a struct).
 pub struct GeometryTopologyTab {
     framework: crate::framework::SimulationFramework,
 }

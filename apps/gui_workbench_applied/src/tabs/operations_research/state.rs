@@ -6,14 +6,19 @@ use serde::{Deserialize, Serialize};
 /// Active Operations Research workbench model view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum OrView {
+    /// `Inventory` (a variant).
     Inventory,
+    /// `Network` (a variant).
     Network,
+    /// `Routing` (a variant).
     Routing,
     #[default]
+    /// `Scheduling` (a variant).
     Scheduling,
 }
 
 impl OrView {
+    /// `ALL` (an associated constant).
     pub const ALL: [Self; 4] = [
         Self::Inventory,
         Self::Network,
@@ -21,6 +26,7 @@ impl OrView {
         Self::Scheduling,
     ];
 
+    /// `label` (a method).
     pub fn label(self) -> &'static str {
         match self {
             Self::Inventory => "Inventory",
@@ -35,32 +41,55 @@ impl OrView {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OrState {
+    /// `view` (a struct field).
     pub view: OrView,
     // Inventory
+    /// `demand_rate` (a struct field).
     pub demand_rate: f64,
+    /// `setup_cost` (a struct field).
     pub setup_cost: f64,
+    /// `holding_cost` (a struct field).
     pub holding_cost: f64,
+    /// `shortage_cost` (a struct field).
     pub shortage_cost: f64,
+    /// `lead_time` (a struct field).
     pub lead_time: f64,
+    /// `lead_time_std` (a struct field).
     pub lead_time_std: f64,
+    /// `service_level` (a struct field).
     pub service_level: f64,
+    /// `ar1_rho` (a struct field).
     pub ar1_rho: f64,
+    /// `moving_avg_window` (a struct field).
     pub moving_avg_window: usize,
+    /// `mdp_max_inventory` (a struct field).
     pub mdp_max_inventory: usize,
     // Network
+    /// `network_target_flow` (a struct field).
     pub network_target_flow: f64,
+    /// `knapsack_capacity` (a struct field).
     pub knapsack_capacity: usize,
+    /// `facility_opening_scale` (a struct field).
     pub facility_opening_scale: f64,
+    /// `assignment_cost_scale` (a struct field).
     pub assignment_cost_scale: f64,
     // Routing
+    /// `routing_nodes` (a struct field).
     pub routing_nodes: usize,
+    /// `vehicle_capacity` (a struct field).
     pub vehicle_capacity: f64,
+    /// `tw_slack` (a struct field).
     pub tw_slack: f64,
+    /// `routing_seed` (a struct field).
     pub routing_seed: u64,
     // Scheduling
+    /// `job_count` (a struct field).
     pub job_count: usize,
+    /// `resource_capacity` (a struct field).
     pub resource_capacity: usize,
+    /// `duration_scale` (a struct field).
     pub duration_scale: f64,
+    /// `selected_task` (a struct field).
     pub selected_task: usize,
 }
 

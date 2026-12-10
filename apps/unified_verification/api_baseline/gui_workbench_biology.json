@@ -350,7 +350,16 @@
       "signature": "impl SirTool { pub fn param_summary (& self) -> String }"
     },
     {
+      "signature": "impl SirTool { pub fn recalculate (& mut self) }"
+    },
+    {
       "signature": "pub struct SirTool"
+    },
+    {
+      "signature": "pub use atlas :: SirCartographer"
+    },
+    {
+      "signature": "pub use atlas :: SirRegime"
     },
     {
       "signature": "pub use counterfactual :: *"
@@ -631,9 +640,17 @@
       "signature": "pub struct MorphogenesisSharedParams"
     }
   ],
+  "gui_workbench_biology:src/tabs/morphogenesis/legacy_runner.rs": [
+    {
+      "signature": "pub struct MorphogenesisRunner"
+    }
+  ],
   "gui_workbench_biology:src/tabs/morphogenesis/lenia/atlas.rs": [
     {
       "signature": "impl LeniaCartographer { pub fn from_tool (_ : & LeniaTool , _ : (& 'static str , & 'static str)) -> Self }"
+    },
+    {
+      "signature": "impl LeniaCartographer { pub fn new (_ : & HashMap < String , ParameterConstraint > , _ : (& 'static str , & 'static str) , _ : LeniaSpeciesPreset , _ : f64 , _ : & [f64] , _ : GrowthParams , _ : f64 ,) -> Self }"
     },
     {
       "signature": "impl LeniaRegime { pub const fn from_probe (_ : LeniaProbeOutcome) -> Self }"
@@ -680,6 +697,15 @@
     },
     {
       "signature": "pub struct LeniaTool"
+    },
+    {
+      "signature": "pub use atlas :: LENIA_ATLAS_AXIS_PAIRS"
+    },
+    {
+      "signature": "pub use atlas :: LeniaCartographer"
+    },
+    {
+      "signature": "pub use atlas :: LeniaRegime"
     },
     {
       "signature": "pub use presets :: LeniaBrushMode"
@@ -819,13 +845,52 @@
       "signature": "pub struct MorphogenesisTab"
     },
     {
+      "signature": "pub use atlas :: MorphogenesisCartographer"
+    },
+    {
+      "signature": "pub use atlas :: MorphogenesisRegime"
+    },
+    {
+      "signature": "pub use atlas :: classify_schnakenberg_regime"
+    },
+    {
+      "signature": "pub use atlas :: grid_u_variance"
+    },
+    {
+      "signature": "pub use counterfactual :: MorphogenesisHeatmapMode"
+    },
+    {
+      "signature": "pub use gray_scott_atlas :: GRAY_SCOTT_ATLAS_AXIS_PAIRS"
+    },
+    {
+      "signature": "pub use gray_scott_atlas :: GrayScottCartographer"
+    },
+    {
+      "signature": "pub use gray_scott_atlas :: GrayScottRegime"
+    },
+    {
+      "signature": "pub use gray_scott_atlas :: classify_gray_scott_regime"
+    },
+    {
       "signature": "pub use lenia :: LeniaTool"
     },
     {
       "signature": "pub use phyllotaxis_lsystem :: PhyllotaxisLSystemTool"
     },
     {
+      "signature": "pub use presets :: MorphogenesisTheory"
+    },
+    {
       "signature": "pub use presets :: SimpleRng"
+    },
+    {
+      "signature": "pub use runner :: MorphogenesisKineticsRunner"
+    },
+    {
+      "signature": "pub use runner :: MorphogenesisRunner"
+    },
+    {
+      "signature": "pub use runner :: MorphogenesisSharedParams"
     },
     {
       "signature": "pub use tool :: MorphogenesisTool"
@@ -954,11 +1019,17 @@
     },
     {
       "signature": "pub use super :: kinetics :: MorphogenesisSharedParams"
+    },
+    {
+      "signature": "pub use super :: legacy_runner :: MorphogenesisRunner"
     }
   ],
   "gui_workbench_biology:src/tabs/morphogenesis/sculpt.rs": [
     {
       "signature": "impl super :: MorphogenesisTool { pub fn dispatch_brush_stroke (& mut self , _ : BrushStroke , _ : Option < & egui :: Context >) }"
+    },
+    {
+      "signature": "pub fn build_maze_rle (_ : usize , _ : usize) -> Vec < [u32 ; 2] >"
     }
   ],
   "gui_workbench_biology:src/tabs/morphogenesis/tool.rs": [
@@ -1001,6 +1072,9 @@
     },
     {
       "signature": "pub use atlas :: HodgkinHuxleyCartographer"
+    },
+    {
+      "signature": "pub use atlas :: HodgkinHuxleyRegime"
     }
   ],
   "gui_workbench_biology:src/tabs/neuroscience/mod.rs": [

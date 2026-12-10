@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use eframe::egui;
 
 use super::*;
-use crate::app::{MathExplorerApp, ThemeMode};
+use crate::app::ThemeMode;
 use crate::framework::InteractiveTool;
 use crate::tabs::ExplorerTab;
 use crate::url_state::URL_JSON_BOUNDS;
@@ -192,14 +192,8 @@ fn geodesic_playground_accesskit_meter_image_and_canvas_focus() {
 }
 
 #[test]
-fn relativity_presets_url_bounds_hydration_and_finite_state_guard_rollback() {
+fn relativity_presets_url_bounds_and_finite_state_guard_rollback() {
     crate::test_isolation::reset_thread_local_gui_mocks();
-    let mut app = MathExplorerApp::default();
-    assert!(app
-        .apply_share_location_strings("#tab=relativity&tool=GeodesicPlaygroundTool", "", None)
-        .unwrap());
-    assert_eq!(app.tabs[app.selected_tab].url_slug(), "relativity");
-
     let mut playground = GeodesicPlaygroundTool::default();
     for payload in [
         presets::PRESET_PHOTON_RING_LENSING,

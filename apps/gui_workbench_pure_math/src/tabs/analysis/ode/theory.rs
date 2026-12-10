@@ -352,10 +352,12 @@ impl crate::framework::recovery::FiniteStateGuard for OdeSolverTool {
 }
 
 impl super::OdeSolverTool {
-    pub(crate) fn sync_series_cache(&mut self) {
+    #[doc(hidden)]
+    pub fn sync_series_cache(&mut self) {
         super::series_cache::sync_series_cache(self);
     }
-    pub(crate) fn build_current_trace_series(&self) -> Vec<crate::framework::TraceSeries> {
+    #[doc(hidden)]
+    pub fn build_current_trace_series(&self) -> Vec<crate::framework::TraceSeries> {
         super::series_cache::build_current_trace_series(self)
     }
     pub(crate) fn build_full_export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {

@@ -4,40 +4,9 @@ use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState};
 use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::InteractiveToolExt;
-#[cfg(feature = "physics")]
-use crate::framework::SimulationFramework;
-#[cfg(feature = "physics")]
-use crate::presets::{serialize_compact_preset_envelope, PresetDialogState};
-#[cfg(feature = "physics")]
-use crate::tabs::fluid_dynamics::lattice_boltzmann::LbmUnified;
-#[cfg(feature = "physics")]
-use federated_registry::Severity;
-#[cfg(feature = "physics")]
-use std::sync::mpsc::channel;
 
 #[test]
 fn test_unified_sim_tool_enforces_parameter_constraints_on_flat_and_extended_json() {
-    #[cfg(feature = "physics")]
-    {
-        let mut lbm = UnifiedSimTool::<LbmUnified>::new();
-        assert!(lbm.active_challenge_id().is_none());
-        let lbm_baseline = lbm.save_state().expect("lbm save_state");
-
-        for bad_lbm in [
-            r#"{"viscosity": -0.1}"#,
-            r#"{"viscosity": 0.001}"#,
-            r#"{"viscosity": 0.9}"#,
-            r#"{"params": {"viscosity": 0.001}, "atlas_visible": false}"#,
-        ] {
-            assert!(
-                lbm.try_load_state(bad_lbm).is_err(),
-                "expected out-of-range LBM payload {bad_lbm} to fail"
-            );
-            assert_eq!(lbm.save_state().as_deref(), Some(lbm_baseline.as_str()));
-        }
-        assert!(lbm.try_load_state(r#"{"viscosity": 0.02}"#).is_ok());
-    }
-
     let mut hh = UnifiedSimTool::<HodgkinHuxleyUnified>::new();
     let hh_baseline = hh.save_state().expect("hh save_state");
     for bad_hh in [
@@ -55,53 +24,6 @@ fn test_unified_sim_tool_enforces_parameter_constraints_on_flat_and_extended_jso
     assert!(hh
         .try_load_state(r#"{"g_na": 120.0, "g_k": 36.0, "g_l": 0.3, "i_ext": 12.0}"#)
         .is_ok());
-}
-
-#[cfg(feature = "physics")]
-#[test]
-fn test_unified_preset_and_url_import_fail_fast_with_telemetry() {
-    let _ = crate::telemetry::poll_app_telemetry();
-    let mut fluid_fw = SimulationFramework::new("fluid_dynamics");
-    assert!(fluid_fw.select_tool_by_name("LatticeBoltzmannTool"));
-    let baseline = fluid_fw.active_tool.as_ref().unwrap().save_state().unwrap();
-
-    let bad_env = serialize_compact_preset_envelope(
-        "Lattice Boltzmann Fluid",
-        "fluid_dynamics",
-        serde_json::json!({"viscosity": 0.95}),
-    )
-    .expect("envelope");
-
-    let mut dialog = PresetDialogState::default();
-    let (tx, rx) = channel();
-    dialog.import_rx.attach(rx);
-    tx.send(Ok(("bad_lbm.json".to_string(), bad_env.clone())))
-        .unwrap();
-    let loaded = dialog.poll_pending_import(|js| {
-        fluid_fw
-            .active_tool
-            .as_mut()
-            .unwrap()
-            .import_preset_json(js)
-    });
-    assert!(!loaded);
-    assert!(dialog.toast_error.is_some());
-    let events = crate::telemetry::poll_app_telemetry();
-    assert!(events
-        .iter()
-        .any(|e| e.source == "PresetSerialization" && e.severity == Severity::Warning));
-    assert!(fluid_fw
-        .import_url_preset_json(Some("LatticeBoltzmannTool"), Some(&bad_env))
-        .is_err());
-    assert_eq!(
-        fluid_fw
-            .active_tool
-            .as_ref()
-            .unwrap()
-            .save_state()
-            .as_deref(),
-        Some(baseline.as_str())
-    );
 }
 
 #[test]
@@ -153,14 +75,17 @@ fn test_hodgkin_huxley_worker_faults_on_divergence_and_recovers() {
 
     // Extreme finite parameters overflow Euler integration into non-finite voltage 'v'
     {
-        let mut guard = tool.params.write().unwrap_or_else(|e| e.into_inner());
+        let mut guard = tool.params_arc().write().unwrap_or_else(|e| e.into_inner());
         guard.insert("i_ext".to_string(), f64::MAX);
         guard.insert("g_na".to_string(), f64::MAX);
     }
-    assert!(tool.controller.send_command(SimCommand::Step(1)).is_ok());
+    assert!(tool
+        .controller_mut()
+        .send_command(SimCommand::Step(1))
+        .is_ok());
 
     for _ in 0..400 {
-        let _ = tool.controller.update();
+        let _ = tool.controller_mut().update();
         if tool.state() == SimWorkerState::Faulted {
             break;
         }
@@ -171,7 +96,7 @@ fn test_hodgkin_huxley_worker_faults_on_divergence_and_recovers() {
     assert_eq!(tool.state(), SimWorkerState::Faulted);
     assert!(!tool.has_finite_parameters());
     let report = tool
-        .controller
+        .controller_mut()
         .diagnostic_report()
         .expect("worker should publish DiagnosticReport on HH divergence");
     assert_eq!(report.variable, "v");

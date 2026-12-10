@@ -222,8 +222,15 @@ pub trait RegimeCartographer: Send + Sync + 'static {
     }
 }
 
-#[cfg(test)]
-mod tests;
-
 #[cfg(all(test, target_arch = "wasm32"))]
-mod wasm_tests;
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_atlas_cell_default_is_zeroed() {
+        let cell = AtlasCell::default();
+        assert_eq!(cell.regime, 0);
+        assert_eq!(cell.primary, 0.0);
+    }
+}

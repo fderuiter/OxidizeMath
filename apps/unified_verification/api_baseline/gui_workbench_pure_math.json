@@ -194,12 +194,56 @@
   ],
   "gui_workbench_pure_math:src/tabs/analysis/chladni_wave_tank.rs": [
     {
+      "signature": "pub const GRID_SIZE : usize"
+    },
+    {
+      "signature": "pub enum ClampLayout"
+    },
+    {
+      "signature": "pub enum SecondaryPlotMode"
+    },
+    {
+      "signature": "pub enum TankPreset"
+    },
+    {
+      "signature": "pub enum WaveColormap"
+    },
+    {
+      "signature": "pub struct ChladniPlaybackState"
+    },
+    {
+      "signature": "pub struct ChladniWaveTankState"
+    },
+    {
       "signature": "pub struct ChladniWaveTankTool"
+    },
+    {
+      "signature": "pub use refractive :: RefractiveMode"
+    }
+  ],
+  "gui_workbench_pure_math:src/tabs/analysis/chladni_wave_tank/refractive.rs": [
+    {
+      "signature": "impl ChladniWaveTankTool { pub fn set_refractive_formula (& mut self , _ : & str) }"
+    },
+    {
+      "signature": "impl RefractiveSandbox { pub fn sync_to_state (& self , _ : & mut ChladniWaveTankState) }"
+    },
+    {
+      "signature": "pub const DEFAULT_LUNEBURG_EXPR : & str"
+    },
+    {
+      "signature": "pub enum RefractiveMode"
+    },
+    {
+      "signature": "pub struct RefractiveSandbox"
     }
   ],
   "gui_workbench_pure_math:src/tabs/analysis/complex_mapping.rs": [
     {
       "signature": "impl ComplexMappingTool { pub fn render_domain_coloring_image (& self , _ : usize) -> egui :: ColorImage }"
+    },
+    {
+      "signature": "pub enum MappingFunction"
     },
     {
       "signature": "pub struct ComplexMappingTool"
@@ -212,10 +256,43 @@
   ],
   "gui_workbench_pure_math:src/tabs/analysis/ode.rs": [
     {
+      "signature": "impl OdeSolverTool { pub fn bump_revision (& mut self) }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn comparison_manager (& self) -> & TraceSnapshotManager }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn comparison_manager_mut (& mut self) -> & mut TraceSnapshotManager }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn comparison_mode (& self) -> bool }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn configure_code_export_test (& mut self , _ : OdePreset , _ : Option < & str > , _ : Option < f64 > , _ : Option < f64 > , _ : Option < f64 > , _ : Option < f64 > ,) }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn configure_logistic_test (& mut self , _ : IntegrationMethod , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) }"
+    },
+    {
       "signature": "impl OdeSolverTool { pub fn diagnostic_report (& self) -> Option < & DiagnosticReport > }"
     },
     {
+      "signature": "impl OdeSolverTool { pub fn discrepancy_euler_heun (& self) -> SolverDiscrepancy }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn discrepancy_euler_rk4 (& self) -> SolverDiscrepancy }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn discrepancy_heun_rk4 (& self) -> SolverDiscrepancy }"
+    },
+    {
       "signature": "impl OdeSolverTool { pub fn diverged (& self) -> bool }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn logistic_test_params (& self) -> (f64 , f64 , f64 , f64) }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn method (& self) -> IntegrationMethod }"
     },
     {
       "signature": "impl OdeSolverTool { pub fn param_k (& self) -> f64 }"
@@ -225,6 +302,15 @@
     },
     {
       "signature": "impl OdeSolverTool { pub fn recalculate (& mut self) }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn set_comparison_mode (& mut self , _ : bool) }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn set_method (& mut self , _ : IntegrationMethod) }"
+    },
+    {
+      "signature": "impl OdeSolverTool { pub fn set_param_k (& mut self , _ : f64) }"
     },
     {
       "signature": "pub struct OdeSolverTool"
@@ -468,6 +554,12 @@
   "gui_workbench_pure_math:src/tabs/analysis/riemann.rs": [
     {
       "signature": "impl QuadratureMethod { pub const fn name (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl RiemannIntegrationTool { pub fn recalculate (& mut self) }"
+    },
+    {
+      "signature": "pub enum FunctionPreset"
     },
     {
       "signature": "pub enum QuadratureMethod"
@@ -860,6 +952,9 @@
     },
     {
       "signature": "pub use atlas :: ParrondoCartographer"
+    },
+    {
+      "signature": "pub use atlas :: solve_parrondo_ratchet_stack"
     },
     {
       "signature": "pub use state :: KellyEdgeBadge"
@@ -1865,6 +1960,9 @@
   ],
   "gui_workbench_pure_math:src/tabs/hyperbolic_geometry/mod.rs": [
     {
+      "signature": "pub fn sync_wasm_hyperbolic_route (_ : Option < & str >) -> String"
+    },
+    {
       "signature": "pub struct HyperbolicGeometryTab"
     }
   ],
@@ -1942,6 +2040,9 @@
     }
   ],
   "gui_workbench_pure_math:src/tabs/number_theory/factorization.rs": [
+    {
+      "signature": "impl FactorizationTool { pub fn set_test_input (& mut self , _ : & str) }"
+    },
     {
       "signature": "pub const MAX_SYNC_FACTORIZATION_INPUT : u64"
     },

@@ -7,9 +7,7 @@ use crate::accessibility::{
 };
 use crate::async_sim::{SimCommand, SimWorkerState};
 use crate::framework::InteractiveToolExt;
-use crate::framework::{
-    InputMode, InteractionContext, InteractiveTool, PlaybackAction, PlaybackTransport,
-};
+use crate::framework::{InputMode, InteractionContext, PlaybackAction, PlaybackTransport};
 use eframe::egui;
 use eframe::egui::ColorImage;
 

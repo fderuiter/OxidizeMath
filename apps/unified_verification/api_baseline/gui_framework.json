@@ -1069,6 +1069,9 @@
       "signature": "pub use theme :: contrasting_text_color"
     },
     {
+      "signature": "pub use theme :: focus_outline_color"
+    },
+    {
       "signature": "pub use theme :: paint_focus_outline"
     },
     {
@@ -1200,6 +1203,9 @@
       "signature": "impl ThemeMode { pub fn visuals (self) -> egui :: Visuals }"
     },
     {
+      "signature": "pub const fn query_browser_media_flags () -> (bool , bool , bool)"
+    },
+    {
       "signature": "pub const fn query_prefers_reduced_motion () -> bool"
     },
     {
@@ -1225,6 +1231,9 @@
     },
     {
       "signature": "pub fn paint_focus_outline (_ : & egui :: Painter , _ : & egui :: Visuals , _ : egui :: Rect)"
+    },
+    {
+      "signature": "pub fn query_browser_media_flags () -> (bool , bool , bool)"
     },
     {
       "signature": "pub fn query_prefers_reduced_motion () -> bool"
@@ -1278,6 +1287,9 @@
     },
     {
       "signature": "pub mod compare_sync { pub fn claim_pending_sync_key (_ : & egui :: Context , _ : SyncTransportCaps ,) -> Option < (PlaybackAction , egui :: Key) > }"
+    },
+    {
+      "signature": "pub mod compare_sync { pub fn clear_single_pane_sync_context (_ : & egui :: Context) }"
     },
     {
       "signature": "pub mod compare_sync { pub fn detect_workspace_sync_key (_ : & egui :: Context) -> Option < PendingSyncKey > }"
@@ -1487,6 +1499,9 @@
       "signature": "impl AtlasRunner { pub fn new (_ : Arc < RwLock < AtlasRenderRequest > > , _ : Arc < AtomicU64 > ,) -> Self }"
     },
     {
+      "signature": "impl AtlasRunner { pub fn step_without_budget (& mut self) }"
+    },
+    {
       "signature": "impl AtlasRunner { pub fn sync_request (& mut self) -> bool }"
     },
     {
@@ -1549,6 +1564,9 @@
       "signature": "impl < T : SimulationRunner > BackgroundWorker < T > { pub fn send_command (& mut self , _ : SimCommand) -> Result < () , SimCommandError > }"
     },
     {
+      "signature": "impl < T : SimulationRunner > BackgroundWorker < T > { pub fn set_state_for_test (& mut self , _ : SimWorkerState) }"
+    },
+    {
       "signature": "impl < T : SimulationRunner > BackgroundWorker < T > { pub fn set_suspended (& mut self , _ : bool) }"
     },
     {
@@ -1565,6 +1583,9 @@
     }
   ],
   "gui_framework:src/async_sim/channel.rs": [
+    {
+      "signature": "impl SimStateReceiver { pub fn clear (& self) }"
+    },
     {
       "signature": "impl SimStateReceiver { pub fn drain (& self) -> ChannelPollBatch }"
     },
@@ -1723,6 +1744,9 @@
       "signature": "impl SimulationController { pub fn send_command (& mut self , _ : SimCommand) -> Result < () , SimCommandError > }"
     },
     {
+      "signature": "impl SimulationController { pub fn set_state_for_test (& mut self , _ : SimWorkerState) }"
+    },
+    {
       "signature": "impl SimulationController { pub fn snapshot_history (& self) -> Option < & SnapshotHistory > }"
     },
     {
@@ -1736,6 +1760,9 @@
     },
     {
       "signature": "impl SimulationController { pub fn update (& mut self) -> Option < & StateSnapshot > }"
+    },
+    {
+      "signature": "impl SimulationController { pub fn wait_until_paused (& mut self) }"
     },
     {
       "signature": "pub struct SimulationController"
@@ -1894,6 +1921,9 @@
     },
     {
       "signature": "pub struct SnapshotAdapter"
+    },
+    {
+      "signature": "pub type SnapshotDatasetExporter = fn (& dyn Any) -> Option < Vec < (String , Vec < [f64 ; 2] >) > >"
     }
   ],
   "gui_framework:src/async_sim/snapshot_history.rs": [
@@ -2281,16 +2311,36 @@
   ],
   "gui_framework:src/async_sim/unified/tool.rs": [
     {
+      "signature": "impl < M : UnifiedModel > UnifiedSimTool < M > { pub fn controller_mut (& mut self) -> & mut BackgroundWorker < UnifiedSimRunner < M > > }"
+    },
+    {
       "signature": "impl < M : UnifiedModel > UnifiedSimTool < M > { pub fn dispatch_brush_stroke (& mut self , _ : BrushStroke , _ : Option < & egui :: Context >) }"
     },
     {
       "signature": "impl < M : UnifiedModel > UnifiedSimTool < M > { pub fn new () -> Self }"
     },
     {
+      "signature": "impl < M : UnifiedModel > UnifiedSimTool < M > { pub fn params_arc (& self) -> & Arc < RwLock < HashMap < String , f64 > > > }"
+    },
+    {
+      "signature": "impl < M : UnifiedModel > UnifiedSimTool < M > { pub fn reset_simulation (& mut self , _ : Option < & egui :: Context >) }"
+    },
+    {
       "signature": "impl < M : UnifiedModel > UnifiedSimTool < M > { pub fn state (& self) -> SimWorkerState }"
     },
     {
       "signature": "pub struct UnifiedSimTool < M : UnifiedModel >"
+    }
+  ],
+  "gui_framework:src/async_sim/wasm_scheduler.rs": [
+    {
+      "signature": "pub fn test_active_running_count () -> usize"
+    },
+    {
+      "signature": "pub fn test_current_epoch_elapsed () -> Duration"
+    },
+    {
+      "signature": "pub fn test_worker_slice_budget (_ : u32) -> Duration"
     }
   ],
   "gui_framework:src/async_sim/web_worker.rs": [
@@ -2342,7 +2392,13 @@
       "signature": "impl WebGpuComputeDispatcher { pub fn active_staging_slot (& self) -> usize }"
     },
     {
+      "signature": "impl WebGpuComputeDispatcher { pub fn fail_adapter_init_for_test (& mut self , _ : & str) }"
+    },
+    {
       "signature": "impl WebGpuComputeDispatcher { pub fn fault_reason (& self) -> Option < String > }"
+    },
+    {
+      "signature": "impl WebGpuComputeDispatcher { pub fn force_ready_for_test (& mut self) }"
     },
     {
       "signature": "impl WebGpuComputeDispatcher { pub fn has_completed_readback (& self) -> bool }"
@@ -2370,6 +2426,9 @@
     },
     {
       "signature": "impl WebGpuComputeDispatcher { pub fn poll_readback (& mut self , _ : & mut [f32]) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl WebGpuComputeDispatcher { pub fn retire_with_fault_for_test (& mut self , _ : & str) }"
     },
     {
       "signature": "impl WebGpuComputeDispatcher { pub fn state (& self) -> WebGpuDispatcherState }"
@@ -2477,6 +2536,20 @@
     },
     {
       "signature": "pub struct WebGpuTuringStepSpec < 'a >"
+    }
+  ],
+  "gui_framework:src/async_sim/worker.rs": [
+    {
+      "signature": "impl super :: SimulationController { pub fn new_faulted_for_test (_ : std :: sync :: mpsc :: Sender < SimCommand > , _ : super :: SimStateReceiver , _ : super :: StateSnapshot , _ : crate :: framework :: DiagnosticReport ,) -> Self }"
+    },
+    {
+      "signature": "pub enum FrameTickOutcome"
+    },
+    {
+      "signature": "pub fn advance_running_frame < R : SimulationRunner + ? Sized > (_ : & mut R , _ : & mut Option < CheckpointRing > , _ : usize , _ : Option < Duration > , _ : & mut SimWorkerState , _ : & SimStateSender ,) -> FrameTickOutcome"
+    },
+    {
+      "signature": "pub fn drain_worker_commands < R : SimulationRunner + ? Sized > (_ : SimCommand , _ : & Receiver < SimCommand > , _ : & mut R , _ : & mut Option < CheckpointRing > , _ : & mut SimWorkerState , _ : & mut usize , _ : & SimStateSender ,) -> bool"
     }
   ],
   "gui_framework:src/audio/backend.rs": [
@@ -3002,6 +3075,9 @@
     },
     {
       "signature": "pub fn sync_browser_speech_option (_ : & eframe :: egui :: Context)"
+    },
+    {
+      "signature": "pub fn take_last_exported_wav () -> Option < (String , Vec < u8 >) >"
     },
     {
       "signature": "pub fn toggle_mute_from_user_gesture ()"
@@ -4218,7 +4294,27 @@
       "signature": "pub fn decimate_xy_series_minmax (_ : & [f64] , _ : & [f64] , _ : usize) -> Arc < Vec < PlotPoint > >"
     }
   ],
+  "gui_framework:src/framework/export_figure.rs": [
+    {
+      "signature": "pub use gif_sampler :: encode_progressive_primitive_gif"
+    }
+  ],
   "gui_framework:src/framework/export_queue.rs": [
+    {
+      "signature": "impl ExportFormat { pub const fn extension (& self) -> & 'static str }"
+    },
+    {
+      "signature": "impl ExportQueue { pub fn export_requests (& self) -> & [ExportRequest] }"
+    },
+    {
+      "signature": "impl ExportQueue { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl ExportQueue { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl ExportQueue { pub fn push_target (& mut self , _ : ExportFormat , _ : ExportTarget) -> bool }"
+    },
     {
       "signature": "impl SimulationFramework { pub fn active_challenge_id (& self) -> Option < & 'static str > }"
     },
@@ -4230,6 +4326,15 @@
     },
     {
       "signature": "impl SimulationFramework { pub fn cancel_active_gif_export (& mut self , _ : bool) -> bool }"
+    },
+    {
+      "signature": "impl SimulationFramework { pub fn dispatch_pending_exports_with_ctx (& mut self , _ : & egui :: Context) }"
+    },
+    {
+      "signature": "impl SimulationFramework { pub fn encode_share_fragment_for_tab (& self , _ : & str) -> Result < String , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl SimulationFramework { pub fn encode_share_url (& self) -> Result < String , crate :: GuiError > }"
     },
     {
       "signature": "impl SimulationFramework { pub fn encode_single_pane_share_url (& self) -> Result < String , crate :: GuiError > }"
@@ -4298,7 +4403,16 @@
       "signature": "pub enum ExportFormat"
     },
     {
+      "signature": "pub enum ExportTarget"
+    },
+    {
       "signature": "pub struct ExportQueue"
+    },
+    {
+      "signature": "pub struct ExportRequest"
+    },
+    {
+      "signature": "pub type CustomClipboardWriter = Arc < dyn Fn (& str) -> Result < () , crate :: GuiError > + Send + Sync >"
     }
   ],
   "gui_framework:src/framework/export_shader.rs": [
@@ -4856,6 +4970,9 @@
     },
     {
       "signature": "pub use egui_plot :: ModalLifecycle"
+    },
+    {
+      "signature": "pub use export_figure :: encode_progressive_primitive_gif"
     },
     {
       "signature": "pub use export_queue :: *"
@@ -6137,6 +6254,9 @@
       "signature": "pub use slider :: AnimatedSlider"
     },
     {
+      "signature": "pub use slider :: AnimatedSliderState"
+    },
+    {
       "signature": "pub use slider :: SweepMode"
     }
   ],
@@ -6592,7 +6712,19 @@
   ],
   "gui_framework:src/tabs/traceability.rs": [
     {
+      "signature": "impl TraceabilityTab { pub fn canonical_workspace_root () -> Option < std :: path :: PathBuf > }"
+    },
+    {
+      "signature": "impl TraceabilityTab { pub fn has_workspace_header (_ : & str) -> bool }"
+    },
+    {
+      "signature": "impl TraceabilityTab { pub fn join_relative_segments (_ : & std :: path :: Path , _ : & str) -> std :: path :: PathBuf }"
+    },
+    {
       "signature": "impl TraceabilityTab { pub fn paper_html_url (_ : & str) -> Option < String > }"
+    },
+    {
+      "signature": "impl TraceabilityTab { pub fn paper_html_url_for_target (_ : & str , _ : bool) -> Option < String > }"
     },
     {
       "signature": "impl TraceabilityTab { pub fn paper_url (_ : & str) -> Option < String > }"
@@ -6608,6 +6740,12 @@
     },
     {
       "signature": "pub use presets :: *"
+    },
+    {
+      "signature": "pub use web_snapshot :: MANIFEST_REL_URL"
+    },
+    {
+      "signature": "pub use web_snapshot :: is_relative_same_origin_url"
     },
     {
       "signature": "pub use web_snapshot :: paper_tex_url"
@@ -6644,6 +6782,12 @@
   ],
   "gui_framework:src/tabs/traceability/web_snapshot.rs": [
     {
+      "signature": "pub const MANIFEST_REL_URL : & str"
+    },
+    {
+      "signature": "pub fn is_relative_same_origin_url (_ : & str) -> bool"
+    },
+    {
       "signature": "pub fn paper_tex_url (_ : & str) -> Option < String >"
     },
     {
@@ -6674,6 +6818,18 @@
   ],
   "gui_framework:src/test_isolation.rs": [
     {
+      "signature": "pub fn collect_shape_texts (_ : & [eframe :: egui :: epaint :: Shape] , _ : & mut Vec < String >)"
+    },
+    {
+      "signature": "pub fn compute_mono_fft_magnitudes (_ : & [f32] , _ : usize) -> Vec < f32 >"
+    },
+    {
+      "signature": "pub fn count_open_and_nonmanifold_edges (_ : & oxidizemath :: mesh :: Mesh) -> (usize , usize)"
+    },
+    {
+      "signature": "pub fn decode_rgba_pixels (_ : & [u8]) -> Result < Vec < [u8 ; 4] > , crate :: GuiError >"
+    },
+    {
       "signature": "pub fn holds_telemetry_registry_lock () -> bool"
     },
     {
@@ -6683,10 +6839,19 @@
       "signature": "pub fn lock_telemetry_registry_test () -> TelemetryRegistryTestGuard"
     },
     {
+      "signature": "pub fn peak_magnitude_around (_ : & [f32] , _ : u32 , _ : usize , _ : f32 ,) -> f32"
+    },
+    {
       "signature": "pub fn read_telemetry_registry_for_poll () -> Option < RwLockReadGuard < 'static , () > >"
     },
     {
       "signature": "pub fn reset_thread_local_gui_mocks ()"
+    },
+    {
+      "signature": "pub fn signed_volume (_ : & oxidizemath :: mesh :: Mesh) -> f64"
+    },
+    {
+      "signature": "pub fn try_compute_mono_fft_magnitudes (_ : & [f32] , _ : usize ,) -> Result < Vec < f32 > , crate :: GuiError >"
     },
     {
       "signature": "pub fn unique_temp_artifact_path (_ : & str) -> PathBuf"
@@ -6807,7 +6972,24 @@
       "signature": "pub fn drain_pending_browser_navigations () -> Vec < (String , String) >"
     },
     {
+      "signature": "pub fn enqueue_browser_navigation_for_test (_ : & str , _ : & str)"
+    },
+    {
       "signature": "pub fn install_browser_history_listeners (_ : & egui :: Context)"
+    },
+    {
+      "signature": "pub fn reset_history_bridge_for_test ()"
+    },
+    {
+      "signature": "pub struct HistoryBridgeState"
+    }
+  ],
+  "gui_framework:src/url_state/json_validator.rs": [
+    {
+      "signature": "pub fn validate_json_streaming_with_bounds (_ : & str , _ : ToolStateBounds ,) -> Result < () , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn validate_url_preset_json (_ : & str) -> Result < () , crate :: GuiError >"
     }
   ],
   "gui_framework:src/url_state/mod.rs": [
@@ -6905,7 +7087,13 @@
       "signature": "pub use history_bridge :: drain_pending_browser_navigations"
     },
     {
+      "signature": "pub use history_bridge :: enqueue_browser_navigation_for_test"
+    },
+    {
       "signature": "pub use history_bridge :: install_browser_history_listeners"
+    },
+    {
+      "signature": "pub use history_bridge :: reset_history_bridge_for_test"
     },
     {
       "signature": "pub use sync :: PaneUrlSignature"

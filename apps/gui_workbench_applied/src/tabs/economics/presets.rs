@@ -5,6 +5,7 @@ use super::engine_social_ts::{SocialChoiceCache, TimeSeriesCache};
 use super::state::{EconomicsState, EconomicsView};
 use crate::framework::StarterPresetMetadata;
 
+/// `PRESET_ECON_ECONOMETRICS` (a constant).
 pub const PRESET_ECON_ECONOMETRICS: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
@@ -39,6 +40,7 @@ pub const PRESET_ECON_ECONOMETRICS: &str = r#"{
   }
 }"#;
 
+/// `PRESET_ECON_MACRO` (a constant).
 pub const PRESET_ECON_MACRO: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
@@ -73,6 +75,7 @@ pub const PRESET_ECON_MACRO: &str = r#"{
   }
 }"#;
 
+/// `PRESET_ECON_SOCIAL_CHOICE` (a constant).
 pub const PRESET_ECON_SOCIAL_CHOICE: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
@@ -107,6 +110,7 @@ pub const PRESET_ECON_SOCIAL_CHOICE: &str = r#"{
   }
 }"#;
 
+/// `PRESET_ECON_TIME_SERIES` (a constant).
 pub const PRESET_ECON_TIME_SERIES: &str = r#"{
   "metadata": {
     "schema_version": "1.0",

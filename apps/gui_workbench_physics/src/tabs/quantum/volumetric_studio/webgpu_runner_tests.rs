@@ -7,6 +7,7 @@ use super::webgpu_buffers::{
 use super::webgpu_dispatch::{interleave_uv_into, step_and_origin};
 use super::*;
 use crate::framework::recovery::FiniteStateGuard;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 use crate::tabs::quantum::volumetric_studio::compute_wgsl::{

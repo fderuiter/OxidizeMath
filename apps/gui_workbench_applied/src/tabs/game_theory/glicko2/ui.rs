@@ -5,7 +5,6 @@
 use super::{BottomViewTab, Glicko2TournamentTool};
 use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
-use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 use crate::presets::{Glicko2PairingMode, MAX_TOURNAMENT_PERIODS, MAX_TOURNAMENT_PLAYERS};
 use eframe::egui;

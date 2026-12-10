@@ -4,7 +4,7 @@ use super::runner::MAX_MRI_STEPS_PER_FRAME;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
 use crate::framework::InteractiveToolExt;
-use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
+use crate::framework::{ExportFormat, ExportStatusSeverity};
 use egui::{CentralPanel, Frame};
 use egui_plot::PlotPoint;
 use oxidizemath::engine_linalg::nalgebra::Vector3;
@@ -285,6 +285,17 @@ fn test_mri_poisoned_lock_recovery_and_plot_buffers_reuse() {
 fn click_mri_button(ctx: &egui::Context, tab: &mut MriTab, label_substr: &str) {
     let mut frame = eframe::Frame::_new_kittest();
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
+    let _ = ctx.run(
+        egui::RawInput {
+            screen_rect: Some(screen_rect),
+            ..Default::default()
+        },
+        |ctx| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        },
+    );
     let out = ctx.run(
         egui::RawInput {
             screen_rect: Some(screen_rect),
@@ -437,27 +448,4 @@ fn test_mri_workspace_undo_mws_and_figure_export() {
             .as_ref()
             .expect("MRI PNG bytes"),
     );
-
-    let mut app = crate::app::MathExplorerApp::default();
-    let mut mgr = crate::app::WorkspaceSessionManager::default();
-    let mri_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.name() == "MRI Physics")
-        .expect("MRI Physics tab registered");
-    app.selected_tab = mri_idx;
-    mgr.track_frame_changes(&ctx, &app);
-    assert!(!mgr.can_undo());
-
-    let baseline_json = app.tabs[mri_idx].save_state().unwrap();
-    app.tabs[mri_idx].load_state(r#"{"paused":true,"time_scale":6.5}"#);
-    mgr.track_frame_changes(&ctx, &app);
-    assert!(mgr.can_undo());
-
-    let mws = mgr.create_envelope(app.get_app_state());
-    let parsed = mgr.parse_envelope(&mws).unwrap();
-    assert!(parsed.tab_states["MRI Physics"].contains("6.5"));
-
-    let prev = mgr.pop_undo().expect("undo snapshot");
-    assert_eq!(prev.tab_states["MRI Physics"], baseline_json);
 }

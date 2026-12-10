@@ -3,6 +3,7 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `beam_profiling` (a module).
 pub mod beam_profiling;
 pub mod dose;
 pub mod imrt;
@@ -12,6 +13,7 @@ pub mod pharmacokinetic_regimen;
 #[cfg(feature = "engineering")]
 pub mod radar_gating;
 
+/// `MedicalTab` (a struct).
 pub struct MedicalTab {
     framework: crate::framework::SimulationFramework,
 }

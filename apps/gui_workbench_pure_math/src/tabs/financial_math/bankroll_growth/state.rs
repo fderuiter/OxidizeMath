@@ -25,6 +25,7 @@ impl BankrollWagerModel {
     ];
 
     #[must_use]
+    /// `fn` (a method).
     pub const fn label(self) -> &'static str {
         match self {
             Self::BinaryOrPush => "Binary / Push",

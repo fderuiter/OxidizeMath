@@ -50,12 +50,18 @@ pub(crate) struct KellyStrategyRow {
 /// Interactive multi-state and portfolio Kelly bet size calculator.
 pub struct BetSizeCalculatorTool {
     pub(crate) probability_input: f64,
-    pub(crate) odds_format: OddsFormat,
-    pub(crate) decimal_odds: f64,
-    pub(crate) american_odds: f64,
-    pub(crate) fractional_numerator: f64,
-    pub(crate) fractional_denominator: f64,
-    pub(crate) implied_probability_input: f64,
+    #[doc(hidden)]
+    pub odds_format: OddsFormat,
+    #[doc(hidden)]
+    pub decimal_odds: f64,
+    #[doc(hidden)]
+    pub american_odds: f64,
+    #[doc(hidden)]
+    pub fractional_numerator: f64,
+    #[doc(hidden)]
+    pub fractional_denominator: f64,
+    #[doc(hidden)]
+    pub implied_probability_input: f64,
     pub(crate) bankroll: f64,
     pub(crate) drawdown_floor_pct: f64,
     pub(crate) closing_line_enabled: bool,

@@ -1,6 +1,7 @@
 use super::*;
 
 impl FiniteStateGuard for LbmUnified {
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
     fn is_finite_state(&self) -> bool {
         if self.diverged {
             return false;

@@ -5,9 +5,13 @@ use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 use oxidizemath::or::OrScratch;
 
+/// `engine_inv_net` (a module).
 pub mod engine_inv_net;
+/// `engine_route_sched` (a module).
 pub mod engine_route_sched;
+/// `presets` (a module).
 pub mod presets;
+/// `state` (a module).
 pub mod state;
 mod ui;
 mod ui_controls;
@@ -16,6 +20,7 @@ use engine_inv_net::{compute_inventory, compute_network, InventoryCache, Network
 use engine_route_sched::{compute_routing, compute_scheduling, RoutingCache, SchedulingCache};
 use state::{OrState, OrView};
 
+/// `OperationsResearchTab` (a struct).
 pub struct OperationsResearchTab {
     framework: crate::framework::SimulationFramework,
 }
@@ -75,6 +80,7 @@ inventory::submit! {
     }
 }
 
+/// `OrWorkbenchTool` (a struct).
 pub struct OrWorkbenchTool {
     pub(crate) state: OrState,
     pub(crate) scratch: OrScratch,

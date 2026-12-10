@@ -2,7 +2,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{WaveRunner, WaveSimulatorTool};
-use crate::framework::InteractiveToolExt;
 use std::sync::{atomic::AtomicUsize, Arc};
 
 impl WaveRunner {

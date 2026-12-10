@@ -17,8 +17,18 @@ mod ray_bench_ui;
 
 #[cfg(test)]
 mod tests;
+
 #[cfg(all(test, target_arch = "wasm32"))]
-mod wasm_tests;
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_optics_tab_constructs_with_default_tools() {
+        let tab = OpticsTab::default();
+        assert_eq!(tab.url_slug(), "optics");
+    }
+}
 
 /// Interactive `Optics & Caustics` tab backed by [`crate::framework::SimulationFramework`].
 pub struct OpticsTab {

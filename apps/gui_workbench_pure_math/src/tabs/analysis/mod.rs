@@ -3,11 +3,16 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+/// `chladni_wave_tank` (a module).
 pub mod chladni_wave_tank;
+/// `complex_mapping` (a module).
 pub mod complex_mapping;
+/// `ode` (a module).
 pub mod ode;
+/// `riemann` (a module).
 pub mod riemann;
 
+/// `AnalysisTab` (a struct).
 pub struct AnalysisTab {
     framework: crate::framework::SimulationFramework,
 }

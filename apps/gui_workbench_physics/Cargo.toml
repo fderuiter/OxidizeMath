@@ -51,5 +51,12 @@ eframe = { workspace = true, default-features = true }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { workspace = true }
 
+[dev-dependencies]
+gui_framework = { path = "../gui_framework", default-features = false, features = ["test-support"] }
+png = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+
 [lints]
 workspace = true

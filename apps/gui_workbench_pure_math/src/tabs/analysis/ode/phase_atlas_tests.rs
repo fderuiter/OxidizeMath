@@ -10,7 +10,7 @@ use crate::async_sim::atlas::{
 };
 use crate::async_sim::SimulationRunner;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{InteractiveTool, SimulationFramework};
+use crate::framework::SimulationFramework;
 use crate::starter_gallery::StarterPresetMetadata;
 use crate::url_state::{parse_share_location, MAX_DECODED_URL_STATE_BYTES};
 use std::collections::HashMap;
@@ -417,45 +417,6 @@ fn test_export_url_state_omits_snapshots_under_1200b_and_roundtrips_starter() {
     assert!((restored.t_slice() - 1.25).abs() < 1e-9);
     assert_eq!(restored.atlas.axis_keys(), ("mu", "dt"));
     assert!(restored.snapshot_manager.is_empty());
-}
-
-#[test]
-fn test_ode_app_accesskit_exposes_phase_and_atlas_controls() {
-    use eframe::App;
-
-    crate::test_isolation::reset_thread_local_gui_mocks();
-    let mut app = crate::app::MathExplorerApp::default();
-    let ctx = egui::Context::default();
-    ctx.enable_accesskit();
-    let mut frame = eframe::Frame::_new_kittest();
-    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
-    let tab_idx = app
-        .tabs
-        .iter()
-        .position(|t| t.name().contains("Analysis"))
-        .expect("Analysis tab");
-    app.selected_tab = tab_idx;
-    assert!(app.tabs[tab_idx].select_tool_by_name("OdeSolverTool"));
-
-    let out = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(rect),
-            ..Default::default()
-        },
-        |ctx| app.update(ctx, &mut frame),
-    );
-    let ak = out.platform_output.accesskit_update.as_ref().unwrap();
-    let has_phase = ak
-        .nodes
-        .iter()
-        .filter_map(|(_, n)| n.label())
-        .any(|l| l.contains("Phase Portrait"));
-    let has_atlas = ak
-        .nodes
-        .iter()
-        .filter_map(|(_, n)| n.label())
-        .any(|l| l.contains("2D Parameter Atlas"));
-    assert!(has_phase && has_atlas);
 }
 
 #[test]

@@ -11,7 +11,7 @@ use super::state::{ManifoldKind, PdeRegime, MAX_MANIFOLD_VERTICES};
 use super::RiemannianPdeStudio;
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{InteractiveTool, PaneSidePanel, PlaybackAction, PlaybackTransport};
+use crate::framework::{PaneSidePanel, PlaybackAction, PlaybackTransport};
 use eframe::egui;
 
 impl RiemannianPdeStudio {

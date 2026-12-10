@@ -5,8 +5,11 @@ use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 use oxidizemath::actuarial::reserving::LossTriangle;
 
+/// `engine` (a module).
 pub mod engine;
+/// `io` (a module).
 pub mod io;
+/// `state` (a module).
 pub mod state;
 mod ui;
 mod ui_controls;
@@ -14,6 +17,7 @@ mod ui_controls;
 use engine::{recompute_all, ActuarialCache};
 use state::{ActuarialState, ActuarialView};
 
+/// `ActuarialTab` (a struct).
 pub struct ActuarialTab {
     framework: crate::framework::SimulationFramework,
 }
@@ -73,6 +77,7 @@ inventory::submit! {
     }
 }
 
+/// `ActuarialWorkbenchTool` (a struct).
 pub struct ActuarialWorkbenchTool {
     pub(crate) state: ActuarialState,
     pub(crate) cache: ActuarialCache,

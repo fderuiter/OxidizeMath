@@ -23,6 +23,7 @@ security_required = false
 
 [features]
 default = []
+test-support = ["gui_framework/test-support"]
 pure_math = ["gui_framework/pure_math"]
 finance = ["oxidizemath/finance", "gui_framework/finance"]
 ai = ["oxidizemath/ai", "gui_framework/ai"]
@@ -52,6 +53,12 @@ eframe = { workspace = true, default-features = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { workspace = true }
+
+[dev-dependencies]
+gui_framework = { path = "../gui_framework", default-features = false, features = ["test-support"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
 
 [lints]
 workspace = true

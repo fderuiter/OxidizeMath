@@ -144,8 +144,8 @@ impl VolumetricFieldStudioTool {
     }
 
     /// Compiles and applies a new 3D custom implicit AST expression.
-    #[cfg(test)]
-    pub fn set_custom_expression(&mut self, expr: &str) -> Result<(), String> {
+    #[doc(hidden)]
+    pub fn set_custom_expression(&mut self, expr: &str) -> Result<(), crate::GuiError> {
         ast_field::validate_custom_3d_formula(expr)?;
         self.ast_controller.bar.set_expression(expr);
         self.config.custom_expr = expr.to_string();

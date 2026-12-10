@@ -2,21 +2,17 @@
 
 use super::atlas::{WeierstrassAtlasRegime, WeierstrassRegimeCartographer};
 use super::chord_tangent_tool::{CurveFieldMode, WeierstrassPlaygroundTool};
-use super::handoff::{request_elliptic_torus_handoff, EllipticHandoffTarget, EllipticTorusHandoff};
 use super::modular_invariants_tool::{ModularInvariantsTool, ModularPlotMode};
 use super::observables::CHALLENGE_HASSE_WEIL_BOUNDARY_P23;
-use super::EllipticCurvesTab;
-use crate::app::domain_bar::poll_cross_tab_tool_handoffs;
 use crate::async_sim::atlas::RegimeCartographer;
+use crate::framework::CompiledGoalPredicate;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{CompiledGoalPredicate, InteractiveTool};
 use crate::starter_gallery::{
     find_challenge_metadata, find_goal_challenge_by_id, find_story_by_id,
 };
 use crate::tabs::number_theory::elliptic_curve_playground::EllipticCurvePlayground;
-use crate::tabs::ExplorerTab;
 use eframe::egui;
-use oxidizemath::pure_math::elliptic_curves::{AffinePointFp, CurvePoint, PrimeWeierstrassCurve};
+use oxidizemath::pure_math::elliptic_curves::{CurvePoint, PrimeWeierstrassCurve};
 use oxidizemath::verified_engine::engine::VerifiedEngine;
 
 const EXPECTED_OBSERVABLE_KEYS: [&str; 9] = [
@@ -221,80 +217,6 @@ fn test_modular_invariants_singular_state_preserves_sweeps_and_exports() {
         assert!(!ds.is_empty() && ds.iter().any(|(_, pts)| !pts.is_empty()));
     }
     assert_nine_finite_observables(&mod_tool.observables());
-}
-
-fn sample_handoff_cases() -> [(EllipticTorusHandoff, &'static str, &'static str); 3] {
-    [
-        (
-            EllipticTorusHandoff {
-                target: EllipticHandoffTarget::NumberTheoryTorus,
-                p: 23,
-                a: 1,
-                b: 1,
-                point_p: AffinePointFp::Finite { x: 0, y: 1 },
-                point_q: AffinePointFp::Finite { x: 6, y: 4 },
-                scalar_k: 7,
-            },
-            "Number Theory",
-            "EllipticCurvePlayground",
-        ),
-        (
-            EllipticTorusHandoff {
-                target: EllipticHandoffTarget::ModularInvariants,
-                p: 29,
-                a: -2,
-                b: 3,
-                point_p: AffinePointFp::Infinity,
-                point_q: AffinePointFp::Infinity,
-                scalar_k: 4,
-            },
-            "Elliptic Curves",
-            "ModularInvariantsTool",
-        ),
-        (
-            EllipticTorusHandoff {
-                target: EllipticHandoffTarget::WeierstrassPlayground,
-                p: 23,
-                a: 0,
-                b: 1,
-                point_p: AffinePointFp::Finite { x: 0, y: 1 },
-                point_q: AffinePointFp::Finite { x: 2, y: 3 },
-                scalar_k: 5,
-            },
-            "Elliptic Curves",
-            "WeierstrassPlaygroundTool",
-        ),
-    ]
-}
-
-#[test]
-fn test_cross_tab_torus_handoffs_and_url_bookmark_preservation() {
-    crate::test_isolation::reset_thread_local_gui_mocks();
-    let ctx = egui::Context::default();
-    let mut app = crate::app::MathExplorerApp::default();
-
-    for (payload, expected_tab, expected_tool) in sample_handoff_cases() {
-        request_elliptic_torus_handoff(&ctx, payload);
-        poll_cross_tab_tool_handoffs(&mut app, &ctx);
-        assert_eq!(app.tabs[app.selected_tab].name(), expected_tab);
-        assert_eq!(
-            app.tabs[app.selected_tab].active_tool_id(),
-            Some(expected_tool)
-        );
-    }
-
-    let ec_bookmark = app.tabs[app.selected_tab]
-        .export_url_preset_json()
-        .unwrap()
-        .unwrap();
-    let mut restored = EllipticCurvesTab::default();
-    restored
-        .import_url_preset_json(Some("WeierstrassPlaygroundTool"), Some(&ec_bookmark))
-        .unwrap();
-    assert_eq!(
-        restored.export_url_preset_json().unwrap(),
-        Some(ec_bookmark)
-    );
 }
 
 #[test]

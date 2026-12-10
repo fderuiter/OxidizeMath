@@ -45,12 +45,14 @@ pub struct RiemannianSimulationEngine {
     hh_pulse_frames_remaining: u8,
     mcf_flow: MeanCurvatureFlow,
     #[cfg(feature = "medicine")]
+    /// `freesurfer` (a struct field).
     pub freesurfer: FreeSurferMorphometryState,
     #[cfg(feature = "biology")]
     schnakenberg: TuringSystem<2, SchnakenbergKinetics, CotangentMeshDiffusion>,
     #[cfg(feature = "biology")]
     gray_scott: TuringSystem<2, GrayScottKinetics, CotangentMeshDiffusion>,
     #[cfg(feature = "biology")]
+    /// `cortical_sheet` (a struct field).
     pub cortical_sheet: CorticalSheetRunner,
 }
 

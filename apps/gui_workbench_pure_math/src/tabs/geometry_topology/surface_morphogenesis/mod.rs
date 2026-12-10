@@ -132,8 +132,10 @@ pub struct SurfaceMorphogenesisTool {
     pub(crate) dt: f64,
     pub(crate) steps_per_frame: usize,
     pub(crate) is_playing: bool,
-    pub(crate) camera: Camera3D,
-    pub(crate) scene_builder: Scene3DBuilder,
+    #[doc(hidden)]
+    pub camera: Camera3D,
+    #[doc(hidden)]
+    pub scene_builder: Scene3DBuilder,
     custom_sandbox: CustomSurfaceSandbox,
     engine: Option<MorphogenesisSurfaceEngine>,
     reseed_counter: u64,

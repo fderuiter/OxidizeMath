@@ -32,8 +32,10 @@ fn is_default_c_rate(val: &f64) -> bool {
     (*val - 1.0).abs() < 1e-12
 }
 
+/// `CapacityFadeTool` (a struct).
 pub struct CapacityFadeTool {
-    pub(crate) dod: f64,
+    #[doc(hidden)]
+    pub dod: f64,
     pub(crate) temperature: f64,
     pub(crate) cycles_to_simulate: f64,
     pub(crate) chemistry: ChemistryChoice,
@@ -320,6 +322,7 @@ impl CapacityFadeTool {
     }
 
     #[must_use]
+    /// `active_model` (a method).
     pub fn active_model(&self) -> ElectrochemicalAgingModel {
         let preset = self.chemistry.to_preset();
         let alpha = self
@@ -400,6 +403,7 @@ impl CapacityFadeTool {
     }
 
     #[must_use]
+    /// `build_cell_card` (a method).
     pub fn build_cell_card(&self) -> BatteryCellCard {
         let cal = self.last_fit.as_ref().map(|f| (f.rmse, f.sample_count));
         BatteryCellCard::from_model("CapacityFadeTool", &self.active_model(), self.dod, cal)

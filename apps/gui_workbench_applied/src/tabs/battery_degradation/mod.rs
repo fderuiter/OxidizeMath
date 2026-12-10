@@ -8,6 +8,7 @@ pub mod capacity_fade_atlas;
 pub mod cell_card;
 pub mod lifetime_estimator;
 
+/// `BatteryDegradationTab` (a struct).
 pub struct BatteryDegradationTab {
     framework: crate::framework::SimulationFramework,
 }

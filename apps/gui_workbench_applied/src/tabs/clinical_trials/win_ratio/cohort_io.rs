@@ -53,9 +53,13 @@ pub struct LoadedCohortAnalysis {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PersistedCohortPatient {
+    /// `fatal_time` (a struct field).
     pub fatal_time: f64,
+    /// `fatal_event` (a struct field).
     pub fatal_event: bool,
+    /// `nonfatal_time` (a struct field).
     pub nonfatal_time: f64,
+    /// `nonfatal_event` (a struct field).
     pub nonfatal_event: bool,
 }
 
@@ -63,10 +67,14 @@ pub struct PersistedCohortPatient {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PersistedUploadedCohort {
+    /// `source_name` (a struct field).
     pub source_name: String,
+    /// `treatment` (a struct field).
     pub treatment: Vec<PersistedCohortPatient>,
+    /// `control` (a struct field).
     pub control: Vec<PersistedCohortPatient>,
     #[serde(default)]
+    /// `apply_horizon_to_cohort` (a struct field).
     pub apply_horizon_to_cohort: bool,
 }
 

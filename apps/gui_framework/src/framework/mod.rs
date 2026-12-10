@@ -4,31 +4,16 @@ mod audio_sync;
 pub mod bottom_panel;
 pub mod brush_codec;
 pub mod brush_dispatch;
-#[cfg(all(test, feature = "physics", feature = "biology"))]
-mod brush_dispatch_tests;
 pub mod callout_overlay;
 pub mod capabilities;
 pub mod capabilities_ext;
 pub mod challenge;
 mod challenge_hud;
 pub mod clamp;
-#[cfg(all(test, feature = "climate", feature = "physics", feature = "pure_math"))]
-mod clamp_tests;
 pub mod code_export;
 pub mod code_export_modal;
-#[cfg(all(
-    test,
-    feature = "pure_math",
-    feature = "physics",
-    feature = "applied",
-    feature = "engineering",
-    feature = "epidemiology"
-))]
-mod code_export_tests;
 pub mod counterfactual;
 pub mod decimate;
-#[cfg(all(test, feature = "ai", feature = "physics", feature = "pure_math"))]
-mod drag_bounds_and_rollback_tests;
 mod export_3d;
 mod export_audio;
 mod export_dataset;
@@ -37,15 +22,9 @@ mod export_gif_job;
 mod export_modal_host;
 mod export_persistence;
 mod export_preset_ui;
-mod export_queue;
+#[doc(hidden)]
+pub mod export_queue;
 pub mod export_shader;
-#[cfg(all(
-    test,
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
-mod export_shader_tests;
 pub mod export_tables;
 pub mod export_types;
 mod export_ui;
@@ -55,34 +34,12 @@ pub mod fit_bridge;
 mod history_ui;
 pub mod math_input;
 pub mod maturity_badge;
-#[cfg(all(
-    test,
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
-mod metadata_label_tests;
 #[cfg(test)]
 mod mock_tool_tests;
 mod overlay_sync;
 mod pane_scope;
 pub mod panel_splitter;
 mod panel_splitter_nudge;
-#[cfg(all(
-    test,
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
-mod perf_guard_tests;
 mod persistence;
 mod persistence_extras;
 pub mod playback;
@@ -98,27 +55,15 @@ pub mod recovery;
 mod recovery_alerts;
 #[cfg(test)]
 mod recovery_alerts_tests;
-#[cfg(all(test, feature = "physics", feature = "biology", feature = "ai"))]
-mod recovery_centralization_tests;
-#[cfg(test)]
-mod recovery_tests;
-#[cfg(test)]
-mod rollback_tests;
 #[cfg(any(feature = "physics", feature = "pure_math"))]
 pub mod shader_foundry;
 #[cfg(any(feature = "physics", feature = "pure_math"))]
 mod shader_params;
-#[cfg(all(test, any(feature = "epidemiology", feature = "pure_math")))]
-mod shared_points_perf_tests;
 pub mod side_panel;
 pub mod spatial_brush;
-#[cfg(all(test, feature = "physics", feature = "biology"))]
-mod spatial_brush_integration_tests;
 #[cfg(test)]
 mod spatial_brush_tests;
 pub mod state_bounds;
-#[cfg(test)]
-mod state_bounds_tests;
 pub mod state_guard;
 pub mod state_hash;
 pub mod story_hud;
@@ -128,8 +73,6 @@ mod theory_portal;
 pub mod trace_overlay;
 mod ui;
 mod url_share;
-#[cfg(test)]
-mod workbench_contract_tests;
 
 pub use bottom_panel::PaneBottomPanel;
 pub use brush_codec::*;
@@ -144,6 +87,8 @@ pub use code_export_modal::CodeExportTab;
 pub use counterfactual::*;
 pub use decimate::*;
 pub use egui_plot::{ModalFrameContext, ModalLifecycle};
+#[cfg(any(test, feature = "test-support"))]
+pub use export_figure::encode_progressive_primitive_gif;
 pub use export_queue::*;
 pub use export_tables::*;
 pub use export_types::*;
@@ -239,8 +184,10 @@ pub struct SimulationFramework {
     pub recovery: RecoveryController,
     pub challenge: ChallengeController,
     pub url_sync: UrlSyncController,
-    persistence: substates::FrameworkPersistenceState,
-    session: substates::FrameworkSessionState,
+    #[doc(hidden)]
+    pub persistence: substates::FrameworkPersistenceState,
+    #[doc(hidden)]
+    pub session: substates::FrameworkSessionState,
 }
 
 pub use crate::camera::{

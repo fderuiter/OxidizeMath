@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Serializable state for [`ConjugateUpdaterTool`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct ConjugateUpdaterState {
     /// Model family: 0=Beta-Binomial, 1=Gamma-Poisson, 2=Normal-Normal.
     pub model: u8,
@@ -58,13 +58,21 @@ impl ConjugateUpdaterState {
 /// Precomputed prior/posterior densities and Bayesian summaries.
 #[derive(Debug, Clone, Default)]
 pub struct ConjugateMetrics {
+    /// `prior_curve` (a struct field).
     pub prior_curve: Vec<[f64; 2]>,
+    /// `posterior_curve` (a struct field).
     pub posterior_curve: Vec<[f64; 2]>,
+    /// `prior_mean` (a struct field).
     pub prior_mean: f64,
+    /// `posterior_mean` (a struct field).
     pub posterior_mean: f64,
+    /// `posterior_std` (a struct field).
     pub posterior_std: f64,
+    /// `ci95` (a struct field).
     pub ci95: [f64; 2],
+    /// `log_evidence` (a struct field).
     pub log_evidence: f64,
+    /// `predictive_mean` (a struct field).
     pub predictive_mean: f64,
 }
 
@@ -92,6 +100,7 @@ impl Default for ConjugateUpdaterTool {
 impl ConjugateUpdaterTool {
     #[cfg(test)]
     #[must_use]
+    /// Returns the latest conjugate-prior inference metrics.
     pub fn metrics(&self) -> &ConjugateMetrics {
         &self.metrics
     }

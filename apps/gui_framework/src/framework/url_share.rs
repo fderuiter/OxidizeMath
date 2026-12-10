@@ -170,7 +170,7 @@ pub(in crate::framework) fn export_url_preset_json_with_bounds(
 }
 
 /// Exports structured [`crate::url_state::ShareUrlParams`] for `tab_slug` (`<= 4 KiB` state cap).
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub(in crate::framework) fn export_share_url_params(
     fw: &SimulationFramework,
     tab_slug: &str,
@@ -253,7 +253,7 @@ pub(in crate::framework) fn export_share_url_params_with_bounds(
 }
 
 /// Encodes a `#tab=...` fragment for `tab_slug`, supporting active inverse challenges, guided stories, and AST challenges.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub(in crate::framework) fn encode_share_fragment_for_tab(
     fw: &SimulationFramework,
     tab_slug: &str,
@@ -271,7 +271,7 @@ pub(in crate::framework) fn encode_share_fragment_for_tab(
 }
 
 /// Encodes a full shareable web URL (`https://...#tab=...&tool=...&state=...`) for the active tool.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub(in crate::framework) fn encode_share_url(fw: &SimulationFramework) -> Result<String, String> {
     let tab_slug = crate::tab_metadata::resolve_canonical_slug(&fw.domain);
     let fragment = encode_share_fragment_for_tab(fw, tab_slug)?;
@@ -454,19 +454,10 @@ pub(super) fn lookup_saved_tool_state<'a>(
         })
 }
 
-#[cfg(all(
-    test,
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "climate",
-    feature = "engineering",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
+#[cfg(any(test, feature = "test-support"))]
 impl super::SimulationFramework {
-    pub(crate) fn copy_active_share_link(&mut self, ctx: &eframe::egui::Context) {
+    /// Copies the active tool's share link to the clipboard and updates share status feedback.
+    pub fn copy_active_share_link(&mut self, ctx: &eframe::egui::Context) {
         copy_active_share_link(self, ctx);
     }
 }

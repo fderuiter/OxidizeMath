@@ -24,5 +24,7 @@ pub use palette::{SemanticPalette, DARK_PALETTE, LIGHT_PALETTE};
 pub use preferences::{
     are_character_shortcuts_enabled, is_reduced_motion_active, MotionPreference,
 };
-pub use theme::{contrast_ratio, contrasting_text_color, paint_focus_outline, ThemeMode};
+pub use theme::{
+    contrast_ratio, contrasting_text_color, focus_outline_color, paint_focus_outline, ThemeMode,
+};
 pub use viewport::{ComparisonSyncConfig, ViewportLayout};

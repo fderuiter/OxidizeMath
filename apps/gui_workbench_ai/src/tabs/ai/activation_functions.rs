@@ -21,7 +21,8 @@ const CUSTOM_FD_STEP: f64 = 1e-5;
 const DEFAULT_ACTIVATION_EXPR: &str = "clamp(a * x, -1, 1)";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) enum ActivationFunction {
+#[doc(hidden)]
+pub enum ActivationFunction {
     ReLU,
     Sigmoid,
     Tanh,
@@ -42,12 +43,17 @@ struct ActivationFunctionsState {
     custom_params: BTreeMap<String, f64>,
 }
 
+/// `ActivationFunctionsTool` (a struct).
 pub struct ActivationFunctionsTool {
-    pub(crate) selected_function: ActivationFunction,
-    pub(crate) x_min: f64,
-    pub(crate) x_max: f64,
+    #[doc(hidden)]
+    pub selected_function: ActivationFunction,
+    #[doc(hidden)]
+    pub x_min: f64,
+    #[doc(hidden)]
+    pub x_max: f64,
     pub(crate) points: usize,
-    pub(crate) math_input: MathExpressionInputBar,
+    #[doc(hidden)]
+    pub math_input: MathExpressionInputBar,
 }
 
 impl Default for ActivationFunctionsTool {

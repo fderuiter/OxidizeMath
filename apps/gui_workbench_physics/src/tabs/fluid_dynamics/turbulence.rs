@@ -23,16 +23,20 @@ struct TurbulenceState {
     geometry: Geometry,
 }
 
+/// `TurbulenceTool` (a struct).
 pub struct TurbulenceTool {
     // Physics Parameters
     pub(crate) density: f64,           // kg/m^3
     pub(crate) dynamic_viscosity: f64, // Pa.s
-    pub(crate) velocity: f64,          // m/s
+    #[doc(hidden)]
+    pub velocity: f64, // m/s
     pub(crate) length: f64,            // m (Diameter or Length)
     pub(crate) geometry: Geometry,
 
     // Visualization State
+    /// `time` (a struct field).
     pub time: f64,
+    /// `paused` (a struct field).
     pub paused: bool,
 }
 
@@ -356,6 +360,7 @@ impl crate::framework::ToolAtlasProvider for TurbulenceTool {
 }
 
 impl TurbulenceTool {
+    /// `update` (a method).
     pub fn update(&mut self, dt: f64) {
         self.time += dt;
     }

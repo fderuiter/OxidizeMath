@@ -1,9 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::framework::InteractiveTool;
+#[cfg(test)]
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
 
+/// Undocumented a struct.
 pub struct Co2ProjectionsTool {
     reduction_scenario: f64,
     synthetic_walk: bool,

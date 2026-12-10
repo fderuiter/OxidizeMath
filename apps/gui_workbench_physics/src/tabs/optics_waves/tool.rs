@@ -27,6 +27,7 @@ pub struct OpticsWaveTool {
     pub(crate) dirty: bool,
     pub(crate) stepped_pixels: Option<(usize, usize, Vec<egui::Color32>)>,
     pub(crate) step_runner: Option<OpticsWaveRunner>,
+    /// `pending_initial_start` (a struct field).
     pub pending_initial_start: bool,
     pub(crate) last_high_contrast: Option<bool>,
     pub(crate) theory: OpticsWaveTheory,

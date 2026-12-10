@@ -321,7 +321,8 @@ impl SimpleRng {
 /// GUI [`TheoryDescribable`] wrapper around [`SchnakenbergKinetics`] and [`GrayScottKinetics`].
 #[derive(Clone, Debug)]
 pub struct MorphogenesisTheory {
-    pub(crate) mode: MorphogenesisKineticsMode,
+    #[doc(hidden)]
+    pub mode: MorphogenesisKineticsMode,
     schnakenberg: SchnakenbergKinetics,
     gray_scott: GrayScottKinetics,
 }

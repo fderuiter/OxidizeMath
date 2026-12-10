@@ -1,7 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
-use crate::app::MathExplorerApp;
 use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
 use oxidizemath::epidemiology::networks::{NetworkEpidemicModel, NodeState};
@@ -105,50 +104,6 @@ fn test_try_load_state_rejects_invalid_payloads_atomically() {
         assert_eq!(tool.save_state().as_deref(), Some(baseline_json.as_str()));
         assert_eq!(tool.state_revision(), baseline_rev);
     }
-}
-
-#[test]
-fn test_seeded_interventions_url_state_roundtrip() {
-    crate::test_isolation::reset_thread_local_gui_mocks();
-    let mut source_app = MathExplorerApp::default();
-    let epi_idx = source_app
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "epidemiology")
-        .unwrap();
-    source_app.selected_tab = epi_idx;
-    assert!(source_app.tabs[epi_idx].select_tool_by_name("NetworkPropagationTool"));
-
-    let custom_state = r#"{"num_nodes":48,"beta":0.25,"gamma":0.06,"seed":20261121,"budget":4,"vaccinated_nodes":[1,3],"quarantined_edges":[0,2]}"#;
-    {
-        let fw = source_app.tabs[epi_idx].framework_mut().unwrap();
-        fw.active_tool
-            .as_mut()
-            .unwrap()
-            .try_load_state(custom_state)
-            .expect("valid custom state");
-    }
-
-    let share_url = source_app.encode_current_share_url().unwrap();
-    let hash_idx = share_url.find('#').unwrap();
-    let hash = &share_url[hash_idx..];
-
-    let mut dest_app = MathExplorerApp::default();
-    assert!(dest_app
-        .apply_share_location_strings(hash, "", None)
-        .unwrap());
-    let restored = dest_app.tabs[epi_idx]
-        .framework()
-        .unwrap()
-        .active_tool
-        .as_ref()
-        .unwrap()
-        .save_state()
-        .unwrap();
-    assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&restored).unwrap(),
-        serde_json::from_str::<serde_json::Value>(custom_state).unwrap()
-    );
 }
 
 #[test]

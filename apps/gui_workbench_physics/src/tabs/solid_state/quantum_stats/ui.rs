@@ -13,7 +13,7 @@ use crate::accessibility::{
 };
 use crate::app::SemanticPalette;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{scoped_panel_id, InteractiveTool, PaneSidePanel};
+use crate::framework::{scoped_panel_id, PaneSidePanel};
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
 use egui_plot::{Corner, HLine, Legend, Line, LineStyle, Plot, PlotPoints, PlotUi, VLine};

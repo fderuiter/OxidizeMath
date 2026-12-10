@@ -106,7 +106,7 @@ fn test_lorenz_twin_1e_minus_9_tracks_8_orders_over_28_48_time_units_and_lyapuno
     let out = ctx.run(egui::RawInput::default(), |ctx| plotter.show(ctx));
     let mut texts = Vec::new();
     for cs in &out.shapes {
-        crate::sensitivity::tests::collect_shape_texts(std::slice::from_ref(&cs.shape), &mut texts);
+        crate::test_isolation::collect_shape_texts(std::slice::from_ref(&cs.shape), &mut texts);
     }
     assert!(texts.iter().any(|t| t.contains("Twin Separation")));
 }

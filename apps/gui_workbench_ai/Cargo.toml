@@ -25,7 +25,7 @@ security_required = false
 default = []
 ai = ["oxidizemath/ai", "gui_framework/ai"]
 cs = ["oxidizemath/cs", "gui_framework/cs"]
-applied = ["oxidizemath/applied", "gui_framework/applied"]
+applied = ["oxidizemath/applied", "oxidizemath/economics", "gui_framework/applied"]
 biology = ["oxidizemath/biology", "gui_framework/biology"]
 epidemiology = ["oxidizemath/epidemiology", "gui_framework/epidemiology"]
 medicine = ["oxidizemath/medicine", "gui_framework/medicine"]
@@ -44,6 +44,12 @@ serde_json = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 eframe = { workspace = true, default-features = true }
+
+[dev-dependencies]
+gui_framework = { path = "../gui_framework", default-features = false, features = ["test-support"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
 
 [lints]
 workspace = true

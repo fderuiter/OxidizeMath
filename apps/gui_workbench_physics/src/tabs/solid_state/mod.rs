@@ -5,8 +5,10 @@ use eframe::egui;
 
 pub mod band_structure;
 pub mod bcs;
+/// `crystal_viewer` (a module).
 pub mod crystal_viewer;
 pub mod datasheet;
+/// `ising` (a module).
 pub mod ising;
 pub mod quantum_stats;
 pub mod sandpile;

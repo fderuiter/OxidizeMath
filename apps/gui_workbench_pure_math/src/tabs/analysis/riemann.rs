@@ -20,14 +20,18 @@ pub(crate) const MAX_CC_TOLERANCE: f64 = 1e-2;
 const DEFAULT_RIEMANN_EXPR: &str = "clamp(sin(k * x), -0.5, 0.8)";
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
+/// `QuadratureMethod` (an enum).
 pub enum QuadratureMethod {
     #[default]
+    /// `Trapezoidal` (a variant).
     Trapezoidal,
+    /// `ClenshawCurtis` (a variant).
     ClenshawCurtis,
 }
 
 impl QuadratureMethod {
     #[must_use]
+    /// `fn` (a method).
     pub const fn name(self) -> &'static str {
         match self {
             Self::Trapezoidal => "Composite Trapezoidal",
@@ -37,7 +41,8 @@ impl QuadratureMethod {
 }
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
-pub(crate) enum FunctionPreset {
+#[doc(hidden)]
+pub enum FunctionPreset {
     SinX,
     XSquared,
     EToX,
@@ -70,16 +75,21 @@ impl FunctionPreset {
     }
 }
 
+/// `RiemannIntegrationTool` (a struct).
 pub struct RiemannIntegrationTool {
-    pub(crate) preset: FunctionPreset,
+    #[doc(hidden)]
+    pub preset: FunctionPreset,
     pub(crate) quadrature_method: QuadratureMethod,
     pub(crate) cc_tolerance: f64,
-    pub(crate) min_x: f64,
-    pub(crate) max_x: f64,
+    #[doc(hidden)]
+    pub min_x: f64,
+    #[doc(hidden)]
+    pub max_x: f64,
     pub(crate) steps: usize,
     pub(crate) result: f64,
     pub(crate) error_estimate: f64,
-    pub(crate) math_input: MathExpressionInputBar,
+    #[doc(hidden)]
+    pub math_input: MathExpressionInputBar,
     cached_trapezoid_polygons: Vec<Vec<[f64; 2]>>,
     cached_true_curve: Vec<[f64; 2]>,
 }
@@ -158,7 +168,8 @@ impl RiemannIntegrationTool {
         }
     }
 
-    pub(crate) fn recalculate(&mut self) {
+    #[doc(hidden)]
+    pub fn recalculate(&mut self) {
         if !self.min_x.is_finite()
             || !self.max_x.is_finite()
             || self.min_x >= self.max_x

@@ -1,7 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
-use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 
 #[test]

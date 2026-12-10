@@ -113,27 +113,10 @@ fn apply_sample_luthiery_strokes(tool: &mut ChladniWaveTankTool) {
     }
 }
 
-fn active_chladni_mut(
-    app: &mut crate::app::MathExplorerApp,
-    tab_idx: usize,
-) -> &mut ChladniWaveTankTool {
-    app.tabs[tab_idx]
-        .framework_mut()
-        .unwrap()
-        .active_tool
-        .as_mut()
-        .unwrap()
-        .as_any_mut()
-        .unwrap()
-        .downcast_mut::<ChladniWaveTankTool>()
-        .unwrap()
-}
-
 #[test]
-fn test_chladni_sculpt_rle_and_pickup_url_roundtrip_under_4kib() {
+fn test_chladni_sculpt_rle_and_pickup_under_4kib() {
     use oxidizemath::math_kernel::types::flatten_2d_index;
 
-    use crate::app::MathExplorerApp;
     use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 
     crate::test_isolation::reset_thread_local_gui_mocks();
@@ -142,41 +125,21 @@ fn test_chladni_sculpt_rle_and_pickup_url_roundtrip_under_4kib() {
         .unwrap()
         .contains("sculpt_rle"));
 
-    let mut source_app = MathExplorerApp::default();
-    let analysis_idx = source_app
-        .tabs
-        .iter()
-        .position(|t| t.url_slug() == "analysis")
-        .expect("AnalysisTab must exist");
-    source_app.selected_tab = analysis_idx;
-    assert!(source_app.tabs[analysis_idx].select_tool_by_name("ChladniWaveTankTool"));
-
-    let sculpted_json = {
-        let tool = active_chladni_mut(&mut source_app, analysis_idx);
-        apply_sample_luthiery_strokes(tool);
-        tool.rebuild_masks();
-        assert_eq!(
-            tool.solver.wall_mask[flatten_2d_index(28, 24, GRID_SIZE)],
-            0.0
-        );
-        assert!(tool.solver.wave_speed_mask[flatten_2d_index(64, 60, GRID_SIZE)] > 1.4);
-        assert!(tool.solver.wave_speed_mask[flatten_2d_index(80, 40, GRID_SIZE)] < 0.5);
-        tool.save_state().unwrap()
-    };
+    let mut tool = ChladniWaveTankTool::default();
+    apply_sample_luthiery_strokes(&mut tool);
+    tool.rebuild_masks();
+    assert_eq!(
+        tool.solver.wall_mask[flatten_2d_index(28, 24, GRID_SIZE)],
+        0.0
+    );
+    assert!(tool.solver.wave_speed_mask[flatten_2d_index(64, 60, GRID_SIZE)] > 1.4);
+    assert!(tool.solver.wave_speed_mask[flatten_2d_index(80, 40, GRID_SIZE)] < 0.5);
+    let sculpted_json = tool.save_state().unwrap();
     assert!(sculpted_json.contains("sculpt_rle"));
     assert!(sculpted_json.len() < MAX_DECODED_URL_STATE_BYTES);
 
-    let share_url = source_app.encode_current_share_url().unwrap();
-    let hash = &share_url[share_url.find('#').unwrap()..];
-    let mut restored_app = MathExplorerApp::default();
-    assert!(restored_app
-        .apply_share_location_strings(hash, "", None)
-        .unwrap());
-    let restored = active_chladni_mut(&mut restored_app, analysis_idx);
-    assert_eq!(
-        restored.save_state().as_deref(),
-        Some(sculpted_json.as_str())
-    );
+    let mut restored = ChladniWaveTankTool::default();
+    restored.try_load_state(&sculpted_json).unwrap();
     assert!((restored.state.pickup_x - 0.72).abs() < 1.0e-12);
     assert_eq!(
         restored.solver.wall_mask[flatten_2d_index(28, 24, GRID_SIZE)],

@@ -11,7 +11,6 @@ use eframe::egui;
 
 use super::tests::test_raw_input;
 use super::*;
-use crate::app::MathExplorerApp;
 use crate::async_sim::atlas::{AtlasRenderRequest, AtlasRunner, AtlasTeleportEvent};
 use crate::async_sim::SimulationRunner;
 use crate::framework::state_guard::MAX_SNAPSHOT_BYTES;
@@ -107,86 +106,6 @@ fn relativity_atlas_teleports_and_roundtrips_url_state() {
     let fw = tab.framework_mut().unwrap();
     fw.cache_valid_snapshot();
     assert!(fw.last_valid_snapshot().as_ref().unwrap().memory_size() <= MAX_SNAPSHOT_BYTES);
-}
-
-fn find_atlas_click_pos(out: &egui::FullOutput) -> egui::Pos2 {
-    let b = out
-        .platform_output
-        .accesskit_update
-        .as_ref()
-        .and_then(|u| {
-            u.nodes.iter().find_map(|(_, n)| {
-                (n.role() == egui::accesskit::Role::GraphicsDocument
-                    && n.label() == Some("2D Parameter Regime Atlas"))
-                .then(|| n.bounds())
-                .flatten()
-            })
-        })
-        .expect("2D Parameter Regime Atlas canvas bounds");
-    egui::pos2(
-        (b.x0 + 0.686 * (b.x1 - b.x0)) as f32,
-        ((b.y0 + b.y1) * 0.5) as f32,
-    )
-}
-
-#[test]
-fn relativity_atlas_canvas_click_updates_state_and_syncs_url_fragment() {
-    use crate::url_state::{UrlSyncController, URL_SYNC_DEBOUNCE_MS};
-    use eframe::App as _;
-
-    crate::test_isolation::reset_thread_local_gui_mocks();
-    let ctx = egui::Context::default();
-    ctx.enable_accesskit();
-    let mut frame = eframe::Frame::_new_kittest();
-    let mut app = MathExplorerApp::default();
-    app.apply_share_location_strings("#tab=relativity&tool=GeodesicPlaygroundTool", "", None)
-        .unwrap();
-    {
-        let fw = app.tabs[app.selected_tab].framework_mut().unwrap();
-        let tool = fw.active_tool.as_mut().unwrap().as_any_mut().unwrap();
-        let tool = tool.downcast_mut::<GeodesicPlaygroundTool>().unwrap();
-        tool.import_preset_json(presets::PRESET_PHOTON_RING_LENSING)
-            .unwrap();
-        tool.atlas.set_visible(true);
-        tool.state.atlas_visible = true;
-    }
-    let out0 = ctx.run(test_raw_input(Vec::new()), |c| app.update(c, &mut frame));
-    let pos = find_atlas_click_pos(&out0);
-    let mut sync = UrlSyncController::default();
-    let base_sig = app.current_url_signature();
-    sync.mark_synced(base_sig, Some(app.encode_current_share_fragment().unwrap()));
-    let evs = vec![
-        egui::Event::PointerMoved(pos),
-        egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed: true,
-            modifiers: egui::Modifiers::NONE,
-        },
-        egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed: false,
-            modifiers: egui::Modifiers::NONE,
-        },
-    ];
-    let _ = ctx.run(test_raw_input(evs), |c| app.update(c, &mut frame));
-    let next_sig = app.current_url_signature();
-    assert_ne!(next_sig, base_sig, "clicking atlas must bump URL signature");
-    let _ = sync.poll_at_millis(next_sig, false, 100, URL_SYNC_DEBOUNCE_MS, || {
-        app.encode_current_share_fragment()
-    });
-    let _ = sync.poll_at_millis(
-        next_sig,
-        false,
-        100 + URL_SYNC_DEBOUNCE_MS + 20,
-        URL_SYNC_DEBOUNCE_MS,
-        || app.encode_current_share_fragment(),
-    );
-    assert!(sync
-        .last_synced_fragment()
-        .unwrap()
-        .starts_with("#tab=relativity&tool=GeodesicPlaygroundTool&state="));
 }
 
 #[test]
