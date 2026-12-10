@@ -71,10 +71,10 @@ impl crate::framework::ToolPersistence for MockJsonTool {
     fn save_state(&self) -> Option<String> {
         Some(self.state.clone())
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         if let Some(ref allowed) = self.accept_only {
             if state != allowed {
-                return Err("rejected snapshot".to_string());
+                return Err(crate::GuiError::from("rejected snapshot"));
             }
         }
         self.state = state.to_string();

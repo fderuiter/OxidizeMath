@@ -20,7 +20,8 @@ pub mod math_commons {
 /// # Examples
 ///
 /// ```rust
-/// let _ = gui_framework::tabs::AcademicDomain::Physics;
+/// let err = gui_framework::GuiError::validation("out of bounds");
+/// assert_eq!(err.as_str(), "out of bounds");
 /// ```
 pub mod oxidize_core {
     pub use oxidizemath::{boundary, mesh, rng};

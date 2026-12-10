@@ -406,7 +406,7 @@ impl SimulationFramework {
         &self,
         tab_slug: &str,
     ) -> Result<crate::url_state::ShareUrlParams, crate::GuiError> {
-        super::url_share::export_share_url_params(self, tab_slug)
+        super::url_share::export_share_url_params(self, tab_slug).map_err(crate::GuiError::from)
     }
 
     pub fn export_workspace_share_url_params(
@@ -420,11 +420,12 @@ impl SimulationFramework {
     #[cfg(test)]
     pub fn encode_share_fragment_for_tab(&self, tab_slug: &str) -> Result<String, crate::GuiError> {
         super::url_share::encode_share_fragment_for_tab(self, tab_slug)
+            .map_err(crate::GuiError::from)
     }
 
     #[cfg(test)]
     pub fn encode_share_url(&self) -> Result<String, crate::GuiError> {
-        super::url_share::encode_share_url(self)
+        super::url_share::encode_share_url(self).map_err(crate::GuiError::from)
     }
 
     pub fn encode_single_pane_share_url(&self) -> Result<String, crate::GuiError> {

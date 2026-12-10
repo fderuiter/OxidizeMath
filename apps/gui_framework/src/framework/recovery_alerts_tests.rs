@@ -87,7 +87,7 @@ impl crate::framework::ToolPersistence for MockDivergingTool {
         Some(r#"{"dt": 0.01}"#.to_string())
     }
 
-    fn try_load_state(&mut self, _state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, _state: &str) -> Result<(), crate::GuiError> {
         self.state.lock().unwrap().report = None;
         Ok(())
     }

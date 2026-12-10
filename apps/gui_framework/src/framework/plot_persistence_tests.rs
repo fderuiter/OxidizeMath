@@ -107,14 +107,14 @@ impl crate::framework::ToolPersistence for MockPlotTool {
         Some(serde_json::json!({ "scale": self.scale }).to_string())
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let v: serde_json::Value = serde_json::from_str(state).map_err(|e| e.to_string())?;
         let s = v
             .get("scale")
             .and_then(serde_json::Value::as_f64)
             .ok_or_else(|| "missing scale".to_string())?;
         if !s.is_finite() {
-            return Err("non-finite scale".to_string());
+            return Err(crate::GuiError::from("non-finite scale"));
         }
         self.scale = s;
         Ok(())

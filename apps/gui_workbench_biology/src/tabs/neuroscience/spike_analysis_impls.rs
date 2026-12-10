@@ -1,7 +1,7 @@
 use super::*;
 
 impl SpikeAnalysisTool {
-    fn draw_controls(&mut self, parent_ui: &mut egui::Ui) {
+    pub(super) fn draw_controls(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "spike_analysis_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
             ui.heading("Configuration");
@@ -85,7 +85,7 @@ impl SpikeAnalysisTool {
         }
     }
 
-    fn draw_plots(&mut self, parent_ui: &mut egui::Ui) {
+    pub(super) fn draw_plots(&mut self, parent_ui: &mut egui::Ui) {
         let ctx = parent_ui.ctx().clone();
         egui::CentralPanel::default().show_inside(parent_ui, |ui| {
             if self.is_running {
@@ -176,7 +176,7 @@ impl SpikeAnalysisTool {
         self.refresh_sonification(prev_v);
     }
 
-    fn step_simulation(&mut self) {
+    pub(super) fn step_simulation(&mut self) {
         self.spiked_in_frame = false;
         let prev_v = self.last_voltage;
         for _ in 0..self.simulation_speed {

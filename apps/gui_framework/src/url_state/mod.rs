@@ -76,9 +76,9 @@ pub use codec::{
     validate_url_preset_json, ShareUrlParams, CANONICAL_WEB_BASE_URL, MAX_DECODED_URL_STATE_BYTES,
     MAX_URL_FRAGMENT_BYTES, URL_JSON_BOUNDS,
 };
-pub use history_bridge::{drain_pending_browser_navigations, install_browser_history_listeners};
 #[cfg(test)]
-pub use history_bridge::{enqueue_browser_navigation_for_test, reset_history_bridge_for_test};
+pub use history_bridge::reset_history_bridge_for_test;
+pub use history_bridge::{drain_pending_browser_navigations, install_browser_history_listeners};
 pub use sync::{PaneUrlSignature, UrlStateSignature, UrlSyncController, URL_SYNC_DEBOUNCE_MS};
 pub use workspace_codec::{
     decode_workspace_share_param, encode_single_pane_smart_fragment,

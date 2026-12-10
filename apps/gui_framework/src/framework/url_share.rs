@@ -267,6 +267,7 @@ pub(in crate::framework) fn encode_share_fragment_for_tab(
         params.step,
         params.state_json.as_deref(),
     )
+    .map_err(String::from)
 }
 
 /// Encodes a full shareable web URL (`https://...#tab=...&tool=...&state=...`) for the active tool.

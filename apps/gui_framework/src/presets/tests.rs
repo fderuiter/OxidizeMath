@@ -306,7 +306,7 @@ fn test_preset_dialog_poll_pending_import_export_and_cancel_cleanup() {
             "Dummy Tool",
             ToolStateBounds::DEFAULT,
         )?;
-        Ok(())
+        Ok::<(), crate::GuiError>(())
     }));
     assert_eq!(state.value, 77.25);
     assert_eq!(state.name, "Browser Imported");
@@ -322,7 +322,7 @@ fn test_preset_dialog_poll_pending_import_export_and_cancel_cleanup() {
     dialog.import_rx.attach(cancel_rx);
     drop(cancel_tx);
 
-    assert!(!dialog.poll_pending_import(|_| Ok(())));
+    assert!(!dialog.poll_pending_import(|_| Ok::<(), crate::GuiError>(())));
     assert!(!dialog.import_rx.is_pending());
     assert!(dialog.toast_error.is_none());
 }
@@ -393,7 +393,7 @@ fn test_preset_dialog_invalid_json_and_export_error_toasts() {
             "Dummy Tool",
             ToolStateBounds::DEFAULT,
         )?;
-        Ok(())
+        Ok::<(), crate::GuiError>(())
     }));
     assert_eq!(state.value, 12.5);
     assert_eq!(state.name, "Baseline");
@@ -436,7 +436,7 @@ fn test_poll_pending_import_keeps_receivers_while_channels_empty() {
     dialog.import_rx.attach(imp_rx);
     dialog.export_rx.attach(exp_rx);
 
-    assert!(!dialog.poll_pending_import(|_| Ok(())));
+    assert!(!dialog.poll_pending_import(|_| Ok::<(), crate::GuiError>(())));
     assert!(dialog.import_rx.is_pending());
     assert!(dialog.export_rx.is_pending());
     assert!(dialog.toast_info.is_none());
