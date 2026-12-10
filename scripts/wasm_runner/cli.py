@@ -169,9 +169,13 @@ def _active_test_pools(
     """Selects which test pools apply for the binary (`wbgt_tests` and/or `unit_tests`)."""
     _ = opts
     if summary.wbgt_tests:
-        # math_explorer_gui's #[test] pool contains desktop host-filesystem kittest suites,
+        # GUI crates' #[test] pools contain desktop host-filesystem/thread kittest suites,
         # whereas library crates (oxidize_core, egui_plot) run both browser and #[test] suites.
-        include_unit_pool = summary.crate_name != "math_explorer_gui"
+        is_gui_crate = (
+            summary.crate_name in {"math_explorer_gui", "gui_framework"}
+            or summary.crate_name.startswith("gui_workbench_")
+        )
+        include_unit_pool = not is_gui_crate
         unit_pool = summary.unit_tests if include_unit_pool else []
         return summary.wbgt_tests, unit_pool
     return [], summary.unit_tests

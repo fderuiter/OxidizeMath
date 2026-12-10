@@ -97,7 +97,7 @@ pub fn poll_app_telemetry() -> Vec<TelemetryEvent> {
     local
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
 
