@@ -85,31 +85,31 @@ pub struct SerializedGraphState {
 
 impl SerializedGraphState {
     /// Validates node/edge count caps, finiteness, node counter headroom, node index existence, and affine latency bounds.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if self.node_positions.len() > MAX_GRAPH_NODES {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Graph node count ({}) exceeds maximum allowed limit ({MAX_GRAPH_NODES})",
                 self.node_positions.len()
-            ));
+            )));
         }
         if self.edges.len() > MAX_GRAPH_EDGES {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Graph edge count ({}) exceeds maximum allowed limit ({MAX_GRAPH_EDGES})",
                 self.edges.len()
-            ));
+            )));
         }
         if self.next_node_id > MAX_NEXT_NODE_ID {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "next_node_id ({}) exceeds safe headroom limit ({MAX_NEXT_NODE_ID})",
                 self.next_node_id
-            ));
+            )));
         }
         if let Some(&max_id) = self.node_positions.keys().next_back() {
             if self.next_node_id <= max_id {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "next_node_id ({}) must exceed maximum node ID ({max_id})",
                     self.next_node_id
-                ));
+                )));
             }
         }
         if !self
@@ -117,22 +117,30 @@ impl SerializedGraphState {
             .values()
             .all(|(x, y)| x.is_finite() && y.is_finite())
         {
-            return Err("Node coordinates must be finite".to_string());
+            return Err(crate::GuiError::from(
+                "Node coordinates must be finite".to_string(),
+            ));
         }
         if !self.edges.iter().all(|&(u, v, w)| {
             self.node_positions.contains_key(&u)
                 && self.node_positions.contains_key(&v)
                 && w.is_finite()
         }) {
-            return Err("Edges must reference existing nodes with finite weights".to_string());
+            return Err(crate::GuiError::from(
+                "Edges must reference existing nodes with finite weights".to_string(),
+            ));
         }
         if let Some(sel) = self.selected_node {
             if !self.node_positions.contains_key(&sel) {
-                return Err(format!("selected_node {sel} does not exist"));
+                return Err(crate::GuiError::from(format!(
+                    "selected_node {sel} does not exist"
+                )));
             }
         }
         if !self.edge_latencies.is_empty() && self.edge_latencies.len() != self.edges.len() {
-            return Err("edge_latencies length must match edges".to_string());
+            return Err(crate::GuiError::from(
+                "edge_latencies length must match edges".to_string(),
+            ));
         }
         if !self
             .edge_latencies
@@ -140,7 +148,9 @@ impl SerializedGraphState {
             .all(|l| l.a.is_finite() && l.b.is_finite())
             || !self.congestion.total_demand.is_finite()
         {
-            return Err("Congestion parameters must be finite".to_string());
+            return Err(crate::GuiError::from(
+                "Congestion parameters must be finite".to_string(),
+            ));
         }
         Ok(())
     }

@@ -144,15 +144,17 @@ struct SampleSizeState {
 
 impl SampleSizeCalculatorTool {
     /// Evaluates per-arm sample size at a given statistical power `p` under active parameters.
-    pub fn evaluate_at_power(&self, p: f64) -> Result<usize, String> {
+    pub fn evaluate_at_power(&self, p: f64) -> Result<usize, crate::GuiError> {
         match self.mode {
             CalculationMode::Means => {
-                calculate_sample_size_means(self.alpha, p, self.delta, self.sigma)
-                    .map_err(|e| e.to_string())
+                (calculate_sample_size_means(self.alpha, p, self.delta, self.sigma)
+                    .map_err(|e| e.to_string()))
+                .map_err(crate::GuiError::from)
             }
             CalculationMode::Proportions => {
-                calculate_sample_size_proportions(self.alpha, p, self.p1, self.p2)
-                    .map_err(|e| e.to_string())
+                (calculate_sample_size_proportions(self.alpha, p, self.p1, self.p2)
+                    .map_err(|e| e.to_string()))
+                .map_err(crate::GuiError::from)
             }
         }
     }
@@ -172,7 +174,7 @@ impl SampleSizeCalculatorTool {
 
     /// Recomputes required `N`, analytical power and required-`N` curves, hypothesis cards, and protocol milestones.
     pub fn recalculate(&mut self) {
-        self.result = self.evaluate_at_power(self.power);
+        self.result = (self.evaluate_at_power(self.power)).map_err(String::from);
         self.cards_eval = evaluate_hypothesis_cards(&self.cards, self.alpha);
         self.power_curve.clear();
         self.per_arm_curve.clear();
@@ -322,7 +324,7 @@ impl crate::framework::ToolPersistence for SampleSizeCalculatorTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: SampleSizeState =
             serde_json::from_str(state).map_err(|e| format!("Invalid sample size state: {e}"))?;

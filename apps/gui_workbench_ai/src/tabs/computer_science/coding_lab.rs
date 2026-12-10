@@ -50,22 +50,6 @@ pub struct CodingLabTool {
     scratch: CsScratch,
 }
 
-impl Default for CodingLabTool {
-    fn default() -> Self {
-        Self {
-            mode: CodingMode::ReedSolomon,
-            payload: "OxidizeMath-CS".into(),
-            hamming_nibble: 0x0A,
-            flip_bit_mask: 0x10,
-            rs_nsym: 6,
-            rs_errors: 2,
-            ldpc_snr_db: 2.5,
-            ldpc_max_iters: 20,
-            scratch: CsScratch::with_capacity(SCRATCH_BYTES),
-        }
-    }
-}
-
 pub(super) struct CodingSummary {
     pub(super) headline: String,
     pub(super) ok: bool,
@@ -415,7 +399,7 @@ impl crate::framework::ToolPersistence for CodingLabTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: CodingLabState =
             serde_json::from_str(state).map_err(|e| format!("Invalid coding state: {e}"))?;
         if !parsed.ldpc_snr_db.is_finite()
@@ -502,3 +486,6 @@ inventory::submit! {
 }
 
 // [cite:cs]
+
+#[path = "coding_lab_impls.rs"]
+mod coding_lab_impls;

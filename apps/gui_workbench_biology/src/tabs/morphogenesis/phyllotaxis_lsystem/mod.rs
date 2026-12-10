@@ -368,7 +368,7 @@ impl crate::framework::ToolPersistence for PhyllotaxisLSystemTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: PhyllotaxisLSystemState =
             serde_json::from_str(state).map_err(|e| format!("Invalid botanical state: {e}"))?;

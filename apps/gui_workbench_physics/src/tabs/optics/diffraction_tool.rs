@@ -323,7 +323,7 @@ impl crate::framework::ToolPersistence for FraunhoferDiffractionTool {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: FraunhoferDiffractionState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid FraunhoferDiffractionTool state JSON: {e}"))?;

@@ -381,8 +381,8 @@ impl<M: UnifiedModel> crate::framework::ToolPersistence for UnifiedSimTool<M> {
         self.serialize_tool_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_tool_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_tool_state(state)).map_err(crate::GuiError::from)
     }
 
     fn clamp_parameters(&mut self) -> bool {
@@ -394,13 +394,13 @@ impl<M: UnifiedModel> crate::framework::ToolPersistence for UnifiedSimTool<M> {
 }
 
 impl<M: UnifiedModel> crate::framework::ToolChallengeHost for UnifiedSimTool<M> {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
         let Some(ext) = &mut self.ui_extension else {
             return if let Some(id) = challenge_id {
-                Err(format!(
+                Err(crate::GuiError::from(format!(
                     "Tool '{}' does not support challenge '{id}'",
                     M::name()
-                ))
+                )))
             } else {
                 Ok(())
             };
@@ -484,23 +484,5 @@ impl<M: UnifiedModel> crate::framework::ToolStepping for UnifiedSimTool<M> {
     }
 }
 
-impl<M: UnifiedModel> crate::framework::ToolSonifier for UnifiedSimTool<M> {
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        self.current_sonification_frame()
-    }
-
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.audio_settings
-    }
-
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.audio_settings = settings.sanitized();
-    }
-
-    fn sample_sonification_frames(
-        &mut self,
-        num_frames: usize,
-    ) -> Vec<crate::audio::SonificationFrame> {
-        self.sample_model_sonification_frames(num_frames)
-    }
-}
+#[path = "tool_impls.rs"]
+mod tool_impls;

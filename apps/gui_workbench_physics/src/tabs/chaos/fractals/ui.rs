@@ -198,7 +198,7 @@ impl FractalViewer {
         let rev = self.shader_revision();
         let mut preview = std::mem::take(&mut self.shader_preview);
         render_shader_preview_section(ui, "fractal_shader_preview", &mut preview, rev, |fmt| {
-            self.export_shader_source(fmt)
+            (self.export_shader_source(fmt)).map_err(String::from)
         });
         self.shader_preview = preview;
     }

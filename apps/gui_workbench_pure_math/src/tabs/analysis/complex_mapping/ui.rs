@@ -221,7 +221,7 @@ impl ComplexMappingTool {
             "complex_mapping_shader_preview",
             &mut preview,
             rev,
-            |fmt| self.export_shader_source(fmt),
+            |fmt| (self.export_shader_source(fmt)).map_err(String::from),
         );
         self.shader_preview = preview;
     }

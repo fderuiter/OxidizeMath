@@ -136,10 +136,10 @@ impl crate::framework::ToolPersistence for MarkovSequenceWorkbenchTool {
         serde_json::to_string(&self.export_config()).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let cfg: MarkovWorkbenchPresetConfig = serde_json::from_str(state)
             .map_err(|e| format!("Invalid MarkovSequenceWorkbenchTool state: {e}"))?;
-        self.apply_config(cfg)
+        (self.apply_config(cfg)).map_err(crate::GuiError::from)
     }
 }
 

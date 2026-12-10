@@ -27,12 +27,13 @@ const FRACTAL_SHADER_RESERVED: &[&str] = &[
 impl FractalViewer {
     fn compile_step_glsl(&self) -> Result<(String, String), String> {
         if self.mode.is_custom() {
-            compile_complex_bar_glsl(
+            (compile_complex_bar_glsl(
                 &self.math_input,
                 &["z", "c"],
                 FRACTAL_SHADER_RESERVED,
                 "Custom fractal expression is invalid",
-            )
+            ))
+            .map_err(String::from)
         } else {
             Ok((
                 String::new(),

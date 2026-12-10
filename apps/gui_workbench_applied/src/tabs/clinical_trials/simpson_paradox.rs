@@ -148,7 +148,7 @@ impl SimpsonParadoxConfig {
     }
 
     /// Validates numeric bounds and minimum cell counts (`>= 1`).
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.mild_treatment_share.is_finite()
             || !self.severe_treatment_share.is_finite()
             || !(0.10..=0.90).contains(&self.mild_treatment_share)

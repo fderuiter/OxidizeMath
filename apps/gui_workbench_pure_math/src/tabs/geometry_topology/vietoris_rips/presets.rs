@@ -93,18 +93,18 @@ impl Default for GeneratorDescriptor {
 
 impl GeneratorDescriptor {
     /// Validates generator bounds for untrusted JSON/URL deserialization.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !(1..=MAX_TDA_POINTS).contains(&self.count) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "generator count must be in 1..={MAX_TDA_POINTS} (got {})",
                 self.count
-            ));
+            )));
         }
         if !self.noise.is_finite() || !(0.0..=1.0).contains(&self.noise) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "generator noise must be finite in [0.0, 1.0] (got {})",
                 self.noise
-            ));
+            )));
         }
         Ok(())
     }

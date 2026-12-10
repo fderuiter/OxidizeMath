@@ -326,21 +326,6 @@ impl InteractiveTool for ComplexMappingTool {
     }
 }
 
-impl crate::framework::ToolCapabilitiesMut for ComplexMappingTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
-        Some(self)
-    }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
-        Some(self)
-    }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
-        Some(self)
-    }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolPersistence for ComplexMappingTool {
     fn state_revision(&self) -> u64 {
         self.compute_state_revision()
@@ -368,7 +353,7 @@ impl crate::framework::ToolPersistence for ComplexMappingTool {
         serde_json::to_string(&self.to_serializable_state()).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: ComplexMappingState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid complex mapping state: {e}"))?;
         let palette = s.validate()?;
@@ -403,7 +388,7 @@ impl crate::framework::ToolExporter for ComplexMappingTool {
         self.build_code_artifact()
     }
 
-    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
+    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, crate::GuiError> {
         let expr = self.resolve_active_shader_expr()?;
         emit_domain_coloring_shader(format, &expr, &self.shader_uniform_defaults())
     }
@@ -414,8 +399,8 @@ impl crate::framework::ToolExporter for ComplexMappingTool {
     fn export_glsl_shader(
         &self,
         dialect: crate::framework::ShaderDialect,
-    ) -> Result<String, String> {
-        self.build_glsl_shader(dialect)
+    ) -> Result<String, crate::GuiError> {
+        (self.build_glsl_shader(dialect)).map_err(crate::GuiError::from)
     }
 }
 
@@ -501,3 +486,6 @@ mod shader_tests;
 #[cfg(test)]
 #[path = "complex_mapping/tests.rs"]
 mod tests;
+
+#[path = "complex_mapping_impls.rs"]
+mod complex_mapping_impls;

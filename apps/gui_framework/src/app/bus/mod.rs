@@ -107,7 +107,7 @@ impl WorkspaceDataBusSnapshot {
     }
 
     /// Validates `.mws` session payload limits on all carried signals.
-    pub fn validate_session_bounds(&self) -> Result<(), String> {
+    pub fn validate_session_bounds(&self) -> Result<(), crate::GuiError> {
         if let Some(ref graph) = self.shared_graph {
             graph.validate(SESSION_MAX_BUS_NODES, SESSION_MAX_BUS_EDGES)?;
         }
@@ -118,7 +118,7 @@ impl WorkspaceDataBusSnapshot {
     }
 
     /// Validates `#state=` URL payload limits on all carried signals.
-    pub fn validate_url_bounds(&self) -> Result<(), String> {
+    pub fn validate_url_bounds(&self) -> Result<(), crate::GuiError> {
         if let Some(ref graph) = self.shared_graph {
             graph.validate(URL_MAX_BUS_NODES, URL_MAX_BUS_EDGES)?;
         }
@@ -154,7 +154,7 @@ impl WorkspaceDataBusSnapshot {
 /// Validates any embedded `data_bus`, `seeded_graph`, or `frozen_graph` payloads inside a `#state=` JSON string.
 ///
 /// Fast-paths without heap allocation when none of the embedded graph-bus keys appear in `json_str`.
-pub fn validate_embedded_url_bus_json(json_str: &str) -> Result<(), String> {
+pub fn validate_embedded_url_bus_json(json_str: &str) -> Result<(), crate::GuiError> {
     let cleaned = egui_plot::export::strip_utf8_bom(json_str);
     if !cleaned.contains("\"data_bus\"")
         && !cleaned.contains("\"seeded_graph\"")
@@ -168,7 +168,7 @@ pub fn validate_embedded_url_bus_json(json_str: &str) -> Result<(), String> {
 }
 
 /// Validates any embedded `data_bus`, `seeded_graph`, or `frozen_graph` payloads inside a `#state=` JSON document.
-pub fn validate_embedded_url_bus_fields(parsed: &serde_json::Value) -> Result<(), String> {
+pub fn validate_embedded_url_bus_fields(parsed: &serde_json::Value) -> Result<(), crate::GuiError> {
     let _ = (ToolStateBounds::DEFAULT, URL_JSON_BOUNDS);
     let Some(obj) = parsed.as_object() else {
         return Ok(());

@@ -353,7 +353,7 @@ impl crate::framework::ToolPersistence for DistributionExplorerTool {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
-    fn try_load_state(&mut self, json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, json: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(json)?;
         let parsed: DistExplorerState =
             serde_json::from_str(json).map_err(|e| format!("Invalid distribution state: {e}"))?;

@@ -5,7 +5,7 @@ use super::sculpt::{
 };
 use super::{CompiledFormulaPayload, UnifiedFormulaSpec, UnifiedModel, UnifiedSimTool};
 use crate::framework::InteractiveToolExt;
-use crate::framework::{InteractiveTool, MathExpressionInputBar, MAX_SYNTHESIZED_PARAMS};
+use crate::framework::{MathExpressionInputBar, MAX_SYNTHESIZED_PARAMS};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
@@ -197,14 +197,17 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
             .unwrap_or_else(|e| e.into_inner())
             .clone();
         let res = ext.try_load_extra_state(state, &mut next_params)?;
-        Some(res.map(|cmds| {
-            *self.obstacle_rle.write().unwrap_or_else(|e| e.into_inner()) = None;
-            self.local_obstacles = M::default_obstacle_mask(&next_params);
-            *self.params.write().unwrap_or_else(|e| e.into_inner()) = next_params;
-            self.texture = None;
-            self.reset_simulation(None);
-            self.dispatch_extension_commands(cmds, None);
-        }))
+        Some(
+            (res.map(|cmds| {
+                *self.obstacle_rle.write().unwrap_or_else(|e| e.into_inner()) = None;
+                self.local_obstacles = M::default_obstacle_mask(&next_params);
+                *self.params.write().unwrap_or_else(|e| e.into_inner()) = next_params;
+                self.texture = None;
+                self.reset_simulation(None);
+                self.dispatch_extension_commands(cmds, None);
+            }))
+            .map_err(String::from),
+        )
     }
 
     pub(super) fn deserialize_tool_state(&mut self, state: &str) -> Result<(), String> {

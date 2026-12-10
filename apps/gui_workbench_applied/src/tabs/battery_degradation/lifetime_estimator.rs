@@ -166,7 +166,7 @@ impl crate::framework::ToolPersistence for LifetimeEstimatorTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: LifetimeEstimatorState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid lifetime estimator state: {e}"))?;
         validate_lifetime_state(&s)?;
@@ -216,7 +216,7 @@ fn validate_lifetime_state(s: &LifetimeEstimatorState) -> Result<(), String> {
             return Err("Stretched exponent z out of bounds [0.1, 2.0]".into());
         }
     }
-    validate_duty_segments(&s.duty_segments)
+    (validate_duty_segments(&s.duty_segments)).map_err(String::from)
 }
 
 impl LifetimeEstimatorTool {

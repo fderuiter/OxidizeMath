@@ -300,18 +300,18 @@ impl SharedGraphSnapshot {
     }
 
     /// Validates structural bounds, coordinate finiteness, and endpoint indices.
-    pub fn validate(&self, max_nodes: usize, max_edges: usize) -> Result<(), String> {
+    pub fn validate(&self, max_nodes: usize, max_edges: usize) -> Result<(), crate::GuiError> {
         if self.node_ids.len() > max_nodes {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "SharedGraphSnapshot node count ({}) exceeds limit ({max_nodes})",
                 self.node_ids.len()
-            ));
+            )));
         }
         if self.edges.len() > max_edges {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "SharedGraphSnapshot edge count ({}) exceeds limit ({max_edges})",
                 self.edges.len()
-            ));
+            )));
         }
         for &[x, y] in &self.normalized_positions {
             if !x.is_finite()

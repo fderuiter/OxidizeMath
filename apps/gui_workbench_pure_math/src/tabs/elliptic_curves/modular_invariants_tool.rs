@@ -316,46 +316,6 @@ impl ModularInvariantsTool {
     }
 }
 
-impl InteractiveTool for ModularInvariantsTool {
-    fn name(&self) -> &'static str {
-        "Modular Invariants & Traces"
-    }
-
-    fn domain(&self) -> &'static str {
-        "elliptic_curves"
-    }
-
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let panel_id = scoped_panel_id(ui, "modular_invariants_controls");
-        PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            ui.heading(self.name());
-            ui.separator();
-            modular_invariants_ui::render_controls(self, ui);
-        });
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            modular_invariants_ui::render_modular_atlas_split(self, ui);
-            modular_invariants_ui::render_plot(self, ui);
-        });
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            persistence: Some(self),
-            challenge: Some(self),
-            exporter: Some(self),
-            stepping: Some(self),
-            any: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
 impl crate::framework::ToolCapabilitiesMut for ModularInvariantsTool {
     fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
@@ -390,7 +350,7 @@ impl crate::framework::ToolPersistence for ModularInvariantsTool {
         serde_json::to_string(&out).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: ModularInvariantsState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid modular invariants state: {e}"))?;
@@ -423,7 +383,7 @@ impl crate::framework::ToolChallengeHost for ModularInvariantsTool {
         self.callouts = callouts.to_vec();
     }
 
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
         match challenge_id {
             None => {
                 self.active_challenge = None;
@@ -437,9 +397,9 @@ impl crate::framework::ToolChallengeHost for ModularInvariantsTool {
                 self.recompute();
                 Ok(())
             }
-            Some(other) => Err(format!(
+            Some(other) => Err(crate::GuiError::from(format!(
                 "Unsupported challenge '{other}' for ModularInvariantsTool"
-            )),
+            ))),
         }
     }
 
@@ -526,3 +486,6 @@ inventory::submit! {
         preset_generator: || MODULAR_STARTER_PRESET_JSON,
     }
 }
+
+#[path = "modular_invariants_tool_impls.rs"]
+mod modular_invariants_tool_impls;

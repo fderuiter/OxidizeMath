@@ -254,27 +254,6 @@ impl InteractiveTool for MriKSpaceTool {
     }
 }
 
-impl crate::framework::ToolCapabilitiesMut for MriKSpaceTool {
-    fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
-        Some(self)
-    }
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
-        Some(self)
-    }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
-        Some(self)
-    }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
-        Some(self)
-    }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
-        Some(self)
-    }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolInputTarget for MriKSpaceTool {
     fn on_brush(&mut self, ctx: &InteractionContext) {
         if let Some(pos) = ctx.pointer_pos {
@@ -355,7 +334,7 @@ impl crate::framework::ToolPersistence for MriKSpaceTool {
         serde_json::to_string(&persisted).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let mut parsed: MriKSpaceToolState =
             serde_json::from_str(state).map_err(|e| format!("Invalid MRI Studio state: {e}"))?;
         parsed.validate()?;
@@ -424,8 +403,8 @@ impl crate::framework::ToolPersistence for MriKSpaceTool {
 }
 
 impl crate::framework::ToolChallengeHost for MriKSpaceTool {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_kspace_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_kspace_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {
@@ -503,3 +482,6 @@ inventory::submit! {
         build: || Box::new(MriKSpaceTool::default()),
     }
 }
+
+#[path = "kspace_tool_impls.rs"]
+mod kspace_tool_impls;

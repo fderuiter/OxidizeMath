@@ -253,7 +253,11 @@ impl VietorisRipsTool {
     }
 
     /// Parses and applies an imported `.csv`, `.tsv`, or `.json` file without mutating state on error.
-    pub fn import_point_cloud_text(&mut self, filename: &str, content: &str) -> Result<(), String> {
+    pub fn import_point_cloud_text(
+        &mut self,
+        filename: &str,
+        content: &str,
+    ) -> Result<(), crate::GuiError> {
         let imported = parse_point_cloud_text(filename, content)?;
         match imported {
             ImportedCloud::Points2D(pts) => {
@@ -282,14 +286,14 @@ impl VietorisRipsTool {
     pub fn ingest_chaos_handoff(
         &mut self,
         handoff: handoff::ChaosLandmarkHandoff,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         let subsampled = farthest_point_landmarks(&handoff.points, MAX_CHAOS_LANDMARKS)
             .map_err(|e| format!("{e:?}"))?;
         self.chaos.sigma = handoff.sigma.clamp(0.0, 50.0);
         self.chaos.rho = handoff.rho.clamp(0.0, 100.0);
         self.chaos.beta = handoff.beta.clamp(0.0, 10.0);
         self.chaos.dt = handoff.dt.clamp(0.001, 0.05);
-        self.load_validated_3d_points(subsampled, 7.5)
+        (self.load_validated_3d_points(subsampled, 7.5)).map_err(crate::GuiError::from)
     }
 
     pub(crate) fn ingest_live_stream_landmarks(
@@ -411,9 +415,9 @@ impl crate::framework::ToolPersistence for VietorisRipsTool {
         serialize_tool_state(self)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
-        deserialize_tool_state(self, state)
+        (deserialize_tool_state(self, state)).map_err(crate::GuiError::from)
     }
 }
 

@@ -84,47 +84,6 @@ pub struct DoseCalculationTool {
     pub(crate) texture: Option<egui::TextureHandle>,
 }
 
-impl Default for DoseCalculationTool {
-    fn default() -> Self {
-        let standalone_4d = Standalone4dStepper::default();
-        let latest_telemetry = standalone_4d.latest;
-        let mut tool = Self {
-            amplitude: 1.0,
-            beta: 1.0,
-            width: 200,
-            height: 200,
-            imrt_mode: false,
-            gating_4d_enabled: false,
-            playing_4d: false,
-            display_mode: DoseDisplayMode::StaticPlan,
-            beam_current_ma: NOMINAL_BEAM_CURRENT_MA,
-            beam_angles_deg: BASELINE_IMRT_ANGLES_DEG,
-            beam_weights: BASELINE_IMRT_WEIGHTS,
-            prescription_gy: CHALLENGE_IMRT_PRESCRIPTION_GY,
-            oar_limit_gy: CHALLENGE_IMRT_OAR_LIMIT_GY,
-            active_challenge: None,
-            imrt_workspace: ImrtWorkspace::default(),
-            callout_manager: CalloutManager::new(),
-            brush_kit: SpatialBrushKit::new(BrushMode::PtvTarget, 0.95)
-                .with_radius_bounds(0.35, 3.85, 0.35)
-                .with_cursor_step(0.50, 0.50),
-            canvas_key_target: CanvasKeyTarget::Brush,
-            selected_beam: 0,
-            dragging_beam: None,
-            focused_canvas: None,
-            bus_cursor_seq: current_write_seq(),
-            linked_to_radar_bus: false,
-            latest_telemetry,
-            standalone_4d,
-            opt_state: opt_panel::ImrtParetoUiState::default(),
-            high_contrast: false,
-            texture: None,
-        };
-        tool.refresh_model();
-        tool
-    }
-}
-
 impl DoseCalculationTool {
     /// Re-evaluates the IMRT workspace (when active), updates callouts, and invalidates the texture.
     pub fn refresh_model(&mut self) {
@@ -397,7 +356,7 @@ impl crate::framework::ToolPersistence for DoseCalculationTool {
         serde_json::to_string(&state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let loaded: DoseState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid DoseCalculation state: {e}"))?;
@@ -431,7 +390,7 @@ impl crate::framework::ToolPersistence for DoseCalculationTool {
 }
 
 impl crate::framework::ToolChallengeHost for DoseCalculationTool {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
         match challenge_id {
             None => {
                 self.active_challenge = None;
@@ -444,9 +403,9 @@ impl crate::framework::ToolChallengeHost for DoseCalculationTool {
                 self.refresh_model();
                 Ok(())
             }
-            Some(other) => Err(format!(
+            Some(other) => Err(crate::GuiError::from(format!(
                 "Unsupported challenge '{other}' for DoseCalculationTool"
-            )),
+            ))),
         }
     }
 
@@ -523,3 +482,5 @@ inventory::submit! {
         preset_generator: || STARTER_PRESET_JSON,
     }
 }
+
+mod trait_impls;

@@ -120,13 +120,13 @@ impl crate::framework::ToolPersistence for OdeSolverTool {
         self.serialize_recovery_state()
     }
 
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
-        self.deserialize_state(state, true)
+        (self.deserialize_state(state, true)).map_err(crate::GuiError::from)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state, false)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_state(state, false)).map_err(crate::GuiError::from)
     }
 
     fn clamp_parameters(&mut self) -> bool {
@@ -140,8 +140,8 @@ impl crate::framework::ToolExporter for OdeSolverTool {
         crate::framework::ExportCapabilities::plot_with_code().with_compute_shader()
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_ode_compute_wgsl()
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
+        (self.build_ode_compute_wgsl()).map_err(crate::GuiError::from)
     }
 
     fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {

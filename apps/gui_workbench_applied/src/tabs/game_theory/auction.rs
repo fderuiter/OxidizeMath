@@ -383,20 +383,20 @@ impl crate::framework::ToolPersistence for MyersonAuctionTool {
         serde_json::to_string(&self.export_config(false)).ok()
     }
 
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let saved_snaps = self.snapshot_manager.clone();
         let mut cfg: MyersonAuctionPresetConfig = serde_json::from_str(state)
             .map_err(|e| format!("Invalid MyersonAuctionTool recovery state: {e}"))?;
         cfg.snapshot_manager = saved_snaps;
-        self.apply_config(cfg)
+        (self.apply_config(cfg)).map_err(crate::GuiError::from)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let cfg: MyersonAuctionPresetConfig = serde_json::from_str(state)
             .map_err(|e| format!("Invalid MyersonAuctionTool state: {e}"))?;
-        self.apply_config(cfg)
+        (self.apply_config(cfg)).map_err(crate::GuiError::from)
     }
 }
 
@@ -419,8 +419,8 @@ impl crate::framework::ToolChallengeHost for MyersonAuctionTool {
         self.callout_manager.sync_specs(callouts);
     }
 
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_auction_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_auction_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {

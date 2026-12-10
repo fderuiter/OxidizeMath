@@ -154,7 +154,7 @@ impl EconomicsState {
     }
 
     /// Validates parameter ranges before accepting deserialized or imported state.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.has_finite_parameters() {
             return Err("Economics parameters must all be finite".into());
         }
@@ -176,10 +176,10 @@ impl EconomicsState {
             return Err("Macroeconomics parameter out of valid bounds".into());
         }
         if !(2..=SHAPLEY_MAX_PLAYERS).contains(&self.shapley_players) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Shapley player count {} exceeds limit [2, {SHAPLEY_MAX_PLAYERS}]",
                 self.shapley_players
-            ));
+            )));
         }
         if !(5..=100).contains(&self.voter_count)
             || !(0.0..=1.0).contains(&self.polarization)

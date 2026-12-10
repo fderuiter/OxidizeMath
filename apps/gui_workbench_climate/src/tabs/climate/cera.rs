@@ -355,21 +355,6 @@ impl InteractiveTool for CeraTool {
     }
 }
 
-impl crate::framework::ToolCapabilitiesMut for CeraTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
-        Some(self)
-    }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
-        Some(self)
-    }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
-        Some(self)
-    }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolPersistence for CeraTool {
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
@@ -411,7 +396,7 @@ impl crate::framework::ToolPersistence for CeraTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: CeraState =
             serde_json::from_str(state).map_err(|e| format!("Invalid CERA state: {e}"))?;
@@ -421,9 +406,9 @@ impl crate::framework::ToolPersistence for CeraTool {
             || !(1..=MAX_NUM_LEVELS).contains(&s.num_levels)
             || !(1..=MAX_OUTPUT_SIZE).contains(&s.output_size)
         {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "CERA parameters out of bounds (expected in_channels in 1..={MAX_IN_CHANNELS}, latent_channels in 1..={MAX_LATENT_CHANNELS}, aligned_channels in 1..=latent_channels, num_levels in 1..={MAX_NUM_LEVELS}, output_size in 1..={MAX_OUTPUT_SIZE})"
-            ));
+            )));
         }
         self.in_channels = s.in_channels;
         self.latent_channels = s.latent_channels;
@@ -500,3 +485,6 @@ inventory::submit! {
 #[cfg(test)]
 #[path = "cera_tests.rs"]
 mod tests;
+
+#[path = "cera_impls.rs"]
+mod cera_impls;

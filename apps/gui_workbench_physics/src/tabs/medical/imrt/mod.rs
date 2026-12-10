@@ -175,7 +175,7 @@ impl ImrtWorkspace {
         &mut self,
         ptv_rle: Option<&[[u32; 2]]>,
         oar_rle: Option<&[[u32; 2]]>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         if ptv_rle.is_none() && oar_rle.is_none() {
             self.custom_contours = true;
             self.reset_contours_to_canonical();

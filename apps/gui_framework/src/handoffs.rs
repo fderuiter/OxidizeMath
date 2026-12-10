@@ -139,9 +139,11 @@ pub fn take_open_vietoris_rips_request(ctx: &egui::Context) -> bool {
 pub fn landmarks_from_scalar_field(
     field: &ScalarField2DPayload,
     max_landmarks: usize,
-) -> Result<Vec<Point3D>, String> {
+) -> Result<Vec<Point3D>, crate::GuiError> {
     if field.width == 0 || field.height == 0 || field.values.len() < field.width * field.height {
-        return Err("Empty scalar field payload".to_string());
+        return Err(crate::GuiError::from(
+            "Empty scalar field payload".to_string(),
+        ));
     }
     let mut v_min = f64::INFINITY;
     let mut v_max = f64::NEG_INFINITY;
@@ -169,7 +171,8 @@ pub fn landmarks_from_scalar_field(
         }
     }
     let target = max_landmarks.clamp(4, MAX_CHAOS_LANDMARKS);
-    farthest_point_landmarks(&candidates, target).map_err(|e| format!("{e:?}"))
+    (farthest_point_landmarks(&candidates, target).map_err(|e| format!("{e:?}")))
+        .map_err(crate::GuiError::from)
 }
 
 /// Target preset launched when navigating across tabs into `RiemannianPdeStudio`.

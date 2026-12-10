@@ -64,30 +64,6 @@ pub struct CausticsRayBenchState {
     pub show_caustic_envelope: bool,
 }
 
-impl Default for CausticsRayBenchState {
-    fn default() -> Self {
-        Self {
-            scene: RayBenchSceneChoice::SphericalBiconvexLens,
-            glass: GlassMaterial::Bk7Crown,
-            polarization: PolarizationMode::Unpolarized,
-            colormap: OpticsColormap::PerceptualThermal,
-            secondary_plot: RaySecondaryPlot::FresnelPolarization,
-            ray_count: 25,
-            beam_half_width: 0.78,
-            source_x: -2.1,
-            source_y: 0.0,
-            launch_angle_rad: 0.0,
-            wavelength_nm: 550.0,
-            polychromatic: false,
-            element_scale: 1.25,
-            prism_apex_deg: 55.0,
-            interface_n2: 1.0,
-            detector_x: 1.5,
-            show_caustic_envelope: true,
-        }
-    }
-}
-
 /// Interactive 2D geometric ray-tracing, GRIN metamaterial, and caustic envelope tool.
 pub struct CausticsRayBenchTool {
     pub(crate) state: CausticsRayBenchState,
@@ -445,7 +421,7 @@ impl crate::framework::ToolPersistence for CausticsRayBenchTool {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: CausticsRayBenchState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid CausticsRayBenchTool state JSON: {e}"))?;
@@ -503,3 +479,6 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for CausticsRay
         std::collections::HashMap::new()
     }
 }
+
+#[path = "ray_bench_tool_impls.rs"]
+mod ray_bench_tool_impls;

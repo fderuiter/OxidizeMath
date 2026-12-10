@@ -273,7 +273,7 @@ impl crate::framework::ToolPersistence for BankrollGrowthTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: BankrollState =
             serde_json::from_str(state).map_err(|e| format!("Invalid bankroll state: {e}"))?;
         s.validate_bounds()?;
@@ -291,7 +291,7 @@ impl crate::framework::ToolPersistence for BankrollGrowthTool {
         self.apply_validated_state(s);
         if check_kelly_mode {
             if let Some(ref err) = self.error_msg {
-                return Err(err.clone());
+                return Err(crate::GuiError::from(err.clone()));
             }
         }
         Ok(())

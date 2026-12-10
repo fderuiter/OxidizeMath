@@ -446,8 +446,8 @@ impl crate::framework::ToolPersistence for NetworkMetricsTool {
         self.save_metrics_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_metrics_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_metrics_state(state)).map_err(crate::GuiError::from)
     }
 }
 

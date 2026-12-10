@@ -268,7 +268,7 @@ impl crate::framework::ToolPersistence for BcsSuperconductivityTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: BcsState =
             serde_json::from_str(state).map_err(|e| format!("Invalid BCS state JSON: {e}"))?;

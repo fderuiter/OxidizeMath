@@ -409,7 +409,7 @@ impl crate::framework::ToolPersistence for DspLabTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: DspLabState =
             serde_json::from_str(state).map_err(|e| format!("Invalid DSP state: {e}"))?;
         if !parsed.freq1_hz.is_finite()

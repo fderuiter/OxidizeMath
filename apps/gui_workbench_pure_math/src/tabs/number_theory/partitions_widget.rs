@@ -240,7 +240,7 @@ impl crate::framework::ToolPersistence for PartitionsWidget {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: PartitionsState =
             serde_json::from_str(state).map_err(|e| format!("Invalid partitions state: {e}"))?;
         if !(1..=200).contains(&parsed.precision) || !(1..=100).contains(&parsed.f_k_val) {

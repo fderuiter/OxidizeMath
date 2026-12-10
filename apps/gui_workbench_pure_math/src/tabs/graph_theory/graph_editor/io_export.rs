@@ -154,14 +154,15 @@ impl GraphEditorTool {
     }
 
     /// Serializes the active editor graph (including Wardrop congestion styling when active) as `.dot`.
-    pub fn to_styled_dot_string(&self) -> Result<String, String> {
+    pub fn to_styled_dot_string(&self) -> Result<String, crate::GuiError> {
         let topo = self.export_shared_topology();
         let interchange = topo.to_interchange_graph()?;
         let mut overlay = DotStyleOverlay::default();
         if self.braess.config.enabled {
             self.populate_braess_dot_overlay(&mut overlay);
         }
-        to_styled_dot(&interchange, &overlay).map_err(|e| e.to_string())
+        (to_styled_dot(&interchange, &overlay).map_err(|e| e.to_string()))
+            .map_err(crate::GuiError::from)
     }
 
     fn populate_braess_dot_overlay(&self, overlay: &mut DotStyleOverlay) {
@@ -232,15 +233,15 @@ impl GraphEditorTool {
     }
 
     /// Serializes the active editor graph as `.graphml`.
-    pub fn to_graphml_string(&self) -> Result<String, String> {
+    pub fn to_graphml_string(&self) -> Result<String, crate::GuiError> {
         let interchange = self.export_shared_topology().to_interchange_graph()?;
-        to_graphml(&interchange).map_err(|e| e.to_string())
+        (to_graphml(&interchange).map_err(|e| e.to_string())).map_err(crate::GuiError::from)
     }
 
     /// Serializes the active editor graph as `.csv` edge list.
-    pub fn to_csv_string(&self) -> Result<String, String> {
+    pub fn to_csv_string(&self) -> Result<String, crate::GuiError> {
         let interchange = self.export_shared_topology().to_interchange_graph()?;
-        to_edge_csv(&interchange).map_err(|e| e.to_string())
+        (to_edge_csv(&interchange).map_err(|e| e.to_string())).map_err(crate::GuiError::from)
     }
 
     pub(super) fn render_interchange_and_handoff_ui(&mut self, ui: &mut egui::Ui) {
@@ -276,7 +277,8 @@ impl GraphEditorTool {
                 .clicked()
             {
                 let content = self.to_styled_dot_string();
-                self.file_io.trigger_save_dot("graph_editor.dot", content);
+                self.file_io
+                    .trigger_save_dot("graph_editor.dot", (content).map_err(String::from));
             }
             if ui
                 .add_enabled(non_empty, egui::Button::new("⬇ .graphml"))
@@ -285,7 +287,7 @@ impl GraphEditorTool {
             {
                 let content = self.to_graphml_string();
                 self.file_io
-                    .trigger_save_graphml("graph_editor.graphml", content);
+                    .trigger_save_graphml("graph_editor.graphml", (content).map_err(String::from));
             }
             if ui
                 .add_enabled(non_empty, egui::Button::new("⬇ .csv"))
@@ -294,7 +296,7 @@ impl GraphEditorTool {
             {
                 let content = self.to_csv_string();
                 self.file_io
-                    .trigger_save_csv("graph_editor_edges.csv", content);
+                    .trigger_save_csv("graph_editor_edges.csv", (content).map_err(String::from));
             }
         });
         self.file_io.render_status_banner(ui);

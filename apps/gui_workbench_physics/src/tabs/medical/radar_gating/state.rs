@@ -40,15 +40,24 @@ impl ScattererPoint {
     }
 
     /// Validates finite room coordinates and physical RCS bounds.
-    pub fn validate(&self, label: &str) -> Result<(), String> {
+    pub fn validate(&self, label: &str) -> Result<(), crate::GuiError> {
         if !self.x_m.is_finite() || !(-1.5..=1.5).contains(&self.x_m) {
-            return Err(format!("{label}.x_m out of [-1.5, 1.5]: {}", self.x_m));
+            return Err(crate::GuiError::from(format!(
+                "{label}.x_m out of [-1.5, 1.5]: {}",
+                self.x_m
+            )));
         }
         if !self.y_m.is_finite() || !(0.20..=2.50).contains(&self.y_m) {
-            return Err(format!("{label}.y_m out of [0.20, 2.50]: {}", self.y_m));
+            return Err(crate::GuiError::from(format!(
+                "{label}.y_m out of [0.20, 2.50]: {}",
+                self.y_m
+            )));
         }
         if !self.rcs.is_finite() || !(0.05..=5.0).contains(&self.rcs) {
-            return Err(format!("{label}.rcs out of [0.05, 5.0]: {}", self.rcs));
+            return Err(crate::GuiError::from(format!(
+                "{label}.rcs out of [0.05, 5.0]: {}",
+                self.rcs
+            )));
         }
         Ok(())
     }
@@ -197,9 +206,9 @@ impl RadarGatingState {
     pub const STATE_BOUNDS: ToolStateBounds = ToolStateBounds::new(4096, 8, 64);
 
     /// Validates all RF, spatial, Kalman, and gating bounds.
-    pub fn validate_bounds(&self) -> Result<(), String> {
+    pub fn validate_bounds(&self) -> Result<(), crate::GuiError> {
         self.validate_rf_bounds()?;
-        self.validate_gating_bounds()
+        (self.validate_gating_bounds()).map_err(crate::GuiError::from)
     }
 }
 

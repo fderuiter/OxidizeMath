@@ -279,20 +279,22 @@ impl CheckpointRing {
         if self.current_step >= self.max_reached_step {
             return;
         }
-        while let Some(back) = self.keyframes.back() {
-            if back.step > self.current_step {
-                let removed = self.keyframes.pop_back().expect("checked back");
+        while self
+            .keyframes
+            .back()
+            .is_some_and(|back| back.step > self.current_step)
+        {
+            if let Some(removed) = self.keyframes.pop_back() {
                 self.keyframe_bytes = self.keyframe_bytes.saturating_sub(removed.byte_size());
-            } else {
-                break;
             }
         }
-        while let Some(back) = self.epochs.back() {
-            if back.start_step > self.current_step {
-                let removed = self.epochs.pop_back().expect("checked back");
+        while self
+            .epochs
+            .back()
+            .is_some_and(|back| back.start_step > self.current_step)
+        {
+            if let Some(removed) = self.epochs.pop_back() {
                 self.epoch_bytes = self.epoch_bytes.saturating_sub(removed.byte_size());
-            } else {
-                break;
             }
         }
         self.max_reached_step = self.current_step;

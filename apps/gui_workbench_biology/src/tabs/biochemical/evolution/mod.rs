@@ -237,7 +237,7 @@ impl crate::framework::ToolPersistence for EvolutionaryBiologyTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: EvolutionaryBiologyState =
             serde_json::from_str(state).map_err(|e| format!("Invalid evolution state: {e}"))?;

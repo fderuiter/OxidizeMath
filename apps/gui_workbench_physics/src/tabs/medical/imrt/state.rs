@@ -114,19 +114,27 @@ impl DoseState {
 
     /// Validates finiteness, physical parameter ranges, and RLE contour lengths.
     #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.amplitude.is_finite() || !(0.1..=10.0).contains(&self.amplitude) {
-            return Err(format!("amplitude out of [0.1, 10.0]: {}", self.amplitude));
+            return Err(crate::GuiError::from(format!(
+                "amplitude out of [0.1, 10.0]: {}",
+                self.amplitude
+            )));
         }
         let min_beta = if self.imrt_mode { 0.01 } else { 0.1 };
         if !self.beta.is_finite() || !(min_beta..=5.0).contains(&self.beta) {
-            return Err(format!("beta out of [{min_beta}, 5.0]: {}", self.beta));
+            return Err(crate::GuiError::from(format!(
+                "beta out of [{min_beta}, 5.0]: {}",
+                self.beta
+            )));
         }
         if !(10..=1024).contains(&self.width) || !(10..=1024).contains(&self.height) {
-            return Err("width and height must be in [10, 1024]".to_string());
+            return Err(crate::GuiError::from(
+                "width and height must be in [10, 1024]".to_string(),
+            ));
         }
         self.validate_imrt_scalars()?;
-        self.validate_rle_masks()
+        (self.validate_rle_masks()).map_err(crate::GuiError::from)
     }
 
     fn validate_imrt_scalars(&self) -> Result<(), String> {

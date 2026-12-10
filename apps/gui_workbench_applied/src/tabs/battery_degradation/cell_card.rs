@@ -149,9 +149,10 @@ impl BatteryCellCard {
     }
 
     /// Serializes this cell card as formatted UTF-8 JSON.
-    pub fn to_pretty_json(&self) -> Result<String, String> {
-        serde_json::to_string_pretty(self)
-            .map_err(|e| format!("Failed to serialize JSON cell card: {e}"))
+    pub fn to_pretty_json(&self) -> Result<String, crate::GuiError> {
+        (serde_json::to_string_pretty(self)
+            .map_err(|e| format!("Failed to serialize JSON cell card: {e}")))
+        .map_err(crate::GuiError::from)
     }
 }
 
@@ -203,7 +204,7 @@ impl BatteryDialogIo {
         &mut self,
         filename: &str,
         card: &BatteryCellCard,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         let payload = card.to_pretty_json()?;
         let cfg = SaveAsDialogConfig {
             filter_name: "Battery Cell Card (*.json)",

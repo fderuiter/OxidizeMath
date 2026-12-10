@@ -4,7 +4,7 @@ use super::{UnifiedModel, UnifiedSimTool};
 use crate::accessibility::AccessibleHoverText;
 use crate::async_sim::{SimCommand, SimWorkerState};
 use crate::framework::InteractiveToolExt;
-use crate::framework::{InteractiveTool, PlaybackAction, PlaybackTransport};
+use crate::framework::{PlaybackAction, PlaybackTransport};
 use crate::reflective_ui::AnimatedSlider;
 use eframe::egui;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;

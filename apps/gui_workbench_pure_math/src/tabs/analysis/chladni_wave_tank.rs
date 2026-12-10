@@ -371,7 +371,7 @@ impl crate::framework::ToolPersistence for ChladniWaveTankTool {
         self.serialize_chladni_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: ChladniWaveTankState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid Chladni Wave Tank state JSON: {e}"))?;
@@ -393,8 +393,8 @@ impl crate::framework::ToolPersistence for ChladniWaveTankTool {
 }
 
 impl crate::framework::ToolChallengeHost for ChladniWaveTankTool {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_chladni_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_chladni_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {

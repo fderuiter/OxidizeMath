@@ -461,42 +461,37 @@ fn test_optimization_certified_tiers_and_neuroscience_portal_links() {
         crate::app::AcademicDomain::Physics
     );
     #[cfg(feature = "applied")]
-    for tool_id in [
-        "LpSimplexTool",
-        "QpActiveSetTool",
-        "ConstrainedContourTool",
-        "ParetoWorkbenchTool",
-    ] {
-        assert_eq!(
-            crate::framework::maturity_badge::resolve_tool_maturity_tier(
-                tool_id,
-                "optimization",
-                None
-            ),
-            oxidizemath::scientific_metadata::theory::MaturityTier::Certified,
-            "{tool_id} must resolve to MaturityTier::Certified"
-        );
+    {
+        use crate::framework::maturity_badge::resolve_tool_maturity_tier as tier;
+        use oxidizemath::scientific_metadata::theory::MaturityTier::Certified;
+        for id in [
+            "LpSimplexTool",
+            "QpActiveSetTool",
+            "ConstrainedContourTool",
+            "ParetoWorkbenchTool",
+        ] {
+            assert_eq!(tier(id, "optimization", None), Certified, "{id}");
+        }
     }
     #[cfg(feature = "biology")]
     {
-        let links = crate::framework::theory_links::resolve_portal_paper_links(
-            "NeuralNetworkVizTool",
-            "neuroscience",
-        );
+        use crate::{app::AcademicDomain, framework::theory_links, starter_gallery, tab_metadata};
+        let links =
+            theory_links::resolve_portal_paper_links("NeuralNetworkVizTool", "neuroscience");
         assert!(
             links
                 .iter()
                 .any(|l| l.paper_name == "computational_biology.tex"),
-            "NeuralNetworkVizTool must resolve computational_biology.tex; got {links:?}"
+            "{links:?}"
         );
         assert!(links.iter().all(|l| !l.paper_name.starts_with("spec:")));
         assert_eq!(
-            crate::tab_metadata::canonical_tab_slug("biology"),
+            tab_metadata::canonical_tab_slug("biology"),
             Some("morphogenesis")
         );
         assert_eq!(
-            crate::starter_gallery::card_academic_domain("biology"),
-            crate::app::AcademicDomain::Biology
+            starter_gallery::card_academic_domain("biology"),
+            AcademicDomain::Biology
         );
     }
 }

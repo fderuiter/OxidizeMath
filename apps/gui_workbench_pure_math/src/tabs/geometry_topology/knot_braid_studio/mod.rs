@@ -324,7 +324,7 @@ impl crate::framework::ToolPersistence for KnotBraidStudioTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let loaded: KnotBraidState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid KnotBraidStudio state: {e}"))?;
@@ -363,10 +363,11 @@ impl crate::framework::ToolExporter for KnotBraidStudioTool {
         ExportCapabilities::plot().with_3d_solid()
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
         Some(
-            build_link_tubular_mesh(&self.model.link_3d, self.tube_radius, self.radial_segments)
-                .map_err(|e| e.to_string()),
+            (build_link_tubular_mesh(&self.model.link_3d, self.tube_radius, self.radial_segments)
+                .map_err(|e| e.to_string()))
+            .map_err(crate::GuiError::from),
         )
     }
 }

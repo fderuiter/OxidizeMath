@@ -204,7 +204,7 @@ impl crate::framework::ToolPersistence for ClosedLoopControlTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, raw: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, raw: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(raw)?;
         let loaded: ClosedLoopState = serde_json::from_str(raw)
             .map_err(|e| format!("Invalid ClosedLoopControlTool state: {e}"))?;

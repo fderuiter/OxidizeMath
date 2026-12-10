@@ -365,7 +365,7 @@ impl ExplorerTab for TraceabilityTab {
         h.finish().max(1)
     }
 
-    fn export_url_preset_json(&self) -> Result<Option<String>, String> {
+    fn export_url_preset_json(&self) -> Result<Option<String>, crate::GuiError> {
         self.to_compact_url_json().map(Some)
     }
 
@@ -373,13 +373,13 @@ impl ExplorerTab for TraceabilityTab {
         &mut self,
         tool_id: Option<&str>,
         preset_json: Option<&str>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         if let Some(req_tool) = tool_id {
             if !crate::url_state::matches_tab_slug(req_tool, self.url_slug(), self.name()) {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Tab '{}' does not support sub-tool '{req_tool}'",
                     self.name()
-                ));
+                )));
             }
         }
         if let Some(json_str) = preset_json {
@@ -393,13 +393,13 @@ impl ExplorerTab for TraceabilityTab {
         &mut self,
         tool_id: Option<&str>,
         preset_json: Option<&str>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         if let Some(req_tool) = tool_id {
             if !crate::url_state::matches_tab_slug(req_tool, self.url_slug(), self.name()) {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Tab '{}' does not support sub-tool '{req_tool}'",
                     self.name()
-                ));
+                )));
             }
         }
         if let Some(json_str) = preset_json {

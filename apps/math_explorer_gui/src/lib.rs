@@ -14,7 +14,7 @@ pub use gui_framework::volumetric_scene;
 pub use gui_framework::{
     accessibility, async_sim, audio, camera, csv_reader, framework, handoffs, macros, math_commons,
     oxidize_core, plot3d_viewport, presets, reflective_ui, sensitivity, starter_gallery,
-    tab_metadata, telemetry, url_state, web_io, web_shell_contract, ModalFrameContext,
+    tab_metadata, telemetry, url_state, web_io, web_shell_contract, GuiError, ModalFrameContext,
     ModalLifecycle,
 };
 pub use oxidizemath::{
@@ -22,7 +22,9 @@ pub use oxidizemath::{
     engine_symbolic, scientific_metadata, verified_engine,
 };
 
+#[allow(missing_docs)]
 pub mod app;
+#[allow(missing_docs)]
 pub mod command_palette;
 /// Tab registration and workbench linking entrypoint.
 ///
@@ -32,6 +34,7 @@ pub mod command_palette;
 /// math_explorer_gui::tabs::link_workbenches();
 /// ```
 pub mod tabs;
+#[allow(missing_docs)]
 pub mod wasm_startup;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use wasm_startup::{

@@ -134,7 +134,8 @@ pub(crate) struct ActionBarExportStatus {
 pub(crate) type CustomExportWriter = Arc<dyn Fn(&str, &[u8]) + Send + Sync>;
 
 /// Type alias for custom clipboard text writer function (useful for deterministic testing).
-pub(crate) type CustomClipboardWriter = Arc<dyn Fn(&str) -> Result<(), String> + Send + Sync>;
+pub(crate) type CustomClipboardWriter =
+    Arc<dyn Fn(&str) -> Result<(), crate::GuiError> + Send + Sync>;
 
 /// Manages pending dataset and figure export requests deferred to the end of the rendering frame.
 #[derive(Default)]
@@ -359,23 +360,25 @@ impl SimulationFramework {
     pub fn launch_challenge_card(
         &mut self,
         card: &crate::starter_gallery::ChallengeCard,
-    ) -> Result<(), String> {
-        super::challenge::launch_challenge_card(self, card)
+    ) -> Result<(), crate::GuiError> {
+        (super::challenge::launch_challenge_card(self, card)).map_err(crate::GuiError::from)
     }
 
     pub fn launch_challenge_by_id(
         &mut self,
         challenge_id: &str,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
-        super::challenge::launch_challenge_by_id(self, challenge_id, ctx)
+    ) -> Result<(), crate::GuiError> {
+        (super::challenge::launch_challenge_by_id(self, challenge_id, ctx))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn reset_active_challenge_baseline(
         &mut self,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
-        super::challenge::reset_active_challenge_baseline(self, ctx)
+    ) -> Result<(), crate::GuiError> {
+        (super::challenge::reset_active_challenge_baseline(self, ctx))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn exit_active_challenge(&mut self, ctx: Option<&egui::Context>) {
@@ -390,64 +393,67 @@ impl SimulationFramework {
         super::url_share::url_state_revision(self)
     }
 
-    pub fn export_url_preset_json(&self) -> Result<Option<String>, String> {
-        super::url_share::export_url_preset_json(self)
+    pub fn export_url_preset_json(&self) -> Result<Option<String>, crate::GuiError> {
+        (super::url_share::export_url_preset_json(self)).map_err(crate::GuiError::from)
     }
 
-    pub fn export_workspace_url_preset_json(&self) -> Result<Option<String>, String> {
-        super::url_share::export_workspace_url_preset_json(self)
+    pub fn export_workspace_url_preset_json(&self) -> Result<Option<String>, crate::GuiError> {
+        (super::url_share::export_workspace_url_preset_json(self)).map_err(crate::GuiError::from)
     }
 
     #[cfg(test)]
     pub fn export_share_url_params(
         &self,
         tab_slug: &str,
-    ) -> Result<crate::url_state::ShareUrlParams, String> {
+    ) -> Result<crate::url_state::ShareUrlParams, crate::GuiError> {
         super::url_share::export_share_url_params(self, tab_slug)
     }
 
     pub fn export_workspace_share_url_params(
         &self,
         tab_slug: &str,
-    ) -> Result<crate::url_state::ShareUrlParams, String> {
-        super::url_share::export_workspace_share_url_params(self, tab_slug)
+    ) -> Result<crate::url_state::ShareUrlParams, crate::GuiError> {
+        (super::url_share::export_workspace_share_url_params(self, tab_slug))
+            .map_err(crate::GuiError::from)
     }
 
     #[cfg(test)]
-    pub fn encode_share_fragment_for_tab(&self, tab_slug: &str) -> Result<String, String> {
+    pub fn encode_share_fragment_for_tab(&self, tab_slug: &str) -> Result<String, crate::GuiError> {
         super::url_share::encode_share_fragment_for_tab(self, tab_slug)
     }
 
     #[cfg(test)]
-    pub fn encode_share_url(&self) -> Result<String, String> {
+    pub fn encode_share_url(&self) -> Result<String, crate::GuiError> {
         super::url_share::encode_share_url(self)
     }
 
-    pub fn encode_single_pane_share_url(&self) -> Result<String, String> {
-        super::url_share::encode_single_pane_share_url(self)
+    pub fn encode_single_pane_share_url(&self) -> Result<String, crate::GuiError> {
+        (super::url_share::encode_single_pane_share_url(self)).map_err(crate::GuiError::from)
     }
 
     pub fn import_url_preset_json(
         &mut self,
         tool_id: Option<&str>,
         preset_json: Option<&str>,
-    ) -> Result<(), String> {
-        super::url_share::import_url_preset_json(self, tool_id, preset_json)
+    ) -> Result<(), crate::GuiError> {
+        (super::url_share::import_url_preset_json(self, tool_id, preset_json))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn import_workspace_url_preset_json(
         &mut self,
         tool_id: Option<&str>,
         preset_json: Option<&str>,
-    ) -> Result<(), String> {
-        super::url_share::import_workspace_url_preset_json(self, tool_id, preset_json)
+    ) -> Result<(), crate::GuiError> {
+        (super::url_share::import_workspace_url_preset_json(self, tool_id, preset_json))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn import_url_share_params(
         &mut self,
         params: &crate::url_state::ShareUrlParams,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         super::url_share::hydrate::import_url_share_params(self, params, ctx)
     }
 
@@ -455,7 +461,7 @@ impl SimulationFramework {
         &mut self,
         params: &crate::url_state::ShareUrlParams,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         super::url_share::hydrate::import_workspace_url_share_params(self, params, ctx)
     }
 }

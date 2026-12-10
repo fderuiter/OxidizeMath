@@ -59,11 +59,13 @@ struct CompiledGoalClause {
 fn eval_compiled_side(
     compiled: &CompiledExpr,
     observables: &[(&'static str, f64)],
-) -> Result<f64, String> {
+) -> Result<f64, crate::GuiError> {
     let vars = compiled.var_names();
     let mut vals = [0.0_f64; MAX_EVAL_DEPTH];
     if vars.len() > vals.len() {
-        return Err("Predicate exceeds maximum variable slots".to_string());
+        return Err(crate::GuiError::from(
+            "Predicate exceeds maximum variable slots".to_string(),
+        ));
     }
     for (idx, var_name) in vars.iter().enumerate() {
         let found = observables
@@ -75,7 +77,9 @@ fn eval_compiled_side(
                     .find(|&&(obs, _)| obs.eq_ignore_ascii_case(var_name))
             });
         let Some(&(_, val)) = found else {
-            return Err(format!("Unknown variable '{var_name}'"));
+            return Err(crate::GuiError::from(format!(
+                "Unknown variable '{var_name}'"
+            )));
         };
         vals[idx] = val;
     }
@@ -107,7 +111,7 @@ fn split_comparison_operator(clause: &str) -> (ComparisonOp, &str, &str) {
 
 impl CompiledGoalPredicate {
     /// Compiles a conjunction (`&&` or `;`) of relational AST formulas via `crate::math_commons::ast::CompiledExpr`.
-    pub fn compile(formula: &str) -> Result<Self, String> {
+    pub fn compile(formula: &str) -> Result<Self, crate::GuiError> {
         let trimmed = formula.trim();
         let parts: Vec<&str> = trimmed
             .split("&&")
@@ -116,18 +120,22 @@ impl CompiledGoalPredicate {
             .filter(|s| !s.is_empty())
             .collect();
         if parts.is_empty() {
-            return Err("Predicate formula cannot be empty".to_string());
+            return Err(crate::GuiError::from(
+                "Predicate formula cannot be empty".to_string(),
+            ));
         }
         if parts.len() > MAX_GOAL_CLAUSES {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Predicate exceeds max clauses ({MAX_GOAL_CLAUSES})"
-            ));
+            )));
         }
         let mut clauses = Vec::with_capacity(parts.len());
         for part in parts {
             let (op, lhs_str, rhs_str) = split_comparison_operator(part);
             if lhs_str.is_empty() || rhs_str.is_empty() {
-                return Err(format!("Incomplete comparison in '{part}'"));
+                return Err(crate::GuiError::from(format!(
+                    "Incomplete comparison in '{part}'"
+                )));
             }
             let lhs_ast = parse_ast(lhs_str).map_err(|e| e.user_message_for_input(lhs_str))?;
             let rhs_ast = parse_ast(rhs_str).map_err(|e| e.user_message_for_input(rhs_str))?;
@@ -152,7 +160,7 @@ impl CompiledGoalPredicate {
         &self,
         observables: &[(&'static str, f64)],
         _scratch: &mut HashMap<String, f64>,
-    ) -> Result<bool, String> {
+    ) -> Result<bool, crate::GuiError> {
         if observables.is_empty() || observables.iter().any(|(_, v)| !v.is_finite()) {
             return Ok(false);
         }
@@ -196,7 +204,7 @@ impl AstSandboxState {
     /// Updates the custom sandbox formula and recompiles its AST clauses.
     pub fn set_formula(&mut self, formula: &str) {
         self.formula = formula.to_string();
-        self.compiled = CompiledGoalPredicate::compile(formula);
+        self.compiled = (CompiledGoalPredicate::compile(formula)).map_err(String::from);
         self.last_eval = Ok(false);
         self.announced_satisfied = false;
     }
@@ -320,7 +328,7 @@ pub(in crate::framework) fn launch_story(
     fw: &mut SimulationFramework,
     story: &'static PresetStoryMetadata,
     step_index: usize,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     let step = story
         .steps
         .get(step_index)
@@ -361,9 +369,11 @@ pub(in crate::framework) fn launch_story(
 pub(in crate::framework) fn step_story(
     fw: &mut SimulationFramework,
     step_index: usize,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     let ChallengeHudMode::Story { story, .. } = fw.challenge.challenge_hud.mode else {
-        return Err("No active guided story to step".to_string());
+        return Err(crate::GuiError::from(
+            "No active guided story to step".to_string(),
+        ));
     };
     launch_story(fw, story, step_index)
 }
@@ -372,7 +382,7 @@ pub(in crate::framework) fn step_story(
 pub(in crate::framework) fn launch_challenge(
     fw: &mut SimulationFramework,
     challenge: &'static GoalChallengeMetadata,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     let compiled = CompiledGoalPredicate::compile(challenge.predicate_expr);
     crate::framework::state_guard::rollback::apply_starter_card(
         fw,
@@ -390,7 +400,7 @@ pub(in crate::framework) fn launch_challenge(
     hud.announced_challenge_win = None;
     hud.mode = ChallengeHudMode::Challenge {
         challenge,
-        compiled,
+        compiled: compiled.map_err(String::from),
         initial_state,
         currently_satisfied: false,
         solved: false,
@@ -404,9 +414,11 @@ pub(in crate::framework) fn launch_challenge(
 /// Resets the active AST target challenge back to its initial unsolved parameter configuration.
 pub(in crate::framework) fn reset_active_challenge(
     fw: &mut SimulationFramework,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     let ChallengeHudMode::Challenge { challenge, .. } = fw.challenge.challenge_hud.mode else {
-        return Err("No active challenge to reset".to_string());
+        return Err(crate::GuiError::from(
+            "No active challenge to reset".to_string(),
+        ));
     };
     launch_challenge(fw, challenge)
 }
@@ -464,7 +476,7 @@ pub(in crate::framework) fn eval_sandbox_with_observables(
     let hud = &mut fw.challenge.challenge_hud;
     let eval_res = match &hud.sandbox.compiled {
         Ok(pred) => pred.eval_observables(observables, &mut hud.vars_scratch),
-        Err(err) => Err(err.clone()),
+        Err(err) => Err(crate::GuiError::from(err.clone())),
     };
     let now_true = matches!(eval_res, Ok(true));
     if now_true && !hud.sandbox.announced_satisfied {
@@ -479,7 +491,7 @@ pub(in crate::framework) fn eval_sandbox_with_observables(
     } else if !now_true {
         hud.sandbox.announced_satisfied = false;
     }
-    hud.sandbox.last_eval = eval_res;
+    hud.sandbox.last_eval = eval_res.map_err(String::from);
 }
 
 pub(in crate::framework) use banner::flush_hud_announcements;

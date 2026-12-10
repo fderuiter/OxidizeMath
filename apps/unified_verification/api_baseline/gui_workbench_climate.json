@@ -1,0 +1,158 @@
+{
+  "gui_workbench_climate:src/lib.rs": [
+    {
+      "signature": "pub fn register_workbench ()"
+    },
+    {
+      "signature": "pub use gui_framework :: GuiError"
+    },
+    {
+      "signature": "pub use gui_framework :: ModalFrameContext"
+    },
+    {
+      "signature": "pub use gui_framework :: ModalLifecycle"
+    },
+    {
+      "signature": "pub use gui_framework :: accessibility"
+    },
+    {
+      "signature": "pub use gui_framework :: app"
+    },
+    {
+      "signature": "pub use gui_framework :: async_sim"
+    },
+    {
+      "signature": "pub use gui_framework :: atlas_legend"
+    },
+    {
+      "signature": "pub use gui_framework :: audio"
+    },
+    {
+      "signature": "pub use gui_framework :: camera"
+    },
+    {
+      "signature": "pub use gui_framework :: command_palette"
+    },
+    {
+      "signature": "pub use gui_framework :: csv_reader"
+    },
+    {
+      "signature": "pub use gui_framework :: framework"
+    },
+    {
+      "signature": "pub use gui_framework :: handoffs"
+    },
+    {
+      "signature": "pub use gui_framework :: macros"
+    },
+    {
+      "signature": "pub use gui_framework :: math_commons"
+    },
+    {
+      "signature": "pub use gui_framework :: oxidize_core"
+    },
+    {
+      "signature": "pub use gui_framework :: plot3d_viewport"
+    },
+    {
+      "signature": "pub use gui_framework :: presets"
+    },
+    {
+      "signature": "pub use gui_framework :: reflective_ui"
+    },
+    {
+      "signature": "pub use gui_framework :: sensitivity"
+    },
+    {
+      "signature": "pub use gui_framework :: starter_gallery"
+    },
+    {
+      "signature": "pub use gui_framework :: tab_metadata"
+    },
+    {
+      "signature": "pub use gui_framework :: telemetry"
+    },
+    {
+      "signature": "pub use gui_framework :: theory_descriptions"
+    },
+    {
+      "signature": "pub use gui_framework :: url_state"
+    },
+    {
+      "signature": "pub use gui_framework :: web_io"
+    },
+    {
+      "signature": "pub use gui_framework :: web_shell_contract"
+    },
+    {
+      "signature": "pub use oxidizemath :: diagnostics"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_diffeq"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_linalg"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_opt"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_pde"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_spectral"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_symbolic"
+    },
+    {
+      "signature": "pub use oxidizemath :: scientific_metadata"
+    },
+    {
+      "signature": "pub use oxidizemath :: self"
+    },
+    {
+      "signature": "pub use oxidizemath :: verified_engine"
+    }
+  ],
+  "gui_workbench_climate:src/tabs/climate/cera.rs": [
+    {
+      "signature": "pub struct CeraTool"
+    }
+  ],
+  "gui_workbench_climate:src/tabs/climate/co2_projections.rs": [
+    {
+      "signature": "pub struct Co2ProjectionsTool"
+    }
+  ],
+  "gui_workbench_climate:src/tabs/climate/mod.rs": [
+    {
+      "signature": "pub struct ClimateTab"
+    }
+  ],
+  "gui_workbench_climate:src/tabs/climate/temperature.rs": [
+    {
+      "signature": "pub struct TemperatureAnomaliesTool"
+    }
+  ],
+  "gui_workbench_climate:src/tabs/mod.rs": [
+    {
+      "signature": "pub use gui_framework :: tabs :: ExplorerTab"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: TabDescriptor"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: instantiate_tab"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: instantiate_tabs"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: sorted_tab_descriptors"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: traceability"
+    }
+  ]
+}

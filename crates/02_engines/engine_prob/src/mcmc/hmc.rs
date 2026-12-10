@@ -214,7 +214,7 @@ fn validate_hmc_args(
 }
 
 /// Reverse-mode AD log-density adapter powered by `engine_symbolic::ReverseTape` (enabled with
-/// the `symbolic` feature), computing exact gradients over a caller-provided [`ByteArena`] buffer.
+/// the `symbolic` feature), computing exact gradients over a caller-provided `ByteArena` buffer.
 #[cfg(feature = "symbolic")]
 pub struct TapeLogDensity<'a, F> {
     arena_bytes: core::cell::RefCell<&'a mut [u8]>,

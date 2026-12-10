@@ -112,16 +112,18 @@ impl RiemannianPdeStudio {
 
     fn build_export_colored_mesh(&self) -> Result<crate::oxidize_core::mesh::ColoredMesh, String> {
         if let (Some(geom), Some(eng)) = (&self.geometry, &self.engine) {
-            return build_studio_colored_mesh(
+            return (build_studio_colored_mesh(
                 geom,
                 &self.config,
                 &self.custom_sandbox,
                 &eng.scalar_field,
-            );
+            ))
+            .map_err(String::from);
         }
         let geom = build_manifold_geometry(&self.config, &self.custom_sandbox);
         let eng = RiemannianSimulationEngine::new(&geom, &self.config, 0);
-        build_studio_colored_mesh(&geom, &self.config, &self.custom_sandbox, &eng.scalar_field)
+        (build_studio_colored_mesh(&geom, &self.config, &self.custom_sandbox, &eng.scalar_field))
+            .map_err(String::from)
     }
 
     fn current_sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
@@ -243,7 +245,7 @@ impl crate::framework::ToolPersistence for RiemannianPdeStudio {
         serde_json::to_string(&cfg).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let mut loaded: RiemannianStudioConfig = serde_json::from_str(state)
             .map_err(|e| format!("Invalid Riemannian PDE Studio state: {e}"))?;
@@ -276,12 +278,12 @@ impl crate::framework::ToolExporter for RiemannianPdeStudio {
 
     fn export_colored_mesh_3d(
         &self,
-    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_export_colored_mesh())
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
+        Some((self.build_export_colored_mesh()).map_err(crate::GuiError::from))
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_export_colored_mesh().map(|cm| cm.mesh))
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
+        Some((self.build_export_colored_mesh().map(|cm| cm.mesh)).map_err(crate::GuiError::from))
     }
 }
 

@@ -174,7 +174,7 @@ impl Glicko2TournamentTool {
         self.state_rev = self.state_rev.wrapping_add(1).max(1);
     }
 
-    pub fn rebuild_trajectory(&mut self) -> Result<(), String> {
+    pub fn rebuild_trajectory(&mut self) -> Result<(), crate::GuiError> {
         let tau = SystemConstant::new(self.tau).map_err(|e| e.to_string())?;
         let mut frozen: Vec<GlickoPlayer> = self.competitors.iter().map(|c| c.initial).collect();
         let mut sequential = frozen.clone();
@@ -289,11 +289,11 @@ impl Glicko2TournamentTool {
         }
     }
 
-    pub fn simulate_next_period(&mut self) -> Result<(), String> {
+    pub fn simulate_next_period(&mut self) -> Result<(), crate::GuiError> {
         if self.completed_periods.len() >= MAX_TOURNAMENT_PERIODS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Maximum period cap ({MAX_TOURNAMENT_PERIODS}) reached"
-            ));
+            )));
         }
         let pairings: Vec<Pairing> = self.next_pairings.iter().map(|r| r.pairing).collect();
         let roster: Vec<GlickoPlayer> = self.competitors.iter().map(|c| c.current).collect();
@@ -313,11 +313,11 @@ impl Glicko2TournamentTool {
         self.rebuild_trajectory()
     }
 
-    pub fn commit_manual_period(&mut self) -> Result<(), String> {
+    pub fn commit_manual_period(&mut self) -> Result<(), crate::GuiError> {
         if self.completed_periods.len() >= MAX_TOURNAMENT_PERIODS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Maximum period cap ({MAX_TOURNAMENT_PERIODS}) reached"
-            ));
+            )));
         }
         let matches = self
             .next_pairings
@@ -337,7 +337,7 @@ impl Glicko2TournamentTool {
         self.rebuild_trajectory()
     }
 
-    pub fn simulate_to_target_rounds(&mut self) -> Result<(), String> {
+    pub fn simulate_to_target_rounds(&mut self) -> Result<(), crate::GuiError> {
         while self.completed_periods.len() < self.target_rounds {
             self.simulate_next_period()?;
         }
@@ -373,9 +373,11 @@ impl Glicko2TournamentTool {
         order
     }
 
-    pub fn add_competitor(&mut self) -> Result<(), String> {
+    pub fn add_competitor(&mut self) -> Result<(), crate::GuiError> {
         if self.competitors.len() >= MAX_TOURNAMENT_PLAYERS {
-            return Err(format!("Roster capped at {MAX_TOURNAMENT_PLAYERS} players"));
+            return Err(crate::GuiError::from(format!(
+                "Roster capped at {MAX_TOURNAMENT_PLAYERS} players"
+            )));
         }
         let base = if self.new_player_name.trim().is_empty() {
             "Player"
@@ -397,9 +399,11 @@ impl Glicko2TournamentTool {
         self.rebuild_trajectory()
     }
 
-    pub fn remove_competitor(&mut self, idx: usize) -> Result<(), String> {
+    pub fn remove_competitor(&mut self, idx: usize) -> Result<(), crate::GuiError> {
         if self.competitors.len() <= 2 || idx >= self.competitors.len() {
-            return Err("Tournament roster requires at least 2 competitors".to_string());
+            return Err(crate::GuiError::from(
+                "Tournament roster requires at least 2 competitors".to_string(),
+            ));
         }
         self.competitors.remove(idx);
         self.focus_player = match self.focus_player {
@@ -439,6 +443,6 @@ impl Glicko2TournamentTool {
         {
             self.focus_player = None;
         }
-        self.rebuild_trajectory()
+        (self.rebuild_trajectory()).map_err(String::from)
     }
 }

@@ -373,51 +373,6 @@ impl PotentialFlowTool {
     }
 }
 
-impl InteractiveTool for PotentialFlowTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-
-    fn name(&self) -> &'static str {
-        "Potential Flow"
-    }
-
-    fn domain(&self) -> &'static str {
-        "fluid_dynamics"
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.high_contrast = crate::app::ThemeMode::from_visuals(ui.visuals())
-            == crate::app::ThemeMode::HighContrast;
-        self.reconcile_arrows();
-        self.ensure_contour_cache();
-        if self.dye_playing && self.show_dye_streaks {
-            let dt = ui
-                .ctx()
-                .input(|i| i.stable_dt.clamp(1.0 / 120.0, 0.05) as f64)
-                * self.dye_speed;
-            self.step_dye_tracers(dt);
-            ui.ctx().request_repaint();
-        }
-        self.draw_sidebar_controls(ui);
-        self.draw_wind_tunnel_canvas(ui);
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            input: Some(self),
-            persistence: Some(self),
-            challenge: Some(self),
-            exporter: Some(self),
-            stepping: Some(self),
-            any: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
 impl crate::framework::ToolCapabilitiesMut for PotentialFlowTool {
     fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
         Some(self)
@@ -468,8 +423,8 @@ impl crate::framework::ToolPersistence for PotentialFlowTool {
         self.save_state_json()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_state_json(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_state_json(state)).map_err(crate::GuiError::from)
     }
 }
 impl crate::framework::ToolChallengeHost for PotentialFlowTool {
@@ -489,15 +444,15 @@ impl crate::framework::ToolExporter for PotentialFlowTool {
     fn export_shader_source(
         &self,
         format: crate::framework::ShaderExportFormat,
-    ) -> Result<String, String> {
-        self.build_shader_source(format)
+    ) -> Result<String, crate::GuiError> {
+        (self.build_shader_source(format)).map_err(crate::GuiError::from)
     }
 
     fn export_glsl_shader(
         &self,
         dialect: crate::framework::ShaderDialect,
-    ) -> Result<String, String> {
-        self.build_glsl_shader(dialect)
+    ) -> Result<String, crate::GuiError> {
+        (self.build_glsl_shader(dialect)).map_err(crate::GuiError::from)
     }
 }
 impl crate::framework::ToolStepping for PotentialFlowTool {
@@ -527,3 +482,5 @@ mod tests;
 
 #[cfg(all(test, target_arch = "wasm32"))]
 mod wasm_tests;
+
+mod trait_impls;

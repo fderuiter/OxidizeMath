@@ -26,6 +26,10 @@ pub mod oxidize_core {
     pub use oxidizemath::{boundary, mesh, rng};
 }
 
+/// Typed error enum for GUI framework and workbench fallible operations.
+pub mod error;
+pub use error::GuiError;
+
 #[allow(missing_docs)]
 pub mod accessibility;
 #[allow(missing_docs)]

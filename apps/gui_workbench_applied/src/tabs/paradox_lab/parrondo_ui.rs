@@ -259,34 +259,6 @@ impl ParrondoParadoxTool {
     }
 }
 
-impl InteractiveTool for ParrondoParadoxTool {
-    fn name(&self) -> &'static str {
-        "Parrondo's Jump Ratchet"
-    }
-    fn domain(&self) -> &'static str {
-        "paradox_lab"
-    }
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.render_parrondo_inside(parent_ui);
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            persistence: Some(self),
-            challenge: Some(self),
-            exporter: Some(self),
-            stepping: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolCapabilitiesMut for ParrondoParadoxTool {
     fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
@@ -312,7 +284,7 @@ impl crate::framework::ToolPersistence for ParrondoParadoxTool {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
-    fn try_load_state(&mut self, json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, json: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(json)?;
         let parsed: ParrondoState =
             serde_json::from_str(json).map_err(|e| format!("Invalid Parrondo state: {e}"))?;
@@ -511,3 +483,6 @@ inventory::submit! {
 }
 
 // [cite:paradox_lab]
+
+#[path = "parrondo_ui_impls.rs"]
+mod parrondo_ui_impls;

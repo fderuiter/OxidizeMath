@@ -381,15 +381,21 @@ impl crate::framework::ToolPersistence for BandStructureTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: BandStructureState =
             serde_json::from_str(state).map_err(|e| format!("Invalid BandStructure state: {e}"))?;
         if !s.e0.is_finite() || !(-5.0..=5.0).contains(&s.e0) {
-            return Err(format!("e0 out of [-5.0, 5.0]: {}", s.e0));
+            return Err(crate::GuiError::from(format!(
+                "e0 out of [-5.0, 5.0]: {}",
+                s.e0
+            )));
         }
         if !s.t.is_finite() || !(0.0..=5.0).contains(&s.t) {
-            return Err(format!("t out of [0.0, 5.0]: {}", s.t));
+            return Err(crate::GuiError::from(format!(
+                "t out of [0.0, 5.0]: {}",
+                s.t
+            )));
         }
         if !s.a.is_finite()
             || !(0.1..=5.0).contains(&s.a)
@@ -398,7 +404,9 @@ impl crate::framework::ToolPersistence for BandStructureTool {
             || !s.m.is_finite()
             || !(0.1..=5.0).contains(&s.m)
         {
-            return Err("a, hbar, and m must be finite in [0.1, 5.0]".to_string());
+            return Err(crate::GuiError::from(
+                "a, hbar, and m must be finite in [0.1, 5.0]".to_string(),
+            ));
         }
         self.e0 = s.e0;
         self.t = s.t;
@@ -446,43 +454,6 @@ inventory::submit! {
     }
 }
 
-impl oxidizemath::scientific_metadata::theory::TheoryDescribable for BandStructureTool {
-    fn theory_description(&self) -> String {
-        let model_str = if self.show_free_electron {
-            format!(
-                "parabolic free-electron dispersion $E(k) = \\frac{{\\hbar^2 k^2}}{{2m}}$ with effective mass $m = {:.2}$",
-                self.m
-            )
-        } else {
-            format!(
-                "1D tight-binding nearest-neighbor dispersion $E(k) = E_0 - 2t \\cos(ka)$ with $E_0 = {:.2}$, hopping $t = {:.2}$, lattice constant $a = {:.2}$",
-                self.e0, self.t, self.a
-            )
-        };
-        format!(
-            "Solid state electronic band structure dispersion relation in the first Brillouin zone $[-\\pi/a, \\pi/a]$: {model_str}."
-        )
-    }
-    fn phonetic_description(&self) -> String {
-        "Electronic band structure and tight-binding dispersion theory".into()
-    }
-    fn theory_citation(&self) -> String {
-        "Introduction to Solid State Physics (Kittel, 2004); Solid State Physics (Ashcroft & Mermin, 1976)".into()
-    }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "TightBinding".into(),
-            "E(k) = E_0 - 2t cos(ka) atomic orbital overlap model".into(),
-        );
-        map.insert(
-            "FreeElectron".into(),
-            "E(k) = hbar^2 k^2 / (2m) parabolic free Fermi gas dispersion".into(),
-        );
-        map
-    }
-}
-
 const STARTER_PRESET_JSON: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
@@ -514,3 +485,6 @@ inventory::submit! {
 }
 
 // [cite:mmwave_radiotherapy_setup]
+
+#[path = "band_structure_impls.rs"]
+mod band_structure_impls;

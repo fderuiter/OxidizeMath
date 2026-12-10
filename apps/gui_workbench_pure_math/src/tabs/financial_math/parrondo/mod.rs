@@ -309,42 +309,6 @@ fn fill_plot_points(dst: &mut Vec<PlotPoint>, values: &[f64]) {
     }
 }
 
-impl InteractiveTool for ParrondoParadoxTool {
-    fn name(&self) -> &'static str {
-        "Parrondo's Kelly Ratchet"
-    }
-
-    fn domain(&self) -> &'static str {
-        "financial_math"
-    }
-
-    fn theory(&self) -> &dyn TheoryDescribable {
-        self
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
-    }
-
-    fn show_ui(&mut self, ui: &mut egui::Ui) {
-        self.render_controls_panel(ui);
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            persistence: Some(self),
-            atlas: Some(self),
-            challenge: Some(self),
-            exporter: Some(self),
-            stepping: Some(self),
-            any: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
 impl crate::framework::ToolCapabilitiesMut for ParrondoParadoxTool {
     fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
@@ -424,7 +388,7 @@ impl crate::framework::ToolPersistence for ParrondoParadoxTool {
         h.finish().max(1)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: ParrondoToolState =
             serde_json::from_str(state).map_err(|e| format!("Invalid Parrondo state: {e}"))?;
@@ -432,7 +396,9 @@ impl crate::framework::ToolPersistence for ParrondoParadoxTool {
             || !(MIN_STEPS..=MAX_STEPS).contains(&parsed.num_steps)
             || !(-0.05..=0.10).contains(&parsed.epsilon)
         {
-            return Err("Parrondo simulation bounds exceeded".to_string());
+            return Err(crate::GuiError::from(
+                "Parrondo simulation bounds exceeded".to_string(),
+            ));
         }
         let sched = ParrondoSchedule::parse(&parsed.schedule)
             .map_err(|e| format!("Invalid Parrondo schedule: {e}"))?;
@@ -524,3 +490,5 @@ impl crate::framework::ToolStepping for ParrondoParadoxTool {
 }
 
 // [cite:clinical_trials_statistics]
+
+mod trait_impls;

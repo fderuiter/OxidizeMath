@@ -217,48 +217,6 @@ impl FiniteStateGuard for VolumetricFieldStudioTool {
     }
 }
 
-impl InteractiveTool for VolumetricFieldStudioTool {
-    fn name(&self) -> &'static str {
-        "Volumetric Field Studio"
-    }
-
-    fn domain(&self) -> &'static str {
-        "quantum"
-    }
-
-    fn theory(&self) -> &dyn TheoryDescribable {
-        self
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if self
-            .webgpu_runner
-            .enforce_navigator_gpu_fallback(&mut self.config)
-        {
-            self.refresh_zero_alloc();
-        }
-        self.poll_async_and_playback(ui.ctx());
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
-        if self.webgpu_runner.gpu_dispatcher.has_pending_readback() {
-            ui.ctx().request_repaint();
-        }
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            persistence: Some(self),
-            challenge: Some(self),
-            exporter: Some(self),
-            stepping: Some(self),
-            any: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
 impl crate::framework::ToolCapabilitiesMut for VolumetricFieldStudioTool {
     fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
@@ -344,7 +302,7 @@ impl crate::framework::ToolPersistence for VolumetricFieldStudioTool {
         serde_json::to_string(&self.config).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: VolumetricStudioConfig = serde_json::from_str(state)
             .map_err(|e| format!("Invalid VolumetricFieldStudioTool state: {e}"))?;
@@ -392,27 +350,28 @@ impl crate::framework::ToolExporter for VolumetricFieldStudioTool {
         base.with_compute_shader()
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
         compute_wgsl::build_volumetric_compute_wgsl(&self.config)
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<Mesh, String>> {
-        self.config
-            .render_mode
-            .uses_mesh()
-            .then(|| self.engine.export_solid_mesh_3d(&self.config))
+    fn export_mesh_3d(&self) -> Option<Result<Mesh, crate::GuiError>> {
+        self.config.render_mode.uses_mesh().then(|| {
+            self.engine
+                .export_solid_mesh_3d(&self.config)
+                .map_err(crate::GuiError::from)
+        })
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, String>> {
-        self.config
-            .render_mode
-            .uses_mesh()
-            .then(|| self.build_colored_solid_mesh_3d())
+    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, crate::GuiError>> {
+        self.config.render_mode.uses_mesh().then(|| {
+            self.build_colored_solid_mesh_3d()
+                .map_err(crate::GuiError::from)
+        })
     }
 
-    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
+    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, crate::GuiError>> {
         (self.config.render_mode == VolumetricRenderMode::GaussianRadianceCloud)
-            .then(|| self.export_splat_ply_bytes())
+            .then(|| self.export_splat_ply_bytes().map_err(crate::GuiError::from))
     }
 }
 impl crate::framework::ToolStepping for VolumetricFieldStudioTool {
@@ -523,3 +482,5 @@ inventory::submit! {
 mod tests;
 #[cfg(all(test, target_arch = "wasm32"))]
 mod wasm_tests;
+
+mod trait_impls;

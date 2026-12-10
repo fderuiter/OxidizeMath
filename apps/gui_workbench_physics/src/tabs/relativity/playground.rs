@@ -368,12 +368,14 @@ impl crate::framework::ToolPersistence for GeodesicPlaygroundTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, raw: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, raw: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(raw)?;
         let loaded: GeodesicPlaygroundState =
             serde_json::from_str(raw).map_err(|e| format!("Invalid geodesic state JSON: {e}"))?;
         if !loaded.camera.is_valid() {
-            return Err("Camera parameters out of valid bounds".to_string());
+            return Err(crate::GuiError::from(
+                "Camera parameters out of valid bounds".to_string(),
+            ));
         }
         loaded.audio.validate()?;
         let mut next_sandbox = MetricSandbox::default();
@@ -409,31 +411,6 @@ impl crate::framework::ToolChallengeHost for GeodesicPlaygroundTool {
 
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.callouts.sync_specs(callouts);
-    }
-}
-
-impl crate::framework::ToolExporter for GeodesicPlaygroundTool {
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_audio().with_shader()
-    }
-
-    fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        Some(self.build_lensing_color_image())
-    }
-
-    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
-        match format {
-            ShaderExportFormat::Wgsl => self.build_lensing_wgsl_shader(),
-            ShaderExportFormat::Glsl => self.build_lensing_glsl_shader(ShaderDialect::WebGl2Es300),
-        }
-    }
-
-    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, String> {
-        self.build_lensing_glsl_shader(dialect)
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_export_datasets()
     }
 }
 
@@ -512,3 +489,6 @@ inventory::submit! {
         build: || Box::new(GeodesicPlaygroundTool::default()),
     }
 }
+
+#[path = "playground_impls.rs"]
+mod playground_impls;

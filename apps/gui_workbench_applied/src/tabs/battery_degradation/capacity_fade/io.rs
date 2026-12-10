@@ -65,7 +65,7 @@ fn looks_like_header(line: &str) -> bool {
 }
 
 /// Parses up to [`MAX_CALIBRATION_CSV_ROWS`] finite `(cycles, soh_fraction)` rows after stripping any UTF-8 BOM.
-pub fn parse_calibration_csv(raw: &str) -> Result<Vec<[f64; 2]>, String> {
+pub fn parse_calibration_csv(raw: &str) -> Result<Vec<[f64; 2]>, crate::GuiError> {
     if raw.len() > MAX_CALIBRATION_CSV_BYTES {
         return Err("Cycling CSV exceeds 8 MiB client-side safety limit".into());
     }
@@ -92,7 +92,7 @@ pub fn parse_calibration_csv(raw: &str) -> Result<Vec<[f64; 2]>, String> {
         }
     }
 
-    normalize_and_validate_soh_rows(rows)
+    (normalize_and_validate_soh_rows(rows)).map_err(crate::GuiError::from)
 }
 
 fn normalize_and_validate_soh_rows(mut rows: Vec<[f64; 2]>) -> Result<Vec<[f64; 2]>, String> {
@@ -124,7 +124,7 @@ impl CapacityFadeTool {
         &mut self,
         source_name: &str,
         csv_text: &str,
-    ) -> Result<CalibratedLabSummary, String> {
+    ) -> Result<CalibratedLabSummary, crate::GuiError> {
         let samples = parse_calibration_csv(csv_text)?;
         if self.dod <= 0.0 {
             return Err("Set Depth of Discharge > 0% before calibrating cycling logs".into());
@@ -168,7 +168,7 @@ impl CapacityFadeTool {
                             ),
                         ));
                     }
-                    Err(err) => self.io_status = Some((true, err)),
+                    Err(err) => self.io_status = Some((true, String::from(err))),
                 },
                 Err(err) => self.io_status = Some((true, err)),
             }

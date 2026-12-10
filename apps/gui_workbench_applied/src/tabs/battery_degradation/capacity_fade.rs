@@ -172,7 +172,7 @@ impl crate::framework::ToolPersistence for CapacityFadeTool {
         self.serialize_state(false)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: CapacityFadeState =
             serde_json::from_str(state).map_err(|e| format!("Invalid capacity fade state: {e}"))?;
         validate_capacity_fade_state(&s)?;

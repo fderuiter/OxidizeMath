@@ -138,7 +138,7 @@ impl MathExplorerApp {
             Ok(Some(p)) => p,
             Ok(None) => return false,
             Err(err) => {
-                self.record_invalid_share_url(err, ctx);
+                self.record_invalid_share_url(String::from(err), ctx);
                 return false;
             }
         };

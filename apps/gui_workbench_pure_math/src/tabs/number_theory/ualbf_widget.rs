@@ -109,7 +109,7 @@ impl crate::framework::ToolPersistence for UalbfWidget {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: UalbfState =
             serde_json::from_str(state).map_err(|e| format!("Invalid UALBF state: {e}"))?;
         if !(100..=10_000).contains(&parsed.limit_p)

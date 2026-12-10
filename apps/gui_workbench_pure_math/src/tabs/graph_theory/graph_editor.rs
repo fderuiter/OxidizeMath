@@ -273,8 +273,8 @@ impl crate::framework::ToolPersistence for GraphEditorTool {
         self.serialize_borrowed_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_serialized_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_serialized_state(state)).map_err(crate::GuiError::from)
     }
 }
 

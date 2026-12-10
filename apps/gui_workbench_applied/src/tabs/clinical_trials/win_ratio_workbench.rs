@@ -103,7 +103,7 @@ impl WinRatioWorkbenchTool {
             Ok(eval) => self.cohort_eval = Some(eval),
             Err(err) => {
                 self.cohort_eval = None;
-                self.error_message = Some(err);
+                self.error_message = Some(String::from(err));
             }
         }
         match evaluate_weibull_simulator(&self.weibull_cfg) {
@@ -111,7 +111,7 @@ impl WinRatioWorkbenchTool {
             Err(err) => {
                 self.weibull_eval = None;
                 if self.error_message.is_none() {
-                    self.error_message = Some(err);
+                    self.error_message = Some(String::from(err));
                 }
             }
         }
@@ -308,36 +308,6 @@ impl WinRatioWorkbenchTool {
     }
 }
 
-impl InteractiveTool for WinRatioWorkbenchTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-    fn name(&self) -> &'static str {
-        "Win Ratio Workbench"
-    }
-    fn domain(&self) -> &'static str {
-        "clinical_trials"
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id)
-            .min_width(310.0)
-            .show_inside(ui, |ui| self.render_side_controls(ui));
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_plot(ui));
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            persistence: Some(self),
-            exporter: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
 impl crate::framework::ToolCapabilitiesMut for WinRatioWorkbenchTool {
     fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
@@ -376,7 +346,7 @@ impl crate::framework::ToolPersistence for WinRatioWorkbenchTool {
         self.serialize_state(false)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: WinRatioState =
             serde_json::from_str(state).map_err(|e| format!("Invalid win ratio state: {e}"))?;
@@ -517,3 +487,6 @@ inventory::submit! {
 #[cfg(test)]
 #[path = "win_ratio_tests.rs"]
 mod tests;
+
+#[path = "win_ratio_workbench_impls.rs"]
+mod win_ratio_workbench_impls;

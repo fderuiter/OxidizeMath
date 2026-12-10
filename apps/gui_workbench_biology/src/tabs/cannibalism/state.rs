@@ -102,12 +102,12 @@ fn finite_clamp(val: f64, fallback: f64, min: f64, max: f64) -> f64 {
 
 impl PopulationStructureState {
     /// Validates `16..=512` age-grid bounds and finite domain ranges for all parameters.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !(MIN_AGE_BINS..=MAX_AGE_BINS).contains(&self.age_bins) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Parameter 'age_bins' = {} must be within [{MIN_AGE_BINS}, {MAX_AGE_BINS}]",
                 self.age_bins
-            ));
+            )));
         }
         let checks = [
             ("max_age", self.max_age, 2.0, 20.0),
@@ -123,16 +123,20 @@ impl PopulationStructureState {
         ];
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         if self.maturation_age > self.max_age {
-            return Err("maturation_age must not exceed max_age".to_string());
+            return Err(crate::GuiError::from(
+                "maturation_age must not exceed max_age".to_string(),
+            ));
         }
         if self.vulnerable_age_max > self.maturation_age {
-            return Err("vulnerable_age_max must not exceed maturation_age".to_string());
+            return Err(crate::GuiError::from(
+                "vulnerable_age_max must not exceed maturation_age".to_string(),
+            ));
         }
         Ok(())
     }

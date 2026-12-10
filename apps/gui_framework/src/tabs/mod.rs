@@ -170,7 +170,7 @@ pub trait ExplorerTab {
     }
 
     /// Exports active simulation parameters as a compact `PresetWrapper` JSON envelope for URL sharing (`<= 4 KiB`).
-    fn export_url_preset_json(&self) -> Result<Option<String>, String> {
+    fn export_url_preset_json(&self) -> Result<Option<String>, crate::GuiError> {
         match self.framework() {
             Some(fw) => fw.export_url_preset_json(),
             None => Ok(None),
@@ -178,7 +178,7 @@ pub trait ExplorerTab {
     }
 
     /// Exports active simulation parameters as a compact `PresetWrapper` JSON envelope for `#ws=...` workspace URL sharing (`<= 32 KiB`).
-    fn export_workspace_url_preset_json(&self) -> Result<Option<String>, String> {
+    fn export_workspace_url_preset_json(&self) -> Result<Option<String>, crate::GuiError> {
         match self.framework() {
             Some(fw) => fw.export_workspace_url_preset_json(),
             None => self.export_url_preset_json(),
@@ -186,7 +186,7 @@ pub trait ExplorerTab {
     }
 
     /// Exports structured `ShareUrlParams` for workspace URL sharing.
-    fn export_share_url_params(&self) -> Result<crate::url_state::ShareUrlParams, String> {
+    fn export_share_url_params(&self) -> Result<crate::url_state::ShareUrlParams, crate::GuiError> {
         if let Some(fw) = self.framework() {
             return fw.export_workspace_share_url_params(self.url_slug());
         }
@@ -206,7 +206,7 @@ pub trait ExplorerTab {
         &mut self,
         params: &crate::url_state::ShareUrlParams,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         if params.preset.is_none() && params.challenge.is_none() {
             return self
                 .import_url_preset_json(params.tool.as_deref(), params.state_json.as_deref());
@@ -214,10 +214,10 @@ pub trait ExplorerTab {
         if let Some(fw) = self.framework_mut() {
             return fw.import_url_share_params(params, ctx);
         }
-        Err(format!(
+        Err(crate::GuiError::from(format!(
             "Tab '{}' does not support story presets or challenges",
             self.name()
-        ))
+        )))
     }
 
     /// Validates and applies a shared URL tool identifier and `PresetWrapper` JSON payload.
@@ -225,21 +225,21 @@ pub trait ExplorerTab {
         &mut self,
         tool_id: Option<&str>,
         preset_json: Option<&str>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         if let Some(fw) = self.framework_mut() {
             return fw.import_url_preset_json(tool_id, preset_json);
         }
         if let Some(unexpected_tool) = tool_id {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Tab '{}' does not support sub-tool '{unexpected_tool}'",
                 self.name()
-            ));
+            )));
         }
         if preset_json.is_some() {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "URL parameter state import is not supported for '{}'",
                 self.name()
-            ));
+            )));
         }
         Ok(())
     }
@@ -249,7 +249,7 @@ pub trait ExplorerTab {
         &mut self,
         tool_id: Option<&str>,
         preset_json: Option<&str>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         if let Some(fw) = self.framework_mut() {
             return fw.import_workspace_url_preset_json(tool_id, preset_json);
         }
@@ -261,7 +261,7 @@ pub trait ExplorerTab {
         &mut self,
         params: &crate::url_state::ShareUrlParams,
         ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         if params.preset.is_none() && params.challenge.is_none() {
             return self.import_workspace_url_preset_json(
                 params.tool.as_deref(),
@@ -271,9 +271,9 @@ pub trait ExplorerTab {
         if let Some(fw) = self.framework_mut() {
             return fw.import_workspace_url_share_params(params, ctx);
         }
-        Err(format!(
+        Err(crate::GuiError::from(format!(
             "Tab '{}' does not support story presets or challenges",
             self.name()
-        ))
+        )))
     }
 }

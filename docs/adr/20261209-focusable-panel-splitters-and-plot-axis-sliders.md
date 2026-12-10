@@ -1,6 +1,9 @@
 # ADR 20261209: Direct Focusable Panel Splitters and 2D Plot Axis Sliders
 
-- **Status**: Accepted
+## Status
+
+Accepted
+
 - **Date**: 2026-12-09
 
 ## Context

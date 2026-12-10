@@ -255,7 +255,9 @@ impl SurfaceMorphogenesisTool {
     /// Advances the coupled reaction-diffusion and mean-curvature buckling simulation by one step.
     pub fn step_once(&mut self) -> bool {
         self.ensure_engine();
-        let mut eng = self.engine.take().expect("engine initialized");
+        let Some(mut eng) = self.engine.take() else {
+            return false;
+        };
         let ok = eng.step_coupled(self);
         self.engine = Some(eng);
         ok
@@ -380,9 +382,9 @@ impl crate::framework::ToolPersistence for SurfaceMorphogenesisTool {
         self.encode_state_json()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         // Zero PDE steps inside try_load_state(); lazy engine rebuild deferred to step/UI/export
-        self.apply_loaded_state(state)
+        (self.apply_loaded_state(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -412,14 +414,14 @@ impl crate::framework::ToolExporter for SurfaceMorphogenesisTool {
         vec![(self.overlay_mode.label().to_string(), profile)]
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_buckled_mesh_3d())
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
+        Some((self.build_buckled_mesh_3d()).map_err(crate::GuiError::from))
     }
 
     fn export_colored_mesh_3d(
         &self,
-    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_buckled_colored_mesh_3d())
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
+        Some((self.build_buckled_colored_mesh_3d()).map_err(crate::GuiError::from))
     }
 }
 

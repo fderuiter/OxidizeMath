@@ -300,7 +300,7 @@ impl crate::framework::ToolPersistence for TurbulenceTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let loaded: TurbulenceState =
             serde_json::from_str(state).map_err(|e| format!("Invalid turbulence state: {e}"))?;
         if ![

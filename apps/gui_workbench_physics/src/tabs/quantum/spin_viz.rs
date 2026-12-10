@@ -293,7 +293,7 @@ impl crate::framework::ToolPersistence for SpinVisualizer {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let loaded: SpinVisualizerState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid SpinVisualizer state: {e}"))?;
@@ -302,7 +302,9 @@ impl crate::framework::ToolPersistence for SpinVisualizer {
             .iter()
             .all(|v| v.is_finite() && (-5.0..=5.0).contains(v))
         {
-            return Err("b_field components must be finite in [-5.0, 5.0]".to_string());
+            return Err(crate::GuiError::from(
+                "b_field components must be finite in [-5.0, 5.0]".to_string(),
+            ));
         }
         if let Some([theta, phi]) = loaded.initial_bloch_angles {
             if !theta.is_finite()
@@ -310,10 +312,10 @@ impl crate::framework::ToolPersistence for SpinVisualizer {
                 || !phi.is_finite()
                 || !(-TAU..=TAU).contains(&phi)
             {
-                return Err(
+                return Err(crate::GuiError::from(
                     "initial_bloch_angles must have finite theta in [0, pi] and phi in [-2pi, 2pi]"
                         .to_string(),
-                );
+                ));
             }
         }
         let camera = Camera3D::from_preset_fields(
@@ -358,12 +360,12 @@ impl crate::framework::ToolExporter for SpinVisualizer {
 
     fn export_colored_mesh_3d(
         &self,
-    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_bloch_colored_mesh_3d())
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
+        Some((self.build_bloch_colored_mesh_3d()).map_err(crate::GuiError::from))
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_bloch_colored_mesh_3d().map(|cm| cm.mesh))
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
+        Some((self.build_bloch_colored_mesh_3d().map(|cm| cm.mesh)).map_err(crate::GuiError::from))
     }
 }
 

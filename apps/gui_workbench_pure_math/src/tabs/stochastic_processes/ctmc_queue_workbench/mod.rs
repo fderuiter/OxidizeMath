@@ -368,7 +368,7 @@ impl crate::framework::ToolPersistence for CtmcQueueWorkbenchTool {
         ToolStateBounds::new(crate::url_state::MAX_DECODED_URL_STATE_BYTES, 8, 64)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: CtmcQueueState =
             serde_json::from_str(state).map_err(|e| format!("Invalid CTMC/Queue state: {e}"))?;

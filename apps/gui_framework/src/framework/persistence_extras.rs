@@ -244,7 +244,7 @@ fn restore_challenge_hud_mode(
                     let compiled = CompiledGoalPredicate::compile(goal.predicate_expr);
                     ChallengeHudMode::Challenge {
                         challenge: goal,
-                        compiled,
+                        compiled: compiled.map_err(String::from),
                         initial_state: url_state,
                         currently_satisfied: solved,
                         solved,

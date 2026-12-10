@@ -180,25 +180,27 @@ impl FractranMachineTool {
     }
 
     /// Recompiles the VM from the current fraction list and starting integer text fields.
-    pub fn apply_custom_inputs(&mut self) -> Result<(), String> {
+    pub fn apply_custom_inputs(&mut self) -> Result<(), crate::GuiError> {
         if self.fractions_input.len() > MAX_FRACTIONS_INPUT_BYTES {
             let err = format!("Fraction input exceeds {MAX_FRACTIONS_INPUT_BYTES} bytes");
             self.validation_error = Some(err.clone());
             self.is_playing = false;
-            return Err(err);
+            return Err(crate::GuiError::from(err));
         }
         let Ok(initial_value) = self.initial_value_input.trim().parse::<u64>() else {
             let err = "Initial integer N0 must be at least 1.".to_string();
             self.validation_error = Some(err.clone());
             self.is_playing = false;
-            return Err(err);
+            return Err(crate::GuiError::from(err));
         };
         let text = self.fractions_input.clone();
-        self.compile_and_install(self.preset, &text, initial_value)
+        (self
+            .compile_and_install(self.preset, &text, initial_value)
             .inspect_err(|e| {
                 self.validation_error = Some(e.clone());
                 self.is_playing = false;
-            })
+            }))
+        .map_err(crate::GuiError::from)
     }
 
     fn compile_and_install(
@@ -432,15 +434,19 @@ impl crate::framework::ToolPersistence for FractranMachineTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: FractranMachineState =
             serde_json::from_str(state).map_err(|e| format!("Invalid FRACTRAN state: {e}"))?;
         if parsed.fractions_input.len() > MAX_FRACTIONS_INPUT_BYTES {
-            return Err("FRACTRAN fractions_input exceeds byte limit".to_string());
+            return Err(crate::GuiError::from(
+                "FRACTRAN fractions_input exceeds byte limit".to_string(),
+            ));
         }
         if !(1..=MAX_STEPS_PER_FRAME).contains(&parsed.steps_per_frame) {
-            return Err("steps_per_frame out of bounds (1..=512)".to_string());
+            return Err(crate::GuiError::from(
+                "steps_per_frame out of bounds (1..=512)".to_string(),
+            ));
         }
         self.compile_and_install(parsed.preset, &parsed.fractions_input, parsed.initial_value)?;
         self.steps_per_frame = parsed.steps_per_frame;

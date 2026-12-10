@@ -224,7 +224,7 @@ impl crate::framework::ToolPersistence for RadarGatingTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, raw: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, raw: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(raw)?;
         let mut loaded: RadarGatingState =
             serde_json::from_str(raw).map_err(|e| format!("Invalid RadarGatingTool state: {e}"))?;
@@ -260,8 +260,8 @@ impl crate::framework::ToolPersistence for RadarGatingTool {
 }
 
 impl crate::framework::ToolChallengeHost for RadarGatingTool {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_radar_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_radar_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {

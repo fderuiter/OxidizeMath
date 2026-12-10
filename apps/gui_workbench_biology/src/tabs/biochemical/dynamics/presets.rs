@@ -91,7 +91,7 @@ impl Default for BiochemicalDynamicsState {
 
 impl BiochemicalDynamicsState {
     /// Validates all parameters against `URL_JSON_BOUNDS` and physical positivity invariants.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let checks = [
             ("v_max", self.v_max, 0.1, 20.0),
             ("k_m", self.k_m, 0.05, 10.0),
@@ -106,16 +106,16 @@ impl BiochemicalDynamicsState {
         ];
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Biochemical parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         if !(16..=256).contains(&self.grid_points) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "grid_points {} must be within 16..=256",
                 self.grid_points
-            ));
+            )));
         }
         Ok(())
     }

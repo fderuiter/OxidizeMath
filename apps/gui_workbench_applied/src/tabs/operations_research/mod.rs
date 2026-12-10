@@ -181,7 +181,7 @@ impl crate::framework::ToolPersistence for OrWorkbenchTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state_json: &str) -> Result<(), crate::GuiError> {
         let parsed: OrState = serde_json::from_str(state_json)
             .map_err(|e| format!("Invalid OrWorkbenchTool state: {e}"))?;
         parsed.validate()?;

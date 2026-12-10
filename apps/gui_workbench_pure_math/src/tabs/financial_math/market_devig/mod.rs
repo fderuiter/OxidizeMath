@@ -178,7 +178,7 @@ impl crate::framework::ToolPersistence for MarketDeviggingTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: MarketDevigState =
             serde_json::from_str(state).map_err(|e| format!("Invalid devigger state: {e}"))?;
         if !s.bankroll.is_finite()

@@ -358,9 +358,6 @@
   ],
   "oxidize_traceability:src/traceability/ed25519.rs": [
     {
-      "signature": "pub fn decode_hex_fixed < const N : usize > (_ : & str) -> Option < [u8 ; N] >"
-    },
-    {
       "signature": "pub fn ed25519_public_key (_ : & [u8 ; 32]) -> [u8 ; 32]"
     },
     {
@@ -370,7 +367,10 @@
       "signature": "pub fn ed25519_verify (_ : & [u8 ; 32] , _ : & [u8] , _ : & [u8 ; 64]) -> bool"
     },
     {
-      "signature": "pub fn encode_hex_lower (_ : & [u8]) -> String"
+      "signature": "pub use hex :: decode_hex_fixed"
+    },
+    {
+      "signature": "pub use hex :: encode_hex_lower"
     }
   ],
   "oxidize_traceability:src/traceability/manifest.rs": [

@@ -55,12 +55,7 @@ fn advance_watch(
     other_watch: usize,
     values: &[i8],
 ) -> Option<usize> {
-    for pos in 0..clen {
-        if pos != other_watch && eval_lit(lits[start + pos], values) != -1 {
-            return Some(pos);
-        }
-    }
-    None
+    (0..clen).find(|&pos| pos != other_watch && eval_lit(lits[start + pos], values) != -1)
 }
 
 /// Checks clause `c` under its two watched literals `(w0[c], w1[c])`.

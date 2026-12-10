@@ -176,27 +176,6 @@ pub struct SurvivalAnalysisTool {
     pub(crate) io_state: ClinicalIoState,
 }
 
-impl Default for SurvivalAnalysisTool {
-    fn default() -> Self {
-        let default_text = "6.0, 1\n6.0, 1\n6.0, 1\n7.0, 1\n10.0, 1\n13.0, 1\n16.0, 1\n22.0, 1\n23.0, 1\n6.0, 0\n9.0, 0\n10.0, 0\n11.0, 0\n17.0, 0\n19.0, 0\n20.0, 0\n25.0, 0\n32.0, 0\n32.0, 0\n34.0, 0\n35.0, 0";
-        let mut tool = Self {
-            input_text: default_text.to_string(),
-            control_text: String::new(),
-            observations: Vec::new(),
-            control_observations: Vec::new(),
-            curve: Vec::new(),
-            control_curve: Vec::new(),
-            arms: Vec::new(),
-            hazard_ratio: None,
-            log_rank: None,
-            error_message: None,
-            io_state: ClinicalIoState::default(),
-        };
-        tool.recalculate();
-        tool
-    }
-}
-
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SurvivalState {
@@ -283,14 +262,14 @@ impl SurvivalAnalysisTool {
     }
 
     /// Atomically validates and imports a CSV or TSV survival cohort string.
-    pub fn import_cohort_str(&mut self, raw: &str) -> Result<(usize, usize), String> {
+    pub fn import_cohort_str(&mut self, raw: &str) -> Result<(usize, usize), crate::GuiError> {
         let mut candidate = Self {
             input_text: crate::web_io::strip_utf8_bom(raw).to_string(),
             ..Self::default()
         };
         candidate.recalculate();
         if let Some(err) = candidate.error_message {
-            return Err(err);
+            return Err(crate::GuiError::from(err));
         }
         if candidate.observations.is_empty() {
             return Err("Imported survival file contains no observations".into());
@@ -406,7 +385,7 @@ impl crate::framework::ToolPersistence for SurvivalAnalysisTool {
         None
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: SurvivalState =
             serde_json::from_str(state).map_err(|e| format!("Invalid survival state: {e}"))?;
@@ -417,7 +396,7 @@ impl crate::framework::ToolPersistence for SurvivalAnalysisTool {
         };
         candidate.recalculate();
         if let Some(err) = candidate.error_message {
-            return Err(err);
+            return Err(crate::GuiError::from(err));
         }
         if candidate.observations.is_empty() {
             return Err("Survival observations cannot be empty".into());
@@ -503,3 +482,5 @@ inventory::submit! {
 }
 
 // [cite:clinical_trials_statistics]
+
+mod trait_impls;

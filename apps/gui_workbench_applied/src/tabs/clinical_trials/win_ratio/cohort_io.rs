@@ -191,7 +191,9 @@ fn is_treatment_arm(raw: &str, ctx: &str) -> Result<bool, String> {
 }
 
 /// Parses a two-arm composite cohort from CSV (`arm, fatal_time, fatal_event, nonfatal_time, nonfatal_event`).
-pub fn parse_cohort_csv(content: &str) -> Result<(Vec<CohortPatient>, Vec<CohortPatient>), String> {
+pub fn parse_cohort_csv(
+    content: &str,
+) -> Result<(Vec<CohortPatient>, Vec<CohortPatient>), crate::GuiError> {
     let rows = crate::csv_reader::BoundedDelimitedReader::new()
         .with_max_rows(MAX_ARM_SIZE * 2 + 2)
         .with_max_cols(16)
@@ -210,9 +212,9 @@ pub fn parse_cohort_csv(content: &str) -> Result<(Vec<CohortPatient>, Vec<Cohort
         let ctx = format!("CSV line {}", row.line_number);
         let cols = &row.fields;
         if cols.len() != 5 {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "{ctx}: expected 5 columns 'arm, fatal_time, fatal_event, nonfatal_time, nonfatal_event'"
-            ));
+            )));
         }
         let is_trt = is_treatment_arm(&cols[0], &ctx)?;
         let ft = cols[1]
@@ -260,7 +262,7 @@ fn validate_arm_counts(trt: &[CohortPatient], ctrl: &[CohortPatient]) -> Result<
 /// Parses a two-arm composite cohort from JSON (`{"treatment":[...],"control":[...]}` or row array).
 pub fn parse_cohort_json(
     content: &str,
-) -> Result<(Vec<CohortPatient>, Vec<CohortPatient>), String> {
+) -> Result<(Vec<CohortPatient>, Vec<CohortPatient>), crate::GuiError> {
     let clean = crate::web_io::strip_utf8_bom(content).trim();
     if clean.starts_with('[') {
         let rows: Vec<JsonPatientRow> =
@@ -317,15 +319,15 @@ pub fn load_and_analyze_cohort(
     content: &str,
     sig_alpha: f64,
     horizon: Option<f64>,
-) -> Result<LoadedCohortAnalysis, String> {
+) -> Result<LoadedCohortAnalysis, crate::GuiError> {
     if content.len() > MAX_COHORT_FILE_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Cohort file exceeds maximum size of {MAX_COHORT_FILE_BYTES} bytes"
-        ));
+        )));
     }
     let trimmed = crate::web_io::strip_utf8_bom(content).trim();
     if trimmed.is_empty() {
-        return Err("Cohort file is empty".to_string());
+        return Err(crate::GuiError::from("Cohort file is empty".to_string()));
     }
     let is_json = source_name.to_ascii_lowercase().ends_with(".json")
         || trimmed.starts_with('{')
@@ -351,7 +353,7 @@ pub fn evaluate_loaded_cohort(
     control: Vec<CohortPatient>,
     sig_alpha: f64,
     horizon: Option<f64>,
-) -> Result<LoadedCohortAnalysis, String> {
+) -> Result<LoadedCohortAnalysis, crate::GuiError> {
     let cmp = match horizon {
         Some(h) => RightCensoredComparator::with_horizon(h).map_err(|e| e.to_string())?,
         None => RightCensoredComparator::new(),

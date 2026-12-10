@@ -124,18 +124,21 @@ impl crate::framework::ToolPersistence for BeamProfilingTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let loaded: BeamProfilingState =
             serde_json::from_str(state).map_err(|e| format!("Invalid BeamProfiling state: {e}"))?;
         if !loaded.incident_fluence.is_finite() || !(0.0..=200.0).contains(&loaded.incident_fluence)
         {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "incident_fluence out of [0.0, 200.0]: {}",
                 loaded.incident_fluence
-            ));
+            )));
         }
         if !loaded.mu.is_finite() || !(0.0..=1.0).contains(&loaded.mu) {
-            return Err(format!("mu out of [0.0, 1.0]: {}", loaded.mu));
+            return Err(crate::GuiError::from(format!(
+                "mu out of [0.0, 1.0]: {}",
+                loaded.mu
+            )));
         }
         self.incident_fluence = loaded.incident_fluence;
         self.mu = loaded.mu;

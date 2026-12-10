@@ -75,27 +75,42 @@ pub struct VrChaosConfig {
 impl VrChaosConfig {
     /// Validates finite numeric bounds on Lorenz and Takens parameters.
     #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.sigma.is_finite() || !(0.0..=50.0).contains(&self.sigma) {
-            return Err(format!("sigma out of [0.0, 50.0]: {}", self.sigma));
+            return Err(crate::GuiError::from(format!(
+                "sigma out of [0.0, 50.0]: {}",
+                self.sigma
+            )));
         }
         if !self.rho.is_finite() || !(0.0..=100.0).contains(&self.rho) {
-            return Err(format!("rho out of [0.0, 100.0]: {}", self.rho));
+            return Err(crate::GuiError::from(format!(
+                "rho out of [0.0, 100.0]: {}",
+                self.rho
+            )));
         }
         if !self.beta.is_finite() || !(0.0..=10.0).contains(&self.beta) {
-            return Err(format!("beta out of [0.0, 10.0]: {}", self.beta));
+            return Err(crate::GuiError::from(format!(
+                "beta out of [0.0, 10.0]: {}",
+                self.beta
+            )));
         }
         if !self.dt.is_finite() || !(0.001..=0.05).contains(&self.dt) {
-            return Err(format!("dt out of [0.001, 0.05]: {}", self.dt));
+            return Err(crate::GuiError::from(format!(
+                "dt out of [0.001, 0.05]: {}",
+                self.dt
+            )));
         }
         if !(4..=MAX_CHAOS_LANDMARKS).contains(&self.landmark_count) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "landmark_count out of [4, {MAX_CHAOS_LANDMARKS}]: {}",
                 self.landmark_count
-            ));
+            )));
         }
         if !(1..=50).contains(&self.takens_lag) {
-            return Err(format!("takens_lag out of [1, 50]: {}", self.takens_lag));
+            return Err(crate::GuiError::from(format!(
+                "takens_lag out of [1, 50]: {}",
+                self.takens_lag
+            )));
         }
         Ok(())
     }

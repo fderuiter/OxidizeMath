@@ -171,7 +171,7 @@ impl LifetimeEstimatorTool {
                 let name = format!("{}_cell_card.json", self.chemistry.label().to_lowercase());
                 let card = self.build_cell_card();
                 if let Err(err) = self.dialogs.trigger_cell_card_save(&name, &card) {
-                    self.io_status = Some((true, err));
+                    self.io_status = Some((true, String::from(err)));
                 }
             }
         });

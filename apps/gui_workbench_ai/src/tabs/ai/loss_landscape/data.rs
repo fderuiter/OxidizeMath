@@ -157,7 +157,7 @@ pub fn sample_formula_targets(
     Some(pts)
 }
 
-pub fn parse_target_table(text: &str) -> Result<Vec<[f64; 2]>, String> {
+pub fn parse_target_table(text: &str) -> Result<Vec<[f64; 2]>, crate::GuiError> {
     let mut rows = Vec::new();
     for (idx, raw_line) in text.lines().enumerate() {
         let line = raw_line.trim();
@@ -171,10 +171,16 @@ pub fn parse_target_table(text: &str) -> Result<Vec<[f64; 2]>, String> {
             continue;
         };
         let Some(ys) = parts.next() else {
-            return Err(format!("Row {} missing y value", idx + 1));
+            return Err(crate::GuiError::from(format!(
+                "Row {} missing y value",
+                idx + 1
+            )));
         };
         if parts.next().is_some() {
-            return Err(format!("Row {} has more than 2 columns", idx + 1));
+            return Err(crate::GuiError::from(format!(
+                "Row {} has more than 2 columns",
+                idx + 1
+            )));
         }
         let x: f64 = xs
             .parse()
@@ -183,13 +189,16 @@ pub fn parse_target_table(text: &str) -> Result<Vec<[f64; 2]>, String> {
             .parse()
             .map_err(|_| format!("Row {} invalid y '{ys}'", idx + 1))?;
         if !x.is_finite() || !y.is_finite() || x.abs() > 1e6 || y.abs() > 1e6 {
-            return Err(format!("Row {} values out of finite range", idx + 1));
+            return Err(crate::GuiError::from(format!(
+                "Row {} values out of finite range",
+                idx + 1
+            )));
         }
         rows.push([x, y]);
         if rows.len() > MAX_TABLE_ROWS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Target table exceeds maximum {MAX_TABLE_ROWS} rows"
-            ));
+            )));
         }
     }
     if rows.is_empty() {

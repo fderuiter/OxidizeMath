@@ -350,17 +350,17 @@ impl crate::framework::ToolPersistence for RelativisticJetBeamingLab {
         };
         serde_json::to_string(&recovery_cfg).ok()
     }
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: RelativisticJetState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid jet beaming recovery state: {e}"))?;
-        self.apply_loaded_state(parsed, true)
+        (self.apply_loaded_state(parsed, true)).map_err(crate::GuiError::from)
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let parsed: RelativisticJetState =
             serde_json::from_str(state).map_err(|e| format!("Invalid jet beaming state: {e}"))?;
-        self.apply_loaded_state(parsed, false)
+        (self.apply_loaded_state(parsed, false)).map_err(crate::GuiError::from)
     }
 }
 

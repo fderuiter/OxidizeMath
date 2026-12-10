@@ -486,15 +486,14 @@ mod tests {
     #[test]
     fn test_traceability_tab_state_roundtrip() {
         crate::test_isolation::reset_thread_local_gui_mocks();
-        let manifest_dir_raw =
-            std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set");
-        let valid_repo_dir = oxidize_traceability::path_utils::normalize_path(
-            std::path::Path::new(&manifest_dir_raw)
-                .canonicalize()
-                .expect("canonical manifest dir"),
-        );
+        let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
+        let canon = std::path::Path::new(&manifest_dir)
+            .canonicalize()
+            .expect("canon");
+        let valid_repo_dir = oxidize_traceability::path_utils::normalize_path(&canon);
+        let mut tab = crate::tabs::traceability::TraceabilityTab::default();
         assert_tab_roundtrip(
-            &mut crate::tabs::traceability::TraceabilityTab::default(),
+            &mut tab,
             &serde_json::json!({ "repo_path": valid_repo_dir }).to_string(),
         );
     }

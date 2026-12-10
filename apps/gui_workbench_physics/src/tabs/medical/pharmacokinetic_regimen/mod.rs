@@ -100,7 +100,7 @@ impl PharmacokineticRegimenTool {
             Ok(ev) => ev,
             Err(err) => {
                 self.curves.summary = None;
-                self.curves.error = Some(err);
+                self.curves.error = Some(String::from(err));
                 return;
             }
         };
@@ -280,7 +280,7 @@ impl crate::framework::ToolPersistence for PharmacokineticRegimenTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, raw: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, raw: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(raw)?;
         let loaded: RegimenState = serde_json::from_str(raw)
             .map_err(|e| format!("Invalid PharmacokineticRegimen state: {e}"))?;

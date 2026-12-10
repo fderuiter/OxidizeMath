@@ -241,14 +241,15 @@ impl SurfaceMorphogenesisTool {
             | SurfaceTopology::TwistedKlein => ((0.0, TAU), (0.0, TAU)),
             SurfaceTopology::OpenNeumann => (eng.range_u, eng.range_v),
         };
-        surface_to_mesh_with_domain_and_thickness(
+        (surface_to_mesh_with_domain_and_thickness(
             &buckled,
             u_dom,
             v_dom,
             clamp_grid_res(self.u_resolution),
             clamp_grid_res(self.v_resolution),
             self.wall_thickness,
-        )
+        ))
+        .map_err(String::from)
     }
 
     pub(super) fn build_buckled_colored_mesh_3d(&self) -> Result<ColoredMesh, String> {

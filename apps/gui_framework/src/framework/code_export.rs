@@ -20,7 +20,7 @@ pub struct CodeArtifact {
 
 impl CodeArtifact {
     /// Validates that every generated representation is non-empty and free of raw `NaN` / `inf` tokens.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         for (label, text) in [
             ("symbolic LaTeX", &self.symbolic_latex),
             ("calibrated LaTeX", &self.calibrated_latex),
@@ -28,7 +28,9 @@ impl CodeArtifact {
             ("Python source", &self.python_source),
         ] {
             if text.trim().is_empty() {
-                return Err(format!("Generated {label} payload is empty."));
+                return Err(crate::GuiError::from(format!(
+                    "Generated {label} payload is empty."
+                )));
             }
         }
         Ok(())

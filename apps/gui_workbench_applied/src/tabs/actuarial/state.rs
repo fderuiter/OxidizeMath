@@ -140,7 +140,7 @@ impl ActuarialState {
     }
 
     /// Validates parameter ranges before accepting deserialized or imported state.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.has_finite_parameters() {
             return Err("Actuarial parameters must all be finite".into());
         }

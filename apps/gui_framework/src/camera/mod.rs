@@ -224,14 +224,18 @@ impl Camera3D {
         yaw: Option<f32>,
         zoom: Option<f32>,
         fallback: Option<Self>,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, crate::GuiError> {
         let has_legacy = pitch.is_some() || yaw.is_some() || zoom.is_some();
         if let Some(cam) = camera {
             if has_legacy {
-                return Err("Conflicting camera and legacy pitch/yaw/zoom fields".to_string());
+                return Err(crate::GuiError::from(
+                    "Conflicting camera and legacy pitch/yaw/zoom fields".to_string(),
+                ));
             }
             if !cam.is_valid() {
-                return Err("Camera parameters out of valid bounds".to_string());
+                return Err(crate::GuiError::from(
+                    "Camera parameters out of valid bounds".to_string(),
+                ));
             }
             return Ok(cam);
         }
@@ -239,14 +243,18 @@ impl Camera3D {
             (Some(p), Some(y), Some(z)) => {
                 let cam = Self::new(p, y, z);
                 if !cam.is_valid() {
-                    return Err("Camera parameters out of valid bounds".to_string());
+                    return Err(crate::GuiError::from(
+                        "Camera parameters out of valid bounds".to_string(),
+                    ));
                 }
                 Ok(cam)
             }
-            (None, None, None) => {
-                fallback.ok_or_else(|| "Missing camera configuration in preset state".to_string())
-            }
-            _ => Err("Incomplete legacy camera fields: pitch, yaw, and zoom required".to_string()),
+            (None, None, None) => (fallback
+                .ok_or_else(|| "Missing camera configuration in preset state".to_string()))
+            .map_err(crate::GuiError::from),
+            _ => Err(crate::GuiError::from(
+                "Incomplete legacy camera fields: pitch, yaw, and zoom required".to_string(),
+            )),
         }
     }
 

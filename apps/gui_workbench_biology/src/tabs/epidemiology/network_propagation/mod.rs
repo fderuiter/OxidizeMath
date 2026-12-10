@@ -422,8 +422,8 @@ impl crate::framework::ToolPersistence for NetworkPropagationTool {
         self.serialize_net_prop_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_validated_state_json(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_validated_state_json(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -432,8 +432,8 @@ impl crate::framework::ToolChallengeHost for NetworkPropagationTool {
         self.topology_observables()
     }
 
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_epi_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_epi_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {

@@ -6,8 +6,8 @@ use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::SimCommand;
 use crate::framework::InteractiveToolExt;
 use crate::framework::{
-    encode_bool_grid, BrushMode, InteractionContext, InteractiveTool, PlotBrushController,
-    PlotBrushFrame, RasterBrushCanvas, RasterBrushStroke,
+    encode_bool_grid, BrushMode, InteractionContext, PlotBrushController, PlotBrushFrame,
+    RasterBrushCanvas, RasterBrushStroke,
 };
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui::{self, ColorImage, TextureOptions};

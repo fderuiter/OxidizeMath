@@ -64,7 +64,7 @@ pub struct MriToolState {
 
 impl MriToolState {
     /// Validates finiteness and physical domain bounds for all 6 MRI parameters.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let checks = [
             ("t1", self.t1, 0.1, 5.0),
             ("t2", self.t2, 0.01, 2.0),
@@ -80,9 +80,9 @@ impl MriToolState {
         ];
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "MRI parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         self.audio.validate()?;
@@ -291,38 +291,6 @@ impl MriTool {
     }
 }
 
-impl InteractiveTool for MriTool {
-    fn name(&self) -> &'static str {
-        "MRI Bloch Relaxation"
-    }
-
-    fn domain(&self) -> &'static str {
-        "mri"
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.show_ui_inside(ui);
-    }
-
-    fn theory(&self) -> &dyn TheoryDescribable {
-        &self.theory
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            persistence: Some(self),
-            challenge: Some(self),
-            exporter: Some(self),
-            stepping: Some(self),
-            sonifier: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolCapabilitiesMut for MriTool {
     fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
@@ -375,8 +343,8 @@ impl crate::framework::ToolPersistence for MriTool {
         self.serialize_mri_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_mri_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_mri_state(state)).map_err(crate::GuiError::from)
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -403,8 +371,8 @@ impl crate::framework::ToolPersistence for MriTool {
 }
 
 impl crate::framework::ToolChallengeHost for MriTool {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_mri_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_mri_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {
@@ -519,3 +487,6 @@ inventory::submit! {
         build: || Box::new(MriTool::default()),
     }
 }
+
+#[path = "tool_impls.rs"]
+mod tool_impls;

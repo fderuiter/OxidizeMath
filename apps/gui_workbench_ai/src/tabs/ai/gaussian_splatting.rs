@@ -403,8 +403,8 @@ impl crate::framework::ToolPersistence for GaussianSplattingTool {
         self.serialize_tool_state_json()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_tool_state_json(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_tool_state_json(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -412,8 +412,8 @@ impl crate::framework::ToolExporter for GaussianSplattingTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot().with_3d_splat_ply()
     }
-    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
-        Some(self.serialize_splats_ply_binary())
+    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, crate::GuiError>> {
+        Some((self.serialize_splats_ply_binary()).map_err(crate::GuiError::from))
     }
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_lensed_figure_primitives()

@@ -272,7 +272,7 @@ impl crate::framework::ToolPersistence for ClebschGordanTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: ClebschGordanState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid Clebsch-Gordan state: {e}"))?;
         if ![

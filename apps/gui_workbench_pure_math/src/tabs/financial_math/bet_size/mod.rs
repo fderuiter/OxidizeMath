@@ -351,37 +351,6 @@ impl BetSizeCalculatorTool {
     }
 }
 
-impl InteractiveTool for BetSizeCalculatorTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-
-    fn name(&self) -> &'static str {
-        "Bet Size Calculator"
-    }
-
-    fn domain(&self) -> &'static str {
-        "financial_math"
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_calculator(ui);
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            persistence: Some(self),
-            challenge: Some(self),
-            exporter: Some(self),
-            any: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolCapabilitiesMut for BetSizeCalculatorTool {
     fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
@@ -412,7 +381,7 @@ impl crate::framework::ToolPersistence for BetSizeCalculatorTool {
         serde_json::to_string(&self.to_serializable_state(include_imp)).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: BetSizeState =
             serde_json::from_str(state).map_err(|e| format!("Invalid bet size state: {e}"))?;
         let odds = s.validate()?;
@@ -513,3 +482,5 @@ inventory::submit! {
 }
 
 // [cite:clinical_trials_statistics]
+
+mod trait_impls;

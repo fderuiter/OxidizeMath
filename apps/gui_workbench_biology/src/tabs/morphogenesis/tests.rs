@@ -459,12 +459,8 @@ fn test_morphogenesis_undo_mws_reset_live_region_theory_and_preset_io() {
     click_morpho_button(&ctx, &mut tab, "Theory");
     assert!(tab.framework.show_theory_portal);
     render_tab_frame(&ctx, &mut tab);
-    assert!(
-        oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(
-            "Turing Morphogenesis"
-        )
-        .is_some_and(|c| !c.is_empty())
-    );
+    use oxidizemath::scientific_metadata::citation_registry::CitationRegistry;
+    assert!(CitationRegistry::get("Turing Morphogenesis").is_some_and(|c| !c.is_empty()));
     assert_workspace_undo_and_mws_roundtrip(&ctx);
 }
 
@@ -488,9 +484,9 @@ fn test_morphogenesis_defers_start_until_render_and_faults_on_divergence() {
     for _ in 0..400 {
         render_tab_frame(&ctx, &mut tab);
         let _ = render_tool_frame(&ctx, &mut tool);
-        if morpho_tool(&tab).worker.state() == SimWorkerState::Faulted
-            && tool.worker.state() == SimWorkerState::Faulted
-        {
+        let both_faulted = morpho_tool(&tab).worker.state() == SimWorkerState::Faulted
+            && tool.worker.state() == SimWorkerState::Faulted;
+        if both_faulted {
             break;
         }
         thread::sleep(Duration::from_millis(10));

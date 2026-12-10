@@ -45,21 +45,27 @@ pub fn build_studio_colored_mesh(
     cfg: &RiemannianStudioConfig,
     _sandbox: &CustomSurfaceSandbox,
     scalar_field: &[f64],
-) -> Result<ColoredMesh, String> {
+) -> Result<ColoredMesh, crate::GuiError> {
     if geom.positions.is_empty() || geom.triangles.is_empty() {
-        return Err("Manifold geometry is empty".to_string());
+        return Err(crate::GuiError::from(
+            "Manifold geometry is empty".to_string(),
+        ));
     }
     if scalar_field.len() != geom.positions.len() {
-        return Err("Scalar field length does not match manifold vertex count".to_string());
+        return Err(crate::GuiError::from(
+            "Scalar field length does not match manifold vertex count".to_string(),
+        ));
     }
 
     match cfg.manifold {
         ManifoldKind::Sphere | ManifoldKind::FoldedCorticalShell | ManifoldKind::Torus => {
-            build_closed_manifold_colored_mesh(geom, scalar_field)
+            (build_closed_manifold_colored_mesh(geom, scalar_field)).map_err(crate::GuiError::from)
         }
-        ManifoldKind::KleinBottle => build_klein_shell_colored_mesh(geom, cfg, scalar_field),
+        ManifoldKind::KleinBottle => {
+            build_klein_shell_colored_mesh(geom, cfg, scalar_field).map_err(crate::GuiError::from)
+        }
         ManifoldKind::CustomHeightfield | ManifoldKind::CustomParametric => {
-            build_extruded_patch_colored_mesh(geom, scalar_field)
+            (build_extruded_patch_colored_mesh(geom, scalar_field)).map_err(crate::GuiError::from)
         }
     }
 }

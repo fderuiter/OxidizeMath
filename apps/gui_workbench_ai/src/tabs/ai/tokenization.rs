@@ -249,7 +249,7 @@ impl crate::framework::ToolPersistence for TokenizationTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: TokenizationState =
             serde_json::from_str(state).map_err(|e| format!("Invalid tokenization state: {e}"))?;
         if !(4..=32).contains(&parsed.d_model) {

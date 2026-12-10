@@ -8,6 +8,8 @@ mod browser;
 pub use browser::reset_browser_mocks_for_test;
 mod codec;
 mod history_bridge;
+#[cfg(any(test, feature = "test-support"))]
+pub use history_bridge::enqueue_browser_navigation_for_test;
 pub(crate) mod json_validator;
 pub mod pipeline;
 mod sync;

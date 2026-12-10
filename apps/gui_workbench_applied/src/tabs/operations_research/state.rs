@@ -118,7 +118,7 @@ impl OrState {
     }
 
     /// Validates parameter ranges before accepting deserialized or imported state.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.has_finite_parameters() {
             return Err("Operations Research parameters must all be finite".into());
         }
@@ -143,10 +143,10 @@ impl OrState {
             return Err("Network optimization parameter out of valid bounds".into());
         }
         if !(3..=HELD_KARP_MAX_NODES).contains(&self.routing_nodes) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Routing node count {} exceeds Held-Karp limit [3, {HELD_KARP_MAX_NODES}]",
                 self.routing_nodes
-            ));
+            )));
         }
         if !(10.0..=200.0).contains(&self.vehicle_capacity)
             || !(5.0..=120.0).contains(&self.tw_slack)

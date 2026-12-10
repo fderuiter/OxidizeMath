@@ -53,7 +53,7 @@ pub fn serialize_preset_envelope<T: Serialize>(
     title: &str,
     domain: &str,
     config: T,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     let envelope = PresetWrapper {
         metadata: PresetMetadata {
             schema_version: "1.0".to_string(),
@@ -63,7 +63,8 @@ pub fn serialize_preset_envelope<T: Serialize>(
         },
         config,
     };
-    serde_json::to_string_pretty(&envelope).map_err(|e| format!("Serialization error: {e}"))
+    (serde_json::to_string_pretty(&envelope).map_err(|e| format!("Serialization error: {e}")))
+        .map_err(crate::GuiError::from)
 }
 
 /// Packs `config` into a deterministic, compact `"1.0"` [`PresetWrapper`] JSON envelope for URL state sharing.
@@ -71,7 +72,7 @@ pub fn serialize_compact_preset_envelope<T: Serialize>(
     title: &str,
     domain: &str,
     config: T,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     let envelope = PresetWrapper {
         metadata: PresetMetadata {
             schema_version: "1.0".to_string(),
@@ -81,7 +82,8 @@ pub fn serialize_compact_preset_envelope<T: Serialize>(
         },
         config,
     };
-    serde_json::to_string(&envelope).map_err(|e| format!("Serialization error: {e}"))
+    (serde_json::to_string(&envelope).map_err(|e| format!("Serialization error: {e}")))
+        .map_err(crate::GuiError::from)
 }
 
 /// Strips any UTF-8 BOM, enforces `bounds.for_preset_envelope()`, parses a [`PresetWrapper`]
@@ -91,25 +93,27 @@ pub fn deserialize_preset_envelope_bounded<T: for<'de> Deserialize<'de>>(
     expected_domain: &str,
     target_name: &str,
     bounds: crate::framework::ToolStateBounds,
-) -> Result<T, String> {
+) -> Result<T, crate::GuiError> {
     let cleaned = egui_plot::export::strip_utf8_bom(json_str);
     bounds.for_preset_envelope().validate_json(cleaned)?;
     let envelope: PresetWrapper<T> =
         serde_json::from_str(cleaned).map_err(|e| format!("Invalid JSON preset schema: {e}"))?;
     if envelope.metadata.schema_version != "1.0" {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Unsupported preset schema version '{}': expected '1.0'",
             envelope.metadata.schema_version
-        ));
+        )));
     }
     if expected_domain.is_empty() {
-        return Err(format!("Preset import not supported for {target_name}"));
+        return Err(crate::GuiError::from(format!(
+            "Preset import not supported for {target_name}"
+        )));
     }
     if !crate::tab_metadata::domains_equivalent(&envelope.metadata.domain, expected_domain) {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Domain mismatch: preset is for domain '{}', but active tool is '{}'",
             envelope.metadata.domain, expected_domain
-        ));
+        )));
     }
     Ok(envelope.config)
 }
@@ -192,25 +196,32 @@ impl PresetDialogState {
     }
 
     /// Triggers a preset file export from serialized JSON or records any serialization error.
-    pub fn export_preset_result(&mut self, result: Result<String, String>, file_prefix: &str) {
+    pub fn export_preset_result<E: Into<String>>(
+        &mut self,
+        result: Result<String, E>,
+        file_prefix: &str,
+    ) {
         match result {
             Ok(json_str) => {
                 let filename = format!("{file_prefix}_preset.json");
                 self.trigger_export(json_str, &filename);
             }
-            Err(err) => self.record_import_error(err),
+            Err(err) => self.record_import_error(err.into()),
         }
     }
 
     /// Polls pending export and import channels, applying imported preset JSON with `apply_json` if ready.
-    pub fn poll_pending_import<F>(&mut self, apply_json: F) -> bool
+    pub fn poll_pending_import<F, E>(&mut self, apply_json: F) -> bool
     where
-        F: FnOnce(&str) -> Result<(), String>,
+        F: FnOnce(&str) -> Result<(), E>,
+        E: Into<String>,
     {
         self.poll_export();
         let mut loaded = false;
         if let Some(res) = self.import_rx.poll() {
-            match res.and_then(|(name, json_str)| apply_json(&json_str).map(|()| name)) {
+            match res.and_then(|(name, json_str)| {
+                apply_json(&json_str).map(|()| name).map_err(Into::into)
+            }) {
                 Ok(name) => {
                     self.record_toast_info(format!("Loaded preset from {name}"));
                     loaded = true;

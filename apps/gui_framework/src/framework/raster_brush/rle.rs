@@ -51,11 +51,11 @@ fn read_uleb128(bytes: &[u8], cursor: &mut usize) -> Result<usize, &'static str>
     Err("Malformed RLE varint")
 }
 
-fn validate_dimensions(width: usize, height: usize) -> Result<usize, String> {
+fn validate_dimensions(width: usize, height: usize) -> Result<usize, crate::GuiError> {
     if width == 0 || width > MAX_RLE_GRID_DIM || height == 0 || height > MAX_RLE_GRID_DIM {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "RLE grid dimensions {width}x{height} outside 1..={MAX_RLE_GRID_DIM}"
-        ));
+        )));
     }
     let total = width
         .checked_mul(height)
@@ -70,13 +70,13 @@ pub fn encode_u8_grid(
     height: usize,
     cells: &[u8],
     max_symbol: u8,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     let total = validate_dimensions(width, height)?;
     if cells.len() != total {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "RLE encode cell buffer length {} does not match {width}x{height} ({total})",
             cells.len()
-        ));
+        )));
     }
     let mut raw = Vec::with_capacity(32);
     raw.extend_from_slice(&RLE_MAGIC);
@@ -88,9 +88,9 @@ pub fn encode_u8_grid(
     while idx < total {
         let sym = cells[idx];
         if sym > max_symbol {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "RLE symbol {sym} exceeds allowed maximum {max_symbol}"
-            ));
+            )));
         }
         let mut run_len = 1usize;
         while idx + run_len < total && cells[idx + run_len] == sym {
@@ -103,10 +103,10 @@ pub fn encode_u8_grid(
 
     let encoded = encode_base64url(&raw);
     if encoded.len() > MAX_RLE_ENCODED_LEN {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Encoded RLE mask length {} exceeds {MAX_RLE_ENCODED_LEN}-byte bound",
             encoded.len()
-        ));
+        )));
     }
     Ok(encoded)
 }
@@ -167,13 +167,13 @@ pub fn decode_u8_grid(
     expected_width: usize,
     expected_height: usize,
     max_symbol: u8,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, crate::GuiError> {
     let expected_total = validate_dimensions(expected_width, expected_height)?;
     if encoded.is_empty() || encoded.len() > MAX_RLE_ENCODED_LEN {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "RLE string length {} outside 1..={MAX_RLE_ENCODED_LEN}",
             encoded.len()
-        ));
+        )));
     }
     let bytes = decode_base64url(encoded, MAX_RLE_ENCODED_LEN)
         .map_err(|e| format!("Invalid RLE base64url: {e}"))?;
@@ -202,13 +202,17 @@ pub fn decode_u8_grid(
 }
 
 /// Encodes a flattened boolean mask (`false` -> `0`, `true` -> `1`) as `base64url` RLE.
-pub fn encode_bool_grid(width: usize, height: usize, cells: &[bool]) -> Result<String, String> {
+pub fn encode_bool_grid(
+    width: usize,
+    height: usize,
+    cells: &[bool],
+) -> Result<String, crate::GuiError> {
     let total = validate_dimensions(width, height)?;
     if cells.len() != total {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Boolean mask length {} does not match {width}x{height}",
             cells.len()
-        ));
+        )));
     }
     let bytes: Vec<u8> = cells.iter().map(|&b| u8::from(b)).collect();
     encode_u8_grid(width, height, &bytes, 1)
@@ -219,7 +223,7 @@ pub fn decode_bool_grid(
     encoded: &str,
     expected_width: usize,
     expected_height: usize,
-) -> Result<Vec<bool>, String> {
+) -> Result<Vec<bool>, crate::GuiError> {
     let decoded = decode_u8_grid(encoded, expected_width, expected_height, 1)?;
     Ok(decoded.into_iter().map(|b| b != 0).collect())
 }

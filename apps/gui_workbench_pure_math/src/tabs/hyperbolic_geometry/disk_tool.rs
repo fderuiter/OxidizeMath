@@ -302,21 +302,21 @@ impl crate::framework::ToolPersistence for HyperbolicDiskTool {
         serde_json::to_string(&state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: HyperbolicDiskState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid HyperbolicDiskTool state: {e}"))?;
         if !is_hyperbolic_schlafli(parsed.p, parsed.q) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Schlafli symbol {{{}, {}}} does not satisfy (p - 2)*(q - 2) > 4",
                 parsed.p, parsed.q
-            ));
+            )));
         }
         if !(1..=MAX_TILING_DEPTH).contains(&parsed.depth) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Tiling depth {} outside 1..={MAX_TILING_DEPTH}",
                 parsed.depth
-            ));
+            )));
         }
         let view = Su11Matrix::from_coeffs(parsed.view_coeffs)
             .map_err(|e| format!("Invalid SU(1,1) view matrix: {e}"))?;

@@ -342,53 +342,9 @@ impl crate::framework::ToolInputTarget for WaveSimulatorTool {
     }
 }
 
-impl crate::framework::ToolPersistence for WaveSimulatorTool {
-    fn state_revision(&self) -> u64 {
-        self.compute_state_revision()
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.parameters_are_valid()
-    }
-
-    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
-        crate::async_sim::ui::worker_divergence_status(
-            self.worker.state(),
-            self.worker.diagnostic_report(),
-        )
-    }
-
-    fn apply_runtime_recovery(&mut self, action: RecoveryAction) -> bool {
-        self.handle_recovery_action(action, None);
-        true
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_state()
-    }
-
-    fn save_recovery_state(&self) -> Option<String> {
-        self.serialize_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state)
-    }
-
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
-        self.deserialize_state(state)
-    }
-
-    fn clamp_parameters(&mut self) -> bool {
-        self.clamp_wave_parameters();
-        true
-    }
-}
-
 impl crate::framework::ToolChallengeHost for WaveSimulatorTool {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.apply_wave_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.apply_wave_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {
@@ -415,8 +371,8 @@ impl crate::framework::ToolExporter for WaveSimulatorTool {
             .with_compute_shader()
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_wave_compute_wgsl()
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
+        (self.build_wave_compute_wgsl()).map_err(crate::GuiError::from)
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
@@ -524,3 +480,6 @@ inventory::submit! {
         build: || Box::new(WaveSimulatorTool::new()),
     }
 }
+
+#[path = "wave_sim_impls.rs"]
+mod wave_sim_impls;

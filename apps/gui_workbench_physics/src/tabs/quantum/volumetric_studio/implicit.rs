@@ -63,7 +63,7 @@ pub fn default_implicit_param_value(name: &str) -> f64 {
 }
 
 /// Parses and compiles a 3D implicit formula $f(x, y, z)$ or equation `LHS = RHS` into [`CompiledExpr`].
-pub fn compile_implicit_formula(raw: &str) -> Result<CompiledExpr, String> {
+pub fn compile_implicit_formula(raw: &str) -> Result<CompiledExpr, crate::GuiError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err("Implicit formula must not be empty".into());
@@ -74,14 +74,21 @@ pub fn compile_implicit_formula(raw: &str) -> Result<CompiledExpr, String> {
             if let Some((lhs, rhs)) = trimmed.split_once('=') {
                 if !rhs.contains('=') {
                     if let (Ok(l_ast), Ok(r_ast)) = (parse(lhs.trim()), parse(rhs.trim())) {
-                        return compile_ast_with_limit(&Expr::binary(BinaryOp::Sub, l_ast, r_ast));
+                        return (compile_ast_with_limit(&Expr::binary(
+                            BinaryOp::Sub,
+                            l_ast,
+                            r_ast,
+                        )))
+                        .map_err(crate::GuiError::from);
                     }
                 }
             }
-            return Err(primary_err.user_message_for_input(trimmed));
+            return Err(crate::GuiError::from(
+                primary_err.user_message_for_input(trimmed),
+            ));
         }
     };
-    compile_ast_with_limit(&expr)
+    (compile_ast_with_limit(&expr)).map_err(crate::GuiError::from)
 }
 
 fn compile_ast_with_limit(expr: &Expr) -> Result<CompiledExpr, String> {
@@ -105,11 +112,14 @@ pub struct ImplicitRuntimeEvaluator {
 }
 
 impl ImplicitRuntimeEvaluator {
-    /// Compiles the initial formula from `cfg` and populates inline parameter slots.
-    pub fn new(cfg: &VolumetricStudioConfig) -> Self {
-        let compiled = compile_implicit_formula(&cfg.implicit_expr).unwrap_or_else(|_| {
-            compile_implicit_formula(DEFAULT_IMPLICIT_EXPR).expect("default gyroid compiles")
-        });
+    /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on formula compilation failure.
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI formula compilation boundary")]
+    pub fn try_new(cfg: &VolumetricStudioConfig) -> Result<Self, crate::GuiError> {
+        let compiled = compile_implicit_formula(&cfg.implicit_expr)
+            .or_else(|_| compile_implicit_formula(DEFAULT_IMPLICIT_EXPR))
+            .map_err(|e| {
+                crate::GuiError::validation(format!("implicit formula compile error: {e}"))
+            })?;
         let mut eval = Self {
             compiled,
             cached_expr: cfg.implicit_expr.clone(),
@@ -117,7 +127,12 @@ impl ImplicitRuntimeEvaluator {
             param_len: 0,
         };
         eval.refresh_param_slots_zero_alloc(cfg);
-        eval
+        Ok(eval)
+    }
+
+    /// Compiles the initial formula from `cfg` and populates inline parameter slots.
+    pub fn new(cfg: &VolumetricStudioConfig) -> Self {
+        Self::try_new(cfg).expect("default gyroid compiles")
     }
 
     /// Synchronizes bytecode (only when `implicit_expr` text changed) and parameter slots with zero heap allocations on unchanged text.

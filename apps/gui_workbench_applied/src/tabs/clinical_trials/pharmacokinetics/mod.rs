@@ -386,12 +386,12 @@ impl crate::framework::ToolPersistence for PharmacokineticsTool {
         self.serialize_recovery_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_pk_state(state, false)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_pk_state(state, false)).map_err(crate::GuiError::from)
     }
 
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_pk_state(state, true)
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_pk_state(state, true)).map_err(crate::GuiError::from)
     }
 }
 
@@ -422,8 +422,8 @@ impl crate::framework::ToolAtlasProvider for PharmacokineticsTool {
 }
 
 impl crate::framework::ToolChallengeHost for PharmacokineticsTool {
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_pk_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_pk_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {

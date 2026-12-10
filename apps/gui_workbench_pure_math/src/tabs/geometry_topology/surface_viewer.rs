@@ -266,7 +266,7 @@ impl crate::framework::ToolPersistence for SurfaceViewer {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let loaded: SurfaceViewerState =
             serde_json::from_str(state).map_err(|e| format!("Invalid SurfaceViewer state: {e}"))?;
@@ -307,7 +307,7 @@ impl crate::framework::ToolExporter for SurfaceViewer {
         ExportCapabilities::plot().with_3d_solid()
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
         let surface = self.create_surface();
         let (u_range, v_range) = self.active_uv_domain();
         Some(

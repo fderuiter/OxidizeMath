@@ -181,16 +181,16 @@ impl WinRatioTool {
     }
 
     /// Validates and applies an imported CSV or TSV cohort text atomically.
-    pub fn import_cohort_str(&mut self, raw: &str) -> Result<(usize, usize), String> {
+    pub fn import_cohort_str(&mut self, raw: &str) -> Result<(usize, usize), crate::GuiError> {
         let parsed = cohort::parse_composite_cohort(raw, self.derive_bmi_tier3)?;
         if self.pairing_mode == PairingMode::Matched
             && parsed.treatment.len() != parsed.control.len()
         {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Matched pairing requires equal arm sizes (Treatment N={}, Control N={})",
                 parsed.treatment.len(),
                 parsed.control.len()
-            ));
+            )));
         }
         let counts = (parsed.treatment.len(), parsed.control.len());
         self.cohort_text = crate::web_io::strip_utf8_bom(raw).to_string();
@@ -378,7 +378,7 @@ impl crate::framework::ToolPersistence for WinRatioTool {
         serde_json::to_string(&self.to_state(false)).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: WinRatioState =
             serde_json::from_str(state).map_err(|e| format!("Invalid WinRatioTool state: {e}"))?;
@@ -409,7 +409,7 @@ impl crate::framework::ToolPersistence for WinRatioTool {
         };
         candidate.recalculate();
         if let Some(err) = candidate.error_message {
-            return Err(err);
+            return Err(crate::GuiError::from(err));
         }
         *self = candidate;
         Ok(())
@@ -423,31 +423,6 @@ impl crate::framework::ToolExporter for WinRatioTool {
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         export::collect_export_datasets(self)
-    }
-}
-
-impl oxidizemath::scientific_metadata::theory::TheoryDescribable for WinRatioTool {
-    fn theory_description(&self) -> String {
-        format!(
-            "Prioritized composite endpoint Win Ratio $R = N_W / N_L$ across {} pairs and Clenshaw-Curtis probability win ratio $PR(c) = W(c)/L(c)$ under bivariate Weibull survival $S_j(t,x) = \\exp[-(\\theta_j \\lambda_1 t + \\theta_j \\lambda_2 x)^\\alpha]$ ($PR_W = \\theta^{{-\\alpha}} = {:.3}$).",
-            self.eval.total_pairs, self.eval.weibull_pr_w
-        )
-    }
-
-    fn phonetic_description(&self) -> String {
-        "Prioritized composite endpoint Win Ratio and bivariate Weibull probability win ratio theory"
-            .into()
-    }
-
-    fn theory_citation(&self) -> String {
-        "The win ratio: a new approach to the analysis of composite endpoints in clinical trials based on clinical priorities (Pocock et al., 2012)".into()
-    }
-
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        crate::theory_descriptions! {
-            "Sample Win Ratio" => "Hierarchical pairwise evaluation across fatal, hospitalization, and continuous tiers",
-            "Probability Win Ratio PR(c)" => "Clenshaw-Curtis numerical integration of bivariate Weibull survival models",
-        }
     }
 }
 
@@ -503,3 +478,5 @@ inventory::submit! {
 
 // [cite:win_ratio]
 // [cite:clinical_trials_statistics]
+
+mod trait_impls;

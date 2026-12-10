@@ -59,24 +59,24 @@ pub struct OpticsWaveToolState {
 
 impl OpticsWaveToolState {
     /// Validates finiteness and domain bounds for all 2D wave and ray parameters.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !(64..=256).contains(&self.grid_size) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "OpticsWaveTool grid_size {} must be within 64..=256",
                 self.grid_size
-            ));
+            )));
         }
         if !(3..=31).contains(&self.ray_count) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "OpticsWaveTool ray_count {} must be within 3..=31",
                 self.ray_count
-            ));
+            )));
         }
         if !(4..=16).contains(&self.adc_bits) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "OpticsWaveTool adc_bits {} must be within 4..=16",
                 self.adc_bits
-            ));
+            )));
         }
         let checks = [
             ("frequency", self.frequency, 4.0, 24.0),
@@ -88,9 +88,9 @@ impl OpticsWaveToolState {
         ];
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "OpticsWaveTool parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         Ok(())

@@ -281,21 +281,6 @@ impl InteractiveTool for OpticsWaveTool {
     }
 }
 
-impl crate::framework::ToolCapabilitiesMut for OpticsWaveTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
-        Some(self)
-    }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
-        Some(self)
-    }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
-        Some(self)
-    }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolPersistence for OpticsWaveTool {
     fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
         crate::async_sim::ui::worker_divergence_status(
@@ -334,7 +319,7 @@ impl crate::framework::ToolPersistence for OpticsWaveTool {
         serde_json::to_string(&self.snapshot_state()).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let parsed: OpticsWaveToolState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid OpticsWaveTool state: {e}"))?;
         parsed.validate()?;
@@ -500,3 +485,6 @@ inventory::submit! {
         build: || Box::new(OpticsWaveTool::default()),
     }
 }
+
+#[path = "tool_impls.rs"]
+mod tool_impls;

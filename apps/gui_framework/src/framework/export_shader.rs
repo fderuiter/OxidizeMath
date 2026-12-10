@@ -56,7 +56,7 @@ pub fn compile_complex_bar_glsl(
     axis_vars: &[&str],
     extra_reserved: &[&str],
     fallback_err: &str,
-) -> Result<(String, String), String> {
+) -> Result<(String, String), crate::GuiError> {
     let invalid_err = || {
         bar.error_message()
             .unwrap_or_else(|| fallback_err.to_string())
@@ -75,9 +75,9 @@ pub fn compile_complex_bar_glsl(
             || COMMON_COMPLEX_SHADER_RESERVED.contains(&key)
             || extra_reserved.contains(&key)
         {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Parameter '{name}' collides with a reserved GLSL shader symbol"
-            ));
+            )));
         }
         let val = param_vals.get(idx).copied().unwrap_or(1.0);
         let lit = format_glsl_float(val).map_err(|e| e.to_string())?;
@@ -267,7 +267,7 @@ pub(in crate::framework) fn enqueue_shader_action(
 fn resolve_shader_source(
     tool: &dyn InteractiveTool,
     format: ExportFormat,
-) -> Option<Result<String, String>> {
+) -> Option<Result<String, crate::GuiError>> {
     Some(match format {
         ExportFormat::Wgsl => tool.export_shader_source(ShaderExportFormat::Wgsl),
         ExportFormat::WgslCompute => tool.export_compute_shader_wgsl(),
@@ -370,7 +370,10 @@ pub(in crate::framework) fn dispatch_clipboard_text_request(
             fw.set_export_status(ExportStatusSeverity::Success, msg);
         }
         Err(err) => {
-            fw.set_export_status(ExportStatusSeverity::Error, format_clipboard_error(&err));
+            fw.set_export_status(
+                ExportStatusSeverity::Error,
+                format_clipboard_error(err.as_str()),
+            );
         }
     }
 }
@@ -381,7 +384,7 @@ pub(in crate::framework) fn write_system_text_clipboard(
     noun: &'static str,
     content: &str,
     ctx: Option<&egui::Context>,
-) -> Result<(), String> {
+) -> Result<(), crate::GuiError> {
     #[cfg(test)]
     {
         let _ = (fw, label, noun, content, ctx);
@@ -394,7 +397,7 @@ pub(in crate::framework) fn write_system_text_clipboard(
                 "framework_action_bar_clipboard_status",
                 fw.session.instance_id,
             ));
-            egui_plot::export::copy_text_to_clipboard_with_callback(content, move |cb| {
+            (egui_plot::export::copy_text_to_clipboard_with_callback(content, move |cb| {
                 egui_ctx.data_mut(|d| {
                     let status = match cb {
                         Ok(()) => ActionBarExportStatus {
@@ -415,9 +418,10 @@ pub(in crate::framework) fn write_system_text_clipboard(
                     d.insert_temp(status_id, status);
                 });
                 egui_ctx.request_repaint();
-            })
+            }))
+            .map_err(crate::GuiError::from)
         } else {
-            egui_plot::export::copy_text_to_clipboard(content)
+            (egui_plot::export::copy_text_to_clipboard(content)).map_err(crate::GuiError::from)
         }
     }
 }

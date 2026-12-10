@@ -185,7 +185,7 @@ impl OrWorkbenchTool {
                 for (name, json) in presets {
                     if ui.selectable_label(current_label == name, name).clicked() {
                         if let Err(err) = self.import_preset_json(json) {
-                            self.status_msg = Some((err, true));
+                            self.status_msg = Some((String::from(err), true));
                         } else {
                             self.status_msg = Some((format!("Loaded preset: {name}"), false));
                         }

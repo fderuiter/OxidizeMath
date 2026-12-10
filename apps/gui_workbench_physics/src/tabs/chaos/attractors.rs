@@ -90,65 +90,6 @@ pub struct AttractorPlotter {
     pub(crate) bus_cache: dataflow::AttractorBusCache,
 }
 
-impl Default for AttractorPlotter {
-    fn default() -> Self {
-        let twin = TwinConfig::default();
-        let init = twin.initial_state;
-        let system = LorenzBuilder::new().build(LorenzState::new(init.x, init.y, init.z));
-        let flow_bank = default_flow_bank();
-        let custom_flow = Some(Arc::new(CompiledFlowJob::from_bank(&flow_bank)));
-        let params = Arc::new(std::sync::RwLock::new(AttractorSharedParams {
-            sigma: system.sigma,
-            rho: system.rho,
-            beta: system.beta,
-            dt: 0.01,
-            simulation_speed: 5,
-            max_points: 2000,
-            mode: AttractorMode::Lorenz,
-            custom_flow,
-            twin,
-            sim_bus: None,
-        }));
-        let runner = AttractorRunner::from_params(Arc::clone(&params));
-        let worker = BackgroundWorker::new(runner);
-        let camera = Camera3D::new(0.0, 0.0, 1.0).with_perspective_distance(75.0);
-        Self {
-            mode: AttractorMode::Lorenz,
-            flow_bank,
-            system,
-            twin_cfg: twin,
-            twin_state: TwinRunnerState::from_config(twin, 2000),
-            execution_state: SolverExecutionState::Ready,
-            step_count: 0,
-            simulation_speed: 5,
-            dt: 0.01,
-            tube_radius: export::DEFAULT_TUBE_RADIUS,
-            history: VecDeque::with_capacity(ATTRACTOR_RING_CAPACITY),
-            max_points: 2000,
-            camera,
-            scene_builder: Scene3DBuilder::new(camera),
-            trajectory_scratch: Vec::with_capacity(2000),
-            twin_scratch: Vec::new(),
-            params,
-            worker,
-            show_annotations: true,
-            fixed_callout_offsets: DEFAULT_FIXED_CALLOUT_OFFSETS.map(egui::Vec2::from),
-            dragged_callout: None,
-            audio_settings: crate::audio::AcousticSettings::default(),
-            twin: None,
-            branch_engine: crate::framework::CounterfactualBranchEngine::default(),
-            latest_sonification: crate::audio::mappings::attractor_frame(
-                [init.x, init.y, init.z],
-                [0.0, 26.0, -1.67],
-                false,
-            ),
-            invariants_cache: invariants::CachedAttractorInvariants::default(),
-            atlas: ParameterAtlasController::new(ATTRACTOR_ATLAS_AXIS_PAIRS.to_vec()),
-            bus_cache: dataflow::AttractorBusCache::default(),
-        }
-    }
-}
-
 impl AttractorPlotter {
     #[must_use]
     pub fn diverged(&self) -> bool {
@@ -184,13 +125,17 @@ impl AttractorPlotter {
             && self.flow_bank.param_slice().iter().all(|x| x.is_finite())
     }
 
-    pub fn try_resume(&mut self) -> Result<(), &'static str> {
+    pub fn try_resume(&mut self) -> Result<(), crate::GuiError> {
         let v = self.system.state.vec;
         if !v.x.is_finite() || !v.y.is_finite() || !v.z.is_finite() {
-            return Err("Cannot resume simulation: state coordinates are non-finite.");
+            return Err(crate::GuiError::validation(
+                "Cannot resume simulation: state coordinates are non-finite.",
+            ));
         }
         if !self.is_finite_state() {
-            return Err("Cannot resume simulation: system parameters are non-finite.");
+            return Err(crate::GuiError::validation(
+                "Cannot resume simulation: system parameters are non-finite.",
+            ));
         }
         self.execution_state = SolverExecutionState::Running;
         let _ = self.worker.send_command(SimCommand::Start);
@@ -414,8 +359,8 @@ impl crate::framework::ToolPersistence for AttractorPlotter {
         self.serialize_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_state(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -424,14 +369,14 @@ impl crate::framework::ToolExporter for AttractorPlotter {
         ExportCapabilities::plot().with_audio().with_3d_solid()
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_trajectory_mesh_3d())
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
+        Some((self.build_trajectory_mesh_3d()).map_err(crate::GuiError::from))
     }
 
     fn export_colored_mesh_3d(
         &self,
-    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_trajectory_colored_mesh_3d())
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
+        Some((self.build_trajectory_colored_mesh_3d()).map_err(crate::GuiError::from))
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
@@ -522,3 +467,6 @@ mod export_tests;
 #[cfg(test)]
 #[path = "attractors/twin_tests.rs"]
 mod twin_tests;
+
+#[path = "attractors_impls.rs"]
+mod attractors_impls;

@@ -80,7 +80,9 @@ impl CustomFitEvaluator for CompiledCustomFitEvaluator {
 
 /// Compiles a raw user formula (e.g. `"a * exp(-b * x) + c"`) into a zero-allocation
 /// [`CustomFitEvaluator`] with up to [`MAX_FIT_PARAMS`] (6) free parameters.
-pub fn compile_custom_fit_expr(raw_formula: &str) -> Result<Arc<dyn CustomFitEvaluator>, String> {
+pub fn compile_custom_fit_expr(
+    raw_formula: &str,
+) -> Result<Arc<dyn CustomFitEvaluator>, crate::GuiError> {
     let (_lhs, expr) = parse_equation(raw_formula).map_err(|e| e.user_message())?;
     let free = expr.free_variables();
     let axis = if free.iter().any(|v| v == "x") || !free.iter().any(|v| v == "t") {
@@ -96,10 +98,10 @@ pub fn compile_custom_fit_expr(raw_formula: &str) -> Result<Arc<dyn CustomFitEva
         }
     }
     if params.len() > MAX_FIT_PARAMS {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Custom fit supports at most {MAX_FIT_PARAMS} free parameters (found {})",
             params.len()
-        ));
+        )));
     }
 
     let param_refs: Vec<&str> = params.iter().map(String::as_str).collect();
@@ -116,7 +118,9 @@ pub fn compile_custom_fit_expr(raw_formula: &str) -> Result<Arc<dyn CustomFitEva
 
 /// Registers the `CompiledExpr`-backed custom regression compiler with `egui_plot`.
 pub fn ensure_custom_fit_bridge() {
-    egui_plot::register_custom_fit_callback(compile_custom_fit_expr);
+    egui_plot::register_custom_fit_callback(|expr| {
+        compile_custom_fit_expr(expr).map_err(String::from)
+    });
 }
 
 #[cfg(test)]

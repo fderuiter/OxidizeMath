@@ -408,3 +408,17 @@ mod wasm_impl;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(all(test, target_arch = "wasm32"))]
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_webgpu_dispatcher_initializes_uninitialized_and_handles_stub() {
+        let mut dispatcher = WasmWebGpuDispatcher::new();
+        assert_eq!(dispatcher.state(), WebGpuDispatcherState::Uninitialized);
+        assert!(!dispatcher.submit_stub(64, true));
+        assert_eq!(dispatcher.state(), WebGpuDispatcherState::Unavailable);
+    }
+}

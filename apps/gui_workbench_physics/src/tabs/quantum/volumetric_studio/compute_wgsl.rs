@@ -28,17 +28,25 @@ pub enum ShaderPreviewKind {
 }
 
 /// Emits a standalone WebGPU `@compute @workgroup_size(4, 4, 4)` WGSL kernel calibrated to `cfg`.
-pub fn build_volumetric_compute_wgsl(cfg: &VolumetricStudioConfig) -> Result<String, String> {
+pub fn build_volumetric_compute_wgsl(
+    cfg: &VolumetricStudioConfig,
+) -> Result<String, crate::GuiError> {
     match cfg.source {
         FieldSourceMode::TuringMorphogenesis => Ok(emit_turing_3d_compute_wgsl(cfg)),
         FieldSourceMode::QuantumSuperposition => Ok(emit_quantum_3d_compute_wgsl(cfg)),
-        FieldSourceMode::CustomImplicit => emit_implicit_cad_compute_wgsl(cfg),
-        FieldSourceMode::CustomImplicitAst => emit_custom_ast_compute_wgsl(cfg),
+        FieldSourceMode::CustomImplicit => {
+            (emit_implicit_cad_compute_wgsl(cfg)).map_err(crate::GuiError::from)
+        }
+        FieldSourceMode::CustomImplicitAst => {
+            (emit_custom_ast_compute_wgsl(cfg)).map_err(crate::GuiError::from)
+        }
     }
 }
 
 /// Emits a standalone WebGPU `@fragment` volumetric preview WGSL shader calibrated to `cfg`.
-pub fn build_volumetric_fragment_wgsl(cfg: &VolumetricStudioConfig) -> Result<String, String> {
+pub fn build_volumetric_fragment_wgsl(
+    cfg: &VolumetricStudioConfig,
+) -> Result<String, crate::GuiError> {
     let dim = cfg.grid_resolution.max(16);
     let iso = cfg.iso_threshold.clamp(0.002, 0.8);
     let ext = STUDIO_VIEWPORT_EXTENT;
@@ -253,7 +261,7 @@ pub fn draw_gpu_shader_preview_section(
             frame.show(ui, |ui| match wgsl_res {
                 Ok(src) => render_six_line_snippet(ui, &src, &palette),
                 Err(err) => {
-                    ui.colored_label(palette.warning, err);
+                    ui.colored_label(palette.warning, err.as_str());
                 }
             });
         });

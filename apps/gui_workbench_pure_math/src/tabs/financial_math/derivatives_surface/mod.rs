@@ -384,8 +384,8 @@ impl crate::framework::ToolPersistence for DerivativesRoughVolTool {
     fn save_state(&self) -> Option<String> {
         self.save_state_json()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_state_json(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_state_json(state)).map_err(crate::GuiError::from)
     }
 }
 

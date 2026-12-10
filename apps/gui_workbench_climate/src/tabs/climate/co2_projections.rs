@@ -111,7 +111,7 @@ impl crate::framework::ToolPersistence for Co2ProjectionsTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: Co2State =
             serde_json::from_str(state).map_err(|e| format!("Invalid CO2 state: {e}"))?;
         if !s.reduction_scenario.is_finite() || !(0.0..=1.0).contains(&s.reduction_scenario) {

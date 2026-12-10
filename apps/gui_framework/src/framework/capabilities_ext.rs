@@ -148,29 +148,29 @@ pub trait InteractiveToolExt: InteractiveTool {
             .map_or(ToolStateBounds::DEFAULT, ToolPersistence::state_bounds)
     }
     /// Forwards `try_load_state` through the active capability provider.
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let name = self.name();
         match self
             .capabilities_mut()
             .and_then(ToolCapabilitiesMut::persistence_mut)
         {
             Some(p) => p.try_load_state(state),
-            None => Err(format!(
+            None => Err(crate::GuiError::from(format!(
                 "Preset state deserialization not supported for {name}"
-            )),
+            ))),
         }
     }
     /// Forwards `try_load_recovery_state` through the active capability provider.
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let name = self.name();
         match self
             .capabilities_mut()
             .and_then(ToolCapabilitiesMut::persistence_mut)
         {
             Some(p) => p.try_load_recovery_state(state),
-            None => Err(format!(
+            None => Err(crate::GuiError::from(format!(
                 "Preset state deserialization not supported for {name}"
-            )),
+            ))),
         }
     }
     /// Forwards `load_recovery_state` through the active capability provider.
@@ -257,7 +257,7 @@ pub trait InteractiveToolExt: InteractiveTool {
         }
     }
     /// Forwards `apply_challenge` through the active capability provider.
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
         match self
             .capabilities_mut()
             .and_then(ToolCapabilitiesMut::challenge_mut)
@@ -280,11 +280,11 @@ pub trait InteractiveToolExt: InteractiveTool {
     }
 
     /// Forwards `export_preset_json` through the active capability provider.
-    fn export_preset_json(&self) -> Result<String, String> {
+    fn export_preset_json(&self) -> Result<String, crate::GuiError> {
         export_persistence::export_tool_preset_json(self)
     }
     /// Forwards `import_preset_json` through the active capability provider.
-    fn import_preset_json(&mut self, json_str: &str) -> Result<(), String> {
+    fn import_preset_json(&mut self, json_str: &str) -> Result<(), crate::GuiError> {
         export_persistence::import_tool_preset_json(self, json_str)
     }
     /// Forwards `export_capabilities` through the active capability provider.
@@ -300,23 +300,23 @@ pub trait InteractiveToolExt: InteractiveTool {
             .and_then(ToolExporter::export_code_artifact)
     }
     /// Forwards `export_shader_source` through the active capability provider.
-    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
+    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, crate::GuiError> {
         let name = self.name();
         match self.capabilities().exporter {
             Some(e) => e.export_shader_source(format),
-            None => Err(format!(
+            None => Err(crate::GuiError::from(format!(
                 "Standalone shader export is not supported for {name}"
-            )),
+            ))),
         }
     }
     /// Forwards `export_compute_shader_wgsl` through the active capability provider.
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
         let name = self.name();
         match self.capabilities().exporter {
             Some(e) => e.export_compute_shader_wgsl(),
-            None => Err(format!(
+            None => Err(crate::GuiError::from(format!(
                 "WebGPU compute shader export is not supported for {name}"
-            )),
+            ))),
         }
     }
     /// Forwards `export_tables` through the active capability provider.
@@ -359,7 +359,7 @@ pub trait InteractiveToolExt: InteractiveTool {
             .and_then(ToolExporter::export_figure_options)
     }
     /// Forwards `export_mesh_3d` through the active capability provider.
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
         self.capabilities()
             .exporter
             .and_then(ToolExporter::export_mesh_3d)
@@ -367,23 +367,25 @@ pub trait InteractiveToolExt: InteractiveTool {
     /// Forwards `export_colored_mesh_3d` through the active capability provider.
     fn export_colored_mesh_3d(
         &self,
-    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
         self.capabilities()
             .exporter
             .and_then(ToolExporter::export_colored_mesh_3d)
     }
     /// Forwards `export_splat_ply_3d` through the active capability provider.
-    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
+    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, crate::GuiError>> {
         self.capabilities()
             .exporter
             .and_then(ToolExporter::export_splat_ply_3d)
     }
     /// Forwards `export_glsl_shader` through the active capability provider.
-    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, String> {
+    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, crate::GuiError> {
         let name = self.name();
         match self.capabilities().exporter {
             Some(e) => e.export_glsl_shader(dialect),
-            None => Err(format!("GLSL shader export is not supported for {name}")),
+            None => Err(crate::GuiError::from(format!(
+                "GLSL shader export is not supported for {name}"
+            ))),
         }
     }
 

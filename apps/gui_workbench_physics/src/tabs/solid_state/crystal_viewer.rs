@@ -249,15 +249,15 @@ impl crate::framework::ToolPersistence for CrystalViewer {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let s: CrystalState =
             serde_json::from_str(state).map_err(|e| format!("Invalid CrystalViewer state: {e}"))?;
         if !s.lattice_constant.is_finite() || !(0.5..=5.0).contains(&s.lattice_constant) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "lattice_constant out of [0.5, 5.0]: {}",
                 s.lattice_constant
-            ));
+            )));
         }
         let normalized_zoom = s.zoom.map(|z| {
             if (10.0_f32..=200.0_f32).contains(&z) {
@@ -287,12 +287,12 @@ impl crate::framework::ToolExporter for CrystalViewer {
         ExportCapabilities::plot().with_3d_solid()
     }
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, String>> {
-        Some(self.build_crystal_colored_mesh())
+    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, crate::GuiError>> {
+        Some((self.build_crystal_colored_mesh()).map_err(crate::GuiError::from))
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<Mesh, String>> {
-        Some(self.build_crystal_colored_mesh().map(|cm| cm.mesh))
+    fn export_mesh_3d(&self) -> Option<Result<Mesh, crate::GuiError>> {
+        Some((self.build_crystal_colored_mesh().map(|cm| cm.mesh)).map_err(crate::GuiError::from))
     }
 }
 

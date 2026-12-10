@@ -451,14 +451,15 @@ impl SimulationFramework {
         card_title: &str,
         tool_name: Option<&str>,
         preset_json: Option<&str>,
-    ) -> Result<(), String> {
-        rollback::apply_starter_card(self, card_title, tool_name, preset_json)
+    ) -> Result<(), crate::GuiError> {
+        (rollback::apply_starter_card(self, card_title, tool_name, preset_json))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn launch_starter_card(
         &mut self,
         card: &crate::starter_gallery::StarterCard,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         if let Some(story) = crate::starter_gallery::find_story_by_id(card.id, Some(&self.domain)) {
             return crate::framework::story_hud::launch_story(self, story, 0);
         }
@@ -467,7 +468,8 @@ impl SimulationFramework {
             return crate::framework::story_hud::launch_challenge(self, ch);
         }
         crate::framework::story_hud::clear_challenge_hud(self);
-        rollback::apply_starter_card(self, card.title, card.tool_name, card.preset_json)
+        (rollback::apply_starter_card(self, card.title, card.tool_name, card.preset_json))
+            .map_err(crate::GuiError::from)
     }
 
     pub fn handle_state_guard_action(&mut self, action: StateGuardAction) {

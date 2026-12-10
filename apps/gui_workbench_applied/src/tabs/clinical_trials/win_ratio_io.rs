@@ -217,7 +217,7 @@ fn parse_cohort_row(line_no: usize, line: &str) -> Result<(bool, Vec<f64>), Stri
 }
 
 /// Parses two-arm multi-tier CSV or TSV text into a [`ParsedCohort`].
-pub fn parse_win_ratio_cohort(raw: &str) -> Result<ParsedCohort, String> {
+pub fn parse_win_ratio_cohort(raw: &str) -> Result<ParsedCohort, crate::GuiError> {
     let cleaned = strip_utf8_bom(raw);
     let mut treatment = Vec::new();
     let mut control = Vec::new();
@@ -238,18 +238,18 @@ pub fn parse_win_ratio_cohort(raw: &str) -> Result<ParsedCohort, String> {
             }
         }
         if treatment.len() + control.len() >= crate::math_commons::registry::MAX_ITERATIONS {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Line {line_no}: Maximum of {} cohort rows exceeded",
                 crate::math_commons::registry::MAX_ITERATIONS
-            ));
+            )));
         }
         let (is_trt, values) = parse_cohort_row(line_no, line)?;
         if let Some(expected) = expected_tiers {
             if values.len() != expected {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Line {line_no}: Expected {expected} tier columns, got {}",
                     values.len()
-                ));
+                )));
             }
         } else {
             expected_tiers = Some(values.len());
@@ -277,7 +277,7 @@ pub fn evaluate_cohort(
     cohort: &ParsedCohort,
     tier_specs: &[TierSpec],
     pairing: PairingMode,
-) -> Result<CohortEvaluation, String> {
+) -> Result<CohortEvaluation, crate::GuiError> {
     let active_tiers = cohort.tier_count.min(tier_specs.len());
     if active_tiers == 0 {
         return Err("At least one active tier comparator is required".into());

@@ -1,0 +1,1752 @@
+{
+  "gui_workbench_applied:src/lib.rs": [
+    {
+      "signature": "pub fn register_workbench ()"
+    },
+    {
+      "signature": "pub use gui_framework :: GuiError"
+    },
+    {
+      "signature": "pub use gui_framework :: ModalFrameContext"
+    },
+    {
+      "signature": "pub use gui_framework :: ModalLifecycle"
+    },
+    {
+      "signature": "pub use gui_framework :: accessibility"
+    },
+    {
+      "signature": "pub use gui_framework :: app"
+    },
+    {
+      "signature": "pub use gui_framework :: async_sim"
+    },
+    {
+      "signature": "pub use gui_framework :: atlas_legend"
+    },
+    {
+      "signature": "pub use gui_framework :: audio"
+    },
+    {
+      "signature": "pub use gui_framework :: camera"
+    },
+    {
+      "signature": "pub use gui_framework :: command_palette"
+    },
+    {
+      "signature": "pub use gui_framework :: csv_reader"
+    },
+    {
+      "signature": "pub use gui_framework :: framework"
+    },
+    {
+      "signature": "pub use gui_framework :: handoffs"
+    },
+    {
+      "signature": "pub use gui_framework :: macros"
+    },
+    {
+      "signature": "pub use gui_framework :: math_commons"
+    },
+    {
+      "signature": "pub use gui_framework :: oxidize_core"
+    },
+    {
+      "signature": "pub use gui_framework :: plot3d_viewport"
+    },
+    {
+      "signature": "pub use gui_framework :: presets"
+    },
+    {
+      "signature": "pub use gui_framework :: reflective_ui"
+    },
+    {
+      "signature": "pub use gui_framework :: sensitivity"
+    },
+    {
+      "signature": "pub use gui_framework :: starter_gallery"
+    },
+    {
+      "signature": "pub use gui_framework :: tab_metadata"
+    },
+    {
+      "signature": "pub use gui_framework :: telemetry"
+    },
+    {
+      "signature": "pub use gui_framework :: theory_descriptions"
+    },
+    {
+      "signature": "pub use gui_framework :: url_state"
+    },
+    {
+      "signature": "pub use gui_framework :: web_io"
+    },
+    {
+      "signature": "pub use gui_framework :: web_shell_contract"
+    },
+    {
+      "signature": "pub use oxidizemath :: diagnostics"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_diffeq"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_linalg"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_opt"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_pde"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_spectral"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_symbolic"
+    },
+    {
+      "signature": "pub use oxidizemath :: scientific_metadata"
+    },
+    {
+      "signature": "pub use oxidizemath :: self"
+    },
+    {
+      "signature": "pub use oxidizemath :: verified_engine"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/actuarial/engine.rs": [
+    {
+      "signature": "pub fn recompute_all (_ : & ActuarialState , _ : Option < & LossTriangle > ,) -> ActuarialCache"
+    },
+    {
+      "signature": "pub struct ActuarialCache"
+    },
+    {
+      "signature": "pub struct EvtCopulaCache"
+    },
+    {
+      "signature": "pub struct LifeCache"
+    },
+    {
+      "signature": "pub struct ReservingCache"
+    },
+    {
+      "signature": "pub struct RuinCache"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/actuarial/io.rs": [
+    {
+      "signature": "pub fn format_actuarial_csv (_ : & ActuarialState , _ : & ActuarialCache) -> String"
+    },
+    {
+      "signature": "pub fn format_actuarial_json (_ : & ActuarialState , _ : & ActuarialCache) -> String"
+    },
+    {
+      "signature": "pub fn parse_loss_triangle_payload (_ : & str , _ : & str ,) -> Result < LossTriangle , crate :: GuiError >"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/actuarial/mod.rs": [
+    {
+      "signature": "pub struct ActuarialTab"
+    },
+    {
+      "signature": "pub struct ActuarialWorkbenchTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/actuarial/state.rs": [
+    {
+      "signature": "impl ActuarialState { pub fn has_finite_parameters (& self) -> bool }"
+    },
+    {
+      "signature": "impl ActuarialState { pub fn validate (& self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl ActuarialView { pub const ALL : [Self ; 4] }"
+    },
+    {
+      "signature": "impl ActuarialView { pub fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub const MAX_IMPORT_BYTES : usize"
+    },
+    {
+      "signature": "pub enum ActuarialView"
+    },
+    {
+      "signature": "pub struct ActuarialState"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/battery_degradation/capacity_fade.rs": [
+    {
+      "signature": "impl CapacityFadeTool { pub fn active_model (& self) -> ElectrochemicalAgingModel }"
+    },
+    {
+      "signature": "impl CapacityFadeTool { pub fn build_cell_card (& self) -> BatteryCellCard }"
+    },
+    {
+      "signature": "pub struct CapacityFadeTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/battery_degradation/capacity_fade/io.rs": [
+    {
+      "signature": "impl CapacityFadeTool { pub fn import_calibration_csv (& mut self , _ : & str , _ : & str ,) -> Result < CalibratedLabSummary , crate :: GuiError > }"
+    },
+    {
+      "signature": "pub const MAX_CALIBRATION_CSV_BYTES : usize"
+    },
+    {
+      "signature": "pub const MAX_CALIBRATION_CSV_ROWS : usize"
+    },
+    {
+      "signature": "pub fn parse_calibration_csv (_ : & str) -> Result < Vec < [f64 ; 2] > , crate :: GuiError >"
+    },
+    {
+      "signature": "pub struct CalibratedLabSummary"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/battery_degradation/capacity_fade_atlas.rs": [
+    {
+      "signature": "impl CapacityFadeCartographer { pub fn new (_ : & CapacityFadeTool , _ : (& 'static str , & 'static str)) -> Option < Self > }"
+    },
+    {
+      "signature": "pub const CAPACITY_FADE_ATLAS_AXIS_PAIRS : & [(& str , & str)]"
+    },
+    {
+      "signature": "pub struct CapacityFadeCartographer"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/battery_degradation/cell_card.rs": [
+    {
+      "signature": "impl BatteryCellCard { pub fn from_model (_ : & str , _ : & ElectrochemicalAgingModel , _ : f64 , _ : Option < (f64 , usize) > ,) -> Self }"
+    },
+    {
+      "signature": "impl BatteryCellCard { pub fn to_pretty_json (& self) -> Result < String , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl BatteryDialogIo { pub fn poll_open (& mut self) -> Option < Result < (String , String) , String > > }"
+    },
+    {
+      "signature": "impl BatteryDialogIo { pub fn poll_save (& mut self) -> Option < Result < String , String > > }"
+    },
+    {
+      "signature": "impl BatteryDialogIo { pub fn trigger_cell_card_save (& mut self , _ : & str , _ : & BatteryCellCard ,) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl BatteryDialogIo { pub fn trigger_csv_open (& mut self) }"
+    },
+    {
+      "signature": "impl BatteryDialogIo { pub fn trigger_schedule_csv_save (& mut self , _ : & str , _ : String) }"
+    },
+    {
+      "signature": "impl ChemistryChoice { pub const ALL : [Self ; 4] }"
+    },
+    {
+      "signature": "impl ChemistryChoice { pub const fn from_preset (_ : ChemistryPreset) -> Self }"
+    },
+    {
+      "signature": "impl ChemistryChoice { pub const fn is_default (& self) -> bool }"
+    },
+    {
+      "signature": "impl ChemistryChoice { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl ChemistryChoice { pub const fn to_preset (self) -> ChemistryPreset }"
+    },
+    {
+      "signature": "pub enum ChemistryChoice"
+    },
+    {
+      "signature": "pub fn sanitize_csv_text_cell (_ : & str) -> String"
+    },
+    {
+      "signature": "pub struct BatteryCellCard"
+    },
+    {
+      "signature": "pub struct BatteryDialogIo"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/battery_degradation/lifetime_estimator.rs": [
+    {
+      "signature": "impl LifetimeEstimatorTool { pub fn active_model (& self) -> ElectrochemicalAgingModel }"
+    },
+    {
+      "signature": "impl LifetimeEstimatorTool { pub fn build_cell_card (& self) -> BatteryCellCard }"
+    },
+    {
+      "signature": "impl LifetimeEstimatorTool { pub fn effective_duty_segments (& self) -> Vec < DutySegment > }"
+    },
+    {
+      "signature": "impl LifetimeEstimatorTool { pub fn lifetime_summary (& self) -> DutyLifetimeSummary }"
+    },
+    {
+      "signature": "pub struct LifetimeEstimatorTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/battery_degradation/lifetime_estimator/duty.rs": [
+    {
+      "signature": "impl DutyPhaseKind { pub const ALL : [Self ; 3] }"
+    },
+    {
+      "signature": "impl DutyPhaseKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl DutySegmentSpec { pub fn clamp_in_place (& mut self) }"
+    },
+    {
+      "signature": "impl DutySegmentSpec { pub fn from_kind (_ : DutyPhaseKind) -> Self }"
+    },
+    {
+      "signature": "impl DutySegmentSpec { pub fn to_domain (& self) -> DutySegment }"
+    },
+    {
+      "signature": "pub enum DutyPhaseKind"
+    },
+    {
+      "signature": "pub fn validate_duty_segments (_ : & [DutySegmentSpec]) -> Result < () , crate :: GuiError >"
+    },
+    {
+      "signature": "pub struct DutySegmentSpec"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/battery_degradation/lifetime_estimator/export.rs": [
+    {
+      "signature": "impl LifetimeEstimatorTool { pub fn build_warranty_schedule_csv (& self) -> String }"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/battery_degradation/mod.rs": [
+    {
+      "signature": "pub struct BatteryDegradationTab"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/clinical_io.rs": [
+    {
+      "signature": "impl ClinicalIoState { pub fn poll_open (& mut self) -> Option < Result < (String , String) , String > > }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn poll_save (& mut self , _ : & str) }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn record_error (& mut self , _ : String) }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn record_info (& mut self , _ : String) }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn render_status (& self , _ : & mut egui :: Ui) }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn trigger_open_cohort (& mut self) }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn trigger_save_csv (& mut self , _ : & 'static str , _ : String) }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn trigger_save_json (& mut self , _ : & 'static str , _ : String) }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn trigger_save_markdown (& mut self , _ : & 'static str , _ : String) }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn trigger_save_svg (& mut self , _ : & 'static str , _ : String) }"
+    },
+    {
+      "signature": "impl ClinicalIoState { pub fn trigger_save_with_config (& mut self , _ : SaveAsDialogConfig , _ : & str , _ : String ,) }"
+    },
+    {
+      "signature": "pub const COHORT_OPEN_CONFIG : OpenDialogConfig"
+    },
+    {
+      "signature": "pub struct ClinicalIoState"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/composite_win_ratio/cohort.rs": [
+    {
+      "signature": "impl ComparatorKind { pub fn is_valid (self) -> bool }"
+    },
+    {
+      "signature": "impl ComparatorKind { pub fn label (self) -> String }"
+    },
+    {
+      "signature": "impl PairingMode { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub const COMPOSITE_STARTER_PRESET_JSON : & str"
+    },
+    {
+      "signature": "pub const DEFAULT_COHORT_CSV : & str"
+    },
+    {
+      "signature": "pub const DEFAULT_PRC_SAMPLES : usize"
+    },
+    {
+      "signature": "pub const MAX_HORIZON_C : f64"
+    },
+    {
+      "signature": "pub const MAX_PRC_SAMPLES : usize"
+    },
+    {
+      "signature": "pub const MAX_THRESHOLD : f64"
+    },
+    {
+      "signature": "pub const MAX_WEIBULL_ALPHA : f64"
+    },
+    {
+      "signature": "pub const MAX_WEIBULL_LAMBDA : f64"
+    },
+    {
+      "signature": "pub const MAX_WEIBULL_THETA : f64"
+    },
+    {
+      "signature": "pub const MIN_HORIZON_C : f64"
+    },
+    {
+      "signature": "pub const MIN_PRC_SAMPLES : usize"
+    },
+    {
+      "signature": "pub const MIN_WEIBULL_ALPHA : f64"
+    },
+    {
+      "signature": "pub const MIN_WEIBULL_LAMBDA : f64"
+    },
+    {
+      "signature": "pub const MIN_WEIBULL_THETA : f64"
+    },
+    {
+      "signature": "pub const WEIBULL_PRC_STARTER_PRESET_JSON : & str"
+    },
+    {
+      "signature": "pub enum ComparatorKind"
+    },
+    {
+      "signature": "pub enum PairingMode"
+    },
+    {
+      "signature": "pub enum WinRatioPlotMode"
+    },
+    {
+      "signature": "pub fn parse_composite_cohort (_ : & str , _ : bool ,) -> Result < ParsedCompositeCohort , crate :: GuiError >"
+    },
+    {
+      "signature": "pub struct ParsedCompositeCohort"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/composite_win_ratio/engine.rs": [
+    {
+      "signature": "impl WinRatioTool { pub fn evaluate_hot_path (& mut self) }"
+    },
+    {
+      "signature": "pub struct PocockTwoTierSummary"
+    },
+    {
+      "signature": "pub struct TierResolution"
+    },
+    {
+      "signature": "pub struct WinRatioEvaluation"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/composite_win_ratio/export.rs": [
+    {
+      "signature": "pub fn collect_export_datasets (_ : & WinRatioTool) -> Vec < (String , Vec < [f64 ; 2] >) >"
+    },
+    {
+      "signature": "pub fn format_csv_report (_ : & WinRatioTool) -> String"
+    },
+    {
+      "signature": "pub fn format_markdown_report (_ : & WinRatioTool) -> String"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/composite_win_ratio/mod.rs": [
+    {
+      "signature": "impl WinRatioTool { pub fn import_cohort_str (& mut self , _ : & str) -> Result < (usize , usize) , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl WinRatioTool { pub fn poll_io (& mut self , _ : & egui :: Context) }"
+    },
+    {
+      "signature": "impl WinRatioTool { pub fn recalculate (& mut self) }"
+    },
+    {
+      "signature": "pub struct WinRatioTool"
+    },
+    {
+      "signature": "pub use cohort :: COMPOSITE_STARTER_PRESET_JSON"
+    },
+    {
+      "signature": "pub use cohort :: WEIBULL_PRC_STARTER_PRESET_JSON"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/mod.rs": [
+    {
+      "signature": "pub struct ClinicalTrialsTab"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/pharmacokinetics/atlas.rs": [
+    {
+      "signature": "impl PharmacokineticsCartographer { pub fn new (_ : & PharmacokineticsTool , _ : (& 'static str , & 'static str) ,) -> Option < Self > }"
+    },
+    {
+      "signature": "pub const PK_ATLAS_AXIS_PAIRS : & [(& str , & str)]"
+    },
+    {
+      "signature": "pub fn steady_state_bateman_extrema (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub struct PharmacokineticsCartographer"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/pharmacokinetics/challenge.rs": [
+    {
+      "signature": "impl PkWorkspace { pub fn evaluate (& mut self , _ : & PkRegimenState) -> PkTrajectorySummary }"
+    },
+    {
+      "signature": "impl PkWorkspace { pub fn evaluate_challenge (& self) -> ChallengeEvaluation }"
+    },
+    {
+      "signature": "pub const CHALLENGE_PK_C_MEC : f64"
+    },
+    {
+      "signature": "pub const CHALLENGE_PK_C_MTC : f64"
+    },
+    {
+      "signature": "pub const CHALLENGE_PK_F : f64"
+    },
+    {
+      "signature": "pub const CHALLENGE_PK_KE : f64"
+    },
+    {
+      "signature": "pub const CHALLENGE_PK_THERAPEUTIC_WINDOW : & str"
+    },
+    {
+      "signature": "pub const CHALLENGE_PK_TMAX_TARGET : f64"
+    },
+    {
+      "signature": "pub const CHALLENGE_PK_VOLUME_L : f64"
+    },
+    {
+      "signature": "pub const PK_HORIZON_HOURS : f64"
+    },
+    {
+      "signature": "pub const PK_SAMPLE_COUNT : usize"
+    },
+    {
+      "signature": "pub const PK_WINDOW_START_INDEX : usize"
+    },
+    {
+      "signature": "pub struct PkRegimenState"
+    },
+    {
+      "signature": "pub struct PkTrajectorySummary"
+    },
+    {
+      "signature": "pub struct PkWorkspace"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/pharmacokinetics/export.rs": [
+    {
+      "signature": "pub fn format_csv_card (_ : & PharmacokineticsTool) -> String"
+    },
+    {
+      "signature": "pub fn format_markdown_card (_ : & PharmacokineticsTool) -> String"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/pharmacokinetics/metrics.rs": [
+    {
+      "signature": "impl PkMetrics { pub fn is_finite (self) -> bool }"
+    },
+    {
+      "signature": "pub struct PkMetrics"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/pharmacokinetics/mod.rs": [
+    {
+      "signature": "impl EntityMode { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl PharmacokineticsTool { pub const fn formulation (& self) -> FormulationKind }"
+    },
+    {
+      "signature": "impl PharmacokineticsTool { pub fn param_summary (& self) -> String }"
+    },
+    {
+      "signature": "impl PharmacokineticsTool { pub fn recalculate (& mut self) }"
+    },
+    {
+      "signature": "impl ReleaseMode { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub const DEFAULT_SAMPLE_POINTS : usize"
+    },
+    {
+      "signature": "pub const LOG10_CONC_FLOOR : f64"
+    },
+    {
+      "signature": "pub const MAX_DOSES : usize"
+    },
+    {
+      "signature": "pub const MAX_DOSE_MG : f64"
+    },
+    {
+      "signature": "pub const MAX_HORIZON_H : f64"
+    },
+    {
+      "signature": "pub const MAX_INTERVAL_H : f64"
+    },
+    {
+      "signature": "pub const MAX_KA : f64"
+    },
+    {
+      "signature": "pub const MAX_KE : f64"
+    },
+    {
+      "signature": "pub const MAX_LAG_H : f64"
+    },
+    {
+      "signature": "pub const MAX_MEC : f64"
+    },
+    {
+      "signature": "pub const MAX_MTC : f64"
+    },
+    {
+      "signature": "pub const MAX_SAMPLE_POINTS : usize"
+    },
+    {
+      "signature": "pub const MAX_TARGET_TMAX_H : f64"
+    },
+    {
+      "signature": "pub const MAX_VOLUME_L : f64"
+    },
+    {
+      "signature": "pub const MIN_HORIZON_H : f64"
+    },
+    {
+      "signature": "pub const MIN_INTERVAL_H : f64"
+    },
+    {
+      "signature": "pub const MIN_RATE : f64"
+    },
+    {
+      "signature": "pub const MIN_SAMPLE_POINTS : usize"
+    },
+    {
+      "signature": "pub const MIN_VOLUME_L : f64"
+    },
+    {
+      "signature": "pub const SOLVE_KA_MAX_ITER : usize"
+    },
+    {
+      "signature": "pub enum AbsorptionMode"
+    },
+    {
+      "signature": "pub enum EntityMode"
+    },
+    {
+      "signature": "pub enum FormulationKind"
+    },
+    {
+      "signature": "pub enum ReleaseMode"
+    },
+    {
+      "signature": "pub struct PharmacokineticsTool"
+    },
+    {
+      "signature": "pub use atlas :: PK_ATLAS_AXIS_PAIRS"
+    },
+    {
+      "signature": "pub use atlas :: PharmacokineticsCartographer"
+    },
+    {
+      "signature": "pub use persistence :: STARTER_PRESET_JSON"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/pharmacokinetics/model.rs": [
+    {
+      "signature": "impl PharmacokineticsTool { pub fn evaluate_sampled_regimen (& mut self) }"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/pharmacokinetics/persistence.rs": [
+    {
+      "signature": "pub const STARTER_PRESET_JSON : & str"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/randomization.rs": [
+    {
+      "signature": "impl RandomizationTool { pub const fn effective_seed (& self) -> u64 }"
+    },
+    {
+      "signature": "impl RandomizationTool { pub fn active_schedule (& self) -> & [SubjectAllocationRecord] }"
+    },
+    {
+      "signature": "impl RandomizationTool { pub fn allocate_subjects (& mut self) }"
+    },
+    {
+      "signature": "impl RandomizationType { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum RandomizationType"
+    },
+    {
+      "signature": "pub enum StratifiedView"
+    },
+    {
+      "signature": "pub struct RandomizationTool"
+    },
+    {
+      "signature": "pub use super :: randomization_schedule :: STARTER_PRESET_JSON"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/randomization_schedule.rs": [
+    {
+      "signature": "pub const DEFAULT_RNG_SEED : u64"
+    },
+    {
+      "signature": "pub const DEFAULT_STRATA_SPEC : & str"
+    },
+    {
+      "signature": "pub const STARTER_PRESET_JSON : & str"
+    },
+    {
+      "signature": "pub const fn default_seed () -> u64"
+    },
+    {
+      "signature": "pub const fn is_default_seed (_ : & u64) -> bool"
+    },
+    {
+      "signature": "pub fn build_cumulative_balance_datasets (_ : & [SubjectAllocationRecord] ,) -> Vec < (String , Vec < [f64 ; 2] >) >"
+    },
+    {
+      "signature": "pub fn build_deterministic_stratum_schedule (_ : TableCounts , _ : TableCounts ,) -> Vec < SubjectAllocationRecord >"
+    },
+    {
+      "signature": "pub fn build_stratified_schedule_from_map (_ : & [Patient] , _ : & HashMap < String , Group > ,) -> Vec < SubjectAllocationRecord >"
+    },
+    {
+      "signature": "pub fn build_unstratified_schedule (_ : & [Group] , _ : Option < usize > ,) -> Vec < SubjectAllocationRecord >"
+    },
+    {
+      "signature": "pub fn default_strata_spec () -> String"
+    },
+    {
+      "signature": "pub fn format_schedule_csv (_ : & str , _ : u64 , _ : & [SubjectAllocationRecord] ,) -> String"
+    },
+    {
+      "signature": "pub fn format_schedule_json (_ : & str , _ : u64 , _ : & [SubjectAllocationRecord] ,) -> String"
+    },
+    {
+      "signature": "pub fn is_default_strata_spec (_ : & str) -> bool"
+    },
+    {
+      "signature": "pub fn parse_strata_patients (_ : & str) -> Result < Vec < Patient > , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn randomization_available_descriptions () -> HashMap < String , String >"
+    },
+    {
+      "signature": "pub fn render_cumulative_balance_plot (_ : & mut egui :: Ui , _ : & str , _ : & [SubjectAllocationRecord] ,)"
+    },
+    {
+      "signature": "pub fn render_roster_summary (_ : & mut egui :: Ui , _ : Option < & str > , _ : & [SubjectAllocationRecord] ,)"
+    },
+    {
+      "signature": "pub fn render_schedule_export_bar (_ : & mut ClinicalIoState , _ : & mut egui :: Ui , _ : & str , _ : u64 , _ : & [SubjectAllocationRecord] ,)"
+    },
+    {
+      "signature": "pub struct SubjectAllocationRecord"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/sample_size/cards.rs": [
+    {
+      "signature": "impl HypothesisCardsState { pub fn is_default (& self) -> bool }"
+    },
+    {
+      "signature": "impl HypothesisCardsState { pub fn validate (& self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "pub fn draw_analytical_power_plot (_ : & mut egui :: Ui , _ : Vec < [f64 ; 2] > , _ : Vec < [f64 ; 2] > , _ : f64 ,)"
+    },
+    {
+      "signature": "pub fn draw_required_n_curve_plot (_ : & mut egui :: Ui , _ : & [[f64 ; 2]] , _ : & [[f64 ; 2]] , _ : Option < [f64 ; 2] > ,)"
+    },
+    {
+      "signature": "pub fn evaluate_hypothesis_cards (_ : & HypothesisCardsState , _ : f64) -> HypothesisCardsEval"
+    },
+    {
+      "signature": "pub fn render_contingency_and_risk_card (_ : & mut egui :: Ui , _ : & mut HypothesisCardsState , _ : & HypothesisCardsEval ,) -> bool"
+    },
+    {
+      "signature": "pub fn render_t_test_card (_ : & mut egui :: Ui , _ : & mut HypothesisCardsState , _ : & HypothesisCardsEval ,) -> bool"
+    },
+    {
+      "signature": "pub struct HypothesisCardsEval"
+    },
+    {
+      "signature": "pub struct HypothesisCardsState"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/sample_size/export.rs": [
+    {
+      "signature": "pub fn collect_export_datasets (_ : & SampleSizeCalculatorTool) -> Vec < (String , Vec < [f64 ; 2] >) >"
+    },
+    {
+      "signature": "pub fn format_protocol_csv (_ : & SampleSizeCalculatorTool) -> String"
+    },
+    {
+      "signature": "pub fn format_protocol_markdown (_ : & SampleSizeCalculatorTool) -> String"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/sample_size/mod.rs": [
+    {
+      "signature": "impl CalculationMode { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl SampleSizeCalculatorTool { pub fn evaluate_at_power (& self , _ : f64) -> Result < usize , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl SampleSizeCalculatorTool { pub fn evaluate_power_at (& self , _ : usize) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl SampleSizeCalculatorTool { pub fn recalculate (& mut self) }"
+    },
+    {
+      "signature": "pub const POWER_MILESTONES : [f64 ; 8]"
+    },
+    {
+      "signature": "pub const STARTER_PRESET_JSON : & str"
+    },
+    {
+      "signature": "pub enum CalculationMode"
+    },
+    {
+      "signature": "pub enum PowerPlotView"
+    },
+    {
+      "signature": "pub struct ProtocolSizingRow"
+    },
+    {
+      "signature": "pub struct SampleSizeCalculatorTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/sample_size/ui.rs": [
+    {
+      "signature": "pub fn show_sample_size_inside (_ : & mut SampleSizeCalculatorTool , _ : & mut egui :: Ui)"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/simpson_atlas.rs": [
+    {
+      "signature": "impl SimpsonCartographer { pub fn new (_ : & HashMap < String , ParameterConstraint > , _ : (& 'static str , & 'static str) , _ : u32 ,) -> Self }"
+    },
+    {
+      "signature": "impl SimpsonParadoxLab { pub fn apply_atlas_teleport (& mut self , _ : AtlasTeleportEvent) }"
+    },
+    {
+      "signature": "impl SimpsonRegime { pub const fn from_u8 (_ : u8) -> Self }"
+    },
+    {
+      "signature": "impl SimpsonRegime { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum SimpsonRegime"
+    },
+    {
+      "signature": "pub fn simpson_theory_parameters () -> HashMap < String , ParameterConstraint >"
+    },
+    {
+      "signature": "pub struct SimpsonCartographer"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/simpson_paradox.rs": [
+    {
+      "signature": "impl SimpsonParadoxConfig { pub fn is_default (& self) -> bool }"
+    },
+    {
+      "signature": "impl SimpsonParadoxConfig { pub fn validate (& self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl SimpsonParadoxLab { pub fn apply_allocation_sliders (& mut self) }"
+    },
+    {
+      "signature": "impl SimpsonParadoxLab { pub fn balance_via_stratified_randomizer (& mut self , _ : & mut u64) }"
+    },
+    {
+      "signature": "impl SimpsonParadoxLab { pub fn observables (& self) -> Vec < (& 'static str , f64) > }"
+    },
+    {
+      "signature": "impl SimpsonParadoxLab { pub fn recalculate (& mut self) }"
+    },
+    {
+      "signature": "impl SimpsonParadoxLab { pub fn reset_confounded_preset (& mut self) }"
+    },
+    {
+      "signature": "impl SimpsonParadoxLab { pub fn set_hud_callouts (& mut self , _ : & [CalloutSpec]) }"
+    },
+    {
+      "signature": "impl TableCounts { pub fn has_valid_nonzero_cells (self) -> bool }"
+    },
+    {
+      "signature": "impl TableCounts { pub fn pooled_with (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub enum WinnerPrediction"
+    },
+    {
+      "signature": "pub struct SimpsonParadoxConfig"
+    },
+    {
+      "signature": "pub struct SimpsonParadoxLab"
+    },
+    {
+      "signature": "pub struct TableCounts"
+    },
+    {
+      "signature": "pub struct TableEvaluation"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/survival/export.rs": [
+    {
+      "signature": "pub fn collect_export_datasets (_ : & SurvivalAnalysisTool) -> Vec < (String , Vec < [f64 ; 2] >) >"
+    },
+    {
+      "signature": "pub fn format_markdown_summary (_ : & SurvivalAnalysisTool) -> String"
+    },
+    {
+      "signature": "pub fn format_risk_set_csv (_ : & SurvivalAnalysisTool) -> String"
+    },
+    {
+      "signature": "pub fn format_risk_table_csv (_ : & [ArmSurvival]) -> String"
+    },
+    {
+      "signature": "pub fn render_survival_svg (_ : & SurvivalAnalysisTool) -> Result < String , crate :: GuiError >"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/survival/mod.rs": [
+    {
+      "signature": "impl ArmSurvival { pub fn build_censor_points (& self) -> Vec < [f64 ; 2] > }"
+    },
+    {
+      "signature": "impl ArmSurvival { pub fn build_ci_lower_step_points (& self) -> Vec < [f64 ; 2] > }"
+    },
+    {
+      "signature": "impl ArmSurvival { pub fn build_ci_upper_step_points (& self) -> Vec < [f64 ; 2] > }"
+    },
+    {
+      "signature": "impl ArmSurvival { pub fn build_step_points (& self) -> Vec < [f64 ; 2] > }"
+    },
+    {
+      "signature": "impl ArmSurvival { pub fn median_survival_time (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl SurvivalAnalysisTool { pub fn import_cohort_str (& mut self , _ : & str) -> Result < (usize , usize) , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl SurvivalAnalysisTool { pub fn poll_io (& mut self , _ : & egui :: Context) }"
+    },
+    {
+      "signature": "impl SurvivalAnalysisTool { pub fn recalculate (& mut self) }"
+    },
+    {
+      "signature": "pub const STARTER_PRESET_JSON : & str"
+    },
+    {
+      "signature": "pub const TWO_ARM_EXAMPLE_CSV : & str"
+    },
+    {
+      "signature": "pub const TWO_ARM_SAMPLE_TEXT : & str"
+    },
+    {
+      "signature": "pub struct ArmSurvival"
+    },
+    {
+      "signature": "pub struct SurvivalAnalysisTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/survival/ui.rs": [
+    {
+      "signature": "pub fn show_survival_inside (_ : & mut SurvivalAnalysisTool , _ : & mut egui :: Ui)"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/win_ratio/cohort_io.rs": [
+    {
+      "signature": "pub const MAX_COHORT_FILE_BYTES : usize"
+    },
+    {
+      "signature": "pub const SAMPLE_COHORT_CSV : & str"
+    },
+    {
+      "signature": "pub fn evaluate_loaded_cohort (_ : String , _ : Vec < CohortPatient > , _ : Vec < CohortPatient > , _ : f64 , _ : Option < f64 > ,) -> Result < LoadedCohortAnalysis , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn load_and_analyze_cohort (_ : & str , _ : & str , _ : f64 , _ : Option < f64 > ,) -> Result < LoadedCohortAnalysis , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn parse_cohort_csv (_ : & str ,) -> Result < (Vec < CohortPatient > , Vec < CohortPatient >) , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn parse_cohort_json (_ : & str ,) -> Result < (Vec < CohortPatient > , Vec < CohortPatient >) , crate :: GuiError >"
+    },
+    {
+      "signature": "pub struct CohortPatient"
+    },
+    {
+      "signature": "pub struct LoadedCohortAnalysis"
+    },
+    {
+      "signature": "pub struct PersistedCohortPatient"
+    },
+    {
+      "signature": "pub struct PersistedUploadedCohort"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/win_ratio/mod.rs": [
+    {
+      "signature": "impl WinRatioStressTesterTool { pub fn active_summary_and_tiers (& self) -> (UnmatchedWinRatioSummary , [TierCount ; 2]) }"
+    },
+    {
+      "signature": "impl WinRatioStressTesterTool { pub fn build_protocol_csv (& self) -> String }"
+    },
+    {
+      "signature": "impl WinRatioStressTesterTool { pub fn build_protocol_json (& self) -> String }"
+    },
+    {
+      "signature": "impl WinRatioStressTesterTool { pub fn report (& self) -> & PowerSweepReport }"
+    },
+    {
+      "signature": "impl WinRatioStressTesterTool { pub fn try_report (& self) -> Result < & PowerSweepReport , crate :: GuiError > }"
+    },
+    {
+      "signature": "pub enum ChartMode"
+    },
+    {
+      "signature": "pub struct WinRatioStressTesterState"
+    },
+    {
+      "signature": "pub struct WinRatioStressTesterTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/win_ratio/protocol_export.rs": [
+    {
+      "signature": "pub fn format_protocol_csv (_ : & ProtocolExportContext < '_ >) -> String"
+    },
+    {
+      "signature": "pub fn format_protocol_json (_ : & ProtocolExportContext < '_ >) -> String"
+    },
+    {
+      "signature": "pub fn trigger_save_protocol_csv (_ : Sender < Result < String , String > > , _ : String)"
+    },
+    {
+      "signature": "pub fn trigger_save_protocol_json (_ : Sender < Result < String , String > > , _ : String)"
+    },
+    {
+      "signature": "pub struct ProtocolExportContext < 'a >"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/win_ratio_io.rs": [
+    {
+      "signature": "impl FileDialogChannels { pub fn poll (& mut self) -> Option < (String , String) > }"
+    },
+    {
+      "signature": "impl FileDialogChannels { pub fn trigger_open_cohort (& mut self) }"
+    },
+    {
+      "signature": "impl FileDialogChannels { pub fn trigger_save_csv (& mut self , _ : & str , _ : String) }"
+    },
+    {
+      "signature": "impl FileDialogChannels { pub fn trigger_save_json (& mut self , _ : & str , _ : String) }"
+    },
+    {
+      "signature": "impl TierComparatorKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl TierSpec { pub fn new (_ : & str , _ : TierComparatorKind , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub const MAX_WIN_RATIO_TIERS : usize"
+    },
+    {
+      "signature": "pub enum PairingMode"
+    },
+    {
+      "signature": "pub enum TierComparatorKind"
+    },
+    {
+      "signature": "pub enum WinRatioView"
+    },
+    {
+      "signature": "pub fn evaluate_cohort (_ : & ParsedCohort , _ : & [TierSpec] , _ : PairingMode ,) -> Result < CohortEvaluation , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn format_waterfall_csv (_ : & CohortEvaluation , _ : & [TierSpec]) -> String"
+    },
+    {
+      "signature": "pub fn format_waterfall_json (_ : & CohortEvaluation , _ : & [TierSpec]) -> String"
+    },
+    {
+      "signature": "pub fn parse_win_ratio_cohort (_ : & str) -> Result < ParsedCohort , crate :: GuiError >"
+    },
+    {
+      "signature": "pub struct CohortEvaluation"
+    },
+    {
+      "signature": "pub struct FileDialogChannels"
+    },
+    {
+      "signature": "pub struct ParsedCohort"
+    },
+    {
+      "signature": "pub struct TierSpec"
+    },
+    {
+      "signature": "pub use super :: win_ratio_weibull :: WeibullEvaluation"
+    },
+    {
+      "signature": "pub use super :: win_ratio_weibull :: WeibullSimConfig"
+    },
+    {
+      "signature": "pub use super :: win_ratio_weibull :: evaluate_weibull_simulator"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/win_ratio_weibull.rs": [
+    {
+      "signature": "impl WeibullSimConfig { pub fn is_valid (& self) -> bool }"
+    },
+    {
+      "signature": "pub fn evaluate_weibull_simulator (_ : & WeibullSimConfig ,) -> Result < WeibullEvaluation , crate :: GuiError >"
+    },
+    {
+      "signature": "pub fn render_waterfall_bar_plot (_ : & mut egui :: Ui , _ : Option < & CohortEvaluation > , _ : & [TierSpec] , _ : crate :: app :: SemanticPalette ,)"
+    },
+    {
+      "signature": "pub fn render_weibull_controls_grid (_ : & mut egui :: Ui , _ : & mut WeibullSimConfig) -> bool"
+    },
+    {
+      "signature": "pub fn render_weibull_curves_plot (_ : & mut egui :: Ui , _ : Option < & WeibullEvaluation > , _ : crate :: app :: SemanticPalette ,)"
+    },
+    {
+      "signature": "pub struct WeibullEvaluation"
+    },
+    {
+      "signature": "pub struct WeibullSimConfig"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/clinical_trials/win_ratio_workbench.rs": [
+    {
+      "signature": "pub struct WinRatioWorkbenchTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/economics/engine_econ_macro.rs": [
+    {
+      "signature": "pub fn compute_econometrics (_ : & EconomicsState) -> EconometricsCache"
+    },
+    {
+      "signature": "pub fn compute_macroeconomics (_ : & EconomicsState) -> MacroeconomicsCache"
+    },
+    {
+      "signature": "pub struct EconometricsCache"
+    },
+    {
+      "signature": "pub struct MacroeconomicsCache"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/economics/engine_social_ts.rs": [
+    {
+      "signature": "pub fn compute_social_choice (_ : & EconomicsState) -> SocialChoiceCache"
+    },
+    {
+      "signature": "pub fn compute_time_series (_ : & EconomicsState) -> TimeSeriesCache"
+    },
+    {
+      "signature": "pub struct SocialChoiceCache"
+    },
+    {
+      "signature": "pub struct TimeSeriesCache"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/economics/mod.rs": [
+    {
+      "signature": "pub struct EconomicsTab"
+    },
+    {
+      "signature": "pub struct EconomicsWorkbenchTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/economics/presets.rs": [
+    {
+      "signature": "pub const PRESET_ECON_ECONOMETRICS : & str"
+    },
+    {
+      "signature": "pub const PRESET_ECON_MACRO : & str"
+    },
+    {
+      "signature": "pub const PRESET_ECON_SOCIAL_CHOICE : & str"
+    },
+    {
+      "signature": "pub const PRESET_ECON_TIME_SERIES : & str"
+    },
+    {
+      "signature": "pub fn format_econ_csv (_ : & EconomicsState , _ : Option < & EconometricsCache > , _ : Option < & MacroeconomicsCache > , _ : Option < & SocialChoiceCache > , _ : Option < & TimeSeriesCache > ,) -> String"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/economics/state.rs": [
+    {
+      "signature": "impl CovEstimatorChoice { pub const ALL : [Self ; 6] }"
+    },
+    {
+      "signature": "impl CovEstimatorChoice { pub fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl EconomicsState { pub fn has_finite_parameters (& self) -> bool }"
+    },
+    {
+      "signature": "impl EconomicsState { pub fn validate (& self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl EconomicsView { pub const ALL : [Self ; 4] }"
+    },
+    {
+      "signature": "impl EconomicsView { pub fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub const SHAPLEY_MAX_PLAYERS : usize"
+    },
+    {
+      "signature": "pub enum CovEstimatorChoice"
+    },
+    {
+      "signature": "pub enum EconomicsView"
+    },
+    {
+      "signature": "pub struct EconomicsState"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/favoritism/mod.rs": [
+    {
+      "signature": "pub struct FavoritismTab"
+    },
+    {
+      "signature": "pub use state :: FavoritismToolState"
+    },
+    {
+      "signature": "pub use state :: LegacyFavoritismState"
+    },
+    {
+      "signature": "pub use tool :: FavoritismTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/favoritism/state.rs": [
+    {
+      "signature": "impl ChildInputsState { pub fn from_inputs (_ : & FavoritismInputs) -> Self }"
+    },
+    {
+      "signature": "impl ChildInputsState { pub fn hash_into < H : Hasher > (& self , _ : & mut H) }"
+    },
+    {
+      "signature": "impl ChildInputsState { pub fn to_inputs (& self) -> FavoritismInputs }"
+    },
+    {
+      "signature": "impl ChildInputsState { pub fn validate (& self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "pub fn clamp_selected_child_index (_ : Option < usize > , _ : usize) -> Option < usize >"
+    },
+    {
+      "signature": "pub struct ChildInputsState"
+    },
+    {
+      "signature": "pub struct ChildState"
+    },
+    {
+      "signature": "pub struct FavoritismToolState"
+    },
+    {
+      "signature": "pub struct LegacyFavoritismState"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/favoritism/theory.rs": [
+    {
+      "signature": "pub struct FavoritismTheory"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/favoritism/tool.rs": [
+    {
+      "signature": "impl ChildEntry { pub fn new (_ : String , _ : FavoritismInputs) -> Self }"
+    },
+    {
+      "signature": "impl ChildEntry { pub fn update_score (& mut self) }"
+    },
+    {
+      "signature": "pub struct ChildEntry"
+    },
+    {
+      "signature": "pub struct FavoritismTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/game_theory/auction.rs": [
+    {
+      "signature": "impl MyersonAuctionTool { pub fn param_summary (& self) -> String }"
+    },
+    {
+      "signature": "impl MyersonAuctionTool { pub fn recalculate (& mut self) }"
+    },
+    {
+      "signature": "pub mod math"
+    },
+    {
+      "signature": "pub mod math { pub use oxidizemath :: economics :: game_theory :: mechanism_design :: AuctionDistEval }"
+    },
+    {
+      "signature": "pub mod math { pub use oxidizemath :: economics :: game_theory :: mechanism_design :: AuctionDistributionKind }"
+    },
+    {
+      "signature": "pub mod math { pub use oxidizemath :: economics :: game_theory :: mechanism_design :: AuctionEvalInputs }"
+    },
+    {
+      "signature": "pub mod math { pub use oxidizemath :: economics :: game_theory :: mechanism_design :: AuctionEvalWorkspace }"
+    },
+    {
+      "signature": "pub mod math { pub use oxidizemath :: economics :: game_theory :: mechanism_design :: AuctionRuleMode }"
+    },
+    {
+      "signature": "pub mod math { pub use oxidizemath :: economics :: game_theory :: mechanism_design :: AuctionSummaryMetrics }"
+    },
+    {
+      "signature": "pub mod math { pub use super :: presets :: AuctionPlotView }"
+    },
+    {
+      "signature": "pub struct MyersonAuctionTool"
+    },
+    {
+      "signature": "pub use math :: AuctionDistEval"
+    },
+    {
+      "signature": "pub use math :: AuctionDistributionKind"
+    },
+    {
+      "signature": "pub use math :: AuctionEvalInputs"
+    },
+    {
+      "signature": "pub use math :: AuctionEvalWorkspace"
+    },
+    {
+      "signature": "pub use math :: AuctionPlotView"
+    },
+    {
+      "signature": "pub use math :: AuctionRuleMode"
+    },
+    {
+      "signature": "pub use math :: AuctionSummaryMetrics"
+    },
+    {
+      "signature": "pub use presets :: MyersonAuctionPresetConfig"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/game_theory/glicko2.rs": [
+    {
+      "signature": "impl Glicko2TournamentTool { pub fn add_competitor (& mut self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl Glicko2TournamentTool { pub fn commit_manual_period (& mut self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl Glicko2TournamentTool { pub fn rebuild_trajectory (& mut self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl Glicko2TournamentTool { pub fn remove_competitor (& mut self , _ : usize) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl Glicko2TournamentTool { pub fn reset_periods (& mut self) }"
+    },
+    {
+      "signature": "impl Glicko2TournamentTool { pub fn simulate_next_period (& mut self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl Glicko2TournamentTool { pub fn simulate_to_target_rounds (& mut self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl Glicko2TournamentTool { pub fn standings_order (& self) -> Vec < usize > }"
+    },
+    {
+      "signature": "pub enum Glicko2PlotMode"
+    },
+    {
+      "signature": "pub struct CompetitorEntry"
+    },
+    {
+      "signature": "pub struct Glicko2TournamentTool"
+    },
+    {
+      "signature": "pub struct PeriodSnapshot"
+    },
+    {
+      "signature": "pub struct ScheduledPairingRow"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/game_theory/markov/mod.rs": [
+    {
+      "signature": "impl MarkovScenario { pub const ALL : [Self ; 6] }"
+    },
+    {
+      "signature": "impl MarkovScenario { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum CtmcPlotView"
+    },
+    {
+      "signature": "pub enum DtmcPlotView"
+    },
+    {
+      "signature": "pub enum HmmPlotView"
+    },
+    {
+      "signature": "pub enum MarkovScenario"
+    },
+    {
+      "signature": "pub struct MarkovSequenceWorkbenchTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/game_theory/mod.rs": [
+    {
+      "signature": "pub struct GameTheoryTab"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/game_theory/replicator.rs": [
+    {
+      "signature": "impl ReplicatorDynamicsTool { pub fn active_graph_mean_degree (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl ReplicatorDynamicsTool { pub fn final_population (& self) -> Option < & DVector < f64 > > }"
+    },
+    {
+      "signature": "impl ReplicatorDynamicsTool { pub fn sync_shared_topology (& mut self , _ : & egui :: Context) }"
+    },
+    {
+      "signature": "impl ReplicatorDynamicsTool { pub fn synced_bus_revision (& self) -> Option < u64 > }"
+    },
+    {
+      "signature": "pub struct ReplicatorDynamicsTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/mod.rs": [
+    {
+      "signature": "pub use gui_framework :: tabs :: ExplorerTab"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: TabDescriptor"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: instantiate_tab"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: instantiate_tabs"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: sorted_tab_descriptors"
+    },
+    {
+      "signature": "pub use gui_framework :: tabs :: traceability"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/operations_research/engine_inv_net.rs": [
+    {
+      "signature": "pub fn compute_inventory (_ : & OrState , _ : & mut OrScratch) -> InventoryCache"
+    },
+    {
+      "signature": "pub fn compute_network (_ : & OrState , _ : & mut OrScratch) -> NetworkCache"
+    },
+    {
+      "signature": "pub struct InventoryCache"
+    },
+    {
+      "signature": "pub struct NetworkCache"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/operations_research/engine_route_sched.rs": [
+    {
+      "signature": "pub fn compute_routing (_ : & OrState , _ : & mut OrScratch) -> RoutingCache"
+    },
+    {
+      "signature": "pub fn compute_scheduling (_ : & OrState , _ : & mut OrScratch) -> SchedulingCache"
+    },
+    {
+      "signature": "pub struct RoutingCache"
+    },
+    {
+      "signature": "pub struct ScheduledTaskRow"
+    },
+    {
+      "signature": "pub struct SchedulingCache"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/operations_research/mod.rs": [
+    {
+      "signature": "pub struct OperationsResearchTab"
+    },
+    {
+      "signature": "pub struct OrWorkbenchTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/operations_research/presets.rs": [
+    {
+      "signature": "pub const PRESET_OR_INVENTORY : & str"
+    },
+    {
+      "signature": "pub const PRESET_OR_NETWORK : & str"
+    },
+    {
+      "signature": "pub const PRESET_OR_ROUTING : & str"
+    },
+    {
+      "signature": "pub const PRESET_OR_SCHEDULING : & str"
+    },
+    {
+      "signature": "pub fn format_or_csv (_ : & OrState , _ : Option < & InventoryCache > , _ : Option < & NetworkCache > , _ : Option < & RoutingCache > , _ : Option < & SchedulingCache > ,) -> String"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/operations_research/state.rs": [
+    {
+      "signature": "impl OrState { pub fn has_finite_parameters (& self) -> bool }"
+    },
+    {
+      "signature": "impl OrState { pub fn validate (& self) -> Result < () , crate :: GuiError > }"
+    },
+    {
+      "signature": "impl OrView { pub const ALL : [Self ; 4] }"
+    },
+    {
+      "signature": "impl OrView { pub fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum OrView"
+    },
+    {
+      "signature": "pub struct OrState"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/optimization/lp_tool.rs": [
+    {
+      "signature": "pub struct LpSimplexMetrics"
+    },
+    {
+      "signature": "pub struct LpSimplexState"
+    },
+    {
+      "signature": "pub struct LpSimplexTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/optimization/mod.rs": [
+    {
+      "signature": "pub struct OptimizationTab"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/optimization/nonlinear_tool.rs": [
+    {
+      "signature": "impl ConstrainedSolverKind { pub const ALL : [Self ; 4] }"
+    },
+    {
+      "signature": "impl ConstrainedSolverKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl NonlinearLandscapeKind { pub const ALL : [Self ; 3] }"
+    },
+    {
+      "signature": "impl NonlinearLandscapeKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl NonlinearLandscapeKind { pub fn eval_and_grad (self , _ : & [f64] , _ : & mut [f64]) -> f64 }"
+    },
+    {
+      "signature": "pub enum ConstrainedSolverKind"
+    },
+    {
+      "signature": "pub enum NonlinearLandscapeKind"
+    },
+    {
+      "signature": "pub struct ConstrainedContourMetrics"
+    },
+    {
+      "signature": "pub struct ConstrainedContourState"
+    },
+    {
+      "signature": "pub struct ConstrainedContourTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/optimization/pareto_tool.rs": [
+    {
+      "signature": "impl ParetoBenchmarkKind { pub const ALL : [Self ; 2] }"
+    },
+    {
+      "signature": "impl ParetoBenchmarkKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum ParetoBenchmarkKind"
+    },
+    {
+      "signature": "pub struct ParetoWorkbenchState"
+    },
+    {
+      "signature": "pub struct ParetoWorkbenchTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/optimization/qp_tool.rs": [
+    {
+      "signature": "pub struct QpActiveSetMetrics"
+    },
+    {
+      "signature": "pub struct QpActiveSetState"
+    },
+    {
+      "signature": "pub struct QpActiveSetTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/paradox_lab/braess.rs": [
+    {
+      "signature": "impl BraessNetworkParadoxTool { pub fn metrics (& self) -> BraessMetrics }"
+    },
+    {
+      "signature": "impl BraessNetworkParadoxTool { pub fn step_braess_zero_alloc (& mut self) }"
+    },
+    {
+      "signature": "pub struct BraessMetrics"
+    },
+    {
+      "signature": "pub struct BraessNetworkParadoxTool"
+    },
+    {
+      "signature": "pub struct BraessState"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/paradox_lab/braess_atlas.rs": [
+    {
+      "signature": "impl BraessCartographer { pub fn new (_ : & HashMap < String , ParameterConstraint > , _ : (& 'static str , & 'static str) , _ : BraessState ,) -> Self }"
+    },
+    {
+      "signature": "impl BraessNetworkParadoxTool { pub fn apply_atlas_teleport (& mut self , _ : AtlasTeleportEvent) }"
+    },
+    {
+      "signature": "impl BraessRegime { pub const fn from_u8 (_ : u8) -> Self }"
+    },
+    {
+      "signature": "impl BraessRegime { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum BraessRegime"
+    },
+    {
+      "signature": "pub struct BraessCartographer"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/paradox_lab/mod.rs": [
+    {
+      "signature": "pub struct ParadoxLabTab"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/paradox_lab/parrondo.rs": [
+    {
+      "signature": "impl ParrondoParadoxTool { pub fn metrics (& self) -> ParrondoMetrics }"
+    },
+    {
+      "signature": "impl ParrondoParadoxTool { pub fn prepare_stepping (& mut self) }"
+    },
+    {
+      "signature": "impl ParrondoParadoxTool { pub fn step_parrondo_zero_alloc (& mut self) }"
+    },
+    {
+      "signature": "pub enum ParrondoSchedule"
+    },
+    {
+      "signature": "pub struct ParrondoParadoxTool"
+    },
+    {
+      "signature": "pub struct ParrondoState"
+    },
+    {
+      "signature": "pub type ParrondoJumpRatchetTool = ParrondoParadoxTool"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: ParrondoGillespieSystem"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: ParrondoJumpMetrics as ParrondoMetrics"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: ParrondoSsaState"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: ParrondoVariant"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: ParrondoWalker"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: advance_parrondo_mix_walkers"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: advance_parrondo_walkers"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: compute_parrondo_jump_metrics"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: parrondo_variant_win_probs"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/paradox_lab/parrondo_atlas.rs": [
+    {
+      "signature": "impl ParrondoJumpCartographer { pub fn new (_ : & HashMap < String , ParameterConstraint > , _ : (& 'static str , & 'static str) , _ : ParrondoVariant , _ : f64 , _ : f64 , _ : f64 ,) -> Self }"
+    },
+    {
+      "signature": "impl ParrondoJumpRegime { pub const fn from_u8 (_ : u8) -> Self }"
+    },
+    {
+      "signature": "impl ParrondoJumpRegime { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl ParrondoParadoxTool { pub fn apply_atlas_teleport (& mut self , _ : AtlasTeleportEvent) }"
+    },
+    {
+      "signature": "pub enum ParrondoJumpRegime"
+    },
+    {
+      "signature": "pub struct ParrondoJumpCartographer"
+    },
+    {
+      "signature": "pub use oxidizemath :: pure_math :: statistics :: markov :: parrondo :: evaluate_jump_ratchet_stack"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/probability_bayesian/conjugate_tool.rs": [
+    {
+      "signature": "pub struct ConjugateMetrics"
+    },
+    {
+      "signature": "pub struct ConjugateUpdaterState"
+    },
+    {
+      "signature": "pub struct ConjugateUpdaterTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/probability_bayesian/dist_tool.rs": [
+    {
+      "signature": "pub struct DistExplorerMetrics"
+    },
+    {
+      "signature": "pub struct DistExplorerState"
+    },
+    {
+      "signature": "pub struct DistributionExplorerTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/probability_bayesian/mcmc_tool.rs": [
+    {
+      "signature": "pub struct McmcDiagnosticsMetrics"
+    },
+    {
+      "signature": "pub struct McmcDiagnosticsState"
+    },
+    {
+      "signature": "pub struct McmcDiagnosticsTool"
+    }
+  ],
+  "gui_workbench_applied:src/tabs/probability_bayesian/mod.rs": [
+    {
+      "signature": "pub struct ProbabilityBayesianTab"
+    }
+  ]
+}

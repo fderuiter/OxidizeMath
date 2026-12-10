@@ -130,30 +130,6 @@ impl LbmUnified {
     }
 }
 
-impl FiniteStateGuard for LbmUnified {
-    fn is_finite_state(&self) -> bool {
-        if self.diverged {
-            return false;
-        }
-        let (f_drag, f_lift) = self.solver.hydrodynamic_forces();
-        f_drag.is_finite() && f_lift.is_finite()
-    }
-
-    fn diagnostic_report(&self) -> Option<&DiagnosticReport> {
-        self.diagnostic_report.as_ref()
-    }
-
-    fn diverged(&self) -> bool {
-        self.diverged || !FiniteStateGuard::is_finite_state(self)
-    }
-
-    fn reset_parameters(&mut self) {
-        self.diverged = false;
-        self.diagnostic_report = None;
-        self.step_count = 0;
-    }
-}
-
 impl UnifiedModel for LbmUnified {
     fn domain() -> &'static str {
         "fluid_dynamics"
@@ -365,7 +341,7 @@ impl UnifiedModel for LbmUnified {
         Some(default_lbm_obstacle_mask())
     }
 
-    fn validate_obstacle_rle(encoded: &str) -> Result<Vec<bool>, String> {
+    fn validate_obstacle_rle(encoded: &str) -> Result<Vec<bool>, crate::GuiError> {
         crate::framework::decode_bool_grid(encoded, LBM_WIDTH, LBM_HEIGHT)
     }
 
@@ -507,3 +483,6 @@ pub(crate) mod render;
 #[cfg(test)]
 #[path = "lbm_tests.rs"]
 mod tests;
+
+#[path = "lattice_boltzmann_impls.rs"]
+mod lattice_boltzmann_impls;

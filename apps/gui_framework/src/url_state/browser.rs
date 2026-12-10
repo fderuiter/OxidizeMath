@@ -219,7 +219,7 @@ fn build_self_sync_history_state(
 
 /// Updates the browser address bar in place via `History::replaceState` without pushing a history
 /// entry, tagging `History.state` with self-sync metadata so reloads preserve `localStorage`.
-pub fn replace_browser_url_fragment(fragment: &str) -> Result<(), String> {
+pub fn replace_browser_url_fragment(fragment: &str) -> Result<(), crate::GuiError> {
     let hash_part = normalize_hash_fragment(fragment);
     record_self_synced_fragment(&hash_part);
     #[cfg(not(any(test, feature = "test-support")))]

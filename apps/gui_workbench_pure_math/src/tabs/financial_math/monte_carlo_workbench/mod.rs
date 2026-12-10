@@ -388,39 +388,6 @@ impl MonteCarloWorkbenchTool {
     }
 }
 
-impl InteractiveTool for MonteCarloWorkbenchTool {
-    fn name(&self) -> &'static str {
-        "Monte Carlo & Bootstrap Workbench"
-    }
-
-    fn domain(&self) -> &'static str {
-        "financial_math"
-    }
-
-    fn theory(&self) -> &dyn TheoryDescribable {
-        self
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
-    }
-    fn show_ui(&mut self, ui: &mut egui::Ui) {
-        self.render_controls_panel(ui);
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            persistence: Some(self),
-            exporter: Some(self),
-            stepping: Some(self),
-            any: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
 impl crate::framework::ToolCapabilitiesMut for MonteCarloWorkbenchTool {
     fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
@@ -480,7 +447,7 @@ impl crate::framework::ToolPersistence for MonteCarloWorkbenchTool {
     fn state_bounds(&self) -> crate::framework::ToolStateBounds {
         crate::framework::ToolStateBounds::new(crate::url_state::MAX_DECODED_URL_STATE_BYTES, 8, 64)
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: WorkbenchState =
             serde_json::from_str(state).map_err(|e| format!("Invalid workbench state: {e}"))?;
@@ -502,8 +469,8 @@ impl crate::framework::ToolExporter for MonteCarloWorkbenchTool {
         ExportCapabilities::plot().with_compute_shader()
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_mc_compute_wgsl()
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
+        (self.build_mc_compute_wgsl()).map_err(crate::GuiError::from)
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
@@ -520,3 +487,5 @@ impl crate::framework::ToolStepping for MonteCarloWorkbenchTool {
 }
 
 // [cite:clinical_trials_statistics]
+
+mod trait_impls;

@@ -26,12 +26,13 @@ impl ComplexMappingTool {
             MappingFunction::Exponential => Ok((String::new(), "cexp(z)".to_string())),
             MappingFunction::Sine => Ok((String::new(), "csin(z)".to_string())),
             MappingFunction::Inverse => Ok((String::new(), "cdiv(vec2(1.0, 0.0), z)".to_string())),
-            MappingFunction::Custom => compile_complex_bar_glsl(
+            MappingFunction::Custom => (compile_complex_bar_glsl(
                 &self.math_input,
                 &["z"],
                 MAPPING_SHADER_RESERVED,
                 "Custom complex expression is invalid",
-            ),
+            ))
+            .map_err(String::from),
         }
     }
 

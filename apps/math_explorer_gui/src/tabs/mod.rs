@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-//! Thin tab aggregator collecting [`TabDescriptor`] registrations from all enabled
+//! Thin tab aggregator collecting [`gui_framework::tabs::TabDescriptor`] registrations from all enabled
 //! `gui_workbench_*` crates via [`inventory`].
 
 pub use gui_framework::tabs::{sorted_tab_descriptors, traceability, ExplorerTab, TabDescriptor};

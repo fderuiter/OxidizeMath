@@ -344,24 +344,6 @@ impl InteractiveTool for EllipticCurvePlayground {
     }
 }
 
-impl crate::framework::ToolCapabilitiesMut for EllipticCurvePlayground {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
-        Some(self)
-    }
-    fn challenge_mut(&mut self) -> Option<&mut dyn crate::framework::ToolChallengeHost> {
-        Some(self)
-    }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
-        Some(self)
-    }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
-        Some(self)
-    }
-    fn any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolPersistence for EllipticCurvePlayground {
     fn state_bounds(&self) -> ToolStateBounds {
         ToolStateBounds::new(4096, 8, 16)
@@ -402,12 +384,15 @@ impl crate::framework::ToolPersistence for EllipticCurvePlayground {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: EllipticCurvePlaygroundState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid elliptic curve state JSON: {e}"))?;
         if !(MIN_PLAYGROUND_PRIME..=MAX_PLAYGROUND_PRIME).contains(&s.p) || !is_prime(s.p as u64) {
-            return Err(format!("Modulus p = {} must be a prime in 5..=997", s.p));
+            return Err(crate::GuiError::from(format!(
+                "Modulus p = {} must be a prime in 5..=997",
+                s.p
+            )));
         }
         if !(-MAX_PLAYGROUND_PRIME..=MAX_PLAYGROUND_PRIME).contains(&s.a)
             || !(-MAX_PLAYGROUND_PRIME..=MAX_PLAYGROUND_PRIME).contains(&s.b)
@@ -448,8 +433,8 @@ impl crate::framework::ToolChallengeHost for EllipticCurvePlayground {
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.callouts = callouts.to_vec();
     }
-    fn apply_challenge(&mut self, id: Option<&str>) -> Result<(), String> {
-        self.apply_nt_challenge(id)
+    fn apply_challenge(&mut self, id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.apply_nt_challenge(id)).map_err(crate::GuiError::from)
     }
     fn active_challenge_id(&self) -> Option<&'static str> {
         self.active_challenge
@@ -504,3 +489,6 @@ inventory::submit! {
 }
 
 // [cite:modular_polynomials_review]
+
+#[path = "elliptic_curve_playground_impls.rs"]
+mod elliptic_curve_playground_impls;

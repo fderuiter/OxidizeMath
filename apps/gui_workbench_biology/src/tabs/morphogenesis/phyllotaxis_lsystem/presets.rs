@@ -172,7 +172,7 @@ impl Default for PhyllotaxisLSystemState {
 
 impl PhyllotaxisLSystemState {
     /// Validates all parameters against `URL_JSON_BOUNDS` and botanical domain invariants.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let checks = [
             ("divergence_deg", self.divergence_deg, 10.0, 350.0),
             ("radial_scale", self.radial_scale, 0.2, 5.0),
@@ -182,22 +182,22 @@ impl PhyllotaxisLSystemState {
         ];
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Botanical parameter '{name}' = {val} must be finite within [{min}, {max}]"
-                ));
+                )));
             }
         }
         if !(8..=MAX_PRIMORDIA).contains(&self.primordia_count) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "primordia_count {} must be within 8..={}",
                 self.primordia_count, MAX_PRIMORDIA
-            ));
+            )));
         }
         if !(1..=11).contains(&self.generations) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "generations {} must be within 1..=11",
                 self.generations
-            ));
+            )));
         }
         Ok(())
     }

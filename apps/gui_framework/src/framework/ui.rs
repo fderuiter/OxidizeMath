@@ -449,22 +449,22 @@ impl SimulationFramework {
         story: &'static crate::starter_gallery::PresetStoryMetadata,
         step_index: usize,
     ) -> Result<(), String> {
-        super::story_hud::launch_story(self, story, step_index)
+        (super::story_hud::launch_story(self, story, step_index)).map_err(String::from)
     }
 
     pub fn step_story(&mut self, step_index: usize) -> Result<(), String> {
-        super::story_hud::step_story(self, step_index)
+        (super::story_hud::step_story(self, step_index)).map_err(String::from)
     }
 
     pub fn launch_challenge(
         &mut self,
         challenge: &'static crate::starter_gallery::GoalChallengeMetadata,
     ) -> Result<(), String> {
-        super::story_hud::launch_challenge(self, challenge)
+        (super::story_hud::launch_challenge(self, challenge)).map_err(String::from)
     }
 
     pub fn reset_active_challenge(&mut self) -> Result<(), String> {
-        super::story_hud::reset_active_challenge(self)
+        (super::story_hud::reset_active_challenge(self)).map_err(String::from)
     }
 
     pub fn evaluate_challenge_predicates(&mut self, ctx: Option<&egui::Context>) -> Option<bool> {

@@ -433,8 +433,8 @@ impl crate::framework::ToolPersistence for QTableInspectorTool {
     fn save_state(&self) -> Option<String> {
         self.save_preset_state()
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.try_load_preset_state(state)).map_err(crate::GuiError::from)
     }
 
     fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {

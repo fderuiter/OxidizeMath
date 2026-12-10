@@ -194,7 +194,7 @@ impl LossLandscapeTool {
                     self.cached_targets = rows;
                 }
                 Err(err) => {
-                    self.table_parse_error = Some(err);
+                    self.table_parse_error = Some(String::from(err));
                 }
             },
         }
@@ -312,52 +312,6 @@ impl LossLandscapeTool {
     }
 }
 
-impl InteractiveTool for LossLandscapeTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-
-    fn name(&self) -> &'static str {
-        "Loss Landscape"
-    }
-
-    fn domain(&self) -> &'static str {
-        "ai"
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if self.is_playing && self.has_finite_parameters() {
-            self.step_simulation();
-            parent_ui.ctx().request_repaint();
-        }
-        self.draw_controls(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            if !self.has_finite_parameters() {
-                return;
-            }
-            self.ensure_surface_cache();
-            match self.view_mode {
-                LandscapeViewMode::View3D => self.show_3d_arena(ui),
-                LandscapeViewMode::Contour2D => self.show_2d_contours(ui),
-            }
-        });
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            input: Some(self),
-            persistence: Some(self),
-            exporter: Some(self),
-            stepping: Some(self),
-            any: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolCapabilitiesMut for LossLandscapeTool {
     fn input_mut(&mut self) -> Option<&mut dyn crate::framework::ToolInputTarget> {
         Some(self)
@@ -468,8 +422,8 @@ impl crate::framework::ToolPersistence for LossLandscapeTool {
     fn save_state(&self) -> Option<String> {
         persistence::save_tool_state(self)
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        persistence::try_load_tool_state(self, state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (persistence::try_load_tool_state(self, state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -518,3 +472,5 @@ inventory::submit! {
         build: || Box::new(LossLandscapeTool::default()),
     }
 }
+
+mod trait_impls;

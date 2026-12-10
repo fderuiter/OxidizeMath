@@ -58,35 +58,41 @@ pub struct CompactTopologyState {
 
 impl CompactTopologyState {
     /// Validates vertex/edge count caps, endpoint existence, and coordinate/weight finiteness.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         if self.nodes.is_empty() {
-            return Err("Custom topology must contain at least 1 vertex".to_string());
+            return Err(crate::GuiError::from(
+                "Custom topology must contain at least 1 vertex".to_string(),
+            ));
         }
         if self.nodes.len() > MAX_INTERCHANGE_VERTICES {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Vertex count {} exceeds maximum {}",
                 self.nodes.len(),
                 MAX_INTERCHANGE_VERTICES
-            ));
+            )));
         }
         if self.edges.len() > MAX_INTERCHANGE_EDGES {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Edge count {} exceeds maximum {}",
                 self.edges.len(),
                 MAX_INTERCHANGE_EDGES
-            ));
+            )));
         }
         if !self
             .nodes
             .values()
             .all(|(x, y)| x.is_finite() && y.is_finite())
         {
-            return Err("Topology coordinates must be finite".to_string());
+            return Err(crate::GuiError::from(
+                "Topology coordinates must be finite".to_string(),
+            ));
         }
         if !self.edges.iter().all(|&(u, v, w)| {
             self.nodes.contains_key(&u) && self.nodes.contains_key(&v) && w.is_finite()
         }) {
-            return Err("Edges must reference existing vertices with finite weights".to_string());
+            return Err(crate::GuiError::from(
+                "Edges must reference existing vertices with finite weights".to_string(),
+            ));
         }
         Ok(())
     }
@@ -227,7 +233,7 @@ impl SharedGraphTopology {
     }
 
     /// Converts this topology into a validated [`InterchangeGraph`] for `.dot`, `.graphml`, or `.csv` export.
-    pub fn to_interchange_graph(&self) -> Result<InterchangeGraph, String> {
+    pub fn to_interchange_graph(&self) -> Result<InterchangeGraph, crate::GuiError> {
         let mut g = InterchangeGraph::new(self.snapshot.directed);
         for (&id, &[x, y]) in self.snapshot.node_ids.iter().zip(&self.snapshot.positions) {
             g.insert_node(InterchangeNode {
@@ -245,10 +251,12 @@ impl SharedGraphTopology {
     }
 
     /// Builds a [`SharedGraphTopology`] from a parsed [`InterchangeGraph`], computing layout positions if absent.
-    pub fn from_interchange_graph(interchange: &InterchangeGraph) -> Result<Self, String> {
+    pub fn from_interchange_graph(interchange: &InterchangeGraph) -> Result<Self, crate::GuiError> {
         interchange.validate().map_err(|e| e.to_string())?;
         if interchange.nodes.is_empty() {
-            return Err("Imported topology contains 0 vertices".to_string());
+            return Err(crate::GuiError::from(
+                "Imported topology contains 0 vertices".to_string(),
+            ));
         }
         let mut nodes = BTreeMap::new();
         let all_have_pos = interchange.nodes.values().all(|n| n.pos.is_some());
@@ -295,7 +303,7 @@ impl SharedGraphTopology {
     }
 
     /// Builds a [`SharedGraphTopology`] from a validated [`CompactTopologyState`].
-    pub fn from_compact_state(compact: &CompactTopologyState) -> Result<Self, String> {
+    pub fn from_compact_state(compact: &CompactTopologyState) -> Result<Self, crate::GuiError> {
         compact.validate()?;
         let source_node = compact.nodes.keys().next().copied();
         let sink_node = compact
@@ -349,7 +357,7 @@ fn synthesize_missing_positions(interchange: &InterchangeGraph) -> BTreeMap<usiz
 pub fn parse_topology_document(
     filename_hint: &str,
     content: &str,
-) -> Result<SharedGraphTopology, String> {
+) -> Result<SharedGraphTopology, crate::GuiError> {
     let ext = std::path::Path::new(filename_hint)
         .extension()
         .and_then(|e| e.to_str())
@@ -357,7 +365,7 @@ pub fn parse_topology_document(
         .to_ascii_lowercase();
     let trimmed = content.trim();
     if trimmed.is_empty() {
-        return Err("Imported file is empty".to_string());
+        return Err(crate::GuiError::from("Imported file is empty".to_string()));
     }
     match ext.as_str() {
         "dot" | "gv" => SharedGraphTopology::from_interchange_graph(
@@ -369,8 +377,8 @@ pub fn parse_topology_document(
         "csv" => SharedGraphTopology::from_interchange_graph(
             &parse_edge_csv(trimmed).map_err(|e| e.to_string())?,
         ),
-        "json" => parse_json_topology(trimmed),
-        _ => parse_autodetected_topology(trimmed),
+        "json" => parse_json_topology(trimmed).map_err(crate::GuiError::from),
+        _ => parse_autodetected_topology(trimmed).map_err(crate::GuiError::from),
     }
 }
 
@@ -378,9 +386,10 @@ fn parse_autodetected_topology(trimmed: &str) -> Result<SharedGraphTopology, Str
     if trimmed.starts_with('{') {
         parse_json_topology(trimmed)
     } else if trimmed.starts_with('<') {
-        SharedGraphTopology::from_interchange_graph(
+        (SharedGraphTopology::from_interchange_graph(
             &parse_graphml(trimmed).map_err(|e| e.to_string())?,
-        )
+        ))
+        .map_err(String::from)
     } else if trimmed.contains('{')
         && (trimmed.contains("->")
             || trimmed.contains("--")
@@ -388,18 +397,22 @@ fn parse_autodetected_topology(trimmed: &str) -> Result<SharedGraphTopology, Str
             || trimmed.starts_with("digraph")
             || trimmed.starts_with("strict"))
     {
-        SharedGraphTopology::from_interchange_graph(&parse_dot(trimmed).map_err(|e| e.to_string())?)
+        (SharedGraphTopology::from_interchange_graph(
+            &parse_dot(trimmed).map_err(|e| e.to_string())?,
+        ))
+        .map_err(String::from)
     } else {
-        SharedGraphTopology::from_interchange_graph(
+        (SharedGraphTopology::from_interchange_graph(
             &parse_edge_csv(trimmed).map_err(|e| e.to_string())?,
-        )
+        ))
+        .map_err(String::from)
     }
 }
 
 fn parse_json_topology(trimmed: &str) -> Result<SharedGraphTopology, String> {
     crate::framework::ToolStateBounds::DEFAULT.validate_json(trimmed)?;
     if let Ok(compact) = serde_json::from_str::<CompactTopologyState>(trimmed) {
-        return SharedGraphTopology::from_compact_state(&compact);
+        return (SharedGraphTopology::from_compact_state(&compact)).map_err(String::from);
     }
     if let Ok(editor_state) = serde_json::from_str::<SerializedGraphState>(trimmed) {
         return topology_from_editor_state(editor_state);
@@ -412,7 +425,7 @@ fn parse_json_topology(trimmed: &str) -> Result<SharedGraphTopology, String> {
             return topology_from_editor_state(editor_state);
         }
         if let Ok(compact) = serde_json::from_str::<CompactTopologyState>(&cfg_str) {
-            return SharedGraphTopology::from_compact_state(&compact);
+            return SharedGraphTopology::from_compact_state(&compact).map_err(String::from);
         }
     }
     Err("Unrecognized JSON graph topology schema".to_string())

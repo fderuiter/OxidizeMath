@@ -185,7 +185,7 @@ impl crate::framework::ToolPersistence for PortfolioCopulaWorkbenchTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let mut map: serde_json::Map<String, serde_json::Value> = serde_json::from_str(state)
             .map_err(|e| format!("Invalid PortfolioCopulaWorkbenchTool state: {e}"))?;
         let imported = match map.remove("imported") {

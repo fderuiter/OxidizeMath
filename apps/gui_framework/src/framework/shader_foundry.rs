@@ -329,7 +329,7 @@ pub fn emit_fractal_shader(
     step_expr: &Expr,
     use_julia_seed: bool,
     defaults: &ShaderUniformDefaults,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     validate_complex_shader_vars(step_expr)?;
     let target = format.ast_target();
     let expr_code = step_expr
@@ -361,7 +361,7 @@ pub fn emit_domain_coloring_shader(
     format: ShaderExportFormat,
     map_expr: &Expr,
     defaults: &ShaderUniformDefaults,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     validate_complex_shader_vars(map_expr)?;
     let target = format.ast_target();
     let expr_code = map_expr

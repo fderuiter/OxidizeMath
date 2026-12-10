@@ -124,7 +124,7 @@ fn sample_nearest(times: &[f64], values: &[f64], target_t: f64) -> f64 {
 pub fn format_exposure_report_json(
     state: &RegimenState,
     summary: &ExposureSummary,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     let schedule = state
         .events
         .iter()
@@ -179,7 +179,8 @@ pub fn format_exposure_report_json(
         schedule,
         notes: "AUC_0_tau and C_min are evaluated across the terminal tau_h dosing interval.",
     };
-    serde_json::to_string_pretty(&payload).map_err(|e| format!("Report serialization error: {e}"))
+    (serde_json::to_string_pretty(&payload).map_err(|e| format!("Report serialization error: {e}")))
+        .map_err(crate::GuiError::from)
 }
 
 /// Spawns a cross-platform `web_io` save dialog / browser download for the CSV dosing schedule.
@@ -241,7 +242,7 @@ pub fn spawn_json_report_download(
             );
         }
         Err(err) => {
-            let _ = tx.send(Err(err));
+            let _ = tx.send(Err(String::from(err)));
         }
     }
 }

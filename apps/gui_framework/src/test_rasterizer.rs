@@ -116,13 +116,14 @@ fn rasterize_triangle(
     }
 }
 
-/// Renders `render_fn` inside an offscreen `CentralPanel` under `theme` and writes a PNG to `out_path`.
-pub fn render_ui_to_png(
+/// Fallible companion to [`render_ui_to_png`] returning a typed [`crate::GuiError`] on encode or I/O failure.
+#[oxidizemath::verified_engine::verified(alloc_ok = "GUI offscreen rasterizer boundary")]
+pub fn try_render_ui_to_png(
     theme: ThemeMode,
     size: [usize; 2],
     out_path: impl AsRef<std::path::Path>,
     mut render_fn: impl FnMut(&mut egui::Ui),
-) {
+) -> Result<usize, crate::GuiError> {
     let [w, h] = size;
     let ctx = egui::Context::default();
     theme.apply_to_context(&ctx);
@@ -157,7 +158,26 @@ pub fn render_ui_to_png(
             }
         }
     }
-    let png = egui_plot::export::color32_image_to_png(&fb).expect("encode UI verification PNG");
-    assert!(png.len() > 4096);
-    std::fs::write(out_path, png).expect("write UI verification PNG");
+    let png = egui_plot::export::color32_image_to_png(&fb)
+        .map_err(|e| crate::GuiError::codec(format!("encode UI verification PNG: {e}")))?;
+    if png.len() <= 4096 {
+        return Err(crate::GuiError::validation(format!(
+            "encoded PNG unexpectedly small ({} bytes)",
+            png.len()
+        )));
+    }
+    let len = png.len();
+    std::fs::write(out_path, png)?;
+    Ok(len)
+}
+
+/// Renders `render_fn` inside an offscreen `CentralPanel` under `theme` and writes a PNG to `out_path`.
+pub fn render_ui_to_png(
+    theme: ThemeMode,
+    size: [usize; 2],
+    out_path: impl AsRef<std::path::Path>,
+    render_fn: impl FnMut(&mut egui::Ui),
+) {
+    let _ =
+        try_render_ui_to_png(theme, size, out_path, render_fn).expect("render UI verification PNG");
 }

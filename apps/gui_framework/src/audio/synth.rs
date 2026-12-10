@@ -214,7 +214,7 @@ impl SonificationBackend for OfflinePcmSynthesizer {
         self.muted
     }
 
-    fn set_muted_from_user_gesture(&mut self, muted: bool) -> Result<(), String> {
+    fn set_muted_from_user_gesture(&mut self, muted: bool) -> Result<(), crate::GuiError> {
         self.muted = muted;
         if muted {
             self.last_mute_reason = MuteReason::UserMuted;

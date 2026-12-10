@@ -254,3 +254,16 @@ pub fn install_accesskit_dom_overlay(ctx: &egui::Context) {
     super::dom_overlay_wasm::register_active_context(ctx);
     ctx.add_plugin(AccessKitDomOverlayPlugin::default());
 }
+
+#[cfg(all(test, target_arch = "wasm32"))]
+mod wasm_tests {
+    use super::*;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn wasm_install_accesskit_dom_overlay_enables_accesskit() {
+        let ctx = egui::Context::default();
+        install_accesskit_dom_overlay(&ctx);
+        assert!(drain_accesskit_actions().is_empty());
+    }
+}

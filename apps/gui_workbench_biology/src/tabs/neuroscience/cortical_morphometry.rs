@@ -283,39 +283,6 @@ impl FiniteStateGuard for CorticalMorphometryTool {
     }
 }
 
-impl InteractiveTool for CorticalMorphometryTool {
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-
-    fn name(&self) -> &'static str {
-        "Cortical Morphometry"
-    }
-
-    fn domain(&self) -> &'static str {
-        "neuroscience"
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities {
-            persistence: Some(self),
-            challenge: Some(self),
-            exporter: Some(self),
-            stepping: Some(self),
-            any: Some(self),
-            ..Default::default()
-        }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
-
 impl crate::framework::ToolCapabilitiesMut for CorticalMorphometryTool {
     fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
         Some(self)
@@ -395,7 +362,7 @@ impl crate::framework::ToolPersistence for CorticalMorphometryTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let loaded: CorticalMorphometryState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid cortical morphometry state: {e}"))?;
@@ -448,12 +415,12 @@ impl crate::framework::ToolExporter for CorticalMorphometryTool {
 
     fn export_colored_mesh_3d(
         &self,
-    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_colored_mesh_3d())
+    ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
+        Some((self.build_colored_mesh_3d()).map_err(crate::GuiError::from))
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_colored_mesh_3d().map(|cm| cm.mesh))
+    fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
+        Some((self.build_colored_mesh_3d().map(|cm| cm.mesh)).map_err(crate::GuiError::from))
     }
 }
 
@@ -517,3 +484,6 @@ impl oxidizemath::scientific_metadata::theory::TheoryDescribable for CorticalMor
 #[cfg(test)]
 #[path = "cortical_morphometry/tests.rs"]
 mod tests;
+
+#[path = "cortical_morphometry_impls.rs"]
+mod cortical_morphometry_impls;

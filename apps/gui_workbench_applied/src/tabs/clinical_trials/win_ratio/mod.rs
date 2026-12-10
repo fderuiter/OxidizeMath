@@ -96,12 +96,21 @@ impl Default for WinRatioStressTesterTool {
 }
 
 impl WinRatioStressTesterTool {
+    /// Fallible companion to [`Self::report`] returning a typed [`crate::GuiError`] on sweep error.
+    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+    pub fn try_report(&self) -> Result<&PowerSweepReport, crate::GuiError> {
+        if let Some(existing) = self.cached_report.get() {
+            return Ok(existing);
+        }
+        let report = run_weibull_power_sweep(&self.params, &self.sweep_cfg, self.seed)
+            .map_err(|e| crate::GuiError::validation(format!("power sweep failed: {e:?}")))?;
+        Ok(self.cached_report.get_or_init(|| report))
+    }
+
     #[must_use]
     pub fn report(&self) -> &PowerSweepReport {
-        self.cached_report.get_or_init(|| {
-            run_weibull_power_sweep(&self.params, &self.sweep_cfg, self.seed)
-                .expect("validated WinRatioStressTesterTool parameters must produce sweep report")
-        })
+        self.try_report()
+            .expect("validated WinRatioStressTesterTool parameters must produce sweep report")
     }
 
     pub(crate) fn invalidate_sweep_cache(&mut self) {
@@ -178,7 +187,7 @@ impl WinRatioStressTesterTool {
             Ok(updated) => self.uploaded_cohort = Some(updated),
             Err(err) => {
                 self.uploaded_cohort = Some(existing);
-                self.status_banner = Some((err, true));
+                self.status_banner = Some((String::from(err), true));
             }
         }
     }
@@ -321,7 +330,7 @@ impl crate::framework::ToolPersistence for WinRatioStressTesterTool {
         self.serialize_state(false)
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: WinRatioStressTesterState =
             serde_json::from_str(state).map_err(|e| format!("Invalid win ratio state: {e}"))?;
         let candidate_params = SimulationParams::new(s.lambda1, s.lambda2, s.alpha, s.theta);
@@ -334,7 +343,9 @@ impl crate::framework::ToolPersistence for WinRatioStressTesterTool {
             || !(0.0..=2.0).contains(&s.dropout_rate)
             || !(0.001..=0.25).contains(&s.sig_alpha)
         {
-            return Err("Win ratio parameters out of interactive bounds".to_string());
+            return Err(crate::GuiError::from(
+                "Win ratio parameters out of interactive bounds".to_string(),
+            ));
         }
         let candidate_cfg = PowerSweepConfig {
             n_min: s.n_min,

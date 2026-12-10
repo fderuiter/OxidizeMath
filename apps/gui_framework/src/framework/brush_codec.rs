@@ -33,11 +33,11 @@ pub fn encode_rle_mask(cells: &[u8]) -> Vec<[u32; 2]> {
 /// Decodes `[value, run_length]` RLE pairs into a `u8` mask of `expected_len` cells.
 ///
 /// An empty `runs` slice decodes to `vec![0; expected_len]`.
-pub fn decode_rle_mask(runs: &[[u32; 2]], expected_len: usize) -> Result<Vec<u8>, String> {
+pub fn decode_rle_mask(runs: &[[u32; 2]], expected_len: usize) -> Result<Vec<u8>, crate::GuiError> {
     if expected_len > MAX_RLE_MASK_CELLS {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Requested RLE mask size {expected_len} exceeds maximum {MAX_RLE_MASK_CELLS}"
-        ));
+        )));
     }
     if runs.is_empty() {
         return Ok(vec![0_u8; expected_len]);
@@ -45,24 +45,26 @@ pub fn decode_rle_mask(runs: &[[u32; 2]], expected_len: usize) -> Result<Vec<u8>
     let mut out = Vec::with_capacity(expected_len);
     for &[val, count] in runs {
         if val > u32::from(u8::MAX) {
-            return Err(format!("RLE cell value {val} exceeds u8 range"));
+            return Err(crate::GuiError::from(format!(
+                "RLE cell value {val} exceeds u8 range"
+            )));
         }
         let next_len = out
             .len()
             .checked_add(count as usize)
             .ok_or_else(|| "RLE run length overflow".to_string())?;
         if next_len > expected_len {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "RLE decoded length {next_len} exceeds expected grid size {expected_len}"
-            ));
+            )));
         }
         out.resize(next_len, val as u8);
     }
     if out.len() != expected_len {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "RLE decoded length {} does not match expected grid size {expected_len}",
             out.len()
-        ));
+        )));
     }
     Ok(out)
 }
@@ -83,19 +85,22 @@ pub fn encode_sparse_potential(base: &[f64], current: &[f64], eps: f64) -> Vec<(
 }
 
 /// Applies sparse `(index, value)` overrides onto `target`, validating indices and finiteness.
-pub fn apply_sparse_potential(target: &mut [f64], deltas: &[(u16, f64)]) -> Result<(), String> {
+pub fn apply_sparse_potential(
+    target: &mut [f64],
+    deltas: &[(u16, f64)],
+) -> Result<(), crate::GuiError> {
     for &(idx, val) in deltas {
         if !val.is_finite() {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Non-finite sparse potential value at index {idx}: {val}"
-            ));
+            )));
         }
         let i = usize::from(idx);
         if i >= target.len() {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Sparse potential index {i} out of bounds for grid length {}",
                 target.len()
-            ));
+            )));
         }
         target[i] = val;
     }

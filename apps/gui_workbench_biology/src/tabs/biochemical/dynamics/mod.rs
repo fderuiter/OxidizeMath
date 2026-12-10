@@ -381,7 +381,7 @@ impl crate::framework::ToolPersistence for BiochemicalDynamicsTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let parsed: BiochemicalDynamicsState =
             serde_json::from_str(state).map_err(|e| format!("Invalid biochemical state: {e}"))?;

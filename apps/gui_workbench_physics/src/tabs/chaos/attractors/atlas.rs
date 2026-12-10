@@ -75,7 +75,7 @@ pub fn lorenz_hopf_threshold(sigma: f64, beta: f64) -> Option<f64> {
     }
 }
 
-/// Default serialized atlas axis keys for [`super::preset`].
+/// Default serialized atlas axis keys for attractor presets.
 #[must_use]
 pub fn default_attractor_atlas_axes() -> [String; 2] {
     ["sigma".to_string(), "rho".to_string()]

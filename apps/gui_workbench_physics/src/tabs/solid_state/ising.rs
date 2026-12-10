@@ -395,8 +395,8 @@ impl crate::framework::ToolPersistence for IsingModelTool {
         self.serialize_ising_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_ising_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_ising_state(state)).map_err(crate::GuiError::from)
     }
 }
 
@@ -419,8 +419,8 @@ impl crate::framework::ToolChallengeHost for IsingModelTool {
         ]
     }
 
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_ising_challenge(challenge_id)
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), crate::GuiError> {
+        (self.set_ising_challenge(challenge_id)).map_err(crate::GuiError::from)
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {

@@ -76,7 +76,7 @@ pub struct MorphogenesisForkDescriptor {
 
 impl MorphogenesisForkDescriptor {
     /// Validates finiteness and domain bounds of a serialized fork descriptor.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), crate::GuiError> {
         let checks = [
             ("baseline_a", self.baseline_a, 0.0, 1.0),
             ("baseline_b", self.baseline_b, 0.0, 2.0),
@@ -85,13 +85,15 @@ impl MorphogenesisForkDescriptor {
             ("delta_u", self.delta_u, 0.0, 1.0),
         ];
         if self.fork_step == 0 || self.fork_step > 20_000 || self.post_fork_steps > 20_000 {
-            return Err("Morphogenesis fork steps must be in 1..=20000".to_string());
+            return Err(crate::GuiError::from(
+                "Morphogenesis fork steps must be in 1..=20000".to_string(),
+            ));
         }
         for (name, val, min, max) in checks {
             if !val.is_finite() || val < min || val > max {
-                return Err(format!(
+                return Err(crate::GuiError::from(format!(
                     "Invalid morphogenesis fork field '{name}' = {val} (expected [{min}, {max}])"
-                ));
+                )));
             }
         }
         for (name, opt) in [
@@ -100,9 +102,9 @@ impl MorphogenesisForkDescriptor {
         ] {
             if let Some(val) = opt {
                 if !val.is_finite() || !(0.0..=0.12).contains(&val) {
-                    return Err(format!(
+                    return Err(crate::GuiError::from(format!(
                         "Invalid morphogenesis fork field '{name}' = {val} (expected [0, 0.12])"
-                    ));
+                    )));
                 }
             }
         }

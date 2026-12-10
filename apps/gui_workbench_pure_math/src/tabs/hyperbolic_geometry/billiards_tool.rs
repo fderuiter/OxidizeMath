@@ -81,7 +81,7 @@ impl HyperbolicBilliardsTool {
     }
 
     /// Rebuilds the underlying [`HyperbolicBilliardSystem`] and optionally runs warmup steps.
-    pub fn rebuild_system(&mut self, with_warmup: bool) -> Result<(), String> {
+    pub fn rebuild_system(&mut self, with_warmup: bool) -> Result<(), crate::GuiError> {
         let cfg = HyperbolicBilliardConfig {
             p: self.p,
             q: self.q,
@@ -259,15 +259,15 @@ impl crate::framework::ToolPersistence for HyperbolicBilliardsTool {
         serde_json::to_string(&state).ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state)?;
         let s: HyperbolicBilliardsState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid HyperbolicBilliardsTool state: {e}"))?;
         if !is_hyperbolic_schlafli(s.p, s.q) {
-            return Err(format!(
+            return Err(crate::GuiError::from(format!(
                 "Schlafli symbol {{{}, {}}} is not hyperbolic",
                 s.p, s.q
-            ));
+            )));
         }
         if !s.initial_re.is_finite()
             || !s.initial_im.is_finite()

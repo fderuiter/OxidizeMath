@@ -132,7 +132,7 @@ impl CustomSurfaceSandbox {
         surface_type: SurfaceType,
         u_bounds: [f64; 2],
         v_bounds: [f64; 2],
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         validate_domain_pair(u_bounds, "u")?;
         validate_domain_pair(v_bounds, "v")?;
         match surface_type {
@@ -349,7 +349,7 @@ impl CustomSurfaceSandbox {
         surface_type: SurfaceType,
         u_bounds: Option<[f64; 2]>,
         v_bounds: Option<[f64; 2]>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::GuiError> {
         self.hf_u_bounds = DEFAULT_HF_BOUNDS;
         self.hf_v_bounds = DEFAULT_HF_BOUNDS;
         self.param_u_bounds = DEFAULT_PARAM_BOUNDS;

@@ -298,8 +298,8 @@ impl crate::framework::ToolPersistence for NeuralNetworkVizTool {
         self.save_nn_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_nn_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.load_nn_state(state)).map_err(crate::GuiError::from)
     }
 }
 

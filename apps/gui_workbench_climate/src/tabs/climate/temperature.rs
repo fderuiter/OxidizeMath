@@ -149,7 +149,7 @@ impl crate::framework::ToolPersistence for TemperatureAnomaliesTool {
         .ok()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         let s: TempState =
             serde_json::from_str(state).map_err(|e| format!("Invalid temperature state: {e}"))?;
         if let Some(series) = s.time_series {

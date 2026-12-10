@@ -59,15 +59,15 @@ pub struct ValidatedPipelineUrl {
     pub links: Vec<PaneLink>,
 }
 
-fn check_graph_nodes_cap_recursive(val: &serde_json::Value) -> Result<(), String> {
+fn check_graph_nodes_cap_recursive(val: &serde_json::Value) -> Result<(), crate::GuiError> {
     match val {
         serde_json::Value::Object(map) => {
             if let Some(serde_json::Value::Array(nodes)) = map.get("nodes") {
                 if nodes.len() > MAX_DATAFLOW_GRAPH_NODES {
-                    return Err(format!(
+                    return Err(crate::GuiError::from(format!(
                         "Pipeline URL graph state ({} nodes) exceeds {MAX_DATAFLOW_GRAPH_NODES}-node limit",
                         nodes.len()
-                    ));
+                    )));
                 }
             }
             for child in map.values() {
@@ -87,7 +87,7 @@ fn check_graph_nodes_cap_recursive(val: &serde_json::Value) -> Result<(), String
 
 /// Validates that a JSON state string obeys the `200`-node cap for pipeline share links.
 #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
-pub fn enforce_url_graph_node_cap(json_str: &str) -> Result<(), String> {
+pub fn enforce_url_graph_node_cap(json_str: &str) -> Result<(), crate::GuiError> {
     let val: serde_json::Value =
         serde_json::from_str(json_str).map_err(|e| format!("Invalid URL state JSON: {e}"))?;
     check_graph_nodes_cap_recursive(&val)
@@ -98,7 +98,7 @@ pub fn build_pane_url_entry(
     tab_slug: &str,
     tool_id: Option<&str>,
     preset_json: Option<&str>,
-) -> Result<PipelinePaneUrlEntry, String> {
+) -> Result<PipelinePaneUrlEntry, crate::GuiError> {
     let state_b64 = match preset_json {
         Some(json) => {
             validate_url_preset_json(json)?;
@@ -119,13 +119,17 @@ pub fn encode_pipeline_share_fragment(
     focused_tab_slug: &str,
     focused_tool_id: Option<&str>,
     envelope: PipelineUrlEnvelope,
-) -> Result<String, String> {
+) -> Result<String, crate::GuiError> {
     if focused_tab_slug.trim().is_empty() {
-        return Err("Cannot encode pipeline URL with an empty tab slug".to_string());
+        return Err(crate::GuiError::from(
+            "Cannot encode pipeline URL with an empty tab slug".to_string(),
+        ));
     }
     let pane_count = envelope.layout.pane_count();
     if pane_count <= 1 || envelope.panes.len() != pane_count || envelope.links.is_empty() {
-        return Err("Pipeline URL requires a multi-pane layout and at least one link".to_string());
+        return Err(crate::GuiError::from(
+            "Pipeline URL requires a multi-pane layout and at least one link".to_string(),
+        ));
     }
     let mut dag = PanePipelineDag::default();
     dag.restore_links(&envelope.links, pane_count)
@@ -134,10 +138,10 @@ pub fn encode_pipeline_share_fragment(
     let pipe_json = serde_json::to_string(&envelope)
         .map_err(|e| format!("Failed to serialize pipeline URL envelope: {e}"))?;
     if pipe_json.len() > MAX_DECODED_URL_STATE_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Pipeline URL JSON ({} bytes) exceeds maximum ({MAX_DECODED_URL_STATE_BYTES} bytes)",
             pipe_json.len()
-        ));
+        )));
     }
     validate_url_preset_json(&pipe_json)?;
 
@@ -149,10 +153,10 @@ pub fn encode_pipeline_share_fragment(
     fragment.push_str("&pipe=");
     fragment.push_str(&base64url::encode(pipe_json.as_bytes()));
     if fragment.len() > MAX_URL_FRAGMENT_BYTES {
-        return Err(format!(
+        return Err(crate::GuiError::from(format!(
             "Encoded pipeline URL fragment ({} bytes) exceeds maximum ({MAX_URL_FRAGMENT_BYTES} bytes)",
             fragment.len()
-        ));
+        )));
     }
     Ok(fragment)
 }
@@ -160,12 +164,12 @@ pub fn encode_pipeline_share_fragment(
 /// Decodes and validates an optional `&pipe=<base64url>` parameter.
 pub(super) fn decode_optional_pipeline(
     pipe_b64: Option<String>,
-) -> Result<Option<ValidatedPipelineUrl>, String> {
+) -> Result<Option<ValidatedPipelineUrl>, crate::GuiError> {
     let Some(raw) = pipe_b64 else {
         return Ok(None);
     };
     if raw.trim().is_empty() {
-        return Err("Shared URL contains an empty 'pipe' parameter".to_string());
+        return Err("Shared URL contains an empty 'pipe' parameter".into());
     }
     let decoded_bytes = base64url::decode(raw.trim(), MAX_DECODED_URL_STATE_BYTES)?;
     let json_str = String::from_utf8(decoded_bytes)
@@ -176,16 +180,16 @@ pub(super) fn decode_optional_pipeline(
         serde_json::from_str(&json_str).map_err(|e| format!("Invalid 'pipe' URL JSON: {e}"))?;
     let pane_count = env.layout.pane_count();
     if pane_count <= 1 {
-        return Err("Shared 'pipe' URL specifies single-pane layout".to_string());
+        return Err("Shared 'pipe' URL specifies single-pane layout".into());
     }
     if env.panes.len() != pane_count {
-        return Err("Shared 'pipe' URL pane count does not match layout".to_string());
+        return Err("Shared 'pipe' URL pane count does not match layout".into());
     }
     if env.focused_pane >= pane_count {
-        return Err("Shared 'pipe' URL focused_pane index is out of bounds".to_string());
+        return Err("Shared 'pipe' URL focused_pane index is out of bounds".into());
     }
     if env.links.is_empty() || env.links.len() > pane_count {
-        return Err("Shared 'pipe' URL must contain 1..=pane_count pipeline links".to_string());
+        return Err("Shared 'pipe' URL must contain 1..=pane_count pipeline links".into());
     }
     let mut dag = PanePipelineDag::default();
     dag.restore_links(&env.links, pane_count)
@@ -195,11 +199,11 @@ pub(super) fn decode_optional_pipeline(
     for entry in env.panes {
         let tab = entry.tab.trim().to_string();
         if tab.is_empty() {
-            return Err("Shared 'pipe' URL contains a pane with an empty tab slug".to_string());
+            return Err("Shared 'pipe' URL contains a pane with an empty tab slug".into());
         }
         let tool = match entry.tool {
             Some(t) if t.trim().is_empty() => {
-                return Err("Shared 'pipe' URL contains an empty tool identifier".to_string());
+                return Err("Shared 'pipe' URL contains an empty tool identifier".into());
             }
             Some(t) => Some(t.trim().to_string()),
             None => None,

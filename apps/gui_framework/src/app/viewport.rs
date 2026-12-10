@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use eframe::egui;
 use serde::{Deserialize, Serialize};
 
 /// Temp context key storing the `egui::Rect` of the currently rendering viewport pane.
@@ -193,7 +192,7 @@ pub mod compare_sync {
     }
 
     /// Clears multi-pane comparison sync flags on `egui::Context` when rendering single-pane mode.
-    pub(super) fn clear_single_pane_sync_context(ctx: &egui::Context) {
+    pub fn clear_single_pane_sync_context(ctx: &egui::Context) {
         egui_plot::set_ambient_plot_link_config(ctx, egui_plot::AmbientPlotLinkConfig::default());
         ctx.data_mut(|d| {
             let state: &mut PlaybackSyncFrameState =

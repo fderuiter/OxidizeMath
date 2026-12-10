@@ -218,7 +218,7 @@ impl crate::framework::ToolPersistence for ActuarialWorkbenchTool {
         serde_json::to_string(&self.state).ok()
     }
 
-    fn try_load_state(&mut self, state_json: &str) -> Result<(), String> {
+    fn try_load_state(&mut self, state_json: &str) -> Result<(), crate::GuiError> {
         self.state_bounds().validate_json(state_json)?;
         let parsed: ActuarialState = serde_json::from_str(state_json)
             .map_err(|e| format!("Invalid ActuarialWorkbenchTool state: {e}"))?;

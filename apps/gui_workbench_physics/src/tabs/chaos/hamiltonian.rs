@@ -430,8 +430,8 @@ impl crate::framework::ToolPersistence for HamiltonianChaosLab {
         self.serialize_lab_state()
     }
 
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_lab_state(state)
+    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
+        (self.deserialize_lab_state(state)).map_err(crate::GuiError::from)
     }
 }
 
