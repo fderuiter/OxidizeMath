@@ -114,13 +114,13 @@ impl SpinLattice {
     /// Gets the spin at (x, y).
     #[verified_engine::verified]
     pub fn get(&self, x: usize, y: usize) -> i8 {
-        self.spins[math_scalars::flatten_2d_index(y, x, self.width)]
+        self.spins[math_scalars::flatten_2d_index(x, y, self.width)]
     }
 
     /// Sets the spin at (x, y).
     #[verified_engine::verified]
     pub fn set(&mut self, x: usize, y: usize, val: i8) {
-        let idx = math_scalars::flatten_2d_index(y, x, self.width);
+        let idx = math_scalars::flatten_2d_index(x, y, self.width);
         self.spins[idx] = val;
     }
 
@@ -128,14 +128,14 @@ impl SpinLattice {
     #[inline]
     #[verified_engine::verified]
     pub fn is_pinned(&self, x: usize, y: usize) -> bool {
-        self.pinned[math_scalars::flatten_2d_index(y, x, self.width)]
+        self.pinned[math_scalars::flatten_2d_index(x, y, self.width)]
     }
 
     /// Pins or unpins the spin site `(x, y)` in the preallocated mask.
     #[inline]
     #[verified_engine::verified]
     pub fn set_pinned(&mut self, x: usize, y: usize, is_pinned: bool) {
-        let idx = math_scalars::flatten_2d_index(y, x, self.width);
+        let idx = math_scalars::flatten_2d_index(x, y, self.width);
         let was_pinned = self.pinned[idx];
         if was_pinned != is_pinned {
             self.pinned[idx] = is_pinned;

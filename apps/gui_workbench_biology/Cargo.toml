@@ -39,7 +39,6 @@ gui_framework = { path = "../gui_framework", default-features = false }
 oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
 inventory = { workspace = true }
 num-complex = { workspace = true }
-rand = { workspace = true }
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 

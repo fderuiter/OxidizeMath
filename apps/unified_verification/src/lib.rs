@@ -8,7 +8,7 @@
 //! # Examples
 //!
 //! ```rust
-//! let ctx = unified_verification::WorkspaceContext::new(".");
+//! let ctx = unified_verification::WorkspaceContext::from_root(".");
 //! assert_eq!(ctx.root(), std::path::Path::new("."));
 //! ```
 

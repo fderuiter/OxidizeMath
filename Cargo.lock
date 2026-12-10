@@ -2545,7 +2545,6 @@ dependencies = [
  "num-complex",
  "oxidizemath",
  "png",
- "rand 0.8.8",
  "serde",
  "serde_json",
  "wasm-bindgen-test",
