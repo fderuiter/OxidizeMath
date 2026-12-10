@@ -186,6 +186,7 @@ fn forward_host_key(
             ev.prevent_default();
         }
         if pressed && is_plain_tab(key, &modifiers) {
+            runner.a11y_dom.set_shadow_focus_engaged(true);
             runner.a11y_dom.set_host_focused(true);
         }
         runner.input.raw.events.push(egui::Event::Key {
@@ -332,6 +333,11 @@ pub(super) fn bind_shadow_action_listeners(
             return;
         }
         if let Some(id) = parse_target_node_id(ev.as_ref()) {
+            if let Ok(guard) = core_focus.try_borrow() {
+                if let Some(runner) = guard.as_ref() {
+                    runner.a11y_dom.set_shadow_focus_engaged(true);
+                }
+            }
             let req = translate_shadow_event(ShadowDomEvent::Focus(id));
             super::push_event_and_repaint(&core_focus, egui::Event::AccessKitActionRequest(req));
         }

@@ -158,6 +158,19 @@ compute_sha256() {
 }
 
 if [ -f "$SW_JS" ]; then
+    if [ -f "$STAGING_DIR/shell_contract_data.js" ] && grep -Fq "importScripts('./shell_contract_data.js');" "$SW_JS"; then
+        awk -v contract_file="$STAGING_DIR/shell_contract_data.js" '
+            index($0, "importScripts(") == 1 && index($0, "shell_contract_data.js") > 0 {
+                while ((getline line < contract_file) > 0) {
+                    print line
+                }
+                close(contract_file)
+                next
+            }
+            { print }
+        ' "$SW_JS" > "${SW_JS}.tmp" && mv "${SW_JS}.tmp" "$SW_JS"
+    fi
+
     stamped_bundle_files=()
     for rel in math_explorer_gui.js traceability_manifest.json; do
         if [ -f "$STAGING_DIR/$rel" ]; then

@@ -247,6 +247,7 @@ impl WebRunner {
             Some(text_agent.input_element().clone()),
             &self.core,
         )?;
+        a11y_dom.set_shadow_focus_engaged(false);
 
         install_repaint_hook(&self.core, &egui_ctx);
 

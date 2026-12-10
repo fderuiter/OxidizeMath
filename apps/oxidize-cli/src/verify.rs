@@ -6,14 +6,20 @@ use oxidize_traceability::traceability::{
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const REQUIRED_CERT_KEYS: [&str; 15] = [
+const REQUIRED_CERT_KEYS: [&str; 21] = [
+    "artifact_digests",
     "certified_solvers",
+    "commit_timestamp",
+    "git_commit_sha",
     "interval_bounds",
     "lean4_proof_bindings",
     "lean4_proof_digests",
     "max_interval_width",
     "native_execution_coverage_pct",
     "passed",
+    "public_key",
+    "schema_version",
+    "signature",
     "test_assertion_density",
     "tier_counts",
     "total_assertion_density",
@@ -132,7 +138,7 @@ fn validate_cert_json_keys(val: &serde_json::Value, path: &Path) -> Result<(), V
     keys.sort_unstable();
     if keys != REQUIRED_CERT_KEYS {
         return Err(vec![format!(
-            "Invalid 15-key certificate schema in `{}`: expected {:?}, found {:?}",
+            "Invalid 21-key certificate schema in `{}`: expected {:?}, found {:?}",
             path.display(),
             REQUIRED_CERT_KEYS,
             keys
