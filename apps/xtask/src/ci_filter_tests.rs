@@ -23,6 +23,8 @@ pub(super) fn read_modular_ci_workflows(ws_root: &Path) -> String {
         ".github/workflows/ci-preflight.yml",
         ".github/workflows/ci-native.yml",
         ".github/workflows/ci-wasm.yml",
+        ".github/workflows/ci-artifacts.yml",
+        ".github/workflows/ci-pages.yml",
         ".github/workflows/ci-release.yml",
     ]
     .iter()
@@ -148,25 +150,29 @@ fn assert_parallel_dag_invariants(ci_yaml: &str) {
     assert!(build_native.contains("needs.detect-changes.outputs.rust_changed == 'true'"));
     assert!(build_wasm.contains("uses: ./.github/workflows/ci-wasm.yml"));
     assert!(build_wasm.contains("needs.detect-changes.outputs.wasm_changed == 'true'"));
-    assert!(compile_papers.contains("uses: ./.github/workflows/ci-release.yml"));
+    assert!(compile_papers.contains("uses: ./.github/workflows/ci-artifacts.yml"));
     assert!(compile_papers.contains("needs.detect-changes.outputs.papers_changed == 'true'"));
-    assert!(package.contains("uses: ./.github/workflows/ci-release.yml"));
+    assert!(package.contains("uses: ./.github/workflows/ci-artifacts.yml"));
+    assert!(package.contains("needs.detect-changes.outputs.rust_changed == 'true'"));
     assert!(package.contains("needs.detect-changes.outputs.installer_changed == 'true'"));
+    assert!(package.contains("all_targets:"));
     assert!(bindings.contains("uses: ./.github/workflows/bindings.yml"));
     assert!(bindings.contains("needs.detect-changes.outputs.bindings_changed == 'true'"));
     assert!(ci_gate.contains("name: CI Gate"));
     assert!(ci_gate.contains("if: always()"));
     assert_feature_matrix_dynamic(feature_matrix_seed, feature_matrix);
 
+    assert!(deploy_pages.contains("uses: ./.github/workflows/ci-pages.yml"));
     assert!(deploy_pages.contains(
         "\n    needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]\n"
     ));
+    assert!(publish_release.contains("uses: ./.github/workflows/ci-release.yml"));
     assert!(publish_release.contains(
         "\n    needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix, bindings]\n"
     ));
 }
 
-pub(super) fn assert_detect_changes_invariants(ci_yaml: &str, release_yaml: &str) {
+pub(super) fn assert_detect_changes_invariants(ci_yaml: &str, artifacts_yaml: &str) {
     let detect_job = slice_job_block(ci_yaml, "detect-changes", Some("pre-flight"));
     for env_binding in ["EVENT_NAME:", "BASE_SHA:", "HEAD_SHA:"] {
         assert!(
@@ -183,8 +189,9 @@ pub(super) fn assert_detect_changes_invariants(ci_yaml: &str, release_yaml: &str
         !ci_yaml.contains("No GUI or workspace manifest changes detected"),
         "stale package skip message must be updated"
     );
-    assert!(release_yaml.contains("MATRIX_TARGET: ${{ matrix.target }}"));
-    assert!(release_yaml.contains("bash scripts/ci/package_installer.sh"));
+    assert!(artifacts_yaml.contains("MATRIX_TARGET: ${{ matrix.target }}"));
+    assert!(artifacts_yaml.contains("bash scripts/ci/package_installer.sh"));
+    assert!(artifacts_yaml.contains("inputs.all_targets == 'true'"));
     assert_parallel_dag_invariants(ci_yaml);
 }
 

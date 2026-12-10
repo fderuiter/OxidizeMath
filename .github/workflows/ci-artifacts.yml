@@ -1,0 +1,131 @@
+name: CI Papers & Packaging
+
+permissions: {}
+
+concurrency:
+  group: ci-artifacts-${{ inputs.mode }}-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        required: true
+      all_targets:
+        type: string
+        required: false
+        default: "true"
+      is_prerelease:
+        type: string
+        required: false
+        default: "false"
+      wix_version:
+        type: string
+        required: false
+        default: ""
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  compile-papers:
+    name: Compile Academic Papers
+    if: inputs.mode == 'compile-papers'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with:
+          cache-scope: compile-papers
+          cache-profile: dev
+          cache-manifest-files: |
+            Cargo.toml
+            apps/xtask/Cargo.toml
+      - name: Install TeXLive
+        run: sudo apt-get update && sudo apt-get install -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-science texlive-binaries
+      - name: Generate Verification Certificate
+        run: cargo run -p unified_verification -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
+      - name: Compile Papers
+        run: cargo run -p xtask -- compile-papers --cert-path target/verification/Verification_Certificate.json
+      - name: Upload PDF and Interactive HTML Artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compiled_papers
+          path: |
+            papers/output/*.pdf
+            papers/output/pages-index.html
+            papers/output/html/*.html
+            papers/output/html/paper-embed.js
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Papers Release Bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: papers-release-bundle
+          path: |
+            papers/output/papers-bundle.tar.gz
+            papers/output/SHA256SUMS
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh
+
+  package:
+    name: Package Installers (${{ matrix.os }})
+    if: inputs.mode == 'package'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: >-
+          ${{ fromJSON(inputs.all_targets == 'true' && '[{"os":"ubuntu-latest","target":"deb"},{"os":"macos-latest","target":"dmg"},{"os":"windows-latest","target":"wix"}]' || '[{"os":"ubuntu-latest","target":"deb"}]') }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { cache-scope: "package-${{ matrix.target }}", cache-profile: release }
+      - name: Install cargo-packager
+        uses: ./.github/actions/ci-tool-cache
+        with: { tool: cargo-packager, version: "0.11.8", disable-compile: "true", github-token: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Build and Package
+        shell: bash
+        env:
+          MATRIX_TARGET: ${{ matrix.target }}
+          IS_PRERELEASE: ${{ inputs.is_prerelease }}
+          WIX_VERSION: ${{ inputs.wix_version }}
+        run: bash scripts/ci/package_installer.sh
+      - name: Generate SHA-256 Manifest
+        uses: ./.github/actions/verify-sha256sums
+        with: { directory: apps/math_explorer_gui/dist, patterns: "*.deb *.dmg *.msi *.exe *.wix", normalize-dmg-spaces: "true", label: build artifacts }
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: math_explorer-${{ matrix.target }}
+          path: |
+            apps/math_explorer_gui/dist/*.deb
+            apps/math_explorer_gui/dist/*.dmg
+            apps/math_explorer_gui/dist/*.msi
+            apps/math_explorer_gui/dist/*.exe
+            apps/math_explorer_gui/dist/*.wix
+            apps/math_explorer_gui/dist/SHA256SUMS
+            !apps/math_explorer_gui/dist/.*
+            !apps/math_explorer_gui/dist/.*/**
+          if-no-files-found: error
+      - name: Build and Package oxidize-cli
+        shell: bash
+        env: { MATRIX_TARGET: "${{ matrix.target }}" }
+        run: bash scripts/ci/package_cli.sh
+      - name: Generate oxidize-cli SHA-256 Manifest
+        uses: ./.github/actions/verify-sha256sums
+        with: { directory: target/cli-release, patterns: "oxidize-cli-*.tar.gz oxidize-cli-*.zip", label: oxidize-cli archives }
+      - name: Upload oxidize-cli Artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "oxidize-cli-${{ matrix.target }}", path: "target/cli-release/*", if-no-files-found: error }

@@ -186,6 +186,8 @@ const MODULAR_CI_WORKFLOWS: &[&str] = &[
     ".github/workflows/ci-preflight.yml",
     ".github/workflows/ci-native.yml",
     ".github/workflows/ci-wasm.yml",
+    ".github/workflows/ci-artifacts.yml",
+    ".github/workflows/ci-pages.yml",
     ".github/workflows/ci-release.yml",
 ];
 
@@ -478,9 +480,7 @@ fn test_workspace_build_script_outputs_emit_rerun_directives() {
             "markdown_tests",
         )
         .unwrap_or_else(|| "markdown_tests".to_string());
-        let md_prefix = std::iter::repeat_n("..", Path::new(&md_dir).components().count())
-            .collect::<Vec<_>>()
-            .join("/");
+        let md_prefix = vec![".."; Path::new(&md_dir).components().count()].join("/");
         for exp in ["build.rs".to_string(), format!("{md_prefix}/Cargo.toml")] {
             assert!(
                 md_rerun.contains(&exp),
@@ -488,13 +488,11 @@ fn test_workspace_build_script_outputs_emit_rerun_directives() {
             );
         }
     }
-
     if let Some(gui_out) = find_latest_build_output(
         &build_root,
         "math_explorer_gui",
         "traceability_manifest.json",
     ) {
-        let gui_rerun = parse_rerun_directives(&gui_out);
-        assert_gui_build_rerun_directives(&ws_root, &gui_rerun);
+        assert_gui_build_rerun_directives(&ws_root, &parse_rerun_directives(&gui_out));
     }
 }

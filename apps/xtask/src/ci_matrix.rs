@@ -28,6 +28,8 @@ const PAPERS_EXACT_PATHS: &[&str] = &[
     "Cargo.lock",
     "rust-toolchain.toml",
     ".github/workflows/ci.yml",
+    ".github/workflows/ci-artifacts.yml",
+    ".github/workflows/ci-pages.yml",
     ".github/workflows/ci-release.yml",
 ];
 
@@ -47,6 +49,7 @@ const INSTALLER_EXACT_PATHS: &[&str] = &[
     "Cargo.lock",
     "rust-toolchain.toml",
     ".github/workflows/ci.yml",
+    ".github/workflows/ci-artifacts.yml",
     ".github/workflows/ci-release.yml",
     "scripts/ci/package_installer.sh",
     "scripts/ci/package_cli.sh",

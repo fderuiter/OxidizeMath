@@ -480,12 +480,12 @@ fn test_ci_scoped_change_path_filters() {
     let ci_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci.yml"))
         .expect("failed to read ci.yml")
         .replace("\r\n", "\n");
-    let release_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci-release.yml"))
-        .expect("failed to read ci-release.yml")
+    let artifacts_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci-artifacts.yml"))
+        .expect("failed to read ci-artifacts.yml")
         .replace("\r\n", "\n");
     let root_toml =
         fs::read_to_string(ws_root.join("Cargo.toml")).expect("failed to read Cargo.toml");
-    crate::ci_filter_tests::assert_detect_changes_invariants(&ci_yaml, &release_yaml);
+    crate::ci_filter_tests::assert_detect_changes_invariants(&ci_yaml, &artifacts_yaml);
     crate::ci_filter_tests::assert_workspace_members_parity(&root_toml);
     crate::ci_filter_tests::assert_scoped_triggers_and_skips();
 }

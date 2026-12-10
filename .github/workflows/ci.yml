@@ -87,7 +87,7 @@ jobs:
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.papers_changed == 'true'
     needs: detect-changes
     permissions: { contents: read }
-    uses: ./.github/workflows/ci-release.yml
+    uses: ./.github/workflows/ci-artifacts.yml
     with:
       mode: compile-papers
 
@@ -142,12 +142,13 @@ jobs:
 
   package:
     name: Package Installers
-    if: github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
+    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && (needs.detect-changes.outputs.rust_changed == 'true' || needs.detect-changes.outputs.installer_changed == 'true'))
     needs: detect-changes
     permissions: { contents: read }
-    uses: ./.github/workflows/ci-release.yml
+    uses: ./.github/workflows/ci-artifacts.yml
     with:
       mode: package
+      all_targets: ${{ (github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true') && 'true' || 'false' }}
       is_prerelease: ${{ needs.detect-changes.outputs.is_prerelease }}
       wix_version: ${{ needs.detect-changes.outputs.wix_version }}
 
@@ -166,20 +167,54 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Require every upstream job to succeed or be skipped
-        env: { RESULTS: "${{ join(needs.*.result, ' ') }}" }
+      - name: Validate scope outputs and require expected jobs to succeed
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DOCS_ONLY: ${{ needs.detect-changes.outputs.docs_only }}
+          RUST_CHANGED: ${{ needs.detect-changes.outputs.rust_changed }}
+          WASM_CHANGED: ${{ needs.detect-changes.outputs.wasm_changed }}
+          BINDINGS_CHANGED: ${{ needs.detect-changes.outputs.bindings_changed }}
+          INSTALLER_CHANGED: ${{ needs.detect-changes.outputs.installer_changed }}
+          PAPERS_CHANGED: ${{ needs.detect-changes.outputs.papers_changed }}
+          RES_DETECT: ${{ needs.detect-changes.result }}
+          RES_PREFLIGHT: ${{ needs.pre-flight.result }}
+          RES_NATIVE: ${{ needs.build-native.result }}
+          RES_WASM: ${{ needs.build-wasm.result }}
+          RES_PAPERS: ${{ needs.compile-papers.result }}
+          RES_SEED: ${{ needs.feature-matrix-seed.result }}
+          RES_MATRIX: ${{ needs.feature-matrix.result }}
+          RES_PACKAGE: ${{ needs.package.result }}
+          RES_BINDINGS: ${{ needs.bindings.result }}
         run: |
-          echo "Upstream results: $RESULTS"
-          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
+          set -euo pipefail
+          [ -n "${EVENT_NAME:-}" ] || { echo "::error::Missing EVENT_NAME" >&2; exit 1; }
+          req_bool() { case "$2" in true|false) ;; *) echo "::error::Invalid or missing scope output $1='$2'" >&2; exit 1 ;; esac; }
+          req_job() { case "$2:$3" in required:success|optional:success|optional:skipped) ;; *) echo "::error::Job '$1' expected $2, got '${3:-missing}'" >&2; exit 1 ;; esac; }
+          req_job detect-changes required "${RES_DETECT:-}"
+          for kv in "docs_only:${DOCS_ONLY:-}" "rust_changed:${RUST_CHANGED:-}" "wasm_changed:${WASM_CHANGED:-}" "bindings_changed:${BINDINGS_CHANGED:-}" "installer_changed:${INSTALLER_CHANGED:-}" "papers_changed:${PAPERS_CHANGED:-}"; do req_bool "${kv%%:*}" "${kv#*:}"; done
+          if [ "$DOCS_ONLY" = "true" ] && [ "$RUST_CHANGED$WASM_CHANGED$BINDINGS_CHANGED$INSTALLER_CHANGED$PAPERS_CHANGED" != "falsefalsefalsefalsefalse" ]; then echo "::error::Contradictory scope outputs: docs_only=true with active build flags" >&2; exit 1; fi
+          req_job pre-flight required "${RES_PREFLIGHT:-}"
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            for j in "build-native:${RES_NATIVE:-}" "build-wasm:${RES_WASM:-}" "compile-papers:${RES_PAPERS:-}" "feature-matrix-seed:${RES_SEED:-}" "feature-matrix:${RES_MATRIX:-}" "package:${RES_PACKAGE:-}" "bindings:${RES_BINDINGS:-}"; do req_job "${j%%:*}" required "${j#*:}"; done
+          else
+            [ "$DOCS_ONLY" != "true" ] && [ "$RUST_CHANGED" = "true" ] && m_rust=required || m_rust=optional
+            [ "$DOCS_ONLY" != "true" ] && [ "$WASM_CHANGED" = "true" ] && m_wasm=required || m_wasm=optional
+            [ "$PAPERS_CHANGED" = "true" ] && m_papers=required || m_papers=optional
+            [ "$DOCS_ONLY" != "true" ] && { [ "$RUST_CHANGED" = "true" ] || [ "$INSTALLER_CHANGED" = "true" ]; } && m_pkg=required || m_pkg=optional
+            [ "$BINDINGS_CHANGED" = "true" ] && m_bind=required || m_bind=optional
+            req_job build-native "$m_rust" "${RES_NATIVE:-}"; req_job feature-matrix-seed "$m_rust" "${RES_SEED:-}"; req_job feature-matrix "$m_rust" "${RES_MATRIX:-}"
+            req_job build-wasm "$m_wasm" "${RES_WASM:-}"; req_job compile-papers "$m_papers" "${RES_PAPERS:-}"
+            req_job package "$m_pkg" "${RES_PACKAGE:-}"; req_job bindings "$m_bind" "${RES_BINDINGS:-}"
+          fi
+          echo "CI Gate passed for event='$EVENT_NAME'."
 
   deploy-pages:
     name: Deploy to GitHub Pages
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]
     permissions: { contents: read, pages: write, id-token: write }
-    uses: ./.github/workflows/ci-release.yml
-    with:
-      mode: deploy-pages
+    uses: ./.github/workflows/ci-pages.yml
     secrets:
       OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
 
@@ -189,7 +224,5 @@ jobs:
     needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix, bindings]
     permissions: { contents: write }
     uses: ./.github/workflows/ci-release.yml
-    with:
-      mode: publish-release
     secrets:
       OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}

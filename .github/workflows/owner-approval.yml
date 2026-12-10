@@ -43,8 +43,12 @@ jobs:
             echo "PR authored by $OWNER: no approval needed."
             exit 0
           fi
-          latest="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews?per_page=100" \
-            --jq '.[] | select(.user.login == env.OWNER and .state != "COMMENTED" and .state != "PENDING") | .state' | tail -n 1 || true)"
+          if ! reviews="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews?per_page=100" \
+            --jq '.[] | select(.user.login == env.OWNER and .state != "COMMENTED" and .state != "PENDING") | .state')"; then
+            echo "::error::Failed to fetch pull request reviews from GitHub API."
+            exit 1
+          fi
+          latest="$(printf '%s\n' "$reviews" | awk 'NF { last = $0 } END { print last }')"
           echo "Latest review state from $OWNER: ${latest:-none}"
           if [ "$latest" = "APPROVED" ]; then exit 0; fi
           echo "::error::PR by $PR_AUTHOR needs an approving review from $OWNER before it can merge."

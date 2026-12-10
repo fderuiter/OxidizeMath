@@ -109,7 +109,7 @@ allow_write = ["contents"]
 reason = "Reusable publish-release job publishes GitHub Releases on version tags and requires contents: write"
 
 [[workflow_linter.exceptions]]
-workflow = ".github/workflows/ci-release.yml"
+workflow = ".github/workflows/ci-pages.yml"
 job = "deploy-pages"
 allow_write = ["pages", "id-token"]
 reason = "Reusable deploy-pages job deploys to GitHub Pages and requires pages: write and id-token: write"

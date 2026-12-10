@@ -146,6 +146,8 @@ fn extract_ci_job_step_script(job_id: &str, step_name: &str) -> String {
     let mut found_steps = None;
     for wf_rel in [
         ".github/workflows/ci.yml",
+        ".github/workflows/ci-artifacts.yml",
+        ".github/workflows/ci-pages.yml",
         ".github/workflows/ci-release.yml",
     ] {
         let ci_raw = fs::read_to_string(root.join(wf_rel)).unwrap();

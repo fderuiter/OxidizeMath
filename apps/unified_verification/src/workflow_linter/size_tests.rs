@@ -191,6 +191,8 @@ fn test_ci_workflow_checks_out_before_local_actions() {
         ".github/workflows/ci-preflight.yml",
         ".github/workflows/ci-native.yml",
         ".github/workflows/ci-wasm.yml",
+        ".github/workflows/ci-artifacts.yml",
+        ".github/workflows/ci-pages.yml",
         ".github/workflows/ci-release.yml",
     ] {
         let raw = fs::read_to_string(root.join(wf_rel))
