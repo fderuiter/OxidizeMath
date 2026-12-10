@@ -35,6 +35,7 @@ toml = { workspace = true, optional = true }
 workspace_manifest = { path = "../../00_foundation/workspace_manifest" }
 
 [build-dependencies]
+serde_json = { workspace = true }
 workspace_manifest = { path = "../../00_foundation/workspace_manifest" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]

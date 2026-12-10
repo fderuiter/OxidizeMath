@@ -22,8 +22,9 @@ run_uv() {
   fi
 }
 
-# Verify incoming certificate cryptographically against the pinned release public key.
-run_uv verify-certificate --cert "$CERT_FILE"
+# Validate incoming build-native certificate schema/signature (signed locally in build-native;
+# re-signed below with the release key and verified against the pinned release public key).
+run_uv verify-certificate --cert "$CERT_FILE" --allow-local-dev
 
 MANIFEST_FILE="pages_dist/traceability_manifest.json"
 if [ ! -s "$MANIFEST_FILE" ]; then
