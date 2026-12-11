@@ -7,7 +7,7 @@ name: Owner Approval
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: false
 
 on:
@@ -26,18 +26,29 @@ jobs:
     permissions: { pull-requests: read }
     steps:
       - name: Pass for owner-authored PRs, otherwise require the owner's live approval
+        shell: bash
         env:
           OWNER: fderuiter
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          if [ "$PR_AUTHOR" = "$OWNER" ]; then
-            echo "PR authored by $OWNER: no approval needed."; exit 0
+          set -euo pipefail
+          if [ -z "$PR_NUMBER" ] || [ -z "$PR_AUTHOR" ]; then
+            echo "::error::Missing pull request metadata (PR_NUMBER='$PR_NUMBER', PR_AUTHOR='$PR_AUTHOR')."
+            exit 1
           fi
-          latest=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews?per_page=100" \
-            --jq '.[] | select(.user.login == env.OWNER and .state != "COMMENTED" and .state != "PENDING") | .state' | tail -n 1)
+          if [ "$PR_AUTHOR" = "$OWNER" ]; then
+            echo "PR authored by $OWNER: no approval needed."
+            exit 0
+          fi
+          if ! reviews="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews?per_page=100" \
+            --jq '.[] | select(.user.login == env.OWNER and .state != "COMMENTED" and .state != "PENDING") | .state')"; then
+            echo "::error::Failed to fetch pull request reviews from GitHub API."
+            exit 1
+          fi
+          latest="$(printf '%s\n' "$reviews" | awk 'NF { last = $0 } END { print last }')"
           echo "Latest review state from $OWNER: ${latest:-none}"
           if [ "$latest" = "APPROVED" ]; then exit 0; fi
           echo "::error::PR by $PR_AUTHOR needs an approving review from $OWNER before it can merge."

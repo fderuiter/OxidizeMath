@@ -149,6 +149,9 @@ runs:
           target/${{ steps.cache-meta.outputs.target }}/debug/*
           target/${{ steps.cache-meta.outputs.target }}/release/*
           target/${{ steps.cache-meta.outputs.target }}/wasm-release/*
+          !target/debug/examples/
+          !target/*/debug/examples/
+          !target/.cache-start-marker
           !target/incremental/
           !target/*/incremental/
           !target/*/*/incremental/
@@ -164,6 +167,14 @@ runs:
         restore-keys: |
           ${{ runner.os }}-cargo-target-${{ inputs.scope }}-${{ inputs.profile }}-${{ steps.cache-meta.outputs.target }}-${{ steps.cache-meta.outputs.compiler-hash }}-
           ${{ runner.os }}-cargo-target-${{ inputs.scope }}-${{ inputs.profile }}-${{ steps.cache-meta.outputs.target }}-
+
+    - name: Mark Cargo cache build start for stale artifact pruning
+      if: inputs.restore-only != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p target
+        touch target/.cache-start-marker
 
     - name: Restore Cargo target directory
       id: target-cache-restore
@@ -186,6 +197,9 @@ runs:
           target/${{ steps.cache-meta.outputs.target }}/debug/*
           target/${{ steps.cache-meta.outputs.target }}/release/*
           target/${{ steps.cache-meta.outputs.target }}/wasm-release/*
+          !target/debug/examples/
+          !target/*/debug/examples/
+          !target/.cache-start-marker
           !target/incremental/
           !target/*/incremental/
           !target/*/*/incremental/

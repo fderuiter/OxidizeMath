@@ -30,8 +30,12 @@ jobs:
     timeout-minutes: 5
     permissions: { contents: read }
     outputs:
-      papers_changed: ${{ steps.detect-changes.outputs.papers_changed }}
+      docs_only: ${{ steps.detect-changes.outputs.docs_only }}
+      rust_changed: ${{ steps.detect-changes.outputs.rust_changed }}
+      wasm_changed: ${{ steps.detect-changes.outputs.wasm_changed }}
+      bindings_changed: ${{ steps.detect-changes.outputs.bindings_changed }}
       installer_changed: ${{ steps.detect-changes.outputs.installer_changed }}
+      papers_changed: ${{ steps.detect-changes.outputs.papers_changed }}
       is_prerelease: ${{ steps.detect-changes.outputs.is_prerelease }}
       wix_version: ${{ steps.detect-changes.outputs.wix_version }}
       feature_matrix: ${{ steps.detect-changes.outputs.feature_matrix }}
@@ -40,6 +44,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
+        with: { cache-scope: linux-dev, cache-profile: dev, cache-restore-only: "true" }
       - name: Detect Scoped Change Paths and Feature Matrix
         id: detect-changes
         shell: bash
@@ -51,242 +56,45 @@ jobs:
 
   pre-flight:
     name: Pre-flight Checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    needs: detect-changes
     permissions: { contents: read }
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with: { fetch-depth: 0, persist-credentials: false }
-      - name: Set up Rust environment
-        uses: ./.github/actions/setup-rust-env
-        with: { targets: thumbv7em-none-eabihf, cache-scope: preflight, cache-profile: dev }
-      - name: Set up Lean 4 toolchain and build proofs
-        uses: ./.github/actions/setup-lean
-      - name: Build Unified Verification Tool
-        run: cargo build -p unified_verification
-      - name: Run Batched Static Verification
-        run: cargo run -p unified_verification -- batch-static
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
-      - name: Run Scientific Verification Pyramid
-        run: cargo run -p unified_verification -- verify-pyramid
-      - name: Generate Pre-flight Verification Certificate
-        run: cargo run -p unified_verification -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
-      - name: Check Release Tag Parity
-        env:
-          GIT_REF: ${{ github.ref }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-        run: cargo run -p unified_verification -- check-release-tag
-      - name: Install cargo-machete
-        uses: ./.github/actions/ci-tool-cache
-        with: { tool: cargo-machete, version: "0.9.1" }
-      - name: Check Unused Dependencies
-        run: cargo machete
-      - name: Run Security and Lockfile Policy Gate
-        run: cargo run -p xtask -- check-security
-      - name: Check Formatting
-        run: cargo fmt --all -- --check
-      - name: Check Workspace Documentation
-        env: { RUSTDOCFLAGS: -D warnings }
-        run: cargo doc --workspace --no-deps --all-features
-      - name: Run Doc Tests
-        run: cargo test --doc --workspace --all-features
-      - name: Check Markdown Links
-        run: cargo run -p xtask -- check-markdown-links
-      - name: Check System Overview Freshness
-        run: cargo run -p xtask -- generate-overview --check
-      - name: Lint Python Scripts (ruff)
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --user ruff==0.17.6 || python3 -m pip install --break-system-packages ruff==0.17.6
-          PATH="$HOME/.local/bin:$PATH" ruff check scripts
-      - name: Lint Shell Scripts (shellcheck)
-        shell: bash
-        run: |
-          set -euo pipefail
-          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y shellcheck)
-          shellcheck scripts/*.sh scripts/ci/*.sh
-      - name: Check no_std Crates and Bare-Metal Target
-        run: cargo run -p xtask -- check-no-std --skip-std-default-docs
+    uses: ./.github/workflows/ci-preflight.yml
+    with:
+      docs_only: ${{ needs.detect-changes.outputs.docs_only }}
+      rust_changed: ${{ needs.detect-changes.outputs.rust_changed }}
+      base_sha: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+      head_sha: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
 
   build-native:
-    name: Build and Test (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    name: Native Build & Verification
+    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.rust_changed == 'true')
+    needs: detect-changes
     permissions: { contents: read }
-    # Desktop (macOS/Windows) legs report failures without blocking Pages; they stay blocking on v* tags.
-    continue-on-error: ${{ matrix.desktop && !startsWith(github.ref, 'refs/tags/v') }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include: >-
-          ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group') && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","name":"Windows Native","artifact_name":"windows_installer","desktop":true},{"os":"macos-latest","target":"aarch64-apple-darwin","name":"macOS Native","artifact_name":"macos_app","desktop":true}]') }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with: { fetch-depth: 0, persist-credentials: false }
-      - name: Set up Rust environment
-        uses: ./.github/actions/setup-rust-env
-        with: { targets: "${{ matrix.target }}", cache-scope: build-and-test, cache-profile: mixed, cache-target: "${{ matrix.target }}" }
-      - name: Set up Lean 4 toolchain and build proofs
-        uses: ./.github/actions/setup-lean
-      - name: Build Unified Verification Tool
-        if: runner.os == 'Linux'
-        run: cargo build -p unified_verification
-      - name: Build (Native)
-        if: runner.os != 'Linux'
-        run: cargo build --workspace --verbose --all-features
-      - name: Run Clippy (Native)
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-      - name: Install cargo-llvm-cov
-        if: runner.os == 'Linux'
-        uses: ./.github/actions/ci-tool-cache
-        with: { tool: cargo-llvm-cov, version: "0.9.2" }
-      - name: Run Workspace Tests (Native)
-        if: runner.os != 'Linux'
-        run: cargo test --workspace --lib --tests --all-features --no-fail-fast
-      - name: Check Workspace Benchmarks (Native)
-        run: cargo run -p xtask -- check-benches
-      - name: Verify Callgrind Benchmarks & CLI Fixtures (Linux)
-        if: runner.os == 'Linux'
-        run: cargo bench -p benchmarks --bench solvers_callgrind --no-run && cargo run -p oxidize-cli --all-features -- check-fixtures
-      - name: Smoke Test Registered Examples (Native)
-        run: cargo run -p xtask -- smoke-examples
-      - name: Run Integrity Verified Suite
-        if: runner.os == 'Linux'
-        run: cargo run -p unified_verification -- verify-suite --coverage-only --check --allow-local-dev --output-cert target/verification/Verification_Certificate.json
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head.sha || github.sha }}
-      - name: Verify Clean Working Tree After Verification Suite
-        if: runner.os == 'Linux'
-        run: |
-          git diff --exit-code
-          if [ -n "$(git status --porcelain)" ]; then git status --short >&2; exit 1; fi
-      - name: Sign and Verify Local Certificate
-        shell: bash
-        env:
-          RUNNER_OS: ${{ runner.os }}
-        run: bash scripts/ci/sign_and_verify_cert.sh
-      - name: Upload Verification Certificate
-        if: runner.os == 'Linux'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: verification-certificate-${{ matrix.artifact_name }}
-          path: artifacts/Verification_Certificate.json
-          if-no-files-found: error
+    uses: ./.github/workflows/ci-native.yml
+    with:
+      base_sha: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+      head_sha: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
 
   build-wasm:
-    name: Build and Test (Web/WASM)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    name: Web/WASM Build & Tests
+    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.wasm_changed == 'true')
+    needs: detect-changes
     permissions: { contents: read }
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with: { fetch-depth: 0, persist-credentials: false }
-      - name: Set up Rust environment
-        uses: ./.github/actions/setup-rust-env
-        with: { targets: wasm32-unknown-unknown, cache-scope: build-and-test, cache-profile: mixed, cache-target: wasm32-unknown-unknown }
-      - name: Run Clippy (WASM)
-        run: cargo clippy --workspace --lib --bins --tests --target wasm32-unknown-unknown --all-features -- -D warnings
-      - name: Install Compression Utilities
-        run: command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y brotli)
-      - name: Install trunk
-        uses: ./.github/actions/ci-tool-cache
-        with: { tool: trunk, version: "0.22.2" }
-      - name: Install wasm-bindgen-cli
-        uses: ./.github/actions/ci-tool-cache
-        with: { tool: wasm-bindgen-cli, version: "0.2.130", binary: wasm-bindgen }
-      - name: Cache Trunk WebAssembly Tools
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/trunk
-          key: ${{ runner.os }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
-          restore-keys: ${{ runner.os }}-trunk-cache-
-      - name: Install Playwright Headless Chromium
-        run: |
-          python3 -m pip install --user playwright || python3 -m pip install --break-system-packages playwright
-          python3 -m playwright install --with-deps chromium
-      - name: Build Web Application
-        working-directory: apps/math_explorer_gui
-        run: trunk build --release
-      - name: Verify WebAssembly Size Budget
-        run: bash scripts/verify_wasm_budget.sh apps/math_explorer_gui/dist
-      - name: Build and Package oxidize_wasm JS/TS SDK (250 KB Budget)
-        shell: bash
-        run: bash scripts/ci/package_wasm_sdk.sh
-      - name: Generate and Verify oxidize_wasm SDK SHA-256 Manifest
-        uses: ./.github/actions/verify-sha256sums
-        with: { directory: target/wasm-sdk-release, patterns: oxidize-wasm-npm-sdk.tar.gz, label: WASM SDK bundle }
-      - name: Upload oxidize_wasm JS/TS SDK Artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: oxidize-wasm-sdk
-          path: |
-            target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz
-            target/wasm-sdk-release/SHA256SUMS
-          if-no-files-found: error
-          retention-days: 7
-      - name: Run WASM Unit Tests and Chromium Smoke Checks
-        run: cargo run -p xtask -- test-wasm --skip-build
-      - name: Upload Web Dist Artifact
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: wasm_web_dist
-          path: |
-            apps/math_explorer_gui/dist
-            !apps/math_explorer_gui/dist/**/*.gz
-            !apps/math_explorer_gui/dist/**/*.br
-          if-no-files-found: error
-          retention-days: 7
+    uses: ./.github/workflows/ci-wasm.yml
 
   compile-papers:
     name: Compile Academic Papers
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.papers_changed == 'true'
     needs: detect-changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
     permissions: { contents: read }
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with: { persist-credentials: false }
-      - name: Set up Rust environment
-        uses: ./.github/actions/setup-rust-env
-        with:
-          cache-scope: compile-papers
-          cache-profile: dev
-          cache-manifest-files: |
-            Cargo.toml
-            apps/xtask/Cargo.toml
-      - name: Install TeXLive
-        run: sudo apt-get update && sudo apt-get install -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-science texlive-binaries
-      - name: Generate Verification Certificate
-        run: cargo run -p unified_verification -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
-      - name: Compile Papers
-        run: cargo run -p xtask -- compile-papers --cert-path target/verification/Verification_Certificate.json
-      - name: Upload PDF and Interactive HTML Artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: compiled_papers
-          path: |
-            papers/output/*.pdf
-            papers/output/pages-index.html
-            papers/output/html/*.html
-            papers/output/html/paper-embed.js
-          if-no-files-found: error
-          retention-days: 7
-      - name: Upload Papers Release Bundle
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: papers-release-bundle
-          path: |
-            papers/output/papers-bundle.tar.gz
-            papers/output/SHA256SUMS
+    uses: ./.github/workflows/ci-artifacts.yml
+    with:
+      mode: compile-papers
 
   feature-matrix-seed:
     name: Seed Feature Matrix Cache
+    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.rust_changed == 'true')
+    needs: detect-changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: { contents: read }
@@ -306,9 +114,13 @@ jobs:
           cargo test -p oxidizemath --no-run --all-features
           cargo test -p math_explorer --no-run --all-features --lib --benches
           cargo check -p math_explorer_gui --bins --tests --all-features
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh
 
   feature-matrix:
     name: Domain Tests (${{ matrix.feature || 'core-only' }})
+    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.rust_changed == 'true')
     needs: [detect-changes, feature-matrix-seed]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -329,102 +141,21 @@ jobs:
         run: cargo run -p xtask -- test-features "${MATRIX_FEATURE:-core-only}"
 
   package:
-    name: Package Installers (${{ matrix.os }})
+    name: Package Installers
+    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && (needs.detect-changes.outputs.rust_changed == 'true' || needs.detect-changes.outputs.installer_changed == 'true'))
     needs: detect-changes
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
     permissions: { contents: read }
-    strategy:
-      fail-fast: false
-      matrix:
-        include: >-
-          ${{ fromJSON((github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true') && '[{"os":"ubuntu-latest","target":"deb"},{"os":"macos-latest","target":"dmg"},{"os":"windows-latest","target":"wix"}]' || '[{"os":"ubuntu-latest","target":"deb"}]') }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with: { persist-credentials: false }
-      - name: Set up Rust environment
-        uses: ./.github/actions/setup-rust-env
-        with: { cache-scope: "package-${{ matrix.target }}", cache-profile: release }
-      - name: Install cargo-packager
-        uses: ./.github/actions/ci-tool-cache
-        with: { tool: cargo-packager, version: "0.11.8", disable-compile: "true", github-token: "${{ secrets.GITHUB_TOKEN }}" }
-      - name: Build and Package
-        shell: bash
-        env:
-          MATRIX_TARGET: ${{ matrix.target }}
-          IS_PRERELEASE: ${{ needs.detect-changes.outputs.is_prerelease }}
-          WIX_VERSION: ${{ needs.detect-changes.outputs.wix_version }}
-        run: bash scripts/ci/package_installer.sh
-      - name: Generate SHA-256 Manifest
-        uses: ./.github/actions/verify-sha256sums
-        with: { directory: apps/math_explorer_gui/dist, patterns: "*.deb *.dmg *.msi *.exe *.wix", normalize-dmg-spaces: "true", label: build artifacts }
-      - name: Upload Artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: math_explorer-${{ matrix.target }}
-          path: |
-            apps/math_explorer_gui/dist/*.deb
-            apps/math_explorer_gui/dist/*.dmg
-            apps/math_explorer_gui/dist/*.msi
-            apps/math_explorer_gui/dist/*.exe
-            apps/math_explorer_gui/dist/*.wix
-            apps/math_explorer_gui/dist/SHA256SUMS
-            !apps/math_explorer_gui/dist/.*
-            !apps/math_explorer_gui/dist/.*/**
-          if-no-files-found: error
-      - name: Build and Package oxidize-cli
-        shell: bash
-        env: { MATRIX_TARGET: "${{ matrix.target }}" }
-        run: bash scripts/ci/package_cli.sh
-      - name: Generate oxidize-cli SHA-256 Manifest
-        uses: ./.github/actions/verify-sha256sums
-        with: { directory: target/cli-release, patterns: "oxidize-cli-*.tar.gz oxidize-cli-*.zip", label: oxidize-cli archives }
-      - name: Upload oxidize-cli Artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "oxidize-cli-${{ matrix.target }}", path: "target/cli-release/*", if-no-files-found: error }
-
-  deploy-pages:
-    name: Deploy to GitHub Pages
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    concurrency: { group: pages, cancel-in-progress: false }
-    environment: { name: github-pages, url: "${{ steps.deployment.outputs.page_url }}" }
-    permissions: { contents: read, pages: write, id-token: write }
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with: { persist-credentials: false }
-      - name: Set up Rust environment
-        uses: ./.github/actions/setup-rust-env
-        with: { cache-scope: preflight, cache-profile: dev, cache-restore-only: "true" }
-      - name: Download Web Dist Artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: wasm_web_dist, path: pages_dist }
-      - name: Download Compiled Paper PDFs
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: compiled_papers, path: compiled_papers }
-      - name: Download Verification Certificate
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: verification-certificate-linux_artifact, path: verification_certificate }
-      - name: Assemble Live Manifest, Stage Papers, and Sign Certificate
-        shell: bash
-        env:
-          OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
-        run: bash scripts/ci/assemble_pages_site.sh
-      - name: Generate and Verify Pages SHA-256 Manifest
-        uses: ./.github/actions/verify-sha256sums
-        with: { directory: pages_dist, mode: recursive, label: Pages artifacts }
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with: { path: pages_dist }
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+    uses: ./.github/workflows/ci-artifacts.yml
+    with:
+      mode: package
+      all_targets: ${{ (github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true') && 'true' || 'false' }}
+      is_prerelease: ${{ needs.detect-changes.outputs.is_prerelease }}
+      wix_version: ${{ needs.detect-changes.outputs.wix_version }}
 
   bindings:
     name: Polyglot Bindings (Python & C FFI)
+    if: github.event_name != 'pull_request' || needs.detect-changes.outputs.bindings_changed == 'true'
+    needs: detect-changes
     permissions: { contents: read }
     uses: ./.github/workflows/bindings.yml
 
@@ -436,54 +167,62 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Require every upstream job to succeed or be skipped
-        env: { RESULTS: "${{ join(needs.*.result, ' ') }}" }
+      - name: Validate scope outputs and require expected jobs to succeed
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DOCS_ONLY: ${{ needs.detect-changes.outputs.docs_only }}
+          RUST_CHANGED: ${{ needs.detect-changes.outputs.rust_changed }}
+          WASM_CHANGED: ${{ needs.detect-changes.outputs.wasm_changed }}
+          BINDINGS_CHANGED: ${{ needs.detect-changes.outputs.bindings_changed }}
+          INSTALLER_CHANGED: ${{ needs.detect-changes.outputs.installer_changed }}
+          PAPERS_CHANGED: ${{ needs.detect-changes.outputs.papers_changed }}
+          RES_DETECT: ${{ needs.detect-changes.result }}
+          RES_PREFLIGHT: ${{ needs.pre-flight.result }}
+          RES_NATIVE: ${{ needs.build-native.result }}
+          RES_WASM: ${{ needs.build-wasm.result }}
+          RES_PAPERS: ${{ needs.compile-papers.result }}
+          RES_SEED: ${{ needs.feature-matrix-seed.result }}
+          RES_MATRIX: ${{ needs.feature-matrix.result }}
+          RES_PACKAGE: ${{ needs.package.result }}
+          RES_BINDINGS: ${{ needs.bindings.result }}
         run: |
-          echo "Upstream results: $RESULTS"
-          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
+          set -euo pipefail
+          [ -n "${EVENT_NAME:-}" ] || { echo "::error::Missing EVENT_NAME" >&2; exit 1; }
+          req_bool() { case "$2" in true|false) ;; *) echo "::error::Invalid or missing scope output $1='$2'" >&2; exit 1 ;; esac; }
+          req_job() { case "$2:$3" in required:success|optional:success|optional:skipped) ;; *) echo "::error::Job '$1' expected $2, got '${3:-missing}'" >&2; exit 1 ;; esac; }
+          req_job detect-changes required "${RES_DETECT:-}"
+          for kv in "docs_only:${DOCS_ONLY:-}" "rust_changed:${RUST_CHANGED:-}" "wasm_changed:${WASM_CHANGED:-}" "bindings_changed:${BINDINGS_CHANGED:-}" "installer_changed:${INSTALLER_CHANGED:-}" "papers_changed:${PAPERS_CHANGED:-}"; do req_bool "${kv%%:*}" "${kv#*:}"; done
+          if [ "$DOCS_ONLY" = "true" ] && [ "$RUST_CHANGED$WASM_CHANGED$BINDINGS_CHANGED$INSTALLER_CHANGED$PAPERS_CHANGED" != "falsefalsefalsefalsefalse" ]; then echo "::error::Contradictory scope outputs: docs_only=true with active build flags" >&2; exit 1; fi
+          req_job pre-flight required "${RES_PREFLIGHT:-}"
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            for j in "build-native:${RES_NATIVE:-}" "build-wasm:${RES_WASM:-}" "compile-papers:${RES_PAPERS:-}" "feature-matrix-seed:${RES_SEED:-}" "feature-matrix:${RES_MATRIX:-}" "package:${RES_PACKAGE:-}" "bindings:${RES_BINDINGS:-}"; do req_job "${j%%:*}" required "${j#*:}"; done
+          else
+            [ "$DOCS_ONLY" != "true" ] && [ "$RUST_CHANGED" = "true" ] && m_rust=required || m_rust=optional
+            [ "$DOCS_ONLY" != "true" ] && [ "$WASM_CHANGED" = "true" ] && m_wasm=required || m_wasm=optional
+            [ "$PAPERS_CHANGED" = "true" ] && m_papers=required || m_papers=optional
+            [ "$DOCS_ONLY" != "true" ] && { [ "$RUST_CHANGED" = "true" ] || [ "$INSTALLER_CHANGED" = "true" ]; } && m_pkg=required || m_pkg=optional
+            [ "$BINDINGS_CHANGED" = "true" ] && m_bind=required || m_bind=optional
+            req_job build-native "$m_rust" "${RES_NATIVE:-}"; req_job feature-matrix-seed "$m_rust" "${RES_SEED:-}"; req_job feature-matrix "$m_rust" "${RES_MATRIX:-}"
+            req_job build-wasm "$m_wasm" "${RES_WASM:-}"; req_job compile-papers "$m_papers" "${RES_PAPERS:-}"
+            req_job package "$m_pkg" "${RES_PACKAGE:-}"; req_job bindings "$m_bind" "${RES_BINDINGS:-}"
+          fi
+          echo "CI Gate passed for event='$EVENT_NAME'."
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]
+    permissions: { contents: read, pages: write, id-token: write }
+    uses: ./.github/workflows/ci-pages.yml
+    secrets:
+      OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
 
   publish-release:
     name: Publish Release
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && startsWith(github.ref, 'refs/tags/v')
     needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix, bindings]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency: { group: "release-${{ github.ref_name }}", cancel-in-progress: false }
     permissions: { contents: write }
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with: { persist-credentials: false }
-      - name: Set up Rust environment
-        uses: ./.github/actions/setup-rust-env
-        with: { cache-scope: preflight, cache-profile: dev, cache-restore-only: "true" }
-      - name: Check Release Tag Parity
-        id: check-release-tag
-        env:
-          GIT_REF: ${{ github.ref }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: cargo run -p unified_verification -- check-release-tag --require-tag --github-output "$GITHUB_OUTPUT"
-      - name: Download workflow artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { path: artifacts }
-      - name: Prepare release assets
-        shell: bash
-        run: bash scripts/ci/prepare_release_assets.sh
-      - name: Sign and Verify Release Certificate
-        shell: bash
-        env:
-          OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
-        run: |
-          cargo run -p unified_verification -- sign-certificate --cert release-assets/Verification_Certificate.json --out release-assets/Verification_Certificate.json --artifacts-dir release-assets
-          cargo run -p unified_verification -- verify-certificate --cert release-assets/Verification_Certificate.json --artifacts-dir release-assets
-          cargo run -p oxidize-cli -- verify-certificate --cert release-assets/Verification_Certificate.json --base-dir release-assets
-      - name: Generate and Verify Release Assets SHA-256 Manifest
-        uses: ./.github/actions/verify-sha256sums
-        with: { directory: release-assets, patterns: "*", label: release assets }
-      - name: Publish GitHub Release
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.ref_name }}
-          IS_PRERELEASE: ${{ steps.check-release-tag.outputs.is_prerelease }}
-        run: bash scripts/ci/publish_github_release.sh
+    uses: ./.github/workflows/ci-release.yml
+    secrets:
+      OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}

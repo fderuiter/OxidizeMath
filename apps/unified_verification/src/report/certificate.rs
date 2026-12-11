@@ -270,7 +270,8 @@ fn evaluate_fast_static_floors(
     let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
         collect_debt_violations(metrics, debt, config);
     let mut gate_errors = build_gate_errors(&report, config);
-    if let Err(trust_diffs) = verify_static_workspace_against_trust(Path::new("."), trust, cache) {
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    if let Err(trust_diffs) = verify_static_workspace_against_trust(&ws_root, trust, cache) {
         gate_errors.extend(trust_diffs);
     }
     report.passed = gate_errors.is_empty() && unauthorized_debt.is_empty();
@@ -284,14 +285,14 @@ fn evaluate_fast_static_floors(
 }
 
 fn load_or_refresh_trust(update_trust: bool) -> Result<VerificationTrustManifest, Vec<String>> {
-    let trust_path = Path::new(TRUST_FILE_NAME);
+    let trust_path = crate::manifest_cache::workspace_root_dir().join(TRUST_FILE_NAME);
     if !update_trust {
-        return load_trust_manifest(trust_path);
+        return load_trust_manifest(&trust_path);
     }
     let pyramid = crate::pyramid_cli::cached_pyramid_telemetry().map_err(|e| vec![e])?;
     let manifest = VerificationTrustManifest::from_pyramid(&pyramid);
-    validate_trust_manifest_bounds(&manifest, trust_path)?;
-    write_trust_manifest(&manifest, trust_path).map_err(|e| vec![e])?;
+    validate_trust_manifest_bounds(&manifest, &trust_path)?;
+    write_trust_manifest(&manifest, &trust_path).map_err(|e| vec![e])?;
     Ok(manifest)
 }
 

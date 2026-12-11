@@ -329,18 +329,28 @@ fn check_full_feature_rustdoc_gates(workspace_root: &Path, violations: &mut Vec<
         ));
     }
 
-    let ci_yml = workspace_root.join(".github/workflows/ci.yml");
-    if let Ok(ci_src) = fs::read_to_string(&ci_yml) {
-        for (idx, line) in ci_src.lines().enumerate() {
-            let trimmed = line.trim();
-            if trimmed.contains("cargo doc --workspace --no-deps")
-                && !trimmed.contains("--all-features")
-            {
-                violations.push(format!(
-                    "{}:{}: CI `cargo doc --workspace --no-deps` omits `--all-features`",
-                    ci_yml.display(),
-                    idx + 1
-                ));
+    let workflows_dir = workspace_root.join(".github/workflows");
+    if let Ok(entries) = fs::read_dir(&workflows_dir) {
+        let mut paths: Vec<_> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| matches!(p.extension().and_then(|e| e.to_str()), Some("yml" | "yaml")))
+            .collect();
+        paths.sort();
+        for wf_path in paths {
+            if let Ok(ci_src) = fs::read_to_string(&wf_path) {
+                for (idx, line) in ci_src.lines().enumerate() {
+                    let trimmed = line.trim();
+                    if trimmed.contains("cargo doc --workspace --no-deps")
+                        && !trimmed.contains("--all-features")
+                    {
+                        violations.push(format!(
+                            "{}:{}: CI `cargo doc --workspace --no-deps` omits `--all-features`",
+                            wf_path.display(),
+                            idx + 1
+                        ));
+                    }
+                }
             }
         }
     }

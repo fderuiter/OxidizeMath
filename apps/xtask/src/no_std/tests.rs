@@ -301,18 +301,19 @@ fn toolchain_gates_and_ci_preflight_include_bare_metal_no_std_gate() {
         "gates.rs must pass --skip-std-default-docs to check_no_std after workspace docs"
     );
 
-    let ci_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci.yml"))
-        .expect("read .github/workflows/ci.yml")
+    let preflight_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci-preflight.yml"))
+        .expect("read .github/workflows/ci-preflight.yml")
         .replace("\r\n", "\n");
-    let preflight_start = ci_yaml.find("  pre-flight:\n").expect("pre-flight job");
-    let build_start = ci_yaml.find("  build-native:\n").expect("build-native job");
-    let preflight_block = &ci_yaml[preflight_start..build_start];
+    let nostd_start = preflight_yaml
+        .find("  preflight-nostd:\n")
+        .expect("preflight-nostd job");
+    let nostd_block = &preflight_yaml[nostd_start..];
     assert!(
-        preflight_block.contains("targets: thumbv7em-none-eabihf"),
-        "pre-flight Rust setup must install thumbv7em-none-eabihf"
+        nostd_block.contains("targets: thumbv7em-none-eabihf"),
+        "preflight-nostd Rust setup must install thumbv7em-none-eabihf"
     );
     assert!(
-        preflight_block.contains("cargo run -p xtask -- check-no-std --skip-std-default-docs"),
-        "pre-flight job must invoke `cargo run -p xtask -- check-no-std --skip-std-default-docs`"
+        nostd_block.contains("cargo run -p xtask -- check-no-std --skip-std-default-docs"),
+        "preflight-nostd job must invoke `cargo run -p xtask -- check-no-std --skip-std-default-docs`"
     );
 }

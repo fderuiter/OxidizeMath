@@ -321,24 +321,22 @@ fn test_wasm_clippy_args_and_ci_parity() {
     assert!(!WASM_CLIPPY_ARGS.contains(&"--all-targets"));
     assert!(!WASM_CLIPPY_ARGS.contains(&"--benches"));
 
-    let ci_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/ci.yml");
-    let ci_yaml = fs::read_to_string(&ci_path)
-        .expect("failed to read ci.yml")
-        .replace("\r\n", "\n");
+    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let combined_ci = crate::ci_filter_tests::read_modular_ci_workflows(&ws_root);
     let expected_host_cmd = format!("cargo {}", HOST_CLIPPY_ARGS.join(" "));
-    assert!(ci_yaml.contains("name: Run Clippy (Native)"));
-    assert!(ci_yaml.contains(&expected_host_cmd));
+    assert!(combined_ci.contains("name: Run Clippy (Native)"));
+    assert!(combined_ci.contains(&expected_host_cmd));
     let expected_wasm_cmd = format!("cargo {}", WASM_CLIPPY_ARGS.join(" "));
-    assert!(ci_yaml.contains("name: Run Clippy (WASM)"));
-    assert!(ci_yaml.contains(&expected_wasm_cmd));
+    assert!(combined_ci.contains("name: Run Clippy (WASM)"));
+    assert!(combined_ci.contains(&expected_wasm_cmd));
     let expected_doc_cmd = format!("cargo {}", CARGO_DOC_ARGS.join(" "));
-    assert!(ci_yaml.contains("name: Check Workspace Documentation"));
-    assert!(ci_yaml.contains(&expected_doc_cmd));
-    assert!(ci_yaml.contains(
+    assert!(combined_ci.contains("name: Check Workspace Documentation"));
+    assert!(combined_ci.contains(&expected_doc_cmd));
+    assert!(combined_ci.contains(
         "- name: Run Workspace Tests (Native)\n        if: runner.os != 'Linux'\n        run: cargo test --workspace --lib --tests --all-features"
     ));
-    assert!(ci_yaml.contains("run: cargo run -p xtask -- check-security"));
-    crate::ci_filter_tests::assert_ci_static_and_dedup_parity(&ci_yaml);
+    assert!(combined_ci.contains("run: cargo run -p xtask -- check-security"));
+    crate::ci_filter_tests::assert_ci_static_and_dedup_parity(&combined_ci);
 }
 
 #[test]
@@ -347,9 +345,10 @@ fn test_native_bench_and_smoke_ci_parity() {
         CHECK_BENCHES_ARGS,
         &["test", "--workspace", "--benches", "--all-features"]
     );
-    let ci_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/ci.yml");
+    let ci_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/ci-native.yml");
     let ci_yaml = fs::read_to_string(&ci_path)
-        .expect("failed to read ci.yml")
+        .expect("failed to read ci-native.yml")
         .replace("\r\n", "\n");
     assert!(ci_yaml.contains(
         "- name: Check Workspace Benchmarks (Native)\n        run: cargo run -p xtask -- check-benches"
@@ -357,6 +356,10 @@ fn test_native_bench_and_smoke_ci_parity() {
     assert!(ci_yaml.contains(
         "- name: Smoke Test Registered Examples (Native)\n        run: cargo run -p xtask -- smoke-examples"
     ));
+    let (lint_bench, _) = ci_yaml.split_once("native-coverage:").unwrap();
+    let lean = lint_bench.find("uses: ./.github/actions/setup-lean");
+    let bench = lint_bench.find("run: cargo run -p xtask -- check-benches");
+    assert!(lean.is_some() && lean < bench);
 }
 
 #[test]
@@ -370,8 +373,8 @@ fn test_wasm_test_and_smoke_ci_parity() {
     assert!(invocations[0].contains(&"egui_plot".to_string()));
     assert!(invocations[0].contains(&"math_explorer_gui".to_string()));
     assert!(invocations[0].contains(&"--lib".to_string()));
-    let ci_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci.yml"))
-        .expect("failed to read ci.yml")
+    let ci_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci-wasm.yml"))
+        .expect("failed to read ci-wasm.yml")
         .replace("\r\n", "\n");
     let build_pos = ci_yaml.find("trunk build --release").expect("trunk build");
     let sdk_step_pos = ci_yaml
@@ -481,9 +484,12 @@ fn test_ci_scoped_change_path_filters() {
     let ci_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci.yml"))
         .expect("failed to read ci.yml")
         .replace("\r\n", "\n");
+    let artifacts_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci-artifacts.yml"))
+        .expect("failed to read ci-artifacts.yml")
+        .replace("\r\n", "\n");
     let root_toml =
         fs::read_to_string(ws_root.join("Cargo.toml")).expect("failed to read Cargo.toml");
-    crate::ci_filter_tests::assert_detect_changes_invariants(&ci_yaml);
+    crate::ci_filter_tests::assert_detect_changes_invariants(&ci_yaml, &artifacts_yaml);
     crate::ci_filter_tests::assert_workspace_members_parity(&root_toml);
     crate::ci_filter_tests::assert_scoped_triggers_and_skips();
 }

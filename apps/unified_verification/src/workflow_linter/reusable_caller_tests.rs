@@ -233,11 +233,9 @@ fn test_local_reusable_workflow_forwards_exceptions_and_detects_cycles() {
     let _ = fs::remove_dir_all(&repo);
 }
 
-#[test]
-fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() {
-    let root = crate::manifest_cache::workspace_root_dir();
+fn assert_workflow_least_privilege_and_pins(root: &Path, wf_rel: &str) {
     let ci_raw =
-        fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("ci.yml readable");
+        fs::read_to_string(root.join(wf_rel)).unwrap_or_else(|e| panic!("{wf_rel} readable: {e}"));
     for deprecated_node20_or_branch_sha in [
         "11bd71901bbe5b1630ceea73d27597364c9af683",
         "0057852bfaa89a56745cba8c7296529d2fc39830",
@@ -249,17 +247,18 @@ fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() 
     ] {
         assert!(
             !ci_raw.contains(deprecated_node20_or_branch_sha),
-            "Deprecated Node 20 or untagged branch SHA must not appear in ci.yml: {deprecated_node20_or_branch_sha}"
+            "Deprecated Node 20 or untagged branch SHA must not appear in {wf_rel}: {deprecated_node20_or_branch_sha}"
         );
     }
 
-    let ci_yaml: Value = serde_saphyr::from_str(&ci_raw).expect("valid ci.yml");
-    let root_perms = ci_yaml["permissions"]
-        .as_object()
-        .expect("ci.yml root permissions must be a least-privilege scope mapping, not read-all");
+    let ci_yaml: Value =
+        serde_saphyr::from_str(&ci_raw).unwrap_or_else(|e| panic!("valid {wf_rel}: {e}"));
+    let root_perms = ci_yaml["permissions"].as_object().unwrap_or_else(|| {
+        panic!("{wf_rel} root permissions must be a least-privilege scope mapping")
+    });
     assert!(
         root_perms.is_empty(),
-        "ci.yml root permissions must be empty (`permissions: {{}}`) with per-job least-privilege grants"
+        "{wf_rel} root permissions must be empty (`permissions: {{}}`) with per-job least-privilege grants"
     );
 
     for (job_name, job_val) in ci_yaml["jobs"].as_object().expect("jobs mapping") {
@@ -268,11 +267,27 @@ fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() 
                 if let Some(run_script) = step.get("run").and_then(Value::as_str) {
                     assert!(
                         !run_script.contains("${{"),
-                        "Job '{job_name}' run script must bind dynamic values via env: instead of interpolating '${{{{' directly:\n{run_script}"
+                        "{wf_rel} job '{job_name}' run script must bind dynamic values via env: instead of interpolating '${{{{' directly:\n{run_script}"
                     );
                 }
             }
         }
+    }
+}
+
+#[test]
+fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() {
+    let root = crate::manifest_cache::workspace_root_dir();
+    for wf_rel in [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ci-preflight.yml",
+        ".github/workflows/ci-native.yml",
+        ".github/workflows/ci-wasm.yml",
+        ".github/workflows/ci-artifacts.yml",
+        ".github/workflows/ci-pages.yml",
+        ".github/workflows/ci-release.yml",
+    ] {
+        assert_workflow_least_privilege_and_pins(&root, wf_rel);
     }
 
     for action_rel in [
@@ -293,4 +308,175 @@ fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() 
             }
         }
     }
+}
+
+fn perm_rank(level: Option<&str>) -> u8 {
+    match level {
+        Some("write") => 2,
+        Some("read") => 1,
+        _ => 0,
+    }
+}
+
+#[test]
+fn test_ci_reusable_caller_permission_ceilings_compatible() {
+    let root = crate::manifest_cache::workspace_root_dir();
+    let ci_raw = fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("read ci.yml");
+    let ci_yaml: Value = serde_saphyr::from_str(&ci_raw).expect("valid ci.yml");
+    for (caller_name, caller_job) in ci_yaml["jobs"].as_object().expect("ci jobs") {
+        let Some(uses) = caller_job.get("uses").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(rel_path) = uses.strip_prefix("./") else {
+            continue;
+        };
+        let caller_perms = caller_job["permissions"]
+            .as_object()
+            .unwrap_or_else(|| panic!("caller '{caller_name}' must declare permissions"));
+        let callee_raw = fs::read_to_string(root.join(rel_path)).expect("read callee");
+        let callee_yaml: Value = serde_saphyr::from_str(&callee_raw).expect("valid callee");
+        for (callee_name, callee_job) in callee_yaml["jobs"].as_object().expect("callee jobs") {
+            let Some(callee_perms) = callee_job.get("permissions").and_then(Value::as_object)
+            else {
+                continue;
+            };
+            for (scope, req) in callee_perms {
+                let granted = caller_perms.get(scope).and_then(Value::as_str);
+                assert!(
+                    perm_rank(granted) >= perm_rank(req.as_str()),
+                    "caller '{caller_name}' grants {scope}={granted:?}, but '{rel_path}:{callee_name}' requires {req}"
+                );
+            }
+        }
+    }
+}
+
+#[cfg(unix)]
+fn run_ci_gate_script(script: &str, overrides: &[(&str, &str)]) -> bool {
+    let mut cmd = std::process::Command::new("bash");
+    cmd.arg("-c").arg(script);
+    let defaults = [
+        ("EVENT_NAME", "pull_request"),
+        ("DOCS_ONLY", "false"),
+        ("RUST_CHANGED", "true"),
+        ("WASM_CHANGED", "true"),
+        ("BINDINGS_CHANGED", "false"),
+        ("INSTALLER_CHANGED", "false"),
+        ("PAPERS_CHANGED", "false"),
+        ("RES_DETECT", "success"),
+        ("RES_PREFLIGHT", "success"),
+        ("RES_NATIVE", "success"),
+        ("RES_WASM", "success"),
+        ("RES_PAPERS", "skipped"),
+        ("RES_SEED", "success"),
+        ("RES_MATRIX", "success"),
+        ("RES_PACKAGE", "success"),
+        ("RES_BINDINGS", "skipped"),
+    ];
+    for (k, v) in defaults {
+        cmd.env(k, v);
+    }
+    for (k, v) in overrides {
+        cmd.env(k, v);
+    }
+    cmd.output().expect("run ci-gate").status.success()
+}
+
+#[test]
+#[cfg(unix)]
+fn test_ci_gate_validates_scope_outputs_and_job_results() {
+    let root = crate::manifest_cache::workspace_root_dir();
+    let ci_raw = fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("read ci.yml");
+    let ci_yaml: Value = serde_saphyr::from_str(&ci_raw).expect("valid ci.yml");
+    let script = ci_yaml["jobs"]["ci-gate"]["steps"][0]["run"]
+        .as_str()
+        .expect("ci-gate script");
+
+    assert!(run_ci_gate_script(script, &[]));
+    assert!(!run_ci_gate_script(script, &[("RES_PACKAGE", "skipped")]));
+    assert!(!run_ci_gate_script(script, &[("RUST_CHANGED", "")]));
+    assert!(!run_ci_gate_script(script, &[("DOCS_ONLY", "maybe")]));
+    assert!(!run_ci_gate_script(script, &[("DOCS_ONLY", "true")]));
+    assert!(!run_ci_gate_script(script, &[("RES_NATIVE", "failure")]));
+    assert!(!run_ci_gate_script(script, &[("RES_WASM", "cancelled")]));
+    assert!(!run_ci_gate_script(script, &[("RES_DETECT", "skipped")]));
+    assert!(!run_ci_gate_script(script, &[("RES_PREFLIGHT", "")]));
+
+    let docs_only = [
+        ("DOCS_ONLY", "true"),
+        ("RUST_CHANGED", "false"),
+        ("WASM_CHANGED", "false"),
+        ("RES_NATIVE", "skipped"),
+        ("RES_WASM", "skipped"),
+        ("RES_SEED", "skipped"),
+        ("RES_MATRIX", "skipped"),
+        ("RES_PACKAGE", "skipped"),
+    ];
+    assert!(run_ci_gate_script(script, &docs_only));
+
+    let merge_ok = [
+        ("EVENT_NAME", "merge_group"),
+        ("RES_PAPERS", "success"),
+        ("RES_BINDINGS", "success"),
+    ];
+    assert!(run_ci_gate_script(script, &merge_ok));
+    assert!(!run_ci_gate_script(
+        script,
+        &[("EVENT_NAME", "merge_group"), ("RES_PAPERS", "skipped")]
+    ));
+}
+
+#[test]
+#[cfg(unix)]
+fn test_owner_approval_blocks_on_paginated_api_failure() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = crate::manifest_cache::workspace_root_dir();
+    let wf_raw = fs::read_to_string(root.join(".github/workflows/owner-approval.yml"))
+        .expect("read owner-approval.yml");
+    let wf_yaml: Value = serde_saphyr::from_str(&wf_raw).expect("valid owner-approval.yml");
+    let script = wf_yaml["jobs"]["owner-approval"]["steps"][0]["run"]
+        .as_str()
+        .expect("owner-approval script");
+
+    let repo = temp_repo("owner_approval_pagination");
+    let bin_dir = repo.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let gh_mock = bin_dir.join("gh");
+    fs::write(
+        &gh_mock,
+        "#!/usr/bin/env bash\nprintf '%b' \"$MOCK_REVIEWS\"\nexit \"$MOCK_EXIT\"\n",
+    )
+    .unwrap();
+    let mut perms = fs::metadata(&gh_mock).unwrap().permissions();
+    perms.set_mode(0o755);
+    fs::set_permissions(&gh_mock, perms).unwrap();
+    let path_env = format!("{}:{}", bin_dir.display(), std::env::var("PATH").unwrap());
+
+    let run_case = |reviews: &str, code: &str| {
+        std::process::Command::new("bash")
+            .arg("-c")
+            .arg(script)
+            .env("PATH", &path_env)
+            .env("OWNER", "fderuiter")
+            .env("REPO", "fderuiter/OxidizeMath")
+            .env("PR_NUMBER", "2044")
+            .env("PR_AUTHOR", "google-labs-stitch[bot]")
+            .env("MOCK_REVIEWS", reviews)
+            .env("MOCK_EXIT", code)
+            .output()
+            .expect("run owner-approval")
+    };
+
+    let partial = run_case("APPROVED\n", "1");
+    assert!(!partial.status.success(), "pagination failure must block");
+    let ok = run_case("CHANGES_REQUESTED\nAPPROVED\n", "0");
+    assert!(ok.status.success(), "complete approval must pass");
+    let superseded = run_case("APPROVED\nCHANGES_REQUESTED\n", "0");
+    assert!(
+        !superseded.status.success(),
+        "superseded approval must fail"
+    );
+
+    let _ = fs::remove_dir_all(&repo);
 }

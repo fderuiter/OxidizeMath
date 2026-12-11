@@ -46,12 +46,6 @@ pub(crate) fn run_batch_ast_with_caches(
     println!("=== Running Single-Pass AST Verification Batch ===");
     let mut passed = true;
 
-    if !run_traceability_with_cache(false, cache) {
-        passed = false;
-    }
-    if !crate::maturity::check_maturity_with_cache(cache) {
-        passed = false;
-    }
     if !crate::ast_visitor::run_clone_detector_with_cache(cache) {
         passed = false;
     }
@@ -69,6 +63,12 @@ pub(crate) fn run_batch_ast_with_caches(
         passed = false;
     }
     if !crate::alloc_audit::run_alloc_audit_with_cache(members, cache) {
+        passed = false;
+    }
+    if !run_traceability_with_cache(false, cache) {
+        passed = false;
+    }
+    if !crate::maturity::check_maturity_with_cache(cache) {
         passed = false;
     }
 
@@ -106,7 +106,7 @@ pub(crate) fn run_batch_static_with_caches(
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
     println!("=== Running Batched Static Verification Suite ===");
-    let (_, members) = crate::manifest_cache::discover_workspace();
+    let (root, members) = crate::manifest_cache::discover_workspace();
     let member_refs: Vec<&str> = members.iter().map(String::as_str).collect();
     let mut passed = true;
 
@@ -133,10 +133,10 @@ pub(crate) fn run_batch_static_with_caches(
     passed &= crate::report::certificate::check_ast_floors_after_static_gates(&members, cache);
 
     println!("\n--- Static Gate 8: Workspace Tier DAG & Feature Isolation ---");
-    passed &= crate::dag_gate::check_dag_in_dir(Path::new("."));
+    passed &= crate::dag_gate::check_dag_in_dir(&root);
 
     println!("\n--- Static Gate 9: Tier 3 Domain Verification Coverage ---");
-    passed &= crate::domain_coverage::check_domain_coverage_in_dir(Path::new("."));
+    passed &= crate::domain_coverage::check_domain_coverage_in_dir(&root);
 
     passed
 }

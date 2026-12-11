@@ -262,6 +262,13 @@ fn audit_member_sources(
     let verify_suite = ctx.whitelist.verify_suite.clone().unwrap_or_default();
     for path in crate::utils::collect_rs_files_filtered(&[ctx.member_dir], &["target"]) {
         let file_path = crate::whitelist::lossy_slash_path(&path);
+        if cache
+            .get_or_load_fs(&path)
+            .and_then(|e| e.ast.as_ref())
+            .is_none()
+        {
+            continue;
+        }
         let inherited = gui_opt_out::is_math_explorer_gui_src_file(&file_path, ctx.package_name)
             .then(|| crate::opt_out_scope::resolve_inherited_opt_out(&path, &verify_suite, cache))
             .flatten();

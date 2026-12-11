@@ -7,11 +7,18 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, exit};
 
-const NON_INSTALLER_PREFIXES: &[&str] = &[
-    "crates/04_bindings/markdown_tests/",
-    "apps/unified_verification/",
-    "apps/xtask/",
+const DOCS_ONLY_EXACT_PATHS: &[&str] = &[
+    "README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    ".github/CODEOWNERS",
+    ".github/pull_request_template.md",
+    ".github/PULL_REQUEST_TEMPLATE.md",
 ];
+
+const DOCS_ONLY_PREFIXES: &[&str] = &["docs/", ".github/ISSUE_TEMPLATE/"];
 
 const PAPERS_EXACT_PATHS: &[&str] = &[
     "traceability.toml",
@@ -21,6 +28,9 @@ const PAPERS_EXACT_PATHS: &[&str] = &[
     "Cargo.lock",
     "rust-toolchain.toml",
     ".github/workflows/ci.yml",
+    ".github/workflows/ci-artifacts.yml",
+    ".github/workflows/ci-pages.yml",
+    ".github/workflows/ci-release.yml",
 ];
 
 const PAPERS_PREFIXES: &[&str] = &[
@@ -39,27 +49,115 @@ const INSTALLER_EXACT_PATHS: &[&str] = &[
     "Cargo.lock",
     "rust-toolchain.toml",
     ".github/workflows/ci.yml",
+    ".github/workflows/ci-artifacts.yml",
+    ".github/workflows/ci-release.yml",
+    "scripts/ci/package_installer.sh",
+    "scripts/ci/package_cli.sh",
+    "scripts/ci/prepare_release_assets.sh",
+    "scripts/ci/publish_github_release.sh",
 ];
 
 const INSTALLER_PREFIXES: &[&str] = &[
-    "crates/",
-    "apps/",
-    "proofs/",
-    "papers/",
+    "apps/math_explorer_gui/",
+    "apps/oxidize-cli/",
     ".cargo/",
     ".github/actions/cargo-cache/",
     ".github/actions/ci-tool-cache/",
     ".github/actions/setup-rust-env/",
     ".github/actions/verify-sha256sums/",
-    "scripts/ci/",
 ];
+
+const BINDINGS_EXACT_PATHS: &[&str] = &[
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/bindings.yml",
+    "scripts/ci/package_c_ffi.sh",
+    "scripts/ci/package_python_wheel.sh",
+];
+
+const BINDINGS_PREFIXES: &[&str] = &[
+    "crates/04_bindings/oxidize_ffi/",
+    "crates/04_bindings/oxidize_py/",
+    "bindings/",
+    ".cargo/",
+    ".github/actions/cargo-cache/",
+    ".github/actions/setup-rust-env/",
+    ".github/actions/verify-sha256sums/",
+];
+
+const WASM_EXCLUDED_PREFIXES: &[&str] = &[
+    "crates/04_bindings/markdown_tests/",
+    "crates/04_bindings/oxidize_ffi/",
+    "crates/04_bindings/oxidize_py/",
+];
+
+const WASM_EXACT_PATHS: &[&str] = &[
+    "traceability.toml",
+    "verification_trust.json",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/ci-wasm.yml",
+    "scripts/verify_wasm_budget.sh",
+    "scripts/finalize_web_dist.sh",
+    "scripts/compress_dist.sh",
+    "scripts/test_web_shell_contract.mjs",
+    "scripts/web_test_common.py",
+    "scripts/ci/package_wasm_sdk.sh",
+];
+
+const WASM_PREFIXES: &[&str] = &[
+    "crates/",
+    "apps/math_explorer_gui/",
+    "apps/gui_framework/",
+    "apps/gui_workbench_",
+    "apps/oxidize-cli/",
+    "scripts/playwright_smoke/",
+    ".cargo/",
+    ".github/actions/cargo-cache/",
+    ".github/actions/ci-tool-cache/",
+    ".github/actions/setup-rust-env/",
+    ".github/actions/verify-sha256sums/",
+];
+
+/// Path-scoped change flags emitted by `xtask ci-detect-changes`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ScopedChangeFlags {
+    pub docs_only: bool,
+    pub rust_changed: bool,
+    pub wasm_changed: bool,
+    pub bindings_changed: bool,
+    pub installer_changed: bool,
+    pub papers_changed: bool,
+}
+
+impl ScopedChangeFlags {
+    /// Returns fail-closed defaults used for non-PR events and git-diff fallbacks.
+    pub(crate) const fn all_enabled() -> Self {
+        Self {
+            docs_only: false,
+            rust_changed: true,
+            wasm_changed: true,
+            bindings_changed: true,
+            installer_changed: true,
+            papers_changed: true,
+        }
+    }
+}
 
 /// Computed CI outputs emitted by `xtask ci-detect-changes`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CiDetectOutput {
     pub feature_matrix: Vec<String>,
-    pub papers_changed: bool,
+    pub docs_only: bool,
+    pub rust_changed: bool,
+    pub wasm_changed: bool,
+    pub bindings_changed: bool,
     pub installer_changed: bool,
+    pub papers_changed: bool,
     pub is_prerelease: bool,
     pub wix_version: String,
 }
@@ -78,10 +176,14 @@ impl CiDetectOutput {
     /// Serializes the full output payload as compact JSON.
     pub(crate) fn to_json(&self) -> String {
         format!(
-            "{{\"feature_matrix\":{},\"papers_changed\":{},\"installer_changed\":{},\"is_prerelease\":{},\"wix_version\":\"{}\"}}",
+            "{{\"feature_matrix\":{},\"docs_only\":{},\"rust_changed\":{},\"wasm_changed\":{},\"bindings_changed\":{},\"installer_changed\":{},\"papers_changed\":{},\"is_prerelease\":{},\"wix_version\":\"{}\"}}",
             self.feature_matrix_json(),
-            self.papers_changed,
+            self.docs_only,
+            self.rust_changed,
+            self.wasm_changed,
+            self.bindings_changed,
             self.installer_changed,
+            self.papers_changed,
             self.is_prerelease,
             escape_json_str(&self.wix_version),
         )
@@ -90,10 +192,14 @@ impl CiDetectOutput {
     /// Formats `GITHUB_OUTPUT` key-value lines.
     pub(crate) fn to_github_output(&self) -> String {
         format!(
-            "feature_matrix={}\npapers_changed={}\ninstaller_changed={}\nis_prerelease={}\nwix_version={}\n",
+            "feature_matrix={}\ndocs_only={}\nrust_changed={}\nwasm_changed={}\nbindings_changed={}\ninstaller_changed={}\npapers_changed={}\nis_prerelease={}\nwix_version={}\n",
             self.feature_matrix_json(),
-            self.papers_changed,
+            self.docs_only,
+            self.rust_changed,
+            self.wasm_changed,
+            self.bindings_changed,
             self.installer_changed,
+            self.papers_changed,
             self.is_prerelease,
             self.wix_version,
         )
@@ -115,32 +221,52 @@ fn escape_json_str(input: &str) -> String {
     out
 }
 
-/// Evaluates whether a changed file list triggers paper compilation or installer builds.
-pub(crate) fn evaluate_changed_paths<S: AsRef<str>>(changed_files: &[S]) -> (bool, bool) {
-    let mut papers_changed = false;
-    let mut installer_changed = false;
+fn matches_any(path: &str, exact: &[&str], prefixes: &[&str]) -> bool {
+    exact.contains(&path) || prefixes.iter().any(|p| path.starts_with(p))
+}
+
+fn is_docs_only_path(path: &str) -> bool {
+    matches_any(path, DOCS_ONLY_EXACT_PATHS, DOCS_ONLY_PREFIXES)
+}
+
+/// Evaluates whether a changed file list triggers scoped CI gates.
+pub(crate) fn evaluate_changed_paths<S: AsRef<str>>(changed_files: &[S]) -> ScopedChangeFlags {
+    let mut flags = ScopedChangeFlags::default();
+    let mut saw_any = false;
+    let mut all_docs = true;
 
     for raw in changed_files {
         let path = raw.as_ref().trim().replace('\\', "/");
         if path.is_empty() {
             continue;
         }
-        if PAPERS_EXACT_PATHS.contains(&path.as_str())
-            || PAPERS_PREFIXES.iter().any(|p| path.starts_with(p))
-        {
-            papers_changed = true;
-        }
-        if NON_INSTALLER_PREFIXES.iter().any(|p| path.starts_with(p)) {
+        saw_any = true;
+        let p = path.as_str();
+        if is_docs_only_path(p) {
             continue;
         }
-        if INSTALLER_EXACT_PATHS.contains(&path.as_str())
-            || INSTALLER_PREFIXES.iter().any(|p| path.starts_with(p))
+        all_docs = false;
+        if !p.starts_with("papers/") {
+            flags.rust_changed = true;
+        }
+        if matches_any(p, PAPERS_EXACT_PATHS, PAPERS_PREFIXES) {
+            flags.papers_changed = true;
+        }
+        if matches_any(p, INSTALLER_EXACT_PATHS, INSTALLER_PREFIXES) {
+            flags.installer_changed = true;
+        }
+        if matches_any(p, BINDINGS_EXACT_PATHS, BINDINGS_PREFIXES) {
+            flags.bindings_changed = true;
+        }
+        if !WASM_EXCLUDED_PREFIXES.iter().any(|ex| p.starts_with(ex))
+            && matches_any(p, WASM_EXACT_PATHS, WASM_PREFIXES)
         {
-            installer_changed = true;
+            flags.wasm_changed = true;
         }
     }
 
-    (papers_changed, installer_changed)
+    flags.docs_only = saw_any && all_docs;
+    flags
 }
 
 /// Parses `[workspace.package].version` from root `Cargo.toml`.
@@ -226,15 +352,15 @@ fn detect_pr_scoped_changes(
     event_name: Option<&str>,
     base_sha: Option<&str>,
     head_sha: Option<&str>,
-) -> (bool, bool) {
+) -> ScopedChangeFlags {
     if event_name != Some("pull_request") {
-        return (true, true);
+        return ScopedChangeFlags::all_enabled();
     }
     let (Some(base), Some(head)) = (base_sha, head_sha) else {
         eprintln!(
             "Warning: Unable to compute pull_request git diff (missing BASE_SHA/HEAD_SHA); forcing scoped gates to true."
         );
-        return (true, true);
+        return ScopedChangeFlags::all_enabled();
     };
     if !is_valid_non_zero_sha(base)
         || !is_valid_non_zero_sha(head)
@@ -244,7 +370,7 @@ fn detect_pr_scoped_changes(
         eprintln!(
             "Warning: Unable to compute pull_request git diff for {base}...{head}; forcing scoped gates to true."
         );
-        return (true, true);
+        return ScopedChangeFlags::all_enabled();
     }
     let range = format!("{base}...{head}");
     let out = Command::new("git")
@@ -269,7 +395,7 @@ fn detect_pr_scoped_changes(
             eprintln!(
                 "Warning: git diff failed for {base}...{head}; forcing scoped gates to true."
             );
-            (true, true)
+            ScopedChangeFlags::all_enabled()
         }
     }
 }
@@ -294,13 +420,16 @@ pub(crate) fn compute_ci_detect_output(
     let mut feature_matrix = domain_features;
     feature_matrix.push(String::new());
 
-    let (papers_changed, installer_changed) =
-        detect_pr_scoped_changes(ws_root, event_name, base_sha, head_sha);
+    let flags = detect_pr_scoped_changes(ws_root, event_name, base_sha, head_sha);
 
     Ok(CiDetectOutput {
         feature_matrix,
-        papers_changed,
-        installer_changed,
+        docs_only: flags.docs_only,
+        rust_changed: flags.rust_changed,
+        wasm_changed: flags.wasm_changed,
+        bindings_changed: flags.bindings_changed,
+        installer_changed: flags.installer_changed,
+        papers_changed: flags.papers_changed,
         is_prerelease,
         wix_version,
     })
@@ -358,49 +487,5 @@ pub(crate) fn ci_detect_changes(args: &[String]) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_wix_release_metadata_mapping() {
-        assert_eq!(
-            map_wix_release_metadata("0.2.0"),
-            (false, "0.2.0".to_string())
-        );
-        assert_eq!(
-            map_wix_release_metadata("0.2.0-alpha.3"),
-            (true, "0.2.0-1003".to_string())
-        );
-        assert_eq!(
-            map_wix_release_metadata("0.2.0-beta.5"),
-            (true, "0.2.0-10005".to_string())
-        );
-        assert_eq!(
-            map_wix_release_metadata("0.2.0-rc.1"),
-            (true, "0.2.0-20001".to_string())
-        );
-        assert_eq!(
-            map_wix_release_metadata("0.2.0-42"),
-            (true, "0.2.0-42".to_string())
-        );
-        assert_eq!(
-            map_wix_release_metadata("0.2.0+build.1"),
-            (false, String::new())
-        );
-    }
-
-    #[test]
-    fn test_compute_ci_detect_output_discovers_domains() {
-        let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let out = compute_ci_detect_output(&ws_root, Some("push"), None, None)
-            .expect("must compute CI detect output");
-        assert!(out.papers_changed);
-        assert!(out.installer_changed);
-        assert!(
-            out.feature_matrix.len() >= 9,
-            "expected discovered domain features plus core-only empty string"
-        );
-        assert_eq!(out.feature_matrix.last().map(String::as_str), Some(""));
-        assert!(out.to_json().contains("\"feature_matrix\":["));
-    }
-}
+#[path = "ci_matrix_tests.rs"]
+mod tests;

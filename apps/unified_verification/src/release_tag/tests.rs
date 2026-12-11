@@ -143,11 +143,21 @@ fn test_transient_wix_packager_override_preserves_workspace_version() {
 #[cfg(unix)]
 fn extract_ci_job_step_script(job_id: &str, step_name: &str) -> String {
     let root = repo_root_dir();
-    let ci_raw = fs::read_to_string(root.join(".github/workflows/ci.yml")).unwrap();
-    let yaml: serde_json::Value = serde_saphyr::from_str(&ci_raw).unwrap();
-    let steps = yaml["jobs"][job_id]["steps"]
-        .as_array()
-        .expect("job steps array");
+    let mut found_steps = None;
+    for wf_rel in [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ci-artifacts.yml",
+        ".github/workflows/ci-pages.yml",
+        ".github/workflows/ci-release.yml",
+    ] {
+        let ci_raw = fs::read_to_string(root.join(wf_rel)).unwrap();
+        let yaml: serde_json::Value = serde_saphyr::from_str(&ci_raw).unwrap();
+        if let Some(steps) = yaml["jobs"][job_id]["steps"].as_array() {
+            found_steps = Some(steps.clone());
+            break;
+        }
+    }
+    let steps = found_steps.unwrap_or_else(|| panic!("job '{job_id}' steps array not found"));
     let run_cmd = steps
         .iter()
         .find(|s| s["name"].as_str() == Some(step_name))

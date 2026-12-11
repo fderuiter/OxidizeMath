@@ -186,9 +186,21 @@ fn test_validate_local_action_checkout_order_rejects_missing_checkout_and_sparse
 #[test]
 fn test_ci_workflow_checks_out_before_local_actions() {
     let root = crate::manifest_cache::workspace_root_dir();
-    let raw =
-        fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("ci.yml must be readable");
-    let yaml: Value = serde_saphyr::from_str(&raw).expect("ci.yml must be valid YAML");
-    validate_local_action_checkout_order(&yaml)
-        .expect("all ci.yml jobs must run actions/checkout before invoking local actions");
+    for wf_rel in [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ci-preflight.yml",
+        ".github/workflows/ci-native.yml",
+        ".github/workflows/ci-wasm.yml",
+        ".github/workflows/ci-artifacts.yml",
+        ".github/workflows/ci-pages.yml",
+        ".github/workflows/ci-release.yml",
+    ] {
+        let raw = fs::read_to_string(root.join(wf_rel))
+            .unwrap_or_else(|e| panic!("{wf_rel} must be readable: {e}"));
+        let yaml: Value =
+            serde_saphyr::from_str(&raw).unwrap_or_else(|e| panic!("{wf_rel} must be valid: {e}"));
+        validate_local_action_checkout_order(&yaml).unwrap_or_else(|e| {
+            panic!("all {wf_rel} jobs must run actions/checkout before invoking local actions: {e}")
+        });
+    }
 }

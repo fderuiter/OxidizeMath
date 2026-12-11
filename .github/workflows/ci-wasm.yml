@@ -1,0 +1,83 @@
+name: CI Web/WASM Build & Smoke Tests
+
+permissions: {}
+
+concurrency:
+  group: ci-wasm-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  workflow_call:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build-wasm:
+    name: Build and Test (Web/WASM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { targets: wasm32-unknown-unknown, cache-scope: wasm-mixed, cache-profile: mixed, cache-target: wasm32-unknown-unknown }
+      - name: Run Clippy (WASM)
+        run: cargo clippy --workspace --lib --bins --tests --target wasm32-unknown-unknown --all-features -- -D warnings
+      - name: Install Compression Utilities
+        run: command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y brotli)
+      - name: Install trunk
+        uses: ./.github/actions/ci-tool-cache
+        with: { tool: trunk, version: "0.22.2" }
+      - name: Install wasm-bindgen-cli
+        uses: ./.github/actions/ci-tool-cache
+        with: { tool: wasm-bindgen-cli, version: "0.2.130", binary: wasm-bindgen }
+      - name: Cache Trunk WebAssembly Tools
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/trunk
+          key: ${{ runner.os }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
+          restore-keys: ${{ runner.os }}-trunk-cache-
+      - name: Install Playwright Headless Chromium
+        run: |
+          python3 -m pip install --user playwright || python3 -m pip install --break-system-packages playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Build Web Application
+        working-directory: apps/math_explorer_gui
+        run: trunk build --release
+      - name: Verify WebAssembly Size Budget
+        run: bash scripts/verify_wasm_budget.sh apps/math_explorer_gui/dist
+      - name: Build and Package oxidize_wasm JS/TS SDK (250 KB Budget)
+        shell: bash
+        run: bash scripts/ci/package_wasm_sdk.sh
+      - name: Generate and Verify oxidize_wasm SDK SHA-256 Manifest
+        uses: ./.github/actions/verify-sha256sums
+        with: { directory: target/wasm-sdk-release, patterns: oxidize-wasm-npm-sdk.tar.gz, label: WASM SDK bundle }
+      - name: Upload oxidize_wasm JS/TS SDK Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oxidize-wasm-sdk
+          path: |
+            target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz
+            target/wasm-sdk-release/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+      - name: Run WASM Unit Tests and Chromium Smoke Checks
+        run: cargo run -p xtask -- test-wasm --skip-build
+      - name: Upload Web Dist Artifact
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm_web_dist
+          path: |
+            apps/math_explorer_gui/dist
+            !apps/math_explorer_gui/dist/**/*.gz
+            !apps/math_explorer_gui/dist/**/*.br
+          if-no-files-found: error
+          retention-days: 7
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh
