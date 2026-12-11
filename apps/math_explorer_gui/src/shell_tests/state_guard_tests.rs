@@ -1,8 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use crate::framework::InteractiveToolExt;
-use super::recovery::*;
-use super::SimulationFramework;
+use crate::framework::recovery::*;
+use crate::framework::{InteractiveToolExt, SimulationFramework};
 
 #[test]
 fn test_simulation_framework_state_snapshot_caching_and_memory_limit() {
@@ -439,7 +438,7 @@ fn test_apply_starter_card_malformed_surfaces_toast_and_telemetry_warning() {
             .toast_error
             .clone()
             .expect("toast_error must be populated on malformed preset JSON");
-        assert_eq!(toast, err_msg);
+        assert_eq!(toast, err_msg.as_str());
         if let Some(ev) = federated_registry::global_registry()
             .try_recv_all()
             .into_iter()

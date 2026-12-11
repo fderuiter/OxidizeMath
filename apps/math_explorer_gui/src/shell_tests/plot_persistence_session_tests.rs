@@ -1,13 +1,44 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+#[cfg(any(feature = "physics", feature = "pure_math"))]
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
-use egui_plot::PlotOverlaySnapshot;
+use egui_plot::{
+    FitType, ImportedDataset, OrderedId, PlotBounds, PlotOverlaySnapshot, SavedCallout,
+};
 
-use super::plot_persistence_tests::rich_test_snapshot;
 use crate::app::{AppState, MathExplorerApp, ViewportLayout, WorkspaceSessionManager};
-#[cfg(feature = "physics")]
-use crate::framework::InteractiveTool;
+
+fn rich_test_snapshot() -> PlotOverlaySnapshot {
+    let mut hidden = std::collections::BTreeSet::new();
+    hidden.insert(OrderedId(egui::Id::new("Secondary Series")));
+    PlotOverlaySnapshot {
+        auto_bounds: Some([false, false]),
+        bounds: Some(PlotBounds::from_min_max([1.5, 2.5], [80.0, 160.0])),
+        hidden_items: hidden,
+        imported_datasets: vec![ImportedDataset::new(
+            "Empirical CSV",
+            vec![[2.0, 4.0], [20.0, 42.0], [50.0, 98.0]],
+        )],
+        callouts: vec![SavedCallout::new([10.0, 10.0], "Inflection", [28.0, -22.0])],
+        log_x: true,
+        log_y: true,
+        grid_density: 20.0,
+        show_x_labels: false,
+        show_y_labels: true,
+        clamp_grid: true,
+        show_grid: [true, false],
+        show_table: true,
+        fit_model: Some(FitType::PowerLaw),
+        fit_degree: None,
+        fit_log_mode: true,
+        show_fit_residuals: true,
+        fit_dataset_idx: 0,
+        show_fit_overlay: true,
+        custom_fit_formula: "a * x^b".to_string(),
+        custom_fit_seeds_text: "a=1, b=1".to_string(),
+    }
+}
 
 fn setup_split_app_with_overlay(
     ctx: &egui::Context,
@@ -137,20 +168,28 @@ fn test_app_undo_redo_and_webgl_recovery_roundtrip() {
 #[cfg(feature = "physics")]
 #[test]
 fn test_attractor_plotter_persists_and_validates_fixed_callout_offsets() {
-    use crate::tabs::chaos::attractors::{AttractorPlotter, DEFAULT_FIXED_CALLOUT_OFFSETS};
+    use crate::tabs::chaos::attractors::AttractorPlotter;
 
     let mut plotter = AttractorPlotter::default();
     let default_json = plotter.save_state().expect("serialize default attractor");
     assert!(!default_json.contains("fixed_callout_offsets"));
 
+    let mut custom_val: serde_json::Value = serde_json::from_str(&default_json).unwrap();
+    custom_val["fixed_callout_offsets"] = serde_json::json!([[64.0, -48.0], [-72.0, 55.0]]);
+    let custom_payload = custom_val.to_string();
+
     let rev_before = plotter.state_revision();
-    plotter.fixed_callout_offsets = [egui::Vec2::new(64.0, -48.0), egui::Vec2::new(-72.0, 55.0)];
+    plotter
+        .try_load_state(&custom_payload)
+        .expect("load dragged fixed_callout_offsets");
     assert_ne!(plotter.state_revision(), rev_before);
 
     plotter.reset();
+    let after_reset_json = plotter.save_state().expect("serialize after reset");
+    let after_reset_val: serde_json::Value = serde_json::from_str(&after_reset_json).unwrap();
     assert_eq!(
-        plotter.fixed_callout_offsets,
-        [egui::Vec2::new(64.0, -48.0), egui::Vec2::new(-72.0, 55.0)]
+        after_reset_val["fixed_callout_offsets"],
+        serde_json::json!([[64.0, -48.0], [-72.0, 55.0]])
     );
 
     let custom_json = plotter.save_state().expect("serialize custom offsets");
@@ -160,16 +199,18 @@ fn test_attractor_plotter_persists_and_validates_fixed_callout_offsets() {
     restored
         .try_load_state(&custom_json)
         .expect("restore dragged fixed_callout_offsets");
+    let restored_val: serde_json::Value =
+        serde_json::from_str(&restored.save_state().expect("serialize restored")).unwrap();
     assert_eq!(
-        restored.fixed_callout_offsets,
-        [egui::Vec2::new(64.0, -48.0), egui::Vec2::new(-72.0, 55.0)]
+        restored_val["fixed_callout_offsets"],
+        serde_json::json!([[64.0, -48.0], [-72.0, 55.0]])
     );
 
     restored.reset_parameters();
-    assert_eq!(
-        restored.fixed_callout_offsets,
-        DEFAULT_FIXED_CALLOUT_OFFSETS.map(egui::Vec2::from)
-    );
+    let reset_params_json = restored
+        .save_state()
+        .expect("serialize after reset_parameters");
+    assert!(!reset_params_json.contains("fixed_callout_offsets"));
 
     let mut bad_val: serde_json::Value = serde_json::from_str(&custom_json).unwrap();
     bad_val["fixed_callout_offsets"] = serde_json::json!([[null, 1.0], [2.0, 3.0]]);

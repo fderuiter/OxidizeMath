@@ -72,6 +72,9 @@ pub mod web_shell_contract;
 pub use egui_plot::{ModalFrameContext, ModalLifecycle};
 
 #[cfg(any(test, feature = "test-support"))]
+/// Build-time generated shell and traceability artifacts from `gui_framework/build.rs`.
+pub mod build_artifacts;
+#[cfg(any(test, feature = "test-support"))]
 /// Test allocation tracking helpers for GUI verification.
 pub mod test_alloc;
 #[cfg(all(test, not(target_arch = "wasm32")))]

@@ -1,7 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::accessibility::AccessibleHoverText;
+#[cfg(feature = "pure_math")]
 use crate::framework::InteractiveToolExt;
-use super::*;
+use crate::reflective_ui::slider::{AnimatedSlider, AnimatedSliderState};
+use eframe::egui;
 
 #[test]
 fn test_animated_slider_state_toggle() {
@@ -249,15 +252,11 @@ fn test_animated_slider_manual_drag_pause() {
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_ode_animated_slider_sweep() {
-    use crate::framework::InteractiveTool;
     use crate::presets::OdePreset;
     use crate::tabs::analysis::ode::OdeSolverTool;
 
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Exponential,
-        param_k: 1.0,
-        ..Default::default()
-    };
+    let mut tool = OdeSolverTool::default();
+    tool.configure_code_export_test(OdePreset::Exponential, None, Some(1.0), None, None, None);
     tool.recalculate();
     let initial_y = tool.y_series.clone();
 
@@ -283,7 +282,7 @@ fn test_ode_animated_slider_sweep() {
     });
 
     // Parameter k has swept, recalculate should have updated trajectory
-    assert_ne!(tool.param_k, 1.0);
+    assert_ne!(tool.param_k(), 1.0);
     assert_ne!(tool.y_series, initial_y);
 }
 
@@ -458,7 +457,7 @@ fn test_animated_slider_playback_announcements() {
     // 3. Start animation and drag slider to pause
     set_state(&ctx, id, true);
     let drag_ev = vec![egui::Event::PointerButton {
-        pos: egui::pos2(60.0, 15.0),
+        pos: egui::pos2(100.0, 15.0),
         button: egui::PointerButton::Primary,
         pressed: true,
         modifiers: Default::default(),

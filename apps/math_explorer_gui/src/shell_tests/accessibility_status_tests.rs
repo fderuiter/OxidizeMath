@@ -1,7 +1,8 @@
-use crate::framework::InteractiveToolExt;
 use crate::accessibility::{
     all_announcements, clear_test_announcements, sync_context_live_messages, with_live_region,
 };
+#[cfg(feature = "pure_math")]
+use crate::framework::InteractiveToolExt;
 use crate::framework::{InteractiveTool, PlaybackAction, PlaybackTransport, SimulationFramework};
 use crate::reflective_ui::AnimatedSlider;
 use eframe::egui;
@@ -41,7 +42,10 @@ impl InteractiveTool for MockResetTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -49,7 +53,9 @@ impl InteractiveTool for MockResetTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for MockResetTool {
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolExporter for MockResetTool {

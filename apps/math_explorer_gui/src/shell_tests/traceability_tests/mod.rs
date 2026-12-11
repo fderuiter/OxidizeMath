@@ -1,7 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::*;
-use egui::{CentralPanel, Frame};
+use crate::tabs::traceability::*;
+use crate::tabs::ExplorerTab;
+use eframe::egui::{self, CentralPanel, Frame};
 
 mod portal_tests;
 mod snapshot_tests;
@@ -59,12 +60,10 @@ fn test_traceability_initial_state_transitions_to_scanning() {
 #[test]
 fn test_traceability_successful_scan_transitions_to_ready() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut tab = TraceabilityTab {
-        report_rx: Some(rx),
-        has_initial_scan: true,
-        state: TraceabilityScanState::Scanning,
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.report_rx = Some(rx);
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Scanning;
 
     let mut report = oxidize_traceability::traceability::TraceabilityReport::default();
     report.orphaned_papers.push("paper_alpha".to_string());
@@ -87,12 +86,10 @@ fn test_traceability_successful_scan_transitions_to_ready() {
 #[test]
 fn test_traceability_failed_scan_displays_error() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut tab = TraceabilityTab {
-        report_rx: Some(rx),
-        has_initial_scan: true,
-        state: TraceabilityScanState::Scanning,
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.report_rx = Some(rx);
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Scanning;
 
     let err_text = "Permission denied while accessing repository";
     tx.send(Err(err_text.to_string())).unwrap();
@@ -116,12 +113,10 @@ fn test_traceability_failed_scan_displays_error() {
 #[test]
 fn test_traceability_channel_disconnect_transitions_to_failed() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut tab = TraceabilityTab {
-        report_rx: Some(rx),
-        has_initial_scan: true,
-        state: TraceabilityScanState::Scanning,
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.report_rx = Some(rx);
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Scanning;
 
     drop(tx);
 
@@ -140,11 +135,9 @@ fn test_traceability_channel_disconnect_transitions_to_failed() {
 #[test]
 fn test_traceability_retry_clears_error_and_rescans() {
     let _guard = lock_traceability_cwd_test();
-    let mut tab = TraceabilityTab {
-        has_initial_scan: true,
-        state: TraceabilityScanState::Failed("IO error".to_string()),
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Failed("IO error".to_string());
 
     assert!(tab.state.is_failed());
     tab.retry();
@@ -157,11 +150,9 @@ fn test_traceability_retry_clears_error_and_rescans() {
 
 #[test]
 fn test_traceability_no_repaint_in_terminal_states() {
-    let mut tab = TraceabilityTab {
-        has_initial_scan: true,
-        state: TraceabilityScanState::Failed("Scan failure".to_string()),
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Failed("Scan failure".to_string());
 
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -264,12 +255,10 @@ fn test_traceability_online_document_links() {
         "partitions_implementation.tex",
         cfg!(target_arch = "wasm32"),
     );
-    let mut tab = TraceabilityTab {
-        orphaned_papers: vec!["papers/chaos_theory.tex".to_string()],
-        has_initial_scan: true,
-        state: TraceabilityScanState::Ready,
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.orphaned_papers = vec!["papers/chaos_theory.tex".to_string()];
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Ready;
     tab.papers.insert(
         "partitions_implementation.tex".to_string(),
         PaperStatus {

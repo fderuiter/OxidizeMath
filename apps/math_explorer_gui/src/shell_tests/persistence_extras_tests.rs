@@ -1,9 +1,10 @@
-use crate::framework::InteractiveToolExt;
 use crate::app::session::history_labels::{describe_history_transition, describe_restored_modes};
 #[cfg(feature = "biology")]
 use crate::app::state_history::AppStateFingerprint;
 use crate::app::{AppState, MathExplorerApp, SharedTabJson};
 use crate::framework::story_hud::ChallengeHudMode;
+#[cfg(feature = "biology")]
+use crate::framework::InteractiveToolExt;
 use crate::framework::SimulationFramework;
 use crate::starter_gallery::{ChallengeMetadata, PresetStoryMetadata};
 use eframe::egui;
@@ -349,7 +350,6 @@ fn test_morphogenesis_playback_produces_zero_history_fingerprint_drift() {
 #[cfg(feature = "biology")]
 #[test]
 fn test_surface_morphogenesis_steps_produce_zero_history_fingerprint_drift() {
-    
     use crate::tabs::geometry_topology::surface_morphogenesis::SurfaceMorphogenesisTool;
 
     let mut tool = SurfaceMorphogenesisTool::default();

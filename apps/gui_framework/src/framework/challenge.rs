@@ -92,7 +92,8 @@ pub(in crate::framework) fn launch_challenge_card(
 
 /// Activates a registered inverse [`ChallengeMetadata`] or AST [`crate::starter_gallery::GoalChallengeMetadata`]
 /// by `challenge_id`, loading its canonical baseline.
-pub(in crate::framework) fn launch_challenge_by_id(
+#[doc(hidden)]
+pub fn launch_challenge_by_id(
     fw: &mut SimulationFramework,
     challenge_id: &str,
     ctx: Option<&egui::Context>,
@@ -221,10 +222,8 @@ pub(in crate::framework) fn reset_active_challenge_baseline(
 }
 
 /// Exits active challenge mode while keeping the current tool open for free exploration.
-pub(in crate::framework) fn exit_active_challenge(
-    fw: &mut SimulationFramework,
-    ctx: Option<&egui::Context>,
-) {
+#[doc(hidden)]
+pub fn exit_active_challenge(fw: &mut SimulationFramework, ctx: Option<&egui::Context>) {
     if let Some(meta) = fw.challenge.active_challenge.take() {
         fw.challenge.challenge_was_passed = false;
         if let Some(tool) = &mut fw.active_tool {

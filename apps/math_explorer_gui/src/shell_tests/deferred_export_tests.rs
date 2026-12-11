@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements, with_live_region};
+use crate::framework::*;
 use eframe::egui;
 use std::collections::HashSet;
 
@@ -88,7 +88,8 @@ fn verify_bar_or_arrow_tool(
     let mut framework = new_framework_with_tool(tool);
     run_deferred_frame(&mut framework, ExportFormat::Csv);
     let csv = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .clone()
         .expect("CSV content generated");
@@ -102,7 +103,8 @@ fn verify_bar_or_arrow_tool(
 
     run_deferred_frame(&mut framework, ExportFormat::Json);
     let json = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .clone()
         .expect("JSON content generated");
@@ -115,7 +117,8 @@ fn verify_bar_or_arrow_tool(
 
     run_deferred_frame(&mut framework, ExportFormat::Png);
     let png = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .clone()
         .expect("PNG bytes generated");
@@ -129,7 +132,8 @@ fn verify_bar_or_arrow_tool(
 
     run_deferred_frame(&mut framework, ExportFormat::Svg);
     let svg = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .expect("SVG content generated");
@@ -190,7 +194,8 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
     framework.export.gif_frames = 5;
     run_deferred_frame(&mut framework, ExportFormat::Png);
     let png = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .clone()
         .unwrap_or_else(|| panic!("{tool_name} PNG missing"));
@@ -201,7 +206,8 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
 
     run_deferred_frame(&mut framework, ExportFormat::Svg);
     let svg = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("{tool_name} SVG missing"));
@@ -209,7 +215,8 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
 
     run_deferred_frame(&mut framework, ExportFormat::Gif);
     let gif = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .unwrap_or_else(|| panic!("{tool_name} GIF missing"));
@@ -221,7 +228,8 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
         ExportStatusSeverity::Success
     );
     assert!(framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .is_some_and(|c| c.lines().count() >= 2));
@@ -232,7 +240,8 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
         ExportStatusSeverity::Success
     );
     let json = framework
-        .export.queue
+        .export
+        .queue
         .last_exported_content
         .as_deref()
         .unwrap_or_else(|| panic!("{tool_name} JSON missing"));
@@ -275,7 +284,10 @@ impl InteractiveTool for UnsupportedFixtureTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { exporter: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            exporter: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -283,7 +295,9 @@ impl InteractiveTool for UnsupportedFixtureTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for UnsupportedFixtureTool {
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolExporter for UnsupportedFixtureTool {
@@ -390,13 +404,15 @@ fn test_deferred_png_clipboard_and_raster_csv_clipboard_capability_guard() {
         egui_plot::clear_last_plot_datasets();
         ok_fw.export.show_modal = true;
         ok_fw
-            .export.queue
+            .export
+            .queue
             .push_target(ExportFormat::Png, ExportTarget::Clipboard);
         ok_fw.show(ctx, "export_clipboard_img_test");
     });
     assert_eq!(ok_fw.export.status_severity, ExportStatusSeverity::Success);
     assert!(ok_fw
-        .export.status_message
+        .export
+        .status_message
         .as_deref()
         .unwrap_or("")
         .contains("clipboard"));
@@ -412,7 +428,8 @@ fn test_deferred_png_clipboard_and_raster_csv_clipboard_capability_guard() {
 
     let mut calc_fw = new_framework_with_tool(build_registered_tool("FactorizationTool"));
     calc_fw
-        .export.queue
+        .export
+        .queue
         .push_target(ExportFormat::Png, ExportTarget::Clipboard);
     calc_fw.dispatch_pending_exports_with_ctx(&ctx);
     assert_eq!(

@@ -122,12 +122,13 @@ pub struct ExportRequest {
 }
 
 /// Inline status feedback for action-bar export operations.
+#[doc(hidden)]
 #[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct ActionBarExportStatus {
+pub struct ActionBarExportStatus {
     /// Human-readable confirmation or error message.
-    pub(crate) message: String,
+    pub message: String,
     /// Whether this status indicates an error or warning condition.
-    pub(crate) is_error: bool,
+    pub is_error: bool,
     /// Optional `egui` timestamp (`ctx.input(|i| i.time)`) when temporary confirmation expires.
     pub(crate) expires_at_time: Option<f64>,
 }
@@ -158,7 +159,8 @@ pub struct ExportQueue {
     /// Retains the last content copied directly to the clipboard.
     pub last_clipboard_content: Option<String>,
     /// Current inline status feedback for action-bar export actions.
-    pub(crate) status: Option<ActionBarExportStatus>,
+    #[doc(hidden)]
+    pub status: Option<ActionBarExportStatus>,
 }
 
 impl std::fmt::Debug for ExportQueue {
@@ -180,7 +182,8 @@ impl std::fmt::Debug for ExportQueue {
 
 impl ExportQueue {
     /// Queues a file export request, preventing duplicates from rapid repeated clicks within the frame.
-    pub(crate) fn push(&mut self, format: ExportFormat) -> bool {
+    #[doc(hidden)]
+    pub fn push(&mut self, format: ExportFormat) -> bool {
         self.push_target(format, ExportTarget::File)
     }
 
@@ -196,7 +199,8 @@ impl ExportQueue {
     }
 
     /// Queues a direct CSV dataset export to the system clipboard, deduplicating rapid clicks.
-    pub(crate) fn queue_clipboard_export(&mut self) -> bool {
+    #[doc(hidden)]
+    pub fn queue_clipboard_export(&mut self) -> bool {
         self.push_target(ExportFormat::Csv, ExportTarget::Clipboard)
     }
 
@@ -221,7 +225,8 @@ impl ExportQueue {
     }
 
     /// Drains all pending target-aware export requests from the queue.
-    pub(crate) fn drain_requests(&mut self) -> Vec<ExportRequest> {
+    #[doc(hidden)]
+    pub fn drain_requests(&mut self) -> Vec<ExportRequest> {
         std::mem::take(&mut self.target_requests)
     }
 

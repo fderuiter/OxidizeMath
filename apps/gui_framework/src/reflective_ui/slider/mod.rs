@@ -37,10 +37,12 @@ pub struct AnimatedSlider<'a> {
     pub(crate) max: f64,
     pub(crate) hard_min: f64,
     pub(crate) hard_max: f64,
-    pub(crate) step: f64,
+    #[doc(hidden)]
+    pub step: f64,
     pub(crate) label: &'a str,
     pub(crate) id_salt: Option<egui::Id>,
-    pub(crate) speed: Option<f64>,
+    #[doc(hidden)]
+    pub speed: Option<f64>,
     pub(crate) default_sweep_mode: SweepMode,
 }
 

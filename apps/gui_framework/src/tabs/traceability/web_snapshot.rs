@@ -10,17 +10,14 @@ use std::sync::OnceLock;
 /// Document-relative path to the precomputed traceability manifest in `dist/`.
 #[cfg(any(target_arch = "wasm32", test, feature = "test-support"))]
 pub const MANIFEST_REL_URL: &str = "./traceability_manifest.json";
-
-/// Canonical GitHub repository tree base for `.tex` paper sources.
 const GITHUB_PAPERS_BASE: &str = "https://github.com/fderuiter/OxidizeMath/blob/main/papers";
-
-/// Canonical GitHub repository tree base for Lean 4 formal proof modules.
 const GITHUB_PROOFS_BASE: &str =
     "https://github.com/fderuiter/OxidizeMath/blob/main/proofs/OxidizeMath";
 
 /// Per-paper coverage entry rendered inside [`super::TraceabilityTab`].
 #[derive(Clone)]
-pub(super) struct PaperStatus {
+#[doc(hidden)]
+pub struct PaperStatus {
     pub name: String,
     pub linked_code: Vec<String>,
 }
@@ -119,12 +116,14 @@ pub fn load_local_certificate(base_dir: &str) -> Option<VerificationCertificate>
 }
 
 /// Returns the compile-time precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
-pub(crate) fn embedded_traceability_report() -> Result<TraceabilityReport, String> {
+#[doc(hidden)]
+pub fn embedded_traceability_report() -> Result<TraceabilityReport, String> {
     embedded_traceability().map(|(report, _)| report)
 }
 
 /// Returns the compile-time precomputed traceability report and certificate on native and `wasm32`.
-pub(super) fn embedded_traceability(
+#[doc(hidden)]
+pub fn embedded_traceability(
 ) -> Result<(TraceabilityReport, Option<VerificationCertificate>), String> {
     static CACHE: OnceLock<Result<(TraceabilityReport, Option<VerificationCertificate>), String>> =
         OnceLock::new();

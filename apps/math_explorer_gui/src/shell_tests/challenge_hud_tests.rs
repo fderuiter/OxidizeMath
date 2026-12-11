@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use crate::framework::InteractiveToolExt;
-use super::{ChallengeHudMode, CompiledGoalPredicate, SimulationFramework};
+use crate::framework::{ChallengeHudMode, CompiledGoalPredicate, SimulationFramework};
 use crate::starter_gallery::{
     find_challenge_by_id, find_story_by_id, get_story_cards_for_domain,
     show_starter_gallery_overlay, StarterGalleryTab,

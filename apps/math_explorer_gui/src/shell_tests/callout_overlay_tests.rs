@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::*;
 use crate::app::{AppState, WorkspaceEnvelope};
+use crate::framework::*;
 
 #[test]
 fn test_callout_creation() {

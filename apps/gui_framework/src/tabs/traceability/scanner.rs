@@ -166,7 +166,8 @@ pub(super) fn revalidate_repo_path(raw: &str, _user_picked: bool) -> Option<Stri
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) struct RootedVfs {
+#[doc(hidden)]
+pub struct RootedVfs {
     root: PathBuf,
     fallback_registry: Option<PathBuf>,
     verified_dirs: std::cell::RefCell<std::collections::HashSet<PathBuf>>,
@@ -174,7 +175,8 @@ pub(super) struct RootedVfs {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl RootedVfs {
-    pub(super) fn new(root: &Path) -> Result<Self, std::io::Error> {
+    #[doc(hidden)]
+    pub fn new(root: &Path) -> Result<Self, std::io::Error> {
         let canonical = root.canonicalize()?;
         let fallback_registry = canonical_workspace_root()
             .filter(|ws| canonical.starts_with(ws) && canonical != *ws)
@@ -212,7 +214,8 @@ impl RootedVfs {
         Ok(true)
     }
 
-    pub(super) fn resolve_confined(&self, rel: &str) -> Result<PathBuf, std::io::Error> {
+    #[doc(hidden)]
+    pub fn resolve_confined(&self, rel: &str) -> Result<PathBuf, std::io::Error> {
         if has_traversal_sequence(rel) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
@@ -332,7 +335,8 @@ fn compute_allowed_gui_scan_dirs(base_dir: &str) -> Option<std::collections::BTr
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) async fn execute_workspace_scan<V: VirtualFileSystem>(
+#[doc(hidden)]
+pub async fn execute_workspace_scan<V: VirtualFileSystem>(
     vfs: V,
     base_dir: String,
 ) -> Result<oxidize_traceability::traceability::TraceabilityReport, String> {

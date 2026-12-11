@@ -8,20 +8,30 @@ mod presets;
 pub use presets::*;
 #[cfg(test)]
 mod offline_fallback_tests;
-pub(crate) mod proof_panel;
-mod scanner;
-mod web_snapshot;
+#[doc(hidden)]
+pub mod proof_panel;
+#[doc(hidden)]
+pub mod scanner;
+#[doc(hidden)]
+pub mod web_snapshot;
 
-pub(crate) use web_snapshot::embedded_traceability_report;
-use web_snapshot::PaperStatus;
+#[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
+pub use scanner::execute_workspace_scan;
+#[doc(hidden)]
+pub use web_snapshot::embedded_traceability_report;
+#[doc(hidden)]
+pub use web_snapshot::PaperStatus;
 #[cfg(any(test, feature = "test-support"))]
 pub use web_snapshot::{is_relative_same_origin_url, MANIFEST_REL_URL};
 pub use web_snapshot::{paper_tex_url, render_paper_links};
 
 /// Interactive traceability and scientific verification dashboard tab.
+#[derive(Default)]
 pub struct TraceabilityTab {
-    papers: HashMap<String, PaperStatus>,
-    orphaned_papers: Vec<String>,
+    #[doc(hidden)]
+    pub papers: HashMap<String, PaperStatus>,
+    #[doc(hidden)]
+    pub orphaned_papers: Vec<String>,
     unlinked_code: Vec<String>,
     invalid_links: Vec<(String, String)>,
     crate_maturity_tiers:
@@ -30,49 +40,32 @@ pub struct TraceabilityTab {
         std::collections::BTreeMap<String, oxidizemath::scientific_metadata::theory::MaturityTier>,
     live_proof_bindings:
         std::collections::BTreeMap<String, oxidize_traceability::traceability::LeanProofBinding>,
-    repo_path: Option<String>,
+    #[doc(hidden)]
+    pub repo_path: Option<String>,
     user_picked_repo: bool,
-    report_rx: Option<
+    #[doc(hidden)]
+    pub report_rx: Option<
         std::sync::mpsc::Receiver<
             Result<oxidize_traceability::traceability::TraceabilityReport, String>,
         >,
     >,
     cert_rx: Option<std::sync::mpsc::Receiver<Option<web_snapshot::VerificationCertificate>>>,
-    certificate: Option<web_snapshot::VerificationCertificate>,
-    pub(crate) has_initial_scan: bool,
+    #[doc(hidden)]
+    pub certificate: Option<web_snapshot::VerificationCertificate>,
+    #[doc(hidden)]
+    pub has_initial_scan: bool,
     /// Current traceability scan and manifest state.
     pub state: TraceabilityScanState,
 }
 
-impl Default for TraceabilityTab {
-    fn default() -> Self {
-        Self {
-            papers: HashMap::new(),
-            orphaned_papers: Vec::new(),
-            unlinked_code: Vec::new(),
-            invalid_links: Vec::new(),
-            crate_maturity_tiers: std::collections::BTreeMap::new(),
-            module_maturity_tiers: std::collections::BTreeMap::new(),
-            live_proof_bindings: std::collections::BTreeMap::new(),
-            repo_path: None,
-            user_picked_repo: false,
-            report_rx: None,
-            cert_rx: None,
-            certificate: None,
-            has_initial_scan: false,
-            state: TraceabilityScanState::Idle,
-        }
-    }
-}
-
 #[allow(missing_docs)]
 impl TraceabilityTab {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn retry(&mut self) {
         self.refresh();
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn error_message(&self) -> Option<&str> {
         self.state.error()
     }
@@ -99,7 +92,8 @@ impl TraceabilityTab {
     }
 
     #[oxidizemath::verified_engine::verified]
-    pub(crate) fn paper_url_for_target(name: &str, is_wasm: bool) -> Option<String> {
+    #[doc(hidden)]
+    pub fn paper_url_for_target(name: &str, is_wasm: bool) -> Option<String> {
         let trimmed = name.trim();
         let clean = trimmed.strip_prefix("papers/").unwrap_or(trimmed);
         if clean.is_empty() || clean.starts_with("spec:") || clean.starts_with("registry:") {
@@ -133,7 +127,7 @@ impl TraceabilityTab {
         Self::paper_url_for_target(name, cfg!(target_arch = "wasm32"))
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn online_document_url(&self, name: &str) -> Option<String> {
         let clean = name.strip_prefix("papers/").unwrap_or(name);
         let is_tracked = self.papers.keys().any(|k| {
@@ -213,7 +207,8 @@ impl TraceabilityTab {
         });
     }
 
-    fn apply_scan_report(
+    #[doc(hidden)]
+    pub fn apply_scan_report(
         &mut self,
         report: oxidize_traceability::traceability::TraceabilityReport,
     ) {

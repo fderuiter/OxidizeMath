@@ -432,7 +432,8 @@ fn entry_matches_citation(
 }
 
 /// Matches a citation string against `papers/references.bib` DOI, arXiv, and URL entries.
-pub(crate) fn resolve_citation_reference_links(citation: &str) -> Vec<ExternalCitationLink> {
+#[doc(hidden)]
+pub fn resolve_citation_reference_links(citation: &str) -> Vec<ExternalCitationLink> {
     if citation.trim().is_empty() {
         return Vec::new();
     }

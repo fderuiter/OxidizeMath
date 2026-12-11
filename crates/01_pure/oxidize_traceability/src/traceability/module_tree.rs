@@ -32,6 +32,24 @@ pub(super) fn module_child_dir(norm_file_path: &str) -> String {
     dir_parts.join("/")
 }
 
+fn normalize_relative_path(path: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    for seg in path.split('/') {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                if parts.last().is_some_and(|p| *p != "..") {
+                    parts.pop();
+                } else {
+                    parts.push("..");
+                }
+            }
+            other => parts.push(other),
+        }
+    }
+    parts.join("/")
+}
+
 impl<V: crate::vfs::VirtualFileSystem> super::TraceabilityEngine<V> {
     async fn probe_optional_source(
         &self,
@@ -62,10 +80,10 @@ impl<V: crate::vfs::VirtualFileSystem> super::TraceabilityEngine<V> {
         queued: &mut HashSet<String>,
     ) -> Result<Option<String>, std::io::Error> {
         if let Some(rel_path) = &submodule.custom_path {
-            let custom = crate::path_utils::join_and_normalize(
+            let custom = normalize_relative_path(&crate::path_utils::join_and_normalize(
                 parent_dir,
                 rel_path.trim_start_matches("./"),
-            );
+            ));
             return Ok(self
                 .probe_optional_source(&custom, cache, pending, queued)
                 .await?

@@ -122,10 +122,8 @@ pub(super) fn assert_mws_session_rejected(
         .iter()
         .any(|cs| shape_has_text(&cs.shape, canary_tex)));
 
-    let mut tab = TraceabilityTab {
-        repo_path: Some(canary_dir.to_string_lossy().into_owned()),
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.repo_path = Some(canary_dir.to_string_lossy().into_owned());
     tab.refresh();
     assert_eq!(tab.repo_path, None);
     super::wait_for_scan_completion(&mut tab);
@@ -216,7 +214,7 @@ fn test_join_relative_segments_normalizes_separators_on_canonical_root() {
 #[cfg(unix)]
 #[test]
 fn test_rooted_vfs_resolve_confined_allows_regular_files_and_rejects_symlink_escapes() {
-    use super::super::scanner::RootedVfs;
+    use crate::tabs::traceability::scanner::RootedVfs;
     use std::os::unix::fs::symlink;
 
     let pid = std::process::id();

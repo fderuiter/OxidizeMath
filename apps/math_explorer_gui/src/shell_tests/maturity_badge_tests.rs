@@ -1,9 +1,9 @@
-use super::maturity_badge::{
+use crate::app::theme::{contrast_ratio, ThemeMode};
+use crate::framework::maturity_badge::{
     badge_colors_for_tier, badge_display_text, render_maturity_badge, resolve_tool_maturity_tier,
 };
 #[cfg(all(feature = "pure_math", feature = "climate"))]
-use super::{SimulationFramework, ToolMetadata};
-use crate::app::theme::{contrast_ratio, ThemeMode};
+use crate::framework::{SimulationFramework, ToolMetadata};
 use eframe::egui;
 use oxidizemath::scientific_metadata::theory::MaturityTier;
 

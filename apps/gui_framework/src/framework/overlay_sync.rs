@@ -28,11 +28,13 @@ pub struct ToolMetadata {
 
 inventory::collect!(ToolMetadata);
 
+#[doc(hidden)]
 #[derive(Default, Clone, Copy)]
-pub(crate) struct FrameworkSyncState {
+pub struct FrameworkSyncState {
     pub(super) theory_portal: Option<bool>,
     pub(super) starter_gallery: Option<bool>,
-    pub(super) datasets_owner_tool: Option<&'static str>,
+    #[doc(hidden)]
+    pub datasets_owner_tool: Option<&'static str>,
     pub(super) last_modal_scope_id: Option<egui::Id>,
     pub(super) theory_portal_trigger: Option<egui::Id>,
     pub(super) default_theory_toggle: Option<egui::Id>,
