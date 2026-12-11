@@ -415,7 +415,7 @@ fn test_rejects_new_direct_nalgebra_rustfft_and_statrs_in_domains_and_apps() {
         "apps/oxidize-cli",
         "oxidize-cli",
         "apps",
-        "[features]\nfinance = []\nmedicine = []\n\n[dev-dependencies]\nnalgebra = \"0.34\"",
+        "[features]\nfinance = [\"dep:domain_finance\"]\nmedicine = [\"dep:domain_medicine\"]\n\n[dependencies]\ndomain_finance = { path = \"../../crates/03_domains/domain_finance\", optional = true }\ndomain_medicine = { path = \"../../crates/03_domains/domain_medicine\", optional = true }\n\n[dev-dependencies]\nnalgebra = \"0.34\"",
     );
 
     let violations = collect_dag_violations(&tmp);

@@ -36,6 +36,8 @@ const PAPERS_EXACT_PATHS: &[&str] = &[
 const PAPERS_PREFIXES: &[&str] = &[
     "papers/",
     "apps/xtask/",
+    "apps/unified_verification/",
+    "crates/01_pure/oxidize_traceability/",
     "proofs/",
     ".cargo/",
     ".github/actions/cargo-cache/",

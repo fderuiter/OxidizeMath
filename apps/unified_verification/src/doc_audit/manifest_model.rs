@@ -226,6 +226,21 @@ impl WorkspaceManifestModel {
             .collect()
     }
 
+    /// Returns all workspace members belonging to Tier 3 (`crates/03_domains/`,
+    /// `TierKind::Domains03`, or `FacadeRole::Domain`) so untagged Tier 3 crates
+    /// cannot silently bypass certification and coverage audits.
+    pub fn tier3_domain_pkgs(&self) -> Vec<&PackageManifest> {
+        self.packages_by_name
+            .values()
+            .filter(|p| {
+                p.member_dir.starts_with("crates/03_domains/")
+                    || p.metadata.tier == Some(TierKind::Domains03)
+                    || p.effective_tier == Some(TierKind::Domains03)
+                    || p.metadata.facade_role == FacadeRole::Domain
+            })
+            .collect()
+    }
+
     /// Returns all Tier 2 engine crates (`FacadeRole::Engine`).
     pub fn engine_pkgs(&self) -> Vec<&PackageManifest> {
         self.packages_by_name

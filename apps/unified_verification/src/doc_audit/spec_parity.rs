@@ -1,4 +1,4 @@
-//! Fail-closed specification parity audit across `math_contract = true` engine/domain crates,
+//! Fail-closed specification parity audit across `math_contract = true` pure/engine/domain crates,
 //! `docs/math_specs/<crate>.md`, and `docs/math_specs/README.md`.
 
 use super::manifest_model::WorkspaceManifestModel;
@@ -7,8 +7,11 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-fn is_engine_or_domain_tier(tier: Option<TierKind>) -> bool {
-    matches!(tier, Some(TierKind::Engines02 | TierKind::Domains03))
+fn is_math_spec_tier(tier: Option<TierKind>) -> bool {
+    matches!(
+        tier,
+        Some(TierKind::Pure01 | TierKind::Engines02 | TierKind::Domains03)
+    )
 }
 
 fn readme_indexes_spec(readme_content: &str, filename: &str) -> bool {
@@ -35,7 +38,7 @@ fn collect_disk_spec_files(specs_dir: &Path) -> Vec<String> {
     disk_specs
 }
 
-/// Audits full parity between `math_contract = true` engine/domain crates,
+/// Audits full parity between `math_contract = true` pure/engine/domain crates,
 /// `docs/math_specs/<crate>.md` files, and index links in `docs/math_specs/README.md`.
 #[must_use]
 pub fn audit_math_spec_parity(
@@ -46,7 +49,7 @@ pub fn audit_math_spec_parity(
     let required_pkgs: Vec<&str> = model
         .math_contract_pkgs()
         .into_iter()
-        .filter(|pkg| is_engine_or_domain_tier(pkg.effective_tier))
+        .filter(|pkg| is_math_spec_tier(pkg.effective_tier))
         .map(|pkg| pkg.name.as_str())
         .collect();
     if required_pkgs.is_empty() && !specs_dir.exists() {
@@ -167,6 +170,52 @@ mod tests {
             violations
                 .iter()
                 .any(|v| v.contains("omits index link `(extra_spec.md)`"))
+        );
+    }
+
+    #[test]
+    fn test_fails_when_pure01_math_contract_crate_lacks_spec_or_readme_link() {
+        let tmp = TempTestDir::new("spec_parity_pure01_missing");
+        write_ws(
+            &tmp,
+            &["crates/01_pure/pure_math", "crates/01_pure/math_commons"],
+        );
+        write_math_crate(
+            &tmp,
+            "crates/01_pure/pure_math",
+            "pure_math",
+            "01_pure",
+            true,
+        );
+        write_math_crate(
+            &tmp,
+            "crates/01_pure/math_commons",
+            "math_commons",
+            "01_pure",
+            true,
+        );
+
+        let specs_dir = tmp.join("docs/math_specs");
+        fs::create_dir_all(&specs_dir).unwrap();
+        fs::write(specs_dir.join("math_commons.md"), "# Math Commons\n").unwrap();
+        fs::write(specs_dir.join("README.md"), "# Specs\n").unwrap();
+
+        let model = WorkspaceManifestModel::load(&tmp).unwrap();
+        let violations = audit_math_spec_parity(&tmp, &model);
+        assert_eq!(violations.len(), 3, "Got: {violations:?}");
+        assert!(violations.iter().any(|v| {
+            v.contains("[SPEC_PARITY]")
+                && v.contains("Missing mathematical specification `docs/math_specs/pure_math.md`")
+        }));
+        assert!(
+            violations
+                .iter()
+                .any(|v| v.contains("omits index link `(pure_math.md)`"))
+        );
+        assert!(
+            violations
+                .iter()
+                .any(|v| v.contains("omits index link `(math_commons.md)`"))
         );
     }
 
