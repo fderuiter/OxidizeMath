@@ -117,7 +117,7 @@ impl<'a> BimatrixBestResponse<'a> {
         for (i, &sa_i) in strat_a.iter().enumerate().take(self.rows) {
             let mut u = 0.0;
             for (j, &sb_j) in strat_b.iter().enumerate().take(self.cols) {
-                u += self.payoff_a[math_scalars::flatten_2d_index(j, i, self.cols)] * sb_j;
+                u += self.payoff_a[math_scalars::mat_idx(i, j, self.cols)] * sb_j;
             }
             best_a = best_a.max(u);
             exp_a += sa_i * u;
@@ -127,7 +127,7 @@ impl<'a> BimatrixBestResponse<'a> {
         for (j, &sb_j) in strat_b.iter().enumerate().take(self.cols) {
             let mut u = 0.0;
             for (i, &sa_i) in strat_a.iter().enumerate().take(self.rows) {
-                u += sa_i * self.payoff_b[math_scalars::flatten_2d_index(j, i, self.cols)];
+                u += sa_i * self.payoff_b[math_scalars::mat_idx(i, j, self.cols)];
             }
             best_b = best_b.max(u);
             exp_b += sb_j * u;
@@ -163,7 +163,7 @@ impl Correspondence for BimatrixBestResponse<'_> {
         for (i, &tx_i) in tx.iter().enumerate().take(self.rows) {
             let mut u = 0.0;
             for (j, &y_j) in y.iter().enumerate().take(self.cols) {
-                u += self.payoff_a[math_scalars::flatten_2d_index(j, i, self.cols)] * y_j;
+                u += self.payoff_a[math_scalars::mat_idx(i, j, self.cols)] * y_j;
             }
             best_a = best_a.max(u);
             tgt_a += tx_i * u;
@@ -173,7 +173,7 @@ impl Correspondence for BimatrixBestResponse<'_> {
         for (j, &ty_j) in ty.iter().enumerate().take(self.cols) {
             let mut u = 0.0;
             for (i, &x_i) in x.iter().enumerate().take(self.rows) {
-                u += x_i * self.payoff_b[math_scalars::flatten_2d_index(j, i, self.cols)];
+                u += x_i * self.payoff_b[math_scalars::mat_idx(i, j, self.cols)];
             }
             best_b = best_b.max(u);
             tgt_b += ty_j * u;

@@ -437,3 +437,18 @@ fn test_systems_jackson_vector_clock_and_quorum() {
     assert!(QuorumSystem::read_write_intersects(5, 3, 3).expect("rw"));
     assert!(!QuorumSystem::read_write_intersects(5, 2, 3).expect("rw"));
 }
+
+#[test]
+fn test_count_min_sketch_rectangular_wide_and_deep_tables() {
+    // Wide sketch (width > depth) and narrow/deep sketch (depth > width):
+    // either orientation would panic or corrupt counts if (row, col) were swapped.
+    for &(width, depth) in &[(17_usize, 5_usize), (4_usize, 9_usize)] {
+        let mut cms = CountMinSketch::new(width, depth).expect("rectangular CMS");
+        cms.update_u64(101, 7);
+        cms.update_u64(202, 13);
+        cms.update_u64(101, 5);
+        assert!(cms.estimate_u64(101) >= 12);
+        assert!(cms.estimate_u64(202) >= 13);
+        assert!(cms.estimate_u64(303) <= cms.estimate_u64(101) + cms.estimate_u64(202));
+    }
+}
