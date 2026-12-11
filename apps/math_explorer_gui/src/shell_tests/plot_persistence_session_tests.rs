@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-#[cfg(any(feature = "physics", feature = "pure_math"))]
+#[cfg(feature = "physics")]
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use egui_plot::{
