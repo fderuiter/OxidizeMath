@@ -40,6 +40,7 @@ impl<'ast> Visit<'ast> for MaliciousCodeVisitor {
 struct CloneDetectorVisitor {
     index_clones: Vec<(Option<String>, usize)>,
     color_clones: Vec<(String, usize)>,
+    swapped_index_calls: Vec<index_guard::SwappedIndexCall>,
     current_fn: Option<String>,
     cast_u8_count: usize,
     mul_255_count: usize,
@@ -147,6 +148,15 @@ impl<'ast> Visit<'ast> for CloneDetectorVisitor {
         self.visit_fn_scope(&i.sig, |v| syn::visit::visit_trait_item_fn(v, i));
     }
 
+    fn visit_expr_call(&mut self, i: &'ast syn::ExprCall) {
+        if let Some(hit) =
+            index_guard::check_swapped_flatten_2d_index(i, self.current_fn.as_deref())
+        {
+            self.swapped_index_calls.push(hit);
+        }
+        syn::visit::visit_expr_call(self, i);
+    }
+
     fn visit_expr_index(&mut self, i: &'ast syn::ExprIndex) {
         if Self::contains_a_b_plus_c(&i.index) {
             self.index_clones
@@ -191,39 +201,22 @@ impl<'ast> Visit<'ast> for CloneDetectorVisitor {
     }
 }
 
-pub(crate) fn format_clone_findings(
-    path_str: &str,
-    index_clones: &[(Option<String>, usize)],
-    color_clones: &[(String, usize)],
-) -> Vec<String> {
-    let mut findings = Vec::new();
-    for (fn_name, line) in index_clones {
-        let loc = crate::ast_helpers::format_file_line(path_str, *line);
-        let scope = fn_name
-            .as_deref()
-            .map_or_else(|| "<module-scope>".to_string(), |f| format!("fn `{f}`"));
-        findings.push(format!(
-            "[!] Code Clone Detected: 2D Grid Indexing pattern at {loc} ({scope})\n  Hint: Replace manual `row * width + col` indexing with `math_scalars::flatten_2d_index`."
-        ));
-    }
-    for (fn_name, line) in color_clones {
-        let loc = crate::ast_helpers::format_file_line(path_str, *line);
-        findings.push(format!(
-            "[!] Code Clone Detected: Scalar-to-Color RGB conversion pattern at {loc} (fn `{fn_name}`)\n  Hint: Delegate RGB channel conversion to `math_commons::math_kernel::colormap` helpers instead of duplicating `* 255` and `as u8` casts."
-        ));
-    }
-    findings
-}
+pub(crate) use index_guard::format_clone_findings;
 
 pub(crate) fn detect_clones_in_ast(path: &Path, ast: &syn::File) -> Vec<String> {
     let mut clone_visitor = CloneDetectorVisitor::default();
     clone_visitor.visit_file(ast);
     let path_str = crate::whitelist::lossy_slash_path(path);
-    format_clone_findings(
+    let mut findings = format_clone_findings(
         &path_str,
         &clone_visitor.index_clones,
         &clone_visitor.color_clones,
-    )
+    );
+    findings.extend(index_guard::format_swapped_index_findings(
+        &path_str,
+        &clone_visitor.swapped_index_calls,
+    ));
+    findings
 }
 
 pub fn run_clone_detector() -> bool {
@@ -480,6 +473,7 @@ pub fn run_ast_visitor() -> bool {
 }
 
 mod cross_file_clones;
+mod index_guard;
 
 #[cfg(test)]
 mod tests;

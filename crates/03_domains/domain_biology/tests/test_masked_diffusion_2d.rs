@@ -215,3 +215,36 @@ fn test_masked_step_fused_conserves_coupled_u_plus_v_mass_over_200_steps() {
         "Masked conservative step_fused drifted by rel={rel_drift} ({mass0} -> {mass1})"
     );
 }
+
+#[test]
+fn test_cell_mask_2d_rectangular_addressing_get_set_and_paint_disk() {
+    use domain_biology::biology::diffusion::CellMask2D;
+
+    let (w, h) = (12, 5);
+    let mut mask = CellMask2D::new(w, h);
+
+    // Coordinates where x >= height would panic or transpose if (x, y) were swapped.
+    mask.set(11, 4, ReactionCellRole::EmitterU);
+    mask.set(9, 1, ReactionCellRole::Sink);
+    assert_eq!(mask.get(11, 4), ReactionCellRole::EmitterU);
+    assert_eq!(mask.get(9, 1), ReactionCellRole::Sink);
+    assert_eq!(mask.get(4, 11), ReactionCellRole::Free);
+    assert_eq!(
+        mask.roles()[flatten_2d_index(11, 4, w)],
+        ReactionCellRole::EmitterU as u8
+    );
+    assert_eq!(
+        mask.roles()[flatten_2d_index(9, 1, w)],
+        ReactionCellRole::Sink as u8
+    );
+
+    mask.paint_disk(10, 2, 1, ReactionCellRole::ZeroFluxWall);
+    for (x, y) in [(10, 2), (9, 2), (11, 2), (10, 1), (10, 3)] {
+        assert_eq!(mask.get(x, y), ReactionCellRole::ZeroFluxWall);
+        assert_eq!(
+            mask.roles()[flatten_2d_index(x, y, w)],
+            ReactionCellRole::ZeroFluxWall as u8
+        );
+    }
+    assert_eq!(mask.get(2, 1), ReactionCellRole::Free);
+}

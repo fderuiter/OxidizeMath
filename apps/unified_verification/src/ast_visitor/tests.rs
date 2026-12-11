@@ -139,7 +139,8 @@ fn test_clone_detector_reports_spans_fn_names_hints_and_line_zero_fallback() {
         "expected both index and color clones: {findings:?}"
     );
     assert!(findings[0].contains("crates/demo/src/grid.rs:4 (fn `sample_cell`)"));
-    assert!(findings[0].contains("math_scalars::flatten_2d_index"));
+    assert!(findings[0].contains("math_scalars::flatten_2d_index(x, y, width)"));
+    assert!(findings[0].contains("math_scalars::mat_idx(row, col, ncols)"));
     assert!(findings[1].contains("crates/demo/src/grid.rs:7 (fn `to_rgb`)"));
     assert!(findings[1].contains("colormap"));
 
@@ -268,4 +269,47 @@ fn test_clone_detector_flags_self_cols_and_self_width_2d_indexing() {
     );
     assert!(findings[0].contains("fn `at_cols`"));
     assert!(findings[1].contains("fn `at_width`"));
+}
+
+#[test]
+fn test_clone_detector_flags_swapped_flatten_2d_index_args_and_allows_valid_calls() {
+    let src = concat!(
+        "fn bad_xy(x: usize, y: usize, w: usize) -> usize {\n",
+        "    math_scalars::flatten_2d_index(y, x, w)\n",
+        "}\n",
+        "fn bad_cast(x: i32, y: i32, w: usize) -> usize {\n",
+        "    flatten_2d_index(y as usize, x as usize, w)\n",
+        "}\n",
+        "fn bad_row_col(row: usize, col: usize, w: usize) -> usize {\n",
+        "    math_scalars::flatten_2d_index(row, col, w)\n",
+        "}\n",
+        "fn ok_xy(x: usize, y: usize, w: usize) -> usize {\n",
+        "    math_scalars::flatten_2d_index(x, y, w)\n",
+        "}\n",
+        "fn ok_col_row(row: usize, col: usize, w: usize) -> usize {\n",
+        "    flatten_2d_index(col, row, w)\n",
+        "}\n",
+        "fn ok_ji(i: usize, j: usize, cols: usize) -> usize {\n",
+        "    math_scalars::flatten_2d_index(j, i, cols)\n",
+        "}\n",
+        "fn transpose_grid(x: usize, y: usize, side: usize) -> usize {\n",
+        "    flatten_2d_index(y, x, side)\n",
+        "}\n",
+    );
+    let ast = syn::parse_file(src).expect("parse swapped flatten_2d_index test");
+    let findings = detect_clones_in_ast(Path::new("crates/demo/src/swapped.rs"), &ast);
+    assert_eq!(
+        findings.len(),
+        3,
+        "expected only the 3 inverted calls to be flagged: {findings:?}"
+    );
+    assert!(findings[0].contains("fn `bad_xy`") && findings[0].contains("flatten_2d_index(y, x,"));
+    assert!(
+        findings[1].contains("fn `bad_cast`") && findings[1].contains("flatten_2d_index(y, x,")
+    );
+    assert!(
+        findings[2].contains("fn `bad_row_col`")
+            && findings[2].contains("flatten_2d_index(row, col,")
+    );
+    assert!(findings[2].contains("math_scalars::mat_idx(row, col, ncols)"));
 }

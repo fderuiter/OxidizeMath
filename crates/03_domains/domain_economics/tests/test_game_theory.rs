@@ -67,3 +67,36 @@ fn test_mechanism_integration() {
     let r = optimal_reserve_price(&dist, 0.0, 1.0);
     assert!((r - 0.5).abs() < 1e-2);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_bimatrix_best_response_asymmetric_2x4_row_major_indexing() {
+    use domain_economics::economics::game_theory::equilibrium::BimatrixBestResponse;
+
+    // 2x4 game with unique payoffs per cell so any transposition panics or yields wrong utilities.
+    // Row 0: [1, 2, 9, 3], Row 1: [4, 5, 6, 7]
+    let payoff_a = [1.0, 2.0, 9.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+    // Row 0: [2, 1, 8, 4], Row 1: [3, 9, 1, 2]
+    let payoff_b = [2.0, 1.0, 8.0, 4.0, 3.0, 9.0, 1.0, 2.0];
+    let br = BimatrixBestResponse {
+        payoff_a: &payoff_a,
+        payoff_b: &payoff_b,
+        rows: 2,
+        cols: 4,
+        tolerance: 1.0e-12,
+    };
+
+    // Pure Nash equilibrium at (row 0, col 2): A gets 9 vs 6; B gets 8 vs max(2,1,8,4)=8.
+    let eq_a = [1.0, 0.0];
+    let eq_b = [0.0, 0.0, 1.0, 0.0];
+    assert!(br.unilateral_regret(&eq_a, &eq_b) < 1.0e-12);
+    let joint_eq = DVector::from_vec(vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
+    assert!(is_fixed_point(&br, &joint_eq));
+
+    // At (row 1, col 3): A gets 7 vs 3 (regret 0), B gets 2 vs 9 (regret 7).
+    let off_a = [0.0, 1.0];
+    let off_b = [0.0, 0.0, 0.0, 1.0];
+    assert!((br.unilateral_regret(&off_a, &off_b) - 7.0).abs() < 1.0e-12);
+    let joint_off = DVector::from_vec(vec![0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+    assert!(!is_fixed_point(&br, &joint_off));
+}

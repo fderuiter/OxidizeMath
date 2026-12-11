@@ -275,3 +275,28 @@ fn test_pinned_site_invariance_across_even_and_odd_grids() {
         }
     }
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_spin_lattice_rectangular_addressing_exact_row_major() {
+    let (w, h) = (11, 4);
+    let mut lattice = SpinLattice::new(w, h, Some(77));
+    lattice.reset_uniform_with_seed(1, 77);
+
+    // Sites with x >= h distinguish (x, y) from swapped (y, x).
+    let targets = [(10, 3), (8, 1), (5, 0)];
+    for &(x, y) in &targets {
+        lattice.set(x, y, -1);
+        lattice.set_pinned(x, y, true);
+    }
+
+    for &(x, y) in &targets {
+        let flat = math_scalars::flatten_2d_index(x, y, w);
+        assert_eq!(lattice.get(x, y), -1);
+        assert_eq!(lattice.spins()[flat], -1);
+        assert!(lattice.is_pinned(x, y));
+        assert!(lattice.pinned()[flat]);
+    }
+    assert_eq!(lattice.get(1, 3), 1);
+    assert!(!lattice.is_pinned(1, 3));
+}

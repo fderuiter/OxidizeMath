@@ -99,3 +99,38 @@ fn test_tda_n100_50_step_monotonic_backwards_and_unsorted_zero_alloc_parity() {
         );
     }
 }
+
+#[test]
+fn test_tda_workspace_distance_and_triangle_reduction_with_oversized_stride() {
+    // Capacity (16) exceeds active_n (5) so stride = 16 != active_n.
+    let points = [
+        Point2D::new(0.0, 0.0),
+        Point2D::new(1.0, 0.0),
+        Point2D::new(1.0, 1.2),
+        Point2D::new(0.0, 1.2),
+        Point2D::new(3.5, 0.4),
+    ];
+    let mut workspace = TdaFiltrationWorkspace::with_capacity(16);
+    workspace.load_points_2d(&points).expect("load 2d points");
+
+    for (i, pi) in points.iter().enumerate() {
+        for (j, pj) in points.iter().enumerate() {
+            let expected = (pi.x - pj.x).hypot(pi.y - pj.y);
+            assert!(
+                (workspace.distance(points.len(), i, j) - expected).abs() < 1e-12,
+                "distance({i}, {j}) mismatch"
+            );
+        }
+    }
+
+    // At radius 1.25 the 4-cycle forms (beta1 = 1); at radius 1.65 diagonals close triangles (beta1 = 0).
+    let loop_step = workspace
+        .evaluate_radius(points.len(), 1.25)
+        .expect("cycle radius");
+    assert_eq!(loop_step.beta1, 1);
+
+    let filled_step = workspace
+        .evaluate_radius(points.len(), 1.65)
+        .expect("filled radius");
+    assert_eq!(filled_step.beta1, 0);
+}
