@@ -507,4 +507,93 @@ fn test_constrained_height_320x160_legend_scrolls_and_keeps_24px_targets() {
             );
         }
     }
+    assert_legend_scroll_a11y(&out, "Plot legend");
+}
+
+fn assert_legend_scroll_a11y(out: &egui::FullOutput, expected_prefix: &str) {
+    let update = out
+        .platform_output
+        .accesskit_update
+        .as_ref()
+        .expect("AccessKit update must be present");
+    let root_id = egui::accesskit::NodeId::from(egui::accesskit_root_id().value());
+    for (id, node) in &update.nodes {
+        if *id == root_id
+            || node.is_hidden()
+            || !node.supports_action(egui::accesskit::Action::Focus)
+        {
+            continue;
+        }
+        assert_ne!(
+            node.role(),
+            Role::Unknown,
+            "Unexpected Role::Unknown focusable node: label={:?}",
+            node.label()
+        );
+        assert!(
+            node.label().is_some_and(|s| !s.trim().is_empty()),
+            "Unexpected unnamed focusable {:?} node",
+            node.role()
+        );
+    }
+    let expected_bar = format!("{expected_prefix} vertical scrollbar");
+    let expected_view = format!("{expected_prefix} scroll region");
+    assert!(
+        update.nodes.iter().any(|(_, n)| {
+            n.role() == Role::ScrollBar
+                && n.label() == Some(expected_bar.as_str())
+                && n.orientation() == Some(egui::accesskit::Orientation::Vertical)
+        }),
+        "Expected vertical Role::ScrollBar labeled '{expected_bar}'"
+    );
+    let scroll_view = update
+        .nodes
+        .iter()
+        .find_map(|(_, n)| {
+            (n.role() == Role::ScrollView && n.label() == Some(expected_view.as_str())).then_some(n)
+        })
+        .unwrap_or_else(|| panic!("Expected Role::ScrollView labeled '{expected_view}'"));
+    assert!(
+        !scroll_view.supports_action(egui::accesskit::Action::Focus),
+        "Role::ScrollView '{expected_view}' must not be focusable"
+    );
+}
+
+#[test]
+fn test_titled_and_whitespace_scrollable_legend_accesskit_labels() {
+    let cases = [
+        (
+            "titled_legend_plot",
+            Some("  Spectral Traces  "),
+            "Spectral Traces",
+        ),
+        ("whitespace_legend_plot", Some("   "), "Plot legend"),
+    ];
+    let series_names = ["S1", "S2", "S3", "S4", "S5", "S6"];
+    for (plot_name, title, expected_prefix) in cases {
+        let ctx = Context::default();
+        ctx.enable_accesskit();
+        let plot_id = Id::new(plot_name);
+        let legend = match title {
+            Some(t) => Legend::default().title(t),
+            None => Legend::default(),
+        };
+        let run = |c: &Context| {
+            egui::CentralPanel::default().show(c, |ui| {
+                Plot::new(plot_id)
+                    .id(plot_id)
+                    .legend(legend.clone())
+                    .show(ui, |p| {
+                        for (idx, name) in series_names.iter().enumerate() {
+                            let y = idx as f64 * 0.4;
+                            p.line(Line::new(*name, vec![[0.0, y], [10.0, y + 0.5]]));
+                        }
+                    });
+            });
+        };
+        let size = vec2(320.0, 160.0);
+        let _ = ctx.run(raw_screen(size, Vec::new()), run);
+        let out = ctx.run(raw_screen(size, Vec::new()), run);
+        assert_legend_scroll_a11y(&out, expected_prefix);
+    }
 }

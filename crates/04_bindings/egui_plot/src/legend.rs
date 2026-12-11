@@ -490,21 +490,13 @@ fn render_legend_frame_contents(
                 })
                 .inner
             });
-        let ctx = ui.ctx();
-        if ctx.read_response(scroll.id.with(1usize)).is_some() {
-            ctx.accesskit_node_builder(scroll.id.with(1usize), |builder| {
-                builder.set_role(egui::accesskit::Role::ScrollBar);
-                builder.set_label("Plot legend vertical scrollbar");
-                builder.set_orientation(egui::accesskit::Orientation::Vertical);
-            });
-        }
-        if ctx.read_response(scroll.id.with("area")).is_some() {
-            ctx.accesskit_node_builder(scroll.id.with("area"), |builder| {
-                builder.set_role(egui::accesskit::Role::ScrollView);
-                builder.set_label("Plot legend scroll region");
-                builder.remove_action(egui::accesskit::Action::Focus);
-            });
-        }
+        let label = config
+            .title
+            .as_deref()
+            .map(str::trim)
+            .filter(|title| !title.is_empty())
+            .unwrap_or("Plot legend");
+        crate::a11y_controls::register_scroll_area_a11y(ui.ctx(), scroll.id, label, true, false);
         scroll.inner
     } else {
         render_legend_entries(ui, config, entries, layout.min_row_h, &mut focus_on_item)
