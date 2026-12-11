@@ -40,6 +40,42 @@ pub fn labeled_drag_value(
     ui.add(drag_value).labelled_by(label_resp.id)
 }
 
+/// Exposes `Role::ScrollBar` on active `ScrollArea` scrollbar handles and removes `Action::Focus`
+/// from the background touch-drag area so keyboard focus never lands on unnamed `Role::Unknown`
+/// nodes.
+pub(crate) fn register_scroll_area_a11y(
+    ctx: &egui::Context,
+    scroll_id: egui::Id,
+    label: &str,
+    has_vertical: bool,
+    has_horizontal: bool,
+) {
+    if has_vertical && ctx.read_response(scroll_id.with(1usize)).is_some() {
+        let owned = format!("{label} vertical scrollbar");
+        ctx.accesskit_node_builder(scroll_id.with(1usize), |builder| {
+            builder.set_role(egui::accesskit::Role::ScrollBar);
+            builder.set_label(owned);
+            builder.set_orientation(egui::accesskit::Orientation::Vertical);
+        });
+    }
+    if has_horizontal && ctx.read_response(scroll_id.with(0usize)).is_some() {
+        let owned = format!("{label} horizontal scrollbar");
+        ctx.accesskit_node_builder(scroll_id.with(0usize), |builder| {
+            builder.set_role(egui::accesskit::Role::ScrollBar);
+            builder.set_label(owned);
+            builder.set_orientation(egui::accesskit::Orientation::Horizontal);
+        });
+    }
+    if ctx.read_response(scroll_id.with("area")).is_some() {
+        let owned = format!("{label} scroll region");
+        ctx.accesskit_node_builder(scroll_id.with("area"), |builder| {
+            builder.set_role(egui::accesskit::Role::ScrollView);
+            builder.set_label(owned);
+            builder.remove_action(egui::accesskit::Action::Focus);
+        });
+    }
+}
+
 /// Minimum bounded log2 zoom index exposed on interactive plot axis sliders.
 pub(crate) const MIN_AXIS_ZOOM_INDEX: f64 = -10.0;
 /// Maximum bounded log2 zoom index exposed on interactive plot axis sliders.
