@@ -37,11 +37,8 @@ pub(crate) fn format_theory_context_key(key: &str) -> String {
     }
 }
 
-pub(in crate::framework) fn show_theory_portal(
-    fw: &mut SimulationFramework,
-    ui: &mut egui::Ui,
-    id_source: &str,
-) {
+#[doc(hidden)]
+pub fn show_theory_portal(fw: &mut SimulationFramework, ui: &mut egui::Ui, id_source: &str) {
     if !fw.show_theory_portal {
         return;
     }

@@ -198,7 +198,8 @@ pub fn merge_migrated_callouts_into_tab_json(
     serde_json::to_string(&root).ok()
 }
 
-pub(in crate::framework) fn bump_plot_sync_generation(fw: &mut SimulationFramework) {
+#[doc(hidden)]
+pub fn bump_plot_sync_generation(fw: &mut SimulationFramework) {
     fw.persistence.plot_sync_generation =
         fw.persistence.plot_sync_generation.wrapping_add(1).max(1);
 }

@@ -36,7 +36,7 @@ fn test_packaged_desktop_outside_workspace_renders_embedded_28_papers() {
     let _guard = super::lock_traceability_cwd_test();
     let _cwd_guard = super::workspace_root_tests::CwdRestoreGuard::capture();
 
-    std::env::set_current_dir("/").expect("set_current_dir to /");
+    let _cwd_override = crate::tabs::traceability::scanner::override_cwd_for_test("/");
     assert_eq!(TraceabilityTab::canonical_workspace_root(), None);
 
     let mut tab = TraceabilityTab::default();
@@ -49,24 +49,24 @@ fn test_packaged_desktop_outside_workspace_renders_embedded_28_papers() {
     ));
     super::wait_for_scan_completion(&mut tab);
     assert_eq!(tab.state, TraceabilityScanState::Ready);
-    assert_eq!(tab.papers.len(), 32);
+    assert_eq!(tab.papers.len(), 34);
     assert!(tab.orphaned_papers.is_empty());
     assert!(tab.certificate.as_ref().is_some_and(|c| c.passed));
     for expected in [
         "100% Parity Achieved",
-        "Total Papers: 32",
-        "Verification Certificate: Passed",
+        "Total Papers: 34",
+        "Verification Certificate: Unpinned Local Build (Not Release-Verified)",
         "Maturity Qualification Tiers",
         "[CERT]",
         "[VAL]",
         "[EXP]",
         "6-Tier Scientific Verification Pyramid",
-        "Certified Solvers: 55",
+        "Certified Solvers: 62",
         "Tier1_Convergence:",
         "Tier5_Interval:",
         "Tier6_Formal:",
         "IntervalSoundness.lean",
-        "[Kernel Verified]",
+        "[Unverified]",
         "math_commons",
         "add_outward_sound",
     ] {
@@ -82,12 +82,10 @@ fn test_packaged_desktop_outside_workspace_renders_embedded_28_papers() {
 #[test]
 fn test_zero_paper_live_scan_transitions_to_failed_instead_of_vacuous_parity() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut tab = TraceabilityTab {
-        report_rx: Some(rx),
-        has_initial_scan: true,
-        state: TraceabilityScanState::Scanning,
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.report_rx = Some(rx);
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Scanning;
 
     let mut empty_report = oxidize_traceability::traceability::TraceabilityReport::default();
     empty_report
@@ -142,7 +140,7 @@ fn test_external_clone_picker_scans_live_while_load_state_stays_sandboxed() {
         "Untrusted load_state must reject external clone outside workspace"
     );
 
-    std::env::set_current_dir("/").expect("set_current_dir to /");
+    let _cwd_override = crate::tabs::traceability::scanner::override_cwd_for_test("/");
     tab.select_directory(&clone_dir);
     assert!(tab.repo_path.is_some());
     assert!(tab.state.is_scanning());
@@ -154,6 +152,7 @@ fn test_external_clone_picker_scans_live_while_load_state_stays_sandboxed() {
     assert!(tab.orphaned_papers.is_empty());
     assert!(tab.online_document_url("external_manuscript.tex").is_some());
 
+    drop(_cwd_override);
     drop(_cwd_guard);
     let _ = std::fs::remove_dir_all(&clone_dir);
 }
@@ -226,7 +225,7 @@ fn assert_deploy_pages_script_and_step_order(ws_root: &std::path::Path, ci_yaml:
         .find("name: verification-certificate-linux_artifact")
         .expect("certificate download in deploy-pages");
     let stage_idx = ci_yaml[cert_dl_idx..]
-        .find("Assemble Live Manifest, Stage Papers, and Generate SHA-256 Manifest")
+        .find("Assemble Live Manifest, Stage Papers, and Sign Certificate")
         .expect("live manifest and paper staging step in deploy-pages")
         + cert_dl_idx;
     let upload_idx = ci_yaml[stage_idx..]
@@ -245,27 +244,42 @@ fn assert_deploy_pages_script_and_step_order(ws_root: &std::path::Path, ci_yaml:
 fn test_ci_pages_workflow_verifies_all_28_paper_pdfs_and_sw_shell_scope() {
     let _guard = super::lock_traceability_cwd_test();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
-    let ci_yaml = std::fs::read_to_string(ws_root.join(".github").join("workflows").join("ci.yml"))
-        .expect("read ci.yml");
+    let workflows_dir = ws_root.join(".github").join("workflows");
+    let ci_yaml = std::fs::read_to_string(workflows_dir.join("ci.yml")).expect("read ci.yml");
+    let ci_pages_yaml =
+        std::fs::read_to_string(workflows_dir.join("ci-pages.yml")).expect("read ci-pages.yml");
+    let ci_artifacts_yaml = std::fs::read_to_string(workflows_dir.join("ci-artifacts.yml"))
+        .expect("read ci-artifacts.yml");
 
+    for required in [
+        "needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]",
+        "uses: ./.github/workflows/ci-pages.yml",
+    ] {
+        assert!(ci_yaml.contains(required), "ci.yml missing {required}");
+    }
     for required in [
         "name: wasm_web_dist",
         "name: compiled_papers",
         "name: verification-certificate-linux_artifact",
-        "needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]",
-        "papers/output/pages-index.html",
         "bash scripts/ci/assemble_pages_site.sh",
     ] {
-        assert!(ci_yaml.contains(required), "ci.yml missing {required}");
+        assert!(
+            ci_pages_yaml.contains(required),
+            "ci-pages.yml missing {required}"
+        );
     }
-    assert_deploy_pages_script_and_step_order(&ws_root, &ci_yaml);
+    assert!(
+        ci_artifacts_yaml.contains("papers/output/pages-index.html"),
+        "ci-artifacts.yml missing papers/output/pages-index.html"
+    );
+    assert_deploy_pages_script_and_step_order(&ws_root, &ci_pages_yaml);
 
     let tex_count = std::fs::read_dir(ws_root.join("papers"))
         .expect("read papers/")
         .flatten()
         .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("tex"))
         .count();
-    assert_eq!(tex_count, 32);
+    assert_eq!(tex_count, 34);
 
     let gui_rel = oxidize_traceability::workspace::find_package_member_path_std(
         &ws_root,

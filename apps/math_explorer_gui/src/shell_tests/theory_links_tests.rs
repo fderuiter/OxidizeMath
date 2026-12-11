@@ -1,10 +1,12 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::theory_links::{resolve_citation_reference_links, resolve_portal_paper_links};
-use super::*;
 use crate::async_sim::unified::{UnifiedModel, UnifiedSimTool};
 use crate::async_sim::StateSnapshot;
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::theory_links::{
+    resolve_citation_reference_links, resolve_portal_paper_links,
+};
+use crate::framework::*;
 use eframe::egui;
 use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::{BTreeSet, HashMap};
@@ -279,8 +281,8 @@ fn find_hyperlink_center(out: &egui::FullOutput, prefix: &str) -> Option<egui::P
             .and_then(|_| n.bounds())
     })?;
     Some(egui::pos2(
-        ((bounds.x0 + bounds.x1) * 0.5) as f32,
-        ((bounds.y0 + bounds.y1) * 0.5) as f32,
+        ((bounds.x0 + 8.0).min((bounds.x0 + bounds.x1) * 0.5)) as f32,
+        ((bounds.y1 - 4.0).max((bounds.y0 + bounds.y1) * 0.5)) as f32,
     ))
 }
 
@@ -298,7 +300,7 @@ fn run_portal_frame(
         },
         |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
-                super::theory_portal::show_theory_portal(framework, ui, "portal_verify");
+                crate::framework::theory_portal::show_theory_portal(framework, ui, "portal_verify");
             });
         },
     )
@@ -312,6 +314,7 @@ fn assert_portal_hyperlink_opens_url(
 ) {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
+    let _ = run_portal_frame(&ctx, framework, screen_rect, Vec::new());
     let initial = run_portal_frame(&ctx, framework, screen_rect, Vec::new());
     let pos = find_hyperlink_center(&initial, prefix)
         .unwrap_or_else(|| panic!("Expected portal hyperlink starting with `{prefix}`"));

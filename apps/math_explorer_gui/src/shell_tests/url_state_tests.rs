@@ -1,7 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+#[cfg(feature = "physics")]
 use crate::framework::InteractiveToolExt;
-use super::*;
+use crate::url_state::*;
 use crate::web_io::PlatformInstant;
 use std::time::Duration;
 
@@ -319,53 +320,7 @@ fn test_shared_url_clamps_high_res_surface_and_flow_grids_to_interactive_caps() 
     assert_eq!(flow_cfg["config"]["grid_size"], 100);
 }
 
-struct MockUrlTool {
-    url_payload: Option<String>,
-}
-
-impl oxidizemath::scientific_metadata::theory::TheoryDescribable for MockUrlTool {
-    fn theory_description(&self) -> String {
-        "Mock URL tool".to_string()
-    }
-    fn phonetic_description(&self) -> String {
-        "Mock URL tool".to_string()
-    }
-    fn theory_citation(&self) -> String {
-        "Mock (2026)".to_string()
-    }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        std::collections::HashMap::new()
-    }
-}
-
-impl crate::framework::InteractiveTool for MockUrlTool {
-    fn name(&self) -> &'static str {
-        "MockUrlTool"
-    }
-    fn domain(&self) -> &'static str {
-        "chaos"
-    }
-    fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-
-    fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), ..Default::default() }
-    }
-    fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
-        Some(self)
-    }
-}
-
-impl crate::framework::ToolCapabilitiesMut for MockUrlTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-}
-
-impl crate::framework::ToolPersistence for MockUrlTool {
-    fn save_state(&self) -> Option<String> {
-        self.url_payload.clone()
-    }
-}
+use super::MockUrlTool;
 
 #[test]
 fn test_streaming_url_validator_zero_alloc_and_structural_limits() {
@@ -465,12 +420,13 @@ fn test_export_url_preset_checks_4096_cap_before_parse_and_embeds_raw_value() {
 #[cfg(feature = "physics")]
 #[test]
 fn test_rotation_curve_omits_snapshots_in_url_while_preserving_in_session_and_presets() {
-    use crate::framework::{SimulationFramework, TraceSeries};
+    use crate::framework::{SimulationFramework, TraceSeries, TraceSnapshotManager};
     use crate::tabs::astrophysics::rotation_curve_tool::RotationCurveExplorer;
 
     crate::test_isolation::reset_thread_local_gui_mocks();
     let mut tool = RotationCurveExplorer::default();
-    assert!(tool.cfg.snapshot_manager.add_snapshot(
+    let mut snap_mgr = TraceSnapshotManager::new();
+    assert!(snap_mgr.add_snapshot(
         "Pinned curve",
         "M_disk=5.0",
         vec![TraceSeries::new(
@@ -478,6 +434,11 @@ fn test_rotation_curve_omits_snapshots_in_url_while_preserving_in_session_and_pr
             vec![[1.0, 210.0], [5.0, 225.0]]
         )],
     ));
+    let mut state_val: serde_json::Value =
+        serde_json::from_str(&tool.save_state().unwrap()).unwrap();
+    state_val["snapshot_manager"] = serde_json::to_value(&snap_mgr).unwrap();
+    tool.try_load_state(&state_val.to_string())
+        .expect("load snapshot_manager into RotationCurveExplorer");
     assert!(tool.save_state().unwrap().contains("snapshot_manager"));
     assert!(tool
         .export_preset_json()

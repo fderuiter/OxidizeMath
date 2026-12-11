@@ -1,9 +1,10 @@
-use crate::framework::InteractiveToolExt;
 use crate::app::session::history_labels::{describe_history_transition, describe_restored_modes};
 #[cfg(feature = "biology")]
 use crate::app::state_history::AppStateFingerprint;
 use crate::app::{AppState, MathExplorerApp, SharedTabJson};
 use crate::framework::story_hud::ChallengeHudMode;
+#[cfg(feature = "biology")]
+use crate::framework::InteractiveToolExt;
 use crate::framework::SimulationFramework;
 use crate::starter_gallery::{ChallengeMetadata, PresetStoryMetadata};
 use eframe::egui;
@@ -91,7 +92,7 @@ fn test_same_tool_challenge_launch_undo_clears_active_challenge_and_restores_exi
     let rev_before = fw.history_revision();
     let before_json = fw.save_state().expect("baseline snapshot");
 
-    assert!(crate::framework::challenge::launch_challenge_by_id(&mut fw, ch.id, None).is_ok());
+    assert!(fw.launch_challenge_by_id(ch.id, None).is_ok());
     assert_eq!(fw.challenge.active_challenge.map(|c| c.id), Some(ch.id));
     assert_ne!(fw.history_revision(), rev_before);
     let during_json = fw.save_state().expect("challenge snapshot");
@@ -349,7 +350,6 @@ fn test_morphogenesis_playback_produces_zero_history_fingerprint_drift() {
 #[cfg(feature = "biology")]
 #[test]
 fn test_surface_morphogenesis_steps_produce_zero_history_fingerprint_drift() {
-    
     use crate::tabs::geometry_topology::surface_morphogenesis::SurfaceMorphogenesisTool;
 
     let mut tool = SurfaceMorphogenesisTool::default();

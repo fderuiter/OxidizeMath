@@ -16,41 +16,17 @@ fn read_build_script_output(out_dir: &Path) -> String {
     fs::read_to_string(&build_output_path).expect("Cargo build script output file must be readable")
 }
 
-fn find_gui_framework_out_dir() -> std::path::PathBuf {
-    let own = Path::new(env!("OUT_DIR"));
-    if own.join("traceability_manifest.json").exists() {
-        return own.to_path_buf();
-    }
-    let root = own.parent().and_then(Path::parent).expect("build root");
-    fs::read_dir(root)
-        .expect("read build root")
-        .flatten()
-        .filter(|e| {
-            e.file_name()
-                .to_string_lossy()
-                .starts_with("gui_framework-")
-        })
-        .map(|e| e.path().join("out"))
-        .filter(|p| p.join("traceability_manifest.json").is_file())
-        .max_by_key(|p| {
-            fs::metadata(p.join("traceability_manifest.json"))
-                .and_then(|m| m.modified())
-                .ok()
-        })
-        .expect("gui_framework OUT_DIR with traceability_manifest.json")
-}
-
 #[test]
 fn test_build_script_emits_scoped_rerun_directives() {
     assert!(!Path::new(env!("OUT_DIR"))
         .join("generated_tabs.rs")
         .exists());
-    let out_dir = find_gui_framework_out_dir();
+    let out_dir = Path::new(gui_framework::build_artifacts::OUT_DIR);
     let manifest = fs::read_to_string(out_dir.join("traceability_manifest.json"))
         .expect("traceability_manifest.json from gui_framework build.rs");
     assert!(manifest.contains("\"paper_coverage\""));
 
-    let build_output = read_build_script_output(&out_dir);
+    let build_output = read_build_script_output(out_dir);
     let rerun_paths: HashSet<&str> = build_output
         .lines()
         .filter_map(|line| line.strip_prefix("cargo:rerun-if-changed="))

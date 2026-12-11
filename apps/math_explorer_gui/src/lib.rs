@@ -96,6 +96,10 @@ mod modal_accessibility_tests;
 mod paradox_atlas_and_challenge_tests;
 #[cfg(test)]
 mod plot_chrome_tests;
+#[cfg(test)]
+mod reflective_ui_slider_tests;
+#[cfg(test)]
+mod shell_tests;
 #[cfg(all(
     test,
     feature = "actuarial",

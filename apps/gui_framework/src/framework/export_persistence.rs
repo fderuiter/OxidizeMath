@@ -95,14 +95,14 @@ pub(in crate::framework) fn persist_export_bytes(
     } else if let Some(ref writer) = fw.export.queue.custom_writer {
         writer(filename, bytes);
     } else {
-        #[cfg(not(test))]
+        #[cfg(not(any(test, feature = "test-support")))]
         egui_plot::export::save_file_dialog(
             filename,
             bytes,
             format.filter_name(),
             &[format.extension()],
         );
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         let _ = format;
     }
     Ok(())

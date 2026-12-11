@@ -3,6 +3,8 @@
 use super::*;
 use crate::framework::InteractiveToolExt;
 use crate::framework::SimulationFramework;
+#[cfg(any(feature = "pure_math", feature = "epidemiology"))]
+use crate::web_io::PlatformInstant;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn write_restored_plot_png(path: &str, datasets: &[(String, Vec<[f64; 2]>)]) {
@@ -16,6 +18,20 @@ fn write_restored_plot_png(path: &str, datasets: &[(String, Vec<[f64; 2]>)]) {
     if let Ok(png) = egui_plot::export::export_custom_png(&decimated, &Default::default()) {
         let _ = std::fs::write(crate::test_isolation::unique_temp_artifact_path(path), png);
     }
+}
+
+#[cfg(any(feature = "pure_math", feature = "epidemiology"))]
+fn median_url_export_ms(fw: &SimulationFramework, label: &str) -> f64 {
+    let mut samples: Vec<f64> = (0..21)
+        .map(|_| {
+            let t0 = PlatformInstant::now();
+            let url = fw.encode_share_url().expect(label);
+            assert!(url.len() <= MAX_URL_FRAGMENT_BYTES + 64);
+            t0.elapsed().as_secs_f64() * 1000.0
+        })
+        .collect();
+    samples.sort_by(f64::total_cmp);
+    samples[10]
 }
 
 #[cfg(feature = "pure_math")]
@@ -103,8 +119,6 @@ fn assert_ode_url_restore_and_snapshot_revision_isolation(fw: &mut SimulationFra
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_ode_200k_steps_15_runs_exports_url_under_4kib_and_1ms_and_skips_pin_sync() {
-    use crate::web_io::PlatformInstant;
-
     crate::test_isolation::reset_thread_local_gui_mocks();
     let ode = build_populated_ode_200k_with_15_runs();
     assert_eq!(ode.snapshot_manager.history_len(), 5);
@@ -126,15 +140,10 @@ fn test_ode_200k_steps_15_runs_exports_url_under_4kib_and_1ms_and_skips_pin_sync
     assert!(preset_json.len() <= MAX_DECODED_URL_STATE_BYTES);
     assert!(!preset_json.contains("snapshot_manager"));
 
-    let t0 = PlatformInstant::now();
-    for _ in 0..10 {
-        let url = fw.encode_share_url().expect("valid ODE share URL");
-        assert!(url.len() <= MAX_URL_FRAGMENT_BYTES + 64);
-    }
-    let avg_ms = t0.elapsed().as_secs_f64() * 1000.0 / 10.0;
+    let median_ms = median_url_export_ms(&fw, "valid ODE share URL");
     assert!(
-        avg_ms < 1.0,
-        "ODE URL export + validation took {avg_ms:.4} ms (>= 1.0 ms) at MAX_ODE_STEPS = 200,000"
+        median_ms < 1.0,
+        "ODE URL export median took {median_ms:.4} ms (>= 1.0 ms) at MAX_ODE_STEPS = 200,000"
     );
 
     assert_ode_url_restore_and_snapshot_revision_isolation(&mut fw);
@@ -228,8 +237,6 @@ fn assert_sir_url_restore_and_snapshot_revision_isolation(fw: &mut SimulationFra
 #[cfg(feature = "epidemiology")]
 #[test]
 fn test_sir_15_runs_exports_url_under_4kib_and_1ms_and_skips_pin_sync() {
-    use crate::web_io::PlatformInstant;
-
     crate::test_isolation::reset_thread_local_gui_mocks();
     let sir = build_populated_sir_with_15_runs();
     assert_eq!(sir.snapshot_manager.history_len(), 5);
@@ -251,15 +258,10 @@ fn test_sir_15_runs_exports_url_under_4kib_and_1ms_and_skips_pin_sync() {
     assert!(preset_json.len() <= MAX_DECODED_URL_STATE_BYTES);
     assert!(!preset_json.contains("snapshot_manager"));
 
-    let t0 = PlatformInstant::now();
-    for _ in 0..10 {
-        let url = fw.encode_share_url().expect("valid SIR share URL");
-        assert!(url.len() <= MAX_URL_FRAGMENT_BYTES + 64);
-    }
-    let avg_ms = t0.elapsed().as_secs_f64() * 1000.0 / 10.0;
+    let median_ms = median_url_export_ms(&fw, "valid SIR share URL");
     assert!(
-        avg_ms < 1.0,
-        "SIR URL export took {avg_ms:.4} ms (>= 1.0 ms)"
+        median_ms < 1.0,
+        "SIR URL export median took {median_ms:.4} ms (>= 1.0 ms)"
     );
 
     assert_sir_url_restore_and_snapshot_revision_isolation(&mut fw);

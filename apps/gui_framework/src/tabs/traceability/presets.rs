@@ -51,9 +51,10 @@ impl std::fmt::Display for TraceabilityScanState {
     }
 }
 
+#[doc(hidden)]
 #[derive(Serialize, Deserialize)]
-pub(super) struct TraceabilityState {
-    pub(super) repo_path: Option<String>,
+pub struct TraceabilityState {
+    pub repo_path: Option<String>,
 }
 
 /// Validated `PresetWrapper` payload for `TraceabilityTab` URL share state.

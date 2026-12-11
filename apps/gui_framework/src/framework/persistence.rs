@@ -241,7 +241,8 @@ pub(super) fn capture_isolated_tool_datasets_3d(
 }
 
 impl SimulationFramework {
-    pub(super) fn bump_framework_revision(&mut self) {
+    #[doc(hidden)]
+    pub fn bump_framework_revision(&mut self) {
         self.url_sync.rev_cache.framework_revision =
             self.url_sync.rev_cache.framework_revision.wrapping_add(1);
         self.url_sync.rev_cache.untracked_tool_revision = self

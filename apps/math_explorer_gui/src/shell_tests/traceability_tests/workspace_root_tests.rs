@@ -4,7 +4,6 @@ use super::*;
 use std::path::{Path, PathBuf};
 
 pub(super) struct CwdRestoreGuard {
-    raw_cwd: PathBuf,
     canonical_cwd: PathBuf,
 }
 
@@ -15,20 +14,11 @@ impl CwdRestoreGuard {
         // Ensure DEFAULT_SCAN_CACHE is initialized while still inside the workspace.
         let mut warm_tab = TraceabilityTab::default();
         warm_tab.refresh();
-        Self {
-            raw_cwd,
-            canonical_cwd,
-        }
+        Self { canonical_cwd }
     }
 
     pub(super) fn original(&self) -> &Path {
         &self.canonical_cwd
-    }
-}
-
-impl Drop for CwdRestoreGuard {
-    fn drop(&mut self) {
-        let _ = std::env::set_current_dir(&self.raw_cwd);
     }
 }
 
@@ -122,10 +112,8 @@ pub(super) fn assert_mws_session_rejected(
         .iter()
         .any(|cs| shape_has_text(&cs.shape, canary_tex)));
 
-    let mut tab = TraceabilityTab {
-        repo_path: Some(canary_dir.to_string_lossy().into_owned()),
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.repo_path = Some(canary_dir.to_string_lossy().into_owned());
     tab.refresh();
     assert_eq!(tab.repo_path, None);
     super::wait_for_scan_completion(&mut tab);
@@ -174,7 +162,7 @@ fn test_spoofed_cargo_toml_comments_outside_workspace_fail_closed() {
     .unwrap();
     std::fs::write(sub_dir.join("papers").join("spoof_canary.tex"), "x").unwrap();
 
-    std::env::set_current_dir(&spoof_root).expect("set_current_dir to spoof_root");
+    let _cwd_override = crate::tabs::traceability::scanner::override_cwd_for_test(&spoof_root);
     assert_eq!(TraceabilityTab::canonical_workspace_root(), None);
 
     let mut app = crate::app::MathExplorerApp::default();
@@ -182,6 +170,7 @@ fn test_spoofed_cargo_toml_comments_outside_workspace_fail_closed() {
     app.load_state_from_json(&mws);
     assert_mws_session_rejected(&mut app, &sub_dir, "spoof_canary.tex");
 
+    drop(_cwd_override);
     drop(_cwd_guard);
     let _ = std::fs::remove_dir_all(&spoof_root);
 }
@@ -216,7 +205,7 @@ fn test_join_relative_segments_normalizes_separators_on_canonical_root() {
 #[cfg(unix)]
 #[test]
 fn test_rooted_vfs_resolve_confined_allows_regular_files_and_rejects_symlink_escapes() {
-    use super::super::scanner::RootedVfs;
+    use crate::tabs::traceability::scanner::RootedVfs;
     use std::os::unix::fs::symlink;
 
     let pid = std::process::id();

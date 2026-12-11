@@ -10,7 +10,8 @@ use std::collections::BTreeSet;
 #[path = "theory_links_bib.rs"]
 mod bib;
 
-pub(crate) use bib::resolve_citation_reference_links;
+#[doc(hidden)]
+pub use bib::resolve_citation_reference_links;
 
 /// Staged academic paper Interactive HTML, PDF, and `.tex` source URLs resolved for a tool or domain.
 #[derive(Clone, Debug, PartialEq, Eq)]

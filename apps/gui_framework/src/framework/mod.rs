@@ -17,7 +17,8 @@ pub mod decimate;
 mod export_3d;
 mod export_audio;
 mod export_dataset;
-mod export_figure;
+#[doc(hidden)]
+pub mod export_figure;
 mod export_gif_job;
 mod export_modal_host;
 mod export_persistence;
@@ -31,7 +32,8 @@ mod export_ui;
 #[cfg(test)]
 mod export_ui_tests;
 pub mod fit_bridge;
-mod history_ui;
+#[doc(hidden)]
+pub mod history_ui;
 pub mod math_input;
 pub mod maturity_badge;
 #[cfg(test)]
@@ -69,7 +71,8 @@ pub mod state_hash;
 pub mod story_hud;
 mod substates;
 pub mod theory_links;
-mod theory_portal;
+#[doc(hidden)]
+pub mod theory_portal;
 pub mod trace_overlay;
 mod ui;
 mod url_share;

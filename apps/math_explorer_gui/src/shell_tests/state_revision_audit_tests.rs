@@ -1,8 +1,8 @@
 //! Full-registry audit tests verifying 100% `state_revision` coverage across stateful tools.
 
-use crate::framework::InteractiveToolExt;
 use crate::app::state_history::AppStateFingerprint;
 use crate::app::MathExplorerApp;
+use crate::framework::InteractiveToolExt;
 use crate::framework::ToolMetadata;
 
 #[test]

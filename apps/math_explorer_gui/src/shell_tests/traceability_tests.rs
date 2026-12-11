@@ -1,7 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::*;
-use egui::{CentralPanel, Frame};
+use super::{TraceabilityScanStateTestExt, TraceabilityTabTestExt};
+use crate::tabs::traceability::*;
+use crate::tabs::ExplorerTab;
+use eframe::egui::{self, CentralPanel, Frame};
 
 mod portal_tests;
 mod snapshot_tests;
@@ -59,12 +61,10 @@ fn test_traceability_initial_state_transitions_to_scanning() {
 #[test]
 fn test_traceability_successful_scan_transitions_to_ready() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut tab = TraceabilityTab {
-        report_rx: Some(rx),
-        has_initial_scan: true,
-        state: TraceabilityScanState::Scanning,
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.report_rx = Some(rx);
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Scanning;
 
     let mut report = oxidize_traceability::traceability::TraceabilityReport::default();
     report.orphaned_papers.push("paper_alpha".to_string());
@@ -87,12 +87,10 @@ fn test_traceability_successful_scan_transitions_to_ready() {
 #[test]
 fn test_traceability_failed_scan_displays_error() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut tab = TraceabilityTab {
-        report_rx: Some(rx),
-        has_initial_scan: true,
-        state: TraceabilityScanState::Scanning,
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.report_rx = Some(rx);
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Scanning;
 
     let err_text = "Permission denied while accessing repository";
     tx.send(Err(err_text.to_string())).unwrap();
@@ -116,12 +114,10 @@ fn test_traceability_failed_scan_displays_error() {
 #[test]
 fn test_traceability_channel_disconnect_transitions_to_failed() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut tab = TraceabilityTab {
-        report_rx: Some(rx),
-        has_initial_scan: true,
-        state: TraceabilityScanState::Scanning,
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.report_rx = Some(rx);
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Scanning;
 
     drop(tx);
 
@@ -140,11 +136,9 @@ fn test_traceability_channel_disconnect_transitions_to_failed() {
 #[test]
 fn test_traceability_retry_clears_error_and_rescans() {
     let _guard = lock_traceability_cwd_test();
-    let mut tab = TraceabilityTab {
-        has_initial_scan: true,
-        state: TraceabilityScanState::Failed("IO error".to_string()),
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Failed("IO error".to_string());
 
     assert!(tab.state.is_failed());
     tab.retry();
@@ -157,11 +151,9 @@ fn test_traceability_retry_clears_error_and_rescans() {
 
 #[test]
 fn test_traceability_no_repaint_in_terminal_states() {
-    let mut tab = TraceabilityTab {
-        has_initial_scan: true,
-        state: TraceabilityScanState::Failed("Scan failure".to_string()),
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Failed("Scan failure".to_string());
 
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -264,12 +256,10 @@ fn test_traceability_online_document_links() {
         "partitions_implementation.tex",
         cfg!(target_arch = "wasm32"),
     );
-    let mut tab = TraceabilityTab {
-        orphaned_papers: vec!["papers/chaos_theory.tex".to_string()],
-        has_initial_scan: true,
-        state: TraceabilityScanState::Ready,
-        ..TraceabilityTab::default()
-    };
+    let mut tab = TraceabilityTab::default();
+    tab.orphaned_papers = vec!["papers/chaos_theory.tex".to_string()];
+    tab.has_initial_scan = true;
+    tab.state = TraceabilityScanState::Ready;
     tab.papers.insert(
         "partitions_implementation.tex".to_string(),
         PaperStatus {
@@ -371,7 +361,7 @@ fn test_traceability_non_workspace_cwd_rejects_mws_session() {
     let (external_canary_dir, fake_home, home_project_dir) =
         workspace_root_tests::create_non_workspace_canary_dirs();
 
-    std::env::set_current_dir("/").expect("set_current_dir to /");
+    let root_override = crate::tabs::traceability::scanner::override_cwd_for_test("/");
     let mut app_root = crate::app::MathExplorerApp::default();
     let mws_root = workspace_root_tests::build_mws_envelope(&external_canary_dir.to_string_lossy());
     app_root.load_state_from_json(&mws_root);
@@ -380,8 +370,9 @@ fn test_traceability_non_workspace_cwd_rejects_mws_session() {
         &external_canary_dir,
         "canary_root_escape.tex",
     );
+    drop(root_override);
 
-    std::env::set_current_dir(&fake_home).expect("set_current_dir to fake_home");
+    let home_override = crate::tabs::traceability::scanner::override_cwd_for_test(&fake_home);
     let mut app_home = crate::app::MathExplorerApp::default();
     let mws_home = workspace_root_tests::build_mws_envelope(&home_project_dir.to_string_lossy());
     app_home.load_state_from_json(&mws_home);
@@ -390,6 +381,7 @@ fn test_traceability_non_workspace_cwd_rejects_mws_session() {
         &home_project_dir,
         "canary_home_escape.tex",
     );
+    drop(home_override);
 
     drop(cwd_guard);
     assert_eq!(

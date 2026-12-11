@@ -44,9 +44,45 @@ pub(super) fn join_relative_segments(base: &Path, rel: &str) -> PathBuf {
     out
 }
 
+#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-support")))]
+thread_local! {
+    static TEST_CWD_OVERRIDE: std::cell::RefCell<Option<PathBuf>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Thread-local working-directory override guard for traceability tests.
+/// Avoids mutating process-wide `std::env::set_current_dir` across parallel tests.
+#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-support")))]
+pub struct TestCwdOverrideGuard {
+    prev: Option<PathBuf>,
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-support")))]
+impl Drop for TestCwdOverrideGuard {
+    fn drop(&mut self) {
+        TEST_CWD_OVERRIDE.with(|slot| *slot.borrow_mut() = self.prev.take());
+    }
+}
+
+/// Overrides the working directory observed by `canonical_workspace_root` on the current thread.
+#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-support")))]
+pub fn override_cwd_for_test(dir: impl Into<PathBuf>) -> TestCwdOverrideGuard {
+    let prev = TEST_CWD_OVERRIDE.with(|slot| slot.borrow_mut().replace(dir.into()));
+    TestCwdOverrideGuard { prev }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn current_dir_for_workspace_root() -> Option<PathBuf> {
+    #[cfg(any(test, feature = "test-support"))]
+    if let Some(overridden) = TEST_CWD_OVERRIDE.with(|slot| slot.borrow().clone()) {
+        return Some(overridden);
+    }
+    std::env::current_dir().ok()
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn canonical_workspace_root() -> Option<PathBuf> {
-    let cwd = std::env::current_dir().ok()?.canonicalize().ok()?;
+    let cwd = current_dir_for_workspace_root()?.canonicalize().ok()?;
     cwd.ancestors()
         .take(64)
         .find(|dir| {
@@ -166,7 +202,8 @@ pub(super) fn revalidate_repo_path(raw: &str, _user_picked: bool) -> Option<Stri
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) struct RootedVfs {
+#[doc(hidden)]
+pub struct RootedVfs {
     root: PathBuf,
     fallback_registry: Option<PathBuf>,
     verified_dirs: std::cell::RefCell<std::collections::HashSet<PathBuf>>,
@@ -174,7 +211,8 @@ pub(super) struct RootedVfs {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl RootedVfs {
-    pub(super) fn new(root: &Path) -> Result<Self, std::io::Error> {
+    #[doc(hidden)]
+    pub fn new(root: &Path) -> Result<Self, std::io::Error> {
         let canonical = root.canonicalize()?;
         let fallback_registry = canonical_workspace_root()
             .filter(|ws| canonical.starts_with(ws) && canonical != *ws)
@@ -212,7 +250,8 @@ impl RootedVfs {
         Ok(true)
     }
 
-    pub(super) fn resolve_confined(&self, rel: &str) -> Result<PathBuf, std::io::Error> {
+    #[doc(hidden)]
+    pub fn resolve_confined(&self, rel: &str) -> Result<PathBuf, std::io::Error> {
         if has_traversal_sequence(rel) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
@@ -332,10 +371,11 @@ fn compute_allowed_gui_scan_dirs(base_dir: &str) -> Option<std::collections::BTr
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) async fn execute_workspace_scan<V: VirtualFileSystem>(
+#[doc(hidden)]
+pub async fn execute_workspace_scan<V: VirtualFileSystem>(
     vfs: V,
     base_dir: String,
-) -> Result<oxidize_traceability::traceability::TraceabilityReport, String> {
+) -> Result<oxidize_traceability::traceability::TraceabilityReport, crate::GuiError> {
     let engine = oxidize_traceability::traceability::TraceabilityEngine::new(vfs);
     let (discovered_dirs, papers_dir) = engine.discover_workspace_dirs(&base_dir).await;
     let allowed_gui_dirs = compute_allowed_gui_scan_dirs(&base_dir);
@@ -355,7 +395,7 @@ pub(super) async fn execute_workspace_scan<V: VirtualFileSystem>(
     engine
         .scan_repository(&filtered_dirs, &papers_dir, false)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| crate::GuiError::io(e.to_string()))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -364,6 +404,7 @@ fn execute_rooted_scan_blocking(
 ) -> Result<oxidize_traceability::traceability::TraceabilityReport, String> {
     let vfs = RootedVfs::new(repo_dir).map_err(|e| e.to_string())?;
     futures::executor::block_on(execute_workspace_scan(vfs, String::new()))
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -386,7 +427,7 @@ pub(super) fn dispatch_native_refresh(
 
     if let Some(ws_root) = canonical_workspace_root() {
         let ws_norm = oxidize_traceability::path_utils::normalize_path(&ws_root);
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         {
             static DEFAULT_SCAN_CACHE: std::sync::OnceLock<
                 Result<oxidize_traceability::traceability::TraceabilityReport, String>,
@@ -399,7 +440,7 @@ pub(super) fn dispatch_native_refresh(
             let _ = tx.send(cached);
             return;
         }
-        #[cfg(not(test))]
+        #[cfg(not(any(test, feature = "test-support")))]
         {
             std::thread::spawn(move || {
                 let cert = super::web_snapshot::load_local_certificate(&ws_norm);
@@ -417,7 +458,7 @@ pub(super) fn dispatch_native_refresh(
             let _ = tx.send(Ok(report));
         }
         Err(err) => {
-            let _ = tx.send(Err(err));
+            let _ = tx.send(Err(err.to_string()));
         }
     }
 }

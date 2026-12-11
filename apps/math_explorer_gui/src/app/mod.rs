@@ -33,15 +33,7 @@ mod wasm_fonts;
 mod workspace_url;
 mod workspace_url_pipeline;
 
-#[cfg(all(
-    test,
-    any(
-        feature = "ai",
-        feature = "applied",
-        feature = "biology",
-        feature = "physics"
-    )
-))]
+#[cfg(test)]
 mod test_accessors;
 #[cfg(test)]
 mod tests;

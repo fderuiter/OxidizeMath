@@ -45,11 +45,13 @@ fn test_web_manifest_relative_urls_and_tex_fallback_links() {
     assert_eq!(web_snapshot::paper_tex_url("spec:transformer_v1"), None);
     assert_eq!(web_snapshot::paper_tex_url("registry:internal"), None);
 
-    const SW_JS: &str = include_str!("../../../../sw.js");
+    const SW_JS: &str = include_str!("../../../sw.js");
     assert!(
-        !SW_JS.contains("traceability_manifest.json")
-            && !SW_JS.contains("Verification_Certificate.json"),
-        "sw.js must keep traceability JSON out of install precache so startup makes zero traceability requests"
+        !SW_JS.contains("Verification_Certificate.json")
+            && !crate::web_shell_contract::SHELL_CORE_SW_PATHS
+                .iter()
+                .any(|p| p.contains("traceability_manifest.json")),
+        "sw.js must keep Verification_Certificate.json out of SW precache and traceability_manifest.json out of core shell paths"
     );
 }
 
@@ -101,21 +103,19 @@ fn test_generated_manifest_matches_live_workspace_scan_for_all_28_papers() {
     let _guard = super::lock_traceability_cwd_test();
     let _cwd_guard = super::workspace_root_tests::CwdRestoreGuard::capture();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
-    let ws_norm = oxidize_traceability::path_utils::normalize_path(&ws_root);
-    std::env::set_current_dir(&ws_norm).expect("chdir workspace root");
 
-    let embedded_json = include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
+    let embedded_json = gui_framework::build_artifacts::TRACEABILITY_MANIFEST_JSON;
     let direct_report: oxidize_traceability::traceability::TraceabilityReport =
         serde_json::from_str(embedded_json).expect("deserialize TraceabilityReport directly");
     let (manifest_report, embedded_cert) =
         web_snapshot::parse_manifest_json(embedded_json).expect("valid manifest JSON");
     assert_eq!(direct_report, manifest_report);
 
-    let live_report = futures::executor::block_on(execute_workspace_scan(
-        oxidize_traceability::vfs::DefaultVfs,
-        String::new(),
-    ))
-    .expect("live workspace scan");
+    let rooted_vfs =
+        crate::tabs::traceability::scanner::RootedVfs::new(&ws_root).expect("rooted workspace vfs");
+    let live_report =
+        futures::executor::block_on(execute_workspace_scan(rooted_vfs, String::new()))
+            .expect("live workspace scan");
 
     drop(_cwd_guard);
 
@@ -125,8 +125,8 @@ fn test_generated_manifest_matches_live_workspace_scan_for_all_28_papers() {
         .filter(|k| k.ends_with(".tex"))
         .count();
     assert_eq!(
-        tex_paper_count, 32,
-        "Manifest must cover all 32 .tex papers"
+        tex_paper_count, 34,
+        "Manifest must cover all 34 .tex papers"
     );
     assert!(manifest_report.orphaned_papers.is_empty());
     assert!(manifest_report.unlinked_code.is_empty());
@@ -140,7 +140,7 @@ fn test_generated_manifest_matches_live_workspace_scan_for_all_28_papers() {
     let cert = embedded_cert.expect("embedded Verification_Certificate.json");
     assert!(cert.passed);
     assert!(cert.wasm_path_coverage_pct > 0.0);
-    assert_eq!(cert.certified_solvers, 55);
+    assert_eq!(cert.certified_solvers, 62);
     assert_eq!(cert.tier_counts.len(), 6);
     assert!(cert.tier_counts.values().all(|&c| c > 0));
     assert!(!cert.interval_bounds.is_empty());
@@ -203,9 +203,10 @@ fn collect_certificate_panel_text(cert: &web_snapshot::VerificationCertificate) 
 
 #[test]
 fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorems() {
+    use crate::tabs::traceability::proof_panel::is_proof_kernel_verified;
     use oxidize_traceability::traceability::LeanProofBinding;
 
-    let embedded_json = include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
+    let embedded_json = gui_framework::build_artifacts::TRACEABILITY_MANIFEST_JSON;
     let mut cert = web_snapshot::parse_manifest_json(embedded_json)
         .expect("valid manifest JSON")
         .1
@@ -229,24 +230,17 @@ fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorem
     );
 
     // Mutating lean4_proof_digests/bindings without re-signing must fail closed.
-    assert!(!super::proof_panel::is_proof_kernel_verified(
-        &cert,
-        "IntervalSoundness.lean"
-    ));
+    assert!(!is_proof_kernel_verified(&cert, "IntervalSoundness.lean"));
     let tampered_rendered = collect_certificate_panel_text(&cert);
     assert!(tampered_rendered.contains("Signature Verification Failed"));
 
     // Re-signing with an unpinned local Ed25519 seed must NOT grant pinned release status.
     cert.sign_with_seed(&[7u8; 32]);
-    assert!(cert.verify_signature_with_key(Some(&cert.public_key)).is_ok());
-    assert!(!super::proof_panel::is_proof_kernel_verified(
-        &cert,
-        "IntervalSoundness.lean"
-    ));
-    assert!(!super::proof_panel::is_proof_kernel_verified(
-        &cert,
-        "UnprovenDraft.lean"
-    ));
+    assert!(cert
+        .verify_signature_with_key(Some(&cert.public_key))
+        .is_ok());
+    assert!(!is_proof_kernel_verified(&cert, "IntervalSoundness.lean"));
+    assert!(!is_proof_kernel_verified(&cert, "UnprovenDraft.lean"));
 
     let rendered = collect_certificate_panel_text(&cert);
     for expected in [

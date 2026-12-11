@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 #[cfg(any(feature = "physics", feature = "pure_math"))]
-use super::maturity_badge::resolve_tool_maturity_tier;
+use crate::framework::maturity_badge::resolve_tool_maturity_tier;
 #[cfg(any(feature = "physics", feature = "pure_math"))]
-use super::theory_links::resolve_portal_paper_links;
+use crate::framework::theory_links::resolve_portal_paper_links;
 use oxidize_traceability::traceability::MaturityRegistry;
 #[cfg(any(feature = "physics", feature = "pure_math"))]
 use oxidizemath::scientific_metadata::theory::MaturityTier;
@@ -190,7 +190,7 @@ fn test_all_eleven_audited_tabs_resolve_expected_papers() {
 ))]
 #[test]
 fn test_all_manifest_tex_papers_are_reachable_or_allowlisted() {
-    use super::ToolMetadata;
+    use crate::framework::ToolMetadata;
     use crate::tabs::traceability::embedded_traceability_report;
     use crate::tabs::TabDescriptor;
     use std::collections::BTreeSet;
@@ -256,7 +256,7 @@ fn test_all_manifest_tex_papers_are_reachable_or_allowlisted() {
 ))]
 #[test]
 fn test_paper_backed_tabs_reject_silent_zero_paper_regressions() {
-    use super::ToolMetadata;
+    use crate::framework::ToolMetadata;
     use crate::tabs::TabDescriptor;
     use std::collections::BTreeMap;
     let registry = MaturityRegistry::embedded();

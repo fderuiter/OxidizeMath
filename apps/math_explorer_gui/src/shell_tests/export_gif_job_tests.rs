@@ -50,7 +50,12 @@ impl InteractiveTool for StatefulRasterTool {
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
-        crate::framework::ToolCapabilities { persistence: Some(self), exporter: Some(self), stepping: Some(self), ..Default::default() }
+        crate::framework::ToolCapabilities {
+            persistence: Some(self),
+            exporter: Some(self),
+            stepping: Some(self),
+            ..Default::default()
+        }
     }
     fn capabilities_mut(&mut self) -> Option<&mut dyn crate::framework::ToolCapabilitiesMut> {
         Some(self)
@@ -58,9 +63,15 @@ impl InteractiveTool for StatefulRasterTool {
 }
 
 impl crate::framework::ToolCapabilitiesMut for StatefulRasterTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> { Some(self) }
-    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> { Some(self) }
-    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> { Some(self) }
+    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
+        Some(self)
+    }
+    fn exporter_mut(&mut self) -> Option<&mut dyn crate::framework::ToolExporter> {
+        Some(self)
+    }
+    fn stepping_mut(&mut self) -> Option<&mut dyn crate::framework::ToolStepping> {
+        Some(self)
+    }
 }
 
 impl crate::framework::ToolPersistence for StatefulRasterTool {
@@ -173,7 +184,8 @@ fn test_save_gif_restores_tool_immediately_and_preserves_sinks_and_announcements
 
 fn assert_decoded_sink_gif(fw: &SimulationFramework, temp_dir: &std::path::Path) {
     let gif_bytes = fw
-        .export.queue
+        .export
+        .queue
         .last_exported_bytes
         .as_deref()
         .expect("GIF bytes recorded");

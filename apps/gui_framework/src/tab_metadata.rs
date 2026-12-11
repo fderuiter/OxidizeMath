@@ -112,7 +112,8 @@ pub(crate) fn tab_module_tokens(slug: &str) -> &'static [&'static str] {
 
 /// Returns the static `traceability.toml` paper tokens registered on the tab for `slug`.
 #[must_use]
-pub(crate) fn tab_paper_tokens(slug: &str) -> &'static [&'static str] {
+#[doc(hidden)]
+pub fn tab_paper_tokens(slug: &str) -> &'static [&'static str] {
     tab_descriptor_by_slug(slug).map_or(&[], |desc| desc.paper_tokens)
 }
 
