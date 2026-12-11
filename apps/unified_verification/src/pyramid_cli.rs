@@ -95,7 +95,6 @@ mod imp {
         TierReport, run_full_pyramid, run_tier1, run_tier2, run_tier3, run_tier4, run_tier5,
         run_tier6,
     };
-    use std::path::Path;
     use std::sync::OnceLock;
 
     static CACHED_PYRAMID: OnceLock<Result<PyramidTelemetry, String>> = OnceLock::new();
@@ -123,22 +122,22 @@ mod imp {
         let Ok(summary) = cached_telemetry() else {
             return false;
         };
-        let trust_path = Path::new(TRUST_FILE_NAME);
+        let trust_path = crate::manifest_cache::workspace_root_dir().join(TRUST_FILE_NAME);
         if update_trust {
             let manifest = VerificationTrustManifest::from_pyramid(&summary);
-            if let Err(errs) = validate_trust_manifest_bounds(&manifest, trust_path) {
+            if let Err(errs) = validate_trust_manifest_bounds(&manifest, &trust_path) {
                 for e in errs {
                     eprintln!("  - {e}");
                 }
                 return false;
             }
-            if let Err(err) = write_trust_manifest(&manifest, trust_path) {
+            if let Err(err) = write_trust_manifest(&manifest, &trust_path) {
                 eprintln!("[!] {err}");
                 return false;
             }
             return true;
         }
-        let manifest = match load_trust_manifest(trust_path) {
+        let manifest = match load_trust_manifest(&trust_path) {
             Ok(m) => m,
             Err(errs) => {
                 eprintln!("[!] Declarative trust check failed:");

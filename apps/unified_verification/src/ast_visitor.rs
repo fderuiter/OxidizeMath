@@ -284,7 +284,11 @@ pub fn run_clone_detector_with_cache(
 ) -> bool {
     println!("Running Clone Detector on first-party repository...");
     let mut flags_found = 0;
-    let first_party_dirs = ["crates", "apps", "math_explorer", "math_explorer_gui"];
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    let first_party_dirs: Vec<PathBuf> = ["crates", "apps", "math_explorer", "math_explorer_gui"]
+        .iter()
+        .map(|dir| crate::manifest_cache::resolve_workspace_path_from(&ws_root, dir))
+        .collect();
     let scan_paths: Vec<PathBuf> =
         crate::utils::collect_rs_files_filtered(&first_party_dirs, &["target", "egui_plot"])
             .into_iter()
