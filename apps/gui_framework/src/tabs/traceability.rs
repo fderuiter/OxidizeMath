@@ -60,12 +60,12 @@ pub struct TraceabilityTab {
 
 #[allow(missing_docs)]
 impl TraceabilityTab {
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(test)]
     pub fn retry(&mut self) {
         self.refresh();
     }
 
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(test)]
     pub fn error_message(&self) -> Option<&str> {
         self.state.error()
     }
@@ -127,7 +127,7 @@ impl TraceabilityTab {
         Self::paper_url_for_target(name, cfg!(target_arch = "wasm32"))
     }
 
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(test)]
     pub fn online_document_url(&self, name: &str) -> Option<String> {
         let clean = name.strip_prefix("papers/").unwrap_or(name);
         let is_tracked = self.papers.keys().any(|k| {

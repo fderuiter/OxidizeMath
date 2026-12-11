@@ -118,6 +118,7 @@ impl MathExplorerApp {
     pub(crate) fn pipeline_dag(&self) -> &PanePipelineDag {
         &self.buses.pipeline_dag
     }
+    #[cfg(test)]
     pub(crate) fn url_sync_last_fragment_for_test(&self) -> Option<&str> {
         self.chrome.url_sync.last_synced_fragment()
     }

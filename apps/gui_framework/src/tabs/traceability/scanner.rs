@@ -339,7 +339,7 @@ fn compute_allowed_gui_scan_dirs(base_dir: &str) -> Option<std::collections::BTr
 pub async fn execute_workspace_scan<V: VirtualFileSystem>(
     vfs: V,
     base_dir: String,
-) -> Result<oxidize_traceability::traceability::TraceabilityReport, String> {
+) -> Result<oxidize_traceability::traceability::TraceabilityReport, crate::GuiError> {
     let engine = oxidize_traceability::traceability::TraceabilityEngine::new(vfs);
     let (discovered_dirs, papers_dir) = engine.discover_workspace_dirs(&base_dir).await;
     let allowed_gui_dirs = compute_allowed_gui_scan_dirs(&base_dir);
@@ -359,7 +359,7 @@ pub async fn execute_workspace_scan<V: VirtualFileSystem>(
     engine
         .scan_repository(&filtered_dirs, &papers_dir, false)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| crate::GuiError::io(e.to_string()))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -368,6 +368,7 @@ fn execute_rooted_scan_blocking(
 ) -> Result<oxidize_traceability::traceability::TraceabilityReport, String> {
     let vfs = RootedVfs::new(repo_dir).map_err(|e| e.to_string())?;
     futures::executor::block_on(execute_workspace_scan(vfs, String::new()))
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -421,7 +422,7 @@ pub(super) fn dispatch_native_refresh(
             let _ = tx.send(Ok(report));
         }
         Err(err) => {
-            let _ = tx.send(Err(err));
+            let _ = tx.send(Err(err.to_string()));
         }
     }
 }

@@ -25,15 +25,15 @@ pub struct PaperStatus {
 /// Parses a `traceability_manifest.json` payload into a [`TraceabilityReport`] and optional [`VerificationCertificate`].
 pub fn parse_manifest_json(
     raw: &str,
-) -> Result<(TraceabilityReport, Option<VerificationCertificate>), String> {
+) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
     serde_json::from_str::<TraceabilityManifestPayload>(raw)
         .map(|payload| (payload.report, payload.certificate))
-        .map_err(|err| format!("Invalid traceability_manifest.json: {err}"))
+        .map_err(|err| crate::GuiError::codec(format!("Invalid traceability_manifest.json: {err}")))
 }
 
 /// Parses a `Verification_Certificate.json` payload into a [`VerificationCertificate`].
 #[cfg(not(target_arch = "wasm32"))]
-pub fn parse_certificate_json(raw: &str) -> Result<VerificationCertificate, String> {
+pub(crate) fn parse_certificate_json(raw: &str) -> Result<VerificationCertificate, String> {
     serde_json::from_str::<VerificationCertificate>(raw)
         .map_err(|err| format!("Invalid Verification_Certificate.json: {err}"))
 }
@@ -117,16 +117,17 @@ pub fn load_local_certificate(base_dir: &str) -> Option<VerificationCertificate>
 
 /// Returns the compile-time precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
 #[doc(hidden)]
-pub fn embedded_traceability_report() -> Result<TraceabilityReport, String> {
+pub fn embedded_traceability_report() -> Result<TraceabilityReport, crate::GuiError> {
     embedded_traceability().map(|(report, _)| report)
 }
 
 /// Returns the compile-time precomputed traceability report and certificate on native and `wasm32`.
 #[doc(hidden)]
 pub fn embedded_traceability(
-) -> Result<(TraceabilityReport, Option<VerificationCertificate>), String> {
-    static CACHE: OnceLock<Result<(TraceabilityReport, Option<VerificationCertificate>), String>> =
-        OnceLock::new();
+) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
+    static CACHE: OnceLock<
+        Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError>,
+    > = OnceLock::new();
     CACHE
         .get_or_init(|| {
             const MANIFEST_JSON: &str =
@@ -138,7 +139,7 @@ pub fn embedded_traceability(
 
 /// Fetches `./traceability_manifest.json` via [`oxidize_traceability::vfs::WasmVfs`] on `wasm32`.
 #[cfg(target_arch = "wasm32")]
-pub async fn fetch_web_traceability(
+pub(crate) async fn fetch_web_traceability(
 ) -> Result<(TraceabilityReport, Option<VerificationCertificate>), String> {
     use oxidize_traceability::vfs::{VirtualFileSystem, WasmVfs};
 
@@ -151,7 +152,7 @@ pub async fn fetch_web_traceability(
         .read_to_string(MANIFEST_REL_URL)
         .await
         .map_err(|err| format!("Failed loading {MANIFEST_REL_URL}: {err}"))?;
-    parse_manifest_json(&raw)
+    parse_manifest_json(&raw).map_err(|err| err.to_string())
 }
 
 /// Renders precomputed or local `Verification_Certificate.json` metrics in the health summary.

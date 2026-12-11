@@ -102,3 +102,54 @@ impl crate::framework::ToolPersistence for MockUrlTool {
         self.url_payload.clone()
     }
 }
+
+pub(super) trait TraceabilityScanStateTestExt {
+    fn is_ready(&self) -> bool;
+    fn is_failed(&self) -> bool;
+    fn error(&self) -> Option<&str>;
+}
+
+impl TraceabilityScanStateTestExt for crate::tabs::traceability::TraceabilityScanState {
+    fn is_ready(&self) -> bool {
+        matches!(self, Self::Ready)
+    }
+
+    fn is_failed(&self) -> bool {
+        matches!(self, Self::Failed(_))
+    }
+
+    fn error(&self) -> Option<&str> {
+        match self {
+            Self::Failed(err) => Some(err.as_str()),
+            _ => None,
+        }
+    }
+}
+
+pub(super) trait TraceabilityTabTestExt {
+    fn retry(&mut self);
+    fn error_message(&self) -> Option<&str>;
+    fn online_document_url(&self, name: &str) -> Option<String>;
+}
+
+impl TraceabilityTabTestExt for crate::tabs::traceability::TraceabilityTab {
+    fn retry(&mut self) {
+        self.refresh();
+    }
+
+    fn error_message(&self) -> Option<&str> {
+        self.state.error()
+    }
+
+    fn online_document_url(&self, name: &str) -> Option<String> {
+        let clean = name.strip_prefix("papers/").unwrap_or(name);
+        let is_tracked = self.papers.keys().any(|k| {
+            let k_clean = k.strip_prefix("papers/").unwrap_or(k.as_str());
+            k == name || k_clean == clean
+        }) || self.orphaned_papers.iter().any(|p| {
+            let p_clean = p.strip_prefix("papers/").unwrap_or(p.as_str());
+            p == name || p_clean == clean
+        });
+        is_tracked.then(|| Self::paper_url(name)).flatten()
+    }
+}

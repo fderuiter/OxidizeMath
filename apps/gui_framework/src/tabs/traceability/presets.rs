@@ -21,17 +21,17 @@ impl TraceabilityScanState {
         matches!(self, Self::Scanning)
     }
 
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(test)]
     pub fn is_ready(&self) -> bool {
         matches!(self, Self::Ready)
     }
 
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(test)]
     pub fn is_failed(&self) -> bool {
         matches!(self, Self::Failed(_))
     }
 
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(test)]
     pub fn error(&self) -> Option<&str> {
         match self {
             Self::Failed(err) => Some(err.as_str()),

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use super::{TraceabilityScanStateTestExt, TraceabilityTabTestExt};
 use crate::tabs::traceability::*;
 use crate::tabs::ExplorerTab;
 use eframe::egui::{self, CentralPanel, Frame};

@@ -92,8 +92,7 @@ pub(in crate::framework) fn launch_challenge_card(
 
 /// Activates a registered inverse [`ChallengeMetadata`] or AST [`crate::starter_gallery::GoalChallengeMetadata`]
 /// by `challenge_id`, loading its canonical baseline.
-#[doc(hidden)]
-pub fn launch_challenge_by_id(
+pub(crate) fn launch_challenge_by_id(
     fw: &mut SimulationFramework,
     challenge_id: &str,
     ctx: Option<&egui::Context>,

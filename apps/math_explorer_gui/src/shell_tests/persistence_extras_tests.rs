@@ -92,7 +92,7 @@ fn test_same_tool_challenge_launch_undo_clears_active_challenge_and_restores_exi
     let rev_before = fw.history_revision();
     let before_json = fw.save_state().expect("baseline snapshot");
 
-    assert!(crate::framework::challenge::launch_challenge_by_id(&mut fw, ch.id, None).is_ok());
+    assert!(fw.launch_challenge_by_id(ch.id, None).is_ok());
     assert_eq!(fw.challenge.active_challenge.map(|c| c.id), Some(ch.id));
     assert_ne!(fw.history_revision(), rev_before);
     let during_json = fw.save_state().expect("challenge snapshot");
