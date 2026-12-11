@@ -115,7 +115,7 @@ pub fn validate_trust_manifest_bounds(
 pub fn load_trust_manifest(trust_path: &Path) -> Result<VerificationTrustManifest, Vec<String>> {
     let raw = fs::read_to_string(trust_path).map_err(|err| {
         vec![format!(
-            "Missing or unreadable {}: {err} (run `cargo run -p unified_verification -- verify-pyramid --update-trust` after intentional Lean/interval changes)",
+            "Missing or unreadable {}: {err} (run `cargo run -p unified_verification --features scientific -- verify-pyramid --update-trust` after intentional Lean/interval changes)",
             trust_path.display()
         )]
     })?;
@@ -312,6 +312,7 @@ pub fn verify_static_workspace_against_trust(
     cache: &mut AstCache,
 ) -> Result<(), Vec<String>> {
     let mut diffs = Vec::new();
+    #[cfg(feature = "scientific")]
     match scientific_verification::intervals::compute_certified_interval_enclosures() {
         Ok(intervals) => {
             check_interval_bounds_parity(&intervals.bounds, &trust.interval_bounds, &mut diffs);
@@ -353,7 +354,7 @@ pub fn verify_static_workspace_against_trust(
     Ok(())
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]
 pub fn compute_static_pyramid_telemetry(
     workspace_root: &Path,
     trust: &VerificationTrustManifest,
@@ -383,6 +384,17 @@ pub fn compute_static_pyramid_telemetry(
         lean4_proof_digests: trust.lean4_proof_digests.clone(),
         lean4_proof_bindings: trust.lean4_proof_bindings.clone(),
     })
+}
+
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "scientific")))]
+pub fn compute_static_pyramid_telemetry(
+    _workspace_root: &Path,
+    _trust: &VerificationTrustManifest,
+    _cache: &mut AstCache,
+) -> Result<PyramidTelemetry, Vec<String>> {
+    Err(vec![crate::pyramid_cli::scientific_feature_required_msg(
+        "check-certificate --output-cert",
+    )])
 }
 
 #[cfg(target_arch = "wasm32")]

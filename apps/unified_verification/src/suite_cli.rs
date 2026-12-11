@@ -259,7 +259,14 @@ where
     )
 }
 
-pub(crate) fn verify_suite(args: &[String]) {
+pub(crate) fn verify_suite(args: &[String]) -> bool {
+    if !cfg!(any(target_arch = "wasm32", feature = "scientific")) {
+        eprintln!(
+            "[!] {}",
+            pyramid_cli::scientific_feature_required_msg("verify-suite")
+        );
+        return false;
+    }
     let opts = match parse_verify_suite_args(args) {
         Ok(opts) => opts,
         Err(err) => {
@@ -295,4 +302,5 @@ pub(crate) fn verify_suite(args: &[String]) {
         "\nAll integrity checks passed! ({} unique Rust files parsed)",
         cache.parse_calls()
     );
+    true
 }

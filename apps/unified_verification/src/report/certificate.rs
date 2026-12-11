@@ -166,7 +166,7 @@ pub fn validate_certificate_bounds(
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, any(target_arch = "wasm32", feature = "scientific")))]
 pub fn validate_certificate_file_against_trust(
     cert_path: &Path,
     trust: &VerificationTrustManifest,
@@ -397,6 +397,21 @@ fn collect_optional_static_debt(
     }
 }
 
+fn resolve_supported_target_cert(opts: &CheckCertificateOptions) -> Result<Option<&Path>, ()> {
+    let target_cert = opts
+        .output_cert
+        .as_deref()
+        .or_else(|| (opts.mode == ReportMode::Write).then(|| Path::new(DEFAULT_CERT_PATH)));
+    if target_cert.is_some() && !cfg!(any(target_arch = "wasm32", feature = "scientific")) {
+        eprintln!(
+            "[!] {}",
+            crate::pyramid_cli::scientific_feature_required_msg("check-certificate --output-cert")
+        );
+        return Err(());
+    }
+    Ok(target_cert)
+}
+
 pub fn sync_ast_certificate_with_cache(
     members: &[String],
     opts: &CheckCertificateOptions,
@@ -405,11 +420,9 @@ pub fn sync_ast_certificate_with_cache(
     let Some((config, debt_caps, trust)) = load_sync_configs_and_trust(opts.update_trust) else {
         return false;
     };
-
-    let target_cert = opts
-        .output_cert
-        .as_deref()
-        .or_else(|| (opts.mode == ReportMode::Write).then(|| Path::new(DEFAULT_CERT_PATH)));
+    let Ok(target_cert) = resolve_supported_target_cert(opts) else {
+        return false;
+    };
     let rs_files = collect_rs_files();
     let metrics = analyze_files_with_cache(&rs_files, cache);
     let unverified = find_unverified_crates_with_cache(members, cache);

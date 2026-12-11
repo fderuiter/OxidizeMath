@@ -68,3 +68,40 @@ fn test_branch_records_base_sha_handles_staged_files_and_origin_main() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn test_verification_modes_separate_binaries_and_check_certificate_routing() {
+    let target_dir = Path::new("/tmp/oxidize_target_probe");
+    let static_bin = unified_verification_bin_for_mode(target_dir, VerificationMode::Static);
+    let sci_bin = unified_verification_bin_for_mode(target_dir, VerificationMode::Scientific);
+    assert_ne!(static_bin, sci_bin);
+    assert!(
+        static_bin
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("unified_verification")
+    );
+    assert!(
+        sci_bin
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("unified_verification_scientific")
+    );
+    assert!(!verification_build_args(VerificationMode::Static).contains(&"--features"));
+    assert!(verification_build_args(VerificationMode::Scientific).contains(&"scientific"));
+
+    assert!(!check_certificate_requires_scientific(&[]));
+    assert!(!check_certificate_requires_scientific(&["--check"]));
+    assert!(check_certificate_requires_scientific(&[
+        "--output-cert",
+        "target/verification/Verification_Certificate.json"
+    ]));
+    assert!(check_certificate_requires_scientific(&[
+        "--output-cert=target/cert.json"
+    ]));
+    assert!(check_certificate_requires_scientific(&["--write"]));
+    assert!(check_certificate_requires_scientific(&["--update-trust"]));
+    assert!(check_certificate_requires_scientific(&["--write-trust"]));
+}

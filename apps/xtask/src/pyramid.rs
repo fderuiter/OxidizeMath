@@ -1,4 +1,4 @@
-use crate::gates::run_verification;
+use crate::gates::run_scientific_verification;
 
 /// Returns the canonical `unified_verification` subcommand and display banner for a pyramid CLI verb.
 pub fn resolve_pyramid_subcommand(cmd: &str) -> Option<(&'static str, &'static str)> {
@@ -31,7 +31,7 @@ pub fn resolve_pyramid_subcommand(cmd: &str) -> Option<(&'static str, &'static s
 /// Dispatches a pyramid verification gate through `unified_verification`.
 pub fn run_pyramid_gate(canonical_cmd: &str, banner: &str) {
     println!("=== {banner} ===");
-    run_verification(canonical_cmd);
+    run_scientific_verification(canonical_cmd);
 }
 
 /// Prints the 6-tier scientific verification pyramid CLI subcommands for `xtask --help`.

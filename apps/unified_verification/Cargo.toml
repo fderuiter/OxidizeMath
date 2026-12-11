@@ -3,6 +3,7 @@ name = "unified_verification"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
+default-run = "unified_verification"
 
 [package.metadata.oxidize]
 tier = "apps"
@@ -18,9 +19,19 @@ name = "unified_verification"
 path = "src/lib.rs"
 bench = false
 
+[features]
+default = []
+scientific = ["dep:scientific_verification"]
+
 [[bin]]
 name = "unified_verification"
 path = "src/main.rs"
+bench = false
+
+[[bin]]
+name = "unified_verification_scientific"
+path = "src/bin/unified_verification_scientific.rs"
+required-features = ["scientific"]
 bench = false
 
 [dependencies]
@@ -37,7 +48,7 @@ chrono = { workspace = true }
 oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability", features = ["ast-analysis"] }
 workspace_manifest = { path = "../../crates/00_foundation/workspace_manifest" }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-scientific_verification = { path = "../../crates/04_bindings/scientific_verification" }
+scientific_verification = { path = "../../crates/04_bindings/scientific_verification", optional = true }
 verified_engine = { path = "../../crates/00_foundation/verified_engine" }
 ureq = { workspace = true }
 

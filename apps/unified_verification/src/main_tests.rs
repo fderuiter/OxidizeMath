@@ -1,16 +1,22 @@
 use super::*;
 use crate::report::ReportMode;
 use crate::report::certificate::CheckCertificateOptions;
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 use crate::report::trust::{VerificationTrustManifest, write_trust_manifest};
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 use crate::utils::test_utils::TempTestDir;
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 use std::fs;
-use std::path::{Path, PathBuf};
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
+use std::path::Path;
+use std::path::PathBuf;
 
 fn parse(args: &[&str]) -> Result<VerifySuiteOptions, String> {
     let owned: Vec<String> = args.iter().map(|s| (*s).to_string()).collect();
     parse_verify_suite_args(&owned)
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 fn sample_cov_json(count: u64, covered: u64) -> serde_json::Value {
     serde_json::json!({
         "data": [{
@@ -26,6 +32,7 @@ fn sample_cov_json(count: u64, covered: u64) -> serde_json::Value {
     })
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 fn seed_temp_verify_suite_workspace(dir: &TempTestDir) {
     fs::create_dir_all(dir.join("crates/demo/src")).unwrap();
     fs::write(
@@ -176,6 +183,7 @@ fn verify_suite_and_check_certificate_reject_invalid_flag_combinations() {
     assert!(parse_check_certificate_opts(&["--bad".to_string()]).is_err());
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 #[test]
 fn test_verify_suite_coverage_only_skips_static_gates_and_enforces_thresholds() {
     let temp = TempTestDir::new("verify_suite_cov_only");
@@ -231,6 +239,7 @@ fn test_verify_suite_coverage_only_skips_static_gates_and_enforces_thresholds() 
     assert!(temp.join(out_artifact).is_file());
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 fn run_cov_only_suite(ws_root: &Path, args: &[&str], members: &[String], covered: u64) -> bool {
     run_verify_suite_in_dir_with(
         ws_root,
@@ -243,6 +252,7 @@ fn run_cov_only_suite(ws_root: &Path, args: &[&str], members: &[String], covered
     .unwrap()
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 #[test]
 fn test_verify_suite_allows_density_increases_without_refresh_and_blocks_floor_or_trust_failures() {
     let temp = TempTestDir::new("verify_suite_ratchet_check");
@@ -304,6 +314,7 @@ fn test_verify_suite_allows_density_increases_without_refresh_and_blocks_floor_o
     assert!(!run_cov_only_suite(&temp, &check_only, &members, 910));
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 #[test]
 fn test_verify_suite_shares_ast_cache_and_propagates_coverage_errors() {
     let temp = TempTestDir::new("verify_suite_shared_ast");
@@ -423,4 +434,34 @@ fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
         .get_mut("gui_workbench_applied:src/tabs/paradox_lab/mod.rs")
         .unwrap() = 2;
     assert!(!eval(&tighter_file).is_empty());
+}
+
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "scientific")))]
+#[test]
+fn test_static_only_build_fails_closed_on_scientific_cli_verbs() {
+    let ctx = WorkspaceContext::from_root(manifest_cache::workspace_root_dir());
+    for argv in [
+        vec!["unified_verification", "verify-pyramid"],
+        vec!["unified_verification", "verify-tier1"],
+        vec!["unified_verification", "verify-tier6"],
+        vec!["unified_verification", "verify-suite"],
+        vec![
+            "unified_verification",
+            "check-certificate",
+            "--output-cert",
+            "target/verification/test.json",
+        ],
+        vec!["unified_verification", "check-certificate", "--write"],
+        vec![
+            "unified_verification",
+            "check-certificate",
+            "--update-trust",
+        ],
+    ] {
+        let args: Vec<String> = argv.into_iter().map(String::from).collect();
+        assert!(
+            !dispatch_cli_in_workspace(&ctx, &args),
+            "static-only build must fail closed for {args:?}"
+        );
+    }
 }

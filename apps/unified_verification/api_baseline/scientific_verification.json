@@ -23,7 +23,7 @@
       "signature": "pub fn verify_lean_proofs_in_workspace (_ : & Path , _ : & str , _ : usize ,) -> Result < LeanVerificationSummary , String >"
     },
     {
-      "signature": "pub struct LeanVerificationSummary"
+      "signature": "pub use oxidize_traceability :: lean_proofs :: LeanVerificationSummary"
     }
   ],
   "scientific_verification:src/lib.rs": [

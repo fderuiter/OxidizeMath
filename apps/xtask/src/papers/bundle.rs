@@ -167,7 +167,7 @@ pub(super) fn resolve_or_generate_workspace_certificate(
         .join("Verification_Certificate.json");
     if !default_cert.is_file() {
         let cert_arg = default_cert.to_string_lossy().to_string();
-        crate::gates::run_verification_with_args(
+        crate::gates::run_scientific_verification_with_args(
             "check-certificate",
             &["--output-cert", cert_arg.as_str()],
         );
