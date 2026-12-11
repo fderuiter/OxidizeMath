@@ -282,24 +282,12 @@ fn assert_feature_matrix_cache_seeding(workflows: &[(&str, Value)], ci_yaml: &Va
 }
 
 fn assert_ci_cache_scoping_and_seeding(workflows: &[(&str, Value)], ci_yaml: &Value) {
-    let jobs = [
-        "preflight-static",
-        "preflight-docs",
-        "preflight-nostd",
-        "native-lint-bench",
-        "native-coverage",
-        "build-desktop",
-        "build-wasm",
-        "feature-matrix-seed",
-        "feature-matrix",
-        "package",
-    ];
-    for job in jobs {
+    let jobs = "preflight-static preflight-docs preflight-nostd native-lint-bench \
+                native-coverage build-desktop build-wasm feature-matrix-seed \
+                feature-matrix package";
+    for job in jobs.split_whitespace() {
         let step = find_job_setup_rust_step(workflows, job);
-        assert!(
-            step["with"].get("extra-files").is_none(),
-            "{job} redundant extra-files"
-        );
+        assert!(step["with"].get("extra-files").is_none(), "{job}");
     }
     let papers = find_job_setup_rust_step(workflows, "compile-papers");
     assert!(papers["with"].get("extra-files").is_none());
@@ -310,7 +298,15 @@ fn assert_ci_cache_scoping_and_seeding(workflows: &[(&str, Value)], ci_yaml: &Va
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .collect();
-    assert_eq!(manifests, vec!["Cargo.toml", "apps/xtask/Cargo.toml"]);
+    assert_eq!(
+        manifests,
+        [
+            "Cargo.toml",
+            "apps/xtask/Cargo.toml",
+            "apps/unified_verification/Cargo.toml",
+            "crates/01_pure/oxidize_traceability/Cargo.toml",
+        ]
+    );
     assert_feature_matrix_cache_seeding(workflows, ci_yaml);
 }
 

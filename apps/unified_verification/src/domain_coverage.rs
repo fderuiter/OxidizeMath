@@ -1,24 +1,27 @@
 //! Fail-closed metadata-driven Tier 3 domain coverage gate for `scientific_verification`.
 //!
-//! Compares `WorkspaceManifestModel::domain_pkgs()` against `scientific_verification`
-//! `[dependencies]` and emitted Tier 1 `SolverCertificate` crate names so no Tier 3 domain
-//! crate can escape automated certification.
+//! Compares `WorkspaceManifestModel::tier3_domain_pkgs()` against `facade_role = "domain"`,
+//! `scientific_verification` `[dependencies]`, and emitted Tier 1 `SolverCertificate` crate names
+//! so no Tier 3 domain crate can escape automated certification.
 
 #[cfg(any(not(target_arch = "wasm32"), test))]
 use crate::doc_audit::manifest_model::WorkspaceManifestModel;
+#[cfg(any(not(target_arch = "wasm32"), test))]
+use oxidize_traceability::workspace::FacadeRole;
 #[cfg(any(all(not(target_arch = "wasm32"), feature = "scientific"), test))]
 use std::collections::BTreeSet;
 use std::path::Path;
 
-/// Audits that every Tier 3 domain crate (`WorkspaceManifestModel::domain_pkgs()`) is linked
-/// in `scientific_verification/Cargo.toml` without requiring live solver execution.
+/// Audits that every Tier 3 domain crate (`WorkspaceManifestModel::tier3_domain_pkgs()`)
+/// declares `facade_role = "domain"` and is linked in `scientific_verification/Cargo.toml`
+/// without requiring live solver execution.
 #[cfg(any(not(target_arch = "wasm32"), test))]
 #[must_use]
 pub fn audit_domain_manifest_coverage(model: &WorkspaceManifestModel) -> Vec<String> {
-    let domain_pkgs = model.domain_pkgs();
+    let domain_pkgs = model.tier3_domain_pkgs();
     if domain_pkgs.is_empty() {
         return vec![
-            "[DOMAIN_COVERAGE] Fail-closed empty domain roster: zero `facade_role = \"domain\"` crates discovered.\n  Remediation: Declare `[package.metadata.oxidize]` with `facade_role = \"domain\"` on all Tier 3 domain crates."
+            "[DOMAIN_COVERAGE] Fail-closed empty domain roster: zero Tier 3 domain crates discovered under `crates/03_domains/` or with `tier = \"03_domains\"` / `facade_role = \"domain\"`.\n  Remediation: Place Tier 3 domain crates under `crates/03_domains/` and declare `[package.metadata.oxidize]` with `tier = \"03_domains\"` and `facade_role = \"domain\"`."
                 .to_string(),
         ];
     }
@@ -31,6 +34,12 @@ pub fn audit_domain_manifest_coverage(model: &WorkspaceManifestModel) -> Vec<Str
 
     let mut violations = Vec::new();
     for dom in domain_pkgs {
+        if dom.metadata.facade_role != FacadeRole::Domain {
+            violations.push(format!(
+                "[DOMAIN_COVERAGE] {}/Cargo.toml: Tier 3 domain crate `{}` omits `facade_role = \"domain\"` under `[package.metadata.oxidize]`.\n  Remediation: Declare `facade_role = \"domain\"` under `[package.metadata.oxidize]` in `{}/Cargo.toml`.",
+                dom.member_dir, dom.name, dom.member_dir
+            ));
+        }
         if !sv_pkg.normal_deps.contains(&dom.name) {
             violations.push(format!(
                 "[DOMAIN_COVERAGE] {}/Cargo.toml: Tier 3 domain crate `{}` is not linked under `[dependencies]`.\n  Remediation: Add `{} = {{ path = \"../../03_domains/{}\" }}` to `{}/Cargo.toml`.",
@@ -41,8 +50,9 @@ pub fn audit_domain_manifest_coverage(model: &WorkspaceManifestModel) -> Vec<Str
     violations
 }
 
-/// Audits that every Tier 3 domain crate (`WorkspaceManifestModel::domain_pkgs()`) is linked
-/// in `scientific_verification/Cargo.toml` and emits at least one Tier 1 solver certificate.
+/// Audits that every Tier 3 domain crate (`WorkspaceManifestModel::tier3_domain_pkgs()`)
+/// declares `facade_role = "domain"`, is linked in `scientific_verification/Cargo.toml`, and
+/// emits at least one Tier 1 solver certificate.
 #[cfg(any(all(not(target_arch = "wasm32"), feature = "scientific"), test))]
 #[must_use]
 pub fn audit_domain_coverage(
@@ -50,7 +60,7 @@ pub fn audit_domain_coverage(
     certified_crates: &BTreeSet<String>,
 ) -> Vec<String> {
     let mut violations = audit_domain_manifest_coverage(model);
-    let domain_pkgs = model.domain_pkgs();
+    let domain_pkgs = model.tier3_domain_pkgs();
     if domain_pkgs.is_empty()
         || !model
             .packages_by_name
@@ -268,6 +278,65 @@ mod tests {
         assert_eq!(violations.len(), 1, "Got: {violations:?}");
         assert!(violations[0].contains("domain_alpha"));
         assert!(violations[0].contains("zero Tier 1 solver certificates"));
+    }
+
+    #[test]
+    fn test_fails_when_tier3_domain_crate_omits_facade_role_domain() {
+        let tmp = TempTestDir::new("domain_coverage_untagged_tier3");
+        write_ws(
+            &tmp,
+            &[
+                "crates/03_domains/domain_alpha",
+                "crates/03_domains/domain_untagged",
+                "crates/04_bindings/scientific_verification",
+            ],
+        );
+        write_pkg(
+            &tmp,
+            "crates/03_domains/domain_alpha",
+            "domain_alpha",
+            "03_domains",
+            "domain",
+            "",
+        );
+        let untagged_dir = tmp.join("crates/03_domains/domain_untagged");
+        fs::create_dir_all(untagged_dir.join("src")).unwrap();
+        fs::write(
+            untagged_dir.join("Cargo.toml"),
+            "[package]\nname = \"domain_untagged\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[package.metadata.oxidize]\ntier = \"03_domains\"\n",
+        )
+        .unwrap();
+        fs::write(untagged_dir.join("src/lib.rs"), "").unwrap();
+        write_pkg(
+            &tmp,
+            "crates/04_bindings/scientific_verification",
+            "scientific_verification",
+            "04_bindings",
+            "none",
+            "domain_alpha = { path = \"../../03_domains/domain_alpha\" }",
+        );
+
+        let static_violations = collect_domain_manifest_coverage_violations(&tmp);
+        assert_eq!(static_violations.len(), 2, "Got: {static_violations:?}");
+        assert!(
+            static_violations
+                .iter()
+                .any(|v| v.contains("[DOMAIN_COVERAGE]")
+                    && v.contains("domain_untagged")
+                    && v.contains("omits `facade_role = \"domain\"`"))
+        );
+        assert!(
+            static_violations
+                .iter()
+                .any(|v| v.contains("domain_untagged") && v.contains("not linked"))
+        );
+
+        let certified = BTreeSet::from(["domain_alpha".to_string()]);
+        let live_violations = collect_domain_coverage_violations(&tmp, &certified);
+        assert_eq!(live_violations.len(), 3, "Got: {live_violations:?}");
+        assert!(live_violations.iter().any(
+            |v| v.contains("domain_untagged") && v.contains("zero Tier 1 solver certificates")
+        ));
     }
 
     #[test]

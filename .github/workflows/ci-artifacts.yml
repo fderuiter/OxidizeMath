@@ -47,6 +47,8 @@ jobs:
           cache-manifest-files: |
             Cargo.toml
             apps/xtask/Cargo.toml
+            apps/unified_verification/Cargo.toml
+            crates/01_pure/oxidize_traceability/Cargo.toml
       - name: Install TeXLive
         run: sudo apt-get update && sudo apt-get install -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-science texlive-binaries
       - name: Generate Verification Certificate

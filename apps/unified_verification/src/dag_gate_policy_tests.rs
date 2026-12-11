@@ -49,7 +49,7 @@ fn test_fails_closed_when_oxidize_cli_drops_domain_feature() {
         "apps/oxidize-cli",
         "oxidize-cli",
         "apps",
-        "[features]\nphysics = []\n\n[dependencies]",
+        "[features]\nphysics = [\"dep:domain_physics\"]\n\n[dependencies]\ndomain_physics = { path = \"../../crates/03_domains/domain_physics\", optional = true }",
     );
 
     let violations = collect_dag_violations(&tmp);
@@ -209,4 +209,106 @@ fn test_rejects_rand_distr_in_pure_and_domain_crates() {
             "Missing rand_distr violation for `{crate_name}` in {violations:?}"
         );
     }
+}
+
+#[test]
+fn test_rejects_banned_external_deps_in_foundation00_and_non_allowlisted_engines02() {
+    let tmp = TempTestDir::new("dag_gate_foundation_engines_dep_policy");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/00_foundation/math_scalars",
+            "crates/02_engines/engine_opt",
+            "crates/02_engines/engine_linalg",
+            "crates/02_engines/engine_diffeq",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/00_foundation/math_scalars",
+        "math_scalars",
+        "00_foundation",
+        "[dependencies]\nnalgebra = \"0.34\"\nrand_distr = \"0.4\"",
+    );
+    write_crate(
+        &tmp,
+        "crates/02_engines/engine_opt",
+        "engine_opt",
+        "02_engines",
+        "[dependencies]\nnalgebra = \"0.34\"\nrustfft = \"6.2\"\nstatrs = \"0.18\"",
+    );
+    write_crate(
+        &tmp,
+        "crates/02_engines/engine_linalg",
+        "engine_linalg",
+        "02_engines",
+        "[dependencies]\nnalgebra = \"0.34\"\nrustfft = \"6.2\"",
+    );
+    write_crate(
+        &tmp,
+        "crates/02_engines/engine_diffeq",
+        "engine_diffeq",
+        "02_engines",
+        "[dependencies]\nnalgebra = \"0.34\"\nstatrs = \"0.18\"",
+    );
+
+    let violations = collect_dag_violations(&tmp);
+    assert_eq!(violations.len(), 7, "Got: {violations:?}");
+    for (crate_name, dep_name) in [
+        ("math_scalars", "nalgebra"),
+        ("math_scalars", "rand_distr"),
+        ("engine_opt", "nalgebra"),
+        ("engine_opt", "rustfft"),
+        ("engine_opt", "statrs"),
+        ("engine_linalg", "rustfft"),
+        ("engine_diffeq", "statrs"),
+    ] {
+        assert!(
+            violations
+                .iter()
+                .any(|v| v.contains(crate_name) && v.contains(&format!("directly on `{dep_name}`"))),
+            "Missing violation for `{crate_name}` -> `{dep_name}` in {violations:?}"
+        );
+    }
+}
+
+#[test]
+fn test_rejects_empty_non_pure_math_domain_feature_closure() {
+    let tmp = TempTestDir::new("dag_gate_empty_domain_feature");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/01_pure/pure_math",
+            "crates/03_domains/domain_physics",
+            "crates/04_bindings/oxidizemath",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/01_pure/pure_math",
+        "pure_math",
+        "01_pure",
+        "facade_module = \"pure_math\"\n\n[dependencies]",
+    );
+    write_crate(
+        &tmp,
+        "crates/03_domains/domain_physics",
+        "domain_physics",
+        "03_domains",
+        "facade_module = \"physics\"\n\n[dependencies]",
+    );
+    write_crate(
+        &tmp,
+        "crates/04_bindings/oxidizemath",
+        "oxidizemath",
+        "04_bindings",
+        "[features]\npure_math = [\"dep:pure_math\"]\nphysics = []\n\n[dependencies]\npure_math = { path = \"../../01_pure/pure_math\", optional = true }",
+    );
+
+    let violations = collect_dag_violations(&tmp);
+    assert_eq!(violations.len(), 1, "Got: {violations:?}");
+    assert!(violations[0].contains("[DAG]"));
+    assert!(violations[0].contains("--no-default-features --features physics"));
+    assert!(violations[0].contains("activates 0 `03_domains` crates"));
+    assert!(violations[0].contains("Remediation:"));
 }

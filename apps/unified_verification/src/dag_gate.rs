@@ -18,8 +18,11 @@ const FEATURE_ISOLATED_PACKAGES: &[&str] = &[
     "oxidize-cli",
 ];
 
+const DESIGNATED_NALGEBRA_WRAPPERS: &[&str] = &["engine_linalg"];
+
 const LEGACY_NALGEBRA_ALLOWLIST: &[&str] = &[
     "pure_math",
+    "engine_diffeq",
     "oxidizemath",
     "markdown_tests",
     "scientific_verification",
@@ -212,7 +215,9 @@ fn audit_package_edges(
 fn audit_external_dependency_policy(model: &WorkspaceManifestModel, violations: &mut Vec<String>) {
     for pkg in model.packages_by_name.values() {
         let tier_label = match pkg.metadata.tier {
+            Some(TierKind::Foundation00) => "00_foundation",
             Some(TierKind::Pure01) => "01_pure",
+            Some(TierKind::Engines02) => "02_engines",
             Some(TierKind::Domains03) => "03_domains",
             Some(TierKind::Bindings04) => "04_bindings",
             Some(TierKind::Apps) => "apps",
@@ -224,7 +229,10 @@ fn audit_external_dependency_policy(model: &WorkspaceManifestModel, violations: 
             ("dev-dependencies", &pkg.dev_deps),
         ] {
             for &(banned, remediation) in FORBIDDEN_EXTERNAL_DEPS {
-                if banned == "nalgebra" && LEGACY_NALGEBRA_ALLOWLIST.contains(&pkg.name.as_str()) {
+                let is_nalgebra_allowed = banned == "nalgebra"
+                    && (DESIGNATED_NALGEBRA_WRAPPERS.contains(&pkg.name.as_str())
+                        || LEGACY_NALGEBRA_ALLOWLIST.contains(&pkg.name.as_str()));
+                if is_nalgebra_allowed {
                     continue;
                 }
                 if deps.iter().any(|d| d == banned) {
@@ -317,10 +325,19 @@ fn audit_single_feature_closure(
         .filter(|name| roles.get(name) == Some(&DagRole::Runtime(DagTier::Domains03)))
         .collect();
 
-    if feat == "pure_math" && !domain_crates.is_empty() {
+    if feat == "pure_math" {
+        if !domain_crates.is_empty() {
+            violations.push(format!(
+                "[DAG] {}/Cargo.toml: `--no-default-features --features pure_math` on `{}` activates `03_domains` crate(s) [{}], expected 0.\n  Remediation: Remove `domain_*` feature chains from `pure_math` in `{}/Cargo.toml`.",
+                pkg.member_dir, pkg.name, domain_crates.join(", "), pkg.member_dir
+            ));
+        }
+        return;
+    }
+    if domain_crates.is_empty() {
         violations.push(format!(
-            "[DAG] {}/Cargo.toml: `--no-default-features --features pure_math` on `{}` activates `03_domains` crate(s) [{}], expected 0.\n  Remediation: Remove `domain_*` feature chains from `pure_math` in `{}/Cargo.toml`.",
-            pkg.member_dir, pkg.name, domain_crates.join(", "), pkg.member_dir
+            "[DAG] {}/Cargo.toml: `--no-default-features --features {feat}` on `{}` activates 0 `03_domains` crates (expected `domain_{feat}`).\n  Remediation: Wire feature `{feat}` in `{}/Cargo.toml` to enable `domain_{feat}`.",
+            pkg.member_dir, pkg.name, pkg.member_dir
         ));
         return;
     }
@@ -335,8 +352,7 @@ fn audit_single_feature_closure(
         ));
         return;
     }
-    if feat != "pure_math"
-        && let Some(only_dom) = domain_crates.first()
+    if let Some(only_dom) = domain_crates.first()
         && only_dom != &format!("domain_{feat}")
     {
         violations.push(format!(

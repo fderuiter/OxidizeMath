@@ -159,3 +159,17 @@ fn test_evaluate_changed_paths_installer_and_papers() {
     let root_manifest = evaluate_changed_paths(&["Cargo.toml"]);
     assert_eq!(root_manifest, ScopedChangeFlags::all_enabled());
 }
+
+#[test]
+fn test_evaluate_changed_paths_certificate_generators_trigger_papers() {
+    let uv_flags = evaluate_changed_paths(&["apps/unified_verification/src/main.rs"]);
+    assert!(!uv_flags.docs_only);
+    assert!(uv_flags.rust_changed);
+    assert!(uv_flags.papers_changed);
+
+    let trace_flags = evaluate_changed_paths(&["crates/01_pure/oxidize_traceability/src/lib.rs"]);
+    assert!(!trace_flags.docs_only);
+    assert!(trace_flags.rust_changed);
+    assert!(trace_flags.wasm_changed);
+    assert!(trace_flags.papers_changed);
+}
