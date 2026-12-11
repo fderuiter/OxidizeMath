@@ -185,22 +185,28 @@ fn test_idle_21_tab_extraction_under_half_ms_with_zero_save_state_calls() {
         "Idle frames must perform zero ExplorerTab::save_state calls across hidden and clean visible tabs"
     );
 
-    // Measure direct 21-tab AppState::extract(&app) latency and verify zero tab save_state calls
-    let start = PlatformInstant::now();
-    let iterations = 20;
+    // Measure direct 21-tab AppState::extract(&app) latency and verify zero tab save_state calls.
+    // Use the median across 21 iterations so a single OS scheduler preemption under parallel CI
+    // load does not mask the true per-call latency while still catching any real O(N) regression.
+    let iterations = 21usize;
+    let mut sample_ms = Vec::with_capacity(iterations);
     for _ in 0..iterations {
+        let start = PlatformInstant::now();
         let extracted = AppState::extract(&app);
+        let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
         assert_eq!(extracted.tab_states.len(), app.tabs.len());
+        sample_ms.push(elapsed_ms);
     }
-    let avg_ms = (start.elapsed().as_secs_f64() * 1000.0) / f64::from(iterations);
+    sample_ms.sort_by(f64::total_cmp);
+    let median_ms = sample_ms[iterations / 2];
     let extract_calls: usize = counters
         .iter()
         .map(|(_, c, _)| c.load(Ordering::Relaxed))
         .sum();
     assert_eq!(extract_calls, 0);
     assert!(
-        avg_ms < 0.5,
-        "Idle 21-tab AppState::extract took {avg_ms:.4} ms (>= 0.5 ms budget)"
+        median_ms < 0.5,
+        "Idle 21-tab AppState::extract median took {median_ms:.4} ms (>= 0.5 ms budget)"
     );
 }
 

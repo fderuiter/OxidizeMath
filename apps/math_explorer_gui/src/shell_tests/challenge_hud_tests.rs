@@ -46,14 +46,19 @@ fn test_compiled_goal_predicate_ast_eval_depth_finite_and_latency() {
         .eval_observables(&[("x", 1.0)], &mut scratch)
         .unwrap());
 
-    let start = PlatformInstant::now();
-    for _ in 0..200 {
-        assert!(pred.eval_observables(&solved, &mut scratch).unwrap());
+    let mut batch_avg_ms = Vec::with_capacity(21);
+    for _ in 0..21 {
+        let start = PlatformInstant::now();
+        for _ in 0..10 {
+            assert!(pred.eval_observables(&solved, &mut scratch).unwrap());
+        }
+        batch_avg_ms.push(start.elapsed().as_secs_f64() * 1000.0 / 10.0);
     }
-    let avg_ms = start.elapsed().as_secs_f64() * 1000.0 / 200.0;
+    batch_avg_ms.sort_by(f64::total_cmp);
+    let median_ms = batch_avg_ms[batch_avg_ms.len() / 2];
     assert!(
-        avg_ms < 0.2,
-        "AST predicate evaluation averaged {avg_ms:.4} ms (budget < 0.2 ms)"
+        median_ms < 0.2,
+        "AST predicate evaluation median {median_ms:.4} ms (budget < 0.2 ms)"
     );
 }
 
