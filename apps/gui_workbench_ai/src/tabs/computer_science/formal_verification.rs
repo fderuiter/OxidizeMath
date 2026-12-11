@@ -108,194 +108,58 @@ fn parse_cnf(input: &str) -> (usize, Vec<i32>, Vec<usize>, Vec<Vec<i32>>) {
 }
 
 impl FormalVerificationTool {
-    fn evaluate(&mut self) -> VerificationOutcome {
-        self.scratch.reset();
+    fn evaluate_readonly(&self) -> VerificationOutcome {
+        if self.mode == VerificationMode::DfaAutomata {
+            let transitions = [0_usize, 1, 1, 0];
+            let accepting = [1_u8, 0];
+            let dfa = DfaView {
+                num_states: 2,
+                alphabet_size: 2,
+                start: 0,
+                transitions: &transitions,
+                accepting: &accepting,
+            };
+            let syms: Vec<usize> = self
+                .dfa_word
+                .bytes()
+                .filter_map(|b| match b {
+                    b'0' => Some(0),
+                    b'1' => Some(1),
+                    _ => None,
+                })
+                .collect();
+            let accepted = dfa_accepts(&dfa, &syms).unwrap_or(false);
+            let banner = if accepted {
+                "DFA ACCEPTED · even parity of '1' bits".into()
+            } else {
+                "DFA REJECTED · odd parity of '1' bits".into()
+            };
+            return VerificationOutcome {
+                sat_ok: accepted,
+                status_banner: banner,
+                meta_badge: format!("2 states · |w| = {}", syms.len()),
+                clauses: vec![vec![1, -2], vec![-1, 2]],
+                assignments: vec![
+                    ("q0 (even)".into(), "Accepting".into(), "Start".into()),
+                    ("q1 (odd)".into(), "Non-accepting".into(), "Parity".into()),
+                    (
+                        "Input".into(),
+                        format!("{} bits", syms.len()),
+                        if accepted { "ACCEPT" } else { "REJECT" }.into(),
+                    ),
+                ],
+            };
+        }
+        let mut scratch = CsScratch::with_capacity(SCRATCH_BYTES);
         match self.mode {
-            VerificationMode::CdclSat => self.eval_sat(),
-            VerificationMode::DiffLogicSmt => self.eval_smt(),
-            VerificationMode::DfaAutomata => self.eval_dfa(),
-            VerificationMode::CtlLtlModelCheck => self.eval_temporal(),
-        }
-    }
-
-    fn eval_sat(&mut self) -> VerificationOutcome {
-        let (num_vars, lits, offsets, clauses) = parse_cnf(&self.cnf_text);
-        let mut model = vec![0_i8; num_vars];
-        let res = if clauses.is_empty() {
-            Ok(SatStatus::Sat)
-        } else {
-            CnfView::try_new(num_vars, &lits, &offsets).and_then(|cnf| {
-                solve_sat_in_place(
-                    &cnf,
-                    self.max_conflicts.clamp(16, 4096),
-                    &mut model,
-                    None,
-                    &mut self.scratch,
-                )
-            })
-        };
-        let (sat_ok, label) = match res {
-            Ok(SatStatus::Sat) => (true, "SATISFIABLE · 2-WL CDCL · 0 heap allocations".into()),
-            Ok(SatStatus::Unsat) => (false, "UNSATISFIABLE · conflict derived at root".into()),
-            Ok(SatStatus::Unknown) => (false, "UNKNOWN · conflict budget reached".into()),
-            Err(e) => (false, format!("SAT error: {e}")),
-        };
-        let assignments = model
-            .iter()
-            .enumerate()
-            .map(|(i, &val)| {
-                let state = match val {
-                    1 => format!("x{} = True", i + 1),
-                    -1 => format!("x{} = False", i + 1),
-                    _ => format!("x{} = Unassigned", i + 1),
-                };
-                (format!("x{}", i + 1), state, format!("@{}", (i / 2) + 1))
-            })
-            .collect();
-        VerificationOutcome {
-            sat_ok,
-            status_banner: label,
-            meta_badge: format!("{num_vars} vars · {} clauses · 2-WL", clauses.len()),
-            clauses,
-            assignments,
-        }
-    }
-
-    fn eval_smt(&mut self) -> VerificationOutcome {
-        let constraints = [
-            DiffConstraint {
-                x: 0,
-                y: 1,
-                bound: self.smt_bound,
-            },
-            DiffConstraint {
-                x: 1,
-                y: 2,
-                bound: 2,
-            },
-            DiffConstraint {
-                x: 2,
-                y: 0,
-                bound: -1,
-            },
-        ];
-        let mut values = [0_i64; 3];
-        let res = solve_diff_logic_in_place(3, &constraints, &mut values, None, &mut self.scratch);
-        let (sat_ok, status_banner) = match res {
-            Ok(SmtStatus::Sat) => (true, "QF_IDL SATISFIABLE · Bellman-Ford model found".into()),
-            Ok(SmtStatus::Unsat) => (
-                false,
-                "QF_IDL UNSATISFIABLE · negative cycle detected".into(),
-            ),
-            Ok(SmtStatus::Unknown) => (false, "QF_IDL UNKNOWN · solver budget reached".into()),
-            Err(e) => (false, format!("SMT error: {e}")),
-        };
-        let assignments = values
-            .iter()
-            .enumerate()
-            .map(|(i, &v)| (format!("v{i}"), format!("v{i} = {v}"), "QF_IDL".into()))
-            .collect();
-        VerificationOutcome {
-            sat_ok,
-            status_banner,
-            meta_badge: format!("3 vars · 3 diff-constraints · bound={}", self.smt_bound),
-            clauses: vec![vec![1, -2], vec![2, -3], vec![3, -1]],
-            assignments,
-        }
-    }
-
-    fn eval_dfa(&self) -> VerificationOutcome {
-        let transitions = [0_usize, 1, 1, 0];
-        let accepting = [1_u8, 0];
-        let dfa = DfaView {
-            num_states: 2,
-            alphabet_size: 2,
-            start: 0,
-            transitions: &transitions,
-            accepting: &accepting,
-        };
-        let syms: Vec<usize> = self
-            .dfa_word
-            .bytes()
-            .filter_map(|b| match b {
-                b'0' => Some(0),
-                b'1' => Some(1),
-                _ => None,
-            })
-            .collect();
-        let accepted = dfa_accepts(&dfa, &syms).unwrap_or(false);
-        let banner = if accepted {
-            "DFA ACCEPTED · even parity of '1' bits".into()
-        } else {
-            "DFA REJECTED · odd parity of '1' bits".into()
-        };
-        VerificationOutcome {
-            sat_ok: accepted,
-            status_banner: banner,
-            meta_badge: format!("2 states · |w| = {}", syms.len()),
-            clauses: vec![vec![1, -2], vec![-1, 2]],
-            assignments: vec![
-                ("q0 (even)".into(), "Accepting".into(), "Start".into()),
-                ("q1 (odd)".into(), "Non-accepting".into(), "Parity".into()),
-                (
-                    "Input".into(),
-                    format!("{} bits", syms.len()),
-                    if accepted { "ACCEPT" } else { "REJECT" }.into(),
-                ),
-            ],
-        }
-    }
-
-    fn eval_temporal(&mut self) -> VerificationOutcome {
-        let row_ptr = [0_usize, 2, 3, 4];
-        let col_idx = [1_usize, 2, 2, 0];
-        let labels = [0b01_u32, 0b11, 0b10];
-        let initial = [1_u8, 0, 0];
-        let kripke = KripkeView {
-            num_states: 3,
-            row_ptr: &row_ptr,
-            col_idx: &col_idx,
-            labels: &labels,
-            initial: &initial,
-        };
-        let nodes = [
-            CtlNode::Atom(0),
-            CtlNode::Atom(1),
-            CtlNode::Ef(1),
-            CtlNode::Ag(2),
-        ];
-        let root = if self.ctl_formula_idx.is_multiple_of(2) {
-            2
-        } else {
-            3
-        };
-        let mut sat_states = [0_u8; 3];
-        let ctl_ok = check_ctl_in_place(&kripke, &nodes, root, &mut sat_states, &mut self.scratch)
-            .unwrap_or(false);
-        self.scratch.reset();
-        let prop = match self.ltl_property_idx % 3 {
-            0 => LtlProperty::Eventually(0b10),
-            1 => LtlProperty::Globally(0b01),
-            _ => LtlProperty::GloballyEventually(0b10),
-        };
-        let mut witness = [0_usize; 8];
-        let ltl_res = check_ltl_in_place(&kripke, prop, &mut witness, &mut self.scratch);
-        let ltl_ok = ltl_res.as_ref().is_ok_and(|r| r.holds);
-        let assignments = (0..3)
-            .map(|s| {
-                (
-                    format!("s{s}"),
-                    format!("props=0b{:02b}, CTL={}", labels[s], sat_states[s] == 1),
-                    if initial[s] == 1 { "Init" } else { "Reach" }.into(),
-                )
-            })
-            .collect();
-        VerificationOutcome {
-            sat_ok: ctl_ok && ltl_ok,
-            status_banner: format!("CTL holds={ctl_ok} · LTL holds={ltl_ok} · 3-state Kripke"),
-            meta_badge: "3 states · 4 transitions · CTL/LTL".into(),
-            clauses: vec![vec![1, 2], vec![2, 3], vec![3, 1]],
-            assignments,
+            VerificationMode::CdclSat => {
+                eval_sat_with(&self.cnf_text, self.max_conflicts, &mut scratch)
+            }
+            VerificationMode::DiffLogicSmt => eval_smt_with(self.smt_bound, &mut scratch),
+            VerificationMode::CtlLtlModelCheck => {
+                eval_temporal_with(self.ctl_formula_idx, self.ltl_property_idx, &mut scratch)
+            }
+            VerificationMode::DfaAutomata => unreachable!(),
         }
     }
 
@@ -360,74 +224,150 @@ impl FormalVerificationTool {
     }
 }
 
-impl crate::framework::ToolCapabilitiesMut for FormalVerificationTool {
-    fn persistence_mut(&mut self) -> Option<&mut dyn crate::framework::ToolPersistence> {
-        Some(self)
-    }
-}
-impl crate::framework::ToolPersistence for FormalVerificationTool {
-    fn has_finite_parameters(&self) -> bool {
-        (16..=4096).contains(&self.max_conflicts) && (-100..=100).contains(&self.smt_bound)
-    }
-
-    fn state_revision(&self) -> u64 {
-        crate::framework::hash_state_revision(&(
-            self.mode,
-            &self.cnf_text,
-            self.smt_bound,
-            &self.dfa_word,
-            self.ctl_formula_idx,
-            self.ltl_property_idx,
-            self.max_conflicts,
-        ))
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&FormalVerificationState {
-            mode: self.mode,
-            cnf_text: self.cnf_text.clone(),
-            smt_bound: self.smt_bound,
-            dfa_word: self.dfa_word.clone(),
-            ctl_formula_idx: self.ctl_formula_idx,
-            ltl_property_idx: self.ltl_property_idx,
-            max_conflicts: self.max_conflicts,
+fn eval_sat_with(
+    cnf_text: &str,
+    max_conflicts: usize,
+    scratch: &mut CsScratch,
+) -> VerificationOutcome {
+    let (num_vars, lits, offsets, clauses) = parse_cnf(cnf_text);
+    let mut model = vec![0_i8; num_vars];
+    let res = if clauses.is_empty() {
+        Ok(SatStatus::Sat)
+    } else {
+        CnfView::try_new(num_vars, &lits, &offsets).and_then(|cnf| {
+            solve_sat_in_place(
+                &cnf,
+                max_conflicts.clamp(16, 4096),
+                &mut model,
+                None,
+                scratch,
+            )
         })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
-        let parsed: FormalVerificationState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid FV state: {e}"))?;
-        if !(16..=4096).contains(&parsed.max_conflicts) || !(-100..=100).contains(&parsed.smt_bound)
-        {
-            return Err("Formal verification bounds out of range".into());
-        }
-        self.mode = parsed.mode;
-        self.cnf_text = parsed.cnf_text;
-        self.smt_bound = parsed.smt_bound;
-        self.dfa_word = parsed.dfa_word;
-        self.ctl_formula_idx = parsed.ctl_formula_idx;
-        self.ltl_property_idx = parsed.ltl_property_idx;
-        self.max_conflicts = parsed.max_conflicts;
-        Ok(())
+    };
+    let (sat_ok, label) = match res {
+        Ok(SatStatus::Sat) => (true, "SATISFIABLE · 2-WL CDCL · 0 heap allocations".into()),
+        Ok(SatStatus::Unsat) => (false, "UNSATISFIABLE · conflict derived at root".into()),
+        Ok(SatStatus::Unknown) => (false, "UNKNOWN · conflict budget reached".into()),
+        Err(e) => (false, format!("SAT error: {e}")),
+    };
+    let assignments = model
+        .iter()
+        .enumerate()
+        .map(|(i, &val)| {
+            let state = match val {
+                1 => format!("x{} = True", i + 1),
+                -1 => format!("x{} = False", i + 1),
+                _ => format!("x{} = Unassigned", i + 1),
+            };
+            (format!("x{}", i + 1), state, format!("@{}", (i / 2) + 1))
+        })
+        .collect();
+    VerificationOutcome {
+        sat_ok,
+        status_banner: label,
+        meta_badge: format!("{num_vars} vars · {} clauses · 2-WL", clauses.len()),
+        clauses,
+        assignments,
     }
 }
 
-impl oxidizemath::scientific_metadata::theory::TheoryDescribable for FormalVerificationTool {
-    fn theory_description(&self) -> String {
-        "Watched-literal CDCL SAT solving, QF_IDL difference-logic SMT, finite automata acceptance, and CTL/LTL Kripke model checking.".into()
+fn eval_smt_with(smt_bound: i64, scratch: &mut CsScratch) -> VerificationOutcome {
+    let constraints = [
+        DiffConstraint {
+            x: 0,
+            y: 1,
+            bound: smt_bound,
+        },
+        DiffConstraint {
+            x: 1,
+            y: 2,
+            bound: 2,
+        },
+        DiffConstraint {
+            x: 2,
+            y: 0,
+            bound: -1,
+        },
+    ];
+    let mut values = [0_i64; 3];
+    let res = solve_diff_logic_in_place(3, &constraints, &mut values, None, scratch);
+    let (sat_ok, status_banner) = match res {
+        Ok(SmtStatus::Sat) => (true, "QF_IDL SATISFIABLE · Bellman-Ford model found".into()),
+        Ok(SmtStatus::Unsat) => (
+            false,
+            "QF_IDL UNSATISFIABLE · negative cycle detected".into(),
+        ),
+        Ok(SmtStatus::Unknown) => (false, "QF_IDL UNKNOWN · solver budget reached".into()),
+        Err(e) => (false, format!("SMT error: {e}")),
+    };
+    let assignments = values
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| (format!("v{i}"), format!("v{i} = {v}"), "QF_IDL".into()))
+        .collect();
+    VerificationOutcome {
+        sat_ok,
+        status_banner,
+        meta_badge: format!("3 vars · 3 diff-constraints · bound={smt_bound}"),
+        clauses: vec![vec![1, -2], vec![2, -3], vec![3, -1]],
+        assignments,
     }
+}
 
-    fn phonetic_description(&self) -> String {
-        "Formal verification SAT, SMT, automata, and temporal logic model checking".into()
-    }
-
-    fn theory_citation(&self) -> String {
-        "Biere et al. Handbook of Satisfiability; Baier & Katoen (2008)".into()
-    }
-
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        std::collections::HashMap::new()
+fn eval_temporal_with(
+    ctl_formula_idx: usize,
+    ltl_property_idx: usize,
+    scratch: &mut CsScratch,
+) -> VerificationOutcome {
+    let row_ptr = [0_usize, 2, 3, 4];
+    let col_idx = [1_usize, 2, 2, 0];
+    let labels = [0b01_u32, 0b11, 0b10];
+    let initial = [1_u8, 0, 0];
+    let kripke = KripkeView {
+        num_states: 3,
+        row_ptr: &row_ptr,
+        col_idx: &col_idx,
+        labels: &labels,
+        initial: &initial,
+    };
+    let nodes = [
+        CtlNode::Atom(0),
+        CtlNode::Atom(1),
+        CtlNode::Ef(1),
+        CtlNode::Ag(2),
+    ];
+    let root = if ctl_formula_idx.is_multiple_of(2) {
+        2
+    } else {
+        3
+    };
+    let mut sat_states = [0_u8; 3];
+    let ctl_ok =
+        check_ctl_in_place(&kripke, &nodes, root, &mut sat_states, scratch).unwrap_or(false);
+    scratch.reset();
+    let prop = match ltl_property_idx % 3 {
+        0 => LtlProperty::Eventually(0b10),
+        1 => LtlProperty::Globally(0b01),
+        _ => LtlProperty::GloballyEventually(0b10),
+    };
+    let mut witness = [0_usize; 8];
+    let ltl_res = check_ltl_in_place(&kripke, prop, &mut witness, scratch);
+    let ltl_ok = ltl_res.as_ref().is_ok_and(|r| r.holds);
+    let assignments = (0..3)
+        .map(|s| {
+            (
+                format!("s{s}"),
+                format!("props=0b{:02b}, CTL={}", labels[s], sat_states[s] == 1),
+                if initial[s] == 1 { "Init" } else { "Reach" }.into(),
+            )
+        })
+        .collect();
+    VerificationOutcome {
+        sat_ok: ctl_ok && ltl_ok,
+        status_banner: format!("CTL holds={ctl_ok} · LTL holds={ltl_ok} · 3-state Kripke"),
+        meta_badge: "3 states · 4 transitions · CTL/LTL".into(),
+        clauses: vec![vec![1, 2], vec![2, 3], vec![3, 1]],
+        assignments,
     }
 }
 

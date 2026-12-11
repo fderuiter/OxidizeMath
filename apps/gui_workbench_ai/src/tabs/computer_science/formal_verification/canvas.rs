@@ -6,20 +6,8 @@ use crate::accessibility::{
 };
 use crate::app::SemanticPalette;
 use eframe::egui;
-use egui_plot::ExportPrimitive;
 
-pub(super) fn render_two_column_canvas(
-    ui: &mut egui::Ui,
-    palette: &SemanticPalette,
-    outcome: &VerificationOutcome,
-) {
-    ui.columns(2, |cols| {
-        render_implication_graph(&mut cols[0], palette, outcome);
-        render_assignment_panel(&mut cols[1], palette, outcome);
-    });
-}
-
-fn render_implication_graph(
+pub(super) fn render_implication_graph(
     ui: &mut egui::Ui,
     palette: &SemanticPalette,
     outcome: &VerificationOutcome,
@@ -36,17 +24,19 @@ fn render_implication_graph(
 
     let avail = ui.available_size();
     let desired = egui::vec2(avail.x.max(240.0_f32), (avail.y - 44.0_f32).max(200.0_f32));
-    let (rect, response) = ui.allocate_exact_size(
-        desired,
-        egui::Sense::click() | egui::Sense::focusable_noninteractive(),
-    );
+    let sense = egui::Sense::click().union(egui::Sense::focusable_noninteractive());
+    let (rect, response) = ui.allocate_exact_size(desired, sense);
+    if response.clicked() {
+        response.request_focus();
+    }
     paint_implication_nodes(ui, rect, palette, outcome);
+    let summary = format!("{} ({})", outcome.status_banner, outcome.meta_badge);
     register_canvas_accessibility(
         ui,
         &response,
         CanvasSemanticRole::GraphicsDocument,
         "Formal Verification Implication Graph",
-        Some(&outcome.status_banner),
+        Some(&summary),
     );
     paint_canvas_focus_ring(ui, &response);
 
@@ -106,7 +96,10 @@ fn paint_implication_nodes(
             egui::Stroke::new(1.5_f32, border),
             egui::StrokeKind::Middle,
         );
-        let (var_name, _, level) = &outcome.assignments[i];
+        let (var_name, level) = outcome
+            .assignments
+            .get(i)
+            .map_or(("x1", "@1"), |(v, _, l)| (v.as_str(), l.as_str()));
         painter.text(
             center - egui::vec2(0.0_f32, 6.0_f32),
             egui::Align2::CENTER_CENTER,
@@ -123,58 +116,9 @@ fn paint_implication_nodes(
             palette.muted_text,
         );
     }
-    record_implication_exports(ui.visuals().panel_fill, palette, outcome, count);
 }
 
-fn record_implication_exports(
-    panel_fill: egui::Color32,
-    palette: &SemanticPalette,
-    outcome: &VerificationOutcome,
-    count: usize,
-) {
-    let mut primitives = Vec::with_capacity(count * 2);
-    let mut node_points = Vec::with_capacity(count);
-    for i in 0..count.saturating_sub(1) {
-        let color = if i % 2 == 0 {
-            palette.info
-        } else {
-            palette.success
-        };
-        primitives.push(ExportPrimitive::Arrow {
-            name: format!("Implication {}", i + 1),
-            origin: [f64::from(i as u32), if i % 2 == 0 { 1.0 } else { -1.0 }],
-            tip: [
-                f64::from((i + 1) as u32),
-                if (i + 1) % 2 == 0 { 1.0 } else { -1.0 },
-            ],
-            tip_length: Some(8.0),
-            color,
-        });
-    }
-    for i in 0..count {
-        let border = if i == 0 {
-            palette.info
-        } else {
-            palette.success
-        };
-        let (var_name, _, level) = &outcome.assignments[i];
-        let x = f64::from(i as u32);
-        let y = if i % 2 == 0 { 1.0 } else { -1.0 };
-        node_points.push([x, y]);
-        primitives.push(ExportPrimitive::Bar {
-            name: format!("{var_name}{level}"),
-            min: [x - 0.35, y - 0.35],
-            max: [x + 0.35, y + 0.35],
-            fill: panel_fill,
-            stroke_color: border,
-            stroke_width: 1.5,
-        });
-    }
-    egui_plot::append_last_plot_primitives(&primitives);
-    egui_plot::append_last_plot_datasets(&[("Implication Graph Nodes".to_string(), node_points)]);
-}
-
-fn render_assignment_panel(
+pub(super) fn render_assignment_panel(
     ui: &mut egui::Ui,
     palette: &SemanticPalette,
     outcome: &VerificationOutcome,
