@@ -7,7 +7,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 pub use workspace_manifest as workspace_wasm;
 
-static VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum VerificationMode {
+    Static,
+    Scientific,
+}
+
+static STATIC_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
+static SCIENTIFIC_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn resolve_workspace_root() -> PathBuf {
     std::env::current_dir()
@@ -115,37 +122,73 @@ pub(crate) fn resolve_target_dir(root: &Path) -> PathBuf {
     }
 }
 
-fn unified_verification_bin_for_target(target_dir: &Path) -> PathBuf {
-    let mut bin = target_dir.join("debug").join("unified_verification");
+pub(crate) fn unified_verification_bin_for_mode(
+    target_dir: &Path,
+    mode: VerificationMode,
+) -> PathBuf {
+    let bin_name = match mode {
+        VerificationMode::Static => "unified_verification",
+        VerificationMode::Scientific => "unified_verification_scientific",
+    };
+    let mut bin = target_dir.join("debug").join(bin_name);
     if !std::env::consts::EXE_EXTENSION.is_empty() {
         bin.set_extension(std::env::consts::EXE_EXTENSION);
     }
     bin
 }
 
+#[cfg(test)]
 pub(crate) fn unified_verification_bin() -> PathBuf {
     let root = workspace_root();
-    unified_verification_bin_for_target(&resolve_target_dir(&root))
+    unified_verification_bin_for_mode(&resolve_target_dir(&root), VerificationMode::Static)
 }
 
-pub(crate) fn ensure_verification_built_in(build_dir: &Path, target_dir: &Path) -> PathBuf {
-    if !VERIFICATION_BUILT.swap(true, Ordering::SeqCst) {
+pub(crate) fn verification_build_args(mode: VerificationMode) -> &'static [&'static str] {
+    match mode {
+        VerificationMode::Static => &[
+            "build",
+            "-p",
+            "unified_verification",
+            "--bin",
+            "unified_verification",
+            "-q",
+        ],
+        VerificationMode::Scientific => &[
+            "build",
+            "-p",
+            "unified_verification",
+            "--features",
+            "scientific",
+            "--bin",
+            "unified_verification_scientific",
+            "-q",
+        ],
+    }
+}
+
+pub(crate) fn ensure_verification_built_in_mode(
+    build_dir: &Path,
+    target_dir: &Path,
+    mode: VerificationMode,
+) -> PathBuf {
+    let built_flag = match mode {
+        VerificationMode::Static => &STATIC_VERIFICATION_BUILT,
+        VerificationMode::Scientific => &SCIENTIFIC_VERIFICATION_BUILT,
+    };
+    if !built_flag.swap(true, Ordering::SeqCst) {
         let target_str = target_dir.to_string_lossy();
         run_cmd_in_dir_with_env(
             "cargo",
-            &["build", "-p", "unified_verification", "-q"],
+            verification_build_args(mode),
             build_dir,
             &[("CARGO_TARGET_DIR", target_str.as_ref())],
         );
     }
-    unified_verification_bin_for_target(target_dir)
+    unified_verification_bin_for_mode(target_dir, mode)
 }
 
-fn ensure_verification_built() -> PathBuf {
-    let root = workspace_root();
-    let target_dir = resolve_target_dir(&root);
-    let _ = ensure_verification_built_in(&root, &target_dir);
-    unified_verification_bin()
+pub(crate) fn ensure_verification_built_in(build_dir: &Path, target_dir: &Path) -> PathBuf {
+    ensure_verification_built_in_mode(build_dir, target_dir, VerificationMode::Static)
 }
 
 pub(crate) fn run_verification_in_dir_with_env(
@@ -163,14 +206,24 @@ pub(crate) fn run_verification_in_dir_with_env(
     run_cmd_in_dir_with_env(&bin_str, &args, build_and_run_dir, envs);
 }
 
-pub fn run_verification_with_env(subcmd: &str, extra_args: &[&str], envs: &[(&str, &str)]) {
+fn run_verification_with_mode(
+    mode: VerificationMode,
+    subcmd: &str,
+    extra_args: &[&str],
+    envs: &[(&str, &str)],
+) {
     let root = workspace_root();
-    let bin = ensure_verification_built();
+    let target_dir = resolve_target_dir(&root);
+    let bin = ensure_verification_built_in_mode(&root, &target_dir, mode);
     let bin_str = bin.to_string_lossy();
     let mut args = Vec::with_capacity(1 + extra_args.len());
     args.push(subcmd);
     args.extend_from_slice(extra_args);
     run_cmd_in_dir_with_env(&bin_str, &args, &root, envs);
+}
+
+pub fn run_verification_with_env(subcmd: &str, extra_args: &[&str], envs: &[(&str, &str)]) {
+    run_verification_with_mode(VerificationMode::Static, subcmd, extra_args, envs);
 }
 
 pub fn run_verification_with_args(subcmd: &str, extra_args: &[&str]) {
@@ -179,6 +232,23 @@ pub fn run_verification_with_args(subcmd: &str, extra_args: &[&str]) {
 
 pub fn run_verification(subcmd: &str) {
     run_verification_with_args(subcmd, &[]);
+}
+
+pub fn run_scientific_verification_with_args(subcmd: &str, extra_args: &[&str]) {
+    run_verification_with_mode(VerificationMode::Scientific, subcmd, extra_args, &[]);
+}
+
+pub fn run_scientific_verification(subcmd: &str) {
+    run_scientific_verification_with_args(subcmd, &[]);
+}
+
+pub(crate) fn check_certificate_requires_scientific(args: &[&str]) -> bool {
+    args.iter().any(|&arg| {
+        matches!(
+            arg,
+            "--write" | "--update-trust" | "--write-trust" | "--output-cert"
+        ) || arg.starts_with("--output-cert=")
+    })
 }
 
 fn git_trim_stdout_in_dir(repo_dir: &Path, args: &[&str]) -> Option<String> {
@@ -277,7 +347,7 @@ fn run_audit_gates() {
     check_security(&[]);
 
     println!("\n--- Step 8: 6-Tier Scientific Verification Pyramid ---");
-    run_verification("verify-pyramid");
+    run_scientific_verification("verify-pyramid");
 }
 
 pub fn lint_all() {
@@ -291,13 +361,17 @@ pub fn lint_all() {
 pub fn verify_suite(args: &[String]) {
     println!("=== High-Integrity Verified Suite ===");
     let extra: Vec<&str> = args.iter().map(String::as_str).collect();
-    run_verification_with_args("verify-suite", &extra);
+    run_scientific_verification_with_args("verify-suite", &extra);
 }
 
 pub fn check_certificate(args: &[String]) {
     println!("=== Check Verification Certificate ===");
     let extra: Vec<&str> = args.iter().map(String::as_str).collect();
-    run_verification_with_args("check-certificate", &extra);
+    if check_certificate_requires_scientific(&extra) {
+        run_scientific_verification_with_args("check-certificate", &extra);
+    } else {
+        run_verification_with_args("check-certificate", &extra);
+    }
 }
 
 pub fn verify_records(args: &[String]) {

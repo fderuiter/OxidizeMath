@@ -58,6 +58,23 @@
       "signature": "pub struct FormalProofMacroBinding"
     }
   ],
+  "oxidize_traceability:src/lean_proofs.rs": [
+    {
+      "signature": "pub enum LeanVerificationError"
+    },
+    {
+      "signature": "pub fn verify_and_digest_lean_proofs () -> Result < BTreeMap < String , String > , LeanVerificationError >"
+    },
+    {
+      "signature": "pub fn verify_lean_proofs () -> Result < LeanVerificationSummary , LeanVerificationError >"
+    },
+    {
+      "signature": "pub fn verify_lean_proofs_in_workspace (_ : & Path , _ : & str , _ : usize ,) -> Result < LeanVerificationSummary , LeanVerificationError >"
+    },
+    {
+      "signature": "pub struct LeanVerificationSummary"
+    }
+  ],
   "oxidize_traceability:src/path_utils.rs": [
     {
       "signature": "pub fn join_and_normalize < P : AsRef < Path > , B : AsRef < Path > > (_ : P , _ : B) -> String"

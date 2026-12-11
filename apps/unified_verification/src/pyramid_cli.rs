@@ -39,6 +39,7 @@ pub fn is_pyramid_command(cmd: &str) -> bool {
 }
 
 /// Evaluates a single pyramid tier callback and logs pass/failure diagnostics.
+#[cfg(any(target_arch = "wasm32", feature = "scientific", test))]
 pub fn evaluate_tier_with<F>(label: &str, runner: F) -> bool
 where
     F: FnOnce() -> Result<(String, usize), String>,
@@ -57,6 +58,7 @@ where
 }
 
 /// Evaluates a full pyramid callback and logs certificate summary diagnostics.
+#[cfg(any(target_arch = "wasm32", feature = "scientific", test))]
 pub fn evaluate_pyramid_with<F>(runner: F) -> bool
 where
     F: FnOnce() -> Result<PyramidTelemetry, String>,
@@ -84,7 +86,13 @@ where
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn scientific_feature_required_msg(cmd: &str) -> String {
+    format!(
+        "`{cmd}` requires the `scientific` Cargo feature (`scientific_verification` is not linked in static-only builds). Re-run with:\n  cargo run -p unified_verification --features scientific -- {cmd}"
+    )
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]
 mod imp {
     use super::{PyramidTelemetry, evaluate_pyramid_with, evaluate_tier_with};
     use crate::report::trust::{
@@ -191,6 +199,20 @@ mod imp {
             }
             _ => false,
         }
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "scientific")))]
+mod imp {
+    use super::{PyramidTelemetry, scientific_feature_required_msg};
+
+    pub fn cached_telemetry() -> Result<PyramidTelemetry, String> {
+        Err(scientific_feature_required_msg("verify-pyramid"))
+    }
+
+    pub fn dispatch(cmd: &str, _update_trust: bool) -> bool {
+        eprintln!("[!] {}", scientific_feature_required_msg(cmd));
+        false
     }
 }
 
@@ -321,9 +343,19 @@ mod tests {
             "Lean 4 sorry token detected".to_string()
         )));
 
-        assert!(dispatch_pyramid_cmd("verify-tier3"));
-        assert!(dispatch_pyramid_cmd("verify-tier5"));
-        assert!(dispatch_pyramid_cmd("verify-tier6"));
-        assert!(dispatch_pyramid_cmd("verify-pyramid"));
+        #[cfg(feature = "scientific")]
+        {
+            assert!(dispatch_pyramid_cmd("verify-tier3"));
+            assert!(dispatch_pyramid_cmd("verify-tier5"));
+            assert!(dispatch_pyramid_cmd("verify-tier6"));
+            assert!(dispatch_pyramid_cmd("verify-pyramid"));
+        }
+        #[cfg(not(feature = "scientific"))]
+        {
+            assert!(!dispatch_pyramid_cmd("verify-pyramid"));
+            assert!(!dispatch_pyramid_cmd("verify-tier1"));
+            let err = cached_pyramid_telemetry().expect_err("static build must fail closed");
+            assert!(err.contains("--features scientific"));
+        }
     }
 }

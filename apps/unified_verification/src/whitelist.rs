@@ -1,6 +1,6 @@
 mod verify_suite;
 
-#[cfg(test)]
+#[cfg(all(test, any(target_arch = "wasm32", feature = "scientific")))]
 pub use verify_suite::OptOutAllowEntry;
 pub use verify_suite::VerifySuiteConfig;
 

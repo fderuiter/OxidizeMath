@@ -93,7 +93,8 @@ fn verify_lean_proofs_fails_closed_when_lake_binary_is_missing() {
         "\"ok\"",
     );
     let err = verify_lean_proofs_in_workspace(ws.path(), "__missing_lake_binary_oxidize__", 1)
-        .expect_err("missing lake binary must fail closed");
+        .expect_err("missing lake binary must fail closed")
+        .to_string();
     assert!(err.contains("lake"), "unexpected error: {err}");
 }
 
@@ -135,6 +136,7 @@ fn verify_lean_proofs_fails_closed_on_build_errors_and_banned_axioms_or_attrs() 
         "\"nonexistent_thm\"",
     );
     let err = verify_lean_proofs_in_workspace(bad_binding.path(), "lake", 1)
-        .expect_err("unknown bound theorem must fail closed");
+        .expect_err("unknown bound theorem must fail closed")
+        .to_string();
     assert!(err.contains("nonexistent_thm"), "unexpected error: {err}");
 }

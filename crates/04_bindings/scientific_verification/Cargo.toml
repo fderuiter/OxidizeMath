@@ -44,7 +44,6 @@ verified_engine = { path = "../../00_foundation/verified_engine", features = ["r
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 oxidize_traceability = { path = "../../01_pure/oxidize_traceability", features = ["ast-analysis"] }
 proptest = { workspace = true }
-syn = { workspace = true }
 
 [lints]
 workspace = true

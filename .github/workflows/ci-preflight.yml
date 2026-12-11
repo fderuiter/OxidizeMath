@@ -50,15 +50,15 @@ jobs:
         env:
           BASE_SHA: ${{ inputs.base_sha }}
           HEAD_SHA: ${{ inputs.head_sha }}
-      - name: Run Scientific Verification Pyramid
-        run: cargo run -p unified_verification -- verify-pyramid
-      - name: Generate Pre-flight Verification Certificate
-        run: cargo run -p unified_verification -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
       - name: Check Release Tag Parity
         env:
           GIT_REF: ${{ github.ref }}
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
         run: cargo run -p unified_verification -- check-release-tag
+      - name: Run Scientific Verification Pyramid
+        run: cargo run -p unified_verification --features scientific -- verify-pyramid
+      - name: Generate Pre-flight Verification Certificate
+        run: cargo run -p unified_verification --features scientific -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
       - name: Install cargo-machete
         uses: ./.github/actions/ci-tool-cache
         with: { tool: cargo-machete, version: "0.9.1" }

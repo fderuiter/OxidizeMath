@@ -6,18 +6,15 @@
 
 #[cfg(any(not(target_arch = "wasm32"), test))]
 use crate::doc_audit::manifest_model::WorkspaceManifestModel;
-#[cfg(any(not(target_arch = "wasm32"), test))]
+#[cfg(any(all(not(target_arch = "wasm32"), feature = "scientific"), test))]
 use std::collections::BTreeSet;
 use std::path::Path;
 
 /// Audits that every Tier 3 domain crate (`WorkspaceManifestModel::domain_pkgs()`) is linked
-/// in `scientific_verification/Cargo.toml` and emits at least one Tier 1 solver certificate.
+/// in `scientific_verification/Cargo.toml` without requiring live solver execution.
 #[cfg(any(not(target_arch = "wasm32"), test))]
 #[must_use]
-pub fn audit_domain_coverage(
-    model: &WorkspaceManifestModel,
-    certified_crates: &BTreeSet<String>,
-) -> Vec<String> {
+pub fn audit_domain_manifest_coverage(model: &WorkspaceManifestModel) -> Vec<String> {
     let domain_pkgs = model.domain_pkgs();
     if domain_pkgs.is_empty() {
         return vec![
@@ -40,6 +37,28 @@ pub fn audit_domain_coverage(
                 sv_pkg.member_dir, dom.name, dom.name, dom.name, sv_pkg.member_dir
             ));
         }
+    }
+    violations
+}
+
+/// Audits that every Tier 3 domain crate (`WorkspaceManifestModel::domain_pkgs()`) is linked
+/// in `scientific_verification/Cargo.toml` and emits at least one Tier 1 solver certificate.
+#[cfg(any(all(not(target_arch = "wasm32"), feature = "scientific"), test))]
+#[must_use]
+pub fn audit_domain_coverage(
+    model: &WorkspaceManifestModel,
+    certified_crates: &BTreeSet<String>,
+) -> Vec<String> {
+    let mut violations = audit_domain_manifest_coverage(model);
+    let domain_pkgs = model.domain_pkgs();
+    if domain_pkgs.is_empty()
+        || !model
+            .packages_by_name
+            .contains_key("scientific_verification")
+    {
+        return violations;
+    }
+    for dom in domain_pkgs {
         if !certified_crates.contains(&dom.name) {
             violations.push(format!(
                 "[DOMAIN_COVERAGE] Tier 3 domain crate `{}` has zero Tier 1 solver certificates emitted by `scientific_verification::solvers::verify_all_solvers()`.\n  Remediation: Add at least one passing `SolverCertificate` with `crate_name == \"{}\"` under `crates/04_bindings/scientific_verification/src/solvers/`.",
@@ -50,8 +69,24 @@ pub fn audit_domain_coverage(
     violations
 }
 
+/// Evaluates static metadata-driven domain manifest coverage in `workspace_root`.
+#[cfg(any(all(not(target_arch = "wasm32"), not(feature = "scientific")), test))]
+#[must_use]
+pub fn collect_domain_manifest_coverage_violations(workspace_root: &Path) -> Vec<String> {
+    let model = match WorkspaceManifestModel::load(workspace_root) {
+        Ok(m) => m,
+        Err(err) => {
+            return vec![format!(
+                "[DOMAIN_COVERAGE] Fail-closed manifest load error in {}: {err}",
+                workspace_root.display()
+            )];
+        }
+    };
+    audit_domain_manifest_coverage(&model)
+}
+
 /// Evaluates metadata-driven domain coverage in `workspace_root` using `certified_crates`.
-#[cfg(any(not(target_arch = "wasm32"), test))]
+#[cfg(any(all(not(target_arch = "wasm32"), feature = "scientific"), test))]
 #[must_use]
 pub fn collect_domain_coverage_violations(
     workspace_root: &Path,
@@ -69,7 +104,7 @@ pub fn collect_domain_coverage_violations(
     audit_domain_coverage(&model, certified_crates)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]
 fn live_certified_crate_names() -> Result<BTreeSet<String>, String> {
     let certs = scientific_verification::solvers::verify_all_solvers()?;
     Ok(certs
@@ -78,14 +113,17 @@ fn live_certified_crate_names() -> Result<BTreeSet<String>, String> {
         .collect())
 }
 
-/// Runs the fail-closed domain coverage gate against `workspace_root` using live Tier 1 certificates.
+/// Runs the fail-closed domain coverage gate against `workspace_root`.
+///
+/// With `--features scientific`, verifies both manifest linkage and live Tier 1 solver
+/// certificates. In static-only builds, runs the static manifest linkage check.
 pub fn check_domain_coverage_in_dir(workspace_root: &Path) -> bool {
     #[cfg(target_arch = "wasm32")]
     {
         let _ = workspace_root;
         true
     }
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]
     {
         let certified = match live_certified_crate_names() {
             Ok(set) => set,
@@ -98,6 +136,20 @@ pub fn check_domain_coverage_in_dir(workspace_root: &Path) -> bool {
         if violations.is_empty() {
             println!(
                 "[+] Verified all Tier 3 domain crates are linked in `scientific_verification` and covered by Tier 1 solver certificates."
+            );
+            return true;
+        }
+        for v in &violations {
+            eprintln!("[!] {v}");
+        }
+        false
+    }
+    #[cfg(all(not(target_arch = "wasm32"), not(feature = "scientific")))]
+    {
+        let violations = collect_domain_manifest_coverage_violations(workspace_root);
+        if violations.is_empty() {
+            println!(
+                "[+] Verified all Tier 3 domain crates are linked in `scientific_verification/Cargo.toml` (static manifest check)."
             );
             return true;
         }
@@ -218,7 +270,18 @@ mod tests {
         assert!(violations[0].contains("zero Tier 1 solver certificates"));
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn test_static_workspace_domain_manifest_coverage_passes() {
+        let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let violations = collect_domain_manifest_coverage_violations(&ws_root);
+        assert!(
+            violations.is_empty(),
+            "Live workspace must link all Tier 3 domain crates in scientific_verification/Cargo.toml, got:\n{}",
+            violations.join("\n")
+        );
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]
     #[test]
     fn test_live_workspace_domain_coverage_passes() {
         let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

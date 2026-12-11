@@ -50,7 +50,7 @@ jobs:
       - name: Install TeXLive
         run: sudo apt-get update && sudo apt-get install -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-science texlive-binaries
       - name: Generate Verification Certificate
-        run: cargo run -p unified_verification -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
+        run: cargo run -p unified_verification --features scientific -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
       - name: Compile Papers
         run: cargo run -p xtask -- compile-papers --cert-path target/verification/Verification_Certificate.json
       - name: Upload PDF and Interactive HTML Artifacts

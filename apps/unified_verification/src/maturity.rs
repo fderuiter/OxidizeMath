@@ -49,7 +49,7 @@ fn append_lean_kernel_violations(workspace_root: &Path, report: &mut MaturityGat
     {
         return;
     }
-    if let Err(err) = scientific_verification::lean_proofs::verify_lean_proofs_in_workspace(
+    if let Err(err) = oxidize_traceability::lean_proofs::verify_lean_proofs_in_workspace(
         workspace_root,
         "lake",
         6,

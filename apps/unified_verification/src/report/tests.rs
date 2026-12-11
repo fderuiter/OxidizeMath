@@ -1,10 +1,12 @@
 use super::coverage::collect_llvm_cov_json_with;
 use super::*;
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 use crate::whitelist::{OptOutAllowEntry, VerifySuiteConfig};
 use oxidize_traceability::traceability::AstCache;
 use std::path::Path;
 use std::process::Command;
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 fn print_report(
     native_cov_pct: f64,
     wasm_cov_pct: f64,
@@ -23,6 +25,7 @@ fn print_report(
     eval.report.passed
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 pub(super) fn baseline_metrics() -> FileMetrics {
     FileMetrics {
         wasm_paths: 2,
@@ -71,6 +74,7 @@ fn test_parse_coverage_empty_and_valid() {
     assert_eq!(cov2, 100.0);
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 #[test]
 fn test_print_report_threshold_and_fail_closed_debt() {
     let metrics = baseline_metrics();
@@ -87,6 +91,7 @@ fn test_print_report_threshold_and_fail_closed_debt() {
     );
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 #[test]
 fn test_fail_closed_gates_reject_unwhitelisted_modules_opt_outs_and_legacy_fns() {
     let eval = evaluate_integrity_gates;
@@ -131,6 +136,7 @@ fn test_fail_closed_gates_reject_unwhitelisted_modules_opt_outs_and_legacy_fns()
     assert!(!eval(80.0, 50.0, &leg, &debt, &cfg).report.passed);
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 #[test]
 fn test_evaluate_integrity_gates_enforces_ratcheted_floors() {
     let m = baseline_metrics();

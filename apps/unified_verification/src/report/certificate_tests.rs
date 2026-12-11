@@ -1,23 +1,29 @@
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 use super::certificate::{
     validate_certificate_file_against_trust, validate_certificate_file_against_trust_with_mode,
-    write_certificate_only, write_certificate_only_with_mode,
 };
+use super::certificate::{write_certificate_only, write_certificate_only_with_mode};
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 use super::tests::baseline_metrics;
-use super::trust::{
-    VerificationTrustManifest, load_trust_manifest, verify_pyramid_against_trust,
-    verify_static_workspace_against_trust, write_trust_manifest,
-};
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
+use super::trust::{VerificationTrustManifest, verify_pyramid_against_trust, write_trust_manifest};
+use super::trust::{load_trust_manifest, verify_static_workspace_against_trust};
 use super::*;
 use crate::utils::test_utils::TempTestDir;
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 use crate::whitelist::VerifySuiteConfig;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
+use std::path::PathBuf;
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 fn live_trust_manifest() -> VerificationTrustManifest {
     let pyramid = crate::pyramid_cli::cached_pyramid_telemetry().expect("live pyramid");
     VerificationTrustManifest::from_pyramid(&pyramid)
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 fn assert_tampered_trust_rejected(cert_path: &Path, loaded_trust: &VerificationTrustManifest) {
     let mut tampered_digest = loaded_trust.clone();
     tampered_digest
@@ -53,6 +59,7 @@ fn assert_tampered_trust_rejected(cert_path: &Path, loaded_trust: &VerificationT
     );
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 #[test]
 fn test_declarative_trust_allows_volatile_density_changes_above_floors_and_blocks_trust_drift() {
     let dir = TempTestDir::new("declarative_trust_parity");
@@ -101,6 +108,7 @@ fn test_declarative_trust_allows_volatile_density_changes_above_floors_and_block
     assert_tampered_trust_rejected(&cert_path, &loaded_trust);
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 #[test]
 fn test_trust_manifest_rejects_volatile_fields_and_certificate_schema_errors() {
     let dir = TempTestDir::new("cert_and_trust_schema_rejections");
@@ -172,6 +180,7 @@ fn test_trust_manifest_rejects_volatile_fields_and_certificate_schema_errors() {
     );
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "scientific"))]
 #[test]
 fn test_write_certificate_only_emits_15_key_schema_without_touching_tracked_files() {
     let tmp = TempTestDir::new("report_output_cert_only");
