@@ -345,7 +345,7 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool, bool, bool, bool, bool)] = &[
         false,
         false,
         false,
-        false,
+        true,
     ),
     (
         "crates/04_bindings/markdown_tests/build.rs",
@@ -387,7 +387,7 @@ pub(super) fn assert_scoped_triggers_and_skips() {
             wasm_changed: true,
             bindings_changed: false,
             installer_changed: false,
-            papers_changed: false,
+            papers_changed: true,
         },
         "mixed Rust + docs paths must keep docs_only=false and rust+wasm=true"
     );
