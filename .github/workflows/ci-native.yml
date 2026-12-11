@@ -84,6 +84,7 @@ jobs:
           name: verification-certificate-linux_artifact
           path: artifacts/Verification_Certificate.json
           if-no-files-found: error
+          retention-days: 7
       - name: Upload Unified Verification Binary
         if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

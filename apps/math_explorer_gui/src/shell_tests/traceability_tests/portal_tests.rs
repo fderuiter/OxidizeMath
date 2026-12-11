@@ -36,7 +36,7 @@ fn test_packaged_desktop_outside_workspace_renders_embedded_28_papers() {
     let _guard = super::lock_traceability_cwd_test();
     let _cwd_guard = super::workspace_root_tests::CwdRestoreGuard::capture();
 
-    std::env::set_current_dir("/").expect("set_current_dir to /");
+    let _cwd_override = crate::tabs::traceability::scanner::override_cwd_for_test("/");
     assert_eq!(TraceabilityTab::canonical_workspace_root(), None);
 
     let mut tab = TraceabilityTab::default();
@@ -140,7 +140,7 @@ fn test_external_clone_picker_scans_live_while_load_state_stays_sandboxed() {
         "Untrusted load_state must reject external clone outside workspace"
     );
 
-    std::env::set_current_dir("/").expect("set_current_dir to /");
+    let _cwd_override = crate::tabs::traceability::scanner::override_cwd_for_test("/");
     tab.select_directory(&clone_dir);
     assert!(tab.repo_path.is_some());
     assert!(tab.state.is_scanning());
@@ -152,6 +152,7 @@ fn test_external_clone_picker_scans_live_while_load_state_stays_sandboxed() {
     assert!(tab.orphaned_papers.is_empty());
     assert!(tab.online_document_url("external_manuscript.tex").is_some());
 
+    drop(_cwd_override);
     drop(_cwd_guard);
     let _ = std::fs::remove_dir_all(&clone_dir);
 }

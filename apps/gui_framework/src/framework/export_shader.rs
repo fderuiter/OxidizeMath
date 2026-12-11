@@ -385,12 +385,12 @@ pub(in crate::framework) fn write_system_text_clipboard(
     content: &str,
     ctx: Option<&egui::Context>,
 ) -> Result<(), crate::GuiError> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     {
         let _ = (fw, label, noun, content, ctx);
         Ok(())
     }
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     {
         if let Some(egui_ctx) = ctx.cloned() {
             let status_id = egui::Id::new((

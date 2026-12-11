@@ -44,9 +44,45 @@ pub(super) fn join_relative_segments(base: &Path, rel: &str) -> PathBuf {
     out
 }
 
+#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-support")))]
+thread_local! {
+    static TEST_CWD_OVERRIDE: std::cell::RefCell<Option<PathBuf>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Thread-local working-directory override guard for traceability tests.
+/// Avoids mutating process-wide `std::env::set_current_dir` across parallel tests.
+#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-support")))]
+pub struct TestCwdOverrideGuard {
+    prev: Option<PathBuf>,
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-support")))]
+impl Drop for TestCwdOverrideGuard {
+    fn drop(&mut self) {
+        TEST_CWD_OVERRIDE.with(|slot| *slot.borrow_mut() = self.prev.take());
+    }
+}
+
+/// Overrides the working directory observed by `canonical_workspace_root` on the current thread.
+#[cfg(all(not(target_arch = "wasm32"), any(test, feature = "test-support")))]
+pub fn override_cwd_for_test(dir: impl Into<PathBuf>) -> TestCwdOverrideGuard {
+    let prev = TEST_CWD_OVERRIDE.with(|slot| slot.borrow_mut().replace(dir.into()));
+    TestCwdOverrideGuard { prev }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn current_dir_for_workspace_root() -> Option<PathBuf> {
+    #[cfg(any(test, feature = "test-support"))]
+    if let Some(overridden) = TEST_CWD_OVERRIDE.with(|slot| slot.borrow().clone()) {
+        return Some(overridden);
+    }
+    std::env::current_dir().ok()
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn canonical_workspace_root() -> Option<PathBuf> {
-    let cwd = std::env::current_dir().ok()?.canonicalize().ok()?;
+    let cwd = current_dir_for_workspace_root()?.canonicalize().ok()?;
     cwd.ancestors()
         .take(64)
         .find(|dir| {
@@ -391,7 +427,7 @@ pub(super) fn dispatch_native_refresh(
 
     if let Some(ws_root) = canonical_workspace_root() {
         let ws_norm = oxidize_traceability::path_utils::normalize_path(&ws_root);
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         {
             static DEFAULT_SCAN_CACHE: std::sync::OnceLock<
                 Result<oxidize_traceability::traceability::TraceabilityReport, String>,
@@ -404,7 +440,7 @@ pub(super) fn dispatch_native_refresh(
             let _ = tx.send(cached);
             return;
         }
-        #[cfg(not(test))]
+        #[cfg(not(any(test, feature = "test-support")))]
         {
             std::thread::spawn(move || {
                 let cert = super::web_snapshot::load_local_certificate(&ws_norm);

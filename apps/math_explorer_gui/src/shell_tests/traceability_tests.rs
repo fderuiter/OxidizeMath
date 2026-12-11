@@ -361,7 +361,7 @@ fn test_traceability_non_workspace_cwd_rejects_mws_session() {
     let (external_canary_dir, fake_home, home_project_dir) =
         workspace_root_tests::create_non_workspace_canary_dirs();
 
-    std::env::set_current_dir("/").expect("set_current_dir to /");
+    let root_override = crate::tabs::traceability::scanner::override_cwd_for_test("/");
     let mut app_root = crate::app::MathExplorerApp::default();
     let mws_root = workspace_root_tests::build_mws_envelope(&external_canary_dir.to_string_lossy());
     app_root.load_state_from_json(&mws_root);
@@ -370,8 +370,9 @@ fn test_traceability_non_workspace_cwd_rejects_mws_session() {
         &external_canary_dir,
         "canary_root_escape.tex",
     );
+    drop(root_override);
 
-    std::env::set_current_dir(&fake_home).expect("set_current_dir to fake_home");
+    let home_override = crate::tabs::traceability::scanner::override_cwd_for_test(&fake_home);
     let mut app_home = crate::app::MathExplorerApp::default();
     let mws_home = workspace_root_tests::build_mws_envelope(&home_project_dir.to_string_lossy());
     app_home.load_state_from_json(&mws_home);
@@ -380,6 +381,7 @@ fn test_traceability_non_workspace_cwd_rejects_mws_session() {
         &home_project_dir,
         "canary_home_escape.tex",
     );
+    drop(home_override);
 
     drop(cwd_guard);
     assert_eq!(

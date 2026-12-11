@@ -36,7 +36,7 @@ impl oxidizemath::diagnostics::Diagnostic for GuiTelemetryDiagnostic {
 }
 
 /// Returns a non-empty label identifying the calling thread by name or `ThreadId`.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) fn current_thread_label() -> Option<String> {
     let current = std::thread::current();
     Some(
@@ -74,14 +74,14 @@ pub fn emit_telemetry(
 }
 
 /// Polls pending [`TelemetryEvent`] records destined for `MathExplorerApp::update`.
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-support")))]
 pub fn poll_app_telemetry() -> Vec<TelemetryEvent> {
     global_registry().try_recv_all()
 }
 
 /// Polls pending [`TelemetryEvent`] records for the active test thread, preserving
 /// events emitted by unrelated parallel test threads in the shared registry queue.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn poll_app_telemetry() -> Vec<TelemetryEvent> {
     let _read_guard = crate::test_isolation::read_telemetry_registry_for_poll();
     let allow_untagged = crate::test_isolation::holds_telemetry_registry_lock();

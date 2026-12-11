@@ -103,8 +103,6 @@ fn test_generated_manifest_matches_live_workspace_scan_for_all_28_papers() {
     let _guard = super::lock_traceability_cwd_test();
     let _cwd_guard = super::workspace_root_tests::CwdRestoreGuard::capture();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
-    let ws_norm = oxidize_traceability::path_utils::normalize_path(&ws_root);
-    std::env::set_current_dir(&ws_norm).expect("chdir workspace root");
 
     let embedded_json = gui_framework::build_artifacts::TRACEABILITY_MANIFEST_JSON;
     let direct_report: oxidize_traceability::traceability::TraceabilityReport =
@@ -113,11 +111,11 @@ fn test_generated_manifest_matches_live_workspace_scan_for_all_28_papers() {
         web_snapshot::parse_manifest_json(embedded_json).expect("valid manifest JSON");
     assert_eq!(direct_report, manifest_report);
 
-    let live_report = futures::executor::block_on(execute_workspace_scan(
-        oxidize_traceability::vfs::DefaultVfs,
-        String::new(),
-    ))
-    .expect("live workspace scan");
+    let rooted_vfs =
+        crate::tabs::traceability::scanner::RootedVfs::new(&ws_root).expect("rooted workspace vfs");
+    let live_report =
+        futures::executor::block_on(execute_workspace_scan(rooted_vfs, String::new()))
+            .expect("live workspace scan");
 
     drop(_cwd_guard);
 

@@ -158,11 +158,11 @@ fn copy_tool_image_to_clipboard_scoped(
     scope_id: egui::Id,
 ) -> Result<&'static str, String> {
     let color_img = render_tool_color_image_with_fallback(tool, fallback_datasets, options)?;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     {
         let _ = (&color_img, ctx, scope_id);
     }
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     {
         if let Some(egui_ctx) = ctx.cloned() {
             let status_id = egui_plot::clipboard_status_id(scope_id);

@@ -68,16 +68,16 @@ pub fn render_copyable_metric(ui: &mut egui::Ui, label: &str, value: &str) -> eg
 #[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
 fn copy_formula_text(ui: &egui::Ui, text: &str, status: &str) {
     ui.ctx().copy_text(text.to_string());
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     let _ = egui_plot::export::copy_text_to_clipboard(text);
     crate::accessibility::announce_live_status(ui.ctx(), status);
 }
 
 #[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
 fn save_formula_tex(ctx: &egui::Context, latex_str: &str) {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     let _ = latex_str;
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     egui_plot::save_file_dialog(
         "formula.tex",
         latex_str.as_bytes(),

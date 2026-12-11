@@ -177,7 +177,7 @@ fn render_expr_export_actions(
         .accessible_hover_text("Save LaTeX expression to .tex file")
         .clicked()
     {
-        #[cfg(not(test))]
+        #[cfg(not(any(test, feature = "test-support")))]
         egui_plot::save_file_dialog(
             "expression.tex",
             calibrated_latex.as_bytes(),
@@ -190,7 +190,7 @@ fn render_expr_export_actions(
 
 fn copy_expr_snippet(ui: &egui::Ui, text: &str, announcement: &str) {
     ui.ctx().copy_text(text.to_string());
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-support")))]
     let _ = egui_plot::export::copy_text_to_clipboard(text);
     crate::accessibility::announce_live_status(ui.ctx(), announcement);
 }
