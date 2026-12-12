@@ -103,48 +103,71 @@ fn normalize_signature(sig: &syn::Signature, has_default: bool) -> NormalizedSig
     }
 }
 
+/// Resolves the workspace-relative source paths for `TheoryDescribable`, `InteractiveTool`, and `ExplorerTab`.
+pub(super) fn tracked_trait_sources(workspace_root: &Path) -> [(String, &'static str); 3] {
+    let sci_dir = oxidize_traceability::workspace::find_package_member_path_std(
+        workspace_root,
+        "scientific_metadata",
+    )
+    .unwrap_or_else(|| {
+        if workspace_root
+            .join("crates/00_foundation/scientific_metadata")
+            .is_dir()
+        {
+            "crates/00_foundation/scientific_metadata".to_string()
+        } else {
+            "crates/scientific_metadata".to_string()
+        }
+    });
+    let gui_dir = workspace_manifest::find_gui_crate_by_role_std(
+        workspace_root,
+        workspace_manifest::GuiRole::Framework,
+    )
+    .ok()
+    .flatten()
+    .map(|spec| spec.member_path)
+    .or_else(|| {
+        oxidize_traceability::workspace::find_package_member_path_std(
+            workspace_root,
+            "gui_framework",
+        )
+    })
+    .or_else(|| {
+        workspace_manifest::find_gui_crate_by_role_std(
+            workspace_root,
+            workspace_manifest::GuiRole::Shell,
+        )
+        .ok()
+        .flatten()
+        .map(|spec| spec.member_path)
+    })
+    .or_else(|| {
+        oxidize_traceability::workspace::find_package_member_path_std(
+            workspace_root,
+            "math_explorer_gui",
+        )
+    })
+    .unwrap_or_else(|| {
+        if workspace_root.join("apps/gui_framework").is_dir() {
+            "apps/gui_framework".to_string()
+        } else if workspace_root.join("apps/math_explorer_gui").is_dir() {
+            "apps/math_explorer_gui".to_string()
+        } else {
+            "math_explorer_gui".to_string()
+        }
+    });
+    [
+        (format!("{sci_dir}/src/theory.rs"), "TheoryDescribable"),
+        (format!("{gui_dir}/src/framework/mod.rs"), "InteractiveTool"),
+        (format!("{gui_dir}/src/tabs/mod.rs"), "ExplorerTab"),
+    ]
+}
+
 impl TraitContractRegistry {
     /// Parses canonical trait contracts (`TheoryDescribable`, `InteractiveTool`, `ExplorerTab`) from workspace sources.
     pub fn load(workspace_root: &Path) -> Self {
         let mut reg = Self::default();
-        let sci_dir = oxidize_traceability::workspace::find_package_member_path_std(
-            workspace_root,
-            "scientific_metadata",
-        )
-        .unwrap_or_else(|| {
-            if workspace_root
-                .join("crates/00_foundation/scientific_metadata")
-                .is_dir()
-            {
-                "crates/00_foundation/scientific_metadata".to_string()
-            } else {
-                "crates/scientific_metadata".to_string()
-            }
-        });
-        let gui_dir = oxidize_traceability::workspace::find_package_member_path_std(
-            workspace_root,
-            "gui_framework",
-        )
-        .or_else(|| {
-            oxidize_traceability::workspace::find_package_member_path_std(
-                workspace_root,
-                "math_explorer_gui",
-            )
-        })
-        .unwrap_or_else(|| {
-            if workspace_root.join("apps/gui_framework").is_dir() {
-                "apps/gui_framework".to_string()
-            } else if workspace_root.join("apps/math_explorer_gui").is_dir() {
-                "apps/math_explorer_gui".to_string()
-            } else {
-                "math_explorer_gui".to_string()
-            }
-        });
-        for (rel_path, trait_name) in [
-            (format!("{sci_dir}/src/theory.rs"), "TheoryDescribable"),
-            (format!("{gui_dir}/src/framework/mod.rs"), "InteractiveTool"),
-            (format!("{gui_dir}/src/tabs/mod.rs"), "ExplorerTab"),
-        ] {
+        for (rel_path, trait_name) in tracked_trait_sources(workspace_root) {
             let full_path = workspace_root.join(&rel_path);
             if let Ok(src) = fs::read_to_string(&full_path)
                 && let Ok(ast) = syn::parse_file(&src)

@@ -97,6 +97,7 @@ fn builds_wasm_cargo_test_invocations_for_lib_and_bin_specs() {
             "-p",
             "lib_ok",
             "--lib",
+            "--all-features",
         ]
     );
     assert_eq!(
@@ -108,6 +109,7 @@ fn builds_wasm_cargo_test_invocations_for_lib_and_bin_specs() {
             "-p",
             "bin_ok",
             "--bins",
+            "--all-features",
         ]
     );
 }
@@ -211,4 +213,80 @@ fn validates_toml_bracket_balance_and_version_parsing() {
         parse_workspace_version_std("[workspace.package]\nversion = \"0.4.0\"\n").as_deref(),
         Some("0.4.0")
     );
+}
+
+#[test]
+fn parses_gui_role_and_multiline_feature_keys() {
+    let manifest = r#"
+[package]
+name = "gui_demo"
+
+[package.metadata.oxidize]
+tier = "apps"
+gui_role = "workbench"
+
+[features]
+default = [
+    "climate",
+]
+climate = ["oxidizemath/climate"] # inline comment
+"pure_math" = [
+    "gui_framework/pure_math",
+]
+"#;
+    let meta = parse_oxidize_metadata_std(manifest);
+    assert_eq!(meta.gui_role, GuiRole::Workbench);
+    assert!(meta.gui_role.is_gui());
+    assert!(!GuiRole::None.is_gui());
+    assert_eq!(GuiRole::Shell.as_str(), "shell");
+    assert_eq!(GuiRole::Framework.as_str(), "framework");
+    assert_eq!(GuiRole::parse_str("invalid"), None);
+
+    let keys = parse_feature_keys_std(manifest);
+    assert_eq!(keys, vec!["default", "climate", "pure_math"]);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn discovers_all_eight_workspace_gui_crates_with_accurate_features() {
+    let ws_root = find_workspace_root(std::path::Path::new(env!("CARGO_MANIFEST_DIR")))
+        .expect("locate workspace root");
+    let gui_crates = discover_gui_crates_std(&ws_root).expect("discover gui crates");
+    assert_eq!(gui_crates.len(), 8, "expected 8 GUI crates: {gui_crates:?}");
+
+    let shell = find_gui_crate_by_role_std(&ws_root, GuiRole::Shell)
+        .expect("find shell")
+        .expect("math_explorer_gui shell");
+    assert_eq!(shell.package_name, "math_explorer_gui");
+    assert!(shell.has_lib && shell.has_bins);
+    assert!(shell.declares_feature("physics"));
+    assert!(shell.declares_feature("climate"));
+
+    let framework = find_gui_crate_by_role_std(&ws_root, GuiRole::Framework)
+        .expect("find framework")
+        .expect("gui_framework");
+    assert_eq!(framework.package_name, "gui_framework");
+    assert!(framework.has_lib && !framework.has_bins);
+    assert!(framework.declares_feature("physics"));
+    assert!(framework.declares_feature("climate"));
+
+    let climate = gui_crates
+        .iter()
+        .find(|c| c.package_name == "gui_workbench_climate")
+        .expect("gui_workbench_climate");
+    assert_eq!(climate.role, GuiRole::Workbench);
+    assert_eq!(climate.features, vec!["climate", "pure_math"]);
+    assert!(!climate.declares_feature("physics"));
+    assert_eq!(
+        climate.matching_features(&["physics".to_string(), "climate".to_string()]),
+        vec!["climate"]
+    );
+
+    let physics = gui_crates
+        .iter()
+        .find(|c| c.package_name == "gui_workbench_physics")
+        .expect("gui_workbench_physics");
+    assert_eq!(physics.role, GuiRole::Workbench);
+    assert!(physics.declares_feature("physics"));
+    assert!(physics.declares_feature("climate"));
 }

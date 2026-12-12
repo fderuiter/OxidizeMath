@@ -56,6 +56,23 @@
       "signature": "pub use crate :: config_diff :: classify_whitelist_diff"
     }
   ],
+  "workspace_manifest:src/gui.rs": [
+    {
+      "signature": "impl GuiCrateSpec { pub fn declares_feature (& self , _ : & str) -> bool }"
+    },
+    {
+      "signature": "impl GuiCrateSpec { pub fn matching_features < 'a > (& self , _ : & 'a [String]) -> Vec < & 'a str > }"
+    },
+    {
+      "signature": "pub fn discover_gui_crates_std (_ : & Path) -> Result < Vec < GuiCrateSpec > , WorkspaceError >"
+    },
+    {
+      "signature": "pub fn find_gui_crate_by_role_std (_ : & Path , _ : GuiRole ,) -> Result < Option < GuiCrateSpec > , WorkspaceError >"
+    },
+    {
+      "signature": "pub struct GuiCrateSpec"
+    }
+  ],
   "workspace_manifest:src/lib.rs": [
     {
       "signature": "pub use config_diff :: ConfigDiffScope"
@@ -94,7 +111,19 @@
       "signature": "pub use graph :: parse_workspace_deps"
     },
     {
+      "signature": "pub use gui :: GuiCrateSpec"
+    },
+    {
+      "signature": "pub use gui :: discover_gui_crates_std"
+    },
+    {
+      "signature": "pub use gui :: find_gui_crate_by_role_std"
+    },
+    {
       "signature": "pub use metadata :: FacadeRole"
+    },
+    {
+      "signature": "pub use metadata :: GuiRole"
     },
     {
       "signature": "pub use metadata :: MaturityLevel"
@@ -122,6 +151,9 @@
     },
     {
       "signature": "pub use toml_lite :: find_workspace_root"
+    },
+    {
+      "signature": "pub use toml_lite :: parse_feature_keys_std"
     },
     {
       "signature": "pub use toml_lite :: parse_package_edition_std"
@@ -168,6 +200,15 @@
       "signature": "impl FacadeRole { pub fn parse_str (_ : & str) -> Option < Self > }"
     },
     {
+      "signature": "impl GuiRole { pub const fn as_str (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl GuiRole { pub const fn is_gui (self) -> bool }"
+    },
+    {
+      "signature": "impl GuiRole { pub fn parse_str (_ : & str) -> Option < Self > }"
+    },
+    {
       "signature": "impl MaturityLevel { pub const fn as_str (self) -> & 'static str }"
     },
     {
@@ -204,6 +245,9 @@
       "signature": "impl WorkspacePackageMeta { pub fn has_math_contract (& self) -> bool }"
     },
     {
+      "signature": "impl WorkspacePackageMeta { pub fn is_gui_crate (& self) -> bool }"
+    },
+    {
       "signature": "impl WorkspacePackageMeta { pub fn is_security_required (& self) -> bool }"
     },
     {
@@ -220,6 +264,9 @@
     },
     {
       "signature": "pub enum FacadeRole"
+    },
+    {
+      "signature": "pub enum GuiRole"
     },
     {
       "signature": "pub enum MaturityLevel"
@@ -261,6 +308,9 @@
     },
     {
       "signature": "pub fn parse_bool_str (_ : & str) -> Option < bool >"
+    },
+    {
+      "signature": "pub fn parse_feature_keys_std (_ : & str) -> Vec < String >"
     },
     {
       "signature": "pub fn parse_key_string (_ : & str , _ : & str) -> Option < String >"
