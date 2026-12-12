@@ -45,10 +45,15 @@ where
 {
     let output = run_cov();
     if !output.status.success() {
-        return Err(format!(
-            "Error running cargo llvm-cov:\n{}",
-            String::from_utf8_lossy(&output.stderr)
-        ));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stdout_trimmed = stdout.trim();
+        let detail = if stdout_trimmed.is_empty() {
+            stderr.into_owned()
+        } else {
+            format!("{stderr}\n--- cargo llvm-cov stdout ---\n{stdout_trimmed}")
+        };
+        return Err(format!("Error running cargo llvm-cov:\n{detail}"));
     }
     let cov_json: serde_json::Value = serde_json::from_slice(&output.stdout)
         .map_err(|err| format!("Failed to parse coverage JSON: {err}"))?;
