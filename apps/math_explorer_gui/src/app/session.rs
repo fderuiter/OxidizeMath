@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub(crate) mod history_labels;
 mod io;
-mod persistence;
+pub(super) mod persistence;
 pub(crate) mod quota;
 #[cfg(any(target_arch = "wasm32", test))]
 pub(crate) mod recovery;

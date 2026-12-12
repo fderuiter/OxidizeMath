@@ -290,3 +290,56 @@ fn test_evaluate_alloc_ok_caps_rejects_unauthorized_and_over_cap() {
         "missing unlisted crate cap violation: {violations:?}"
     );
 }
+
+#[test]
+fn test_evaluate_opt_out_caps_scopes_gui_tool_without_integer_caps_and_rejects_scientific_crates() {
+    let mut cfg = debt::VerificationDebtConfig {
+        max_opt_outs_per_file: Some(1),
+        gui_tool_scopes: vec!["math_explorer_gui".to_string(), "gui_framework".to_string()],
+        ..Default::default()
+    };
+    cfg.opt_out_reasons.insert("no_std_engine".to_string(), 2);
+    cfg.crate_opt_out_caps.insert("math_memory".to_string(), 2);
+
+    let opt_outs = vec![
+        (
+            "apps/math_explorer_gui/src/app/mod.rs".to_string(),
+            "gui_tool".to_string(),
+        ),
+        (
+            "crates/00_foundation/math_memory/src/lib.rs".to_string(),
+            "no_std_engine".to_string(),
+        ),
+    ];
+    let prod_funcs = vec![
+        (
+            "apps/math_explorer_gui/src/app/mod.rs".to_string(),
+            "gui_tool".to_string(),
+            999,
+        ),
+        (
+            "crates/00_foundation/math_memory/src/lib.rs".to_string(),
+            "no_std_engine".to_string(),
+            2,
+        ),
+    ];
+    assert!(debt::evaluate_opt_out_caps(&cfg, &opt_outs, &prod_funcs).is_empty());
+
+    // gui_tool inside a scientific crate is rejected even when gui_tool_scopes is configured.
+    let bad_opt_outs = vec![(
+        "crates/01_pure/pure_math/src/solver.rs".to_string(),
+        "gui_tool".to_string(),
+    )];
+    let bad_prod = vec![(
+        "crates/01_pure/pure_math/src/solver.rs".to_string(),
+        "gui_tool".to_string(),
+        1,
+    )];
+    let violations = debt::evaluate_opt_out_caps(&cfg, &bad_opt_outs, &bad_prod);
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("Unauthorized opt_out reason 'gui_tool'")),
+        "expected unauthorized gui_tool violation in scientific crate: {violations:?}"
+    );
+}

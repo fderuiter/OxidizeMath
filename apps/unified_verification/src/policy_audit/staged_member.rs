@@ -3,11 +3,11 @@ use super::dependencies::{
     manifest_package_name,
 };
 use super::{
-    DeadCodeVisitor, MemberAuditContext, doctests, gui_opt_out, lint_policy, missing_docs,
-    report_unused_dependencies,
+    DeadCodeVisitor, MemberAuditContext, cohesion, doctests, gui_opt_out, lint_policy,
+    missing_docs, report_unused_dependencies,
 };
 use crate::whitelist::{ROOT_ONLY_WHITELIST_CANDIDATES, VerificationWhitelist};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use syn::visit::Visit;
@@ -53,13 +53,48 @@ fn scan_untouched_file_for_deps(
     }
 }
 
+#[derive(Default)]
+struct StagedMemberAuditState {
+    matched_missing_docs_keys: HashSet<String>,
+    impl_type_files: BTreeMap<String, BTreeSet<String>>,
+    matched_path_keys: HashSet<String>,
+}
+
+fn scan_untouched_files_for_touched_impls(
+    untouched: &[PathBuf],
+    impl_type_files: &mut BTreeMap<String, BTreeSet<String>>,
+    cache: &mut oxidize_traceability::traceability::AstCache,
+) {
+    if impl_type_files.is_empty() {
+        return;
+    }
+    let watched: Vec<String> = impl_type_files.keys().cloned().collect();
+    for path in untouched {
+        let Ok(content) = fs::read_to_string(path) else {
+            continue;
+        };
+        if !content.contains("impl") || !watched.iter().any(|ty| content.contains(ty)) {
+            continue;
+        }
+        let file_path = crate::whitelist::lossy_slash_path(path);
+        let Some(ast) = cache.get_or_load_fs(path).and_then(|e| e.ast.as_ref()) else {
+            continue;
+        };
+        for ty in cohesion::collect_file_inherent_impl_types(ast, &file_path) {
+            if let Some(files) = impl_type_files.get_mut(&ty) {
+                files.insert(file_path.clone());
+            }
+        }
+    }
+}
+
 fn audit_staged_file_full(
     path: &Path,
     file_path: &str,
     ctx: &MemberAuditContext<'_>,
     dep_visitor: &mut DependencyVisitor,
     visited_md: &mut HashSet<PathBuf>,
-    matched_missing_docs_keys: &mut HashSet<String>,
+    state: &mut StagedMemberAuditState,
     cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let inherited = gui_opt_out::is_math_explorer_gui_src_file(file_path, ctx.package_name)
@@ -81,38 +116,68 @@ fn audit_staged_file_full(
 
     let mut dc_visitor = DeadCodeVisitor::new(file_path, &ctx.whitelist.dead_code);
     dc_visitor.visit_file(ast);
-    if dc_visitor.has_unauthorized {
-        ok = false;
-    }
-
-    if !gui_opt_out::audit_headless_gui_opt_out_with_inherited(
+    ok &= !dc_visitor.has_unauthorized;
+    ok &= gui_opt_out::audit_headless_gui_opt_out_with_inherited(
         ast,
         file_path,
         ctx.package_name,
         inherited.as_deref(),
-    ) {
-        ok = false;
-    }
+    );
 
-    if ctx.check_missing_docs
-        && !missing_docs::audit_file_missing_docs(
+    if ctx.check_missing_docs {
+        ok &= missing_docs::audit_file_missing_docs(
             ast,
             file_path,
             ctx.reject_item_level_missing_docs,
             ctx.whitelist,
-            matched_missing_docs_keys,
-        )
-    {
-        ok = false;
+            &mut state.matched_missing_docs_keys,
+        );
     }
 
     if ctx.check_clippy_bypasses {
         let mut clippy_visitor =
             lint_policy::ClippyBypassVisitor::new(file_path.to_string(), ctx.max_fn_lines);
         clippy_visitor.visit_file(ast);
-        if clippy_visitor.has_unauthorized {
-            ok = false;
-        }
+        ok &= !clippy_visitor.has_unauthorized;
+        ok &= cohesion::audit_file_cohesion(
+            ast,
+            file_path,
+            ctx.whitelist,
+            &mut state.impl_type_files,
+            &mut state.matched_path_keys,
+        );
+    }
+    ok
+}
+
+fn finalize_scoped_member_checks(
+    ctx: &MemberAuditContext<'_>,
+    untouched: &[PathBuf],
+    state: &mut StagedMemberAuditState,
+    cache: &mut oxidize_traceability::traceability::AstCache,
+) -> bool {
+    let mut ok = true;
+    if ctx.check_clippy_bypasses {
+        scan_untouched_files_for_touched_impls(untouched, &mut state.impl_type_files, cache);
+        ok &= cohesion::audit_member_impl_shards(
+            ctx.package_name,
+            ctx.member_dir,
+            &state.impl_type_files,
+            ctx.whitelist,
+            false,
+        );
+        ok &= cohesion::check_stale_member_unguarded_path_caps(
+            ctx.member_dir,
+            ctx.whitelist,
+            &state.matched_path_keys,
+        );
+    }
+    if ctx.check_missing_docs {
+        ok &= missing_docs::check_stale_member_missing_docs_caps(
+            ctx.member_dir,
+            ctx.whitelist,
+            &state.matched_missing_docs_keys,
+        );
     }
     ok
 }
@@ -126,7 +191,7 @@ fn audit_member_sources_scoped(
     cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let mut success = true;
-    let mut matched_missing_docs_keys = HashSet::new();
+    let mut state = StagedMemberAuditState::default();
     let all_rs = crate::utils::collect_rs_files_filtered(&[ctx.member_dir], &["target"]);
     let mut untouched = Vec::new();
 
@@ -134,44 +199,41 @@ fn audit_member_sources_scoped(
         let file_path = crate::whitelist::lossy_slash_path(&path);
         let norm = normalize_rel(&file_path);
         if staged_rs_set.contains(&norm) {
-            if !audit_staged_file_full(
+            success &= audit_staged_file_full(
                 &path,
                 &file_path,
                 ctx,
                 dep_visitor,
                 visited_md,
-                &mut matched_missing_docs_keys,
+                &mut state,
                 cache,
-            ) {
-                success = false;
-            }
+            );
         } else {
             if ctx.check_missing_docs {
                 missing_docs::record_existing_file_cap(
                     &file_path,
                     ctx.whitelist,
-                    &mut matched_missing_docs_keys,
+                    &mut state.matched_missing_docs_keys,
+                );
+            }
+            if ctx.check_clippy_bypasses {
+                cohesion::record_existing_unguarded_path_cap(
+                    &file_path,
+                    ctx.whitelist,
+                    &mut state.matched_path_keys,
                 );
             }
             untouched.push(path);
         }
     }
 
+    success &= finalize_scoped_member_checks(ctx, &untouched, &mut state, cache);
+
     for path in &untouched {
         if required_deps.is_subset(&dep_visitor.used_deps) {
             break;
         }
         scan_untouched_file_for_deps(path, ctx, required_deps, dep_visitor, visited_md, cache);
-    }
-
-    if ctx.check_missing_docs
-        && !missing_docs::check_stale_member_missing_docs_caps(
-            ctx.member_dir,
-            ctx.whitelist,
-            &matched_missing_docs_keys,
-        )
-    {
-        success = false;
     }
     success
 }

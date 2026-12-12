@@ -161,182 +161,177 @@ impl SerializedGraphState {
     }
 }
 
-impl GraphEditorTool {
-    pub(crate) fn compute_state_revision(&self) -> u64 {
-        use std::hash::{Hash, Hasher};
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        self.revision.hash(&mut h);
-        self.node_positions.len().hash(&mut h);
-        self.edges.len().hash(&mut h);
-        self.selected_node.hash(&mut h);
-        self.next_node_id.hash(&mut h);
-        self.directed_edges.hash(&mut h);
-        self.braess.config.enabled.hash(&mut h);
-        self.braess.config.shortcut_enabled.hash(&mut h);
-        self.braess.config.source_node.hash(&mut h);
-        self.braess.config.sink_node.hash(&mut h);
-        self.braess.config.total_demand.to_bits().hash(&mut h);
-        self.braess.config.prediction.hash(&mut h);
-        h.finish().max(1)
-    }
+pub(super) fn compute_state_revision(tool: &GraphEditorTool) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    tool.revision.hash(&mut h);
+    tool.node_positions.len().hash(&mut h);
+    tool.edges.len().hash(&mut h);
+    tool.selected_node.hash(&mut h);
+    tool.next_node_id.hash(&mut h);
+    tool.directed_edges.hash(&mut h);
+    tool.braess.config.enabled.hash(&mut h);
+    tool.braess.config.shortcut_enabled.hash(&mut h);
+    tool.braess.config.source_node.hash(&mut h);
+    tool.braess.config.sink_node.hash(&mut h);
+    tool.braess.config.total_demand.to_bits().hash(&mut h);
+    tool.braess.config.prediction.hash(&mut h);
+    h.finish().max(1)
+}
 
-    pub(crate) fn bump_revision(&mut self) {
-        self.revision = self.revision.wrapping_add(1).max(1);
-    }
+pub(super) fn bump_revision(tool: &mut GraphEditorTool) {
+    tool.revision = tool.revision.wrapping_add(1).max(1);
+}
 
-    pub(crate) fn serialize_borrowed_state(&self) -> Option<String> {
-        let include_lats = self.braess.has_custom_state(&self.edges)
-            && self.braess.edge_latencies.len() == self.edges.len();
-        serde_json::to_string(&SerializedGraphStateRef {
-            node_positions: BorrowedNodePositions(&self.node_positions),
-            edges: &self.edges,
-            selected_node: self.selected_node,
-            next_node_id: self.next_node_id,
-            edge_latencies: include_lats.then_some(self.braess.edge_latencies.as_slice()),
-            congestion: &self.braess.config,
-        })
-        .ok()
-    }
+pub(super) fn serialize_borrowed_state(tool: &GraphEditorTool) -> Option<String> {
+    let include_lats = tool.braess.has_custom_state(&tool.edges)
+        && tool.braess.edge_latencies.len() == tool.edges.len();
+    serde_json::to_string(&SerializedGraphStateRef {
+        node_positions: BorrowedNodePositions(&tool.node_positions),
+        edges: &tool.edges,
+        selected_node: tool.selected_node,
+        next_node_id: tool.next_node_id,
+        edge_latencies: include_lats.then_some(tool.braess.edge_latencies.as_slice()),
+        congestion: &tool.braess.config,
+    })
+    .ok()
+}
 
-    pub(crate) fn check_finite_graph(&self) -> bool {
-        self.node_positions.len() <= MAX_GRAPH_NODES
-            && self.edges.len() <= MAX_GRAPH_EDGES
-            && self.next_node_id <= MAX_NEXT_NODE_ID
-            && self
-                .node_positions
-                .keys()
-                .next_back()
-                .is_none_or(|&max_id| self.next_node_id > max_id)
-            && self
-                .node_positions
-                .values()
-                .all(|p| p.x.is_finite() && p.y.is_finite())
-            && self.edges.iter().all(|&(_, _, w)| w.is_finite())
-            && self.braess.edge_latencies.iter().all(|l| l.is_valid())
-            && self.braess.config.total_demand.is_finite()
-    }
-
-    pub(crate) fn matches_serialized_state(&self, loaded: &SerializedGraphState) -> bool {
-        let lats_match = if loaded.edge_latencies.is_empty() {
-            !self.braess.has_custom_state(&self.edges)
-        } else {
-            self.braess.edge_latencies == loaded.edge_latencies
-        };
-        lats_match
-            && self.braess.config == loaded.congestion
-            && self.next_node_id == loaded.next_node_id
-            && self.selected_node == loaded.selected_node
-            && self.edges == loaded.edges
-            && self.node_positions.len() == loaded.node_positions.len()
-            && self.node_positions.iter().all(|(&id, &pos)| {
-                loaded
-                    .node_positions
-                    .get(&id)
-                    .is_some_and(|&(x, y)| pos.x == x && pos.y == y)
-            })
-    }
-
-    pub(crate) fn load_serialized_state(&mut self, state: &str) -> Result<(), String> {
-        crate::framework::InteractiveToolExt::state_bounds(self).validate_json(state)?;
-        let loaded: SerializedGraphState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid graph state: {e}"))?;
-        loaded.validate()?;
-        if self.matches_serialized_state(&loaded) {
-            self.edge_anchor = self
-                .edge_anchor
-                .filter(|id| self.node_positions.contains_key(id));
-            self.selected_edge = self.selected_edge.filter(|&idx| idx < self.edges.len());
-            return Ok(());
-        }
-        self.node_positions = loaded
+pub(super) fn check_finite_graph(tool: &GraphEditorTool) -> bool {
+    tool.node_positions.len() <= MAX_GRAPH_NODES
+        && tool.edges.len() <= MAX_GRAPH_EDGES
+        && tool.next_node_id <= MAX_NEXT_NODE_ID
+        && tool
             .node_positions
-            .into_iter()
-            .map(|(id, (x, y))| (id, Pos2::new(x, y)))
-            .collect();
-        self.edges = loaded.edges;
-        self.selected_node = loaded.selected_node;
-        self.edge_anchor = None;
-        self.selected_edge = None;
-        self.next_node_id = loaded.next_node_id;
-        self.braess.edge_latencies = loaded
-            .edge_latencies
-            .into_iter()
-            .map(|l| AffineLatency::clamped(l.a, l.b))
-            .collect();
-        self.braess.sync_with_edges(&self.edges);
-        self.braess.config = loaded.congestion;
-        self.braess.config.total_demand = self.braess.config.total_demand.clamp(0.1, 10.0);
-        self.directed_edges = self.braess.config.enabled;
-        self.dragged_node = None;
-        self.undo_stack.clear();
-        self.redo_stack.clear();
-        self.bump_revision();
-        self.rebuild_graph();
-        if self.braess.config.enabled {
-            self.recompute_braess();
-        }
-        Ok(())
-    }
+            .keys()
+            .next_back()
+            .is_none_or(|&max_id| tool.next_node_id > max_id)
+        && tool
+            .node_positions
+            .values()
+            .all(|p| p.x.is_finite() && p.y.is_finite())
+        && tool.edges.iter().all(|&(_, _, w)| w.is_finite())
+        && tool.braess.edge_latencies.iter().all(|l| l.is_valid())
+        && tool.braess.config.total_demand.is_finite()
+}
 
-    fn build_current_snapshot(&self) -> GraphSnapshot {
-        GraphSnapshot {
-            node_positions: self.node_positions.clone(),
-            edges: self.edges.clone(),
-            selected_node: self.selected_node,
-            next_node_id: self.next_node_id,
-            edge_latencies: self.braess.edge_latencies.clone(),
-            congestion: self.braess.config.clone(),
-            directed_edges: self.directed_edges,
-        }
-    }
+fn matches_serialized_state(tool: &GraphEditorTool, loaded: &SerializedGraphState) -> bool {
+    let lats_match = if loaded.edge_latencies.is_empty() {
+        !tool.braess.has_custom_state(&tool.edges)
+    } else {
+        tool.braess.edge_latencies == loaded.edge_latencies
+    };
+    lats_match
+        && tool.braess.config == loaded.congestion
+        && tool.next_node_id == loaded.next_node_id
+        && tool.selected_node == loaded.selected_node
+        && tool.edges == loaded.edges
+        && tool.node_positions.len() == loaded.node_positions.len()
+        && tool.node_positions.iter().all(|(&id, &pos)| {
+            loaded
+                .node_positions
+                .get(&id)
+                .is_some_and(|&(x, y)| pos.x == x && pos.y == y)
+        })
+}
 
-    /// Saves the current graph and congestion state onto the bounded undo stack.
-    pub fn push_undo_snapshot(&mut self) {
-        self.bump_revision();
-        let snapshot = self.build_current_snapshot();
-        self.undo_stack.push(snapshot);
-        if self.undo_stack.len() > MAX_SNAPSHOTS {
-            self.undo_stack.remove(0);
-        }
-        self.redo_stack.clear();
+pub(super) fn load_serialized_state(tool: &mut GraphEditorTool, state: &str) -> Result<(), String> {
+    crate::framework::InteractiveToolExt::state_bounds(tool).validate_json(state)?;
+    let loaded: SerializedGraphState =
+        serde_json::from_str(state).map_err(|e| format!("Invalid graph state: {e}"))?;
+    loaded.validate()?;
+    if matches_serialized_state(tool, &loaded) {
+        tool.edge_anchor = tool
+            .edge_anchor
+            .filter(|id| tool.node_positions.contains_key(id));
+        tool.selected_edge = tool.selected_edge.filter(|&idx| idx < tool.edges.len());
+        return Ok(());
     }
-
-    /// Restores the most recent undo snapshot.
-    pub fn undo(&mut self) {
-        if let Some(previous_state) = self.undo_stack.pop() {
-            let current_state = self.build_current_snapshot();
-            self.redo_stack.push(current_state);
-            self.restore_snapshot(previous_state);
-        }
+    tool.node_positions = loaded
+        .node_positions
+        .into_iter()
+        .map(|(id, (x, y))| (id, Pos2::new(x, y)))
+        .collect();
+    tool.edges = loaded.edges;
+    tool.selected_node = loaded.selected_node;
+    tool.edge_anchor = None;
+    tool.selected_edge = None;
+    tool.next_node_id = loaded.next_node_id;
+    tool.braess.edge_latencies = loaded
+        .edge_latencies
+        .into_iter()
+        .map(|l| AffineLatency::clamped(l.a, l.b))
+        .collect();
+    tool.braess.sync_with_edges(&tool.edges);
+    tool.braess.config = loaded.congestion;
+    tool.braess.config.total_demand = tool.braess.config.total_demand.clamp(0.1, 10.0);
+    tool.directed_edges = tool.braess.config.enabled;
+    tool.dragged_node = None;
+    tool.undo_stack.clear();
+    tool.redo_stack.clear();
+    bump_revision(tool);
+    tool.rebuild_graph();
+    if tool.braess.config.enabled {
+        tool.recompute_braess();
     }
+    Ok(())
+}
 
-    /// Reapplies the most recently undone snapshot.
-    pub fn redo(&mut self) {
-        if let Some(next_state) = self.redo_stack.pop() {
-            let current_state = self.build_current_snapshot();
-            self.undo_stack.push(current_state);
-            self.restore_snapshot(next_state);
-        }
+fn build_current_snapshot(tool: &GraphEditorTool) -> GraphSnapshot {
+    GraphSnapshot {
+        node_positions: tool.node_positions.clone(),
+        edges: tool.edges.clone(),
+        selected_node: tool.selected_node,
+        next_node_id: tool.next_node_id,
+        edge_latencies: tool.braess.edge_latencies.clone(),
+        congestion: tool.braess.config.clone(),
+        directed_edges: tool.directed_edges,
     }
+}
 
-    pub(crate) fn restore_snapshot(&mut self, snapshot: GraphSnapshot) {
-        self.bump_revision();
-        self.node_positions = snapshot.node_positions;
-        self.edges = snapshot.edges;
-        self.selected_node = snapshot
-            .selected_node
-            .filter(|id| self.node_positions.contains_key(id));
-        self.edge_anchor = None;
-        self.selected_edge = None;
-        self.next_node_id = snapshot.next_node_id;
-        self.braess.edge_latencies = snapshot.edge_latencies;
-        self.braess.sync_with_edges(&self.edges);
-        self.braess.config = snapshot.congestion;
-        self.directed_edges = snapshot.directed_edges;
-        self.rebuild_graph();
-        if self.braess.config.enabled {
-            self.recompute_braess();
-        }
+pub(super) fn push_undo_snapshot(tool: &mut GraphEditorTool) {
+    bump_revision(tool);
+    let snapshot = build_current_snapshot(tool);
+    tool.undo_stack.push(snapshot);
+    if tool.undo_stack.len() > MAX_SNAPSHOTS {
+        tool.undo_stack.remove(0);
+    }
+    tool.redo_stack.clear();
+}
+
+pub(super) fn undo(tool: &mut GraphEditorTool) {
+    if let Some(previous_state) = tool.undo_stack.pop() {
+        let current_state = build_current_snapshot(tool);
+        tool.redo_stack.push(current_state);
+        restore_snapshot(tool, previous_state);
+    }
+}
+
+pub(super) fn redo(tool: &mut GraphEditorTool) {
+    if let Some(next_state) = tool.redo_stack.pop() {
+        let current_state = build_current_snapshot(tool);
+        tool.undo_stack.push(current_state);
+        restore_snapshot(tool, next_state);
+    }
+}
+
+pub(super) fn restore_snapshot(tool: &mut GraphEditorTool, snapshot: GraphSnapshot) {
+    bump_revision(tool);
+    tool.node_positions = snapshot.node_positions;
+    tool.edges = snapshot.edges;
+    tool.selected_node = snapshot
+        .selected_node
+        .filter(|id| tool.node_positions.contains_key(id));
+    tool.edge_anchor = None;
+    tool.selected_edge = None;
+    tool.next_node_id = snapshot.next_node_id;
+    tool.braess.edge_latencies = snapshot.edge_latencies;
+    tool.braess.sync_with_edges(&tool.edges);
+    tool.braess.config = snapshot.congestion;
+    tool.directed_edges = snapshot.directed_edges;
+    tool.rebuild_graph();
+    if tool.braess.config.enabled {
+        tool.recompute_braess();
     }
 }
 

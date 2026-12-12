@@ -184,6 +184,24 @@ impl GeodesicPlaygroundTool {
         self.state.scrub_index = self.samples.len().saturating_sub(1);
         self.step_lensing_backgrounds();
     }
+
+    /// Builds a zero-allocation polyphonic [`crate::audio::frame::SonificationFrame`] across active geodesic rays.
+    pub fn build_audio_frame(&self) -> crate::audio::frame::SonificationFrame {
+        super::sim_integrators::build_audio_frame(self)
+    }
+
+    /// Builds a zero-allocation [`super::atlas::RelativityCartographer`] snapshot for `axis_keys`.
+    #[must_use]
+    pub fn build_cartographer(
+        &self,
+        axis_keys: (&'static str, &'static str),
+    ) -> super::atlas::RelativityCartographer {
+        super::atlas::build_cartographer(self, axis_keys)
+    }
+
+    pub(crate) fn sync_sandbox_to_state(&mut self) {
+        super::sandbox::sync_sandbox_to_state(self);
+    }
 }
 
 fn integrate_preset_worldline(

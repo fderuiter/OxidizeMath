@@ -264,4 +264,88 @@ impl GraphEditorTool {
         self.bump_revision();
         true
     }
+
+    /// Recomputes Wardrop congestion routing on the active graph.
+    pub fn recompute_braess(&mut self) {
+        super::braess_host::recompute_braess(self);
+    }
+
+    /// Populates the 4-node Braess diamond network (`s=0, u=1, v=2, t=3`) with optional shortcut.
+    pub fn load_braess_preset(&mut self, shortcut_enabled: bool) {
+        super::braess_host::load_braess_preset(self, shortcut_enabled);
+    }
+
+    /// Enables or removes the zero-cost `u -> v` (`1 -> 2`) shortcut edge.
+    pub fn set_braess_shortcut(&mut self, enabled: bool) {
+        super::braess_host::set_braess_shortcut(self, enabled);
+    }
+
+    pub(crate) fn insert_new_edge(&mut self, u: usize, v: usize) {
+        super::braess_host::insert_new_edge(self, u, v);
+    }
+
+    pub(crate) fn apply_braess_action(&mut self, action: super::braess::BraessUiAction) {
+        super::braess_host::apply_braess_action(self, action);
+    }
+
+    pub(crate) fn click_add_edge(&mut self) {
+        super::braess_host::click_add_edge(self);
+    }
+
+    pub(crate) fn remove_node_by_id(&mut self, node_id: usize) -> usize {
+        super::braess_host::remove_node_by_id(self, node_id)
+    }
+
+    pub(crate) fn remove_edge_at_index(&mut self, edge_idx: usize) -> Option<(usize, usize, f64)> {
+        super::braess_host::remove_edge_at_index(self, edge_idx)
+    }
+
+    pub(crate) fn click_remove(&mut self) {
+        super::braess_host::click_remove(self);
+    }
+
+    pub(crate) fn compute_state_revision(&self) -> u64 {
+        super::snapshot::compute_state_revision(self)
+    }
+
+    pub(crate) fn bump_revision(&mut self) {
+        super::snapshot::bump_revision(self);
+    }
+
+    pub(crate) fn serialize_borrowed_state(&self) -> Option<String> {
+        super::snapshot::serialize_borrowed_state(self)
+    }
+
+    pub(crate) fn check_finite_graph(&self) -> bool {
+        super::snapshot::check_finite_graph(self)
+    }
+
+    pub(crate) fn load_serialized_state(&mut self, state: &str) -> Result<(), String> {
+        super::snapshot::load_serialized_state(self, state)
+    }
+
+    /// Saves the current graph and congestion state onto the bounded undo stack.
+    pub fn push_undo_snapshot(&mut self) {
+        super::snapshot::push_undo_snapshot(self);
+    }
+
+    /// Restores the most recent undo snapshot.
+    pub fn undo(&mut self) {
+        super::snapshot::undo(self);
+    }
+
+    /// Reapplies the most recently undone snapshot.
+    pub fn redo(&mut self) {
+        super::snapshot::redo(self);
+    }
+
+    /// Inserts a new graph node using keyboard navigation inside `viewport`.
+    pub fn insert_node_from_keyboard(&mut self, viewport: egui::Rect) {
+        super::keyboard::insert_node_from_keyboard(self, viewport);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn connect_selected_node_to_next(&mut self) {
+        super::keyboard::connect_selected_node_to_next(self);
+    }
 }

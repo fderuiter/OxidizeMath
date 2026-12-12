@@ -197,7 +197,7 @@ fn cfg_meta_is_test_only(meta: &syn::Meta) -> bool {
     }
 }
 
-fn has_cfg_test_attr(attrs: &[syn::Attribute]) -> bool {
+pub(crate) fn has_cfg_test_attr(attrs: &[syn::Attribute]) -> bool {
     attrs.iter().any(|attr| {
         attr.path().is_ident("cfg")
             && attr
@@ -293,13 +293,17 @@ impl<'ast> Visit<'ast> for CfgTestRangeCollector {
     }
 }
 
+pub(crate) fn collect_cfg_test_line_ranges_from_ast(ast: &syn::File) -> Vec<(usize, usize)> {
+    let mut collector = CfgTestRangeCollector { ranges: Vec::new() };
+    collector.visit_file(ast);
+    collector.ranges
+}
+
 pub(crate) fn collect_cfg_test_line_ranges(source: &str) -> Vec<(usize, usize)> {
     let Ok(ast) = syn::parse_file(source) else {
         return Vec::new();
     };
-    let mut collector = CfgTestRangeCollector { ranges: Vec::new() };
-    collector.visit_file(&ast);
-    collector.ranges
+    collect_cfg_test_line_ranges_from_ast(&ast)
 }
 
 fn is_line_excluded(one_based_line: usize, excluded: &[(usize, usize)]) -> bool {

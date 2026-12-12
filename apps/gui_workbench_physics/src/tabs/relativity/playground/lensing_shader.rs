@@ -22,93 +22,91 @@ struct LensingShaderParams {
     b_crit_pos: f64,
 }
 
-impl GeodesicPlaygroundTool {
-    fn lensing_shader_params(&self) -> Result<LensingShaderParams, String> {
-        if !self.has_finite_parameters() {
-            return Err("Geodesic lensing parameters are non-finite".to_string());
-        }
-        let (b_neg_val, b_pos_val) = self
-            .current_lensing_spec()
-            .critical_impact_bounds()
-            .unwrap_or_else(|_| self.deflection_table.critical_impact_bounds());
-        let metric_id = match self.state.spacetime {
-            SpacetimePreset::Schwarzschild | SpacetimePreset::CustomRadialLapse => 0,
-            SpacetimePreset::KerrEquatorial => 1,
-            SpacetimePreset::MorrisThorneWormhole | SpacetimePreset::CustomWormholeProfile => 2,
-        };
-        let bg_id = match self.state.lensing_background {
-            LensingBackgroundKind::GalacticDisk => 0,
-            LensingBackgroundKind::LeniaPortal => 1,
-            LensingBackgroundKind::Starfield => 2,
-        };
-        Ok(LensingShaderParams {
-            metric_id,
-            bg_id,
-            scale_rs: self.state.scale_radius.clamp(0.5, 5.0),
-            spin_chi: self.state.spin_chi.clamp(-0.95, 0.95),
-            fov_b_max: self.lensing_fov_b_max(),
-            b_crit_neg: b_neg_val.abs(),
-            b_crit_pos: b_pos_val.abs(),
-        })
+fn lensing_shader_params(tool: &GeodesicPlaygroundTool) -> Result<LensingShaderParams, String> {
+    if !tool.has_finite_parameters() {
+        return Err("Geodesic lensing parameters are non-finite".to_string());
     }
+    let (b_neg_val, b_pos_val) = tool
+        .current_lensing_spec()
+        .critical_impact_bounds()
+        .unwrap_or_else(|_| tool.deflection_table.critical_impact_bounds());
+    let metric_id = match tool.state.spacetime {
+        SpacetimePreset::Schwarzschild | SpacetimePreset::CustomRadialLapse => 0,
+        SpacetimePreset::KerrEquatorial => 1,
+        SpacetimePreset::MorrisThorneWormhole | SpacetimePreset::CustomWormholeProfile => 2,
+    };
+    let bg_id = match tool.state.lensing_background {
+        LensingBackgroundKind::GalacticDisk => 0,
+        LensingBackgroundKind::LeniaPortal => 1,
+        LensingBackgroundKind::Starfield => 2,
+    };
+    Ok(LensingShaderParams {
+        metric_id,
+        bg_id,
+        scale_rs: tool.state.scale_radius.clamp(0.5, 5.0),
+        spin_chi: tool.state.spin_chi.clamp(-0.95, 0.95),
+        fov_b_max: tool.lensing_fov_b_max(),
+        b_crit_neg: b_neg_val.abs(),
+        b_crit_pos: b_pos_val.abs(),
+    })
+}
 
-    pub(super) fn build_lensing_wgsl_shader(&self) -> Result<String, String> {
-        let p = self.lensing_shader_params()?;
-        let rs = format_shader_f32(p.scale_rs).map_err(|e| e.to_string())?;
-        let chi = format_shader_f32(p.spin_chi).map_err(|e| e.to_string())?;
-        let fov = format_shader_f32(p.fov_b_max).map_err(|e| e.to_string())?;
-        let b_neg = format_shader_f32(p.b_crit_neg).map_err(|e| e.to_string())?;
-        let b_pos = format_shader_f32(p.b_crit_pos).map_err(|e| e.to_string())?;
-        let hc_flag = u32::from(self.high_contrast);
+pub(super) fn build_lensing_wgsl_shader(tool: &GeodesicPlaygroundTool) -> Result<String, String> {
+    let p = lensing_shader_params(tool)?;
+    let rs = format_shader_f32(p.scale_rs).map_err(|e| e.to_string())?;
+    let chi = format_shader_f32(p.spin_chi).map_err(|e| e.to_string())?;
+    let fov = format_shader_f32(p.fov_b_max).map_err(|e| e.to_string())?;
+    let b_neg = format_shader_f32(p.b_crit_neg).map_err(|e| e.to_string())?;
+    let b_pos = format_shader_f32(p.b_crit_pos).map_err(|e| e.to_string())?;
+    let hc_flag = u32::from(tool.high_contrast);
 
-        let mut out = String::with_capacity(4096);
-        writeln!(
-            out,
-            "// OxidizeMath Relativistic Gravitational Lensing Shader (WGSL) - {}",
-            self.state.spacetime.label()
-        )
-        .unwrap();
-        writeln!(out, "const METRIC_KIND: i32 = {};", p.metric_id).unwrap();
-        writeln!(out, "const BG_KIND: i32 = {};", p.bg_id).unwrap();
-        writeln!(out, "const SCALE_RS: f32 = {rs};").unwrap();
-        writeln!(out, "const SPIN_CHI: f32 = {chi};").unwrap();
-        writeln!(out, "const FOV_B_MAX: f32 = {fov};").unwrap();
-        writeln!(out, "const B_CRIT_NEG: f32 = {b_neg};").unwrap();
-        writeln!(out, "const B_CRIT_POS: f32 = {b_pos};").unwrap();
-        writeln!(out, "const HIGH_CONTRAST: u32 = {hc_flag}u;\n").unwrap();
-        out.push_str(colormap_prelude_for(ShaderTarget::Wgsl));
-        out.push('\n');
-        out.push_str(LENSING_KERNEL_WGSL);
-        Ok(out)
-    }
+    let mut out = String::with_capacity(4096);
+    writeln!(
+        out,
+        "// OxidizeMath Relativistic Gravitational Lensing Shader (WGSL) - {}",
+        tool.state.spacetime.label()
+    )
+    .unwrap();
+    writeln!(out, "const METRIC_KIND: i32 = {};", p.metric_id).unwrap();
+    writeln!(out, "const BG_KIND: i32 = {};", p.bg_id).unwrap();
+    writeln!(out, "const SCALE_RS: f32 = {rs};").unwrap();
+    writeln!(out, "const SPIN_CHI: f32 = {chi};").unwrap();
+    writeln!(out, "const FOV_B_MAX: f32 = {fov};").unwrap();
+    writeln!(out, "const B_CRIT_NEG: f32 = {b_neg};").unwrap();
+    writeln!(out, "const B_CRIT_POS: f32 = {b_pos};").unwrap();
+    writeln!(out, "const HIGH_CONTRAST: u32 = {hc_flag}u;\n").unwrap();
+    out.push_str(colormap_prelude_for(ShaderTarget::Wgsl));
+    out.push('\n');
+    out.push_str(LENSING_KERNEL_WGSL);
+    Ok(out)
+}
 
-    pub(super) fn build_lensing_glsl_shader(
-        &self,
-        dialect: ShaderDialect,
-    ) -> Result<String, String> {
-        let p = self.lensing_shader_params()?;
-        let rs = format_glsl_float(p.scale_rs).map_err(|e| e.to_string())?;
-        let chi = format_glsl_float(p.spin_chi).map_err(|e| e.to_string())?;
-        let fov = format_glsl_float(p.fov_b_max).map_err(|e| e.to_string())?;
-        let b_neg = format_glsl_float(p.b_crit_neg).map_err(|e| e.to_string())?;
-        let b_pos = format_glsl_float(p.b_crit_pos).map_err(|e| e.to_string())?;
+pub(super) fn build_lensing_glsl_shader(
+    tool: &GeodesicPlaygroundTool,
+    dialect: ShaderDialect,
+) -> Result<String, String> {
+    let p = lensing_shader_params(tool)?;
+    let rs = format_glsl_float(p.scale_rs).map_err(|e| e.to_string())?;
+    let chi = format_glsl_float(p.spin_chi).map_err(|e| e.to_string())?;
+    let fov = format_glsl_float(p.fov_b_max).map_err(|e| e.to_string())?;
+    let b_neg = format_glsl_float(p.b_crit_neg).map_err(|e| e.to_string())?;
+    let b_pos = format_glsl_float(p.b_crit_pos).map_err(|e| e.to_string())?;
 
-        let mut out = String::with_capacity(4096);
-        write_lensing_header(&mut out, dialect, self.state.spacetime.label());
-        writeln!(out, "const int METRIC_KIND = {};", p.metric_id).unwrap();
-        writeln!(out, "const int BG_KIND = {};", p.bg_id).unwrap();
-        writeln!(out, "const float SCALE_RS = {rs};").unwrap();
-        writeln!(out, "const float SPIN_CHI = {chi};").unwrap();
-        writeln!(out, "const float FOV_B_MAX = {fov};").unwrap();
-        writeln!(out, "const float B_CRIT_NEG = {b_neg};").unwrap();
-        writeln!(out, "const float B_CRIT_POS = {b_pos};").unwrap();
-        writeln!(out, "const bool HIGH_CONTRAST = {};\n", self.high_contrast).unwrap();
-        out.push_str(glsl_ensure_dark_canvas_contrast_fn());
-        out.push('\n');
-        out.push_str(LENSING_KERNEL_GLSL);
-        write_lensing_entrypoint(&mut out, dialect);
-        Ok(out)
-    }
+    let mut out = String::with_capacity(4096);
+    write_lensing_header(&mut out, dialect, tool.state.spacetime.label());
+    writeln!(out, "const int METRIC_KIND = {};", p.metric_id).unwrap();
+    writeln!(out, "const int BG_KIND = {};", p.bg_id).unwrap();
+    writeln!(out, "const float SCALE_RS = {rs};").unwrap();
+    writeln!(out, "const float SPIN_CHI = {chi};").unwrap();
+    writeln!(out, "const float FOV_B_MAX = {fov};").unwrap();
+    writeln!(out, "const float B_CRIT_NEG = {b_neg};").unwrap();
+    writeln!(out, "const float B_CRIT_POS = {b_pos};").unwrap();
+    writeln!(out, "const bool HIGH_CONTRAST = {};\n", tool.high_contrast).unwrap();
+    out.push_str(glsl_ensure_dark_canvas_contrast_fn());
+    out.push('\n');
+    out.push_str(LENSING_KERNEL_GLSL);
+    write_lensing_entrypoint(&mut out, dialect);
+    Ok(out)
 }
 
 fn write_lensing_header(out: &mut String, dialect: ShaderDialect, metric_label: &str) {

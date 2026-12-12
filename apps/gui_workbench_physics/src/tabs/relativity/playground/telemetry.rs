@@ -169,11 +169,11 @@ impl GeodesicPlaygroundTool {
     }
 
     pub(super) fn collect_observables(&self) -> Vec<(&'static str, f64)> {
-        let active = self.active_sample();
+        let active = super::ui::active_sample(self);
         let r_cur = active.map_or(self.state.initial_radius, |s| s.radial_coord);
         let (r_plus, r_ergo, omega, isco, r_ph) = self.relativistic_radii_and_omega(r_cur);
         let (r_min, r_final, delta_phi, throat, twin_r_min) = self.trajectory_summary_stats(r_cur);
-        let (d_ct, d_tau) = match (active, self.active_twin_sample()) {
+        let (d_ct, d_tau) = match (active, super::ui::active_twin_sample(self)) {
             (Some(p), Some(t)) => (t.coord_ct - p.coord_ct, t.proper_tau - p.proper_tau),
             _ => (0.0, 0.0),
         };
@@ -286,9 +286,9 @@ impl GeodesicPlaygroundTool {
         };
         datasets.push((
             "Horizon or Throat Ring".to_string(),
-            self.reference_ring_projected(ring_r, 0.0, 48),
+            super::embedding::reference_ring_projected(self, ring_r, 0.0, 48),
         ));
-        let veff = self.effective_potential_curve(64);
+        let veff = super::embedding::effective_potential_curve(self, 64);
         if let (Some(f), Some(l)) = (veff.first(), veff.last()) {
             let e_lvl = 0.5 * self.launch_energy * self.launch_energy;
             datasets.push(("0.5 * e^2".to_string(), vec![[f[0], e_lvl], [l[0], e_lvl]]));

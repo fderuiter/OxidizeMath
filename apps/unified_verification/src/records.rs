@@ -1,5 +1,5 @@
 mod adr_validation;
-mod comment_scanner;
+pub(crate) mod comment_scanner;
 mod git_range;
 mod trigger_policy;
 

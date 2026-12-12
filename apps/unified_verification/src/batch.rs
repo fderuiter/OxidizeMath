@@ -120,7 +120,10 @@ pub(crate) fn run_batch_static_with_caches(
 
     println!("\n--- Static Gate 3: File Length Constraints ---");
     let length_targets = crate::utils::default_file_length_targets(&members);
-    passed &= print_debt_items(crate::utils::check_file_lengths(&length_targets));
+    passed &= print_debt_items(crate::utils::check_file_lengths_with_cache(
+        &length_targets,
+        cache,
+    ));
 
     println!("\n--- Static Gate 4: CI Workflow Linting ---");
     passed &= crate::workflow_linter::lint_workflows();
@@ -312,25 +315,24 @@ fn run_staged_ast_and_policy_gates(
 }
 
 fn run_staged_profile_and_length_gates(
-    repo_dir: &Path,
-    all_staged: &[String],
-    existing_staged: &[String],
-    workspace_members: &[String],
+    input: &StagedGateInput<'_>,
     touched_members: &[String],
-    escalate: bool,
+    cache: &mut AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
     let mut passed = true;
-    let readme_staged = all_staged.iter().any(|p| p == "README.md");
-    if !workspace_members.is_empty() && (escalate || !touched_members.is_empty() || readme_staged) {
-        let profile_targets = if escalate {
-            workspace_members
+    let readme_staged = input.all_staged.iter().any(|p| p == "README.md");
+    if !input.workspace_members.is_empty()
+        && (input.escalate || !touched_members.is_empty() || readme_staged)
+    {
+        let profile_targets = if input.escalate {
+            input.workspace_members
         } else {
             touched_members
         };
         let member_refs: Vec<&str> = profile_targets.iter().map(String::as_str).collect();
         if !crate::profile::check_profiles_in_dir_with_cache(
-            repo_dir,
+            input.repo_dir,
             &member_refs,
             false,
             manifest_cache,
@@ -339,24 +341,28 @@ fn run_staged_profile_and_length_gates(
         }
     }
 
-    let raw_length_targets: Vec<String> = if escalate {
-        crate::utils::default_file_length_targets(workspace_members)
+    let raw_length_targets: Vec<String> = if input.escalate {
+        crate::utils::default_file_length_targets(input.workspace_members)
     } else {
-        existing_staged
+        input
+            .existing_staged
             .iter()
             .filter(|p| crate::utils::is_file_length_tracked_path(p))
             .cloned()
             .collect()
     };
-    let length_targets = resolve_staged_paths(repo_dir, &raw_length_targets);
+    let length_targets = resolve_staged_paths(input.repo_dir, &raw_length_targets);
     if !length_targets.is_empty() {
-        let warn_at = if escalate {
+        let warn_at = if input.escalate {
             usize::MAX
         } else {
             crate::utils::FILE_LENGTH_WARN_LINES
         };
-        let (violations, warnings) =
-            crate::utils::check_file_lengths_with_warnings(&length_targets, warn_at);
+        let (violations, warnings) = crate::utils::check_file_lengths_with_warnings_and_cache(
+            &length_targets,
+            warn_at,
+            cache,
+        );
         for w in warnings {
             println!("{w}");
         }
@@ -413,15 +419,16 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
     if !workspace_members.is_empty() && !crate::dag_gate::check_dag_in_dir(repo_dir) {
         passed = false;
     }
-    if !run_staged_profile_and_length_gates(
+    let gate_input = StagedGateInput {
         repo_dir,
         all_staged,
         existing_staged,
         workspace_members,
-        &scope.touched_members,
-        scope.escalate,
-        &mut mcache,
-    ) {
+        escalate: scope.escalate,
+        traceability_scoped: scope.traceability_scoped,
+    };
+    if !run_staged_profile_and_length_gates(&gate_input, &scope.touched_members, cache, &mut mcache)
+    {
         passed = false;
     }
     if !workspace_members.is_empty() {
@@ -439,14 +446,6 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
         };
         passed &= doc_ok;
     }
-    let gate_input = StagedGateInput {
-        repo_dir,
-        all_staged,
-        existing_staged,
-        workspace_members,
-        escalate: scope.escalate,
-        traceability_scoped: scope.traceability_scoped,
-    };
     if !run_staged_ast_and_policy_gates(&gate_input, cache, &mut mcache) {
         passed = false;
     }

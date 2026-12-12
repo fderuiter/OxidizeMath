@@ -286,134 +286,139 @@ pub(crate) fn draw_morpho_3d_bridges(tool: &super::MorphogenesisTool, ui: &mut e
     }
 }
 
-impl super::MorphogenesisTool {
-    pub(crate) fn apply_microfluidic_raster_stroke(
-        &mut self,
-        stroke: crate::framework::RasterBrushStroke,
-        ctx: Option<&egui::Context>,
-    ) {
-        let mode = if stroke.secondary {
-            BrushMode::Erase
-        } else {
-            self.brush_kit.mode
-        };
-        let role = mode_to_cell_role(mode);
-        let code = role as u8;
-        let total = self.width * self.height;
-        let rle_mask = {
-            let mut rle = self.mask_rle.write().unwrap_or_else(|e| e.into_inner());
-            let mut bytes = decode_rle_mask(&rle, total).unwrap_or_else(|_| vec![0_u8; total]);
-            for &(x, y) in &stroke.cells {
-                if x < self.width && y < self.height {
-                    bytes[flatten_2d_index(x, y, self.width)] = code;
-                    self.local_runner.system.diffusion.mask.set(x, y, role);
-                }
+pub(super) fn apply_microfluidic_raster_stroke(
+    tool: &mut super::MorphogenesisTool,
+    stroke: crate::framework::RasterBrushStroke,
+    ctx: Option<&egui::Context>,
+) {
+    let mode = if stroke.secondary {
+        BrushMode::Erase
+    } else {
+        tool.brush_kit.mode
+    };
+    let role = mode_to_cell_role(mode);
+    let code = role as u8;
+    let total = tool.width * tool.height;
+    let rle_mask = {
+        let mut rle = tool.mask_rle.write().unwrap_or_else(|e| e.into_inner());
+        let mut bytes = decode_rle_mask(&rle, total).unwrap_or_else(|_| vec![0_u8; total]);
+        for &(x, y) in &stroke.cells {
+            if x < tool.width && y < tool.height {
+                bytes[flatten_2d_index(x, y, tool.width)] = code;
+                tool.local_runner.system.diffusion.mask.set(x, y, role);
             }
-            *rle = encode_rle_mask(&bytes);
-            rle.clone()
-        };
-        self.local_runner.enforce_mask_concentrations();
-        self.local_runner
-            .wind_tunnel
-            .sync_from_cell_mask(&self.local_runner.system.diffusion.mask);
-        if let Some(ref mut twin) = self.local_runner.twin {
-            let dt = self.params.read().unwrap_or_else(|e| e.into_inner()).dt;
-            let ub = super::counterfactual::active_morphogen_slice(&self.local_runner.system);
-            twin.observe_lockstep(self.local_runner.step_count, dt, ub);
         }
-        self.sync_branch_engine_from_local();
-        let _ = self
-            .worker
-            .send_command(crate::async_sim::SimCommand::SyncSculptState(
-                crate::async_sim::SculptStatePayload {
-                    rle_mask,
-                    sparse_potential: Vec::new(),
-                },
-            ));
-        self.stepped_pixels = None;
-        self.step_runner = None;
-        self.dirty = true;
-        self.invalidate_scalar_field_cache();
-        if let Some(c) = ctx {
-            c.request_repaint();
-        }
+        *rle = encode_rle_mask(&bytes);
+        rle.clone()
+    };
+    tool.local_runner.enforce_mask_concentrations();
+    tool.local_runner
+        .wind_tunnel
+        .sync_from_cell_mask(&tool.local_runner.system.diffusion.mask);
+    if let Some(ref mut twin) = tool.local_runner.twin {
+        let dt = tool.params.read().unwrap_or_else(|e| e.into_inner()).dt;
+        let ub = super::counterfactual::active_morphogen_slice(&tool.local_runner.system);
+        twin.observe_lockstep(tool.local_runner.step_count, dt, ub);
     }
-
-    /// Dispatches a [`BrushStroke`] to UI-side RLE state, local twin runner, and background worker.
-    pub fn dispatch_brush_stroke(&mut self, stroke: BrushStroke, ctx: Option<&egui::Context>) {
-        {
-            let mut rle = self.mask_rle.write().unwrap_or_else(|e| e.into_inner());
-            record_morpho_stroke_rle(&mut rle, self.width, self.height, &stroke);
-        }
-        apply_stroke_to_morpho_system(
-            &mut self.local_runner.system,
-            self.width,
-            self.height,
-            &stroke,
-        );
-        self.local_runner
-            .wind_tunnel
-            .sync_from_cell_mask(&self.local_runner.system.diffusion.mask);
-        if let Some(ref mut twin) = self.local_runner.twin {
-            let dt = self.params.read().unwrap_or_else(|e| e.into_inner()).dt;
-            let ub = super::counterfactual::active_morphogen_slice(&self.local_runner.system);
-            twin.observe_lockstep(self.local_runner.step_count, dt, ub);
-        }
-        self.sync_branch_engine_from_local();
-        let _ = self
-            .worker
-            .send_command(crate::async_sim::SimCommand::ApplyBrushStroke(stroke));
-        self.stepped_pixels = None;
-        self.step_runner = None;
-        self.dirty = true;
-        self.invalidate_scalar_field_cache();
-        if let Some(c) = ctx {
-            c.request_repaint();
-        }
+    tool.sync_branch_engine_from_local();
+    let _ = tool
+        .worker
+        .send_command(crate::async_sim::SimCommand::SyncSculptState(
+            crate::async_sim::SculptStatePayload {
+                rle_mask,
+                sparse_potential: Vec::new(),
+            },
+        ));
+    tool.stepped_pixels = None;
+    tool.step_runner = None;
+    tool.dirty = true;
+    tool.invalidate_scalar_field_cache();
+    if let Some(c) = ctx {
+        c.request_repaint();
     }
+}
 
-    pub(crate) fn apply_sculpt_quick_action(&mut self, cmd: &str, ctx: &egui::Context) {
-        match cmd {
-            "stamp_maze" => {
-                *self.mask_rle.write().unwrap_or_else(|e| e.into_inner()) =
-                    build_maze_rle(self.width, self.height);
-                self.local_runner
-                    .system
-                    .diffusion
-                    .mask
-                    .stamp_microfluidic_maze();
-                self.local_runner.enforce_mask_concentrations();
-                self.local_runner
-                    .wind_tunnel
-                    .sync_from_cell_mask(&self.local_runner.system.diffusion.mask);
-                self.sync_branch_engine_from_local();
-                let _ = self
-                    .worker
-                    .send_command(crate::async_sim::SimCommand::Custom("stamp_maze".into()));
-                self.stepped_pixels = None;
-                self.step_runner = None;
-                self.dirty = true;
-                ctx.request_repaint();
-            }
-            "clear_mask" => {
-                self.mask_rle
-                    .write()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .clear();
-                self.local_runner.system.diffusion.mask.clear();
-                self.local_runner
-                    .wind_tunnel
-                    .sync_from_cell_mask(&self.local_runner.system.diffusion.mask);
-                let _ = self
-                    .worker
-                    .send_command(crate::async_sim::SimCommand::ClearObstacles);
-                self.stepped_pixels = None;
-                self.step_runner = None;
-                self.dirty = true;
-                ctx.request_repaint();
-            }
-            _ => {}
+pub(super) fn dispatch_brush_stroke(
+    tool: &mut super::MorphogenesisTool,
+    stroke: BrushStroke,
+    ctx: Option<&egui::Context>,
+) {
+    {
+        let mut rle = tool.mask_rle.write().unwrap_or_else(|e| e.into_inner());
+        record_morpho_stroke_rle(&mut rle, tool.width, tool.height, &stroke);
+    }
+    apply_stroke_to_morpho_system(
+        &mut tool.local_runner.system,
+        tool.width,
+        tool.height,
+        &stroke,
+    );
+    tool.local_runner
+        .wind_tunnel
+        .sync_from_cell_mask(&tool.local_runner.system.diffusion.mask);
+    if let Some(ref mut twin) = tool.local_runner.twin {
+        let dt = tool.params.read().unwrap_or_else(|e| e.into_inner()).dt;
+        let ub = super::counterfactual::active_morphogen_slice(&tool.local_runner.system);
+        twin.observe_lockstep(tool.local_runner.step_count, dt, ub);
+    }
+    tool.sync_branch_engine_from_local();
+    let _ = tool
+        .worker
+        .send_command(crate::async_sim::SimCommand::ApplyBrushStroke(stroke));
+    tool.stepped_pixels = None;
+    tool.step_runner = None;
+    tool.dirty = true;
+    tool.invalidate_scalar_field_cache();
+    if let Some(c) = ctx {
+        c.request_repaint();
+    }
+}
+
+pub(super) fn apply_sculpt_quick_action(
+    tool: &mut super::MorphogenesisTool,
+    cmd: &str,
+    ctx: &egui::Context,
+) {
+    match cmd {
+        "stamp_maze" => {
+            *tool.mask_rle.write().unwrap_or_else(|e| e.into_inner()) =
+                build_maze_rle(tool.width, tool.height);
+            tool.local_runner
+                .system
+                .diffusion
+                .mask
+                .stamp_microfluidic_maze();
+            tool.local_runner.enforce_mask_concentrations();
+            tool.local_runner
+                .wind_tunnel
+                .sync_from_cell_mask(&tool.local_runner.system.diffusion.mask);
+            tool.sync_branch_engine_from_local();
+            let _ = tool
+                .worker
+                .send_command(crate::async_sim::SimCommand::Custom("stamp_maze".into()));
+            tool.stepped_pixels = None;
+            tool.step_runner = None;
+            tool.dirty = true;
+            ctx.request_repaint();
         }
+        "clear_mask" => {
+            tool.mask_rle
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .clear();
+            tool.local_runner.system.diffusion.mask.clear();
+            tool.local_runner
+                .wind_tunnel
+                .sync_from_cell_mask(&tool.local_runner.system.diffusion.mask);
+            let _ = tool
+                .worker
+                .send_command(crate::async_sim::SimCommand::ClearObstacles);
+            tool.stepped_pixels = None;
+            tool.step_runner = None;
+            tool.dirty = true;
+            ctx.request_repaint();
+        }
+        _ => {}
     }
 }
 

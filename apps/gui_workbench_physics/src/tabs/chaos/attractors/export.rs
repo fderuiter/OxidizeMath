@@ -30,165 +30,162 @@ fn centered_point3d(p: Vector3<f64>, mode: AttractorMode) -> Point3D {
     Point3D::new(p.x as f32, p.y as f32, (p.z - z_offset) as f32)
 }
 
-impl AttractorPlotter {
-    fn collect_trajectory_points_3d(&self) -> Result<Vec<Point3D>, String> {
-        if self.diverged() || !self.is_finite_state() {
-            return Err(
-                "Cannot export 3D trajectory while attractor solver state is non-finite."
-                    .to_string(),
-            );
+fn collect_trajectory_points_3d(tool: &AttractorPlotter) -> Result<Vec<Point3D>, String> {
+    if tool.diverged() || !tool.is_finite_state() {
+        return Err(
+            "Cannot export 3D trajectory while attractor solver state is non-finite.".to_string(),
+        );
+    }
+    let mode = tool.mode;
+    let mut pts: Vec<Point3D> = tool
+        .history
+        .iter()
+        .filter(|v| v.x.is_finite() && v.y.is_finite() && v.z.is_finite())
+        .take(MAX_EXPORT_TRAJECTORY_POINTS)
+        .map(|&v| centered_point3d(v, mode))
+        .collect();
+
+    if pts.len() < 2 {
+        pts.clear();
+        let start = tool.system.state.vec;
+        let dt = tool.dt.clamp(0.001, 0.05);
+        pts.push(centered_point3d(start, mode));
+        match mode {
+            AttractorMode::Lorenz => {
+                let mut preview = LorenzBuilder::new()
+                    .sigma(tool.system.sigma)
+                    .rho(tool.system.rho)
+                    .beta(tool.system.beta)
+                    .build(LorenzState::new(start.x, start.y, start.z));
+                for _ in 0..COLD_PREVIEW_STEPS {
+                    preview.step(dt);
+                    let v = preview.state.vec;
+                    if !v.x.is_finite() || !v.y.is_finite() || !v.z.is_finite() {
+                        break;
+                    }
+                    pts.push(centered_point3d(v, mode));
+                }
+            }
+            AttractorMode::Custom => {
+                let job = CompiledFlowJob::from_bank(&tool.flow_bank);
+                let mut curr = start;
+                for _ in 0..COLD_PREVIEW_STEPS {
+                    curr = job.rk4_step(curr, dt);
+                    if !curr.x.is_finite() || !curr.y.is_finite() || !curr.z.is_finite() {
+                        break;
+                    }
+                    pts.push(centered_point3d(curr, mode));
+                }
+            }
         }
-        let mode = self.mode;
-        let mut pts: Vec<Point3D> = self
-            .history
+    }
+    if pts.len() < 2 {
+        return Err("Trajectory requires at least 2 finite 3D points to extrude.".to_string());
+    }
+    Ok(pts)
+}
+
+pub(super) fn build_trajectory_mesh_3d(tool: &AttractorPlotter) -> Result<Mesh, String> {
+    if !tool.tube_radius.is_finite() {
+        return Err("Tube radius must be finite.".to_string());
+    }
+    let pts = collect_trajectory_points_3d(tool)?;
+    let radius = tool.tube_radius.clamp(MIN_TUBE_RADIUS, MAX_TUBE_RADIUS) as f32;
+    let radial = DEFAULT_TUBE_RADIAL_SEGMENTS.min(MAX_TUBE_RADIAL_SEGMENTS);
+    extrude_polyline_tube(&pts, radius, radial, false).map_err(|e| e.to_string())
+}
+
+pub(super) fn build_trajectory_colored_mesh_3d(
+    tool: &AttractorPlotter,
+) -> Result<ColoredMesh, String> {
+    let mesh = build_trajectory_mesh_3d(tool)?;
+    let radial = DEFAULT_TUBE_RADIAL_SEGMENTS.min(MAX_TUBE_RADIAL_SEGMENTS);
+    let ring_count = mesh.vertices.len().saturating_sub(2) / radial;
+    let max_idx = ring_count.saturating_sub(1).max(1) as f64;
+    let mut colors = Vec::with_capacity(mesh.vertices.len());
+    for ring_i in 0..ring_count {
+        let rgb = mapped_gradient(ring_i as f64, 0.0, max_idx);
+        let vc = VertexColor::new(rgb[0], rgb[1], rgb[2]);
+        for _ in 0..radial {
+            colors.push(vc);
+        }
+    }
+    let start_rgb = mapped_gradient(0.0, 0.0, 1.0);
+    let end_rgb = mapped_gradient(1.0, 0.0, 1.0);
+    while colors.len() + 1 < mesh.vertices.len() {
+        colors.push(VertexColor::new(start_rgb[0], start_rgb[1], start_rgb[2]));
+    }
+    if colors.len() < mesh.vertices.len() {
+        colors.push(VertexColor::new(end_rgb[0], end_rgb[1], end_rgb[2]));
+    }
+    Ok(ColoredMesh::new(mesh, colors))
+}
+
+pub(super) fn collect_export_datasets_2d(tool: &AttractorPlotter) -> Vec<(String, Vec<[f64; 2]>)> {
+    let mut points_b: Vec<[f64; 2]> = tool.history.iter().map(|p| tool.project(*p)).collect();
+    if points_b.is_empty() && tool.is_finite_state() {
+        points_b.push(tool.project(tool.system.state.vec));
+    }
+    let mut out = if let Some(ref twin) = tool.twin {
+        let mut points_a: Vec<[f64; 2]> = twin.history_a.iter().map(|p| tool.project(*p)).collect();
+        if points_a.is_empty() {
+            points_a.push(tool.project(twin.system_a.state.vec));
+        }
+        vec![
+            ("Branch B (Active)".to_string(), points_b),
+            ("Branch A (Baseline)".to_string(), points_a),
+        ]
+    } else {
+        vec![("Trajectory".to_string(), points_b)]
+    };
+    if tool.twin_cfg.enabled {
+        let mut twin_pts: Vec<[f64; 2]> = tool
+            .twin_state
+            .twin_history
             .iter()
-            .filter(|v| v.x.is_finite() && v.y.is_finite() && v.z.is_finite())
-            .take(MAX_EXPORT_TRAJECTORY_POINTS)
-            .map(|&v| centered_point3d(v, mode))
+            .map(|p| tool.project(*p))
             .collect();
-
-        if pts.len() < 2 {
-            pts.clear();
-            let start = self.system.state.vec;
-            let dt = self.dt.clamp(0.001, 0.05);
-            pts.push(centered_point3d(start, mode));
-            match mode {
-                AttractorMode::Lorenz => {
-                    let mut preview = LorenzBuilder::new()
-                        .sigma(self.system.sigma)
-                        .rho(self.system.rho)
-                        .beta(self.system.beta)
-                        .build(LorenzState::new(start.x, start.y, start.z));
-                    for _ in 0..COLD_PREVIEW_STEPS {
-                        preview.step(dt);
-                        let v = preview.state.vec;
-                        if !v.x.is_finite() || !v.y.is_finite() || !v.z.is_finite() {
-                            break;
-                        }
-                        pts.push(centered_point3d(v, mode));
-                    }
-                }
-                AttractorMode::Custom => {
-                    let job = CompiledFlowJob::from_bank(&self.flow_bank);
-                    let mut curr = start;
-                    for _ in 0..COLD_PREVIEW_STEPS {
-                        curr = job.rk4_step(curr, dt);
-                        if !curr.x.is_finite() || !curr.y.is_finite() || !curr.z.is_finite() {
-                            break;
-                        }
-                        pts.push(centered_point3d(curr, mode));
-                    }
-                }
-            }
+        if twin_pts.is_empty() && tool.is_finite_state() {
+            twin_pts.push(tool.project(tool.twin_state.shadow_vec));
         }
-        if pts.len() < 2 {
-            return Err("Trajectory requires at least 2 finite 3D points to extrude.".to_string());
-        }
-        Ok(pts)
+        out.push(("Twin Trajectory".to_string(), twin_pts));
     }
+    out
+}
 
-    pub(super) fn build_trajectory_mesh_3d(&self) -> Result<Mesh, String> {
-        if !self.tube_radius.is_finite() {
-            return Err("Tube radius must be finite.".to_string());
-        }
-        let pts = self.collect_trajectory_points_3d()?;
-        let radius = self.tube_radius.clamp(MIN_TUBE_RADIUS, MAX_TUBE_RADIUS) as f32;
-        let radial = DEFAULT_TUBE_RADIAL_SEGMENTS.min(MAX_TUBE_RADIAL_SEGMENTS);
-        extrude_polyline_tube(&pts, radius, radial, false).map_err(|e| e.to_string())
+pub(super) fn collect_export_datasets_3d(tool: &AttractorPlotter) -> Vec<(String, Vec<[f64; 3]>)> {
+    let mut points_b: Vec<[f64; 3]> = tool.history.iter().map(|p| [p.x, p.y, p.z]).collect();
+    if points_b.is_empty() && tool.is_finite_state() {
+        let v = tool.system.state.vec;
+        points_b.push([v.x, v.y, v.z]);
     }
-
-    pub(super) fn build_trajectory_colored_mesh_3d(&self) -> Result<ColoredMesh, String> {
-        let mesh = self.build_trajectory_mesh_3d()?;
-        let radial = DEFAULT_TUBE_RADIAL_SEGMENTS.min(MAX_TUBE_RADIAL_SEGMENTS);
-        let ring_count = mesh.vertices.len().saturating_sub(2) / radial;
-        let max_idx = ring_count.saturating_sub(1).max(1) as f64;
-        let mut colors = Vec::with_capacity(mesh.vertices.len());
-        for ring_i in 0..ring_count {
-            let rgb = mapped_gradient(ring_i as f64, 0.0, max_idx);
-            let vc = VertexColor::new(rgb[0], rgb[1], rgb[2]);
-            for _ in 0..radial {
-                colors.push(vc);
-            }
+    let mut out = if let Some(ref twin) = tool.twin {
+        let mut points_a: Vec<[f64; 3]> = twin.history_a.iter().map(|p| [p.x, p.y, p.z]).collect();
+        if points_a.is_empty() {
+            let va = twin.system_a.state.vec;
+            points_a.push([va.x, va.y, va.z]);
         }
-        let start_rgb = mapped_gradient(0.0, 0.0, 1.0);
-        let end_rgb = mapped_gradient(1.0, 0.0, 1.0);
-        while colors.len() + 1 < mesh.vertices.len() {
-            colors.push(VertexColor::new(start_rgb[0], start_rgb[1], start_rgb[2]));
+        vec![
+            ("Branch B (Active)".to_string(), points_b),
+            ("Branch A (Baseline)".to_string(), points_a),
+        ]
+    } else {
+        vec![("Trajectory".to_string(), points_b)]
+    };
+    if tool.twin_cfg.enabled {
+        let mut twin_pts: Vec<[f64; 3]> = tool
+            .twin_state
+            .twin_history
+            .iter()
+            .map(|p| [p.x, p.y, p.z])
+            .collect();
+        if twin_pts.is_empty() && tool.is_finite_state() {
+            let sv = tool.twin_state.shadow_vec;
+            twin_pts.push([sv.x, sv.y, sv.z]);
         }
-        if colors.len() < mesh.vertices.len() {
-            colors.push(VertexColor::new(end_rgb[0], end_rgb[1], end_rgb[2]));
-        }
-        Ok(ColoredMesh::new(mesh, colors))
+        out.push(("Twin Trajectory".to_string(), twin_pts));
     }
-
-    pub(super) fn collect_export_datasets_2d(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let mut points_b: Vec<[f64; 2]> = self.history.iter().map(|p| self.project(*p)).collect();
-        if points_b.is_empty() && self.is_finite_state() {
-            points_b.push(self.project(self.system.state.vec));
-        }
-        let mut out = if let Some(ref twin) = self.twin {
-            let mut points_a: Vec<[f64; 2]> =
-                twin.history_a.iter().map(|p| self.project(*p)).collect();
-            if points_a.is_empty() {
-                points_a.push(self.project(twin.system_a.state.vec));
-            }
-            vec![
-                ("Branch B (Active)".to_string(), points_b),
-                ("Branch A (Baseline)".to_string(), points_a),
-            ]
-        } else {
-            vec![("Trajectory".to_string(), points_b)]
-        };
-        if self.twin_cfg.enabled {
-            let mut twin_pts: Vec<[f64; 2]> = self
-                .twin_state
-                .twin_history
-                .iter()
-                .map(|p| self.project(*p))
-                .collect();
-            if twin_pts.is_empty() && self.is_finite_state() {
-                twin_pts.push(self.project(self.twin_state.shadow_vec));
-            }
-            out.push(("Twin Trajectory".to_string(), twin_pts));
-        }
-        out
-    }
-
-    pub(super) fn collect_export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        let mut points_b: Vec<[f64; 3]> = self.history.iter().map(|p| [p.x, p.y, p.z]).collect();
-        if points_b.is_empty() && self.is_finite_state() {
-            let v = self.system.state.vec;
-            points_b.push([v.x, v.y, v.z]);
-        }
-        let mut out = if let Some(ref twin) = self.twin {
-            let mut points_a: Vec<[f64; 3]> =
-                twin.history_a.iter().map(|p| [p.x, p.y, p.z]).collect();
-            if points_a.is_empty() {
-                let va = twin.system_a.state.vec;
-                points_a.push([va.x, va.y, va.z]);
-            }
-            vec![
-                ("Branch B (Active)".to_string(), points_b),
-                ("Branch A (Baseline)".to_string(), points_a),
-            ]
-        } else {
-            vec![("Trajectory".to_string(), points_b)]
-        };
-        if self.twin_cfg.enabled {
-            let mut twin_pts: Vec<[f64; 3]> = self
-                .twin_state
-                .twin_history
-                .iter()
-                .map(|p| [p.x, p.y, p.z])
-                .collect();
-            if twin_pts.is_empty() && self.is_finite_state() {
-                let sv = self.twin_state.shadow_vec;
-                twin_pts.push([sv.x, sv.y, sv.z]);
-            }
-            out.push(("Twin Trajectory".to_string(), twin_pts));
-        }
-        out
-    }
+    out
 }
 
 // [cite:algorithmic_information_rust]

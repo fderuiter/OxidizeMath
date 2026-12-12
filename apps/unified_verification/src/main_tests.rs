@@ -380,6 +380,25 @@ fn test_verify_suite_security_checks_parse_each_member_manifest_once() {
     }
 }
 
+fn assert_scoped_gui_tool_cap_behavior(
+    base_debt: &whitelist::debt::VerificationDebtConfig,
+    m: &report::FileMetrics,
+) {
+    let mut bumped = m.opted_out_prod_funcs.clone();
+    bumped.push((
+        "apps/math_explorer_gui/src/app/mod.rs".into(),
+        "gui_tool".into(),
+        42,
+    ));
+    assert!(whitelist::debt::evaluate_opt_out_caps(base_debt, &m.opt_outs, &bumped).is_empty());
+
+    let sci = "crates/01_pure/pure_math/src/synthetic_gui_leak.rs";
+    let (mut bad_oo, mut bad_pf) = (m.opt_outs.clone(), m.opted_out_prod_funcs.clone());
+    bad_oo.push((sci.into(), "gui_tool".into()));
+    bad_pf.push((sci.into(), "gui_tool".into(), 1));
+    assert!(!whitelist::debt::evaluate_opt_out_caps(base_debt, &bad_oo, &bad_pf).is_empty());
+}
+
 #[test]
 fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
     let root = manifest_cache::workspace_root_dir();
@@ -423,22 +442,27 @@ fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
     );
 
     let mut tighter_reason = base_debt.clone();
-    *tighter_reason.opt_out_reasons.get_mut("gui_tool").unwrap() -= 1;
+    *tighter_reason
+        .opt_out_reasons
+        .get_mut("no_std_engine")
+        .unwrap() = 1;
     assert!(!eval(&tighter_reason).is_empty());
 
     let mut tighter_crate = base_debt.clone();
     *tighter_crate
         .crate_opt_out_caps
-        .get_mut("math_explorer_gui")
-        .unwrap() -= 1;
+        .get_mut("math_memory")
+        .unwrap() = 1;
     assert!(!eval(&tighter_crate).is_empty());
 
-    let mut tighter_file = base_debt;
+    let mut tighter_file = base_debt.clone();
     *tighter_file
         .file_opt_out_caps
         .get_mut("gui_workbench_applied:src/tabs/paradox_lab/mod.rs")
         .unwrap() = 2;
     assert!(!eval(&tighter_file).is_empty());
+
+    assert_scoped_gui_tool_cap_behavior(&base_debt, &suite_metrics);
 }
 
 #[cfg(all(not(target_arch = "wasm32"), not(feature = "scientific")))]

@@ -11,52 +11,38 @@ use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSyst
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-#[path = "attractors/atlas.rs"]
 /// `atlas` (a module).
 pub mod atlas;
 use atlas::ATTRACTOR_ATLAS_AXIS_PAIRS;
 #[doc(hidden)]
 pub use atlas::{lorenz_hopf_threshold, AttractorCartographer};
 
-#[path = "attractors/counterfactual.rs"]
 mod counterfactual;
 pub use counterfactual::*;
 
-#[path = "attractors/flow.rs"]
 /// `flow` (a module).
 pub mod flow;
 pub use flow::{default_flow_bank, AttractorMode, CompiledFlowJob, DEFAULT_FLOW_EXPRS};
 
-#[path = "attractors/twin.rs"]
 pub mod twin;
 pub use twin::{TwinConfig, TwinRunnerState};
 
-#[path = "attractors/dataflow.rs"]
 mod dataflow;
-#[path = "attractors/invariants.rs"]
 mod invariants;
 
-#[path = "attractors/runner.rs"]
 mod runner;
-#[path = "attractors/serde_vec3.rs"]
 mod serde_vec3;
 pub use runner::*;
 
-#[path = "attractors/theory.rs"]
 mod theory;
-#[path = "attractors/timeline.rs"]
 mod timeline;
 
-#[path = "attractors/divergence_plot.rs"]
 mod divergence_plot;
 
-#[path = "attractors/ui.rs"]
 mod ui;
 
-#[path = "attractors/sonification.rs"]
 mod sonification;
 
-#[path = "attractors/export.rs"]
 pub mod export;
 
 pub(crate) const DEFAULT_FIXED_CALLOUT_OFFSETS: [[f32; 2]; 2] = [[35.0, -25.0], [-35.0, 25.0]];
@@ -224,7 +210,12 @@ impl AttractorPlotter {
         let params = Arc::clone(&self.params);
         self.worker
             .reset_or_respawn(|| AttractorRunner::from_params(params));
-        self.latest_sonification = self.current_sonification_frame();
+        self.latest_sonification = sonification::current_sonification_frame(self);
+    }
+
+    /// Applies an [`crate::async_sim::atlas::AtlasTeleportEvent`] to Lorenz or custom 3D flow parameters and live trajectories.
+    pub fn apply_atlas_teleport(&mut self, ev: crate::async_sim::atlas::AtlasTeleportEvent) {
+        atlas::apply_atlas_teleport(self, ev);
     }
 
     /// Projects 3D point to 2D screen space based on rotation, pan, zoom, and projection mode.
@@ -310,13 +301,13 @@ impl InteractiveTool for AttractorPlotter {
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        self.bind_sim_bus(&ctx);
+        dataflow::bind_sim_bus(self, &ctx);
         self.sync_worker_snapshot();
 
         self.sync_worker_playback(&ctx);
-        self.publish_bus_landmarks(&ctx);
-        self.draw_side_panel(ui, &ctx);
-        self.draw_central_panel(ui, &ctx);
+        dataflow::publish_bus_landmarks(self, &ctx);
+        ui::draw_side_panel(self, ui, &ctx);
+        ui::draw_central_panel(self, ui, &ctx);
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
@@ -370,11 +361,11 @@ impl crate::framework::ToolPersistence for AttractorPlotter {
     }
 
     fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
-        self.attractor_divergence_status()
+        timeline::attractor_divergence_status(self)
     }
 
     fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
-        self.apply_attractor_recovery(action)
+        timeline::apply_attractor_recovery(self, action)
     }
 
     fn save_state(&self) -> Option<String> {
@@ -392,21 +383,21 @@ impl crate::framework::ToolExporter for AttractorPlotter {
     }
 
     fn export_mesh_3d(&self) -> Option<Result<crate::oxidize_core::mesh::Mesh, crate::GuiError>> {
-        Some((self.build_trajectory_mesh_3d()).map_err(crate::GuiError::from))
+        Some((export::build_trajectory_mesh_3d(self)).map_err(crate::GuiError::from))
     }
 
     fn export_colored_mesh_3d(
         &self,
     ) -> Option<Result<crate::oxidize_core::mesh::ColoredMesh, crate::GuiError>> {
-        Some((self.build_trajectory_colored_mesh_3d()).map_err(crate::GuiError::from))
+        Some((export::build_trajectory_colored_mesh_3d(self)).map_err(crate::GuiError::from))
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_export_datasets_2d()
+        export::collect_export_datasets_2d(self)
     }
 
     fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        self.collect_export_datasets_3d()
+        export::collect_export_datasets_3d(self)
     }
 }
 
@@ -417,7 +408,7 @@ impl crate::framework::ToolStepping for AttractorPlotter {
     }
 
     fn step_simulation(&mut self) {
-        self.advance_step_simulation();
+        dataflow::advance_step_simulation(self);
     }
 
     fn counterfactual_snapshot(&self) -> Option<crate::framework::DivergenceSnapshot> {
@@ -439,14 +430,14 @@ impl crate::framework::ToolStepping for AttractorPlotter {
                 true
             }
         };
-        self.latest_sonification = self.current_sonification_frame();
+        self.latest_sonification = sonification::current_sonification_frame(self);
         changed
     }
 }
 
 impl crate::framework::ToolSonifier for AttractorPlotter {
     fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        Some(self.current_sonification_frame())
+        Some(sonification::current_sonification_frame(self))
     }
     fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
         self.audio_settings
@@ -458,37 +449,29 @@ impl crate::framework::ToolSonifier for AttractorPlotter {
         &mut self,
         frame_count: usize,
     ) -> Vec<crate::audio::SonificationFrame> {
-        self.render_wav_frames(frame_count)
+        sonification::render_wav_frames(self, frame_count)
     }
 }
 
-#[path = "attractors/preset.rs"]
 mod preset;
 pub use preset::PRESET_3D_ATTRACTOR_TWIN;
 
 #[cfg(test)]
-#[path = "attractors/attractor_tests.rs"]
 mod attractor_tests;
 
 #[cfg(test)]
-#[path = "attractors/lyapunov_bridge_tests.rs"]
 mod lyapunov_bridge_tests;
 
 #[cfg(test)]
-#[path = "attractors/counterfactual_tests.rs"]
 mod counterfactual_tests;
 
 #[cfg(test)]
-#[path = "attractors/custom_flow_tests.rs"]
 mod custom_flow_tests;
 
 #[cfg(test)]
-#[path = "attractors/export_tests.rs"]
 mod export_tests;
 
 #[cfg(test)]
-#[path = "attractors/twin_tests.rs"]
 mod twin_tests;
 
-#[path = "attractors_impls.rs"]
 mod attractors_impls;

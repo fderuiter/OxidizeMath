@@ -446,45 +446,46 @@ impl WorkspaceSessionManager {
     }
 }
 
-impl MathExplorerApp {
-    /// Persists a compact `WorkspaceEnvelope` (including undo/redo stacks) to `eframe::Storage`,
-    /// retrying with halved undo/redo stacks when storage quota rejects the full payload.
-    pub(crate) fn save_envelope_to_storage(&mut self, storage: &mut dyn eframe::Storage) {
-        self.clear_active_pane_caches();
-        let app_state = self.get_app_state();
-        let rev = Some(crate::url_state::current_self_sync_revision());
-        let _ = super::quota::persist_envelope_with_warning(
-            &app_state,
-            &mut self.session_manager,
-            rev,
-            |json| {
-                storage.set_string(eframe::APP_KEY, json.to_string());
-                storage.get_string(eframe::APP_KEY).as_deref() == Some(json)
-            },
-        );
-    }
+/// Persists a compact `WorkspaceEnvelope` (including undo/redo stacks) to `eframe::Storage`,
+/// retrying with halved undo/redo stacks when storage quota rejects the full payload.
+pub(crate) fn save_envelope_to_storage(
+    app: &mut MathExplorerApp,
+    storage: &mut dyn eframe::Storage,
+) {
+    app.clear_active_pane_caches();
+    let app_state = app.get_app_state();
+    let rev = Some(crate::url_state::current_self_sync_revision());
+    let _ = super::quota::persist_envelope_with_warning(
+        &app_state,
+        &mut app.session_manager,
+        rev,
+        |json| {
+            storage.set_string(eframe::APP_KEY, json.to_string());
+            storage.get_string(eframe::APP_KEY).as_deref() == Some(json)
+        },
+    );
+}
 
-    /// Parses and restores either a `WorkspaceEnvelope` or legacy `AppState` JSON payload,
-    /// returning `true` when valid state was applied.
-    pub(crate) fn try_load_state_from_json(&mut self, json_str: &str) -> bool {
-        match self.session_manager.parse_envelope(json_str) {
-            Ok(app_state) => {
-                self.show_starter_gallery = false;
-                self.apply_app_state(app_state);
-                true
-            }
-            Err(err) => {
-                crate::telemetry::emit_telemetry(
-                    "MathExplorerApp",
-                    federated_registry::Severity::Warning,
-                    format!(
-                        "Failed to parse saved session state, resetting to defaults: {}",
-                        err
-                    ),
-                    std::collections::HashMap::new(),
-                );
-                false
-            }
+/// Parses and restores either a `WorkspaceEnvelope` or legacy `AppState` JSON payload,
+/// returning `true` when valid state was applied.
+pub(crate) fn try_load_state_from_json(app: &mut MathExplorerApp, json_str: &str) -> bool {
+    match app.session_manager.parse_envelope(json_str) {
+        Ok(app_state) => {
+            app.show_starter_gallery = false;
+            app.apply_app_state(app_state);
+            true
+        }
+        Err(err) => {
+            crate::telemetry::emit_telemetry(
+                "MathExplorerApp",
+                federated_registry::Severity::Warning,
+                format!(
+                    "Failed to parse saved session state, resetting to defaults: {}",
+                    err
+                ),
+                std::collections::HashMap::new(),
+            );
+            false
         }
     }
 }

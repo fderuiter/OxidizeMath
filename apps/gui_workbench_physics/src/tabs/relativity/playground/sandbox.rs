@@ -177,23 +177,21 @@ impl MetricSandbox {
     }
 }
 
-impl GeodesicPlaygroundTool {
-    pub(super) fn draw_sandbox_controls(&mut self, ui: &mut egui::Ui) -> bool {
-        let changed = match self.state.spacetime {
-            super::SpacetimePreset::CustomRadialLapse => self.sandbox.lapse_bar.ui(ui),
-            super::SpacetimePreset::CustomWormholeProfile => self.sandbox.wormhole_bar.ui(ui),
-            _ => false,
-        };
-        if changed {
-            self.sync_sandbox_to_state();
-            self.lensing_dirty = true;
-        }
-        changed
+pub(super) fn draw_sandbox_controls(tool: &mut GeodesicPlaygroundTool, ui: &mut egui::Ui) -> bool {
+    let changed = match tool.state.spacetime {
+        super::SpacetimePreset::CustomRadialLapse => tool.sandbox.lapse_bar.ui(ui),
+        super::SpacetimePreset::CustomWormholeProfile => tool.sandbox.wormhole_bar.ui(ui),
+        _ => false,
+    };
+    if changed {
+        sync_sandbox_to_state(tool);
+        tool.lensing_dirty = true;
     }
+    changed
+}
 
-    pub(crate) fn sync_sandbox_to_state(&mut self) {
-        self.state.custom_lapse_expr = self.sandbox.lapse_bar.raw_text.clone();
-        self.state.custom_wormhole_expr = self.sandbox.wormhole_bar.raw_text.clone();
-        self.state.custom_params = self.sandbox.merged_params_map();
-    }
+pub(super) fn sync_sandbox_to_state(tool: &mut GeodesicPlaygroundTool) {
+    tool.state.custom_lapse_expr = tool.sandbox.lapse_bar.raw_text.clone();
+    tool.state.custom_wormhole_expr = tool.sandbox.wormhole_bar.raw_text.clone();
+    tool.state.custom_params = tool.sandbox.merged_params_map();
 }

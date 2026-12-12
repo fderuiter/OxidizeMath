@@ -19,13 +19,13 @@ impl MathExplorerApp {
     /// Captures the O(1) shareable URL signature for the active single-pane or multi-pane workspace.
     #[must_use]
     pub fn current_url_signature(&self) -> UrlStateSignature {
-        self.capture_workspace_url_signature()
+        super::workspace_url::capture_workspace_url_signature(self)
     }
 
     /// Encodes the active workspace (`#tab=...` for <= 4 KiB single panes, `&pipe=...` for compact
     /// linked pipelines, or `#ws=...` for multi-pane / larger states up to 32 KiB).
     pub fn encode_current_share_fragment(&self) -> Result<String, String> {
-        self.encode_workspace_or_single_fragment()
+        super::workspace_url::encode_workspace_or_single_fragment(self)
     }
 
     /// Encodes a full shareable web URL (`https://...#tab=...` or `https://...#ws=...`) for the workspace.
@@ -142,7 +142,7 @@ impl MathExplorerApp {
                 return false;
             }
         };
-        self.hydrate_parsed_location(parsed, ctx, prev_state)
+        super::workspace_url::hydrate_parsed_location(self, parsed, ctx, prev_state)
             .unwrap_or(false)
     }
 
@@ -165,7 +165,7 @@ impl MathExplorerApp {
                 return Err(err_msg);
             }
         };
-        self.hydrate_parsed_location(parsed, ctx, None)
+        super::workspace_url::hydrate_parsed_location(self, parsed, ctx, None)
     }
 
     pub(super) fn record_invalid_share_url(&mut self, err: String, ctx: Option<&egui::Context>) {
@@ -189,7 +189,7 @@ impl MathExplorerApp {
     /// Drains queued `hashchange`/`popstate` navigations, registers `Ctrl+Shift+L` / `Cmd+Shift+L`
     /// in `CMD_REGISTRY`, and drains clipboard callbacks prior to rendering menus and viewports.
     pub(crate) fn poll_share_shortcut_and_clipboard(&mut self, ctx: &egui::Context) {
-        self.drain_browser_url_navigations(ctx);
+        super::workspace_url::drain_browser_url_navigations(self, ctx);
         self.poll_share_clipboard_status(ctx);
 
         let modifiers = if cfg!(target_os = "macos") {
@@ -246,6 +246,236 @@ impl MathExplorerApp {
         if let Some(wait) = remaining {
             ctx.request_repaint_after(wait.max(Duration::from_millis(16)));
         }
+    }
+
+    /// Opens the global starter gallery modal and announces the action.
+    pub fn open_starter_gallery(&mut self, ctx: &egui::Context) {
+        super::palette_dispatch::open_starter_gallery(self, ctx);
+    }
+
+    /// Launches a starter gallery card inside `pane_idx`.
+    pub fn launch_starter_card_in_pane(
+        &mut self,
+        ctx: &egui::Context,
+        pane_idx: usize,
+        card: crate::starter_gallery::StarterCard,
+    ) {
+        super::palette_dispatch::launch_starter_card_in_pane(self, ctx, pane_idx, card);
+    }
+
+    /// Executes a command palette selection against the active workspace.
+    pub fn execute_palette_selection(
+        &mut self,
+        ctx: &egui::Context,
+        selection: crate::command_palette::PaletteSelection,
+    ) {
+        super::palette_dispatch::execute_palette_selection(self, ctx, selection);
+    }
+
+    pub(crate) fn apply_deferred_starter_gallery_selection(
+        &mut self,
+        ctx: &egui::Context,
+        pane_idx: usize,
+        id_source: &str,
+        is_open: bool,
+        selected: Option<crate::starter_gallery::GallerySelection>,
+    ) {
+        super::palette_dispatch::apply_deferred_starter_gallery_selection(
+            self, ctx, pane_idx, id_source, is_open, selected,
+        );
+    }
+
+    /// Returns `true` if there is at least one undoable state in the workspace history stack.
+    pub fn can_undo(&self) -> bool {
+        self.session_manager.can_undo()
+    }
+
+    /// Returns `true` if there is at least one redoable state in the workspace history stack.
+    pub fn can_redo(&self) -> bool {
+        self.session_manager.can_redo()
+    }
+
+    /// Updates the character-key shortcut preference, publishes it to `ctx`, and announces the change.
+    pub fn set_character_shortcuts_enabled(&mut self, ctx: &egui::Context, enabled: bool) {
+        super::preferences::set_character_shortcuts_enabled(self, ctx, enabled);
+    }
+
+    /// Updates the motion preference, publishes effective reduced motion to `ctx`, and announces the change.
+    pub fn set_motion_preference(
+        &mut self,
+        ctx: &egui::Context,
+        preference: super::MotionPreference,
+    ) {
+        super::preferences::set_motion_preference(self, ctx, preference);
+    }
+
+    pub(crate) fn has_active_modal_or_popup(&self, ctx: &egui::Context) -> bool {
+        super::global_shortcuts::has_active_modal_or_popup(self, ctx)
+    }
+
+    pub(crate) fn sync_workspace_history_bridge(&self, ctx: &egui::Context) {
+        super::session::shortcuts::sync_workspace_history_bridge(self, ctx);
+    }
+
+    pub(crate) fn try_load_state_from_json(&mut self, json_str: &str) -> bool {
+        super::session::persistence::try_load_state_from_json(self, json_str)
+    }
+
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn capture_recovery_snapshot_with_ctx(
+        &mut self,
+        ctx: Option<&egui::Context>,
+    ) -> super::session::recovery::WorkspaceRecoverySnapshot {
+        super::session::recovery::capture_recovery_snapshot_with_ctx(self, ctx)
+    }
+
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn restore_recovery_snapshot(
+        &mut self,
+        snapshot: &super::session::recovery::WorkspaceRecoverySnapshot,
+        ctx: &egui::Context,
+    ) {
+        super::session::recovery::restore_recovery_snapshot(self, snapshot, ctx);
+    }
+
+    pub(crate) fn apply_external_browser_navigation(
+        &mut self,
+        hash: &str,
+        search: &str,
+        ctx: &egui::Context,
+    ) {
+        super::workspace_url::apply_external_browser_navigation(self, hash, search, ctx);
+    }
+}
+
+#[cfg(test)]
+impl MathExplorerApp {
+    pub(crate) fn capture_recovery_snapshot(
+        &mut self,
+    ) -> super::session::recovery::WorkspaceRecoverySnapshot {
+        super::session::recovery::capture_recovery_snapshot(self)
+    }
+
+    pub(super) fn resolve_active_viewport_layout(&mut self) -> super::ViewportLayout {
+        super::global_shortcuts::resolve_active_viewport_layout(self)
+    }
+
+    #[cfg(all(
+        feature = "ai",
+        feature = "applied",
+        feature = "biology",
+        feature = "climate",
+        feature = "epidemiology",
+        feature = "physics",
+        feature = "pure_math"
+    ))]
+    pub(crate) fn reset_tabs_for_test(&mut self, dirty_indices: &[usize]) {
+        super::workspace_url::reset_tabs_for_test(self, dirty_indices);
+    }
+
+    #[cfg(all(feature = "pure_math", feature = "ai", feature = "epidemiology"))]
+    pub(crate) fn command_palette_mut(&mut self) -> &mut crate::command_palette::CommandPalette {
+        &mut self.chrome.command_palette
+    }
+
+    #[cfg(all(feature = "pure_math", feature = "ai", feature = "epidemiology"))]
+    pub(crate) fn set_show_help_menu(&mut self, open: bool) {
+        self.chrome.show_help_menu = open;
+    }
+
+    #[cfg(all(feature = "pure_math", feature = "ai", feature = "epidemiology"))]
+    pub(crate) fn show_diagnostics_panel(&self) -> bool {
+        self.diagnostics.show_diagnostics_panel
+    }
+
+    #[cfg(all(
+        feature = "actuarial",
+        feature = "ai",
+        feature = "analytics",
+        feature = "applied",
+        feature = "biology",
+        feature = "climate",
+        feature = "cs",
+        feature = "economics",
+        feature = "engineering",
+        feature = "epidemiology",
+        feature = "finance",
+        feature = "medicine",
+        feature = "or",
+        feature = "physics",
+        feature = "pure_math"
+    ))]
+    pub(crate) fn pane_tabs(&self) -> &[usize] {
+        &self.layout.pane_tabs
+    }
+
+    #[cfg(all(
+        feature = "applied",
+        feature = "biology",
+        feature = "climate",
+        feature = "engineering",
+        feature = "epidemiology",
+        feature = "physics",
+        feature = "pure_math"
+    ))]
+    pub(crate) fn quad_split_ratios(&self) -> (f32, f32) {
+        self.layout.quad_split_ratios
+    }
+
+    #[cfg(all(
+        feature = "applied",
+        feature = "biology",
+        feature = "climate",
+        feature = "engineering",
+        feature = "epidemiology",
+        feature = "physics",
+        feature = "pure_math"
+    ))]
+    pub(crate) fn set_quad_split_ratios(&mut self, ratios: (f32, f32)) {
+        self.layout.quad_split_ratios = ratios;
+    }
+
+    #[cfg(all(
+        feature = "applied",
+        feature = "biology",
+        feature = "climate",
+        feature = "engineering",
+        feature = "epidemiology",
+        feature = "physics",
+        feature = "pure_math"
+    ))]
+    pub(crate) fn compare_sync(&self) -> super::ComparisonSyncConfig {
+        self.layout.compare_sync
+    }
+
+    #[cfg(all(
+        feature = "applied",
+        feature = "biology",
+        feature = "climate",
+        feature = "engineering",
+        feature = "epidemiology",
+        feature = "physics",
+        feature = "pure_math"
+    ))]
+    pub(crate) fn set_compare_sync(&mut self, cfg: super::ComparisonSyncConfig) {
+        self.layout.compare_sync = cfg;
+    }
+
+    #[cfg(all(
+        feature = "applied",
+        feature = "biology",
+        feature = "climate",
+        feature = "engineering",
+        feature = "epidemiology",
+        feature = "physics",
+        feature = "pure_math"
+    ))]
+    pub(crate) fn pipeline_dag(&self) -> &super::bus::PanePipelineDag {
+        &self.buses.pipeline_dag
+    }
+
+    pub(crate) fn url_sync_last_fragment_for_test(&self) -> Option<&str> {
+        self.chrome.url_sync.last_synced_fragment()
     }
 }
 

@@ -376,7 +376,7 @@ pub(crate) fn audit_file_missing_docs(
     ok
 }
 
-fn crate_prefix_of_whitelist_key(key: &str, ws_root: &Path) -> Option<String> {
+pub(super) fn crate_prefix_of_whitelist_key(key: &str, ws_root: &Path) -> Option<String> {
     let norm = key.trim().replace('\\', "/");
     let trimmed = norm.trim_start_matches("./");
     if let Some((pkg, _)) = trimmed.split_once(':') {

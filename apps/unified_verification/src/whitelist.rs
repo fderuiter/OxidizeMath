@@ -32,6 +32,8 @@ pub(crate) struct VerificationWhitelist {
     #[serde(default)]
     pub adr_verification: Option<AdrVerificationConfig>,
     #[serde(default)]
+    pub cohesion: Option<CohesionConfig>,
+    #[serde(default)]
     pub doc_verification: Option<DocVerificationConfig>,
     #[serde(default)]
     pub entropy_guard: Option<EntropyGuardConfig>,
@@ -49,6 +51,37 @@ pub(crate) struct VerificationWhitelist {
     pub dead_code: Vec<DeadCodeEntry>,
     #[serde(default)]
     pub unused_dependencies: Vec<UnusedDependencyEntry>,
+}
+
+fn default_max_inherent_impl_files() -> usize {
+    4
+}
+
+/// Configuration for structural cohesion gates loaded from `[cohesion]`.
+#[derive(Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CohesionConfig {
+    /// Default maximum distinct files per inherent `impl` type (default `4`).
+    #[serde(default = "default_max_inherent_impl_files")]
+    pub max_inherent_impl_files: usize,
+    /// Downward-only ratchet table for legacy structs sharded across more than `max_inherent_impl_files` files.
+    /// Keyed as `"<package_name>:<TypeIdent>"` -> ratcheted file count (`> max_inherent_impl_files`).
+    #[serde(default)]
+    pub impl_shard_caps: BTreeMap<String, usize>,
+    /// Downward-only ratchet table for legacy files containing unguarded `#[path = "..."]` module attributes.
+    /// Keyed as `"<package_name>:<crate_rel_path>"` -> ratcheted attribute count (`>= 1`).
+    #[serde(default)]
+    pub unguarded_path_caps: BTreeMap<String, usize>,
+}
+
+impl Default for CohesionConfig {
+    fn default() -> Self {
+        Self {
+            max_inherent_impl_files: default_max_inherent_impl_files(),
+            impl_shard_caps: BTreeMap::new(),
+            unguarded_path_caps: BTreeMap::new(),
+        }
+    }
 }
 
 /// Configuration for `missing_docs` ratcheted caps loaded from `[missing_docs]`.
@@ -161,6 +194,33 @@ pub fn find_whitelist_path() -> Option<PathBuf> {
     })
 }
 
+fn validate_cohesion_config(cfg: &CohesionConfig, path: &Path) -> Result<(), String> {
+    if cfg.max_inherent_impl_files == 0 {
+        return Err(format!(
+            "Invalid [cohesion] max_inherent_impl_files in {}: must be >= 1",
+            path.display()
+        ));
+    }
+    for (key, &cap) in &cfg.impl_shard_caps {
+        if key.trim().is_empty() || cap <= cfg.max_inherent_impl_files {
+            return Err(format!(
+                "Invalid [cohesion.impl_shard_caps] entry `{key}` in {}: key must be non-empty and cap must be > {}",
+                path.display(),
+                cfg.max_inherent_impl_files
+            ));
+        }
+    }
+    for (file, &cap) in &cfg.unguarded_path_caps {
+        if file.trim().is_empty() || cap == 0 {
+            return Err(format!(
+                "Invalid [cohesion.unguarded_path_caps] entry `{file}` in {}: path must be non-empty and cap must be >= 1",
+                path.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn validate_missing_docs_config(cfg: &MissingDocsConfig, path: &Path) -> Result<(), String> {
     if cfg.vendored_crates.iter().any(|c| c.trim().is_empty()) {
         return Err(format!(
@@ -229,6 +289,9 @@ fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String
                 path.display()
             ));
         }
+    }
+    if let Some(cfg) = &parsed.cohesion {
+        validate_cohesion_config(cfg, path)?;
     }
     if let Some(cfg) = &parsed.missing_docs {
         validate_missing_docs_config(cfg, path)?;

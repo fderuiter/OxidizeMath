@@ -313,81 +313,74 @@ fn draw_preset_landmarks(
     }
 }
 
-impl MorphogenesisTool {
-    pub(crate) fn apply_minimap_selection(
-        &mut self,
-        mode: MorphogenesisKineticsMode,
-        nx: f64,
-        ny: f64,
-    ) {
-        match mode {
-            MorphogenesisKineticsMode::Schnakenberg => {
-                let mut p = self.params.write().unwrap_or_else(|e| e.into_inner());
-                p.a = nx;
-                p.b = ny;
-            }
-            MorphogenesisKineticsMode::GrayScott => {
-                let mut ks = self
-                    .kinetics_state
-                    .write()
-                    .unwrap_or_else(|e| e.into_inner());
-                ks.f = nx;
-                ks.k = ny;
-            }
+pub(super) fn apply_minimap_selection(
+    tool: &mut MorphogenesisTool,
+    mode: MorphogenesisKineticsMode,
+    nx: f64,
+    ny: f64,
+) {
+    match mode {
+        MorphogenesisKineticsMode::Schnakenberg => {
+            let mut p = tool.params.write().unwrap_or_else(|e| e.into_inner());
+            p.a = nx;
+            p.b = ny;
         }
-        let _ = self.reseed_if_washed_out_entering_pattern();
-        self.dirty = true;
+        MorphogenesisKineticsMode::GrayScott => {
+            let mut ks = tool
+                .kinetics_state
+                .write()
+                .unwrap_or_else(|e| e.into_inner());
+            ks.f = nx;
+            ks.k = ny;
+        }
     }
+    let _ = tool.reseed_if_washed_out_entering_pattern();
+    tool.dirty = true;
+}
 
-    pub(crate) fn draw_cfl_and_minimap(&mut self, ui: &mut egui::Ui) {
-        let ks = *self
-            .kinetics_state
-            .read()
-            .unwrap_or_else(|e| e.into_inner());
-        let (a, b, d_u, d_v, dt, hc) = {
-            let p = self.params.read().unwrap_or_else(|e| e.into_inner());
-            (p.a, p.b, p.d_u, p.d_v, p.dt, p.high_contrast)
-        };
-        let adv_enabled = self
-            .advection_state
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .enabled;
-        if !adv_enabled {
-            let mut auto_dt = self.auto_dt.load(Ordering::Relaxed);
-            let cfl_limit = FusedEulerSolver::cfl_dt_2d(1.0, d_u, d_v);
-            let (substeps, eff_dt) = FusedEulerSolver::cfl_substeps_2d(
-                dt,
-                1.0,
-                d_u,
-                d_v,
-                super::runner::MAX_CFL_SUBSTEPS,
-            );
-            if ui
-                .checkbox(&mut auto_dt, "Auto CFL Substepping")
-                .accessible_hover_text(
-                    "Automatically splits dt into 2D Forward Euler CFL-safe substeps.",
-                )
-                .changed()
-            {
-                self.auto_dt.store(auto_dt, Ordering::Relaxed);
-            }
-            if auto_dt {
-                ui.small(format!(
-                    "CFL dt <= {cfl_limit:.4} ({substeps}x {eff_dt:.4})"
-                ));
-            } else {
-                ui.small(format!("Raw Euler dt = {dt:.4} (CFL <= {cfl_limit:.4})"));
-            }
-        }
-        let coords = match ks.mode {
-            MorphogenesisKineticsMode::Schnakenberg => (a, b),
-            MorphogenesisKineticsMode::GrayScott => (ks.f, ks.k),
-        };
-        if let Some((nx, ny)) =
-            draw_regime_atlas(ui, &mut self.minimap_cache, ks.mode, coords, (d_u, d_v), hc)
+pub(super) fn draw_cfl_and_minimap(tool: &mut MorphogenesisTool, ui: &mut egui::Ui) {
+    let ks = *tool
+        .kinetics_state
+        .read()
+        .unwrap_or_else(|e| e.into_inner());
+    let (a, b, d_u, d_v, dt, hc) = {
+        let p = tool.params.read().unwrap_or_else(|e| e.into_inner());
+        (p.a, p.b, p.d_u, p.d_v, p.dt, p.high_contrast)
+    };
+    let adv_enabled = tool
+        .advection_state
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .enabled;
+    if !adv_enabled {
+        let mut auto_dt = tool.auto_dt.load(Ordering::Relaxed);
+        let cfl_limit = FusedEulerSolver::cfl_dt_2d(1.0, d_u, d_v);
+        let (substeps, eff_dt) =
+            FusedEulerSolver::cfl_substeps_2d(dt, 1.0, d_u, d_v, super::runner::MAX_CFL_SUBSTEPS);
+        if ui
+            .checkbox(&mut auto_dt, "Auto CFL Substepping")
+            .accessible_hover_text(
+                "Automatically splits dt into 2D Forward Euler CFL-safe substeps.",
+            )
+            .changed()
         {
-            self.apply_minimap_selection(ks.mode, nx, ny);
+            tool.auto_dt.store(auto_dt, Ordering::Relaxed);
         }
+        if auto_dt {
+            ui.small(format!(
+                "CFL dt <= {cfl_limit:.4} ({substeps}x {eff_dt:.4})"
+            ));
+        } else {
+            ui.small(format!("Raw Euler dt = {dt:.4} (CFL <= {cfl_limit:.4})"));
+        }
+    }
+    let coords = match ks.mode {
+        MorphogenesisKineticsMode::Schnakenberg => (a, b),
+        MorphogenesisKineticsMode::GrayScott => (ks.f, ks.k),
+    };
+    if let Some((nx, ny)) =
+        draw_regime_atlas(ui, &mut tool.minimap_cache, ks.mode, coords, (d_u, d_v), hc)
+    {
+        apply_minimap_selection(tool, ks.mode, nx, ny);
     }
 }

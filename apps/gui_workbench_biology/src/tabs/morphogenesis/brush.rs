@@ -290,108 +290,112 @@ pub(crate) fn apply_brush_sim_command<K: MorphoSpatialKinetics, D: SpatialDiffus
     }
 }
 
-impl MorphogenesisTool {
-    /// Applies a [`RasterBrushStroke`] to the local spatial mask mirror and dispatches to the worker.
-    pub fn apply_brush_stroke(&mut self, stroke: RasterBrushStroke, ctx: Option<&egui::Context>) {
-        let effective_mode = if stroke.secondary {
-            MorphoBrushMode::EraseMask
-        } else {
-            self.brush_mode
-        };
-        if self.mask_cells.len() != self.width * self.height {
-            self.mask_cells.resize(self.width * self.height, 0);
-        }
-        let maybe_sym = match effective_mode {
-            MorphoBrushMode::StripeMask => Some(1u8),
-            MorphoBrushMode::SpotMask => Some(2u8),
-            MorphoBrushMode::EraseMask => Some(0u8),
-            MorphoBrushMode::ActivatorSeed | MorphoBrushMode::InhibitorSeed => None,
-        };
-        if let Some(sym) = maybe_sym {
-            for &(x, y) in &stroke.cells {
-                if x < self.width && y < self.height {
-                    self.mask_cells[flatten_2d_index(x, y, self.width)] = sym;
-                }
+pub(super) fn apply_brush_stroke(
+    tool: &mut MorphogenesisTool,
+    stroke: RasterBrushStroke,
+    ctx: Option<&egui::Context>,
+) {
+    let effective_mode = if stroke.secondary {
+        MorphoBrushMode::EraseMask
+    } else {
+        tool.brush_mode
+    };
+    if tool.mask_cells.len() != tool.width * tool.height {
+        tool.mask_cells.resize(tool.width * tool.height, 0);
+    }
+    let maybe_sym = match effective_mode {
+        MorphoBrushMode::StripeMask => Some(1u8),
+        MorphoBrushMode::SpotMask => Some(2u8),
+        MorphoBrushMode::EraseMask => Some(0u8),
+        MorphoBrushMode::ActivatorSeed | MorphoBrushMode::InhibitorSeed => None,
+    };
+    if let Some(sym) = maybe_sym {
+        for &(x, y) in &stroke.cells {
+            if x < tool.width && y < tool.height {
+                tool.mask_cells[flatten_2d_index(x, y, tool.width)] = sym;
             }
-            self.sync_mask_rle_from_cells();
         }
-        apply_morpho_cells_to_system(
-            &mut self.local_runner.system,
-            self.width,
-            self.height,
-            &stroke.cells,
-            effective_mode,
-        );
-        self.local_runner.enforce_mask_concentrations();
-        if let Some(ref mut twin) = self.local_runner.twin {
-            let dt = self.params.read().unwrap_or_else(|e| e.into_inner()).dt;
-            let ub = super::counterfactual::active_morphogen_slice(&self.local_runner.system);
-            twin.observe_lockstep(self.local_runner.step_count, dt, ub);
-        }
-        self.sync_branch_engine_from_local();
-        let _ = self.worker.send_command(SimCommand::ApplyBrushCells {
-            cells: stroke.cells,
-            mode: effective_mode.to_code(),
+        sync_mask_rle_from_cells(tool);
+    }
+    apply_morpho_cells_to_system(
+        &mut tool.local_runner.system,
+        tool.width,
+        tool.height,
+        &stroke.cells,
+        effective_mode,
+    );
+    tool.local_runner.enforce_mask_concentrations();
+    if let Some(ref mut twin) = tool.local_runner.twin {
+        let dt = tool.params.read().unwrap_or_else(|e| e.into_inner()).dt;
+        let ub = super::counterfactual::active_morphogen_slice(&tool.local_runner.system);
+        twin.observe_lockstep(tool.local_runner.step_count, dt, ub);
+    }
+    tool.sync_branch_engine_from_local();
+    let _ = tool.worker.send_command(SimCommand::ApplyBrushCells {
+        cells: stroke.cells,
+        mode: effective_mode.to_code(),
+    });
+    tool.stepped_pixels = None;
+    tool.step_runner = None;
+    tool.dirty = true;
+    tool.invalidate_scalar_field_cache();
+    if let Some(c) = ctx {
+        c.request_repaint();
+    }
+}
+
+pub(super) fn sync_mask_rle_from_cells(tool: &mut MorphogenesisTool) {
+    let next_rle = if tool.mask_cells.iter().any(|&s| s != 0) {
+        encode_u8_grid(tool.width, tool.height, &tool.mask_cells, 2).ok()
+    } else {
+        None
+    };
+    tool.params
+        .write()
+        .unwrap_or_else(|e| e.into_inner())
+        .mask_rle = next_rle;
+}
+
+pub(super) fn clear_spatial_mask(tool: &mut MorphogenesisTool, ctx: Option<&egui::Context>) {
+    tool.mask_cells.fill(0);
+    tool.params
+        .write()
+        .unwrap_or_else(|e| e.into_inner())
+        .mask_rle = None;
+    tool.local_runner.system.kinetics.clear_mask();
+    let _ = tool
+        .worker
+        .send_command(SimCommand::Custom("clear_kinetics_mask".to_string()));
+    tool.stepped_pixels = None;
+    tool.step_runner = None;
+    tool.dirty = true;
+    tool.invalidate_scalar_field_cache();
+    if let Some(c) = ctx {
+        c.request_repaint();
+    }
+}
+
+pub(super) fn draw_brush_section(
+    tool: &mut MorphogenesisTool,
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+) {
+    ui.separator();
+    let brush_label = ui.label("Chemical & Mask Brush");
+    let prev_mode = tool.brush_mode;
+    let brush_combo = egui::ComboBox::from_id_salt("morpho_brush_mode")
+        .selected_text(tool.brush_mode.label())
+        .show_ui(ui, |ui| {
+            for mode in MorphoBrushMode::ALL {
+                ui.selectable_value(&mut tool.brush_mode, mode, mode.label());
+            }
         });
-        self.stepped_pixels = None;
-        self.step_runner = None;
-        self.dirty = true;
-        self.invalidate_scalar_field_cache();
-        if let Some(c) = ctx {
-            c.request_repaint();
-        }
+    brush_combo.response.labelled_by(brush_label.id);
+    if tool.brush_mode != prev_mode {
+        tool.sculpt_microfluidic_layer = false;
     }
-
-    pub(crate) fn sync_mask_rle_from_cells(&mut self) {
-        let next_rle = if self.mask_cells.iter().any(|&s| s != 0) {
-            encode_u8_grid(self.width, self.height, &self.mask_cells, 2).ok()
-        } else {
-            None
-        };
-        self.params
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .mask_rle = next_rle;
-    }
-
-    /// Clears all spatial `(a, b)` reaction mask overrides on both UI and worker threads.
-    pub fn clear_spatial_mask(&mut self, ctx: Option<&egui::Context>) {
-        self.mask_cells.fill(0);
-        self.params
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .mask_rle = None;
-        self.local_runner.system.kinetics.clear_mask();
-        let _ = self
-            .worker
-            .send_command(SimCommand::Custom("clear_kinetics_mask".to_string()));
-        self.stepped_pixels = None;
-        self.step_runner = None;
-        self.dirty = true;
-        self.invalidate_scalar_field_cache();
-        if let Some(c) = ctx {
-            c.request_repaint();
-        }
-    }
-
-    pub(crate) fn draw_brush_section(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        ui.separator();
-        let brush_label = ui.label("Chemical & Mask Brush");
-        let prev_mode = self.brush_mode;
-        let brush_combo = egui::ComboBox::from_id_salt("morpho_brush_mode")
-            .selected_text(self.brush_mode.label())
-            .show_ui(ui, |ui| {
-                for mode in MorphoBrushMode::ALL {
-                    ui.selectable_value(&mut self.brush_mode, mode, mode.label());
-                }
-            });
-        brush_combo.response.labelled_by(brush_label.id);
-        if self.brush_mode != prev_mode {
-            self.sculpt_microfluidic_layer = false;
-        }
-        draw_brush_palette_controls(ui, "morphogenesis", &mut self.brush_state, 12);
-        if ui.button("Clear Spatial Mask").clicked() {
-            self.clear_spatial_mask(Some(ctx));
-        }
+    draw_brush_palette_controls(ui, "morphogenesis", &mut tool.brush_state, 12);
+    if ui.button("Clear Spatial Mask").clicked() {
+        clear_spatial_mask(tool, Some(ctx));
     }
 }

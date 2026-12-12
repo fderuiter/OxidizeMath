@@ -231,27 +231,25 @@ fn dominant_block_role(
     }
 }
 
-impl ChladniWaveTankTool {
-    pub(crate) fn pde_params(&self) -> Wave2DParams {
-        Wave2DParams {
-            medium: self.state.medium,
-            boundary: self.state.boundary,
-            wave_speed: self.state.wave_speed,
-            plate_stiffness: self.state.plate_stiffness,
-            damping: self.state.damping,
-        }
+pub(super) fn pde_params(tool: &ChladniWaveTankTool) -> Wave2DParams {
+    Wave2DParams {
+        medium: tool.state.medium,
+        boundary: tool.state.boundary,
+        wave_speed: tool.state.wave_speed,
+        plate_stiffness: tool.state.plate_stiffness,
+        damping: tool.state.damping,
     }
+}
 
-    pub(crate) fn driver_config(&self) -> DriverConfig2D {
-        DriverConfig2D {
-            enabled: self.state.driver_enabled,
-            line_source: self.state.line_source,
-            x_norm: self.state.driver_x,
-            y_norm: self.state.driver_y,
-            frequency: self.state.driver_frequency,
-            amplitude: self.state.driver_amplitude,
-            radius_cells: 2.0,
-        }
+pub(super) fn driver_config(tool: &ChladniWaveTankTool) -> DriverConfig2D {
+    DriverConfig2D {
+        enabled: tool.state.driver_enabled,
+        line_source: tool.state.line_source,
+        x_norm: tool.state.driver_x,
+        y_norm: tool.state.driver_y,
+        frequency: tool.state.driver_frequency,
+        amplitude: tool.state.driver_amplitude,
+        radius_cells: 2.0,
     }
 }
 

@@ -16,108 +16,113 @@ use oxidizemath::engine_linalg::nalgebra::Vector3;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use std::sync::Arc;
 
-impl AttractorPlotter {
-    pub(super) fn attractor_divergence_status(&self) -> Option<DiagnosticReport> {
-        if let SolverExecutionState::Diverged {
-            invalid_vec,
+pub(super) fn attractor_divergence_status(tool: &AttractorPlotter) -> Option<DiagnosticReport> {
+    if let SolverExecutionState::Diverged {
+        invalid_vec,
+        diverged_at_step,
+    } = tool.execution_state
+    {
+        return Some(DiagnosticReport::new(
+            diverged_at_step as f64 * tool.dt,
             diverged_at_step,
-        } = self.execution_state
-        {
-            return Some(DiagnosticReport::new(
-                diverged_at_step as f64 * self.dt,
-                diverged_at_step,
-                "state",
-                format!(
-                    "Non-finite attractor coordinates [{:.2}, {:.2}, {:.2}]",
-                    invalid_vec.x, invalid_vec.y, invalid_vec.z
-                ),
-            ));
-        }
-        crate::async_sim::ui::worker_divergence_status(
-            self.worker.state(),
-            self.worker.diagnostic_report(),
-        )
+            "state",
+            format!(
+                "Non-finite attractor coordinates [{:.2}, {:.2}, {:.2}]",
+                invalid_vec.x, invalid_vec.y, invalid_vec.z
+            ),
+        ));
     }
+    crate::async_sim::ui::worker_divergence_status(
+        tool.worker.state(),
+        tool.worker.diagnostic_report(),
+    )
+}
 
-    pub(super) fn apply_attractor_recovery(&mut self, action: RecoveryAction) -> bool {
-        match action {
-            RecoveryAction::AutoScaleStepSize => {
-                self.dt = if self.dt.is_finite() {
-                    (self.dt * 0.5).max(0.001)
-                } else {
-                    0.005
-                };
-                self.reset();
-            }
-            RecoveryAction::ClampParameters => {
-                self.system.sigma = if self.system.sigma.is_finite() {
-                    self.system.sigma.clamp(0.0, 50.0)
-                } else {
-                    10.0
-                };
-                self.system.rho = if self.system.rho.is_finite() {
-                    self.system.rho.clamp(0.0, 100.0)
-                } else {
-                    28.0
-                };
-                self.system.beta = if self.system.beta.is_finite() {
-                    self.system.beta.clamp(0.0, 10.0)
-                } else {
-                    8.0 / 3.0
-                };
-                self.dt = if self.dt.is_finite() {
-                    self.dt.clamp(0.001, 0.05)
-                } else {
-                    0.01
-                };
-                self.reset();
-            }
-            RecoveryAction::ResetParameters => {
-                self.reset_parameters();
-            }
+pub(super) fn apply_attractor_recovery(
+    tool: &mut AttractorPlotter,
+    action: RecoveryAction,
+) -> bool {
+    match action {
+        RecoveryAction::AutoScaleStepSize => {
+            tool.dt = if tool.dt.is_finite() {
+                (tool.dt * 0.5).max(0.001)
+            } else {
+                0.005
+            };
+            tool.reset();
         }
-        true
-    }
-
-    pub(super) fn handle_transport_action(&mut self, action: PlaybackAction, ctx: &egui::Context) {
-        match action {
-            PlaybackAction::Play => {
-                let _ = self.try_resume();
-            }
-            PlaybackAction::Pause => {
-                self.execution_state = SolverExecutionState::Paused;
-                let _ = self.worker.send_command(SimCommand::Pause);
-            }
-            PlaybackAction::Step => {
-                self.execution_state = SolverExecutionState::Paused;
-                let _ = self.worker.send_command(SimCommand::Step(1));
-            }
-            PlaybackAction::StepBack => {
-                self.execution_state = SolverExecutionState::Paused;
-                let _ = self.worker.send_command(SimCommand::StepBack(1));
-            }
-            PlaybackAction::ScrubTo(step) => {
-                self.execution_state = SolverExecutionState::Paused;
-                let _ = self.worker.send_command(SimCommand::SeekStep(step));
-            }
-            PlaybackAction::Reset => {
-                self.reset();
-                ctx.request_repaint();
-            }
+        RecoveryAction::ClampParameters => {
+            tool.system.sigma = if tool.system.sigma.is_finite() {
+                tool.system.sigma.clamp(0.0, 50.0)
+            } else {
+                10.0
+            };
+            tool.system.rho = if tool.system.rho.is_finite() {
+                tool.system.rho.clamp(0.0, 100.0)
+            } else {
+                28.0
+            };
+            tool.system.beta = if tool.system.beta.is_finite() {
+                tool.system.beta.clamp(0.0, 10.0)
+            } else {
+                8.0 / 3.0
+            };
+            tool.dt = if tool.dt.is_finite() {
+                tool.dt.clamp(0.001, 0.05)
+            } else {
+                0.01
+            };
+            tool.reset();
+        }
+        RecoveryAction::ResetParameters => {
+            tool.reset_parameters();
         }
     }
+    true
+}
 
-    pub(super) fn respawn_worker_with_current_state(&mut self) {
-        let params = std::sync::Arc::clone(&self.params);
-        let mut runner = AttractorRunner::from_params(params);
-        runner.system = self.system.clone();
-        runner.history = self.history.clone();
-        runner.twin_state = self.twin_state.clone();
-        runner.step_count = self.step_count;
-        runner.execution_state = self.execution_state;
-        runner.twin = self.twin.clone();
-        self.worker.replace_runner(runner);
+pub(super) fn handle_transport_action(
+    tool: &mut AttractorPlotter,
+    action: PlaybackAction,
+    ctx: &egui::Context,
+) {
+    match action {
+        PlaybackAction::Play => {
+            let _ = tool.try_resume();
+        }
+        PlaybackAction::Pause => {
+            tool.execution_state = SolverExecutionState::Paused;
+            let _ = tool.worker.send_command(SimCommand::Pause);
+        }
+        PlaybackAction::Step => {
+            tool.execution_state = SolverExecutionState::Paused;
+            let _ = tool.worker.send_command(SimCommand::Step(1));
+        }
+        PlaybackAction::StepBack => {
+            tool.execution_state = SolverExecutionState::Paused;
+            let _ = tool.worker.send_command(SimCommand::StepBack(1));
+        }
+        PlaybackAction::ScrubTo(step) => {
+            tool.execution_state = SolverExecutionState::Paused;
+            let _ = tool.worker.send_command(SimCommand::SeekStep(step));
+        }
+        PlaybackAction::Reset => {
+            tool.reset();
+            ctx.request_repaint();
+        }
     }
+}
+
+pub(super) fn respawn_worker_with_current_state(tool: &mut AttractorPlotter) {
+    let params = std::sync::Arc::clone(&tool.params);
+    let mut runner = AttractorRunner::from_params(params);
+    runner.system = tool.system.clone();
+    runner.history = tool.history.clone();
+    runner.twin_state = tool.twin_state.clone();
+    runner.step_count = tool.step_count;
+    runner.execution_state = tool.execution_state;
+    runner.twin = tool.twin.clone();
+    tool.worker.replace_runner(runner);
 }
 
 impl AttractorRunner {

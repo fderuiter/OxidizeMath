@@ -45,92 +45,87 @@ impl MorphoFieldStreamState {
     }
 }
 
-impl MorphogenesisTool {
-    pub(crate) fn ensure_seeded_scalar_field(&mut self) {
-        if self.field_stream.latest.is_some() {
+pub(super) fn ensure_seeded_scalar_field(tool: &mut MorphogenesisTool) {
+    if tool.field_stream.latest.is_some() {
+        return;
+    }
+    if let Some(snap) = tool.worker.latest_snapshot() {
+        tool.field_stream.record_snapshot(snap);
+        if tool.field_stream.latest.is_some() {
             return;
         }
-        if let Some(snap) = self.worker.latest_snapshot() {
-            self.field_stream.record_snapshot(snap);
-            if self.field_stream.latest.is_some() {
-                return;
-            }
-        }
-        let runner = self.create_live_runner();
-        let snap = crate::async_sim::SimulationRunner::get_snapshot(&runner);
-        self.field_stream.record_snapshot(&snap);
     }
+    let runner = tool.create_live_runner();
+    let snap = crate::async_sim::SimulationRunner::get_snapshot(&runner);
+    tool.field_stream.record_snapshot(&snap);
+}
 
-    pub(crate) fn publish_bus_scalar_field(&mut self, ctx: &egui::Context) {
-        self.ensure_seeded_scalar_field();
-        if let Some(ref payload) = self.field_stream.latest {
-            publish_pane_scalar_field(ctx, payload.clone());
-        }
+pub(super) fn publish_bus_scalar_field(tool: &mut MorphogenesisTool, ctx: &egui::Context) {
+    ensure_seeded_scalar_field(tool);
+    if let Some(ref payload) = tool.field_stream.latest {
+        publish_pane_scalar_field(ctx, payload.clone());
     }
+}
 
-    pub(crate) fn invalidate_scalar_field_cache(&mut self) {
-        self.field_stream.invalidate();
+pub(super) fn invalidate_scalar_field_cache(tool: &mut MorphogenesisTool) {
+    tool.field_stream.invalidate();
+}
+
+pub(super) fn advance_morpho_step(tool: &mut MorphogenesisTool) {
+    if tool.is_forked() {
+        tool.step_lockstep(5);
+        let snap = crate::async_sim::SimulationRunner::get_snapshot(&tool.local_runner);
+        tool.field_stream.record_snapshot(&snap);
+        return;
     }
-
-    pub(crate) fn advance_morpho_step(&mut self) {
-        if self.is_forked() {
-            self.step_lockstep(5);
-            let snap = crate::async_sim::SimulationRunner::get_snapshot(&self.local_runner);
-            self.field_stream.record_snapshot(&snap);
-            return;
-        }
-        let runner = self.step_runner.get_or_insert_with(|| {
-            super::runner::MorphogenesisKineticsRunner::new_with_advection_and_cfl(
-                &self.params,
-                &self.kinetics_state,
-                &self.advection_state,
-                &self.auto_dt,
-                &self.mask_rle,
-                (self.width, self.height),
-            )
-        });
-        for _ in 0..5 {
-            crate::async_sim::SimulationRunner::step(runner);
-        }
-        self.live_velocity_peaks = [runner.wind_tunnel.max_abs_ux, runner.wind_tunnel.max_abs_uy];
-        let snap = crate::async_sim::SimulationRunner::get_snapshot(runner);
-        self.field_stream.record_snapshot(&snap);
-        let px = snap.pixels.read().unwrap_or_else(|e| e.into_inner());
-        self.stepped_pixels = Some((snap.width, snap.height, px.clone()));
+    let runner = tool.step_runner.get_or_insert_with(|| {
+        super::runner::MorphogenesisKineticsRunner::new_with_advection_and_cfl(
+            &tool.params,
+            &tool.kinetics_state,
+            &tool.advection_state,
+            &tool.auto_dt,
+            &tool.mask_rle,
+            (tool.width, tool.height),
+        )
+    });
+    for _ in 0..5 {
+        crate::async_sim::SimulationRunner::step(runner);
     }
+    tool.live_velocity_peaks = [runner.wind_tunnel.max_abs_ux, runner.wind_tunnel.max_abs_uy];
+    let snap = crate::async_sim::SimulationRunner::get_snapshot(runner);
+    tool.field_stream.record_snapshot(&snap);
+    let px = snap.pixels.read().unwrap_or_else(|e| e.into_inner());
+    tool.stepped_pixels = Some((snap.width, snap.height, px.clone()));
+}
 
-    pub(crate) fn export_morpho_raster_image(&self) -> Option<egui::ColorImage> {
-        if self.is_forked() {
-            return Some(self.render_current_heatmap_image());
-        }
-        if let Some((w, h, ref px)) = self.stepped_pixels {
-            if w > 0 && h > 0 && px.len() == w * h {
-                return Some(egui::ColorImage {
-                    size: [w, h],
-                    pixels: px.clone(),
-                    ..Default::default()
-                });
-            }
-        }
-        if !self.dirty && self.pixels.len() == self.width * self.height && !self.pixels.is_empty() {
+pub(super) fn export_morpho_raster_image(tool: &MorphogenesisTool) -> Option<egui::ColorImage> {
+    if tool.is_forked() {
+        return Some(tool.render_current_heatmap_image());
+    }
+    if let Some((w, h, ref px)) = tool.stepped_pixels {
+        if w > 0 && h > 0 && px.len() == w * h {
             return Some(egui::ColorImage {
-                size: [self.width, self.height],
-                pixels: self.pixels.clone(),
+                size: [w, h],
+                pixels: px.clone(),
                 ..Default::default()
             });
         }
-        let snapshot = self.worker.latest_snapshot()?;
-        let px = snapshot.pixels.read().unwrap_or_else(|e| e.into_inner());
-        if snapshot.width == 0
-            || snapshot.height == 0
-            || px.len() != snapshot.width * snapshot.height
-        {
-            return None;
-        }
-        Some(egui::ColorImage {
-            size: [snapshot.width, snapshot.height],
-            pixels: px.clone(),
-            ..Default::default()
-        })
     }
+    if !tool.dirty && tool.pixels.len() == tool.width * tool.height && !tool.pixels.is_empty() {
+        return Some(egui::ColorImage {
+            size: [tool.width, tool.height],
+            pixels: tool.pixels.clone(),
+            ..Default::default()
+        });
+    }
+    let snapshot = tool.worker.latest_snapshot()?;
+    let px = snapshot.pixels.read().unwrap_or_else(|e| e.into_inner());
+    if snapshot.width == 0 || snapshot.height == 0 || px.len() != snapshot.width * snapshot.height {
+        return None;
+    }
+    Some(egui::ColorImage {
+        size: [snapshot.width, snapshot.height],
+        pixels: px.clone(),
+        ..Default::default()
+    })
 }

@@ -42,6 +42,10 @@ pub struct VerificationDebtConfig {
     /// Per-crate maximum `alloc_ok` counts (`>= 1`; unlisted crates have an implicit cap of `0`).
     #[serde(default)]
     pub crate_alloc_ok_caps: BTreeMap<String, usize>,
+    /// Workspace crate/directory scopes where `opt_out = "gui_tool"` is authorized by scope policy
+    /// (guarded by `audit_headless_gui_opt_out_with_inherited`) rather than integer function ceilings.
+    #[serde(default)]
+    pub gui_tool_scopes: Vec<String>,
 }
 
 fn validate_positive_cap_map(
@@ -67,6 +71,12 @@ pub(crate) fn validate_verification_debt_config(
     if cfg.exempt_crates.iter().any(|c| c.trim().is_empty()) {
         return Err(format!(
             "Invalid [verification_debt] exempt_crates in {}: entries must be non-empty",
+            path.display()
+        ));
+    }
+    if cfg.gui_tool_scopes.iter().any(|s| s.trim().is_empty()) {
+        return Err(format!(
+            "Invalid [verification_debt] gui_tool_scopes in {}: entries must be non-empty",
             path.display()
         ));
     }
@@ -138,6 +148,19 @@ fn lookup_crate_map_cap(map: &BTreeMap<String, usize>, krate: &str) -> usize {
     map.iter()
         .find(|(key, _)| path_matches_lossy(actual, key, DEBT_PATH_OPTS))
         .map_or(0, |(_, &cap)| cap)
+}
+
+fn is_scoped_gui_tool(cfg: &VerificationDebtConfig, norm_file: &str, reason: &str) -> bool {
+    if reason != "gui_tool" || cfg.gui_tool_scopes.is_empty() {
+        return false;
+    }
+    let krate = crate_prefix_for_file(norm_file);
+    let crate_path = Path::new(&krate);
+    let file_path = Path::new(norm_file);
+    cfg.gui_tool_scopes.iter().any(|scope| {
+        path_matches_lossy(crate_path, scope, DEBT_PATH_OPTS)
+            || path_matches_lossy(file_path, scope, DEBT_PATH_OPTS)
+    })
 }
 
 fn lookup_crate_cap(cfg: &VerificationDebtConfig, krate: &str) -> usize {
@@ -217,7 +240,8 @@ pub(crate) fn evaluate_opt_out_caps(
         if oxidize_traceability::ast_visitor::is_dedicated_test_path(Path::new(&norm_file)) {
             continue;
         }
-        if !cfg.opt_out_reasons.contains_key(reason) {
+        if !is_scoped_gui_tool(cfg, &norm_file, reason) && !cfg.opt_out_reasons.contains_key(reason)
+        {
             by_reason.entry(reason.clone()).or_insert(0);
         }
         *by_file.entry(norm_file).or_insert(0) += 1;
@@ -230,6 +254,7 @@ pub(crate) fn evaluate_opt_out_caps(
             .to_string();
         if *prod_fn_count == 0
             || oxidize_traceability::ast_visitor::is_dedicated_test_path(Path::new(&norm_file))
+            || is_scoped_gui_tool(cfg, &norm_file, reason)
         {
             continue;
         }

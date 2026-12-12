@@ -35,92 +35,80 @@ fn consume_and_strip_shortcut(
     triggered
 }
 
-impl MathExplorerApp {
-    /// Returns true if an undo action is available on the workspace session.
-    pub fn can_undo(&self) -> bool {
-        self.session_manager.can_undo()
-    }
+pub(crate) fn sync_workspace_history_bridge(app: &MathExplorerApp, ctx: &egui::Context) {
+    let can_undo = app.session_manager.can_undo();
+    let can_redo = app.session_manager.can_redo();
+    let undo_label = app.session_manager.undo_action_label();
+    let redo_label = app.session_manager.redo_action_label();
+    let restored_status = app
+        .session_manager
+        .restored_status()
+        .map(ToString::to_string);
+    ctx.data_mut(|d| {
+        let id = egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID);
+        let prev = d.get_temp::<WorkspaceHistoryBridge>(id).unwrap_or_default();
+        let bridge = WorkspaceHistoryBridge {
+            active: true,
+            can_undo,
+            can_redo,
+            undo_label,
+            redo_label,
+            restored_status,
+            pending: prev.pending,
+        };
+        d.insert_temp(id, bridge);
+    });
+}
 
-    /// Returns true if a redo action is available on the workspace session.
-    pub fn can_redo(&self) -> bool {
-        self.session_manager.can_redo()
-    }
-
-    pub(crate) fn sync_workspace_history_bridge(&self, ctx: &egui::Context) {
-        let can_undo = self.session_manager.can_undo();
-        let can_redo = self.session_manager.can_redo();
-        let undo_label = self.session_manager.undo_action_label();
-        let redo_label = self.session_manager.redo_action_label();
-        let restored_status = self
-            .session_manager
-            .restored_status()
-            .map(ToString::to_string);
-        ctx.data_mut(|d| {
-            let id = egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID);
-            let prev = d.get_temp::<WorkspaceHistoryBridge>(id).unwrap_or_default();
-            let bridge = WorkspaceHistoryBridge {
-                active: true,
-                can_undo,
-                can_redo,
-                undo_label,
-                redo_label,
-                restored_status,
-                pending: prev.pending,
+pub(crate) fn drain_workspace_history_bridge(app: &mut MathExplorerApp, ctx: &egui::Context) {
+    let pending = ctx.data_mut(|d| {
+        let id = egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID);
+        let mut bridge = d.get_temp::<WorkspaceHistoryBridge>(id).unwrap_or_default();
+        let action = bridge.pending.take();
+        d.insert_temp(id, bridge);
+        action
+    });
+    match pending {
+        Some(PendingHistoryAction::Undo) => {
+            app.undo();
+            crate::app::bus::project_frame_bus_context(app, ctx);
+            ctx.request_repaint();
+            let msg = match app.session_manager.restored_status() {
+                Some(status) => format!("Action executed: Undo — {status}"),
+                None => "Action executed: Undo".to_string(),
             };
-            d.insert_temp(id, bridge);
-        });
+            crate::accessibility::announce_live_status(ctx, msg);
+        }
+        Some(PendingHistoryAction::Redo) => {
+            app.redo();
+            crate::app::bus::project_frame_bus_context(app, ctx);
+            ctx.request_repaint();
+            let msg = match app.session_manager.restored_status() {
+                Some(status) => format!("Action executed: Redo — {status}"),
+                None => "Action executed: Redo".to_string(),
+            };
+            crate::accessibility::announce_live_status(ctx, msg);
+        }
+        None => {}
     }
+    sync_workspace_history_bridge(app, ctx);
+}
 
-    pub(crate) fn drain_workspace_history_bridge(&mut self, ctx: &egui::Context) {
-        let pending = ctx.data_mut(|d| {
-            let id = egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID);
-            let mut bridge = d.get_temp::<WorkspaceHistoryBridge>(id).unwrap_or_default();
-            let action = bridge.pending.take();
-            d.insert_temp(id, bridge);
-            action
-        });
-        match pending {
-            Some(PendingHistoryAction::Undo) => {
-                self.undo();
-                crate::app::bus::project_frame_bus_context(self, ctx);
-                ctx.request_repaint();
-                let msg = match self.session_manager.restored_status() {
-                    Some(status) => format!("Action executed: Undo — {status}"),
-                    None => "Action executed: Undo".to_string(),
-                };
-                crate::accessibility::announce_live_status(ctx, msg);
-            }
-            Some(PendingHistoryAction::Redo) => {
-                self.redo();
-                crate::app::bus::project_frame_bus_context(self, ctx);
-                ctx.request_repaint();
-                let msg = match self.session_manager.restored_status() {
-                    Some(status) => format!("Action executed: Redo — {status}"),
-                    None => "Action executed: Redo".to_string(),
-                };
-                crate::accessibility::announce_live_status(ctx, msg);
-            }
-            None => {}
-        }
-        self.sync_workspace_history_bridge(ctx);
+pub(crate) fn wants_non_canvas_keyboard_input(app: &MathExplorerApp, ctx: &egui::Context) -> bool {
+    if app.chrome.command_palette.is_open
+        || app.show_starter_gallery
+        || app.chrome.show_help_menu
+        || egui::Popup::is_any_open(ctx)
+        || egui_plot::active_top_modal_layer(ctx).is_some()
+    {
+        return true;
     }
-
-    pub(crate) fn wants_non_canvas_keyboard_input(&self, ctx: &egui::Context) -> bool {
-        if self.chrome.command_palette.is_open
-            || self.show_starter_gallery
-            || self.chrome.show_help_menu
-            || egui::Popup::is_any_open(ctx)
-            || egui_plot::active_top_modal_layer(ctx).is_some()
-        {
-            return true;
-        }
-        if ctx.memory(|m| m.focused()).is_some_and(|fid| {
-            (0..4).any(|idx| self.pane_tab(idx).and_then(|t| t.focused_canvas_id()) == Some(fid))
-        }) {
-            return false;
-        }
-        crate::framework::is_text_edit_focused(ctx)
+    if ctx.memory(|m| m.focused()).is_some_and(|fid| {
+        (0..4).any(|idx| app.pane_tab(idx).and_then(|t| t.focused_canvas_id()) == Some(fid))
+    }) {
+        return false;
     }
+    crate::framework::is_text_edit_focused(ctx)
 }
 
 impl WorkspaceSessionManager {
@@ -223,7 +211,7 @@ impl WorkspaceSessionManager {
         sm: egui::Modifiers,
     ) -> (bool, bool) {
         Self::register_history_metadata(ctx, m, sm);
-        if app.wants_non_canvas_keyboard_input(ctx) {
+        if wants_non_canvas_keyboard_input(app, ctx) {
             return (false, false);
         }
         let redo_shift = consume_and_strip_shortcut(ctx, sm, egui::Key::Z, "Redo");

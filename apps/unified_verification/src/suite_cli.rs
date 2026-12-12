@@ -1,6 +1,6 @@
 use crate::{
     api_drift, ast_visitor, batch, entropy_guard, manifest_cache, policy_audit, profile,
-    pyramid_cli, records, report, utils::check_file_lengths, vulnerabilities,
+    pyramid_cli, records, report, vulnerabilities,
 };
 use std::path::PathBuf;
 
@@ -174,7 +174,7 @@ where
                     .into_owned()
             })
             .collect();
-        check_file_lengths(&targets)
+        crate::utils::check_file_lengths_with_cache(&targets, cache)
     };
 
     let native_cov_pct = if native_lines_total > 0.0 {

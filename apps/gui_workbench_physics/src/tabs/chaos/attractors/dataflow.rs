@@ -18,144 +18,146 @@ pub(crate) struct AttractorBusCache {
     payload: Option<SharedPointCloud3D>,
 }
 
-impl AttractorPlotter {
-    fn check_in_thread_pre_tick(&mut self, cap: usize) -> bool {
-        let current_vec = self.system.state.vec;
-        let shadow_ok =
-            !self.twin_cfg.enabled || super::twin::is_vec_finite(self.twin_state.shadow_vec);
-        if !super::twin::is_vec_finite(current_vec) || !shadow_ok {
-            self.execution_state = SolverExecutionState::Diverged {
-                invalid_vec: if shadow_ok {
-                    current_vec
-                } else {
-                    self.twin_state.shadow_vec
-                },
-                diverged_at_step: self.step_count,
+fn check_in_thread_pre_tick(tool: &mut AttractorPlotter, cap: usize) -> bool {
+    let current_vec = tool.system.state.vec;
+    let shadow_ok =
+        !tool.twin_cfg.enabled || super::twin::is_vec_finite(tool.twin_state.shadow_vec);
+    if !super::twin::is_vec_finite(current_vec) || !shadow_ok {
+        tool.execution_state = SolverExecutionState::Diverged {
+            invalid_vec: if shadow_ok {
+                current_vec
+            } else {
+                tool.twin_state.shadow_vec
+            },
+            diverged_at_step: tool.step_count,
+        };
+        return false;
+    }
+    if let Some(ref mut twin) = tool.twin {
+        if !twin.step_branch_a(tool.dt, cap) {
+            tool.execution_state = SolverExecutionState::Diverged {
+                invalid_vec: twin.system_a.state.vec,
+                diverged_at_step: tool.step_count,
             };
             return false;
         }
-        if let Some(ref mut twin) = self.twin {
-            if !twin.step_branch_a(self.dt, cap) {
-                self.execution_state = SolverExecutionState::Diverged {
-                    invalid_vec: twin.system_a.state.vec,
-                    diverged_at_step: self.step_count,
-                };
-                return false;
-            }
-        }
-        true
     }
+    true
+}
 
-    fn step_single_tick(&mut self, cap: usize, custom_job: Option<&CompiledFlowJob>) -> bool {
-        if !self.check_in_thread_pre_tick(cap) {
-            return false;
-        }
-        let current_vec = self.system.state.vec;
-        let lorenz = [self.system.sigma, self.system.rho, self.system.beta];
-        let (vec, next_shadow) = if self.twin_cfg.enabled {
-            super::twin::step_twin_pair(
-                self.mode,
-                lorenz,
-                self.dt,
-                custom_job,
-                current_vec,
-                self.twin_state.shadow_vec,
-            )
-        } else {
-            let next_p = super::twin::step_flow_vec(
-                self.mode,
-                lorenz[0],
-                lorenz[1],
-                lorenz[2],
-                self.dt,
-                custom_job,
-                current_vec,
-            );
-            (next_p, self.twin_state.shadow_vec)
+fn step_single_tick(
+    tool: &mut AttractorPlotter,
+    cap: usize,
+    custom_job: Option<&CompiledFlowJob>,
+) -> bool {
+    if !check_in_thread_pre_tick(tool, cap) {
+        return false;
+    }
+    let current_vec = tool.system.state.vec;
+    let lorenz = [tool.system.sigma, tool.system.rho, tool.system.beta];
+    let (vec, next_shadow) = if tool.twin_cfg.enabled {
+        super::twin::step_twin_pair(
+            tool.mode,
+            lorenz,
+            tool.dt,
+            custom_job,
+            current_vec,
+            tool.twin_state.shadow_vec,
+        )
+    } else {
+        let next_p = super::twin::step_flow_vec(
+            tool.mode,
+            lorenz[0],
+            lorenz[1],
+            lorenz[2],
+            tool.dt,
+            custom_job,
+            current_vec,
+        );
+        (next_p, tool.twin_state.shadow_vec)
+    };
+    tool.system.state.vec = vec;
+    tool.step_count += 1;
+
+    let shadow_ok = !tool.twin_cfg.enabled || super::twin::is_vec_finite(next_shadow);
+    if !(super::twin::is_vec_finite(vec) && shadow_ok) {
+        tool.execution_state = SolverExecutionState::Diverged {
+            invalid_vec: if shadow_ok { vec } else { next_shadow },
+            diverged_at_step: tool.step_count,
         };
-        self.system.state.vec = vec;
-        self.step_count += 1;
+        return false;
+    }
+    if tool.history.len() >= cap {
+        tool.history.pop_front();
+    }
+    tool.history.push_back(vec);
+    tool.twin_state.enabled = tool.twin_cfg.enabled;
+    tool.twin_state
+        .record_step(tool.step_count, tool.dt, cap, vec, next_shadow);
+    if let Some(ref mut twin) = tool.twin {
+        twin.observe_lockstep(tool.step_count, tool.dt, vec);
+    }
+    true
+}
 
-        let shadow_ok = !self.twin_cfg.enabled || super::twin::is_vec_finite(next_shadow);
-        if !(super::twin::is_vec_finite(vec) && shadow_ok) {
-            self.execution_state = SolverExecutionState::Diverged {
-                invalid_vec: if shadow_ok { vec } else { next_shadow },
-                diverged_at_step: self.step_count,
+pub(super) fn advance_step_simulation(tool: &mut AttractorPlotter) {
+    if tool.diverged() {
+        return;
+    }
+    if tool.execution_state == SolverExecutionState::Ready {
+        tool.execution_state = SolverExecutionState::Running;
+    }
+    let cap = tool.max_points.clamp(1, ATTRACTOR_RING_CAPACITY);
+    let custom_job =
+        (tool.mode == AttractorMode::Custom).then(|| CompiledFlowJob::from_bank(&tool.flow_bank));
+    for _ in 0..tool.simulation_speed.clamp(1, MAX_SIMULATION_SPEED) {
+        if !step_single_tick(tool, cap, custom_job.as_ref()) {
+            break;
+        }
+    }
+    tool.sync_local_branch_engine();
+}
+
+pub(super) fn publish_bus_landmarks(tool: &mut AttractorPlotter, ctx: &egui::Context) {
+    if tool.diverged() || !tool.is_finite_state() {
+        return;
+    }
+    let cfg_hash = tool.flow_config_hash();
+    let step_bucket = tool.step_count / 12;
+    let key = (cfg_hash, step_bucket);
+    if tool.bus_cache.key != Some(key) {
+        let traj = tool.collect_or_seed_trajectory(900);
+        let pts: Vec<Point3D> = traj
+            .into_iter()
+            .map(|v| Point3D::new(v.x, v.y, v.z))
+            .collect();
+        if let Ok(landmarks) = farthest_point_landmarks(&pts, MAX_CHAOS_LANDMARKS) {
+            let handoff = crate::handoffs::ChaosLandmarkHandoff {
+                points: landmarks,
+                sigma: tool.system.sigma,
+                rho: tool.system.rho,
+                beta: tool.system.beta,
+                dt: tool.dt,
             };
-            return false;
-        }
-        if self.history.len() >= cap {
-            self.history.pop_front();
-        }
-        self.history.push_back(vec);
-        self.twin_state.enabled = self.twin_cfg.enabled;
-        self.twin_state
-            .record_step(self.step_count, self.dt, cap, vec, next_shadow);
-        if let Some(ref mut twin) = self.twin {
-            twin.observe_lockstep(self.step_count, self.dt, vec);
-        }
-        true
-    }
-
-    pub(super) fn advance_step_simulation(&mut self) {
-        if self.diverged() {
-            return;
-        }
-        if self.execution_state == SolverExecutionState::Ready {
-            self.execution_state = SolverExecutionState::Running;
-        }
-        let cap = self.max_points.clamp(1, ATTRACTOR_RING_CAPACITY);
-        let custom_job = (self.mode == AttractorMode::Custom)
-            .then(|| CompiledFlowJob::from_bank(&self.flow_bank));
-        for _ in 0..self.simulation_speed.clamp(1, MAX_SIMULATION_SPEED) {
-            if !self.step_single_tick(cap, custom_job.as_ref()) {
-                break;
-            }
-        }
-        self.sync_local_branch_engine();
-    }
-
-    pub(super) fn publish_bus_landmarks(&mut self, ctx: &egui::Context) {
-        if self.diverged() || !self.is_finite_state() {
-            return;
-        }
-        let cfg_hash = self.flow_config_hash();
-        let step_bucket = self.step_count / 12;
-        let key = (cfg_hash, step_bucket);
-        if self.bus_cache.key != Some(key) {
-            let traj = self.collect_or_seed_trajectory(900);
-            let pts: Vec<Point3D> = traj
-                .into_iter()
-                .map(|v| Point3D::new(v.x, v.y, v.z))
-                .collect();
-            if let Ok(landmarks) = farthest_point_landmarks(&pts, MAX_CHAOS_LANDMARKS) {
-                let handoff = crate::handoffs::ChaosLandmarkHandoff {
-                    points: landmarks,
-                    sigma: self.system.sigma,
-                    rho: self.system.rho,
-                    beta: self.system.beta,
-                    dt: self.dt,
-                };
-                let rev = cfg_hash.wrapping_add((step_bucket as u64).wrapping_mul(0x9E37_79B9));
-                self.bus_cache.payload = Some(handoff.to_bus_payload(rev.max(1)));
-                self.bus_cache.key = Some(key);
-            }
-        }
-        if let Some(ref payload) = self.bus_cache.payload {
-            publish_pane_landmarks(ctx, payload.clone());
+            let rev = cfg_hash.wrapping_add((step_bucket as u64).wrapping_mul(0x9E37_79B9));
+            tool.bus_cache.payload = Some(handoff.to_bus_payload(rev.max(1)));
+            tool.bus_cache.key = Some(key);
         }
     }
+    if let Some(ref payload) = tool.bus_cache.payload {
+        publish_pane_landmarks(ctx, payload.clone());
+    }
+}
 
-    pub(crate) fn bind_sim_bus(&self, ctx: &egui::Context) {
-        let bus = WorkspaceBus::from_context_or_insert(ctx);
-        let mut guard = self.params.write().unwrap_or_else(|e| e.into_inner());
-        let needs_update = match &guard.sim_bus {
-            Some(existing) => !existing.ptr_eq(&bus),
-            None => true,
-        };
-        if needs_update {
-            guard.sim_bus = Some(bus);
-        }
+pub(crate) fn bind_sim_bus(tool: &AttractorPlotter, ctx: &egui::Context) {
+    let bus = WorkspaceBus::from_context_or_insert(ctx);
+    let mut guard = tool.params.write().unwrap_or_else(|e| e.into_inner());
+    let needs_update = match &guard.sim_bus {
+        Some(existing) => !existing.ptr_eq(&bus),
+        None => true,
+    };
+    if needs_update {
+        guard.sim_bus = Some(bus);
     }
 }
 
