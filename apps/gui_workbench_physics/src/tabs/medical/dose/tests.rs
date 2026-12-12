@@ -12,8 +12,10 @@ use crate::audio::mappings::imrt_delivery_frame;
 #[cfg(feature = "engineering")]
 use crate::audio::mappings::radar_linac_frame;
 use crate::audio::synth::OfflinePcmSynthesizer;
+#[cfg(feature = "engineering")]
+use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
-use crate::framework::{BrushMode, BrushStroke, InteractionContext, InteractiveTool};
+use crate::framework::{BrushMode, BrushStroke, InteractionContext};
 #[cfg(feature = "engineering")]
 use crate::tabs::medical::imrt::CHALLENGE_IMRT_OAR_LIMIT_GY;
 use crate::tabs::medical::imrt::CHALLENGE_IMRT_OAR_SPARING;

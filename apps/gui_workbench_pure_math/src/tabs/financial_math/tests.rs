@@ -2,11 +2,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+#[cfg(feature = "analytics")]
 use super::market_devig::MarketDeviggingTool;
 #[cfg(feature = "analytics")]
 use super::market_execution::{ExecutionCalculatorMode, MarketExecutionTool};
 use super::FinancialMathTab;
-#[cfg(feature = "analytics")]
 use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, InteractiveTool, SimulationFramework};
 use crate::tabs::ExplorerTab;

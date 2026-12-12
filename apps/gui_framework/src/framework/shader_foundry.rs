@@ -2,10 +2,13 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+#[cfg(any(feature = "physics", feature = "pure_math"))]
 use crate::math_commons::ast::{
     complex_prelude_for, format_shader_f32, Expr, ShaderEmitError, ShaderTarget,
 };
-use crate::math_commons::math_kernel::colormap::{colormap_prelude_for, ShaderPalette};
+#[cfg(any(feature = "physics", feature = "pure_math"))]
+use crate::math_commons::math_kernel::colormap::colormap_prelude_for;
+use crate::math_commons::math_kernel::colormap::ShaderPalette;
 use eframe::egui;
 
 use super::ShaderExportFormat;
@@ -78,6 +81,7 @@ pub use compute::{
     OdeRolloutComputeSpec, PdeComputeKinetics, PdeStencilComputeSpec, QuantumWaveComputeSpec,
 };
 
+#[cfg(any(feature = "physics", feature = "pure_math"))]
 struct FormattedDefaults {
     res_w: String,
     res_h: String,
@@ -88,6 +92,7 @@ struct FormattedDefaults {
     hc_flag: u32,
 }
 
+#[cfg(any(feature = "physics", feature = "pure_math"))]
 fn format_defaults(d: &ShaderUniformDefaults) -> Result<FormattedDefaults, String> {
     let map_err = |e: ShaderEmitError| e.to_string();
     Ok(FormattedDefaults {
@@ -109,6 +114,7 @@ fn format_defaults(d: &ShaderUniformDefaults) -> Result<FormattedDefaults, Strin
     })
 }
 
+#[cfg(any(feature = "physics", feature = "pure_math"))]
 fn wgsl_uniform_header(fd: &FormattedDefaults) -> String {
     format!(
         r#"// OxidizeMath Symbolic Shader Foundry — WebGPU / Bevy Fragment Shader
@@ -167,6 +173,7 @@ fn om_resolve_julia_c() -> vec2<f32> {{
     )
 }
 
+#[cfg(any(feature = "physics", feature = "pure_math"))]
 fn glsl_uniform_header(fd: &FormattedDefaults) -> String {
     format!(
         r#"#version 300 es

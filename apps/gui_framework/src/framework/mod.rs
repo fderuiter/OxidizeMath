@@ -57,9 +57,19 @@ pub mod recovery;
 mod recovery_alerts;
 #[cfg(test)]
 mod recovery_alerts_tests;
-#[cfg(any(feature = "physics", feature = "pure_math"))]
+#[cfg(any(
+    feature = "biology",
+    feature = "finance",
+    feature = "physics",
+    feature = "pure_math"
+))]
 pub mod shader_foundry;
-#[cfg(any(feature = "physics", feature = "pure_math"))]
+#[cfg(any(
+    feature = "biology",
+    feature = "finance",
+    feature = "physics",
+    feature = "pure_math"
+))]
 mod shader_params;
 pub mod side_panel;
 pub mod spatial_brush;
