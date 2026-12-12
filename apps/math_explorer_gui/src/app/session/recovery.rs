@@ -57,66 +57,63 @@ impl WorkspaceSessionManager {
     }
 }
 
-impl MathExplorerApp {
-    /// Flushes active pane caches, finalizes any continuous drag edit, and extracts a full
-    /// [`WorkspaceRecoverySnapshot`] plus serialized `.mws` [`super::WorkspaceEnvelope`] JSON.
-    #[cfg(test)]
-    pub(crate) fn capture_recovery_snapshot(&mut self) -> WorkspaceRecoverySnapshot {
-        self.capture_recovery_snapshot_with_ctx(None)
+/// Flushes active pane caches, finalizes any continuous drag edit, and extracts a full
+/// [`WorkspaceRecoverySnapshot`] plus serialized `.mws` [`super::WorkspaceEnvelope`] JSON.
+#[cfg(test)]
+pub(crate) fn capture_recovery_snapshot(app: &mut MathExplorerApp) -> WorkspaceRecoverySnapshot {
+    capture_recovery_snapshot_with_ctx(app, None)
+}
+
+/// Captures a [`WorkspaceRecoverySnapshot`] including persisted `egui::Context` slider sweeps.
+pub(crate) fn capture_recovery_snapshot_with_ctx(
+    app: &mut MathExplorerApp,
+    ctx: Option<&egui::Context>,
+) -> WorkspaceRecoverySnapshot {
+    app.clear_active_pane_caches();
+    app.layout.is_dragging_divider = false;
+    app.layout.dragging_quad_axes = (false, false);
+
+    let app_state = app.get_app_state();
+    app.session_manager
+        .finalize_drag_before_snapshot(&app_state);
+    let envelope_json = app.session_manager.create_envelope(app_state.clone());
+    let slider_snapshot = ctx
+        .map(capture_slider_recovery_snapshot)
+        .unwrap_or_default();
+
+    WorkspaceRecoverySnapshot {
+        app_state,
+        undo_stack: app.session_manager.undo_stack.clone(),
+        redo_stack: app.session_manager.redo_stack.clone(),
+        active_file_path: app.session_manager.active_file_path().cloned(),
+        envelope_json,
+        slider_snapshot,
     }
+}
 
-    /// Captures a [`WorkspaceRecoverySnapshot`] including persisted `egui::Context` slider sweeps.
-    pub(crate) fn capture_recovery_snapshot_with_ctx(
-        &mut self,
-        ctx: Option<&egui::Context>,
-    ) -> WorkspaceRecoverySnapshot {
-        self.clear_active_pane_caches();
-        self.layout.is_dragging_divider = false;
-        self.layout.dragging_quad_axes = (false, false);
+/// Restores a previously captured [`WorkspaceRecoverySnapshot`] onto a freshly constructed
+/// [`MathExplorerApp`], preserving undo/redo history, multi-pane layout, slider sweeps, theme sync, and URL sync.
+pub(crate) fn restore_recovery_snapshot(
+    app: &mut MathExplorerApp,
+    snapshot: &WorkspaceRecoverySnapshot,
+    ctx: &egui::Context,
+) {
+    app.layout.is_dragging_divider = false;
+    app.layout.dragging_quad_axes = (false, false);
+    app.apply_app_state(snapshot.app_state.clone());
+    app.session_manager.apply_recovery_snapshot(snapshot);
+    restore_slider_recovery_snapshot(ctx, &snapshot.slider_snapshot);
 
-        let app_state = self.get_app_state();
-        self.session_manager
-            .finalize_drag_before_snapshot(&app_state);
-        let envelope_json = self.session_manager.create_envelope(app_state.clone());
-        let slider_snapshot = ctx
-            .map(capture_slider_recovery_snapshot)
-            .unwrap_or_default();
+    app.theme.apply_to_context(ctx);
+    crate::app::theme::sync_document_theme(app.theme);
+    app.chrome.last_synced_theme = Some(app.theme);
 
-        WorkspaceRecoverySnapshot {
-            app_state,
-            undo_stack: self.session_manager.undo_stack.clone(),
-            redo_stack: self.session_manager.redo_stack.clone(),
-            active_file_path: self.session_manager.active_file_path().cloned(),
-            envelope_json,
-            slider_snapshot,
-        }
-    }
-
-    /// Restores a previously captured [`WorkspaceRecoverySnapshot`] onto a freshly constructed
-    /// [`MathExplorerApp`], preserving undo/redo history, multi-pane layout, slider sweeps, theme sync, and URL sync.
-    pub(crate) fn restore_recovery_snapshot(
-        &mut self,
-        snapshot: &WorkspaceRecoverySnapshot,
-        ctx: &egui::Context,
-    ) {
-        self.layout.is_dragging_divider = false;
-        self.layout.dragging_quad_axes = (false, false);
-        self.apply_app_state(snapshot.app_state.clone());
-        self.session_manager.apply_recovery_snapshot(snapshot);
-        restore_slider_recovery_snapshot(ctx, &snapshot.slider_snapshot);
-
-        self.theme.apply_to_context(ctx);
-        crate::app::theme::sync_document_theme(self.theme);
-        self.chrome.last_synced_theme = Some(self.theme);
-
-        let canonical_frag = self.encode_current_share_fragment().ok();
-        let _ =
-            crate::url_state::replace_browser_url_fragment(canonical_frag.as_deref().unwrap_or(""));
-        self.chrome
-            .url_sync
-            .mark_synced(self.current_url_signature(), canonical_frag);
-        ctx.request_repaint();
-    }
+    let canonical_frag = app.encode_current_share_fragment().ok();
+    let _ = crate::url_state::replace_browser_url_fragment(canonical_frag.as_deref().unwrap_or(""));
+    app.chrome
+        .url_sync
+        .mark_synced(app.current_url_signature(), canonical_frag);
+    ctx.request_repaint();
 }
 
 #[cfg(test)]

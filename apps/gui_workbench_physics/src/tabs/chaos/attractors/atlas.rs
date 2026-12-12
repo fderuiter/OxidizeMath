@@ -365,121 +365,118 @@ impl RegimeCartographer for AttractorCartographer {
     }
 }
 
-impl AttractorPlotter {
-    fn custom_param_pair(&self) -> (f64, f64) {
-        let s = self.flow_bank.param_slice();
-        (
-            s.first().copied().unwrap_or(0.2),
-            s.get(1).copied().unwrap_or(0.2),
-        )
-    }
+fn custom_param_pair(tool: &AttractorPlotter) -> (f64, f64) {
+    let s = tool.flow_bank.param_slice();
+    (
+        s.first().copied().unwrap_or(0.2),
+        s.get(1).copied().unwrap_or(0.2),
+    )
+}
 
-    fn set_custom_param_slot(&mut self, slot: usize, val: f64) {
-        let mut pmap = self.flow_bank.params_map();
-        if let Some(target) = pmap.values_mut().nth(slot) {
-            *target = val.clamp(0.0, 10.0);
-            self.flow_bank.set_params_map(&pmap);
-        }
+fn set_custom_param_slot(tool: &mut AttractorPlotter, slot: usize, val: f64) {
+    let mut pmap = tool.flow_bank.params_map();
+    if let Some(target) = pmap.values_mut().nth(slot) {
+        *target = val.clamp(0.0, 10.0);
+        tool.flow_bank.set_params_map(&pmap);
     }
+}
 
-    /// Applies an [`AtlasTeleportEvent`] to Lorenz or custom 3D flow parameters and live trajectories.
-    pub fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
-        let mut switched_mode = false;
-        for (key, val) in [(ev.x_key, ev.x_val), (ev.y_key, ev.y_val)] {
-            match key {
-                "sigma" => {
-                    switched_mode |= self.mode != AttractorMode::Lorenz;
-                    self.mode = AttractorMode::Lorenz;
-                    self.system.sigma = val.clamp(0.0, 50.0);
-                }
-                "rho" => {
-                    switched_mode |= self.mode != AttractorMode::Lorenz;
-                    self.mode = AttractorMode::Lorenz;
-                    self.system.rho = val.clamp(0.0, 100.0);
-                }
-                "beta" => {
-                    switched_mode |= self.mode != AttractorMode::Lorenz;
-                    self.mode = AttractorMode::Lorenz;
-                    self.system.beta = val.clamp(0.0, 10.0);
-                }
-                "param_0" => {
-                    switched_mode |= self.mode != AttractorMode::Custom;
-                    self.mode = AttractorMode::Custom;
-                    self.set_custom_param_slot(0, val);
-                }
-                "param_1" => {
-                    switched_mode |= self.mode != AttractorMode::Custom;
-                    self.mode = AttractorMode::Custom;
-                    self.set_custom_param_slot(1, val);
-                }
-                _ => {}
+pub(super) fn apply_atlas_teleport(tool: &mut AttractorPlotter, ev: AtlasTeleportEvent) {
+    let mut switched_mode = false;
+    for (key, val) in [(ev.x_key, ev.x_val), (ev.y_key, ev.y_val)] {
+        match key {
+            "sigma" => {
+                switched_mode |= tool.mode != AttractorMode::Lorenz;
+                tool.mode = AttractorMode::Lorenz;
+                tool.system.sigma = val.clamp(0.0, 50.0);
             }
-        }
-        if switched_mode || self.diverged() || self.system.state.vec.norm() < 1e-3 {
-            self.reset();
-        } else {
-            self.on_slider_changed();
+            "rho" => {
+                switched_mode |= tool.mode != AttractorMode::Lorenz;
+                tool.mode = AttractorMode::Lorenz;
+                tool.system.rho = val.clamp(0.0, 100.0);
+            }
+            "beta" => {
+                switched_mode |= tool.mode != AttractorMode::Lorenz;
+                tool.mode = AttractorMode::Lorenz;
+                tool.system.beta = val.clamp(0.0, 10.0);
+            }
+            "param_0" => {
+                switched_mode |= tool.mode != AttractorMode::Custom;
+                tool.mode = AttractorMode::Custom;
+                set_custom_param_slot(tool, 0, val);
+            }
+            "param_1" => {
+                switched_mode |= tool.mode != AttractorMode::Custom;
+                tool.mode = AttractorMode::Custom;
+                set_custom_param_slot(tool, 1, val);
+            }
+            _ => {}
         }
     }
+    if switched_mode || tool.diverged() || tool.system.state.vec.norm() < 1e-3 {
+        tool.reset();
+    } else {
+        tool.on_slider_changed();
+    }
+}
 
-    pub(super) fn render_attractor_atlas_panel(&mut self, ui: &mut egui::Ui) {
-        if !self.atlas.is_visible() {
-            return;
+pub(super) fn render_attractor_atlas_panel(tool: &mut AttractorPlotter, ui: &mut egui::Ui) {
+    if !tool.atlas.is_visible() {
+        return;
+    }
+    let (xk, yk) = tool.atlas.axis_keys();
+    let (p0, p1) = custom_param_pair(tool);
+    let get_val = |k: &str| match k {
+        "sigma" => tool.system.sigma,
+        "rho" => tool.system.rho,
+        "beta" => tool.system.beta,
+        "param_0" => p0,
+        "param_1" => p1,
+        _ => 0.0,
+    };
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (tool.mode as u8).hash(&mut h);
+    for bar in tool.flow_bank.bars() {
+        bar.raw_text.hash(&mut h);
+    }
+    for (idx, &pv) in tool.flow_bank.param_slice().iter().enumerate() {
+        let skip = (idx == 0 && (xk == "param_0" || yk == "param_0"))
+            || (idx == 1 && (xk == "param_1" || yk == "param_1"));
+        if !skip {
+            pv.to_bits().hash(&mut h);
         }
-        let (xk, yk) = self.atlas.axis_keys();
-        let (p0, p1) = self.custom_param_pair();
-        let get_val = |k: &str| match k {
-            "sigma" => self.system.sigma,
-            "rho" => self.system.rho,
-            "beta" => self.system.beta,
-            "param_0" => p0,
-            "param_1" => p1,
-            _ => 0.0,
-        };
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        (self.mode as u8).hash(&mut h);
-        for bar in self.flow_bank.bars() {
-            bar.raw_text.hash(&mut h);
+    }
+    for (name, val) in [
+        ("sigma", tool.system.sigma),
+        ("rho", tool.system.rho),
+        ("beta", tool.system.beta),
+    ] {
+        if name != xk && name != yk {
+            val.to_bits().hash(&mut h);
         }
-        for (idx, &pv) in self.flow_bank.param_slice().iter().enumerate() {
-            let skip = (idx == 0 && (xk == "param_0" || yk == "param_0"))
-                || (idx == 1 && (xk == "param_1" || yk == "param_1"));
-            if !skip {
-                pv.to_bits().hash(&mut h);
-            }
-        }
-        for (name, val) in [
-            ("sigma", self.system.sigma),
-            ("rho", self.system.rho),
-            ("beta", self.system.beta),
-        ] {
-            if name != xk && name != yk {
-                val.to_bits().hash(&mut h);
-            }
-        }
+    }
 
-        let theory_params = self.theory_parameters();
-        let mode = self.mode;
-        let job = CompiledFlowJob::from_bank(&self.flow_bank);
-        let (sigma, rho, beta) = (self.system.sigma, self.system.rho, self.system.beta);
-        if let Some(ev) = self.atlas.show_panel(
-            ui,
-            "attractor",
-            get_val(xk),
-            get_val(yk),
-            h.finish(),
-            |keys| {
-                Arc::new(AttractorCartographer::new(
-                    &theory_params,
-                    keys,
-                    mode,
-                    job,
-                    (sigma, rho, beta),
-                    (p0, p1),
-                ))
-            },
-        ) {
-            self.apply_atlas_teleport(ev);
-        }
+    let theory_params = tool.theory_parameters();
+    let mode = tool.mode;
+    let job = CompiledFlowJob::from_bank(&tool.flow_bank);
+    let (sigma, rho, beta) = (tool.system.sigma, tool.system.rho, tool.system.beta);
+    if let Some(ev) = tool.atlas.show_panel(
+        ui,
+        "attractor",
+        get_val(xk),
+        get_val(yk),
+        h.finish(),
+        |keys| {
+            Arc::new(AttractorCartographer::new(
+                &theory_params,
+                keys,
+                mode,
+                job,
+                (sigma, rho, beta),
+                (p0, p1),
+            ))
+        },
+    ) {
+        apply_atlas_teleport(tool, ev);
     }
 }

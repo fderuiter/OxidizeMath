@@ -2,7 +2,7 @@
 
 use oxidizemath::pure_math::analysis::pde::wave_2d::{
     apply_circular_drumhead_mask, apply_multi_slit_barrier, apply_sponge_layer, BoundaryMode2D,
-    Wave2DSolver,
+    DriverConfig2D, Wave2DParams, Wave2DSolver,
 };
 
 use super::{eigenmodes, presets, sculpt, ChladniWaveTankTool, TankPreset, GRID_SIZE};
@@ -136,7 +136,7 @@ impl ChladniWaveTankTool {
             &mut self.spectral.radial_spectrum,
             &mut self.spectral.radial_counts,
         );
-        self.update_sonification_frame();
+        super::sonification::update_sonification_frame(self);
         if self.state.show_nodal_contours {
             let field = if self.state.driver_enabled && !self.state.line_source {
                 self.solver.modal_field()
@@ -151,5 +151,50 @@ impl ChladniWaveTankTool {
                 1.0e-5,
             );
         }
+    }
+
+    pub(crate) fn pde_params(&self) -> Wave2DParams {
+        super::sculpt_codec::pde_params(self)
+    }
+
+    pub(crate) fn driver_config(&self) -> DriverConfig2D {
+        super::sculpt_codec::driver_config(self)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn select_eigenmode(&mut self, m: usize, n: usize) {
+        super::eigenmodes::select_eigenmode(self, m, n);
+    }
+
+    pub(super) fn trigger_mallet_pulse(
+        &mut self,
+        nx: f64,
+        ny: f64,
+        sigma: f64,
+        amplitude: f64,
+        impulse: f32,
+    ) {
+        super::sonification::trigger_mallet_pulse(self, nx, ny, sigma, amplitude, impulse);
+    }
+
+    pub(crate) fn enforce_chladni_challenge_locks(&mut self) {
+        super::challenge::enforce_chladni_challenge_locks(self);
+    }
+
+    pub(crate) fn set_chladni_challenge(
+        &mut self,
+        challenge_id: Option<&str>,
+    ) -> Result<(), String> {
+        super::challenge::set_chladni_challenge(self, challenge_id)
+    }
+
+    #[cfg(all(test, feature = "physics"))]
+    pub(crate) fn stamp_bravais_crystal(&mut self) {
+        super::metamaterial::stamp_bravais_crystal(self);
+    }
+
+    #[cfg(all(test, feature = "physics"))]
+    pub(crate) fn stamp_ast_potential_to_sculpt(&mut self) {
+        super::metamaterial::stamp_ast_potential_to_sculpt(self);
     }
 }

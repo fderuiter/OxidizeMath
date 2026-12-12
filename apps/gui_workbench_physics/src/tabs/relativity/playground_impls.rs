@@ -12,16 +12,17 @@ impl crate::framework::ToolExporter for GeodesicPlaygroundTool {
     fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, crate::GuiError> {
         match format {
             ShaderExportFormat::Wgsl => {
-                (self.build_lensing_wgsl_shader()).map_err(crate::GuiError::from)
+                (lensing_shader::build_lensing_wgsl_shader(self)).map_err(crate::GuiError::from)
             }
-            ShaderExportFormat::Glsl => (self
-                .build_lensing_glsl_shader(ShaderDialect::WebGl2Es300))
-            .map_err(crate::GuiError::from),
+            ShaderExportFormat::Glsl => {
+                (lensing_shader::build_lensing_glsl_shader(self, ShaderDialect::WebGl2Es300))
+                    .map_err(crate::GuiError::from)
+            }
         }
     }
 
     fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, crate::GuiError> {
-        (self.build_lensing_glsl_shader(dialect)).map_err(crate::GuiError::from)
+        (lensing_shader::build_lensing_glsl_shader(self, dialect)).map_err(crate::GuiError::from)
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {

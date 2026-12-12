@@ -101,4 +101,79 @@ impl MorphogenesisTool {
             kinetics,
         })
     }
+
+    /// Returns `(peclet, courant, cfl_limit, combined_cfl)` for the active morphogenesis parameters.
+    #[must_use]
+    pub fn advection_diagnostics(&self) -> (f64, f64, f64, f64) {
+        super::advection::advection_diagnostics(self)
+    }
+
+    pub(crate) fn clamp_advection_and_cfl(&self, d_u: f64, d_v: f64, dt: &mut f64) {
+        super::advection::clamp_advection_and_cfl(self, d_u, d_v, dt);
+    }
+
+    /// Returns `true` when the latest active concentration grid (`u` or Gray-Scott `v`) is washed out.
+    #[must_use]
+    pub fn is_active_grid_washed_out(&self) -> bool {
+        super::atlas_bridge::is_active_grid_washed_out(self)
+    }
+
+    /// Re-seeds deterministic spatial perturbations or Gray-Scott catalyst patches if washed out.
+    pub fn reseed_if_washed_out_entering_pattern(&mut self) -> bool {
+        super::atlas_bridge::reseed_if_washed_out_entering_pattern(self)
+    }
+
+    /// Applies an [`crate::async_sim::atlas::AtlasTeleportEvent`] while preserving the active kinetics mode (`Schnakenberg` or `GrayScott`).
+    pub fn apply_atlas_teleport(&mut self, ev: crate::async_sim::atlas::AtlasTeleportEvent) {
+        super::atlas_bridge::apply_atlas_teleport(self, ev);
+    }
+
+    /// Applies a [`crate::framework::RasterBrushStroke`] to the local spatial mask mirror and dispatches to the worker.
+    pub fn apply_brush_stroke(
+        &mut self,
+        stroke: crate::framework::RasterBrushStroke,
+        ctx: Option<&eframe::egui::Context>,
+    ) {
+        super::brush::apply_brush_stroke(self, stroke, ctx);
+    }
+
+    /// Clears all spatial `(a, b)` reaction mask overrides on both UI and worker threads.
+    pub fn clear_spatial_mask(&mut self, ctx: Option<&eframe::egui::Context>) {
+        super::brush::clear_spatial_mask(self, ctx);
+    }
+
+    pub(crate) fn invalidate_scalar_field_cache(&mut self) {
+        super::dataflow::invalidate_scalar_field_cache(self);
+    }
+
+    pub(crate) fn apply_microfluidic_raster_stroke(
+        &mut self,
+        stroke: crate::framework::RasterBrushStroke,
+        ctx: Option<&eframe::egui::Context>,
+    ) {
+        super::sculpt::apply_microfluidic_raster_stroke(self, stroke, ctx);
+    }
+
+    /// Dispatches a [`crate::framework::BrushStroke`] to UI-side RLE state, local twin runner, and background worker.
+    pub fn dispatch_brush_stroke(
+        &mut self,
+        stroke: crate::framework::BrushStroke,
+        ctx: Option<&eframe::egui::Context>,
+    ) {
+        super::sculpt::dispatch_brush_stroke(self, stroke, ctx);
+    }
+
+    pub(crate) fn apply_sculpt_quick_action(&mut self, cmd: &str, ctx: &eframe::egui::Context) {
+        super::sculpt::apply_sculpt_quick_action(self, cmd, ctx);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn apply_minimap_selection(
+        &mut self,
+        mode: crate::presets::MorphogenesisKineticsMode,
+        nx: f64,
+        ny: f64,
+    ) {
+        super::minimap::apply_minimap_selection(self, mode, nx, ny);
+    }
 }

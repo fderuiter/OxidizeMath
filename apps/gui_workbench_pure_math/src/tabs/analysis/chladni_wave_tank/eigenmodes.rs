@@ -217,70 +217,67 @@ pub(crate) fn find_antinode_driver_coords(
     best
 }
 
-impl ChladniWaveTankTool {
-    pub(crate) fn select_eigenmode(&mut self, m: usize, n: usize) {
-        let (mc, nc) = normalized_mode(&self.state, (m, n));
-        self.active_mode = (mc, nc);
-        self.state.driver_enabled = true;
-        self.state.line_source = false;
-        self.rebuild_masks();
-        let freq =
-            mode_frequency_hz(&self.state, self.solver.dx(), mc, nc).clamp(FREQ_MIN, FREQ_MAX);
-        self.state.driver_frequency = (freq * 10_000.0).round() / 10_000.0;
-        let (nx, ny) = find_antinode_driver_coords(&self.solver, &self.state, mc, nc);
-        self.state.driver_x = (nx * 1_000.0).round() / 1_000.0;
-        self.state.driver_y = (ny * 1_000.0).round() / 1_000.0;
-        self.solver.reset_all();
-        self.rebuild_masks();
-        seed_eigenmode_field(&mut self.solver, &self.state, mc, nc);
-        self.sand.reseed(
-            self.state.rng_seed,
-            GRID_SIZE,
-            GRID_SIZE,
-            &self.solver.wall_mask,
-        );
-        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
-        self.refresh_analysis_outputs();
-    }
+pub(super) fn select_eigenmode(tool: &mut ChladniWaveTankTool, m: usize, n: usize) {
+    let (mc, nc) = normalized_mode(&tool.state, (m, n));
+    tool.active_mode = (mc, nc);
+    tool.state.driver_enabled = true;
+    tool.state.line_source = false;
+    tool.rebuild_masks();
+    let freq = mode_frequency_hz(&tool.state, tool.solver.dx(), mc, nc).clamp(FREQ_MIN, FREQ_MAX);
+    tool.state.driver_frequency = (freq * 10_000.0).round() / 10_000.0;
+    let (nx, ny) = find_antinode_driver_coords(&tool.solver, &tool.state, mc, nc);
+    tool.state.driver_x = (nx * 1_000.0).round() / 1_000.0;
+    tool.state.driver_y = (ny * 1_000.0).round() / 1_000.0;
+    tool.solver.reset_all();
+    tool.rebuild_masks();
+    seed_eigenmode_field(&mut tool.solver, &tool.state, mc, nc);
+    tool.sand.reseed(
+        tool.state.rng_seed,
+        GRID_SIZE,
+        GRID_SIZE,
+        &tool.solver.wall_mask,
+    );
+    tool.playback.state_rev = tool.playback.state_rev.wrapping_add(1);
+    tool.refresh_analysis_outputs();
+}
 
-    pub(super) fn draw_eigenmode_lattice_ui(&mut self, ui: &mut egui::Ui) {
-        let (m_vals, n_vals) = lattice_axes(&self.state);
-        let active = normalized_mode(&self.state, self.active_mode);
-        let axis_hint = if self.state.preset == TankPreset::CircularDrumhead {
-            "Bessel Modes"
-        } else {
-            "Eigenmode Lattice"
-        };
-        let mut clicked_mode: Option<(usize, usize)> = None;
-        egui::CollapsingHeader::new(format!("{axis_hint} ({}, {})", active.0, active.1))
-            .id_salt("chladni_eigenmode_lattice")
-            .default_open(false)
-            .show(ui, |ui| {
-                egui::Grid::new("chladni_eigenmode_6x6_grid")
-                    .spacing([2.0, 2.0])
-                    .show(ui, |ui| {
-                        for &m in &m_vals {
-                            for &n in &n_vals {
-                                let hz = mode_frequency_hz(&self.state, self.solver.dx(), m, n);
-                                let selected = active == (m, n);
-                                let resp = ui
-                                    .selectable_label(selected, format!("{m},{n}"))
-                                    .accessible_hover_text_with(|| {
-                                        format!(
-                                            "{} = {hz:.4} Hz (click to tune & seed antinode)",
-                                            mode_metric_label(&self.state, m, n)
-                                        )
-                                    });
-                                if resp.clicked() {
-                                    clicked_mode = Some((m, n));
-                                }
+pub(super) fn draw_eigenmode_lattice_ui(tool: &mut ChladniWaveTankTool, ui: &mut egui::Ui) {
+    let (m_vals, n_vals) = lattice_axes(&tool.state);
+    let active = normalized_mode(&tool.state, tool.active_mode);
+    let axis_hint = if tool.state.preset == TankPreset::CircularDrumhead {
+        "Bessel Modes"
+    } else {
+        "Eigenmode Lattice"
+    };
+    let mut clicked_mode: Option<(usize, usize)> = None;
+    egui::CollapsingHeader::new(format!("{axis_hint} ({}, {})", active.0, active.1))
+        .id_salt("chladni_eigenmode_lattice")
+        .default_open(false)
+        .show(ui, |ui| {
+            egui::Grid::new("chladni_eigenmode_6x6_grid")
+                .spacing([2.0, 2.0])
+                .show(ui, |ui| {
+                    for &m in &m_vals {
+                        for &n in &n_vals {
+                            let hz = mode_frequency_hz(&tool.state, tool.solver.dx(), m, n);
+                            let selected = active == (m, n);
+                            let resp = ui
+                                .selectable_label(selected, format!("{m},{n}"))
+                                .accessible_hover_text_with(|| {
+                                    format!(
+                                        "{} = {hz:.4} Hz (click to tune & seed antinode)",
+                                        mode_metric_label(&tool.state, m, n)
+                                    )
+                                });
+                            if resp.clicked() {
+                                clicked_mode = Some((m, n));
                             }
-                            ui.end_row();
                         }
-                    });
-            });
-        if let Some((m, n)) = clicked_mode {
-            self.select_eigenmode(m, n);
-        }
+                        ui.end_row();
+                    }
+                });
+        });
+    if let Some((m, n)) = clicked_mode {
+        select_eigenmode(tool, m, n);
     }
 }

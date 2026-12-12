@@ -4,39 +4,43 @@ pub use gui_framework::app::preferences::*;
 
 use eframe::egui;
 
-impl super::MathExplorerApp {
-    /// Updates the character-key shortcut preference, publishes it to `ctx`, and announces the change.
-    pub fn set_character_shortcuts_enabled(&mut self, ctx: &egui::Context, enabled: bool) {
-        if self.character_shortcuts_enabled != enabled {
-            self.character_shortcuts_enabled = enabled;
-            publish_input_and_motion_preferences(
-                ctx,
-                self.character_shortcuts_enabled,
-                self.motion_preference,
-            );
-            let msg = if enabled {
-                "Character shortcuts enabled"
-            } else {
-                "Character shortcuts disabled"
-            };
-            crate::accessibility::announce_live_status(ctx, msg);
-        }
+pub(super) fn set_character_shortcuts_enabled(
+    app: &mut super::MathExplorerApp,
+    ctx: &egui::Context,
+    enabled: bool,
+) {
+    if app.character_shortcuts_enabled != enabled {
+        app.character_shortcuts_enabled = enabled;
+        publish_input_and_motion_preferences(
+            ctx,
+            app.character_shortcuts_enabled,
+            app.motion_preference,
+        );
+        let msg = if enabled {
+            "Character shortcuts enabled"
+        } else {
+            "Character shortcuts disabled"
+        };
+        crate::accessibility::announce_live_status(ctx, msg);
     }
+}
 
-    /// Updates the motion preference, publishes effective reduced motion to `ctx`, and announces the change.
-    pub fn set_motion_preference(&mut self, ctx: &egui::Context, preference: MotionPreference) {
-        if self.motion_preference != preference {
-            self.motion_preference = preference;
-            publish_input_and_motion_preferences(
-                ctx,
-                self.character_shortcuts_enabled,
-                self.motion_preference,
-            );
-            crate::accessibility::announce_live_status(
-                ctx,
-                format!("Motion preference set to {}", preference.name()),
-            );
-        }
+pub(super) fn set_motion_preference(
+    app: &mut super::MathExplorerApp,
+    ctx: &egui::Context,
+    preference: MotionPreference,
+) {
+    if app.motion_preference != preference {
+        app.motion_preference = preference;
+        publish_input_and_motion_preferences(
+            ctx,
+            app.character_shortcuts_enabled,
+            app.motion_preference,
+        );
+        crate::accessibility::announce_live_status(
+            ctx,
+            format!("Motion preference set to {}", preference.name()),
+        );
     }
 }
 

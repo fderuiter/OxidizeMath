@@ -25,7 +25,7 @@ impl MathExplorerApp {
 
     /// Sets the authoritative viewport layout preset and synchronizes legacy layout mode.
     pub fn set_layout(&mut self, layout: ViewportLayout) {
-        self.seed_uninitialized_panes_on_initial_split(layout);
+        super::pane_clone::seed_uninitialized_panes_on_initial_split(self, layout);
         self.viewport_layout = layout;
         self.sync_layout();
         if !self.layout.pane_tabs.is_empty() {
@@ -361,5 +361,54 @@ impl MathExplorerApp {
                 slot.snapshot_active();
             }
         }
+    }
+
+    /// Clones the active simulation tab and its serialized state from `src_pane` into `dst_pane`.
+    pub fn clone_pane_to(&mut self, src_pane: usize, dst_pane: usize) -> bool {
+        super::pane_clone::clone_pane_to(self, src_pane, dst_pane)
+    }
+
+    /// Duplicates the currently focused pane into the next active pane slot.
+    pub fn duplicate_focused_pane(&mut self, ctx: Option<&egui::Context>) -> Option<usize> {
+        super::pane_clone::duplicate_focused_pane(self, ctx)
+    }
+
+    /// Clones `src_pane` into `dst_pane` with ARIA announcements and undo checkpointing.
+    pub fn clone_pane_interactive(
+        &mut self,
+        ctx: &egui::Context,
+        src_pane: usize,
+        dst_pane: usize,
+    ) -> bool {
+        super::pane_clone::clone_pane_interactive(self, ctx, src_pane, dst_pane)
+    }
+
+    /// Enables or disables linked plot axes across visible comparison panes.
+    pub fn set_link_plot_axes(&mut self, ctx: Option<&egui::Context>, enabled: bool) {
+        super::viewport::compare_sync::set_link_plot_axes(self, ctx, enabled);
+    }
+
+    /// Enables or disables linked plot cursors across visible comparison panes.
+    pub fn set_link_plot_cursors(&mut self, ctx: Option<&egui::Context>, enabled: bool) {
+        super::viewport::compare_sync::set_link_plot_cursors(self, ctx, enabled);
+    }
+
+    /// Enables or disables synchronized playback across visible comparison panes.
+    pub fn set_sync_playback(&mut self, ctx: Option<&egui::Context>, enabled: bool) {
+        super::viewport::compare_sync::set_sync_playback(self, ctx, enabled);
+    }
+
+    /// Enables or disables linked topology sharing across visible comparison panes.
+    pub fn set_link_topology(&mut self, ctx: Option<&egui::Context>, enabled: bool) {
+        super::viewport::compare_sync::set_link_topology(self, ctx, enabled);
+    }
+
+    /// Synchronizes tab suspension flags with the currently visible viewport panes.
+    pub fn sync_viewport_visibility(&mut self) {
+        super::visibility::sync_viewport_visibility(self);
+    }
+
+    pub(super) fn effective_viewport_layout(&self) -> ViewportLayout {
+        super::visibility::effective_viewport_layout(self)
     }
 }

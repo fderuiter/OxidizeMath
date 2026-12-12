@@ -217,7 +217,7 @@ impl GraphEditorTool {
             self.brush_trail.clear();
             self.brush_trail.push(pos);
             self.brush_stroke_undo_pushed = false;
-            self.last_brushed_node = self.node_at_pos(pos, 20.0);
+            self.last_brushed_node = super::canvas::node_at_pos(self, pos, 20.0);
         }
 
         if ctx.response.dragged() {
@@ -248,7 +248,7 @@ impl GraphEditorTool {
 
     fn step_weight_brush_stroke(&mut self, pos: Pos2) {
         let weight = self.active_signed_weight();
-        if let Some(hit_id) = self.node_at_pos(pos, 20.0) {
+        if let Some(hit_id) = super::canvas::node_at_pos(self, pos, 20.0) {
             if let Some(prev_id) = self.last_brushed_node {
                 if prev_id != hit_id {
                     let exists = self.edges.iter().any(|&(u, v, _)| {
@@ -271,7 +271,7 @@ impl GraphEditorTool {
             return;
         }
 
-        if let Some(edge_idx) = self.edge_at_pos(pos, 7.0) {
+        if let Some(edge_idx) = super::canvas::edge_at_pos(self, pos, 7.0) {
             let (u, v, old_w) = self.edges[edge_idx];
             if (old_w - weight).abs() > 1e-9 {
                 if !self.brush_stroke_undo_pushed {

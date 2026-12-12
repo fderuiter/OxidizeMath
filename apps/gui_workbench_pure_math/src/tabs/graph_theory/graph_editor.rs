@@ -131,11 +131,11 @@ impl InteractiveTool for GraphEditorTool {
         ui.heading("Graph Editor");
         ui.separator();
 
-        self.render_mode_and_brush_controls(ui);
+        canvas::render_mode_and_brush_controls(self, ui);
 
         ui.separator();
         self.show_undo_redo_toolbar(ui);
-        self.render_mode_instructions(ui);
+        canvas::render_mode_instructions(self, ui);
         ui.separator();
         self.show_clear_button(ui);
         ui.separator();
@@ -154,7 +154,7 @@ impl InteractiveTool for GraphEditorTool {
     }
 
     fn draw(&mut self, ui: &mut egui::Ui, response: &egui::Response, painter: &egui::Painter) {
-        self.draw_graph_canvas(ui, response, painter);
+        canvas::draw_graph_canvas(self, ui, response, painter);
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
@@ -192,16 +192,16 @@ impl crate::framework::ToolInputTarget for GraphEditorTool {
     }
 
     fn on_keyboard(&mut self, ctx: &InteractionContext) {
-        self.handle_keyboard(ctx);
+        keyboard::handle_keyboard(self, ctx);
     }
 
     fn on_hover(&mut self, ctx: &InteractionContext) {
         self.hovered_node = None;
         self.hovered_edge = None;
         if let Some(pos) = ctx.pointer_pos {
-            self.hovered_node = self.node_at_pos(pos, 15.0);
+            self.hovered_node = canvas::node_at_pos(self, pos, 15.0);
             if self.hovered_node.is_none() {
-                self.hovered_edge = self.edge_at_pos(pos, 5.0);
+                self.hovered_edge = canvas::edge_at_pos(self, pos, 5.0);
             }
         }
     }
@@ -368,7 +368,7 @@ impl GraphEditorTool {
     }
 
     fn show_undo_redo_toolbar(&mut self, ui: &mut egui::Ui) {
-        let m = self.register_keyboard_commands(ui.ctx());
+        let m = keyboard::register_keyboard_commands(ui.ctx());
         if crate::app::session::shortcuts::is_workspace_history_active(ui.ctx()) {
             return;
         }
@@ -391,7 +391,7 @@ impl GraphEditorTool {
             }
         });
         ui.separator();
-        self.consume_toolbar_undo_redo(ui, m);
+        keyboard::consume_toolbar_undo_redo(self, ui, m);
     }
 
     fn show_clear_button(&mut self, ui: &mut egui::Ui) {

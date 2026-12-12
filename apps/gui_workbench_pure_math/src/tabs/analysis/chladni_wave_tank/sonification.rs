@@ -62,91 +62,89 @@ pub(super) fn sanitize_custom_clamps(clamps: &mut Vec<[f64; 2]>) {
     }
 }
 
-impl ChladniWaveTankTool {
-    pub(super) fn trigger_mallet_pulse(
-        &mut self,
-        nx: f64,
-        ny: f64,
-        sigma: f64,
-        amplitude: f64,
-        impulse: f32,
-    ) {
-        self.solver.inject_gaussian_pulse(nx, ny, sigma, amplitude);
-        if impulse.is_finite() {
-            self.audio.pending_impulse = self.audio.pending_impulse.max(impulse.clamp(0.0, 1.0));
-        }
-        self.refresh_analysis_outputs();
+pub(super) fn trigger_mallet_pulse(
+    tool: &mut ChladniWaveTankTool,
+    nx: f64,
+    ny: f64,
+    sigma: f64,
+    amplitude: f64,
+    impulse: f32,
+) {
+    tool.solver.inject_gaussian_pulse(nx, ny, sigma, amplitude);
+    if impulse.is_finite() {
+        tool.audio.pending_impulse = tool.audio.pending_impulse.max(impulse.clamp(0.0, 1.0));
     }
+    tool.refresh_analysis_outputs();
+}
 
-    pub(super) fn update_sonification_frame(&mut self) {
-        let field_finite = self.solver.displacement().iter().all(|v| v.is_finite());
-        if !field_finite {
-            self.audio.mode_count = 0;
-            self.audio.pending_impulse = 0.0;
-            self.audio.latest_frame = SonificationFrame::silent();
-            crate::audio::notify_solver_diverged();
-            return;
-        }
-        self.audio.mode_count = self
-            .spectral
-            .fft
-            .extract_top_modes(&mut self.audio.top_modes);
-        let base_len = if self.solver.dx() >= 0.5 {
-            1.0
-        } else {
-            (((GRID_SIZE - 1) as f64) * self.solver.dx()).max(1.0e-3)
-        };
-        let preset_pins = match self.state.clamp_layout {
-            super::ClampLayout::None => 0_usize,
-            super::ClampLayout::CenterPin => 1,
-            super::ClampLayout::QuadSymmetry | super::ClampLayout::EdgeMidpoints => 4,
-        };
-        let total_pins = preset_pins + self.state.custom_clamps.len();
-        let pin_scale = 1.0 + 0.035 * (total_pins as f64);
-        let domain_len = base_len / pin_scale.sqrt();
-        let mut frame = chladni_plate_frame(
-            &self.spectral.modal_peaks[..self.spectral.active_peak_count],
-            self.spectral.latest_probe,
-            self.state.medium,
-            self.state.driver_frequency,
-            self.state.wave_speed,
-            self.state.plate_stiffness * pin_scale * pin_scale,
-            self.state.pickup_x,
-        );
-        let impulse = self.audio.pending_impulse.clamp(0.0, 1.0);
-        if frame.is_audible() {
-            if impulse > 0.0 {
-                let n = usize::from(frame.active_voices).max(1);
-                for (slot, voice) in frame.voices.iter_mut().take(n).enumerate() {
-                    let strike = (impulse * (1.0 - 0.14 * (slot as f32))).clamp(0.0, 1.0);
-                    voice.transient_impulse = voice.transient_impulse.max(strike);
-                }
-            }
-            self.audio.latest_frame = frame;
-        } else {
-            let params = self.pde_params();
-            self.audio.latest_frame = chladni_wave_tank_frame(
-                &self.audio.top_modes[..self.audio.mode_count],
-                &params,
-                domain_len,
-                &self.spectral.detector_buf,
-                impulse,
-            );
-        }
+pub(super) fn update_sonification_frame(tool: &mut ChladniWaveTankTool) {
+    let field_finite = tool.solver.displacement().iter().all(|v| v.is_finite());
+    if !field_finite {
+        tool.audio.mode_count = 0;
+        tool.audio.pending_impulse = 0.0;
+        tool.audio.latest_frame = SonificationFrame::silent();
+        crate::audio::notify_solver_diverged();
+        return;
     }
-
-    pub(super) fn draw_sonification_section(&mut self, ui: &mut egui::Ui) {
-        render_sonification_panel(
-            ui,
-            SONIFICATION_TOOL_ID,
-            &self.audio.latest_frame,
-            self.playback.paused,
-        );
-        if self.audio.pending_impulse > 0.0 {
-            self.audio.pending_impulse = 0.0;
-            for voice in &mut self.audio.latest_frame.voices {
-                voice.transient_impulse = 0.0;
+    tool.audio.mode_count = tool
+        .spectral
+        .fft
+        .extract_top_modes(&mut tool.audio.top_modes);
+    let base_len = if tool.solver.dx() >= 0.5 {
+        1.0
+    } else {
+        (((GRID_SIZE - 1) as f64) * tool.solver.dx()).max(1.0e-3)
+    };
+    let preset_pins = match tool.state.clamp_layout {
+        super::ClampLayout::None => 0_usize,
+        super::ClampLayout::CenterPin => 1,
+        super::ClampLayout::QuadSymmetry | super::ClampLayout::EdgeMidpoints => 4,
+    };
+    let total_pins = preset_pins + tool.state.custom_clamps.len();
+    let pin_scale = 1.0 + 0.035 * (total_pins as f64);
+    let domain_len = base_len / pin_scale.sqrt();
+    let mut frame = chladni_plate_frame(
+        &tool.spectral.modal_peaks[..tool.spectral.active_peak_count],
+        tool.spectral.latest_probe,
+        tool.state.medium,
+        tool.state.driver_frequency,
+        tool.state.wave_speed,
+        tool.state.plate_stiffness * pin_scale * pin_scale,
+        tool.state.pickup_x,
+    );
+    let impulse = tool.audio.pending_impulse.clamp(0.0, 1.0);
+    if frame.is_audible() {
+        if impulse > 0.0 {
+            let n = usize::from(frame.active_voices).max(1);
+            for (slot, voice) in frame.voices.iter_mut().take(n).enumerate() {
+                let strike = (impulse * (1.0 - 0.14 * (slot as f32))).clamp(0.0, 1.0);
+                voice.transient_impulse = voice.transient_impulse.max(strike);
             }
+        }
+        tool.audio.latest_frame = frame;
+    } else {
+        let params = tool.pde_params();
+        tool.audio.latest_frame = chladni_wave_tank_frame(
+            &tool.audio.top_modes[..tool.audio.mode_count],
+            &params,
+            domain_len,
+            &tool.spectral.detector_buf,
+            impulse,
+        );
+    }
+}
+
+pub(super) fn draw_sonification_section(tool: &mut ChladniWaveTankTool, ui: &mut egui::Ui) {
+    render_sonification_panel(
+        ui,
+        SONIFICATION_TOOL_ID,
+        &tool.audio.latest_frame,
+        tool.playback.paused,
+    );
+    if tool.audio.pending_impulse > 0.0 {
+        tool.audio.pending_impulse = 0.0;
+        for voice in &mut tool.audio.latest_frame.voices {
+            voice.transient_impulse = 0.0;
         }
     }
 }

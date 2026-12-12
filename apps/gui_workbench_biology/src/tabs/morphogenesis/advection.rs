@@ -322,158 +322,154 @@ impl MorphogenesisKineticsRunner {
     }
 }
 
-impl MorphogenesisTool {
-    /// Returns `(peclet, courant, cfl_limit, combined_cfl)` for the active morphogenesis parameters.
-    #[must_use]
-    pub fn advection_diagnostics(&self) -> (f64, f64, f64, f64) {
-        let (d_u, d_v, dt) = {
-            let p = self.params.read().unwrap_or_else(|e| e.into_inner());
-            (p.d_u, p.d_v, p.dt)
-        };
-        let adv = *self
-            .advection_state
-            .read()
-            .unwrap_or_else(|e| e.into_inner());
-        let (max_ux, max_uy) = if adv.enabled {
-            let safe_inlet = adv.inlet_u.clamp(0.0, MAX_LATTICE_JET_SPEED);
-            (
-                self.live_velocity_peaks[0].max(safe_inlet),
-                self.live_velocity_peaks[1],
-            )
+pub(super) fn advection_diagnostics(tool: &MorphogenesisTool) -> (f64, f64, f64, f64) {
+    let (d_u, d_v, dt) = {
+        let p = tool.params.read().unwrap_or_else(|e| e.into_inner());
+        (p.d_u, p.d_v, p.dt)
+    };
+    let adv = *tool
+        .advection_state
+        .read()
+        .unwrap_or_else(|e| e.into_inner());
+    let (max_ux, max_uy) = if adv.enabled {
+        let safe_inlet = adv.inlet_u.clamp(0.0, MAX_LATTICE_JET_SPEED);
+        (
+            tool.live_velocity_peaks[0].max(safe_inlet),
+            tool.live_velocity_peaks[1],
+        )
+    } else {
+        (0.0, 0.0)
+    };
+    let speed = max_ux.hypot(max_uy);
+    let d_max = d_u.max(d_v).max(0.0);
+    let d_min = d_u.min(d_v).max(1e-12);
+    let peclet = grid_peclet_number(speed, 1.0, d_min);
+    let courant = advection_courant_number(dt, StepSize(1.0), StepSize(1.0), max_ux, max_uy);
+    let cfl_limit =
+        advection_diffusion_cfl_limit(StepSize(1.0), StepSize(1.0), d_max, max_ux, max_uy);
+    let combined_cfl = if cfl_limit.is_finite() && cfl_limit > 0.0 {
+        dt / cfl_limit
+    } else {
+        0.0
+    };
+    (peclet, courant, cfl_limit, combined_cfl)
+}
+
+pub(super) fn stabilize_combined_cfl_step(
+    tool: &mut MorphogenesisTool,
+    ctx: &egui::Context,
+    min_dt: f64,
+    max_dt: f64,
+) {
+    let (_, _, cfl_limit, _) = advection_diagnostics(tool);
+    let safe_dt = {
+        let mut params = tool.params.write().unwrap_or_else(|e| e.into_inner());
+        let raw_dt = if cfl_limit.is_finite() && cfl_limit > 0.0 {
+            0.95 * cfl_limit
         } else {
-            (0.0, 0.0)
+            0.2485 / params.d_u.max(params.d_v).max(1e-6)
         };
-        let speed = max_ux.hypot(max_uy);
-        let d_max = d_u.max(d_v).max(0.0);
-        let d_min = d_u.min(d_v).max(1e-12);
-        let peclet = grid_peclet_number(speed, 1.0, d_min);
-        let courant = advection_courant_number(dt, StepSize(1.0), StepSize(1.0), max_ux, max_uy);
-        let cfl_limit =
-            advection_diffusion_cfl_limit(StepSize(1.0), StepSize(1.0), d_max, max_ux, max_uy);
-        let combined_cfl = if cfl_limit.is_finite() && cfl_limit > 0.0 {
-            dt / cfl_limit
+        let clamped = raw_dt.clamp(min_dt, max_dt);
+        params.dt = clamped;
+        clamped
+    };
+    tool.reset_system();
+    crate::accessibility::announce_live_status(
+        ctx,
+        format!("Time step stabilized to CFL bound dt = {safe_dt:.4}"),
+    );
+}
+
+pub(super) fn clamp_advection_and_cfl(tool: &MorphogenesisTool, d_u: f64, d_v: f64, dt: &mut f64) {
+    let (adv_enabled, safe_inlet) = {
+        let mut adv = tool
+            .advection_state
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+        adv.inlet_u = if adv.inlet_u.is_finite() {
+            adv.inlet_u.clamp(0.0, MAX_LATTICE_JET_SPEED)
         } else {
             0.0
         };
-        (peclet, courant, cfl_limit, combined_cfl)
-    }
-
-    pub(crate) fn stabilize_combined_cfl_step(
-        &mut self,
-        ctx: &egui::Context,
-        min_dt: f64,
-        max_dt: f64,
-    ) {
-        let (_, _, cfl_limit, _) = self.advection_diagnostics();
-        let safe_dt = {
-            let mut params = self.params.write().unwrap_or_else(|e| e.into_inner());
-            let raw_dt = if cfl_limit.is_finite() && cfl_limit > 0.0 {
-                0.95 * cfl_limit
-            } else {
-                0.2485 / params.d_u.max(params.d_v).max(1e-6)
-            };
-            let clamped = raw_dt.clamp(min_dt, max_dt);
-            params.dt = clamped;
-            clamped
-        };
-        self.reset_system();
-        crate::accessibility::announce_live_status(
-            ctx,
-            format!("Time step stabilized to CFL bound dt = {safe_dt:.4}"),
-        );
-    }
-
-    pub(crate) fn clamp_advection_and_cfl(&self, d_u: f64, d_v: f64, dt: &mut f64) {
-        let (adv_enabled, safe_inlet) = {
-            let mut adv = self
-                .advection_state
-                .write()
-                .unwrap_or_else(|e| e.into_inner());
-            adv.inlet_u = if adv.inlet_u.is_finite() {
-                adv.inlet_u.clamp(0.0, MAX_LATTICE_JET_SPEED)
-            } else {
-                0.0
-            };
-            adv.viscosity = if adv.viscosity.is_finite() {
-                adv.viscosity
-                    .clamp(MIN_MORPHO_VISCOSITY, MAX_MORPHO_VISCOSITY)
-            } else {
-                default_morpho_viscosity()
-            };
-            (adv.enabled, adv.inlet_u)
-        };
-        if adv_enabled {
-            let cfl = advection_diffusion_cfl_limit(
-                StepSize(1.0),
-                StepSize(1.0),
-                d_u.max(d_v),
-                safe_inlet,
-                0.0,
-            );
-            if cfl.is_finite() && cfl > 0.0 {
-                *dt = (*dt).min(0.95 * cfl).max(1e-4);
-            }
-        }
-    }
-
-    pub(crate) fn draw_wind_tunnel_controls(&mut self, ui: &mut egui::Ui) {
-        let palette = SemanticPalette::from_visuals(ui.visuals());
-        ui.label("Fluid Wind-Tunnel Coupling");
-        let mut toggled = None;
-        {
-            let mut adv = self
-                .advection_state
-                .write()
-                .unwrap_or_else(|e| e.into_inner());
-            if ui
-                .checkbox(&mut adv.enabled, "🌊 Enable LBM Wind Tunnel")
-                .changed()
-            {
-                toggled = Some(adv.enabled);
-            }
-            if adv.enabled {
-                ui.add(
-                    egui::Slider::new(&mut adv.inlet_u, 0.0..=MAX_LATTICE_JET_SPEED)
-                        .step_by(0.005)
-                        .text("Inflow u_in"),
-                );
-                ui.add(
-                    egui::Slider::new(
-                        &mut adv.viscosity,
-                        MIN_MORPHO_VISCOSITY..=MAX_MORPHO_VISCOSITY,
-                    )
-                    .step_by(0.005)
-                    .text("Viscosity ν"),
-                );
-            }
-        }
-        if let Some(enabled) = toggled {
-            if !enabled {
-                self.live_velocity_peaks = [0.0, 0.0];
-            }
-            self.dirty = true;
-            let status = if enabled {
-                "Coupled Lattice Boltzmann wind-tunnel flow enabled"
-            } else {
-                "Coupled Lattice Boltzmann wind-tunnel flow disabled"
-            };
-            crate::accessibility::announce_live_status(ui.ctx(), status.to_string());
-        }
-        let (peclet, courant, _, combined_cfl) = self.advection_diagnostics();
-        let cfl_color = if combined_cfl >= 1.0 {
-            palette.warning
+        adv.viscosity = if adv.viscosity.is_finite() {
+            adv.viscosity
+                .clamp(MIN_MORPHO_VISCOSITY, MAX_MORPHO_VISCOSITY)
         } else {
-            palette.muted_text
+            default_morpho_viscosity()
         };
-        ui.colored_label(
-            palette.info,
-            format!("Grid Péclet Pe = {peclet:.3} | Advective Co = {courant:.3}"),
+        (adv.enabled, adv.inlet_u)
+    };
+    if adv_enabled {
+        let cfl = advection_diffusion_cfl_limit(
+            StepSize(1.0),
+            StepSize(1.0),
+            d_u.max(d_v),
+            safe_inlet,
+            0.0,
         );
-        ui.colored_label(
-            cfl_color,
-            format!("Combined Advective-Diffusive CFL = {combined_cfl:.3}"),
-        );
+        if cfl.is_finite() && cfl > 0.0 {
+            *dt = (*dt).min(0.95 * cfl).max(1e-4);
+        }
     }
+}
+
+pub(super) fn draw_wind_tunnel_controls(tool: &mut MorphogenesisTool, ui: &mut egui::Ui) {
+    let palette = SemanticPalette::from_visuals(ui.visuals());
+    ui.label("Fluid Wind-Tunnel Coupling");
+    let mut toggled = None;
+    {
+        let mut adv = tool
+            .advection_state
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+        if ui
+            .checkbox(&mut adv.enabled, "🌊 Enable LBM Wind Tunnel")
+            .changed()
+        {
+            toggled = Some(adv.enabled);
+        }
+        if adv.enabled {
+            ui.add(
+                egui::Slider::new(&mut adv.inlet_u, 0.0..=MAX_LATTICE_JET_SPEED)
+                    .step_by(0.005)
+                    .text("Inflow u_in"),
+            );
+            ui.add(
+                egui::Slider::new(
+                    &mut adv.viscosity,
+                    MIN_MORPHO_VISCOSITY..=MAX_MORPHO_VISCOSITY,
+                )
+                .step_by(0.005)
+                .text("Viscosity ν"),
+            );
+        }
+    }
+    if let Some(enabled) = toggled {
+        if !enabled {
+            tool.live_velocity_peaks = [0.0, 0.0];
+        }
+        tool.dirty = true;
+        let status = if enabled {
+            "Coupled Lattice Boltzmann wind-tunnel flow enabled"
+        } else {
+            "Coupled Lattice Boltzmann wind-tunnel flow disabled"
+        };
+        crate::accessibility::announce_live_status(ui.ctx(), status.to_string());
+    }
+    let (peclet, courant, _, combined_cfl) = advection_diagnostics(tool);
+    let cfl_color = if combined_cfl >= 1.0 {
+        palette.warning
+    } else {
+        palette.muted_text
+    };
+    ui.colored_label(
+        palette.info,
+        format!("Grid Péclet Pe = {peclet:.3} | Advective Co = {courant:.3}"),
+    );
+    ui.colored_label(
+        cfl_color,
+        format!("Combined Advective-Diffusive CFL = {combined_cfl:.3}"),
+    );
 }
 
 #[cfg(all(test, feature = "physics"))]

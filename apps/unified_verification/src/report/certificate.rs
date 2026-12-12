@@ -391,7 +391,7 @@ fn collect_optional_static_debt(
     } else {
         let targets = crate::utils::default_file_length_targets(members);
         (
-            crate::utils::check_file_lengths(&targets),
+            crate::utils::check_file_lengths_with_cache(&targets, cache),
             crate::entropy_guard::check_entropy_with_cache(&[], cache),
         )
     }

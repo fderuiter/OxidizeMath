@@ -277,7 +277,7 @@ impl InteractiveTool for GeodesicPlaygroundTool {
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_tool(ui);
+        ui::render_tool(self, ui);
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
@@ -447,7 +447,7 @@ impl crate::framework::ToolSonifier for GeodesicPlaygroundTool {
         &mut self,
         num_frames: usize,
     ) -> Vec<crate::audio::SonificationFrame> {
-        self.sample_geodesic_wav_frames(num_frames)
+        sim_integrators::sample_geodesic_wav_frames(self, num_frames)
     }
 }
 

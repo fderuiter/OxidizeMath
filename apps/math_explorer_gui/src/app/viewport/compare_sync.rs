@@ -61,74 +61,88 @@ pub(crate) fn render_comparison_sync_checkboxes(
     }
 }
 
-impl MathExplorerApp {
-    /// Updates `Link Plot Axes` and emits a polite ARIA live announcement when `ctx` is provided.
-    pub fn set_link_plot_axes(&mut self, ctx: Option<&egui::Context>, enabled: bool) {
-        if self.layout.compare_sync.link_axes == enabled {
-            return;
-        }
-        self.layout.compare_sync.link_axes = enabled;
-        if let Some(c) = ctx {
-            let msg = if enabled {
-                "Plot axis linking enabled across comparison panes"
-            } else {
-                "Plot axis linking disabled"
-            };
-            crate::accessibility::announce_live_status(c, msg);
-            c.request_repaint();
-        }
+/// Updates `Link Plot Axes` and emits a polite ARIA live announcement when `ctx` is provided.
+pub(in crate::app) fn set_link_plot_axes(
+    app: &mut MathExplorerApp,
+    ctx: Option<&egui::Context>,
+    enabled: bool,
+) {
+    if app.layout.compare_sync.link_axes == enabled {
+        return;
     }
-
-    /// Updates `Link Plot Cursors` and emits a polite ARIA live announcement when `ctx` is provided.
-    pub fn set_link_plot_cursors(&mut self, ctx: Option<&egui::Context>, enabled: bool) {
-        if self.layout.compare_sync.link_cursors == enabled {
-            return;
-        }
-        self.layout.compare_sync.link_cursors = enabled;
-        if let Some(c) = ctx {
-            let msg = if enabled {
-                "Plot cursor linking enabled across comparison panes"
-            } else {
-                "Plot cursor linking disabled"
-            };
-            crate::accessibility::announce_live_status(c, msg);
-            c.request_repaint();
-        }
+    app.layout.compare_sync.link_axes = enabled;
+    if let Some(c) = ctx {
+        let msg = if enabled {
+            "Plot axis linking enabled across comparison panes"
+        } else {
+            "Plot axis linking disabled"
+        };
+        crate::accessibility::announce_live_status(c, msg);
+        c.request_repaint();
     }
+}
 
-    /// Updates `Sync Playback` and emits a polite ARIA live announcement when `ctx` is provided.
-    pub fn set_sync_playback(&mut self, ctx: Option<&egui::Context>, enabled: bool) {
-        if self.layout.compare_sync.sync_playback == enabled {
-            return;
-        }
-        self.layout.compare_sync.sync_playback = enabled;
-        if let Some(c) = ctx {
-            let msg = if enabled {
-                "Synchronized simulation playback enabled across panes"
-            } else {
-                "Synchronized simulation playback disabled"
-            };
-            crate::accessibility::announce_live_status(c, msg);
-            c.request_repaint();
-        }
+/// Updates `Link Plot Cursors` and emits a polite ARIA live announcement when `ctx` is provided.
+pub(in crate::app) fn set_link_plot_cursors(
+    app: &mut MathExplorerApp,
+    ctx: Option<&egui::Context>,
+    enabled: bool,
+) {
+    if app.layout.compare_sync.link_cursors == enabled {
+        return;
     }
+    app.layout.compare_sync.link_cursors = enabled;
+    if let Some(c) = ctx {
+        let msg = if enabled {
+            "Plot cursor linking enabled across comparison panes"
+        } else {
+            "Plot cursor linking disabled"
+        };
+        crate::accessibility::announce_live_status(c, msg);
+        c.request_repaint();
+    }
+}
 
-    /// Updates `Link Topology` and emits a polite ARIA live announcement when `ctx` is provided.
-    pub fn set_link_topology(&mut self, ctx: Option<&egui::Context>, enabled: bool) {
-        if self.layout.compare_sync.link_topology == enabled {
-            return;
-        }
-        self.layout.compare_sync.link_topology = enabled;
-        if let Some(c) = ctx {
-            crate::app::bus::sync_link_topology_flag(self, c, enabled);
-            let msg = if enabled {
-                "Shared topology linking enabled across comparison panes"
-            } else {
-                "Shared topology linking disabled"
-            };
-            crate::accessibility::announce_live_status(c, msg);
-            c.request_repaint();
-        }
+/// Updates `Sync Playback` and emits a polite ARIA live announcement when `ctx` is provided.
+pub(in crate::app) fn set_sync_playback(
+    app: &mut MathExplorerApp,
+    ctx: Option<&egui::Context>,
+    enabled: bool,
+) {
+    if app.layout.compare_sync.sync_playback == enabled {
+        return;
+    }
+    app.layout.compare_sync.sync_playback = enabled;
+    if let Some(c) = ctx {
+        let msg = if enabled {
+            "Synchronized simulation playback enabled across panes"
+        } else {
+            "Synchronized simulation playback disabled"
+        };
+        crate::accessibility::announce_live_status(c, msg);
+        c.request_repaint();
+    }
+}
+
+/// Updates `Link Topology` and emits a polite ARIA live announcement when `ctx` is provided.
+pub(in crate::app) fn set_link_topology(
+    app: &mut MathExplorerApp,
+    ctx: Option<&egui::Context>,
+    enabled: bool,
+) {
+    if app.layout.compare_sync.link_topology == enabled {
+        return;
+    }
+    app.layout.compare_sync.link_topology = enabled;
+    if let Some(c) = ctx {
+        crate::app::bus::sync_link_topology_flag(app, c, enabled);
+        let msg = if enabled {
+            "Shared topology linking enabled across comparison panes"
+        } else {
+            "Shared topology linking disabled"
+        };
+        crate::accessibility::announce_live_status(c, msg);
+        c.request_repaint();
     }
 }
 

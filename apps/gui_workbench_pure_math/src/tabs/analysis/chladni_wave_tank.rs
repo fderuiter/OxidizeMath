@@ -311,8 +311,8 @@ impl InteractiveTool for ChladniWaveTankTool {
         } else if self.playback.analysis_dirty {
             self.refresh_analysis_outputs();
         }
-        self.draw_controls_panel(parent_ui);
-        self.draw_central_workspace(parent_ui);
+        ui::draw_controls_panel(self, parent_ui);
+        canvas::draw_central_workspace(self, parent_ui);
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
@@ -417,7 +417,7 @@ impl crate::framework::ToolChallengeHost for ChladniWaveTankTool {
     }
 
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
-        self.eval_chladni_challenge()
+        challenge::eval_chladni_challenge(self)
     }
 
     fn observables(&self) -> Vec<(&'static str, f64)> {
@@ -435,15 +435,15 @@ impl crate::framework::ToolExporter for ChladniWaveTankTool {
     }
 
     fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        Some(self.build_export_color_image())
+        Some(export::build_export_color_image(self))
     }
 
     fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
-        self.build_export_primitives()
+        export::build_export_primitives(self)
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
+        export::build_export_datasets(self)
     }
 }
 

@@ -34,8 +34,6 @@ mod workspace_url;
 mod workspace_url_pipeline;
 
 #[cfg(test)]
-mod test_accessors;
-#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_accessibility_prefs;
@@ -401,7 +399,7 @@ impl MathExplorerApp {
                 domain_bar::render_domain_switcher_bar(self, ctx, ui);
             });
 
-        let active_layout = self.resolve_active_viewport_layout();
+        let active_layout = global_shortcuts::resolve_active_viewport_layout(self);
         self.prune_inactive_pane_slots(active_layout.pane_count());
         domain_bar::poll_cross_tab_tool_handoffs(self, ctx);
         self.sync_viewport_visibility();
@@ -415,20 +413,20 @@ impl MathExplorerApp {
             viewport::render_single_pane_viewport(self, ctx, frame);
         }
         bus::commit_frame_bus_context(self, ctx);
-        self.drain_workspace_history_bridge(ctx);
+        session::shortcuts::drain_workspace_history_bridge(self, ctx);
     }
 }
 
 impl eframe::App for MathExplorerApp {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         self.begin_update_frame(ctx, frame);
-        self.register_and_handle_global_shortcuts(ctx);
-        self.poll_and_render_diagnostics(ctx);
+        global_shortcuts::register_and_handle_global_shortcuts(self, ctx);
+        global_shortcuts::poll_and_render_diagnostics(self, ctx);
         self.render_top_chrome_and_viewports(ctx, frame);
 
         ui_panels::render_help_window_for_app(self, ctx);
-        self.render_global_starter_gallery(ctx);
-        self.apply_command_palette_selection(ctx);
+        palette_dispatch::render_global_starter_gallery(self, ctx);
+        palette_dispatch::apply_command_palette_selection(self, ctx);
         let pop = &mut self.chrome.show_accessibility_popover;
         crate::accessibility::popover::render_accessibility_popover(ctx, pop);
         self.sync_viewport_visibility();
@@ -452,7 +450,7 @@ impl eframe::App for MathExplorerApp {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        self.save_envelope_to_storage(storage);
+        session::persistence::save_envelope_to_storage(self, storage);
     }
     fn auto_save_interval(&self) -> std::time::Duration {
         std::time::Duration::from_secs(5)

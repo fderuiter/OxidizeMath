@@ -259,70 +259,65 @@ impl RegimeCartographer for RelativityCartographer {
     }
 }
 
-impl GeodesicPlaygroundTool {
-    /// Builds a zero-allocation [`RelativityCartographer`] snapshot for `axis_keys`.
-    #[must_use]
-    pub fn build_cartographer(
-        &self,
-        axis_keys: (&'static str, &'static str),
-    ) -> RelativityCartographer {
-        let s = &self.state;
-        let theory = self.theory_parameters();
-        let eff = if axis_keys.1 == "spin_chi" && s.spacetime == SpacetimePreset::Schwarzschild {
-            SpacetimePreset::KerrEquatorial
-        } else {
-            s.spacetime
-        };
-        let metric = match eff {
-            SpacetimePreset::Schwarzschild => CartographerMetric::BlackHole4D {
+pub(super) fn build_cartographer(
+    tool: &GeodesicPlaygroundTool,
+    axis_keys: (&'static str, &'static str),
+) -> RelativityCartographer {
+    let s = &tool.state;
+    let theory = tool.theory_parameters();
+    let eff = if axis_keys.1 == "spin_chi" && s.spacetime == SpacetimePreset::Schwarzschild {
+        SpacetimePreset::KerrEquatorial
+    } else {
+        s.spacetime
+    };
+    let metric = match eff {
+        SpacetimePreset::Schwarzschild => CartographerMetric::BlackHole4D {
+            rs: s.scale_radius,
+            base_chi: 0.0,
+        },
+        SpacetimePreset::KerrEquatorial => CartographerMetric::BlackHole4D {
+            rs: s.scale_radius,
+            base_chi: s.spin_chi,
+        },
+        SpacetimePreset::MorrisThorneWormhole => CartographerMetric::Wormhole3D {
+            b0: s.scale_radius,
+            custom_b: None,
+        },
+        SpacetimePreset::CustomWormholeProfile => {
+            let custom_b = tool.sandbox.wormhole_bar.active_compiled().map(|c| {
+                let (buf, len) = copy_fixed_params(tool.sandbox.wormhole_bar.param_slice());
+                (c.clone(), buf, len)
+            });
+            CartographerMetric::Wormhole3D {
+                b0: s.scale_radius,
+                custom_b,
+            }
+        }
+        SpacetimePreset::CustomRadialLapse => match tool.sandbox.lapse_bar.active_compiled() {
+            Some(c) => {
+                let (params, param_len) = copy_fixed_params(tool.sandbox.lapse_bar.param_slice());
+                CartographerMetric::CustomLapse4D {
+                    rs: s.scale_radius,
+                    compiled: c.clone(),
+                    params,
+                    param_len,
+                }
+            }
+            None => CartographerMetric::BlackHole4D {
                 rs: s.scale_radius,
                 base_chi: 0.0,
             },
-            SpacetimePreset::KerrEquatorial => CartographerMetric::BlackHole4D {
-                rs: s.scale_radius,
-                base_chi: s.spin_chi,
-            },
-            SpacetimePreset::MorrisThorneWormhole => CartographerMetric::Wormhole3D {
-                b0: s.scale_radius,
-                custom_b: None,
-            },
-            SpacetimePreset::CustomWormholeProfile => {
-                let custom_b = self.sandbox.wormhole_bar.active_compiled().map(|c| {
-                    let (buf, len) = copy_fixed_params(self.sandbox.wormhole_bar.param_slice());
-                    (c.clone(), buf, len)
-                });
-                CartographerMetric::Wormhole3D {
-                    b0: s.scale_radius,
-                    custom_b,
-                }
-            }
-            SpacetimePreset::CustomRadialLapse => match self.sandbox.lapse_bar.active_compiled() {
-                Some(c) => {
-                    let (params, param_len) =
-                        copy_fixed_params(self.sandbox.lapse_bar.param_slice());
-                    CartographerMetric::CustomLapse4D {
-                        rs: s.scale_radius,
-                        compiled: c.clone(),
-                        params,
-                        param_len,
-                    }
-                }
-                None => CartographerMetric::BlackHole4D {
-                    rs: s.scale_radius,
-                    base_chi: 0.0,
-                },
-            },
-        };
-        RelativityCartographer {
-            axes: AtlasAxisPair {
-                x: build_axis_spec(&theory, axis_keys.0, eff, s.scale_radius),
-                y: build_axis_spec(&theory, axis_keys.1, eff, s.scale_radius),
-            },
-            metric,
-            mode: s.mode,
-            base_r0: s.initial_radius,
-            base_b: s.impact_or_momentum,
-            radial_bias: s.radial_bias,
-        }
+        },
+    };
+    RelativityCartographer {
+        axes: AtlasAxisPair {
+            x: build_axis_spec(&theory, axis_keys.0, eff, s.scale_radius),
+            y: build_axis_spec(&theory, axis_keys.1, eff, s.scale_radius),
+        },
+        metric,
+        mode: s.mode,
+        base_r0: s.initial_radius,
+        base_b: s.impact_or_momentum,
+        radial_bias: s.radial_bias,
     }
 }

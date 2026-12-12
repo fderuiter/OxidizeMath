@@ -362,7 +362,7 @@ impl AttractorPlotter {
 
         self.twin = Some(twin);
         self.on_slider_changed();
-        self.respawn_worker_with_current_state();
+        super::timeline::respawn_worker_with_current_state(self);
         self.sync_local_branch_engine();
         Ok(())
     }

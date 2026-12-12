@@ -72,6 +72,7 @@ pub(crate) fn collect_rs_files_filtered<P: AsRef<Path>>(
 
 pub const FILE_LENGTH_WARN_LINES: usize = 450;
 pub const FILE_LENGTH_MAX_LINES: usize = 500;
+pub const INLINE_TEST_MAX_LINES: usize = 400;
 pub const FILE_LENGTH_EXTENSIONS: &[&str] = &["rs", "js", "mjs", "html", "css", "py", "sh"];
 pub const FILE_LENGTH_EXCLUDED_DIRS: &[&str] =
     &["target", "egui_plot", "dist", "node_modules", "__pycache__"];
@@ -91,9 +92,109 @@ pub fn default_file_length_targets(members: &[String]) -> Vec<String> {
     targets
 }
 
-pub fn check_file_lengths_with_warnings(
+fn check_raw_file_length(
+    path: &Path,
+    lines: usize,
+    warn_threshold: usize,
+    exceeding: &mut Vec<String>,
+    warnings: &mut Vec<String>,
+) {
+    if lines > FILE_LENGTH_MAX_LINES {
+        exceeding.push(format!(
+            "File length violation: {} ({} lines)",
+            path.display(),
+            lines
+        ));
+    } else if lines >= warn_threshold {
+        warnings.push(format!(
+            "WARN: File approaching {FILE_LENGTH_MAX_LINES}-line ceiling: {} ({} lines; consider splitting or moving #[cfg(test)] to a sibling tests.rs)",
+            path.display(),
+            lines
+        ));
+    }
+}
+
+fn count_split_rust_lines(total_lines: usize, ast: &syn::File) -> (usize, usize) {
+    let cfg_test_ranges =
+        crate::records::comment_scanner::collect_cfg_test_line_ranges_from_ast(ast);
+    if cfg_test_ranges.is_empty() {
+        return (total_lines, 0);
+    }
+    let mut inline_test_lines = 0usize;
+    for line_no in 1..=total_lines {
+        if cfg_test_ranges
+            .iter()
+            .any(|&(start, end)| line_no >= start && line_no <= end)
+        {
+            inline_test_lines += 1;
+        }
+    }
+    (
+        total_lines.saturating_sub(inline_test_lines),
+        inline_test_lines,
+    )
+}
+
+fn check_single_rs_file_length(
+    path: &Path,
+    warn_threshold: usize,
+    cache: &mut oxidize_traceability::traceability::AstCache,
+    exceeding: &mut Vec<String>,
+    warnings: &mut Vec<String>,
+) {
+    if oxidize_traceability::ast_visitor::is_dedicated_test_path(path) {
+        if let Ok(content) = fs::read_to_string(path) {
+            check_raw_file_length(
+                path,
+                content.lines().count(),
+                warn_threshold,
+                exceeding,
+                warnings,
+            );
+        }
+        return;
+    }
+    let Some(cached) = cache.get_or_load_fs(path) else {
+        return;
+    };
+    let total_lines = cached.content.lines().count();
+    let Some(ast) = cached.ast.as_ref() else {
+        check_raw_file_length(path, total_lines, warn_threshold, exceeding, warnings);
+        return;
+    };
+    if crate::records::comment_scanner::has_cfg_test_attr(&ast.attrs) {
+        check_raw_file_length(path, total_lines, warn_threshold, exceeding, warnings);
+        return;
+    }
+    let (prod_lines, inline_test_lines) = count_split_rust_lines(total_lines, ast);
+    if prod_lines > FILE_LENGTH_MAX_LINES {
+        exceeding.push(format!(
+            "File length violation: {} ({} production lines; limit {})",
+            path.display(),
+            prod_lines,
+            FILE_LENGTH_MAX_LINES
+        ));
+    } else if prod_lines >= warn_threshold {
+        warnings.push(format!(
+            "WARN: File approaching {FILE_LENGTH_MAX_LINES}-line ceiling: {} ({} production lines; consider splitting or moving #[cfg(test)] to a sibling tests.rs)",
+            path.display(),
+            prod_lines
+        ));
+    }
+    if inline_test_lines > INLINE_TEST_MAX_LINES {
+        exceeding.push(format!(
+            "Inline #[cfg(test)] length violation: {} ({} inline test lines; limit {})",
+            path.display(),
+            inline_test_lines,
+            INLINE_TEST_MAX_LINES
+        ));
+    }
+}
+
+pub(crate) fn check_file_lengths_with_warnings_and_cache(
     members: &[String],
     warn_threshold: usize,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> (Vec<String>, Vec<String>) {
     let mut exceeding = Vec::new();
     let mut warnings = Vec::new();
@@ -101,24 +202,40 @@ pub fn check_file_lengths_with_warnings(
     for path in
         collect_files_by_extensions(members, FILE_LENGTH_EXTENSIONS, FILE_LENGTH_EXCLUDED_DIRS)
     {
-        if let Ok(content) = fs::read_to_string(&path) {
-            let lines = content.lines().count();
-            if lines > FILE_LENGTH_MAX_LINES {
-                exceeding.push(format!(
-                    "File length violation: {} ({} lines)",
-                    path.display(),
-                    lines
-                ));
-            } else if lines >= warn_threshold {
-                warnings.push(format!(
-                    "WARN: File approaching {FILE_LENGTH_MAX_LINES}-line ceiling: {} ({} lines; consider splitting or moving #[cfg(test)] to a sibling tests.rs)",
-                    path.display(),
-                    lines
-                ));
-            }
+        if path.extension().and_then(|s| s.to_str()) == Some("rs") {
+            check_single_rs_file_length(
+                &path,
+                warn_threshold,
+                cache,
+                &mut exceeding,
+                &mut warnings,
+            );
+        } else if let Ok(content) = fs::read_to_string(&path) {
+            check_raw_file_length(
+                &path,
+                content.lines().count(),
+                warn_threshold,
+                &mut exceeding,
+                &mut warnings,
+            );
         }
     }
     (exceeding, warnings)
+}
+
+pub(crate) fn check_file_lengths_with_cache(
+    members: &[String],
+    cache: &mut oxidize_traceability::traceability::AstCache,
+) -> Vec<String> {
+    check_file_lengths_with_warnings_and_cache(members, usize::MAX, cache).0
+}
+
+pub fn check_file_lengths_with_warnings(
+    members: &[String],
+    warn_threshold: usize,
+) -> (Vec<String>, Vec<String>) {
+    let mut cache = oxidize_traceability::traceability::AstCache::new();
+    check_file_lengths_with_warnings_and_cache(members, warn_threshold, &mut cache)
 }
 
 pub fn check_file_lengths(members: &[String]) -> Vec<String> {
@@ -333,5 +450,99 @@ mod tests {
         assert!(violations.is_empty(), "Violations: {:?}", violations);
         assert_eq!(warnings.len(), 1, "Warnings: {:?}", warnings);
         assert!(warnings[0].contains("approaching.py"));
+    }
+
+    #[test]
+    fn test_split_ast_budgets_allow_430_prod_plus_240_inline_tests() {
+        let dir = test_utils::TempTestDir::new("test_split_ast_pass");
+        let mut src = String::new();
+        for i in 0..430 {
+            src.push_str(&format!("pub fn p_{i}() {{}}\n"));
+        }
+        src.push_str("#[cfg(test)]\nmod tests {\n");
+        for i in 0..237 {
+            src.push_str(&format!("    #[test] fn t_{i}() {{}}\n"));
+        }
+        src.push_str("}\n");
+        assert_eq!(src.lines().count(), 670);
+
+        let rs_path = dir.join("src/widget.rs");
+        fs::create_dir_all(rs_path.parent().unwrap()).unwrap();
+        fs::write(&rs_path, &src).unwrap();
+
+        let targets = vec![dir.to_string_lossy().to_string()];
+        let (violations, warnings) =
+            check_file_lengths_with_warnings(&targets, FILE_LENGTH_WARN_LINES);
+        assert!(violations.is_empty(), "Violations: {:?}", violations);
+        assert!(warnings.is_empty(), "Warnings: {:?}", warnings);
+    }
+
+    #[test]
+    fn test_split_ast_budgets_reject_501_prod_or_401_inline_test_and_warn_450_prod() {
+        let dir = test_utils::TempTestDir::new("test_split_ast_fail");
+        fs::create_dir_all(dir.join("src")).unwrap();
+
+        // 501 production lines -> fail
+        let mut over_prod = String::new();
+        for i in 0..501 {
+            over_prod.push_str(&format!("pub fn p_{i}() {{}}\n"));
+        }
+        fs::write(dir.join("src/over_prod.rs"), &over_prod).unwrap();
+
+        // 20 prod + 401 inline test lines -> fail
+        let mut over_test = String::new();
+        for i in 0..20 {
+            over_test.push_str(&format!("pub fn p_{i}() {{}}\n"));
+        }
+        over_test.push_str("#[cfg(test)]\nmod tests {\n");
+        for i in 0..398 {
+            over_test.push_str(&format!("    #[test] fn t_{i}() {{}}\n"));
+        }
+        over_test.push_str("}\n");
+        fs::write(dir.join("src/over_test.rs"), &over_test).unwrap();
+
+        // 450 prod + 100 inline test lines -> warn (no violation)
+        let mut warn_prod = String::new();
+        for i in 0..450 {
+            warn_prod.push_str(&format!("pub fn p_{i}() {{}}\n"));
+        }
+        warn_prod.push_str("#[cfg(test)]\nmod tests {\n");
+        for i in 0..97 {
+            warn_prod.push_str(&format!("    #[test] fn t_{i}() {{}}\n"));
+        }
+        warn_prod.push_str("}\n");
+        fs::write(dir.join("src/warn_prod.rs"), &warn_prod).unwrap();
+
+        let targets = vec![dir.to_string_lossy().to_string()];
+        let (violations, warnings) =
+            check_file_lengths_with_warnings(&targets, FILE_LENGTH_WARN_LINES);
+        assert_eq!(violations.len(), 2, "Violations: {:?}", violations);
+        assert!(violations.iter().any(|v| v.contains("over_prod.rs")));
+        assert!(violations.iter().any(|v| v.contains("over_test.rs")));
+        assert_eq!(warnings.len(), 1, "Warnings: {:?}", warnings);
+        assert!(warnings[0].contains("warn_prod.rs"));
+    }
+
+    #[test]
+    fn test_split_ast_budgets_fallback_on_syntax_error_and_raw_ceiling_for_dedicated_tests() {
+        let dir = test_utils::TempTestDir::new("test_split_ast_fallback");
+        fs::create_dir_all(dir.join("src")).unwrap();
+
+        // Syntax error with 501 lines -> falls back to raw 500-line ceiling and fails
+        let broken = format!("fn broken( {{\n{}", "// pad\n".repeat(500));
+        fs::write(dir.join("src/broken.rs"), &broken).unwrap();
+
+        // Dedicated test file with 501 lines -> raw 500-line ceiling and fails
+        let mut dedicated = String::new();
+        for i in 0..501 {
+            dedicated.push_str(&format!("#[test] fn t_{i}() {{}}\n"));
+        }
+        fs::write(dir.join("src/foo_tests.rs"), &dedicated).unwrap();
+
+        let targets = vec![dir.to_string_lossy().to_string()];
+        let violations = check_file_lengths(&targets);
+        assert_eq!(violations.len(), 2, "Violations: {:?}", violations);
+        assert!(violations.iter().any(|v| v.contains("broken.rs")));
+        assert!(violations.iter().any(|v| v.contains("foo_tests.rs")));
     }
 }

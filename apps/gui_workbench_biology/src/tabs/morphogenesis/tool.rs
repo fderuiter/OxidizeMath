@@ -192,9 +192,9 @@ impl InteractiveTool for MorphogenesisTool {
             self.pull_latest_worker_snapshot();
             self.dirty = true;
         }
-        self.publish_bus_scalar_field(&ctx);
-        self.draw_controls(ui);
-        self.draw_canvas(ui);
+        super::dataflow::publish_bus_scalar_field(self, &ctx);
+        super::ui::draw_controls(self, ui);
+        super::ui::draw_canvas(self, ui);
         if matches!(
             self.worker.state(),
             SimWorkerState::Running | SimWorkerState::Stepping
@@ -349,7 +349,7 @@ impl crate::framework::ToolPersistence for MorphogenesisTool {
             Some(rle) => crate::framework::decode_u8_grid(rle, parsed.width, parsed.height, 2)?,
             None => vec![0; parsed.width * parsed.height],
         };
-        self.sync_atlas_options_for_mode(parsed.kinetics_mode);
+        super::atlas_bridge::sync_atlas_options_for_mode(self, parsed.kinetics_mode);
         let use_mode_default = parsed.kinetics_mode
             == crate::presets::MorphogenesisKineticsMode::GrayScott
             && super::atlas::is_default_morpho_atlas_axes(&parsed.atlas_axes);
@@ -444,7 +444,7 @@ impl crate::framework::ToolExporter for MorphogenesisTool {
     }
 
     fn export_raster_image(&self) -> Option<ColorImage> {
-        self.export_morpho_raster_image()
+        super::dataflow::export_morpho_raster_image(self)
     }
 }
 
@@ -454,7 +454,7 @@ impl crate::framework::ToolStepping for MorphogenesisTool {
     }
 
     fn step_simulation(&mut self) {
-        self.advance_morpho_step();
+        super::dataflow::advance_morpho_step(self);
     }
 
     fn counterfactual_snapshot(&self) -> Option<DivergenceSnapshot> {
