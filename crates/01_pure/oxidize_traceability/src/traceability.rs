@@ -16,6 +16,7 @@ pub mod proof_digest;
 pub mod qualification;
 #[cfg(feature = "ast-analysis")]
 mod runner;
+mod sha256;
 mod sha512;
 #[cfg(feature = "ast-analysis")]
 mod summary;

@@ -52,6 +52,29 @@ static TEST_ALLOC: verified_engine::allocator::VerifiedAllocator =
 #[cfg(test)]
 pub(crate) use ast_helpers::with_workspace_ast_cache;
 
+pub(crate) fn workspace_ast_cache(
+    no_ast_cache: bool,
+) -> oxidize_traceability::traceability::AstCache {
+    if no_ast_cache {
+        oxidize_traceability::traceability::AstCache::new()
+    } else {
+        oxidize_traceability::traceability::AstCache::with_workspace_disk_cache()
+    }
+}
+
+pub(crate) fn strip_no_ast_cache_flag(args: &[String]) -> (bool, Vec<String>) {
+    let mut no_ast_cache = false;
+    let mut filtered = Vec::with_capacity(args.len());
+    for arg in args {
+        if arg == "--no-ast-cache" {
+            no_ast_cache = true;
+        } else {
+            filtered.push(arg.clone());
+        }
+    }
+    (no_ast_cache, filtered)
+}
+
 fn run_check_profiles_cli(ctx: &WorkspaceContext) -> bool {
     let member_refs: Vec<&str> = ctx.members().iter().map(String::as_str).collect();
     profile::check_profiles_in_dir(ctx.root(), &member_refs, false)
@@ -144,72 +167,96 @@ pub(crate) fn parse_check_certificate_opts(
     })
 }
 
-/// Runs `check-certificate` against an explicit [`WorkspaceContext`].
-pub fn run_check_certificate_cli(ctx: &WorkspaceContext, args: &[String]) -> bool {
-    let opts = match parse_check_certificate_opts(args) {
+fn run_check_certificate_cli_with_cache_opt(
+    ctx: &WorkspaceContext,
+    args: &[String],
+    no_ast_cache: bool,
+) -> bool {
+    let (flag_bypass, filtered) = strip_no_ast_cache_flag(args);
+    let opts = match parse_check_certificate_opts(&filtered) {
         Ok(opts) => opts,
         Err(err) => {
             eprintln!("Error: {err}");
             return false;
         }
     };
-    let mut cache = oxidize_traceability::traceability::AstCache::with_workspace_disk_cache();
+    let mut cache = workspace_ast_cache(no_ast_cache || flag_bypass);
     report::certificate::sync_ast_certificate_with_cache(ctx.members(), &opts, &mut cache)
 }
 
-fn run_pyramid_cli_entry(ctx: &WorkspaceContext, cmd: &str, args: &[String]) -> bool {
+/// Runs `check-certificate` against an explicit [`WorkspaceContext`].
+pub fn run_check_certificate_cli(ctx: &WorkspaceContext, args: &[String]) -> bool {
+    run_check_certificate_cli_with_cache_opt(ctx, args, false)
+}
+
+fn run_pyramid_cli_entry(
+    ctx: &WorkspaceContext,
+    cmd: &str,
+    args: &[String],
+    no_ast_cache: bool,
+) -> bool {
     let update_trust = args
         .iter()
         .any(|a| a == "--update-trust" || a == "--write-trust");
     let write_cert = args.iter().any(|a| a == "--write-certificate");
     let mut ok = pyramid_cli::dispatch_pyramid_cmd_with_trust(cmd, update_trust);
     if ok && cmd == "verify-pyramid" && write_cert {
-        ok = run_check_certificate_cli(ctx, &["--write".to_string()]);
+        ok = run_check_certificate_cli_with_cache_opt(ctx, &["--write".to_string()], no_ast_cache);
     }
     ok
 }
 
 /// Dispatches a `unified_verification` CLI command against an explicit [`WorkspaceContext`].
 pub fn dispatch_cli_in_workspace(ctx: &WorkspaceContext, args: &[String]) -> bool {
-    if args.len() < 2 {
+    let (no_ast_cache, tail) = if args.len() > 1 {
+        strip_no_ast_cache_flag(&args[1..])
+    } else {
+        (false, Vec::new())
+    };
+    let Some(cmd) = tail.first().map(String::as_str) else {
         eprintln!("Usage: unified_verification <command>");
         return false;
-    }
-    match args[1].as_str() {
-        "verify-records" => records::verify_records(&args[2..]),
-        "traceability" => batch::run_traceability_in_process(&args[2..]),
-        "batch-ast" | "check-ast-batch" => batch::run_batch_ast(),
-        "batch-static" => batch::run_batch_static(&args[2..]),
-        "batch-staged" | "lint-staged" => batch::run_batch_staged(),
+    };
+    let sub_args = &tail[1..];
+    match cmd {
+        "verify-records" => records::verify_records(sub_args),
+        "traceability" => batch::run_traceability_in_process_opt(sub_args, no_ast_cache),
+        "batch-ast" | "check-ast-batch" => batch::run_batch_ast_opt(no_ast_cache),
+        "batch-static" => batch::run_batch_static_opt(sub_args, no_ast_cache),
+        "batch-staged" | "lint-staged" => batch::run_batch_staged_opt(no_ast_cache),
         "check-dag" => dag_gate::check_dag_in_dir(ctx.root()),
-        "verify-suite" => verify_suite(&args[2..]),
-        "check-certificate" => run_check_certificate_cli(ctx, &args[2..]),
-        "sign-certificate" => report::signing::sign_certificate_cli(&args[2..]),
-        "verify-certificate" => report::signing::verify_certificate_cli(&args[2..]),
+        "verify-suite" => verify_suite_opt(sub_args, no_ast_cache),
+        "check-certificate" => {
+            run_check_certificate_cli_with_cache_opt(ctx, sub_args, no_ast_cache)
+        }
+        "sign-certificate" => report::signing::sign_certificate_cli(sub_args),
+        "verify-certificate" => report::signing::verify_certificate_cli(sub_args),
         "regenerate-baseline" => {
-            api_drift::regenerate_baseline_with_args(&args[2..]);
+            api_drift::regenerate_baseline_with_args(sub_args);
             true
         }
         "check-api-drift" => api_drift::check_api_drift(),
-        "check-maturity" => maturity::check_maturity(&args[2..]),
+        "check-maturity" => maturity::check_maturity_opt(sub_args, no_ast_cache),
         "check-duplicates" => ast_visitor::run_clone_detector(),
         "check-profiles" => run_check_profiles_cli(ctx),
-        "check-release-tag" => release_tag::run_check_release_tag_cli(&args[2..]),
+        "check-release-tag" => release_tag::run_check_release_tag_cli(sub_args),
         "check-staged-duplicates" => {
             check_staged_duplicates();
             true
         }
-        "test-policy-audit" => run_policy_audit_cli(ctx, &args[2..]),
-        "check-entropy" => run_check_entropy_cli(ctx, &args[2..]),
-        "check-security" => security_gate::run_check_security_cli(&args[2..]),
+        "test-policy-audit" => run_policy_audit_cli(ctx, sub_args),
+        "check-entropy" => run_check_entropy_cli(ctx, sub_args),
+        "check-security" => security_gate::run_check_security_cli(sub_args),
         "check-vulnerabilities" => vulnerabilities::check_osv_vulnerabilities(),
-        "check-file-lengths" => run_check_file_lengths_cli(ctx, &args[2..]),
+        "check-file-lengths" => run_check_file_lengths_cli(ctx, sub_args),
         "lint-workflows" => workflow_linter::lint_workflows(),
-        "check-docs" => doc_audit::run_doc_audit(&args[2..]),
+        "check-docs" => doc_audit::run_doc_audit(sub_args),
         "list-examples" => doc_audit::list_registered_examples_cli(),
-        cmd if pyramid_cli::is_pyramid_command(cmd) => run_pyramid_cli_entry(ctx, cmd, &args[2..]),
+        cmd if pyramid_cli::is_pyramid_command(cmd) => {
+            run_pyramid_cli_entry(ctx, cmd, sub_args, no_ast_cache)
+        }
         _ => {
-            eprintln!("Unknown command: {}", args[1]);
+            eprintln!("Unknown command: {cmd}");
             false
         }
     }

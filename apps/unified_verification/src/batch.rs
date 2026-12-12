@@ -27,9 +27,10 @@ pub fn run_traceability_with_cache(auto_fix: bool, cache: &mut AstCache) -> bool
     }
 }
 
-pub fn run_traceability_in_process(args: &[String]) -> bool {
-    let auto_fix = args.iter().any(|arg| arg == "--auto-fix");
-    let mut cache = AstCache::with_workspace_disk_cache();
+pub fn run_traceability_in_process_opt(args: &[String], no_ast_cache: bool) -> bool {
+    let (flag_bypass, filtered) = crate::strip_no_ast_cache_flag(args);
+    let auto_fix = filtered.iter().any(|arg| arg == "--auto-fix");
+    let mut cache = crate::workspace_ast_cache(no_ast_cache || flag_bypass);
     run_traceability_with_cache(auto_fix, &mut cache)
 }
 
@@ -79,9 +80,9 @@ pub(crate) fn run_batch_ast_with_caches(
     passed
 }
 
-pub fn run_batch_ast() -> bool {
+pub fn run_batch_ast_opt(no_ast_cache: bool) -> bool {
     let (workspace_root, members) = crate::manifest_cache::discover_workspace();
-    let mut cache = AstCache::with_workspace_disk_cache();
+    let mut cache = crate::workspace_ast_cache(no_ast_cache);
     let math_violations = crate::doc_audit::math_contracts::audit_math_contracts_with_cache(
         &workspace_root,
         &members,
@@ -94,10 +95,11 @@ pub fn run_batch_ast() -> bool {
     math_violations.is_empty() && batch_ok
 }
 
-pub fn run_batch_static(args: &[String]) -> bool {
-    let mut cache = AstCache::with_workspace_disk_cache();
+pub fn run_batch_static_opt(args: &[String], no_ast_cache: bool) -> bool {
+    let (flag_bypass, filtered) = crate::strip_no_ast_cache_flag(args);
+    let mut cache = crate::workspace_ast_cache(no_ast_cache || flag_bypass);
     let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
-    run_batch_static_with_caches(args, &mut cache, &mut manifest_cache)
+    run_batch_static_with_caches(&filtered, &mut cache, &mut manifest_cache)
 }
 
 pub(crate) fn run_batch_static_with_caches(
@@ -473,14 +475,14 @@ pub(crate) fn run_batch_staged_for_paths(
     run_batch_staged_for_paths_in_dir(&root, all_staged, existing_staged, workspace_members, cache)
 }
 
-pub fn run_batch_staged() -> bool {
+pub fn run_batch_staged_opt(no_ast_cache: bool) -> bool {
     let (_, members) = crate::manifest_cache::discover_workspace();
     let all_staged = git_cached_paths(&[]);
     let existing_staged: Vec<String> = git_cached_paths(&["--diff-filter=ACMRT"])
         .into_iter()
         .filter(|p| Path::new(p).is_file())
         .collect();
-    let mut cache = AstCache::with_workspace_disk_cache();
+    let mut cache = crate::workspace_ast_cache(no_ast_cache);
     run_batch_staged_for_paths(&all_staged, &existing_staged, &members, &mut cache)
 }
 

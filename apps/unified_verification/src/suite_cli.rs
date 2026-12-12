@@ -259,7 +259,7 @@ where
     )
 }
 
-pub(crate) fn verify_suite(args: &[String]) -> bool {
+pub(crate) fn verify_suite_opt(args: &[String], no_ast_cache: bool) -> bool {
     if !cfg!(any(target_arch = "wasm32", feature = "scientific")) {
         eprintln!(
             "[!] {}",
@@ -267,7 +267,8 @@ pub(crate) fn verify_suite(args: &[String]) -> bool {
         );
         return false;
     }
-    let opts = match parse_verify_suite_args(args) {
+    let (flag_bypass, filtered) = crate::strip_no_ast_cache_flag(args);
+    let opts = match parse_verify_suite_args(&filtered) {
         Ok(opts) => opts,
         Err(err) => {
             eprintln!("Error: {err}");
@@ -277,7 +278,7 @@ pub(crate) fn verify_suite(args: &[String]) -> bool {
     println!("=== High-Integrity Verified Suite ({:?}) ===", opts.mode);
 
     let (ws_root, members) = manifest_cache::discover_workspace();
-    let mut cache = oxidize_traceability::traceability::AstCache::with_workspace_disk_cache();
+    let mut cache = crate::workspace_ast_cache(no_ast_cache || flag_bypass);
     let update_trust = opts.update_trust;
     let passed = match run_verify_suite_in_dir_with(
         &ws_root,
