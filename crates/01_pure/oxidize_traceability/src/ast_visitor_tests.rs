@@ -316,19 +316,22 @@ fn counts_explicit_verified_items_inside_file_opt_out_scope_including_elliptic_a
     assert_eq!(synthetic.active_funcs, 1);
     assert!(synthetic.first_unverified_fn.is_none());
 
-    let ws_root = crate::workspace::find_workspace_root().expect("workspace root");
-    let gui_dir =
-        crate::workspace::find_package_member_path_std(&ws_root, "gui_workbench_pure_math")
-            .expect("gui_workbench_pure_math member path");
-    let atlas_src = std::fs::read_to_string(
-        ws_root.join(format!("{gui_dir}/src/tabs/elliptic_curves/atlas.rs")),
-    )
-    .expect("read elliptic_curves/atlas.rs");
-    let atlas_visitor = visit_src(&atlas_src);
-    assert!(atlas_visitor.opted_out);
-    assert!(atlas_visitor.verified_funcs >= 4);
-    assert!(atlas_visitor.verified_prod_funcs >= 4);
-    assert!(atlas_visitor.first_unverified_fn.is_none());
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let ws_root = crate::workspace::find_workspace_root().expect("workspace root");
+        let gui_dir =
+            crate::workspace::find_package_member_path_std(&ws_root, "gui_workbench_pure_math")
+                .expect("gui_workbench_pure_math member path");
+        let atlas_src = std::fs::read_to_string(
+            ws_root.join(format!("{gui_dir}/src/tabs/elliptic_curves/atlas.rs")),
+        )
+        .expect("read elliptic_curves/atlas.rs");
+        let atlas_visitor = visit_src(&atlas_src);
+        assert!(atlas_visitor.opted_out);
+        assert!(atlas_visitor.verified_funcs >= 4);
+        assert!(atlas_visitor.verified_prod_funcs >= 4);
+        assert!(atlas_visitor.first_unverified_fn.is_none());
+    }
 }
 
 #[test]

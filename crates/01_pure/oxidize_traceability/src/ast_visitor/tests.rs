@@ -306,7 +306,11 @@ fn test_ast_visitor_counts_exact_macro_assertions_without_max3_padding() {
     assert_eq!(real_visitor.verified_funcs, 2);
     assert_eq!(real_visitor.verified_asserts, 3);
     assert_eq!(real_visitor.total_asserts, 3);
+}
 
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn test_ast_visitor_counts_exact_macro_assertions_on_live_workspace_modules() {
     // Live workspace regressions: Experimental climate/mod.rs empty test = {} -> 0; Certified pure_math/mod.rs -> 4
     let ws_root = crate::workspace::find_workspace_root().expect("workspace root");
     let climate_dir = crate::workspace::find_package_member_path_std(&ws_root, "domain_climate")
@@ -387,18 +391,21 @@ fn test_ast_visitor_separates_cfg_test_and_test_fns_while_keeping_wasm_or_test_i
 
 #[test]
 fn test_collect_ast_file_debt_detects_direct_and_cfg_attr_opt_outs_and_ignores_not_opt_out() {
-    let ws_root = crate::workspace::find_workspace_root().expect("workspace root");
-    let pure_dir = crate::workspace::find_package_member_path_std(&ws_root, "pure_math")
-        .expect("pure_math member path");
-    let evolution_src = std::fs::read_to_string(
-        ws_root.join(format!("{pure_dir}/src/pure_math/analysis/evolution.rs")),
-    )
-    .expect("read evolution.rs");
-    let evolution_ast = syn::parse_file(&evolution_src).unwrap();
-    assert_eq!(
-        collect_ast_file_debt(&evolution_ast),
-        vec!["infrastructure".to_string()]
-    );
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let ws_root = crate::workspace::find_workspace_root().expect("workspace root");
+        let pure_dir = crate::workspace::find_package_member_path_std(&ws_root, "pure_math")
+            .expect("pure_math member path");
+        let evolution_src = std::fs::read_to_string(
+            ws_root.join(format!("{pure_dir}/src/pure_math/analysis/evolution.rs")),
+        )
+        .expect("read evolution.rs");
+        let evolution_ast = syn::parse_file(&evolution_src).unwrap();
+        assert_eq!(
+            collect_ast_file_debt(&evolution_ast),
+            vec!["infrastructure".to_string()]
+        );
+    }
 
     let synthetic = format!(
         concat!(
