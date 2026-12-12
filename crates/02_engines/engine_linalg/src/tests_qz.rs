@@ -346,3 +346,150 @@ fn test_qz_reorder_and_extract_validation() {
         Err(LinalgError::DimensionMismatch)
     );
 }
+
+fn zero_eig<T: crate::Scalar>() -> GeneralizedEigenvalue<T> {
+    GeneralizedEigenvalue {
+        alpha_re: T::ZERO,
+        alpha_im: T::ZERO,
+        beta: T::ONE,
+    }
+}
+
+#[test]
+fn test_qz_repeated_infinite_eigenvalue_swaps_1x1_and_2x2() {
+    let mut ws = LinalgWorkspace::<f64>::empty();
+    let (a2, b2) = ([0.5_f64, 1.3, 0.0, 2.7], [1.0_f64, 0.7, 0.0, 0.0]);
+    let (mut s2, mut t2) = (a2, b2);
+    let (mut q2, mut z2) = ([1.0, 0.0, 0.0, 1.0], [1.0, 0.0, 0.0, 1.0]);
+    let mut eigs2 = [zero_eig::<f64>(); 2];
+    for iter in 0..6 {
+        let sel_inf = iter % 2 == 0;
+        let k = qz_reorder_by(
+            &mut s2,
+            &mut t2,
+            Some(&mut q2),
+            Some(&mut z2),
+            2,
+            &mut eigs2,
+            |e| e.modulus().is_none() == sel_inf,
+            &mut ws,
+        )
+        .unwrap();
+        assert_eq!(k, 1);
+        assert_qz_reconstruction(&a2, &b2, &s2, &t2, &q2, &z2, 2);
+        let inf = usize::from(!sel_inf);
+        assert_eq!(eigs2[inf].beta, 0.0);
+        assert!(!eigs2[inf].beta.is_sign_negative() && eigs2[inf].modulus().is_none());
+        assert!((eigs2[1 - inf].modulus().unwrap() - 0.5).abs() < 1e-11);
+    }
+
+    let a3 = [1.7_f64, 0.4, -0.3, 0.0, 0.5, -0.5, 0.0, 0.5, 0.5];
+    let b3 = [0.0_f64, 0.6, 0.2, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    let (mut s3, mut t3) = (a3, b3);
+    let (mut q3, mut z3) = (
+        [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+    );
+    let mut eigs3 = [zero_eig::<f64>(); 3];
+    for iter in 0..6 {
+        let sel_stable = iter % 2 == 0;
+        let k = qz_reorder_by(
+            &mut s3,
+            &mut t3,
+            Some(&mut q3),
+            Some(&mut z3),
+            3,
+            &mut eigs3,
+            |e| e.is_stable(1e-9) == sel_stable,
+            &mut ws,
+        )
+        .unwrap();
+        assert_eq!(k, if sel_stable { 2 } else { 1 });
+        assert_qz_reconstruction(&a3, &b3, &s3, &t3, &q3, &z3, 3);
+        let inf = if sel_stable { 2 } else { 0 };
+        assert_eq!(eigs3[inf].beta, 0.0);
+        assert!(!eigs3[inf].beta.is_sign_negative() && eigs3[inf].modulus().is_none());
+        assert_eq!(t3[mat_idx(inf, inf, 3)], 0.0);
+    }
+}
+
+#[test]
+fn test_qz_reorder_stable_scaled_2x2_f64_and_f32() {
+    let sc64 = 1e-20_f64;
+    let mut s64 = [3.0, 0.4, -0.2, 0.0, 0.5, -0.5, 0.0, 0.5, 0.5].map(|v| v * sc64);
+    let mut t64 = [1.0, 0.1, 0.2, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0].map(|v| v * sc64);
+    let mut eigs64 = [zero_eig::<f64>(); 3];
+    let mut ws64 = LinalgWorkspace::<f64>::empty();
+    let k64 = qz_reorder_stable(
+        &mut s64,
+        &mut t64,
+        None,
+        None,
+        3,
+        1e-9,
+        &mut eigs64,
+        &mut ws64,
+    )
+    .unwrap();
+    assert_eq!(k64, 2);
+    assert!(eigs64[0].is_stable(1e-9) && eigs64[1].is_stable(1e-9));
+    assert!((eigs64[2].modulus().unwrap() - 3.0).abs() < 1e-9);
+
+    let sc32 = 1e-10_f32;
+    let mut s32 = [3.0_f32, 0.4, -0.2, 0.0, 0.5, -0.5, 0.0, 0.5, 0.5].map(|v| v * sc32);
+    let mut t32 = [1.0_f32, 0.1, 0.2, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0].map(|v| v * sc32);
+    let mut eigs32 = [zero_eig::<f32>(); 3];
+    let mut ws32 = LinalgWorkspace::<f32>::empty();
+    let k32 = qz_reorder_stable(
+        &mut s32,
+        &mut t32,
+        None,
+        None,
+        3,
+        1e-4,
+        &mut eigs32,
+        &mut ws32,
+    )
+    .unwrap();
+    assert_eq!(k32, 2);
+    assert!(eigs32[0].is_stable(1e-4) && eigs32[1].is_stable(1e-4));
+    assert!((eigs32[2].modulus().unwrap() - 3.0).abs() < 1e-4);
+}
+
+#[test]
+fn test_qz_neg_zero_and_partial_zero_2x2_extraction() {
+    let mut eigs = [zero_eig::<f64>(); 2];
+    let (mut s_nz, mut t_nz) = ([1.0_f64, 0.0, 0.0, 2.0], [-0.0_f64, 0.0, 0.0, 1.0]);
+    extract_qz_eigenvalues(&s_nz, &t_nz, 2, &mut eigs).unwrap();
+    assert_eq!(eigs[0].beta, 0.0);
+    assert!(!eigs[0].beta.is_sign_negative() && eigs[0].modulus().is_none());
+    let mut ws = LinalgWorkspace::<f64>::empty();
+    qz_reorder_by(
+        &mut s_nz,
+        &mut t_nz,
+        None,
+        None,
+        2,
+        &mut eigs,
+        |_| false,
+        &mut ws,
+    )
+    .unwrap();
+    assert!(!t_nz[0].is_sign_negative() && !eigs[0].beta.is_sign_negative());
+
+    // Partial-zero 2x2 block: S = [[2, 1], [1, 3]], T = [[1, 0], [0, 0]] -> 5/3 and infinity.
+    let s_p = [2.0_f64, 1.0, 1.0, 3.0];
+    extract_qz_eigenvalues(&s_p, &[1.0, 0.0, 0.0, 0.0], 2, &mut eigs).unwrap();
+    assert!((eigs[0].alpha_re / eigs[0].beta - 5.0 / 3.0).abs() < 1e-12 && eigs[0].beta > 0.0);
+    assert_eq!(eigs[1].beta, 0.0);
+    assert!(eigs[1].modulus().is_none());
+
+    // Both T diagonals zero with s21 * t12 != 0: det(S - lam T) = 5 + 2*lam -> -5/2 and infinity.
+    extract_qz_eigenvalues(&s_p, &[0.0, 2.0, 0.0, 0.0], 2, &mut eigs).unwrap();
+    assert!((eigs[0].alpha_re / eigs[0].beta + 2.5).abs() < 1e-12 && eigs[0].beta > 0.0);
+    assert!(eigs[1].modulus().is_none());
+
+    // All-zero T block -> two infinite eigenvalues.
+    extract_qz_eigenvalues(&s_p, &[0.0; 4], 2, &mut eigs).unwrap();
+    assert!(eigs[0].modulus().is_none() && eigs[1].modulus().is_none());
+}

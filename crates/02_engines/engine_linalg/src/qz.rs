@@ -3,7 +3,7 @@
 //! `#![no_std]` generalized real Schur (`QZ`) decomposition ($A = Q S Z^T$, $B = Q T Z^T$)
 //! and generalized eigenvalue reordering for regular and singular matrix pencils $(A, B)$.
 
-use crate::qz_reorder::swap_adjacent_qz_blocks;
+use crate::qz_reorder::{scrub_t_diag_range, swap_adjacent_qz_blocks};
 use crate::qz_steps::{
     deflate_infinite_eigenvalue, qz_double_shift_step, reduce_hessenberg_triangular, scrub_qz,
     split_real_2x2_qz,
@@ -109,11 +109,59 @@ fn gen_eig<T: Scalar>(alpha_re: T, alpha_im: T, beta: T) -> GeneralizedEigenvalu
     }
 }
 
+fn extract_singular_2x2_qz<T: Scalar>(
+    s: (T, T, T, T),
+    t: (T, T, T),
+    scale_t: T,
+    t_tol: T,
+    zero_diag: (bool, bool),
+) -> (GeneralizedEigenvalue<T>, GeneralizedEigenvalue<T>) {
+    let (s11, s12, s21, s22) = s;
+    let (t11, t12, t22) = t;
+    let (t11_zero, t22_zero) = zero_diag;
+    let scale_s = s11.abs().max(s12.abs()).max(s21.abs()).max(s22.abs());
+    if scale_t <= t_tol || scale_s == T::ZERO {
+        return (
+            gen_eig(s11, T::ZERO, T::ZERO),
+            gen_eig(s22, T::ZERO, T::ZERO),
+        );
+    }
+    let (s11s, s12s, s21s, s22s) = (s11 / scale_s, s12 / scale_s, s21 / scale_s, s22 / scale_s);
+    let t11s = if t11_zero { T::ZERO } else { t11 / scale_t };
+    let t12s = if t12.abs() <= t_tol {
+        T::ZERO
+    } else {
+        t12 / scale_t
+    };
+    let t22s = if t22_zero { T::ZERO } else { t22 / scale_t };
+    let alpha_s = s11s * s22s - s12s * s21s;
+    let beta_s = s11s * t22s + s22s * t11s - s21s * t12s;
+    let beta_scale =
+        (s11s.abs() * t22s.abs() + s22s.abs() * t11s.abs() + s21s.abs() * t12s.abs()).max(T::ONE);
+    if beta_s.abs() <= T::EPSILON * beta_scale {
+        return (
+            gen_eig(s11, T::ZERO, T::ZERO),
+            gen_eig(s22, T::ZERO, T::ZERO),
+        );
+    }
+    let (ar, b) = if beta_s < T::ZERO {
+        (-scale_s * alpha_s, -scale_t * beta_s)
+    } else {
+        (scale_s * alpha_s, scale_t * beta_s)
+    };
+    let inf_alpha = if t11_zero && !t22_zero { s11 } else { s22 };
+    (
+        gen_eig(ar, T::ZERO, b),
+        gen_eig(inf_alpha, T::ZERO, T::ZERO),
+    )
+}
+
 fn extract_2x2_qz_eigenvalues<T: Scalar>(
     s_mat: &[T],
     t_mat: &[T],
     n: usize,
     i: usize,
+    t_floor: T,
 ) -> (GeneralizedEigenvalue<T>, GeneralizedEigenvalue<T>) {
     let s11 = s_mat[mat_idx(i, i, n)];
     let s12 = s_mat[mat_idx(i, i + 1, n)];
@@ -123,11 +171,16 @@ fn extract_2x2_qz_eigenvalues<T: Scalar>(
     let t12 = t_mat[mat_idx(i, i + 1, n)];
     let t22 = t_mat[mat_idx(i + 1, i + 1, n)];
     let scale_t = t11.abs().max(t12.abs()).max(t22.abs());
-    let t_tol = scale_t * T::EPSILON;
-    if scale_t == T::ZERO || t11.abs() <= t_tol || t22.abs() <= t_tol {
-        return (
-            gen_eig(s11, T::ZERO, T::ZERO),
-            gen_eig(s22, T::ZERO, T::ZERO),
+    let t_tol = (scale_t * T::EPSILON).max(t_floor);
+    let t11_zero = t11.abs() <= t_tol;
+    let t22_zero = t22.abs() <= t_tol;
+    if scale_t <= t_tol || t11_zero || t22_zero {
+        return extract_singular_2x2_qz(
+            (s11, s12, s21, s22),
+            (t11, t12, t22),
+            scale_t,
+            t_tol,
+            (t11_zero, t22_zero),
         );
     }
     let (t11s, t12s, t22s) = (t11 / scale_t, t12 / scale_t, t22 / scale_t);
@@ -167,26 +220,25 @@ pub fn extract_qz_eigenvalues<T: Scalar>(
     if s_mat.len() != nn || t_mat.len() != nn || eigvals.len() != n {
         return Err(LinalgError::DimensionMismatch);
     }
+    let t_floor = max_abs(t_mat) * T::EPSILON;
     let mut i = 0;
     while i < n {
         if i + 1 < n && s_mat[mat_idx(i + 1, i, n)] != T::ZERO {
-            let (e1, e2) = extract_2x2_qz_eigenvalues(s_mat, t_mat, n, i);
+            let (e1, e2) = extract_2x2_qz_eigenvalues(s_mat, t_mat, n, i, t_floor);
             eigvals[i] = e1;
             eigvals[i + 1] = e2;
             i += 2;
         } else {
             let s_ii = s_mat[mat_idx(i, i, n)];
             let t_ii = t_mat[mat_idx(i, i, n)];
-            let (ar, b) = if t_ii < T::ZERO {
+            let (ar, b) = if t_ii.abs() <= t_floor {
+                (s_ii, T::ZERO)
+            } else if t_ii < T::ZERO {
                 (-s_ii, -t_ii)
             } else {
                 (s_ii, t_ii)
             };
-            eigvals[i] = GeneralizedEigenvalue {
-                alpha_re: ar,
-                alpha_im: T::ZERO,
-                beta: b,
-            };
+            eigvals[i] = gen_eig(ar, T::ZERO, b);
             i += 1;
         }
     }
@@ -371,6 +423,7 @@ where
         n,
         eigvals.len(),
     )?;
+    let floor_t = max_abs(t_mat) * T::EPSILON;
     extract_qz_eigenvalues(s_mat, t_mat, n, eigvals)?;
     let mut top = 0_usize;
     let mut cur = 0_usize;
@@ -396,6 +449,7 @@ where
                     &mut z_orth,
                     n,
                     (prev_start, prev_sz, cur_sz),
+                    floor_t,
                 )?;
                 pos = prev_start;
             }
@@ -403,6 +457,7 @@ where
         }
         cur += cur_sz;
     }
+    scrub_t_diag_range(t_mat, n, 0, n, floor_t);
     extract_qz_eigenvalues(s_mat, t_mat, n, eigvals)?;
     Ok(top)
 }
