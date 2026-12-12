@@ -229,6 +229,7 @@ impl WorkspaceManifestModel {
     /// Returns all workspace members belonging to Tier 3 (`crates/03_domains/`,
     /// `TierKind::Domains03`, or `FacadeRole::Domain`) so untagged Tier 3 crates
     /// cannot silently bypass certification and coverage audits.
+    #[cfg(any(not(target_arch = "wasm32"), test))]
     pub fn tier3_domain_pkgs(&self) -> Vec<&PackageManifest> {
         self.packages_by_name
             .values()

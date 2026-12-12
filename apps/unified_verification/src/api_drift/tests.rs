@@ -445,3 +445,54 @@ impl State {
 
     let _ = fs::remove_dir_all(&ws);
 }
+
+#[test]
+fn test_api_baseline_excludes_apps_tier_while_shared_audits_keep_gui_crates() {
+    let ws = make_temp_workspace("apps_tier_exclusion");
+    write_file(
+        &ws,
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"crates/02_engines/core_lib\", \"apps/gui_app\", \"apps/unified_verification\"]\n",
+    );
+    for (dir, name, tier) in [
+        ("crates/02_engines/core_lib", "core_lib", "02_engines"),
+        ("apps/gui_app", "gui_app", "apps"),
+        ("apps/unified_verification", "unified_verification", "apps"),
+    ] {
+        let toml = format!(
+            "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[package.metadata.oxidize]\ntier = \"{tier}\"\n"
+        );
+        write_file(&ws, &format!("{dir}/Cargo.toml"), &toml);
+        write_file(&ws, &format!("{dir}/src/lib.rs"), "pub fn api() {}\n");
+    }
+
+    let core_lib = ws.join("crates/02_engines/core_lib/src/lib.rs");
+    assert_eq!(
+        collect_api_baseline_crate_roots(&ws),
+        vec![core_lib.clone()]
+    );
+
+    let shared_roots = collect_crate_roots(&ws);
+    assert!(shared_roots.contains(&core_lib));
+    assert!(shared_roots.contains(&ws.join("apps/gui_app/src/lib.rs")));
+    assert!(!shared_roots.contains(&ws.join("apps/unified_verification/src/lib.rs")));
+
+    let shards_dir = resolve_baseline_shards_dir(&ws);
+    write_file(
+        &ws,
+        "apps/unified_verification/api_baseline/gui_app.json",
+        "{\"gui_app:src/lib.rs\": [{\"signature\": \"pub fn api ()\"}]}\n",
+    );
+    regenerate_baseline_in_dir(&ws, false).unwrap();
+    assert!(shards_dir.join("core_lib.json").is_file());
+    assert!(!shards_dir.join("gui_app.json").exists());
+    assert!(!shards_dir.join("unified_verification.json").exists());
+
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    assert!(
+        collect_api_baseline_crate_roots(&ws_root)
+            .iter()
+            .all(|p| !p.strip_prefix(&ws_root).unwrap().starts_with("apps"))
+    );
+    let _ = fs::remove_dir_all(&ws);
+}

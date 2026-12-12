@@ -87,7 +87,10 @@ fn collect_crate_roots_fallback(workspace_root: &Path) -> Vec<PathBuf> {
     roots
 }
 
-pub(crate) fn collect_crate_roots(workspace_root: &Path) -> Vec<PathBuf> {
+fn collect_filtered_crate_roots(
+    workspace_root: &Path,
+    include: impl Fn(&crate::doc_audit::manifest_model::PackageManifest) -> bool,
+) -> Vec<PathBuf> {
     if let Ok(model) =
         crate::doc_audit::manifest_model::WorkspaceManifestModel::load(workspace_root)
     {
@@ -98,7 +101,7 @@ pub(crate) fn collect_crate_roots(workspace_root: &Path) -> Vec<PathBuf> {
                 pkg.has_lib
                     && pkg.effective_release_role
                         != Some(oxidize_traceability::workspace::ReleaseRole::Vendored)
-                    && pkg.name != "unified_verification"
+                    && include(pkg)
             })
             .map(|pkg| workspace_root.join(&pkg.member_dir).join("src/lib.rs"))
             .filter(|p| p.is_file())
@@ -107,6 +110,20 @@ pub(crate) fn collect_crate_roots(workspace_root: &Path) -> Vec<PathBuf> {
         return roots;
     }
     collect_crate_roots_fallback(workspace_root)
+}
+
+pub(crate) fn collect_api_baseline_crate_roots(workspace_root: &Path) -> Vec<PathBuf> {
+    use oxidize_traceability::workspace::TierKind;
+    collect_filtered_crate_roots(workspace_root, |pkg| {
+        let tier = pkg
+            .effective_tier
+            .or_else(|| TierKind::from_member_path(&pkg.member_dir));
+        tier != Some(TierKind::Apps)
+    })
+}
+
+pub(crate) fn collect_crate_roots(workspace_root: &Path) -> Vec<PathBuf> {
+    collect_filtered_crate_roots(workspace_root, |pkg| pkg.name != "unified_verification")
 }
 
 pub fn extract_apis_in_dir(workspace_root: &Path) -> BTreeMap<String, Vec<ApiItem>> {
@@ -119,7 +136,7 @@ pub fn extract_apis_in_dir_with_cache(
     cache: &mut AstCache,
 ) -> BTreeMap<String, Vec<ApiItem>> {
     let mut apis = BTreeMap::new();
-    for crate_lib in collect_crate_roots(workspace_root) {
+    for crate_lib in collect_api_baseline_crate_roots(workspace_root) {
         traverse_crate_root_with_cache(&crate_lib, workspace_root, &mut apis, cache);
     }
     apis

@@ -2,7 +2,8 @@
 
 use super::ApiItem;
 use oxidize_traceability::traceability::{MaturityRegistry, MaturityTier};
-use std::collections::BTreeMap;
+use oxidize_traceability::workspace::TierKind;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -44,15 +45,44 @@ pub fn is_semver_bumped(current_version: Option<&str>, locked_version: Option<&s
     curr > locked
 }
 
-/// Collects breaking signature or file removals on `Certified` modules (excluding expired deprecations).
+fn collect_apps_tier_crates(workspace_root: &Path) -> BTreeSet<String> {
+    let Ok(model) = crate::doc_audit::manifest_model::WorkspaceManifestModel::load(workspace_root)
+    else {
+        return BTreeSet::new();
+    };
+    model
+        .packages_by_name
+        .values()
+        .filter(|pkg| {
+            pkg.effective_tier
+                .or_else(|| TierKind::from_member_path(&pkg.member_dir))
+                == Some(TierKind::Apps)
+        })
+        .map(|pkg| pkg.name.clone())
+        .collect()
+}
+
+fn is_apps_tier_entry(path: &str, apps_crates: &BTreeSet<String>) -> bool {
+    let trimmed = path.trim().trim_start_matches("./");
+    if trimmed.starts_with("apps/") {
+        return true;
+    }
+    apps_crates.contains(&super::storage::shard_key_for_entry(path))
+}
+
+/// Collects breaking signature or file removals on `Certified` modules (excluding expired deprecations and `TierKind::Apps` crates).
 pub fn collect_certified_breaking_removals(
     current_apis: &BTreeMap<String, Vec<ApiItem>>,
     baseline_apis: &BTreeMap<String, Vec<ApiItem>>,
     registry: &MaturityRegistry,
+    apps_crates: &BTreeSet<String>,
     today: &str,
 ) -> Vec<String> {
     let mut breaking = Vec::new();
     for (path, base_items) in baseline_apis {
+        if is_apps_tier_entry(path, apps_crates) {
+            continue;
+        }
         if registry.tier_for_repo_path(path) != MaturityTier::Certified {
             continue;
         }
@@ -136,8 +166,14 @@ pub fn check_regenerate_baseline_semver_lock(
         return Ok(());
     }
     let registry = MaturityRegistry::load_or_embedded(Some(workspace_root));
-    let breaking =
-        collect_certified_breaking_removals(current_apis, baseline_apis, &registry, today);
+    let apps_crates = collect_apps_tier_crates(workspace_root);
+    let breaking = collect_certified_breaking_removals(
+        current_apis,
+        baseline_apis,
+        &registry,
+        &apps_crates,
+        today,
+    );
     if breaking.is_empty() {
         return Ok(());
     }

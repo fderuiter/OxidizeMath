@@ -316,6 +316,28 @@ fn test_collect_llvm_cov_json_cleans_only_after_parsing() {
     );
     assert!(bad_res.is_err());
     assert!(!cleaned_on_bad_json);
+
+    let fail_status = std::process::Command::new("cargo")
+        .arg("--definitely-invalid-flag-for-test")
+        .status()
+        .expect("spawn cargo for non-zero exit status");
+    assert!(!fail_status.success());
+    let mut cleaned_on_fail = false;
+    let fail_err = collect_llvm_cov_json_with(
+        || std::process::Output {
+            status: fail_status,
+            stdout: b"failures:\n    example_mod::failing_test\n".to_vec(),
+            stderr: b"error: test failed".to_vec(),
+        },
+        || {
+            cleaned_on_fail = true;
+            Ok(())
+        },
+    )
+    .expect_err("non-zero llvm-cov exit must fail");
+    assert!(!cleaned_on_fail);
+    assert!(fail_err.contains("error: test failed"));
+    assert!(fail_err.contains("example_mod::failing_test"));
 }
 
 #[test]

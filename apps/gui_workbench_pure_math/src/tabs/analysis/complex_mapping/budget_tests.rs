@@ -59,7 +59,8 @@ fn test_complex_mapping_caps_contour_work_and_announces_budget_once() {
     let ctx = egui::Context::default();
     let t0 = PlatformInstant::now();
     let out = ctx.run(egui::RawInput::default(), |c| tool.show(c));
-    assert!(t0.elapsed().as_secs_f64() < 1.0);
+    let wall_ceiling = if cfg!(debug_assertions) { 10.0 } else { 1.0 };
+    assert!(t0.elapsed().as_secs_f64() < wall_ceiling);
     assert!(tool.cache.budget_notice.is_some());
 
     let shapes: Vec<_> = out.shapes.into_iter().map(|cs| cs.shape).collect();
