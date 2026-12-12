@@ -112,7 +112,7 @@ impl NetworkEpidemicModelBuilder {
     ///
     /// # Errors
     /// Returns [`NetworkModelError::AdjacencyMismatch`] if CSR indices or row bounds are invalid.
-    #[verified_engine::verified(alloc_ok = "builder")]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn csr_adjacency(
         self,
         row_ptr: &[usize],
@@ -133,7 +133,7 @@ impl NetworkEpidemicModelBuilder {
     }
 
     /// Validates dimensions and parameters and constructs a [`NetworkEpidemicModel`].
-    #[verified_engine::verified(alloc_ok = "builder")]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn build(self) -> Result<NetworkEpidemicModel, NetworkModelError> {
         let num_nodes = self.num_nodes.ok_or(NetworkModelError::InvalidNodeCount)?;
         let beta = self.beta.unwrap_or(0.0);

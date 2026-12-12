@@ -49,7 +49,7 @@ pub struct LoraWeightOptResult {
     pub converged: bool,
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn validate_lora_opt_config(
     modules: &[LoraStateDict],
     alpha: f64,

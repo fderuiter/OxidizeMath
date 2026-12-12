@@ -16,17 +16,22 @@ fn test_verified_args_strict_parsing() {
             .unwrap()
             .allow_recursion
     );
-    assert!(
-        parse_verified_args(quote! { alloc_ok = "constructor" })
-            .unwrap()
-            .alloc_ok
-    );
+    for reason in CANONICAL_ALLOC_OK_REASONS {
+        assert!(
+            parse_verified_args(quote! { alloc_ok = #reason })
+                .unwrap()
+                .alloc_ok
+        );
+    }
     assert!(parse_verified_args(quote! { "opt_out" }).is_err());
     assert!(parse_verified_args(quote! { not_opt_out = "x" }).is_err());
     assert!(parse_verified_args(quote! { opt_out = "" }).is_err());
     assert!(parse_verified_args(quote! { allow_recursion = "   " }).is_err());
     assert!(parse_verified_args(quote! { alloc_ok = "" }).is_err());
-    assert!(parse_verified_args(quote! { alloc_ok = "a", alloc_ok = "b" }).is_err());
+    assert!(parse_verified_args(quote! { alloc_ok = "custom_unknown_reason" }).is_err());
+    assert!(
+        parse_verified_args(quote! { alloc_ok = "constructor", alloc_ok = "formatter" }).is_err()
+    );
 }
 
 #[test]

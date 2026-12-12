@@ -366,7 +366,7 @@ impl<T: Ring> Neg for LaurentPolynomial<T> {
 
 impl<T: Ring> Neg for &LaurentPolynomial<T> {
     type Output = LaurentPolynomial<T>;
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     fn neg(self) -> LaurentPolynomial<T> {
         let res = LaurentPolynomial {
             min_exp: self.min_exp,

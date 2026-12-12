@@ -20,7 +20,7 @@ const MIN_GLIDE_SPEED: f64 = 0.50;
 const MAX_GLIDE_SPEED: f64 = 15.0;
 const MIN_STABILIZED_TIME: f64 = 4.0;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn generate_orbium_regen_baseline() -> String {
     let baseline = LeniaToolState {
         radius: LOCKED_ORBIUM_RADIUS,

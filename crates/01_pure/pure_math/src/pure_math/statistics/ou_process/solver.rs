@@ -190,7 +190,7 @@ impl EulerMaruyama {
     /// assert_eq!(paths.len(), 1000);  // 1000 paths
     /// assert_eq!(paths[0].len(), 101);  // Each path has 101 points
     /// ```
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn simulate_paths<R: Rng>(
         &self,
         x0: f64,

@@ -5,7 +5,7 @@ use oxidizemath::medicine::clinical_trials::types::SurvivalTime;
 
 pub(crate) type ArmBucket = (String, Vec<Observation>);
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn parse_event_flag(line_idx: usize, event_str: &str) -> Result<bool, String> {
     match event_str.parse::<u8>() {
         Ok(1) => Ok(true),

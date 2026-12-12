@@ -45,7 +45,7 @@ pub enum MriPulseMode {
 impl MriPulseMode {
     /// Returns true when in default continuous forward mode.
     #[must_use]
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn is_continuous(self) -> bool {
         matches!(self, Self::ContinuousField)
     }

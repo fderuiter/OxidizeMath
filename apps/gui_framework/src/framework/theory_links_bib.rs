@@ -21,7 +21,7 @@ const STOP_WORDS: &[&str] = &[
     "a", "an", "and", "by", "for", "from", "in", "into", "of", "on", "the", "to", "via", "with",
 ];
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn fold_ascii_char(ch: char, out: &mut String) {
     match ch {
         'ä' | 'á' | 'à' | 'â' | 'ã' | 'å' | 'Ä' | 'Á' | 'À' | 'Â' | 'Ã' | 'Å' => {

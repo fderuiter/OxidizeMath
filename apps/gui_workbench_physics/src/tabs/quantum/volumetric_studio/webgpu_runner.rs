@@ -64,7 +64,7 @@ pub struct WebGpuVolumetricRunner {
 }
 
 impl Default for WebGpuVolumetricRunner {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         Self {
             adapter_status: probe_webgpu_adapter_status(),

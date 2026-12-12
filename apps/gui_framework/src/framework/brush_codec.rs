@@ -71,7 +71,7 @@ pub fn decode_rle_mask(runs: &[[u32; 2]], expected_len: usize) -> Result<Vec<u8>
 
 /// Encodes differences between `base` and `current` 1D potentials as quantized sparse `(index, value)` tuples.
 #[must_use]
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn encode_sparse_potential(base: &[f64], current: &[f64], eps: f64) -> Vec<(u16, f64)> {
     let n = base.len().min(current.len()).min(usize::from(u16::MAX));
     let mut out = Vec::new();

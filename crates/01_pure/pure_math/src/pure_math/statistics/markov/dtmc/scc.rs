@@ -207,7 +207,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
 
     /// Returns only the closed (recurrent) communicating classes of the chain.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn closed_classes(&self) -> Vec<CommunicatingClass> {
         self.communicating_classes()
             .into_iter()

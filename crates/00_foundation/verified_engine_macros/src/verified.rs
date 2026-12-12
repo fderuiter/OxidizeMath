@@ -18,7 +18,19 @@ pub(crate) struct VerifiedArgs {
     pub(crate) alloc_ok: bool,
 }
 
-fn parse_reason_value(meta: &syn::meta::ParseNestedMeta<'_>, key: &str) -> syn::Result<()> {
+pub(crate) const CANONICAL_ALLOC_OK_REASONS: &[&str] = &[
+    "batch_alloc",
+    "constructor",
+    "convenience_wrapper",
+    "formatter",
+    "output_container",
+    "workspace_init",
+];
+
+fn parse_reason_value(
+    meta: &syn::meta::ParseNestedMeta<'_>,
+    key: &str,
+) -> syn::Result<syn::LitStr> {
     if !meta.input.peek(syn::Token![=]) {
         return Err(meta.error(format!(
             "expected `{key} = \"reason\"` with a non-empty string literal"
@@ -30,6 +42,21 @@ fn parse_reason_value(meta: &syn::meta::ParseNestedMeta<'_>, key: &str) -> syn::
         return Err(syn::Error::new_spanned(
             &lit,
             format!("`{key}` reason must not be empty"),
+        ));
+    }
+    Ok(lit)
+}
+
+fn parse_alloc_ok_reason(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<()> {
+    let lit = parse_reason_value(meta, "alloc_ok")?;
+    let val = lit.value();
+    if !CANONICAL_ALLOC_OK_REASONS.contains(&val.as_str()) {
+        return Err(syn::Error::new_spanned(
+            &lit,
+            format!(
+                "invalid `alloc_ok` reason `{val}`; expected one of: {}",
+                CANONICAL_ALLOC_OK_REASONS.join(", ")
+            ),
         ));
     }
     Ok(())
@@ -59,7 +86,7 @@ pub(crate) fn parse_verified_args(attr: TokenStream) -> syn::Result<VerifiedArgs
             if args.alloc_ok {
                 return Err(meta.error("duplicate `alloc_ok` key in `#[verified]`"));
             }
-            parse_reason_value(&meta, "alloc_ok")?;
+            parse_alloc_ok_reason(&meta)?;
             args.alloc_ok = true;
             Ok(())
         } else {

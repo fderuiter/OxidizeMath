@@ -101,7 +101,7 @@ impl VectorOperations for VecState {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn copy_from(&mut self, other: &Self) {
         // Reuse buffer if possible
         if self.0.len() != other.0.len() {
@@ -110,7 +110,7 @@ impl VectorOperations for VecState {
         self.0.copy_from_slice(&other.0);
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn copy_from_scaled(&mut self, source: &Self, other: &Self, scale: f64) {
         if self.0.len() != source.0.len() {
             self.0.resize(source.0.len(), 0.0);
@@ -120,7 +120,7 @@ impl VectorOperations for VecState {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn rk4_stage1_init(
         &mut self,
         y_n: &Self,
@@ -145,7 +145,7 @@ impl VectorOperations for VecState {
         );
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn rk4_stage_accum_prepare(
         &mut self,
         y_n: &Self,

@@ -10,7 +10,7 @@ use oxidizemath::pure_math::analysis::ode::{
 };
 
 impl HamiltonianChaosLab {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub(super) fn init_ghost_from_slot(&mut self, slot: &OrbitSlot) {
         self.ghost = GhostComparator {
             active: true,

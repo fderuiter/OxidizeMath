@@ -15,7 +15,7 @@ struct GuiTelemetryDiagnostic {
 }
 
 impl std::fmt::Display for GuiTelemetryDiagnostic {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.message)
     }

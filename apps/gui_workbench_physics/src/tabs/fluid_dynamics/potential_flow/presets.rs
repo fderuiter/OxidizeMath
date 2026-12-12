@@ -8,7 +8,7 @@ use crate::starter_gallery::{
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(crate) fn theory_element_descriptions() -> HashMap<String, String> {
     let mut map = HashMap::new();
     map.insert(

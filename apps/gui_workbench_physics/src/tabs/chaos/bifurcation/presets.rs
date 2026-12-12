@@ -2,7 +2,7 @@ use super::{BifurcationDiagram, BifurcationState, DEFAULT_CUSTOM_EXPR, DEFAULT_X
 use crate::framework::MathExpressionInputBar;
 use std::collections::BTreeMap;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(super) fn default_bifurcation_input_bar() -> MathExpressionInputBar {
     MathExpressionInputBar::new(
         "x_{n+1}",

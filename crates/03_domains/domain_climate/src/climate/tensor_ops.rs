@@ -55,7 +55,7 @@ pub fn try_conv1d_into<S: Storage<f32, Dyn, Dyn>>(
 /// Fallible 1D convolution with kernel size 1 (`output = input * kernel^T + bias`).
 ///
 /// Returns [`ClimateError::ChannelMismatch`] if input channels or bias length do not match `kernel`.
-#[verified_engine::verified(alloc_ok = "allocates_output_matrix")]
+#[verified_engine::verified(alloc_ok = "output_container")]
 pub fn try_conv1d<S: Storage<f32, Dyn, Dyn>>(
     input: &Matrix<f32, Dyn, Dyn, S>,
     kernel: &DMatrix<f32>,
@@ -137,7 +137,7 @@ pub fn try_conv_transpose1d_into<S: Storage<f32, Dyn, Dyn>>(
 /// Fallible 1D transposed convolution with kernel size 1 (`output = input * kernel + bias`).
 ///
 /// Returns [`ClimateError::ChannelMismatch`] if input channels or bias length do not match `kernel`.
-#[verified_engine::verified(alloc_ok = "allocates_output_matrix")]
+#[verified_engine::verified(alloc_ok = "output_container")]
 pub fn try_conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
     input: &Matrix<f32, Dyn, Dyn, S>,
     kernel: &DMatrix<f32>,

@@ -78,7 +78,7 @@ pub struct PersistedUploadedCohort {
     pub apply_horizon_to_cohort: bool,
 }
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(crate) fn snapshot_uploaded_cohort(
     cohort: &LoadedCohortAnalysis,
     apply_horizon_to_cohort: bool,

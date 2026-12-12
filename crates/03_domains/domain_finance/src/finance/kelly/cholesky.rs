@@ -26,7 +26,7 @@ pub(crate) fn verify_covariance_positive_definite(
     }
 }
 
-#[verified_engine::verified(alloc_ok = "large_matrix_cholesky")]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn verify_covariance_pd_large(covariance: &DMatrix<f64>, n: usize) -> Result<(), KellyError> {
     let nn = n.checked_mul(n).ok_or(KellyError::NotPositiveDefinite)?;
     let mut sym_flat = vec![0.0_f64; nn];

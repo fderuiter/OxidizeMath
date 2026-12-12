@@ -5,7 +5,7 @@ use crate::math_commons::math_kernel::types::flatten_2d_index;
 use super::IsingModelTool;
 
 impl IsingModelTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn build_observables_table(&self) -> ExportTable {
         let headers = vec![
             "temperature".to_string(),

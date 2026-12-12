@@ -49,7 +49,7 @@ pub struct ProtocolExportContext<'a> {
 /// Formats a complete composite win-ratio protocol report as CSV containing summary parameters,
 /// hierarchical tier waterfall breakdown, and Power-by-`N` sweep rows.
 #[must_use]
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn format_protocol_csv(ctx: &ProtocolExportContext<'_>) -> String {
     let mut out = String::with_capacity(2048);
     let source = ctx

@@ -67,7 +67,7 @@ pub(crate) struct UnionFind {
 }
 
 impl UnionFind {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub(crate) fn new(n: usize) -> Self {
         let mut layout = ArenaLayout::new();
         let parent = layout.reserve::<usize>(n).expect("UnionFind parent layout");

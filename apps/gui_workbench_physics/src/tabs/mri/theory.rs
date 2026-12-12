@@ -6,7 +6,7 @@ use std::collections::HashMap;
 pub struct MriBlochTheory;
 
 impl TheoryDescribable for MriBlochTheory {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn theory_description(&self) -> String {
         "Phenomenological Bloch equations model macroscopic nuclear magnetization precession in an \
          applied magnetic field alongside longitudinal spin-lattice recovery (T1) toward thermal \

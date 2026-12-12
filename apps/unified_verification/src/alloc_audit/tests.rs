@@ -106,3 +106,81 @@ fn ok() {
     assert!(violations[0].contains("bad_vec_builder"));
     assert!(violations[0].contains("vec![...]"));
 }
+
+const SIBLING_HEAP_FIXTURE: &str = r#"
+#[verified]
+pub fn bad_arena() {
+    let _ = OwnedByteArena::from_layout(&layout);
+}
+
+#[verified]
+pub fn bad_collect(xs: &[f64]) -> Vec<f64> {
+    xs.iter().copied().collect()
+}
+
+#[verified]
+pub fn bad_join(parts: &[&str]) -> String {
+    parts.join(",")
+}
+
+#[verified]
+pub fn bad_resize(buf: &mut Vec<f64>, n: usize) {
+    buf.resize(n, 0.0);
+}
+
+#[verified]
+pub fn bad_reserve(buf: &mut Vec<f64>, n: usize) {
+    buf.reserve(n);
+}
+
+#[verified]
+pub fn bad_ctor_path(opt: Option<&[f64]>) -> Option<DVector<f64>> {
+    opt.map(DVector::from_column_slice)
+}
+
+#[verified]
+pub fn ok_layout_bytes(n: usize) -> usize {
+    let mut layout = ArenaLayout::new();
+    let _ = layout.reserve::<f64>(n);
+    layout.total_bytes()
+}
+"#;
+
+#[test]
+fn scans_sibling_path_modules_and_extended_heap_patterns() {
+    let ws = make_temp_workspace("sibling_path_and_methods");
+    fs::write(ws.join("crates/demo/src/lib.rs"), "mod parent;\n").unwrap();
+    fs::write(
+        ws.join("crates/demo/src/parent.rs"),
+        "#[path = \"sibling_impl.rs\"]\nmod sibling;\n",
+    )
+    .unwrap();
+    fs::write(
+        ws.join("crates/demo/src/sibling_impl.rs"),
+        SIBLING_HEAP_FIXTURE,
+    )
+    .unwrap();
+
+    let mut cache = AstCache::new();
+    let members = vec!["crates/demo".to_string()];
+    let violations = collect_alloc_audit_violations_in_dir(&ws, &members, &mut cache);
+    let _ = fs::remove_dir_all(&ws);
+
+    assert_eq!(violations.len(), 6, "unexpected violations: {violations:?}");
+    let expected = [
+        ("bad_arena", "OwnedByteArena::from_layout"),
+        ("bad_collect", ".collect()"),
+        ("bad_join", ".join()"),
+        ("bad_resize", ".resize()"),
+        ("bad_reserve", ".reserve()"),
+        ("bad_ctor_path", "DVector::from_column_slice"),
+    ];
+    for (func, pattern) in expected {
+        assert!(
+            violations
+                .iter()
+                .any(|v| v.contains(func) && v.contains(pattern)),
+            "missing violation for {func} / {pattern}: {violations:?}"
+        );
+    }
+}

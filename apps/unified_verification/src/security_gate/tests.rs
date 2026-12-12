@@ -44,7 +44,7 @@ fn test_workspace_security_policy_lockfile_licenses_and_suite_discovery() {
     let suites =
         discover_crate_security_suites(&ws_root, &cfg.required_security_crates).expect("suites");
     assert_eq!(suites.len(), cfg.required_security_crates.len());
-    assert!(suites.len() >= 11);
+    assert!(suites.len() >= 17);
     for (krate, stems) in &suites {
         assert!(
             !stems.is_empty(),
@@ -106,6 +106,7 @@ fn test_build_batched_security_test_args_uses_single_command() {
         args,
         vec![
             "test",
+            "--all-features",
             "-p",
             "domain_ai",
             "-p",

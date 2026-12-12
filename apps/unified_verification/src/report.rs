@@ -84,6 +84,7 @@ pub struct FileMetrics {
     pub test_asserts: f64,
     pub opt_outs: Vec<(String, String)>,
     pub opted_out_prod_funcs: Vec<(String, String, usize)>,
+    pub alloc_ok_prod_funcs: Vec<(String, String, usize)>,
     pub legacy_funcs: Vec<(String, String)>,
 }
 
@@ -147,6 +148,10 @@ pub(crate) fn analyze_file_summary_into(
         for (reason, count) in opted_out_prod {
             m.opted_out_prod_funcs.push((norm.clone(), reason, count));
         }
+        for (reason, &count) in &summary.alloc_ok_prod_reasons {
+            m.alloc_ok_prod_funcs
+                .push((norm.clone(), reason.clone(), count));
+        }
         for fn_name in &summary.legacy_funcs {
             m.legacy_funcs.push((norm.clone(), fn_name.clone()));
         }
@@ -190,6 +195,7 @@ pub fn analyze_files_with_cache(rs_files: &[PathBuf], cache: &mut AstCache) -> F
     }
     m.opt_outs.sort();
     m.opted_out_prod_funcs.sort();
+    m.alloc_ok_prod_funcs.sort();
     m.legacy_funcs.sort();
     m
 }

@@ -44,7 +44,7 @@ pub(super) fn stamp_disk_into_fairing_mask(
     any_changed
 }
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(super) fn lbm_parameters() -> HashMap<String, ParameterConstraint> {
     let c = |min, max, step| ParameterConstraint { min, max, step };
     HashMap::from([

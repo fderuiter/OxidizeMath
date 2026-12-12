@@ -28,7 +28,7 @@ impl CsScratch {
     /// Preallocates `byte_capacity` bytes of 16-byte aligned scratch memory.
     #[inline]
     #[must_use]
-    #[verified_engine::verified(alloc_ok = "workspace_constructor")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn with_capacity(byte_capacity: usize) -> Self {
         Self {
             arena: OwnedByteArena::with_capacity(byte_capacity),
@@ -40,7 +40,7 @@ impl CsScratch {
     /// # Errors
     /// Returns [`ArenaError::AllocationFailed`] if allocation fails.
     #[inline]
-    #[verified_engine::verified(alloc_ok = "workspace_constructor")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn try_with_capacity(byte_capacity: usize) -> Result<Self, ArenaError> {
         Ok(Self {
             arena: OwnedByteArena::try_with_capacity(byte_capacity)?,
@@ -52,7 +52,7 @@ impl CsScratch {
     /// # Errors
     /// Returns [`ArenaError::AllocationFailed`] if reallocation fails.
     #[inline]
-    #[verified_engine::verified(alloc_ok = "workspace_prepare")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn ensure_capacity(&mut self, min_bytes: usize) -> Result<(), ArenaError> {
         self.arena.try_ensure_capacity(min_bytes)
     }

@@ -41,7 +41,7 @@ pub struct VrChaosState {
 }
 
 impl Default for VrChaosState {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         let mut s = Self {
             sigma: 10.0,

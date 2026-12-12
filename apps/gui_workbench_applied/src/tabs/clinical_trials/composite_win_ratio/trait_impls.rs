@@ -1,7 +1,7 @@
 use super::*;
 
 impl oxidizemath::scientific_metadata::theory::TheoryDescribable for WinRatioTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn theory_description(&self) -> String {
         format!(
             "Prioritized composite endpoint Win Ratio $R = N_W / N_L$ across {} pairs and Clenshaw-Curtis probability win ratio $PR(c) = W(c)/L(c)$ under bivariate Weibull survival $S_j(t,x) = \\exp[-(\\theta_j \\lambda_1 t + \\theta_j \\lambda_2 x)^\\alpha]$ ($PR_W = \\theta^{{-\\alpha}} = {:.3}$).",

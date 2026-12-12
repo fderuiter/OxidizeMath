@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 pub(super) type SymbolicGrid = (Vec<Vec<MathExpressionInputBar>>, Vec<Vec<Expr>>);
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(super) fn build_static_symbolic_grid(formulas: &[&[&str]]) -> SymbolicGrid {
     let mut bars = Vec::with_capacity(formulas.len());
     let mut exprs = Vec::with_capacity(formulas.len());
