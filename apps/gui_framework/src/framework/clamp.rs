@@ -18,7 +18,7 @@ pub(in crate::framework) const UI_ONLY_KEYS: &[&str] = &[
     "fixed_callout_offsets",
 ];
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn is_non_finite_str(s: &str) -> bool {
     matches!(
         s.trim(),

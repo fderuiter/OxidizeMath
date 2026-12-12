@@ -86,7 +86,7 @@ fn infer_square_dim(len: usize) -> usize {
 /// Computes and caches the forward 2D FFT (`simulate_signal_2d`), centered log spectrum,
 /// and Parseval cumulative keyhole PSNR curve for a square `ground_truth` slice.
 #[must_use]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn compute_forward_kspace(ground_truth: &[f64]) -> ForwardKSpaceCache {
     let dim = infer_square_dim(ground_truth.len());
     if dim == 0 {

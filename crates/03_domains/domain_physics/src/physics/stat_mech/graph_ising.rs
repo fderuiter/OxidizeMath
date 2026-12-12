@@ -106,7 +106,7 @@ fn validate_csr_inputs(
 impl GraphSpinSystem {
     /// Creates a new random [`GraphSpinSystem`] from undirected weighted edges `(u, v, weight)`.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(num_nodes: usize, edges: &[(usize, usize, f64)], seed: Option<u64>) -> Self {
         let mut rng = seed.map_or_else(OxidizeRng::default, OxidizeRng::new);
         let spins: Vec<i8> = (0..num_nodes)
@@ -132,7 +132,7 @@ impl GraphSpinSystem {
 
     /// Creates a [`GraphSpinSystem`] with explicit initial spins (`>= 0` mapped to `+1`, `< 0` to `-1`).
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_with_spins(
         spins: Vec<i8>,
         edges: &[(usize, usize, f64)],

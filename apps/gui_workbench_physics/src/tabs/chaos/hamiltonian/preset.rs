@@ -58,7 +58,7 @@ const fn model_cursor_limits(model: HamiltonianModelKind) -> [f64; 4] {
 
 impl HamiltonianChaosLab {
     /// Re-evaluates existing orbit seeds on a newly adjusted energy shell.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn rebuild_existing_seeds(&mut self) {
         let saved_seeds: Vec<[f64; 2]> = self.orbits.iter().map(|s| s.seed_qp).collect();
         self.clear_orbits();

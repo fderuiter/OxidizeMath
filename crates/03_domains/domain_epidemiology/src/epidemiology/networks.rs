@@ -426,10 +426,10 @@ impl NetworkEpidemicModel {
     /// Steps the simulation forward using an injected RNG without heap allocations.
     #[verified_engine::verified]
     pub fn step_with_rng<R: Rng>(&mut self, rng: &mut R) {
-        let n = self.num_nodes.min(self.states.len());
-        if self.scratch_states.len() < n {
-            self.scratch_states.resize(n, NodeState::Susceptible);
-        }
+        let n = self
+            .num_nodes
+            .min(self.states.len())
+            .min(self.scratch_states.len());
         self.scratch_states[..n].copy_from_slice(&self.states[..n]);
 
         for i in 0..n {

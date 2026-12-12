@@ -173,7 +173,7 @@ pub fn exponents_to_bits(exponents: &[u32]) -> Vec<u8> {
 }
 
 /// Normalizes raw byte/bit slices (accepting both `{0, 1}` and ASCII `{b'0', b'1'}`) into `{0, 1}`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "output_container")]
 fn normalize_bits(bits: &[u8]) -> Vec<u8> {
     bits.iter()
         .map(|&b| u8::from(b != 0 && b != b'0'))

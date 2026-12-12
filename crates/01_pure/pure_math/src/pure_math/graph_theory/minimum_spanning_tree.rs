@@ -71,7 +71,7 @@ impl KruskalScratch {
 
     /// Resizes internal buffers if needed so subsequent [`solve_minimum_spanning_tree_in_place`]
     /// calls run with zero heap allocations.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn reserve_for(&mut self, vertex_count: usize, edge_count: usize) {
         if self.sorted_edges.capacity() < edge_count {
             self.sorted_edges

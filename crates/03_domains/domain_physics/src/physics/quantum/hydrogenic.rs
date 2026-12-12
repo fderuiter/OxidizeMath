@@ -242,7 +242,7 @@ impl HydrogenicSuperposition3D {
     }
 
     /// Recomputes spatial eigenstate grids in-place when quantum numbers or grid geometry change.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn reconfigure_basis(
         &mut self,
         orbital_a: OrbitalQuantumNumbers,

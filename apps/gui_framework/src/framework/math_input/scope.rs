@@ -11,7 +11,7 @@ pub(super) struct VariableScopePolicy {
 
 impl VariableScopePolicy {
     /// Sets a closed list of allowed variable and parameter identifiers.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub(super) fn set_allowed_vars(&mut self, vars: &[&str]) {
         self.allowed_vars = Some(vars.iter().map(|&v| v.to_string()).collect());
     }

@@ -2,10 +2,8 @@
 //!
 //! Combines general directed-graph Frank-Wolfe Wardrop routing from [`pure_math::pure_math::graph_theory::wardrop`]
 //! with analytical Wardrop/Pigou solvers, zero-allocation Smith route-switching dynamics, and
-//! [`BestResponseCorrespondence`] fixed-point checks on the canonical 4-node Wheatstone network.
+//! zero-allocation fixed-point checks on the canonical 4-node Wheatstone network.
 
-use super::{BestResponseCorrespondence, BoxSet, ConvexSet, is_fixed_point};
-use engine_linalg::nalgebra::DVector;
 pub use pure_math::pure_math::graph_theory::wardrop::{
     AffineLatency, FrankWolfeScratch, WardropError, WardropSummary, solve_wardrop_in_place,
 };
@@ -158,7 +156,7 @@ pub fn smith_route_step(flow: [f64; 3], params: &BraessWheatstoneParams) -> [f64
     next
 }
 
-/// Checks whether `candidate` is a Wardrop/Nash fixed point using [`BoxSet`] and [`BestResponseCorrespondence`].
+/// Checks whether `candidate` is a Wardrop/Nash fixed point of Smith route-switching dynamics without heap allocations.
 #[must_use]
 #[verified_engine::verified]
 pub fn check_braess_wardrop_fixed_point(
@@ -169,26 +167,21 @@ pub fn check_braess_wardrop_fixed_point(
         return false;
     }
     let k = if params.shortcut_open { 3 } else { 2 };
-    let Ok(strategy_box) = BoxSet::try_new(vec![0.0; k], vec![params.demand; k]) else {
-        return false;
-    };
-    let point = DVector::from_column_slice(&candidate[..k]);
-    if !strategy_box.is_convex() || !strategy_box.contains(&point) {
-        return false;
+    let mut arr = [0.0; 3];
+    for i in 0..k {
+        let v = candidate[i];
+        if !v.is_finite() || v < 0.0 || v > params.demand {
+            return false;
+        }
+        arr[i] = v;
     }
-    let captured = *params;
-    let correspondence = BestResponseCorrespondence {
-        mapping: Box::new(move |x: &DVector<f64>| {
-            let mut arr = [0.0; 3];
-            for i in 0..k.min(x.len()) {
-                arr[i] = x[i];
-            }
-            let stepped = smith_route_step(arr, &captured);
-            DVector::from_column_slice(&stepped[..k])
-        }),
-        tolerance: 1e-5,
-    };
-    is_fixed_point(&correspondence, &point)
+    let stepped = smith_route_step(arr, params);
+    let mut sq_dist = 0.0;
+    for i in 0..k {
+        let diff = arr[i] - stepped[i];
+        sq_dist += diff * diff;
+    }
+    sq_dist.sqrt() <= 1e-5
 }
 
 #[cfg(test)]

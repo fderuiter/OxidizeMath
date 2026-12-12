@@ -9,7 +9,7 @@ use std::collections::HashMap;
 pub struct MriKSpaceScannerTheory;
 
 impl TheoryDescribable for MriKSpaceScannerTheory {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn theory_description(&self) -> String {
         "Magnetic resonance spatial encoding maps macroscopic spin-echo transverse magnetization \
          into 2D spatial-frequency space (k-space) via time-integrated magnetic field gradients \

@@ -36,7 +36,7 @@ impl FreeSurferMorphometryState {
     /// Recomputes white/pial surfaces, `cortical_thickness_batch`, Bayesian tissue priors,
     /// surface energies, and 12-subject group GLM contrast maps (`estimate_beta` and `t_statistic`).
     #[must_use]
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn build(
         geom: &ManifoldGeometry,
         cfg: &RiemannianStudioConfig,

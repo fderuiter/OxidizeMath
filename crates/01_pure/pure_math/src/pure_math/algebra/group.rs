@@ -286,7 +286,7 @@ impl Permutation {
     }
 
     /// Returns the identity permutation $\mathrm{id} \in S_n$ mapping each index `i` in `0..n` to itself.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn identity(n: usize) -> Self {
         Permutation {
             map: (0..n).collect(),
@@ -308,7 +308,7 @@ impl Semigroup for Permutation {
 /// Checks if a subset H is a subgroup of G.
 /// Requires G to be finite and represented by a list of all elements, or we just check closure/inverse for H.
 /// Here we check if H is closed under operation and inverses.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn is_subgroup<G: Group + Eq + Hash>(subgroup: &[G]) -> bool {
     if subgroup.is_empty() {
         return false;
@@ -334,13 +334,13 @@ pub fn is_subgroup<G: Group + Eq + Hash>(subgroup: &[G]) -> bool {
 }
 
 /// Generates a right coset Ha = { h * a : h in H }.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "output_container")]
 pub fn generate_right_coset<G: Group>(subgroup: &[G], a: &G) -> Vec<G> {
     subgroup.iter().map(|h| G::operate(h, a)).collect()
 }
 
 /// Generates a left coset aH = { a * h : h in H }.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "output_container")]
 pub fn generate_left_coset<G: Group>(subgroup: &[G], a: &G) -> Vec<G> {
     subgroup.iter().map(|h| G::operate(a, h)).collect()
 }
@@ -348,7 +348,7 @@ pub fn generate_left_coset<G: Group>(subgroup: &[G], a: &G) -> Vec<G> {
 /// Checks if a subgroup is normal.
 /// A subgroup N is normal if aN = Na for all a in G.
 /// We need the full group G for this check.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn is_normal_subgroup<G: Group + Eq + Hash>(group: &[G], subgroup: &[G]) -> bool {
     if !is_subgroup(subgroup) {
         return false;

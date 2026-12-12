@@ -1,7 +1,7 @@
 use super::*;
 
 impl oxidizemath::scientific_metadata::theory::TheoryDescribable for BandStructureTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn theory_description(&self) -> String {
         let model_str = if self.show_free_electron {
             format!(

@@ -142,7 +142,7 @@ pub struct CalibrationWorkbenchConfig {
 }
 
 impl Default for CalibrationWorkbenchConfig {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         Self {
             logit_scale: 2.8,
@@ -346,7 +346,7 @@ fn compute_snapshot(
 }
 
 /// Fallible companion to [`evaluate_workbench`] returning a typed [`crate::GuiError`] on invalid probabilities.
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn try_evaluate_workbench(
     cfg: &CalibrationWorkbenchConfig,
 ) -> Result<WorkbenchEvaluation, crate::GuiError> {

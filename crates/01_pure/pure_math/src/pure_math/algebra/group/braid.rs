@@ -226,7 +226,7 @@ impl BraidWord {
 
     /// Returns the group inverse $\beta^{-1}$ obtained by reversing and negating all generators.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn inverse(&self) -> Self {
         let inv = Self {
             strands: self.strands,
@@ -239,7 +239,7 @@ impl BraidWord {
 
     /// Returns the mirror braid obtained by flipping every crossing sign ($\sigma_i \leftrightarrow \sigma_i^{-1}$).
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn mirror(&self) -> Self {
         let mir = Self {
             strands: self.strands,
@@ -369,7 +369,7 @@ impl BraidWord {
 
     /// Induced strand permutation in $S_n$ mapping initial bottom slot `s` to final top slot.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn strand_permutation(&self) -> Permutation {
         let mut slot_of_strand: Vec<usize> = (0..self.strands).collect();
         let mut strand_at_slot: Vec<usize> = (0..self.strands).collect();

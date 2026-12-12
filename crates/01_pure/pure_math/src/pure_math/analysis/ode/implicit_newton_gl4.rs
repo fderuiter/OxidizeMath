@@ -227,7 +227,7 @@ where
 
 /// Solves the coupled 2-stage Gauss-Legendre 4 system via damped Newton-Raphson when slice access exists.
 #[allow(clippy::too_many_arguments)]
-#[verified_engine::verified(alloc_ok = "large_dim_fallback")]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn newton_gauss_legendre4<State, S>(
     system: &S,
     t: f64,

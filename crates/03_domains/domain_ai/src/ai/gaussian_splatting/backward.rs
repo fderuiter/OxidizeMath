@@ -135,9 +135,7 @@ pub fn blend_gaussians_backward_into(
 
 /// Computes analytical backward gradients for front-to-back alpha blending, returning a `Vec`
 /// of per-splat [`Gaussian2DGradient`] entries aligned with `sorted_gaussians`.
-#[verified_engine::verified(
-    alloc_ok = "convenience wrapper allocating output gradient Vec; zero-alloc callers use blend_gaussians_backward_into"
-)]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn blend_gaussians_backward(
     sorted_gaussians: &[Gaussian2D],
     pixel_coord: &Point2<f64>,

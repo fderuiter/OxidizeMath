@@ -36,7 +36,7 @@ pub struct ChildInputsState {
 
 impl ChildInputsState {
     /// Extracts all 13 interactive parameters from a domain [`FavoritismInputs`] struct.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn from_inputs(inputs: &FavoritismInputs) -> Self {
         Self {
             days_integrated: inputs.time.t,

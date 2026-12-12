@@ -73,7 +73,7 @@ pub struct MonteCarloWorkspace {
 
 impl MonteCarloWorkspace {
     /// Preallocates all sample, weight, permutation, and QMC buffers in a single [`OwnedByteArena`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(max_samples: usize, dimension: usize) -> Result<Self, MonteCarloError> {
         if max_samples == 0 {
             return Err(MonteCarloError::InvalidSampleCount { samples: 0 });

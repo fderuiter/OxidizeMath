@@ -37,7 +37,7 @@ pub struct DiscreteQController {
 
 impl DiscreteQController {
     /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on invalid hyperparameters.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn try_new(cfg: &ClosedLoopState) -> Result<Self, crate::GuiError> {
         let alpha = UnitInterval::new(cfg.q_alpha.clamp(0.01, 0.99))
             .map_err(|e| crate::GuiError::validation(format!("invalid q_alpha: {e:?}")))?;
@@ -70,13 +70,13 @@ impl DiscreteQController {
     }
 
     /// Constructs a `DiscreteQController` seeded deterministically from `cfg.rng_seed`.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn new(cfg: &ClosedLoopState) -> Self {
         Self::try_new(cfg).expect("clamped Q-learning hyperparameters")
     }
 
     /// Fallible companion to [`Self::reset_untrained`] returning a typed [`crate::GuiError`] on invalid hyperparameters.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn try_reset_untrained(&mut self, cfg: &ClosedLoopState) -> Result<(), crate::GuiError> {
         let alpha = UnitInterval::new(cfg.q_alpha.clamp(0.01, 0.99))
             .map_err(|e| crate::GuiError::validation(format!("invalid q_alpha: {e:?}")))?;

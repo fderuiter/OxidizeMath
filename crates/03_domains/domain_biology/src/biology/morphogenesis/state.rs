@@ -147,7 +147,7 @@ impl<const N: usize> VectorOperations for TuringState<N> {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn copy_from(&mut self, other: &Self) {
         for (s, r_vec) in self
             .concentrations
@@ -161,7 +161,7 @@ impl<const N: usize> VectorOperations for TuringState<N> {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn copy_from_scaled(&mut self, source: &Self, other: &Self, scale: f64) {
         for ((dst, src), oth) in self
             .concentrations
@@ -178,7 +178,7 @@ impl<const N: usize> VectorOperations for TuringState<N> {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn rk4_stage1_init(
         &mut self,
         y_n: &Self,
@@ -212,7 +212,7 @@ impl<const N: usize> VectorOperations for TuringState<N> {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn rk4_stage_accum_prepare(
         &mut self,
         y_n: &Self,

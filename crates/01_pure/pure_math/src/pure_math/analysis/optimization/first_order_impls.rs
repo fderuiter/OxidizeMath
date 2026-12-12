@@ -250,7 +250,7 @@ impl<T: RealField + Copy, Key: Eq + std::hash::Hash> Adam<T, Key> {
     }
 
     /// Pre-allocates first- and second-moment buffers `(nrows, ncols)` for `key` prior to zero-allocation loops.
-    #[verified_engine::verified(alloc_ok = "state_preallocation")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn register_matrix(&mut self, key: Key, nrows: usize, ncols: usize) {
         self.states.entry(key).or_insert_with(|| AdamState {
             m: DMatrix::zeros(nrows, ncols),
@@ -260,7 +260,7 @@ impl<T: RealField + Copy, Key: Eq + std::hash::Hash> Adam<T, Key> {
     }
 
     /// Pre-allocates first- and second-moment buffers of length `len` for `key` prior to zero-allocation loops.
-    #[verified_engine::verified(alloc_ok = "state_preallocation")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn register_vector(&mut self, key: Key, len: usize) {
         self.register_matrix(key, len, 1);
     }
@@ -352,7 +352,7 @@ impl<T: RealField + Copy, Key> Optimizer<T, Key> for Adam<T, Key>
 where
     Key: Eq + std::hash::Hash + Clone,
 {
-    #[verified_engine::verified(alloc_ok = "lazy_state_init")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn update_matrix(
         &mut self,
         key: Key,
@@ -375,7 +375,7 @@ where
             .map_err(Into::into)
     }
 
-    #[verified_engine::verified(alloc_ok = "lazy_state_init")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn update_vector(
         &mut self,
         key: Key,
@@ -398,7 +398,7 @@ where
             .map_err(Into::into)
     }
 
-    #[verified_engine::verified(alloc_ok = "lazy_state_init")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn update_slice(
         &mut self,
         key: Key,

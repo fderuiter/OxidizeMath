@@ -91,7 +91,7 @@ pub struct ImrtWorkspace {
 static BASE_J: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 
 impl Default for ImrtWorkspace {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         let mut tumor_indices = Vec::with_capacity(IMRT_VOXEL_COUNT);
         let mut organ_indices = Vec::with_capacity(IMRT_VOXEL_COUNT);

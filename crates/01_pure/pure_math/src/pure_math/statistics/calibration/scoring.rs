@@ -109,7 +109,7 @@ fn accumulate_murphy_groups(sorted_pairs: &[(f64, bool)], base_rate: f64) -> (f6
 ///
 /// Guarantees `brier_score = reliability - resolution + uncertainty` within machine precision
 /// (`< math_commons::registry::TOLERANCE_STANDARD`) for every valid input dataset.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn murphy_decomposition(
     probs: &[UnitInterval],
     outcomes: &[bool],

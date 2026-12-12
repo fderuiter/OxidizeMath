@@ -11,6 +11,7 @@ const MAX_ATTR_NESTING_DEPTH: usize = 16;
 
 pub(super) struct AttrScanResult {
     pub opt_outs: Vec<String>,
+    pub alloc_oks: Vec<String>,
     pub is_verified: bool,
     pub has_semantic: bool,
     pub modules_with_lines: Vec<(String, usize)>,
@@ -41,21 +42,29 @@ fn is_embed_theory_path(path: &Path) -> bool {
         .is_some_and(|seg| seg.ident == "embed_theory")
 }
 
-fn extract_opt_out_reason(meta: &Meta) -> Option<String> {
+fn extract_verified_key_reason(meta: &Meta, key: &str) -> Option<String> {
     match meta {
-        Meta::NameValue(nv) if nv.path.is_ident("opt_out") => {
+        Meta::NameValue(nv) if nv.path.is_ident(key) => {
             if let Expr::Lit(expr_lit) = &nv.value
                 && let Lit::Str(lit_str) = &expr_lit.lit
             {
                 Some(lit_str.value())
             } else {
-                Some("<non_literal_opt_out>".to_string())
+                Some(format!("<non_literal_{key}>"))
             }
         }
-        Meta::Path(p) if p.is_ident("opt_out") => Some("<missing_opt_out_reason>".to_string()),
-        Meta::List(sub) if sub.path.is_ident("opt_out") => Some("<malformed_opt_out>".to_string()),
+        Meta::Path(p) if p.is_ident(key) => Some(format!("<missing_{key}_reason>")),
+        Meta::List(sub) if sub.path.is_ident(key) => Some(format!("<malformed_{key}>")),
         _ => None,
     }
+}
+
+fn extract_opt_out_reason(meta: &Meta) -> Option<String> {
+    extract_verified_key_reason(meta, "opt_out")
+}
+
+fn extract_alloc_ok_reason(meta: &Meta) -> Option<String> {
+    extract_verified_key_reason(meta, "alloc_ok")
 }
 
 fn extract_embed_theory_module(list: &syn::MetaList) -> Option<String> {
@@ -135,12 +144,30 @@ pub fn extract_opt_out_reasons_from_attr(attr: &Attribute) -> Vec<String> {
     }
     let mut result = AttrScanResult {
         opt_outs: Vec::new(),
+        alloc_oks: Vec::new(),
         is_verified: false,
         has_semantic: false,
         modules_with_lines: Vec::new(),
     };
     scan_meta_tree(attr.meta.clone(), attr.span().start().line, &mut result);
     result.opt_outs
+}
+
+/// Extracts all `verified(alloc_ok = "...")` reason strings from `attr`, including
+/// conditional `cfg_attr(..., verified(alloc_ok = "..."))` forms, while ignoring `doc` comments.
+pub fn extract_alloc_ok_reasons_from_attr(attr: &Attribute) -> Vec<String> {
+    if attr.path().is_ident("doc") {
+        return Vec::new();
+    }
+    let mut result = AttrScanResult {
+        opt_outs: Vec::new(),
+        alloc_oks: Vec::new(),
+        is_verified: false,
+        has_semantic: false,
+        modules_with_lines: Vec::new(),
+    };
+    scan_meta_tree(attr.meta.clone(), attr.span().start().line, &mut result);
+    result.alloc_oks
 }
 
 pub(super) fn extract_opt_outs_filtered(
@@ -150,6 +177,7 @@ pub(super) fn extract_opt_outs_filtered(
 ) -> Vec<String> {
     let mut result = AttrScanResult {
         opt_outs: Vec::new(),
+        alloc_oks: Vec::new(),
         is_verified: false,
         has_semantic: false,
         modules_with_lines: Vec::new(),
@@ -198,6 +226,11 @@ fn scan_meta_tree(root: Meta, attr_line: usize, result: &mut AttrScanResult) {
                         result.opt_outs.push(reason);
                         found_opt_out = true;
                     }
+                    if let Some(reason) = extract_alloc_ok_reason(item)
+                        && allow_verified
+                    {
+                        result.alloc_oks.push(reason);
+                    }
                 }
                 if !found_opt_out && allow_verified {
                     result.is_verified = true;
@@ -219,6 +252,7 @@ fn scan_meta_tree(root: Meta, attr_line: usize, result: &mut AttrScanResult) {
 pub(super) fn scan_attributes(attrs: &[Attribute]) -> AttrScanResult {
     let mut result = AttrScanResult {
         opt_outs: Vec::new(),
+        alloc_oks: Vec::new(),
         is_verified: false,
         has_semantic: false,
         modules_with_lines: Vec::new(),

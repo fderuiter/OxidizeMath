@@ -47,7 +47,7 @@ pub enum ComparatorKind {
 impl ComparatorKind {
     /// Human-readable label for UI selectors and report cards.
     #[must_use]
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn label(self) -> String {
         match self {
             Self::HigherIsBetter => "Higher is Better".to_string(),

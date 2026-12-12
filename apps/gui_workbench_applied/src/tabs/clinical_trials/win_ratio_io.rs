@@ -79,7 +79,7 @@ pub struct TierSpec {
 impl TierSpec {
     /// Constructs a new tier specification.
     #[must_use]
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn new(label: &str, kind: TierComparatorKind, threshold: f64) -> Self {
         Self {
             label: label.to_string(),

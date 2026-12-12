@@ -30,7 +30,7 @@ pub struct CopulaQmcWorkspace {
 
 impl CopulaQmcWorkspace {
     /// Fallibly preallocates scratch buffers in a single [`OwnedByteArena`] for up to `max_legs` dimensions.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn try_with_capacity(max_legs: usize) -> Result<Self, math_memory::ArenaError> {
         let cap = max_legs.max(1);
         let mut layout = ArenaLayout::new();

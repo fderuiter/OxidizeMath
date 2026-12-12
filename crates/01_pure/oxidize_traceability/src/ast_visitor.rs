@@ -5,8 +5,11 @@ mod pyramid;
 mod vacuous;
 mod visit_impl;
 
-pub use attrs::{attrs_mark_test_fn, attrs_require_cfg_test, extract_opt_out_reasons_from_attr};
-pub use debt::collect_ast_file_debt;
+pub use attrs::{
+    attrs_mark_test_fn, attrs_require_cfg_test, extract_alloc_ok_reasons_from_attr,
+    extract_opt_out_reasons_from_attr,
+};
+pub use debt::{collect_ast_file_alloc_ok_reasons, collect_ast_file_debt};
 pub use pyramid::FormalProofMacroBinding;
 
 use attrs::{attrs_require_cfg_test_filtered, extract_opt_outs_filtered, scan_attributes};
@@ -123,6 +126,8 @@ pub struct AstVisitor {
     pub opted_out_prod_funcs: usize,
     /// Per-reason counts of non-test production functions exempted via explicit or inherited `opt_out`.
     pub opted_out_prod_reasons: BTreeMap<String, usize>,
+    /// Per-reason counts of non-test production functions carrying `#[verified(alloc_ok = "...")]`.
+    pub alloc_ok_prod_reasons: BTreeMap<String, usize>,
     /// Out-of-line child module identifiers (`mod foo;`) discovered in the file.
     pub active_submodules: Vec<String>,
     /// Structured out-of-line child module declarations including optional `#[path = "..."]`.
@@ -209,6 +214,7 @@ impl AstVisitor {
             opted_out_funcs: 0,
             opted_out_prod_funcs: 0,
             opted_out_prod_reasons: BTreeMap::new(),
+            alloc_ok_prod_reasons: BTreeMap::new(),
             active_submodules: Vec::new(),
             external_submodules: Vec::new(),
             opted_out: has_inherited,
@@ -317,6 +323,14 @@ impl AstVisitor {
             if let Some(reason) = &child_reason {
                 *self
                     .opted_out_prod_reasons
+                    .entry(reason.clone())
+                    .or_insert(0) += 1;
+            }
+        }
+        if !fn_in_test && is_verified {
+            for reason in &scanned.alloc_oks {
+                *self
+                    .alloc_ok_prod_reasons
                     .entry(reason.clone())
                     .or_insert(0) += 1;
             }

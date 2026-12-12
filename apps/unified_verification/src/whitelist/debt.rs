@@ -36,6 +36,12 @@ pub struct VerificationDebtConfig {
     /// Per-file `opt_out` cap overrides (`>= 1`) for files allowed above `max_opt_outs_per_file`.
     #[serde(default, alias = "file_caps")]
     pub file_opt_out_caps: BTreeMap<String, usize>,
+    /// Authorized `alloc_ok` reason strings mapped to workspace-wide maximum counts (`>= 1`).
+    #[serde(default)]
+    pub alloc_ok_reasons: BTreeMap<String, usize>,
+    /// Per-crate maximum `alloc_ok` counts (`>= 1`; unlisted crates have an implicit cap of `0`).
+    #[serde(default)]
+    pub crate_alloc_ok_caps: BTreeMap<String, usize>,
 }
 
 fn validate_positive_cap_map(
@@ -98,6 +104,16 @@ pub(crate) fn validate_verification_debt_config(
         "verification_debt.file_opt_out_caps",
         path,
     )?;
+    validate_positive_cap_map(
+        &cfg.alloc_ok_reasons,
+        "verification_debt.alloc_ok_reasons",
+        path,
+    )?;
+    validate_positive_cap_map(
+        &cfg.crate_alloc_ok_caps,
+        "verification_debt.crate_alloc_ok_caps",
+        path,
+    )?;
     Ok(())
 }
 
@@ -117,12 +133,15 @@ pub(crate) fn crate_prefix_for_file(file_path: &str) -> String {
     }
 }
 
-fn lookup_crate_cap(cfg: &VerificationDebtConfig, krate: &str) -> usize {
+fn lookup_crate_map_cap(map: &BTreeMap<String, usize>, krate: &str) -> usize {
     let actual = Path::new(krate);
-    cfg.crate_opt_out_caps
-        .iter()
+    map.iter()
         .find(|(key, _)| path_matches_lossy(actual, key, DEBT_PATH_OPTS))
         .map_or(0, |(_, &cap)| cap)
+}
+
+fn lookup_crate_cap(cfg: &VerificationDebtConfig, krate: &str) -> usize {
+    lookup_crate_map_cap(&cfg.crate_opt_out_caps, krate)
 }
 
 fn lookup_file_cap(cfg: &VerificationDebtConfig, file: &str) -> Option<usize> {
@@ -221,5 +240,53 @@ pub(crate) fn evaluate_opt_out_caps(
     }
 
     append_cap_violations(cfg, by_reason, by_crate, by_file, &mut violations);
+    violations
+}
+
+/// Evaluates `#[verified(alloc_ok = "...")]` production function counts against
+/// `[verification_debt.alloc_ok_reasons]` and `[verification_debt.crate_alloc_ok_caps]`.
+pub(crate) fn evaluate_alloc_ok_caps(
+    cfg: &VerificationDebtConfig,
+    alloc_ok_prod_funcs: &[(String, String, usize)],
+) -> Vec<String> {
+    let mut violations = Vec::new();
+    let mut by_reason: BTreeMap<String, usize> = BTreeMap::new();
+    let mut by_crate: BTreeMap<String, usize> = BTreeMap::new();
+
+    for (raw_file, reason, prod_fn_count) in alloc_ok_prod_funcs {
+        let norm_file = raw_file
+            .replace('\\', "/")
+            .trim_start_matches("./")
+            .to_string();
+        if *prod_fn_count == 0
+            || oxidize_traceability::ast_visitor::is_dedicated_test_path(Path::new(&norm_file))
+        {
+            continue;
+        }
+        *by_reason.entry(reason.clone()).or_insert(0) += *prod_fn_count;
+        *by_crate
+            .entry(crate_prefix_for_file(&norm_file))
+            .or_insert(0) += *prod_fn_count;
+    }
+
+    for (reason, count) in by_reason {
+        match cfg.alloc_ok_reasons.get(&reason) {
+            None => violations.push(format!(
+                "Unauthorized alloc_ok reason '{reason}' ({count} production fn(s); not in [verification_debt.alloc_ok_reasons])"
+            )),
+            Some(&cap) if count > cap => violations.push(format!(
+                "Exceeded alloc_ok reason cap for '{reason}': found {count} production fn(s), cap is {cap}"
+            )),
+            Some(_) => {}
+        }
+    }
+    for (krate, count) in by_crate {
+        let cap = lookup_crate_map_cap(&cfg.crate_alloc_ok_caps, &krate);
+        if count > cap {
+            violations.push(format!(
+                "Exceeded crate alloc_ok cap for '{krate}': found {count} production fn(s), cap is {cap}"
+            ));
+        }
+    }
     violations
 }

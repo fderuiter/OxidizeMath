@@ -113,7 +113,7 @@ impl DoseState {
     pub const STATE_BOUNDS: ToolStateBounds = ToolStateBounds::new(4_096, 8, 2_048);
 
     /// Validates finiteness, physical parameter ranges, and RLE contour lengths.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.amplitude.is_finite() || !(0.1..=10.0).contains(&self.amplitude) {
             return Err(crate::GuiError::from(format!(

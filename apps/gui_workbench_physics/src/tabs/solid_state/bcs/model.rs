@@ -19,7 +19,7 @@ const FROHLICH_Q_SAMPLES: usize = 65;
 
 impl BcsSuperconductivityTool {
     /// Solves the finite-temperature BCS gap equation and refreshes all spectroscopy buffers.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn recalculate(&mut self) {
         self.solver_error = None;
         let cutoff_ev = self.debye_energy_mev * 1e-3;

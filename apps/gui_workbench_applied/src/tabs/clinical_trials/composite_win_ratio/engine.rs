@@ -97,7 +97,7 @@ pub struct WinRatioEvaluation {
     pub terminal_l_c: f64,
 }
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(crate) fn build_comparator(kind: ComparatorKind) -> Box<dyn OutcomeComparator<f64>> {
     match kind {
         ComparatorKind::HigherIsBetter => Box::new(HigherIsBetter),

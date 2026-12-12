@@ -1,7 +1,7 @@
 use super::*;
 
 impl Default for CausticsRayBenchState {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         Self {
             scene: RayBenchSceneChoice::SphericalBiconvexLens,

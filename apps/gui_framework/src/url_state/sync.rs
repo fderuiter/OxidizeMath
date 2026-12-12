@@ -43,7 +43,7 @@ pub struct UrlStateSignature {
 }
 
 impl Default for UrlStateSignature {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         let half = 0.5_f32.to_bits();
         Self {

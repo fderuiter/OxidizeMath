@@ -69,7 +69,7 @@ pub struct BiochemicalDynamicsState {
 }
 
 impl Default for BiochemicalDynamicsState {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         Self {
             view: KineticsPlotView::CoupledSplit,

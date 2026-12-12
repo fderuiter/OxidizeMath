@@ -192,7 +192,7 @@ impl PersistenceBarcode {
     /// barcode.add_interval(PersistenceInterval::new(0.5, 2.0, 1).unwrap());
     /// assert_eq!(barcode.filter_by_dimension(1).len(), 1);
     /// ```
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn filter_by_dimension(&self, dimension: usize) -> Vec<&PersistenceInterval> {
         self.intervals
             .iter()
@@ -201,7 +201,7 @@ impl PersistenceBarcode {
     }
 
     /// Filters intervals by minimum persistence (`persistence > threshold`).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn filter_by_persistence(&self, threshold: f64) -> Vec<&PersistenceInterval> {
         self.intervals
             .iter()

@@ -17,7 +17,7 @@ use oxidizemath::biology::neuroscience::CorticalSheetRunner;
 #[cfg(feature = "biology")]
 use oxidizemath::math_kernel::types::Dimension;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(super) fn seed_heat_field(geom: &ManifoldGeometry, out: &mut [f64]) {
     for (idx, pos) in geom.positions.iter().enumerate() {
         out[idx] = pos[2] + 0.65 * (-2.5 * ((pos[0] - 0.8).powi(2) + pos[1].powi(2))).exp();

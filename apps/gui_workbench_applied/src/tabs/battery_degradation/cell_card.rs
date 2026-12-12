@@ -113,7 +113,7 @@ pub struct BatteryCellCard {
 impl BatteryCellCard {
     /// Builds a [`BatteryCellCard`] snapshot from an [`ElectrochemicalAgingModel`] and DoD.
     #[must_use]
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn from_model(
         tool: &str,
         model: &ElectrochemicalAgingModel,

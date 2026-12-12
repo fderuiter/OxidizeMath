@@ -7,7 +7,7 @@ use crate::oxidize_core::mesh::{
 };
 use std::f32::consts::TAU;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn build_great_circle_ring(axis: usize) -> Result<Mesh, String> {
     let samples = 48_usize;
     let mut ring = Vec::with_capacity(samples);

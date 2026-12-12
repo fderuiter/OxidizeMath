@@ -28,7 +28,7 @@ pub struct QTableSnapshot {
 }
 
 #[inline]
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(crate) fn episode_step_budget(mdp: &SculptedGridMdp) -> usize {
     ((mdp.width as usize) * (mdp.height as usize) * 4).max(100)
 }

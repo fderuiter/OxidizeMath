@@ -2,7 +2,7 @@ use super::theory_index::corpus_for_tool;
 use std::borrow::Cow;
 
 /// Formats a snake_case domain identifier into a user-facing domain title.
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn format_domain_title(domain: &str) -> Cow<'static, str> {
     let trimmed = domain.trim();
     crate::tab_metadata::tab_name_by_slug(trimmed)

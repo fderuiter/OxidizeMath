@@ -49,7 +49,7 @@ pub fn sigma_z() -> QuantumOperator {
 ///
 /// Polar angle `theta` is clamped to $[0, \pi]$ (defaulting non-finite inputs to $0$) and
 /// azimuthal angle `phi` is wrapped to $[-\pi, \pi)$.
-#[verified_engine::verified(alloc_ok = "resize_fallback")]
+#[verified_engine::verified(alloc_ok = "workspace_init")]
 pub fn set_spin_bloch_angles_in_place(state: &mut QuantumState, theta: f64, phi: f64) {
     let safe_theta = if theta.is_finite() {
         theta.clamp(0.0, PI)

@@ -29,7 +29,7 @@ pub struct ScattererPoint {
 
 impl ScattererPoint {
     /// Euclidean slant range $R = \sqrt{x^2 + y^2}$ in meters.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn range_m(&self) -> f64 {
         self.x_m.hypot(self.y_m)
     }

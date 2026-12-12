@@ -77,7 +77,7 @@ pub struct PkClosedLoopTwin {
 
 impl PkClosedLoopTwin {
     /// Constructs the ADME twin, [`SuperpositionModel`] baseline, and validated [`FastEkf`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(cfg: PkClosedLoopConfig) -> Result<Self, PharmacokineticsError> {
         let params = PKParameters::new(
             PK_BIOAVAIL,

@@ -68,7 +68,7 @@ pub const PRESET_GRAY_SCOTT_SOLITONS: &str = r#"{
   }
 }"#;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn generate_hybrid_turing_mask_preset() -> &'static str {
     static HYBRID_PRESET: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     HYBRID_PRESET

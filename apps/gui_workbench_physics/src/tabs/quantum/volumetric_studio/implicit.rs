@@ -113,7 +113,7 @@ pub struct ImplicitRuntimeEvaluator {
 
 impl ImplicitRuntimeEvaluator {
     /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on formula compilation failure.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI formula compilation boundary")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(cfg: &VolumetricStudioConfig) -> Result<Self, crate::GuiError> {
         let compiled = compile_implicit_formula(&cfg.implicit_expr)
             .or_else(|_| compile_implicit_formula(DEFAULT_IMPLICIT_EXPR))

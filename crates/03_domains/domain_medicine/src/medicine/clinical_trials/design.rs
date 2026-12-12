@@ -114,7 +114,7 @@ impl AllocationStrategy for BlockRandomizer {
     /// let t_count = first_four.iter().filter(|&&g| g == Group::Treatment).count();
     /// assert_eq!(t_count, 2);
     /// ```
-    #[verified_engine::verified(alloc_ok = "randomization_schedule_builder")]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     fn assign<R: Rng + ?Sized>(
         &self,
         rng: &mut R,

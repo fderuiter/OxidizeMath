@@ -17,7 +17,7 @@ inventory::submit! {
 }
 
 impl TheoryDescribable for SirTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn theory_description(&self) -> String {
         let r0 = self.beta / self.gamma;
         format!(

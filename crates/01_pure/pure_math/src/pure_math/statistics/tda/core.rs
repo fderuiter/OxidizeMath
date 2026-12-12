@@ -256,7 +256,7 @@ impl NdPointCloud {
     /// # Errors
     ///
     /// Returns [`TdaError::InvalidDimension`] if `axis_x >= self.dimension` or `axis_y >= self.dimension`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn project_2d(&self, axis_x: usize, axis_y: usize) -> Result<PointCloud, TdaError> {
         if axis_x >= self.dimension {
             return Err(TdaError::InvalidDimension { dimension: axis_x });

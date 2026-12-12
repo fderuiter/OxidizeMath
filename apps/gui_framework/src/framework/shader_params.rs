@@ -12,7 +12,7 @@ enum BindFrame<'a> {
     Func { func: Func, arity: usize },
 }
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn visit_bind_node<'a>(
     expr: &'a Expr,
     depth: usize,

@@ -63,7 +63,7 @@ pub(super) fn lift_diagram_to_3d(
     ClosedLink3D::new(components)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn append_detached_free_loops(
     components: &mut Vec<Vec<Point3<f64>>>,
     free_loops: usize,

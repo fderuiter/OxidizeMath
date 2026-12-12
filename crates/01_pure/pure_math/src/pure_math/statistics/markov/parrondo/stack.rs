@@ -6,7 +6,7 @@ use crate::error::MarkovError;
 use math_commons::stochastic::StochasticWorkspace;
 use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn solve_stationary_exact(
     ws: &mut StochasticWorkspace,
     transition: &DMatrix<f64>,

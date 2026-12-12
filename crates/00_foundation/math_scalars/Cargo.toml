@@ -14,7 +14,7 @@ math_contract = true
 maturity = "Experimental"
 wasm_target = true
 theory_verified = false
-security_required = false
+security_required = true
 
 [features]
 default = []
@@ -36,6 +36,10 @@ serde = { workspace = true, optional = true }
 [dev-dependencies]
 serde_json = { workspace = true, default-features = false, features = ["alloc"] }
 verified_engine = { path = "../verified_engine" }
+
+[[test]]
+name = "security_boundaries"
+required-features = ["std"]
 
 [lints]
 workspace = true

@@ -26,7 +26,7 @@ impl PredictorMode {
 }
 
 impl oxidizemath::scientific_metadata::theory::TheoryDescribable for LossLandscapeTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn theory_description(&self) -> String {
         if self.surface == LandscapeSurface::LinearMse {
             format!(

@@ -5,7 +5,7 @@ use crate::tabs::ai::rl_sculpt::{
 };
 use oxidizemath::ai::reinforcement_learning::SculptedGridMdp;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn default_dim() -> i32 {
     5
 }

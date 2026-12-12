@@ -21,7 +21,7 @@ const DEFAULT_TUBE_RADIAL_SEGMENTS: usize = 16;
 /// Preview RK4 steps synthesized on cold export when history has not yet accumulated `< 2` points.
 const COLD_PREVIEW_STEPS: usize = 320;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn centered_point3d(p: Vector3<f64>, mode: AttractorMode) -> Point3D {
     let z_offset = match mode {
         AttractorMode::Lorenz => 25.0,

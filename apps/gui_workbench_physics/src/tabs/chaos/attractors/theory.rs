@@ -1,7 +1,7 @@
 use super::AttractorMode;
 
 impl oxidizemath::scientific_metadata::theory::TheoryDescribable for super::AttractorPlotter {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn theory_description(&self) -> String {
         match self.mode {
             AttractorMode::Lorenz => format!(

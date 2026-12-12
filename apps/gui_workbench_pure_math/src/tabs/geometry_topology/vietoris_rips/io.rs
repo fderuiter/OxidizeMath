@@ -44,7 +44,7 @@ pub struct IntervalExportRow {
 }
 
 impl From<&RipsInterval> for IntervalExportRow {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn from(iv: &RipsInterval) -> Self {
         Self {
             dimension: iv.dimension,

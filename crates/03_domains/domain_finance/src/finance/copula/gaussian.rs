@@ -201,7 +201,7 @@ impl GaussianCopula {
     }
 
     /// Evaluates the multivariate Gaussian copula CDF and returns `(probability, cranley_patterson_se)`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn multivariate_cdf_with_error(
         &self,
         u: &[Probability],

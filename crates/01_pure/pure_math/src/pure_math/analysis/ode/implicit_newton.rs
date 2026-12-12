@@ -245,7 +245,7 @@ where
 
 /// Solves the Implicit Midpoint stage equation via damped Newton-Raphson when slice access exists.
 #[allow(clippy::too_many_arguments)]
-#[verified_engine::verified(alloc_ok = "large_dim_fallback")]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn newton_implicit_midpoint<State, S>(
     system: &S,
     t_mid: f64,

@@ -17,28 +17,28 @@ pub enum GuiError {
 
 impl GuiError {
     /// Constructs a [`GuiError::Validation`] variant.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI error formatting")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     #[must_use]
     pub fn validation(msg: impl Into<String>) -> Self {
         Self::Validation(msg.into())
     }
 
     /// Constructs a [`GuiError::Codec`] variant.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI error formatting")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     #[must_use]
     pub fn codec(msg: impl Into<String>) -> Self {
         Self::Codec(msg.into())
     }
 
     /// Constructs a [`GuiError::Io`] variant.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI error formatting")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     #[must_use]
     pub fn io(msg: impl Into<String>) -> Self {
         Self::Io(msg.into())
     }
 
     /// Constructs a [`GuiError::Message`] variant.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI error formatting")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     #[must_use]
     pub fn message(msg: impl Into<String>) -> Self {
         Self::Message(msg.into())
@@ -68,14 +68,14 @@ impl GuiError {
     }
 
     /// Returns a lowercased copy of the underlying diagnostic message.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI error formatting")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     #[must_use]
     pub fn to_lowercase(&self) -> String {
         self.as_str().to_lowercase()
     }
 
     /// Returns an ASCII-lowercased copy of the underlying diagnostic message.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI error formatting")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     #[must_use]
     pub fn to_ascii_lowercase(&self) -> String {
         self.as_str().to_ascii_lowercase()
@@ -99,7 +99,7 @@ impl From<String> for GuiError {
 }
 
 impl From<&str> for GuiError {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI error formatting")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     fn from(value: &str) -> Self {
         Self::Message(value.to_string())
     }
@@ -118,14 +118,14 @@ impl From<GuiError> for String {
 }
 
 impl From<serde_json::Error> for GuiError {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI error formatting")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     fn from(value: serde_json::Error) -> Self {
         Self::Codec(value.to_string())
     }
 }
 
 impl From<std::io::Error> for GuiError {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI error formatting")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     fn from(value: std::io::Error) -> Self {
         Self::Io(value.to_string())
     }

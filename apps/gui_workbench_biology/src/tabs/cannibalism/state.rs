@@ -73,7 +73,7 @@ pub struct PopulationStructureState {
 }
 
 impl Default for PopulationStructureState {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         Self {
             age_bins: 64,

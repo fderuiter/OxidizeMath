@@ -24,7 +24,7 @@ pub struct TridiagonalWorkspace {
 
 impl TridiagonalWorkspace {
     /// Preallocates all complex tridiagonal bands and Thomas scratch buffers in a single [`OwnedByteArena`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     #[must_use]
     pub fn with_capacity(max_points: usize) -> Self {
         let off_cap = max_points.saturating_sub(1);

@@ -11,7 +11,7 @@ const RLE_MAGIC: [u8; 2] = *b"RM";
 const RLE_VERSION: u8 = 1;
 const HEADER_LEN: usize = 7;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn push_uleb128(mut value: usize, out: &mut Vec<u8>) {
     for _ in 0..5 {
         let mut byte = (value & 0x7F) as u8;

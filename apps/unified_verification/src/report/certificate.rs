@@ -412,6 +412,25 @@ fn resolve_supported_target_cert(opts: &CheckCertificateOptions) -> Result<Optio
     Ok(target_cert)
 }
 
+fn evaluate_debt_cap_violations(
+    debt_caps: Option<&crate::whitelist::debt::VerificationDebtConfig>,
+    metrics: &super::FileMetrics,
+) -> Vec<String> {
+    let Some(cfg) = debt_caps else {
+        return Vec::new();
+    };
+    let mut v = crate::whitelist::debt::evaluate_opt_out_caps(
+        cfg,
+        &metrics.opt_outs,
+        &metrics.opted_out_prod_funcs,
+    );
+    v.extend(crate::whitelist::debt::evaluate_alloc_ok_caps(
+        cfg,
+        &metrics.alloc_ok_prod_funcs,
+    ));
+    v
+}
+
 pub fn sync_ast_certificate_with_cache(
     members: &[String],
     opts: &CheckCertificateOptions,
@@ -431,16 +450,7 @@ pub fn sync_ast_certificate_with_cache(
         opts.skip_redundant_static_debt && target_cert.is_none(),
         cache,
     );
-    let cap_violations = debt_caps
-        .as_ref()
-        .map(|cfg| {
-            crate::whitelist::debt::evaluate_opt_out_caps(
-                cfg,
-                &metrics.opt_outs,
-                &metrics.opted_out_prod_funcs,
-            )
-        })
-        .unwrap_or_default();
+    let cap_violations = evaluate_debt_cap_violations(debt_caps.as_ref(), &metrics);
     let wasm_cov_pct = if metrics.wasm_paths > 0 {
         (metrics.wasm_covered as f64 / metrics.wasm_paths as f64) * 100.0
     } else {

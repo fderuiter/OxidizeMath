@@ -242,7 +242,7 @@ impl<T: Ring> LaurentPolynomial<T> {
 
     /// Scales every coefficient by `scalar`.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn scale(&self, scalar: &T) -> Self {
         if self.coeffs.is_empty() || scalar.is_zero() {
             return Self::zero();

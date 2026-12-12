@@ -5,7 +5,7 @@ use crate::math_commons::ast::{LexError, MAX_EXPR_BYTES};
 use crate::math_commons::math_kernel::colormap::ShaderPalette;
 use std::collections::BTreeMap;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(super) fn reject_invalid_formula(err: impl std::fmt::Display) -> String {
     let msg = format!(
         "Invalid complex mapping formula: {err}. Simplify or fix the expression and retry."

@@ -194,7 +194,7 @@ impl VoxelGrid {
     }
 
     /// Reconfigures dimensions, spacing, and origin in-place, reusing existing capacity when sufficient.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn reconfigure_in_place(
         &mut self,
         dims: (usize, usize, usize),

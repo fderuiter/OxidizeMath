@@ -171,9 +171,7 @@ impl Scene {
     /// Applies adaptive density control (`Clone`, `1.6x Split`, `Prune`) to `self.gaussians`.
     ///
     /// Validates slice lengths and thresholds via [`AIError`].
-    #[verified_engine::verified(
-        alloc_ok = "allocates mutated scene vector for split/clone density control"
-    )]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn apply_density_control(
         &mut self,
         grad_magnitudes: &[f64],

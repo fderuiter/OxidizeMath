@@ -136,6 +136,9 @@ pub struct FileAstSummary {
     pub opted_out_prod_funcs: usize,
     /// Per-reason counts of non-test production functions exempted via explicit `opt_out`.
     pub opted_out_prod_reasons: BTreeMap<String, usize>,
+    /// Per-reason counts of non-test production functions carrying `#[verified(alloc_ok = "...")]`.
+    #[serde(default)]
+    pub alloc_ok_prod_reasons: BTreeMap<String, usize>,
     /// Whether the file carries a file-level `opt_out` attribute.
     pub opted_out: bool,
     /// Ordered list of `opt_out` reason strings encountered across file and item attributes.
@@ -222,6 +225,7 @@ impl FileAstSummary {
             opted_out_funcs: visitor.opted_out_funcs,
             opted_out_prod_funcs: visitor.opted_out_prod_funcs,
             opted_out_prod_reasons: visitor.opted_out_prod_reasons,
+            alloc_ok_prod_reasons: visitor.alloc_ok_prod_reasons,
             opted_out: visitor.opted_out,
             opt_outs: visitor.opt_outs,
             legacy_funcs: visitor.legacy_funcs,

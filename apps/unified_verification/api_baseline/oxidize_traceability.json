@@ -28,7 +28,13 @@
       "signature": "pub use attrs :: attrs_require_cfg_test"
     },
     {
+      "signature": "pub use attrs :: extract_alloc_ok_reasons_from_attr"
+    },
+    {
       "signature": "pub use attrs :: extract_opt_out_reasons_from_attr"
+    },
+    {
+      "signature": "pub use debt :: collect_ast_file_alloc_ok_reasons"
     },
     {
       "signature": "pub use debt :: collect_ast_file_debt"
@@ -45,10 +51,16 @@
       "signature": "pub fn attrs_require_cfg_test (_ : & [Attribute]) -> bool"
     },
     {
+      "signature": "pub fn extract_alloc_ok_reasons_from_attr (_ : & Attribute) -> Vec < String >"
+    },
+    {
       "signature": "pub fn extract_opt_out_reasons_from_attr (_ : & Attribute) -> Vec < String >"
     }
   ],
   "oxidize_traceability:src/ast_visitor/debt.rs": [
+    {
+      "signature": "pub fn collect_ast_file_alloc_ok_reasons (_ : & syn :: File) -> Vec < String >"
+    },
     {
       "signature": "pub fn collect_ast_file_debt (_ : & syn :: File) -> Vec < String >"
     }

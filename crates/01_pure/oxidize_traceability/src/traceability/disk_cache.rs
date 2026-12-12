@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Current on-disk JSON schema version for cached [`FileAstSummary`] records.
-pub(crate) const AST_SUMMARY_CACHE_SCHEMA_VERSION: u32 = 1;
+pub(crate) const AST_SUMMARY_CACHE_SCHEMA_VERSION: u32 = 2;
 
 /// Build-time SHA-256 fingerprint of all AST and citation extractor source files.
 #[cfg(not(target_arch = "wasm32"))]

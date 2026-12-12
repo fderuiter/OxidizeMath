@@ -1,6 +1,6 @@
 //! Slug normalization and alias matching helpers for shareable URL codecs.
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn normalize_slug_tokens(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let mut prev_sep = true;

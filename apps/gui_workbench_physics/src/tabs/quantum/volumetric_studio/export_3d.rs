@@ -29,7 +29,7 @@ const IMPLICIT_HIGH_RGB: [u8; 3] = [84, 230, 176];
 
 impl VolumetricFieldStudioTool {
     /// Builds a watertight, outward-oriented, millimeter-scaled [`ColoredMesh`] for `.ply` export.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn build_colored_solid_mesh_3d(&self) -> Result<ColoredMesh, String> {
         let cut = self.config.active_cut_filter().map(to_cut_plane_cap);
         let mut out = extract_colored_solid(&self.engine.voxel_grid, &self.config, cut)?;

@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 /// Formats a standalone CSV protocol sample-size & power schedule.
 #[must_use]
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn format_protocol_csv(tool: &SampleSizeCalculatorTool) -> String {
     let mut out = String::with_capacity(1024);
     let _ = writeln!(

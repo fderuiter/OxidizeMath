@@ -58,7 +58,7 @@ fn parse_csv_pair(line: &str) -> Result<Option<[f64; 2]>, String> {
     Ok(Some([x, y]))
 }
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn looks_like_header(line: &str) -> bool {
     line.chars()
         .any(|ch| ch.is_ascii_alphabetic() && ch != 'e' && ch != 'E')

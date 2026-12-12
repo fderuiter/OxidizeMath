@@ -263,7 +263,7 @@ pub fn farthest_point_landmarks_into(
 /// assert_eq!(cloud.points[0].y, 2.0);
 /// assert_eq!(cloud.points[0].z, 1.0);
 /// ```
-#[verified_engine::verified(alloc_ok = "point_cloud_builder")]
+#[verified_engine::verified(alloc_ok = "constructor")]
 pub fn takens_delay_embedding_3d(series: &[f64], lag: usize) -> Result<PointCloud3D, TdaError> {
     if lag == 0 {
         return Err(TdaError::InvalidDimension { dimension: 0 });

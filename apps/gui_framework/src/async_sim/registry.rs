@@ -18,7 +18,7 @@ static NEXT_HANDLE: AtomicU32 = AtomicU32::new(1);
 static WORKER_REGISTRY: Mutex<Option<HashMap<u32, WorkerContext>>> = Mutex::new(None);
 
 #[allow(missing_docs)]
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn register_worker_context(ctx: WorkerContext) -> u32 {
     let handle = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
     let mut guard = WORKER_REGISTRY.lock().unwrap_or_else(|e| e.into_inner());

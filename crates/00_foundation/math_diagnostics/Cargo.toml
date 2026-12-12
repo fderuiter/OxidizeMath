@@ -12,7 +12,7 @@ traceability = false
 maturity = "Validated"
 wasm_target = true
 theory_verified = false
-security_required = false
+security_required = true
 
 [features]
 default = []
@@ -26,6 +26,10 @@ serde = { workspace = true, optional = true }
 
 [dev-dependencies]
 verified_engine = { version = "0.1.0", path = "../verified_engine" }
+
+[[test]]
+name = "security_boundaries"
+required-features = ["std"]
 
 [lints]
 workspace = true

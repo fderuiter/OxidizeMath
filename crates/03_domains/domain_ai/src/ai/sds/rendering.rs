@@ -57,7 +57,7 @@ impl RenderContext {
     }
 
     /// Fallibly resizes scratch buffers, returning [`crate::error::AIError`] if `width * height` overflows.
-    #[verified_engine::verified(alloc_ok = "workspace_resize")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn try_resize(
         &mut self,
         width: usize,
@@ -104,7 +104,7 @@ impl Default for RenderContext {
 }
 
 /// Fallibly generates a pinhole camera ray bundle with `checked_mul` and finite parameter validation.
-#[verified_engine::verified(alloc_ok = "ray_bundle_builder")]
+#[verified_engine::verified(alloc_ok = "constructor")]
 pub fn try_generate_ray_bundle(
     pose: &Matrix4<f64>,
     width: usize,
@@ -175,7 +175,7 @@ pub fn try_generate_ray_bundle(
 }
 
 /// Module 1.1: Ray Bundle Generation
-#[verified_engine::verified(alloc_ok = "ray_bundle_builder")]
+#[verified_engine::verified(alloc_ok = "constructor")]
 pub fn generate_ray_bundle(
     pose: &Matrix4<f64>,
     width: usize,
@@ -218,7 +218,7 @@ pub fn stratified_sampling_with_rng<R: Rng + ?Sized>(
 }
 
 /// Module 1.3: MLP Query & Positional Encoding (Helper)
-#[verified_engine::verified(alloc_ok = "feature_vector_builder")]
+#[verified_engine::verified(alloc_ok = "constructor")]
 pub fn positional_encoding(p: f64, l: usize) -> Vec<f64> {
     let Some(cap) = l.checked_mul(2) else {
         return Vec::new();
@@ -286,7 +286,7 @@ pub fn volume_integration(
 }
 
 /// Module 1.4: Volume Integration (Full Image)
-#[verified_engine::verified(alloc_ok = "image_matrix_builder")]
+#[verified_engine::verified(alloc_ok = "constructor")]
 pub fn render_image<M: NeRFModel + ?Sized>(
     ctx: &mut RenderContext,
     bundle: &RayBundle,
@@ -300,7 +300,7 @@ pub fn render_image<M: NeRFModel + ?Sized>(
 }
 
 /// Module 1.4: Volume Integration (Full Image) using an injected RNG.
-#[verified_engine::verified(alloc_ok = "image_matrix_builder")]
+#[verified_engine::verified(alloc_ok = "constructor")]
 pub fn render_image_with_rng<M: NeRFModel + ?Sized, R: Rng + ?Sized>(
     ctx: &mut RenderContext,
     bundle: &RayBundle,

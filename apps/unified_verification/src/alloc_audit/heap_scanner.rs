@@ -101,7 +101,10 @@ fn is_container_ctor(type_ident: &str, method_ident: &str) -> bool {
                 | "from_column_slice"
                 | "from_fn"
         ),
-        "OwnedByteArena" => matches!(method_ident, "new" | "with_capacity" | "try_with_capacity"),
+        "OwnedByteArena" => matches!(
+            method_ident,
+            "new" | "with_capacity" | "try_with_capacity" | "from_layout"
+        ),
         "BTreeMap" | "BTreeSet" | "HashMap" | "HashSet" | "VecDeque" | "BinaryHeap" => {
             matches!(method_ident, "new" | "with_capacity" | "from" | "from_iter")
         }
@@ -129,11 +132,40 @@ impl BlockHeapScanner {
             self.first_hit = Some((line, desc.into()));
         }
     }
+
+    fn check_ctor_path(&mut self, path: &syn::Path, line: usize) -> bool {
+        let segs = &path.segments;
+        if segs.len() < 2 {
+            return false;
+        }
+        let ty = segs[segs.len() - 2].ident.to_string();
+        let method = segs[segs.len() - 1].ident.to_string();
+        if is_container_ctor(&ty, &method) {
+            self.record_hit(line, format!("{ty}::{method}"));
+            return true;
+        }
+        if self.in_error_ctor == 0 && is_string_ctor(&ty, &method) {
+            self.record_hit(line, format!("{ty}::{method}"));
+            return true;
+        }
+        false
+    }
 }
 
 impl<'ast> Visit<'ast> for BlockHeapScanner {
     fn visit_item(&mut self, _node: &'ast Item) {
         // Nested items have independent #[verified] attributes.
+    }
+
+    fn visit_expr_path(&mut self, node: &'ast syn::ExprPath) {
+        if self.first_hit.is_some() {
+            return;
+        }
+        let line = node.span().start().line;
+        if self.check_ctor_path(&node.path, line) {
+            return;
+        }
+        visit::visit_expr_path(self, node);
     }
 
     fn visit_expr_call(&mut self, node: &'ast ExprCall) {
@@ -145,18 +177,8 @@ impl<'ast> Visit<'ast> for BlockHeapScanner {
             let segs = &ep.path.segments;
             if segs.len() == 1 && segs[0].ident == "Err" {
                 enters_err = true;
-            } else if segs.len() >= 2 {
-                let ty = segs[segs.len() - 2].ident.to_string();
-                let method = segs[segs.len() - 1].ident.to_string();
-                let line = node.span().start().line;
-                if is_container_ctor(&ty, &method) {
-                    self.record_hit(line, format!("{ty}::{method}"));
-                    return;
-                }
-                if self.in_error_ctor == 0 && is_string_ctor(&ty, &method) {
-                    self.record_hit(line, format!("{ty}::{method}"));
-                    return;
-                }
+            } else if self.check_ctor_path(&ep.path, node.span().start().line) {
+                return;
             }
         }
         if enters_err {
@@ -174,7 +196,11 @@ impl<'ast> Visit<'ast> for BlockHeapScanner {
         }
         let method = node.method.to_string();
         let line = node.method.span().start().line;
-        if matches!(method.as_str(), "to_vec" | "into_boxed_slice") {
+        if matches!(
+            method.as_str(),
+            "to_vec" | "into_boxed_slice" | "collect" | "join" | "resize"
+        ) || (method == "reserve" && node.turbofish.is_none())
+        {
             self.record_hit(line, format!(".{method}()"));
             return;
         }
@@ -238,16 +264,25 @@ fn check_fn_body(
     }
 }
 
-fn resolve_child_mod_path(attrs: &[Attribute], mod_dir: &Path, name: &str) -> Option<PathBuf> {
+fn resolve_child_mod_path(
+    attrs: &[Attribute],
+    file_dir: &Path,
+    mod_dir: &Path,
+    name: &str,
+) -> Option<PathBuf> {
     for attr in attrs {
         if attr.path().is_ident("path")
             && let syn::Meta::NameValue(nv) = &attr.meta
             && let syn::Expr::Lit(el) = &nv.value
             && let syn::Lit::Str(ls) = &el.lit
         {
-            let custom = mod_dir.join(ls.value());
-            if custom.is_file() {
-                return Some(custom);
+            let sibling = file_dir.join(ls.value());
+            if sibling.is_file() {
+                return Some(sibling);
+            }
+            let nested = mod_dir.join(ls.value());
+            if nested.is_file() {
+                return Some(nested);
             }
         }
     }
@@ -302,6 +337,7 @@ fn scan_trait_item(
 pub(super) fn scan_non_test_module_items(
     items: &[Item],
     rel_path: &str,
+    file_dir: &Path,
     mod_dir: &Path,
     scope_exempt: bool,
     violations: &mut Vec<String>,
@@ -331,12 +367,13 @@ pub(super) fn scan_non_test_module_items(
                         inline_items,
                         rel_path,
                         &sub_dir,
+                        &sub_dir,
                         mod_exempt,
                         violations,
                         child_mods,
                     );
                 } else if !mod_exempt
-                    && let Some(child) = resolve_child_mod_path(&m.attrs, mod_dir, &name)
+                    && let Some(child) = resolve_child_mod_path(&m.attrs, file_dir, mod_dir, &name)
                 {
                     child_mods.push(child);
                 }

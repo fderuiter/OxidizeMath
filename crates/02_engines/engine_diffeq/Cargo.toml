@@ -13,7 +13,7 @@ math_contract = true
 maturity = "Validated"
 wasm_target = true
 theory_verified = false
-security_required = false
+security_required = true
 
 [features]
 default = []
@@ -74,6 +74,10 @@ required-features = ["std", "linalg"]
 
 [[test]]
 name = "test_checked_diffeq"
+required-features = ["std"]
+
+[[test]]
+name = "security_boundaries"
 required-features = ["std"]
 
 [lints]

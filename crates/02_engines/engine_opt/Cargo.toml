@@ -14,7 +14,7 @@ math_contract = true
 maturity = "Validated"
 wasm_target = true
 theory_verified = false
-security_required = false
+security_required = true
 
 [features]
 default = ["std"]
@@ -56,6 +56,10 @@ required-features = ["std"]
 
 [[test]]
 name = "verified_opt_solvers"
+required-features = ["std"]
+
+[[test]]
+name = "security_boundaries"
 required-features = ["std"]
 
 [lints]

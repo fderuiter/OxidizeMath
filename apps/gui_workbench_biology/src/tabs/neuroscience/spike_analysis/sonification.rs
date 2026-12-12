@@ -23,7 +23,7 @@ struct SpikeAnalysisState {
 }
 
 impl SpikeAnalysisTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub(super) fn serialize_state(&self) -> Option<String> {
         serde_json::to_string(&SpikeAnalysisState {
             input_current: self.input_current,

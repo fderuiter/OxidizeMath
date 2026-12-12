@@ -119,7 +119,7 @@ impl ExactOuSolver {
     }
 
     /// Simulates `n_paths` independent exact OU trajectories.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn simulate_paths<R: Rng>(
         &self,
         x0: f64,

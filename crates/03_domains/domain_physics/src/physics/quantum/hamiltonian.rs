@@ -47,7 +47,7 @@ pub fn construct_1d_hamiltonian(
 /// Updates an existing [`QuantumOperator`] in place with the 1D finite-difference Hamiltonian
 /// $\hat{H} = -\frac{\hbar^2}{2m}\frac{d^2}{dx^2} + V(x)$, performing zero heap allocations
 /// when `out.matrix` already matches `potential.len()`.
-#[verified_engine::verified(alloc_ok = "resize_fallback")]
+#[verified_engine::verified(alloc_ok = "workspace_init")]
 pub fn construct_1d_hamiltonian_into(
     potential: &DVector<f64>,
     dx: f64,
@@ -76,7 +76,7 @@ pub fn construct_1d_hamiltonian_into(
 
 /// Writes a $2 \times 2$ Hamiltonian in the two-eigenstate subspace $\{|\psi_1\rangle, |\psi_2\rangle\}$
 /// into `out` with zero heap allocations when `out.matrix` is already $2 \times 2$.
-#[verified_engine::verified(alloc_ok = "resize_fallback")]
+#[verified_engine::verified(alloc_ok = "workspace_init")]
 pub fn construct_two_state_eigen_hamiltonian_into(
     e1: f64,
     e2: f64,
@@ -106,7 +106,7 @@ pub fn construct_two_state_eigen_hamiltonian(e1: f64, e2: f64, coupling: f64) ->
 /// Populates `out` in place with a normalized Gaussian wavepacket
 /// $\psi(x) \propto \exp\!\left(-\frac{(x - x_0)^2}{2\sigma^2}\right) e^{i k_0 x}$,
 /// performing zero heap allocations when `out.vector.len() == x_grid.len()`.
-#[verified_engine::verified(alloc_ok = "resize_fallback")]
+#[verified_engine::verified(alloc_ok = "workspace_init")]
 pub fn gaussian_wavepacket_into(
     x_grid: &[f64],
     x0: f64,

@@ -70,7 +70,7 @@ pub(crate) fn collect_export_datasets(
 
 /// Builds active `TraceSeries` corresponding to the selected `QuantumPhononView`.
 #[must_use]
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(crate) fn build_active_trace_series(tool: &QuantumStatsPhononTool) -> Vec<TraceSeries> {
     match tool.plot_view {
         QuantumPhononView::QuantumOccupancy => {

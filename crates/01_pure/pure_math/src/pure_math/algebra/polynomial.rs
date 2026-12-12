@@ -283,7 +283,7 @@ impl<T: Ring> Ring for Polynomial<T> {
 }
 
 impl<T: Ring> AddAssign for Polynomial<T> {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn add_assign(&mut self, other: Self) {
         if self.coeffs.len() < other.coeffs.len() {
             self.coeffs.resize(other.coeffs.len(), T::zero());
@@ -296,7 +296,7 @@ impl<T: Ring> AddAssign for Polynomial<T> {
 }
 
 impl<T: Ring> AddAssign<&Polynomial<T>> for Polynomial<T> {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn add_assign(&mut self, other: &Self) {
         if self.coeffs.len() < other.coeffs.len() {
             self.coeffs.resize(other.coeffs.len(), T::zero());
@@ -345,7 +345,7 @@ impl<T: Ring> Sub<Polynomial<T>> for &Polynomial<T> {
 }
 
 impl<T: Ring> SubAssign for Polynomial<T> {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn sub_assign(&mut self, other: Self) {
         if self.coeffs.len() < other.coeffs.len() {
             self.coeffs.resize(other.coeffs.len(), T::zero());
@@ -358,7 +358,7 @@ impl<T: Ring> SubAssign for Polynomial<T> {
 }
 
 impl<T: Ring> SubAssign<&Polynomial<T>> for Polynomial<T> {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn sub_assign(&mut self, other: &Self) {
         if self.coeffs.len() < other.coeffs.len() {
             self.coeffs.resize(other.coeffs.len(), T::zero());
@@ -397,7 +397,7 @@ impl<T: Ring> Neg for Polynomial<T> {
 
 impl<T: Ring> Neg for &Polynomial<T> {
     type Output = Polynomial<T>;
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     fn neg(self) -> Polynomial<T> {
         Polynomial::new(self.coeffs.iter().map(|c| -c.clone()).collect())
     }

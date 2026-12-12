@@ -3,7 +3,7 @@ use oxidizemath::engine_linalg::nalgebra::DMatrix;
 
 use super::AttentionMapsTool;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn matrix_to_table(name: &str, matrix: &DMatrix<f64>) -> ExportTable {
     let mut headers = Vec::with_capacity(matrix.ncols() + 1);
     headers.push("row".to_string());

@@ -1,4 +1,7 @@
-use super::{attrs_mark_test_fn, attrs_require_cfg_test, extract_opt_out_reasons_from_attr};
+use super::{
+    attrs_mark_test_fn, attrs_require_cfg_test, extract_alloc_ok_reasons_from_attr,
+    extract_opt_out_reasons_from_attr,
+};
 use syn::visit::{self, Visit};
 use syn::{Attribute, ImplItem, ImplItemFn, Item, ItemFn, TraitItem, TraitItemFn};
 
@@ -107,6 +110,66 @@ impl<'ast> Visit<'ast> for FileDebtAstVisitor {
 /// `fn *_legacy` markers from a parsed `syn::File`, ignoring comments and string literals.
 pub fn collect_ast_file_debt(ast: &syn::File) -> Vec<String> {
     let mut visitor = FileDebtAstVisitor {
+        in_test_scope: attrs_require_cfg_test(&ast.attrs),
+        entries: Vec::new(),
+    };
+    visitor.visit_file(ast);
+    visitor.entries
+}
+
+struct FileAllocOkAstVisitor {
+    in_test_scope: bool,
+    entries: Vec<String>,
+}
+
+impl<'ast> Visit<'ast> for FileAllocOkAstVisitor {
+    fn visit_attribute(&mut self, i: &'ast Attribute) {
+        if !self.in_test_scope {
+            self.entries.extend(extract_alloc_ok_reasons_from_attr(i));
+        }
+        visit::visit_attribute(self, i);
+    }
+
+    fn visit_item(&mut self, i: &'ast Item) {
+        let prev = self.in_test_scope;
+        if attrs_require_cfg_test(all_item_attrs(i)) {
+            self.in_test_scope = true;
+        }
+        visit::visit_item(self, i);
+        self.in_test_scope = prev;
+    }
+
+    fn visit_item_fn(&mut self, i: &'ast ItemFn) {
+        let prev = self.in_test_scope;
+        if attrs_mark_test_fn(&i.attrs) {
+            self.in_test_scope = true;
+        }
+        visit::visit_item_fn(self, i);
+        self.in_test_scope = prev;
+    }
+
+    fn visit_impl_item_fn(&mut self, i: &'ast ImplItemFn) {
+        let prev = self.in_test_scope;
+        if attrs_mark_test_fn(&i.attrs) {
+            self.in_test_scope = true;
+        }
+        visit::visit_impl_item_fn(self, i);
+        self.in_test_scope = prev;
+    }
+
+    fn visit_trait_item_fn(&mut self, i: &'ast TraitItemFn) {
+        let prev = self.in_test_scope;
+        if attrs_mark_test_fn(&i.attrs) {
+            self.in_test_scope = true;
+        }
+        visit::visit_trait_item_fn(self, i);
+        self.in_test_scope = prev;
+    }
+}
+
+/// Collects all non-test AST `verified(alloc_ok = "...")` reason strings from a parsed `syn::File`.
+pub fn collect_ast_file_alloc_ok_reasons(ast: &syn::File) -> Vec<String> {
+    let mut visitor = FileAllocOkAstVisitor {
         in_test_scope: attrs_require_cfg_test(&ast.attrs),
         entries: Vec::new(),
     };

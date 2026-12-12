@@ -12,7 +12,7 @@ use oxidizemath::ai::reinforcement_learning::{
     DenseRlWorkspace, GridCellRole, GridState, SculptedGridMdp,
 };
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn default_rl_rate() -> f64 {
     0.1
 }

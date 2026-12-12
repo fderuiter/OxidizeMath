@@ -8,7 +8,7 @@ use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 
 impl AttractorPlotter {
     #[inline]
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub(super) fn current_sonification_frame(&self) -> SonificationFrame {
         if self.diverged() || !self.is_finite_state() {
             return SonificationFrame::silent();

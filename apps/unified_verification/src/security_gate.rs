@@ -137,7 +137,7 @@ pub(crate) fn discover_crate_security_suites(
 }
 
 pub(crate) fn build_batched_security_test_args(suites: &[(String, Vec<String>)]) -> Vec<String> {
-    let mut args = vec!["test".to_string()];
+    let mut args = vec!["test".to_string(), "--all-features".to_string()];
     for (krate, _) in suites {
         args.push("-p".to_string());
         args.push(krate.clone());

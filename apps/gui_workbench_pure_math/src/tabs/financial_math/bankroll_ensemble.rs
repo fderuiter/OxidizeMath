@@ -168,7 +168,7 @@ impl Default for BankrollEnsembleLab {
 
 impl BankrollEnsembleLab {
     /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on workspace allocation error.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI workspace preallocation boundary")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn try_new() -> Result<Self, crate::GuiError> {
         let cap = MAX_ENSEMBLE_BETS + 1;
         let workspace = BankrollEnsembleWorkspace::with_capacity(ENSEMBLE_PATH_COUNT, 0)

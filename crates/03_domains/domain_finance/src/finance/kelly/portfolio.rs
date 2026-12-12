@@ -56,7 +56,7 @@ pub struct PortfolioKellyWorkspace {
 
 impl PortfolioKellyWorkspace {
     /// Fallibly allocates reusable scratch storage in a single [`OwnedByteArena`] for up to `max_assets` legs.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn try_with_capacity(max_assets: usize) -> Result<Self, math_memory::ArenaError> {
         let n = max_assets.max(1);
         let nn = n

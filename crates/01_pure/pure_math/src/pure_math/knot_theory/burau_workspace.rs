@@ -27,7 +27,7 @@ impl BurauWorkspace {
     ///
     /// # Errors
     /// Returns [`KnotError::InvalidParameters`] if `strands` is outside `1..=MAX_BRAID_STRANDS`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(strands: usize) -> Result<Self, KnotError> {
         if !(1..=MAX_BRAID_STRANDS).contains(&strands) {
             return Err(KnotError::InvalidParameters {

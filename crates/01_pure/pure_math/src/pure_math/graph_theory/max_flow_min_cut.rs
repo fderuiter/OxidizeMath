@@ -66,7 +66,7 @@ pub struct EdmondsKarpScratch {
 impl EdmondsKarpScratch {
     /// Preallocates workspace buffers for graphs up to `max_nodes` vertices and `max_edges` edges.
     #[must_use]
-    #[verified_engine::verified(alloc_ok = "workspace_constructor")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn with_capacity(max_nodes: usize, max_edges: usize) -> Self {
         let arena = EdmondsKarpRegions::plan(max_nodes, max_edges)
             .map_or_else(OwnedByteArena::new, |r| {
@@ -82,7 +82,7 @@ impl EdmondsKarpScratch {
     ///
     /// Call this setup method once per topology; subsequent [`solve_max_flow_min_cut_in_place`] calls
     /// perform zero heap allocations.
-    #[verified_engine::verified(alloc_ok = "workspace_prepare")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn prepare(
         &mut self,
         vertex_count: usize,
