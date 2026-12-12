@@ -86,7 +86,7 @@ fn check_graph_nodes_cap_recursive(val: &serde_json::Value) -> Result<(), crate:
 }
 
 /// Validates that a JSON state string obeys the `200`-node cap for pipeline share links.
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn enforce_url_graph_node_cap(json_str: &str) -> Result<(), crate::GuiError> {
     let val: serde_json::Value =
         serde_json::from_str(json_str).map_err(|e| format!("Invalid URL state JSON: {e}"))?;

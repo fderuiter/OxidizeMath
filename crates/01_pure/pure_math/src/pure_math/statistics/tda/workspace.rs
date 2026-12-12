@@ -338,7 +338,7 @@ impl TdaFiltrationWorkspace {
     /// # Errors
     ///
     /// Returns [`TdaError::InvalidRadius`] if `radii` is empty or contains invalid values.
-    #[verified_engine::verified(alloc_ok = "resize_fallback")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn compute_persistence_into(
         &mut self,
         n: usize,

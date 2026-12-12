@@ -140,7 +140,7 @@ impl FrankWolfeScratch {
     }
 
     /// Indexes `node_ids` and directed `edges` (`(u, v, default_b)`) with clamped `latencies`.
-    #[verified_engine::verified(alloc_ok = "workspace_prepare")]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn prepare_topology<I: IntoIterator<Item = usize>>(
         &mut self,
         node_ids: I,

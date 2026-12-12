@@ -74,7 +74,7 @@ pub struct VrChaosConfig {
 
 impl VrChaosConfig {
     /// Validates finite numeric bounds on Lorenz and Takens parameters.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn validate(&self) -> Result<(), crate::GuiError> {
         if !self.sigma.is_finite() || !(0.0..=50.0).contains(&self.sigma) {
             return Err(crate::GuiError::from(format!(

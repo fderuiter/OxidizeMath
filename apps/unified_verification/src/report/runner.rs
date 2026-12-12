@@ -39,6 +39,10 @@ pub fn run_report_in_dir_with_options(
             &m.opt_outs,
             &m.opted_out_prod_funcs,
         ));
+        combined_extra.extend(crate::whitelist::debt::evaluate_alloc_ok_caps(
+            cfg,
+            &m.alloc_ok_prod_funcs,
+        ));
     }
     let merged_debt = DebtSources {
         extra_debt: &combined_extra,

@@ -7,7 +7,7 @@ use crate::oxidize_core::mesh::{
 use oxidizemath::engine_linalg::nalgebra::Vector3;
 
 impl CrystalViewer {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub(super) fn build_crystal_colored_mesh(&self) -> Result<ColoredMesh, String> {
         if !self.lattice_constant.is_finite() || self.lattice_constant <= 0.0 {
             return Err("Lattice constant must be finite and positive.".to_string());

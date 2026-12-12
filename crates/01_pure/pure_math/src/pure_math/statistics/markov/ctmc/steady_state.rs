@@ -83,7 +83,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
 
     /// Returns the closed (recurrent) communicating classes of the generator.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "output_container")]
     pub fn closed_classes(&self) -> Vec<CommunicatingClass> {
         self.communicating_classes()
             .into_iter()

@@ -237,7 +237,7 @@ impl<
         Self { model, optimizer }
     }
 
-    #[verified_engine::verified(alloc_ok = "trait_backward_wrapper")]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn optimizer_step(
         &mut self,
         ae_input: &DVector<f32>,

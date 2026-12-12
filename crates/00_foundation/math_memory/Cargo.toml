@@ -13,7 +13,7 @@ traceability = true
 maturity = "Validated"
 wasm_target = true
 theory_verified = false
-security_required = false
+security_required = true
 
 [features]
 default = []
@@ -33,6 +33,10 @@ verified_engine = { path = "../verified_engine" }
 
 [[test]]
 name = "zero_alloc_arena"
+required-features = ["std"]
+
+[[test]]
+name = "security_boundaries"
 required-features = ["std"]
 
 [lints]

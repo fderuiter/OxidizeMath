@@ -232,6 +232,7 @@ fn audit_crate_verified_heap_allocs(
             break;
         }
         steps += 1;
+        let file_dir = file_path.parent().unwrap_or(workspace_root);
         let mod_dir = child_module_dir_for_file(&file_path);
         let rel = file_path
             .strip_prefix(workspace_root)
@@ -254,6 +255,7 @@ fn audit_crate_verified_heap_allocs(
             scan_non_test_module_items(
                 &ast.items,
                 &rel,
+                file_dir,
                 &mod_dir,
                 file_exempt,
                 violations,

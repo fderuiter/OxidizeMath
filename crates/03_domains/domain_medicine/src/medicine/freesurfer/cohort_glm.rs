@@ -93,9 +93,7 @@ fn sample_voxel_noise(rng: &mut OxidizeRng) -> f64 {
 /// # Edge Cases & Diagnostics
 /// Clamps noisy voxel intensities to `[2.0, 160.0]` and uses deterministic `BASE_SEED` stream 7.
 #[must_use]
-#[verified_engine::verified(
-    alloc_ok = "returns newly synthesized 16^3 MRI volume and label buffer"
-)]
+#[verified_engine::verified(alloc_ok = "output_container")]
 pub fn synthesize_cortical_mri_and_truth(
     sulcal_amp_mm: f64,
     base_thick_mm: f64,
@@ -220,7 +218,7 @@ pub fn neighbor_label_counts(dims: [usize; 3], labels: &[u8], ijk: [usize; 3]) -
 /// # Edge Cases & Diagnostics
 /// Clamps nearest-voxel indices to volume bounds; pairs up to `min(white.len(), pial.len())`.
 #[must_use]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn sample_gm_posteriors_on_cortex(
     white: &Surface,
     pial: &Surface,
@@ -289,7 +287,7 @@ fn build_cohort_design_matrix(ages: &[f64], collinear_design: bool) -> DMatrix<f
 /// # Edge Cases & Diagnostics
 /// Returns a zero `t_map` and diagnostic warning string when $X^\top X$ is singular.
 #[must_use]
-#[verified_engine::verified(alloc_ok = "returns per-vertex GLM t-statistic map")]
+#[verified_engine::verified(alloc_ok = "output_container")]
 pub fn evaluate_cohort_glm(
     thickness_mm: &[f64],
     atrophy_weights: &[f64],

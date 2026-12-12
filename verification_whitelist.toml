@@ -493,6 +493,41 @@ min_total_density = 0.120
 "gui_workbench_applied:src/tabs/paradox_lab/mod.rs" = 3
 "gui_workbench_physics:src/tabs/solid_state/crystal_viewer.rs" = 2
 
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 431
+"constructor" = 145
+"convenience_wrapper" = 173
+"formatter" = 36
+"output_container" = 41
+"workspace_init" = 67
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_actuarial" = 13
+"domain_ai" = 70
+"domain_analytics" = 20
+"domain_biology" = 31
+"domain_climate" = 48
+"domain_cs" = 12
+"domain_economics" = 6
+"domain_engineering" = 20
+"domain_epidemiology" = 13
+"domain_finance" = 16
+"domain_medicine" = 31
+"domain_or" = 16
+"domain_physics" = 67
+"engine_diffeq" = 11
+"engine_spectral" = 8
+"gui_framework" = 35
+"gui_workbench_ai" = 21
+"gui_workbench_applied" = 22
+"gui_workbench_biology" = 12
+"gui_workbench_physics" = 44
+"gui_workbench_pure_math" = 18
+"math_commons" = 1
+"math_explorer_gui" = 2
+"oxidize_core" = 1
+"pure_math" = 355
+
 [missing_docs]
 # Only vendored crates may use crate-level #![allow(missing_docs)]
 vendored_crates = [

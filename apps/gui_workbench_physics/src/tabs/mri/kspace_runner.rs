@@ -69,7 +69,7 @@ pub struct MriKSpaceRunner {
 
 impl MriKSpaceRunner {
     /// Constructs a pre-allocated 2D MRI k-space runner ready for zero-allocation stepping.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn new(params: Arc<std::sync::RwLock<MriKSpaceSharedParams>>) -> Self {
         let cfg = params
             .read()

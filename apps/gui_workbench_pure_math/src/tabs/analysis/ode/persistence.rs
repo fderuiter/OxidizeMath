@@ -8,7 +8,7 @@ use oxidizemath::pure_math::analysis::ode::IntegrationMethod;
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn default_true() -> bool {
     true
 }

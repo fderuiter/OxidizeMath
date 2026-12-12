@@ -123,7 +123,7 @@ impl KuramotoNetwork {
     ///
     /// Existing oscillator phases for indices `< num_nodes` are preserved so live
     /// edge edits smoothly perturb synchronization without resetting phase state.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn reconfigure_topology(
         &mut self,
         num_nodes: usize,
@@ -147,7 +147,7 @@ impl KuramotoNetwork {
         self.rebuild_couplings(n, edges, directed);
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn rebuild_couplings(
         &mut self,
         num_nodes: usize,

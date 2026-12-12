@@ -63,7 +63,7 @@ fn write_closed_form_2x2_hermitian(
 ///
 /// Returns `false` if `hamiltonian.matrix` is not $2 \times 2$ Hermitian or if `t` / `h_bar` is
 /// non-finite or `h_bar == 0.0` (filling `out.matrix` with `NaN` on non-finite inputs).
-#[verified_engine::verified(alloc_ok = "resize_fallback")]
+#[verified_engine::verified(alloc_ok = "workspace_init")]
 pub fn time_evolution_operator_2x2_into(
     hamiltonian: &QuantumOperator,
     t: f64,

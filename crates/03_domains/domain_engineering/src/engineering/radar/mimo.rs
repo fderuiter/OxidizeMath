@@ -47,7 +47,7 @@ impl Beamformer {
     }
 
     /// Sets custom weights for the antennas (e.g., Hamming window to reduce sidelobes).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn set_weights(&mut self, weights: &[f64]) -> Result<(), RadarError> {
         if weights.len() != self.antenna_positions.len() {
             return Err(RadarError::AntennaWeightCountMismatch {

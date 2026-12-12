@@ -111,7 +111,7 @@ impl Default for WinRatioStressTesterTool {
 
 impl WinRatioStressTesterTool {
     /// Fallible companion to [`Self::report`] returning a typed [`crate::GuiError`] on sweep error.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn try_report(&self) -> Result<&PowerSweepReport, crate::GuiError> {
         if let Some(existing) = self.cached_report.get() {
             return Ok(existing);

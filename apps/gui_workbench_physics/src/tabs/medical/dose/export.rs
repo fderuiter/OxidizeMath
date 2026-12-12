@@ -6,7 +6,7 @@ use oxidizemath::physics::medical::dose::kernel::{DoseKernel, ExponentialKernel}
 use super::canvas::active_imrt_dose_slice;
 use super::DoseCalculationTool;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn build_imrt_tables(tool: &DoseCalculationTool) -> Vec<ExportTable> {
     let mut plan_rows = Vec::with_capacity(IMRT_BEAM_COUNT);
     for idx in 0..IMRT_BEAM_COUNT {

@@ -86,23 +86,23 @@ pub trait KalmanSystem<T: RealField + Copy> {
 }
 
 impl<T: RealField + Copy, M: KalmanModel<T>> KalmanSystem<T> for M {
-    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn predict_state(&self, state: &DVector<T>, dt: T) -> (DVector<T>, DMatrix<T>) {
         let f = self.transition_matrix(dt);
         let x_pred = &f * state;
         (x_pred, f)
     }
-    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn predict_measurement(&self, state: &DVector<T>) -> (DVector<T>, DMatrix<T>) {
         let h = self.measurement_matrix();
         let z_pred = &h * state;
         (z_pred, h)
     }
-    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn process_noise(&self, dt: T) -> DMatrix<T> {
         KalmanModel::process_noise(self, dt)
     }
-    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn measurement_noise(&self) -> DMatrix<T> {
         KalmanModel::measurement_noise(self)
     }
@@ -217,7 +217,7 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilter<T, M> {
     ///
     /// Projects the current state estimate and covariance forward in time:
     /// $$ \hat{x}_{k|k-1} = f(\hat{x}_{k-1|k-1}), \quad P_{k|k-1} = F_k P_{k-1|k-1} F_k^T + Q_k $$
-    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn predict(&mut self) {
         if !self.dt.is_finite() || self.dt <= T::zero() {
             return;
@@ -253,7 +253,7 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilter<T, M> {
     /// # Errors
     /// Returns [`KalmanError::Math`] on measurement/Jacobian/noise dimension mismatch or non-finite
     /// innovations, or [`KalmanError::MatrixInversionError`] if the innovation covariance $S_k$ is singular.
-    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn update(&mut self, measurement: &DVector<T>) -> Result<(), KalmanError> {
         let n = self.state.len();
         if self.covariance.nrows() != n || self.covariance.ncols() != n {

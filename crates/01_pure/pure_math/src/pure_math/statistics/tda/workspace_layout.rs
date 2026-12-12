@@ -31,7 +31,7 @@ pub(super) struct AllocatedTdaArena {
     pub(super) regions: TdaRegions,
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "workspace_init")]
 pub(super) fn allocate_tda_arena(max_points: usize) -> AllocatedTdaArena {
     let cap = max_points.max(1);
     let max_edges = cap.saturating_mul(cap.saturating_sub(1)) / 2;

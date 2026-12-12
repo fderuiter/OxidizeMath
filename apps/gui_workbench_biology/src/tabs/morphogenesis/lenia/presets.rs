@@ -61,7 +61,7 @@ pub struct LeniaToolState {
 
 impl LeniaToolState {
     /// Enforces `URL_JSON_BOUNDS`-compatible domain limits (`grid_size` in `32..=256`, `rings` in `1..=4`).
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn validate(&self) -> Result<(), crate::GuiError> {
         let scalar_bounds = [
             ("radius", self.radius, MIN_KERNEL_RADIUS, MAX_KERNEL_RADIUS),

@@ -65,7 +65,7 @@ struct PotentialFlowState {
 }
 
 impl PotentialFlowState {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn is_valid(&self) -> bool {
         (2..=crate::math_commons::registry::MAX_GRID_SIZE).contains(&self.grid_size)
             && self.view_range.is_finite()

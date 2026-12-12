@@ -29,7 +29,7 @@ const PRESET_SYMBOLIC_HAWK_DOVE: &str = r#"{
   }
 }"#;
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(super) fn default_hawk_dove_params() -> BTreeMap<String, f64> {
     let mut map = BTreeMap::new();
     map.insert("c".to_string(), 4.0);

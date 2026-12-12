@@ -140,7 +140,7 @@ pub struct MarkovSequenceWorkbenchTool {
     pub(crate) io_state: state::WorkbenchIoState,
 }
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(crate) fn market_regime_hmm_config() -> HmmWorkbenchConfig {
     HmmWorkbenchConfig {
         state_names: vec!["Bull".into(), "Bear".into(), "Sideways".into()],

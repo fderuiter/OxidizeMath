@@ -114,7 +114,7 @@ impl WavePotentialPreset {
 
     /// Maps legacy `WaveUnified` numeric `potential_type` values into [`Self`].
     #[must_use]
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn from_legacy_potential_type(value: f64) -> Self {
         if value < 0.5 {
             Self::InfiniteWell

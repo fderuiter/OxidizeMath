@@ -54,7 +54,7 @@ impl TreewidthScratch {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     fn prepare(&mut self, n: usize) {
         let words = n.div_ceil(64);
         self.words_per_row = words;

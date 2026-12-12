@@ -1,7 +1,7 @@
 use super::*;
 
 impl Default for DoseCalculationTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI helper")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         let standalone_4d = Standalone4dStepper::default();
         let latest_telemetry = standalone_4d.latest;

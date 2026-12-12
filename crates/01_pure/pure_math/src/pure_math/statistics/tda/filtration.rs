@@ -19,7 +19,7 @@ pub(super) struct FilteredSimplexSet {
     pub(super) final_beta0: usize,
 }
 
-#[verified_engine::verified(alloc_ok = "convenience_simplex_filtration")]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(super) fn collect_filtered_simplices_up_to(
     dist: &[Vec<f64>],
     cutoff: f64,
@@ -71,7 +71,7 @@ pub(super) fn collect_filtered_simplices_up_to(
     })
 }
 
-#[verified_engine::verified(alloc_ok = "convenience_simplex_filtration")]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(crate) fn build_edge_lookup(n: usize, edges: &[FilteredEdge]) -> Result<Vec<u32>, TdaError> {
     let total = n.checked_mul(n).ok_or_else(|| TdaError::MatrixError {
         reason: "edge lookup table n * n overflowed usize".to_string(),
@@ -97,7 +97,7 @@ pub(crate) fn build_edge_lookup(n: usize, edges: &[FilteredEdge]) -> Result<Vec<
     Ok(lookup)
 }
 
-#[verified_engine::verified(alloc_ok = "convenience_simplex_filtration")]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn collect_triangles_from_bitsets(
     dist: &[Vec<f64>],
     adj_bits: &[Vec<u64>],
@@ -348,7 +348,7 @@ fn canonical_triple(u: usize, v: usize, w: usize) -> [usize; 3] {
     }
 }
 
-#[verified_engine::verified(alloc_ok = "convenience_simplex_filtration")]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(super) fn compute_rips_persistence_up_to(
     dist: &[Vec<f64>],
     cutoff: f64,
@@ -386,7 +386,7 @@ pub(super) fn compute_rips_persistence_up_to(
     })
 }
 
-#[verified_engine::verified(alloc_ok = "convenience_simplex_filtration")]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn assemble_rips_intervals(
     n: usize,
     edges: &[FilteredEdge],

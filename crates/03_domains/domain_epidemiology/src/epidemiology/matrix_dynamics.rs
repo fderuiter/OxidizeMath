@@ -47,7 +47,7 @@ fn validate_flat_r0_inputs(
 /// # Returns
 /// * `Ok(f64)`: The spectral radius ($R_0$).
 /// * `Err(EpidemiologyError)`: `EpidemiologyError::Math` if dimensions mismatch or `EpidemiologyError::SingularTransitionMatrix` if $V$ is singular.
-#[verified_engine::verified(alloc_ok = "eigenvalue_solver")]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn calculate_r0_matrix(
     f_mat: &DenseMatrix<f64>,
     v_mat: &DenseMatrix<f64>,
@@ -68,7 +68,7 @@ pub fn calculate_r0_matrix(
 }
 
 /// Computes the next-generation spectral radius $R_0 = \rho(F V^{-1})$ from row-major `n * n` slices.
-#[verified_engine::verified(alloc_ok = "eigenvalue_solver")]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn calculate_r0_from_flat_matrices(
     n: usize,
     f_flat: &[f64],

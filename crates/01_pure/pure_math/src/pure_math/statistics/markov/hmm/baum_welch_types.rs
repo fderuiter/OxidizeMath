@@ -111,7 +111,7 @@ pub struct BaumWelchWorkspace<T> {
 
 impl<T: RealField + Copy + Pod + Zeroable> BaumWelchWorkspace<T> {
     /// Fallibly allocates scratch buffers in a single [`OwnedByteArena`] sized for `(num_states, num_observations, max_len)`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn try_new(
         num_states: usize,
         num_observations: usize,

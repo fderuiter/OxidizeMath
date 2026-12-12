@@ -157,7 +157,7 @@ impl OuAnalyzer {
     /// let mut rng = math_explorer::rng::OxidizeRng::default();
     /// let stats = analyzer.monte_carlo_forecast(0.50, 1.0, 10000, Some(0.48), &mut rng);
     /// ```
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn monte_carlo_forecast<R: Rng>(
         &self,
         x0: f64,

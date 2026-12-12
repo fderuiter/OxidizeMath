@@ -117,7 +117,7 @@ fn rasterize_triangle(
 }
 
 /// Fallible companion to [`render_ui_to_png`] returning a typed [`crate::GuiError`] on encode or I/O failure.
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI offscreen rasterizer boundary")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "output_container")]
 pub fn try_render_ui_to_png(
     theme: ThemeMode,
     size: [usize; 2],

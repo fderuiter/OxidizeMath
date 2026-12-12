@@ -97,7 +97,7 @@ impl BiQuadraticSurface {
     }
 
     /// Fits a bi-quadratic surface to a set of 3D points using Least Squares.
-    #[verified_engine::verified(alloc_ok = "convenience_wrapper_arena")]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn fit(points: &[Point3<f64>]) -> Option<Self> {
         let mut arena = OwnedByteArena::with_capacity(radar_surface_workspace_bytes(points.len()));
         let coeffs = Self::fit_with_workspace(points, &mut arena)?;
@@ -117,7 +117,7 @@ impl BiQuadraticSurface {
     }
 
     /// Fallibly generates a dense grid of points from the fitted surface, checking `resolution * resolution`.
-    #[verified_engine::verified(alloc_ok = "mesh_builder")]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_generate_mesh(
         &self,
         x_range: (f64, f64),
@@ -165,7 +165,7 @@ impl BiQuadraticSurface {
     }
 
     /// Generates a dense grid of points from the fitted surface.
-    #[verified_engine::verified(alloc_ok = "mesh_builder")]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn generate_mesh(
         &self,
         x_range: (f64, f64),

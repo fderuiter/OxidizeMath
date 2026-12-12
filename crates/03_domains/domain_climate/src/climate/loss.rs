@@ -216,7 +216,7 @@ pub fn cera_loss(
 
 /// Computes the mean empirical Continuous Ranked Probability Score (`CRPS`) across ensemble
 /// forecast columns `(n_members, n_targets)` against scalar `observations`.
-#[verified_engine::verified(alloc_ok = "allocates_sort_scratch")]
+#[verified_engine::verified(alloc_ok = "workspace_init")]
 pub fn ensemble_crps_loss<S: Storage<f32, Dyn, Dyn>>(
     ensemble_forecasts: &Matrix<f32, Dyn, Dyn, S>,
     observations: &[f32],

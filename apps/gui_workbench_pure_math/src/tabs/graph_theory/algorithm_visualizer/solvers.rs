@@ -32,7 +32,7 @@ impl AlgorithmVisualizerTool {
     /// Computed shortest-path distance to `node_id` from `start_node`, if reachable.
     #[cfg(test)]
     #[must_use]
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn distance_to(&self, node_id: usize) -> Option<f64> {
         self.distances.get(&node_id).copied()
     }

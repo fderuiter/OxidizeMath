@@ -109,7 +109,7 @@ impl TridiagonalHamiltonian1D {
     /// Updates this Hamiltonian in place from a potential slice $V(x_i)$, rejecting non-positive or
     /// non-finite `(dx, mass, h_bar)` before division and performing zero heap allocations when
     /// `potential.len()` fits within capacity.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn update_potential_in_place(&mut self, potential: &[f64], dx: f64, mass: f64, h_bar: f64) {
         let n = potential.len();
         if n > self.diagonal.len() {

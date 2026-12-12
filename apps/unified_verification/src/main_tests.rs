@@ -405,11 +405,16 @@ fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
         .verification_debt
         .expect("[verification_debt] present");
     let eval = |cfg: &whitelist::debt::VerificationDebtConfig| {
-        whitelist::debt::evaluate_opt_out_caps(
+        let mut v = whitelist::debt::evaluate_opt_out_caps(
             cfg,
             &suite_metrics.opt_outs,
             &suite_metrics.opted_out_prod_funcs,
-        )
+        );
+        v.extend(whitelist::debt::evaluate_alloc_ok_caps(
+            cfg,
+            &suite_metrics.alloc_ok_prod_funcs,
+        ));
+        v
     };
     let violations = eval(&base_debt);
     assert!(

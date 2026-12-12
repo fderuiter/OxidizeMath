@@ -19,7 +19,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 impl MorphogenesisTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn effective_reseed_dt(&self, d_u: f64, d_v: f64, dt: f64) -> f64 {
         let adv_on = self
             .advection_state

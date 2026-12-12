@@ -85,7 +85,7 @@ pub struct VolumetricEngine {
 }
 impl VolumetricEngine {
     /// Allocates all 3D voxel, PDE, implicit CAD/AST, `MarchingCubes`, and `Gaussian3D` buffers up front.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn new(cfg: &VolumetricStudioConfig) -> Self {
         let dim = cfg
             .grid_resolution

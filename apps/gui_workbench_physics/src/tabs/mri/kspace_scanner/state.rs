@@ -154,7 +154,7 @@ pub struct MriKSpaceScannerState {
 }
 
 impl Default for MriKSpaceScannerState {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         Self {
             tr_s: 1.5,
@@ -275,7 +275,7 @@ impl MriKSpaceScannerState {
 }
 
 /// Fallible companion to [`encode_mask_hex`] validating that `mask.len() == KSPACE_LEN`.
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI hex encoding boundary")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
 pub fn try_encode_mask_hex(mask: &[bool]) -> Result<String, crate::GuiError> {
     if mask.len() != KSPACE_LEN {
         return Err(crate::GuiError::validation(format!(

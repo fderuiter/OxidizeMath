@@ -238,3 +238,55 @@ fn test_path_matches_lossy_supports_package_keyed_directory_prefixes() {
     ));
     assert!(!path_matches_lossy(&shard_file, "/", entropy_opts));
 }
+
+#[test]
+fn test_evaluate_alloc_ok_caps_rejects_unauthorized_and_over_cap() {
+    let mut cfg = debt::VerificationDebtConfig::default();
+    cfg.alloc_ok_reasons.insert("constructor".to_string(), 2);
+    cfg.crate_alloc_ok_caps.insert("pure_math".to_string(), 2);
+
+    let ok_entries = vec![(
+        "crates/01_pure/pure_math/src/lib.rs".to_string(),
+        "constructor".to_string(),
+        2,
+    )];
+    assert!(debt::evaluate_alloc_ok_caps(&cfg, &ok_entries).is_empty());
+
+    let over_entries = vec![
+        (
+            "crates/01_pure/pure_math/src/lib.rs".to_string(),
+            "constructor".to_string(),
+            3,
+        ),
+        (
+            "crates/01_pure/math_commons/src/lib.rs".to_string(),
+            "custom_bad".to_string(),
+            1,
+        ),
+    ];
+    let violations = debt::evaluate_alloc_ok_caps(&cfg, &over_entries);
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("Exceeded alloc_ok reason cap for 'constructor'")),
+        "missing reason cap violation: {violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("Unauthorized alloc_ok reason 'custom_bad'")),
+        "missing unauthorized reason violation: {violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("Exceeded crate alloc_ok cap for 'crates/01_pure/pure_math'")),
+        "missing crate cap violation: {violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("Exceeded crate alloc_ok cap for 'crates/01_pure/math_commons'")),
+        "missing unlisted crate cap violation: {violations:?}"
+    );
+}

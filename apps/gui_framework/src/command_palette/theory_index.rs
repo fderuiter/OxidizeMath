@@ -15,7 +15,7 @@ pub struct ToolSearchCorpus {
 
 static TOOL_CORPUS_INDEX: OnceLock<HashMap<&'static str, ToolSearchCorpus>> = OnceLock::new();
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn domains_match(preset_domain: &str, tool_domain: &str) -> bool {
     crate::tab_metadata::domains_equivalent(preset_domain, tool_domain)
 }

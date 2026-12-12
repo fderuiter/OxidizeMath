@@ -25,7 +25,7 @@ pub struct BinScannerPhysics {
 /// Converts normalized spatial-frequency coordinates $(u_x, u_y) \in [-0.5, 0.5]^2$ (cycles/pixel)
 /// into a physical gradient time-integral $\int_0^t \vec{G}(\tau)\,d\tau$ ($\text{T}\cdot\text{s/m}$).
 #[must_use]
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn gradient_integral_for_normalized_k(ux: f64, uy: f64) -> Vector3<f64> {
     let k_scale = (KSPACE_DIM as f64) / DEFAULT_FOV_METERS;
     let target_kx = ux * k_scale;

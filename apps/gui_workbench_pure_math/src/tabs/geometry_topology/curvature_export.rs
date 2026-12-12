@@ -14,7 +14,7 @@ use oxidizemath::pure_math::differential_geometry::surface::{
 };
 use std::f64::consts::{PI, TAU};
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn map_curvatures_to_colors(values: &[f64]) -> Vec<VertexColor> {
     let mut min_c = f64::INFINITY;
     let mut max_c = f64::NEG_INFINITY;

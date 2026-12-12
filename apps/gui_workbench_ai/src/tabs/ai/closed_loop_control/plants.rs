@@ -174,7 +174,7 @@ impl DerefMut for PkPlantTwin {
 
 impl PkPlantTwin {
     /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on invalid parameters.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn try_new(cfg: &ClosedLoopState) -> Result<Self, crate::GuiError> {
         PkClosedLoopTwin::try_new(pk_cfg(cfg))
             .map(Self)
@@ -228,7 +228,7 @@ pub struct SeirPlantTwin {
 
 impl SeirPlantTwin {
     /// Fallible companion to [`Self::new`] returning a typed [`crate::GuiError`] on invalid SEIR parameters.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI fallible boundary")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn try_new(cfg: &ClosedLoopState) -> Result<Self, crate::GuiError> {
         let dt = PlantKind::SeirEpidemic.dt();
         let mut controlled = SEIRModel::new(SEIR_POP_N, 12.0, SEIR_BETA0, SEIR_SIGMA, SEIR_GAMMA)

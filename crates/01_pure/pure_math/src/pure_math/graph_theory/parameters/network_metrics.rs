@@ -3,7 +3,7 @@ use petgraph::algo::dijkstra;
 use petgraph::graph::NodeIndex;
 use std::collections::HashMap;
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "output_container")]
 fn unique_simple_neighbors<N, E>(g: &Graph<N, E>, node: NodeIndex) -> Vec<NodeIndex> {
     let mut neighbors: Vec<NodeIndex> = g.graph.neighbors(node).filter(|&v| v != node).collect();
     neighbors.sort_unstable_by_key(|v| v.index());

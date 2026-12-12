@@ -45,7 +45,7 @@ pub struct AccretionSplatSpec {
 /// # Edge Cases & Diagnostics
 /// Deterministic and finite; clamps temperatures, opacities, and RGB channels to physical bounds.
 #[must_use]
-#[verified_engine::verified(alloc_ok = "returns newly built 320-splat preset scene vector")]
+#[verified_engine::verified(alloc_ok = "output_container")]
 pub fn build_relativistic_accretion_disk_specs() -> Vec<AccretionSplatSpec> {
     let r_isco = SchwarzschildBlackHole::from_schwarzschild_radius(ACCRETION_WORLD_RS)
         .ok()

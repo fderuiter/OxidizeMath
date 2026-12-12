@@ -56,7 +56,7 @@ pub struct EvolutionaryBiologyState {
 }
 
 impl Default for EvolutionaryBiologyState {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn default() -> Self {
         Self {
             view: EvolutionPlotView::TrajectoryAndPhase,

@@ -8,7 +8,7 @@ use super::runner::{OpticsFrameData, OpticsWaveRunner};
 use super::tool::OpticsWaveTool;
 
 impl OpticsWaveTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn resolve_export_frame(&self) -> OpticsFrameData {
         if let Some(ref frame) = self.latest_frame {
             if frame.field.len() == self.grid_size * self.grid_size {

@@ -55,7 +55,7 @@ pub struct ChallengeMetadata {
 }
 
 impl PartialEq for ChallengeMetadata {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id && self.domain == other.domain && self.tool_name == other.tool_name
     }
