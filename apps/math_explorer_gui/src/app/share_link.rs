@@ -338,7 +338,6 @@ impl MathExplorerApp {
         super::session::recovery::restore_recovery_snapshot(self, snapshot, ctx);
     }
 
-    #[cfg(test)]
     pub(crate) fn apply_external_browser_navigation(
         &mut self,
         hash: &str,

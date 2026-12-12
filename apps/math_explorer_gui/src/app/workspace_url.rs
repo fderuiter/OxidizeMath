@@ -407,7 +407,7 @@ pub(super) fn finalize_hydrated_url_state(
 /// hashes with workspace undo support while ignoring non-share document anchors.
 pub(super) fn drain_browser_url_navigations(app: &mut MathExplorerApp, ctx: &egui::Context) {
     for (hash, search) in crate::url_state::drain_pending_browser_navigations() {
-        apply_external_browser_navigation(app, &hash, &search, ctx);
+        app.apply_external_browser_navigation(&hash, &search, ctx);
     }
 }
 
