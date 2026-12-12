@@ -214,7 +214,7 @@ fn test_zero_allocation_mcmc_and_diagnostics() {
     let mut hmc_out = [0.0_f64; 400];
     let mut hmc_scratch = [0.0_f64; 10];
     let mut nuts_out = [0.0_f64; 200];
-    let mut nuts_scratch = [0.0_f64; 20];
+    let mut nuts_scratch = [0.0_f64; nuts_scratch_len(2)];
 
     VerifiedEngine::run_verified(|| {
         run_verified_mcmc_samplers(
@@ -311,4 +311,167 @@ fn test_symbolic_wengert_tape_hmc_gradient() {
     let lp = target.log_density_and_grad(&[5.0], &mut grad).unwrap();
     assert!((lp + 4.5).abs() < 1e-12);
     assert!((grad[0] + 3.0).abs() < 1e-12);
+}
+
+struct StandardNormal1D;
+
+impl LogDensityGrad for StandardNormal1D {
+    fn log_density_and_grad(&self, q: &[f64], grad_out: &mut [f64]) -> Result<f64, ProbError> {
+        grad_out[0] = -q[0];
+        Ok(-0.5 * q[0] * q[0])
+    }
+}
+
+fn sample_mean_var(xs: &[f64], stride: usize, offset: usize) -> (f64, f64) {
+    let n = xs.len() / stride;
+    let mut sum = 0.0;
+    for chunk in xs.chunks_exact(stride) {
+        sum += chunk[offset];
+    }
+    let mean = sum / (n as f64);
+    let mut ss = 0.0;
+    for chunk in xs.chunks_exact(stride) {
+        let d = chunk[offset] - mean;
+        ss += d * d;
+    }
+    (mean, ss / ((n - 1) as f64))
+}
+
+#[test]
+fn test_nuts_detailed_balance_1d_gaussian_and_validation() {
+    const N: usize = 4000;
+    let mut out = [0.0_f64; N];
+    let mut scratch = [0.0_f64; nuts_scratch_len(1)];
+    let cfg = NutsConfig {
+        step_size: 0.25,
+        max_tree_depth: 6,
+        max_delta_energy: 1000.0,
+        burn_in: 200,
+        seed: 1234,
+    };
+    let (rep, _) = VerifiedEngine::run_verified(|| {
+        let r =
+            nuts_sample_into(&StandardNormal1D, cfg, &[0.0], N, &mut out, &mut scratch).unwrap();
+        let bad = NutsConfig {
+            max_delta_energy: 0.0,
+            ..cfg
+        };
+        assert!(matches!(
+            nuts_sample_into(&StandardNormal1D, bad, &[0.0], 4, &mut out, &mut scratch),
+            Err(ProbError::InvalidParameter {
+                name: "max_delta_energy",
+                ..
+            })
+        ));
+        assert!(matches!(
+            nuts_sample_into(
+                &StandardNormal1D,
+                cfg,
+                &[0.0],
+                4,
+                &mut out,
+                &mut scratch[..10]
+            ),
+            Err(ProbError::InsufficientScratch { .. })
+        ));
+        r
+    });
+    assert_eq!(rep.divergences, 0);
+    let (m1, v1) = sample_mean_var(&out, 1, 0);
+    assert!(m1.abs() < 0.12, "1D NUTS mean drifted: {m1}");
+    assert!((0.85..=1.18).contains(&v1), "1D NUTS variance biased: {v1}");
+}
+
+#[test]
+fn test_nuts_detailed_balance_2d_anisotropic_gaussian() {
+    const N: usize = 4000;
+    let target = StandardGaussianTarget {
+        mean: [1.5, -0.5],
+        inv_var: [1.0, 4.0],
+    };
+    let mut out = [0.0_f64; 2 * N];
+    let mut scratch = [0.0_f64; nuts_scratch_len(2)];
+    let cfg = NutsConfig {
+        step_size: 0.15,
+        max_tree_depth: 6,
+        max_delta_energy: 1000.0,
+        burn_in: 200,
+        seed: 5678,
+    };
+    let (rep, _) = VerifiedEngine::run_verified(|| {
+        nuts_sample_into(&target, cfg, &[0.0, 0.0], N, &mut out, &mut scratch).unwrap()
+    });
+    assert_eq!(rep.divergences, 0);
+    let (m0, v0) = sample_mean_var(&out, 2, 0);
+    let (m1, v1) = sample_mean_var(&out, 2, 1);
+    assert!((m0 - 1.5).abs() < 0.12, "2D dim0 mean: {m0}");
+    assert!((m1 + 0.5).abs() < 0.08, "2D dim1 mean: {m1}");
+    assert!((0.85..=1.18).contains(&v0), "2D dim0 var: {v0}");
+    assert!((0.20..=0.31).contains(&v1), "2D dim1 var: {v1}");
+}
+
+#[test]
+fn test_vehtari_diagnostics_edge_cases_and_unmixed_modes() {
+    let stuck_a = [-10.0_f64; 20];
+    let stuck_b = [10.0_f64; 20];
+    let small_a = [-1e-12, -0.9e-12, -1.1e-12, -1.0e-12, -0.95e-12, -1.05e-12];
+    let small_b = [1e-12, 0.9e-12, 1.1e-12, 1.0e-12, 0.95e-12, 1.05e-12];
+    let with_nan = [0.0, 1.0, f64::NAN, 2.0, 3.0, 4.0];
+    let with_inf = [0.0, 1.0, f64::INFINITY, 2.0, 3.0, 4.0];
+    let short4 = [0.0, 0.0, 1.0, 1.0];
+    let short5 = [0.0, 0.0, 1.0, 1.0, 1.0];
+
+    let mut mode_a = [0.0_f64; 200];
+    let mut mode_b = [0.0_f64; 200];
+    for i in 0..200 {
+        let jitter = if i % 2 == 0 { 0.5 } else { -0.5 };
+        mode_a[i] = -10.0 + jitter;
+        mode_b[i] = 10.0 + jitter;
+    }
+
+    VerifiedEngine::run_verified(|| {
+        assert_eq!(split_r_hat(&[&stuck_a, &stuck_b]).unwrap(), f64::INFINITY);
+        assert!(matches!(
+            split_r_hat(&[&stuck_a, &stuck_a]),
+            Err(ProbError::NumericalInstability { .. })
+        ));
+        let r_small = split_r_hat(&[&small_a, &small_b]).unwrap();
+        assert!(
+            r_small.is_finite() && r_small > 5.0,
+            "small-scale Rhat: {r_small}"
+        );
+        assert!(matches!(
+            split_r_hat(&[&with_nan, &small_a]),
+            Err(ProbError::NumericalInstability { .. })
+        ));
+        assert!(matches!(
+            split_r_hat(&[&with_inf, &small_a]),
+            Err(ProbError::NumericalInstability { .. })
+        ));
+
+        let ess4 = effective_sample_size(&short4).unwrap();
+        assert!(
+            ess4 < 3.5,
+            "n=4 ESS should reflect lag-1 correlation: {ess4}"
+        );
+        let ess5 = effective_sample_size(&short5).unwrap();
+        assert!(
+            ess5 < 4.5,
+            "n=5 ESS should reflect lag-1 correlation: {ess5}"
+        );
+        assert!(matches!(
+            effective_sample_size(&stuck_a),
+            Err(ProbError::NumericalInstability { .. })
+        ));
+        assert!(matches!(
+            effective_sample_size(&with_nan),
+            Err(ProbError::NumericalInstability { .. })
+        ));
+
+        let unmixed = summarize_chains(&[&mode_a, &mode_b]).unwrap();
+        assert!(unmixed.split_r_hat > 5.0 && unmixed.ess < 10.0);
+        let stuck_diag = summarize_chains(&[&stuck_a, &stuck_b]).unwrap();
+        assert_eq!(stuck_diag.split_r_hat, f64::INFINITY);
+        assert!(stuck_diag.ess < 5.0);
+    });
 }
