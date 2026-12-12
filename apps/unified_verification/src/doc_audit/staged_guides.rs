@@ -96,7 +96,6 @@ pub(super) fn is_active_markdown_rel(rel: &str) -> bool {
         || rel.starts_with("crates/")
         || rel.starts_with("docs/")
         || rel.starts_with("math_explorer/")
-        || rel.starts_with("math_explorer_gui/")
 }
 
 /// Audits facade import hygiene strictly on staged active guides, domain `.rs`, and example/bench `.rs` files.
@@ -147,20 +146,26 @@ pub fn audit_staged_facade_import_hygiene(
     violations
 }
 
-fn collect_staged_active_md(workspace_root: &Path, existing_staged: &[String]) -> Vec<PathBuf> {
+fn collect_staged_paths(
+    workspace_root: &Path,
+    existing_staged: &[String],
+    mut pred: impl FnMut(&str) -> bool,
+) -> Vec<PathBuf> {
     existing_staged
         .iter()
         .map(|p| p.replace('\\', "/"))
-        .filter(|p| is_active_markdown_rel(normalize_rel(p)))
+        .filter(|p| pred(normalize_rel(p)))
         .map(|p| workspace_root.join(normalize_rel(&p)))
         .filter(|p| p.is_file())
         .collect()
 }
 
-fn is_gui_facade_or_cli_rs_rel(rel: &str) -> bool {
+fn is_gui_facade_or_cli_rs_rel(rel: &str, gui_src_prefixes: &[String]) -> bool {
     rel.ends_with(".rs")
         && !has_excluded_segment(rel)
-        && (rel.contains("math_explorer_gui/src/")
+        && (gui_src_prefixes
+            .iter()
+            .any(|prefix| rel.starts_with(prefix))
             || rel.contains("oxidizemath/src/")
             || rel.contains("math_explorer/src/")
             || rel.contains("math_explorer/examples/")
@@ -168,46 +173,15 @@ fn is_gui_facade_or_cli_rs_rel(rel: &str) -> bool {
             || rel.contains("oxidize-cli/examples/"))
 }
 
-fn collect_staged_non_vendored_rs(
-    workspace_root: &Path,
-    existing_staged: &[String],
-) -> Vec<PathBuf> {
-    existing_staged
-        .iter()
-        .map(|p| p.replace('\\', "/"))
-        .filter(|p| {
-            let rel = normalize_rel(p);
-            rel.ends_with(".rs") && !has_excluded_segment(rel) && rel.contains("/src/")
-        })
-        .map(|p| workspace_root.join(normalize_rel(&p)))
-        .filter(|p| p.is_file())
-        .collect()
-}
-
 fn collect_staged_gui_rs(workspace_root: &Path, existing_staged: &[String]) -> Vec<PathBuf> {
-    existing_staged
-        .iter()
-        .map(|p| p.replace('\\', "/"))
-        .filter(|p| is_gui_facade_or_cli_rs_rel(normalize_rel(p)))
-        .map(|p| workspace_root.join(normalize_rel(&p)))
-        .filter(|p| p.is_file())
-        .collect()
-}
-
-fn collect_staged_example_rs(workspace_root: &Path, existing_staged: &[String]) -> Vec<PathBuf> {
-    existing_staged
-        .iter()
-        .map(|p| p.replace('\\', "/"))
-        .filter(|p| {
-            let rel = normalize_rel(p);
-            rel.ends_with(".rs")
-                && !has_excluded_segment(rel)
-                && (rel.contains("math_explorer/examples/")
-                    || rel.contains("oxidize-cli/examples/"))
-        })
-        .map(|p| workspace_root.join(normalize_rel(&p)))
-        .filter(|p| p.is_file())
-        .collect()
+    let gui_src_prefixes: Vec<String> = workspace_manifest::discover_gui_crates_std(workspace_root)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|spec| format!("{}/src/", spec.member_path))
+        .collect();
+    collect_staged_paths(workspace_root, existing_staged, |rel| {
+        is_gui_facade_or_cli_rs_rel(rel, &gui_src_prefixes)
+    })
 }
 
 fn audit_staged_md_contracts(
@@ -410,10 +384,19 @@ fn audit_staged_paper_guides(
     );
 }
 
-fn is_tracked_trait_source(rel: &str) -> bool {
-    rel.ends_with("scientific_metadata/src/theory.rs")
-        || rel.ends_with("math_explorer_gui/src/framework/mod.rs")
-        || rel.ends_with("math_explorer_gui/src/tabs/mod.rs")
+fn is_tracked_trait_source(rel: &str, tracked_sources: &[String]) -> bool {
+    tracked_sources.iter().any(|src| rel == src)
+}
+
+fn has_tracked_trait_source_edit(workspace_root: &Path, all_staged: &[String]) -> bool {
+    let tracked_sources: Vec<String> =
+        super::trait_contracts::tracked_trait_sources(workspace_root)
+            .into_iter()
+            .map(|(path, _)| path)
+            .collect();
+    all_staged
+        .iter()
+        .any(|p| is_tracked_trait_source(normalize_rel(p), &tracked_sources))
 }
 
 fn is_staged_catalog_path(r: &str) -> bool {
@@ -430,6 +413,16 @@ fn is_staged_gate_infra(r: &str) -> bool {
         || r == ".github/workflows/ci.yml"
 }
 
+fn is_staged_example_rs_rel(rel: &str) -> bool {
+    rel.ends_with(".rs")
+        && !has_excluded_segment(rel)
+        && (rel.contains("math_explorer/examples/") || rel.contains("oxidize-cli/examples/"))
+}
+
+fn is_staged_src_rs_rel(rel: &str) -> bool {
+    rel.ends_with(".rs") && !has_excluded_segment(rel) && rel.contains("/src/")
+}
+
 /// Audits Cargo CLI commands, TOML blocks, trait contracts, examples catalog, and paper/gate
 /// instructions strictly on staged guides and touched catalog/gate paths.
 pub fn audit_staged_guides_and_manifests(
@@ -438,14 +431,14 @@ pub fn audit_staged_guides_and_manifests(
     existing_staged: &[String],
 ) -> Vec<String> {
     let mut violations = Vec::new();
-    let staged_md = collect_staged_active_md(workspace_root, existing_staged);
-    let staged_ex = collect_staged_example_rs(workspace_root, existing_staged);
+    let staged_md = collect_staged_paths(workspace_root, existing_staged, is_active_markdown_rel);
+    let staged_ex = collect_staged_paths(workspace_root, existing_staged, is_staged_example_rs_rel);
     let staged_gui_rs = collect_staged_gui_rs(workspace_root, existing_staged);
-    let staged_src_rs = collect_staged_non_vendored_rs(workspace_root, existing_staged);
+    let staged_src_rs = collect_staged_paths(workspace_root, existing_staged, is_staged_src_rs_rel);
     let has_staged = |pred: fn(&str) -> bool| all_staged.iter().any(|p| pred(normalize_rel(p)));
     let catalog_touched = has_staged(is_staged_catalog_path);
     let overview_touched = has_staged(|r| r == "docs/architecture/system_overview.md");
-    let trait_src_touched = has_staged(is_tracked_trait_source);
+    let trait_src_touched = has_tracked_trait_source_edit(workspace_root, all_staged);
     let gate_infra_touched = has_staged(is_staged_gate_infra);
 
     let model = match load_staged_manifest_model_if_needed(

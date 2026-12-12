@@ -39,4 +39,4 @@ static TEST_ALLOCATOR: oxidizemath::verified_engine::allocator::VerifiedAllocato
     oxidizemath::verified_engine::allocator::VerifiedAllocator;
 
 #[cfg(test)]
-pub(crate) use gui_framework::test_isolation;
+pub use gui_framework::test_isolation;

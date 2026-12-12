@@ -277,6 +277,59 @@ pub fn is_proc_macro_manifest(content: &str) -> bool {
     })
 }
 
+/// Extracts all declared feature keys from the `[features]` table of a `Cargo.toml` string using only `std`.
+///
+/// Tracks bracket nesting depth so multiline feature arrays are skipped accurately.
+#[must_use]
+pub fn parse_feature_keys_std(manifest_content: &str) -> Vec<String> {
+    let Some(body) = extract_section_body(manifest_content, "features") else {
+        return Vec::new();
+    };
+    let mut keys = Vec::new();
+    let mut bracket_depth: i32 = 0;
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if bracket_depth == 0
+            && let Some((raw_key, _)) = trimmed.split_once('=')
+        {
+            let key = raw_key.trim().trim_matches('"').trim_matches('\'');
+            if !key.is_empty() && !keys.iter().any(|existing| existing == key) {
+                keys.push(key.to_string());
+            }
+        }
+        update_array_bracket_depth(trimmed, &mut bracket_depth);
+    }
+    keys
+}
+
+fn update_array_bracket_depth(line: &str, depth: &mut i32) {
+    let mut in_double = false;
+    let mut in_single = false;
+    let mut escaped = false;
+    for ch in line.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' && in_double {
+            escaped = true;
+        } else if ch == '"' && !in_single {
+            in_double = !in_double;
+        } else if ch == '\'' && !in_double {
+            in_single = !in_single;
+        } else if !in_double && !in_single {
+            if ch == '[' {
+                *depth += 1;
+            } else if ch == ']' {
+                *depth = (*depth - 1).max(0);
+            }
+        }
+    }
+}
+
 /// Finds the workspace-relative member directory path for `package_name`, if present.
 #[must_use]
 pub fn find_package_member_path_std(workspace_root: &Path, package_name: &str) -> Option<String> {

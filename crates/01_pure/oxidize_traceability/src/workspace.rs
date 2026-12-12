@@ -7,11 +7,12 @@ mod workspace_graph;
 #[cfg(feature = "ast-analysis")]
 pub use workspace_graph::{compute_gui_snapshot_code_dirs, resolve_transitive_workspace_deps};
 pub use workspace_manifest::{
-    FacadeRole, MaturityLevel, OxidizeMetadata, ReleaseRole, TierKind, WasmCrateSpec,
-    WasmTestTargetKind, WorkspaceError, WorkspacePackageMeta, build_wasm_cargo_test_invocations,
-    discover_wasm_crates, discover_workspace_packages_std, find_package_member_path_std,
-    is_root_escalation_path, parse_oxidize_metadata_std, parse_package_name_std,
-    parse_patched_crates_std, parse_workspace_members_std,
+    FacadeRole, GuiCrateSpec, GuiRole, MaturityLevel, OxidizeMetadata, ReleaseRole, TierKind,
+    WasmCrateSpec, WasmTestTargetKind, WorkspaceError, WorkspacePackageMeta,
+    build_wasm_cargo_test_invocations, discover_gui_crates_std, discover_wasm_crates,
+    discover_workspace_packages_std, find_gui_crate_by_role_std, find_package_member_path_std,
+    is_root_escalation_path, parse_feature_keys_std, parse_oxidize_metadata_std,
+    parse_package_name_std, parse_patched_crates_std, parse_workspace_members_std,
 };
 
 use std::fs;
@@ -130,6 +131,9 @@ pub fn parse_oxidize_metadata(content: &str) -> Result<OxidizeMetadata, Workspac
         release_role: get_str("release_role").and_then(ReleaseRole::parse_str),
         facade_role: get_str("facade_role")
             .and_then(FacadeRole::parse_str)
+            .unwrap_or_default(),
+        gui_role: get_str("gui_role")
+            .and_then(GuiRole::parse_str)
             .unwrap_or_default(),
         facade_module: get_str("facade_module").map(String::from),
         traceability: get_bool("traceability"),

@@ -105,6 +105,7 @@ pub fn build_wasm_cargo_test_invocations(crates: &[WasmCrateSpec]) -> Vec<Vec<St
             args.push(pkg.to_string());
         }
         args.push("--lib".to_string());
+        args.push("--all-features".to_string());
         invocations.push(args);
     }
 
@@ -119,6 +120,7 @@ pub fn build_wasm_cargo_test_invocations(crates: &[WasmCrateSpec]) -> Vec<Vec<St
             "-p".to_string(),
             bin_crate.package_name.clone(),
             "--bins".to_string(),
+            "--all-features".to_string(),
         ]);
     }
     invocations

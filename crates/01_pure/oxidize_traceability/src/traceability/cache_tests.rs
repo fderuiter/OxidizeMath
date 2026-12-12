@@ -16,6 +16,7 @@ fn normalize_key_collapses_dot_and_parent_segments() {
     );
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn get_or_load_fs_reuses_parsed_entry_across_equivalent_paths() {
     use std::sync::atomic::{AtomicUsize, Ordering};

@@ -16,7 +16,9 @@ pub use slider::SweepMode;
 
 #[cfg(any(
     feature = "applied",
+    feature = "engineering",
     feature = "epidemiology",
+    feature = "medicine",
     feature = "physics",
     feature = "pure_math"
 ))]
@@ -33,7 +35,9 @@ fn format_metric_label(label: &str, value: &str) -> String {
 /// Renders a formatted metric label and value alongside an inline copy button and context menu.
 #[cfg(any(
     feature = "applied",
+    feature = "engineering",
     feature = "epidemiology",
+    feature = "medicine",
     feature = "physics",
     feature = "pure_math"
 ))]

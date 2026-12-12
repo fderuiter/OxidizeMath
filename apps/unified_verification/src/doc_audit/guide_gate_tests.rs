@@ -252,3 +252,98 @@ Running at 60 FPS (`dt = 0.016`).
     assert!(violations.iter().any(|v| v.contains("src/tabs/mod.rs")));
     assert!(violations.iter().any(|v| v.contains("step_simulation")));
 }
+
+fn create_gui_discovery_fixture() -> PathBuf {
+    let dir = crate::utils::test_utils::create_temp_test_dir("staged_guides_gui_discovery");
+    for rel in [
+        "apps/math_explorer_gui/src",
+        "apps/gui_framework/src/framework",
+        "apps/gui_framework/src/tabs",
+        "apps/gui_workbench_physics/src",
+        "docs/architecture",
+    ] {
+        fs::create_dir_all(dir.join(rel)).unwrap();
+    }
+    let files = [
+        (
+            "Cargo.toml",
+            "[workspace]\nmembers = [\"apps/math_explorer_gui\", \"apps/gui_framework\", \"apps/gui_workbench_physics\"]\n",
+        ),
+        (
+            "apps/math_explorer_gui/Cargo.toml",
+            "[package]\nname = \"math_explorer_gui\"\nversion = \"0.1.0\"\n[package.metadata.oxidize]\ngui_role = \"shell\"\n",
+        ),
+        ("apps/math_explorer_gui/src/main.rs", "fn main() {}\n"),
+        (
+            "apps/gui_framework/Cargo.toml",
+            "[package]\nname = \"gui_framework\"\nversion = \"0.1.0\"\n[package.metadata.oxidize]\ngui_role = \"framework\"\n",
+        ),
+        (
+            "apps/gui_framework/src/lib.rs",
+            "pub fn bad() { let _ = math_explorer_gui::tabs::all(); }\n",
+        ),
+        (
+            "apps/gui_framework/src/framework/mod.rs",
+            "pub trait InteractiveTool { fn title(&self) -> &'static str; }\n",
+        ),
+        (
+            "apps/gui_framework/src/tabs/mod.rs",
+            "pub trait ExplorerTab { fn show_inside(&mut self); }\n",
+        ),
+        (
+            "apps/gui_workbench_physics/Cargo.toml",
+            "[package]\nname = \"gui_workbench_physics\"\nversion = \"0.1.0\"\n[package.metadata.oxidize]\ngui_role = \"workbench\"\n",
+        ),
+        (
+            "apps/gui_workbench_physics/src/lib.rs",
+            "pub fn bad_wb() { let _ = math_explorer_gui::tabs::all(); }\n",
+        ),
+        (
+            "docs/architecture/guide.md",
+            "```rust,ignore\nimpl InteractiveTool for Demo { fn wrong_method(&self) {} }\nimpl ExplorerTab for Demo { fn show(&mut self) {} }\n```\n",
+        ),
+    ];
+    for (rel, content) in files {
+        fs::write(dir.join(rel), content).unwrap();
+    }
+    dir
+}
+
+#[test]
+fn staged_guides_scans_discovered_gui_crates_and_framework_trait_sources() {
+    let dir = create_gui_discovery_fixture();
+    for gui_rs in [
+        "apps/gui_framework/src/lib.rs",
+        "apps/gui_workbench_physics/src/lib.rs",
+    ] {
+        let staged = vec![gui_rs.to_string()];
+        let violations =
+            super::staged_guides::audit_staged_guides_and_manifests(&dir, &staged, &staged);
+        assert!(
+            violations.iter().any(
+                |v| v.contains("Source file imports binary-only package `math_explorer_gui::`")
+            ),
+            "Expected binary GUI import violation for {gui_rs}, got: {violations:?}"
+        );
+    }
+
+    for (trait_src, expected_msg) in [
+        (
+            "apps/gui_framework/src/framework/mod.rs",
+            "`impl InteractiveTool` defines non-existent trait method `wrong_method`",
+        ),
+        (
+            "apps/gui_framework/src/tabs/mod.rs",
+            "`impl ExplorerTab` defines non-existent trait method `show`",
+        ),
+    ] {
+        let staged = vec![trait_src.to_string()];
+        let violations =
+            super::staged_guides::audit_staged_guides_and_manifests(&dir, &staged, &staged);
+        assert!(
+            violations.iter().any(|v| v.contains(expected_msg)),
+            "Expected full markdown trait audit when staging {trait_src}, got: {violations:?}"
+        );
+    }
+    let _ = fs::remove_dir_all(&dir);
+}

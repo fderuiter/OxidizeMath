@@ -3,14 +3,14 @@
 
 #[cfg(any(
     feature = "pure_math",
-    feature = "applied",
+    all(feature = "applied", feature = "economics"),
     feature = "physics",
     feature = "biology"
 ))]
 use super::{GoalChallengeMetadata, PresetStoryMetadata, StoryStep};
 #[cfg(any(
     feature = "pure_math",
-    feature = "applied",
+    all(feature = "applied", feature = "economics"),
     feature = "physics",
     feature = "biology"
 ))]
@@ -18,7 +18,7 @@ use crate::framework::CalloutSpec;
 
 #[cfg(any(
     feature = "pure_math",
-    feature = "applied",
+    all(feature = "applied", feature = "economics"),
     feature = "physics",
     feature = "biology"
 ))]

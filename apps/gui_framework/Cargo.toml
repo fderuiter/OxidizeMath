@@ -17,6 +17,7 @@ bench = false
 tier = "apps"
 release_role = "release"
 facade_role = "none"
+gui_role = "framework"
 traceability = true
 wasm_target = true
 theory_verified = false

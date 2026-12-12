@@ -293,7 +293,15 @@ pub fn compute_dep_closure(
 /// Computes the set of workspace packages transitively reachable from web root crates.
 #[must_use]
 pub fn compute_web_package_set(crates: &[WorkspaceCrate]) -> BTreeSet<String> {
-    compute_dep_closure(crates, WEB_ROOT_PACKAGES, true)
+    let mut roots: Vec<&str> = WEB_ROOT_PACKAGES.to_vec();
+    for krate in crates {
+        if krate.metadata.gui_role.is_gui()
+            && !roots.iter().any(|existing| *existing == krate.package_name)
+        {
+            roots.push(krate.package_name.as_str());
+        }
+    }
+    compute_dep_closure(crates, &roots, true)
 }
 
 /// Loads all workspace member crates, their metadata, and inter-workspace dependency edges.

@@ -179,6 +179,51 @@ impl FacadeRole {
     }
 }
 
+/// GUI application architecture role declared in `[package.metadata.oxidize].gui_role`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum GuiRole {
+    /// Crate is not part of the interactive GUI application stack.
+    #[default]
+    None,
+    /// Top-level desktop and WebAssembly GUI application shell (`math_explorer_gui`).
+    Shell,
+    /// Shared GUI framework crate defining capability traits and runtime (`gui_framework`).
+    Framework,
+    /// Domain-scoped GUI workbench crate registering tabs (`gui_workbench_*`).
+    Workbench,
+}
+
+impl GuiRole {
+    /// Parses a `gui_role` string value (`none`, `shell`, `framework`, or `workbench`).
+    #[must_use]
+    pub fn parse_str(raw: &str) -> Option<Self> {
+        match raw.trim() {
+            "none" => Some(Self::None),
+            "shell" => Some(Self::Shell),
+            "framework" => Some(Self::Framework),
+            "workbench" => Some(Self::Workbench),
+            _ => None,
+        }
+    }
+
+    /// Returns the canonical TOML string representation.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Shell => "shell",
+            Self::Framework => "framework",
+            Self::Workbench => "workbench",
+        }
+    }
+
+    /// Returns `true` when this role participates in the GUI application stack.
+    #[must_use]
+    pub const fn is_gui(self) -> bool {
+        !matches!(self, Self::None)
+    }
+}
+
 /// Crate-level qualification maturity declared in `[package.metadata.oxidize].maturity`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MaturityLevel {
@@ -222,6 +267,8 @@ pub struct OxidizeMetadata {
     pub release_role: Option<ReleaseRole>,
     /// Role in the public library facade (`none`, `foundation`, `engine`, `domain`, `facade`, `compat_facade`).
     pub facade_role: FacadeRole,
+    /// Role in the interactive GUI application stack (`none`, `shell`, `framework`, or `workbench`).
+    pub gui_role: GuiRole,
     /// Inner module / feature name exposed on the facade for `domain` crates (e.g. `"ai"`, `"pure_math"`).
     pub facade_module: Option<String>,
     /// Whether this crate participates in `[cite:...]` and `#[verified]` traceability scanning.
@@ -296,6 +343,12 @@ impl WorkspacePackageMeta {
         ))
     }
 
+    /// Returns `true` when this crate is part of the GUI application stack (`shell`, `framework`, or `workbench`).
+    #[must_use]
+    pub fn is_gui_crate(&self) -> bool {
+        self.metadata.gui_role.is_gui()
+    }
+
     /// Returns `true` when this crate is eligible for `wasm32-unknown-unknown` builds/tests.
     #[must_use]
     pub fn is_wasm_target(&self) -> bool {
@@ -336,6 +389,11 @@ pub fn parse_oxidize_metadata_std(manifest_content: &str) -> OxidizeMetadata {
             "facade_role" => {
                 if let Some(role) = unquote_str(raw_v).and_then(|s| FacadeRole::parse_str(&s)) {
                     meta.facade_role = role;
+                }
+            }
+            "gui_role" => {
+                if let Some(role) = unquote_str(raw_v).and_then(|s| GuiRole::parse_str(&s)) {
+                    meta.gui_role = role;
                 }
             }
             "facade_module" => meta.facade_module = unquote_str(raw_v),
