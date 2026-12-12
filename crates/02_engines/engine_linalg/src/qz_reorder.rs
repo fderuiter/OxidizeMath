@@ -7,6 +7,22 @@ use crate::qz_steps::{givens, rot_left, rot_right};
 use crate::scalar::Scalar;
 use crate::types::{LinalgError, mat_idx};
 
+/// Zeroes negligible `T` diagonals within `floor_t` and normalizes `-0.0` to `+0.0`.
+pub(crate) fn scrub_t_diag_range<T: Scalar>(
+    t_mat: &mut [T],
+    n: usize,
+    start: usize,
+    count: usize,
+    floor_t: T,
+) {
+    for i in start..(start + count) {
+        let idx = mat_idx(i, i, n);
+        if t_mat[idx].abs() <= floor_t {
+            t_mat[idx] = T::ZERO;
+        }
+    }
+}
+
 /// Swaps two adjacent 1x1 diagonal blocks at `(k, k + 1)` in `(S, T)`.
 fn swap_1x1_1x1<T: Scalar>(
     s_mat: &mut [T],
@@ -15,6 +31,7 @@ fn swap_1x1_1x1<T: Scalar>(
     z_orth: &mut Option<&mut [T]>,
     n: usize,
     k: usize,
+    floor_t: T,
 ) {
     let s11 = s_mat[mat_idx(k, k, n)];
     let s12 = s_mat[mat_idx(k, k + 1, n)];
@@ -51,6 +68,7 @@ fn swap_1x1_1x1<T: Scalar>(
     rot_left(s_mat, t_mat, q_orth, n, (k, k + 1), 0, (cq, sq));
     s_mat[mat_idx(k + 1, k, n)] = T::ZERO;
     t_mat[mat_idx(k + 1, k, n)] = T::ZERO;
+    scrub_t_diag_range(t_mat, n, k, 2, floor_t);
 }
 
 /// Computes full orthogonal matrix `Q_m` (`m x m`, `m <= 4`) whose first `q` columns span `basis` (`m x q`).
@@ -161,6 +179,7 @@ fn cleanup_swapped_t_blocks<T: Scalar>(
     q_orth: &mut Option<&mut [T]>,
     n: usize,
     block: (usize, usize, usize),
+    floor_t: T,
 ) {
     let (k, p, q) = block;
     let m = p + q;
@@ -183,6 +202,7 @@ fn cleanup_swapped_t_blocks<T: Scalar>(
         rot_left(s_mat, t_mat, q_orth, n, (k + q, k + q + 1), 0, (cq, sq));
         t_mat[mat_idx(k + q + 1, k + q, n)] = T::ZERO;
     }
+    scrub_t_diag_range(t_mat, n, k, m, floor_t);
 }
 
 /// Swaps adjacent diagonal blocks of sizes `p` and `q` (`1` or `2`) starting at `k`.
@@ -193,10 +213,11 @@ pub(crate) fn swap_adjacent_qz_blocks<T: Scalar>(
     z_orth: &mut Option<&mut [T]>,
     n: usize,
     block: (usize, usize, usize),
+    floor_t: T,
 ) -> Result<(), LinalgError> {
     let (k, p, q) = block;
     if p == 1 && q == 1 {
-        swap_1x1_1x1(s_mat, t_mat, q_orth, z_orth, n, k);
+        swap_1x1_1x1(s_mat, t_mat, q_orth, z_orth, n, k, floor_t);
         return Ok(());
     }
     let m = p + q;
@@ -208,7 +229,11 @@ pub(crate) fn swap_adjacent_qz_blocks<T: Scalar>(
 
     let mut pivots = [0_usize; 8];
     let mut sol = [T::ZERO; 8];
-    let tol = T::EPSILON * T::from_f64(1e-2);
+    let mut sys_norm = T::ZERO;
+    for &v in &sys[..dim * dim] {
+        sys_norm = sys_norm.max(v.abs());
+    }
+    let tol = sys_norm * T::EPSILON * T::from_f64(1e-2);
     lu_factor_in_place(&mut sys[..dim * dim], dim, &mut pivots[..dim], tol)?;
     lu_solve_factored(
         &sys[..dim * dim],
@@ -244,6 +269,6 @@ pub(crate) fn swap_adjacent_qz_blocks<T: Scalar>(
     if let Some(zm) = z_orth.as_deref_mut() {
         apply_small_right(zm, n, k, m, &z_loc);
     }
-    cleanup_swapped_t_blocks(s_mat, t_mat, q_orth, n, block);
+    cleanup_swapped_t_blocks(s_mat, t_mat, q_orth, n, block, floor_t);
     Ok(())
 }
