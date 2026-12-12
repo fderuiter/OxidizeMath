@@ -81,13 +81,14 @@ pub fn check_maturity_with_cache(cache: &mut AstCache) -> bool {
 }
 
 /// Standalone CLI entrypoint for `unified_verification check-maturity`.
-pub fn check_maturity(args: &[String]) -> bool {
-    let mut cache = AstCache::with_workspace_disk_cache();
+pub fn check_maturity_opt(args: &[String], no_ast_cache: bool) -> bool {
+    let (flag_bypass, filtered) = crate::strip_no_ast_cache_flag(args);
+    let mut cache = crate::workspace_ast_cache(no_ast_cache || flag_bypass);
     let mut custom_registry: Option<MaturityRegistry> = None;
     let mut idx = 0;
-    while idx < args.len() {
-        if args[idx] == "--registry" && idx + 1 < args.len() {
-            let path = &args[idx + 1];
+    while idx < filtered.len() {
+        if filtered[idx] == "--registry" && idx + 1 < filtered.len() {
+            let path = &filtered[idx + 1];
             let Ok(content) = std::fs::read_to_string(path) else {
                 eprintln!("Failed to read custom registry file: {path}");
                 return false;

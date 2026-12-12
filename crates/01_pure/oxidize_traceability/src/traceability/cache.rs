@@ -100,6 +100,19 @@ fn summarize_sources_parallel(pending: &[(String, String)]) -> Vec<(String, File
     summarize_sources_sequential(pending)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn is_disk_cache_disabled_value(val: &str) -> bool {
+    let trimmed = val.trim();
+    trimmed == "1" || trimmed.eq_ignore_ascii_case("true")
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn is_disk_cache_disabled_by_env() -> bool {
+    std::env::var("OXIDIZE_NO_AST_CACHE")
+        .ok()
+        .is_some_and(|val| is_disk_cache_disabled_value(&val))
+}
+
 /// Cached UTF-8 source text and optional parsed syntax tree for a Rust file.
 pub struct CachedRustFile {
     /// Raw UTF-8 source text of the Rust file.
@@ -133,11 +146,16 @@ impl AstCache {
     }
 
     /// Creates an [`AstCache`] backed by the workspace persistent summary cache under
-    /// `target/verification/ast_summary_cache.json` on native targets (no-op on `wasm32`).
+    /// `target/verification/ast_summary_cache.json` on native targets (no-op on `wasm32`,
+    /// or when `OXIDIZE_NO_AST_CACHE` is set to `1` or `true`).
     pub fn with_workspace_disk_cache() -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            Self::with_disk_cache(super::disk_cache::default_disk_cache_path())
+            if is_disk_cache_disabled_by_env() {
+                Self::new()
+            } else {
+                Self::with_disk_cache(super::disk_cache::default_disk_cache_path())
+            }
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -150,6 +168,21 @@ impl AstCache {
     pub fn with_disk_cache(path: std::path::PathBuf) -> Self {
         let mut cache = Self::default();
         cache.disk_cache = Some(super::disk_cache::SummaryDiskCache::unloaded(path));
+        cache
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn with_disk_cache_in_workspace(
+        path: std::path::PathBuf,
+        workspace_root: std::path::PathBuf,
+    ) -> Self {
+        let mut cache = Self::default();
+        cache.disk_cache = Some(
+            super::disk_cache::SummaryDiskCache::unloaded_with_workspace_root(
+                path,
+                Some(workspace_root),
+            ),
+        );
         cache
     }
 
