@@ -431,6 +431,9 @@ pub fn lint_workflows() -> bool {
 }
 
 #[cfg(test)]
+#[path = "workflow_linter/build_script_rerun_tests.rs"]
+mod build_script_rerun_tests;
+#[cfg(test)]
 #[path = "workflow_linter/cargo_cache_tests.rs"]
 mod cargo_cache_tests;
 mod concurrency;

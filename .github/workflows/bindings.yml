@@ -54,6 +54,9 @@ jobs:
             target/ffi-release/SHA256SUMS
           if-no-files-found: error
           retention-days: 7
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh
 
   build-python-wheels:
     name: Build & Test Python Wheel (${{ matrix.target }})
@@ -93,3 +96,6 @@ jobs:
             target/python-wheels/SHA256SUMS
           if-no-files-found: error
           retention-days: 7
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh

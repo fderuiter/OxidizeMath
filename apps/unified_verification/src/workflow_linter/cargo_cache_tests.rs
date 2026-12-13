@@ -1,6 +1,4 @@
 use super::*;
-#[cfg(not(target_arch = "wasm32"))]
-use std::collections::HashSet;
 
 #[test]
 fn test_cargo_cache_action_pins_v5_node24_and_hashes_cargo_toml() {
@@ -348,153 +346,128 @@ fn test_ci_workflow_shares_feature_matrix_cache_and_caches_pinned_tools() {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-fn locate_build_root(exe: &Path) -> PathBuf {
-    if let Some(build_dir) = exe
-        .ancestors()
-        .find(|p| p.file_name().and_then(|n| n.to_str()) == Some("build") && p.is_dir())
-    {
-        return build_dir.to_path_buf();
+fn is_truthy_yaml_flag(val: Option<&Value>) -> bool {
+    match val {
+        Some(Value::Bool(b)) => *b,
+        Some(Value::String(s)) => s.trim().eq_ignore_ascii_case("true"),
+        _ => false,
     }
-    let deps_dir = exe.parent().expect("test binary must have parent dir");
-    let profile_dir = if deps_dir.file_name().and_then(|n| n.to_str()) == Some("deps") {
-        deps_dir
-            .parent()
-            .expect("deps dir must have profile parent")
+}
+
+fn step_enables_writable_cargo_cache(step: &Value) -> bool {
+    let Some(uses) = step.get("uses").and_then(Value::as_str) else {
+        return false;
+    };
+    let with = step.get("with");
+    if uses == "./.github/actions/setup-rust-env" {
+        let has_scope = with
+            .and_then(|w| w.get("cache-scope"))
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty());
+        let restore_only = is_truthy_yaml_flag(with.and_then(|w| w.get("cache-restore-only")));
+        has_scope && !restore_only
+    } else if uses == "./.github/actions/cargo-cache" {
+        !is_truthy_yaml_flag(with.and_then(|w| w.get("restore-only")))
     } else {
-        deps_dir
+        false
+    }
+}
+
+fn step_prunes_cargo_target_with_bash(step: &Value) -> bool {
+    let is_bash = step.get("shell").and_then(Value::as_str) == Some("bash");
+    let runs_prune = step
+        .get("run")
+        .and_then(Value::as_str)
+        .is_some_and(|r| r.contains("scripts/ci/prune_cargo_target.sh"));
+    is_bash && runs_prune
+}
+
+fn validate_writable_cargo_cache_jobs_prune(yaml: &Value) -> Result<usize, String> {
+    let Some(jobs) = yaml.get("jobs").and_then(Value::as_object) else {
+        return Ok(0);
     };
-    profile_dir.join("build")
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn find_latest_build_output(
-    build_root: &Path,
-    crate_name: &str,
-    artifact: &str,
-) -> Option<PathBuf> {
-    let mut unit_dirs = Vec::new();
-    let v2_crate_dir = build_root.join(crate_name);
-    if let Ok(entries) = fs::read_dir(&v2_crate_dir) {
-        unit_dirs.extend(entries.flatten().map(|e| e.path()));
+    let mut writable_jobs = 0usize;
+    for (job_name, job_val) in jobs {
+        let Some(steps) = job_val.get("steps").and_then(Value::as_array) else {
+            continue;
+        };
+        let Some(cache_idx) = steps.iter().position(step_enables_writable_cargo_cache) else {
+            continue;
+        };
+        writable_jobs += 1;
+        let has_prune = steps[cache_idx + 1..]
+            .iter()
+            .any(step_prunes_cargo_target_with_bash);
+        if !has_prune {
+            return Err(format!(
+                "Job '{job_name}' uses a writable Cargo cache without a subsequent `shell: bash` step invoking `scripts/ci/prune_cargo_target.sh`."
+            ));
+        }
     }
-    let v1_prefix = format!("{crate_name}-");
-    if let Ok(entries) = fs::read_dir(build_root) {
-        unit_dirs.extend(entries.flatten().map(|e| e.path()).filter(|dir| {
-            dir.file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n.starts_with(&v1_prefix))
-        }));
-    }
-
-    unit_dirs
-        .into_iter()
-        .filter(|dir| dir.join("out").join(artifact).is_file())
-        .filter_map(|dir| {
-            [dir.join("output"), dir.join("run").join("stdout")]
-                .into_iter()
-                .find(|p| p.is_file())
-        })
-        .max_by_key(|out_file| fs::metadata(out_file).and_then(|m| m.modified()).ok())
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn parse_rerun_directives(output_path: &Path) -> HashSet<String> {
-    let raw = fs::read_to_string(output_path).expect("build script output file should be readable");
-    let paths: HashSet<String> = raw
-        .lines()
-        .filter_map(|line| line.strip_prefix("cargo:rerun-if-changed="))
-        .map(ToString::to_string)
-        .collect();
-    assert!(
-        !paths.is_empty(),
-        "Expected non-empty rerun directives in {}",
-        output_path.display()
-    );
-    for p in &paths {
-        assert!(
-            !p.trim().is_empty() && !p.contains('\\'),
-            "Invalid rerun path: {p}"
-        );
-    }
-    paths
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn assert_gui_build_rerun_directives(ws_root: &Path, gui_rerun: &HashSet<String>) {
-    let member_dir = |pkg: &str| {
-        oxidize_traceability::workspace::find_package_member_path_std(ws_root, pkg)
-            .unwrap_or_else(|| pkg.to_string())
-    };
-    let depth = Path::new(&member_dir("math_explorer_gui"))
-        .components()
-        .count();
-    let gp = std::iter::repeat_n("..", depth)
-        .collect::<Vec<_>>()
-        .join("/");
-    for exp in [
-        "build.rs".into(),
-        "build_snapshot.rs".into(),
-        "src/tabs/mod.rs".into(),
-        format!("{gp}/traceability.toml"),
-        format!("{gp}/papers"),
-    ] {
-        assert!(gui_rerun.contains(&exp), "missing rerun {exp}");
-    }
-    for pkg in [
-        "federated_registry",
-        "oxidize_core",
-        "math_commons",
-        "scientific_metadata",
-        "diagnostics",
-    ] {
-        let exp = format!("{gp}/{}/src", member_dir(pkg));
-        assert!(gui_rerun.contains(&exp), "missing rerun {exp}");
-    }
-    for pkg in [
-        "unified_verification",
-        "markdown_tests",
-        "verified_engine",
-        "verified_engine_macros",
-        "xtask",
-    ] {
-        let excluded = format!("{gp}/{}/src", member_dir(pkg));
-        assert!(
-            !gui_rerun.contains(&excluded),
-            "watched unrelated {excluded}"
-        );
-    }
-    assert!(!gui_rerun.contains("Cargo.toml"));
+    Ok(writable_jobs)
 }
 
 #[test]
-#[cfg(not(target_arch = "wasm32"))]
-fn test_workspace_build_script_outputs_emit_rerun_directives() {
-    let build_root = locate_build_root(&std::env::current_exe().expect("current_exe"));
-    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+fn test_writable_cargo_cache_jobs_prune_stale_target_artifacts() {
+    let workflows_dir = crate::manifest_cache::workspace_root_dir().join(".github/workflows");
+    let mut paths: Vec<PathBuf> = fs::read_dir(&workflows_dir)
+        .expect(".github/workflows must be readable")
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_file()
+                && p.extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|ext| matches!(ext, "yml" | "yaml"))
+        })
+        .collect();
+    paths.sort();
 
-    if let Some(md_out) =
-        find_latest_build_output(&build_root, "markdown_tests", "generated_tests.rs")
-    {
-        let md_rerun = parse_rerun_directives(&md_out);
-        let md_dir = oxidize_traceability::workspace::find_package_member_path_std(
-            &ws_root,
-            "markdown_tests",
-        )
-        .unwrap_or_else(|| "markdown_tests".to_string());
-        let md_prefix = vec![".."; Path::new(&md_dir).components().count()].join("/");
-        for exp in ["build.rs".to_string(), format!("{md_prefix}/Cargo.toml")] {
-            assert!(
-                md_rerun.contains(&exp),
-                "missing markdown_tests rerun {exp}"
-            );
-        }
+    let mut total_writable_jobs = 0usize;
+    for path in paths {
+        let raw = fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("{} must be readable: {e}", path.display()));
+        let yaml: Value = serde_saphyr::from_str(&raw)
+            .unwrap_or_else(|e| panic!("{} must be valid YAML: {e}", path.display()));
+        let count = validate_writable_cargo_cache_jobs_prune(&yaml)
+            .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        total_writable_jobs += count;
     }
-    if let Some(gui_out) = find_latest_build_output(
-        &build_root,
-        "math_explorer_gui",
-        "traceability_manifest.json",
-    ) {
-        assert_gui_build_rerun_directives(&ws_root, &parse_rerun_directives(&gui_out));
-    }
+    assert!(
+        total_writable_jobs >= 10,
+        "Expected at least 10 writable cargo-cache jobs across .github/workflows, found {total_writable_jobs}"
+    );
+}
+
+#[test]
+fn test_validate_writable_cargo_cache_jobs_prune_rejects_missing_or_non_bash_prune() {
+    let missing_setup_prune: Value = serde_saphyr::from_str(
+        "jobs:\n  pkg:\n    steps:\n      - uses: ./.github/actions/setup-rust-env\n        with:\n          cache-scope: pkg\n          cache-profile: release\n      - run: cargo build --release\n",
+    )
+    .expect("valid yaml");
+    let err = validate_writable_cargo_cache_jobs_prune(&missing_setup_prune)
+        .expect_err("writable setup-rust-env without prune step must fail");
+    assert!(err.contains("pkg"), "err: {err}");
+    assert!(err.contains("prune_cargo_target.sh"), "err: {err}");
+
+    let missing_action_prune: Value = serde_saphyr::from_str(
+        "jobs:\n  direct:\n    steps:\n      - uses: ./.github/actions/cargo-cache\n        with:\n          scope: direct\n      - run: cargo test\n",
+    )
+    .expect("valid yaml");
+    assert!(validate_writable_cargo_cache_jobs_prune(&missing_action_prune).is_err());
+
+    let missing_bash_shell: Value = serde_saphyr::from_str(
+        "jobs:\n  win:\n    steps:\n      - uses: ./.github/actions/setup-rust-env\n        with:\n          cache-scope: win\n      - run: bash scripts/ci/prune_cargo_target.sh\n",
+    )
+    .expect("valid yaml");
+    assert!(validate_writable_cargo_cache_jobs_prune(&missing_bash_shell).is_err());
+
+    let valid_cases: Value = serde_saphyr::from_str(
+        "jobs:\n  ro:\n    steps:\n      - uses: ./.github/actions/setup-rust-env\n        with:\n          cache-scope: ro\n          cache-restore-only: \"true\"\n  nocache:\n    steps:\n      - uses: ./.github/actions/setup-rust-env\n  rw:\n    steps:\n      - uses: ./.github/actions/setup-rust-env\n        with:\n          cache-scope: rw\n      - shell: bash\n        run: bash scripts/ci/prune_cargo_target.sh\n",
+    )
+    .expect("valid yaml");
+    assert_eq!(
+        validate_writable_cargo_cache_jobs_prune(&valid_cases),
+        Ok(1)
+    );
 }
