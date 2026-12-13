@@ -292,9 +292,6 @@ fn test_clone_detector_flags_swapped_flatten_2d_index_args_and_allows_valid_call
         "fn ok_ji(i: usize, j: usize, cols: usize) -> usize {\n",
         "    math_scalars::flatten_2d_index(j, i, cols)\n",
         "}\n",
-        "fn transpose_grid(x: usize, y: usize, side: usize) -> usize {\n",
-        "    flatten_2d_index(y, x, side)\n",
-        "}\n",
     );
     let ast = syn::parse_file(src).expect("parse swapped flatten_2d_index test");
     let findings = detect_clones_in_ast(Path::new("crates/demo/src/swapped.rs"), &ast);
@@ -312,4 +309,95 @@ fn test_clone_detector_flags_swapped_flatten_2d_index_args_and_allows_valid_call
             && findings[2].contains("flatten_2d_index(row, col,")
     );
     assert!(findings[2].contains("math_scalars::mat_idx(row, col, ncols)"));
+}
+
+#[test]
+fn test_index_guard_flags_swapped_mat_idx_aliases_and_struct_fields() {
+    let src = concat!(
+        "fn bad_mat(col: usize, row: usize, c: usize, r: usize, col_idx: i32, row_idx: i32, src_x: usize, src_y: usize, pt: Pt, ncols: usize) -> usize {\n",
+        "    let _ = mat_idx(col, row, ncols);\n",
+        "    let _ = math_scalars::mat_idx(c, r, ncols);\n",
+        "    let _ = mat_idx(col_idx as usize, (row_idx as usize), ncols);\n",
+        "    let _ = mat_idx(src_x, src_y, ncols);\n",
+        "    let _ = mat_idx(pt.x, pt.y, ncols);\n",
+        "    let _ = flatten_2d_index(r, c, ncols);\n",
+        "    let _ = flatten_2d_index(row_idx, col_idx, ncols);\n",
+        "    let _ = flatten_2d_index(src_y, src_x, ncols);\n",
+        "    let _ = flatten_2d_index(pt.row, pt.col, ncols);\n",
+        "    flatten_2d_index(pt.y, pt.x, ncols)\n",
+        "}\n",
+        "fn ok_calls(row: usize, col: usize, r: usize, c: usize, i: usize, j: usize, pt: Pt, ncols: usize) -> usize {\n",
+        "    let _ = mat_idx(row, col, ncols);\n",
+        "    let _ = mat_idx(r, c, ncols);\n",
+        "    let _ = mat_idx(pt.y, pt.x, ncols);\n",
+        "    let _ = mat_idx(i, j, ncols);\n",
+        "    let _ = mat_idx(j, i, ncols);\n",
+        "    flatten_2d_index(pt.x, pt.y, ncols)\n",
+        "}\n",
+    );
+    let ast = syn::parse_file(src).expect("parse mat_idx and alias test");
+    let findings = detect_clones_in_ast(Path::new("crates/demo/src/matrix.rs"), &ast);
+    assert_eq!(
+        findings.len(),
+        10,
+        "expected all 10 inverted calls to be flagged: {findings:?}"
+    );
+    assert!(findings[0].contains("`mat_idx(col, row, ...)`"));
+    assert!(findings[0].contains("expects `(row, col)` (row first)"));
+    assert!(findings[1].contains("`mat_idx(c, r, ...)`"));
+    assert!(findings[2].contains("`mat_idx(col_idx, row_idx, ...)`"));
+    assert!(findings[3].contains("`mat_idx(src_x, src_y, ...)`"));
+    assert!(findings[4].contains("`mat_idx(pt.x, pt.y, ...)`"));
+    assert!(findings[5].contains("`flatten_2d_index(r, c, ...)`"));
+    assert!(findings[8].contains("`flatten_2d_index(pt.row, pt.col, ...)`"));
+    assert!(findings[9].contains("`flatten_2d_index(pt.y, pt.x, ...)`"));
+}
+
+#[test]
+fn test_index_guard_scans_types_rs_and_enforces_scoped_exemptions() {
+    assert!(is_clone_detector_candidate(
+        "crates/02_engines/engine_linalg/src/types.rs"
+    ));
+    assert!(!is_clone_detector_candidate(
+        "crates/01_pure/math_commons/src/math_kernel/colormap.rs"
+    ));
+
+    let src = concat!(
+        "fn transpose_grid(x: usize, y: usize, side: usize) -> usize {\n",
+        "    flatten_2d_index(y, x, side)\n",
+        "}\n",
+        "fn dense_get(data: &[f64], r: usize, c: usize, ncols: usize) -> f64 {\n",
+        "    let _ = data[r * ncols + c];\n",
+        "    data[mat_idx(c, r, ncols)]\n",
+        "}\n",
+    );
+    let ast = syn::parse_file(src).expect("parse types.rs and exemption test");
+    let path = Path::new("crates/02_engines/engine_linalg/src/types.rs");
+
+    // Without exemptions, transpose_grid is NO LONGER skipped by substring, and types.rs
+    // flags swapped mat_idx while keeping manual clone patterns excluded on types.rs.
+    let unexempt = detect_clones_in_ast(path, &ast);
+    assert_eq!(unexempt.len(), 2, "expected 2 swap findings: {unexempt:?}");
+    assert!(unexempt[0].contains("fn `transpose_grid`"));
+    assert!(unexempt[1].contains("fn `dense_get`") && unexempt[1].contains("mat_idx(c, r,"));
+
+    let exemptions = vec![crate::whitelist::IndexGuardExemption {
+        file: "crates/02_engines/engine_linalg/src/types.rs".to_string(),
+        function: "transpose_grid".to_string(),
+        reason: "Intentional in-place transpose".to_string(),
+    }];
+    let scoped = detect_clones_in_ast_with_exemptions(path, &ast, &exemptions);
+    assert_eq!(
+        scoped.len(),
+        1,
+        "only dense_get should remain flagged: {scoped:?}"
+    );
+    assert!(scoped[0].contains("fn `dense_get`"));
+
+    let wrong_file = detect_clones_in_ast_with_exemptions(
+        Path::new("crates/02_engines/engine_linalg/src/other.rs"),
+        &ast,
+        &exemptions,
+    );
+    assert!(wrong_file.iter().any(|f| f.contains("fn `transpose_grid`")));
 }
