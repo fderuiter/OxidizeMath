@@ -1,6 +1,6 @@
 use super::*;
 use std::fs;
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 static GATE_REPO_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -73,14 +73,24 @@ fn test_branch_records_base_sha_handles_staged_files_and_origin_main() {
 fn test_verification_modes_separate_binaries_and_check_certificate_routing() {
     let target_dir = Path::new("/tmp/oxidize_target_probe");
     let static_bin = unified_verification_bin_for_mode(target_dir, VerificationMode::Static);
+    let adv_bin = unified_verification_bin_for_mode(target_dir, VerificationMode::Advisories);
     let sci_bin = unified_verification_bin_for_mode(target_dir, VerificationMode::Scientific);
+    assert_ne!(static_bin, adv_bin);
     assert_ne!(static_bin, sci_bin);
+    assert_ne!(adv_bin, sci_bin);
     assert!(
         static_bin
             .file_name()
             .unwrap()
             .to_string_lossy()
             .starts_with("unified_verification")
+    );
+    assert!(
+        adv_bin
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("unified_verification_advisories")
     );
     assert!(
         sci_bin
@@ -90,7 +100,12 @@ fn test_verification_modes_separate_binaries_and_check_certificate_routing() {
             .starts_with("unified_verification_scientific")
     );
     assert!(!verification_build_args(VerificationMode::Static).contains(&"--features"));
-    assert!(verification_build_args(VerificationMode::Scientific).contains(&"scientific"));
+    let adv_args = verification_build_args(VerificationMode::Advisories);
+    assert!(adv_args.contains(&"--features") && adv_args.contains(&"advisories"));
+    assert!(adv_args.contains(&"--bin") && adv_args.contains(&"unified_verification_advisories"));
+    let sci_args = verification_build_args(VerificationMode::Scientific);
+    assert!(sci_args.contains(&"--features") && sci_args.contains(&"scientific"));
+    assert!(sci_args.contains(&"--bin") && sci_args.contains(&"unified_verification_scientific"));
 
     assert!(!check_certificate_requires_scientific(&[]));
     assert!(!check_certificate_requires_scientific(&["--check"]));
@@ -104,4 +119,12 @@ fn test_verification_modes_separate_binaries_and_check_certificate_routing() {
     assert!(check_certificate_requires_scientific(&["--write"]));
     assert!(check_certificate_requires_scientific(&["--update-trust"]));
     assert!(check_certificate_requires_scientific(&["--write-trust"]));
+
+    assert!(check_security_requires_advisories(&[]));
+    assert!(check_security_requires_advisories(&["--skip-tests"]));
+    assert!(!check_security_requires_advisories(&["--skip-network"]));
+    assert!(!check_security_requires_advisories(&[
+        "--skip-network",
+        "--skip-tests"
+    ]));
 }

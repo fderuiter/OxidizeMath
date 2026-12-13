@@ -42,10 +42,10 @@ pub(super) fn assert_ci_static_and_dedup_parity(combined_ci_yaml: &str) {
         "cargo build -p unified_verification",
         "cargo run -p unified_verification -- batch-static",
         "cargo run -p unified_verification -- check-release-tag",
-        "cargo run -p unified_verification --features scientific -- verify-pyramid",
-        "cargo run -p unified_verification --features scientific -- check-certificate",
+        "cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- verify-pyramid",
+        "cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- check-certificate",
         "check-release-tag --require-tag --github-output \"$GITHUB_OUTPUT\"",
-        "cargo run -p unified_verification --features scientific -- verify-suite --coverage-only",
+        "cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- verify-suite --coverage-only",
         "cargo run -p xtask -- ci-detect-changes --github-output \"$GITHUB_OUTPUT\"",
         "uses: ./.github/actions/setup-lean",
         "uses: ./.github/actions/setup-rust-env",
@@ -68,6 +68,15 @@ pub(super) fn assert_ci_static_and_dedup_parity(combined_ci_yaml: &str) {
             "modular CI workflows must not retain redundant step or release flag: {forbidden}"
         );
     }
+    let preflight_static = slice_job_block(
+        combined_ci_yaml,
+        "preflight-static",
+        Some("preflight-scientific"),
+    );
+    assert!(
+        !preflight_static.contains("--features scientific"),
+        "preflight-static must not invoke --features scientific"
+    );
 }
 
 fn slice_job_block<'a>(ci_yaml: &'a str, job_id: &str, next_job_id: Option<&str>) -> &'a str {

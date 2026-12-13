@@ -29,7 +29,7 @@ else
       --output-cert artifacts/Verification_Certificate.json \
       --allow-local-dev
   else
-    cargo run -p unified_verification --features scientific -- check-certificate \
+    cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- check-certificate \
       --output-cert artifacts/Verification_Certificate.json \
       --allow-local-dev
   fi

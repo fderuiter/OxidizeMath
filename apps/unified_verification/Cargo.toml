@@ -21,11 +21,18 @@ bench = false
 
 [features]
 default = []
+advisories = ["dep:ureq"]
 scientific = ["dep:scientific_verification"]
 
 [[bin]]
 name = "unified_verification"
 path = "src/main.rs"
+bench = false
+
+[[bin]]
+name = "unified_verification_advisories"
+path = "src/bin/unified_verification_advisories.rs"
+required-features = ["advisories"]
 bench = false
 
 [[bin]]
@@ -50,7 +57,7 @@ workspace_manifest = { path = "../../crates/00_foundation/workspace_manifest" }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 scientific_verification = { path = "../../crates/04_bindings/scientific_verification", optional = true }
 verified_engine = { path = "../../crates/00_foundation/verified_engine" }
-ureq = { workspace = true }
+ureq = { workspace = true, optional = true }
 
 [lints]
 workspace = true

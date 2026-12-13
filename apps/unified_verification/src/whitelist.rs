@@ -14,7 +14,7 @@ pub(crate) mod index_guard;
 pub(crate) mod security;
 pub(crate) use debt::VerificationDebtConfig;
 pub(crate) use index_guard::{IndexGuardConfig, IndexGuardExemption};
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
 pub(crate) use security::IgnoredAdvisoryEntry;
 pub(crate) use security::SecurityConfig;
 

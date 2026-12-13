@@ -275,6 +275,13 @@ pub(crate) fn verify_suite_opt(args: &[String], no_ast_cache: bool) -> bool {
             std::process::exit(1);
         }
     };
+    if !opts.coverage_only && !cfg!(any(target_arch = "wasm32", feature = "advisories")) {
+        eprintln!(
+            "[!] {}",
+            vulnerabilities::advisories_feature_required_msg("verify-suite")
+        );
+        return false;
+    }
     println!("=== High-Integrity Verified Suite ({:?}) ===", opts.mode);
 
     let (ws_root, members) = manifest_cache::discover_workspace();

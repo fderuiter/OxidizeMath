@@ -282,9 +282,9 @@ fn assert_feature_matrix_cache_seeding(workflows: &[(&str, Value)], ci_yaml: &Va
 }
 
 fn assert_ci_cache_scoping_and_seeding(workflows: &[(&str, Value)], ci_yaml: &Value) {
-    let jobs = "preflight-static preflight-docs preflight-nostd native-lint-bench \
-                native-coverage build-desktop build-wasm feature-matrix-seed \
-                feature-matrix package";
+    let jobs = "preflight-static preflight-scientific preflight-docs preflight-nostd \
+                native-lint-bench native-coverage build-desktop build-wasm \
+                feature-matrix-seed feature-matrix package";
     for job in jobs.split_whitespace() {
         let step = find_job_setup_rust_step(workflows, job);
         assert!(step["with"].get("extra-files").is_none(), "{job}");
