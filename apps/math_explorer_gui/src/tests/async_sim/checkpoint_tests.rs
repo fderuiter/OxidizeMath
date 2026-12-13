@@ -402,7 +402,11 @@ fn test_worst_case_k16_substep_replay_completes_within_slice_budget() {
     #[cfg(not(debug_assertions))]
     let budget = std::time::Duration::from_millis(8);
     #[cfg(debug_assertions)]
-    let budget = std::time::Duration::from_millis(250);
+    let budget = if std::env::var_os("LLVM_PROFILE_FILE").is_some() {
+        std::time::Duration::from_millis(1000)
+    } else {
+        std::time::Duration::from_millis(250)
+    };
     assert!(
         best_elapsed <= budget,
         "Expected 15-substep 100x100 replay <= {budget:?}, got {best_elapsed:?}"
