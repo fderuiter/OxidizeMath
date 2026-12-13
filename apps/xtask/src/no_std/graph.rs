@@ -2,8 +2,10 @@
 
 use super::discover::LeakPolicy;
 use std::collections::{BTreeMap, BTreeSet};
+use std::num::NonZeroUsize;
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Per-package active feature fingerprint extracted from `cargo tree`.
 ///
@@ -153,4 +155,70 @@ pub fn audit_normal_graph(
         }
     }
     Ok(parse_feature_fingerprint(&stdout))
+}
+
+/// Returns the default bounded worker count from `std::thread::available_parallelism()`.
+#[must_use]
+pub fn default_parallelism() -> usize {
+    std::thread::available_parallelism()
+        .map(NonZeroUsize::get)
+        .unwrap_or(1)
+}
+
+/// Executes `tasks` concurrently using at most `max_workers` scoped threads,
+/// returning results (or the first error) in deterministic input order.
+pub fn run_bounded_parallel<T, R, F>(
+    tasks: &[T],
+    max_workers: usize,
+    work: F,
+) -> Result<Vec<R>, String>
+where
+    T: Sync,
+    R: Send,
+    F: Fn(&T) -> Result<R, String> + Sync,
+{
+    if tasks.is_empty() {
+        return Ok(Vec::new());
+    }
+    let worker_count = max_workers.max(1).min(tasks.len());
+    if worker_count == 1 {
+        return tasks.iter().map(&work).collect();
+    }
+
+    let next_idx = AtomicUsize::new(0);
+    let per_worker: Vec<Vec<(usize, Result<R, String>)>> = std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(worker_count);
+        for _ in 0..worker_count {
+            let next_ref = &next_idx;
+            let work_ref = &work;
+            handles.push(scope.spawn(move || {
+                let mut local = Vec::new();
+                loop {
+                    let idx = next_ref.fetch_add(1, Ordering::Relaxed);
+                    if idx >= tasks.len() {
+                        break;
+                    }
+                    local.push((idx, work_ref(&tasks[idx])));
+                }
+                local
+            }));
+        }
+        handles
+            .into_iter()
+            .map(|h| h.join().expect("parallel cargo tree worker panicked"))
+            .collect()
+    });
+
+    let mut ordered: Vec<Option<Result<R, String>>> = (0..tasks.len()).map(|_| None).collect();
+    for worker_results in per_worker {
+        for (idx, res) in worker_results {
+            ordered[idx] = Some(res);
+        }
+    }
+
+    let mut outputs = Vec::with_capacity(tasks.len());
+    for slot in ordered {
+        outputs.push(slot.expect("every parallel task must record a result")?);
+    }
+    Ok(outputs)
 }
