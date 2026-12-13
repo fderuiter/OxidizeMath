@@ -5450,25 +5450,34 @@ pub fn get_last_plot_datasets() -> Vec<(String, Vec<[f64; 2]>)> {
     })
 }
 
-static PENDING_CANVAS_CALLOUTS: std::sync::Mutex<
-    Option<std::collections::HashMap<Id, Vec<CanvasCallout>>>,
-> = std::sync::Mutex::new(None);
+thread_local! {
+    static PENDING_CANVAS_CALLOUTS: std::cell::RefCell<
+        std::collections::HashMap<Id, Vec<CanvasCallout>>,
+    > = std::cell::RefCell::new(std::collections::HashMap::new());
+}
 
 /// Queue a callout created from canvas interactions for a specific plot.
 pub fn push_pending_callout(plot_id: Id, callout: CanvasCallout) {
-    let mut guard = PENDING_CANVAS_CALLOUTS.lock().unwrap();
-    let map = guard.get_or_insert_with(std::collections::HashMap::new);
-    map.entry(plot_id).or_default().push(callout);
+    PENDING_CANVAS_CALLOUTS.with(|pending| {
+        pending
+            .borrow_mut()
+            .entry(plot_id)
+            .or_default()
+            .push(callout);
+    });
 }
 
 /// Drains any pending canvas callouts created for a specific plot.
 pub fn drain_pending_callouts(plot_id: Id) -> Vec<CanvasCallout> {
-    let mut guard = PENDING_CANVAS_CALLOUTS.lock().unwrap();
-    if let Some(map) = guard.as_mut() {
-        map.remove(&plot_id).unwrap_or_default()
-    } else {
-        Vec::new()
-    }
+    PENDING_CANVAS_CALLOUTS
+        .with(|pending| pending.borrow_mut().remove(&plot_id).unwrap_or_default())
+}
+
+/// Clears all thread-local pending canvas callouts for the current thread.
+pub fn clear_pending_callouts() {
+    PENDING_CANVAS_CALLOUTS.with(|pending| {
+        pending.borrow_mut().clear();
+    });
 }
 
 #[test]
@@ -5571,6 +5580,31 @@ fn test_canvas_callout_queue_and_drain() {
 
     // Second drain should be empty
     assert!(drain_pending_callouts(id).is_empty());
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn test_canvas_callout_queue_is_thread_local_isolated() {
+    let id = Id::new("sir_plot_shared_id_collision_guard");
+    clear_pending_callouts();
+    let callout = CanvasCallout {
+        target_point: [1.0, 2.0],
+        label_offset: [30.0, -30.0],
+        text: "Peak! A".to_string(),
+    };
+    push_pending_callout(id, callout);
+
+    let other_thread_drained = std::thread::spawn(move || drain_pending_callouts(id))
+        .join()
+        .expect("worker thread must not panic");
+    assert!(
+        other_thread_drained.is_empty(),
+        "another thread rendering the same plot_id must not steal pending callouts"
+    );
+
+    let own_drained = drain_pending_callouts(id);
+    assert_eq!(own_drained.len(), 1);
+    assert_eq!(own_drained[0].text, "Peak! A");
 }
 
 #[test]
