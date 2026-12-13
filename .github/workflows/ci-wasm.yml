@@ -37,6 +37,9 @@ jobs:
       - name: Build and Package oxidize_wasm JS/TS SDK (250 KB Budget)
         shell: bash
         run: bash scripts/ci/package_wasm_sdk.sh
+      - name: Verify npm Package Dry-Run
+        working-directory: target/wasm-sdk-pkg
+        run: npm pack --dry-run
       - name: Generate and Verify oxidize_wasm SDK SHA-256 Manifest
         uses: ./.github/actions/verify-sha256sums
         with: { directory: target/wasm-sdk-release, patterns: oxidize-wasm-npm-sdk.tar.gz, label: WASM SDK bundle }

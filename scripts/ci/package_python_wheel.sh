@@ -17,7 +17,7 @@ fi
 export PATH="$VENV_BIN:$PATH"
 
 "$VENV_PY" -m pip install --upgrade pip >/dev/null
-"$VENV_PY" -m pip install --quiet "maturin>=1.7,<2.0" "numpy>=1.26" "pytest>=8.0"
+"$VENV_PY" -m pip install --quiet "maturin>=1.7,<2.0" "numpy>=1.26" "pytest>=8.0" "twine>=5.0"
 
 maturin build --release \
   --manifest-path crates/04_bindings/oxidize_py/Cargo.toml \

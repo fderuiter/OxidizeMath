@@ -10,6 +10,26 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0-or-later" }
 dependencies = ["numpy>=1.26"]
+keywords = ["mathematics", "scientific-computing", "numerical", "rust", "pyo3", "numpy"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.urls]
+Homepage = "https://fderuiter.github.io/OxidizeMath/"
+Repository = "https://github.com/fderuiter/OxidizeMath"
+Documentation = "https://fderuiter.github.io/OxidizeMath/"
+Issues = "https://github.com/fderuiter/OxidizeMath/issues"
 
 [tool.maturin]
 python-source = "python"

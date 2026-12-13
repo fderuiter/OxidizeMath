@@ -3,6 +3,13 @@ name = "federated_registry"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
+description = "Federated simulation registry and plugin discovery traits for OxidizeMath workbenches."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "01_pure"
@@ -15,7 +22,7 @@ theory_verified = false
 security_required = false
 
 [dependencies]
-diagnostics = { path = "../diagnostics" }
+diagnostics = { version = "0.1.0", path = "../diagnostics" }
 
 [lints]
 workspace = true

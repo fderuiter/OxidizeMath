@@ -4,9 +4,15 @@ version.workspace = true
 edition = "2021"
 authors = ["Frederick de Ruiter <127706008+fderuiter@users.noreply.github.com>"]
 description = "Interactive scientific simulation and mathematical visualization desktop and web GUI"
-homepage = "https://github.com/fderuiter/OxidizeMath"
 license.workspace = true
 build = "build.rs"
+publish = false
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [lib]
 name = "math_explorer_gui"
@@ -223,16 +229,16 @@ physics = [
 [dependencies]
 eframe = { workspace = true }
 egui_plot = { workspace = true, features = ["serde"] }
-federated_registry = { path = "../../crates/01_pure/federated_registry" }
-gui_framework = { path = "../gui_framework", default-features = false }
-gui_workbench_ai = { path = "../gui_workbench_ai", optional = true, default-features = false }
-gui_workbench_applied = { path = "../gui_workbench_applied", optional = true, default-features = false }
-gui_workbench_biology = { path = "../gui_workbench_biology", optional = true, default-features = false }
-gui_workbench_climate = { path = "../gui_workbench_climate", optional = true, default-features = false }
-gui_workbench_physics = { path = "../gui_workbench_physics", optional = true, default-features = false }
-gui_workbench_pure_math = { path = "../gui_workbench_pure_math", optional = true, default-features = false }
-oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability" }
-oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
+federated_registry = { version = "0.1.0", path = "../../crates/01_pure/federated_registry" }
+gui_framework = { version = "0.5.0", path = "../gui_framework", default-features = false }
+gui_workbench_ai = { version = "0.5.0", path = "../gui_workbench_ai", optional = true, default-features = false }
+gui_workbench_applied = { version = "0.5.0", path = "../gui_workbench_applied", optional = true, default-features = false }
+gui_workbench_biology = { version = "0.5.0", path = "../gui_workbench_biology", optional = true, default-features = false }
+gui_workbench_climate = { version = "0.5.0", path = "../gui_workbench_climate", optional = true, default-features = false }
+gui_workbench_physics = { version = "0.5.0", path = "../gui_workbench_physics", optional = true, default-features = false }
+gui_workbench_pure_math = { version = "0.5.0", path = "../gui_workbench_pure_math", optional = true, default-features = false }
+oxidize_traceability = { version = "0.1.0", path = "../../crates/01_pure/oxidize_traceability" }
+oxidizemath = { version = "0.5.0", path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
 inventory = { workspace = true }
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
@@ -241,7 +247,7 @@ chrono = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 eframe = { workspace = true, default-features = true }
 futures = { workspace = true }
-oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability", features = ["ast-analysis"] }
+oxidize_traceability = { version = "0.1.0", path = "../../crates/01_pure/oxidize_traceability", features = ["ast-analysis"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 muda = { workspace = true }
@@ -332,7 +338,7 @@ wasm-bindgen-test = { workspace = true }
 [build-dependencies]
 epaint_default_fonts = { workspace = true }
 futures = { workspace = true }
-oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability", features = ["ast-analysis"] }
+oxidize_traceability = { version = "0.1.0", path = "../../crates/01_pure/oxidize_traceability", features = ["ast-analysis"] }
 serde_json = { workspace = true }
 
 [lints]

@@ -2,7 +2,6 @@
 
 ![License](https://img.shields.io/badge/license-AGPL-blue.svg)
 ![Language](https://img.shields.io/badge/language-Rust-orange.svg)
-![Crate](https://img.shields.io/crates/v/oxidizemath.svg)
 ![Maturity](https://img.shields.io/badge/maturity-Validated%20%2F%20Certified%20Kernels-2ea44f.svg)
 
 Unified public facade crate re-exporting verified mathematical kernels, `#![no_std]` Tier 2 numerical engines, runtime verification primitives, and domain simulation modules.
@@ -59,7 +58,7 @@ Add `oxidizemath` to your `Cargo.toml` and enable only the domain features requi
 
 ```toml
 [dependencies]
-oxidizemath = { path = "path/to/oxidizemath", features = ["biology", "physics", "pure_math", "ai"] }
+oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", features = ["biology", "physics", "pure_math", "ai"] }
 ```
 
 ### Example: Zero-Allocation Curve Fitting & Critical Points (Default Features)

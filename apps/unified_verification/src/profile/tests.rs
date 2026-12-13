@@ -165,7 +165,7 @@ fn write_synthetic_readme(root: &Path, badge_ver: &str, dep_ver: &str) {
     fs::write(
         root.join("README.md"),
         format!(
-            "# Math Explorer\n![Version](https://img.shields.io/badge/version-{badge_ver}-blue.svg)\n```toml\n[dependencies]\nmath_explorer = {{ version = \"{dep_ver}\", features = [\"physics\"] }}\n```\n"
+            "# Math Explorer\n![Version](https://img.shields.io/badge/version-{badge_ver}-blue.svg)\n```toml\n[dependencies]\nmath_explorer = {{ git = \"https://github.com/fderuiter/OxidizeMath.git\", tag = \"v{dep_ver}\", features = [\"physics\"] }}\n```\n"
         ),
     )
     .unwrap();
@@ -269,6 +269,14 @@ fn test_workspace_version_inheritance_packager_override_and_readme_sync() {
     write_synthetic_root(&temp_dir, "[workspace.package]\nversion = \"0.5.0-rc.1\"");
     write_synthetic_readme(&temp_dir, "0.5.0--rc.1", "0.5.0-rc.1");
     assert!(check_profiles_in_dir(&temp_dir, &members, false));
+
+    // Legacy crates.io version snippet without tagged Git install must fail
+    fs::write(
+        temp_dir.join("README.md"),
+        "# Math Explorer\n![Version](https://img.shields.io/badge/version-0.5.0--rc.1-blue.svg)\n```toml\n[dependencies]\nmath_explorer = { version = \"0.5.0-rc.1\", features = [\"physics\"] }\n```\n",
+    )
+    .unwrap();
+    assert!(!check_profiles_in_dir(&temp_dir, &members, false));
 }
 
 #[test]

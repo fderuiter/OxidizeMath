@@ -4,6 +4,13 @@ version = "0.1.0"
 edition = "2024"
 license.workspace = true
 build = "build.rs"
+description = "AST analysis, workspace traceability scanning, maturity registries, and Cargo workspace discovery for OxidizeMath."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "01_pure"
@@ -27,16 +34,16 @@ required-features = ["ast-analysis"]
 [dependencies]
 futures = { workspace = true, optional = true }
 proc-macro2 = { workspace = true, optional = true }
-scientific_metadata = { path = "../../00_foundation/scientific_metadata" }
+scientific_metadata = { version = "0.5.0", path = "../../00_foundation/scientific_metadata" }
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true, optional = true }
 syn = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }
-workspace_manifest = { path = "../../00_foundation/workspace_manifest" }
+workspace_manifest = { version = "0.1.0", path = "../../00_foundation/workspace_manifest" }
 
 [build-dependencies]
 serde_json = { workspace = true }
-workspace_manifest = { path = "../../00_foundation/workspace_manifest" }
+workspace_manifest = { version = "0.1.0", path = "../../00_foundation/workspace_manifest" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = { workspace = true }

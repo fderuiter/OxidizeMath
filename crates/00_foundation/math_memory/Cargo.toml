@@ -4,6 +4,12 @@ version.workspace = true
 edition = "2024"
 description = "Zero-unsafe #![no_std] bytemuck byte arena, boolean views, and unified SolverWorkspace substrate"
 license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "00_foundation"
@@ -23,7 +29,7 @@ std = ["alloc", "math_diagnostics/std", "serde?/std"]
 
 [dependencies]
 bytemuck = { workspace = true }
-math_diagnostics = { path = "../math_diagnostics", default-features = false }
+math_diagnostics = { version = "0.1.0", path = "../math_diagnostics", default-features = false }
 num-complex = { workspace = true, default-features = false, features = ["bytemuck"] }
 serde = { workspace = true, optional = true }
 

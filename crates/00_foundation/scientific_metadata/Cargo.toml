@@ -3,6 +3,13 @@ name = "scientific_metadata"
 version.workspace = true
 edition = "2024"
 license.workspace = true
+description = "Standardized no_std metadata contracts, maturity tier descriptors, parameter constraints, and citations for OxidizeMath."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "00_foundation"

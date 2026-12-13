@@ -4,6 +4,12 @@ version.workspace = true
 edition = "2024"
 description = "Zero-copy PyO3 (abi3-py310) and NumPy Python bindings for OxidizeMath solvers"
 license.workspace = true
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [lib]
 name = "oxidize_py"
@@ -20,8 +26,8 @@ theory_verified = false
 security_required = false
 
 [dependencies]
-math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
-oxidizemath = { path = "../oxidizemath" }
+math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics" }
+oxidizemath = { version = "0.5.0", path = "../oxidizemath" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 numpy = { workspace = true }

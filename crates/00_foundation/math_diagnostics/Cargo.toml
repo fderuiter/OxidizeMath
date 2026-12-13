@@ -3,6 +3,13 @@ name = "math_diagnostics"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
+description = "Zero-allocation no_std diagnostic traits and severity contracts for OxidizeMath engines and domain solvers."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "00_foundation"
@@ -21,7 +28,7 @@ serde = ["dep:serde"]
 std = ["serde?/std"]
 
 [dependencies]
-math_diagnostics_derive = { path = "../math_diagnostics_derive", optional = true }
+math_diagnostics_derive = { version = "0.1.0", path = "../math_diagnostics_derive", optional = true }
 serde = { workspace = true, optional = true }
 
 [dev-dependencies]

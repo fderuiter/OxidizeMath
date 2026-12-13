@@ -61,6 +61,11 @@ resolver = "2"
 [workspace.package]
 version = "0.5.0"
 license = "AGPL-3.0-or-later"
+repository = "https://github.com/fderuiter/OxidizeMath"
+homepage = "https://fderuiter.github.io/OxidizeMath/"
+documentation = "https://fderuiter.github.io/OxidizeMath/"
+keywords = ["mathematics", "scientific", "numerical", "no-std", "simulation"]
+categories = ["mathematics", "science", "simulation", "no-std"]
 
 [workspace.lints.rust]
 missing_docs = "warn"

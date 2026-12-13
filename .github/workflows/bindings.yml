@@ -81,6 +81,15 @@ jobs:
       - name: Build abi3 Wheel and Run Pytest Suite
         shell: bash
         run: bash scripts/ci/package_python_wheel.sh
+      - name: Verify Python Wheel Metadata (twine check)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -x target/python-wheels-venv/Scripts/twine.exe ]; then
+            target/python-wheels-venv/Scripts/twine.exe check target/python-wheels/*.whl
+          else
+            target/python-wheels-venv/bin/twine check target/python-wheels/*.whl
+          fi
       - name: Generate and Verify Python Wheel SHA-256 Manifest
         uses: ./.github/actions/verify-sha256sums
         with:

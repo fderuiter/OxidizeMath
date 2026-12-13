@@ -4,6 +4,12 @@ version.workspace = true
 edition = "2024"
 license.workspace = true
 description = "Tier 0 no_std algebraic scalar hierarchy, 0-ULP libm IEEE-754 kernels, dual numbers, and solver workspace primitives."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "00_foundation"
@@ -27,8 +33,8 @@ std = ["alloc", "math_diagnostics/std", "math_memory/std", "num-complex/std", "s
 bytemuck = { workspace = true }
 dashu = { workspace = true, optional = true }
 libm = { workspace = true }
-math_diagnostics = { path = "../math_diagnostics", default-features = false }
-math_memory = { path = "../math_memory", default-features = false }
+math_diagnostics = { version = "0.1.0", path = "../math_diagnostics", default-features = false }
+math_memory = { version = "0.5.0", path = "../math_memory", default-features = false }
 num-complex = { workspace = true, default-features = false, features = ["libm", "bytemuck"] }
 num-traits = { workspace = true, default-features = false }
 serde = { workspace = true, optional = true }

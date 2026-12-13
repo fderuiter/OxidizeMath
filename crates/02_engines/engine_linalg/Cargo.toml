@@ -4,6 +4,12 @@ version.workspace = true
 edition = "2024"
 description = "Zero-allocation #![no_std] dense and sparse numerical linear algebra engine"
 license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "02_engines"
@@ -36,8 +42,8 @@ std = [
 
 [dependencies]
 bytemuck = { workspace = true }
-math_memory = { path = "../../00_foundation/math_memory", default-features = false }
-math_scalars = { path = "../../00_foundation/math_scalars", default-features = false }
+math_memory = { version = "0.5.0", path = "../../00_foundation/math_memory", default-features = false }
+math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", default-features = false }
 nalgebra = { workspace = true, default-features = false, features = ["alloc", "libm"], optional = true }
 serde = { workspace = true, optional = true }
 
