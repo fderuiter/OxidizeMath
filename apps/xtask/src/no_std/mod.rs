@@ -7,7 +7,7 @@ mod probe;
 mod runner;
 
 use discover::{BARE_METAL_TARGET, NoStdCrateSpec, discover_no_std_crates};
-pub use runner::CheckNoStdOptions;
+pub use runner::{CheckNoStdOptions, DocScope};
 
 use crate::gates::resolve_workspace_root;
 use std::process::exit;
@@ -27,11 +27,16 @@ pub fn parse_check_no_std_args(args: &[String]) -> Result<CheckNoStdOptions, Str
             }
             "--skip-std-default-docs" => {
                 opts.skip_std_default_docs = true;
+                opts.doc_scope = DocScope::NoDefaultBoundaryOnly;
+                idx += 1;
+            }
+            "--minimal-docs" => {
+                opts.doc_scope = DocScope::NoDefaultBoundaryOnly;
                 idx += 1;
             }
             other => {
                 return Err(format!(
-                    "Unknown check-no-std flag `{other}` (expected `-p <pkg>`, `--package <pkg>`, or `--skip-std-default-docs`)"
+                    "Unknown check-no-std flag `{other}` (expected `-p <pkg>`, `--package <pkg>`, `--skip-std-default-docs`, or `--minimal-docs`)"
                 ));
             }
         }
@@ -88,7 +93,7 @@ pub fn check_no_std(args: &[String]) {
         selected.len(),
         names.join(", ")
     );
-    if let Err(err) = runner::run_all_checks(&ws_root, &selected, opts.skip_std_default_docs) {
+    if let Err(err) = runner::run_all_checks(&ws_root, &selected, opts.effective_doc_scope()) {
         eprintln!("Error: {err}");
         exit(1);
     }

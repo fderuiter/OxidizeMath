@@ -6,11 +6,14 @@ use super::discover::{
     feature_legs_for_crate,
 };
 use super::graph::{
-    FeatureFingerprint, audit_normal_graph, find_feature_leaks, parse_feature_fingerprint,
-    plan_unification_safe_batches, run_cargo_tree,
+    FeatureFingerprint, audit_normal_graph, default_parallelism, find_feature_leaks,
+    parse_feature_fingerprint, plan_unification_safe_batches, run_bounded_parallel, run_cargo_tree,
 };
-use super::parse_check_no_std_args;
 use super::probe::parse_rmeta_artifacts;
+use super::runner::{
+    DocScope, audit_all_leg_groups, collect_leg_groups, plan_leg_execution, should_run_docs_for_leg,
+};
+use super::{CheckNoStdOptions, parse_check_no_std_args};
 use std::env;
 use std::fs;
 use std::path::Path;
@@ -268,6 +271,19 @@ fn parses_check_no_std_cli_flags_and_rmeta_json() {
     .expect("parse valid flags");
     assert_eq!(opts.package_filters, vec!["math_rng", "verified_engine"]);
     assert!(opts.skip_std_default_docs);
+    assert_eq!(opts.effective_doc_scope(), DocScope::NoDefaultBoundaryOnly);
+
+    let minimal = parse_check_no_std_args(&["--minimal-docs".to_string()])
+        .expect("parse --minimal-docs flag");
+    assert!(!minimal.skip_std_default_docs);
+    assert_eq!(
+        minimal.effective_doc_scope(),
+        DocScope::NoDefaultBoundaryOnly
+    );
+
+    let full = parse_check_no_std_args(&[]).expect("parse empty flags");
+    assert_eq!(full, CheckNoStdOptions::default());
+    assert_eq!(full.effective_doc_scope(), DocScope::AllLegs);
     assert!(parse_check_no_std_args(&["--bogus".to_string()]).is_err());
 
     let sample_json = concat!(
@@ -316,4 +332,98 @@ fn toolchain_gates_and_ci_preflight_include_bare_metal_no_std_gate() {
         nostd_block.contains("cargo run -p xtask -- check-no-std --skip-std-default-docs"),
         "preflight-nostd job must invoke `cargo run -p xtask -- check-no-std --skip-std-default-docs`"
     );
+}
+
+#[test]
+fn minimal_doc_mode_scopes_docs_and_doctests_to_no_default_features_only() {
+    let ws_root = workspace_root();
+    let crates = discover_no_std_crates(&ws_root).expect("discover workspace #![no_std] crates");
+    let selected: Vec<&_> = crates.iter().collect();
+    let groups = collect_leg_groups(&selected);
+    let labels: std::collections::BTreeSet<&str> = groups.iter().map(|g| g.label).collect();
+    assert_eq!(
+        labels,
+        std::collections::BTreeSet::from([
+            "default",
+            "no-default-features",
+            "alloc",
+            "serde",
+            "alloc,serde",
+        ])
+    );
+
+    for group in &groups {
+        let synthetic_audit = super::runner::LegGroupAudit {
+            normal_entries: group
+                .crates
+                .iter()
+                .map(|c| (c.package_name.clone(), FeatureFingerprint::new()))
+                .collect(),
+            dev_entries: group
+                .crates
+                .iter()
+                .map(|c| (c.package_name.clone(), FeatureFingerprint::new()))
+                .collect(),
+        };
+
+        let minimal_plan =
+            plan_leg_execution(group, &synthetic_audit, DocScope::NoDefaultBoundaryOnly);
+        let is_boundary = group.label == "no-default-features";
+        assert_eq!(minimal_plan.run_docs, is_boundary);
+        assert_eq!(minimal_plan.run_doctests, is_boundary);
+        assert_eq!(
+            should_run_docs_for_leg(group.label, DocScope::NoDefaultBoundaryOnly),
+            is_boundary
+        );
+        assert!(
+            !minimal_plan.test_batches.is_empty(),
+            "leg `{}` must still run --lib --tests under minimal doc mode",
+            group.label
+        );
+        assert_eq!(minimal_plan.run_bare_metal, group.bare_metal_compatible);
+
+        let full_plan = plan_leg_execution(group, &synthetic_audit, DocScope::AllLegs);
+        assert!(full_plan.run_docs && full_plan.run_doctests);
+    }
+}
+
+#[test]
+fn parallel_graph_auditing_matches_sequential_fingerprints_and_batches() {
+    let inputs: Vec<usize> = (0..12).collect();
+    let squared = run_bounded_parallel(&inputs, 4, |&n| Ok(n * n)).expect("parallel map");
+    let expected: Vec<usize> = inputs.iter().map(|&n| n * n).collect();
+    assert_eq!(squared, expected);
+
+    let first_err = run_bounded_parallel(&inputs, 4, |&n| {
+        if n == 3 || n == 7 {
+            Err(format!("err-{n}"))
+        } else {
+            Ok(n)
+        }
+    })
+    .expect_err("deterministic first error");
+    assert_eq!(first_err, "err-3");
+
+    let ws_root = workspace_root();
+    let crates = discover_no_std_crates(&ws_root).expect("discover workspace #![no_std] crates");
+    let selected: Vec<&_> = crates.iter().collect();
+    let mut groups = collect_leg_groups(&selected);
+    groups.retain(|g| matches!(g.label, "default" | "no-default-features"));
+
+    let sequential =
+        audit_all_leg_groups(&ws_root, &selected, &groups, 1).expect("sequential audit");
+    let parallel = audit_all_leg_groups(&ws_root, &selected, &groups, default_parallelism().max(2))
+        .expect("parallel audit");
+    assert_eq!(parallel, sequential);
+
+    for (par, seq) in parallel.iter().zip(&sequential) {
+        assert_eq!(
+            plan_unification_safe_batches(&par.normal_entries),
+            plan_unification_safe_batches(&seq.normal_entries)
+        );
+        assert_eq!(
+            plan_unification_safe_batches(&par.dev_entries),
+            plan_unification_safe_batches(&seq.dev_entries)
+        );
+    }
 }
