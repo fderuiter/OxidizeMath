@@ -38,7 +38,7 @@
 </p>
 
 <p align="center">
-  <sub>Interactive <code>math_explorer_gui</code> workbench (desktop &amp; WebAssembly). Vector preview shown above; live WebGL light and dark PNG captures are generated in CI via <code>scripts/capture_readme_assets.py</code>.</sub>
+  <sub>Interactive <code>math_explorer_gui</code> workbench (desktop &amp; WebAssembly). Vector preview shown above; live WebGL light and dark PNG captures are generated on demand via <code>scripts/capture_readme_assets.py</code>.</sub>
 </p>
 
 ## Features
@@ -60,10 +60,10 @@ OxidizeMath separates low-level numerical kernels from scientific domains and us
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bento-domains.svg">
         <source media="(prefers-color-scheme: light)" srcset="docs/assets/bento-domains.svg">
-        <img alt="Fourteen feature-gated scientific and quantitative domain verticals" src="docs/assets/bento-domains.svg" width="100%">
+        <img alt="Thirteen feature-gated scientific and quantitative domain crates" src="docs/assets/bento-domains.svg" width="100%">
       </picture>
-      <h3>14 Feature-Gated Domains</h3>
-      <p>Pick only the domain crates your project needs: <code>physics</code> (quantum, chaos, MRI, fluid dynamics), <code>biology</code> (Hodgkin-Huxley, morphogenesis), <code>engineering</code> (FMCW/MUSIC radar, battery degradation), <code>epidemiology</code>, <code>finance</code>, <code>actuarial</code>, <code>ai</code>, <code>analytics</code>, <code>applied</code>, <code>cs</code>, <code>economics</code>, <code>medicine</code>, <code>or</code>, and <code>pure_math</code>. Research prototypes such as <code>climate</code> (CERA) remain explicitly marked <code>Experimental</code>.</p>
+      <h3>13 Feature-Gated Domains</h3>
+      <p>Pick only the domain crates your project needs from <code>crates/03_domains/</code>: <code>physics</code> (quantum, chaos, MRI, fluid dynamics), <code>biology</code> (Hodgkin-Huxley, morphogenesis), <code>engineering</code> (FMCW/MUSIC radar, battery degradation), <code>epidemiology</code>, <code>finance</code>, <code>actuarial</code>, <code>ai</code>, <code>analytics</code>, <code>cs</code>, <code>economics</code>, <code>medicine</code>, <code>or</code>, and experimental <code>climate</code> (CERA, marked <code>Experimental</code>). Tier 1 <code>pure_math</code> and the <code>applied</code> meta-feature are also available as opt-in Cargo features.</p>
     </td>
   </tr>
   <tr>

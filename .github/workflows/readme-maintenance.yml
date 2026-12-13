@@ -16,6 +16,8 @@ on:
       - "docs/assets/**"
       - "scripts/check_readme_humanization.py"
       - "scripts/capture_readme_assets.py"
+      - "crates/04_bindings/oxidizemath/Cargo.toml"
+      - ".github/actions/setup-wasm-web/action.yml"
       - ".github/workflows/readme-maintenance.yml"
   push:
     branches: [ "main", "master" ]
@@ -26,11 +28,16 @@ on:
       - "docs/assets/**"
       - "scripts/check_readme_humanization.py"
       - "scripts/capture_readme_assets.py"
+      - "crates/04_bindings/oxidizemath/Cargo.toml"
+      - ".github/actions/setup-wasm-web/action.yml"
       - ".github/workflows/readme-maintenance.yml"
   workflow_dispatch:
-  schedule:
-    # Weekly visual freshness check (Monday 06:23 UTC).
-    - cron: "23 6 * * 1"
+    inputs:
+      capture_workbench_pngs:
+        description: "Build WASM app and capture light/dark workbench PNGs in addition to social-preview.png"
+        required: false
+        type: boolean
+        default: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -76,44 +83,43 @@ jobs:
 
   refresh-visuals:
     name: Refresh README Visual Captures
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with: { persist-credentials: false }
+      - name: Install Playwright Chromium & Pillow (Social Preview Only)
+        if: inputs.capture_workbench_pngs != true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user playwright==1.65.2 pillow==13.0.0 || python3 -m pip install --break-system-packages playwright==1.65.2 pillow==13.0.0
+          python3 -m playwright install --with-deps chromium
+      - name: Render Social Preview PNG Only
+        if: inputs.capture_workbench_pngs != true
+        shell: bash
+        run: python3 scripts/capture_readme_assets.py --social-only
       - name: Set up Rust environment
+        if: inputs.capture_workbench_pngs == true
         uses: ./.github/actions/setup-rust-env
         with:
           targets: wasm32-unknown-unknown
           cache-scope: readme-visuals
           cache-profile: release
           cache-target: wasm32-unknown-unknown
-      - name: Install Compression Utilities
-        run: command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y brotli)
-      - name: Install trunk
-        uses: ./.github/actions/ci-tool-cache
-        with: { tool: trunk, version: "0.22.2" }
-      - name: Install wasm-bindgen-cli
-        uses: ./.github/actions/ci-tool-cache
-        with: { tool: wasm-bindgen-cli, version: "0.2.130", binary: wasm-bindgen }
-      - name: Cache Trunk WebAssembly Tools
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      - name: Set up WebAssembly and Playwright tooling
+        if: inputs.capture_workbench_pngs == true
+        uses: ./.github/actions/setup-wasm-web
         with:
-          path: ~/.cache/trunk
-          key: ${{ runner.os }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
-          restore-keys: ${{ runner.os }}-trunk-cache-
-      - name: Install Playwright Chromium & Pillow
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --user playwright pillow || python3 -m pip install --break-system-packages playwright pillow
-          python3 -m playwright install --with-deps chromium
+          install-pillow: "true"
       - name: Build Math Explorer WebAssembly App
+        if: inputs.capture_workbench_pngs == true
         working-directory: apps/math_explorer_gui
         run: trunk build --release
       - name: Capture Light & Dark README Assets
+        if: inputs.capture_workbench_pngs == true
         shell: bash
         run: python3 scripts/capture_readme_assets.py --render-social-preview
       - name: Upload Refreshed Visual Assets Artifact
@@ -124,5 +130,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Prune Stale Cargo Target Artifacts
+        if: inputs.capture_workbench_pngs == true
         shell: bash
         run: bash scripts/ci/prune_cargo_target.sh

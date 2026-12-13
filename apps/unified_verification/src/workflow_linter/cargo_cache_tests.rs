@@ -332,16 +332,26 @@ fn test_ci_workflow_shares_feature_matrix_cache_and_caches_pinned_tools() {
     }
     assert_rust_toolchain_pin_parity(&root, &workflows);
     assert_ci_cache_scoping_and_seeding(&workflows, &workflows[0].1);
+    let wasm_action = fs::read_to_string(root.join(".github/actions/setup-wasm-web/action.yml"))
+        .expect("setup-wasm-web action.yml readable");
     for expected in [
         "tool: cargo-llvm-cov",
-        "tool: trunk",
-        "tool: wasm-bindgen-cli",
         "tool: cargo-packager",
-        "path: ~/.cache/trunk",
+        "uses: ./.github/actions/setup-wasm-web",
     ] {
         assert!(
             combined.contains(expected),
             "modular CI workflows missing {expected}"
+        );
+    }
+    for expected in [
+        "tool: trunk",
+        "tool: wasm-bindgen-cli",
+        "path: ~/.cache/trunk",
+    ] {
+        assert!(
+            wasm_action.contains(expected),
+            "setup-wasm-web action missing {expected}"
         );
     }
 }

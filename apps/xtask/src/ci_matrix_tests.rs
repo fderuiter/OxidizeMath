@@ -173,3 +173,10 @@ fn test_evaluate_changed_paths_certificate_generators_trigger_papers() {
     assert!(trace_flags.wasm_changed);
     assert!(trace_flags.papers_changed);
 }
+
+#[test]
+fn test_evaluate_changed_paths_fails_closed_when_gui_discovery_fails() {
+    let missing_root = std::env::temp_dir().join("oxidize_missing_ws_root_for_ci_matrix_test");
+    let flags = evaluate_changed_paths_for_workspace(&missing_root, &["README.md"]);
+    assert_eq!(flags, ScopedChangeFlags::all_enabled());
+}

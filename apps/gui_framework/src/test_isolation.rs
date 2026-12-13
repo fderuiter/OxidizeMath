@@ -32,6 +32,7 @@ pub fn reset_thread_local_gui_mocks() {
     crate::accessibility::clear_test_announcements();
     crate::audio::reset_audio_controller_for_test();
     crate::url_state::reset_browser_mocks_for_test();
+    egui_plot::clear_pending_callouts();
 }
 
 /// Acquires the narrow lock strictly for tests that inspect or drain

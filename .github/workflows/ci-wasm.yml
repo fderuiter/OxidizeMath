@@ -27,24 +27,8 @@ jobs:
         with: { targets: wasm32-unknown-unknown, cache-scope: wasm-mixed, cache-profile: mixed, cache-target: wasm32-unknown-unknown }
       - name: Run Clippy (WASM)
         run: cargo clippy --workspace --lib --bins --tests --target wasm32-unknown-unknown --all-features -- -D warnings
-      - name: Install Compression Utilities
-        run: command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y brotli)
-      - name: Install trunk
-        uses: ./.github/actions/ci-tool-cache
-        with: { tool: trunk, version: "0.22.2" }
-      - name: Install wasm-bindgen-cli
-        uses: ./.github/actions/ci-tool-cache
-        with: { tool: wasm-bindgen-cli, version: "0.2.130", binary: wasm-bindgen }
-      - name: Cache Trunk WebAssembly Tools
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/trunk
-          key: ${{ runner.os }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
-          restore-keys: ${{ runner.os }}-trunk-cache-
-      - name: Install Playwright Headless Chromium
-        run: |
-          python3 -m pip install --user playwright || python3 -m pip install --break-system-packages playwright
-          python3 -m playwright install --with-deps chromium
+      - name: Set up WebAssembly and Playwright tooling
+        uses: ./.github/actions/setup-wasm-web
       - name: Build Web Application
         working-directory: apps/math_explorer_gui
         run: trunk build --release

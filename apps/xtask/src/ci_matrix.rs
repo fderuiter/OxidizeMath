@@ -60,7 +60,6 @@ const INSTALLER_EXACT_PATHS: &[&str] = &[
 ];
 
 const INSTALLER_PREFIXES: &[&str] = &[
-    "apps/math_explorer_gui/",
     "apps/oxidize-cli/",
     ".cargo/",
     ".github/actions/cargo-cache/",
@@ -113,15 +112,13 @@ const WASM_EXACT_PATHS: &[&str] = &[
 
 const WASM_PREFIXES: &[&str] = &[
     "crates/",
-    "apps/math_explorer_gui/",
-    "apps/gui_framework/",
-    "apps/gui_workbench_",
     "apps/oxidize-cli/",
     "scripts/playwright_smoke/",
     ".cargo/",
     ".github/actions/cargo-cache/",
     ".github/actions/ci-tool-cache/",
     ".github/actions/setup-rust-env/",
+    ".github/actions/setup-wasm-web/",
     ".github/actions/verify-sha256sums/",
 ];
 
@@ -223,19 +220,48 @@ fn escape_json_str(input: &str) -> String {
     out
 }
 
-fn matches_any(path: &str, exact: &[&str], prefixes: &[&str]) -> bool {
-    exact.contains(&path) || prefixes.iter().any(|p| path.starts_with(p))
+fn matches_any(path: &str, exact: &[&str], prefixes: &[&str], extra: &[String]) -> bool {
+    exact.contains(&path)
+        || prefixes.iter().any(|p| path.starts_with(p))
+        || extra.iter().any(|p| path.starts_with(p.as_str()))
 }
 
 fn is_docs_only_path(path: &str) -> bool {
-    matches_any(path, DOCS_ONLY_EXACT_PATHS, DOCS_ONLY_PREFIXES)
+    matches_any(path, DOCS_ONLY_EXACT_PATHS, DOCS_ONLY_PREFIXES, &[])
 }
 
-/// Evaluates whether a changed file list triggers scoped CI gates.
+fn discover_gui_path_prefixes(ws_root: &Path) -> Result<Vec<String>, String> {
+    let specs = workspace_manifest::discover_gui_crates_std(ws_root)
+        .map_err(|e| format!("Failed to discover GUI crates: {e}"))?;
+    if specs.is_empty() {
+        return Err("No GUI crates discovered from [package.metadata.oxidize].gui_role".into());
+    }
+    Ok(specs
+        .into_iter()
+        .map(|s| format!("{}/", s.member_path.trim_end_matches('/')))
+        .collect())
+}
+
+/// Evaluates whether a changed file list triggers scoped CI gates using workspace metadata.
+#[cfg(test)]
 pub(crate) fn evaluate_changed_paths<S: AsRef<str>>(changed_files: &[S]) -> ScopedChangeFlags {
+    evaluate_changed_paths_for_workspace(&resolve_workspace_root(), changed_files)
+}
+
+/// Evaluates whether a changed file list triggers scoped CI gates for `ws_root` (fail-closed).
+pub(crate) fn evaluate_changed_paths_for_workspace<S: AsRef<str>>(
+    ws_root: &Path,
+    changed_files: &[S],
+) -> ScopedChangeFlags {
+    let gui_prefixes = match discover_gui_path_prefixes(ws_root) {
+        Ok(prefixes) => prefixes,
+        Err(err) => {
+            eprintln!("Warning: {err}; forcing scoped gates to true.");
+            return ScopedChangeFlags::all_enabled();
+        }
+    };
     let mut flags = ScopedChangeFlags::default();
-    let mut saw_any = false;
-    let mut all_docs = true;
+    let (mut saw_any, mut all_docs) = (false, true);
 
     for raw in changed_files {
         let path = raw.as_ref().trim().replace('\\', "/");
@@ -251,17 +277,17 @@ pub(crate) fn evaluate_changed_paths<S: AsRef<str>>(changed_files: &[S]) -> Scop
         if !p.starts_with("papers/") {
             flags.rust_changed = true;
         }
-        if matches_any(p, PAPERS_EXACT_PATHS, PAPERS_PREFIXES) {
+        if matches_any(p, PAPERS_EXACT_PATHS, PAPERS_PREFIXES, &[]) {
             flags.papers_changed = true;
         }
-        if matches_any(p, INSTALLER_EXACT_PATHS, INSTALLER_PREFIXES) {
+        if matches_any(p, INSTALLER_EXACT_PATHS, INSTALLER_PREFIXES, &gui_prefixes) {
             flags.installer_changed = true;
         }
-        if matches_any(p, BINDINGS_EXACT_PATHS, BINDINGS_PREFIXES) {
+        if matches_any(p, BINDINGS_EXACT_PATHS, BINDINGS_PREFIXES, &[]) {
             flags.bindings_changed = true;
         }
         if !WASM_EXCLUDED_PREFIXES.iter().any(|ex| p.starts_with(ex))
-            && matches_any(p, WASM_EXACT_PATHS, WASM_PREFIXES)
+            && matches_any(p, WASM_EXACT_PATHS, WASM_PREFIXES, &gui_prefixes)
         {
             flags.wasm_changed = true;
         }
@@ -274,23 +300,17 @@ pub(crate) fn evaluate_changed_paths<S: AsRef<str>>(changed_files: &[S]) -> Scop
 /// Parses `[workspace.package].version` from root `Cargo.toml`.
 pub(crate) fn parse_workspace_version(root_toml: &str) -> Option<String> {
     let mut in_ws_pkg = false;
-    for raw_line in root_toml.lines() {
-        let line = raw_line.trim();
+    for line in root_toml.lines().map(str::trim) {
         if line.starts_with('[') {
             in_ws_pkg = line == "[workspace.package]";
             continue;
         }
-        if !in_ws_pkg || !line.starts_with("version") {
+        if !in_ws_pkg {
             continue;
         }
-        let Some((lhs, rhs)) = line.split_once('=') else {
-            continue;
-        };
-        if lhs.trim() != "version" {
-            continue;
-        }
-        let trimmed = rhs.trim();
-        if let Some(rest) = trimmed.strip_prefix('"')
+        if let Some((lhs, rhs)) = line.split_once('=')
+            && lhs.trim() == "version"
+            && let Some(rest) = rhs.trim().strip_prefix('"')
             && let Some(end) = rest.find('"')
         {
             return Some(rest[..end].to_string());
@@ -375,23 +395,21 @@ fn detect_pr_scoped_changes(
         return ScopedChangeFlags::all_enabled();
     }
     let range = format!("{base}...{head}");
-    let out = Command::new("git")
-        .current_dir(ws_root)
-        .args([
-            "-c",
-            "core.quotepath=false",
-            "diff",
-            "--no-renames",
-            "--name-only",
-            &range,
-            "--",
-        ])
-        .output();
+    let args = [
+        "-c",
+        "core.quotepath=false",
+        "diff",
+        "--no-renames",
+        "--name-only",
+        &range,
+        "--",
+    ];
+    let out = Command::new("git").current_dir(ws_root).args(args).output();
     match out {
         Ok(o) if o.status.success() => {
             let stdout = String::from_utf8_lossy(&o.stdout);
             let files: Vec<&str> = stdout.lines().collect();
-            evaluate_changed_paths(&files)
+            evaluate_changed_paths_for_workspace(ws_root, &files)
         }
         _ => {
             eprintln!(
@@ -438,50 +456,34 @@ pub(crate) fn compute_ci_detect_output(
 }
 
 fn parse_github_output_arg(args: &[String]) -> Option<String> {
-    let mut i = 0;
-    while i < args.len() {
-        if args[i] == "--github-output" {
-            return args.get(i + 1).cloned();
-        }
-        if let Some(val) = args[i].strip_prefix("--github-output=") {
-            return Some(val.to_string());
-        }
-        i += 1;
-    }
-    None
+    args.iter().enumerate().find_map(|(i, arg)| {
+        (arg == "--github-output")
+            .then(|| args.get(i + 1).cloned())
+            .flatten()
+            .or_else(|| arg.strip_prefix("--github-output=").map(str::to_string))
+    })
 }
 
 /// Entrypoint for `xtask ci-detect-changes [--github-output <path>]`.
 pub(crate) fn ci_detect_changes(args: &[String]) {
     let ws_root = resolve_workspace_root();
-    let event_name = std::env::var("EVENT_NAME").ok();
-    let base_sha = std::env::var("BASE_SHA").ok();
-    let head_sha = std::env::var("HEAD_SHA").ok();
-
-    let output = match compute_ci_detect_output(
-        &ws_root,
-        event_name.as_deref(),
-        base_sha.as_deref(),
-        head_sha.as_deref(),
-    ) {
-        Ok(out) => out,
-        Err(err) => {
-            eprintln!("Error: {err}");
-            exit(1);
-        }
-    };
-
-    println!("{}", output.to_json());
-
-    if let Some(path) = parse_github_output_arg(args) {
-        let mut file = match OpenOptions::new().create(true).append(true).open(&path) {
-            Ok(f) => f,
-            Err(err) => {
-                eprintln!("Error: Failed to open GITHUB_OUTPUT '{path}': {err}");
+    let event = std::env::var("EVENT_NAME").ok();
+    let base = std::env::var("BASE_SHA").ok();
+    let head = std::env::var("HEAD_SHA").ok();
+    let output =
+        compute_ci_detect_output(&ws_root, event.as_deref(), base.as_deref(), head.as_deref())
+            .unwrap_or_else(|err| {
+                eprintln!("Error: {err}");
                 exit(1);
-            }
-        };
-        if let Err(err) = file.write_all(output.to_github_output().as_bytes()) {
+            });
+    println!("{}", output.to_json());
+    if let Some(path) = parse_github_output_arg(args) {
+        let res = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .and_then(|mut f| f.write_all(output.to_github_output().as_bytes()));
+        if let Err(err) = res {
             eprintln!("Error: Failed to write GITHUB_OUTPUT '{path}': {err}");
             exit(1);
         }
