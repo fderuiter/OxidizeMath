@@ -123,3 +123,6 @@ jobs:
           path: docs/assets/
           if-no-files-found: error
           retention-days: 14
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh
