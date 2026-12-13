@@ -12,7 +12,9 @@ runs:
   steps:
     - name: Install Compression Utilities
       shell: bash
-      run: command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y brotli)
+      run: |
+        set -euo pipefail
+        command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends brotli)
 
     - name: Install trunk
       uses: ./.github/actions/ci-tool-cache
@@ -31,8 +33,8 @@ runs:
       uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
         path: ~/.cache/trunk
-        key: ${{ runner.os }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
-        restore-keys: ${{ runner.os }}-trunk-cache-
+        key: ${{ runner.os }}-${{ runner.arch }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
+        restore-keys: ${{ runner.os }}-${{ runner.arch }}-trunk-cache-
 
     - name: Install Playwright Headless Chromium
       shell: bash
@@ -40,9 +42,17 @@ runs:
         INSTALL_PILLOW: ${{ inputs.install-pillow }}
       run: |
         set -euo pipefail
-        pkgs=(playwright)
-        if [ "${INSTALL_PILLOW:-false}" = "true" ]; then
-          pkgs+=(pillow)
+        install_pillow="${INSTALL_PILLOW:-false}"
+        case "$install_pillow" in
+          true|false) ;;
+          *)
+            echo "::error::Invalid install-pillow value '${install_pillow}' (expected 'true' or 'false')" >&2
+            exit 1
+            ;;
+        esac
+        pkgs=("playwright==1.65.2")
+        if [ "$install_pillow" = "true" ]; then
+          pkgs+=("pillow==13.0.0")
         fi
         python3 -m pip install --user "${pkgs[@]}" || python3 -m pip install --break-system-packages "${pkgs[@]}"
         python3 -m playwright install --with-deps chromium
