@@ -111,9 +111,9 @@ jobs:
         run: |
           set -euo pipefail
           cargo build -p xtask
-          cargo test -p oxidizemath --no-run --all-features
-          cargo test -p math_explorer --no-run --all-features --lib --benches
-          cargo check -p math_explorer_gui --bins --tests --all-features
+          cargo test -p oxidizemath --no-run --no-default-features --features runtime-metrics
+          cargo test -p math_explorer --no-run --no-default-features --lib --benches
+          cargo clippy --no-deps -p math_explorer_gui --lib --bins --tests --no-default-features -- -D warnings
       - name: Prune Stale Cargo Target Artifacts
         shell: bash
         run: bash scripts/ci/prune_cargo_target.sh

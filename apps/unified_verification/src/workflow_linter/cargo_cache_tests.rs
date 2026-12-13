@@ -250,26 +250,32 @@ fn assert_feature_matrix_cache_seeding(workflows: &[(&str, Value)], ci_yaml: &Va
     assert_eq!(seed["with"]["cache-profile"].as_str(), Some("dev"));
     assert_eq!(seed["with"]["cache-restore-only"].as_str(), Some("false"));
 
-    let seed_steps = ci_yaml["jobs"]["feature-matrix-seed"]["steps"]
+    let seed_run = ci_yaml["jobs"]["feature-matrix-seed"]["steps"]
         .as_array()
-        .expect("feature-matrix-seed must define steps");
-    let has_seed_step = seed_steps.iter().any(|s| {
-        s.get("if").and_then(Value::as_str)
-            == Some("steps.rust-env.outputs.target-cache-hit != 'true'")
-            && s.get("run").and_then(Value::as_str).is_some_and(|r| {
-                ["xtask", "oxidizemath", "math_explorer", "math_explorer_gui"]
-                    .iter()
-                    .all(|pkg| r.contains(pkg))
-                    && r.contains("--all-features")
-            })
-    });
-    assert!(has_seed_step, "feature-matrix-seed must warm shared cache");
+        .expect("feature-matrix-seed must define steps")
+        .iter()
+        .find(|s| {
+            s.get("if").and_then(Value::as_str)
+                == Some("steps.rust-env.outputs.target-cache-hit != 'true'")
+        })
+        .and_then(|s| s.get("run").and_then(Value::as_str))
+        .expect("feature-matrix-seed must warm shared cache");
+    for cmd in [
+        "cargo build -p xtask",
+        "cargo test -p oxidizemath --no-run --no-default-features --features runtime-metrics",
+        "cargo test -p math_explorer --no-run --no-default-features --lib --benches",
+        "cargo clippy --no-deps -p math_explorer_gui --lib --bins --tests --no-default-features -- -D warnings",
+    ] {
+        assert!(seed_run.contains(cmd), "missing seed cmd: {cmd}");
+    }
+    for bad in ["--all-features", "cargo check -p math_explorer_gui"] {
+        assert!(!seed_run.contains(bad), "forbidden seed cmd: {bad}");
+    }
 
     let fm = find_job_setup_rust_step(workflows, "feature-matrix");
     assert_eq!(fm["with"]["cache-scope"].as_str(), Some("features-shared"));
     assert_eq!(fm["with"]["cache-profile"].as_str(), Some("dev"));
     assert_eq!(fm["with"]["cache-restore-only"].as_str(), Some("true"));
-
     let fm_steps = ci_yaml["jobs"]["feature-matrix"]["steps"]
         .as_array()
         .expect("feature-matrix must define steps");

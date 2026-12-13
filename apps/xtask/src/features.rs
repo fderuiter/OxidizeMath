@@ -179,14 +179,6 @@ pub(crate) fn cargo_invocations_for_selector_with_gui(
             continue;
         };
         let target_flags = gui_target_flags(spec);
-        let mut gui_check = vec![
-            "check".to_string(),
-            "-p".to_string(),
-            spec.package_name.clone(),
-        ];
-        gui_check.extend(target_flags.iter().cloned());
-        gui_check.extend(feat_flags.iter().cloned());
-
         let mut gui_clippy = vec![
             "clippy".to_string(),
             "--no-deps".to_string(),
@@ -197,7 +189,6 @@ pub(crate) fn cargo_invocations_for_selector_with_gui(
         gui_clippy.extend(feat_flags);
         gui_clippy.extend(["--".to_string(), "-D".to_string(), "warnings".to_string()]);
 
-        invocations.push(gui_check);
         invocations.push(gui_clippy);
     }
     invocations
@@ -243,7 +234,7 @@ mod tests {
             let selectors = parse_selectors(&raw);
             assert_eq!(selectors, vec![FeatureSelector::CoreOnly]);
             let cmds = cargo_invocations_for_selector(&selectors[0]);
-            assert_eq!(cmds.len(), 3 + gui_crates.len() * 2);
+            assert_eq!(cmds.len(), 3 + gui_crates.len());
             assert_eq!(
                 cmds[0],
                 words("test -p oxidizemath --no-default-features --features runtime-metrics")
@@ -256,9 +247,12 @@ mod tests {
                 cmds[2],
                 words("test -p math_explorer --benches --no-default-features")
             );
-            assert!(cmds.contains(&words(
-                "check -p math_explorer_gui --lib --bins --tests --no-default-features"
-            )));
+            assert!(
+                !cmds
+                    .iter()
+                    .any(|cmd| cmd.first().map(String::as_str) == Some("check")),
+                "CoreOnly must not emit cargo check invocations"
+            );
             assert!(cmds.contains(&words(
                 "clippy --no-deps -p math_explorer_gui --lib --bins --tests --no-default-features -- -D warnings"
             )));
@@ -279,9 +273,12 @@ mod tests {
             vec![FeatureSelector::Features(strs(&["physics"]))]
         );
         let physics_cmds = cargo_invocations_for_selector(&selectors[0]);
-        assert!(physics_cmds.contains(&words(
-            "check -p math_explorer_gui --lib --bins --tests --no-default-features --features physics"
-        )));
+        assert!(
+            !physics_cmds
+                .iter()
+                .any(|cmd| cmd.first().map(String::as_str) == Some("check")),
+            "single-feature selector must not emit cargo check invocations"
+        );
         assert!(physics_cmds.contains(&words(
             "clippy --no-deps -p math_explorer_gui --lib --bins --tests --no-default-features --features physics -- -D warnings"
         )));
@@ -300,6 +297,12 @@ mod tests {
 
         let climate_cmds =
             cargo_invocations_for_selector(&FeatureSelector::Features(strs(&["climate"])));
+        assert!(
+            !climate_cmds
+                .iter()
+                .any(|cmd| cmd.first().map(String::as_str) == Some("check")),
+            "climate selector must not emit cargo check invocations"
+        );
         assert!(climate_cmds.contains(&words(
             "clippy --no-deps -p gui_workbench_climate --lib --tests --no-default-features --features climate -- -D warnings"
         )));
@@ -323,6 +326,12 @@ mod tests {
         assert_eq!(from_csv, expected);
 
         let cmds = cargo_invocations_for_selector(&from_tokens[0]);
+        assert!(
+            !cmds
+                .iter()
+                .any(|cmd| cmd.first().map(String::as_str) == Some("check")),
+            "multi-feature selector must not emit cargo check invocations"
+        );
         assert_eq!(
             cmds[0],
             words(
@@ -353,16 +362,19 @@ mod tests {
             let selectors = parse_selectors(&raw);
             assert_eq!(selectors, vec![FeatureSelector::AllFeatures]);
             let cmds = cargo_invocations_for_selector(&selectors[0]);
-            assert_eq!(cmds.len(), 3 + gui_crates.len() * 2);
+            assert_eq!(cmds.len(), 3 + gui_crates.len());
             assert_eq!(cmds[0], words("test -p oxidizemath --all-features"));
             assert_eq!(cmds[1], words("test --doc -p math_explorer --all-features"));
             assert_eq!(
                 cmds[2],
                 words("test -p math_explorer --benches --all-features")
             );
-            assert!(cmds.contains(&words(
-                "check -p math_explorer_gui --lib --bins --tests --all-features"
-            )));
+            assert!(
+                !cmds
+                    .iter()
+                    .any(|cmd| cmd.first().map(String::as_str) == Some("check")),
+                "AllFeatures must not emit cargo check invocations"
+            );
             assert!(cmds.contains(&words(
                 "clippy --no-deps -p math_explorer_gui --lib --bins --tests --all-features -- -D warnings"
             )));

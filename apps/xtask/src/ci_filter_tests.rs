@@ -101,6 +101,23 @@ fn assert_feature_matrix_dynamic(feature_matrix_seed: &str, feature_matrix: &str
     assert!(feature_matrix_seed.contains("cache-profile: dev"));
     assert!(feature_matrix_seed.contains("cache-restore-only: \"false\""));
     assert!(feature_matrix_seed.contains("if: steps.rust-env.outputs.target-cache-hit != 'true'"));
+    for required_seed_cmd in [
+        "cargo build -p xtask",
+        "cargo test -p oxidizemath --no-run --no-default-features --features runtime-metrics",
+        "cargo test -p math_explorer --no-run --no-default-features --lib --benches",
+        "cargo clippy --no-deps -p math_explorer_gui --lib --bins --tests --no-default-features -- -D warnings",
+    ] {
+        assert!(
+            feature_matrix_seed.contains(required_seed_cmd),
+            "feature-matrix-seed missing aligned seed command: {required_seed_cmd}"
+        );
+    }
+    for forbidden_seed in ["--all-features", "cargo check -p math_explorer_gui"] {
+        assert!(
+            !feature_matrix_seed.contains(forbidden_seed),
+            "feature-matrix-seed must not regress to: {forbidden_seed}"
+        );
+    }
     assert!(feature_matrix.contains("\n    needs: [detect-changes, feature-matrix-seed]\n"));
     assert!(feature_matrix.contains("fromJson(needs.detect-changes.outputs.feature_matrix)"));
     assert!(feature_matrix.contains("cache-restore-only: \"true\""));
