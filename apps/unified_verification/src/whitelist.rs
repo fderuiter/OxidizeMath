@@ -10,8 +10,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub(crate) mod debt;
+pub(crate) mod index_guard;
 pub(crate) mod security;
 pub(crate) use debt::VerificationDebtConfig;
+pub(crate) use index_guard::{IndexGuardConfig, IndexGuardExemption};
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use security::IgnoredAdvisoryEntry;
 pub(crate) use security::SecurityConfig;
@@ -37,6 +39,8 @@ pub(crate) struct VerificationWhitelist {
     pub doc_verification: Option<DocVerificationConfig>,
     #[serde(default)]
     pub entropy_guard: Option<EntropyGuardConfig>,
+    #[serde(default)]
+    pub index_guard: Option<IndexGuardConfig>,
     #[serde(default)]
     pub missing_docs: Option<MissingDocsConfig>,
     #[serde(default)]
@@ -304,6 +308,9 @@ fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String
     }
     if let Some(cfg) = &parsed.doc_verification {
         validate_doc_verification_config(cfg, path)?;
+    }
+    if let Some(cfg) = &parsed.index_guard {
+        index_guard::validate_index_guard_config(cfg, path)?;
     }
     Ok(parsed)
 }

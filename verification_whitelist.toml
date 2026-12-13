@@ -827,3 +827,80 @@ max_inherent_impl_files = 4
 "crates/03_domains/domain_physics/src/physics/solid_state/bcs.rs" = 1
 "crates/03_domains/domain_physics/src/physics/stat_mech/graph_ising.rs" = 1
 "crates/04_bindings/oxidizemath/src/lib.rs" = 1
+
+[index_guard]
+
+[[index_guard.exemptions]]
+file = "apps/gui_workbench_physics/src/tabs/mri/kspace_worker.rs"
+function = "shifted_kspace_log_magnitude"
+reason = "Intentional transposed k-space display shift reading masked_kspace_rm with (r, c, n)"
+
+[[index_guard.exemptions]]
+file = "crates/02_engines/engine_symbolic/src/poly/resultant.rs"
+function = "sylvester_determinant_in_place"
+reason = "Intentional column-major Sylvester matrix storage indexed with (row, col, dim)"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_ai/src/ai/sds/nerf_tape.rs"
+function = "query"
+reason = "Intentional column-major MLP weight layout indexed with (r, c, h)"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_finance/src/finance/portfolio/mod.rs"
+function = "from_covariance"
+reason = "Intentional matrix symmetry check comparing (c, r) against transposed (r, c)"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_finance/src/finance/portfolio/mod.rs"
+function = "from_volatilities_and_correlations"
+reason = "Intentional correlation symmetry check comparing (c, r) against transposed (r, c)"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_climate/src/climate/autoencoder_tape.rs"
+function = "eval_autoencoder_f64"
+reason = "Intentional column-major weight matrix layout in finite-difference test oracle"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_climate/src/climate/predictor_tape.rs"
+function = "eval_predictor_f64"
+reason = "Intentional column-major weight matrix layout in finite-difference test oracle"
+
+[[index_guard.exemptions]]
+file = "crates/00_foundation/math_scalars/src/dense/matrix.rs"
+function = "try_from_column_slice"
+reason = "Intentional column-major slice read using mat_idx(c, r, nrows)"
+
+[[index_guard.exemptions]]
+file = "crates/00_foundation/math_scalars/src/dense/matrix.rs"
+function = "from_column_slice"
+reason = "Intentional column-major slice read using mat_idx(c, r, nrows)"
+
+[[index_guard.exemptions]]
+file = "crates/02_engines/engine_linalg/src/eigen_hermitian.rs"
+function = "load_hermitian_symmetrized"
+reason = "Intentional Hermitian symmetrization pairing upper (r, c) with lower (c, r)"
+
+[[index_guard.exemptions]]
+file = "crates/02_engines/engine_linalg/src/svd_bidiag.rs"
+function = "svd_bidiagonal"
+reason = "Intentional wide-matrix transpose using mat_idx(c, r, m) in SVD"
+
+[[index_guard.exemptions]]
+file = "crates/02_engines/engine_linalg/src/svd_jacobi.rs"
+function = "svd_jacobi"
+reason = "Intentional wide-matrix transpose using mat_idx(c, r, m) in Jacobi SVD"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_biology/src/biology/lenia/fft_radix2.rs"
+function = "transpose_square"
+reason = "Intentional in-place square matrix transpose swapping (x, y) and (y, x)"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_biology/src/biology/lenia/telemetry_math.rs"
+function = "transpose_complex"
+reason = "Intentional complex 2D buffer transpose writing dst at (row, col, src_rows)"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_engineering/src/engineering/radar/super_resolution.rs"
+function = "accumulate_hermitian_outer"
+reason = "Intentional Hermitian outer-product update writing conjugate pair at (c, r)"

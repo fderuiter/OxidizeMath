@@ -343,3 +343,46 @@ fn test_evaluate_opt_out_caps_scopes_gui_tool_without_integer_caps_and_rejects_s
         "expected unauthorized gui_tool violation in scientific crate: {violations:?}"
     );
 }
+
+#[test]
+fn test_index_guard_config_validation_and_unknown_field_rejection() {
+    let dir = TempTestDir::new("whitelist_index_guard");
+    let valid = dir.join("valid.toml");
+    fs::write(
+        &valid,
+        concat!(
+            "[[index_guard.exemptions]]\n",
+            "file = \"crates/02_engines/engine_symbolic/src/poly/resultant.rs\"\n",
+            "function = \"sylvester_determinant_in_place\"\n",
+            "reason = \"Column-major Sylvester storage\"\n",
+        ),
+    )
+    .unwrap();
+    let parsed = load_whitelist_strict(Some(&valid), &[] as &[&Path]).unwrap();
+    let exemptions = parsed.index_guard.expect("index_guard section").exemptions;
+    assert_eq!(exemptions.len(), 1);
+    assert!(exemptions[0].matches(
+        Path::new("/ws/crates/02_engines/engine_symbolic/src/poly/resultant.rs"),
+        Some("sylvester_determinant_in_place")
+    ));
+    assert!(!exemptions[0].matches(
+        Path::new("crates/02_engines/engine_symbolic/src/poly/resultant.rs"),
+        Some("other_fn")
+    ));
+
+    let empty_reason = dir.join("empty_reason.toml");
+    fs::write(
+        &empty_reason,
+        "[[index_guard.exemptions]]\nfile = \"crates/a.rs\"\nfunction = \"f\"\nreason = \"   \"\n",
+    )
+    .unwrap();
+    assert!(load_whitelist_strict(Some(&empty_reason), &[] as &[&Path]).is_err());
+
+    let unknown_field = dir.join("unknown_field.toml");
+    fs::write(
+        &unknown_field,
+        "[[index_guard.exemptions]]\nfile = \"crates/a.rs\"\nfunction = \"f\"\nreason = \"ok\"\nextra = 1\n",
+    )
+    .unwrap();
+    assert!(load_whitelist_strict(Some(&unknown_field), &[] as &[&Path]).is_err());
+}
