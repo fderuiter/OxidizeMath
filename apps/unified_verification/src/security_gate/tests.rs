@@ -116,3 +116,18 @@ fn test_build_batched_security_test_args_uses_single_command() {
         ]
     );
 }
+
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "advisories")))]
+#[test]
+fn test_static_only_check_security_fails_closed_without_skip_network() {
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    let opts = SecurityGateOptions {
+        skip_network: false,
+        skip_tests: true,
+        whitelist_path: None,
+    };
+    assert!(
+        !run_check_security_in_workspace(&ws_root, &opts),
+        "static-only build must fail closed when network advisory checks are requested"
+    );
+}

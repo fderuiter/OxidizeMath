@@ -55,10 +55,6 @@ jobs:
           GIT_REF: ${{ github.ref }}
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
         run: cargo run -p unified_verification -- check-release-tag
-      - name: Run Scientific Verification Pyramid
-        run: cargo run -p unified_verification --features scientific -- verify-pyramid
-      - name: Generate Pre-flight Verification Certificate
-        run: cargo run -p unified_verification --features scientific -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
       - name: Install cargo-machete
         uses: ./.github/actions/ci-tool-cache
         with: { tool: cargo-machete, version: "0.9.1" }
@@ -71,6 +67,27 @@ jobs:
       - name: Prune Stale Cargo Target Artifacts
         shell: bash
         run: bash scripts/ci/prune_cargo_target.sh
+
+  preflight-scientific:
+    name: Pre-flight Scientific Pyramid
+    if: inputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { cache-scope: linux-dev, cache-profile: dev, cache-restore-only: "true" }
+      - name: Set up Lean 4 toolchain and build proofs
+        uses: ./.github/actions/setup-lean
+      - name: Build Scientific Verification Tool
+        run: cargo build -p unified_verification --features scientific --bin unified_verification_scientific
+      - name: Run Scientific Verification Pyramid
+        run: cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- verify-pyramid
+      - name: Generate Pre-flight Verification Certificate
+        run: cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
 
   preflight-docs:
     name: Pre-flight Docs & Scripts

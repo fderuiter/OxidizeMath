@@ -212,6 +212,14 @@ fn check_lockfile_and_licenses(ws_root: &Path, lock_path: &Path, cfg: &SecurityC
 }
 
 pub(crate) fn run_check_security_in_workspace(ws_root: &Path, opts: &SecurityGateOptions) -> bool {
+    if !opts.skip_network && !cfg!(any(target_arch = "wasm32", feature = "advisories")) {
+        eprintln!(
+            "[!] {}",
+            vulnerabilities::advisories_feature_required_msg("check-security")
+        );
+        return false;
+    }
+
     let cfg = match load_security_policy(ws_root, opts.whitelist_path.as_deref()) {
         Ok(cfg) => cfg,
         Err(err) => {

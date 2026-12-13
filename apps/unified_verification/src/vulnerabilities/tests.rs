@@ -5,9 +5,12 @@ use super::lockfile::{
 use super::*;
 use crate::whitelist::{IgnoredAdvisoryEntry, SecurityConfig};
 use std::collections::BTreeSet;
+#[cfg(feature = "advisories")]
 use std::io::{Read, Write};
+#[cfg(feature = "advisories")]
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicUsize, Ordering};
+#[cfg(feature = "advisories")]
 use std::thread;
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
@@ -32,6 +35,7 @@ impl Drop for TempLockFile {
     }
 }
 
+#[cfg(feature = "advisories")]
 fn spawn_mock_server_batches(
     status_line: &'static str,
     body: &'static str,
@@ -72,6 +76,7 @@ fn spawn_mock_server_batches(
     (url, count, handle)
 }
 
+#[cfg(feature = "advisories")]
 fn spawn_mock_server(
     status_line: &'static str,
     body: &'static str,
@@ -80,6 +85,7 @@ fn spawn_mock_server(
     (url, handle)
 }
 
+#[cfg(feature = "advisories")]
 const SAMPLE_LOCK_WITH_CRATES: &str = r#"
 [[package]]
 name = "vulnerable-crate"
@@ -89,6 +95,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 
 const VALID_SHA256: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
+#[cfg(feature = "advisories")]
 #[test]
 fn test_missing_and_invalid_cargo_lock_fail() {
     let missing = std::env::temp_dir().join("nonexistent_cargo_lock_path_123456.lock");
@@ -104,6 +111,7 @@ fn test_missing_and_invalid_cargo_lock_fail() {
     ));
 }
 
+#[cfg(feature = "advisories")]
 #[test]
 fn test_empty_crates_io_packages_passes() {
     let lock = TempLockFile::new("[[package]]\nname = \"local-only\"\nversion = \"0.1.0\"\n");
@@ -113,6 +121,7 @@ fn test_empty_crates_io_packages_passes() {
     ));
 }
 
+#[cfg(feature = "advisories")]
 #[test]
 fn test_network_and_http_failures_fail_closed() {
     let lock = TempLockFile::new(SAMPLE_LOCK_WITH_CRATES);
@@ -144,6 +153,7 @@ fn test_network_and_http_failures_fail_closed() {
     let _ = hjson.join();
 }
 
+#[cfg(feature = "advisories")]
 #[test]
 fn test_empty_advisory_response_passes() {
     let lock = TempLockFile::new(SAMPLE_LOCK_WITH_CRATES);
@@ -158,6 +168,7 @@ fn test_empty_advisory_response_passes() {
     assert!(parse_advisories(&res_json, &pkg_names));
 }
 
+#[cfg(feature = "advisories")]
 #[test]
 fn test_rustsec_and_ghsa_advisories_detected() {
     for adv_id in ["RUSTSEC-2024-0429", "GHSA-wrw7-89jp-8q8g"] {
@@ -175,6 +186,28 @@ fn test_rustsec_and_ghsa_advisories_detected() {
         let pkg_names = vec![("glib".to_string(), "0.18.5".to_string())];
         assert!(!parse_advisories(&res_json, &pkg_names));
     }
+}
+
+#[cfg(not(feature = "advisories"))]
+#[test]
+fn test_static_only_build_fails_closed_on_osv_advisory_checks() {
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    assert!(!check_osv_vulnerabilities());
+    assert!(!check_osv_vulnerabilities_in_workspace(
+        &ws_root,
+        "http://127.0.0.1:9"
+    ));
+    let msg = advisories_feature_required_msg("check-vulnerabilities");
+    assert!(msg.contains("--features advisories"));
+
+    let empty_json = serde_json::json!({ "results": [{ "vulns": [] }] });
+    let pkg_names = vec![("vulnerable-crate".to_string(), "1.0.0".to_string())];
+    assert!(parse_advisories(&empty_json, &pkg_names));
+
+    let vuln_json =
+        serde_json::json!({ "results": [{ "vulns": [{ "id": "RUSTSEC-2024-0429" }] }] });
+    let glib_pkg = vec![("glib".to_string(), "0.18.5".to_string())];
+    assert!(!parse_advisories(&vuln_json, &glib_pkg));
 }
 
 #[test]
@@ -223,6 +256,7 @@ fn test_whitelisted_advisories_enforce_crate_binding_and_documented_reasons() {
     ));
 }
 
+#[cfg(feature = "advisories")]
 #[test]
 fn test_timeout_and_batch_chunking() {
     let lock = TempLockFile::new(SAMPLE_LOCK_WITH_CRATES);

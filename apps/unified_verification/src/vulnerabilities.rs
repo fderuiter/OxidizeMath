@@ -1,6 +1,6 @@
 pub(crate) mod lockfile;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
 use crate::whitelist::{
     IgnoredAdvisoryEntry, WORKSPACE_WHITELIST_CANDIDATES, load_whitelist_strict,
 };
@@ -10,15 +10,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
 use std::time::Duration;
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(all(test, not(target_arch = "wasm32"), feature = "advisories"))]
 use toml::Value;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
 pub const BATCH_SIZE: usize = 128;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+pub(crate) fn advisories_feature_required_msg(cmd: &str) -> String {
+    format!(
+        "`{cmd}` requires the `advisories` Cargo feature (`ureq` is not linked in static-only builds). Re-run with:\n  cargo run -p unified_verification --features advisories --bin unified_verification_advisories -- {cmd}"
+    )
+}
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn check_osv_vulnerabilities() -> bool {
@@ -26,12 +32,12 @@ pub fn check_osv_vulnerabilities() -> bool {
     check_osv_vulnerabilities_in_workspace(&ws_root, "https://api.osv.dev/v1/querybatch")
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(all(test, not(target_arch = "wasm32"), feature = "advisories"))]
 pub fn check_osv_vulnerabilities_with_path_and_url(lock_path: &Path, osv_url: &str) -> bool {
     check_osv_vulnerabilities_with_path_url_and_timeout(lock_path, osv_url, REQUEST_TIMEOUT)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
 pub(crate) fn load_ignored_advisories_from_whitelist(
     whitelist_path: Option<&Path>,
 ) -> Result<Vec<IgnoredAdvisoryEntry>, String> {
@@ -42,7 +48,7 @@ pub(crate) fn load_ignored_advisories_from_whitelist(
         .unwrap_or_default())
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
 fn build_osv_queries(
     packages: &[(String, String)],
 ) -> (Vec<serde_json::Value>, Vec<(String, String)>) {
@@ -61,7 +67,7 @@ fn build_osv_queries(
     (queries, pkg_names)
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(all(test, not(target_arch = "wasm32"), feature = "advisories"))]
 fn extract_crates_io_packages(parsed: &Value) -> (Vec<serde_json::Value>, Vec<(String, String)>) {
     let mut pkgs = Vec::new();
 
@@ -163,7 +169,7 @@ pub(crate) fn extract_active_crates_io_packages_from_metadata(
     seen.into_iter().collect()
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
 fn query_osv_batch(
     agent: &ureq::Agent,
     osv_url: &str,
@@ -200,7 +206,7 @@ fn query_osv_batch(
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
 fn execute_osv_batches(
     queries: &[serde_json::Value],
     pkg_names: &[(String, String)],
@@ -231,7 +237,7 @@ fn execute_osv_batches(
     all_passed
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
 pub fn check_osv_vulnerabilities_in_workspace(ws_root: &Path, osv_url: &str) -> bool {
     let allowlist = match load_ignored_advisories_from_whitelist(None) {
         Ok(entries) => entries,
@@ -251,7 +257,16 @@ pub fn check_osv_vulnerabilities_in_workspace(ws_root: &Path, osv_url: &str) -> 
     execute_osv_batches(&queries, &pkg_names, osv_url, REQUEST_TIMEOUT, &allowlist)
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "advisories")))]
+pub fn check_osv_vulnerabilities_in_workspace(_ws_root: &Path, _osv_url: &str) -> bool {
+    eprintln!(
+        "[!] {}",
+        advisories_feature_required_msg("check-vulnerabilities")
+    );
+    false
+}
+
+#[cfg(all(test, not(target_arch = "wasm32"), feature = "advisories"))]
 pub fn check_osv_vulnerabilities_with_path_url_and_timeout(
     lock_path: &Path,
     osv_url: &str,
@@ -285,7 +300,7 @@ pub fn check_osv_vulnerabilities_with_path_url_and_timeout(
     execute_osv_batches(&queries, &pkg_names, osv_url, timeout, &allowlist)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
 pub fn parse_advisories_with_allowlist(
     res_json: &serde_json::Value,
     pkg_names: &[(String, String)],

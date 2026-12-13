@@ -47,9 +47,9 @@ jobs:
         shell: bash
         env:
           OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
-          UNIFIED_VERIFICATION_BIN: target/debug/unified_verification
+          UNIFIED_VERIFICATION_BIN: target/debug/unified_verification_scientific
         run: |
-          chmod +x target/debug/unified_verification
+          chmod +x target/debug/unified_verification_scientific
           bash scripts/ci/assemble_pages_site.sh
       - name: Generate and Verify Pages SHA-256 Manifest
         uses: ./.github/actions/verify-sha256sums

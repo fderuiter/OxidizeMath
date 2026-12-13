@@ -39,9 +39,9 @@ jobs:
           GIT_REF: ${{ github.ref }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          if [ -f artifacts/unified-verification-linux/unified_verification ]; then
-            chmod +x artifacts/unified-verification-linux/unified_verification
-            artifacts/unified-verification-linux/unified_verification check-release-tag --require-tag --github-output "$GITHUB_OUTPUT"
+          if [ -f artifacts/unified-verification-linux/unified_verification_scientific ]; then
+            chmod +x artifacts/unified-verification-linux/unified_verification_scientific
+            artifacts/unified-verification-linux/unified_verification_scientific check-release-tag --require-tag --github-output "$GITHUB_OUTPUT"
           else
             cargo run -p unified_verification -- check-release-tag --require-tag --github-output "$GITHUB_OUTPUT"
           fi
@@ -53,7 +53,7 @@ jobs:
         env:
           OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
         run: |
-          UV_BIN="artifacts/unified-verification-linux/unified_verification"
+          UV_BIN="artifacts/unified-verification-linux/unified_verification_scientific"
           if [ -x "$UV_BIN" ]; then
             "$UV_BIN" sign-certificate --cert release-assets/Verification_Certificate.json --out release-assets/Verification_Certificate.json --artifacts-dir release-assets
             "$UV_BIN" verify-certificate --cert release-assets/Verification_Certificate.json --artifacts-dir release-assets

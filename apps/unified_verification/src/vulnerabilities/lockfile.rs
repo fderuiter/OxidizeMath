@@ -369,7 +369,7 @@ pub(crate) fn check_host_duplicate_crate_families(
 }
 
 /// Collects active crates.io `(name, version)` pairs across all workspace targets, excluding unactivated `Cargo.lock` entries.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
 pub(crate) fn collect_active_crates_io_packages(
     workspace_root: &Path,
 ) -> Result<Vec<(String, String)>, String> {
