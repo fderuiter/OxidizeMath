@@ -1,0 +1,48 @@
+name: Setup WebAssembly & Playwright Tooling
+description: Install brotli, pinned trunk and wasm-bindgen-cli binaries, cache ~/.cache/trunk, and install Playwright Chromium (optionally with Pillow).
+
+inputs:
+  install-pillow:
+    description: Install Pillow alongside Playwright for PNG cropping and optimization (true/false).
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Compression Utilities
+      shell: bash
+      run: command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y brotli)
+
+    - name: Install trunk
+      uses: ./.github/actions/ci-tool-cache
+      with:
+        tool: trunk
+        version: "0.22.2"
+
+    - name: Install wasm-bindgen-cli
+      uses: ./.github/actions/ci-tool-cache
+      with:
+        tool: wasm-bindgen-cli
+        version: "0.2.130"
+        binary: wasm-bindgen
+
+    - name: Cache Trunk WebAssembly Tools
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.cache/trunk
+        key: ${{ runner.os }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
+        restore-keys: ${{ runner.os }}-trunk-cache-
+
+    - name: Install Playwright Headless Chromium
+      shell: bash
+      env:
+        INSTALL_PILLOW: ${{ inputs.install-pillow }}
+      run: |
+        set -euo pipefail
+        pkgs=(playwright)
+        if [ "${INSTALL_PILLOW:-false}" = "true" ]; then
+          pkgs+=(pillow)
+        fi
+        python3 -m pip install --user "${pkgs[@]}" || python3 -m pip install --break-system-packages "${pkgs[@]}"
+        python3 -m playwright install --with-deps chromium

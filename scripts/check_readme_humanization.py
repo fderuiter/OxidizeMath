@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -57,6 +58,9 @@ HTML_COMMENT_RE = re.compile(r"<!--.*?-->")
 MD_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 MD_ANCHOR_LINK_RE = re.compile(r"\]\(#([a-z0-9][a-z0-9_-]*)\)")
 HTML_ANCHOR_LINK_RE = re.compile(r'href="#([a-z0-9][a-z0-9_-]*)"')
+DOMAIN_HEADING_RE = re.compile(r"<h3>(\d+)\s+Feature-Gated Domains</h3>\s*<p>(.*?)</p>", re.DOTALL)
+HTML_CODE_RE = re.compile(r"<code>([^<]+)</code>")
+MD_CODE_RE = re.compile(r"`([^`]+)`")
 
 
 def _strip_inline_code_and_comments(line: str) -> str:
@@ -133,6 +137,69 @@ def verify_readme_anchors(readme_path: Path) -> list[str]:
     return issues
 
 
+def _discover_domain_features(domains_dir: Path) -> list[str]:
+    return sorted(
+        entry.name.removeprefix("domain_")
+        for entry in domains_dir.iterdir()
+        if entry.is_dir() and entry.name.startswith("domain_") and (entry / "Cargo.toml").is_file()
+    )
+
+
+def _check_domain_card(
+    readme_path: Path, content: str, domain_features: list[str]
+) -> list[str]:
+    heading_match = DOMAIN_HEADING_RE.search(content)
+    if not heading_match:
+        return [f"{readme_path}: missing '<h3>N Feature-Gated Domains</h3>' section"]
+    issues: list[str] = []
+    advertised = int(heading_match.group(1))
+    expected_count = len(domain_features)
+    if advertised != expected_count:
+        issues.append(
+            f"{readme_path}: advertises {advertised} Feature-Gated Domains, "
+            f"expected {expected_count} from crates/03_domains/"
+        )
+    card_tokens = set(HTML_CODE_RE.findall(heading_match.group(2)))
+    for feat in domain_features:
+        if feat not in card_tokens:
+            issues.append(f"{readme_path}: Features domain card missing domain feature '{feat}'")
+    return issues
+
+
+def verify_readme_domain_parity(root: Path, readme_path: Path) -> list[str]:
+    """Verify README.md domain count and feature names match crates/03_domains/ and oxidizemath/Cargo.toml."""
+    domains_dir = root / "crates" / "03_domains"
+    facade_toml = root / "crates" / "04_bindings" / "oxidizemath" / "Cargo.toml"
+    if not domains_dir.is_dir():
+        return [f"{domains_dir}: missing domains directory"]
+    if not facade_toml.is_file():
+        return [f"{facade_toml}: missing oxidizemath facade manifest"]
+
+    domain_features = _discover_domain_features(domains_dir)
+    manifest = tomllib.loads(facade_toml.read_text(encoding="utf-8"))
+    features_table = manifest.get("features", {})
+    if not isinstance(features_table, dict):
+        return [f"{facade_toml}: missing [features] table"]
+
+    issues = [
+        f"{facade_toml}: feature '{feat}' missing expected 'dep:domain_{feat}' entry"
+        for feat in domain_features
+        if not isinstance(features_table.get(feat), list)
+        or f"dep:domain_{feat}" not in features_table[feat]
+    ]
+    content = readme_path.read_text(encoding="utf-8")
+    issues.extend(_check_domain_card(readme_path, content, domain_features))
+
+    prose_only = re.sub(r"```.*?```", "", content, flags=re.DOTALL)
+    all_code_tokens = set(HTML_CODE_RE.findall(prose_only)) | set(MD_CODE_RE.findall(prose_only))
+    for feat in sorted(k for k in features_table if k != "default"):
+        if feat not in all_code_tokens:
+            issues.append(
+                f"{readme_path}: missing oxidizemath Cargo feature '{feat}' from {facade_toml}"
+            )
+    return issues
+
+
 def collect_targets(root: Path) -> list[Path]:
     targets = [root / "README.md", root / "CONTRIBUTING.md", root / "SECURITY.md"]
     svg_dir = root / "docs" / "assets"
@@ -156,13 +223,14 @@ def main(argv: list[str] | None = None) -> int:
     readme = args.root / "README.md"
     if readme.is_file():
         all_issues.extend(verify_readme_anchors(readme))
+        all_issues.extend(verify_readme_domain_parity(args.root, readme))
 
     if all_issues:
         for issue in all_issues:
             print(f"[FAIL] {issue}", file=sys.stderr)
         return 1
 
-    print("[PASS] Humanization, punctuation, and README anchor checks passed with zero hits.")
+    print("[PASS] Humanization, punctuation, anchor, and domain parity checks passed with zero hits.")
     return 0
 
 

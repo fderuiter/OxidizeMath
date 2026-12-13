@@ -2,8 +2,8 @@ use crate::ci_matrix::{ScopedChangeFlags, evaluate_changed_paths};
 use crate::staged::parse_workspace_members;
 use std::fs;
 use std::path::Path;
+use workspace_manifest::discover_gui_crates_std;
 
-const INSTALLER_MEMBERS: &[&str] = &["apps/math_explorer_gui", "apps/oxidize-cli"];
 const BINDINGS_MEMBERS: &[&str] = &[
     "crates/04_bindings/oxidize_ffi",
     "crates/04_bindings/oxidize_py",
@@ -223,7 +223,32 @@ pub(super) fn assert_detect_changes_invariants(ci_yaml: &str, artifacts_yaml: &s
     assert_parallel_dag_invariants(ci_yaml);
 }
 
+fn expected_installer_members(ws_root: &Path) -> Vec<String> {
+    let gui_crates = discover_gui_crates_std(ws_root).expect("must discover GUI crates");
+    assert!(
+        gui_crates
+            .iter()
+            .any(|c| c.member_path == "apps/gui_framework"),
+        "expected apps/gui_framework in discovered GUI crates"
+    );
+    let workbench_count = gui_crates
+        .iter()
+        .filter(|c| c.member_path.starts_with("apps/gui_workbench_"))
+        .count();
+    assert!(
+        workbench_count >= 6,
+        "expected all apps/gui_workbench_* crates, got {workbench_count}"
+    );
+    let mut installer_members: Vec<String> =
+        gui_crates.iter().map(|c| c.member_path.clone()).collect();
+    installer_members.push("apps/oxidize-cli".to_string());
+    installer_members
+}
+
 pub(super) fn assert_workspace_members_parity(root_toml: &str) {
+    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let installer_members = expected_installer_members(&ws_root);
+
     let members = parse_workspace_members(root_toml);
     assert!(
         members.len() >= 20,
@@ -240,7 +265,7 @@ pub(super) fn assert_workspace_members_parity(root_toml: &str) {
         );
         assert_eq!(
             flags.installer_changed,
-            INSTALLER_MEMBERS.contains(&member.as_str()),
+            installer_members.iter().any(|m| m == member),
             "unexpected installer_changed for workspace member {member}"
         );
         assert_eq!(
@@ -378,6 +403,15 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool, bool, bool, bool, bool)] = &[
         false,
         true,
         false,
+        false,
+        false,
+        false,
+    ),
+    (
+        ".github/actions/setup-wasm-web/action.yml",
+        false,
+        true,
+        true,
         false,
         false,
         false,
