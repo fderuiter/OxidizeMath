@@ -1,8 +1,9 @@
-use super::*;
-#[cfg(not(target_arch = "wasm32"))]
-use std::collections::HashSet;
+#![cfg(not(target_arch = "wasm32"))]
 
-#[cfg(not(target_arch = "wasm32"))]
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
 fn locate_build_root(exe: &Path) -> PathBuf {
     if let Some(build_dir) = exe
         .ancestors()
@@ -21,7 +22,6 @@ fn locate_build_root(exe: &Path) -> PathBuf {
     profile_dir.join("build")
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn find_latest_build_output(
     build_root: &Path,
     crate_name: &str,
@@ -52,7 +52,6 @@ fn find_latest_build_output(
         .max_by_key(|out_file| fs::metadata(out_file).and_then(|m| m.modified()).ok())
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn parse_rerun_directives(output_path: &Path) -> HashSet<String> {
     let raw = fs::read_to_string(output_path).expect("build script output file should be readable");
     let paths: HashSet<String> = raw
@@ -74,7 +73,6 @@ fn parse_rerun_directives(output_path: &Path) -> HashSet<String> {
     paths
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn assert_gui_build_rerun_directives(ws_root: &Path, gui_rerun: &HashSet<String>) {
     let member_dir = |pkg: &str| {
         oxidize_traceability::workspace::find_package_member_path_std(ws_root, pkg)
@@ -122,7 +120,6 @@ fn assert_gui_build_rerun_directives(ws_root: &Path, gui_rerun: &HashSet<String>
 }
 
 #[test]
-#[cfg(not(target_arch = "wasm32"))]
 fn test_workspace_build_script_outputs_emit_rerun_directives() {
     let build_root = locate_build_root(&std::env::current_exe().expect("current_exe"));
     let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
