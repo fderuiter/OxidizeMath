@@ -2,6 +2,14 @@ use super::*;
 use crate::utils::test_utils::TempTestDir;
 use std::fs;
 
+fn seed_agpl_license(dir: &Path) {
+    fs::write(
+        dir.join("LICENSE"),
+        "GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3, 19 November 2007\n",
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_check_profiles_rejects_inline_external_version_and_missing_license() {
     let temp_dir = TempTestDir::new("unified_verification_manifest_policy");
@@ -16,6 +24,7 @@ fn test_check_profiles_rejects_inline_external_version_and_missing_license() {
         ),
     )
     .unwrap();
+    seed_agpl_license(&temp_dir);
     fs::create_dir_all(temp_dir.join("member1")).unwrap();
 
     // Missing [package].license must fail closed.
@@ -86,6 +95,7 @@ fn seed_discovery_workspace(temp_dir: &TempTestDir) {
         ),
     )
     .unwrap();
+    seed_agpl_license(temp_dir);
     fs::create_dir_all(temp_dir.join("core_internal")).unwrap();
     fs::create_dir_all(temp_dir.join("release_crate")).unwrap();
     fs::write(
@@ -167,6 +177,7 @@ fn test_polyglot_version_sync_enforced() {
     )
     .unwrap();
 
+    seed_agpl_license(&temp_dir);
     fs::create_dir_all(temp_dir.join("crates/04_bindings/oxidize_wasm")).unwrap();
     fs::create_dir_all(temp_dir.join("crates/04_bindings/oxidize_py")).unwrap();
     fs::create_dir_all(temp_dir.join("bindings/julia/OxidizeMath.jl")).unwrap();
@@ -202,4 +213,52 @@ fn test_polyglot_version_sync_enforced() {
     )
     .unwrap();
     assert!(!check_profiles_in_dir(&temp_dir, &["member1"], false));
+}
+
+#[test]
+fn test_member_license_files_and_include_paths_fail_closed() {
+    let temp_dir = TempTestDir::new("unified_verification_license_files");
+    fs::write(
+        temp_dir.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"member1\"]\n[workspace.package]\nversion = \"0.5.0\"\nlicense = \"AGPL-3.0-or-later\"\n[profile.release]\noverflow-checks = true\n",
+    )
+    .unwrap();
+    fs::create_dir_all(temp_dir.join("member1")).unwrap();
+    let member_toml = temp_dir.join("member1/Cargo.toml");
+    fs::write(
+        &member_toml,
+        "[package]\nname = \"member1\"\nversion = \"0.1.0\"\nlicense.workspace = true\n[lints]\nworkspace = true\n",
+    )
+    .unwrap();
+
+    // Missing root LICENSE for AGPL-3.0-or-later must fail closed.
+    assert!(!check_profiles_in_dir(&temp_dir, &["member1"], false));
+
+    // Adding AGPL root LICENSE makes inherited license pass.
+    seed_agpl_license(&temp_dir);
+    assert!(check_profiles_in_dir(&temp_dir, &["member1"], false));
+
+    // Declaring MIT OR Apache-2.0 without matching license text files must fail closed.
+    fs::write(
+        &member_toml,
+        "[package]\nname = \"member1\"\nversion = \"0.1.0\"\nlicense = \"MIT OR Apache-2.0\"\n[lints]\nworkspace = true\n",
+    )
+    .unwrap();
+    assert!(!check_profiles_in_dir(&temp_dir, &["member1"], false));
+
+    // Broken package.include license path must fail closed; existing local path passes.
+    fs::write(
+        &member_toml,
+        "[package]\nname = \"member1\"\nversion = \"0.1.0\"\nlicense.workspace = true\ninclude = [\"../../../LICENSE-MIT\", \"Cargo.toml\"]\n[lints]\nworkspace = true\n",
+    )
+    .unwrap();
+    assert!(!check_profiles_in_dir(&temp_dir, &["member1"], false));
+
+    fs::write(temp_dir.join("member1/LICENSE-MIT"), "MIT License\n").unwrap();
+    fs::write(
+        &member_toml,
+        "[package]\nname = \"member1\"\nversion = \"0.1.0\"\nlicense.workspace = true\ninclude = [\"LICENSE-MIT\", \"Cargo.toml\"]\n[lints]\nworkspace = true\n",
+    )
+    .unwrap();
+    assert!(check_profiles_in_dir(&temp_dir, &["member1"], false));
 }

@@ -155,21 +155,29 @@ fn tokenize_spdx(expr: &str) -> Option<Vec<SpdxToken>> {
     Some(tokens)
 }
 
-fn parse_spdx_or(tokens: &[SpdxToken], pos: &mut usize, allowed: &BTreeSet<&str>) -> Option<bool> {
-    let mut lhs = parse_spdx_and(tokens, pos, allowed)?;
+fn parse_spdx_or(
+    tokens: &[SpdxToken],
+    pos: &mut usize,
+    pred: &impl Fn(&str) -> bool,
+) -> Option<bool> {
+    let mut lhs = parse_spdx_and(tokens, pos, pred)?;
     while matches!(tokens.get(*pos), Some(SpdxToken::Or)) {
         *pos += 1;
-        let rhs = parse_spdx_and(tokens, pos, allowed)?;
+        let rhs = parse_spdx_and(tokens, pos, pred)?;
         lhs = lhs || rhs;
     }
     Some(lhs)
 }
 
-fn parse_spdx_and(tokens: &[SpdxToken], pos: &mut usize, allowed: &BTreeSet<&str>) -> Option<bool> {
-    let mut lhs = parse_spdx_primary(tokens, pos, allowed)?;
+fn parse_spdx_and(
+    tokens: &[SpdxToken],
+    pos: &mut usize,
+    pred: &impl Fn(&str) -> bool,
+) -> Option<bool> {
+    let mut lhs = parse_spdx_primary(tokens, pos, pred)?;
     while matches!(tokens.get(*pos), Some(SpdxToken::And)) {
         *pos += 1;
-        let rhs = parse_spdx_primary(tokens, pos, allowed)?;
+        let rhs = parse_spdx_primary(tokens, pos, pred)?;
         lhs = lhs && rhs;
     }
     Some(lhs)
@@ -178,12 +186,12 @@ fn parse_spdx_and(tokens: &[SpdxToken], pos: &mut usize, allowed: &BTreeSet<&str
 fn parse_spdx_primary(
     tokens: &[SpdxToken],
     pos: &mut usize,
-    allowed: &BTreeSet<&str>,
+    pred: &impl Fn(&str) -> bool,
 ) -> Option<bool> {
     match tokens.get(*pos)? {
         SpdxToken::LParen => {
             *pos += 1;
-            let inner = parse_spdx_or(tokens, pos, allowed)?;
+            let inner = parse_spdx_or(tokens, pos, pred)?;
             if !matches!(tokens.get(*pos), Some(SpdxToken::RParen)) {
                 return None;
             }
@@ -192,25 +200,84 @@ fn parse_spdx_primary(
         }
         SpdxToken::Atom(id) => {
             *pos += 1;
-            Some(allowed.contains(id.as_str()))
+            Some(pred(id.as_str()))
         }
         SpdxToken::RParen | SpdxToken::And | SpdxToken::Or => None,
     }
 }
 
-/// Evaluates an SPDX license expression against an allowlist of approved license identifiers.
-pub(crate) fn evaluate_spdx_expression(expr: &str, allowed: &BTreeSet<&str>) -> bool {
-    let Some(tokens) = tokenize_spdx(expr) else {
-        return false;
-    };
+fn eval_spdx_with(expr: &str, pred: impl Fn(&str) -> bool) -> Option<bool> {
+    let tokens = tokenize_spdx(expr)?;
     let mut pos = 0usize;
-    match parse_spdx_or(&tokens, &mut pos, allowed) {
-        Some(ok) if pos == tokens.len() => ok,
-        _ => false,
+    match parse_spdx_or(&tokens, &mut pos, &pred) {
+        Some(ok) if pos == tokens.len() => Some(ok),
+        _ => None,
     }
 }
 
-/// Audits `cargo metadata --format-version 1` JSON so every workspace member and external crate satisfies `allowed_licenses`.
+/// Evaluates an SPDX license expression against an allowlist of approved license identifiers.
+pub(crate) fn evaluate_spdx_expression(expr: &str, allowed: &BTreeSet<&str>) -> bool {
+    eval_spdx_with(expr, |id| allowed.contains(id)).unwrap_or(false)
+}
+
+fn spdx_requires_copyleft(expr: &str) -> Option<bool> {
+    eval_spdx_with(expr, |id| {
+        !(id.starts_with("AGPL-") || id.starts_with("GPL-"))
+    })
+    .map(|can_be_non_copyleft| !can_be_non_copyleft)
+}
+
+fn is_non_dev_dep(dep: &serde_json::Value) -> bool {
+    match dep.get("dep_kinds").and_then(serde_json::Value::as_array) {
+        Some(kinds) if !kinds.is_empty() => kinds
+            .iter()
+            .any(|k| k.get("kind").and_then(serde_json::Value::as_str) != Some("dev")),
+        _ => true,
+    }
+}
+
+fn check_dependency_license_edges(
+    meta: &serde_json::Value,
+    pkg_info: &BTreeMap<&str, (&str, &str, &str)>,
+    violations: &mut Vec<String>,
+) {
+    let Some(nodes) = meta
+        .get("resolve")
+        .and_then(|r| r.get("nodes"))
+        .and_then(serde_json::Value::as_array)
+    else {
+        return;
+    };
+    for node in nodes {
+        let Some(parent_id) = node.get("id").and_then(serde_json::Value::as_str) else {
+            continue;
+        };
+        let Some(&(parent_name, parent_ver, parent_lic)) = pkg_info.get(parent_id) else {
+            continue;
+        };
+        if spdx_requires_copyleft(parent_lic) != Some(false) {
+            continue;
+        }
+        let Some(deps) = node.get("deps").and_then(serde_json::Value::as_array) else {
+            continue;
+        };
+        for dep in deps.iter().filter(|d| is_non_dev_dep(d)) {
+            let Some(dep_id) = dep.get("pkg").and_then(serde_json::Value::as_str) else {
+                continue;
+            };
+            let Some(&(dep_name, dep_ver, dep_lic)) = pkg_info.get(dep_id) else {
+                continue;
+            };
+            if spdx_requires_copyleft(dep_lic) == Some(true) {
+                violations.push(format!(
+                    "[!] Incompatible license edge: permissive crate {parent_name} {parent_ver} (`{parent_lic}`) has a normal/build dependency on copyleft crate {dep_name} {dep_ver} (`{dep_lic}`)"
+                ));
+            }
+        }
+    }
+}
+
+/// Audits `cargo metadata --format-version 1` JSON so every workspace member and external crate satisfies `allowed_licenses` and dependency license compatibility.
 pub(crate) fn check_metadata_licenses_json(
     meta: &serde_json::Value,
     allowed_licenses: &[String],
@@ -230,6 +297,7 @@ pub(crate) fn check_metadata_licenses_json(
     let allowed: BTreeSet<&str> = allowed_licenses.iter().map(String::as_str).collect();
     let mut checked = 0usize;
     let mut violations = Vec::new();
+    let mut pkg_info: BTreeMap<&str, (&str, &str, &str)> = BTreeMap::new();
 
     for pkg in packages {
         checked += 1;
@@ -251,6 +319,9 @@ pub(crate) fn check_metadata_licenses_json(
             .get("license")
             .and_then(serde_json::Value::as_str)
             .unwrap_or("");
+        if let Some(id) = pkg.get("id").and_then(serde_json::Value::as_str) {
+            pkg_info.insert(id, (name, version, license));
+        }
         if license.trim().is_empty() {
             violations.push(format!(
                 "[!] {kind} {name} {version} is missing an SPDX `license` field"
@@ -261,6 +332,8 @@ pub(crate) fn check_metadata_licenses_json(
             ));
         }
     }
+
+    check_dependency_license_edges(meta, &pkg_info, &mut violations);
 
     if violations.is_empty() {
         Ok(checked)

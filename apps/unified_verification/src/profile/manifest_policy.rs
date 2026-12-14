@@ -1,7 +1,7 @@
 use crate::manifest_cache::ManifestCache;
 use oxidize_traceability::workspace::ReleaseRole;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use toml::Value;
 
 const DEP_SECTIONS: &[&str] = &["dependencies", "dev-dependencies", "build-dependencies"];
@@ -17,7 +17,8 @@ const REQUIRED_ARRAY_METADATA: &[&str] = &["keywords", "categories"];
 /// Workspace-level license, discovery metadata, and dependency inheritance policy derived from root `Cargo.toml`.
 #[derive(Clone, Debug, Default)]
 pub(super) struct WorkspaceManifestPolicyContext {
-    pub(super) has_workspace_license: bool,
+    pub(super) ws_root: PathBuf,
+    pub(super) workspace_license: Option<String>,
     pub(super) require_member_licenses: bool,
     pub(super) has_workspace_discovery_metadata: bool,
     pub(super) has_workspace_deps: bool,
@@ -162,7 +163,13 @@ pub(super) fn build_manifest_policy_context(
     manifest_cache: &mut ManifestCache,
 ) -> WorkspaceManifestPolicyContext {
     let ws_pkg = root_parsed.get("workspace").and_then(|w| w.get("package"));
-    let has_workspace_license = is_non_empty_str(ws_pkg.and_then(|p| p.get("license")));
+    let workspace_license = ws_pkg
+        .and_then(|p| p.get("license"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string);
+    let require_member_licenses = workspace_license.is_some();
     let ws_version = ws_pkg
         .and_then(|p| p.get("version"))
         .and_then(Value::as_str);
@@ -190,8 +197,9 @@ pub(super) fn build_manifest_policy_context(
         resolve_member_packaging_graph(ws_root, workspace_members, ws_version, manifest_cache);
 
     WorkspaceManifestPolicyContext {
-        has_workspace_license,
-        require_member_licenses: has_workspace_license,
+        ws_root: ws_root.to_path_buf(),
+        workspace_license,
+        require_member_licenses,
         has_workspace_discovery_metadata,
         has_workspace_deps: ws_deps.is_some(),
         workspace_dep_features,
@@ -249,30 +257,36 @@ pub(super) fn check_member_license(
     parsed: &Value,
     policy: &WorkspaceManifestPolicyContext,
 ) -> bool {
-    match parsed.get("package").and_then(|p| p.get("license")) {
-        Some(Value::String(lic)) if !lic.trim().is_empty() => true,
+    let effective_license = match parsed.get("package").and_then(|p| p.get("license")) {
+        Some(Value::String(lic)) if !lic.trim().is_empty() => Some(lic.trim()),
         Some(Value::Table(tbl))
             if tbl.len() == 1 && tbl.get("workspace").and_then(Value::as_bool) == Some(true) =>
         {
-            if policy.has_workspace_license {
-                true
+            if let Some(ws_lic) = policy.workspace_license.as_deref() {
+                Some(ws_lic)
             } else {
                 eprintln!(
                     "[!] License policy violation in {}: `license.workspace = true` requires [workspace.package].license in root Cargo.toml",
                     path.display()
                 );
-                false
+                return false;
             }
         }
-        _ if !policy.require_member_licenses => true,
+        _ if !policy.require_member_licenses => None,
         _ => {
             eprintln!(
                 "[!] License policy violation in {}: missing [package].license (set `license.workspace = true` or an explicit SPDX expression)",
                 path.display()
             );
-            false
+            return false;
         }
-    }
+    };
+    super::license_files::verify_member_license_files(
+        path,
+        parsed,
+        &policy.ws_root,
+        effective_license,
+    )
 }
 
 fn check_path_dep_version(

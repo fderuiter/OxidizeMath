@@ -412,3 +412,65 @@ fn test_active_graph_filters_unactivated_packages_and_parses_cargo_tree() {
     assert_eq!(parsed.len(), 1);
     assert!(parsed.contains(&("serde".to_string(), "1.0.229".to_string())));
 }
+
+#[test]
+fn test_metadata_license_dependency_edge_compatibility() {
+    let allow_vec = vec![
+        "AGPL-3.0-or-later".to_string(),
+        "GPL-3.0-or-later".to_string(),
+        "MIT".to_string(),
+        "Apache-2.0".to_string(),
+    ];
+
+    // Permissive crate with normal dependency on AGPL crate must fail closed.
+    let bad_normal = serde_json::json!({
+        "packages": [
+            { "id": "perm#0.1.0", "name": "perm", "version": "0.1.0", "source": null, "license": "MIT OR Apache-2.0" },
+            { "id": "core#0.1.0", "name": "core", "version": "0.1.0", "source": null, "license": "AGPL-3.0-or-later" }
+        ],
+        "resolve": {
+            "nodes": [
+                { "id": "perm#0.1.0", "deps": [{ "pkg": "core#0.1.0", "dep_kinds": [{ "kind": null }] }] },
+                { "id": "core#0.1.0", "deps": [] }
+            ]
+        }
+    });
+    let err = check_metadata_licenses_json(&bad_normal, &allow_vec).unwrap_err();
+    assert!(
+        err.iter()
+            .any(|m| m.contains("Incompatible license edge") && m.contains("perm")),
+        "Expected incompatible edge error, got: {err:?}"
+    );
+
+    // Permissive crate with build dependency on GPL crate must fail closed.
+    let bad_build = serde_json::json!({
+        "packages": [
+            { "id": "perm#0.1.0", "name": "perm", "version": "0.1.0", "source": null, "license": "MIT" },
+            { "id": "gen#0.1.0", "name": "gen", "version": "0.1.0", "source": null, "license": "GPL-3.0-or-later" }
+        ],
+        "resolve": {
+            "nodes": [
+                { "id": "perm#0.1.0", "deps": [{ "pkg": "gen#0.1.0", "dep_kinds": [{ "kind": "build" }] }] },
+                { "id": "gen#0.1.0", "deps": [] }
+            ]
+        }
+    });
+    assert!(check_metadata_licenses_json(&bad_build, &allow_vec).is_err());
+
+    // Dev-dependency from permissive to AGPL is exempt; AGPL depending on permissive/AGPL is allowed.
+    let ok_edges = serde_json::json!({
+        "packages": [
+            { "id": "perm#0.1.0", "name": "perm", "version": "0.1.0", "source": null, "license": "MIT OR Apache-2.0" },
+            { "id": "agpl#0.1.0", "name": "agpl", "version": "0.1.0", "source": null, "license": "AGPL-3.0-or-later" },
+            { "id": "ext#1.0.0", "name": "ext", "version": "1.0.0", "source": "registry+https://github.com/rust-lang/crates.io-index", "license": "MIT" }
+        ],
+        "resolve": {
+            "nodes": [
+                { "id": "perm#0.1.0", "deps": [{ "pkg": "agpl#0.1.0", "dep_kinds": [{ "kind": "dev" }] }] },
+                { "id": "agpl#0.1.0", "deps": [{ "pkg": "ext#1.0.0", "dep_kinds": [{ "kind": null }] }] },
+                { "id": "ext#1.0.0", "deps": [] }
+            ]
+        }
+    });
+    assert_eq!(check_metadata_licenses_json(&ok_edges, &allow_vec), Ok(3));
+}
