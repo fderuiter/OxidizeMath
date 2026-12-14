@@ -136,17 +136,41 @@ pub fn register_embedded_manifest_json(json: &'static str) {
     let _ = REGISTERED_MANIFEST_JSON.set(json);
 }
 
-fn resolve_embedded_manifest_json() -> &'static str {
+fn resolve_embedded_manifest_json() -> Option<&'static str> {
     if let Some(&json) = REGISTERED_MANIFEST_JSON.get() {
-        return json;
+        return Some(json);
     }
-    if let Some(provider) = inventory::iter::<TraceabilityManifestProvider>
+    inventory::iter::<TraceabilityManifestProvider>
         .into_iter()
         .next()
-    {
-        return provider.json;
+        .map(|provider| provider.json)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn load_standalone_fallback_manifest(
+) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
+    let (mut report, cert) = parse_manifest_json(FALLBACK_MANIFEST_JSON)?;
+    let ws_root = super::scanner::canonical_workspace_root();
+    let reg =
+        oxidize_traceability::traceability::MaturityRegistry::load_or_embedded(ws_root.as_deref());
+    for (module, target) in reg.links {
+        report
+            .paper_coverage
+            .entry(target)
+            .or_default()
+            .push(module);
     }
-    FALLBACK_MANIFEST_JSON
+    for modules in report.paper_coverage.values_mut() {
+        modules.sort();
+        modules.dedup();
+    }
+    Ok((report, cert))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn load_standalone_fallback_manifest(
+) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
+    parse_manifest_json(FALLBACK_MANIFEST_JSON)
 }
 
 /// Returns the precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
@@ -163,7 +187,10 @@ pub fn embedded_traceability(
         Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError>,
     > = OnceLock::new();
     CACHE
-        .get_or_init(|| parse_manifest_json(resolve_embedded_manifest_json()))
+        .get_or_init(|| match resolve_embedded_manifest_json() {
+            Some(json) => parse_manifest_json(json),
+            None => load_standalone_fallback_manifest(),
+        })
         .clone()
 }
 
