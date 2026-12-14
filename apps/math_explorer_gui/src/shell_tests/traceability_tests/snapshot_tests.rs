@@ -104,7 +104,7 @@ fn test_generated_manifest_matches_live_workspace_scan_for_all_28_papers() {
     let _cwd_guard = super::workspace_root_tests::CwdRestoreGuard::capture();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
 
-    let embedded_json = gui_framework::build_artifacts::TRACEABILITY_MANIFEST_JSON;
+    let embedded_json = crate::TRACEABILITY_MANIFEST_JSON;
     let direct_report: oxidize_traceability::traceability::TraceabilityReport =
         serde_json::from_str(embedded_json).expect("deserialize TraceabilityReport directly");
     let (manifest_report, embedded_cert) =
@@ -206,7 +206,7 @@ fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorem
     use crate::tabs::traceability::proof_panel::is_proof_kernel_verified;
     use oxidize_traceability::traceability::LeanProofBinding;
 
-    let embedded_json = gui_framework::build_artifacts::TRACEABILITY_MANIFEST_JSON;
+    let embedded_json = crate::TRACEABILITY_MANIFEST_JSON;
     let mut cert = web_snapshot::parse_manifest_json(embedded_json)
         .expect("valid manifest JSON")
         .1

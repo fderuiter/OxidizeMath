@@ -17,3 +17,18 @@ fn test_web_fetch_error_falls_back_to_embedded_traceability_report() {
     tab.state = TraceabilityScanState::Ready;
     assert_eq!(tab.state, TraceabilityScanState::Ready);
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn test_standalone_fallback_populates_paper_coverage_for_portal_links() {
+    let links = crate::framework::theory_links::resolve_portal_paper_links(
+        "PhyllotaxisLSystemTool",
+        "biology",
+    );
+    assert!(
+        links
+            .iter()
+            .any(|link| link.paper_name == "computational_biology.tex"),
+        "Standalone gui_framework fallback must resolve computational_biology.tex from traceability.toml, got {links:?}"
+    );
+}

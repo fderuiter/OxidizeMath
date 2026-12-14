@@ -115,13 +115,71 @@ pub fn load_local_certificate(base_dir: &str) -> Option<VerificationCertificate>
     None
 }
 
-/// Returns the compile-time precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
+/// Static manifest provider registered by the leaf application crate via [`inventory`].
+#[doc(hidden)]
+pub struct TraceabilityManifestProvider {
+    /// Precomputed `traceability_manifest.json` payload embedded by the leaf application crate.
+    pub json: &'static str,
+}
+
+inventory::collect!(TraceabilityManifestProvider);
+
+static REGISTERED_MANIFEST_JSON: OnceLock<&'static str> = OnceLock::new();
+
+/// Lightweight fallback manifest used when `gui_framework` is tested standalone without a
+/// registered application manifest provider.
+const FALLBACK_MANIFEST_JSON: &str =
+    r#"{"scanned_files":1,"crate_maturity_tiers":{"gui_framework":"Experimental"}}"#;
+
+/// Registers the precomputed `traceability_manifest.json` payload at application startup.
+pub fn register_embedded_manifest_json(json: &'static str) {
+    let _ = REGISTERED_MANIFEST_JSON.set(json);
+}
+
+fn resolve_embedded_manifest_json() -> Option<&'static str> {
+    if let Some(&json) = REGISTERED_MANIFEST_JSON.get() {
+        return Some(json);
+    }
+    inventory::iter::<TraceabilityManifestProvider>
+        .into_iter()
+        .next()
+        .map(|provider| provider.json)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn load_standalone_fallback_manifest(
+) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
+    let (mut report, cert) = parse_manifest_json(FALLBACK_MANIFEST_JSON)?;
+    let ws_root = super::scanner::canonical_workspace_root();
+    let reg =
+        oxidize_traceability::traceability::MaturityRegistry::load_or_embedded(ws_root.as_deref());
+    for (module, target) in reg.links {
+        report
+            .paper_coverage
+            .entry(target)
+            .or_default()
+            .push(module);
+    }
+    for modules in report.paper_coverage.values_mut() {
+        modules.sort();
+        modules.dedup();
+    }
+    Ok((report, cert))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn load_standalone_fallback_manifest(
+) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
+    parse_manifest_json(FALLBACK_MANIFEST_JSON)
+}
+
+/// Returns the precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
 #[doc(hidden)]
 pub fn embedded_traceability_report() -> Result<TraceabilityReport, crate::GuiError> {
     embedded_traceability().map(|(report, _)| report)
 }
 
-/// Returns the compile-time precomputed traceability report and certificate on native and `wasm32`.
+/// Returns the precomputed traceability report and certificate on native and `wasm32`.
 #[doc(hidden)]
 pub fn embedded_traceability(
 ) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
@@ -129,10 +187,9 @@ pub fn embedded_traceability(
         Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError>,
     > = OnceLock::new();
     CACHE
-        .get_or_init(|| {
-            const MANIFEST_JSON: &str =
-                include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
-            parse_manifest_json(MANIFEST_JSON)
+        .get_or_init(|| match resolve_embedded_manifest_json() {
+            Some(json) => parse_manifest_json(json),
+            None => load_standalone_fallback_manifest(),
         })
         .clone()
 }
@@ -242,86 +299,6 @@ pub(super) struct ReadyReportData<'a> {
     pub certificate: Option<&'a VerificationCertificate>,
 }
 
-fn count_tiers(
-    tiers: &std::collections::BTreeMap<
-        String,
-        oxidizemath::scientific_metadata::theory::MaturityTier,
-    >,
-) -> (usize, usize, usize) {
-    use oxidizemath::scientific_metadata::theory::MaturityTier;
-    let mut cert = 0;
-    let mut val = 0;
-    let mut exp = 0;
-    for tier in tiers.values() {
-        match tier {
-            MaturityTier::Certified => cert += 1,
-            MaturityTier::Validated => val += 1,
-            MaturityTier::Experimental => exp += 1,
-        }
-    }
-    (cert, val, exp)
-}
-
-fn render_maturity_summary(ui: &mut egui::Ui, data: &ReadyReportData<'_>) {
-    use crate::framework::maturity_badge::render_maturity_badge;
-    use oxidizemath::scientific_metadata::theory::MaturityTier;
-
-    if data.crate_maturity_tiers.is_empty() && data.module_maturity_tiers.is_empty() {
-        return;
-    }
-    ui.separator();
-    ui.strong("Maturity Qualification Tiers");
-    if !data.crate_maturity_tiers.is_empty() {
-        let (c_cert, c_val, c_exp) = count_tiers(data.crate_maturity_tiers);
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Crates:");
-            render_maturity_badge(ui, MaturityTier::Certified, true, "Certified crates");
-            ui.label(format!("{c_cert}"));
-            render_maturity_badge(ui, MaturityTier::Validated, true, "Validated crates");
-            ui.label(format!("{c_val}"));
-            render_maturity_badge(ui, MaturityTier::Experimental, true, "Experimental crates");
-            ui.label(format!("{c_exp}"));
-        });
-    }
-    if !data.module_maturity_tiers.is_empty() {
-        let (m_cert, m_val, m_exp) = count_tiers(data.module_maturity_tiers);
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Modules:");
-            render_maturity_badge(ui, MaturityTier::Certified, true, "Certified modules");
-            ui.label(format!("{m_cert}"));
-            render_maturity_badge(ui, MaturityTier::Validated, true, "Validated modules");
-            ui.label(format!("{m_val}"));
-            render_maturity_badge(ui, MaturityTier::Experimental, true, "Experimental modules");
-            ui.label(format!("{m_exp}"));
-        });
-    }
-}
-
-fn render_crate_maturity_section(
-    ui: &mut egui::Ui,
-    crate_tiers: &std::collections::BTreeMap<
-        String,
-        oxidizemath::scientific_metadata::theory::MaturityTier,
-    >,
-) {
-    if crate_tiers.is_empty() {
-        return;
-    }
-    ui.add_space(6.0);
-    egui::CollapsingHeader::new("Crate Maturity Registry")
-        .default_open(false)
-        .show(ui, |ui| {
-            for (crate_name, &tier) in crate_tiers {
-                ui.horizontal(|ui| {
-                    crate::framework::maturity_badge::render_maturity_badge(
-                        ui, tier, true, crate_name,
-                    );
-                    ui.monospace(crate_name);
-                });
-            }
-        });
-}
-
 /// Renders the scrollable `Ready` traceability summary, diagnostics, and paper matrix.
 pub(super) fn render_ready_report(
     ui: &mut egui::Ui,
@@ -343,7 +320,7 @@ pub(super) fn render_ready_report(
                     ui.label(egui::RichText::new("Partial Alignment").color(palette.warning));
                 }
                 ui.label(format!("Total Papers: {}", data.papers_map.len()));
-                render_maturity_summary(ui, data);
+                super::report_view::render_maturity_summary(ui, data);
                 render_certificate_metrics(
                     ui,
                     data.certificate,
@@ -352,8 +329,8 @@ pub(super) fn render_ready_report(
                 );
             });
 
-        render_crate_maturity_section(ui, data.crate_maturity_tiers);
-        render_diagnostics(
+        super::report_view::render_crate_maturity_section(ui, data.crate_maturity_tiers);
+        super::report_view::render_diagnostics(
             ui,
             data.orphaned_papers,
             data.unlinked_code,
@@ -361,7 +338,7 @@ pub(super) fn render_ready_report(
             &palette,
             paper_pdf_fn,
         );
-        render_matrix_section(
+        super::report_view::render_matrix_section(
             ui,
             data.papers_map,
             data.module_maturity_tiers,
@@ -369,109 +346,6 @@ pub(super) fn render_ready_report(
             paper_pdf_fn,
         );
     });
-}
-
-fn render_diagnostics(
-    ui: &mut egui::Ui,
-    orphaned_papers: &[String],
-    unlinked_code: &[String],
-    invalid_links: &[(String, String)],
-    palette: &crate::app::SemanticPalette,
-    paper_pdf_fn: fn(&str) -> Option<String>,
-) {
-    if !orphaned_papers.is_empty() {
-        ui.add_space(10.0);
-        ui.heading(egui::RichText::new("Orphaned Papers (No Code)").color(palette.error));
-        for p in orphaned_papers {
-            ui.horizontal(|ui| {
-                ui.label(p);
-                let html = super::TraceabilityTab::paper_html_url(p);
-                let pdf = paper_pdf_fn(p);
-                let tex = paper_tex_url(p);
-                render_paper_links(
-                    ui,
-                    html.as_deref(),
-                    pdf.as_deref(),
-                    tex.as_deref(),
-                    "📄 View PDF",
-                );
-            });
-        }
-    }
-    if !unlinked_code.is_empty() {
-        ui.add_space(10.0);
-        ui.heading(egui::RichText::new("Unlinked Code Modules (No Paper)").color(palette.error));
-        for c in unlinked_code {
-            ui.label(c);
-        }
-    }
-    if !invalid_links.is_empty() {
-        ui.add_space(10.0);
-        ui.heading(egui::RichText::new("Naming Mismatches / Invalid Cites").color(palette.error));
-        for (c, p) in invalid_links {
-            ui.label(format!("{c} cites invalid paper: {p}"));
-        }
-    }
-}
-
-fn render_matrix_section(
-    ui: &mut egui::Ui,
-    papers_map: &HashMap<String, PaperStatus>,
-    module_tiers: &std::collections::BTreeMap<
-        String,
-        oxidizemath::scientific_metadata::theory::MaturityTier,
-    >,
-    palette: &crate::app::SemanticPalette,
-    paper_pdf_fn: fn(&str) -> Option<String>,
-) {
-    use oxidizemath::scientific_metadata::theory::MaturityTier;
-
-    ui.add_space(10.0);
-    ui.heading("Traceability Matrix");
-
-    let mut papers: Vec<_> = papers_map.values().collect();
-    papers.sort_by(|a, b| a.name.cmp(&b.name));
-
-    for p in papers {
-        let paper_tier = p
-            .linked_code
-            .iter()
-            .filter_map(|code| module_tiers.get(code).copied())
-            .min();
-        ui.horizontal(|ui| {
-            if let Some(tier) = paper_tier {
-                crate::framework::maturity_badge::render_maturity_badge(ui, tier, true, &p.name);
-            }
-            ui.collapsing(&p.name, |ui| {
-                let html = super::TraceabilityTab::paper_html_url(&p.name);
-                let pdf = paper_pdf_fn(&p.name);
-                let tex = paper_tex_url(&p.name);
-                render_paper_links(
-                    ui,
-                    html.as_deref(),
-                    pdf.as_deref(),
-                    tex.as_deref(),
-                    "📄 View PDF Online",
-                );
-                if p.linked_code.is_empty() {
-                    ui.label(egui::RichText::new("No implementation found").color(palette.error));
-                } else {
-                    for code in &p.linked_code {
-                        let tier = module_tiers
-                            .get(code)
-                            .copied()
-                            .unwrap_or(MaturityTier::Experimental);
-                        ui.horizontal(|ui| {
-                            crate::framework::maturity_badge::render_maturity_badge(
-                                ui, tier, true, code,
-                            );
-                            ui.label(code);
-                        });
-                    }
-                }
-            });
-        });
-    }
 }
 
 #[cfg(any(target_arch = "wasm32", test))]

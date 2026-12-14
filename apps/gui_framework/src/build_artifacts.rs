@@ -3,10 +3,6 @@
 /// Cargo `OUT_DIR` used when compiling `gui_framework`.
 pub const OUT_DIR: &str = env!("OUT_DIR");
 
-/// Precomputed `traceability_manifest.json` emitted by `gui_framework/build.rs`.
-pub const TRACEABILITY_MANIFEST_JSON: &str =
-    include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
-
 /// Absolute path to `shell_contract_data.js` emitted by `gui_framework/build.rs`.
 pub const SHELL_CONTRACT_DATA_JS_PATH: &str = concat!(env!("OUT_DIR"), "/shell_contract_data.js");
 

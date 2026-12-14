@@ -384,6 +384,8 @@ pub fn generate_traceability_snapshot(out_dir: &Path) {
     let (ws_root_abs, rel_ws_root, gui_member_rel) = resolve_gui_workspace_paths();
     let vfs = BuildSnapshotVfs::new(ws_root_abs, rel_ws_root.clone(), gui_member_rel);
     vfs.emit_if_exists(Path::new("build_snapshot.rs"));
+    vfs.emit_if_exists(&rel_ws_root.join("traceability.toml"));
+    vfs.emit_if_exists(&rel_ws_root.join("papers"));
     vfs.emit_if_exists(&rel_ws_root.join("verification_trust.json"));
     vfs.emit_if_exists(&rel_ws_root.join("verification_whitelist.toml"));
 
