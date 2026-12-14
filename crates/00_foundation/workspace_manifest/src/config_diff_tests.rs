@@ -91,6 +91,98 @@ min_total_assertion_density = 0.65
     );
 }
 
+const SAMPLE_RATCHET_HEAD: &str = "\
+[verification_debt.crate_alloc_ok_caps]
+\"domain_economics\" = 4
+
+[missing_docs.files]
+\"engine_opt:src/lib.rs\" = 2
+
+[cohesion.impl_shard_caps]
+\"domain_economics:Solver\" = 5
+
+[cohesion.unguarded_path_caps]
+\"crates/02_engines/engine_opt/src/lib.rs\" = 1
+
+[doc_verification.approved_ignore_fences]
+\"engine_opt:src/lib.rs\" = 1
+
+[[index_guard.exemptions]]
+file = \"crates/03_domains/domain_economics/src/lib.rs\"
+function = \"transpose\"
+reason = \"matrix transpose\"
+";
+
+#[test]
+fn whitelist_ratchet_tables_resolve_exact_packages() {
+    let crates = sample_crates();
+    let head = SAMPLE_RATCHET_HEAD;
+    assert_eq!(
+        classify_whitelist_diff(head, &head.replace("= 4", "= 3"), &crates),
+        ConfigDiffScope::Scoped(BTreeSet::from(["domain_economics".to_string()]))
+    );
+    assert_eq!(
+        classify_whitelist_diff(head, &head.replace("= 2", "= 1"), &crates),
+        ConfigDiffScope::Scoped(BTreeSet::from(["engine_opt".to_string()]))
+    );
+    assert_eq!(
+        classify_whitelist_diff(head, &head.replace("= 5", "= 4"), &crates),
+        ConfigDiffScope::Scoped(BTreeSet::from(["domain_economics".to_string()]))
+    );
+    assert_eq!(
+        classify_whitelist_diff(
+            head,
+            &head.replace(
+                "\"crates/02_engines/engine_opt/src/lib.rs\" = 1",
+                "\"crates/02_engines/engine_opt/src/lib.rs\" = 2"
+            ),
+            &crates,
+        ),
+        ConfigDiffScope::Scoped(BTreeSet::from(["engine_opt".to_string()]))
+    );
+    assert_eq!(
+        classify_whitelist_diff(
+            head,
+            &head.replace(
+                "\"engine_opt:src/lib.rs\" = 1",
+                "\"engine_opt:src/lib.rs\" = 2"
+            ),
+            &crates,
+        ),
+        ConfigDiffScope::Scoped(BTreeSet::from(["engine_opt".to_string()]))
+    );
+    let added_exemption = format!(
+        "{head}\n[[index_guard.exemptions]]\nfile = \"crates/02_engines/engine_opt/src/solver.rs\"\nfunction = \"pack\"\nreason = \"column-major\"\n"
+    );
+    assert_eq!(
+        classify_whitelist_diff(head, &added_exemption, &crates),
+        ConfigDiffScope::Scoped(BTreeSet::from(["engine_opt".to_string()]))
+    );
+}
+
+#[test]
+fn whitelist_ratchet_tables_fail_closed_on_unknown_entries() {
+    let crates = sample_crates();
+    let head = SAMPLE_RATCHET_HEAD;
+    for bad in [
+        format!("{head}\n[verification_debt.crate_alloc_ok_caps]\n\"ghost_pkg\" = 1\n"),
+        format!("{head}\n[missing_docs.files]\n\"ghost_pkg:src/lib.rs\" = 1\n"),
+        format!("{head}\n[cohesion.impl_shard_caps]\n\"ghost_pkg:Foo\" = 1\n"),
+        format!("{head}\n[cohesion.unguarded_path_caps]\n\"crates/unknown/src/lib.rs\" = 1\n"),
+        format!("{head}\n[doc_verification.approved_ignore_fences]\n\"docs/guide.md\" = 1\n"),
+        format!(
+            "{head}\n[[index_guard.exemptions]]\nfile = \"crates/unknown/src/lib.rs\"\nfunction = \"f\"\n"
+        ),
+        format!("{head}\n[[index_guard.exemptions]]\nfunction = \"missing_file\"\n"),
+    ] {
+        assert_eq!(
+            classify_whitelist_diff(head, &bad, &crates),
+            ConfigDiffScope::FullWorkspace,
+            "expected FullWorkspace for:\n{bad}"
+        );
+    }
+}
+
 #[test]
 fn whitelist_global_policy_and_unknown_sections_fail_closed() {
     let crates = sample_crates();

@@ -8,14 +8,6 @@ const BINDINGS_MEMBERS: &[&str] = &[
     "crates/04_bindings/oxidize_ffi",
     "crates/04_bindings/oxidize_py",
 ];
-const NON_WASM_MEMBERS: &[&str] = &[
-    "apps/benchmarks",
-    "apps/xtask",
-    "apps/unified_verification",
-    "crates/04_bindings/markdown_tests",
-    "crates/04_bindings/oxidize_ffi",
-    "crates/04_bindings/oxidize_py",
-];
 
 pub(super) fn read_modular_ci_workflows(ws_root: &Path) -> String {
     [
@@ -273,22 +265,16 @@ pub(super) fn assert_workspace_members_parity(root_toml: &str) {
             BINDINGS_MEMBERS.contains(&member.as_str()),
             "unexpected bindings_changed for workspace member {member}"
         );
-        if NON_WASM_MEMBERS.contains(&member.as_str()) {
-            assert!(
-                !flags.wasm_changed,
-                "non-WASM workspace member {member} should not set wasm_changed"
-            );
-        } else {
-            wasm_count += 1;
-            assert!(
-                flags.wasm_changed,
-                "WASM-relevant workspace member {member} must set wasm_changed"
-            );
-        }
+        wasm_count += 1;
+        assert!(
+            flags.wasm_changed,
+            "workspace member {member} must set wasm_changed to match workspace-wide wasm32 Clippy"
+        );
     }
-    assert!(
-        wasm_count >= 15,
-        "expected math_explorer_gui plus linked WASM crates, got {wasm_count}"
+    assert_eq!(
+        wasm_count,
+        members.len(),
+        "expected all workspace members to trigger wasm_changed"
     );
     let future = evaluate_changed_paths(&["crates/future_new_crate/src/lib.rs"]);
     assert!(
@@ -322,7 +308,7 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool, bool, bool, bool, bool)] = &[
         "crates/04_bindings/oxidize_ffi/src/lib.rs",
         false,
         true,
-        false,
+        true,
         true,
         false,
         false,
@@ -331,7 +317,7 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool, bool, bool, bool, bool)] = &[
         "crates/04_bindings/oxidize_py/src/lib.rs",
         false,
         true,
-        false,
+        true,
         true,
         false,
         false,
@@ -358,7 +344,7 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool, bool, bool, bool, bool)] = &[
         "apps/xtask/Cargo.toml",
         false,
         true,
-        false,
+        true,
         false,
         false,
         true,
@@ -393,16 +379,34 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool, bool, bool, bool, bool)] = &[
         "apps/unified_verification/src/main.rs",
         false,
         true,
-        false,
+        true,
         false,
         false,
         true,
     ),
     (
+        "apps/unified_verification/src/report/certificate.rs",
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+    ),
+    (
+        "apps/unified_verification/src/workflow_linter/size_tests.rs",
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+    ),
+    (
         "crates/04_bindings/markdown_tests/build.rs",
         false,
         true,
-        false,
+        true,
         false,
         false,
         false,

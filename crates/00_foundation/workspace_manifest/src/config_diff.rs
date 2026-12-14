@@ -5,8 +5,11 @@
 //! `traceability.toml` `[links]` / `[modules]` edits stay crate-scoped instead of escalating
 //! across all workspace crates.
 
+mod parse;
+
 use crate::graph::WorkspaceCrate;
-use crate::toml_lite::{strip_toml_comment, unquote_str_slice};
+use crate::toml_lite::unquote_str_slice;
+use parse::{ParsedSections, collect_changed_keys, parse_array_table_entries, parse_toml_sections};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -33,116 +36,8 @@ impl ConfigDiffScope {
     }
 }
 
-#[derive(Default)]
-struct ParsedSections {
-    /// Normalized non-comment lines per section header (preserving order for `[[...]]` arrays).
-    raw_lines: BTreeMap<String, Vec<String>>,
-    /// Key-value maps for flat table sections.
-    kv_tables: BTreeMap<String, BTreeMap<String, String>>,
-    /// Sections that contained malformed or multi-line entries incompatible with key-level diffing.
-    complex_sections: BTreeSet<String>,
-}
-
-fn parse_toml_sections(src: &str) -> ParsedSections {
-    let mut parsed = ParsedSections::default();
-    let mut current = String::new();
-    let mut nesting: i32 = 0;
-
-    for raw_line in src.lines() {
-        let line = strip_toml_comment(raw_line).trim();
-        if line.is_empty() {
-            continue;
-        }
-        if nesting == 0 && line.starts_with('[') && line.ends_with(']') {
-            let header = line.trim_start_matches('[').trim_end_matches(']').trim();
-            current = header.to_string();
-            parsed.raw_lines.entry(current.clone()).or_default();
-            if line.starts_with("[[") {
-                parsed
-                    .raw_lines
-                    .entry(current.clone())
-                    .or_default()
-                    .push(line.to_string());
-            }
-            continue;
-        }
-        parsed
-            .raw_lines
-            .entry(current.clone())
-            .or_default()
-            .push(line.to_string());
-
-        let prev_nesting = nesting;
-        update_bracket_nesting(line, &mut nesting);
-        if prev_nesting != 0 || nesting != 0 {
-            parsed.complex_sections.insert(current.clone());
-            continue;
-        }
-        if let Some((raw_k, raw_v)) = line.split_once('=') {
-            let key = normalize_toml_key(raw_k);
-            let val = raw_v.trim().to_string();
-            if key.is_empty() || val.is_empty() {
-                parsed.complex_sections.insert(current.clone());
-            } else {
-                parsed
-                    .kv_tables
-                    .entry(current.clone())
-                    .or_default()
-                    .insert(key, val);
-            }
-        } else {
-            parsed.complex_sections.insert(current.clone());
-        }
-    }
-    parsed
-}
-
-fn normalize_toml_key(raw_key: &str) -> String {
-    unquote_str_slice(raw_key)
-        .unwrap_or_else(|| raw_key.trim())
-        .to_string()
-}
-
-fn update_bracket_nesting(line: &str, depth: &mut i32) {
-    let mut in_quotes = false;
-    let mut escaped = false;
-    for ch in line.chars() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if ch == '\\' && in_quotes {
-            escaped = true;
-        } else if ch == '"' {
-            in_quotes = !in_quotes;
-        } else if !in_quotes {
-            if ch == '[' || ch == '{' {
-                *depth += 1;
-            } else if ch == ']' || ch == '}' {
-                *depth = (*depth - 1).max(0);
-            }
-        }
-    }
-}
-
 fn is_debt_section(section: &str) -> bool {
     section == "verification_debt" || section.starts_with("verification_debt.")
-}
-
-fn collect_changed_keys(
-    head: Option<&BTreeMap<String, String>>,
-    staged: Option<&BTreeMap<String, String>>,
-) -> Vec<String> {
-    let mut keys = BTreeSet::new();
-    if let Some(m) = head {
-        keys.extend(m.keys().cloned());
-    }
-    if let Some(m) = staged {
-        keys.extend(m.keys().cloned());
-    }
-    keys.into_iter()
-        .filter(|k| head.and_then(|m| m.get(k)) != staged.and_then(|m| m.get(k)))
-        .collect()
 }
 
 fn resolve_known_package(pkg: &str, crates: &[WorkspaceCrate]) -> Option<String> {
@@ -164,39 +59,129 @@ fn resolve_module_owner_packages(key: &str, crates: &[WorkspaceCrate]) -> Vec<St
         .collect()
 }
 
+fn resolve_workspace_path_package(path: &str, crates: &[WorkspaceCrate]) -> Option<String> {
+    let norm = path.trim().replace('\\', "/");
+    let clean = norm.trim_start_matches("./");
+    if clean.is_empty() || clean.split('/').any(|seg| seg == "..") {
+        return None;
+    }
+    crates
+        .iter()
+        .filter(|c| {
+            let dir = c.dir.trim_end_matches('/');
+            clean == dir
+                || clean
+                    .strip_prefix(dir)
+                    .is_some_and(|rest| rest.starts_with('/'))
+        })
+        .max_by_key(|c| c.dir.len())
+        .map(|c| c.package_name.clone())
+}
+
+fn resolve_crate_prefix_package(key: &str, crates: &[WorkspaceCrate]) -> Option<String> {
+    let (pkg, rest) = key.split_once(':')?;
+    if rest.trim().is_empty() {
+        return None;
+    }
+    resolve_known_package(pkg.trim(), crates)
+}
+
+fn resolve_crate_or_path_package(key: &str, crates: &[WorkspaceCrate]) -> Option<String> {
+    if key.contains(':') {
+        resolve_crate_prefix_package(key, crates)
+    } else {
+        resolve_workspace_path_package(key, crates)
+    }
+}
+
 fn classify_debt_section_changes(
     section: &str,
     head: &ParsedSections,
     staged: &ParsedSections,
     crates: &[WorkspaceCrate],
     scoped: &mut BTreeSet<String>,
-) {
+) -> bool {
     if !matches!(
         section,
-        "verification_debt.crate_opt_out_caps" | "verification_debt.file_opt_out_caps"
+        "verification_debt.crate_opt_out_caps"
+            | "verification_debt.file_opt_out_caps"
+            | "verification_debt.crate_alloc_ok_caps"
     ) {
-        return;
+        return true;
+    }
+    if head.complex_sections.contains(section) || staged.complex_sections.contains(section) {
+        return false;
     }
     for key in collect_changed_keys(head.kv_tables.get(section), staged.kv_tables.get(section)) {
-        let pkg_candidate = key.split(':').next().unwrap_or(&key);
-        if let Some(pkg) = resolve_known_package(pkg_candidate, crates) {
-            scoped.insert(pkg);
-        }
+        let resolved = if section == "verification_debt.file_opt_out_caps" {
+            resolve_crate_or_path_package(&key, crates)
+        } else {
+            resolve_known_package(key.split(':').next().unwrap_or(&key), crates)
+        };
+        let Some(pkg) = resolved else {
+            return false;
+        };
+        scoped.insert(pkg);
     }
+    true
 }
 
-fn classify_min_src_doctests_changes(
+fn classify_keyed_section_changes<F>(
+    section: &str,
+    head: &ParsedSections,
+    staged: &ParsedSections,
+    crates: &[WorkspaceCrate],
+    scoped: &mut BTreeSet<String>,
+    resolver: F,
+) -> bool
+where
+    F: Fn(&str, &[WorkspaceCrate]) -> Option<String>,
+{
+    if head.complex_sections.contains(section) || staged.complex_sections.contains(section) {
+        return false;
+    }
+    for key in collect_changed_keys(head.kv_tables.get(section), staged.kv_tables.get(section)) {
+        let Some(pkg) = resolver(&key, crates) else {
+            return false;
+        };
+        scoped.insert(pkg);
+    }
+    true
+}
+
+fn classify_index_guard_exemptions(
     head: &ParsedSections,
     staged: &ParsedSections,
     crates: &[WorkspaceCrate],
     scoped: &mut BTreeSet<String>,
 ) -> bool {
-    const SECTION: &str = "doc_verification.min_src_doctests";
+    const SECTION: &str = "index_guard.exemptions";
+    const HEADER: &str = "[[index_guard.exemptions]]";
     if head.complex_sections.contains(SECTION) || staged.complex_sections.contains(SECTION) {
         return false;
     }
-    for key in collect_changed_keys(head.kv_tables.get(SECTION), staged.kv_tables.get(SECTION)) {
-        let Some(pkg) = resolve_known_package(&key, crates) else {
+    let empty = Vec::new();
+    let Some(head_counts) =
+        parse_array_table_entries(head.raw_lines.get(SECTION).unwrap_or(&empty), HEADER)
+    else {
+        return false;
+    };
+    let Some(staged_counts) =
+        parse_array_table_entries(staged.raw_lines.get(SECTION).unwrap_or(&empty), HEADER)
+    else {
+        return false;
+    };
+    for entry in head_counts.keys().chain(staged_counts.keys()) {
+        if head_counts.get(entry) == staged_counts.get(entry) {
+            continue;
+        }
+        let Some(raw_file) = entry.get("file") else {
+            return false;
+        };
+        let Some(file_path) = unquote_str_slice(raw_file) else {
+            return false;
+        };
+        let Some(pkg) = resolve_crate_or_path_package(file_path, crates) else {
             return false;
         };
         scoped.insert(pkg);
@@ -206,10 +191,12 @@ fn classify_min_src_doctests_changes(
 
 /// Classifies a diff of `verification_whitelist.toml` between `head_content` and `staged_content`.
 ///
-/// Edits confined to `[verification_debt]` / `[verification_debt.*]` or known package keys under
-/// `[doc_verification.min_src_doctests]` return [`ConfigDiffScope::Scoped`]. Any edit to global
-/// policy sections (`[verify_suite]`, `[security]`, `[entropy_guard]`, `[doc_verification]`, etc.)
-/// or unrecognized sections fails closed to [`ConfigDiffScope::FullWorkspace`].
+/// Edits confined to `[verification_debt]` / `[verification_debt.*]` or known crate-scoped ratchet
+/// tables (`[doc_verification.min_src_doctests]`, `[doc_verification.approved_ignore_fences]`,
+/// `[missing_docs.files]`, `[cohesion.impl_shard_caps]`, `[cohesion.unguarded_path_caps]`, and
+/// `[[index_guard.exemptions]]`) return [`ConfigDiffScope::Scoped`]. Any edit to global policy
+/// sections (`[verify_suite]`, `[security]`, `[entropy_guard]`, `[doc_verification]`, etc.) or
+/// unknown/unrecognized entries fails closed to [`ConfigDiffScope::FullWorkspace`].
 #[must_use]
 pub fn classify_whitelist_diff(
     head_content: &str,
@@ -232,13 +219,42 @@ pub fn classify_whitelist_diff(
             continue;
         }
         any_change = true;
-        if is_debt_section(section) {
-            classify_debt_section_changes(section, &head, &staged, crates, &mut scoped);
-        } else if section == "doc_verification.min_src_doctests" {
-            if !classify_min_src_doctests_changes(&head, &staged, crates, &mut scoped) {
-                return ConfigDiffScope::FullWorkspace;
+        let ok = match section {
+            s if is_debt_section(s) => {
+                classify_debt_section_changes(s, &head, &staged, crates, &mut scoped)
             }
-        } else {
+            "doc_verification.min_src_doctests" => classify_keyed_section_changes(
+                section,
+                &head,
+                &staged,
+                crates,
+                &mut scoped,
+                resolve_known_package,
+            ),
+            "cohesion.impl_shard_caps" => classify_keyed_section_changes(
+                section,
+                &head,
+                &staged,
+                crates,
+                &mut scoped,
+                resolve_crate_prefix_package,
+            ),
+            "missing_docs.files"
+            | "cohesion.unguarded_path_caps"
+            | "doc_verification.approved_ignore_fences" => classify_keyed_section_changes(
+                section,
+                &head,
+                &staged,
+                crates,
+                &mut scoped,
+                resolve_crate_or_path_package,
+            ),
+            "index_guard.exemptions" => {
+                classify_index_guard_exemptions(&head, &staged, crates, &mut scoped)
+            }
+            _ => false,
+        };
+        if !ok {
             return ConfigDiffScope::FullWorkspace;
         }
     }
