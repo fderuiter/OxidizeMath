@@ -22,8 +22,8 @@ authors = [
 ]
 build = false
 include = [
-    "../../../LICENSE-APACHE",
-    "../../../LICENSE-MIT",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
     "**/*.rs",
     "Cargo.toml",
 ]
@@ -44,7 +44,7 @@ categories = [
     "visualization",
     "gui",
 ]
-license = "MIT OR Apache-2.0"
+license.workspace = true
 repository = "https://github.com/emilk/egui_plot"
 resolver = "2"
 

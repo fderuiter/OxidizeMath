@@ -239,4 +239,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. The codeb
 
 - **Security policy and supply-chain verification:** see [SECURITY.md](SECURITY.md).
 - **Automated quality gates:** run `cargo run -p xtask -- lint-all` locally before submitting a PR.
-- **License:** OxidizeMath is licensed under **AGPL-3.0-or-later**. See [LICENSE](LICENSE) for full terms.
+- **License:** OxidizeMath is licensed under **AGPL-3.0-or-later**. See [LICENSE](LICENSE) for full terms. Third-party vendored code in [`crates/04_bindings/egui_plot/`](crates/04_bindings/egui_plot/README.md) retains its upstream **MIT OR Apache-2.0** attribution notices ([LICENSE-MIT](crates/04_bindings/egui_plot/LICENSE-MIT), [LICENSE-APACHE](crates/04_bindings/egui_plot/LICENSE-APACHE)) alongside the workspace **AGPL-3.0-or-later** license.

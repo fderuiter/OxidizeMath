@@ -1,3 +1,4 @@
+mod license_files;
 mod manifest_policy;
 mod version_sync;
 
