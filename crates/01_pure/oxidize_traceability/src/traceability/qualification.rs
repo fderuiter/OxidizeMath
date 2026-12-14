@@ -481,8 +481,9 @@ pub fn evaluate_workspace_maturity_with_cache(
     evaluate_maturity_with_registry_and_cache(workspace_root, registry, cache)
 }
 
-/// Evaluates workspace maturity qualification gates with a fresh [`AstCache`].
+/// Evaluates workspace maturity qualification gates using the workspace disk-backed [`AstCache`]
+/// (falling back to an in-memory cache on `wasm32` or when `OXIDIZE_NO_AST_CACHE` is set).
 pub fn evaluate_workspace_maturity(workspace_root: &Path) -> MaturityGateReport {
-    let mut cache = AstCache::new();
+    let mut cache = AstCache::with_workspace_disk_cache();
     evaluate_workspace_maturity_with_cache(workspace_root, &mut cache)
 }

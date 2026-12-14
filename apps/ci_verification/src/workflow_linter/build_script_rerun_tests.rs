@@ -90,6 +90,8 @@ fn assert_gui_build_rerun_directives(ws_root: &Path, gui_rerun: &HashSet<String>
         "src/tabs/mod.rs".into(),
         format!("{gp}/traceability.toml"),
         format!("{gp}/papers"),
+        format!("{gp}/verification_trust.json"),
+        format!("{gp}/verification_whitelist.toml"),
     ] {
         assert!(gui_rerun.contains(&exp), "missing rerun {exp}");
     }
@@ -105,7 +107,9 @@ fn assert_gui_build_rerun_directives(ws_root: &Path, gui_rerun: &HashSet<String>
     }
     for pkg in [
         "unified_verification",
+        "ci_verification",
         "markdown_tests",
+        "oxidize_wasm",
         "verified_engine",
         "verified_engine_macros",
         "xtask",
@@ -144,5 +148,22 @@ fn test_workspace_build_script_outputs_emit_rerun_directives() {
         "traceability_manifest.json",
     ) {
         assert_gui_build_rerun_directives(&ws_root, &parse_rerun_directives(&gui_out));
+    }
+    if let Some(fw_out) =
+        find_latest_build_output(&build_root, "gui_framework", "web_shell_contract.rs")
+    {
+        let fw_out_dir = fw_out.parent().map(|p| p.join("out")).unwrap_or_default();
+        assert!(
+            !fw_out_dir.join("traceability_manifest.json").exists(),
+            "gui_framework must not emit traceability_manifest.json"
+        );
+        for path in parse_rerun_directives(&fw_out) {
+            assert!(
+                !path.contains("gui_workbench_")
+                    && !path.contains("apps/math_explorer_gui")
+                    && !path.contains("math_explorer_gui/src"),
+                "gui_framework watched downstream GUI crate path: {path}"
+            );
+        }
     }
 }

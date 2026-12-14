@@ -4,6 +4,16 @@
 //! Thin application shell for Math Explorer collecting domain tabs registered via [`inventory`]
 //! across the six `gui_workbench_*` crates atop [`gui_framework`].
 
+/// Precomputed `traceability_manifest.json` emitted by `math_explorer_gui/build.rs`.
+pub const TRACEABILITY_MANIFEST_JSON: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
+
+inventory::submit! {
+    gui_framework::tabs::traceability::web_snapshot::TraceabilityManifestProvider {
+        json: TRACEABILITY_MANIFEST_JSON,
+    }
+}
+
 #[cfg(all(
     feature = "ai",
     feature = "biology",

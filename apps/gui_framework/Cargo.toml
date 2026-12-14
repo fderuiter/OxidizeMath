@@ -146,8 +146,7 @@ eframe = { workspace = true, features = ["default_fonts"] }
 wasm-bindgen-test = { workspace = true }
 
 [build-dependencies]
-futures = { workspace = true }
-oxidize_traceability = { version = "0.1.0", path = "../../crates/01_pure/oxidize_traceability", features = ["ast-analysis"] }
+oxidize_traceability = { version = "0.1.0", path = "../../crates/01_pure/oxidize_traceability" }
 serde_json = { workspace = true }
 
 [lints]

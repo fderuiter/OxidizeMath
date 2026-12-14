@@ -264,14 +264,15 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
         self.scan_repository(&all_dirs, &papers_dir, auto_fix).await
     }
 
-    /// Scans `code_dirs` and `papers_dir` using a fresh single-pass [`AstCache`].
+    /// Scans `code_dirs` and `papers_dir` using the workspace disk-backed [`AstCache`]
+    /// (falling back to an in-memory cache on `wasm32` or when `OXIDIZE_NO_AST_CACHE` is set).
     pub async fn scan_repository(
         &self,
         code_dirs: &[&str],
         papers_dir: &str,
         auto_fix: bool,
     ) -> Result<TraceabilityReport, std::io::Error> {
-        let mut cache = AstCache::new();
+        let mut cache = AstCache::with_workspace_disk_cache();
         self.scan_repository_with_cache(code_dirs, papers_dir, auto_fix, &mut cache)
             .await
     }

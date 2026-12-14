@@ -6,10 +6,6 @@ path = "gui_framework:build_contract.rs"
 reason = "gui_tool"
 
 [[verify_suite.opt_outs]]
-path = "gui_framework:build_snapshot.rs"
-reason = "gui_tool"
-
-[[verify_suite.opt_outs]]
 path = "gui_framework:build_stage.rs"
 reason = "gui_tool"
 

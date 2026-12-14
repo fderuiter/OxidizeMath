@@ -115,13 +115,47 @@ pub fn load_local_certificate(base_dir: &str) -> Option<VerificationCertificate>
     None
 }
 
-/// Returns the compile-time precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
+/// Static manifest provider registered by the leaf application crate via [`inventory`].
+#[doc(hidden)]
+pub struct TraceabilityManifestProvider {
+    /// Precomputed `traceability_manifest.json` payload embedded by the leaf application crate.
+    pub json: &'static str,
+}
+
+inventory::collect!(TraceabilityManifestProvider);
+
+static REGISTERED_MANIFEST_JSON: OnceLock<&'static str> = OnceLock::new();
+
+/// Lightweight fallback manifest used when `gui_framework` is tested standalone without a
+/// registered application manifest provider.
+const FALLBACK_MANIFEST_JSON: &str =
+    r#"{"scanned_files":1,"crate_maturity_tiers":{"gui_framework":"Experimental"}}"#;
+
+/// Registers the precomputed `traceability_manifest.json` payload at application startup.
+pub fn register_embedded_manifest_json(json: &'static str) {
+    let _ = REGISTERED_MANIFEST_JSON.set(json);
+}
+
+fn resolve_embedded_manifest_json() -> &'static str {
+    if let Some(&json) = REGISTERED_MANIFEST_JSON.get() {
+        return json;
+    }
+    if let Some(provider) = inventory::iter::<TraceabilityManifestProvider>
+        .into_iter()
+        .next()
+    {
+        return provider.json;
+    }
+    FALLBACK_MANIFEST_JSON
+}
+
+/// Returns the precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
 #[doc(hidden)]
 pub fn embedded_traceability_report() -> Result<TraceabilityReport, crate::GuiError> {
     embedded_traceability().map(|(report, _)| report)
 }
 
-/// Returns the compile-time precomputed traceability report and certificate on native and `wasm32`.
+/// Returns the precomputed traceability report and certificate on native and `wasm32`.
 #[doc(hidden)]
 pub fn embedded_traceability(
 ) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
@@ -129,11 +163,7 @@ pub fn embedded_traceability(
         Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError>,
     > = OnceLock::new();
     CACHE
-        .get_or_init(|| {
-            const MANIFEST_JSON: &str =
-                include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
-            parse_manifest_json(MANIFEST_JSON)
-        })
+        .get_or_init(|| parse_manifest_json(resolve_embedded_manifest_json()))
         .clone()
 }
 

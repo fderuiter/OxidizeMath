@@ -1,4 +1,6 @@
-//! Build script staging WASM font/shell inputs for `math_explorer_gui`.
+//! Build script staging WASM font/shell inputs and `traceability_manifest.json` for
+//! `math_explorer_gui`.
+mod build_snapshot;
 mod build_stage;
 
 use std::env;
@@ -11,4 +13,5 @@ fn main() {
     let _ = fs::remove_file(out_path.join("generated_tabs.rs"));
     println!("cargo:rerun-if-changed=build.rs");
     build_stage::stage_gui_inputs_to_out_dir(out_path);
+    build_snapshot::generate_traceability_snapshot(out_path);
 }
