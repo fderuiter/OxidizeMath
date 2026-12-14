@@ -9,6 +9,7 @@ use std::path::Path;
 fn main() {
     let out_dir = env::var_os("OUT_DIR").expect("OUT_DIR must be set by Cargo");
     let out_path = Path::new(&out_dir);
+    let _ = std::fs::remove_file(out_path.join("traceability_manifest.json"));
     println!("cargo:rerun-if-changed=build.rs");
     let enabled_features: BTreeSet<String> = env::vars_os()
         .filter_map(|(k, _)| {
