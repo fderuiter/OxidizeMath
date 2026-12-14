@@ -75,7 +75,7 @@ fn parse_rerun_directives(output_path: &Path) -> HashSet<String> {
 
 fn assert_gui_build_rerun_directives(ws_root: &Path, gui_rerun: &HashSet<String>) {
     let member_dir = |pkg: &str| {
-        oxidize_traceability::workspace::find_package_member_path_std(ws_root, pkg)
+        workspace_manifest::find_package_member_path_std(ws_root, pkg)
             .unwrap_or_else(|| pkg.to_string())
     };
     let depth = Path::new(&member_dir("math_explorer_gui"))
@@ -128,11 +128,8 @@ fn test_workspace_build_script_outputs_emit_rerun_directives() {
         find_latest_build_output(&build_root, "markdown_tests", "generated_tests.rs")
     {
         let md_rerun = parse_rerun_directives(&md_out);
-        let md_dir = oxidize_traceability::workspace::find_package_member_path_std(
-            &ws_root,
-            "markdown_tests",
-        )
-        .unwrap_or_else(|| "markdown_tests".to_string());
+        let md_dir = workspace_manifest::find_package_member_path_std(&ws_root, "markdown_tests")
+            .unwrap_or_else(|| "markdown_tests".to_string());
         let md_prefix = vec![".."; Path::new(&md_dir).components().count()].join("/");
         for exp in ["build.rs".to_string(), format!("{md_prefix}/Cargo.toml")] {
             assert!(

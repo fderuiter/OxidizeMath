@@ -1,7 +1,7 @@
 use super::*;
 
 fn temp_repo(tag: &str) -> PathBuf {
-    crate::utils::test_utils::create_temp_test_dir(&format!("oxidize_reusable_caller_{tag}"))
+    crate::test_utils::create_temp_test_dir(&format!("oxidize_reusable_caller_{tag}"))
 }
 
 fn write_file(root: &Path, rel: &str, content: &str) {
@@ -277,7 +277,7 @@ fn assert_workflow_least_privilege_and_pins(root: &Path, wf_rel: &str) {
 
 #[test]
 fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() {
-    let root = crate::manifest_cache::workspace_root_dir();
+    let root = crate::workspace_root_dir();
     for wf_rel in [
         ".github/workflows/ci.yml",
         ".github/workflows/ci-preflight.yml",
@@ -320,7 +320,7 @@ fn perm_rank(level: Option<&str>) -> u8 {
 
 #[test]
 fn test_ci_reusable_caller_permission_ceilings_compatible() {
-    let root = crate::manifest_cache::workspace_root_dir();
+    let root = crate::workspace_root_dir();
     let ci_raw = fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("read ci.yml");
     let ci_yaml: Value = serde_saphyr::from_str(&ci_raw).expect("valid ci.yml");
     for (caller_name, caller_job) in ci_yaml["jobs"].as_object().expect("ci jobs") {
@@ -385,7 +385,7 @@ fn run_ci_gate_script(script: &str, overrides: &[(&str, &str)]) -> bool {
 #[test]
 #[cfg(unix)]
 fn test_ci_gate_validates_scope_outputs_and_job_results() {
-    let root = crate::manifest_cache::workspace_root_dir();
+    let root = crate::workspace_root_dir();
     let ci_raw = fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("read ci.yml");
     let ci_yaml: Value = serde_saphyr::from_str(&ci_raw).expect("valid ci.yml");
     let script = ci_yaml["jobs"]["ci-gate"]["steps"][0]["run"]
@@ -431,7 +431,7 @@ fn test_ci_gate_validates_scope_outputs_and_job_results() {
 fn test_owner_approval_blocks_on_paginated_api_failure() {
     use std::os::unix::fs::PermissionsExt;
 
-    let root = crate::manifest_cache::workspace_root_dir();
+    let root = crate::workspace_root_dir();
     let wf_raw = fs::read_to_string(root.join(".github/workflows/owner-approval.yml"))
         .expect("read owner-approval.yml");
     let wf_yaml: Value = serde_saphyr::from_str(&wf_raw).expect("valid owner-approval.yml");

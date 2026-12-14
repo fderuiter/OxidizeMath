@@ -1,4 +1,4 @@
-use crate::whitelist::SecurityConfig;
+use crate::config::SecurityConfig;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;

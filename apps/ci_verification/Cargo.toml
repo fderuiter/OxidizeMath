@@ -1,0 +1,37 @@
+[package]
+name = "ci_verification"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[package.metadata.oxidize]
+tier = "apps"
+release_role = "internal"
+facade_role = "none"
+traceability = false
+wasm_target = false
+theory_verified = false
+security_required = false
+
+[lib]
+name = "ci_verification"
+path = "src/lib.rs"
+bench = false
+
+[features]
+default = []
+advisories = ["dep:ureq"]
+
+[dependencies]
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+serde-saphyr = { workspace = true }
+toml = { workspace = true }
+walkdir = { workspace = true }
+workspace_manifest = { path = "../../crates/00_foundation/workspace_manifest" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq = { workspace = true, optional = true }
+
+[lints]
+workspace = true

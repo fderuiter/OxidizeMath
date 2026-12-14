@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn test_cargo_cache_action_pins_v5_node24_and_hashes_cargo_toml() {
-    let root = crate::manifest_cache::workspace_root_dir();
+    let root = crate::workspace_root_dir();
     let content = fs::read_to_string(root.join(".github/actions/cargo-cache/action.yml"))
         .expect("cargo-cache action.yml should be readable");
     for sha in [
@@ -70,8 +70,8 @@ fn assert_cargo_cache_inputs_and_env(yaml: &Value, steps: &[Value]) {
         .expect("cache-meta step must bind MANIFEST_FILES_HASH in env");
     assert!(manifest_expr.contains("hashFiles(inputs.manifest-files)"));
 
-    let gui_dir = oxidize_traceability::workspace::find_package_member_path_std(
-        &crate::manifest_cache::workspace_root_dir(),
+    let gui_dir = workspace_manifest::find_package_member_path_std(
+        &crate::workspace_root_dir(),
         "math_explorer_gui",
     )
     .unwrap_or_else(|| "apps/math_explorer_gui".to_string());
@@ -147,7 +147,7 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
 
 #[test]
 fn test_ci_tool_cache_action_isolates_binaries_outside_cargo_bin() {
-    let root = crate::manifest_cache::workspace_root_dir();
+    let root = crate::workspace_root_dir();
     let action_path = root.join(".github/actions/ci-tool-cache/action.yml");
     let content =
         fs::read_to_string(&action_path).expect("ci-tool-cache action.yml should be readable");
@@ -179,7 +179,7 @@ fn test_ci_tool_cache_action_isolates_binaries_outside_cargo_bin() {
     );
 }
 
-const MODULAR_CI_WORKFLOWS: &[&str] = &[
+pub(super) const MODULAR_CI_WORKFLOWS: &[&str] = &[
     ".github/workflows/ci.yml",
     ".github/workflows/ci-preflight.yml",
     ".github/workflows/ci-native.yml",
@@ -316,7 +316,7 @@ fn assert_ci_cache_scoping_and_seeding(workflows: &[(&str, Value)], ci_yaml: &Va
 
 #[test]
 fn test_ci_workflow_shares_feature_matrix_cache_and_caches_pinned_tools() {
-    let root = crate::manifest_cache::workspace_root_dir();
+    let root = crate::workspace_root_dir();
     let mut workflows = Vec::new();
     let mut combined = String::new();
     for &wf_rel in MODULAR_CI_WORKFLOWS {
@@ -419,7 +419,7 @@ fn validate_writable_cargo_cache_jobs_prune(yaml: &Value) -> Result<usize, Strin
 
 #[test]
 fn test_writable_cargo_cache_jobs_prune_stale_target_artifacts() {
-    let workflows_dir = crate::manifest_cache::workspace_root_dir().join(".github/workflows");
+    let workflows_dir = crate::workspace_root_dir().join(".github/workflows");
     let mut paths: Vec<PathBuf> = fs::read_dir(&workflows_dir)
         .expect(".github/workflows must be readable")
         .filter_map(Result::ok)

@@ -126,7 +126,7 @@ pub(crate) fn run_batch_static_with_caches(
     ));
 
     println!("\n--- Static Gate 4: CI Workflow Linting ---");
-    passed &= crate::workflow_linter::lint_workflows();
+    passed &= ci_verification::workflow_linter::lint_workflows();
 
     println!("\n--- Static Gate 5: Crate Documentation Audit ---");
     passed &= crate::doc_audit::run_doc_audit_for_members_with_cache(&members, &[], cache);

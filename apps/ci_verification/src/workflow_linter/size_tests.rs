@@ -86,7 +86,7 @@ fn test_lint_workflows_in_dir_rejects_oversized_workflow_and_long_run_block() {
 
 #[test]
 fn test_setup_rust_env_action_reads_rust_toolchain_toml() {
-    let root = crate::manifest_cache::workspace_root_dir();
+    let root = crate::workspace_root_dir();
     let raw = fs::read_to_string(root.join(".github/actions/setup-rust-env/action.yml"))
         .expect("setup-rust-env action.yml must be readable");
     let yaml: Value = serde_saphyr::from_str(&raw).expect("setup-rust-env must be valid YAML");
@@ -185,7 +185,7 @@ fn test_validate_local_action_checkout_order_rejects_missing_checkout_and_sparse
 
 #[test]
 fn test_ci_workflow_checks_out_before_local_actions() {
-    let root = crate::manifest_cache::workspace_root_dir();
+    let root = crate::workspace_root_dir();
     for wf_rel in [
         ".github/workflows/ci.yml",
         ".github/workflows/ci-preflight.yml",

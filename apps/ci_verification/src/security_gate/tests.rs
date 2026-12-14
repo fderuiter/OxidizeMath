@@ -1,5 +1,5 @@
 use super::*;
-use crate::utils::test_utils::TempTestDir;
+use crate::test_utils::TempTestDir;
 use std::fs;
 
 #[test]
@@ -29,7 +29,7 @@ fn test_parse_check_security_args_flags_and_errors() {
 
 #[test]
 fn test_workspace_security_policy_lockfile_licenses_and_suite_discovery() {
-    let ws_root = crate::manifest_cache::workspace_root_dir();
+    let ws_root = crate::workspace_root_dir();
     let opts = SecurityGateOptions {
         skip_network: true,
         skip_tests: true,
@@ -120,7 +120,7 @@ fn test_build_batched_security_test_args_uses_single_command() {
 #[cfg(all(not(target_arch = "wasm32"), not(feature = "advisories")))]
 #[test]
 fn test_static_only_check_security_fails_closed_without_skip_network() {
-    let ws_root = crate::manifest_cache::workspace_root_dir();
+    let ws_root = crate::workspace_root_dir();
     let opts = SecurityGateOptions {
         skip_network: false,
         skip_tests: true,

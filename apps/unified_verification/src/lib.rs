@@ -29,16 +29,12 @@ pub(crate) mod policy_audit;
 pub(crate) mod profile;
 pub(crate) mod pyramid_cli;
 pub(crate) mod records;
-pub(crate) mod release_tag;
 pub(crate) mod report;
-pub(crate) mod security_gate;
 pub(crate) mod staged_traceability;
 pub(crate) mod suite_cli;
 pub(crate) mod utils;
-pub(crate) mod vulnerabilities;
 pub(crate) mod wasm_coverage;
 pub(crate) mod whitelist;
-pub(crate) mod workflow_linter;
 
 pub use manifest_cache::WorkspaceContext;
 pub(crate) use suite_cli::*;
@@ -239,17 +235,17 @@ pub fn dispatch_cli_in_workspace(ctx: &WorkspaceContext, args: &[String]) -> boo
         "check-maturity" => maturity::check_maturity_opt(sub_args, no_ast_cache),
         "check-duplicates" => ast_visitor::run_clone_detector(),
         "check-profiles" => run_check_profiles_cli(ctx),
-        "check-release-tag" => release_tag::run_check_release_tag_cli(sub_args),
+        "check-release-tag" => ci_verification::release_tag::run_check_release_tag_cli(sub_args),
         "check-staged-duplicates" => {
             check_staged_duplicates();
             true
         }
         "test-policy-audit" => run_policy_audit_cli(ctx, sub_args),
         "check-entropy" => run_check_entropy_cli(ctx, sub_args),
-        "check-security" => security_gate::run_check_security_cli(sub_args),
-        "check-vulnerabilities" => vulnerabilities::check_osv_vulnerabilities(),
+        "check-security" => ci_verification::security_gate::run_check_security_cli(sub_args),
+        "check-vulnerabilities" => ci_verification::vulnerabilities::check_osv_vulnerabilities(),
         "check-file-lengths" => run_check_file_lengths_cli(ctx, sub_args),
-        "lint-workflows" => workflow_linter::lint_workflows(),
+        "lint-workflows" => ci_verification::workflow_linter::lint_workflows(),
         "check-docs" => doc_audit::run_doc_audit(sub_args),
         "list-examples" => doc_audit::list_registered_examples_cli(),
         cmd if pyramid_cli::is_pyramid_command(cmd) => {

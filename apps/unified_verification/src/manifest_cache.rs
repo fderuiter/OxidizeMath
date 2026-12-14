@@ -36,11 +36,6 @@ pub(crate) fn resolve_workspace_path_from(workspace_root: &Path, rel: &str) -> P
     }
 }
 
-/// Resolves a workspace-relative path against [`workspace_root_dir`].
-pub(crate) fn resolve_workspace_path(rel: &str) -> PathBuf {
-    resolve_workspace_path_from(&workspace_root_dir(), rel)
-}
-
 /// Explicit workspace root and discovered member list passed across verification checks
 /// without mutating process-global working directory state.
 #[derive(Clone, Debug)]

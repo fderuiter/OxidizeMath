@@ -165,6 +165,7 @@ fn test_evaluate_changed_paths_certificate_generators_trigger_papers() {
     for path in [
         "apps/unified_verification/src/main.rs",
         "apps/unified_verification/src/report/certificate.rs",
+        "apps/xtask/src/papers.rs",
         "crates/01_pure/oxidize_traceability/src/lib.rs",
     ] {
         let flags = evaluate_changed_paths(&[path]);
@@ -174,9 +175,11 @@ fn test_evaluate_changed_paths_certificate_generators_trigger_papers() {
         assert!(flags.papers_changed, "{path}");
     }
     for non_cert in [
-        "apps/unified_verification/src/workflow_linter/size_tests.rs",
+        "apps/ci_verification/src/workflow_linter/size_tests.rs",
+        "apps/unified_verification/src/doc_audit/static_gates.rs",
         "apps/unified_verification/src/policy_audit/cohesion.rs",
         "apps/unified_verification/verification_debt.toml",
+        "apps/xtask/src/overview.rs",
     ] {
         let flags = evaluate_changed_paths(&[non_cert]);
         assert!(!flags.docs_only, "{non_cert}");
