@@ -1,151 +1,16 @@
 //! Dynamic CI change detection, WiX pre-release metadata, and domain feature matrix emitter.
 
+mod filters;
+
 use crate::features::discover_domain_features;
 use crate::gates::resolve_workspace_root;
+pub(crate) use filters::ScopedChangeFlags;
+#[cfg(test)]
+pub(crate) use filters::{evaluate_changed_paths, evaluate_changed_paths_for_workspace};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, exit};
-
-const DOCS_ONLY_EXACT_PATHS: &[&str] = &[
-    "README.md",
-    "CONTRIBUTING.md",
-    "SECURITY.md",
-    "AGENTS.md",
-    "CHANGELOG.md",
-    ".github/CODEOWNERS",
-    ".github/pull_request_template.md",
-    ".github/PULL_REQUEST_TEMPLATE.md",
-];
-
-const DOCS_ONLY_PREFIXES: &[&str] = &["docs/", ".github/ISSUE_TEMPLATE/"];
-
-const PAPERS_EXACT_PATHS: &[&str] = &[
-    "traceability.toml",
-    "verification_trust.json",
-    "verification_whitelist.toml",
-    "Cargo.toml",
-    "Cargo.lock",
-    "rust-toolchain.toml",
-    ".github/workflows/ci.yml",
-    ".github/workflows/ci-artifacts.yml",
-    ".github/workflows/ci-pages.yml",
-    ".github/workflows/ci-release.yml",
-];
-
-const PAPERS_PREFIXES: &[&str] = &[
-    "papers/",
-    "apps/xtask/",
-    "apps/unified_verification/",
-    "crates/01_pure/oxidize_traceability/",
-    "proofs/",
-    ".cargo/",
-    ".github/actions/cargo-cache/",
-    ".github/actions/setup-rust-env/",
-    "scripts/ci/",
-];
-
-const INSTALLER_EXACT_PATHS: &[&str] = &[
-    "LICENSE",
-    "Cargo.toml",
-    "Cargo.lock",
-    "rust-toolchain.toml",
-    ".github/workflows/ci.yml",
-    ".github/workflows/ci-artifacts.yml",
-    ".github/workflows/ci-release.yml",
-    "scripts/ci/package_installer.sh",
-    "scripts/ci/package_cli.sh",
-    "scripts/ci/prepare_release_assets.sh",
-    "scripts/ci/publish_github_release.sh",
-];
-
-const INSTALLER_PREFIXES: &[&str] = &[
-    "apps/oxidize-cli/",
-    ".cargo/",
-    ".github/actions/cargo-cache/",
-    ".github/actions/ci-tool-cache/",
-    ".github/actions/setup-rust-env/",
-    ".github/actions/verify-sha256sums/",
-];
-
-const BINDINGS_EXACT_PATHS: &[&str] = &[
-    "Cargo.toml",
-    "Cargo.lock",
-    "rust-toolchain.toml",
-    ".github/workflows/ci.yml",
-    ".github/workflows/bindings.yml",
-    "scripts/ci/package_c_ffi.sh",
-    "scripts/ci/package_python_wheel.sh",
-];
-
-const BINDINGS_PREFIXES: &[&str] = &[
-    "crates/04_bindings/oxidize_ffi/",
-    "crates/04_bindings/oxidize_py/",
-    "bindings/",
-    ".cargo/",
-    ".github/actions/cargo-cache/",
-    ".github/actions/setup-rust-env/",
-    ".github/actions/verify-sha256sums/",
-];
-
-const WASM_EXCLUDED_PREFIXES: &[&str] = &[
-    "crates/04_bindings/markdown_tests/",
-    "crates/04_bindings/oxidize_ffi/",
-    "crates/04_bindings/oxidize_py/",
-];
-
-const WASM_EXACT_PATHS: &[&str] = &[
-    "traceability.toml",
-    "verification_trust.json",
-    "Cargo.toml",
-    "Cargo.lock",
-    "rust-toolchain.toml",
-    ".github/workflows/ci.yml",
-    ".github/workflows/ci-wasm.yml",
-    "scripts/verify_wasm_budget.sh",
-    "scripts/finalize_web_dist.sh",
-    "scripts/compress_dist.sh",
-    "scripts/test_web_shell_contract.mjs",
-    "scripts/web_test_common.py",
-    "scripts/ci/package_wasm_sdk.sh",
-];
-
-const WASM_PREFIXES: &[&str] = &[
-    "crates/",
-    "apps/oxidize-cli/",
-    "scripts/playwright_smoke/",
-    ".cargo/",
-    ".github/actions/cargo-cache/",
-    ".github/actions/ci-tool-cache/",
-    ".github/actions/setup-rust-env/",
-    ".github/actions/setup-wasm-web/",
-    ".github/actions/verify-sha256sums/",
-];
-
-/// Path-scoped change flags emitted by `xtask ci-detect-changes`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ScopedChangeFlags {
-    pub docs_only: bool,
-    pub rust_changed: bool,
-    pub wasm_changed: bool,
-    pub bindings_changed: bool,
-    pub installer_changed: bool,
-    pub papers_changed: bool,
-}
-
-impl ScopedChangeFlags {
-    /// Returns fail-closed defaults used for non-PR events and git-diff fallbacks.
-    pub(crate) const fn all_enabled() -> Self {
-        Self {
-            docs_only: false,
-            rust_changed: true,
-            wasm_changed: true,
-            bindings_changed: true,
-            installer_changed: true,
-            papers_changed: true,
-        }
-    }
-}
 
 /// Computed CI outputs emitted by `xtask ci-detect-changes`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -218,83 +83,6 @@ fn escape_json_str(input: &str) -> String {
         }
     }
     out
-}
-
-fn matches_any(path: &str, exact: &[&str], prefixes: &[&str], extra: &[String]) -> bool {
-    exact.contains(&path)
-        || prefixes.iter().any(|p| path.starts_with(p))
-        || extra.iter().any(|p| path.starts_with(p.as_str()))
-}
-
-fn is_docs_only_path(path: &str) -> bool {
-    matches_any(path, DOCS_ONLY_EXACT_PATHS, DOCS_ONLY_PREFIXES, &[])
-}
-
-fn discover_gui_path_prefixes(ws_root: &Path) -> Result<Vec<String>, String> {
-    let specs = workspace_manifest::discover_gui_crates_std(ws_root)
-        .map_err(|e| format!("Failed to discover GUI crates: {e}"))?;
-    if specs.is_empty() {
-        return Err("No GUI crates discovered from [package.metadata.oxidize].gui_role".into());
-    }
-    Ok(specs
-        .into_iter()
-        .map(|s| format!("{}/", s.member_path.trim_end_matches('/')))
-        .collect())
-}
-
-/// Evaluates whether a changed file list triggers scoped CI gates using workspace metadata.
-#[cfg(test)]
-pub(crate) fn evaluate_changed_paths<S: AsRef<str>>(changed_files: &[S]) -> ScopedChangeFlags {
-    evaluate_changed_paths_for_workspace(&resolve_workspace_root(), changed_files)
-}
-
-/// Evaluates whether a changed file list triggers scoped CI gates for `ws_root` (fail-closed).
-pub(crate) fn evaluate_changed_paths_for_workspace<S: AsRef<str>>(
-    ws_root: &Path,
-    changed_files: &[S],
-) -> ScopedChangeFlags {
-    let gui_prefixes = match discover_gui_path_prefixes(ws_root) {
-        Ok(prefixes) => prefixes,
-        Err(err) => {
-            eprintln!("Warning: {err}; forcing scoped gates to true.");
-            return ScopedChangeFlags::all_enabled();
-        }
-    };
-    let mut flags = ScopedChangeFlags::default();
-    let (mut saw_any, mut all_docs) = (false, true);
-
-    for raw in changed_files {
-        let path = raw.as_ref().trim().replace('\\', "/");
-        if path.is_empty() {
-            continue;
-        }
-        saw_any = true;
-        let p = path.as_str();
-        if is_docs_only_path(p) {
-            continue;
-        }
-        all_docs = false;
-        if !p.starts_with("papers/") {
-            flags.rust_changed = true;
-        }
-        if matches_any(p, PAPERS_EXACT_PATHS, PAPERS_PREFIXES, &[]) {
-            flags.papers_changed = true;
-        }
-        if matches_any(p, INSTALLER_EXACT_PATHS, INSTALLER_PREFIXES, &gui_prefixes) {
-            flags.installer_changed = true;
-        }
-        if matches_any(p, BINDINGS_EXACT_PATHS, BINDINGS_PREFIXES, &[]) {
-            flags.bindings_changed = true;
-        }
-        if !WASM_EXCLUDED_PREFIXES.iter().any(|ex| p.starts_with(ex))
-            && matches_any(p, WASM_EXACT_PATHS, WASM_PREFIXES, &gui_prefixes)
-        {
-            flags.wasm_changed = true;
-        }
-    }
-
-    flags.docs_only = saw_any && all_docs;
-    flags
 }
 
 /// Parses `[workspace.package].version` from root `Cargo.toml`.
@@ -409,7 +197,11 @@ fn detect_pr_scoped_changes(
         Ok(o) if o.status.success() => {
             let stdout = String::from_utf8_lossy(&o.stdout);
             let files: Vec<&str> = stdout.lines().collect();
-            evaluate_changed_paths_for_workspace(ws_root, &files)
+            let wl_forces_papers = files
+                .iter()
+                .any(|f| f.trim().replace('\\', "/") == filters::WHITELIST_EXACT_PATH)
+                && filters::whitelist_diff_forces_papers(ws_root, base, head);
+            filters::evaluate_changed_paths_with_whitelist_scope(ws_root, &files, wl_forces_papers)
         }
         _ => {
             eprintln!(
