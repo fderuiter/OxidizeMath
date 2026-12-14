@@ -5,6 +5,7 @@ use eframe::egui;
 use std::collections::HashMap;
 
 mod presets;
+mod report_view;
 pub use presets::*;
 #[cfg(test)]
 mod offline_fallback_tests;
