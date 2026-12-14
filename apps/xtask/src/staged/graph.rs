@@ -19,6 +19,12 @@ pub(crate) fn classify_staged_root_configs(
 ) -> (bool, BTreeSet<String>) {
     let mut scoped = BTreeSet::new();
     for path in all_staged {
+        if let Some(crate_dir) = path.strip_suffix("/verification_debt.toml")
+            && let Some(krate) = crates.iter().find(|c| c.dir == crate_dir)
+        {
+            scoped.insert(krate.package_name.clone());
+            continue;
+        }
         if !is_root_config_escalation(path) {
             continue;
         }

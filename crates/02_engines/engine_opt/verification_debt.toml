@@ -1,0 +1,6 @@
+[doc_verification.min_src_doctests]
+"engine_opt" = 3
+
+[cohesion.unguarded_path_caps]
+"crates/02_engines/engine_opt/src/fit/lm.rs" = 1
+"crates/02_engines/engine_opt/src/fit/seeds.rs" = 1

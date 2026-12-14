@@ -1,0 +1,11 @@
+[doc_verification.min_src_doctests]
+"domain_cs" = 8
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 6
+"constructor" = 1
+"convenience_wrapper" = 1
+"workspace_init" = 4
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_cs" = 12

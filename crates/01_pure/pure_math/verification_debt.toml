@@ -1,0 +1,84 @@
+[doc_verification.min_src_doctests]
+"pure_math" = 170
+
+[[verify_suite.opt_outs]]
+path = "pure_math:src/pure_math/analysis/evolution.rs"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:src/pure_math/analysis/pde/wave_fdtd_tests.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:src/pure_math/analysis/stochastic.rs"
+reason = "Legacy missing assertions"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:src/pure_math/differential_geometry/buckled_flow_tests.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:src/pure_math/elliptic_curves/singular_tests.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:src/pure_math/hyperbolic/tests.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:src/pure_math/statistics/kelly/core_tests.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:tests/algorithmic_information.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:tests/test_hyperbolic_zero_alloc.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:tests/test_markov_zero_alloc.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "pure_math:tests/test_tda_zero_alloc.rs"
+reason = "tests"
+
+[verification_debt.opt_out_reasons]
+"Legacy missing assertions" = 1
+"infrastructure" = 3
+
+[verification_debt.crate_opt_out_caps]
+"pure_math" = 4
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 240
+"constructor" = 47
+"convenience_wrapper" = 6
+"formatter" = 16
+"output_container" = 17
+"workspace_init" = 29
+
+[verification_debt.crate_alloc_ok_caps]
+"pure_math" = 355
+
+[cohesion.impl_shard_caps]
+"pure_math:HiddenMarkovModel" = 6
+"pure_math:MarkovChain" = 6
+
+[cohesion.unguarded_path_caps]
+"crates/01_pure/pure_math/src/pure_math/analysis/optimization/constrained.rs" = 2
+"crates/01_pure/pure_math/src/pure_math/analysis/optimization/first_order.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/analysis/optimization/lp.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/analysis/optimization/proximal.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/analysis/optimization/qp.rs" = 2
+"crates/01_pure/pure_math/src/pure_math/analysis/pde/wave_2d/eigenmodes.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/analysis/pde/wave_fdtd.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/analysis/roots.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/differential_geometry/buckled_flow.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/graph_theory/interchange/dot.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/graph_theory/max_flow_min_cut.rs" = 2
+"crates/01_pure/pure_math/src/pure_math/graph_theory/parameters/treewidth.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/graph_theory/wardrop.rs" = 1
+"crates/01_pure/pure_math/src/pure_math/statistics/queueing.rs" = 1

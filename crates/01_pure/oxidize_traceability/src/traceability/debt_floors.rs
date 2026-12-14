@@ -187,15 +187,73 @@ pub(crate) fn is_opt_out_rule_allowed(rules: &[OptOutAllowRule], file: &str, rea
     })
 }
 
-/// Loads `[[verify_suite.opt_outs]]` rules from workspace `verification_whitelist.toml` when present.
+/// Reads `[[verify_suite.opt_outs]]` rules from `verification_whitelist.toml` and any per-crate
+/// `<member>/verification_debt.toml` files reachable via `vfs` relative to `papers_dir`.
+pub(crate) async fn read_vfs_opt_out_rules<V: crate::vfs::VirtualFileSystem>(
+    vfs: &V,
+    papers_dir: &str,
+) -> Vec<OptOutAllowRule> {
+    let norm_papers = crate::path_utils::normalize_path(papers_dir);
+    let parent = norm_papers.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let join_rel = |rel: &str| {
+        if parent.is_empty() {
+            rel.to_string()
+        } else {
+            format!("{parent}/{rel}")
+        }
+    };
+    if let Ok(content) = vfs
+        .read_to_string(&join_rel("verification_whitelist.toml"))
+        .await
+    {
+        let mut rules = parse_verify_suite_opt_outs_toml(&content);
+        if let Ok(cargo_toml) = vfs.read_to_string(&join_rel("Cargo.toml")).await
+            && let Ok(members) = workspace_manifest::parse_workspace_members_std(&cargo_toml)
+        {
+            for member in members {
+                let rel = format!("{member}/verification_debt.toml");
+                if let Ok(debt) = vfs.read_to_string(&join_rel(&rel)).await {
+                    rules.extend(parse_verify_suite_opt_outs_toml(&debt));
+                }
+            }
+        }
+        return rules;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        load_workspace_opt_out_rules()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        Vec::new()
+    }
+}
+
+/// Loads `[[verify_suite.opt_outs]]` rules from workspace `verification_whitelist.toml` and
+/// per-crate `<member>/verification_debt.toml` manifests when present.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn load_workspace_opt_out_rules() -> Vec<OptOutAllowRule> {
     let Some(path) = find_workspace_whitelist_file() else {
         return Vec::new();
     };
-    std::fs::read_to_string(&path)
+    let mut rules = std::fs::read_to_string(&path)
         .map(|content| parse_verify_suite_opt_outs_toml(&content))
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let ws_root = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
+    if let Ok(cargo_toml) = std::fs::read_to_string(ws_root.join("Cargo.toml"))
+        && let Ok(members) = workspace_manifest::parse_workspace_members_std(&cargo_toml)
+    {
+        for member in members {
+            let debt_path = ws_root.join(&member).join("verification_debt.toml");
+            if let Ok(content) = std::fs::read_to_string(&debt_path) {
+                rules.extend(parse_verify_suite_opt_outs_toml(&content));
+            }
+        }
+    }
+    rules
 }
 
 /// Loads ratcheted [`DensityFloors`] from `verification_whitelist.toml` when present,

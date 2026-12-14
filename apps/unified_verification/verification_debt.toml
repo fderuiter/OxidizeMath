@@ -1,0 +1,7 @@
+[doc_verification.min_src_doctests]
+"unified_verification" = 1
+
+[cohesion.unguarded_path_caps]
+"apps/unified_verification/src/api_drift/facade.rs" = 3
+"apps/unified_verification/src/api_drift/facade_errors.rs" = 1
+"apps/unified_verification/src/api_drift/facade_umbrella.rs" = 1

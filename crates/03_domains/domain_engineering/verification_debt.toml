@@ -1,0 +1,15 @@
+[doc_verification.min_src_doctests]
+"domain_engineering" = 3
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 13
+"constructor" = 6
+"convenience_wrapper" = 1
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_engineering" = 20
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_engineering/src/engineering/radar/super_resolution.rs"
+function = "accumulate_hermitian_outer"
+reason = "Intentional Hermitian outer-product update writing conjugate pair at (c, r)"

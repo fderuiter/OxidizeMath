@@ -115,7 +115,7 @@ pub fn audit_crate_src_doctest_floors_with_config(
         let actual = count_crate_src_executable_doctests(&crate_dir);
         match config.min_src_doctests.get(&pkg_name).copied() {
             None => violations.push(format!(
-                "{pkg_name}: Missing ratcheted `[doc_verification.min_src_doctests]` floor in verification_whitelist.toml (found {actual} executable `src/` doctest(s))"
+                "{pkg_name}: Missing ratcheted `[doc_verification.min_src_doctests]` floor in {member}/verification_debt.toml (found {actual} executable `src/` doctest(s))"
             )),
             Some(0) => violations.push(format!(
                 "{pkg_name}: Ratcheted `src/` doctest floor must be >= 1 (configured 0)"

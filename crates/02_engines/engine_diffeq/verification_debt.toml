@@ -1,0 +1,9 @@
+[doc_verification.min_src_doctests]
+"engine_diffeq" = 3
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 10
+"constructor" = 1
+
+[verification_debt.crate_alloc_ok_caps]
+"engine_diffeq" = 11

@@ -334,24 +334,7 @@ impl<V: VirtualFileSystem> TraceabilityEngine<V> {
     }
 
     async fn read_opt_out_rules(&self, papers_dir: &str) -> Vec<debt_floors::OptOutAllowRule> {
-        let norm_papers = crate::path_utils::normalize_path(papers_dir);
-        let parent = norm_papers.rsplit_once('/').map_or("", |(dir, _)| dir);
-        let candidate = if parent.is_empty() {
-            "verification_whitelist.toml".to_string()
-        } else {
-            format!("{parent}/verification_whitelist.toml")
-        };
-        if let Ok(Some(content)) = self.read_optional_file(&candidate).await {
-            return debt_floors::parse_verify_suite_opt_outs_toml(&content);
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            debt_floors::load_workspace_opt_out_rules()
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            Vec::new()
-        }
+        debt_floors::read_vfs_opt_out_rules(&self.vfs, papers_dir).await
     }
 
     #[allow(clippy::too_many_arguments)]

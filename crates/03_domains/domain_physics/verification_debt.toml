@@ -1,0 +1,29 @@
+[doc_verification.min_src_doctests]
+"domain_physics" = 57
+
+[[verify_suite.opt_outs]]
+path = "domain_physics:src/physics/stat_mech/sandpile/tests.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "domain_physics:tests/test_sandpile.rs"
+reason = "tests"
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 31
+"constructor" = 23
+"formatter" = 3
+"output_container" = 1
+"workspace_init" = 9
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_physics" = 67
+
+[cohesion.unguarded_path_caps]
+"crates/03_domains/domain_physics/src/physics/fluid_dynamics/lattice_boltzmann/aerodynamics.rs" = 1
+"crates/03_domains/domain_physics/src/physics/fluid_dynamics/lattice_boltzmann/algorithms.rs" = 2
+"crates/03_domains/domain_physics/src/physics/mri/reconstruction.rs" = 1
+"crates/03_domains/domain_physics/src/physics/quantum/scattering.rs" = 1
+"crates/03_domains/domain_physics/src/physics/quantum/tridiagonal.rs" = 1
+"crates/03_domains/domain_physics/src/physics/solid_state/bcs.rs" = 1
+"crates/03_domains/domain_physics/src/physics/stat_mech/graph_ising.rs" = 1

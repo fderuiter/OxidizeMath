@@ -1,0 +1,15 @@
+[doc_verification.min_src_doctests]
+"domain_medicine" = 11
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 22
+"constructor" = 4
+"output_container" = 2
+"workspace_init" = 3
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_medicine" = 31
+
+[cohesion.unguarded_path_caps]
+"crates/03_domains/domain_medicine/src/medicine/clinical_trials/survival_analysis.rs" = 2
+"crates/03_domains/domain_medicine/src/medicine/freesurfer/surface.rs" = 1

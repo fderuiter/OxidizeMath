@@ -1,0 +1,31 @@
+[doc_verification.min_src_doctests]
+"math_explorer_gui" = 1
+
+[[verify_suite.opt_outs]]
+path = "math_explorer_gui:build_stage.rs"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "math_explorer_gui:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "math_explorer_gui:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "math_explorer_gui:src/"
+reason = "tests"
+
+[verification_debt.opt_out_reasons]
+"infrastructure" = 8
+"tests" = 50
+
+[verification_debt.crate_opt_out_caps]
+"math_explorer_gui" = 58
+
+[verification_debt.alloc_ok_reasons]
+"convenience_wrapper" = 2
+
+[verification_debt.crate_alloc_ok_caps]
+"math_explorer_gui" = 2

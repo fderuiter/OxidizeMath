@@ -185,6 +185,7 @@ fn finalize_scoped_member_checks(
 fn audit_member_sources_scoped(
     ctx: &MemberAuditContext<'_>,
     staged_rs_set: &HashSet<String>,
+    audit_all_files: bool,
     required_deps: &HashSet<String>,
     dep_visitor: &mut DependencyVisitor,
     visited_md: &mut HashSet<PathBuf>,
@@ -198,7 +199,7 @@ fn audit_member_sources_scoped(
     for path in all_rs {
         let file_path = crate::whitelist::lossy_slash_path(&path);
         let norm = normalize_rel(&file_path);
-        if staged_rs_set.contains(&norm) {
+        if audit_all_files || staged_rs_set.contains(&norm) {
             success &= audit_staged_file_full(
                 &path,
                 &file_path,
@@ -241,6 +242,7 @@ fn audit_member_sources_scoped(
 fn audit_single_member_scoped(
     member: &str,
     staged_rs_set: &HashSet<String>,
+    audit_all_files: bool,
     whitelist: &VerificationWhitelist,
     max_fn_lines: usize,
     cache: &mut oxidize_traceability::traceability::AstCache,
@@ -276,6 +278,7 @@ fn audit_single_member_scoped(
     success &= audit_member_sources_scoped(
         &ctx,
         staged_rs_set,
+        audit_all_files,
         &required_deps,
         &mut dep_visitor,
         &mut visited_md,
@@ -338,6 +341,12 @@ pub(crate) fn run_staged_policy_audit_with_caches(
         .filter(|p| p.ends_with(".rs"))
         .map(|p| normalize_rel(p))
         .collect();
+    let debt_suffix = format!("/{}", crate::whitelist::CRATE_DEBT_FILE_NAME);
+    let staged_debt_set: HashSet<String> = existing_staged
+        .iter()
+        .filter(|p| p.ends_with(&debt_suffix))
+        .map(|p| normalize_rel(p))
+        .collect();
 
     println!(
         "Running Policy Audit for lint inheritance, Clippy/dead-code bypasses, and unused dependencies..."
@@ -345,9 +354,18 @@ pub(crate) fn run_staged_policy_audit_with_caches(
 
     let mut success = true;
     for member in members {
+        let member_debt = normalize_rel(&format!(
+            "{}/{}",
+            member.trim_end_matches('/'),
+            crate::whitelist::CRATE_DEBT_FILE_NAME
+        ));
+        let audit_all_files = staged_debt_set
+            .iter()
+            .any(|p| p == &member_debt || p.ends_with(&format!("/{member_debt}")));
         if !audit_single_member_scoped(
             member,
             &staged_rs_set,
+            audit_all_files,
             &whitelist,
             max_fn_lines,
             cache,

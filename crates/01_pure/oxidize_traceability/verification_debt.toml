@@ -1,0 +1,8 @@
+[doc_verification.min_src_doctests]
+"oxidize_traceability" = 2
+
+[cohesion.unguarded_path_caps]
+"crates/01_pure/oxidize_traceability/build.rs" = 1
+"crates/01_pure/oxidize_traceability/src/traceability/ed25519.rs" = 1
+"crates/01_pure/oxidize_traceability/src/traceability/qualification.rs" = 1
+"crates/01_pure/oxidize_traceability/src/workspace.rs" = 1

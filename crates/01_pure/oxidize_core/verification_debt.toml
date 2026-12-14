@@ -1,0 +1,12 @@
+[doc_verification.min_src_doctests]
+"oxidize_core" = 2
+
+[verification_debt.alloc_ok_reasons]
+"constructor" = 1
+
+[verification_debt.crate_alloc_ok_caps]
+"oxidize_core" = 1
+
+[cohesion.unguarded_path_caps]
+"crates/01_pure/oxidize_core/src/mesh/bvh.rs" = 1
+"crates/01_pure/oxidize_core/src/mesh/thickness.rs" = 1

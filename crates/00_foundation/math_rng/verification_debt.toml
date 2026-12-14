@@ -1,0 +1,16 @@
+[doc_verification.min_src_doctests]
+"math_rng" = 4
+
+[[verify_suite.opt_outs]]
+path = "math_rng:src/"
+reason = "no_std_engine"
+
+[[verify_suite.opt_outs]]
+path = "math_rng:src/"
+reason = "tests"
+
+[verification_debt.opt_out_reasons]
+"no_std_engine" = 159
+
+[verification_debt.crate_opt_out_caps]
+"math_rng" = 159

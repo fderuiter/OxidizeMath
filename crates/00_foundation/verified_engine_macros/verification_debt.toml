@@ -1,0 +1,6 @@
+[doc_verification.min_src_doctests]
+"verified_engine_macros" = 6
+
+[cohesion.unguarded_path_caps]
+"crates/00_foundation/verified_engine_macros/src/theory.rs" = 1
+"crates/00_foundation/verified_engine_macros/src/verified.rs" = 1
