@@ -44,6 +44,7 @@ members = [
     "crates/04_bindings/markdown_tests",
     "crates/04_bindings/scientific_verification",
     "apps/benchmarks",
+    "apps/ci_verification",
     "apps/oxidize-cli",
     "apps/gui_framework",
     "apps/gui_workbench_physics",

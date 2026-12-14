@@ -1,7 +1,8 @@
 use crate::{
     api_drift, ast_visitor, batch, entropy_guard, manifest_cache, policy_audit, profile,
-    pyramid_cli, records, report, vulnerabilities,
+    pyramid_cli, records, report,
 };
+use ci_verification::vulnerabilities;
 use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

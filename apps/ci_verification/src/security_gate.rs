@@ -1,5 +1,5 @@
+use crate::config::{SecurityConfig, WHITELIST_FILE_NAME, load_ci_whitelist_strict};
 use crate::vulnerabilities;
-use crate::whitelist::{SecurityConfig, WHITELIST_FILE_NAME, load_whitelist_strict};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -51,7 +51,7 @@ fn load_security_policy(
             target_path.display()
         ));
     }
-    let parsed = load_whitelist_strict(Some(target_path), &[] as &[&Path])?;
+    let parsed = load_ci_whitelist_strict(Some(target_path), &[] as &[&Path])?;
     let Some(mut cfg) = parsed.security else {
         return Err(format!(
             "[!] {} is missing required `[security]` table",
@@ -110,8 +110,7 @@ pub(crate) fn discover_crate_security_suites(
     let mut violations = Vec::new();
 
     for krate in required_crates {
-        let Some(member_rel) =
-            oxidize_traceability::workspace::find_package_member_path_std(ws_root, krate)
+        let Some(member_rel) = workspace_manifest::find_package_member_path_std(ws_root, krate)
         else {
             violations.push(format!(
                 "[!] Required security crate `{krate}` was not found in workspace"
@@ -277,7 +276,7 @@ pub fn run_check_security_cli(args: &[String]) -> bool {
             return false;
         }
     };
-    let ws_root = crate::manifest_cache::workspace_root_dir();
+    let ws_root = crate::workspace_root_dir();
     run_check_security_in_workspace(&ws_root, &opts)
 }
 

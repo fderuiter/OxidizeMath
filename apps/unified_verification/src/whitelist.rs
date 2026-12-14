@@ -12,13 +12,12 @@ use std::path::{Path, PathBuf};
 pub(crate) mod crate_debt;
 pub(crate) mod debt;
 pub(crate) mod index_guard;
-pub(crate) mod security;
+pub use ci_verification::config::{
+    SecurityConfig, WorkflowLinterConfig, validate_security_config, validate_workflow_linter_config,
+};
 pub use crate_debt::CRATE_DEBT_FILE_NAME;
 pub(crate) use debt::VerificationDebtConfig;
 pub(crate) use index_guard::{IndexGuardConfig, IndexGuardExemption};
-#[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
-pub(crate) use security::IgnoredAdvisoryEntry;
-pub(crate) use security::SecurityConfig;
 
 pub const WHITELIST_FILE_NAME: &str = "verification_whitelist.toml";
 
@@ -139,29 +138,6 @@ pub struct EntropyGuardConfig {
     pub target_extensions: Option<Vec<String>>,
     #[serde(default, alias = "exemptions", alias = "path_exemptions")]
     pub allowlist: Option<Vec<String>>,
-}
-
-/// Configuration for `workflow_linter` loaded from `verification_whitelist.toml`.
-#[derive(Deserialize, Debug, Clone, Default)]
-pub struct WorkflowLinterConfig {
-    /// Explicit job-level write permission exceptions for deployment workflows.
-    #[serde(default, alias = "allowed_job_permissions")]
-    pub exceptions: Vec<JobPermissionException>,
-}
-
-/// Scoped exception allowing specific write permissions on a named job in a specific workflow.
-#[derive(Deserialize, Debug, Clone, PartialEq, Eq)]
-pub struct JobPermissionException {
-    /// Relative path to the workflow file (e.g., `.github/workflows/pages.yml`).
-    pub workflow: String,
-    /// Job identifier within the `jobs` mapping (e.g., `deploy`).
-    pub job: String,
-    /// Permission scopes explicitly permitted to use `write` on this job (e.g., `["pages", "id-token"]`).
-    #[serde(default, alias = "permissions", alias = "write_scopes")]
-    pub allow_write: Vec<String>,
-    /// Optional human-readable justification for the exception.
-    #[serde(default)]
-    pub reason: Option<String>,
 }
 
 /// Authorized dead-code suppression entry loaded from `[[dead_code]]`.
@@ -307,7 +283,10 @@ fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String
         debt::validate_verification_debt_config(cfg, path)?;
     }
     if let Some(cfg) = &parsed.security {
-        security::validate_security_config(cfg, path)?;
+        validate_security_config(cfg, path).map_err(|e| e.to_string())?;
+    }
+    if let Some(cfg) = &parsed.workflow_linter {
+        validate_workflow_linter_config(cfg, path).map_err(|e| e.to_string())?;
     }
     if let Some(cfg) = &parsed.doc_verification {
         validate_doc_verification_config(cfg, path)?;

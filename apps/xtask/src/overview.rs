@@ -78,7 +78,11 @@ fn tier_sort_rank(dir: &str) -> usize {
 fn is_tooling_edge_crate(pkg: &str) -> bool {
     matches!(
         pkg,
-        "xtask" | "unified_verification" | "scientific_verification" | "markdown_tests"
+        "xtask"
+            | "unified_verification"
+            | "ci_verification"
+            | "scientific_verification"
+            | "markdown_tests"
     )
 }
 
@@ -142,7 +146,10 @@ fn append_mermaid_styles(crates: &[WorkspaceCrate], out: &mut String) {
             Some("fill:#cde,stroke:#333")
         } else if krate.package_name == "verified_engine" {
             Some("fill:#fed,stroke:#333")
-        } else if krate.package_name == "unified_verification" {
+        } else if matches!(
+            krate.package_name.as_str(),
+            "unified_verification" | "ci_verification"
+        ) {
             Some("fill:#eee,stroke:#333")
         } else {
             None

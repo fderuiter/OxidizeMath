@@ -6,7 +6,10 @@ use oxidize_traceability::workspace::{ReleaseRole, TierKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn is_tooling_pkg(name: &str) -> bool {
-    matches!(name, "xtask" | "unified_verification" | "markdown_tests")
+    matches!(
+        name,
+        "xtask" | "unified_verification" | "ci_verification" | "markdown_tests"
+    )
 }
 
 fn is_vendored_pkg(pkg: &PackageManifest) -> bool {

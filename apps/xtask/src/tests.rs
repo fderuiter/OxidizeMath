@@ -322,7 +322,19 @@ fn test_wasm_clippy_args_and_ci_parity() {
     assert!(!WASM_CLIPPY_ARGS.contains(&"--benches"));
 
     let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let combined_ci = crate::ci_filter_tests::read_modular_ci_workflows(&ws_root);
+    let combined_ci = [
+        ".github/workflows/ci-preflight.yml",
+        ".github/workflows/ci-native.yml",
+        ".github/workflows/ci-wasm.yml",
+    ]
+    .iter()
+    .map(|rel| {
+        fs::read_to_string(ws_root.join(rel))
+            .unwrap_or_else(|e| panic!("failed to read {rel}: {e}"))
+            .replace("\r\n", "\n")
+    })
+    .collect::<Vec<_>>()
+    .join("\n");
     let expected_host_cmd = format!("cargo {}", HOST_CLIPPY_ARGS.join(" "));
     assert!(combined_ci.contains("name: Run Clippy (Native)"));
     assert!(combined_ci.contains(&expected_host_cmd));
@@ -336,7 +348,6 @@ fn test_wasm_clippy_args_and_ci_parity() {
         "- name: Run Workspace Tests (Native)\n        if: runner.os != 'Linux'\n        run: cargo test --workspace --lib --tests --all-features"
     ));
     assert!(combined_ci.contains("run: cargo run -p xtask -- check-security"));
-    crate::ci_filter_tests::assert_ci_static_and_dedup_parity(&combined_ci);
 }
 
 #[test]
@@ -481,15 +492,8 @@ fn test_setup_browser_prerequisite_checks_and_remediation() {
 #[test]
 fn test_ci_scoped_change_path_filters() {
     let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let ci_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci.yml"))
-        .expect("failed to read ci.yml")
-        .replace("\r\n", "\n");
-    let artifacts_yaml = fs::read_to_string(ws_root.join(".github/workflows/ci-artifacts.yml"))
-        .expect("failed to read ci-artifacts.yml")
-        .replace("\r\n", "\n");
     let root_toml =
         fs::read_to_string(ws_root.join("Cargo.toml")).expect("failed to read Cargo.toml");
-    crate::ci_filter_tests::assert_detect_changes_invariants(&ci_yaml, &artifacts_yaml);
     crate::ci_filter_tests::assert_workspace_members_parity(&root_toml);
     crate::ci_filter_tests::assert_scoped_triggers_and_skips();
 }

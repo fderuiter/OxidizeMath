@@ -3,7 +3,7 @@ use super::lockfile::{
     parse_cargo_tree_external_packages,
 };
 use super::*;
-use crate::whitelist::{IgnoredAdvisoryEntry, SecurityConfig};
+use crate::config::{IgnoredAdvisoryEntry, SecurityConfig};
 use std::collections::BTreeSet;
 #[cfg(feature = "advisories")]
 use std::io::{Read, Write};
@@ -191,7 +191,7 @@ fn test_rustsec_and_ghsa_advisories_detected() {
 #[cfg(not(feature = "advisories"))]
 #[test]
 fn test_static_only_build_fails_closed_on_osv_advisory_checks() {
-    let ws_root = crate::manifest_cache::workspace_root_dir();
+    let ws_root = crate::workspace_root_dir();
     assert!(!check_osv_vulnerabilities());
     assert!(!check_osv_vulnerabilities_in_workspace(
         &ws_root,

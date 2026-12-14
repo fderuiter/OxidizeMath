@@ -111,7 +111,7 @@ pub fn classify_package(pkg: &PackageManifest) -> Option<DagRole> {
     }
     if matches!(
         pkg.name.as_str(),
-        "xtask" | "unified_verification" | "markdown_tests"
+        "xtask" | "unified_verification" | "ci_verification" | "markdown_tests"
     ) {
         return Some(DagRole::Tooling);
     }

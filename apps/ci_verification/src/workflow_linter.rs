@@ -1,5 +1,4 @@
-use crate::whitelist::PathMatchOptions;
-pub use crate::whitelist::{JobPermissionException, WorkflowLinterConfig, find_whitelist_path};
+pub use crate::config::{JobPermissionException, WorkflowLinterConfig, find_whitelist_path};
 use serde_json::Value;
 use std::fs;
 use std::path::Path;
@@ -16,22 +15,14 @@ pub const MAX_RUN_SCRIPT_LINES: usize = 25;
 pub fn load_workflow_exceptions(path: Option<&Path>) -> Vec<JobPermissionException> {
     let resolved = path.map(Path::to_path_buf).or_else(find_whitelist_path);
     let cfg: WorkflowLinterConfig =
-        crate::whitelist::load_whitelist_or_default(resolved.as_deref(), &[] as &[&Path])
+        crate::config::load_ci_whitelist_or_default(resolved.as_deref(), &[] as &[&Path])
             .workflow_linter
             .unwrap_or_default();
     cfg.exceptions
 }
 
 fn workflow_path_matches(workflow_path: &Path, configured_workflow: &str) -> bool {
-    crate::whitelist::path_matches_lossy(
-        workflow_path,
-        configured_workflow,
-        PathMatchOptions {
-            trim_dot_slash: true,
-            require_non_empty: true,
-            match_file_name: false,
-        },
-    )
+    crate::config::workflow_path_matches_normalized(workflow_path, configured_workflow)
 }
 
 fn is_job_write_scope_exempted(
@@ -125,7 +116,7 @@ fn validate_single_job_permissions(
 }
 
 /// Validates job-level `permissions` blocks across all jobs in a workflow YAML document.
-pub fn validate_job_permissions(
+pub(crate) fn validate_job_permissions(
     yaml: &Value,
     workflow_path: Option<&Path>,
     exceptions: &[JobPermissionException],
@@ -151,7 +142,7 @@ pub fn validate_job_permissions(
 }
 
 /// Validates both root-level and job-level `permissions` blocks with explicit workflow exceptions.
-pub fn validate_permissions_with_exceptions(
+pub(crate) fn validate_permissions_with_exceptions(
     yaml: &Value,
     workflow_path: Option<&Path>,
     exceptions: &[JobPermissionException],
@@ -161,19 +152,19 @@ pub fn validate_permissions_with_exceptions(
 }
 
 /// Validates both root-level and job-level `permissions` blocks as strictly read-only.
-pub fn validate_permissions_block(yaml: &Value) -> Result<(), String> {
+pub(crate) fn validate_permissions_block(yaml: &Value) -> Result<(), String> {
     validate_permissions_with_exceptions(yaml, None, &[])
 }
 
 /// Validates root and optional job-level `concurrency` blocks, enforcing run-unique groups and
 /// non-canceling rules across `on.push.branches` triggers.
-pub fn validate_concurrency_block(yaml: &Value) -> Result<(), String> {
+pub(crate) fn validate_concurrency_block(yaml: &Value) -> Result<(), String> {
     concurrency::validate_concurrency_block(yaml)
 }
 
 /// Validates job-level `timeout-minutes` settings, exempting `jobs.<id>.uses` reusable workflow
 /// callers and rejecting schema-invalid `timeout-minutes` on `uses` jobs.
-pub fn validate_job_timeouts(yaml: &Value) -> Result<(), String> {
+pub(crate) fn validate_job_timeouts(yaml: &Value) -> Result<(), String> {
     let jobs = match yaml.get("jobs") {
         Some(Value::Object(map)) => map,
         Some(_) => return Err("Workflow 'jobs' block must be a mapping.".to_string()),
@@ -218,7 +209,7 @@ pub fn validate_job_timeouts(yaml: &Value) -> Result<(), String> {
 
 /// Validates job-level reusable workflow `uses` and step-level action `uses` relative to
 /// `repo_root`, forwarding `exceptions` when validating local reusable workflows.
-pub fn validate_action_pinning_with_exceptions(
+pub(crate) fn validate_action_pinning_with_exceptions(
     yaml: &Value,
     repo_root: &Path,
     exceptions: &[JobPermissionException],
@@ -228,12 +219,12 @@ pub fn validate_action_pinning_with_exceptions(
 }
 
 /// Validates job-level reusable workflow `uses` and step-level action `uses` relative to `repo_root`.
-pub fn validate_action_pinning_in_dir(yaml: &Value, repo_root: &Path) -> Result<(), String> {
+pub(crate) fn validate_action_pinning_in_dir(yaml: &Value, repo_root: &Path) -> Result<(), String> {
     validate_action_pinning_with_exceptions(yaml, repo_root, &[])
 }
 
 /// Validates job-level reusable workflow `uses` and step-level action `uses` relative to `.`.
-pub fn validate_action_pinning(yaml: &Value) -> Result<(), String> {
+pub(crate) fn validate_action_pinning(yaml: &Value) -> Result<(), String> {
     validate_action_pinning_in_dir(yaml, Path::new("."))
 }
 
@@ -243,7 +234,7 @@ pub fn validate_action_pinning(yaml: &Value) -> Result<(), String> {
 /// Untrusted or dynamic context values must be bound through `env:` blocks and read as shell
 /// variables rather than interpolated directly into `run` scripts; only static scalar `env:`
 /// literals without `${{` may be referenced via `${{ env.<KEY> }}` or `${{ env['<KEY>'] }}`.
-pub fn validate_run_script_expressions(yaml: &Value) -> Result<(), String> {
+pub(crate) fn validate_run_script_expressions(yaml: &Value) -> Result<(), String> {
     let jobs = match yaml.get("jobs") {
         Some(Value::Object(map)) => map,
         Some(_) => return Err("Workflow 'jobs' block must be a mapping.".to_string()),
@@ -274,7 +265,7 @@ pub fn validate_run_script_expressions(yaml: &Value) -> Result<(), String> {
 }
 
 /// Enforces the 500-line ceiling on workflow YAML files.
-pub fn validate_workflow_line_count(content: &str) -> Result<(), String> {
+pub(crate) fn validate_workflow_line_count(content: &str) -> Result<(), String> {
     let line_count = content.lines().count();
     if line_count > MAX_WORKFLOW_LINES {
         return Err(format!(
@@ -285,7 +276,7 @@ pub fn validate_workflow_line_count(content: &str) -> Result<(), String> {
 }
 
 /// Enforces the 25-line ceiling on individual `run:` blocks across workflow jobs.
-pub fn validate_run_script_lengths(yaml: &Value) -> Result<(), String> {
+pub(crate) fn validate_run_script_lengths(yaml: &Value) -> Result<(), String> {
     let jobs = match yaml.get("jobs") {
         Some(Value::Object(map)) => map,
         Some(_) => return Err("Workflow 'jobs' block must be a mapping.".to_string()),
@@ -426,7 +417,7 @@ pub fn lint_workflows_in_dir(workflows_dir: &Path, whitelist_path: Option<&Path>
 
 /// Lints all GitHub Actions workflows in `.github/workflows` and composite actions in `.github/actions`.
 pub fn lint_workflows() -> bool {
-    let workflows_dir = crate::manifest_cache::resolve_workspace_path(".github/workflows");
+    let workflows_dir = crate::resolve_workspace_path(".github/workflows");
     lint_workflows_in_dir(&workflows_dir, None)
 }
 
@@ -455,3 +446,6 @@ mod reusable_caller_tests;
 mod size_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+#[path = "workflow_linter/workflow_contract_tests.rs"]
+mod workflow_contract_tests;

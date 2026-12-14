@@ -304,7 +304,7 @@ jobs:
 
 #[test]
 fn test_lint_workflows_in_dir_and_repo_whitelist() {
-    let repo_workflows = crate::manifest_cache::resolve_workspace_path(".github/workflows");
+    let repo_workflows = crate::resolve_workspace_path(".github/workflows");
     let whitelist = find_whitelist_path().expect("verification_whitelist.toml should exist");
     assert!(
         lint_workflows_in_dir(&repo_workflows, Some(&whitelist)),

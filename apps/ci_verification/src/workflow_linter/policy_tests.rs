@@ -145,7 +145,7 @@ fn validate_action_in_dir_str(content: &str, repo_root: &Path) -> Result<(), Str
 }
 
 fn make_temp_workspace(tag: &str) -> PathBuf {
-    crate::utils::test_utils::create_temp_test_dir(&format!("oxidize_pinning_{tag}"))
+    crate::test_utils::create_temp_test_dir(&format!("oxidize_pinning_{tag}"))
 }
 
 fn write_fixture(root: &Path, rel: &str, content: &str) {

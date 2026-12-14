@@ -1,6 +1,6 @@
 use crate::manifest_cache::ManifestCache;
 use crate::policy_audit::lint_policy::is_vendored_egui_plot;
-use crate::release_tag::parse_release_version;
+use ci_verification::release_tag::parse_release_version;
 use oxidize_traceability::workspace::ReleaseRole;
 use regex::Regex;
 use std::fs;

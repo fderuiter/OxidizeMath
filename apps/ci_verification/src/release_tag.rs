@@ -11,12 +11,17 @@ const WIX_MAX_PATCH_REVISION: u64 = 65_535;
 
 /// Validated SemVer release version within Windows WiX `ProductVersion` bounds.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ReleaseVersion {
-    pub(crate) major: u8,
-    pub(crate) minor: u8,
-    pub(crate) patch: u16,
-    pub(crate) prerelease: Option<String>,
-    pub(crate) wix_revision: u16,
+pub struct ReleaseVersion {
+    /// Major version component (0..=255 for WiX).
+    pub major: u8,
+    /// Minor version component (0..=255 for WiX).
+    pub minor: u8,
+    /// Patch version component (0..=65535 for WiX).
+    pub patch: u16,
+    /// Optional SemVer pre-release suffix.
+    pub prerelease: Option<String>,
+    /// Numeric WiX revision mapped from the pre-release suffix (0 for stable releases).
+    pub wix_revision: u16,
 }
 
 impl ReleaseVersion {
@@ -150,24 +155,34 @@ fn map_prerelease_to_wix_revision(pre: &str) -> Result<u16, String> {
 }
 
 /// Parses and validates a workspace or tag version against SemVer and WiX bounds, rejecting `+build`.
-pub(crate) fn parse_release_version(raw: &str) -> Result<ReleaseVersion, String> {
+///
+/// ```
+/// let v = ci_verification::release_tag::parse_release_version("0.5.0").unwrap();
+/// assert_eq!((v.major, v.minor, v.patch), (0, 5, 0));
+/// ```
+pub fn parse_release_version(raw: &str) -> Result<ReleaseVersion, crate::CiVerificationError> {
     if raw.is_empty() || raw.trim() != raw {
-        return Err(format!(
+        return Err(crate::CiVerificationError::InvalidReleaseVersion(format!(
             "Version '{raw}' must not be empty or contain surrounding whitespace"
-        ));
+        )));
     }
     if raw.contains('+') {
-        return Err(format!(
+        return Err(crate::CiVerificationError::InvalidReleaseVersion(format!(
             "SemVer +build metadata is prohibited in release version '{raw}' (breaks WiX numeric revision mapping)"
-        ));
+        )));
     }
     let (core, pre_opt) = match raw.split_once('-') {
         Some((c, p)) => (c, Some(p)),
         None => (raw, None),
     };
-    let (major, minor, patch) = parse_core_triplet(core)?;
+    let (major, minor, patch) =
+        parse_core_triplet(core).map_err(crate::CiVerificationError::InvalidReleaseVersion)?;
     let (prerelease, wix_revision) = match pre_opt {
-        Some(pre) => (Some(pre.to_string()), map_prerelease_to_wix_revision(pre)?),
+        Some(pre) => (
+            Some(pre.to_string()),
+            map_prerelease_to_wix_revision(pre)
+                .map_err(crate::CiVerificationError::InvalidReleaseVersion)?,
+        ),
         None => (None, 0),
     };
     Ok(ReleaseVersion {
@@ -294,7 +309,7 @@ pub(crate) fn evaluate_release_tag(
     workspace_version: &str,
     effective_tag: Option<&str>,
 ) -> Result<ReleaseTagOutcome, String> {
-    let parsed_ws = parse_release_version(workspace_version)?;
+    let parsed_ws = parse_release_version(workspace_version).map_err(|e| e.to_string())?;
     if let Some(tag) = effective_tag {
         if tag.contains('+') {
             return Err(format!(
@@ -306,7 +321,7 @@ pub(crate) fn evaluate_release_tag(
                 "Invalid release tag '{tag}': release tags must start with 'v' (expected 'v{workspace_version}')"
             ));
         };
-        let _parsed_tag = parse_release_version(tag_ver_str)?;
+        let _parsed_tag = parse_release_version(tag_ver_str).map_err(|e| e.to_string())?;
         if tag_ver_str != workspace_version {
             return Err(format!(
                 "Release tag parity mismatch: tag '{tag}' resolves to '{tag_ver_str}', but [workspace.package].version is '{workspace_version}'"
@@ -445,8 +460,8 @@ pub(crate) fn run_check_release_tag_in_dir(
 }
 
 /// CLI entrypoint for `unified_verification check-release-tag`.
-pub(crate) fn run_check_release_tag_cli(args: &[String]) -> bool {
-    let root = crate::manifest_cache::workspace_root_dir();
+pub fn run_check_release_tag_cli(args: &[String]) -> bool {
+    let root = crate::workspace_root_dir();
     let release_tag_env = env::var("RELEASE_TAG").ok();
     let git_ref_env = env::var("GIT_REF").ok();
     match run_check_release_tag_in_dir(

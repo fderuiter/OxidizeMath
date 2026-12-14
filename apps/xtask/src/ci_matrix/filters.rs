@@ -26,6 +26,8 @@ const PAPERS_EXACT_PATHS: &[&str] = &[
     ".github/workflows/ci-artifacts.yml",
     ".github/workflows/ci-pages.yml",
     ".github/workflows/ci-release.yml",
+    "apps/xtask/Cargo.toml",
+    "apps/xtask/src/main.rs",
     "apps/unified_verification/Cargo.toml",
     "apps/unified_verification/src/lib.rs",
     "apps/unified_verification/src/main.rs",
@@ -42,7 +44,7 @@ const PAPERS_EXACT_PATHS: &[&str] = &[
 
 const PAPERS_PREFIXES: &[&str] = &[
     "papers/",
-    "apps/xtask/",
+    "apps/xtask/src/papers",
     "apps/unified_verification/src/report/",
     "apps/unified_verification/src/whitelist/",
     "crates/01_pure/oxidize_traceability/",
