@@ -4,8 +4,14 @@ version.workspace = true
 edition = "2021"
 authors = ["Frederick de Ruiter <127706008+fderuiter@users.noreply.github.com>"]
 description = "Interactive applied mathematics workbench (actuarial, battery degradation, clinical trials, economics, favoritism, game theory, operations research, optimization, paradox lab) for OxidizeMath"
-homepage = "https://github.com/fderuiter/OxidizeMath"
 license.workspace = true
+publish = false
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [lib]
 name = "gui_workbench_applied"
@@ -39,9 +45,9 @@ pure_math = ["gui_framework/pure_math"]
 [dependencies]
 eframe = { workspace = true }
 egui_plot = { workspace = true, features = ["serde"] }
-federated_registry = { path = "../../crates/01_pure/federated_registry" }
-gui_framework = { path = "../gui_framework", default-features = false }
-oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
+federated_registry = { version = "0.1.0", path = "../../crates/01_pure/federated_registry" }
+gui_framework = { version = "0.5.0", path = "../gui_framework", default-features = false }
+oxidizemath = { version = "0.5.0", path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
 inventory = { workspace = true }
 rand = { workspace = true }
 serde = { workspace = true, features = ["std"] }

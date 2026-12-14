@@ -134,7 +134,11 @@ pub(super) fn check_readme_version_sync(
 
     let badge_re =
         Regex::new(r"https://img\.shields\.io/badge/version-([0-9A-Za-z.\-]+)-blue\.svg").unwrap();
-    let dep_re =
+    let git_tag_re = Regex::new(
+        r#"(?:oxidizemath|math_explorer)\s*=\s*\{[^}]*\bgit\s*=\s*"[^"]+"[^}]*\btag\s*=\s*"v([^"]+)""#,
+    )
+    .unwrap();
+    let crates_io_dep_re =
         Regex::new(r#"(?:oxidizemath|math_explorer)\s*=\s*\{\s*version\s*=\s*"([^"]+)""#).unwrap();
     let escaped_ws = ws_version.replace('-', "--");
 
@@ -142,23 +146,135 @@ pub(super) fn check_readme_version_sync(
         .captures_iter(&content)
         .filter_map(|c| c.get(1).map(|m| m.as_str()))
         .collect();
-    let deps: Vec<&str> = dep_re
+    let tags: Vec<&str> = git_tag_re
         .captures_iter(&content)
         .filter_map(|c| c.get(1).map(|m| m.as_str()))
         .collect();
+    let has_crates_io_dep = crates_io_dep_re.is_match(&content);
 
     let badges_ok =
         !badges.is_empty() && badges.iter().all(|b| *b == ws_version || *b == escaped_ws);
-    let deps_ok = !deps.is_empty() && deps.iter().all(|d| *d == ws_version);
-    if !badges_ok || !deps_ok {
+    let tags_ok = !tags.is_empty() && tags.iter().all(|t| *t == ws_version) && !has_crates_io_dep;
+    if !badges_ok || !tags_ok {
         eprintln!(
-            "[!] Version sync mismatch in {}: expected version badge and facade dependency snippet to match [workspace.package].version = \"{}\"",
+            "[!] Version sync mismatch in {}: expected version badge and tagged Git dependency snippet (tag = \"v{}\") to match [workspace.package].version = \"{}\"",
             readme_path.display(),
+            ws_version,
             ws_version
         );
         return false;
     }
     true
+}
+
+fn check_json_manifest_version(path: &Path, ws_version: &str) -> bool {
+    if !path.is_file() {
+        return true;
+    }
+    let Ok(raw) = fs::read_to_string(path) else {
+        eprintln!("[!] Failed to read polyglot manifest {}", path.display());
+        return false;
+    };
+    let parsed: Result<serde_json::Value, _> = serde_json::from_str(&raw);
+    let found = parsed.ok().and_then(|v| {
+        v.get("version")
+            .and_then(serde_json::Value::as_str)
+            .map(String::from)
+    });
+    if found.as_deref() != Some(ws_version) {
+        eprintln!(
+            "[!] Polyglot version mismatch in {}: expected \"{}\", found {:?}",
+            path.display(),
+            ws_version,
+            found
+        );
+        return false;
+    }
+    true
+}
+
+fn check_toml_manifest_version(path: &Path, table_key: Option<&str>, ws_version: &str) -> bool {
+    if !path.is_file() {
+        return true;
+    }
+    let Ok(raw) = fs::read_to_string(path) else {
+        eprintln!("[!] Failed to read polyglot manifest {}", path.display());
+        return false;
+    };
+    let parsed: Result<Value, _> = toml::from_str(&raw);
+    let found = parsed.ok().and_then(|v| {
+        let node = match table_key {
+            Some(k) => v.get(k)?,
+            None => &v,
+        };
+        node.get("version")
+            .and_then(Value::as_str)
+            .map(String::from)
+    });
+    if found.as_deref() != Some(ws_version) {
+        eprintln!(
+            "[!] Polyglot version mismatch in {}: expected \"{}\", found {:?}",
+            path.display(),
+            ws_version,
+            found
+        );
+        return false;
+    }
+    true
+}
+
+fn check_r_description_version(path: &Path, ws_version: &str) -> bool {
+    if !path.is_file() {
+        return true;
+    }
+    let Ok(raw) = fs::read_to_string(path) else {
+        eprintln!("[!] Failed to read polyglot manifest {}", path.display());
+        return false;
+    };
+    let found = raw
+        .lines()
+        .find_map(|line| line.strip_prefix("Version:").map(|v| v.trim().to_string()));
+    if found.as_deref() != Some(ws_version) {
+        eprintln!(
+            "[!] Polyglot version mismatch in {}: expected \"{}\", found {:?}",
+            path.display(),
+            ws_version,
+            found
+        );
+        return false;
+    }
+    true
+}
+
+pub(super) fn check_polyglot_version_sync(ws_root: &Path, ws_version: &str) -> bool {
+    let mut passed = true;
+    if !check_json_manifest_version(
+        &ws_root.join("crates/04_bindings/oxidize_wasm/package.json"),
+        ws_version,
+    ) {
+        passed = false;
+    }
+    if !check_toml_manifest_version(
+        &ws_root.join("crates/04_bindings/oxidize_py/pyproject.toml"),
+        Some("project"),
+        ws_version,
+    ) {
+        passed = false;
+    }
+    if !check_toml_manifest_version(
+        &ws_root.join("bindings/julia/OxidizeMath.jl/Project.toml"),
+        None,
+        ws_version,
+    ) {
+        passed = false;
+    }
+    if !check_r_description_version(
+        &ws_root.join("bindings/r/oxidizemath/DESCRIPTION"),
+        ws_version,
+    ) {
+        passed = false;
+    }
+    passed
 }
 
 fn has_no_packager_version_override(path: &Path, parsed: &Value) -> bool {

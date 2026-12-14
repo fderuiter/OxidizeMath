@@ -64,6 +64,9 @@ jobs:
         run: cargo run -p xtask -- check-security
       - name: Check Formatting
         run: cargo fmt --all -- --check
+      - name: Verify Cargo Packaging Dry-Run
+        shell: bash
+        run: bash scripts/ci/check_cargo_package_dry_run.sh
       - name: Prune Stale Cargo Target Artifacts
         shell: bash
         run: bash scripts/ci/prune_cargo_target.sh

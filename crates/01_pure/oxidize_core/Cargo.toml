@@ -3,6 +3,13 @@ name = "oxidize_core"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
+description = "Deterministic random generation, indexed 3D meshes, and spatial iteration utilities for OxidizeMath."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "01_pure"
@@ -15,13 +22,13 @@ theory_verified = false
 security_required = false
 
 [dependencies]
-math_memory = { path = "../../00_foundation/math_memory", features = ["std"] }
-math_rng = { path = "../../00_foundation/math_rng", features = ["alloc", "serde"] }
-math_scalars = { path = "../../00_foundation/math_scalars", features = ["std"] }
+math_memory = { version = "0.5.0", path = "../../00_foundation/math_memory", features = ["std"] }
+math_rng = { version = "0.5.0", path = "../../00_foundation/math_rng", features = ["alloc", "serde"] }
+math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", features = ["std"] }
 verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engine" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-workspace_manifest = { path = "../../00_foundation/workspace_manifest" }
+workspace_manifest = { version = "0.1.0", path = "../../00_foundation/workspace_manifest" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { workspace = true }

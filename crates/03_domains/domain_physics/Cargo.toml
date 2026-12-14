@@ -3,6 +3,13 @@ name = "domain_physics"
 version.workspace = true
 edition = "2024"
 license.workspace = true
+description = "Multi-scale physical simulation solvers spanning quantum mechanics, chaos, fluid dynamics, MRI, and astrophysics."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "03_domains"
@@ -17,26 +24,26 @@ theory_verified = true
 security_required = true
 
 [dependencies]
-math_memory = { path = "../../00_foundation/math_memory", features = ["std"] }
+math_memory = { version = "0.5.0", path = "../../00_foundation/math_memory", features = ["std"] }
 rand = { workspace = true }
 num-complex = { workspace = true }
 serde = { workspace = true, features = ["std"] }
 thiserror = { workspace = true }
-oxidize_core = { path = "../../01_pure/oxidize_core" }
+oxidize_core = { version = "0.1.0", path = "../../01_pure/oxidize_core" }
 verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engine" }
 
-math_commons = { path = "../../01_pure/math_commons" }
-math_scalars = { path = "../../00_foundation/math_scalars", features = ["std"] }
-engine_diffeq = { path = "../../02_engines/engine_diffeq", features = ["std", "linalg", "nalgebra"] }
-engine_linalg = { path = "../../02_engines/engine_linalg", features = ["std", "nalgebra"] }
-engine_opt = { path = "../../02_engines/engine_opt" }
-engine_pde = { path = "../../02_engines/engine_pde", features = ["std"] }
-engine_spectral = { path = "../../02_engines/engine_spectral", features = ["std"] }
-engine_symbolic = { path = "../../02_engines/engine_symbolic", features = ["std"] }
+math_commons = { version = "0.5.0", path = "../../01_pure/math_commons" }
+math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", features = ["std"] }
+engine_diffeq = { version = "0.5.0", path = "../../02_engines/engine_diffeq", features = ["std", "linalg", "nalgebra"] }
+engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg", features = ["std", "nalgebra"] }
+engine_opt = { version = "0.5.0", path = "../../02_engines/engine_opt" }
+engine_pde = { version = "0.5.0", path = "../../02_engines/engine_pde", features = ["std"] }
+engine_spectral = { version = "0.5.0", path = "../../02_engines/engine_spectral", features = ["std"] }
+engine_symbolic = { version = "0.5.0", path = "../../02_engines/engine_symbolic", features = ["std"] }
 rand_core = { workspace = true }
-scientific_metadata = { path = "../../00_foundation/scientific_metadata" }
-math_diagnostics = { path = "../../00_foundation/math_diagnostics", features = ["derive"] }
-pure_math = { path = "../../01_pure/pure_math", features = ["nalgebra"] }
+scientific_metadata = { version = "0.5.0", path = "../../00_foundation/scientific_metadata" }
+math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics", features = ["derive"] }
+pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", features = ["nalgebra"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 

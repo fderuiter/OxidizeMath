@@ -4,6 +4,12 @@ version.workspace = true
 edition = "2024"
 description = "Standalone zero-allocation WebAssembly and TypeScript numerical SDK for OxidizeMath engines"
 license.workspace = true
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -19,14 +25,14 @@ theory_verified = false
 security_required = false
 
 [dependencies]
-engine_diffeq = { path = "../../02_engines/engine_diffeq", default-features = false, features = ["alloc", "linalg"] }
-engine_linalg = { path = "../../02_engines/engine_linalg", default-features = false, features = ["alloc"] }
-engine_pde = { path = "../../02_engines/engine_pde", default-features = false, features = ["alloc"] }
-engine_spectral = { path = "../../02_engines/engine_spectral", default-features = false, features = ["alloc"] }
-engine_symbolic = { path = "../../02_engines/engine_symbolic", default-features = false, features = ["alloc"] }
-math_commons = { path = "../../01_pure/math_commons", default-features = false, features = ["alloc"] }
-math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false }
-math_scalars = { path = "../../00_foundation/math_scalars", default-features = false, features = ["alloc"] }
+engine_diffeq = { version = "0.5.0", path = "../../02_engines/engine_diffeq", default-features = false, features = ["alloc", "linalg"] }
+engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg", default-features = false, features = ["alloc"] }
+engine_pde = { version = "0.5.0", path = "../../02_engines/engine_pde", default-features = false, features = ["alloc"] }
+engine_spectral = { version = "0.5.0", path = "../../02_engines/engine_spectral", default-features = false, features = ["alloc"] }
+engine_symbolic = { version = "0.5.0", path = "../../02_engines/engine_symbolic", default-features = false, features = ["alloc"] }
+math_commons = { version = "0.5.0", path = "../../01_pure/math_commons", default-features = false, features = ["alloc"] }
+math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics", default-features = false }
+math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", default-features = false, features = ["alloc"] }
 thiserror = { workspace = true }
 wasm-bindgen = { workspace = true }
 

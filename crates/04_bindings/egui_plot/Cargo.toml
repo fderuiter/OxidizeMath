@@ -14,6 +14,7 @@ edition = "2024"
 rust-version = "1.88"
 name = "egui_plot"
 version = "0.34.1"
+publish = false
 authors = [
     "Emil Ernerfeldt <emil.ernerfeldt@gmail.com>",
     "Jan Haller <bromeon@gmail.com>",

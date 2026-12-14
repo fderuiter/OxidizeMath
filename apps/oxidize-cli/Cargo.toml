@@ -3,6 +3,13 @@ name = "oxidize-cli"
 version.workspace = true
 edition = "2024"
 license.workspace = true
+description = "Command-line application, offline verification tool, and runnable example suite for OxidizeMath."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "apps"
@@ -19,8 +26,8 @@ path = "src/main.rs"
 bench = false
 
 [dependencies]
-oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability" }
-oxidizemath = { path = "../../crates/04_bindings/oxidizemath", default-features = false }
+oxidize_traceability = { version = "0.1.0", path = "../../crates/01_pure/oxidize_traceability" }
+oxidizemath = { version = "0.5.0", path = "../../crates/04_bindings/oxidizemath", default-features = false }
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 

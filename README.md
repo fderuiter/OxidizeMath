@@ -90,11 +90,11 @@ OxidizeMath separates low-level numerical kernels from scientific domains and us
 
 ## Quick Start
 
-Add the `oxidizemath` facade crate to your `Cargo.toml` with the domain features you want:
+Add the `oxidizemath` facade crate to your `Cargo.toml` from a release tag with the domain features you want:
 
 ```toml
 [dependencies]
-oxidizemath = { version = "0.5.0", features = ["physics", "ai"] }
+oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", features = ["physics", "ai"] }
 ```
 
 > [!NOTE]

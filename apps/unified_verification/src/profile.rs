@@ -4,15 +4,15 @@ mod version_sync;
 use crate::doc_audit::manifest_model::WorkspaceManifestModel;
 use crate::manifest_cache::ManifestCache;
 use manifest_policy::{
-    WorkspaceManifestPolicyContext, build_manifest_policy_context,
+    WorkspaceManifestPolicyContext, build_manifest_policy_context, check_member_discovery_metadata,
     check_member_external_deps_and_features, check_member_license,
 };
 use std::fs;
 use std::path::Path;
 use toml::Value;
 use version_sync::{
-    WorkspaceVersionContext, check_member_version_and_packager, check_readme_version_sync,
-    normalize_member_rel, resolve_workspace_version_context,
+    WorkspaceVersionContext, check_member_version_and_packager, check_polyglot_version_sync,
+    check_readme_version_sync, normalize_member_rel, resolve_workspace_version_context,
 };
 
 const FORBIDDEN_MEMBER_PROFILES: &[&str] = &["release", "wasm-release", "dev", "test"];
@@ -62,7 +62,8 @@ fn check_root_profile_and_version(
     if !ver_ok {
         passed = false;
     }
-    let policy = build_manifest_policy_context(&parsed);
+    let ws_root = root_path.parent().unwrap_or_else(|| Path::new("."));
+    let policy = build_manifest_policy_context(ws_root, &parsed, workspace_members, manifest_cache);
     (passed, ctx, policy)
 }
 
@@ -264,6 +265,9 @@ fn check_member_manifest(
     if !check_member_license(&path, &parsed, policy) {
         passed = false;
     }
+    if !check_member_discovery_metadata(&path, &parsed, policy) {
+        passed = false;
+    }
     if !check_member_external_deps_and_features(&path, &parsed, policy) {
         passed = false;
     }
@@ -298,10 +302,13 @@ pub(crate) fn check_profiles_in_dir_with_cache(
     let (mut passed, ctx, policy) =
         check_root_profile_and_version(&root_manifest, workspace_members, auto_fix, manifest_cache);
 
-    if let Some(ws_ver) = ctx.workspace_version.as_deref()
-        && !check_readme_version_sync(&root_manifest, workspace_members, ws_ver)
-    {
-        passed = false;
+    if let Some(ws_ver) = ctx.workspace_version.as_deref() {
+        if !check_readme_version_sync(&root_manifest, workspace_members, ws_ver) {
+            passed = false;
+        }
+        if !check_polyglot_version_sync(ws_root, ws_ver) {
+            passed = false;
+        }
     }
 
     for member in workspace_members {

@@ -3,6 +3,13 @@ name = "math_commons"
 version.workspace = true
 edition = "2024"
 license.workspace = true
+description = "Standardized mathematical constants, spatial indexing, colormaps, curve solvers, and primitive geometry for OxidizeMath."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [package.metadata.oxidize]
 tier = "01_pure"
@@ -42,10 +49,10 @@ std = [
 [dependencies]
 bytemuck = { workspace = true }
 libm = { workspace = true }
-math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false, features = ["derive"] }
-math_memory = { path = "../../00_foundation/math_memory", default-features = false }
-math_rng = { path = "../../00_foundation/math_rng", default-features = false }
-math_scalars = { path = "../../00_foundation/math_scalars", default-features = false }
+math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics", default-features = false, features = ["derive"] }
+math_memory = { version = "0.5.0", path = "../../00_foundation/math_memory", default-features = false }
+math_rng = { version = "0.5.0", path = "../../00_foundation/math_rng", default-features = false }
+math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", default-features = false }
 num-complex = { workspace = true, default-features = false, features = ["libm", "bytemuck"] }
 num-traits = { workspace = true, default-features = false, features = ["libm"] }
 rand_core = { workspace = true }
