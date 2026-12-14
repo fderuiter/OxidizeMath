@@ -180,3 +180,15 @@ fn test_evaluate_changed_paths_fails_closed_when_gui_discovery_fails() {
     let flags = evaluate_changed_paths_for_workspace(&missing_root, &["README.md"]);
     assert_eq!(flags, ScopedChangeFlags::all_enabled());
 }
+
+#[test]
+fn test_per_crate_verification_debt_keeps_papers_changed_false() {
+    let crate_debt =
+        evaluate_changed_paths(&["crates/03_domains/domain_physics/verification_debt.toml"]);
+    assert!(!crate_debt.papers_changed);
+    assert!(!crate_debt.docs_only);
+    assert!(crate_debt.rust_changed);
+
+    let root_wl = evaluate_changed_paths(&["verification_whitelist.toml"]);
+    assert!(root_wl.papers_changed);
+}

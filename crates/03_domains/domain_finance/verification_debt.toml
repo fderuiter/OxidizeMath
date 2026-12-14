@@ -1,0 +1,24 @@
+[doc_verification.min_src_doctests]
+"domain_finance" = 27
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 13
+"constructor" = 1
+"workspace_init" = 2
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_finance" = 16
+
+[cohesion.unguarded_path_caps]
+"crates/03_domains/domain_finance/src/finance/copula/core.rs" = 1
+"crates/03_domains/domain_finance/src/finance/kelly/portfolio.rs" = 1
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_finance/src/finance/portfolio/mod.rs"
+function = "from_covariance"
+reason = "Intentional matrix symmetry check comparing (c, r) against transposed (r, c)"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_finance/src/finance/portfolio/mod.rs"
+function = "from_volatilities_and_correlations"
+reason = "Intentional correlation symmetry check comparing (c, r) against transposed (r, c)"

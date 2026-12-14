@@ -1,0 +1,5 @@
+[doc_verification.min_src_doctests]
+"oxidizemath" = 3
+
+[cohesion.unguarded_path_caps]
+"crates/04_bindings/oxidizemath/src/lib.rs" = 1

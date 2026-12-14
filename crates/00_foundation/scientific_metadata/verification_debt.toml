@@ -1,0 +1,16 @@
+[doc_verification.min_src_doctests]
+"scientific_metadata" = 9
+
+[[verify_suite.opt_outs]]
+path = "scientific_metadata:src/citation_registry.rs"
+reason = "metadata"
+
+[[verify_suite.opt_outs]]
+path = "scientific_metadata:src/theory.rs"
+reason = "metadata"
+
+[verification_debt.opt_out_reasons]
+"metadata" = 22
+
+[verification_debt.crate_opt_out_caps]
+"scientific_metadata" = 22

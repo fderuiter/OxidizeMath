@@ -1,0 +1,77 @@
+[doc_verification.min_src_doctests]
+"gui_workbench_physics" = 1
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_physics:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_physics:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_physics:src/"
+reason = "tests"
+
+[verification_debt.opt_out_reasons]
+"infrastructure" = 1
+
+[verification_debt.crate_opt_out_caps]
+"gui_workbench_physics" = 1
+
+[verification_debt.file_opt_out_caps]
+"gui_workbench_physics:src/tabs/optics_waves/tool.rs" = 2
+"gui_workbench_physics:src/tabs/solid_state/crystal_viewer.rs" = 2
+
+[verification_debt.alloc_ok_reasons]
+"constructor" = 1
+"convenience_wrapper" = 42
+"formatter" = 1
+
+[verification_debt.crate_alloc_ok_caps]
+"gui_workbench_physics" = 44
+
+[missing_docs.files]
+"gui_workbench_physics:src/tabs/chaos/attractors/runner.rs" = 3
+"gui_workbench_physics:src/tabs/mri/runner.rs" = 3
+"gui_workbench_physics:src/tabs/solid_state/ising.rs" = 2
+"gui_workbench_physics:src/tabs/solid_state/ising/runner.rs" = 2
+
+[cohesion.impl_shard_caps]
+"gui_workbench_physics:BifurcationDiagram" = 7
+"gui_workbench_physics:FractalViewer" = 7
+"gui_workbench_physics:HamiltonianChaosLab" = 7
+"gui_workbench_physics:IsingModelTool" = 9
+"gui_workbench_physics:MriTool" = 5
+"gui_workbench_physics:PotentialFlowTool" = 7
+"gui_workbench_physics:WaveRunner" = 6
+"gui_workbench_physics:WaveSimulatorTool" = 9
+
+[cohesion.unguarded_path_caps]
+"apps/gui_workbench_physics/src/tabs/astrophysics/black_hole_geodesic_tool.rs" = 1
+"apps/gui_workbench_physics/src/tabs/astrophysics/galactic_orbits_tool.rs" = 1
+"apps/gui_workbench_physics/src/tabs/astrophysics/rotation_curve_tool.rs" = 1
+"apps/gui_workbench_physics/src/tabs/chaos/bifurcation.rs" = 7
+"apps/gui_workbench_physics/src/tabs/chaos/fractals.rs" = 10
+"apps/gui_workbench_physics/src/tabs/chaos/fractals/runner.rs" = 1
+"apps/gui_workbench_physics/src/tabs/chaos/hamiltonian.rs" = 6
+"apps/gui_workbench_physics/src/tabs/fluid_dynamics/lattice_boltzmann.rs" = 2
+"apps/gui_workbench_physics/src/tabs/mri/kspace_tool.rs" = 1
+"apps/gui_workbench_physics/src/tabs/mri/tool.rs" = 1
+"apps/gui_workbench_physics/src/tabs/optics/ray_bench_tool.rs" = 1
+"apps/gui_workbench_physics/src/tabs/optics_waves/tool.rs" = 1
+"apps/gui_workbench_physics/src/tabs/quantum/spin_viz.rs" = 2
+"apps/gui_workbench_physics/src/tabs/quantum/volumetric_studio/engine.rs" = 1
+"apps/gui_workbench_physics/src/tabs/quantum/volumetric_studio/webgpu_runner.rs" = 2
+"apps/gui_workbench_physics/src/tabs/quantum/wave_sim.rs" = 12
+"apps/gui_workbench_physics/src/tabs/quantum/wave_sim/runner.rs" = 1
+"apps/gui_workbench_physics/src/tabs/relativity/inspector.rs" = 2
+"apps/gui_workbench_physics/src/tabs/relativity/playground.rs" = 13
+"apps/gui_workbench_physics/src/tabs/solid_state/band_structure.rs" = 1
+"apps/gui_workbench_physics/src/tabs/solid_state/crystal_viewer.rs" = 1
+"apps/gui_workbench_physics/src/tabs/solid_state/ising.rs" = 10
+
+[[index_guard.exemptions]]
+file = "apps/gui_workbench_physics/src/tabs/mri/kspace_worker.rs"
+function = "shifted_kspace_log_magnitude"
+reason = "Intentional transposed k-space display shift reading masked_kspace_rm with (r, c, n)"

@@ -1,0 +1,27 @@
+[doc_verification.min_src_doctests]
+"math_commons" = 12
+
+[[verify_suite.opt_outs]]
+path = "math_commons:src/ast/arity_tests.rs"
+reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "math_commons:src/ast/limit_tests.rs"
+reason = "tests"
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 1
+
+[verification_debt.crate_alloc_ok_caps]
+"math_commons" = 1
+
+[cohesion.impl_shard_caps]
+"math_commons:Expr" = 8
+
+[cohesion.unguarded_path_caps]
+"crates/01_pure/math_commons/src/ast/codegen.rs" = 1
+"crates/01_pure/math_commons/src/ast/compiled.rs" = 2
+"crates/01_pure/math_commons/src/ast/eval.rs" = 1
+"crates/01_pure/math_commons/src/math_kernel/colormap.rs" = 1
+"crates/01_pure/math_commons/src/math_kernel/types.rs" = 2
+"crates/01_pure/math_commons/src/quadrature.rs" = 1

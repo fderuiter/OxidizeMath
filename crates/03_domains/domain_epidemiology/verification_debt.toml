@@ -1,0 +1,13 @@
+[doc_verification.min_src_doctests]
+"domain_epidemiology" = 8
+
+[[verify_suite.opt_outs]]
+path = "domain_epidemiology:tests/test_network_step_zero_alloc.rs"
+reason = "tests"
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 8
+"constructor" = 5
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_epidemiology" = 13

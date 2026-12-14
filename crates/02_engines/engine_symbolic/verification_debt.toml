@@ -1,0 +1,11 @@
+[doc_verification.min_src_doctests]
+"engine_symbolic" = 3
+
+[cohesion.impl_shard_caps]
+"engine_symbolic:ArenaDag" = 6
+"engine_symbolic:ReverseTape" = 6
+
+[[index_guard.exemptions]]
+file = "crates/02_engines/engine_symbolic/src/poly/resultant.rs"
+function = "sylvester_determinant_in_place"
+reason = "Intentional column-major Sylvester matrix storage indexed with (row, col, dim)"

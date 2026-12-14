@@ -1,0 +1,9 @@
+[doc_verification.min_src_doctests]
+"domain_or" = 1
+
+[verification_debt.alloc_ok_reasons]
+"output_container" = 13
+"workspace_init" = 3
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_or" = 16

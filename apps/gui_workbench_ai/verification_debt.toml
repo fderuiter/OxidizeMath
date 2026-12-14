@@ -1,0 +1,42 @@
+[doc_verification.min_src_doctests]
+"gui_workbench_ai" = 1
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_ai:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_ai:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_ai:src/"
+reason = "tests"
+
+[verification_debt.alloc_ok_reasons]
+"convenience_wrapper" = 21
+
+[verification_debt.crate_alloc_ok_caps]
+"gui_workbench_ai" = 21
+
+[missing_docs.files]
+"gui_workbench_ai:src/tabs/ai/q_table_inspector/runner.rs" = 1
+
+[cohesion.impl_shard_caps]
+"gui_workbench_ai:GridWorldTool" = 5
+
+[cohesion.unguarded_path_caps]
+"apps/gui_workbench_ai/src/tabs/ai/activation_functions.rs" = 1
+"apps/gui_workbench_ai/src/tabs/ai/attention_maps.rs" = 3
+"apps/gui_workbench_ai/src/tabs/ai/gaussian_splatting.rs" = 4
+"apps/gui_workbench_ai/src/tabs/ai/grid_world.rs" = 5
+"apps/gui_workbench_ai/src/tabs/ai/loss_landscape/cache.rs" = 1
+"apps/gui_workbench_ai/src/tabs/ai/q_table_inspector.rs" = 4
+"apps/gui_workbench_ai/src/tabs/ai/reward_plots.rs" = 2
+"apps/gui_workbench_ai/src/tabs/ai/tokenization.rs" = 1
+"apps/gui_workbench_ai/src/tabs/ai/training_monitor.rs" = 2
+"apps/gui_workbench_ai/src/tabs/computer_science/coding_lab.rs" = 2
+"apps/gui_workbench_ai/src/tabs/computer_science/cryptography_lab.rs" = 1
+"apps/gui_workbench_ai/src/tabs/computer_science/formal_verification.rs" = 2
+"apps/gui_workbench_ai/src/tabs/computer_science/systems_queueing.rs" = 1
+"apps/gui_workbench_ai/src/tabs/computer_science/vision_registration.rs" = 1

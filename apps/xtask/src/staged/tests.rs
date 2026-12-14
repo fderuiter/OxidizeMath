@@ -466,3 +466,19 @@ fn test_load_real_workspace_scientific_metadata_reverse_dependents() {
         assert!(meta_push.host_clippy_packages.iter().any(|p| p == dep));
     }
 }
+
+#[test]
+fn test_per_crate_verification_debt_scopes_to_crate_and_reverse_dependents() {
+    let crates = sample_crates();
+    let staged = vec!["crates/03_domains/domain_physics/verification_debt.toml".to_string()];
+    let (full, scoped) =
+        classify_staged_root_configs(Path::new("."), Path::new("."), &staged, &crates);
+    assert!(!full);
+    assert!(scoped.contains("domain_physics"));
+    let plan = build_staged_plan_with_config_scope(&staged, &staged, &crates, None, full, &scoped);
+    assert!(!plan.full_workspace);
+    for expected in ["domain_physics", "math_explorer_gui", "markdown_tests"] {
+        assert!(plan.host_clippy_packages.iter().any(|p| p == expected));
+    }
+    assert!(!plan.host_clippy_packages.iter().any(|p| p == "xtask"));
+}

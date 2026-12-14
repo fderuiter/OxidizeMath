@@ -1,0 +1,40 @@
+[doc_verification.min_src_doctests]
+"gui_workbench_biology" = 1
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_biology:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_biology:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_biology:src/"
+reason = "tests"
+
+[verification_debt.alloc_ok_reasons]
+"convenience_wrapper" = 12
+
+[verification_debt.crate_alloc_ok_caps]
+"gui_workbench_biology" = 12
+
+[missing_docs.files]
+"gui_workbench_biology:src/tabs/epidemiology/sir.rs" = 2
+"gui_workbench_biology:src/tabs/morphogenesis/tool.rs" = 2
+"gui_workbench_biology:src/tabs/neuroscience/hodgkin_huxley.rs" = 1
+
+[cohesion.impl_shard_caps]
+"gui_workbench_biology:LeniaTool" = 6
+"gui_workbench_biology:NetworkPropagationTool" = 7
+"gui_workbench_biology:NeuralNetworkVizTool" = 5
+"gui_workbench_biology:SirTool" = 5
+
+[cohesion.unguarded_path_caps]
+"apps/gui_workbench_biology/src/tabs/epidemiology/sir.rs" = 4
+"apps/gui_workbench_biology/src/tabs/morphogenesis/tool.rs" = 1
+"apps/gui_workbench_biology/src/tabs/neuroscience/cortical_morphometry.rs" = 5
+"apps/gui_workbench_biology/src/tabs/neuroscience/cortical_morphometry/phantom.rs" = 1
+"apps/gui_workbench_biology/src/tabs/neuroscience/hodgkin_huxley.rs" = 1
+"apps/gui_workbench_biology/src/tabs/neuroscience/neural_network_viz.rs" = 5
+"apps/gui_workbench_biology/src/tabs/neuroscience/spike_analysis.rs" = 2

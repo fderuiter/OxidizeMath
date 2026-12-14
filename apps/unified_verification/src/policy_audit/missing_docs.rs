@@ -367,7 +367,7 @@ pub(crate) fn audit_file_missing_docs(
         ok = false;
     } else if visitor.outer_count < cap {
         println!(
-            "[!] Unratcheted missing_docs cap in {}: found {} #[allow(missing_docs)] attribute(s), but verification_whitelist.toml allows {}; lower or remove the cap",
+            "[!] Unratcheted missing_docs cap in {}: found {} #[allow(missing_docs)] attribute(s), but verification_debt.toml allows {}; lower or remove the cap in the crate's verification_debt.toml",
             file_path, visitor.outer_count, cap
         );
         ok = false;
@@ -419,7 +419,7 @@ pub(crate) fn check_stale_member_missing_docs_caps(
             && !matched_keys.contains(key)
         {
             println!(
-                "[!] Stale missing_docs cap in verification_whitelist.toml for missing file {} (cap = {}); remove the entry",
+                "[!] Stale missing_docs cap in verification_debt.toml for missing file {} (cap = {}); remove the entry from the crate's verification_debt.toml",
                 key, cap
             );
             ok = false;

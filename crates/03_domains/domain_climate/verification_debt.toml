@@ -1,0 +1,26 @@
+[doc_verification.min_src_doctests]
+"domain_climate" = 5
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 2
+"constructor" = 9
+"convenience_wrapper" = 21
+"output_container" = 6
+"workspace_init" = 10
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_climate" = 48
+
+[cohesion.unguarded_path_caps]
+"crates/03_domains/domain_climate/src/climate/autoencoder.rs" = 1
+"crates/03_domains/domain_climate/src/climate/predictor.rs" = 1
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_climate/src/climate/autoencoder_tape.rs"
+function = "eval_autoencoder_f64"
+reason = "Intentional column-major weight matrix layout in finite-difference test oracle"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_climate/src/climate/predictor_tape.rs"
+function = "eval_predictor_f64"
+reason = "Intentional column-major weight matrix layout in finite-difference test oracle"

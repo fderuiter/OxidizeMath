@@ -1,0 +1,82 @@
+[doc_verification.min_src_doctests]
+"gui_framework" = 1
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:build_contract.rs"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:build_snapshot.rs"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:build_stage.rs"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_framework:src/"
+reason = "tests"
+
+[verification_debt.opt_out_reasons]
+"infrastructure" = 167
+"tests" = 12
+
+[verification_debt.crate_opt_out_caps]
+"gui_framework" = 179
+
+[verification_debt.alloc_ok_reasons]
+"convenience_wrapper" = 25
+"formatter" = 9
+"output_container" = 1
+
+[verification_debt.crate_alloc_ok_caps]
+"gui_framework" = 35
+
+[missing_docs.files]
+"gui_framework:src/async_sim/mod.rs" = 21
+"gui_framework:src/async_sim/registry.rs" = 7
+"gui_framework:src/async_sim/state.rs" = 29
+"gui_framework:src/async_sim/unified/mod.rs" = 2
+"gui_framework:src/async_sim/unified/tool.rs" = 3
+"gui_framework:src/camera/mod.rs" = 1
+"gui_framework:src/framework/mod.rs" = 1
+"gui_framework:src/framework/ui.rs" = 2
+"gui_framework:src/lib.rs" = 7
+"gui_framework:src/tabs/traceability.rs" = 1
+"gui_framework:src/tabs/traceability/presets.rs" = 2
+
+[cohesion.impl_shard_caps]
+"gui_framework:Camera3D" = 5
+"gui_framework:SimulationFramework" = 5
+"gui_framework:UnifiedSimTool" = 9
+
+[cohesion.unguarded_path_caps]
+"apps/gui_framework/src/async_sim/unified/tool.rs" = 2
+"apps/gui_framework/src/camera/mod.rs" = 2
+"apps/gui_framework/src/camera/scene.rs" = 2
+"apps/gui_framework/src/camera/scene_batch.rs" = 1
+"apps/gui_framework/src/framework/export_figure.rs" = 1
+"apps/gui_framework/src/framework/playback.rs" = 2
+"apps/gui_framework/src/framework/shader_foundry.rs" = 1
+"apps/gui_framework/src/framework/spatial_brush.rs" = 1
+"apps/gui_framework/src/framework/state_guard.rs" = 1
+"apps/gui_framework/src/framework/story_hud.rs" = 1
+"apps/gui_framework/src/framework/theory_links.rs" = 1
+"apps/gui_framework/src/framework/trace_overlay.rs" = 1
+"apps/gui_framework/src/framework/url_share.rs" = 1
+"apps/gui_framework/src/presets.rs" = 2
+"apps/gui_framework/src/sensitivity.rs" = 1
+"apps/gui_framework/src/starter_gallery.rs" = 8
+"apps/gui_framework/src/starter_gallery/root_host.rs" = 1
+"apps/gui_framework/src/url_state/codec.rs" = 1
+"apps/gui_framework/src/url_state/workspace_codec.rs" = 1
+"apps/gui_framework/src/volumetric_scene.rs" = 2
+"apps/gui_framework/src/volumetric_scene_presets.rs" = 1

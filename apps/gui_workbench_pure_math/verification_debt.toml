@@ -1,0 +1,58 @@
+[doc_verification.min_src_doctests]
+"gui_workbench_pure_math" = 1
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_pure_math:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_pure_math:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_pure_math:src/"
+reason = "tests"
+
+[verification_debt.opt_out_reasons]
+"infrastructure" = 17
+
+[verification_debt.crate_opt_out_caps]
+"gui_workbench_pure_math" = 17
+
+[verification_debt.alloc_ok_reasons]
+"convenience_wrapper" = 17
+"workspace_init" = 1
+
+[verification_debt.crate_alloc_ok_caps]
+"gui_workbench_pure_math" = 18
+
+[cohesion.impl_shard_caps]
+"gui_workbench_pure_math:AlgorithmVisualizerTool" = 6
+"gui_workbench_pure_math:BetSizeCalculatorTool" = 5
+"gui_workbench_pure_math:ComplexMappingTool" = 6
+"gui_workbench_pure_math:FractranMachineTool" = 5
+"gui_workbench_pure_math:HyperbolicGeometryTool" = 5
+"gui_workbench_pure_math:ParrondoParadoxTool" = 5
+"gui_workbench_pure_math:PortfolioCopulaWorkbenchTool" = 5
+"gui_workbench_pure_math:SurfaceMorphogenesisTool" = 5
+
+[cohesion.unguarded_path_caps]
+"apps/gui_workbench_pure_math/src/tabs/algorithmic_information/state.rs" = 1
+"apps/gui_workbench_pure_math/src/tabs/analysis/complex_mapping.rs" = 6
+"apps/gui_workbench_pure_math/src/tabs/analysis/complex_mapping/cache.rs" = 1
+"apps/gui_workbench_pure_math/src/tabs/analysis/ode/atlas.rs" = 2
+"apps/gui_workbench_pure_math/src/tabs/analysis/ode/phase.rs" = 1
+"apps/gui_workbench_pure_math/src/tabs/analysis/riemann.rs" = 3
+"apps/gui_workbench_pure_math/src/tabs/elliptic_curves/chord_tangent_tool.rs" = 1
+"apps/gui_workbench_pure_math/src/tabs/elliptic_curves/modular_invariants_tool.rs" = 1
+"apps/gui_workbench_pure_math/src/tabs/financial_math/bankroll_ensemble.rs" = 2
+"apps/gui_workbench_pure_math/src/tabs/financial_math/correlated_risk.rs" = 3
+"apps/gui_workbench_pure_math/src/tabs/financial_math/portfolio_workbench.rs" = 7
+"apps/gui_workbench_pure_math/src/tabs/geometry_topology/curvature_heatmap.rs" = 4
+"apps/gui_workbench_pure_math/src/tabs/geometry_topology/surface_viewer.rs" = 4
+"apps/gui_workbench_pure_math/src/tabs/graph_theory/algorithm_visualizer.rs" = 6
+"apps/gui_workbench_pure_math/src/tabs/graph_theory/graph_editor/braess.rs" = 1
+"apps/gui_workbench_pure_math/src/tabs/graph_theory/network_metrics.rs" = 2
+"apps/gui_workbench_pure_math/src/tabs/number_theory/elliptic_curve_playground.rs" = 1
+"apps/gui_workbench_pure_math/src/tabs/number_theory/factorization.rs" = 1
+"apps/gui_workbench_pure_math/src/tabs/number_theory/ualbf_widget.rs" = 1

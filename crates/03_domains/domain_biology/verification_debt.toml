@@ -1,0 +1,25 @@
+[doc_verification.min_src_doctests]
+"domain_biology" = 12
+
+[[verify_suite.opt_outs]]
+path = "domain_biology:tests/test_kuramoto_zero_alloc.rs"
+reason = "tests"
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 9
+"constructor" = 11
+"formatter" = 6
+"workspace_init" = 5
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_biology" = 31
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_biology/src/biology/lenia/fft_radix2.rs"
+function = "transpose_square"
+reason = "Intentional in-place square matrix transpose swapping (x, y) and (y, x)"
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_biology/src/biology/lenia/telemetry_math.rs"
+function = "transpose_complex"
+reason = "Intentional complex 2D buffer transpose writing dst at (row, col, src_rows)"

@@ -1,0 +1,9 @@
+[doc_verification.min_src_doctests]
+"domain_analytics" = 48
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 17
+"constructor" = 3
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_analytics" = 20

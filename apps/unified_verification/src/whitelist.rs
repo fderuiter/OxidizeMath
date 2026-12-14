@@ -9,9 +9,11 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub(crate) mod crate_debt;
 pub(crate) mod debt;
 pub(crate) mod index_guard;
 pub(crate) mod security;
+pub use crate_debt::CRATE_DEBT_FILE_NAME;
 pub(crate) use debt::VerificationDebtConfig;
 pub(crate) use index_guard::{IndexGuardConfig, IndexGuardExemption};
 #[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
@@ -281,8 +283,9 @@ fn validate_doc_verification_config(
 fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String> {
     let content = fs::read_to_string(path)
         .map_err(|err| format!("Failed to read {}: {}", path.display(), err))?;
-    let parsed = toml::from_str::<VerificationWhitelist>(&content)
+    let mut parsed = toml::from_str::<VerificationWhitelist>(&content)
         .map_err(|err| format!("Failed to parse {}: {}", path.display(), err))?;
+    crate_debt::merge_workspace_crate_debt_manifests(path, &mut parsed)?;
     for entry in &parsed.unused_dependencies {
         if entry.krate.trim().is_empty()
             || entry.dependency.trim().is_empty()

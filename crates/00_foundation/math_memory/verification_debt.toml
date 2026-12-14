@@ -1,0 +1,12 @@
+[doc_verification.min_src_doctests]
+"math_memory" = 3
+
+[[verify_suite.opt_outs]]
+path = "math_memory:src/"
+reason = "no_std_engine"
+
+[verification_debt.opt_out_reasons]
+"no_std_engine" = 152
+
+[verification_debt.crate_opt_out_caps]
+"math_memory" = 152

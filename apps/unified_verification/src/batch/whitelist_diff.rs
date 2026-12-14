@@ -48,6 +48,14 @@ fn classify_config_file(
     }
 }
 
+fn collect_crate_debt_dirs(all_staged: &[String]) -> BTreeSet<String> {
+    let debt_suffix = format!("/{}", crate::whitelist::CRATE_DEBT_FILE_NAME);
+    all_staged
+        .iter()
+        .filter_map(|p| p.strip_suffix(debt_suffix.as_str()).map(str::to_string))
+        .collect()
+}
+
 pub(crate) fn classify_staged_scope(
     repo_dir: &Path,
     all_staged: &[String],
@@ -56,7 +64,8 @@ pub(crate) fn classify_staged_scope(
     let wl_name = crate::whitelist::WHITELIST_FILE_NAME;
     let whitelist_staged = all_staged.iter().any(|p| p == wl_name);
     let traceability_staged = all_staged.iter().any(|p| p == TRACEABILITY_FILE_NAME);
-    let crates = if whitelist_staged || traceability_staged {
+    let crate_debt_dirs = collect_crate_debt_dirs(all_staged);
+    let crates = if whitelist_staged || traceability_staged || !crate_debt_dirs.is_empty() {
         load_workspace_crates(repo_dir)
     } else {
         Vec::new()
@@ -84,7 +93,11 @@ pub(crate) fn classify_staged_scope(
         };
     }
 
-    let mut scoped_pkgs = BTreeSet::new();
+    let mut scoped_pkgs: BTreeSet<String> = crates
+        .iter()
+        .filter(|c| crate_debt_dirs.contains(c.dir.as_str()))
+        .map(|c| c.package_name.clone())
+        .collect();
     for scope in [wl_scope, tr_scope] {
         if let ConfigDiffScope::Scoped(pkgs) = scope {
             scoped_pkgs.extend(pkgs);
@@ -141,8 +154,10 @@ pub(crate) fn select_touched_policy_members_scoped(
     for member in workspace_members {
         let prefix = format!("{member}/");
         let manifest = format!("{member}/Cargo.toml");
+        let debt_manifest = format!("{member}/{}", crate::whitelist::CRATE_DEBT_FILE_NAME);
         let is_touched = all_staged.iter().any(|p| {
             p == &manifest
+                || p == &debt_manifest
                 || (p.starts_with(&prefix)
                     && (p.ends_with(".rs") || p.ends_with(".md") || p.ends_with("/Cargo.toml")))
         });
@@ -297,6 +312,37 @@ mod tests {
         assert!(esc.whitelist_full);
         assert_eq!(esc.touched_members, members);
 
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn classify_staged_scope_scopes_per_crate_verification_debt_to_reverse_dependents() {
+        let dir = seed_scoped_git_workspace("batch_crate_debt_scoped");
+        let members = vec![
+            "crates/03_domains/domain_geology".to_string(),
+            "crates/03_domains/domain_other".to_string(),
+            "crates/04_bindings/oxidizemath".to_string(),
+        ];
+        let crate_debt = "crates/03_domains/domain_geology/verification_debt.toml".to_string();
+        fs::write(
+            dir.join(&crate_debt),
+            "[doc_verification.min_src_doctests]\n\"domain_geology\" = 2\n",
+        )
+        .unwrap();
+        let cd = classify_staged_scope(&dir, std::slice::from_ref(&crate_debt), &members);
+        assert!(!cd.escalate);
+        assert!(!cd.whitelist_full);
+        assert_eq!(
+            cd.touched_members,
+            vec![
+                "crates/03_domains/domain_geology".to_string(),
+                "crates/04_bindings/oxidizemath".to_string(),
+            ]
+        );
+        assert_eq!(
+            select_touched_policy_members_scoped(std::slice::from_ref(&crate_debt), &members),
+            vec!["crates/03_domains/domain_geology".to_string()]
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 }

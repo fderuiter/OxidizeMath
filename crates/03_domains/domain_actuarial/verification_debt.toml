@@ -1,0 +1,8 @@
+[doc_verification.min_src_doctests]
+"domain_actuarial" = 1
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 13
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_actuarial" = 13

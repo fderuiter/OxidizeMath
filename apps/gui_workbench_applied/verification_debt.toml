@@ -1,0 +1,46 @@
+[doc_verification.min_src_doctests]
+"gui_workbench_applied" = 1
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_applied:src/"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_applied:src/"
+reason = "infrastructure"
+
+[[verify_suite.opt_outs]]
+path = "gui_workbench_applied:src/"
+reason = "tests"
+
+[verification_debt.opt_out_reasons]
+"infrastructure" = 53
+
+[verification_debt.crate_opt_out_caps]
+"gui_workbench_applied" = 53
+
+[verification_debt.file_opt_out_caps]
+"gui_workbench_applied:src/tabs/paradox_lab/mod.rs" = 3
+
+[verification_debt.alloc_ok_reasons]
+"convenience_wrapper" = 22
+
+[verification_debt.crate_alloc_ok_caps]
+"gui_workbench_applied" = 22
+
+[cohesion.impl_shard_caps]
+"gui_workbench_applied:CapacityFadeTool" = 5
+"gui_workbench_applied:Glicko2TournamentTool" = 5
+"gui_workbench_applied:MarkovSequenceWorkbenchTool" = 5
+"gui_workbench_applied:MyersonAuctionTool" = 5
+"gui_workbench_applied:PharmacokineticsTool" = 5
+"gui_workbench_applied:ReplicatorDynamicsTool" = 5
+
+[cohesion.unguarded_path_caps]
+"apps/gui_workbench_applied/src/tabs/clinical_trials/randomization.rs" = 1
+"apps/gui_workbench_applied/src/tabs/clinical_trials/simpson_paradox.rs" = 1
+"apps/gui_workbench_applied/src/tabs/clinical_trials/win_ratio_workbench.rs" = 1
+"apps/gui_workbench_applied/src/tabs/game_theory/auction.rs" = 4
+"apps/gui_workbench_applied/src/tabs/game_theory/glicko2.rs" = 4
+"apps/gui_workbench_applied/src/tabs/game_theory/replicator.rs" = 5
+"apps/gui_workbench_applied/src/tabs/paradox_lab/parrondo_ui.rs" = 1

@@ -196,7 +196,7 @@ pub(crate) fn audit_file_cohesion(
     }
     if count < cap {
         println!(
-            "[!] Unratcheted unguarded `#[path]` cap in {file_path}: found {count}, but verification_whitelist.toml allows {cap}; lower or remove the entry in [cohesion.unguarded_path_caps]"
+            "[!] Unratcheted unguarded `#[path]` cap in {file_path}: found {count}, but verification_debt.toml allows {cap}; lower or remove the entry in [cohesion.unguarded_path_caps] in the crate's verification_debt.toml"
         );
         return false;
     }
@@ -287,7 +287,7 @@ pub(crate) fn audit_member_impl_shards(
             && files.len() < whitelisted_cap
         {
             println!(
-                "[!] Unratcheted impl shard cap for `{key}`: spans {} distinct files, but verification_whitelist.toml allows {whitelisted_cap}; lower or remove the entry in [cohesion.impl_shard_caps]",
+                "[!] Unratcheted impl shard cap for `{key}`: spans {} distinct files, but verification_debt.toml allows {whitelisted_cap}; lower or remove the entry in [cohesion.impl_shard_caps] in the crate's verification_debt.toml",
                 files.len()
             );
             ok = false;
@@ -300,7 +300,7 @@ pub(crate) fn audit_member_impl_shards(
                 && !matched_keys.contains(key)
             {
                 println!(
-                    "[!] Stale impl shard cap `{key}` (cap = {cap}) in verification_whitelist.toml; remove the entry from [cohesion.impl_shard_caps]"
+                    "[!] Stale impl shard cap `{key}` (cap = {cap}) in verification_debt.toml; remove the entry from [cohesion.impl_shard_caps] in the crate's verification_debt.toml"
                 );
                 ok = false;
             }
@@ -329,7 +329,7 @@ pub(crate) fn check_stale_member_unguarded_path_caps(
             && !matched_keys.contains(key)
         {
             println!(
-                "[!] Stale unguarded `#[path]` cap in verification_whitelist.toml for missing file {key} (cap = {cap}); remove the entry from [cohesion.unguarded_path_caps]"
+                "[!] Stale unguarded `#[path]` cap in verification_debt.toml for missing file {key} (cap = {cap}); remove the entry from [cohesion.unguarded_path_caps] in the crate's verification_debt.toml"
             );
             ok = false;
         }

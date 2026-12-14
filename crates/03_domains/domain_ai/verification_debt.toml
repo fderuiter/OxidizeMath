@@ -1,0 +1,22 @@
+[doc_verification.min_src_doctests]
+"domain_ai" = 8
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 38
+"constructor" = 26
+"convenience_wrapper" = 3
+"formatter" = 1
+"output_container" = 1
+"workspace_init" = 1
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_ai" = 70
+
+[cohesion.unguarded_path_caps]
+"crates/03_domains/domain_ai/src/ai/gaussian_splatting/rasterizer.rs" = 1
+"crates/03_domains/domain_ai/src/ai/sds/training.rs" = 1
+
+[[index_guard.exemptions]]
+file = "crates/03_domains/domain_ai/src/ai/sds/nerf_tape.rs"
+function = "query"
+reason = "Intentional column-major MLP weight layout indexed with (r, c, h)"

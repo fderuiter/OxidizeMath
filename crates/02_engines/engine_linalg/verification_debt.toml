@@ -1,0 +1,35 @@
+[doc_verification.min_src_doctests]
+"engine_linalg" = 9
+
+[[verify_suite.opt_outs]]
+path = "engine_linalg:src/"
+reason = "no_std_engine"
+
+[[verify_suite.opt_outs]]
+path = "engine_linalg:src/"
+reason = "tests"
+
+[verification_debt.opt_out_reasons]
+"no_std_engine" = 201
+
+[verification_debt.crate_opt_out_caps]
+"engine_linalg" = 201
+
+[cohesion.unguarded_path_caps]
+"crates/02_engines/engine_linalg/src/nalgebra_ops/numerical.rs" = 1
+"crates/02_engines/engine_linalg/src/qr.rs" = 2
+
+[[index_guard.exemptions]]
+file = "crates/02_engines/engine_linalg/src/eigen_hermitian.rs"
+function = "load_hermitian_symmetrized"
+reason = "Intentional Hermitian symmetrization pairing upper (r, c) with lower (c, r)"
+
+[[index_guard.exemptions]]
+file = "crates/02_engines/engine_linalg/src/svd_bidiag.rs"
+function = "svd_bidiagonal"
+reason = "Intentional wide-matrix transpose using mat_idx(c, r, m) in SVD"
+
+[[index_guard.exemptions]]
+file = "crates/02_engines/engine_linalg/src/svd_jacobi.rs"
+function = "svd_jacobi"
+reason = "Intentional wide-matrix transpose using mat_idx(c, r, m) in Jacobi SVD"
