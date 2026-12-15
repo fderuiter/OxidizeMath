@@ -26,20 +26,23 @@ fn load_hermitian_symmetrized<T: Scalar>(
             return Err(LinalgError::InvalidInput);
         }
     }
+    let a_view = math_scalars::MatrixView::new(a, n, n);
     for r in 0..n {
-        let diag = a[mat_idx(r, r, n)].re;
+        let diag = a_view[math_scalars::RowCol::new(r, r)].re;
         scale = scale.max(diag.abs());
-        let d_off = 2 * mat_idx(r, r, n);
+        let d_off = 2 * math_scalars::RowCol::new(r, r).flat_index(n);
         work[d_off] = diag;
         work[d_off + 1] = T::ZERO;
         for c in (r + 1)..n {
-            let upper = a[mat_idx(r, c, n)];
-            let lower = a[mat_idx(c, r, n)];
+            let rc = math_scalars::RowCol::new(r, c);
+            let cr = rc.transpose();
+            let upper = a_view[rc];
+            let lower = a_view[cr];
             let re = T::HALF * upper.re + T::HALF * lower.re;
             let im = T::HALF * upper.im - T::HALF * lower.im;
             scale = scale.max(re.abs()).max(im.abs());
-            let u_off = 2 * mat_idx(r, c, n);
-            let l_off = 2 * mat_idx(c, r, n);
+            let u_off = 2 * rc.flat_index(n);
+            let l_off = 2 * cr.flat_index(n);
             work[u_off] = re;
             work[u_off + 1] = im;
             work[l_off] = re;

@@ -70,33 +70,31 @@ pub struct LtlCheckResult {
 
 #[verified_engine::verified]
 fn validate_kripke(k: &KripkeView<'_>) -> Result<(), FormalVerificationError> {
-    if k.num_states == 0
-        || k.row_ptr.len() != k.num_states + 1
-        || k.row_ptr[k.num_states] != k.col_idx.len()
-        || k.labels.len() != k.num_states
-        || k.initial.len() != k.num_states
-    {
+    if k.num_states == 0 || k.labels.len() != k.num_states || k.initial.len() != k.num_states {
         return Err(FormalVerificationError::InvalidParameter {
             name: "kripke",
             reason: "invalid Kripke CSR dimensions",
         });
     }
-    for s in 0..k.num_states {
-        if k.row_ptr[s] > k.row_ptr[s + 1] {
-            return Err(FormalVerificationError::InvalidParameter {
+    math_scalars::validate_csr_structure(k.num_states, k.num_states, k.row_ptr, k.col_idx)
+        .map_err(|err| match err {
+            math_scalars::CsrError::DimensionMismatch | math_scalars::CsrError::NonFiniteValue => {
+                FormalVerificationError::InvalidParameter {
+                    name: "kripke",
+                    reason: "invalid Kripke CSR dimensions",
+                }
+            }
+            math_scalars::CsrError::InvalidRowPtr => FormalVerificationError::InvalidParameter {
                 name: "row_ptr",
                 reason: "CSR row_ptr must be monotonic",
-            });
-        }
-    }
-    for &t in k.col_idx {
-        if t >= k.num_states {
-            return Err(FormalVerificationError::IndexOutOfBounds {
-                index: t,
-                limit: k.num_states,
-            });
-        }
-    }
+            },
+            math_scalars::CsrError::ColumnOutOfBounds { col, ncols } => {
+                FormalVerificationError::IndexOutOfBounds {
+                    index: col,
+                    limit: ncols,
+                }
+            }
+        })?;
     assert!(k.num_states > 0, "Kripke model non-empty");
     Ok(())
 }

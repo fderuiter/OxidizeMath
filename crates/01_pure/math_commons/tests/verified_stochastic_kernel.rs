@@ -222,3 +222,47 @@ fn ou_calibration_handles_micro_1e_16_and_shifted_1e8_1e16_scales_zero_alloc() {
         assert!((cal_16.sigma - 200.0).abs() / 200.0 < 0.15);
     });
 }
+
+#[test]
+fn tarjan_scc_with_workspace_is_zero_alloc_and_classifies_sinks() {
+    use math_commons::stochastic::{
+        TarjanSccOutput, tarjan_scc_with_workspace, tarjan_scc_workspace_bytes,
+    };
+    use math_memory::{AlignedBytes, ByteArena};
+
+    // 5-node graph: {0, 1} transient cycle -> {2, 3} closed sink, and {4} isolated closed sink.
+    let edges = [(0usize, 1usize), (1, 0), (1, 2), (2, 3), (3, 2)];
+    let n = 5;
+    assert!(tarjan_scc_workspace_bytes(n) <= 1024);
+    let mut backing = AlignedBytes::<1024>::zeroed();
+    let mut component_id = [0usize; 5];
+    let mut members = [0usize; 5];
+    let mut member_spans = [[0usize; 2]; 5];
+    let mut is_closed = [false; 5];
+
+    VerifiedEngine::run_verified(|| {
+        let mut arena = ByteArena::new(backing.as_mut_slice());
+        let mut out = TarjanSccOutput {
+            component_id: &mut component_id,
+            members: &mut members,
+            member_spans: &mut member_spans,
+            is_closed: &mut is_closed,
+        };
+        let summary =
+            tarjan_scc_with_workspace(n, |u, v| edges.contains(&(u, v)), &mut out, &mut arena)
+                .expect("tarjan SCC with stack ByteArena");
+        assert_eq!(summary.num_components, 3);
+        assert_eq!(summary.num_sink_components, 2);
+        assert_eq!(summary.unique_sink_size, 0);
+    });
+
+    assert_eq!(component_id[0], component_id[1]);
+    assert_eq!(component_id[2], component_id[3]);
+    assert_ne!(component_id[0], component_id[2]);
+    assert_ne!(component_id[2], component_id[4]);
+    assert!(!is_closed[component_id[0]]);
+    assert!(is_closed[component_id[2]]);
+    assert!(is_closed[component_id[4]]);
+    let [s2, e2] = member_spans[component_id[2]];
+    assert_eq!(&members[s2..e2], &[2, 3]);
+}

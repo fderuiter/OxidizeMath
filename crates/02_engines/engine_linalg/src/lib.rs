@@ -97,6 +97,7 @@ pub use lu::{
 };
 #[cfg(feature = "alloc")]
 pub use math_scalars::{DenseMatrix, DenseVector};
+pub use math_scalars::{Grid2DView, Grid2DViewMut, GridXY, MatrixView, MatrixViewMut, RowCol};
 pub use math_scalars::{
     Mat2, Mat3, Mat4, Point2, Point3, Quat, StaticMat, StaticVec, Vec2, Vec3, Vec4,
 };

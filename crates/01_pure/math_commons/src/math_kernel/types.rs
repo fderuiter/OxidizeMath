@@ -7,6 +7,7 @@ use core::ops::{
 #[cfg(feature = "alloc")]
 pub use math_memory::OwnedByteArena;
 pub use math_memory::{ArenaCheckpoint, ArenaError, ByteArena, ByteCursor, SolverWorkspace};
+pub use math_scalars::{Grid2DView, Grid2DViewMut, GridXY, MatrixView, MatrixViewMut, RowCol};
 
 #[path = "sampling.rs"]
 mod sampling;

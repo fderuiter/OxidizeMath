@@ -15,12 +15,3 @@
 "crates/03_domains/domain_climate/src/climate/autoencoder.rs" = 1
 "crates/03_domains/domain_climate/src/climate/predictor.rs" = 1
 
-[[index_guard.exemptions]]
-file = "crates/03_domains/domain_climate/src/climate/autoencoder_tape.rs"
-function = "eval_autoencoder_f64"
-reason = "Intentional column-major weight matrix layout in finite-difference test oracle"
-
-[[index_guard.exemptions]]
-file = "crates/03_domains/domain_climate/src/climate/predictor_tape.rs"
-function = "eval_predictor_f64"
-reason = "Intentional column-major weight matrix layout in finite-difference test oracle"

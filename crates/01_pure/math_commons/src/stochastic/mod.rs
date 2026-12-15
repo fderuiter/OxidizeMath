@@ -31,6 +31,7 @@ use views::StochasticRegions;
 use views::StochasticViews;
 
 pub use ou::{OuCalibration, SampleSummary, calibrate_ou};
+pub use tarjan::{TarjanSccOutput, tarjan_scc_with_workspace, tarjan_scc_workspace_bytes};
 
 /// Summary of a Tarjan strongly connected component (SCC) decomposition over an $n$-state graph.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

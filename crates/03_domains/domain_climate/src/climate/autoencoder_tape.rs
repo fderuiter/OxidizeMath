@@ -204,10 +204,11 @@ mod tests {
         for i in 0..6 {
             let w = if i == 0 { w0_override } else { &w_f64[i] };
             let (rows, cols) = shapes[i];
+            let w_view = math_scalars::MatrixView::new(w, cols, rows);
             let mut next = b_f64[i].clone();
             for (c, &xc) in cur.iter().enumerate().take(cols) {
                 for (r, nr) in next.iter_mut().enumerate().take(rows) {
-                    *nr += w[math_commons::math_kernel::types::flatten_2d_index(r, c, rows)] * xc;
+                    *nr += w_view[math_scalars::RowCol::new(c, r)] * xc;
                 }
             }
             if i != 2 && i != 5 {

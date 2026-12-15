@@ -121,11 +121,12 @@ fn sylvester_determinant_in_place<T: RealField>(
     let mut sign = T::ONE;
     let mut det = T::ONE;
 
+    let mut col_major = math_scalars::MatrixViewMut::new(mat, dim, dim);
     for col in 0..dim {
         let mut pivot_row = col;
-        let mut pivot_abs = mat[flatten_2d_index(col, col, dim)].abs();
+        let mut pivot_abs = col_major[math_scalars::RowCol::new(col, col)].abs();
         for r in (col + 1)..dim {
-            let cand = mat[flatten_2d_index(r, col, dim)].abs();
+            let cand = col_major[math_scalars::RowCol::new(col, r)].abs();
             if cand > pivot_abs {
                 pivot_abs = cand;
                 pivot_row = r;
@@ -136,21 +137,21 @@ fn sylvester_determinant_in_place<T: RealField>(
         }
         if pivot_row != col {
             for c in col..dim {
-                mat.swap(
-                    flatten_2d_index(col, c, dim),
-                    flatten_2d_index(pivot_row, c, dim),
+                col_major.swap(
+                    math_scalars::RowCol::new(c, col),
+                    math_scalars::RowCol::new(c, pivot_row),
                 );
             }
             sign = -sign;
         }
-        let pivot = mat[flatten_2d_index(col, col, dim)];
+        let pivot = col_major[math_scalars::RowCol::new(col, col)];
         det *= pivot;
         for r in (col + 1)..dim {
-            let factor = mat[flatten_2d_index(r, col, dim)] / pivot;
+            let factor = col_major[math_scalars::RowCol::new(col, r)] / pivot;
             if factor != T::ZERO {
                 for c in (col + 1)..dim {
-                    let sub = factor * mat[flatten_2d_index(col, c, dim)];
-                    mat[flatten_2d_index(r, c, dim)] -= sub;
+                    let sub = factor * col_major[math_scalars::RowCol::new(c, col)];
+                    col_major[math_scalars::RowCol::new(c, r)] -= sub;
                 }
             }
         }

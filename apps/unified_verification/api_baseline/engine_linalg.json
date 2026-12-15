@@ -186,6 +186,15 @@
       "signature": "pub use math_scalars :: DenseVector"
     },
     {
+      "signature": "pub use math_scalars :: Grid2DView"
+    },
+    {
+      "signature": "pub use math_scalars :: Grid2DViewMut"
+    },
+    {
+      "signature": "pub use math_scalars :: GridXY"
+    },
+    {
       "signature": "pub use math_scalars :: Mat2"
     },
     {
@@ -195,6 +204,12 @@
       "signature": "pub use math_scalars :: Mat4"
     },
     {
+      "signature": "pub use math_scalars :: MatrixView"
+    },
+    {
+      "signature": "pub use math_scalars :: MatrixViewMut"
+    },
+    {
       "signature": "pub use math_scalars :: Point2"
     },
     {
@@ -202,6 +217,9 @@
     },
     {
       "signature": "pub use math_scalars :: Quat"
+    },
+    {
+      "signature": "pub use math_scalars :: RowCol"
     },
     {
       "signature": "pub use math_scalars :: StaticMat"

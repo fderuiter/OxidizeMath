@@ -6,6 +6,7 @@
 
 use crate::error::GameTheoryError;
 use engine_linalg::nalgebra::DMatrix;
+use math_scalars::CsrGraph;
 use verified_engine::Theory;
 
 const LOCAL_SELECTION_GAIN: f64 = 0.05;
@@ -55,9 +56,7 @@ pub struct GraphReplicatorSystem {
     num_nodes: usize,
     num_strategies: usize,
     payoff_flat: Vec<f64>,
-    neighbors_flat: Vec<usize>,
-    weights_flat: Vec<f64>,
-    offsets: Vec<usize>,
+    graph: CsrGraph<f64>,
     states_flat: Vec<f64>,
     fitness_scratch: Vec<f64>,
     node_payoff_scratch: Vec<f64>,
@@ -65,10 +64,7 @@ pub struct GraphReplicatorSystem {
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-fn build_csr(
-    num_nodes: usize,
-    edges: &[(usize, usize, f64)],
-) -> (Vec<usize>, Vec<f64>, Vec<usize>) {
+fn build_csr(num_nodes: usize, edges: &[(usize, usize, f64)]) -> CsrGraph<f64> {
     let csr = math_scalars::build_undirected_csr_last_wins(num_nodes, edges);
     debug_assert!(
         engine_linalg::CsrMatrixView::new(
@@ -80,7 +76,7 @@ fn build_csr(
         )
         .is_ok()
     );
-    (csr.col_ind, csr.values, csr.row_ptr)
+    csr
 }
 
 #[verified_engine::verified]
@@ -169,7 +165,7 @@ impl GraphReplicatorSystem {
             }
         }
 
-        let (neighbors_flat, weights_flat, offsets) = build_csr(num_nodes, edges);
+        let graph = build_csr(num_nodes, edges);
         let total_state_len = initial_states.len();
         let mut states_flat = initial_states.to_vec();
         for i in 0..num_nodes {
@@ -181,9 +177,7 @@ impl GraphReplicatorSystem {
             num_nodes,
             num_strategies,
             payoff_flat,
-            neighbors_flat,
-            weights_flat,
-            offsets,
+            graph,
             states_flat,
             fitness_scratch: vec![0.0_f64; total_state_len],
             node_payoff_scratch: vec![0.0_f64; num_nodes],
@@ -226,17 +220,18 @@ impl GraphReplicatorSystem {
                     value: f64::INFINITY,
                 })?;
 
-        let (_, weights_flat, offsets) = build_csr(num_nodes, edges);
+        let graph = build_csr(num_nodes, edges);
         let mut pos_deg = vec![0.0_f64; num_nodes];
         let mut mean_deg = 0.0_f64;
-        for i in 0..num_nodes {
+        for (i, deg_slot) in pos_deg.iter_mut().enumerate().take(num_nodes) {
+            let (_, weights) = graph.row_entries(i);
             let mut d = 0.0_f64;
-            for &w in &weights_flat[offsets[i]..offsets[i + 1]] {
+            for &w in weights {
                 if w > 0.0 {
                     d += w;
                 }
             }
-            pos_deg[i] = d;
+            *deg_slot = d;
             mean_deg += d;
         }
         mean_deg /= num_nodes.max(1) as f64;
@@ -315,8 +310,8 @@ impl GraphReplicatorSystem {
         self.fitness_scratch.fill(0.0);
 
         for i in 0..self.num_nodes {
-            let start = self.offsets[i];
-            let end = self.offsets[i + 1];
+            let start = self.graph.row_ptr[i];
+            let end = self.graph.row_ptr[i + 1];
             let f_base = i * s;
 
             if start == end {
@@ -327,8 +322,8 @@ impl GraphReplicatorSystem {
                 }
             } else {
                 for k in start..end {
-                    let nb = self.neighbors_flat[k];
-                    let w = self.weights_flat[k];
+                    let nb = self.graph.col_ind[k];
+                    let w = self.graph.values[k];
                     let nb_base = nb * s;
                     let nb_row = &self.states_flat[nb_base..nb_base + s];
                     for (r, pay_row) in self.payoff_flat.chunks_exact(s).enumerate() {
@@ -357,8 +352,8 @@ impl GraphReplicatorSystem {
         let s = self.num_strategies;
 
         for i in 0..self.num_nodes {
-            let start = self.offsets[i];
-            let end = self.offsets[i + 1];
+            let start = self.graph.row_ptr[i];
+            let end = self.graph.row_ptr[i + 1];
             let base = i * s;
             let pi_i = self.node_payoff_scratch[i];
 
@@ -373,8 +368,8 @@ impl GraphReplicatorSystem {
                 let mut min_pi = pi_i;
                 let mut max_pi = pi_i;
                 for k in start..end {
-                    abs_weight_sum += self.weights_flat[k].abs();
-                    let pi_j = self.node_payoff_scratch[self.neighbors_flat[k]];
+                    abs_weight_sum += self.graph.values[k].abs();
+                    let pi_j = self.node_payoff_scratch[self.graph.col_ind[k]];
                     min_pi = min_pi.min(pi_j);
                     max_pi = max_pi.max(pi_j);
                 }
@@ -385,9 +380,9 @@ impl GraphReplicatorSystem {
                     let xi = self.states_flat[base + r];
                     let mut imitation_flux = 0.0_f64;
                     for k in start..end {
-                        let w = self.weights_flat[k];
+                        let w = self.graph.values[k];
                         if w > 0.0 {
-                            let nb = self.neighbors_flat[k];
+                            let nb = self.graph.col_ind[k];
                             let nb_base = nb * s;
                             let gain = (self.node_payoff_scratch[nb] - pi_i).max(0.0) / span;
                             let xj = self.states_flat[nb_base + r];

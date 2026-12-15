@@ -411,16 +411,20 @@ impl SimulationRunner for MriKSpaceRunner {
 
 impl MriKSpaceRunner {
     fn shifted_kspace_log_magnitude(&self) -> Vec<f64> {
+        use oxidizemath::engine_linalg::{MatrixView, MatrixViewMut, RowCol};
         let n = self.size;
         let half = n / 2;
-        let mut kspace_log = vec![0.0; n * n];
-        for c in 0..n {
-            let dc = (c + half) % n;
-            for r in 0..n {
-                let dr = (r + half) % n;
-                let z = self.masked_kspace_rm[flatten_2d_index(r, c, n)];
-                kspace_log[flatten_2d_index(dc, dr, n)] =
-                    (1.0 + (z.re * z.re + z.im * z.im).sqrt()).ln();
+        let src = MatrixView::new(&self.masked_kspace_rm, n, n);
+        let mut kspace_log = vec![0.0_f64; n * n];
+        {
+            let mut dst = MatrixViewMut::new(&mut kspace_log, n, n);
+            for c in 0..n {
+                let dc = (c + half) % n;
+                for r in 0..n {
+                    let dr = (r + half) % n;
+                    let z = src[RowCol::new(c, r)];
+                    dst[RowCol::new(dr, dc)] = (1.0 + (z.re * z.re + z.im * z.im).sqrt()).ln();
+                }
             }
         }
         kspace_log

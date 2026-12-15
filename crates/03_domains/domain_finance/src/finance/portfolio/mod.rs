@@ -53,7 +53,6 @@ pub use unconstrained::{
 };
 
 use linalg::{build_allocation_from_slice, cholesky_16};
-use math_commons::math_kernel::types::flatten_2d_index;
 
 /// Maximum number of correlated assets supported by stack-allocated Markowitz solvers.
 pub const MAX_PORTFOLIO_ASSETS: usize = 16;
@@ -206,11 +205,12 @@ impl PortfolioSpec {
                 actual: covariance_flat.len(),
             });
         }
+        let cov_view = math_scalars::MatrixView::new(covariance_flat, n, n);
         let mut cov = [[0.0_f64; MAX_PORTFOLIO_ASSETS]; MAX_PORTFOLIO_ASSETS];
         for r in 0..n {
             for c in 0..n {
-                let v_rc = covariance_flat[flatten_2d_index(c, r, n)];
-                let v_cr = covariance_flat[flatten_2d_index(r, c, n)];
+                let v_rc = cov_view[math_scalars::RowCol::new(r, c)];
+                let v_cr = cov_view[math_scalars::RowCol::new(c, r)];
                 if !v_rc.is_finite() || !v_cr.is_finite() {
                     return Err(PortfolioError::NonFiniteInput);
                 }
@@ -259,11 +259,12 @@ impl PortfolioSpec {
                 return Err(PortfolioError::InvalidVolatility { value: vol });
             }
         }
+        let corr_view = math_scalars::MatrixView::new(correlations_flat, n, n);
         let mut cov = [[0.0_f64; MAX_PORTFOLIO_ASSETS]; MAX_PORTFOLIO_ASSETS];
         for r in 0..n {
             for c in 0..n {
-                let rho_rc = correlations_flat[flatten_2d_index(c, r, n)];
-                let rho_cr = correlations_flat[flatten_2d_index(r, c, n)];
+                let rho_rc = corr_view[math_scalars::RowCol::new(r, c)];
+                let rho_cr = corr_view[math_scalars::RowCol::new(c, r)];
                 if !rho_rc.is_finite() || !rho_cr.is_finite() {
                     return Err(PortfolioError::NonFiniteInput);
                 }

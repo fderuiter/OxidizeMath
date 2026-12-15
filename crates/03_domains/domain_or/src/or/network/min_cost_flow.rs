@@ -131,10 +131,7 @@ fn build_csr_residual(
         csr.head_offsets[arc.from + 1] += 1;
         csr.head_offsets[arc.to + 1] += 1;
     }
-    for (u, wc) in write_cursor.iter_mut().enumerate().take(num_nodes) {
-        csr.head_offsets[u + 1] += csr.head_offsets[u];
-        *wc = csr.head_offsets[u];
-    }
+    math_scalars::csr_prefix_sum_and_cursors(csr.head_offsets, &mut write_cursor[..num_nodes]);
     for (e, arc) in arcs.iter().enumerate() {
         let fwd = 2 * e;
         let rev = 2 * e + 1;

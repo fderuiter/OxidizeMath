@@ -109,3 +109,87 @@ fn test_scalar_workspace_into_mut_slice() {
     slice[1] = 42.0;
     assert_eq!(buf, [1.0, 42.0, 3.0]);
 }
+
+#[test]
+fn test_typed_2d_coords_and_views() {
+    use crate::{
+        Grid2DView, Grid2DViewMut, GridXY, LinalgError, MatrixView, MatrixViewMut, RowCol,
+    };
+
+    let rc = RowCol::new(1, 2);
+    assert_eq!(rc.transpose(), RowCol::new(2, 1));
+    assert_eq!(rc.flat_index(3), 5);
+
+    let xy = GridXY::new(2, 1);
+    assert_eq!(xy.transpose(), GridXY::new(1, 2));
+    assert_eq!(xy.flat_index(3), 5);
+
+    let data = [10, 20, 30, 40, 50, 60];
+    let mat = MatrixView::try_new(&data, 2, 3).expect("2x3 matrix");
+    assert_eq!(mat.nrows(), 2);
+    assert_eq!(mat.ncols(), 3);
+    assert_eq!(mat[RowCol::new(1, 2)], 60);
+    assert_eq!(mat.get(RowCol::new(0, 3)), None);
+    assert_eq!(mat.row(1), Some(&[40, 50, 60][..]));
+    assert_eq!(
+        MatrixView::try_new(&data, 2, 4),
+        Err(LinalgError::DimensionMismatch)
+    );
+
+    let grid = Grid2DView::try_new(&data, 3, 2).expect("3x2 grid");
+    assert_eq!(grid.width(), 3);
+    assert_eq!(grid.height(), 2);
+    assert_eq!(grid[GridXY::new(2, 1)], 60);
+    assert_eq!(grid.get(GridXY::new(3, 0)), None);
+    assert_eq!(grid.row(0), Some(&[10, 20, 30][..]));
+
+    let mut mdata = [1, 2, 3, 4];
+    let mut mv = MatrixViewMut::new(&mut mdata, 2, 2);
+    mv.swap(RowCol::new(0, 1), RowCol::new(1, 0));
+    mv[RowCol::new(1, 1)] = 9;
+    assert_eq!(mv.as_view()[RowCol::new(0, 1)], 3);
+    assert_eq!(mdata, [1, 3, 2, 9]);
+
+    let mut gdata = [1, 2, 3, 4];
+    let mut gv = Grid2DViewMut::new(&mut gdata, 2, 2);
+    gv.swap(GridXY::new(1, 0), GridXY::new(0, 1));
+    gv[GridXY::new(0, 0)] = 7;
+    assert_eq!(gv.as_view()[GridXY::new(1, 0)], 3);
+    assert_eq!(gdata, [7, 3, 2, 4]);
+}
+
+#[test]
+fn test_csr_structure_view_and_weighted_view() {
+    use crate::{CsrStructureView, CsrView};
+
+    let row_ptr = [0, 2, 3, 4];
+    let col_ind = [1, 2, 0, 0];
+    let values = [1.5_f64, 2.5, 1.5, 2.5];
+
+    let sview = CsrStructureView::try_new(3, 3, &row_ptr, &col_ind).expect("valid structure");
+    assert_eq!(sview.nrows(), 3);
+    assert_eq!(sview.ncols(), 3);
+    assert_eq!(sview.nnz(), 4);
+    assert_eq!(sview.row_cols(0), &[1, 2]);
+    assert_eq!(sview.row_cols(2), &[0]);
+
+    let view = CsrView::try_new(3, 3, &row_ptr, &col_ind, &values).expect("valid weighted view");
+    assert_eq!(view.row_entries(0), (&[1, 2][..], &[1.5, 2.5][..]));
+    assert_eq!(view.row_values(1), &[1.5]);
+    assert_eq!(
+        CsrView::try_new(3, 3, &row_ptr, &col_ind, &[1.0, f64::NAN, 1.0, 1.0]),
+        Err(CsrError::NonFiniteValue)
+    );
+}
+
+#[cfg(feature = "alloc")]
+#[test]
+fn test_csr_graph_as_view_zero_copy() {
+    let g = crate::build_undirected_csr_last_wins(3, &[(0, 1, 2.0_f64), (1, 2, 3.0)]);
+    let v = g.as_view();
+    assert_eq!(v.nrows(), 3);
+    assert_eq!(v.ncols(), 3);
+    assert_eq!(v.nnz(), g.nnz());
+    assert_eq!(v.row_entries(1), g.row_entries(1));
+    assert_eq!(v.structure(), g.as_structure_view());
+}

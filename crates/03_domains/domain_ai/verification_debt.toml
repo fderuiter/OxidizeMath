@@ -16,7 +16,3 @@
 "crates/03_domains/domain_ai/src/ai/gaussian_splatting/rasterizer.rs" = 1
 "crates/03_domains/domain_ai/src/ai/sds/training.rs" = 1
 
-[[index_guard.exemptions]]
-file = "crates/03_domains/domain_ai/src/ai/sds/nerf_tape.rs"
-function = "query"
-reason = "Intentional column-major MLP weight layout indexed with (r, c, h)"

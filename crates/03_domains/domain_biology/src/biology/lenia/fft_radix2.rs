@@ -18,11 +18,15 @@ pub(super) fn fft_1d_in_place(row: &mut [Complex<f64>], inverse: bool) {
 
 #[inline]
 fn transpose_square<const SIDE: usize, const CELLS: usize>(grid: &mut [Complex<f64>; CELLS]) {
+    let mut view = math_scalars::Grid2DViewMut::new(grid, SIDE, SIDE);
     let mut y = 0usize;
     while y < SIDE {
         let mut x = y + 1;
         while x < SIDE {
-            grid.swap(flatten_2d_index(x, y, SIDE), flatten_2d_index(y, x, SIDE));
+            view.swap(
+                math_scalars::GridXY::new(x, y),
+                math_scalars::GridXY::new(y, x),
+            );
             x += 1;
         }
         y += 1;

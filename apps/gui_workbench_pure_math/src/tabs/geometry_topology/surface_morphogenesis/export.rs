@@ -4,7 +4,7 @@
 use super::solver::MorphogenesisSurfaceEngine;
 use super::{SurfaceMorphogenesisTool, SurfaceOverlayMode};
 use crate::math_commons::math_kernel::colormap::mapped_gradient;
-use crate::math_commons::math_kernel::types::flatten_2d_index;
+use crate::math_commons::math_kernel::types::{MatrixView, RowCol};
 use crate::oxidize_core::mesh::{ColoredMesh, Mesh, VertexColor};
 use crate::tabs::geometry_topology::export_utils::{
     clamp_grid_res, extrude_open_patch_wall_shell, extrude_surface_wall_shell,
@@ -46,7 +46,8 @@ impl<'a> BuckledParametricSurface<'a> {
             .topology
             .uv_at(eng.range_u, eng.range_v, nu, nv, probe_i, probe_j);
         let raw_n = base.unit_normal(pu, pv);
-        let stored_n = eng.flow.buckling_normals()[flatten_2d_index(probe_j, probe_i, nv)];
+        let normals = MatrixView::new(eng.flow.buckling_normals(), nu, nv);
+        let stored_n = normals[RowCol::new(probe_i, probe_j)];
         let outward_sign = if raw_n.dot(&stored_n) < 0.0 {
             -1.0
         } else {
@@ -65,8 +66,8 @@ impl<'a> BuckledParametricSurface<'a> {
             false
         };
 
-        let north_normal = eng.flow.buckling_normals()[flatten_2d_index(0, 0, nv)];
-        let south_normal = eng.flow.buckling_normals()[flatten_2d_index(nv - 1, 0, nv)];
+        let north_normal = normals[RowCol::new(0, 0)];
+        let south_normal = normals[RowCol::new(0, nv - 1)];
 
         Self {
             base,
@@ -87,27 +88,26 @@ impl<'a> BuckledParametricSurface<'a> {
 
     fn sample_grid_field(&self, field: &[f64], i_ext: usize, j_ext: usize) -> f64 {
         let (nu, nv) = (self.nu, self.nv);
+        let view = MatrixView::new(field, nu, nv);
         match self.topology {
-            SurfaceTopology::PeriodicTorus => field[flatten_2d_index(j_ext % nv, i_ext % nu, nv)],
+            SurfaceTopology::PeriodicTorus => view[RowCol::new(i_ext % nu, j_ext % nv)],
             SurfaceTopology::TwistedKlein => {
                 let wj = j_ext % nv;
                 if i_ext >= nu {
-                    field[flatten_2d_index(self.seam_fwd[wj], i_ext % nu, nv)]
+                    view[RowCol::new(i_ext % nu, self.seam_fwd[wj])]
                 } else {
-                    field[flatten_2d_index(wj, i_ext, nv)]
+                    view[RowCol::new(i_ext, wj)]
                 }
             }
             SurfaceTopology::PolarSphere => {
                 let cj = j_ext.min(nv - 1);
                 if cj == 0 || cj + 1 == nv {
-                    field[flatten_2d_index(cj, 0, nv)]
+                    view[RowCol::new(0, cj)]
                 } else {
-                    field[flatten_2d_index(cj, i_ext % nu, nv)]
+                    view[RowCol::new(i_ext % nu, cj)]
                 }
             }
-            SurfaceTopology::OpenNeumann => {
-                field[flatten_2d_index(j_ext.min(nv - 1), i_ext.min(nu - 1), nv)]
-            }
+            SurfaceTopology::OpenNeumann => view[RowCol::new(i_ext.min(nu - 1), j_ext.min(nv - 1))],
         }
     }
 

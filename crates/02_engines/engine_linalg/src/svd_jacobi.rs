@@ -397,20 +397,34 @@ pub fn svd_jacobi<T: Scalar>(
     let u_at = carve_scalars::<T>(&mut cur, n * m)?;
     let vt_at = carve_scalars::<T>(&mut cur, m * m)?;
     let mut inner_ws = cur.reborrow();
-    for r in 0..m {
-        for c in 0..n {
-            at[mat_idx(c, r, m)] = a[mat_idx(r, c, n)];
+    {
+        let a_view = math_scalars::MatrixView::new(a, m, n);
+        let mut at_view = math_scalars::MatrixViewMut::new(at, n, m);
+        for r in 0..m {
+            for c in 0..n {
+                at_view[math_scalars::RowCol::new(c, r)] = a_view[math_scalars::RowCol::new(r, c)];
+            }
         }
     }
     svd_jacobi_tall(at, (n, m), u_at, s, vt_at, max_sweeps, &mut inner_ws)?;
-    for r in 0..m {
-        for c in 0..m {
-            u[mat_idx(r, c, m)] = vt_at[mat_idx(c, r, m)];
+    {
+        let mut u_view = math_scalars::MatrixViewMut::new(u, m, m);
+        let vt_at_view = math_scalars::MatrixView::new(vt_at, m, m);
+        for r in 0..m {
+            for c in 0..m {
+                u_view[math_scalars::RowCol::new(r, c)] =
+                    vt_at_view[math_scalars::RowCol::new(c, r)];
+            }
         }
     }
-    for r in 0..m {
-        for c in 0..n {
-            vt[mat_idx(r, c, n)] = u_at[mat_idx(c, r, m)];
+    {
+        let mut vt_view = math_scalars::MatrixViewMut::new(vt, m, n);
+        let u_at_view = math_scalars::MatrixView::new(u_at, n, m);
+        for r in 0..m {
+            for c in 0..n {
+                vt_view[math_scalars::RowCol::new(r, c)] =
+                    u_at_view[math_scalars::RowCol::new(c, r)];
+            }
         }
     }
     Ok(())
