@@ -29,7 +29,15 @@ runs:
       run: |
         set -euo pipefail
         TOOLCHAIN="$(tr -d '\r\n' < "$TOOLCHAIN_FILE")"
+        if [ -z "$TOOLCHAIN" ] || ! [[ "$TOOLCHAIN" =~ ^[a-zA-Z0-9._:/-]+$ ]]; then
+          echo "::error::Invalid Lean toolchain specifier '${TOOLCHAIN}' in '${TOOLCHAIN_FILE}'" >&2
+          exit 1
+        fi
         RAW_HOME="${USERPROFILE:-${HOME:-}}"
+        if [ -z "$RAW_HOME" ]; then
+          echo "::error::Unable to determine runner home directory" >&2
+          exit 1
+        fi
         # Git Bash on Windows splits PATH on ':', so a "C:/..." entry is unusable there.
         # cygpath turns USERPROFILE into a POSIX path (/c/Users/...) that PATH can hold.
         if command -v cygpath >/dev/null 2>&1; then
@@ -39,9 +47,28 @@ runs:
         fi
         export PATH="${ELAN_BIN}:${PATH}"
         if ! command -v elan >/dev/null 2>&1; then
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
-          sh /tmp/elan-init.sh -y --no-modify-path --default-toolchain "$TOOLCHAIN"
-          rm -f /tmp/elan-init.sh
+          ELAN_INIT_COMMIT="36ddaff586712bd1b667caf5ee2a55137eb5a89a" # v4.5.0
+          ELAN_INIT_SHA256="a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53"
+          ELAN_INIT_TMP="$(mktemp)"
+          trap 'rm -f "$ELAN_INIT_TMP"' EXIT
+          curl -sSfL --retry 3 --retry-delay 2 --retry-connrefused \
+            "https://raw.githubusercontent.com/leanprover/elan/${ELAN_INIT_COMMIT}/elan-init.sh" \
+            -o "$ELAN_INIT_TMP"
+          if command -v sha256sum >/dev/null 2>&1; then
+            ACTUAL_SHA256="$(sha256sum "$ELAN_INIT_TMP" | awk '{print $1}' | tr -d '\r')"
+          elif command -v shasum >/dev/null 2>&1; then
+            ACTUAL_SHA256="$(shasum -a 256 "$ELAN_INIT_TMP" | awk '{print $1}' | tr -d '\r')"
+          else
+            echo "::error::Neither sha256sum nor shasum is available to verify elan-init.sh" >&2
+            exit 1
+          fi
+          if [ "$ACTUAL_SHA256" != "$ELAN_INIT_SHA256" ]; then
+            echo "::error::SHA-256 mismatch for elan-init.sh (expected ${ELAN_INIT_SHA256}, got ${ACTUAL_SHA256})" >&2
+            exit 1
+          fi
+          sh "$ELAN_INIT_TMP" -y --no-modify-path --default-toolchain "$TOOLCHAIN"
+          rm -f "$ELAN_INIT_TMP"
+          trap - EXIT
         fi
         elan toolchain install "$TOOLCHAIN"
         if [ "${RUNNER_OS_NAME:-}" = "Windows" ]; then

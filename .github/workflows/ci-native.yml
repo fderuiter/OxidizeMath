@@ -69,7 +69,9 @@ jobs:
           BASE_SHA: ${{ inputs.base_sha }}
           HEAD_SHA: ${{ inputs.head_sha }}
       - name: Verify Clean Working Tree After Verification Suite
+        shell: bash
         run: |
+          set -euo pipefail
           git diff --exit-code
           if [ -n "$(git status --porcelain)" ]; then git status --short >&2; exit 1; fi
       - name: Sign and Verify Local Certificate
