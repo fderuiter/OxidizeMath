@@ -3141,6 +3141,7 @@ dependencies = [
  "math_scalars",
  "nalgebra",
  "oxidize_core",
+ "oxidize_ed25519",
  "oxidize_ffi",
  "oxidize_py",
  "oxidize_traceability",
