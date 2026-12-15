@@ -81,7 +81,7 @@ fn current_dir_for_workspace_root() -> Option<PathBuf> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn canonical_workspace_root() -> Option<PathBuf> {
+pub(crate) fn canonical_workspace_root() -> Option<PathBuf> {
     let cwd = current_dir_for_workspace_root()?.canonicalize().ok()?;
     cwd.ancestors()
         .take(64)

@@ -5,6 +5,7 @@ pub use oxidize_traceability::traceability::{
     TraceabilityManifestPayload, TraceabilityReport, VerificationCertificate,
 };
 use std::collections::HashMap;
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::OnceLock;
 
 /// Document-relative path to the precomputed traceability manifest in `dist/`.
@@ -116,26 +117,32 @@ pub fn load_local_certificate(base_dir: &str) -> Option<VerificationCertificate>
 }
 
 /// Static manifest provider registered by the leaf application crate via [`inventory`].
+#[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)]
 pub struct TraceabilityManifestProvider {
     /// Precomputed `traceability_manifest.json` payload embedded by the leaf application crate.
     pub json: &'static str,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 inventory::collect!(TraceabilityManifestProvider);
 
+#[cfg(not(target_arch = "wasm32"))]
 static REGISTERED_MANIFEST_JSON: OnceLock<&'static str> = OnceLock::new();
 
 /// Lightweight fallback manifest used when `gui_framework` is tested standalone without a
 /// registered application manifest provider.
+#[cfg(not(target_arch = "wasm32"))]
 const FALLBACK_MANIFEST_JSON: &str =
     r#"{"scanned_files":1,"crate_maturity_tiers":{"gui_framework":"Experimental"}}"#;
 
 /// Registers the precomputed `traceability_manifest.json` payload at application startup.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn register_embedded_manifest_json(json: &'static str) {
     let _ = REGISTERED_MANIFEST_JSON.set(json);
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn resolve_embedded_manifest_json() -> Option<&'static str> {
     if let Some(&json) = REGISTERED_MANIFEST_JSON.get() {
         return Some(json);
@@ -167,19 +174,15 @@ fn load_standalone_fallback_manifest(
     Ok((report, cert))
 }
 
-#[cfg(target_arch = "wasm32")]
-fn load_standalone_fallback_manifest(
-) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
-    parse_manifest_json(FALLBACK_MANIFEST_JSON)
-}
-
-/// Returns the precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
+/// Returns the precomputed [`TraceabilityReport`] on native targets.
+#[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)]
 pub fn embedded_traceability_report() -> Result<TraceabilityReport, crate::GuiError> {
     embedded_traceability().map(|(report, _)| report)
 }
 
-/// Returns the precomputed traceability report and certificate on native and `wasm32`.
+/// Returns the precomputed traceability report and certificate on native targets.
+#[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)]
 pub fn embedded_traceability(
 ) -> Result<(TraceabilityReport, Option<VerificationCertificate>), crate::GuiError> {
@@ -349,7 +352,7 @@ pub(super) fn render_ready_report(
 }
 
 #[cfg(any(target_arch = "wasm32", test))]
-pub(super) fn resolve_web_fetch_with_embedded_fallback(
+pub(super) fn resolve_web_fetch_result(
     fetch_res: Result<
         (
             oxidize_traceability::traceability::TraceabilityReport,
@@ -364,10 +367,9 @@ pub(super) fn resolve_web_fetch_with_embedded_fallback(
     ),
     String,
 > {
-    match fetch_res {
-        Ok(pair) => Ok(pair),
-        Err(fetch_err) => embedded_traceability_report()
-            .map(|report| (report, embedded_traceability().ok().and_then(|(_, c)| c)))
-            .map_err(|_| fetch_err),
-    }
+    fetch_res.map_err(|err| {
+        format!(
+            "{err}. Ensure {MANIFEST_REL_URL} is reachable or cached for offline use, then click Retry."
+        )
+    })
 }

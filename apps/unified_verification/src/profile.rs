@@ -1,5 +1,6 @@
 mod license_files;
 mod manifest_policy;
+mod trunk_policy;
 mod version_sync;
 
 use crate::doc_audit::manifest_model::WorkspaceManifestModel;
@@ -273,6 +274,9 @@ fn check_member_manifest(
         passed = false;
     }
     if !check_forbidden_member_profiles(&path, &content, &parsed, auto_fix, manifest_cache) {
+        passed = false;
+    }
+    if !trunk_policy::check_member_trunk_config(ws_root, member) {
         passed = false;
     }
 

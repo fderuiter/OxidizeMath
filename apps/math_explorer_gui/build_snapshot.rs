@@ -397,12 +397,46 @@ pub fn generate_traceability_snapshot(out_dir: &Path) {
             .expect("Failed to execute TraceabilityEngine scan in build.rs");
 
     let certificate = resolve_snapshot_certificate(out_dir, &rel_ws_root, &report);
+    write_paper_coverage_table(out_dir, &report.paper_coverage);
     let payload = TraceabilityManifestPayload {
         report,
         certificate,
     };
     let json = serialize_sorted_manifest(&payload);
     write_manifest_outputs(out_dir, &rel_ws_root, &json);
+}
+
+fn write_paper_coverage_table(
+    out_dir: &Path,
+    paper_coverage: &std::collections::HashMap<String, Vec<String>>,
+) {
+    use std::fmt::Write as _;
+
+    let mut sorted: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (paper, modules) in paper_coverage {
+        if paper.starts_with("spec:") || paper.starts_with("registry:") {
+            continue;
+        }
+        let mut mods: Vec<&str> = modules.iter().map(String::as_str).collect();
+        mods.sort_unstable();
+        mods.dedup();
+        sorted.insert(paper.as_str(), mods);
+    }
+
+    let mut out = String::from("pub const PAPER_COVERAGE_TABLE: &[(&str, &[&str])] = &[\n");
+    for (paper, mods) in sorted {
+        let _ = write!(out, "    ({paper:?}, &[");
+        for (idx, m) in mods.iter().enumerate() {
+            if idx > 0 {
+                out.push_str(", ");
+            }
+            let _ = write!(out, "{m:?}");
+        }
+        out.push_str("]),\n");
+    }
+    out.push_str("];\n");
+    write_if_changed(&out_dir.join("paper_coverage_table.rs"), &out)
+        .expect("Failed to write OUT_DIR/paper_coverage_table.rs");
 }
 
 fn serialize_sorted_manifest(payload: &TraceabilityManifestPayload) -> String {

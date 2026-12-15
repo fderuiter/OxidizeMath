@@ -85,10 +85,14 @@ pub use gui_workbench_pure_math::tabs::number_theory;
 pub use gui_workbench_pure_math::tabs::stochastic_processes;
 
 /// Anchors all enabled workbench crates so linkers retain their `inventory::submit!` descriptors
-/// and registers the embedded traceability manifest provider.
+/// and registers the embedded metadata providers.
 pub fn link_workbenches() {
+    #[cfg(not(target_arch = "wasm32"))]
     gui_framework::tabs::traceability::web_snapshot::register_embedded_manifest_json(
         crate::TRACEABILITY_MANIFEST_JSON,
+    );
+    gui_framework::framework::theory_links::register_paper_coverage_table(
+        crate::paper_coverage_table::PAPER_COVERAGE_TABLE,
     );
     #[cfg(any(feature = "ai", feature = "cs"))]
     gui_workbench_ai::register_workbench();

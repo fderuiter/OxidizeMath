@@ -162,6 +162,7 @@ fn test_generated_manifest_matches_live_workspace_scan_for_all_28_papers() {
     );
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn append_shape_text(shape: &egui::epaint::Shape, dst: &mut String) {
     match shape {
         egui::epaint::Shape::Text(t) => {
@@ -177,6 +178,7 @@ fn append_shape_text(shape: &egui::epaint::Shape, dst: &mut String) {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn collect_certificate_panel_text(cert: &web_snapshot::VerificationCertificate) -> String {
     let ctx = egui::Context::default();
     let raw = egui::RawInput {
@@ -201,6 +203,7 @@ fn collect_certificate_panel_text(cert: &web_snapshot::VerificationCertificate) 
     rendered
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorems() {
     use crate::tabs::traceability::proof_panel::is_proof_kernel_verified;

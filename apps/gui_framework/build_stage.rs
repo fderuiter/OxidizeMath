@@ -44,23 +44,11 @@ pub fn write_if_changed(path: &Path, content: &[u8]) {
     fs::write(path, content).unwrap();
 }
 
-fn stage_single_file(src_rel: &str, dst_path: &Path) {
-    let src = Path::new(src_rel);
-    if src.is_file() {
-        println!("cargo:rerun-if-changed={src_rel}");
-        if let Ok(bytes) = fs::read(src) {
-            write_if_changed(dst_path, &bytes);
-        }
-    } else {
-        write_if_changed(dst_path, b"");
-    }
-}
-
-/// Stages compile-time embedded assets (`references.bib` and `web_shell_contract.rs`) into `out_dir`.
+/// Stages compile-time embedded assets (`bib_entries.rs` and `web_shell_contract.rs`) into `out_dir`.
 pub fn stage_gui_inputs_to_out_dir(out_dir: &Path) {
     println!("cargo:rerun-if-changed=build_stage.rs");
     let (_ws_root_abs, rel_ws_root, _) = resolve_gui_workspace_paths();
     let bib_rel = path_utils::normalize_path(rel_ws_root.join("papers/references.bib"));
-    stage_single_file(&bib_rel, &out_dir.join("references.bib"));
+    crate::build_bib::generate_bib_entries(&bib_rel, &out_dir.join("bib_entries.rs"));
     crate::build_contract::stage_web_shell_contract(out_dir, &rel_ws_root);
 }
