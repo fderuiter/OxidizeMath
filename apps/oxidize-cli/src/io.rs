@@ -200,12 +200,14 @@ fn format_csv_output(out: &SolverOutput) -> String {
     }
     buf.push_str("metric,value\n");
     for (k, v) in &out.metrics {
-        let raw_val = match v {
-            Value::String(s) => s.clone(),
-            other => other.to_string(),
-        };
         let safe_key = escape_csv_field(k);
-        let safe_val = escape_csv_field(&raw_val);
+        let safe_val = match v {
+            Value::Null => "null".to_string(),
+            Value::Bool(b) => b.to_string(),
+            Value::Number(n) => n.to_string(),
+            Value::String(s) => escape_csv_field(s),
+            other @ (Value::Array(_) | Value::Object(_)) => escape_csv_field(&other.to_string()),
+        };
         buf.push_str(&format!("{safe_key},{safe_val}\n"));
     }
     buf

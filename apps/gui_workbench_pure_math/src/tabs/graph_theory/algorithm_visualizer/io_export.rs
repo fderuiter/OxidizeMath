@@ -136,11 +136,11 @@ impl AlgorithmVisualizerTool {
 
     /// Resets the visualizer back to its canonical 4x4 undirected grid sample graph.
     pub fn reset_to_sample_grid(&mut self) {
-        self.follow_workspace_graph = true;
+        self.follow_workspace_graph = false;
         self.applied_bus_revision = 0;
         self.active_shared_graph = None;
         self.synced_bus_revision = None;
-        self.topology_source = crate::app::TopologySource::SharedBus;
+        self.topology_source = crate::app::TopologySource::LocalPreset;
         self.build_sample_graph();
         self.bump_revision();
     }

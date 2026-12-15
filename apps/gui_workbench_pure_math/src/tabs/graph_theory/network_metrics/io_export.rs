@@ -101,11 +101,11 @@ impl NetworkMetricsTool {
 
     /// Restores the default 7-node wheel graph (`W_7`) and recomputes invariants.
     pub fn reset_to_sample_wheel(&mut self) {
-        self.follow_workspace_graph = true;
+        self.follow_workspace_graph = false;
         self.applied_bus_revision = 0;
         self.active_shared_graph = None;
         self.synced_bus_revision = None;
-        self.topology_source = TopologySource::SharedBus;
+        self.topology_source = TopologySource::LocalPreset;
         self.build_sample_graph();
         self.bump_revision();
     }

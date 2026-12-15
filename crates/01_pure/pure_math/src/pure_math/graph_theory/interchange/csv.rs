@@ -67,18 +67,6 @@ fn unescape_csv_field(raw: &str) -> String {
         if ch == '"' && chars.peek() == Some(&'"') {
             chars.next();
             out.push('"');
-        } else if ch == '\\' {
-            match chars.next() {
-                Some('n') => out.push('\n'),
-                Some('r') => out.push('\r'),
-                Some('"') => out.push('"'),
-                Some('\\') => out.push('\\'),
-                Some(other) => {
-                    out.push('\\');
-                    out.push(other);
-                }
-                None => out.push('\\'),
-            }
         } else {
             out.push(ch);
         }
@@ -91,24 +79,22 @@ fn split_csv_fields(line: &str) -> Vec<String> {
     let mut fields = Vec::new();
     let mut cur = String::new();
     let mut in_quotes = false;
-    let mut prev_bs = false;
     let mut chars = line.chars().peekable();
     while let Some(ch) = chars.next() {
-        if in_quotes && ch == '"' && !prev_bs {
-            if chars.peek() == Some(&'"') {
-                cur.push('"');
-                cur.push(chars.next().unwrap_or('"'));
+        if in_quotes {
+            if ch == '"' {
+                if chars.peek() == Some(&'"') {
+                    cur.push('"');
+                    cur.push(chars.next().unwrap_or('"'));
+                } else {
+                    in_quotes = false;
+                    cur.push(ch);
+                }
             } else {
-                in_quotes = false;
                 cur.push(ch);
             }
-            prev_bs = false;
-        } else if !in_quotes && ch == '"' {
+        } else if ch == '"' {
             in_quotes = true;
-            cur.push(ch);
-            prev_bs = false;
-        } else if in_quotes {
-            prev_bs = ch == '\\' && !prev_bs;
             cur.push(ch);
         } else if ch == ',' {
             fields.push(std::mem::take(&mut cur));
@@ -125,11 +111,10 @@ fn split_csv_records(input: &str) -> Vec<String> {
     let mut records = Vec::new();
     let mut cur = String::new();
     let mut in_quotes = false;
-    let mut prev_bs = false;
     let mut chars = input.chars().peekable();
     while let Some(ch) = chars.next() {
         if in_quotes {
-            if ch == '"' && !prev_bs {
+            if ch == '"' {
                 if chars.peek() == Some(&'"') {
                     cur.push('"');
                     cur.push(chars.next().unwrap_or('"'));
@@ -137,15 +122,12 @@ fn split_csv_records(input: &str) -> Vec<String> {
                     in_quotes = false;
                     cur.push(ch);
                 }
-                prev_bs = false;
             } else {
-                prev_bs = ch == '\\' && !prev_bs;
                 cur.push(ch);
             }
         } else if ch == '"' {
             in_quotes = true;
             cur.push(ch);
-            prev_bs = false;
         } else if ch == '\n' {
             if cur.ends_with('\r') {
                 cur.pop();

@@ -14,7 +14,8 @@ impl MarkovSequenceWorkbenchTool {
             "step,observation_idx,observation_label,viterbi_state_idx,viterbi_state_label",
         );
         for name in &self.config.hmm.state_names {
-            header.push_str(&format!(",posterior_{}", escape_csv_field(name)));
+            let col = format!("posterior_{name}");
+            header.push_str(&format!(",{}", escape_csv_field(&col)));
         }
         header.push('\n');
         let mut out = header;
@@ -123,17 +124,13 @@ impl MarkovSequenceWorkbenchTool {
         let mut out = String::from("transient_idx,state_name,epv,expected_steps_to_absorption");
         for k in 0..num_a {
             let abs_i = self.dtmc_out.absorbing_indices[k];
-            out.push_str(&format!(
-                ",absorb_prob_{}",
-                escape_csv_field(&self.config.dtmc.state_names[abs_i])
-            ));
+            let col = format!("absorb_prob_{}", self.config.dtmc.state_names[abs_i]);
+            out.push_str(&format!(",{}", escape_csv_field(&col)));
         }
         for j in 0..num_t {
             let tr_j = self.dtmc_out.transient_indices[j];
-            out.push_str(&format!(
-                ",fundamental_visits_{}",
-                escape_csv_field(&self.config.dtmc.state_names[tr_j])
-            ));
+            let col = format!("fundamental_visits_{}", self.config.dtmc.state_names[tr_j]);
+            out.push_str(&format!(",{}", escape_csv_field(&col)));
         }
         out.push('\n');
         for (row_idx, &state_i) in self.dtmc_out.transient_indices.iter().enumerate() {
