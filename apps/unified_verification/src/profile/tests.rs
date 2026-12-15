@@ -468,3 +468,27 @@ fn test_cross_domain_dependency_ban_rejects_sibling_domain_edges() {
     ).unwrap();
     assert!(!check_profiles_in_dir(&temp_dir, &members, false));
 }
+
+#[test]
+fn test_trunk_toml_strip_and_debuginfo_overrides_rejected() {
+    let dir = TempTestDir::new("unified_verification_trunk_policy");
+    let (members, trunk) = (["apps/gui"], dir.join("apps/gui/Trunk.toml"));
+    fs::create_dir_all(dir.join("apps/gui")).unwrap();
+    let root = "[workspace]\nmembers = [\"apps/gui\"]\n[profile.release]\nopt-level = 3\noverflow-checks = true\nstrip = true\n[profile.wasm-release]\ninherits = \"release\"\nopt-level = \"z\"\n";
+    let pkg = "[package]\nname = \"gui\"\nversion = \"0.1.0\"\n[lints]\nworkspace = true\n";
+    let clean = "[build]\ncargo_profile = \"wasm-release\"\nrustflags = [\"-C\", \"target-feature=+bulk-memory\"]\n";
+    fs::write(dir.join("Cargo.toml"), root).unwrap();
+    fs::write(dir.join("apps/gui/Cargo.toml"), pkg).unwrap();
+    fs::write(&trunk, clean).unwrap();
+    assert!(check_profiles_in_dir(&dir, &members, false));
+
+    for bad in [
+        "cargo_profile = \"wasm-release\"\nrustflags = [\"-C\", \"target-feature=+bulk-memory\", \"-C\", \"strip=debuginfo\"]\n",
+        "cargo_profile = \"wasm-release\"\nrustflags = [\"-Cstrip=none\"]\n",
+        "cargo_profile = \"wasm-release\"\nrustflags = [\"-C\", \"debuginfo=2\"]\n",
+        "cargo_profile = \"release\"\nrustflags = [\"-C\", \"target-feature=+bulk-memory\"]\n",
+    ] {
+        fs::write(&trunk, format!("[build]\n{bad}")).unwrap();
+        assert!(!check_profiles_in_dir(&dir, &members, false));
+    }
+}

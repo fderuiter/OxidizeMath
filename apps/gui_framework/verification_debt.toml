@@ -2,6 +2,10 @@
 "gui_framework" = 1
 
 [[verify_suite.opt_outs]]
+path = "gui_framework:build_bib.rs"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
 path = "gui_framework:build_contract.rs"
 reason = "gui_tool"
 

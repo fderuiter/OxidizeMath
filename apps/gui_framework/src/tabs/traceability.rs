@@ -18,6 +18,7 @@ pub mod web_snapshot;
 
 #[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
 pub use scanner::execute_workspace_scan;
+#[cfg(not(target_arch = "wasm32"))]
 #[doc(hidden)]
 pub use web_snapshot::embedded_traceability_report;
 #[doc(hidden)]
@@ -194,7 +195,7 @@ impl TraceabilityTab {
 
         #[cfg(target_arch = "wasm32")]
         wasm_bindgen_futures::spawn_local(async move {
-            match web_snapshot::resolve_web_fetch_with_embedded_fallback(
+            match web_snapshot::resolve_web_fetch_result(
                 web_snapshot::fetch_web_traceability().await,
             ) {
                 Ok((report, cert)) => {

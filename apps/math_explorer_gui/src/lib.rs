@@ -5,12 +5,24 @@
 //! across the six `gui_workbench_*` crates atop [`gui_framework`].
 
 /// Precomputed `traceability_manifest.json` emitted by `math_explorer_gui/build.rs`.
+#[cfg(not(target_arch = "wasm32"))]
 pub const TRACEABILITY_MANIFEST_JSON: &str =
     include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
 
+#[cfg(not(target_arch = "wasm32"))]
 inventory::submit! {
     gui_framework::tabs::traceability::web_snapshot::TraceabilityManifestProvider {
         json: TRACEABILITY_MANIFEST_JSON,
+    }
+}
+
+pub(crate) mod paper_coverage_table {
+    include!(concat!(env!("OUT_DIR"), "/paper_coverage_table.rs"));
+}
+
+inventory::submit! {
+    gui_framework::framework::theory_links::PaperCoverageProvider {
+        entries: paper_coverage_table::PAPER_COVERAGE_TABLE,
     }
 }
 

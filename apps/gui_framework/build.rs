@@ -1,4 +1,5 @@
-//! Build script staging `references.bib` and `web_shell_contract.rs` for `gui_framework`.
+//! Build script compiling `bib_entries.rs` and staging `web_shell_contract.rs` for `gui_framework`.
+mod build_bib;
 mod build_contract;
 mod build_stage;
 
@@ -10,6 +11,7 @@ fn main() {
     let out_dir = env::var_os("OUT_DIR").expect("OUT_DIR must be set by Cargo");
     let out_path = Path::new(&out_dir);
     let _ = std::fs::remove_file(out_path.join("traceability_manifest.json"));
+    let _ = std::fs::remove_file(out_path.join("references.bib"));
     println!("cargo:rerun-if-changed=build.rs");
     let enabled_features: BTreeSet<String> = env::vars_os()
         .filter_map(|(k, _)| {

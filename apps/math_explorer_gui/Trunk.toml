@@ -3,7 +3,7 @@ target = "index.html"
 filehash = false
 inject_scripts = false
 public_url = "./"
-rustflags = ["-C", "target-feature=+bulk-memory", "-C", "strip=debuginfo"]
+rustflags = ["-C", "target-feature=+bulk-memory"]
 cargo_profile = "wasm-release"
 wasm-opt = "z"
 pattern_script = ""

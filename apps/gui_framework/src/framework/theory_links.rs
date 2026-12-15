@@ -1,11 +1,64 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{InteractiveTool, SimulationFramework, ToolMetadata};
-use crate::tabs::traceability::{
-    embedded_traceability_report, paper_tex_url, render_paper_links, TraceabilityTab,
-};
+use crate::tabs::traceability::{paper_tex_url, render_paper_links, TraceabilityTab};
 use eframe::egui;
 use std::collections::BTreeSet;
+use std::sync::OnceLock;
+
+/// Static paper-coverage lookup table registered by the leaf application crate via [`inventory`].
+#[doc(hidden)]
+pub struct PaperCoverageProvider {
+    /// Sorted `(paper_name, linked_modules)` entries used by [`resolve_portal_paper_links`].
+    pub entries: &'static [(&'static str, &'static [&'static str])],
+}
+
+inventory::collect!(PaperCoverageProvider);
+
+static REGISTERED_PAPER_COVERAGE: OnceLock<&'static [(&'static str, &'static [&'static str])]> =
+    OnceLock::new();
+
+/// Registers the precomputed compact paper-coverage table at application startup.
+pub fn register_paper_coverage_table(entries: &'static [(&'static str, &'static [&'static str])]) {
+    let _ = REGISTERED_PAPER_COVERAGE.set(entries);
+}
+
+fn resolve_paper_coverage_entries() -> Option<&'static [(&'static str, &'static [&'static str])]> {
+    if let Some(&entries) = REGISTERED_PAPER_COVERAGE.get() {
+        return Some(entries);
+    }
+    inventory::iter::<PaperCoverageProvider>
+        .into_iter()
+        .next()
+        .map(|provider| provider.entries)
+}
+
+fn fallback_paper_coverage() -> &'static [(String, Vec<String>)] {
+    static FALLBACK: OnceLock<Vec<(String, Vec<String>)>> = OnceLock::new();
+    FALLBACK.get_or_init(|| {
+        #[cfg(not(target_arch = "wasm32"))]
+        let reg = {
+            let ws_root = crate::tabs::traceability::scanner::canonical_workspace_root();
+            oxidize_traceability::traceability::MaturityRegistry::load_or_embedded(
+                ws_root.as_deref(),
+            )
+        };
+        #[cfg(target_arch = "wasm32")]
+        let reg = oxidize_traceability::traceability::MaturityRegistry::embedded();
+        let mut map: std::collections::BTreeMap<String, Vec<String>> =
+            std::collections::BTreeMap::new();
+        for (module, target) in reg.links {
+            if !target.starts_with("spec:") && !target.starts_with("registry:") {
+                map.entry(target).or_default().push(module);
+            }
+        }
+        for modules in map.values_mut() {
+            modules.sort();
+            modules.dedup();
+        }
+        map.into_iter().collect()
+    })
+}
 
 #[path = "theory_links_bib.rs"]
 mod bib;
@@ -91,41 +144,60 @@ pub(crate) fn domain_paper_tokens(domain: &str) -> Vec<String> {
         .collect()
 }
 
-fn match_tex_papers(
-    paper_coverage: &std::collections::HashMap<String, Vec<String>>,
-    tokens: &[String],
-) -> Vec<String> {
+fn match_tex_papers<P, M, S>(paper_coverage: &[(P, S)], tokens: &[String]) -> Vec<String>
+where
+    P: AsRef<str>,
+    M: AsRef<str>,
+    S: AsRef<[M]>,
+{
     if tokens.is_empty() {
         return Vec::new();
     }
     let mut matched: Vec<String> = paper_coverage
         .iter()
         .filter(|(paper_name, modules)| {
-            !paper_name.starts_with("spec:")
-                && !paper_name.starts_with("registry:")
+            let name = paper_name.as_ref();
+            !name.starts_with("spec:")
+                && !name.starts_with("registry:")
                 && modules
+                    .as_ref()
                     .iter()
-                    .any(|m| tokens.iter().any(|t| m.eq_ignore_ascii_case(t)))
+                    .any(|m| tokens.iter().any(|t| m.as_ref().eq_ignore_ascii_case(t)))
         })
-        .map(|(paper_name, _)| paper_name.clone())
+        .map(|(paper_name, _)| paper_name.as_ref().to_string())
         .collect();
     matched.sort();
     matched
 }
 
-/// Resolves hosted PDF and `.tex` links for `(tool_id, domain)` against `traceability_manifest.json`.
-pub fn resolve_portal_paper_links(tool_id: &str, domain: &str) -> Vec<ResolvedPaperLink> {
-    let Ok(report) = embedded_traceability_report() else {
-        return Vec::new();
-    };
-    let mut primary = match_tex_papers(&report.paper_coverage, &tool_paper_tokens(tool_id));
+fn resolve_matched_papers<P, M, S>(
+    paper_coverage: &[(P, S)],
+    tool_id: &str,
+    domain: &str,
+) -> (Vec<String>, Vec<String>)
+where
+    P: AsRef<str>,
+    M: AsRef<str>,
+    S: AsRef<[M]>,
+{
+    let mut primary = match_tex_papers(paper_coverage, &tool_paper_tokens(tool_id));
     if primary.is_empty() {
-        primary = match_tex_papers(&report.paper_coverage, &tool_module_tokens(tool_id));
+        primary = match_tex_papers(paper_coverage, &tool_module_tokens(tool_id));
     }
-    let mut secondary = match_tex_papers(&report.paper_coverage, &domain_paper_tokens(domain));
+    let mut secondary = match_tex_papers(paper_coverage, &domain_paper_tokens(domain));
     if secondary.is_empty() {
-        secondary = match_tex_papers(&report.paper_coverage, &domain_module_tokens(domain));
+        secondary = match_tex_papers(paper_coverage, &domain_module_tokens(domain));
     }
+    (primary, secondary)
+}
+
+/// Resolves hosted PDF and `.tex` links for `(tool_id, domain)` against the static paper coverage table.
+pub fn resolve_portal_paper_links(tool_id: &str, domain: &str) -> Vec<ResolvedPaperLink> {
+    let (primary, secondary) = if let Some(table) = resolve_paper_coverage_entries() {
+        resolve_matched_papers(table, tool_id, domain)
+    } else {
+        resolve_matched_papers(fallback_paper_coverage(), tool_id, domain)
+    };
 
     let mut seen = BTreeSet::new();
     primary
