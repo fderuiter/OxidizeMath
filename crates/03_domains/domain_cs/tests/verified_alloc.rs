@@ -130,8 +130,9 @@ fn run_ecc_pairing_zero_alloc() -> Result<(), CsDomainError> {
     let sig_ec = ecdsa_p256_sign(&sk_ec, b"p256")?;
     ecdsa_p256_verify(&pk_ec, b"p256", &sig_ec)?;
 
-    let pk_ed = ed25519_public_key(&sk_ec)?;
-    let sig_ed = ed25519_sign(&sk_ec, b"ed25519")?;
+    let seed_ed = [0x5A_u8; 32];
+    let pk_ed = ed25519_public_key(&seed_ed)?;
+    let sig_ed = ed25519_sign(&seed_ed, b"ed25519")?;
     ed25519_verify(&pk_ed, b"ed25519", &sig_ed)?;
 
     let curve = BilinearPairingCurve::new(59, 5)?;

@@ -169,21 +169,6 @@
       "signature": "pub use debt_floors :: parse_density_floors_toml"
     },
     {
-      "signature": "pub use ed25519 :: decode_hex_fixed"
-    },
-    {
-      "signature": "pub use ed25519 :: ed25519_public_key"
-    },
-    {
-      "signature": "pub use ed25519 :: ed25519_sign"
-    },
-    {
-      "signature": "pub use ed25519 :: ed25519_verify"
-    },
-    {
-      "signature": "pub use ed25519 :: encode_hex_lower"
-    },
-    {
       "signature": "pub use manifest :: LeanProofBinding"
     },
     {
@@ -197,6 +182,24 @@
     },
     {
       "signature": "pub use maturity :: MaturityRegistry"
+    },
+    {
+      "signature": "pub use oxidize_ed25519 :: decode_hex_fixed"
+    },
+    {
+      "signature": "pub use oxidize_ed25519 :: ed25519_public_key"
+    },
+    {
+      "signature": "pub use oxidize_ed25519 :: ed25519_sign"
+    },
+    {
+      "signature": "pub use oxidize_ed25519 :: ed25519_verify"
+    },
+    {
+      "signature": "pub use oxidize_ed25519 :: encode_hex_lower"
+    },
+    {
+      "signature": "pub use oxidize_ed25519 as ed25519"
     },
     {
       "signature": "pub use proof_digest :: CANONICAL_PYRAMID_TIERS"
@@ -389,23 +392,6 @@
     },
     {
       "signature": "pub struct DensityFloors"
-    }
-  ],
-  "oxidize_traceability:src/traceability/ed25519.rs": [
-    {
-      "signature": "pub fn ed25519_public_key (_ : & [u8 ; 32]) -> [u8 ; 32]"
-    },
-    {
-      "signature": "pub fn ed25519_sign (_ : & [u8 ; 32] , _ : & [u8]) -> [u8 ; 64]"
-    },
-    {
-      "signature": "pub fn ed25519_verify (_ : & [u8 ; 32] , _ : & [u8] , _ : & [u8 ; 64]) -> bool"
-    },
-    {
-      "signature": "pub use hex :: decode_hex_fixed"
-    },
-    {
-      "signature": "pub use hex :: encode_hex_lower"
     }
   ],
   "oxidize_traceability:src/traceability/manifest.rs": [

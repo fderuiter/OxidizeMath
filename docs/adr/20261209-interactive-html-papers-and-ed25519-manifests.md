@@ -28,3 +28,10 @@ OxidizeMath publishes academic manuscripts in `papers/*.tex` alongside an intera
 - Every paper in the catalog and GUI Traceability Portal now offers Interactive HTML, PDF, and `.tex` source links.
 - Any tampering with `Verification_Certificate.json` fields or bound artifacts fails closed in CLI, CI, and WASM/native GUI.
 - Public API additions in `oxidize_traceability` are recorded in `api_baseline/`.
+
+## Addendum (2026-12-14): Promotion to Tier 0 Foundation Crate (`oxidize_ed25519`)
+
+- Promoted the pure-Rust, zero-external-dependency RFC 8032 Ed25519 and FIPS 180-4 SHA-512 primitives from `crates/01_pure/oxidize_traceability` to a shared Tier 0 foundation crate at `crates/00_foundation/oxidize_ed25519` (`#![no_std]`, `#![forbid(unsafe_code)]`, `wasm_target = true`).
+- Hardened the shared implementation with constant-time field inversion/exponentiation addition chains, a constant-time Montgomery ladder (`ct_swap`), branchless masked scalar reduction modulo $L$, RAII secret zeroization (`SecretBytes`), and cofactor-8 small-order torsion public key rejection in `ed25519_verify`.
+- Both `crates/01_pure/oxidize_traceability` (preserving all public re-exports and schema v2 certificate wire compatibility) and `crates/03_domains/domain_cs` (replacing its non-standard SHAKE256 twisted Edwards arithmetic with thin RFC 8032 adapters) now delegate to `oxidize_ed25519`.
+

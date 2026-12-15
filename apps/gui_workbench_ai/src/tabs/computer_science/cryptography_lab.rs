@@ -221,20 +221,22 @@ impl CryptographyLabTool {
     }
 
     fn eval_ed25519(&self) -> CryptoSummary {
-        let scalar = [self.seed.max(1), 0x1234_5678, 0, 0];
-        let res = ed25519_public_key(&scalar).and_then(|pk| {
-            let sig = ed25519_sign(&scalar, self.message.as_bytes())?;
+        let mut seed = [0_u8; 32];
+        seed[..8].copy_from_slice(&self.seed.max(1).to_le_bytes());
+        seed[8..12].copy_from_slice(&0x1234_5678_u32.to_le_bytes());
+        let res = ed25519_public_key(&seed).and_then(|pk| {
+            let sig = ed25519_sign(&seed, self.message.as_bytes())?;
             ed25519_verify(&pk, self.message.as_bytes(), &sig)?;
             Ok((pk, sig))
         });
         match res {
             Ok((pk, sig)) => CryptoSummary {
-                headline: "Ed25519 Constant-Time Signature Verified".into(),
+                headline: "Ed25519 Constant-Time RFC 8032 Signature Verified".into(),
                 verified: true,
                 rows: vec![
-                    ("Public Key y[0]".into(), format!("0x{:016X}", pk.y[0])),
-                    ("Signature R.y[0]".into(), format!("0x{:016X}", sig.ry[0])),
-                    ("Signature s[0]".into(), format!("0x{:016X}", sig.s[0])),
+                    ("Public Key".into(), hex_preview(&pk.bytes, 16)),
+                    ("Signature R".into(), hex_preview(&sig.bytes[..32], 16)),
+                    ("Signature S".into(), hex_preview(&sig.bytes[32..], 16)),
                     ("Verification".into(), "VALID".into()),
                 ],
                 size_bars: vec![("PK (B)".into(), 32.0), ("Sig (B)".into(), 64.0)],

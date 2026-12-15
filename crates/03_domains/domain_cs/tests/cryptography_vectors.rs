@@ -132,10 +132,29 @@ fn test_ecdsa_p256_and_ed25519_signatures() {
     ecdsa_p256_verify(&pk_ec, b"hello p256", &sig_ec).unwrap();
     assert!(ecdsa_p256_verify(&pk_ec, b"wrong msg", &sig_ec).is_err());
 
-    let pk_ed = ed25519_public_key(&sk).unwrap();
-    let sig_ed = ed25519_sign(&sk, b"hello ed25519").unwrap();
+    let seed_ed = [0x42_u8; 32];
+    let pk_ed = ed25519_public_key(&seed_ed).unwrap();
+    let sig_ed = ed25519_sign(&seed_ed, b"hello ed25519").unwrap();
     ed25519_verify(&pk_ed, b"hello ed25519", &sig_ed).unwrap();
     assert!(ed25519_verify(&pk_ed, b"wrong msg", &sig_ed).is_err());
+
+    // RFC 8032 Section 7.1 TEST 1 (empty message)
+    let rfc_seed: [u8; 32] = [
+        0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60, 0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c,
+        0xc4, 0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19, 0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae,
+        0x7f, 0x60,
+    ];
+    let rfc_pk = ed25519_public_key(&rfc_seed).unwrap();
+    assert_eq!(
+        rfc_pk.bytes,
+        [
+            0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64,
+            0x07, 0x3a, 0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68,
+            0xf7, 0x07, 0x51, 0x1a,
+        ]
+    );
+    let rfc_sig = ed25519_sign(&rfc_seed, b"").unwrap();
+    ed25519_verify(&rfc_pk, b"", &rfc_sig).unwrap();
 }
 
 #[test]
@@ -160,109 +179,69 @@ fn test_tate_pairing_bilinearity_and_non_degeneracy() {
     assert_eq!(e_2p_3p, e_pp.pow_u128(6, 59));
 }
 
-const ED25519_P_LIMBS: [u64; 4] = [
-    0xFFFF_FFFF_FFFF_FFED,
-    0xFFFF_FFFF_FFFF_FFFF,
-    0xFFFF_FFFF_FFFF_FFFF,
-    0x7FFF_FFFF_FFFF_FFFF,
+const ED25519_P_BYTES: [u8; 32] = [
+    0xed, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+    0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f,
 ];
 
-const ED25519_SMALL_ORDER_POINTS: [([u64; 4], [u64; 4]); 8] = [
-    ([0, 0, 0, 0], [1, 0, 0, 0]),
-    (
-        [
-            0x215e_b9b9_3aba_2ea3,
-            0xa3e6_c38f_ec1a_1dc7,
-            0x16cc_66cd_c721_b544,
-            0x602a_465f_f9c6_b5d7,
-        ],
-        [
-            0x4fd8_4d3d_706a_17c7,
-            0x0f67_100d_760b_3cba,
-            0xc6cc_392c_fa53_202a,
-            0x7a03_ac92_77fd_c74e,
-        ],
-    ),
-    (
-        [
-            0xc4ee_1b27_4a0e_a0b0,
-            0x2f43_1806_ad2f_e478,
-            0x2b4d_0099_3dfb_d7a7,
-            0x2b83_2480_4fc1_df0b,
-        ],
-        [0, 0, 0, 0],
-    ),
-    (
-        [
-            0x215e_b9b9_3aba_2ea3,
-            0xa3e6_c38f_ec1a_1dc7,
-            0x16cc_66cd_c721_b544,
-            0x602a_465f_f9c6_b5d7,
-        ],
-        [
-            0xb027_b2c2_8f95_e826,
-            0xf098_eff2_89f4_c345,
-            0x3933_c6d3_05ac_dfd5,
-            0x05fc_536d_8802_38b1,
-        ],
-    ),
-    (
-        [0, 0, 0, 0],
-        [
-            0xffff_ffff_ffff_ffec,
-            0xffff_ffff_ffff_ffff,
-            0xffff_ffff_ffff_ffff,
-            0x7fff_ffff_ffff_ffff,
-        ],
-    ),
-    (
-        [
-            0xdea1_4646_c545_d14a,
-            0x5c19_3c70_13e5_e238,
-            0xe933_9932_38de_4abb,
-            0x1fd5_b9a0_0639_4a28,
-        ],
-        [
-            0xb027_b2c2_8f95_e826,
-            0xf098_eff2_89f4_c345,
-            0x3933_c6d3_05ac_dfd5,
-            0x05fc_536d_8802_38b1,
-        ],
-    ),
-    (
-        [
-            0x3b11_e4d8_b5f1_5f3d,
-            0xd0bc_e7f9_52d0_1b87,
-            0xd4b2_ff66_c204_2858,
-            0x547c_db7f_b03e_20f4,
-        ],
-        [0, 0, 0, 0],
-    ),
-    (
-        [
-            0xdea1_4646_c545_d14a,
-            0x5c19_3c70_13e5_e238,
-            0xe933_9932_38de_4abb,
-            0x1fd5_b9a0_0639_4a28,
-        ],
-        [
-            0x4fd8_4d3d_706a_17c7,
-            0x0f67_100d_760b_3cba,
-            0xc6cc_392c_fa53_202a,
-            0x7a03_ac92_77fd_c74e,
-        ],
-    ),
+const ED25519_L_BYTES: [u8; 32] = [
+    0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10,
+];
+
+/// All 8 canonical RFC 8032 small-order torsion points (orders 1, 2, 4, and 8).
+const ED25519_SMALL_ORDER_POINTS: [[u8; 32]; 8] = [
+    [
+        0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00,
+    ],
+    [
+        0xec, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0x7f,
+    ],
+    [
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00,
+    ],
+    [
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x80,
+    ],
+    [
+        0xc7, 0x17, 0x6a, 0x70, 0x3d, 0x4d, 0xd8, 0x4f, 0xba, 0x3c, 0x0b, 0x76, 0x0d, 0x10, 0x67,
+        0x0f, 0x2a, 0x20, 0x53, 0xfa, 0x2c, 0x39, 0xcc, 0xc6, 0x4e, 0xc7, 0xfd, 0x77, 0x92, 0xac,
+        0x03, 0x7a,
+    ],
+    [
+        0xc7, 0x17, 0x6a, 0x70, 0x3d, 0x4d, 0xd8, 0x4f, 0xba, 0x3c, 0x0b, 0x76, 0x0d, 0x10, 0x67,
+        0x0f, 0x2a, 0x20, 0x53, 0xfa, 0x2c, 0x39, 0xcc, 0xc6, 0x4e, 0xc7, 0xfd, 0x77, 0x92, 0xac,
+        0x03, 0xfa,
+    ],
+    [
+        0x26, 0xe8, 0x95, 0x8f, 0xc2, 0xb2, 0x27, 0xb0, 0x45, 0xc3, 0xf4, 0x89, 0xf2, 0xef, 0x98,
+        0xf0, 0xd5, 0xdf, 0xac, 0x05, 0xd3, 0xc6, 0x33, 0x39, 0xb1, 0x38, 0x02, 0x88, 0x6d, 0x53,
+        0xfc, 0x05,
+    ],
+    [
+        0x26, 0xe8, 0x95, 0x8f, 0xc2, 0xb2, 0x27, 0xb0, 0x45, 0xc3, 0xf4, 0x89, 0xf2, 0xef, 0x98,
+        0xf0, 0xd5, 0xdf, 0xac, 0x05, 0xd3, 0xc6, 0x33, 0x39, 0xb1, 0x38, 0x02, 0x88, 0x6d, 0x53,
+        0xfc, 0x85,
+    ],
 ];
 
 #[test]
 fn test_ed25519_rejects_identity_and_all_small_order_keys() {
+    let mut forged_bytes = [0_u8; 64];
+    forged_bytes[0] = 1; // R = identity (0, 1), S = 0
     let forged_sig = Ed25519Signature {
-        rx: [0, 0, 0, 0],
-        ry: [1, 0, 0, 0],
-        s: [0, 0, 0, 0],
+        bytes: forged_bytes,
     };
-    for (x, y) in ED25519_SMALL_ORDER_POINTS {
-        let pk = Ed25519PublicKey { x, y };
+    for bytes in ED25519_SMALL_ORDER_POINTS {
+        let pk = Ed25519PublicKey { bytes };
         assert!(matches!(
             ed25519_verify(&pk, b"forged", &forged_sig),
             Err(CryptoError::VerificationFailed { .. })
@@ -272,45 +251,37 @@ fn test_ed25519_rejects_identity_and_all_small_order_keys() {
 
 #[test]
 fn test_ed25519_rejects_off_curve_and_non_canonical_coordinates() {
-    let sk = [0x1111_2222_3333_4444, 0x5555_6666_7777_8888, 0x99, 0];
-    let pk = ed25519_public_key(&sk).unwrap();
-    let sig = ed25519_sign(&sk, b"canonical-check").unwrap();
+    let seed = [0x11_u8; 32];
+    let pk = ed25519_public_key(&seed).unwrap();
+    let sig = ed25519_sign(&seed, b"canonical-check").unwrap();
     ed25519_verify(&pk, b"canonical-check", &sig).unwrap();
 
-    let off_curve_pk = Ed25519PublicKey {
-        x: [1, 0, 0, 0],
-        y: [1, 0, 0, 0],
+    // Non-canonical y == p (2^255 - 19)
+    let bad_pk_p = Ed25519PublicKey {
+        bytes: ED25519_P_BYTES,
     };
-    let off_curve_sig = Ed25519Signature {
-        rx: [1, 0, 0, 0],
-        ry: [1, 0, 0, 0],
-        s: sig.s,
+    // Negative zero (x = 0, sign bit = 1) for y = 1
+    let mut neg_zero = [0_u8; 32];
+    neg_zero[0] = 1;
+    neg_zero[31] = 0x80;
+    let bad_pk_neg_zero = Ed25519PublicKey { bytes: neg_zero };
+    // Non-canonical R coordinate y == p
+    let mut bad_sig_r_bytes = sig.bytes;
+    bad_sig_r_bytes[..32].copy_from_slice(&ED25519_P_BYTES);
+    let bad_sig_r = Ed25519Signature {
+        bytes: bad_sig_r_bytes,
     };
-    let bad_pk_x = Ed25519PublicKey {
-        x: ED25519_P_LIMBS,
-        y: pk.y,
-    };
-    let bad_pk_y = Ed25519PublicKey {
-        x: pk.x,
-        y: ED25519_P_LIMBS,
-    };
-    let bad_sig_rx = Ed25519Signature {
-        rx: ED25519_P_LIMBS,
-        ry: sig.ry,
-        s: sig.s,
-    };
-    let bad_sig_ry = Ed25519Signature {
-        rx: sig.rx,
-        ry: ED25519_P_LIMBS,
-        s: sig.s,
+    // Non-canonical scalar S == L
+    let mut bad_sig_s_bytes = sig.bytes;
+    bad_sig_s_bytes[32..64].copy_from_slice(&ED25519_L_BYTES);
+    let bad_sig_s = Ed25519Signature {
+        bytes: bad_sig_s_bytes,
     };
     for (test_pk, test_sig) in [
-        (&off_curve_pk, &sig),
-        (&pk, &off_curve_sig),
-        (&bad_pk_x, &sig),
-        (&bad_pk_y, &sig),
-        (&pk, &bad_sig_rx),
-        (&pk, &bad_sig_ry),
+        (&bad_pk_p, &sig),
+        (&bad_pk_neg_zero, &sig),
+        (&pk, &bad_sig_r),
+        (&pk, &bad_sig_s),
     ] {
         assert!(matches!(
             ed25519_verify(test_pk, b"canonical-check", test_sig),

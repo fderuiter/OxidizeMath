@@ -125,9 +125,18 @@ pub fn resolve_signing_seed(
     allow_local_dev: bool,
 ) -> Result<([u8; 32], bool), String> {
     if let Ok(raw_hex) = env::var("OXIDIZE_SIGNING_KEY_HEX") {
-        let trimmed = raw_hex.trim();
-        if !trimmed.is_empty() {
-            let seed = decode_hex_fixed::<32>(trimmed).ok_or_else(|| {
+        let mut raw_bytes = raw_hex.into_bytes();
+        let decoded = std::str::from_utf8(&raw_bytes).ok().and_then(|s| {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(decode_hex_fixed::<32>(trimmed))
+            }
+        });
+        oxidize_traceability::traceability::ed25519::zeroize_bytes(&mut raw_bytes);
+        if let Some(opt_seed) = decoded {
+            let seed = opt_seed.ok_or_else(|| {
                 "OXIDIZE_SIGNING_KEY_HEX must be a 64-character hexadecimal 32-byte Ed25519 seed"
                     .to_string()
             })?;
@@ -186,9 +195,10 @@ pub fn sign_integrity_report(
     if artifacts_dir.is_some() || report.artifact_digests.is_empty() {
         report.artifact_digests = collect_artifact_digests(workspace_root, artifacts_dir);
     }
-    let (seed, used_local_dev) = resolve_signing_seed(&report.git_commit_sha, allow_local_dev)?;
+    let (mut seed, used_local_dev) = resolve_signing_seed(&report.git_commit_sha, allow_local_dev)?;
     let mut cert = report_to_certificate(report);
     sign_certificate_with_seed(&mut cert, &seed);
+    oxidize_traceability::traceability::ed25519::zeroize_bytes(&mut seed);
     report.public_key = cert.public_key;
     report.signature = cert.signature;
     Ok(used_local_dev)

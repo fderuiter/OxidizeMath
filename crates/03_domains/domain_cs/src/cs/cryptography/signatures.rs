@@ -69,7 +69,7 @@ pub struct EcdsaP256Signature {
 }
 
 #[verified_engine::verified]
-pub(super) fn bytes_to_limbs_be(bytes: &[u8; 32]) -> [u64; 4] {
+fn bytes_to_limbs_be(bytes: &[u8; 32]) -> [u64; 4] {
     let mut out = [0_u64; 4];
     for i in 0..4 {
         let mut b = [0_u8; 8];
@@ -82,7 +82,7 @@ pub(super) fn bytes_to_limbs_be(bytes: &[u8; 32]) -> [u64; 4] {
 }
 
 #[verified_engine::verified]
-pub(super) fn limbs_lt(a: &[u64; 4], b: &[u64; 4]) -> bool {
+fn limbs_lt(a: &[u64; 4], b: &[u64; 4]) -> bool {
     let mut idx = 4_usize;
     while idx > 0 {
         idx -= 1;
@@ -95,7 +95,7 @@ pub(super) fn limbs_lt(a: &[u64; 4], b: &[u64; 4]) -> bool {
 }
 
 #[verified_engine::verified]
-pub(super) fn is_valid_scalar(s: &[u64; 4], order: &[u64; 4]) -> bool {
+fn is_valid_scalar(s: &[u64; 4], order: &[u64; 4]) -> bool {
     let nonzero = MontgomeryLimbs::from_raw(*s).ct_is_zero() == 0;
     let in_range = limbs_lt(s, order);
     assert!(order[0] & 1 == 1, "group order must be odd");
