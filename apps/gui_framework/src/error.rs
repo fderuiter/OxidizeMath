@@ -132,7 +132,6 @@ impl From<std::io::Error> for GuiError {
 }
 
 impl From<oxidizemath::export::TabularError> for GuiError {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     fn from(value: oxidizemath::export::TabularError) -> Self {
         Self::Codec(value.to_string())
     }
