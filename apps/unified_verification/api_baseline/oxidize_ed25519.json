@@ -1,0 +1,108 @@
+{
+  "oxidize_ed25519:src/ed25519.rs": [
+    {
+      "signature": "pub fn ed25519_public_key (_ : & [u8 ; 32]) -> [u8 ; 32]"
+    },
+    {
+      "signature": "pub fn ed25519_sign (_ : & [u8 ; 32] , _ : & [u8]) -> [u8 ; 64]"
+    },
+    {
+      "signature": "pub fn ed25519_verify (_ : & [u8 ; 32] , _ : & [u8] , _ : & [u8 ; 64]) -> bool"
+    }
+  ],
+  "oxidize_ed25519:src/hex.rs": [
+    {
+      "signature": "pub fn decode_hex_fixed < const N : usize > (_ : & str) -> Option < [u8 ; N] >"
+    },
+    {
+      "signature": "pub fn encode_hex_lower (_ : & [u8]) -> alloc :: string :: String"
+    },
+    {
+      "signature": "pub fn encode_hex_lower_32 (_ : & [u8 ; 32]) -> [u8 ; 64]"
+    },
+    {
+      "signature": "pub fn encode_hex_lower_64 (_ : & [u8 ; 64]) -> [u8 ; 128]"
+    },
+    {
+      "signature": "pub fn encode_hex_lower_buf (_ : & [u8] , _ : & mut [u8]) -> Option < usize >"
+    }
+  ],
+  "oxidize_ed25519:src/lib.rs": [
+    {
+      "signature": "pub use ed25519 :: ed25519_public_key"
+    },
+    {
+      "signature": "pub use ed25519 :: ed25519_sign"
+    },
+    {
+      "signature": "pub use ed25519 :: ed25519_verify"
+    },
+    {
+      "signature": "pub use hex :: decode_hex_fixed"
+    },
+    {
+      "signature": "pub use hex :: encode_hex_lower"
+    },
+    {
+      "signature": "pub use hex :: encode_hex_lower_32"
+    },
+    {
+      "signature": "pub use hex :: encode_hex_lower_64"
+    },
+    {
+      "signature": "pub use hex :: encode_hex_lower_buf"
+    },
+    {
+      "signature": "pub use sha512 :: Sha512"
+    },
+    {
+      "signature": "pub use sha512 :: sha512"
+    },
+    {
+      "signature": "pub use sha512 :: sha512_slices"
+    },
+    {
+      "signature": "pub use zeroize :: SecretBytes"
+    },
+    {
+      "signature": "pub use zeroize :: zeroize_bytes"
+    }
+  ],
+  "oxidize_ed25519:src/sha512.rs": [
+    {
+      "signature": "impl Sha512 { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl Sha512 { pub fn finalize (self) -> [u8 ; 64] }"
+    },
+    {
+      "signature": "impl Sha512 { pub fn update (& mut self , _ : & [u8]) }"
+    },
+    {
+      "signature": "pub fn sha512 (_ : & [u8]) -> [u8 ; 64]"
+    },
+    {
+      "signature": "pub fn sha512_slices (_ : & [& [u8]]) -> [u8 ; 64]"
+    },
+    {
+      "signature": "pub struct Sha512"
+    }
+  ],
+  "oxidize_ed25519:src/zeroize.rs": [
+    {
+      "signature": "impl < const N : usize > SecretBytes < N > { pub const fn as_bytes (& self) -> & [u8 ; N] }"
+    },
+    {
+      "signature": "impl < const N : usize > SecretBytes < N > { pub const fn as_bytes_mut (& mut self) -> & mut [u8 ; N] }"
+    },
+    {
+      "signature": "impl < const N : usize > SecretBytes < N > { pub const fn new (_ : [u8 ; N]) -> Self }"
+    },
+    {
+      "signature": "pub fn zeroize_bytes (_ : & mut [u8])"
+    },
+    {
+      "signature": "pub struct SecretBytes < const N : usize >"
+    }
+  ]
+}

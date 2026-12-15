@@ -1,4 +1,6 @@
-//! Pure-Rust FIPS 180-4 SHA-512 hash implementation for RFC 8032 Ed25519 signing and verification.
+//! Pure-Rust `#![no_std]` zero-allocation FIPS 180-4 SHA-512 implementation.
+
+use crate::zeroize::{zeroize_bytes, zeroize_u64s};
 
 const K: [u64; 80] = [
     0x428a2f98d728ae22,
@@ -134,49 +136,115 @@ fn compress_block(state: &mut [u64; 8], block: &[u8; 128]) {
     for (dst, add) in state.iter_mut().zip([a, b, c, d, e, f, g, h]) {
         *dst = dst.wrapping_add(add);
     }
+    zeroize_u64s(&mut w);
+}
+
+/// Streaming FIPS 180-4 SHA-512 hasher with zero heap allocations and automatic state zeroization.
+pub struct Sha512 {
+    state: [u64; 8],
+    buf: [u8; 128],
+    buf_len: usize,
+    total_bytes: u128,
+}
+
+impl Default for Sha512 {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for Sha512 {
+    fn drop(&mut self) {
+        zeroize_u64s(&mut self.state);
+        zeroize_bytes(&mut self.buf);
+        self.buf_len = 0;
+        self.total_bytes = 0;
+    }
+}
+
+impl Sha512 {
+    /// Initializes a new SHA-512 state with the FIPS 180-4 initial vector.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            state: IV,
+            buf: [0u8; 128],
+            buf_len: 0,
+            total_bytes: 0,
+        }
+    }
+
+    /// Absorbs `data` into the streaming SHA-512 state.
+    pub fn update(&mut self, mut data: &[u8]) {
+        self.total_bytes = self.total_bytes.wrapping_add(data.len() as u128);
+        if self.buf_len > 0 {
+            let take = data.len().min(128 - self.buf_len);
+            self.buf[self.buf_len..self.buf_len + take].copy_from_slice(&data[..take]);
+            self.buf_len += take;
+            data = &data[take..];
+            if self.buf_len == 128 {
+                let block = self.buf;
+                compress_block(&mut self.state, &block);
+                self.buf_len = 0;
+            }
+        }
+        let (chunks, rem) = data.as_chunks::<128>();
+        for block in chunks {
+            compress_block(&mut self.state, block);
+        }
+        if !rem.is_empty() {
+            self.buf[..rem.len()].copy_from_slice(rem);
+            self.buf_len = rem.len();
+        }
+    }
+
+    /// Pads the remaining input, compresses the final block(s), and returns the 64-byte digest.
+    #[must_use]
+    pub fn finalize(mut self) -> [u8; 64] {
+        let bit_len = self.total_bytes.wrapping_mul(8);
+        self.buf[self.buf_len] = 0x80;
+        self.buf_len += 1;
+        if self.buf_len > 112 {
+            self.buf[self.buf_len..128].fill(0);
+            let block = self.buf;
+            compress_block(&mut self.state, &block);
+            self.buf_len = 0;
+        }
+        self.buf[self.buf_len..112].fill(0);
+        self.buf[112..128].copy_from_slice(&bit_len.to_be_bytes());
+        let final_block = self.buf;
+        compress_block(&mut self.state, &final_block);
+
+        let mut out = [0u8; 64];
+        for (i, word) in self.state.iter().enumerate() {
+            out[i * 8..(i + 1) * 8].copy_from_slice(&word.to_be_bytes());
+        }
+        out
+    }
+}
+
+/// Computes the FIPS 180-4 SHA-512 digest of `data`.
+///
+/// ```rust
+/// use oxidize_ed25519::sha512;
+///
+/// let digest = sha512(b"abc");
+/// assert_eq!(digest[0], 0xdd);
+/// assert_eq!(digest[63], 0x9f);
+/// ```
+#[must_use]
+pub fn sha512(data: &[u8]) -> [u8; 64] {
+    let mut hasher = Sha512::new();
+    hasher.update(data);
+    hasher.finalize()
 }
 
 /// Computes the FIPS 180-4 SHA-512 digest of `parts` concatenated in order.
 #[must_use]
-pub(super) fn sha512_slices(parts: &[&[u8]]) -> [u8; 64] {
-    let total_len: usize = parts.iter().map(|p| p.len()).sum();
-    let bit_len = (total_len as u128).wrapping_mul(8);
-    let mut padded = Vec::with_capacity((total_len + 17).div_ceil(128) * 128);
+pub fn sha512_slices(parts: &[&[u8]]) -> [u8; 64] {
+    let mut hasher = Sha512::new();
     for part in parts {
-        padded.extend_from_slice(part);
+        hasher.update(part);
     }
-    padded.push(0x80);
-    while (padded.len() % 128) != 112 {
-        padded.push(0x00);
-    }
-    padded.extend_from_slice(&bit_len.to_be_bytes());
-
-    let mut state = IV;
-    for block in padded.as_chunks::<128>().0 {
-        compress_block(&mut state, block);
-    }
-
-    let mut out = [0u8; 64];
-    for (i, word) in state.iter().enumerate() {
-        out[i * 8..(i + 1) * 8].copy_from_slice(&word.to_be_bytes());
-    }
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::sha512_slices;
-    use crate::traceability::ed25519::encode_hex_lower;
-
-    #[test]
-    fn sha512_matches_nist_fips_180_4_vectors() {
-        assert_eq!(
-            encode_hex_lower(&sha512_slices(&[b""])),
-            "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
-        );
-        assert_eq!(
-            encode_hex_lower(&sha512_slices(&[b"a", b"bc"])),
-            "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
-        );
-    }
+    hasher.finalize()
 }

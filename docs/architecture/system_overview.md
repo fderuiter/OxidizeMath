@@ -114,6 +114,7 @@ graph TD
         pkg_math_memory[math_memory]
         pkg_math_rng[math_rng]
         pkg_math_scalars[math_scalars]
+        pkg_oxidize_ed25519[oxidize_ed25519]
         pkg_scientific_metadata[scientific_metadata]
         pkg_verified_engine[verified_engine]
         pkg_verified_engine_macros[verified_engine_macros]
@@ -134,7 +135,7 @@ graph TD
     pkg_unified_verification -.-> pkg_ci_verification & pkg_oxidize_traceability & pkg_scientific_verification & pkg_verified_engine & pkg_workspace_manifest
     pkg_xtask -.-> pkg_workspace_manifest
     pkg_egui_plot --> pkg_engine_opt & pkg_math_commons
-    pkg_markdown_tests -.-> pkg_ci_verification & pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_diagnostics & pkg_math_diagnostics_derive & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_ffi & pkg_oxidize_py & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_unified_verification & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
+    pkg_markdown_tests -.-> pkg_ci_verification & pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_diagnostics & pkg_math_diagnostics_derive & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_ed25519 & pkg_oxidize_ffi & pkg_oxidize_py & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_unified_verification & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
     pkg_math_explorer --> pkg_oxidizemath
     pkg_oxidize_ffi --> pkg_math_diagnostics & pkg_oxidizemath
     pkg_oxidize_py --> pkg_math_diagnostics & pkg_oxidizemath
@@ -146,7 +147,7 @@ graph TD
     pkg_domain_analytics --> pkg_engine_linalg & pkg_engine_opt & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
     pkg_domain_biology --> pkg_engine_linalg & pkg_engine_pde & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine
     pkg_domain_climate --> pkg_engine_linalg & pkg_engine_prob & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
-    pkg_domain_cs --> pkg_engine_linalg & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_cs --> pkg_engine_linalg & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_ed25519 & pkg_pure_math & pkg_verified_engine
     pkg_domain_economics --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
     pkg_domain_engineering --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_pure_math & pkg_verified_engine
     pkg_domain_epidemiology --> pkg_engine_diffeq & pkg_engine_linalg & pkg_math_commons & pkg_math_diagnostics & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
@@ -165,7 +166,7 @@ graph TD
     pkg_federated_registry --> pkg_diagnostics
     pkg_math_commons --> pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine
     pkg_oxidize_core --> pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine & pkg_workspace_manifest
-    pkg_oxidize_traceability --> pkg_scientific_metadata & pkg_workspace_manifest
+    pkg_oxidize_traceability --> pkg_oxidize_ed25519 & pkg_scientific_metadata & pkg_workspace_manifest
     pkg_pure_math --> pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_scientific_metadata & pkg_verified_engine
     pkg_math_diagnostics --> pkg_math_diagnostics_derive
     pkg_math_memory --> pkg_math_diagnostics
@@ -195,6 +196,7 @@ The workspace contains all member crates declared in `Cargo.toml`:
 | `crates/00_foundation/math_memory` | Zero-unsafe #![no_std] bytemuck byte arena, boolean views, and unified SolverWorkspace substrate | [math_memory](../../crates/00_foundation/math_memory/README.md) |
 | `crates/00_foundation/math_rng` | Zero-allocation Tier 0 no_std ChaCha8 PRNG streams, generic IEEE-754 samplers, and 64D static-table QMC views. | [math_rng](../../crates/00_foundation/math_rng/README.md) |
 | `crates/00_foundation/math_scalars` | Tier 0 no_std algebraic scalar hierarchy, 0-ULP libm IEEE-754 kernels, dual numbers, and solver workspace primitives. | [math_scalars](../../crates/00_foundation/math_scalars/README.md) |
+| `crates/00_foundation/oxidize_ed25519` | Zero-dependency, no_std, constant-time RFC 8032 Ed25519 and FIPS 180-4 SHA-512 primitives for OxidizeMath. | [oxidize_ed25519](../../crates/00_foundation/oxidize_ed25519/README.md) |
 | `crates/00_foundation/scientific_metadata` | Standardized no_std metadata contracts, maturity tier descriptors, parameter constraints, and citations for OxidizeMath. | [scientific_metadata](../../crates/00_foundation/scientific_metadata/README.md) |
 | `crates/00_foundation/verified_engine` | Zero-allocation runtime verification harness, NASA Power of 10 enforcement, and complexity tracking for OxidizeMath. | [verified_engine](../../crates/00_foundation/verified_engine/README.md) |
 | `crates/00_foundation/verified_engine_macros` | Static analysis procedural macros enforcing NASA Power of 10 rules and scientific theory metadata for OxidizeMath. | [verified_engine_macros](../../crates/00_foundation/verified_engine_macros/README.md) |

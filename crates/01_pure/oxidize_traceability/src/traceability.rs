@@ -6,7 +6,8 @@ pub mod certificate_crypto;
 mod debt_floors;
 #[cfg(all(feature = "ast-analysis", not(target_arch = "wasm32")))]
 mod disk_cache;
-pub mod ed25519;
+/// Constant-time RFC 8032 Ed25519 and fixed-length hex helpers re-exported from Tier 0 `oxidize_ed25519`.
+pub use oxidize_ed25519 as ed25519;
 mod manifest;
 pub mod maturity;
 #[cfg(feature = "ast-analysis")]
@@ -17,7 +18,6 @@ pub mod qualification;
 #[cfg(feature = "ast-analysis")]
 mod runner;
 mod sha256;
-mod sha512;
 #[cfg(feature = "ast-analysis")]
 mod summary;
 
@@ -26,7 +26,7 @@ pub use certificate_crypto::{
     canonical_signing_payload, derive_deterministic_signing_seed, is_lowercase_hex_len,
     sign_certificate_with_seed, verify_certificate_artifact_digests, verify_certificate_signature,
 };
-pub use ed25519::{
+pub use oxidize_ed25519::{
     decode_hex_fixed, ed25519_public_key, ed25519_sign, ed25519_verify, encode_hex_lower,
 };
 

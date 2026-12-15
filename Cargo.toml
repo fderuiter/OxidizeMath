@@ -5,6 +5,7 @@ members = [
     "crates/00_foundation/math_memory",
     "crates/00_foundation/math_rng",
     "crates/00_foundation/math_scalars",
+    "crates/00_foundation/oxidize_ed25519",
     "crates/00_foundation/scientific_metadata",
     "crates/00_foundation/verified_engine_macros",
     "crates/00_foundation/verified_engine",

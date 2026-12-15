@@ -1341,6 +1341,7 @@ dependencies = [
  "math_rng",
  "math_scalars",
  "oxidize_core",
+ "oxidize_ed25519",
  "pure_math",
  "thiserror 2.0.21",
  "verified_engine",
@@ -3980,6 +3981,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxidize_ed25519"
+version = "0.5.0"
+
+[[package]]
 name = "oxidize_ffi"
 version = "0.5.0"
 dependencies = [
@@ -4003,6 +4008,7 @@ version = "0.1.0"
 dependencies = [
  "futures",
  "js-sys",
+ "oxidize_ed25519",
  "proc-macro2",
  "scientific_metadata",
  "serde",
