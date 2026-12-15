@@ -2,7 +2,7 @@
 //!
 //! Re-exports the canonical headless implementation from `oxidize_core::export`.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
 pub use oxidizemath::export::{
     compute_grid_2d_stride, format_tables_csv, format_tables_json, ExportCell, ExportTable,

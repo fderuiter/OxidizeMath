@@ -7,6 +7,7 @@ use oxidizemath::export::escape_csv_field;
 
 impl MarkovSequenceWorkbenchTool {
     /// Formats the decoded Viterbi state sequence and per-step Forward-Backward posteriors as CSV.
+    #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     #[must_use]
     pub fn format_hmm_timeline_csv(&self) -> String {
         let mut header = String::from(
