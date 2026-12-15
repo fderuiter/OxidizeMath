@@ -200,10 +200,10 @@ pub(super) fn format_swapped_index_findings(
                 .map_or_else(|| "<module-scope>".to_string(), |f| format!("fn `{f}`"));
             let hint = match call.helper {
                 IndexHelper::Flatten2dIndex => {
-                    "`math_scalars::flatten_2d_index(x, y, width)` expects `(x, y)` (column first); prefer typed `math_scalars::Grid2DView`/`Grid2DViewMut` (with `GridXY`) or `math_scalars::MatrixView`/`MatrixViewMut` (with `RowCol`) for new code, or use `mat_idx(row, col, ncols)` for `(row, col)` matrices."
+                    "`math_scalars::flatten_2d_index(x, y, width)` expects `(x, y)` (column first); prefer typed `math_scalars::Grid2DView`/`Grid2DViewMut` (with `GridXY`) or `math_scalars::MatrixView`/`MatrixViewMut` (with `RowCol`) for new code, or use `math_scalars::mat_idx(row, col, ncols)` for `(row, col)` matrices."
                 }
                 IndexHelper::MatIdx => {
-                    "`math_scalars::mat_idx(row, col, ncols)` expects `(row, col)` (row first); prefer typed `math_scalars::MatrixView`/`MatrixViewMut` (with `RowCol`) or `math_scalars::Grid2DView`/`Grid2DViewMut` (with `GridXY`) for new code, or use `flatten_2d_index(x, y, width)` for `(x, y)` grids."
+                    "`math_scalars::mat_idx(row, col, ncols)` expects `(row, col)` (row first); prefer typed `math_scalars::MatrixView`/`MatrixViewMut` (with `RowCol`) or `math_scalars::Grid2DView`/`Grid2DViewMut` (with `GridXY`) for new code, or use `math_scalars::flatten_2d_index(x, y, width)` for `(x, y)` grids."
                 }
             };
             format!(
