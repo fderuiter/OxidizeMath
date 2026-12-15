@@ -156,26 +156,6 @@ impl BatteryCellCard {
     }
 }
 
-/// Guards exported CSV text cells against spreadsheet formula injection (`=`, `+`, `-`, `@`).
-#[must_use]
-pub fn sanitize_csv_text_cell(value: &str) -> String {
-    let trimmed = value.trim_start();
-    let needs_prefix = matches!(
-        trimmed.chars().next(),
-        Some('=' | '+' | '-' | '@' | '\t' | '\r')
-    );
-    let safe = if needs_prefix {
-        format!("'{value}")
-    } else {
-        value.to_string()
-    };
-    if safe.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", safe.replace('"', "\"\""))
-    } else {
-        safe
-    }
-}
-
 /// Non-blocking channel state for client-side `.csv` open and `.json`/`.csv` save dialogs.
 #[derive(Default)]
 pub struct BatteryDialogIo {

@@ -6,20 +6,20 @@ use super::{
     snapshot::MAX_NEXT_NODE_ID, AffineLatency, BraessCongestionConfig, GraphEditorTool,
     SerializedGraphState, MAX_GRAPH_EDGES, MAX_GRAPH_NODES,
 };
-use crate::accessibility::AccessibleHoverText;
 use crate::tabs::graph_theory::{
-    io_helpers::{color32_to_hex, render_handoff_buttons},
+    io_helpers::{
+        color32_to_hex, export_topology_edge_csv, export_topology_graphml,
+        export_topology_styled_dot, render_graph_io_panel, GraphExportFormat, GraphIoPanelSpec,
+    },
     plot_export::{
         build_network_datasets, build_network_plot_primitives, EdgePlotSpec, NodePlotGroup,
     },
-    shared_topology::{
-        btree_pos2_to_tuples, take_pending_handoff_for, SharedGraphTopology, TopologyHandoffTarget,
-    },
+    shared_topology::{btree_pos2_to_tuples, SharedGraphTopology, TopologyHandoffTarget},
 };
 use eframe::egui::{self, Pos2};
 use egui_plot::{ExportPrimitive, SharedPoints};
 use oxidizemath::pure_math::graph_theory::interchange::{
-    to_edge_csv, to_graphml, to_styled_dot, DotEdgeStyle, DotNodeStyle, DotStyleOverlay,
+    DotEdgeStyle, DotNodeStyle, DotStyleOverlay,
 };
 
 /// Serializes a [`SharedGraphTopology`] into a `SerializedGraphState` JSON string for `GraphEditorTool`.
@@ -156,13 +156,11 @@ impl GraphEditorTool {
     /// Serializes the active editor graph (including Wardrop congestion styling when active) as `.dot`.
     pub fn to_styled_dot_string(&self) -> Result<String, crate::GuiError> {
         let topo = self.export_shared_topology();
-        let interchange = topo.to_interchange_graph()?;
         let mut overlay = DotStyleOverlay::default();
         if self.braess.config.enabled {
             self.populate_braess_dot_overlay(&mut overlay);
         }
-        (to_styled_dot(&interchange, &overlay).map_err(|e| e.to_string()))
-            .map_err(crate::GuiError::from)
+        export_topology_styled_dot(&topo, &overlay)
     }
 
     fn populate_braess_dot_overlay(&self, overlay: &mut DotStyleOverlay) {
@@ -234,72 +232,47 @@ impl GraphEditorTool {
 
     /// Serializes the active editor graph as `.graphml`.
     pub fn to_graphml_string(&self) -> Result<String, crate::GuiError> {
-        let interchange = self.export_shared_topology().to_interchange_graph()?;
-        (to_graphml(&interchange).map_err(|e| e.to_string())).map_err(crate::GuiError::from)
+        export_topology_graphml(&self.export_shared_topology())
     }
 
     /// Serializes the active editor graph as `.csv` edge list.
     pub fn to_csv_string(&self) -> Result<String, crate::GuiError> {
-        let interchange = self.export_shared_topology().to_interchange_graph()?;
-        (to_edge_csv(&interchange).map_err(|e| e.to_string())).map_err(crate::GuiError::from)
+        export_topology_edge_csv(&self.export_shared_topology())
     }
 
     pub(super) fn render_interchange_and_handoff_ui(&mut self, ui: &mut egui::Ui) {
-        if let Some(pending) =
-            take_pending_handoff_for(ui.ctx(), TopologyHandoffTarget::GraphEditor)
-        {
-            self.apply_shared_topology(&pending);
-        }
-        if let Some(imported) = self.file_io.poll(ui.ctx()) {
-            self.apply_shared_topology(&imported);
-        }
         let non_empty = !self.node_positions.is_empty();
-        ui.label("Topology Handoff & File I/O:");
+        let spec = GraphIoPanelSpec {
+            target: TopologyHandoffTarget::GraphEditor,
+            heading: "Topology Handoff & File I/O:",
+            can_send: non_empty,
+            downloads_enabled: non_empty,
+            import_tip: "Import a .dot, .graphml, .csv, or .json graph topology",
+            reset_button: None,
+            dot: ("graph_editor.dot", "Download styled Graphviz .dot topology"),
+            graphml: ("graph_editor.graphml", "Download GraphML XML topology"),
+            csv: ("graph_editor_edges.csv", "Download weighted CSV edge list"),
+        };
         let current_snapshot = self.export_shared_topology();
-        if let Some(shared) =
-            render_handoff_buttons(ui, TopologyHandoffTarget::GraphEditor, non_empty, || {
-                current_snapshot
-            })
-        {
-            self.apply_shared_topology(&shared);
+        let outcome = render_graph_io_panel(ui, &mut self.file_io, &spec, || current_snapshot);
+        if let Some(topo) = outcome.incoming_topology {
+            self.apply_shared_topology(&topo);
         }
-        ui.horizontal_wrapped(|ui| {
-            if ui
-                .button("📂 Import")
-                .accessible_hover_text("Import a .dot, .graphml, .csv, or .json graph topology")
-                .clicked()
-            {
-                self.file_io.trigger_import_dialog();
-            }
-            if ui
-                .add_enabled(non_empty, egui::Button::new("⬇ .dot"))
-                .accessible_hover_text("Download styled Graphviz .dot topology")
-                .clicked()
-            {
-                let content = self.to_styled_dot_string();
+        match outcome.download_requested {
+            Some(GraphExportFormat::Dot) => {
                 self.file_io
-                    .trigger_save_dot("graph_editor.dot", (content).map_err(String::from));
+                    .trigger_save_dot(spec.dot.0, self.to_styled_dot_string());
             }
-            if ui
-                .add_enabled(non_empty, egui::Button::new("⬇ .graphml"))
-                .accessible_hover_text("Download GraphML XML topology")
-                .clicked()
-            {
-                let content = self.to_graphml_string();
+            Some(GraphExportFormat::GraphMl) => {
                 self.file_io
-                    .trigger_save_graphml("graph_editor.graphml", (content).map_err(String::from));
+                    .trigger_save_graphml(spec.graphml.0, self.to_graphml_string());
             }
-            if ui
-                .add_enabled(non_empty, egui::Button::new("⬇ .csv"))
-                .accessible_hover_text("Download weighted CSV edge list")
-                .clicked()
-            {
-                let content = self.to_csv_string();
+            Some(GraphExportFormat::Csv) => {
                 self.file_io
-                    .trigger_save_csv("graph_editor_edges.csv", (content).map_err(String::from));
+                    .trigger_save_csv(spec.csv.0, self.to_csv_string());
             }
-        });
-        self.file_io.render_status_banner(ui);
+            None => {}
+        }
     }
 
     pub(super) fn build_editor_plot_primitives(&self) -> Vec<ExportPrimitive> {

@@ -237,14 +237,6 @@ fn parse_json_match_array(
     Ok((periods, records.len()))
 }
 
-fn csv_escape_field(text: &str) -> String {
-    if text.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", text.replace('"', "\"\""))
-    } else {
-        text.to_string()
-    }
-}
-
 impl Glicko2TournamentTool {
     pub(crate) fn export_config(&self) -> Glicko2TournamentPresetConfig {
         let players = self
@@ -348,7 +340,7 @@ impl Glicko2TournamentTool {
             out.push_str(&format!(
                 "{},{},{r:.2},{rd:.2},{:.2},{:.2},{:.5},{:.1},{},{},{},{},{},{seq_r:.2},{:+.2}\n",
                 rank_zero + 1,
-                csv_escape_field(&c.name),
+                oxidizemath::export::escape_csv_field(&c.name),
                 r - 2.0 * rd,
                 r + 2.0 * rd,
                 c.current.volatility.value(),
@@ -415,9 +407,9 @@ impl Glicko2TournamentTool {
             out.push_str(&format!(
                 "{next_period},{mode},{},{},{:.2},{},{:.2},{win_prob:.4},{:.1}\n",
                 b_idx + 1,
-                csv_escape_field(&ca.name),
+                oxidizemath::export::escape_csv_field(&ca.name),
                 ca.current.rating.value(),
-                csv_escape_field(&cb.name),
+                oxidizemath::export::escape_csv_field(&cb.name),
                 cb.current.rating.value(),
                 row.manual_score_a
             ));
@@ -426,7 +418,7 @@ impl Glicko2TournamentTool {
             let cb = &self.competitors[bye_idx];
             out.push_str(&format!(
                 "{next_period},{mode},0,{},{:.2},BYE,0.00,1.0000,1.0\n",
-                csv_escape_field(&cb.name),
+                oxidizemath::export::escape_csv_field(&cb.name),
                 cb.current.rating.value()
             ));
         }

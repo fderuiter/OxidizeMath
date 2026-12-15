@@ -24,7 +24,7 @@ pub mod math_commons {
 /// assert_eq!(err.as_str(), "out of bounds");
 /// ```
 pub mod oxidize_core {
-    pub use oxidizemath::{boundary, mesh, rng};
+    pub use oxidizemath::{boundary, export, mesh, rng};
 }
 
 /// Typed error enum for GUI framework and workbench fallible operations.

@@ -34,8 +34,8 @@ pub fn to_edge_csv(graph: &InterchangeGraph) -> Result<String, GraphTheoryError>
         };
         if let Some(lbl) = &node.label {
             out.push_str(&format!(
-                "# node,{id},{xs},{ys},\"{}\"\n",
-                escape_csv_label(lbl)
+                "# node,{id},{xs},{ys},{}\n",
+                oxidize_core::export::escape_csv_field(lbl)
             ));
         } else {
             out.push_str(&format!("# node,{id},{xs},{ys}\n"));
@@ -54,21 +54,6 @@ pub fn to_edge_csv(graph: &InterchangeGraph) -> Result<String, GraphTheoryError>
 }
 
 #[verified_engine::verified(alloc_ok = "formatter")]
-fn escape_csv_label(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    for ch in raw.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            _ => out.push(ch),
-        }
-    }
-    out
-}
-
-#[verified_engine::verified(alloc_ok = "formatter")]
 fn unescape_csv_field(raw: &str) -> String {
     let trimmed = raw.trim();
     let inner = if trimmed.len() >= 2 && trimmed.starts_with('"') && trimmed.ends_with('"') {
@@ -77,9 +62,12 @@ fn unescape_csv_field(raw: &str) -> String {
         trimmed
     };
     let mut out = String::with_capacity(inner.len());
-    let mut chars = inner.chars();
+    let mut chars = inner.chars().peekable();
     while let Some(ch) = chars.next() {
-        if ch == '\\' {
+        if ch == '"' && chars.peek() == Some(&'"') {
+            chars.next();
+            out.push('"');
+        } else if ch == '\\' {
             match chars.next() {
                 Some('n') => out.push('\n'),
                 Some('r') => out.push('\r'),
@@ -104,9 +92,19 @@ fn split_csv_fields(line: &str) -> Vec<String> {
     let mut cur = String::new();
     let mut in_quotes = false;
     let mut prev_bs = false;
-    for ch in line.chars() {
-        if ch == '"' && !prev_bs {
-            in_quotes = !in_quotes;
+    let mut chars = line.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if in_quotes && ch == '"' && !prev_bs {
+            if chars.peek() == Some(&'"') {
+                cur.push('"');
+                cur.push(chars.next().unwrap_or('"'));
+            } else {
+                in_quotes = false;
+                cur.push(ch);
+            }
+            prev_bs = false;
+        } else if !in_quotes && ch == '"' {
+            in_quotes = true;
             cur.push(ch);
             prev_bs = false;
         } else if in_quotes {
@@ -122,15 +120,60 @@ fn split_csv_fields(line: &str) -> Vec<String> {
     fields
 }
 
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+fn split_csv_records(input: &str) -> Vec<String> {
+    let mut records = Vec::new();
+    let mut cur = String::new();
+    let mut in_quotes = false;
+    let mut prev_bs = false;
+    let mut chars = input.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if in_quotes {
+            if ch == '"' && !prev_bs {
+                if chars.peek() == Some(&'"') {
+                    cur.push('"');
+                    cur.push(chars.next().unwrap_or('"'));
+                } else {
+                    in_quotes = false;
+                    cur.push(ch);
+                }
+                prev_bs = false;
+            } else {
+                prev_bs = ch == '\\' && !prev_bs;
+                cur.push(ch);
+            }
+        } else if ch == '"' {
+            in_quotes = true;
+            cur.push(ch);
+            prev_bs = false;
+        } else if ch == '\n' {
+            if cur.ends_with('\r') {
+                cur.pop();
+            }
+            records.push(std::mem::take(&mut cur));
+        } else {
+            cur.push(ch);
+        }
+    }
+    if !cur.is_empty() {
+        if cur.ends_with('\r') {
+            cur.pop();
+        }
+        records.push(cur);
+    }
+    records
+}
+
 /// Parses a `source,target[,weight]` `.csv` edge list into a validated [`InterchangeGraph`].
 #[verified_engine::verified]
 pub fn parse_edge_csv(input: &str) -> Result<InterchangeGraph, GraphTheoryError> {
     let mut graph = InterchangeGraph::new(false);
     let mut resolver = TokenResolver::default();
-    resolver.observe_all(collect_csv_tokens(input));
+    let records = split_csv_records(input);
+    resolver.observe_all(collect_csv_tokens(&records));
     let mut saw_data_row = false;
 
-    for (line_idx, raw_line) in input.lines().enumerate() {
+    for (line_idx, raw_line) in records.iter().enumerate() {
         let line = raw_line.trim();
         if line.is_empty() {
             continue;
@@ -151,10 +194,10 @@ pub fn parse_edge_csv(input: &str) -> Result<InterchangeGraph, GraphTheoryError>
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-fn collect_csv_tokens(input: &str) -> Vec<String> {
+fn collect_csv_tokens(records: &[String]) -> Vec<String> {
     let mut tokens = Vec::new();
     let mut saw_data_row = false;
-    for raw_line in input.lines() {
+    for raw_line in records {
         let line = raw_line.trim();
         if line.is_empty() {
             continue;

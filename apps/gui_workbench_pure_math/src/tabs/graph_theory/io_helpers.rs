@@ -9,6 +9,9 @@ use crate::web_io::{
     SaveAsDialogConfig,
 };
 use eframe::egui;
+use oxidizemath::pure_math::graph_theory::interchange::{
+    to_edge_csv, to_graphml, to_styled_dot, DotStyleOverlay,
+};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 const TOPOLOGY_OPEN_CONFIG: OpenDialogConfig = OpenDialogConfig {
@@ -71,7 +74,11 @@ impl GraphFileIoState {
     }
 
     /// Spawns a non-blocking `.dot` download/save dialog via [`spawn_save_as_file_dialog`].
-    pub fn trigger_save_dot(&mut self, default_filename: &str, content: Result<String, String>) {
+    pub fn trigger_save_dot(
+        &mut self,
+        default_filename: &str,
+        content: Result<String, crate::GuiError>,
+    ) {
         self.spawn_save(DOT_SAVE_CONFIG, default_filename, content);
     }
 
@@ -79,13 +86,17 @@ impl GraphFileIoState {
     pub fn trigger_save_graphml(
         &mut self,
         default_filename: &str,
-        content: Result<String, String>,
+        content: Result<String, crate::GuiError>,
     ) {
         self.spawn_save(GRAPHML_SAVE_CONFIG, default_filename, content);
     }
 
     /// Spawns a non-blocking `.csv` download/save dialog via [`spawn_save_as_file_dialog`].
-    pub fn trigger_save_csv(&mut self, default_filename: &str, content: Result<String, String>) {
+    pub fn trigger_save_csv(
+        &mut self,
+        default_filename: &str,
+        content: Result<String, crate::GuiError>,
+    ) {
         self.spawn_save(CSV_SAVE_CONFIG, default_filename, content);
     }
 
@@ -93,7 +104,7 @@ impl GraphFileIoState {
         &mut self,
         config: SaveAsDialogConfig,
         default_filename: &str,
-        content: Result<String, String>,
+        content: Result<String, crate::GuiError>,
     ) {
         match content {
             Ok(payload) => {
@@ -112,7 +123,7 @@ impl GraphFileIoState {
                     },
                 );
             }
-            Err(err) => self.set_status(err, true),
+            Err(err) => self.set_status(err.to_string(), true),
         }
     }
 
@@ -206,6 +217,131 @@ impl GraphFileIoState {
 #[must_use]
 pub fn color32_to_hex(color: egui::Color32) -> String {
     format!("#{:02x}{:02x}{:02x}", color.r(), color.g(), color.b())
+}
+
+/// Serializes a [`SharedGraphTopology`] with an optional [`DotStyleOverlay`] to Graphviz `.dot`.
+pub fn export_topology_styled_dot(
+    topo: &SharedGraphTopology,
+    overlay: &DotStyleOverlay,
+) -> Result<String, crate::GuiError> {
+    let interchange = topo.to_interchange_graph()?;
+    to_styled_dot(&interchange, overlay).map_err(|e| crate::GuiError::from(e.to_string()))
+}
+
+/// Serializes a [`SharedGraphTopology`] to GraphML XML.
+pub fn export_topology_graphml(topo: &SharedGraphTopology) -> Result<String, crate::GuiError> {
+    let interchange = topo.to_interchange_graph()?;
+    to_graphml(&interchange).map_err(|e| crate::GuiError::from(e.to_string()))
+}
+
+/// Serializes a [`SharedGraphTopology`] to a weighted `.csv` edge list.
+pub fn export_topology_edge_csv(topo: &SharedGraphTopology) -> Result<String, crate::GuiError> {
+    let interchange = topo.to_interchange_graph()?;
+    to_edge_csv(&interchange).map_err(|e| crate::GuiError::from(e.to_string()))
+}
+
+/// Download format requested from [`render_graph_io_panel`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GraphExportFormat {
+    /// Styled Graphviz `.dot` output.
+    Dot,
+    /// GraphML XML topology output.
+    GraphMl,
+    /// CSV edge list or invariants table output.
+    Csv,
+}
+
+/// Configuration for the shared topology handoff, import, and export controls panel.
+pub struct GraphIoPanelSpec {
+    /// Owning `GraphTheoryTab` tool identifier.
+    pub target: TopologyHandoffTarget,
+    /// Section heading label.
+    pub heading: &'static str,
+    /// Whether the active graph is non-empty (enables handoff send buttons).
+    pub can_send: bool,
+    /// Whether download buttons are enabled.
+    pub downloads_enabled: bool,
+    /// Tooltip for the file import button.
+    pub import_tip: &'static str,
+    /// Optional `(label, tooltip)` for restoring the tool's sample graph.
+    pub reset_button: Option<(&'static str, &'static str)>,
+    /// Default filename and tooltip for `.dot` download.
+    pub dot: (&'static str, &'static str),
+    /// Default filename and tooltip for `.graphml` download.
+    pub graphml: (&'static str, &'static str),
+    /// Default filename and tooltip for `.csv` download.
+    pub csv: (&'static str, &'static str),
+}
+
+/// User actions produced by [`render_graph_io_panel`].
+#[derive(Default)]
+pub struct GraphIoPanelOutcome {
+    /// Topology received via pending handoff, file import, or shared buffer load.
+    pub incoming_topology: Option<SharedGraphTopology>,
+    /// Whether the user requested resetting to the tool's default sample graph.
+    pub reset_requested: bool,
+    /// Download format requested by the user, if any.
+    pub download_requested: Option<GraphExportFormat>,
+}
+
+/// Renders the unified handoff, import/reset, `.dot`/`.graphml`/`.csv` download, and status UI.
+pub fn render_graph_io_panel(
+    ui: &mut egui::Ui,
+    file_io: &mut GraphFileIoState,
+    spec: &GraphIoPanelSpec,
+    build_current: impl FnOnce() -> SharedGraphTopology,
+) -> GraphIoPanelOutcome {
+    let mut outcome = GraphIoPanelOutcome::default();
+    if let Some(pending) = take_pending_handoff_for(ui.ctx(), spec.target) {
+        outcome.incoming_topology = Some(pending);
+    }
+    if let Some(imported) = file_io.poll(ui.ctx()) {
+        outcome.incoming_topology = Some(imported);
+    }
+    ui.label(spec.heading);
+    if let Some(shared) = render_handoff_buttons(ui, spec.target, spec.can_send, build_current) {
+        outcome.incoming_topology = Some(shared);
+    }
+    ui.horizontal_wrapped(|ui| {
+        if ui
+            .button("📂 Import")
+            .accessible_hover_text(spec.import_tip)
+            .clicked()
+        {
+            file_io.trigger_import_dialog();
+        }
+        if let Some((label, tip)) = spec.reset_button {
+            if ui.button(label).accessible_hover_text(tip).clicked() {
+                outcome.reset_requested = true;
+            }
+        }
+    });
+    outcome.download_requested = render_download_buttons(ui, spec);
+    file_io.render_status_banner(ui);
+    outcome
+}
+
+fn render_download_buttons(
+    ui: &mut egui::Ui,
+    spec: &GraphIoPanelSpec,
+) -> Option<GraphExportFormat> {
+    let mut requested = None;
+    ui.horizontal_wrapped(|ui| {
+        for (format, label, tip) in [
+            (GraphExportFormat::Dot, "⬇ .dot", spec.dot.1),
+            (GraphExportFormat::GraphMl, "⬇ .graphml", spec.graphml.1),
+            (GraphExportFormat::Csv, "⬇ .csv", spec.csv.1),
+        ] {
+            if ui
+                .add_enabled(spec.downloads_enabled, egui::Button::new(label))
+                .accessible_hover_text(tip)
+                .clicked()
+            {
+                requested = Some(format);
+            }
+        }
+    });
+    requested
 }
 
 fn peer_handoff_specs(

@@ -3,20 +3,7 @@
 use super::engine::ActuarialCache;
 use super::state::{ActuarialState, MAX_IMPORT_BYTES};
 use oxidizemath::actuarial::reserving::LossTriangle;
-
-/// Escapes spreadsheet formula prefixes (`=`, `+`, `-`, `@`) for safe CSV export.
-fn csv_safe_cell(raw: &str) -> String {
-    let trimmed = raw.trim_start();
-    if trimmed.starts_with('=')
-        || trimmed.starts_with('+')
-        || trimmed.starts_with('-')
-        || trimmed.starts_with('@')
-    {
-        format!("'{}", raw.replace('"', "\"\""))
-    } else {
-        raw.replace('"', "\"\"")
-    }
-}
+use oxidizemath::export::escape_csv_field;
 
 /// Parses a cumulative loss triangle from CSV or JSON with strict `MAX_IMPORT_BYTES` and
 /// finite-value validation.
@@ -72,9 +59,9 @@ pub fn parse_loss_triangle_payload(
 
 fn push_csv_row(out: &mut String, dom: &str, metric: &str, val: String) {
     out.push_str(&format!(
-        "\"{}\",\"{}\",{}\n",
-        csv_safe_cell(dom),
-        csv_safe_cell(metric),
+        "{},{},{}\n",
+        escape_csv_field(dom),
+        escape_csv_field(metric),
         val
     ));
 }

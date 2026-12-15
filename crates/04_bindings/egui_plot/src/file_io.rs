@@ -17,12 +17,7 @@ pub(crate) use file_io_queue::{
     enqueue_csv_text_import, parse_immediate_csv_overlay, process_plot_csv_import,
 };
 
-/// Strips a leading UTF-8 byte-order mark (`U+FEFF`) if present.
-#[inline]
-#[must_use]
-pub fn strip_utf8_bom(text: &str) -> &str {
-    text.strip_prefix('\u{feff}').unwrap_or(text)
-}
+pub use oxidize_core::export::strip_utf8_bom;
 
 /// Infers a standard IANA HTTP MIME media type from a target filename extension.
 #[must_use]

@@ -3,21 +3,21 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{MetricType, NetworkMetricsState, NetworkMetricsTool};
-use crate::accessibility::AccessibleHoverText;
 use crate::app::bus::TopologySource;
 use crate::tabs::graph_theory::{
-    io_helpers::{color32_to_hex, render_handoff_buttons},
+    io_helpers::{
+        color32_to_hex, export_topology_graphml, export_topology_styled_dot, render_graph_io_panel,
+        GraphExportFormat, GraphIoPanelSpec,
+    },
     plot_export::{
         build_network_datasets, build_network_plot_primitives, EdgePlotSpec, NodePlotGroup,
     },
-    shared_topology::{
-        take_pending_handoff_for, CompactTopologyState, SharedGraphTopology, TopologyHandoffTarget,
-    },
+    shared_topology::{CompactTopologyState, SharedGraphTopology, TopologyHandoffTarget},
 };
 use eframe::egui::{self, Pos2};
 use egui_plot::ExportPrimitive;
 use oxidizemath::pure_math::graph_theory::{
-    interchange::{to_graphml, to_styled_dot, DotNodeStyle, DotStyleOverlay},
+    interchange::{DotNodeStyle, DotStyleOverlay},
     parameters::network_metrics::{
         closeness_centrality, clustering_coefficients, degree_centrality,
     },
@@ -111,8 +111,8 @@ impl NetworkMetricsTool {
     }
 
     /// Emits a color-styled Graphviz `.dot` figure with heat-mapped centrality and modulator styling.
-    pub fn to_styled_dot_string(&self) -> Result<String, String> {
-        let interchange = self.export_shared_topology().to_interchange_graph()?;
+    pub fn to_styled_dot_string(&self) -> Result<String, crate::GuiError> {
+        let topo = self.export_shared_topology();
         let palette = crate::app::SemanticPalette::for_theme(crate::app::ThemeMode::Dark);
         let (min_val, range) = self.metric_min_and_range();
         let diam_label = self
@@ -157,17 +157,16 @@ impl NetworkMetricsTool {
                 },
             );
         }
-        to_styled_dot(&interchange, &overlay).map_err(|e| e.to_string())
+        export_topology_styled_dot(&topo, &overlay)
     }
 
     /// Emits `.graphml` XML for the active topology.
-    pub fn to_graphml_string(&self) -> Result<String, String> {
-        let interchange = self.export_shared_topology().to_interchange_graph()?;
-        to_graphml(&interchange).map_err(|e| e.to_string())
+    pub fn to_graphml_string(&self) -> Result<String, crate::GuiError> {
+        export_topology_graphml(&self.export_shared_topology())
     }
 
     /// Emits a `.csv` invariant summary and per-vertex centrality/modulator table.
-    pub fn to_invariants_csv_string(&self) -> Result<String, String> {
+    pub fn to_invariants_csv_string(&self) -> Result<String, crate::GuiError> {
         let deg_map = degree_centrality(&self.graph);
         let close_map = closeness_centrality(&self.graph);
         let clust_map = clustering_coefficients(&self.graph);
@@ -200,72 +199,48 @@ impl NetworkMetricsTool {
     }
 
     pub(super) fn render_topology_io_controls(&mut self, ui: &mut egui::Ui) {
-        if let Some(pending) =
-            take_pending_handoff_for(ui.ctx(), TopologyHandoffTarget::NetworkMetrics)
-        {
-            self.apply_shared_topology(&pending);
-        }
-        if let Some(imported) = self.file_io.poll(ui.ctx()) {
-            self.apply_shared_topology(&imported);
-        }
-        ui.label("Topology & Artifact Downloads:");
+        let spec = GraphIoPanelSpec {
+            target: TopologyHandoffTarget::NetworkMetrics,
+            heading: "Topology & Artifact Downloads:",
+            can_send: !self.node_positions.is_empty(),
+            downloads_enabled: true,
+            import_tip: "Import a .dot, .graphml, .csv, or .json network",
+            reset_button: self
+                .is_custom_topology
+                .then_some(("☸ Wheel W_7", "Restore default 7-node wheel graph")),
+            dot: (
+                "network_metrics.dot",
+                "Download heat-mapped Graphviz .dot figure",
+            ),
+            graphml: ("network_metrics.graphml", "Download GraphML XML topology"),
+            csv: (
+                "network_invariants.csv",
+                "Download per-node centrality and structural invariants CSV",
+            ),
+        };
         let snap = self.export_shared_topology();
-        if let Some(shared) = render_handoff_buttons(
-            ui,
-            TopologyHandoffTarget::NetworkMetrics,
-            !self.node_positions.is_empty(),
-            || snap,
-        ) {
-            self.apply_shared_topology(&shared);
+        let outcome = render_graph_io_panel(ui, &mut self.file_io, &spec, || snap);
+        if let Some(topo) = outcome.incoming_topology {
+            self.apply_shared_topology(&topo);
         }
-        ui.horizontal_wrapped(|ui| {
-            if ui
-                .button("📂 Import")
-                .accessible_hover_text("Import a .dot, .graphml, .csv, or .json network")
-                .clicked()
-            {
-                self.file_io.trigger_import_dialog();
-            }
-            if self.is_custom_topology
-                && ui
-                    .button("☸ Wheel W_7")
-                    .accessible_hover_text("Restore default 7-node wheel graph")
-                    .clicked()
-            {
-                self.reset_to_sample_wheel();
-            }
-        });
-        self.render_metrics_download_buttons(ui);
-        self.file_io.render_status_banner(ui);
-    }
-
-    fn render_metrics_download_buttons(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal_wrapped(|ui| {
-            if ui
-                .button("⬇ .dot")
-                .accessible_hover_text("Download heat-mapped Graphviz .dot figure")
-                .clicked()
-            {
+        if outcome.reset_requested {
+            self.reset_to_sample_wheel();
+        }
+        match outcome.download_requested {
+            Some(GraphExportFormat::Dot) => {
                 self.file_io
-                    .trigger_save_dot("network_metrics.dot", self.to_styled_dot_string());
+                    .trigger_save_dot(spec.dot.0, self.to_styled_dot_string());
             }
-            if ui
-                .button("⬇ .graphml")
-                .accessible_hover_text("Download GraphML XML topology")
-                .clicked()
-            {
+            Some(GraphExportFormat::GraphMl) => {
                 self.file_io
-                    .trigger_save_graphml("network_metrics.graphml", self.to_graphml_string());
+                    .trigger_save_graphml(spec.graphml.0, self.to_graphml_string());
             }
-            if ui
-                .button("⬇ .csv")
-                .accessible_hover_text("Download per-node centrality and structural invariants CSV")
-                .clicked()
-            {
+            Some(GraphExportFormat::Csv) => {
                 self.file_io
-                    .trigger_save_csv("network_invariants.csv", self.to_invariants_csv_string());
+                    .trigger_save_csv(spec.csv.0, self.to_invariants_csv_string());
             }
-        });
+            None => {}
+        }
     }
 
     pub(super) fn build_metrics_plot_primitives(&self) -> Vec<ExportPrimitive> {
