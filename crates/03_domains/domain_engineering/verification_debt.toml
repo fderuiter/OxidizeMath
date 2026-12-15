@@ -9,7 +9,3 @@
 [verification_debt.crate_alloc_ok_caps]
 "domain_engineering" = 20
 
-[[index_guard.exemptions]]
-file = "crates/03_domains/domain_engineering/src/engineering/radar/super_resolution.rs"
-function = "accumulate_hermitian_outer"
-reason = "Intentional Hermitian outer-product update writing conjugate pair at (c, r)"

@@ -13,12 +13,3 @@
 "crates/03_domains/domain_finance/src/finance/copula/core.rs" = 1
 "crates/03_domains/domain_finance/src/finance/kelly/portfolio.rs" = 1
 
-[[index_guard.exemptions]]
-file = "crates/03_domains/domain_finance/src/finance/portfolio/mod.rs"
-function = "from_covariance"
-reason = "Intentional matrix symmetry check comparing (c, r) against transposed (r, c)"
-
-[[index_guard.exemptions]]
-file = "crates/03_domains/domain_finance/src/finance/portfolio/mod.rs"
-function = "from_volatilities_and_correlations"
-reason = "Intentional correlation symmetry check comparing (c, r) against transposed (r, c)"

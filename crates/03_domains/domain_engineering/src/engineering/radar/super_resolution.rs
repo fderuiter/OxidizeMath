@@ -7,7 +7,7 @@
 
 use crate::error::RadarError;
 use engine_linalg::{
-    DenseMatrix, LinalgError, LinalgWorkspace, hermitian_eigen_jacobi,
+    DenseMatrix, LinalgError, LinalgWorkspace, MatrixViewMut, RowCol, hermitian_eigen_jacobi,
     hermitian_eigen_workspace_len, mat_idx,
 };
 use engine_spectral::{czt_workspace_bytes, try_czt};
@@ -310,15 +310,14 @@ fn is_all_finite(samples: &[Complex<f64>]) -> bool {
 #[verified_engine::verified]
 fn accumulate_hermitian_outer(sum: &mut [Complex<f64>], vec: &[Complex<f64>], sign: f64) {
     let n = vec.len();
-    debug_assert_eq!(sum.len(), n * n);
+    let mut mat = MatrixViewMut::new(sum, n, n);
     for r in 0..n {
         let xr = vec[r] * sign;
-        let diag = mat_idx(r, r, n);
-        sum[diag] += Complex::new(xr.re * vec[r].re + xr.im * vec[r].im, 0.0);
+        mat[RowCol::new(r, r)] += Complex::new(xr.re * vec[r].re + xr.im * vec[r].im, 0.0);
         for c in (r + 1)..n {
             let prod = xr * vec[c].conj();
-            sum[mat_idx(r, c, n)] += prod;
-            sum[mat_idx(c, r, n)] += prod.conj();
+            mat[RowCol::new(r, c)] += prod;
+            mat[RowCol::new(c, r)] += prod.conj();
         }
     }
 }

@@ -28,6 +28,7 @@ pub mod boundary;
 pub mod complex;
 /// `#![no_std]` CSR slice validation, degree reduction, and optional `alloc` edge-coalescing builders.
 pub mod csr;
+mod csr_views;
 /// `alloc`-gated owned dynamic dense containers [`DenseMatrix`] and [`DenseVector`].
 #[cfg(feature = "alloc")]
 pub mod dense;
@@ -70,6 +71,8 @@ pub mod moments;
 pub mod series;
 /// Unified [`RefOps`], [`Scalar`], [`Ring`], [`Field`], [`ComplexField`], and [`RealField`] traits.
 pub mod traits;
+/// `#![no_std]` typed 2D coordinates ([`RowCol`], [`GridXY`]) and zero-copy views ([`MatrixView`], [`MatrixViewMut`], [`Grid2DView`], [`Grid2DViewMut`]).
+pub mod views_2d;
 /// Caller-owned [`ScalarWorkspace`], [`SolverWorkspace`], [`StepSize`], [`GridIndex`], [`Dimension`], and indexers.
 ///
 /// # Example
@@ -88,8 +91,8 @@ pub use accumulators::{CompensatedDot, CompensatedSum};
 pub use boundary::{GridBoundary, symmetric_neumann_axis_neighbors, validate_grid_spacing_2d};
 pub use complex::{Complex, Complex32, Complex64};
 pub use csr::{
-    CsrError, csr_count_undirected_edges, csr_mean_active_degree, csr_prefix_sum_and_cursors,
-    validate_csr_slices, validate_csr_structure,
+    CsrError, CsrStructureView, CsrView, csr_count_undirected_edges, csr_mean_active_degree,
+    csr_prefix_sum_and_cursors, validate_csr_slices, validate_csr_structure,
 };
 #[cfg(feature = "alloc")]
 pub use csr::{CsrGraph, build_undirected_csr_last_wins, coalesce_directed_csr_sum};
@@ -105,6 +108,7 @@ pub use linalg_error::{LinalgError, LinearAlgebraError, mat_idx};
 pub use moments::WeightedMoments;
 pub use series::{PointSeries, Sample2D};
 pub use traits::{ComplexField, Field, RealField, RefOps, Ring, Scalar};
+pub use views_2d::{Grid2DView, Grid2DViewMut, GridXY, MatrixView, MatrixViewMut, RowCol};
 #[cfg(feature = "alloc")]
 pub use workspace::OwnedByteArena;
 pub use workspace::{

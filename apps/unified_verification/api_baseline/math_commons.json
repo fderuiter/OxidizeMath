@@ -838,6 +838,24 @@
       "signature": "pub use math_memory :: SolverWorkspace"
     },
     {
+      "signature": "pub use math_scalars :: Grid2DView"
+    },
+    {
+      "signature": "pub use math_scalars :: Grid2DViewMut"
+    },
+    {
+      "signature": "pub use math_scalars :: GridXY"
+    },
+    {
+      "signature": "pub use math_scalars :: MatrixView"
+    },
+    {
+      "signature": "pub use math_scalars :: MatrixViewMut"
+    },
+    {
+      "signature": "pub use math_scalars :: RowCol"
+    },
+    {
       "signature": "pub use sampling :: fill_standard_normal"
     },
     {
@@ -1313,6 +1331,15 @@
     },
     {
       "signature": "pub use ou :: calibrate_ou"
+    },
+    {
+      "signature": "pub use tarjan :: TarjanSccOutput"
+    },
+    {
+      "signature": "pub use tarjan :: tarjan_scc_with_workspace"
+    },
+    {
+      "signature": "pub use tarjan :: tarjan_scc_workspace_bytes"
     }
   ],
   "math_commons:src/stochastic/ou.rs": [
@@ -1324,6 +1351,17 @@
     },
     {
       "signature": "pub struct SampleSummary"
+    }
+  ],
+  "math_commons:src/stochastic/tarjan.rs": [
+    {
+      "signature": "pub fn tarjan_scc_with_workspace < F > (_ : usize , _ : F , _ : & mut TarjanSccOutput < '_ > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < SccSummary , ArenaError > where F : FnMut (usize , usize) -> bool ,"
+    },
+    {
+      "signature": "pub fn tarjan_scc_workspace_bytes (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub struct TarjanSccOutput < 'a >"
     }
   ],
   "math_commons:src/transforms.rs": [

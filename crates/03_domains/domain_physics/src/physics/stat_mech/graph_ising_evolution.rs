@@ -73,14 +73,14 @@ impl GraphSpinSystem {
     #[verified_engine::verified]
     pub(super) fn recompute_cached_fields(&mut self) {
         for i in 0..self.n_nodes {
-            let start = self.row_ptr[i];
-            let end = self.row_ptr[i + 1];
+            let start = self.graph.row_ptr[i];
+            let end = self.graph.row_ptr[i + 1];
             let mut field = 0.0_f64;
             let mut coop_w = 0.0_f64;
             let mut pos_w = 0.0_f64;
             for k in start..end {
-                let w = self.weights[k];
-                let s_nbr = self.spins[self.col_idx[k]];
+                let w = self.graph.values[k];
+                let s_nbr = self.spins[self.graph.col_ind[k]];
                 field += w * f64::from(s_nbr);
                 if w > 0.0 {
                     pos_w += w;
@@ -100,11 +100,11 @@ impl GraphSpinSystem {
     pub(super) fn scatter_spin_flip(&mut self, node: usize, old_spin: i8) {
         let delta_s = if old_spin > 0 { -2.0_f64 } else { 2.0_f64 };
         let delta_coop = if old_spin > 0 { -1.0_f64 } else { 1.0_f64 };
-        let start = self.row_ptr[node];
-        let end = self.row_ptr[node + 1];
+        let start = self.graph.row_ptr[node];
+        let end = self.graph.row_ptr[node + 1];
         for k in start..end {
-            let nbr = self.col_idx[k];
-            let w = self.weights[k];
+            let nbr = self.graph.col_ind[k];
+            let w = self.graph.values[k];
             self.local_fields[nbr] += delta_s * w;
             if w > 0.0 {
                 self.coop_weight_sum[nbr] += delta_coop * w;
@@ -115,12 +115,10 @@ impl GraphSpinSystem {
     #[inline]
     #[verified_engine::verified]
     pub(super) fn weighted_neighbor_sum(&self, node: usize) -> f64 {
-        let start = self.row_ptr[node];
-        let end = self.row_ptr[node + 1];
+        let (cols, vals) = self.graph.row_entries(node);
         let mut acc = 0.0_f64;
-        for idx in start..end {
-            let nbr = self.col_idx[idx];
-            acc += self.weights[idx] * f64::from(self.spins[nbr]);
+        for (&nbr, &w) in cols.iter().zip(vals.iter()) {
+            acc += w * f64::from(self.spins[nbr]);
         }
         acc
     }
@@ -152,12 +150,11 @@ impl GraphSpinSystem {
                 p + coop_w * t + def_w * p
             };
         }
-        let start = self.row_ptr[node];
-        let end = self.row_ptr[node + 1];
+        let (cols, vals) = self.graph.row_entries(node);
         let mut acc = if s_i > 0 { r } else { p };
-        for idx in start..end {
-            let w = self.weights[idx].max(0.0);
-            let s_nbr = self.spins[self.col_idx[idx]];
+        for (&nbr, &raw_w) in cols.iter().zip(vals.iter()) {
+            let w = raw_w.max(0.0);
+            let s_nbr = self.spins[nbr];
             let pair = match (s_i > 0, s_nbr > 0) {
                 (true, true) => r,
                 (true, false) => s,
@@ -242,12 +239,12 @@ impl GraphSpinSystem {
         let symmetric = self.is_symmetric;
         for _ in 0..steps {
             let i = self.rng.gen_range(0..self.n_nodes);
-            let start = self.row_ptr[i];
-            let end = self.row_ptr[i + 1];
+            let start = self.graph.row_ptr[i];
+            let end = self.graph.row_ptr[i + 1];
             if start == end {
                 continue;
             }
-            let j = self.col_idx[self.rng.gen_range(start..end)];
+            let j = self.graph.col_ind[self.rng.gen_range(start..end)];
             let s_i = self.spins[i];
             let s_j = self.spins[j];
             if s_i != s_j {

@@ -71,7 +71,3 @@ reason = "tests"
 "apps/gui_workbench_physics/src/tabs/solid_state/crystal_viewer.rs" = 1
 "apps/gui_workbench_physics/src/tabs/solid_state/ising.rs" = 10
 
-[[index_guard.exemptions]]
-file = "apps/gui_workbench_physics/src/tabs/mri/kspace_worker.rs"
-function = "shifted_kspace_log_magnitude"
-reason = "Intentional transposed k-space display shift reading masked_kspace_rm with (r, c, n)"

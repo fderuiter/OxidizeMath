@@ -6,12 +6,3 @@
 "crates/00_foundation/math_scalars/src/dual.rs" = 1
 "crates/00_foundation/math_scalars/src/ieee.rs" = 2
 
-[[index_guard.exemptions]]
-file = "crates/00_foundation/math_scalars/src/dense/matrix.rs"
-function = "try_from_column_slice"
-reason = "Intentional column-major slice read using mat_idx(c, r, nrows)"
-
-[[index_guard.exemptions]]
-file = "crates/00_foundation/math_scalars/src/dense/matrix.rs"
-function = "from_column_slice"
-reason = "Intentional column-major slice read using mat_idx(c, r, nrows)"

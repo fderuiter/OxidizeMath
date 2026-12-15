@@ -331,18 +331,19 @@ impl NeRFModel for VolumetricRadianceNeRF {
         let wc_off = bs_off + 1;
         let bc_off = wc_off + 3 * h;
 
+        let w1 = math_scalars::MatrixView::new(&p[..b1_off], 6, h);
+        let wc = math_scalars::MatrixView::new(&p[wc_off..bc_off], h, 3);
         let mut raw_sig = p[bs_off];
         let mut rgb_raw = [p[bc_off], p[bc_off + 1], p[bc_off + 2]];
         for r in 0..h {
             let mut sum = p[b1_off + r];
             for (c, &qc) in q.iter().enumerate() {
-                sum += p[math_commons::math_kernel::types::flatten_2d_index(r, c, h)] * qc;
+                sum += w1[math_scalars::RowCol::new(c, r)] * qc;
             }
             let ar = sum.tanh();
             raw_sig += p[ws_off + r] * ar;
             for (ch, rgb_acc) in rgb_raw.iter_mut().enumerate() {
-                *rgb_acc +=
-                    p[wc_off + math_commons::math_kernel::types::flatten_2d_index(ch, r, 3)] * ar;
+                *rgb_acc += wc[math_scalars::RowCol::new(r, ch)] * ar;
             }
         }
         let rgb = [

@@ -6,6 +6,7 @@ use alloc::{vec, vec::Vec};
 use core::fmt;
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 
+pub use crate::csr_views::{CsrStructureView, CsrView};
 use crate::traits::RealField;
 
 /// Stack-allocated `#![no_std]` error returned by CSR slice validation helpers.
@@ -206,6 +207,45 @@ pub struct CsrGraph<T = f64> {
     pub values: Vec<T>,
     /// Number of unique undirected edges (when constructed from undirected edge lists) or unique entries.
     pub unique_edges: usize,
+}
+
+#[cfg(feature = "alloc")]
+impl<T> CsrGraph<T> {
+    /// Returns a zero-copy weighted [`CsrView`] borrowing this graph's CSR buffers.
+    #[inline]
+    #[must_use]
+    pub fn as_view(&self) -> CsrView<'_, T> {
+        CsrView::from_validated(
+            self.nrows,
+            self.ncols,
+            &self.row_ptr,
+            &self.col_ind,
+            &self.values,
+        )
+    }
+
+    /// Returns a zero-copy unweighted [`CsrStructureView`] borrowing this graph's topology.
+    #[inline]
+    #[must_use]
+    pub fn as_structure_view(&self) -> CsrStructureView<'_> {
+        CsrStructureView::from_validated(self.nrows, self.ncols, &self.row_ptr, &self.col_ind)
+    }
+
+    /// Returns the number of stored structural non-zeros.
+    #[inline]
+    #[must_use]
+    pub fn nnz(&self) -> usize {
+        self.col_ind.len()
+    }
+
+    /// Returns `(col_indices, values)` slices for `row` (`row < self.nrows`).
+    #[inline]
+    #[must_use]
+    pub fn row_entries(&self, row: usize) -> (&[usize], &[T]) {
+        let start = self.row_ptr[row];
+        let end = self.row_ptr[row + 1];
+        (&self.col_ind[start..end], &self.values[start..end])
+    }
 }
 
 /// Builds a symmetric undirected CSR graph from weighted edges `(u, v, w)` using last-edge-wins deduplication.

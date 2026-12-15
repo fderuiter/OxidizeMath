@@ -4,6 +4,8 @@
 //! and flips negative-cotangent interior diagonals before assembling mixed Voronoi areas and
 //! non-negative CSR cotangent weights.
 
+use math_scalars::CsrGraph;
+
 const MIN_DENOM: f64 = 1e-12;
 const DELAUNAY_FLIP_TOL: f64 = -1e-5;
 
@@ -17,14 +19,10 @@ struct IntrinsicFace {
 }
 
 pub(super) struct AssembledIntrinsicMesh {
-    pub(super) row_ptr: Vec<usize>,
-    pub(super) col_idx: Vec<usize>,
-    pub(super) weights: Vec<f64>,
+    pub(super) csr: CsrGraph<f64>,
     pub(super) areas: Vec<f64>,
     pub(super) inv_areas: Vec<f64>,
-    pub(super) ext_row_ptr: Vec<usize>,
-    pub(super) ext_col_idx: Vec<usize>,
-    pub(super) ext_weights: Vec<f64>,
+    pub(super) ext_csr: CsrGraph<f64>,
     pub(super) ext_inv_areas: Vec<f64>,
     pub(super) mean_edge_length: f64,
     pub(super) is_boundary: Vec<bool>,
@@ -292,7 +290,7 @@ fn coalesce_csr_entries(
     num_vertices: usize,
     mut half_edges: Vec<(usize, usize, f64, f64)>,
     clamp_non_negative: bool,
-) -> (Vec<usize>, Vec<usize>, Vec<f64>, f64) {
+) -> (CsrGraph<f64>, f64) {
     half_edges.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     let mut edge_len_sum = 0.0;
     let mut edge_count = 0_usize;
@@ -322,13 +320,11 @@ fn coalesce_csr_entries(
     } else {
         1.0
     };
-    (csr.row_ptr, csr.col_ind, csr.values, mean_len)
+    (csr, mean_len)
 }
 
 struct FaceCsrStencil {
-    row_ptr: Vec<usize>,
-    col_idx: Vec<usize>,
-    weights: Vec<f64>,
+    csr: CsrGraph<f64>,
     areas: Vec<f64>,
     inv_areas: Vec<f64>,
     mean_edge_length: f64,
@@ -360,7 +356,7 @@ fn assemble_face_stencil(
             (i1, i0, w01, l2),
         ]);
     }
-    let (row_ptr, col_idx, weights, mean_edge_length) =
+    let (csr, mean_edge_length) =
         coalesce_csr_entries(num_vertices, half_edges, clamp_non_negative);
     let mut inv_areas = vec![0.0_f64; num_vertices];
     for (area, inv) in areas.iter_mut().zip(inv_areas.iter_mut()) {
@@ -373,9 +369,7 @@ fn assemble_face_stencil(
         *inv = 1.0 / clamped;
     }
     FaceCsrStencil {
-        row_ptr,
-        col_idx,
-        weights,
+        csr,
         areas,
         inv_areas,
         mean_edge_length,
@@ -394,22 +388,17 @@ pub(super) fn assemble_intrinsic_delaunay(
 
     let mut max_cfl_rate = 0.0_f64;
     for v in 0..n {
-        let row_sum: f64 = intrinsic.weights[intrinsic.row_ptr[v]..intrinsic.row_ptr[v + 1]]
-            .iter()
-            .sum();
+        let (_, weights) = intrinsic.csr.row_entries(v);
+        let row_sum: f64 = weights.iter().sum();
         max_cfl_rate = max_cfl_rate.max(row_sum * intrinsic.inv_areas[v]);
     }
     let has_boundary = is_boundary.iter().any(|&b| b);
 
     AssembledIntrinsicMesh {
-        row_ptr: intrinsic.row_ptr,
-        col_idx: intrinsic.col_idx,
-        weights: intrinsic.weights,
+        csr: intrinsic.csr,
         areas: intrinsic.areas,
         inv_areas: intrinsic.inv_areas,
-        ext_row_ptr: extrinsic.row_ptr,
-        ext_col_idx: extrinsic.col_idx,
-        ext_weights: extrinsic.weights,
+        ext_csr: extrinsic.csr,
         ext_inv_areas: extrinsic.inv_areas,
         mean_edge_length: intrinsic.mean_edge_length,
         is_boundary,

@@ -73,11 +73,12 @@ pub(super) fn transpose_complex(
     src_rows: usize,
     src_cols: usize,
 ) {
+    let src_view = math_scalars::MatrixView::new(src, src_rows, src_cols);
+    let mut dst_view = math_scalars::MatrixViewMut::new(dst, src_cols, src_rows);
     for row in 0..src_rows {
         for col in 0..src_cols {
-            let src_idx = flatten_2d_index(col, row, src_cols);
-            let dst_idx = flatten_2d_index(row, col, src_rows);
-            dst[dst_idx] = src[src_idx];
+            dst_view[math_scalars::RowCol::new(col, row)] =
+                src_view[math_scalars::RowCol::new(row, col)];
         }
     }
 }

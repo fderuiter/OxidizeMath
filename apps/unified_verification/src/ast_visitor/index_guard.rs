@@ -174,7 +174,7 @@ pub(crate) fn format_clone_findings(
             .as_deref()
             .map_or_else(|| "<module-scope>".to_string(), |f| format!("fn `{f}`"));
         findings.push(format!(
-            "[!] Code Clone Detected: 2D Grid Indexing pattern at {loc} ({scope})\n  Hint: Replace manual `row * width + col` indexing with `math_scalars::flatten_2d_index(x, y, width)` for `(x, y)` grids or `math_scalars::mat_idx(row, col, ncols)` for `(row, col)` matrices."
+            "[!] Code Clone Detected: 2D Grid Indexing pattern at {loc} ({scope})\n  Hint: Prefer typed zero-copy views `math_scalars::MatrixView`/`MatrixViewMut` (indexed by `RowCol`) or `math_scalars::Grid2DView`/`Grid2DViewMut` (indexed by `GridXY`) for new code, or use `math_scalars::flatten_2d_index(x, y, width)` / `math_scalars::mat_idx(row, col, ncols)`."
         ));
     }
     for (fn_name, line) in color_clones {
@@ -200,10 +200,10 @@ pub(super) fn format_swapped_index_findings(
                 .map_or_else(|| "<module-scope>".to_string(), |f| format!("fn `{f}`"));
             let hint = match call.helper {
                 IndexHelper::Flatten2dIndex => {
-                    "`math_scalars::flatten_2d_index(x, y, width)` expects `(x, y)` (column first); use `flatten_2d_index(x, y, width)` for `(x, y)` grids or `math_scalars::mat_idx(row, col, ncols)` for `(row, col)` matrices."
+                    "`math_scalars::flatten_2d_index(x, y, width)` expects `(x, y)` (column first); prefer typed `math_scalars::Grid2DView`/`Grid2DViewMut` (with `GridXY`) or `math_scalars::MatrixView`/`MatrixViewMut` (with `RowCol`) for new code, or use `mat_idx(row, col, ncols)` for `(row, col)` matrices."
                 }
                 IndexHelper::MatIdx => {
-                    "`math_scalars::mat_idx(row, col, ncols)` expects `(row, col)` (row first); use `mat_idx(row, col, ncols)` for `(row, col)` matrices or `math_scalars::flatten_2d_index(x, y, width)` for `(x, y)` grids."
+                    "`math_scalars::mat_idx(row, col, ncols)` expects `(row, col)` (row first); prefer typed `math_scalars::MatrixView`/`MatrixViewMut` (with `RowCol`) or `math_scalars::Grid2DView`/`Grid2DViewMut` (with `GridXY`) for new code, or use `flatten_2d_index(x, y, width)` for `(x, y)` grids."
                 }
             };
             format!(

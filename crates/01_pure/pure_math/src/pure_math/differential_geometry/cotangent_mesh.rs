@@ -8,6 +8,7 @@
 mod delaunay;
 
 use delaunay::assemble_intrinsic_delaunay;
+use math_scalars::CsrGraph;
 use oxidize_core::mesh::Mesh;
 
 const MAX_STACK_SUBSTEP_VERTS: usize = 4096;
@@ -27,14 +28,10 @@ const CFL_SAFETY_LIMIT: f64 = 0.8;
 /// Valid on orientable 2-manifold triangle meshes in $\mathbb{R}^3$ with non-degenerate face areas and finite vertex coordinates.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CotangentLaplacian {
-    row_ptr: Vec<usize>,
-    col_idx: Vec<usize>,
-    weights: Vec<f64>,
+    csr: CsrGraph<f64>,
     areas: Vec<f64>,
     inv_areas: Vec<f64>,
-    ext_row_ptr: Vec<usize>,
-    ext_col_idx: Vec<usize>,
-    ext_weights: Vec<f64>,
+    ext_csr: CsrGraph<f64>,
     ext_inv_areas: Vec<f64>,
     mean_edge_length: f64,
     is_boundary: Vec<bool>,
@@ -52,14 +49,10 @@ impl CotangentLaplacian {
     pub fn from_indexed(positions: &[[f64; 3]], triangles: &[[usize; 3]]) -> Self {
         let assembled = assemble_intrinsic_delaunay(positions, triangles);
         Self {
-            row_ptr: assembled.row_ptr,
-            col_idx: assembled.col_idx,
-            weights: assembled.weights,
+            csr: assembled.csr,
             areas: assembled.areas,
             inv_areas: assembled.inv_areas,
-            ext_row_ptr: assembled.ext_row_ptr,
-            ext_col_idx: assembled.ext_col_idx,
-            ext_weights: assembled.ext_weights,
+            ext_csr: assembled.ext_csr,
             ext_inv_areas: assembled.ext_inv_areas,
             mean_edge_length: assembled.mean_edge_length,
             is_boundary: assembled.is_boundary,
@@ -94,8 +87,8 @@ impl CotangentLaplacian {
     #[must_use]
     #[verified_engine::verified]
     pub fn nnz(&self) -> usize {
-        debug_assert_eq!(self.weights.len(), self.col_idx.len());
-        self.weights.len()
+        debug_assert_eq!(self.csr.values.len(), self.csr.col_ind.len());
+        self.csr.nnz()
     }
 
     /// Characteristic mean edge length of the mesh (`>= 1e-6`).
@@ -139,10 +132,10 @@ impl CotangentLaplacian {
     #[must_use]
     #[verified_engine::verified]
     pub fn neighbors(&self, v: usize) -> &[usize] {
-        let start = self.row_ptr[v];
-        let end = self.row_ptr[v + 1];
-        debug_assert!(start <= end && end <= self.col_idx.len());
-        &self.col_idx[start..end]
+        let start = self.csr.row_ptr[v];
+        let end = self.csr.row_ptr[v + 1];
+        debug_assert!(start <= end && end <= self.csr.col_ind.len());
+        &self.csr.col_ind[start..end]
     }
 
     /// CSR cotangent edge weights $w_{vj}$ aligned with [`Self::neighbors`].
@@ -150,10 +143,10 @@ impl CotangentLaplacian {
     #[must_use]
     #[verified_engine::verified]
     pub fn row_weights(&self, v: usize) -> &[f64] {
-        let start = self.row_ptr[v];
-        let end = self.row_ptr[v + 1];
-        debug_assert!(start <= end && end <= self.weights.len());
-        &self.weights[start..end]
+        let start = self.csr.row_ptr[v];
+        let end = self.csr.row_ptr[v + 1];
+        debug_assert!(start <= end && end <= self.csr.values.len());
+        &self.csr.values[start..end]
     }
 
     /// Evaluates $(\Delta_S u)_v$ at a single vertex `v` without heap allocation.
@@ -163,12 +156,10 @@ impl CotangentLaplacian {
     pub fn apply_at(&self, field: &[f64], v: usize) -> f64 {
         debug_assert!(v < field.len());
         let u_v = field[v];
-        let start = self.row_ptr[v];
-        let end = self.row_ptr[v + 1];
+        let (cols, vals) = self.csr.row_entries(v);
         let mut sum = 0.0;
-        for idx in start..end {
-            let j = self.col_idx[idx];
-            sum += self.weights[idx] * (field[j] - u_v);
+        for (&j, &w) in cols.iter().zip(vals.iter()) {
+            sum += w * (field[j] - u_v);
         }
         sum * self.inv_areas[v]
     }
@@ -274,10 +265,10 @@ impl CotangentLaplacian {
     #[inline]
     #[verified_engine::verified]
     fn ext_neighbors(&self, v: usize) -> &[usize] {
-        let start = self.ext_row_ptr[v];
-        let end = self.ext_row_ptr[v + 1];
-        debug_assert!(start <= end && end <= self.ext_col_idx.len());
-        &self.ext_col_idx[start..end]
+        let start = self.ext_csr.row_ptr[v];
+        let end = self.ext_csr.row_ptr[v + 1];
+        debug_assert!(start <= end && end <= self.ext_csr.col_ind.len());
+        &self.ext_csr.col_ind[start..end]
     }
 
     #[verified_engine::verified]
@@ -339,12 +330,10 @@ impl CotangentLaplacian {
                 continue;
             }
             let p_v = positions[v];
-            let start = self.ext_row_ptr[v];
-            let end = self.ext_row_ptr[v + 1];
+            let (cols, vals) = self.ext_csr.row_entries(v);
             let (mut lx, mut ly, mut lz) = (0.0, 0.0, 0.0);
-            for idx in start..end {
-                let p_j = positions[self.ext_col_idx[idx]];
-                let w = self.ext_weights[idx];
+            for (&j, &w) in cols.iter().zip(vals.iter()) {
+                let p_j = positions[j];
                 lx += w * (p_j[0] - p_v[0]);
                 ly += w * (p_j[1] - p_v[1]);
                 lz += w * (p_j[2] - p_v[2]);

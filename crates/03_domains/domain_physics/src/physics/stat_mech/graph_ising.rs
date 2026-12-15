@@ -10,6 +10,7 @@ mod evolution;
 
 use super::KB;
 use math_commons::error::MathError;
+use math_scalars::CsrGraph;
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
 use rand::Rng;
@@ -57,11 +58,8 @@ pub const MAX_GRAPH_SPIN_CSR_ENTRIES: usize = 4_096;
 )]
 pub struct GraphSpinSystem {
     pub(super) n_nodes: usize,
-    pub(super) num_edges: usize,
     pub(super) spins: Vec<i8>,
-    pub(super) row_ptr: Vec<usize>,
-    pub(super) col_idx: Vec<usize>,
-    pub(super) weights: Vec<f64>,
+    pub(super) graph: CsrGraph<f64>,
     pub(super) local_fields: Vec<f64>,
     pub(super) coop_weight_sum: Vec<f64>,
     pub(super) pos_weight_sum: Vec<f64>,
@@ -70,12 +68,8 @@ pub struct GraphSpinSystem {
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-fn build_csr(
-    num_nodes: usize,
-    edges: &[(usize, usize, f64)],
-) -> (Vec<usize>, Vec<usize>, Vec<f64>, usize) {
-    let csr = math_scalars::build_undirected_csr_last_wins(num_nodes, edges);
-    (csr.row_ptr, csr.col_ind, csr.values, csr.unique_edges)
+fn build_csr(num_nodes: usize, edges: &[(usize, usize, f64)]) -> CsrGraph<f64> {
+    math_scalars::build_undirected_csr_last_wins(num_nodes, edges)
 }
 
 #[verified_engine::verified]
@@ -112,16 +106,18 @@ impl GraphSpinSystem {
         let spins: Vec<i8> = (0..num_nodes)
             .map(|_| if rng.gen_bool(0.5) { 1 } else { -1 })
             .collect();
-        let (row_ptr, col_idx, weights, num_edges) = build_csr(num_nodes, edges);
-        let (local_fields, coop_weight_sum, pos_weight_sum) =
-            Self::build_cached_fields(num_nodes, &spins, &row_ptr, &col_idx, &weights);
+        let graph = build_csr(num_nodes, edges);
+        let (local_fields, coop_weight_sum, pos_weight_sum) = Self::build_cached_fields(
+            num_nodes,
+            &spins,
+            &graph.row_ptr,
+            &graph.col_ind,
+            &graph.values,
+        );
         Self {
             n_nodes: num_nodes,
-            num_edges,
             spins,
-            row_ptr,
-            col_idx,
-            weights,
+            graph,
             local_fields,
             coop_weight_sum,
             pos_weight_sum,
@@ -144,16 +140,18 @@ impl GraphSpinSystem {
             .map(|s| if s >= 0 { 1 } else { -1 })
             .collect();
         let rng = seed.map_or_else(OxidizeRng::default, OxidizeRng::new);
-        let (row_ptr, col_idx, weights, num_edges) = build_csr(num_nodes, edges);
-        let (local_fields, coop_weight_sum, pos_weight_sum) =
-            Self::build_cached_fields(num_nodes, &normalized_spins, &row_ptr, &col_idx, &weights);
+        let graph = build_csr(num_nodes, edges);
+        let (local_fields, coop_weight_sum, pos_weight_sum) = Self::build_cached_fields(
+            num_nodes,
+            &normalized_spins,
+            &graph.row_ptr,
+            &graph.col_ind,
+            &graph.values,
+        );
         Self {
             n_nodes: num_nodes,
-            num_edges,
             spins: normalized_spins,
-            row_ptr,
-            col_idx,
-            weights,
+            graph,
             local_fields,
             coop_weight_sum,
             pos_weight_sum,
@@ -175,7 +173,7 @@ impl GraphSpinSystem {
         seed: Option<u64>,
     ) -> Result<Self, MathError> {
         validate_csr_inputs(n_nodes, &row_ptr, &col_idx, &weights)?;
-        let num_edges = count_csr_undirected_edges(n_nodes, &row_ptr, &col_idx);
+        let unique_edges = count_csr_undirected_edges(n_nodes, &row_ptr, &col_idx);
         let is_symmetric = Self::check_csr_symmetric(n_nodes, &row_ptr, &col_idx, &weights);
         let mut rng = match seed {
             Some(s) => OxidizeRng::from_seed(s),
@@ -187,13 +185,18 @@ impl GraphSpinSystem {
         }
         let (local_fields, coop_weight_sum, pos_weight_sum) =
             Self::build_cached_fields(n_nodes, &spins, &row_ptr, &col_idx, &weights);
+        let graph = CsrGraph {
+            nrows: n_nodes,
+            ncols: n_nodes,
+            row_ptr,
+            col_ind: col_idx,
+            values: weights,
+            unique_edges,
+        };
         Ok(Self {
             n_nodes,
-            num_edges,
             spins,
-            row_ptr,
-            col_idx,
-            weights,
+            graph,
             local_fields,
             coop_weight_sum,
             pos_weight_sum,
@@ -223,7 +226,7 @@ impl GraphSpinSystem {
     #[must_use]
     #[verified_engine::verified]
     pub fn num_edges(&self) -> usize {
-        self.num_edges
+        self.graph.unique_edges
     }
 
     /// Returns the number of CSR adjacency entries.
@@ -231,7 +234,7 @@ impl GraphSpinSystem {
     #[must_use]
     #[verified_engine::verified]
     pub fn csr_len(&self) -> usize {
-        self.col_idx.len()
+        self.graph.nnz()
     }
 
     /// Returns the slice of spin states (`+1` or `-1`).
@@ -247,7 +250,7 @@ impl GraphSpinSystem {
     #[must_use]
     #[verified_engine::verified]
     pub fn row_ptr(&self) -> &[usize] {
-        &self.row_ptr
+        &self.graph.row_ptr
     }
 
     /// Returns CSR column neighbor indices.
@@ -255,7 +258,7 @@ impl GraphSpinSystem {
     #[must_use]
     #[verified_engine::verified]
     pub fn col_idx(&self) -> &[usize] {
-        &self.col_idx
+        &self.graph.col_ind
     }
 
     /// Returns CSR edge coupling weights.
@@ -263,7 +266,7 @@ impl GraphSpinSystem {
     #[must_use]
     #[verified_engine::verified]
     pub fn weights(&self) -> &[f64] {
-        &self.weights
+        &self.graph.values
     }
 
     /// Returns the CSR neighbor indices and weights for `node`.
@@ -274,9 +277,7 @@ impl GraphSpinSystem {
         if node >= self.n_nodes {
             return (&[], &[]);
         }
-        let start = self.row_ptr[node];
-        let end = self.row_ptr[node + 1];
-        (&self.col_idx[start..end], &self.weights[start..end])
+        self.graph.row_entries(node)
     }
 
     /// Sets the spin of `node` to `+1` (for `spin >= 0`) or `-1` (for `spin < 0`).
@@ -400,13 +401,10 @@ impl GraphSpinSystem {
         let mut frustrated = 0usize;
         for i in 0..self.n_nodes {
             let si = f64::from(self.spins[i]);
-            let start = self.row_ptr[i];
-            let end = self.row_ptr[i + 1];
-            for k in start..end {
-                let j = self.col_idx[k];
+            let (cols, vals) = self.graph.row_entries(i);
+            for (&j, &w) in cols.iter().zip(vals.iter()) {
                 if j > i {
-                    let bond_alignment =
-                        j_coupling * self.weights[k] * si * f64::from(self.spins[j]);
+                    let bond_alignment = j_coupling * w * si * f64::from(self.spins[j]);
                     if bond_alignment < -1e-12 {
                         frustrated += 1;
                     }

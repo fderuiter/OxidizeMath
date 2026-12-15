@@ -244,10 +244,11 @@ impl<T: Clone> DenseMatrix<T> {
         if nrows.checked_mul(ncols) != Some(slice.len()) {
             return Err(LinalgError::DimensionMismatch);
         }
+        let col_view = crate::MatrixView::try_new(slice, ncols, nrows)?;
         let mut data = Vec::with_capacity(slice.len());
         for r in 0..nrows {
             for c in 0..ncols {
-                data.push(slice[mat_idx(c, r, nrows)].clone());
+                data.push(col_view[crate::RowCol::new(c, r)].clone());
             }
         }
         Ok(Self { data, nrows, ncols })
@@ -262,10 +263,11 @@ impl<T: Clone> DenseMatrix<T> {
             Some(slice.len()),
             "DenseMatrix::from_column_slice length mismatch"
         );
+        let col_view = crate::MatrixView::new(slice, ncols, nrows);
         let mut data = Vec::with_capacity(slice.len());
         for r in 0..nrows {
             for c in 0..ncols {
-                data.push(slice[mat_idx(c, r, nrows)].clone());
+                data.push(col_view[crate::RowCol::new(c, r)].clone());
             }
         }
         Self { data, nrows, ncols }
