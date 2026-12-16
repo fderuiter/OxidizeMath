@@ -50,6 +50,14 @@ fn real_workspace_guide_gates_ignore_foreign_current_dir() {
 fn cargo_cli_check_flags_missing_example_features_and_virtual_manifest_test() {
     let root = workspace_root();
     let model = WorkspaceManifestModel::load(&root).expect("load manifests");
+    let hello_req = model
+        .cli_examples_pkg()
+        .and_then(|pkg| pkg.examples.get("hello_world"))
+        .expect("hello_world example declared in CLI manifest");
+    assert!(
+        !hello_req.is_empty(),
+        "hello_world example must declare at least one required feature"
+    );
     let md_path = root.join("README.md");
     let bad_md = "\
 ```bash
@@ -61,7 +69,12 @@ cargo doc --workspace --no-deps
 ";
     let violations = check_markdown_cargo_commands(&md_path, &root, bad_md, &model);
     assert_eq!(violations.len(), 4, "Violations: {violations:?}");
-    assert!(violations[0].contains("requires feature(s) [\"quantum\"]"));
+    let expected_req = format!("requires feature(s) {hello_req:?}");
+    assert!(
+        violations[0].contains(&expected_req),
+        "Expected `{expected_req}` in `{}`",
+        violations[0]
+    );
     assert!(violations[1].contains("Template `--example <example_name>`"));
     assert!(violations[2].contains("omits `-p <package>`"));
     assert!(violations[3].contains("omits `--all-features`"));
@@ -71,18 +84,29 @@ cargo doc --workspace --no-deps
 fn cargo_cli_check_accepts_valid_feature_gated_commands_and_rustdoc_headers() {
     let root = workspace_root();
     let model = WorkspaceManifestModel::load(&root).expect("load manifests");
+    let hello_req = model
+        .cli_examples_pkg()
+        .and_then(|pkg| pkg.examples.get("hello_world"))
+        .expect("hello_world example declared in CLI manifest");
+    assert!(
+        !hello_req.is_empty(),
+        "hello_world example must declare at least one required feature"
+    );
+    let hello_features_arg = hello_req.join(",");
     let md_path = root.join("README.md");
-    let good_md = "\
+    let good_md = format!(
+        "\
 ```bash
 cargo run --package oxidize-cli --example hello_world
-cargo run --package oxidize-cli --features quantum --example hello_world
+cargo run --package oxidize-cli --features {hello_features_arg} --example hello_world
 cargo run --package oxidize-cli --features applied,ai --example grpo_demo
 cargo run --package oxidize-cli --features <domain_feature> --example <example_name>
 cargo test -p pure_math --lib pure_math::statistics::markov
 RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --all-features
 ```
-";
-    assert!(check_markdown_cargo_commands(&md_path, &root, good_md, &model).is_empty());
+"
+    );
+    assert!(check_markdown_cargo_commands(&md_path, &root, &good_md, &model).is_empty());
 
     let bad_ex = "//! Run with:\n//!   cargo run --package oxidize-cli --no-default-features --example transformer_simple\n";
     let ex_violations =
@@ -100,6 +124,39 @@ RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --all-features
     let ws_violations = check_markdown_cargo_commands(&md_path, &root, bad_ws_ex, &model);
     assert_eq!(ws_violations.len(), 1);
     assert!(ws_violations[0].contains("omits `--features` or `--all-features`"));
+}
+
+#[test]
+fn oxidize_cli_full_feature_covers_all_workspace_domain_features() {
+    let root = workspace_root();
+    let model = WorkspaceManifestModel::load(&root).expect("load manifests");
+    let cli_pkg = model
+        .packages_by_name
+        .get("oxidize-cli")
+        .expect("oxidize-cli package present");
+    let full_feats = cli_pkg
+        .features
+        .get("full")
+        .expect("oxidize-cli must declare a `full` feature");
+    let tier3: Vec<_> = model
+        .tier3_domain_pkgs()
+        .into_iter()
+        .filter(|pkg| pkg.member_dir.starts_with("crates/03_domains/"))
+        .collect();
+    assert!(
+        !tier3.is_empty(),
+        "expected at least one Tier 3 domain crate"
+    );
+    for domain in tier3 {
+        let Some(facade_feat) = domain.metadata.facade_module.as_deref() else {
+            continue;
+        };
+        assert!(
+            full_feats.iter().any(|f| f == facade_feat),
+            "apps/oxidize-cli/Cargo.toml `[features].full` is missing domain feature `{facade_feat}` for `{}`",
+            domain.name
+        );
+    }
 }
 
 #[test]
