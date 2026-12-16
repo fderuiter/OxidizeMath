@@ -22,6 +22,28 @@ fn test_mathml_compiler_handles_fractions_scripts_and_symbols() {
 }
 
 #[test]
+fn test_mathml_compiler_supports_unified_commands_without_mtext_leaks() {
+    let samples = [
+        r"a \equiv b \pmod{p}",
+        r"\{ x \mid x \in \mathbb{R} \}",
+        r"\bigl( \lfloor x \rfloor + \lceil y \rceil \bigr)",
+        r"A \odot B + \iint_D f \, dA + \widehat{W} + M^\top + \ddots",
+        r"\sinh(x) + \cosh(x) + \arcsin(x) + \arccos(x) + \arctan(x)",
+        r"a \not\equiv b + 90\deg + \sqrt[3]{x}",
+        r"\begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}",
+    ];
+    for sample in samples {
+        let mml = render_mathml(sample, true);
+        assert!(
+            !mml.contains("<mtext>\\"),
+            "Leaked raw LaTeX command in MathML for {sample:?}: {mml}"
+        );
+    }
+    assert!(render_mathml(r"\sqrt[3]{x}", false).contains("<mroot>"));
+    assert!(render_mathml(r"\begin{bmatrix} 1 & 2 \end{bmatrix}", true).contains("<mtable>"));
+}
+
+#[test]
 fn test_bibtex_parser_and_custom_and_fallback_embeds() {
     let bib = parse_bibtex(
         r#"

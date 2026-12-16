@@ -1,11 +1,14 @@
 use super::latex_prose::{is_snake_case_underscore, read_plain_label_script};
 use super::{
     MAX_FALLBACK_CHARS, MAX_LATEX_DEPTH, MAX_LATEX_INPUT_BYTES, MAX_LAYOUT_CHARS,
-    MAX_MATH_BOX_NODES, MathAccent, MathBox, is_upright_operator_name, map_latex_symbol,
-    parse_latex_to_box, read_command, read_group_arg, skip_whitespace, split_prose_math_spans,
+    MAX_MATH_BOX_NODES, MathAccent, MathBox, parse_latex_to_box, split_prose_math_spans,
     truncate_chars,
 };
 use egui::{Color32, FontId};
+use latex_math::{
+    accent_kind_from_cmd, is_upright_function, lookup_symbol, read_command, read_group_arg,
+    skip_whitespace,
+};
 
 /// Converts a mathematical or prose string containing optional TeX commands, `$...$` spans,
 /// `\begin{aligned}` blocks, or `_`/`^` scripts into deterministic plain mathematical English
@@ -267,9 +270,9 @@ fn try_speak_tex_command(text: &str, bs_idx: usize) -> Option<(String, usize)> {
         return None;
     }
     let (cmd, mut next_i) = read_command(&chars, 1).ok()?;
-    let recognized = map_latex_symbol(&cmd).is_some()
-        || is_upright_operator_name(&cmd)
-        || super::latex_delims::accent_kind_from_cmd(&cmd).is_some()
+    let recognized = lookup_symbol(&cmd).is_some()
+        || is_upright_function(&cmd)
+        || accent_kind_from_cmd(&cmd).is_some()
         || matches!(
             cmd.as_str(),
             "frac"

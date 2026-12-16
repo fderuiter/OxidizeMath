@@ -330,3 +330,29 @@ fn test_plot_landmark_callout_and_data_table_accesskit_have_no_raw_tex() {
     );
     assert!(!plot_doc.contains('\\') && !plot_doc.contains('^'));
 }
+
+#[test]
+fn test_matrix_environments_and_unified_commands_render_in_egui_plot() {
+    let font = test_font();
+    for env in ["pmatrix", "bmatrix", "vmatrix", "Bmatrix"] {
+        let input = format!(r"\begin{{{env}}} a & b \\ c & d \end{{{env}}}");
+        let parsed = parse_latex_to_box(&input, &font, Color32::WHITE).unwrap();
+        assert!(
+            matches!(parsed, MathBox::Delimited { .. }),
+            "Expected delimited matrix for {env}, got {parsed:?}"
+        );
+    }
+
+    let job = parse_latex_with_font(
+        r"\oint f + A^\dagger + P \iff Q + \Var(X) + \Cov(X, Y) + \tr(M) + \sqrt[3]{x}",
+        font,
+        Color32::WHITE,
+    );
+    assert!(job.text.contains('∮'));
+    assert!(job.text.contains('†'));
+    assert!(job.text.contains('⇔'));
+    assert!(job.text.contains("Var"));
+    assert!(job.text.contains("Cov"));
+    assert!(job.text.contains("tr"));
+    assert!(!job.text.contains('\\'));
+}

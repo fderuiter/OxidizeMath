@@ -27,6 +27,7 @@ oxidize_traceability = { path = "../../01_pure/oxidize_traceability" }
 verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 verified_engine_macros = { path = "../../00_foundation/verified_engine_macros" }
 workspace_manifest = { path = "../../00_foundation/workspace_manifest" }
+latex_math = { path = "../../00_foundation/latex_math" }
 diagnostics = { path = "../../01_pure/diagnostics" }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
 math_diagnostics_derive = { path = "../../00_foundation/math_diagnostics_derive" }

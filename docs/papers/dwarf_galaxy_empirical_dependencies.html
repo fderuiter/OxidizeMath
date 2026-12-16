@@ -97,8 +97,8 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
 <h2>Results</h2>
 <p>To verify the correctness of the implementation, a suite of unit tests was developed. These tests compare the output of the Rust functions with the expected values calculated directly from the formulas in the paper.</p>
 <p>For example, the paper gives the following formula for the logarithm of the mass of a galaxy of type <code>All</code> as a function of its distance:</p>
-<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi mathvariant="normal">log</mi><mo>(</mo><mi>M</mi><mo>/</mo><msub><mi>M</mi><mrow><mtext>\odot</mtext></mrow></msub><mo>)</mo><mo>=</mo><mn>0.0230</mn><mo>&#x22C5;</mo><mi>D</mi><mo>+</mo><mn>0.7840</mn></mrow></math></div>
-<p>A test case was created with an input distance of 10 Mpc. The expected result is <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.0230</mn><mo>&#x22C5;</mo><mn>10</mn><mo>+</mo><mn>0.7840</mn><mo>=</mo><mn>1.014</mn></mrow></math>. The Rust function returns the same value, confirming its correctness.</p>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mi mathvariant="normal">log</mi><mo>(</mo><mi>M</mi><mo>/</mo><msub><mi>M</mi><mo>&#x2299;</mo></msub><mo>)</mo><mo>=</mo><mn>0.0230</mn><mo>&#xB7;</mo><mi>D</mi><mo>+</mo><mn>0.7840</mn></mrow></mrow></math></div>
+<p>A test case was created with an input distance of 10 Mpc. The expected result is <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mn>0.0230</mn><mo>&#xB7;</mo><mn>10</mn><mo>+</mo><mn>0.7840</mn><mo>=</mo><mn>1.014</mn></mrow></mrow></math>. The Rust function returns the same value, confirming its correctness.</p>
 <p>The following table shows a comparison of the results from the Rust implementation and the paper&#39;s formulas for a few sample inputs.</p>
 <p>[h!]</p>
 <div class="paper-table-wrap"><table class="paper-table">

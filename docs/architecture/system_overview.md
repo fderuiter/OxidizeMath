@@ -109,6 +109,7 @@ graph TD
     end
 
     subgraph Tier_00_Foundation["00_foundation (#![no_std] Primitives & Verification)"]
+        pkg_latex_math[latex_math]
         pkg_math_diagnostics[math_diagnostics]
         pkg_math_diagnostics_derive[math_diagnostics_derive]
         pkg_math_memory[math_memory]
@@ -133,9 +134,9 @@ graph TD
     pkg_math_explorer_gui --> pkg_egui_plot & pkg_federated_registry & pkg_gui_framework & pkg_gui_workbench_ai & pkg_gui_workbench_applied & pkg_gui_workbench_biology & pkg_gui_workbench_climate & pkg_gui_workbench_physics & pkg_gui_workbench_pure_math & pkg_oxidize_traceability & pkg_oxidizemath
     pkg_oxidize_cli --> pkg_oxidize_traceability & pkg_oxidizemath
     pkg_unified_verification -.-> pkg_ci_verification & pkg_oxidize_traceability & pkg_scientific_verification & pkg_verified_engine & pkg_workspace_manifest
-    pkg_xtask -.-> pkg_workspace_manifest
-    pkg_egui_plot --> pkg_engine_opt & pkg_math_commons & pkg_oxidize_core
-    pkg_markdown_tests -.-> pkg_ci_verification & pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_diagnostics & pkg_math_diagnostics_derive & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_ed25519 & pkg_oxidize_ffi & pkg_oxidize_py & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_unified_verification & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
+    pkg_xtask -.-> pkg_latex_math & pkg_workspace_manifest
+    pkg_egui_plot --> pkg_engine_opt & pkg_latex_math & pkg_math_commons & pkg_oxidize_core
+    pkg_markdown_tests -.-> pkg_ci_verification & pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_latex_math & pkg_math_commons & pkg_math_diagnostics & pkg_math_diagnostics_derive & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_ed25519 & pkg_oxidize_ffi & pkg_oxidize_py & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_unified_verification & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
     pkg_math_explorer --> pkg_oxidizemath
     pkg_oxidize_ffi --> pkg_math_diagnostics & pkg_oxidizemath
     pkg_oxidize_py --> pkg_math_diagnostics & pkg_oxidizemath
@@ -191,6 +192,7 @@ The workspace contains all member crates declared in `Cargo.toml`:
 <!-- BEGIN GENERATED: crate-catalog -->
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
+| `crates/00_foundation/latex_math` | Zero-dependency bounded LaTeX math parser, headless MathNode AST, and unified symbol tables for OxidizeMath. | [latex_math](../../crates/00_foundation/latex_math/README.md) |
 | `crates/00_foundation/math_diagnostics` | Zero-allocation no_std diagnostic traits and severity contracts for OxidizeMath engines and domain solvers. | [math_diagnostics](../../crates/00_foundation/math_diagnostics/README.md) |
 | `crates/00_foundation/math_diagnostics_derive` | Procedural derive macro implementing zero-allocation math_diagnostics::Diagnostic for OxidizeMath error types. | [math_diagnostics_derive](../../crates/00_foundation/math_diagnostics_derive/README.md) |
 | `crates/00_foundation/math_memory` | Zero-unsafe #![no_std] bytemuck byte arena, boolean views, and unified SolverWorkspace substrate | [math_memory](../../crates/00_foundation/math_memory/README.md) |
