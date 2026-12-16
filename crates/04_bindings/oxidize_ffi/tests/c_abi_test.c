@@ -26,19 +26,31 @@ int main(void) {
     assert(fabs(x[0] - 1.0) < 1e-12);
     assert(fabs(x[1] - 1.0) < 1e-12);
 
-    /* 2. Null pointer error */
+    /* 2. LU solve f32 */
+    float a32[4] = {2.0f, 1.0f, 5.0f, 3.0f};
+    float b32[2] = {3.0f, 8.0f};
+    float x32[2] = {0.0f, 0.0f};
+    OxidizeSliceF32 a32_view = {a32, 4};
+    OxidizeSliceF32 b32_view = {b32, 2};
+    OxidizeMutSliceF32 x32_view = {x32, 2};
+    st = oxidize_linalg_lu_solve_f32(a32_view, b32_view, x32_view, 2, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    assert(fabsf(x32[0] - 1.0f) < 1e-5f);
+    assert(fabsf(x32[1] - 1.0f) < 1e-5f);
+
+    /* 3. Null pointer error */
     OxidizeSliceF64 null_view = {NULL, 4};
     st = oxidize_linalg_lu_solve_f64(null_view, b_view, x_view, 2, &diag);
     assert(st == OXIDIZE_STATUS_NULL_POINTER);
     assert(diag.status == OXIDIZE_STATUS_NULL_POINTER);
     assert(strcmp(diag.code, "FFI-001") == 0);
 
-    /* 3. Length mismatch error */
+    /* 4. Length mismatch error */
     OxidizeSliceF64 short_view = {a, 3};
     st = oxidize_linalg_lu_solve_f64(short_view, b_view, x_view, 2, &diag);
     assert(st == OXIDIZE_STATUS_INVALID_DIMENSION);
 
-    /* 4. Singular matrix error + stack diagnostic fields */
+    /* 5. Singular matrix error + stack diagnostic fields */
     double singular[4] = {1.0, 2.0, 2.0, 4.0};
     OxidizeSliceF64 sing_view = {singular, 4};
     st = oxidize_linalg_lu_solve_f64(sing_view, b_view, x_view, 2, &diag);
@@ -46,7 +58,7 @@ int main(void) {
     assert(diag.field_count >= 1);
     assert(strlen(diag.message) > 0);
 
-    /* 5. Cholesky SPD solve */
+    /* 6. Cholesky SPD solve + non-SPD error path */
     double spd[4] = {4.0, 1.0, 1.0, 3.0};
     double b_spd[2] = {1.0, 2.0};
     OxidizeSliceF64 spd_view = {spd, 4};
@@ -55,7 +67,26 @@ int main(void) {
     assert(st == OXIDIZE_STATUS_OK);
     assert(fabs(4.0 * x[0] + x[1] - 1.0) < 1e-12);
 
-    /* 6. Curve fitting */
+    double indefinite[4] = {-1.0, 0.0, 0.0, 1.0};
+    OxidizeSliceF64 indef_view = {indefinite, 4};
+    st = oxidize_linalg_cholesky_solve_f64(indef_view, b_spd_view, x_view, 2, &diag);
+    assert(st == OXIDIZE_STATUS_NOT_POSITIVE_DEFINITE);
+
+    /* 7. QR least squares f64 */
+    double a_tall[6] = {1.0, 0.0, 1.0, 1.0, 1.0, 2.0};
+    double b_tall[3] = {1.0, 3.0, 5.0};
+    double x_qr[2] = {0.0, 0.0};
+    size_t rank = 0;
+    OxidizeSliceF64 a_tall_view = {a_tall, 6};
+    OxidizeSliceF64 b_tall_view = {b_tall, 3};
+    OxidizeMutSliceF64 x_qr_view = {x_qr, 2};
+    st = oxidize_linalg_qr_least_squares_f64(a_tall_view, 3, 2, b_tall_view, x_qr_view, &rank, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    assert(rank == 2);
+    assert(fabs(x_qr[0] - 1.0) < 1e-12);
+    assert(fabs(x_qr[1] - 2.0) < 1e-12);
+
+    /* 8. Curve fitting + null result_out error path */
     double xs[4] = {0.0, 1.0, 2.0, 3.0};
     double ys[4] = {1.0, 3.0, 5.0, 7.0};
     OxidizeSliceF64 xs_view = {xs, 4};
@@ -64,8 +95,16 @@ int main(void) {
     st = oxidize_opt_fit_model_f64(xs_view, ys_view, OXIDIZE_FIT_MODEL_LINEAR, false, &fit_res, &diag);
     assert(st == OXIDIZE_STATUS_OK);
     assert(fit_res.r_squared > 0.999999);
+    assert(fit_res.coeff_len == 2);
+    assert(fit_res.degree == 1);
+    assert(fit_res.valid_points == 4);
+    assert(fabs(fit_res.coeffs[0] - 1.0) < 1e-12);
+    assert(fabs(fit_res.coeffs[1] - 2.0) < 1e-12);
 
-    /* 7. RK4 linear ODE decay y' = -y */
+    st = oxidize_opt_fit_model_f64(xs_view, ys_view, OXIDIZE_FIT_MODEL_LINEAR, false, NULL, &diag);
+    assert(st == OXIDIZE_STATUS_NULL_POINTER);
+
+    /* 9. RK4 linear ODE decay y' = -y + invalid parameter path */
     double ode_a[1] = {-1.0};
     double ode_b[1] = {0.0};
     double ode_y[1] = {1.0};
@@ -76,7 +115,10 @@ int main(void) {
     assert(st == OXIDIZE_STATUS_OK);
     assert(fabs(ode_y[0] - exp(-1.0)) < 1e-8);
 
-    /* 8. Crank-Nicolson 1D diffusion */
+    st = oxidize_diffeq_rk4_linear_f64(ode_a_view, ode_b_view, ode_y_view, 1, 0.0, 10, &diag);
+    assert(st == OXIDIZE_STATUS_INVALID_PARAMETER);
+
+    /* 10. Crank-Nicolson 1D diffusion + invalid grid error path */
     double u[16];
     const double dx = 6.28318530717958647692 / 16.0;
     for (int i = 0; i < 16; ++i) {
@@ -86,6 +128,28 @@ int main(void) {
     st = oxidize_pde_crank_nicolson_1d_f64(u_view, dx, 0.1, 0.05, 1, OXIDIZE_BOUNDARY_CONDITION_PERIODIC, &diag);
     assert(st == OXIDIZE_STATUS_OK);
     assert(fabs(u[4] - exp(-0.005)) < 2e-2);
+
+    double u_tiny[1] = {1.0};
+    OxidizeMutSliceF64 u_tiny_view = {u_tiny, 1};
+    st = oxidize_pde_crank_nicolson_1d_f64(u_tiny_view, 0.1, 0.1, 0.01, 1, OXIDIZE_BOUNDARY_CONDITION_PERIODIC, &diag);
+    assert(st == OXIDIZE_STATUS_INVALID_DIMENSION);
+
+    /* 11. Radix-2 1D FFT forward + inverse round-trip + invalid length error path */
+    double fft_buf[8] = {1.0, 0.0, 2.0, 0.0, 3.0, 0.0, 4.0, 0.0};
+    const double fft_expected[8] = {1.0, 0.0, 2.0, 0.0, 3.0, 0.0, 4.0, 0.0};
+    OxidizeMutSliceF64 fft_view = {fft_buf, 8};
+    st = oxidize_pde_fft_1d_inplace_f64(fft_view, false, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    st = oxidize_pde_fft_1d_inplace_f64(fft_view, true, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    for (int i = 0; i < 8; ++i) {
+        assert(fabs(fft_buf[i] - fft_expected[i]) < 1e-12);
+    }
+
+    double fft_bad[6] = {1.0, 0.0, 2.0, 0.0, 3.0, 0.0};
+    OxidizeMutSliceF64 fft_bad_view = {fft_bad, 6};
+    st = oxidize_pde_fft_1d_inplace_f64(fft_bad_view, false, &diag);
+    assert(st == OXIDIZE_STATUS_INVALID_DIMENSION);
 
     printf("c_abi_test passed (oxidize_ffi %s)\n", ver);
     return 0;

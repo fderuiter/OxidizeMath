@@ -2,11 +2,20 @@
 set -euo pipefail
 
 TARGET_LABEL="${MATRIX_TARGET:-linux-x86_64}"
+REQUIRE_JULIA_TEST="${REQUIRE_JULIA_TEST:-0}"
+REQUIRE_R_TEST="${REQUIRE_R_TEST:-0}"
+
+if [ "${RUN_ABI_CHECK:-0}" = "1" ] || command -v cbindgen >/dev/null 2>&1; then
+  cargo run -p xtask -- check-bindings-abi
+fi
+
 cargo build --release -p oxidize_ffi
 
 STAGE_DIR="target/ffi-pkg"
+VERIFY_DIR="target/ffi-pkg-verify"
+R_LIB_DIR="target/ffi-r-lib"
 OUT_DIR="target/ffi-release"
-rm -rf "$STAGE_DIR" "$OUT_DIR"
+rm -rf "$STAGE_DIR" "$VERIFY_DIR" "$R_LIB_DIR" "$OUT_DIR"
 mkdir -p "$STAGE_DIR/include" "$STAGE_DIR/lib" "$STAGE_DIR/bindings" "$OUT_DIR"
 
 cp crates/04_bindings/oxidize_ffi/include/oxidizemath.h "$STAGE_DIR/include/oxidizemath.h"
@@ -27,9 +36,33 @@ if [ -f target/release/liboxidize_ffi.a ] && command -v cc >/dev/null 2>&1; then
     crates/04_bindings/oxidize_ffi/tests/c_abi_test.c \
     target/release/liboxidize_ffi.a \
     -lpthread -ldl -lm \
-    -o target/ffi-pkg/c_abi_test
-  ./target/ffi-pkg/c_abi_test
-  rm -f target/ffi-pkg/c_abi_test
+    -o target/c_abi_test
+  ./target/c_abi_test
+  rm -f target/c_abi_test
 fi
 
-tar -C "$STAGE_DIR" -czf "$OUT_DIR/oxidize-ffi-${TARGET_LABEL}.tar.gz" .
+ARCHIVE="$OUT_DIR/oxidize-ffi-${TARGET_LABEL}.tar.gz"
+tar -C "$STAGE_DIR" -czf "$ARCHIVE" .
+
+mkdir -p "$VERIFY_DIR"
+tar -C "$VERIFY_DIR" -xzf "$ARCHIVE"
+
+if command -v julia >/dev/null 2>&1; then
+  env -u OXIDIZE_FFI_LIB julia --project="$VERIFY_DIR/bindings/julia/OxidizeMath.jl" \
+    -e 'using Pkg; Pkg.test()'
+elif [ "$REQUIRE_JULIA_TEST" = "1" ]; then
+  echo "Error: julia is required for staged tarball verification" >&2
+  exit 1
+fi
+
+if command -v R >/dev/null 2>&1 && command -v Rscript >/dev/null 2>&1; then
+  mkdir -p "$R_LIB_DIR"
+  R CMD INSTALL --no-multiarch -l "$R_LIB_DIR" "$VERIFY_DIR/bindings/r/oxidizemath"
+  R_LIBS_USER="$(cd "$R_LIB_DIR" && pwd)" \
+    Rscript "$VERIFY_DIR/bindings/r/oxidizemath/tests/test_oxidizemath.R"
+elif [ "$REQUIRE_R_TEST" = "1" ]; then
+  echo "Error: R and Rscript are required for staged tarball verification" >&2
+  exit 1
+fi
+
+rm -rf "$VERIFY_DIR" "$R_LIB_DIR"

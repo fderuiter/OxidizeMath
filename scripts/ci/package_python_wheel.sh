@@ -17,7 +17,8 @@ fi
 export PATH="$VENV_BIN:$PATH"
 
 "$VENV_PY" -m pip install --upgrade pip >/dev/null
-"$VENV_PY" -m pip install --quiet "maturin>=1.7,<2.0" "numpy>=1.26" "pytest>=8.0" "twine>=5.0"
+"$VENV_PY" -m pip install --quiet \
+  "maturin>=1.7,<2.0" "mypy>=1.11" "numpy>=1.26" "pytest>=8.0" "twine>=5.0"
 
 maturin build --release \
   --manifest-path crates/04_bindings/oxidize_py/Cargo.toml \
@@ -33,3 +34,5 @@ fi
 
 "$VENV_PY" -m pip install --force-reinstall "${wheels[0]}"
 "$VENV_PY" -m pytest -v crates/04_bindings/oxidize_py/tests/test_oxidize_py.py
+"$VENV_PY" -m mypy --strict crates/04_bindings/oxidize_py/python/oxidize_py/__init__.pyi
+"$VENV_PY" -m mypy.stubtest oxidize_py

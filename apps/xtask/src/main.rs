@@ -1,4 +1,5 @@
 #![doc = include_str!("../README.md")]
+mod bindings_abi;
 mod ci_matrix;
 mod features;
 mod gates;
@@ -43,6 +44,7 @@ fn dispatch_command(cmd: &str, rest: &[String]) {
         "lint-push" => staged::lint_push(rest),
         "lint-staged" => staged::lint_staged(),
         "check-benches" => smoke::check_benches(),
+        "check-bindings-abi" => bindings_abi::check_bindings_abi(rest),
         "check-cargo-docs" | "check-workspace-docs" => gates::check_cargo_docs(),
         "check-docs" => gates::check_docs(),
         "check-entropy" => gates::check_entropy(),
@@ -85,6 +87,9 @@ fn dispatch_command(cmd: &str, rest: &[String]) {
 fn print_check_gates_help() {
     println!("  check-api-drift          - Validate public API surface against baseline");
     println!("  check-benches            - Build and run workspace benchmark targets in test mode");
+    println!(
+        "  check-bindings-abi       - Verify oxidizemath.h via cbindgen and Julia ABI definitions (--write supported)"
+    );
     println!(
         "  check-cargo-docs         - Verify workspace documentation builds with --all-features and zero warnings"
     );

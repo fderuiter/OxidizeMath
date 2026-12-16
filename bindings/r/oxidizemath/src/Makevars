@@ -1,4 +1,23 @@
-OXIDIZE_FFI_INCLUDE_DIR ?= ../../../../crates/04_bindings/oxidize_ffi/include
-OXIDIZE_FFI_LIB_DIR ?= ../../../../target/release
+ifndef OXIDIZE_FFI_INCLUDE_DIR
+ifneq ($(wildcard ../../../../include/oxidizemath.h),)
+OXIDIZE_FFI_INCLUDE_DIR := ../../../../include
+else ifneq ($(wildcard ../../../include/oxidizemath.h),)
+OXIDIZE_FFI_INCLUDE_DIR := ../../../include
+else
+OXIDIZE_FFI_INCLUDE_DIR := ../../../../crates/04_bindings/oxidize_ffi/include
+endif
+endif
+
+ifndef OXIDIZE_FFI_LIB_DIR
+ifneq ($(wildcard ../../../../lib/liboxidize_ffi.* ../../../../lib/oxidize_ffi.*),)
+OXIDIZE_FFI_LIB_DIR := ../../../../lib
+else ifneq ($(wildcard ../../../lib/liboxidize_ffi.* ../../../lib/oxidize_ffi.*),)
+OXIDIZE_FFI_LIB_DIR := ../../../lib
+else
+OXIDIZE_FFI_LIB_DIR := ../../../../target/release
+endif
+endif
+
+OXIDIZE_FFI_LIB_ABS := $(abspath $(OXIDIZE_FFI_LIB_DIR))
 PKG_CPPFLAGS = -I$(OXIDIZE_FFI_INCLUDE_DIR)
-PKG_LIBS = -L$(OXIDIZE_FFI_LIB_DIR) -Wl,-rpath,$(OXIDIZE_FFI_LIB_DIR) -loxidize_ffi
+PKG_LIBS = -L$(OXIDIZE_FFI_LIB_ABS) -Wl,-rpath,$(OXIDIZE_FFI_LIB_ABS) -loxidize_ffi
