@@ -91,7 +91,7 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
     equation
         Objective(w) = Loss(S_f) +  R(w)
     equation
-    where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Loss</mtext><mo>(</mo><msub><mi>S</mi><mi>f</mi></msub><mo>)</mo></mrow></math> is the model&#39;s loss on the new task using the combined LoRA, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>(</mo><mi>w</mi><mo>)</mo></mrow></math> is a regularization function on the weights, and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BB;</mi></mrow></math> is a regularization parameter. LoraHub uses L1 regularization to encourage sparsity.</li>
+    where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mtext>Loss</mtext><mo>(</mo><msub><mi>S</mi><mi>f</mi></msub><mo>)</mo></mrow></mrow></math> is the model&#39;s loss on the new task using the combined LoRA, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>R</mi><mo>(</mo><mi>w</mi><mo>)</mo></mrow></mrow></math> is a regularization function on the weights, and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3BB;</mi></mrow></math> is a regularization parameter. LoraHub uses L1 regularization to encourage sparsity.</li>
 </ol>
 <h2>Rust Implementation</h2>
 <p>We implement these concepts in Rust, creating a new module within the <code>math_explorer</code> project. This implementation relies on the <code>nalgebra</code> library for its linear algebra capabilities <a class="cite-ref" href="#ref-2">[2]</a>.</p>

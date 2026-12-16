@@ -1,12 +1,15 @@
 use super::{
     MAX_FALLBACK_CHARS, MAX_LATEX_DEPTH, MAX_LATEX_INPUT_BYTES, MAX_LAYOUT_CHARS,
-    MAX_MATH_BOX_NODES, append_bounded, append_upright_fallback, is_upright_operator_name,
-    map_latex_symbol, math_box_to_layout_job_mode, parse_latex_to_box_bounded, read_command,
-    read_group_arg, skip_whitespace,
+    MAX_MATH_BOX_NODES, append_bounded, append_upright_fallback, math_box_to_layout_job_mode,
+    parse_latex_to_box_bounded,
 };
 use egui::{
     Align, Color32, FontId,
     text::{LayoutJob, TextFormat},
+};
+use latex_math::{
+    accent_kind_from_cmd, is_upright_function, lookup_symbol, read_command, read_group_arg,
+    skip_whitespace,
 };
 
 /// Reads a plain-label or prose script argument immediately following `_` or `^`.
@@ -135,9 +138,9 @@ fn try_read_inline_tex_command(text: &str, bs_idx: usize) -> Option<usize> {
         return None;
     }
     let (cmd, mut next_i) = read_command(&chars, 1).ok()?;
-    let recognized = map_latex_symbol(&cmd).is_some()
-        || is_upright_operator_name(&cmd)
-        || super::latex_delims::accent_kind_from_cmd(&cmd).is_some()
+    let recognized = lookup_symbol(&cmd).is_some()
+        || is_upright_function(&cmd)
+        || accent_kind_from_cmd(&cmd).is_some()
         || matches!(
             cmd.as_str(),
             "frac"

@@ -12,7 +12,8 @@ mod latex_prose;
 #[path = "latex_speech.rs"]
 mod latex_speech;
 
-pub use latex_delims::{MathAccent, MathDelimiter};
+pub use latex_math::{LatexParseError, MathAccent, MathDelimiter};
+use latex_math::{MathNode, MathSpace, MathStyle, ParseBudget};
 pub use latex_speech::format_math_for_speech;
 
 /// A 2D box node representing TeX mathematical layout elements.
@@ -58,9 +59,9 @@ pub enum MathBox {
     Aligned(Vec<Vec<MathBox>>),
 }
 
-const MAX_LATEX_INPUT_BYTES: usize = 2_048;
-const MAX_LATEX_DEPTH: usize = 16;
-const MAX_MATH_BOX_NODES: usize = 256;
+const MAX_LATEX_INPUT_BYTES: usize = ParseBudget::UI.max_bytes;
+const MAX_LATEX_DEPTH: usize = ParseBudget::UI.max_depth;
+const MAX_MATH_BOX_NODES: usize = ParseBudget::UI.max_nodes;
 const MAX_LAYOUT_CHARS: usize = 4_096;
 const MAX_FALLBACK_CHARS: usize = 2_048;
 
@@ -70,32 +71,6 @@ fn truncate_chars(text: &str, max_chars: usize) -> &str {
         None => text,
     }
 }
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-/// Error returned when bounded LaTeX math parsing fails.
-pub enum LatexParseError {
-    /// Input string exceeded maximum byte budget.
-    InputTooLong,
-    /// Expression nesting exceeded maximum recursion depth.
-    DepthLimitExceeded,
-    /// Parsed `MathBox` AST exceeded maximum node budget.
-    NodeBudgetExceeded,
-    /// Malformed LaTeX syntax (unbalanced braces or missing command argument).
-    SyntaxError,
-}
-
-impl std::fmt::Display for LatexParseError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InputTooLong => f.write_str("LaTeX input exceeds maximum length"),
-            Self::DepthLimitExceeded => f.write_str("LaTeX nesting exceeds maximum depth"),
-            Self::NodeBudgetExceeded => f.write_str("LaTeX AST exceeds maximum node budget"),
-            Self::SyntaxError => f.write_str("Malformed LaTeX math expression"),
-        }
-    }
-}
-
-impl std::error::Error for LatexParseError {}
 
 fn consume_node(remaining_nodes: &mut usize) -> Result<(), LatexParseError> {
     if *remaining_nodes == 0 {
@@ -447,46 +422,6 @@ fn simplify_boxes(
     }
 }
 
-fn attach_script_box(
-    boxes: &mut Vec<MathBox>,
-    script_box: MathBox,
-    is_sup: bool,
-    remaining_nodes: &mut usize,
-) -> Result<(), LatexParseError> {
-    let prev_box = boxes.pop();
-    let (sup_val, sub_val) = if is_sup {
-        (Some(Box::new(script_box)), None)
-    } else {
-        (None, Some(Box::new(script_box)))
-    };
-    match prev_box {
-        Some(MathBox::Script { base, sup, sub }) => {
-            boxes.push(MathBox::Script {
-                base,
-                sup: if is_sup { sup_val } else { sup },
-                sub: if !is_sup { sub_val } else { sub },
-            });
-        }
-        Some(b) => {
-            consume_node(remaining_nodes)?;
-            boxes.push(MathBox::Script {
-                base: Some(Box::new(b)),
-                sup: sup_val,
-                sub: sub_val,
-            });
-        }
-        None => {
-            consume_node(remaining_nodes)?;
-            boxes.push(MathBox::Script {
-                base: None,
-                sup: sup_val,
-                sub: sub_val,
-            });
-        }
-    }
-    Ok(())
-}
-
 fn parse_math_expression_boxes(
     expr: &str,
     base_font_id: &FontId,
@@ -497,657 +432,276 @@ fn parse_math_expression_boxes(
     if depth > MAX_LATEX_DEPTH {
         return Err(LatexParseError::DepthLimitExceeded);
     }
-    let chars: Vec<char> = expr.chars().collect();
-    let (mut i, len) = (0, chars.len());
-    let mut boxes = Vec::new();
-    let script_font_id = FontId::new(
-        (base_font_id.size * 0.75).max(8.0),
-        base_font_id.family.clone(),
-    );
-
-    while i < len {
-        let c = chars[i];
-        if c == '^' || c == '_' {
-            let is_sup = c == '^';
-            let (script_str, next_i) = read_script_arg(&chars, i + 1)?;
-            i = next_i;
-            let sbox = parse_latex_to_box_bounded(
-                &script_str,
-                &script_font_id,
-                color,
-                depth + 1,
-                remaining_nodes,
-            )?;
-            attach_script_box(&mut boxes, sbox, is_sup, remaining_nodes)?;
-        } else if c == '\\' {
-            let (cmd, next_i) = read_command(&chars, i + 1)?;
-            i = next_i;
-            process_command_box(
-                &cmd,
-                &chars,
-                &mut i,
-                base_font_id,
-                color,
-                depth,
-                remaining_nodes,
-                &mut boxes,
-            )?;
-        } else if c == '{' {
-            let (group_str, next_i) = read_group_arg(&chars, i + 1)?;
-            i = next_i;
-            let gbox = parse_latex_to_box_bounded(
-                &group_str,
-                base_font_id,
-                color,
-                depth + 1,
-                remaining_nodes,
-            )?;
-            boxes.push(gbox);
-        } else if c == '}' {
-            return Err(LatexParseError::SyntaxError);
-        } else if c == '&' {
-            i += 1;
-        } else if c.is_ascii_alphabetic() {
-            let start = i;
-            while i < len && chars[i].is_ascii_alphabetic() {
-                i += 1;
-            }
-            let word: String = chars[start..i].iter().collect();
-            push_text_box(
-                &mut boxes,
-                word.clone(),
-                base_font_id,
-                color,
-                word.len() == 1,
-                remaining_nodes,
-            )?;
-        } else {
-            push_text_box(
-                &mut boxes,
-                c.to_string(),
-                base_font_id,
-                color,
-                false,
-                remaining_nodes,
-            )?;
-            i += 1;
-        }
-    }
-    Ok(latex_delims::upgrade_tall_plain_delimiters(boxes))
+    let budget = ParseBudget {
+        max_bytes: MAX_LATEX_INPUT_BYTES,
+        max_depth: MAX_LATEX_DEPTH.saturating_sub(depth),
+        max_nodes: *remaining_nodes,
+    };
+    let node = latex_math::parse_latex_with_budget(expr, budget)?;
+    let used = count_math_nodes(&node);
+    *remaining_nodes = remaining_nodes.saturating_sub(used);
+    let lowered = lower_math_node(&node, base_font_id, color, None, false);
+    Ok(match lowered {
+        MathBox::Row(items) => items,
+        other => vec![other],
+    })
 }
 
-fn push_text_box(
-    boxes: &mut Vec<MathBox>,
+fn count_math_nodes(node: &MathNode) -> usize {
+    match node {
+        MathNode::Row(children) => 1 + children.iter().map(count_math_nodes).sum::<usize>(),
+        MathNode::Fraction {
+            numerator,
+            denominator,
+        } => 1 + count_math_nodes(numerator) + count_math_nodes(denominator),
+        MathNode::Root { index, radicand } => {
+            1 + index.as_deref().map_or(0, count_math_nodes) + count_math_nodes(radicand)
+        }
+        MathNode::Script { base, sup, sub } => {
+            1 + base.as_deref().map_or(0, count_math_nodes)
+                + sup.as_deref().map_or(0, count_math_nodes)
+                + sub.as_deref().map_or(0, count_math_nodes)
+        }
+        MathNode::Delimited { body, .. } | MathNode::Styled { body, .. } | MathNode::Pmod(body) => {
+            1 + count_math_nodes(body)
+        }
+        MathNode::Accent { base, .. } => 1 + count_math_nodes(base),
+        MathNode::Environment { rows, .. } => {
+            1 + rows
+                .iter()
+                .flat_map(|r| r.iter())
+                .map(count_math_nodes)
+                .sum::<usize>()
+        }
+        MathNode::Text { .. }
+        | MathNode::Ident(_)
+        | MathNode::Number(_)
+        | MathNode::Operator(_)
+        | MathNode::Symbol { .. }
+        | MathNode::UnknownCommand(_)
+        | MathNode::Space(_) => 1,
+    }
+}
+
+fn lower_text(
     text: String,
     font_id: &FontId,
     color: Color32,
     italics: bool,
-    remaining_nodes: &mut usize,
-) -> Result<(), LatexParseError> {
-    consume_node(remaining_nodes)?;
-    boxes.push(MathBox::Text {
-        text,
+    blackboard: bool,
+) -> MathBox {
+    MathBox::Text {
+        text: if blackboard {
+            latex_math::map_blackboard_bold(&text)
+        } else {
+            text
+        },
         font_id: font_id.clone(),
         color,
         italics,
-    });
-    Ok(())
+    }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn process_command_box(
-    cmd: &str,
-    chars: &[char],
-    i: &mut usize,
-    base_font_id: &FontId,
+fn lower_math_node(
+    node: &MathNode,
+    font_id: &FontId,
     color: Color32,
-    depth: usize,
-    remaining_nodes: &mut usize,
-    boxes: &mut Vec<MathBox>,
-) -> Result<(), LatexParseError> {
-    if let Some(sym) = map_latex_symbol(cmd) {
-        return process_symbol_or_sqrt(
-            cmd,
-            sym,
-            chars,
-            i,
-            base_font_id,
+    override_italics: Option<bool>,
+    blackboard: bool,
+) -> MathBox {
+    match node {
+        MathNode::Text { text, italic } => lower_text(
+            text.clone(),
+            font_id,
             color,
-            depth,
-            remaining_nodes,
-            boxes,
-        );
-    }
-    let parse_ctx = latex_delims::LatexParseCtx {
-        chars,
-        base_font_id,
-        color,
-        depth,
-    };
-    if let Some(kind) = latex_delims::accent_kind_from_cmd(cmd) {
-        return latex_delims::process_accent_command(kind, &parse_ctx, i, remaining_nodes, boxes);
-    }
-    if is_upright_operator_name(cmd) {
-        return push_text_box(
-            boxes,
-            cmd.to_string(),
-            base_font_id,
-            color,
-            false,
-            remaining_nodes,
-        );
-    }
-    match cmd {
-        "begin" => latex_aligned::process_begin_command(
-            chars,
-            i,
-            base_font_id,
-            color,
-            depth,
-            remaining_nodes,
-            boxes,
+            override_italics.unwrap_or(*italic),
+            blackboard,
         ),
-        "end" => latex_aligned::process_stray_end_command(chars, i),
-        "text" | "mathrm" | "mathbf" | "operatorname" | "mathcal" => {
-            process_text_command(cmd, chars, i, base_font_id, color, remaining_nodes, boxes)
-        }
-        "mathbb" => process_mathbb_command(chars, i, base_font_id, color, remaining_nodes, boxes),
-        "left" => latex_delims::process_left_command(&parse_ctx, i, remaining_nodes, boxes),
-        "right" => latex_delims::process_stray_right_command(&parse_ctx, i, remaining_nodes, boxes),
-        "frac" | "dfrac" | "tfrac" => {
-            process_frac_command(chars, i, base_font_id, color, depth, remaining_nodes, boxes)
-        }
-        "pmod" => {
-            process_pmod_command(chars, i, base_font_id, color, depth, remaining_nodes, boxes)
-        }
-        "not" => process_not_command(chars, i, base_font_id, color, remaining_nodes, boxes),
-        "quad" => push_text_box(
-            boxes,
-            "  ".to_string(),
-            base_font_id,
+        MathNode::Ident(word) => lower_text(
+            word.clone(),
+            font_id,
             color,
-            false,
-            remaining_nodes,
+            override_italics.unwrap_or(word.len() == 1),
+            blackboard,
         ),
-        "qquad" => push_text_box(
-            boxes,
-            "    ".to_string(),
-            base_font_id,
+        MathNode::Number(n) => lower_text(
+            n.clone(),
+            font_id,
             color,
-            false,
-            remaining_nodes,
+            override_italics.unwrap_or(false),
+            blackboard,
         ),
-        "," | ":" | ";" | " " => push_text_box(
-            boxes,
-            " ".to_string(),
-            base_font_id,
+        MathNode::Operator(op) => lower_text(
+            op.clone(),
+            font_id,
             color,
-            false,
-            remaining_nodes,
+            override_italics.unwrap_or(false),
+            blackboard,
         ),
-        "!" | "big" | "Big" | "bigg" | "Bigg" | "bigl" | "bigr" | "Bigl" | "Bigr" | "biggl"
-        | "biggr" | "Biggl" | "Biggr" => Ok(()),
-        "\\" | "newline" => push_text_box(
-            boxes,
-            "\n".to_string(),
-            base_font_id,
+        MathNode::Symbol { text, .. } => lower_text(
+            text.clone(),
+            font_id,
             color,
-            false,
-            remaining_nodes,
+            override_italics.unwrap_or(false),
+            blackboard,
         ),
-        _ => {
+        MathNode::UnknownCommand(cmd) => {
             let fallback = if !cmd.is_empty() && cmd.chars().all(|c| c.is_ascii_alphabetic()) {
                 format!("\\{cmd}")
             } else {
-                cmd.to_string()
+                cmd.clone()
             };
-            push_text_box(boxes, fallback, base_font_id, color, false, remaining_nodes)
+            lower_text(fallback, font_id, color, false, false)
         }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn process_symbol_or_sqrt(
-    cmd: &str,
-    sym: &str,
-    chars: &[char],
-    i: &mut usize,
-    base_font_id: &FontId,
-    color: Color32,
-    depth: usize,
-    remaining_nodes: &mut usize,
-    boxes: &mut Vec<MathBox>,
-) -> Result<(), LatexParseError> {
-    if cmd == "sqrt" {
-        skip_whitespace(chars, i);
-        if *i < chars.len() && chars[*i] == '{' {
-            let (arg, next_i) = read_group_arg(chars, *i + 1)?;
-            *i = next_i;
-            let radicand_box =
-                parse_latex_to_box_bounded(&arg, base_font_id, color, depth + 1, remaining_nodes)?;
-            consume_node(remaining_nodes)?;
-            boxes.push(MathBox::Sqrt(Box::new(radicand_box)));
-            return Ok(());
+        MathNode::Space(space) => {
+            let text = match space {
+                MathSpace::AsciiSpace | MathSpace::Thin => " ",
+                MathSpace::Quad => "  ",
+                MathSpace::QQuad => "    ",
+                MathSpace::LineBreak => "\n",
+            };
+            lower_text(text.to_string(), font_id, color, false, false)
         }
-    }
-    push_text_box(
-        boxes,
-        sym.to_string(),
-        base_font_id,
-        color,
-        false,
-        remaining_nodes,
-    )
-}
-
-fn resolve_text_escapes(raw: &str) -> String {
-    let chars: Vec<char> = raw.chars().collect();
-    let mut out = String::with_capacity(raw.len());
-    let mut idx = 0;
-    while idx < chars.len() {
-        if chars[idx] != '\\' || idx + 1 >= chars.len() {
-            out.push(chars[idx]);
-            idx += 1;
-            continue;
-        }
-        if let Ok((cmd, next_i)) = read_command(&chars, idx + 1) {
-            idx = next_i;
-            match cmd.as_str() {
-                "AA" => out.push('Å'),
-                "deg" => out.push('°'),
-                "dots" | "ldots" => out.push('…'),
-                "," | ":" | ";" | " " => out.push(' '),
-                "%" | "_" | "#" | "&" | "{" | "}" => out.push_str(&cmd),
-                other => out.push_str(map_latex_symbol(other).unwrap_or(other)),
-            }
-        } else {
-            out.push(chars[idx]);
-            idx += 1;
-        }
-    }
-    out
-}
-
-#[allow(clippy::too_many_arguments)]
-fn process_text_command(
-    cmd: &str,
-    chars: &[char],
-    i: &mut usize,
-    base_font_id: &FontId,
-    color: Color32,
-    remaining_nodes: &mut usize,
-    boxes: &mut Vec<MathBox>,
-) -> Result<(), LatexParseError> {
-    skip_whitespace(chars, i);
-    if *i < chars.len() && chars[*i] == '{' {
-        let (arg, next_i) = read_group_arg(chars, *i + 1)?;
-        *i = next_i;
-        let resolved = resolve_text_escapes(&arg);
-        push_text_box(
-            boxes,
-            resolved,
-            base_font_id,
-            color,
-            cmd == "mathcal",
-            remaining_nodes,
-        )
-    } else {
-        Err(LatexParseError::SyntaxError)
-    }
-}
-
-fn process_mathbb_command(
-    chars: &[char],
-    i: &mut usize,
-    base_font_id: &FontId,
-    color: Color32,
-    remaining_nodes: &mut usize,
-    boxes: &mut Vec<MathBox>,
-) -> Result<(), LatexParseError> {
-    skip_whitespace(chars, i);
-    if *i >= chars.len() || chars[*i] != '{' {
-        return Err(LatexParseError::SyntaxError);
-    }
-    let (arg, next_i) = read_group_arg(chars, *i + 1)?;
-    *i = next_i;
-    let mapped = latex_delims::map_blackboard_bold(&arg);
-    push_text_box(boxes, mapped, base_font_id, color, false, remaining_nodes)
-}
-
-fn process_frac_command(
-    chars: &[char],
-    i: &mut usize,
-    base_font_id: &FontId,
-    color: Color32,
-    depth: usize,
-    remaining_nodes: &mut usize,
-    boxes: &mut Vec<MathBox>,
-) -> Result<(), LatexParseError> {
-    skip_whitespace(chars, i);
-    if *i >= chars.len() || chars[*i] != '{' {
-        return Err(LatexParseError::SyntaxError);
-    }
-    let (num, after_num) = read_group_arg(chars, *i + 1)?;
-    *i = after_num;
-    skip_whitespace(chars, i);
-    if *i >= chars.len() || chars[*i] != '{' {
-        return Err(LatexParseError::SyntaxError);
-    }
-    let (den, after_den) = read_group_arg(chars, *i + 1)?;
-    *i = after_den;
-    let num_box =
-        parse_latex_to_box_bounded(&num, base_font_id, color, depth + 1, remaining_nodes)?;
-    let den_box =
-        parse_latex_to_box_bounded(&den, base_font_id, color, depth + 1, remaining_nodes)?;
-    consume_node(remaining_nodes)?;
-    boxes.push(MathBox::Fraction {
-        numerator: Box::new(num_box),
-        denominator: Box::new(den_box),
-    });
-    Ok(())
-}
-
-fn process_pmod_command(
-    chars: &[char],
-    i: &mut usize,
-    base_font_id: &FontId,
-    color: Color32,
-    depth: usize,
-    remaining_nodes: &mut usize,
-    boxes: &mut Vec<MathBox>,
-) -> Result<(), LatexParseError> {
-    skip_whitespace(chars, i);
-    if *i >= chars.len() || chars[*i] != '{' {
-        return Err(LatexParseError::SyntaxError);
-    }
-    let (arg, next_i) = read_group_arg(chars, *i + 1)?;
-    *i = next_i;
-    push_text_box(
-        boxes,
-        " (mod ".to_string(),
-        base_font_id,
-        color,
-        false,
-        remaining_nodes,
-    )?;
-    let inner = parse_latex_to_box_bounded(&arg, base_font_id, color, depth + 1, remaining_nodes)?;
-    boxes.push(inner);
-    push_text_box(
-        boxes,
-        ")".to_string(),
-        base_font_id,
-        color,
-        false,
-        remaining_nodes,
-    )
-}
-
-fn process_not_command(
-    chars: &[char],
-    i: &mut usize,
-    base_font_id: &FontId,
-    color: Color32,
-    remaining_nodes: &mut usize,
-    boxes: &mut Vec<MathBox>,
-) -> Result<(), LatexParseError> {
-    skip_whitespace(chars, i);
-    if *i < chars.len() && chars[*i] == '\\' {
-        let (next_cmd, next_i) = read_command(chars, *i + 1)?;
-        let negated = match next_cmd.as_str() {
-            "equiv" => Some("≢"),
-            "in" => Some("∉"),
-            "approx" => Some("≉"),
-            _ => None,
-        };
-        if let Some(sym) = negated {
-            *i = next_i;
-            return push_text_box(
-                boxes,
-                sym.to_string(),
-                base_font_id,
+        MathNode::Row(children) => MathBox::Row(
+            children
+                .iter()
+                .map(|c| lower_math_node(c, font_id, color, override_italics, blackboard))
+                .collect(),
+        ),
+        MathNode::Fraction {
+            numerator,
+            denominator,
+        } => MathBox::Fraction {
+            numerator: Box::new(lower_math_node(
+                numerator,
+                font_id,
                 color,
-                false,
-                remaining_nodes,
-            );
-        }
-    } else if *i < chars.len() && chars[*i] == '=' {
-        *i += 1;
-        return push_text_box(
-            boxes,
-            "≠".to_string(),
-            base_font_id,
-            color,
-            false,
-            remaining_nodes,
-        );
-    }
-    push_text_box(
-        boxes,
-        "¬".to_string(),
-        base_font_id,
-        color,
-        false,
-        remaining_nodes,
-    )
-}
-
-fn is_upright_operator_name(cmd: &str) -> bool {
-    matches!(
-        cmd,
-        "sin"
-            | "cos"
-            | "tan"
-            | "sec"
-            | "csc"
-            | "cot"
-            | "exp"
-            | "ln"
-            | "log"
-            | "lim"
-            | "max"
-            | "min"
-            | "sup"
-            | "inf"
-            | "det"
-            | "gcd"
-            | "lcm"
-            | "mod"
-            | "bmod"
-            | "arg"
-            | "dim"
-            | "ker"
-            | "erf"
-            | "erfc"
-            | "arcsin"
-            | "arccos"
-            | "arctan"
-            | "atan2"
-            | "sgn"
-            | "sign"
-            | "Pr"
-            | "sinh"
-            | "cosh"
-            | "tanh"
-    )
-}
-
-fn read_script_arg(chars: &[char], i: usize) -> Result<(String, usize), LatexParseError> {
-    if i >= chars.len() {
-        return Err(LatexParseError::SyntaxError);
-    }
-    if chars[i] == '{' {
-        read_group_arg(chars, i + 1)
-    } else if chars[i] == '\\' {
-        let (cmd, next_i) = read_command(chars, i + 1)?;
-        Ok((format!("\\{}", cmd), next_i))
-    } else {
-        let s: String = std::iter::once(chars[i]).collect();
-        Ok((s, i + 1))
-    }
-}
-
-fn read_group_arg(chars: &[char], mut i: usize) -> Result<(String, usize), LatexParseError> {
-    let mut depth = 1;
-    let start = i;
-    while i < chars.len() {
-        if chars[i] == '{' {
-            depth += 1;
-        } else if chars[i] == '}' {
-            depth -= 1;
-            if depth == 0 {
-                let arg: String = chars[start..i].iter().collect();
-                return Ok((arg, i + 1));
+                override_italics,
+                blackboard,
+            )),
+            denominator: Box::new(lower_math_node(
+                denominator,
+                font_id,
+                color,
+                override_italics,
+                blackboard,
+            )),
+        },
+        MathNode::Root { index, radicand } => {
+            let rad_box = lower_math_node(radicand, font_id, color, override_italics, blackboard);
+            if let Some(idx) = index {
+                let script_font =
+                    FontId::new((font_id.size * 0.75).max(8.0), font_id.family.clone());
+                let idx_box =
+                    lower_math_node(idx, &script_font, color, override_italics, blackboard);
+                MathBox::Row(vec![
+                    MathBox::Script {
+                        base: None,
+                        sup: Some(Box::new(idx_box)),
+                        sub: None,
+                    },
+                    MathBox::Sqrt(Box::new(rad_box)),
+                ])
+            } else {
+                MathBox::Sqrt(Box::new(rad_box))
             }
         }
-        i += 1;
-    }
-    Err(LatexParseError::SyntaxError)
-}
-
-fn read_command(chars: &[char], mut i: usize) -> Result<(String, usize), LatexParseError> {
-    if i >= chars.len() {
-        return Err(LatexParseError::SyntaxError);
-    }
-    if !chars[i].is_ascii_alphabetic() {
-        let s: String = std::iter::once(chars[i]).collect();
-        return Ok((s, i + 1));
-    }
-    let start = i;
-    while i < chars.len() && chars[i].is_ascii_alphabetic() {
-        i += 1;
-    }
-    let cmd: String = chars[start..i].iter().collect();
-    Ok((cmd, i))
-}
-
-fn skip_whitespace(chars: &[char], i: &mut usize) {
-    while *i < chars.len() && chars[*i].is_whitespace() {
-        *i += 1;
-    }
-}
-
-fn map_greek_symbol(cmd: &str) -> Option<&'static str> {
-    match cmd {
-        "alpha" => Some("α"),
-        "beta" => Some("β"),
-        "gamma" => Some("γ"),
-        "delta" => Some("δ"),
-        "epsilon" | "varepsilon" => Some("ε"),
-        "zeta" => Some("ζ"),
-        "eta" => Some("η"),
-        "theta" | "vartheta" => Some("θ"),
-        "iota" => Some("ι"),
-        "kappa" => Some("κ"),
-        "lambda" => Some("λ"),
-        "mu" => Some("μ"),
-        "nu" => Some("ν"),
-        "xi" => Some("ξ"),
-        "pi" | "varpi" => Some("π"),
-        "rho" | "varrho" => Some("ρ"),
-        "sigma" | "varsigma" => Some("σ"),
-        "tau" => Some("τ"),
-        "upsilon" => Some("υ"),
-        "phi" | "varphi" => Some("φ"),
-        "chi" => Some("χ"),
-        "psi" => Some("ψ"),
-        "omega" => Some("ω"),
-        "Gamma" => Some("Γ"),
-        "Delta" => Some("Δ"),
-        "Theta" => Some("Θ"),
-        "Lambda" => Some("Λ"),
-        "Xi" => Some("Ξ"),
-        "Pi" => Some("Π"),
-        "Sigma" => Some("Σ"),
-        "Upsilon" => Some("Υ"),
-        "Phi" => Some("Φ"),
-        "Psi" => Some("Ψ"),
-        "Omega" => Some("Ω"),
-        _ => None,
-    }
-}
-
-fn map_escaped_or_set_symbol(cmd: &str) -> Option<&'static str> {
-    match cmd {
-        "in" => Some("∈"),
-        "notin" => Some("∉"),
-        "subset" => Some("⊂"),
-        "subseteq" => Some("⊆"),
-        "supseteq" => Some("⊇"),
-        "cup" => Some("∪"),
-        "cap" => Some("∩"),
-        "forall" => Some("∀"),
-        "exists" => Some("∃"),
-        "neg" => Some("¬"),
-        "odot" => Some("⊙"),
-        "oplus" => Some("⊕"),
-        "otimes" => Some("⊗"),
-        "|" => Some("‖"),
-        "{" => Some("{"),
-        "}" => Some("}"),
-        "#" => Some("#"),
-        "%" => Some("%"),
-        "_" => Some("_"),
-        "&" => Some("&"),
-        _ => None,
-    }
-}
-
-fn map_latex_symbol(cmd: &str) -> Option<&'static str> {
-    if let Some(greek) = map_greek_symbol(cmd) {
-        return Some(greek);
-    }
-    if let Some(sym) = map_escaped_or_set_symbol(cmd) {
-        return Some(sym);
-    }
-    match cmd {
-        "hbar" => Some("ℏ"),
-        "ell" => Some("ℓ"),
-        "AA" => Some("Å"),
-        "deg" => Some("°"),
-        "langle" => Some("⟨"),
-        "rangle" => Some("⟩"),
-        "lfloor" => Some("⌊"),
-        "rfloor" => Some("⌋"),
-        "lceil" => Some("⌈"),
-        "rceil" => Some("⌉"),
-        "dots" | "ldots" => Some("…"),
-        "cdots" => Some("⋯"),
-        "cdot" => Some("·"),
-        "odot" => Some("⊙"),
-        "times" => Some("×"),
-        "div" => Some("÷"),
-        "pm" => Some("±"),
-        "mp" => Some("∓"),
-        "infty" => Some("∞"),
-        "partial" => Some("∂"),
-        "nabla" => Some("∇"),
-        "sum" => Some("∑"),
-        "prod" => Some("∏"),
-        "int" => Some("∫"),
-        "iint" => Some("∬"),
-        "sqrt" => Some("√"),
-        "leq" | "le" => Some("≤"),
-        "geq" | "ge" => Some("≥"),
-        "neq" | "ne" => Some("≠"),
-        "approx" => Some("≈"),
-        "equiv" => Some("≡"),
-        "sim" => Some("~"),
-        "propto" => Some("∝"),
-        "perp" | "bot" => Some("⊥"),
-        "top" => Some("⊤"),
-        "to" | "rightarrow" => Some("→"),
-        "mapsto" => Some("↦"),
-        "leftarrow" => Some("←"),
-        "Rightarrow" | "implies" => Some("⇒"),
-        "Leftarrow" => Some("⇐"),
-        "leftrightarrow" => Some("↔"),
-        "vdots" => Some("⋮"),
-        "ddots" => Some("⋱"),
-        "lvert" | "rvert" | "mid" => Some("|"),
-        "circ" => Some("∘"),
-        "vee" => Some("∨"),
-        "wedge" => Some("∧"),
-        _ => None,
+        MathNode::Script { base, sup, sub } => {
+            let script_font = FontId::new((font_id.size * 0.75).max(8.0), font_id.family.clone());
+            MathBox::Script {
+                base: base.as_deref().map(|b| {
+                    Box::new(lower_math_node(
+                        b,
+                        font_id,
+                        color,
+                        override_italics,
+                        blackboard,
+                    ))
+                }),
+                sup: sup.as_deref().map(|s| {
+                    Box::new(lower_math_node(
+                        s,
+                        &script_font,
+                        color,
+                        override_italics,
+                        blackboard,
+                    ))
+                }),
+                sub: sub.as_deref().map(|s| {
+                    Box::new(lower_math_node(
+                        s,
+                        &script_font,
+                        color,
+                        override_italics,
+                        blackboard,
+                    ))
+                }),
+            }
+        }
+        MathNode::Delimited { open, body, close } => MathBox::Delimited {
+            open: *open,
+            body: Box::new(lower_math_node(
+                body,
+                font_id,
+                color,
+                override_italics,
+                blackboard,
+            )),
+            close: *close,
+            font_id: font_id.clone(),
+            color,
+        },
+        MathNode::Accent { base, kind } => MathBox::Accent {
+            base: Box::new(lower_math_node(
+                base,
+                font_id,
+                color,
+                override_italics,
+                blackboard,
+            )),
+            kind: *kind,
+            color,
+        },
+        MathNode::Styled { style, body } => {
+            let (ital, bb) = match style {
+                MathStyle::Blackboard => (Some(false), true),
+                MathStyle::Calligraphic | MathStyle::Italic => (Some(true), blackboard),
+                MathStyle::Normal | MathStyle::Bold | MathStyle::SansSerif => {
+                    (Some(false), blackboard)
+                }
+            };
+            lower_math_node(body, font_id, color, ital, bb)
+        }
+        MathNode::Pmod(inner) => MathBox::Row(vec![
+            lower_text(" (mod ".to_string(), font_id, color, false, false),
+            lower_math_node(inner, font_id, color, override_italics, blackboard),
+            lower_text(")".to_string(), font_id, color, false, false),
+        ]),
+        MathNode::Environment { kind, rows } => {
+            let lowered_rows = rows
+                .iter()
+                .map(|row| {
+                    row.iter()
+                        .map(|cell| {
+                            lower_math_node(cell, font_id, color, override_italics, blackboard)
+                        })
+                        .collect()
+                })
+                .collect();
+            let aligned = MathBox::Aligned(lowered_rows);
+            if kind.is_matrix() {
+                let (open, close) = kind.delimiters();
+                MathBox::Delimited {
+                    open,
+                    body: Box::new(aligned),
+                    close,
+                    font_id: font_id.clone(),
+                    color,
+                }
+            } else {
+                aligned
+            }
+        }
     }
 }
 
