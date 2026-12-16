@@ -1,8 +1,10 @@
 //! Reusable zero-allocation test models and KKT assertions for `verified_opt_solvers`.
 
 mod equilibrium_and_mfg;
+mod ilqr_convergence;
 mod validation;
 
+pub(crate) use ilqr_convergence::verify_small_cost_lqr_and_cubic_dyn;
 pub(crate) use validation::{verify_ilqr_entry_validation, verify_mpc_entry_validation};
 
 use engine_linalg::mat_idx;

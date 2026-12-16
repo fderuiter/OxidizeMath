@@ -4,8 +4,8 @@
 
 use engine_opt::error::FitError;
 use engine_opt::fit::{
-    FitModel, fit_model, fit_polynomial, fit_polynomial_scaled, levenberg_marquardt_numeric,
-    sum_squared_errors_numeric,
+    FitModel, fit_model, fit_polynomial, fit_polynomial_scaled, levenberg_marquardt,
+    levenberg_marquardt_numeric, seed_logistic, sum_squared_errors_numeric,
 };
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
@@ -45,7 +45,36 @@ fn test_curve_fitting_solvers_zero_heap_allocations() {
     VerifiedEngine::run_verified(|| {
         verify_zero_alloc_fits(&xs, &ys_sin, &poly_pts, &exp_pts, &logistic_pts);
         verify_zero_alloc_shifted_calendar_fits();
+        verify_zero_alloc_logistic_and_zero_jacobian_lm();
     });
+}
+
+fn verify_zero_alloc_logistic_and_zero_jacobian_lm() {
+    let mut dec_logistic = [[0.0_f64; 2]; 25];
+    for (i, slot) in dec_logistic.iter_mut().enumerate() {
+        let x = (i as f64) * 0.4;
+        *slot = [x, 10.0 / (1.0 + (2.0 * (x - 5.0)).exp())];
+    }
+    let dec_fit = fit_model(&dec_logistic, FitModel::Logistic, false).expect("decreasing logistic");
+    assert!(dec_fit.r_squared > 0.999_999);
+    assert!((dec_fit.coefficients()[0] - 10.0).abs() < 1e-4);
+    assert!((dec_fit.coefficients()[1] + 2.0).abs() < 1e-4);
+    assert!((dec_fit.coefficients()[2] - 5.0).abs() < 1e-4);
+
+    let flat_pts = [[0.0, 5.0], [2.5, 5.0], [5.0, 5.0], [7.5, 5.0], [10.0, 5.0]];
+    let flat_seed = seed_logistic(&flat_pts).expect("flat logistic seed");
+    assert!(flat_seed.iter().all(|v| v.is_finite()));
+    assert!((flat_seed[2] - 5.0).abs() < 1e-12);
+
+    let pts = [[0.0, 2.0], [1.0, 4.0], [2.0, 6.0], [3.0, 8.0]];
+    assert_eq!(
+        levenberg_marquardt(&pts, &[1.0, 1.0], |_x, _p| (0.0, [0.0; 4])),
+        Err(FitError::SingularMatrix)
+    );
+    assert_eq!(
+        levenberg_marquardt_numeric(&pts, &[1.0, 1.0], |_x, _p| Some(0.0)),
+        Err(FitError::SingularMatrix)
+    );
 }
 
 fn verify_zero_alloc_shifted_calendar_fits() {

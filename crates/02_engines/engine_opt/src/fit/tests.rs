@@ -324,3 +324,70 @@ fn test_curve_fit_new_clamps_and_try_new_rejects_excess_coeff_len() {
     assert_eq!(ok_fit.coefficients(), &[1.0, 2.0, 0.5]);
     assert!((ok_fit.eval(2.0) - 7.0).abs() < 1e-12);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_decreasing_and_flat_logistic_seeding_and_fit() {
+    let mut dec_pts = [[0.0_f64; 2]; 25];
+    for (i, slot) in dec_pts.iter_mut().enumerate() {
+        let x = (i as f64) * 0.4;
+        *slot = [x, 10.0 / (1.0 + (2.0 * (x - 5.0)).exp())];
+    }
+    let seed = seed_logistic(&dec_pts).expect("decreasing logistic seed");
+    assert!(seed[1] < 0.0, "expected negative k seed, got {}", seed[1]);
+    assert!(
+        (seed[2] - 5.0).abs() < 1.0,
+        "expected x0 near 5, got {}",
+        seed[2]
+    );
+
+    let fit = fit_model(&dec_pts, FitModel::Logistic, false).expect("decreasing logistic fit");
+    assert!(fit.r_squared > 0.999_999, "R^2 was {}", fit.r_squared);
+    assert!((fit.coefficients()[0] - 10.0).abs() < 1e-4);
+    assert!((fit.coefficients()[1] + 2.0).abs() < 1e-4);
+    assert!((fit.coefficients()[2] - 5.0).abs() < 1e-4);
+
+    let flat_pts = [[1.0, 4.0], [3.0, 4.0], [5.0, 4.0], [7.0, 4.0], [9.0, 4.0]];
+    let flat_seed = seed_logistic(&flat_pts).expect("flat logistic seed");
+    assert!(flat_seed.iter().all(|v| v.is_finite()));
+    assert!(
+        (flat_seed[2] - 5.0).abs() < 1e-12,
+        "expected x_mid=5.0, got {}",
+        flat_seed[2]
+    );
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_lm_rejects_rank_zero_jacobian_and_keeps_exact_or_partial_rank() {
+    let pts = [[0.0, 2.0], [1.0, 4.0], [2.0, 6.0], [3.0, 8.0]];
+    assert_eq!(
+        levenberg_marquardt(&pts, &[1.0, 1.0], |_x, _p| (0.0, [0.0; 4])),
+        Err(FitError::SingularMatrix)
+    );
+    assert_eq!(
+        levenberg_marquardt_filtered(
+            &pts,
+            &[1.0, 1.0],
+            |x, y| x.is_finite() && y.is_finite(),
+            |_x, _p| (0.0, [0.0; 4])
+        ),
+        Err(FitError::SingularMatrix)
+    );
+    assert_eq!(
+        levenberg_marquardt_numeric(&pts, &[1.0, 1.0], |_x, _p| Some(0.0)),
+        Err(FitError::SingularMatrix)
+    );
+
+    let exact_pts = [[0.0, 3.0], [1.0, 3.0], [2.0, 3.0]];
+    let exact_ok = levenberg_marquardt(&exact_pts, &[1.0, 2.0], |_x, _p| (3.0, [0.0; 4]))
+        .expect("exact fit with zero Jacobian must still return Ok");
+    assert_eq!(exact_ok[0], 1.0);
+
+    let partial_pts = [[0.0, 5.0], [1.0, 5.0], [2.0, 5.0]];
+    let partial_ok = levenberg_marquardt(&partial_pts, &[1.0, 2.0], |_x, p| {
+        (p[0], [1.0, 0.0, 0.0, 0.0])
+    })
+    .expect("partial rank-deficient Jacobian with nonzero column must converge");
+    assert!((partial_ok[0] - 5.0).abs() < 1e-8);
+}

@@ -153,7 +153,7 @@ fn run_ilqr_iterations<M: ControlModel, C: StageCost>(
 
     let mut curr_cost = rollout_and_linearize(model, cost, h, x0, u_traj, x_traj, fx_all, fu_all)?;
     let mut reg = cfg.reg_init.max(1.0e-12);
-    let reg_floor = cfg.reg_init.max(1.0);
+    let reg_floor = cfg.reg_init.max(1.0e-12);
     let mut last_search_rejected = false;
     let mut stats = IlqrStats {
         iterations: 0,
@@ -209,15 +209,20 @@ fn run_ilqr_iterations<M: ControlModel, C: StageCost>(
             ric_ws.as_mut_slice(),
         );
         if let Some(accepted_cost) = next_cost {
-            let improvement = curr_cost - accepted_cost;
+            let prev_cost = curr_cost;
+            let improvement = prev_cost - accepted_cost;
             let damped_step = last_search_rejected || reg > reg_floor;
             last_search_rejected = false;
             x_traj.copy_from_slice(x_cand);
             u_traj.copy_from_slice(u_cand);
             curr_cost = rollout_and_linearize(model, cost, h, x0, u_traj, x_traj, fx_all, fu_all)?;
             stats.total_cost = curr_cost;
-            reg = (reg * 0.5).max(1.0e-10);
-            if !damped_step && improvement <= cfg.tolerance * (1.0 + curr_cost.abs()) {
+            reg = (reg * 0.5).max(1.0e-12);
+            let cost_scale = prev_cost.abs().max(curr_cost.abs());
+            if !damped_step
+                && undamped_ff <= cfg.tolerance
+                && improvement <= cfg.tolerance * cost_scale
+            {
                 stats.converged = true;
                 break;
             }
