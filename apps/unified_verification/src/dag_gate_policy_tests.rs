@@ -312,3 +312,62 @@ fn test_rejects_empty_non_pure_math_domain_feature_closure() {
     assert!(violations[0].contains("activates 0 `03_domains` crates"));
     assert!(violations[0].contains("Remediation:"));
 }
+
+#[test]
+fn test_pure_math_ranked_strictly_above_engines_and_below_domains() {
+    let tmp = TempTestDir::new("dag_gate_pure_math_above_engines");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/01_pure/math_commons",
+            "crates/01_pure/pure_math",
+            "crates/02_engines/engine_linalg",
+            "crates/02_engines/engine_opt",
+            "crates/03_domains/domain_physics",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/01_pure/math_commons",
+        "math_commons",
+        "01_pure",
+        "[dependencies]",
+    );
+    write_crate(
+        &tmp,
+        "crates/02_engines/engine_linalg",
+        "engine_linalg",
+        "02_engines",
+        "[dependencies]\nmath_commons = { path = \"../../01_pure/math_commons\" }",
+    );
+    write_crate(
+        &tmp,
+        "crates/02_engines/engine_opt",
+        "engine_opt",
+        "02_engines",
+        "[dependencies]\npure_math = { path = \"../../01_pure/pure_math\" }",
+    );
+    write_crate(
+        &tmp,
+        "crates/01_pure/pure_math",
+        "pure_math",
+        "01_pure",
+        "[dependencies]\nengine_linalg = { path = \"../../02_engines/engine_linalg\" }\ndomain_physics = { path = \"../../03_domains/domain_physics\" }",
+    );
+    write_crate(
+        &tmp,
+        "crates/03_domains/domain_physics",
+        "domain_physics",
+        "03_domains",
+        "[dependencies]",
+    );
+
+    let violations = collect_dag_violations(&tmp);
+    assert_eq!(violations.len(), 2, "Got: {violations:?}");
+    assert!(violations.iter().any(|v| v.contains("`engine_opt`")
+        && v.contains("source tier `02_engines`")
+        && v.contains("target tier `01_pure (pure_math)`")));
+    assert!(violations.iter().any(|v| v.contains("`pure_math`")
+        && v.contains("source tier `01_pure (pure_math)`")
+        && v.contains("target tier `03_domains`")));
+}

@@ -1,5 +1,38 @@
+// [cite:engine_diffeq]
 pub use super::symplectic::{GaussLegendre4, ImplicitMidpoint, MAX_FIXED_POINT_ITERS};
 use super::traits::{OdeSystem, Solver, VectorOperations};
+use core::cell::RefCell;
+use engine_diffeq::{EulerStepper, HeunStepper, Rk4Stepper, ScalarWorkspace};
+
+const MAX_ENGINE_STACK_DIM: usize = 16;
+
+struct SliceOdeAdapter<'a, State, S: ?Sized> {
+    system: &'a S,
+    dim: usize,
+    scratch: RefCell<(&'a mut State, &'a mut State)>,
+}
+
+impl<State, S> engine_diffeq::OdeSystem<f64> for SliceOdeAdapter<'_, State, S>
+where
+    State: VectorOperations,
+    S: OdeSystem<State> + ?Sized,
+{
+    fn state_dim(&self) -> usize {
+        self.dim
+    }
+
+    fn rhs(&self, t: f64, y: &[f64], out: &mut [f64]) {
+        let mut guard = self.scratch.borrow_mut();
+        let (st_in, st_out) = &mut *guard;
+        if let Some(s) = st_in.as_f64_slice_mut() {
+            s[..self.dim].copy_from_slice(&y[..self.dim]);
+        }
+        self.system.derivative_in_place(t, st_in, st_out);
+        if let Some(d) = st_out.as_f64_slice() {
+            out[..self.dim].copy_from_slice(&d[..self.dim]);
+        }
+    }
+}
 
 /// Shared fallible kernel for fused Runge-Kutta 4th Order stages 1–4.
 ///
@@ -84,6 +117,7 @@ fn rk4_stages<State, S>(
 #[derive(Debug, Clone)]
 pub struct Euler<State> {
     buffer: State,
+    tmp: State,
 }
 
 impl<State: Clone> Euler<State> {
@@ -95,6 +129,7 @@ impl<State: Clone> Euler<State> {
     pub fn new(example_state: &State) -> Self {
         Self {
             buffer: example_state.clone(),
+            tmp: example_state.clone(),
         }
     }
 }
@@ -105,10 +140,28 @@ impl<State: VectorOperations> Solver<State> for Euler<State> {
     where
         S: OdeSystem<State> + ?Sized,
     {
-        // derivative = f(t, y)
+        if dt > 0.0
+            && dt.is_finite()
+            && let Some(y_slice) = state.as_f64_slice_mut()
+            && (1..=MAX_ENGINE_STACK_DIM).contains(&y_slice.len())
+            && self.buffer.as_f64_slice().is_some()
+        {
+            let dim = y_slice.len();
+            let mut stage_buf = [0.0_f64; MAX_ENGINE_STACK_DIM];
+            let mut ws = ScalarWorkspace::new(&mut stage_buf);
+            let adapter = SliceOdeAdapter {
+                system,
+                dim,
+                scratch: RefCell::new((&mut self.tmp, &mut self.buffer)),
+            };
+            if EulerStepper::new()
+                .try_step(&adapter, t, dt, y_slice, &mut ws)
+                .is_ok()
+            {
+                return;
+            }
+        }
         system.derivative_in_place(t, state, &mut self.buffer);
-
-        // y += derivative * dt
         state.scale_add(&self.buffer, dt);
     }
 
@@ -159,17 +212,31 @@ impl<State: VectorOperations> Solver<State> for Heun<State> {
     where
         S: OdeSystem<State> + ?Sized,
     {
-        // k1 = f(t, y_n)
+        if dt > 0.0
+            && dt.is_finite()
+            && let Some(y_slice) = state.as_f64_slice_mut()
+            && (1..=MAX_ENGINE_STACK_DIM).contains(&y_slice.len())
+            && self.k.as_f64_slice().is_some()
+        {
+            let dim = y_slice.len();
+            let mut stage_buf = [0.0_f64; 3 * MAX_ENGINE_STACK_DIM];
+            let mut ws = ScalarWorkspace::new(&mut stage_buf);
+            let adapter = SliceOdeAdapter {
+                system,
+                dim,
+                scratch: RefCell::new((&mut self.tmp, &mut self.k)),
+            };
+            if HeunStepper::new()
+                .try_step(&adapter, t, dt, y_slice, &mut ws)
+                .is_ok()
+            {
+                return;
+            }
+        }
         system.derivative_in_place(t, state, &mut self.k);
-
-        // Fused stage 1: initial_state = y_n + 0.5*dt*k1, tmp = y_n + dt*k1
         self.initial_state
             .rk4_stage1_init(state, &self.k, dt * 0.5, &mut self.tmp, dt);
-
-        // Corrector step: k2 = f(t + dt, tmp)
         system.derivative_in_place(t + dt, &self.tmp, &mut self.k);
-
-        // Final fused combine: state = (y_n + 0.5*dt*k1) + 0.5*dt*k2
         state.copy_from_scaled(&self.initial_state, &self.k, dt * 0.5);
     }
 
@@ -270,6 +337,27 @@ impl<State: VectorOperations> Solver<State> for RungeKutta4<State> {
     where
         S: OdeSystem<State> + ?Sized,
     {
+        if dt > 0.0
+            && dt.is_finite()
+            && let Some(y_slice) = state.as_f64_slice_mut()
+            && (1..=MAX_ENGINE_STACK_DIM).contains(&y_slice.len())
+            && self.k.as_f64_slice().is_some()
+        {
+            let dim = y_slice.len();
+            let mut stage_buf = [0.0_f64; 5 * MAX_ENGINE_STACK_DIM];
+            let mut ws = ScalarWorkspace::new(&mut stage_buf);
+            let adapter = SliceOdeAdapter {
+                system,
+                dim,
+                scratch: RefCell::new((&mut self.tmp, &mut self.k)),
+            };
+            if Rk4Stepper::new()
+                .try_step(&adapter, t, dt, y_slice, &mut ws)
+                .is_ok()
+            {
+                return;
+            }
+        }
         // Keep `state` read-only as y_n while accumulating stages 1-3 into `self.initial_state`
         rk4_stages(
             system,

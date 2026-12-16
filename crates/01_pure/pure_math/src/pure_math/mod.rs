@@ -42,25 +42,40 @@
 //! Implementations prioritize *correctness* and *readability* over raw performance optimization,
 //! serving as reference implementations for educational purposes.
 
+#[cfg(feature = "algebra")]
 pub mod algebra;
+#[cfg(feature = "discrete")]
 pub mod algorithmic_information;
 /// Submodule providing `analysis` types, traits, and algorithms.
+#[cfg(feature = "analysis")]
 pub mod analysis;
 /// Submodule providing `differential_geometry` types, traits, and algorithms.
+#[cfg(feature = "geometry")]
 pub mod differential_geometry;
+#[cfg(feature = "algebra")]
 pub mod elliptic_curves;
 /// Evolutionary game theory and payoff matrix primitives.
+#[cfg(feature = "analysis")]
 pub mod game_theory;
 /// Submodule providing `graph_theory` types, traits, and algorithms.
+#[cfg(feature = "discrete")]
 pub mod graph_theory;
+#[cfg(feature = "geometry")]
 pub mod hyperbolic;
+#[cfg(feature = "topology")]
 pub mod knot_theory;
+#[cfg(feature = "discrete")]
 pub mod logic;
+#[cfg(feature = "algebra")]
 pub mod number_theory;
+#[cfg(any(feature = "analysis", feature = "statistics"))]
 pub mod special_functions;
+#[cfg(feature = "statistics")]
 pub mod statistics;
+#[cfg(feature = "geometry")]
 pub mod tensor;
 /// Submodule providing `vector_calculus` types, traits, and algorithms.
+#[cfg(feature = "geometry")]
 pub mod vector_calculus;
 
 /// Error types for pure mathematics modules.
@@ -68,6 +83,7 @@ pub use crate::error;
 
 // [cite:graph_parameters_rust]
 
+#[cfg(all(feature = "algebra", feature = "analysis"))]
 crate::theory_verification!(
     module = "pure_math",
     constants = {

@@ -2,10 +2,12 @@
 // [cite:math_scalars]
 
 use super::{Float, Integer, Rational};
-use crate::pure_math::algebra::traits::{EuclideanDomain, Field, Ring};
+#[cfg(feature = "algebra")]
+use crate::pure_math::algebra::traits::EuclideanDomain;
 use dashu::float::FBig;
 use dashu::integer::IBig;
 use dashu::rational::RBig;
+use math_scalars::{Field, Ring};
 use std::ops::{AddAssign, DivAssign, MulAssign, Neg, SubAssign};
 
 // --- Integer ---
@@ -57,6 +59,7 @@ impl Ring for Integer {
     }
 }
 
+#[cfg(feature = "algebra")]
 impl EuclideanDomain for Integer {}
 
 // --- Rational ---

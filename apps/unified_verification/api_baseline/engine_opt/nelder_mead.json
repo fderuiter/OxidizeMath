@@ -1,0 +1,34 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_opt:src/nelder_mead.rs": [
+      {
+        "signature": "impl NelderMeadSolver { pub const fn new (_ : NelderMeadConfig) -> Self }"
+      },
+      {
+        "signature": "impl NelderMeadSolver { pub fn solve < F > (& self , _ : F , _ : & DenseVector < f64 >) -> Result < NelderMeadSolution , OptError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl NelderMeadSolver { pub fn solve_with_workspace < F > (& self , _ : F , _ : & DenseVector < f64 > , _ : & mut NelderMeadWorkspace , _ : & mut DenseVector < f64 > ,) -> Result < NelderMeadStats , OptError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl NelderMeadWorkspace { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct NelderMeadConfig"
+      },
+      {
+        "signature": "pub struct NelderMeadSolution"
+      },
+      {
+        "signature": "pub struct NelderMeadSolver"
+      },
+      {
+        "signature": "pub struct NelderMeadStats"
+      },
+      {
+        "signature": "pub struct NelderMeadWorkspace"
+      }
+    ]
+  }
+}

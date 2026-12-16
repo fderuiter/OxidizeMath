@@ -1,10 +1,21 @@
+#[cfg(feature = "topology")]
+use super::KnotError;
+#[cfg(feature = "algebra")]
+use super::{AmbsError, BraidError, EllipticCurveError, LaurentError};
+#[cfg(feature = "analysis")]
 use super::{
-    AmbsError, AnalysisError, BraidError, EllipticCurveError, EvolutionError, FractranError,
-    GameTheoryError, GraphTheoryError, HyperbolicError, KellyError, KnotError, LaurentError,
-    LinearAlgebraError, MarkovError, MonteCarloError, NumberTheoryError, OptimizationError,
-    OuError, PoissonError, QueueingError, RiskError, StochasticError, Su11HyperbolicError,
-    TdaError, TensorError, TransformError, WardropError, ZipError,
+    AnalysisError, EvolutionError, GameTheoryError, OptimizationError, StochasticError,
+    TransformError,
 };
+#[cfg(feature = "discrete")]
+use super::{FractranError, GraphTheoryError, WardropError};
+#[cfg(feature = "geometry")]
+use super::{HyperbolicError, Su11HyperbolicError, TensorError};
+use super::{
+    KellyError, LinearAlgebraError, MarkovError, NumberTheoryError, OuError, TdaError, ZipError,
+};
+#[cfg(feature = "statistics")]
+use super::{MonteCarloError, PoissonError, QueueingError, RiskError};
 use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
     ShaderEmitError,
@@ -26,6 +37,7 @@ use thiserror::Error;
 )]
 pub enum PureMathError {
     /// Evolutionary and game-theoretic solver error.
+    #[cfg(feature = "analysis")]
     #[error("{0}")]
     GameTheory(#[from] GameTheoryError),
     /// Kelly criterion error.
@@ -35,6 +47,7 @@ pub enum PureMathError {
     #[error("{0}")]
     Markov(#[from] MarkovError),
     /// Monte Carlo, quasi-Monte Carlo, and bootstrap estimation error.
+    #[cfg(feature = "statistics")]
     #[error("{0}")]
     MonteCarlo(#[from] MonteCarloError),
     /// Number theory error.
@@ -44,12 +57,15 @@ pub enum PureMathError {
     #[error("{0}")]
     Ou(#[from] OuError),
     /// Homogeneous or inhomogeneous Poisson process error.
+    #[cfg(feature = "statistics")]
     #[error("{0}")]
     Poisson(#[from] PoissonError),
     /// Birth-death queueing model error.
+    #[cfg(feature = "statistics")]
     #[error("{0}")]
     Queueing(#[from] QueueingError),
     /// Statistical tail-risk, drawdown, and return-ratio error.
+    #[cfg(feature = "statistics")]
     #[error("{0}")]
     Risk(#[from] RiskError),
     /// Topological data analysis error.
@@ -59,54 +75,70 @@ pub enum PureMathError {
     #[error("{0}")]
     Zip(#[from] ZipError),
     /// Amicable/sociable number theory error.
+    #[cfg(feature = "algebra")]
     #[error("{0}")]
     Ambs(#[from] AmbsError),
     /// Numerical root-finding and analysis error.
+    #[cfg(feature = "analysis")]
     #[error("{0}")]
     Analysis(#[from] AnalysisError),
     /// Artin braid group error.
+    #[cfg(feature = "algebra")]
     #[error("{0}")]
     Braid(#[from] BraidError),
     /// Elliptic curve error.
+    #[cfg(feature = "algebra")]
     #[error("{0}")]
     EllipticCurve(#[from] EllipticCurveError),
     /// Knot theory and skein invariant error.
+    #[cfg(feature = "topology")]
     #[error("{0}")]
     Knot(#[from] KnotError),
     /// Laurent polynomial exponent, span, or integer coefficient error.
+    #[cfg(feature = "algebra")]
     #[error("{0}")]
     Laurent(#[from] LaurentError),
     /// Unified numerical evolution engine error.
+    #[cfg(feature = "analysis")]
     #[error("{0}")]
     Evolution(#[from] EvolutionError),
     /// Prime-exponent FRACTRAN register machine error.
+    #[cfg(feature = "discrete")]
     #[error("{0}")]
     Fractran(#[from] FractranError),
     /// Graph theory solver or interchange error.
+    #[cfg(feature = "discrete")]
     #[error("{0}")]
     GraphTheory(#[from] GraphTheoryError),
     /// Wardrop congestion routing equilibrium error.
+    #[cfg(feature = "discrete")]
     #[error("{0}")]
     Wardrop(#[from] WardropError),
     /// Hyperbolic geometry and geodesic billiard error.
+    #[cfg(feature = "geometry")]
     #[error("{0}")]
     Hyperbolic(#[from] HyperbolicError),
     /// Intrinsic `SU(1,1)` hyperbolic geometry error.
+    #[cfg(feature = "geometry")]
     #[error("{0}")]
     Su11Hyperbolic(#[from] Su11HyperbolicError),
     /// Numerical linear algebra error.
     #[error("{0}")]
     LinearAlgebra(#[from] LinearAlgebraError),
     /// Mathematical optimization error.
+    #[cfg(feature = "analysis")]
     #[error("{0}")]
     Optimization(#[from] OptimizationError),
     /// Stochastic simulation error.
+    #[cfg(feature = "analysis")]
     #[error("{0}")]
     Stochastic(#[from] StochasticError),
     /// Tensor calculus error.
+    #[cfg(feature = "geometry")]
     #[error("{0}")]
     Tensor(#[from] TensorError),
     /// Spectral transform error.
+    #[cfg(feature = "analysis")]
     #[error("{0}")]
     Transform(#[from] TransformError),
     /// Foundational mathematical kernel error.
@@ -118,4 +150,12 @@ pub enum PureMathError {
     /// Foundational `math_scalars` error.
     #[error("{0}")]
     Scalar(#[from] ScalarError),
+}
+
+#[cfg(feature = "analysis")]
+impl From<engine_opt::OptError> for PureMathError {
+    #[verified_engine::verified]
+    fn from(err: engine_opt::OptError) -> Self {
+        Self::Optimization(OptimizationError::from(err))
+    }
 }

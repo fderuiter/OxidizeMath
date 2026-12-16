@@ -1,18 +1,25 @@
 use super::{KellyError, MarkovError, NumberTheoryError, OuError, TdaError, ZipError};
+#[cfg(feature = "analysis")]
+use crate::pure_math::analysis::{
+    evolution::EvolutionError, evolutionary::GameTheoryError, optimization::OptimizationError,
+    roots::AnalysisError, stochastic::StochasticError,
+};
+#[cfg(feature = "discrete")]
+use crate::pure_math::graph_theory::{GraphTheoryError, wardrop::WardropError};
+#[cfg(feature = "topology")]
+use crate::pure_math::knot_theory::KnotError;
+#[cfg(feature = "statistics")]
+use crate::pure_math::statistics::{
+    monte_carlo::MonteCarloError, poisson::PoissonError, queueing::QueueingError,
+};
+#[cfg(feature = "algebra")]
 use crate::pure_math::{
     algebra::{BraidError, LaurentError},
-    analysis::{
-        evolution::EvolutionError, evolutionary::GameTheoryError, optimization::OptimizationError,
-        roots::AnalysisError, stochastic::StochasticError,
-    },
     elliptic_curves::EllipticCurveError,
-    graph_theory::{GraphTheoryError, wardrop::WardropError},
-    hyperbolic::HyperbolicError,
-    knot_theory::KnotError,
     number_theory::ambs::AmbsError,
-    statistics::{monte_carlo::MonteCarloError, poisson::PoissonError, queueing::QueueingError},
-    tensor::types::TensorError,
 };
+#[cfg(feature = "geometry")]
+use crate::pure_math::{hyperbolic::HyperbolicError, tensor::types::TensorError};
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 
 #[verified_engine::verified]
@@ -100,6 +107,7 @@ impl Diagnostic for TdaError {
     }
 }
 
+#[cfg(feature = "algebra")]
 impl Diagnostic for AmbsError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -112,6 +120,7 @@ impl Diagnostic for AmbsError {
     }
 }
 
+#[cfg(feature = "analysis")]
 impl Diagnostic for AnalysisError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -124,6 +133,7 @@ impl Diagnostic for AnalysisError {
     }
 }
 
+#[cfg(feature = "algebra")]
 impl Diagnostic for EllipticCurveError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -136,6 +146,7 @@ impl Diagnostic for EllipticCurveError {
     }
 }
 
+#[cfg(feature = "discrete")]
 impl Diagnostic for GraphTheoryError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -148,6 +159,7 @@ impl Diagnostic for GraphTheoryError {
     }
 }
 
+#[cfg(feature = "discrete")]
 impl Diagnostic for WardropError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -160,6 +172,7 @@ impl Diagnostic for WardropError {
     }
 }
 
+#[cfg(feature = "analysis")]
 impl Diagnostic for EvolutionError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -172,6 +185,7 @@ impl Diagnostic for EvolutionError {
     }
 }
 
+#[cfg(feature = "analysis")]
 impl Diagnostic for OptimizationError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -184,6 +198,7 @@ impl Diagnostic for OptimizationError {
     }
 }
 
+#[cfg(feature = "analysis")]
 impl Diagnostic for StochasticError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -196,6 +211,7 @@ impl Diagnostic for StochasticError {
     }
 }
 
+#[cfg(feature = "geometry")]
 impl Diagnostic for TensorError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -211,6 +227,7 @@ impl Diagnostic for TensorError {
     }
 }
 
+#[cfg(feature = "algebra")]
 impl Diagnostic for BraidError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -223,6 +240,7 @@ impl Diagnostic for BraidError {
     }
 }
 
+#[cfg(feature = "algebra")]
 impl Diagnostic for LaurentError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -235,6 +253,7 @@ impl Diagnostic for LaurentError {
     }
 }
 
+#[cfg(feature = "geometry")]
 impl Diagnostic for HyperbolicError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -247,6 +266,7 @@ impl Diagnostic for HyperbolicError {
     }
 }
 
+#[cfg(feature = "topology")]
 impl Diagnostic for KnotError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -259,6 +279,7 @@ impl Diagnostic for KnotError {
     }
 }
 
+#[cfg(feature = "statistics")]
 impl Diagnostic for MonteCarloError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -271,6 +292,7 @@ impl Diagnostic for MonteCarloError {
     }
 }
 
+#[cfg(feature = "statistics")]
 impl Diagnostic for PoissonError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -283,6 +305,7 @@ impl Diagnostic for PoissonError {
     }
 }
 
+#[cfg(feature = "statistics")]
 impl Diagnostic for QueueingError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
@@ -295,11 +318,13 @@ impl Diagnostic for QueueingError {
     }
 }
 
+#[cfg(feature = "analysis")]
 impl Diagnostic for GameTheoryError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
         match self {
             Self::Math(err) => err.severity(),
+            #[cfg(feature = "statistics")]
             Self::MonteCarlo(err) => err.severity(),
             _ => Severity::Error,
         }
@@ -309,6 +334,7 @@ impl Diagnostic for GameTheoryError {
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
         match self {
             Self::Math(math_err) => math_err.visit_fields(visitor),
+            #[cfg(feature = "statistics")]
             Self::MonteCarlo(mc_err) => mc_err.visit_fields(visitor),
             _ => {}
         }

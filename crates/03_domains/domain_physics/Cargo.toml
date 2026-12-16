@@ -43,7 +43,7 @@ engine_symbolic = { version = "0.5.0", path = "../../02_engines/engine_symbolic"
 rand_core = { workspace = true }
 scientific_metadata = { version = "0.5.0", path = "../../00_foundation/scientific_metadata" }
 math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics", features = ["derive"] }
-pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", features = ["nalgebra"] }
+pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", default-features = false, features = ["algebra", "analysis", "geometry", "statistics", "nalgebra"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 

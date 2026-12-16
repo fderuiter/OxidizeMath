@@ -47,6 +47,7 @@ pub enum GameTheoryError {
     #[error("{0}")]
     Math(#[from] math_commons::error::MathError),
     /// Wrapped Monte Carlo estimation error.
+    #[cfg(feature = "statistics")]
     #[error("{0}")]
     MonteCarlo(#[from] crate::error::MonteCarloError),
 }

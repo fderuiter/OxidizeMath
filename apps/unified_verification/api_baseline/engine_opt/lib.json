@@ -15,6 +15,21 @@
         "signature": "pub use almgren_chriss :: solve_almgren_chriss_mpc_into"
       },
       {
+        "signature": "pub use box_bounds :: BoxBounds"
+      },
+      {
+        "signature": "pub use box_bounds :: ConstrainedSolution"
+      },
+      {
+        "signature": "pub use box_bounds :: ConstrainedStats"
+      },
+      {
+        "signature": "pub use box_bounds :: project_box_in_place"
+      },
+      {
+        "signature": "pub use box_bounds :: project_box_slice"
+      },
+      {
         "signature": "pub use dp :: dp_finite_workspace_len"
       },
       {
@@ -31,6 +46,45 @@
       },
       {
         "signature": "pub use ilqr :: ilqr_workspace_len"
+      },
+      {
+        "signature": "pub use lbfgsb :: LbfgsBConfig"
+      },
+      {
+        "signature": "pub use lbfgsb :: LbfgsBSolver"
+      },
+      {
+        "signature": "pub use lbfgsb :: LbfgsBWorkspace"
+      },
+      {
+        "signature": "pub use lp :: LinearProgram"
+      },
+      {
+        "signature": "pub use lp :: LpConstraintSense"
+      },
+      {
+        "signature": "pub use lp :: LpPivotStep"
+      },
+      {
+        "signature": "pub use lp :: LpRef"
+      },
+      {
+        "signature": "pub use lp :: LpSolution"
+      },
+      {
+        "signature": "pub use lp :: LpStats"
+      },
+      {
+        "signature": "pub use lp :: LpStatus"
+      },
+      {
+        "signature": "pub use lp :: SimplexConfig"
+      },
+      {
+        "signature": "pub use lp :: SimplexSolver"
+      },
+      {
+        "signature": "pub use lp :: SimplexWorkspace"
       },
       {
         "signature": "pub use math_scalars :: series :: PointSeries"
@@ -55,6 +109,60 @@
       },
       {
         "signature": "pub use nash :: nash_polymatrix_workspace_len"
+      },
+      {
+        "signature": "pub use nelder_mead :: NelderMeadConfig"
+      },
+      {
+        "signature": "pub use nelder_mead :: NelderMeadSolution"
+      },
+      {
+        "signature": "pub use nelder_mead :: NelderMeadSolver"
+      },
+      {
+        "signature": "pub use nelder_mead :: NelderMeadStats"
+      },
+      {
+        "signature": "pub use nelder_mead :: NelderMeadWorkspace"
+      },
+      {
+        "signature": "pub use proximal :: L1RegularizedLeastSquares"
+      },
+      {
+        "signature": "pub use proximal :: ProximalConfig"
+      },
+      {
+        "signature": "pub use proximal :: ProximalSolution"
+      },
+      {
+        "signature": "pub use proximal :: ProximalStats"
+      },
+      {
+        "signature": "pub use proximal :: ProximalWorkspace"
+      },
+      {
+        "signature": "pub use proximal :: soft_threshold"
+      },
+      {
+        "signature": "pub use qp :: QpConfig"
+      },
+      {
+        "signature": "pub use qp :: QpRef"
+      },
+      {
+        "signature": "pub use qp :: QpSolution"
+      },
+      {
+        "signature": "pub use qp :: QpStats"
+      },
+      {
+        "signature": "pub use qp :: QpStatus"
+      },
+      {
+        "signature": "pub use qp :: QpWorkspace"
+      },
+      {
+        "signature": "pub use qp :: QuadraticProgram"
       }
     ]
   }

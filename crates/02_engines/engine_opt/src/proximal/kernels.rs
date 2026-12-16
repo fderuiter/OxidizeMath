@@ -1,12 +1,14 @@
+// [cite:engine_opt]
 //! Private zero-allocation linear-algebra, Lipschitz estimation, Beck-Teboulle
 //! backtracking, and proximal-gradient stopping kernels for [`super::L1RegularizedLeastSquares`].
 
-use super::{OptimizationError, ProximalConfig, ProximalWorkspace, soft_threshold};
-use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
+use super::{ProximalConfig, ProximalWorkspace, soft_threshold};
+use crate::error::OptError;
+use math_scalars::{ComplexField, DenseMatrix, DenseVector, RealField};
 
 #[verified_engine::verified]
 pub(super) fn compute_ax_minus_y_and_grad(
-    a: &DMatrix<f64>,
+    a: &DenseMatrix<f64>,
     x: &[f64],
     y: &[f64],
     residual: &mut [f64],
@@ -38,7 +40,7 @@ pub(super) fn compute_ax_minus_y_and_grad(
 
 #[verified_engine::verified]
 pub(super) fn evaluate_smooth_lsq(
-    a: &DMatrix<f64>,
+    a: &DenseMatrix<f64>,
     x: &[f64],
     y: &[f64],
     residual: &mut [f64],
@@ -57,7 +59,7 @@ pub(super) fn evaluate_smooth_lsq(
 }
 
 #[verified_engine::verified]
-fn power_iterate_gram(a: &DMatrix<f64>, ws: &mut ProximalWorkspace, iters: usize) -> f64 {
+fn power_iterate_gram(a: &DenseMatrix<f64>, ws: &mut ProximalWorkspace, iters: usize) -> f64 {
     let ncols = a.ncols();
     let nrows = a.nrows();
     let mut rayleigh = 0.0_f64;
@@ -91,7 +93,7 @@ fn power_iterate_gram(a: &DMatrix<f64>, ws: &mut ProximalWorkspace, iters: usize
 }
 
 #[verified_engine::verified]
-pub(super) fn estimate_lipschitz_bound(a: &DMatrix<f64>, ws: &mut ProximalWorkspace) -> f64 {
+pub(super) fn estimate_lipschitz_bound(a: &DenseMatrix<f64>, ws: &mut ProximalWorkspace) -> f64 {
     let ncols = a.ncols();
     let nrows = a.nrows();
     if ncols == 0 || nrows == 0 {
@@ -100,11 +102,13 @@ pub(super) fn estimate_lipschitz_bound(a: &DMatrix<f64>, ws: &mut ProximalWorksp
     let mut v_norm_sq = 0.0_f64;
     for c in 0..ncols {
         let sign = if c % 2 == 0 { 1.0 } else { -1.0 };
-        let val = sign * (0.5 + (((c + 1) as f64) * 0.618_033_988_749_894_9).fract());
+        let prod = ((c + 1) as f64) * 0.618_033_988_749_894_9;
+        let frac = prod - RealField::floor(prod);
+        let val = sign * (0.5 + frac);
         ws.power_v[c] = val;
         v_norm_sq += val * val;
     }
-    let inv_norm = 1.0 / v_norm_sq.sqrt().max(1e-15);
+    let inv_norm = 1.0 / ComplexField::sqrt(v_norm_sq).max(1e-15);
     for c in 0..ncols {
         ws.power_v[c] *= inv_norm;
     }
@@ -136,35 +140,21 @@ pub(super) fn estimate_lipschitz_bound(a: &DMatrix<f64>, ws: &mut ProximalWorksp
 #[verified_engine::verified]
 pub(super) fn validate_proximal_inputs(
     lambda: f64,
-    a: &DMatrix<f64>,
-    y: &DVector<f64>,
-    x0: &DVector<f64>,
+    a: &DenseMatrix<f64>,
+    y: &DenseVector<f64>,
+    x0: &DenseVector<f64>,
     config: &ProximalConfig,
     ws: &ProximalWorkspace,
-    x_out: &DVector<f64>,
-) -> Result<(), OptimizationError> {
-    if a.nrows() != y.len() {
-        return Err(OptimizationError::DimensionMismatch {
-            expected: a.nrows(),
-            actual: y.len(),
-        });
-    }
-    if a.ncols() != x0.len() || x_out.len() != a.ncols() {
-        return Err(OptimizationError::DimensionMismatch {
-            expected: a.ncols(),
-            actual: if a.ncols() != x0.len() {
-                x0.len()
-            } else {
-                x_out.len()
-            },
-        });
-    }
-    if ws.residual.len() != a.nrows() || ws.grad.len() != a.ncols() || ws.x_cand.len() != a.ncols()
+    x_out: &DenseVector<f64>,
+) -> Result<(), OptError> {
+    if a.nrows() != y.len()
+        || a.ncols() != x0.len()
+        || x_out.len() != a.ncols()
+        || ws.residual.len() != a.nrows()
+        || ws.grad.len() != a.ncols()
+        || ws.x_cand.len() != a.ncols()
     {
-        return Err(OptimizationError::DimensionMismatch {
-            expected: a.ncols(),
-            actual: ws.grad.len(),
-        });
+        return Err(OptError::InvalidDimension);
     }
     if !lambda.is_finite()
         || lambda < 0.0
@@ -174,16 +164,12 @@ pub(super) fn validate_proximal_inputs(
         || !y.iter().all(|v| v.is_finite())
         || !x0.iter().all(|v| v.is_finite())
     {
-        return Err(OptimizationError::InvalidInput {
-            reason: "proximal inputs must be finite with lambda >= 0 and tolerance > 0".to_owned(),
-        });
+        return Err(OptError::InvalidParameter);
     }
     if let Some(eta) = config.step_size
         && (!eta.is_finite() || eta <= 0.0)
     {
-        return Err(OptimizationError::InvalidInput {
-            reason: "explicit proximal step_size must be finite and strictly positive".to_owned(),
-        });
+        return Err(OptError::InvalidParameter);
     }
     Ok(())
 }
@@ -191,7 +177,7 @@ pub(super) fn validate_proximal_inputs(
 #[verified_engine::verified]
 pub(super) fn evaluate_lasso_cost_in_place(
     lambda: f64,
-    a: &DMatrix<f64>,
+    a: &DenseMatrix<f64>,
     x: &[f64],
     y: &[f64],
     residual: &mut [f64],
@@ -203,7 +189,7 @@ pub(super) fn evaluate_lasso_cost_in_place(
 
 pub(super) struct ProximalStepInput<'a> {
     pub lambda: f64,
-    pub a: &'a DMatrix<f64>,
+    pub a: &'a DenseMatrix<f64>,
     pub y: &'a [f64],
     pub z: &'a [f64],
     pub f_z: f64,
@@ -260,7 +246,7 @@ pub(super) fn proximal_step_with_backtracking(
 #[verified_engine::verified]
 pub(super) fn proximal_grad_inf_norm(
     lambda: f64,
-    a: &DMatrix<f64>,
+    a: &DenseMatrix<f64>,
     y: &[f64],
     x: &[f64],
     eta: f64,
@@ -277,5 +263,3 @@ pub(super) fn proximal_grad_inf_norm(
     }
     max_pg
 }
-
-// [cite:pure_math]

@@ -1,7 +1,7 @@
 //! Constrained nonlinear optimization: [`BoxBounds`], Euclidean box projection,
 //! [`ProjectedGradientSolver`], [`LbfgsBSolver`], and [`AugmentedLagrangianSolver`].
 
-use super::OptimizationError;
+use super::{OptimizationError, map_opt_error};
 use math_scalars::DenseVector as DVector;
 
 #[path = "aug_lagrangian.rs"]
@@ -94,22 +94,7 @@ pub fn project_box_slice(
     upper: &[f64],
     out: &mut [f64],
 ) -> Result<(), OptimizationError> {
-    let n = lower.len();
-    if x.len() != n || upper.len() != n || out.len() != n {
-        return Err(OptimizationError::DimensionMismatch {
-            expected: n,
-            actual: x.len(),
-        });
-    }
-    for i in 0..n {
-        if !x[i].is_finite() || lower[i].is_nan() || upper[i].is_nan() || lower[i] > upper[i] {
-            return Err(OptimizationError::InvalidInput {
-                reason: "box projection received non-finite point or inverted bounds".to_owned(),
-            });
-        }
-        out[i] = x[i].max(lower[i]).min(upper[i]);
-    }
-    Ok(())
+    engine_opt::project_box_slice(x, lower, upper, out).map_err(map_opt_error)
 }
 
 /// Clamps `x` onto $[\mathbf{l}, \mathbf{u}]$ in place with zero heap allocations.
@@ -119,23 +104,7 @@ pub fn project_box_in_place(
     lower: &[f64],
     upper: &[f64],
 ) -> Result<(), OptimizationError> {
-    let n = lower.len();
-    if x.len() != n || upper.len() != n {
-        return Err(OptimizationError::DimensionMismatch {
-            expected: n,
-            actual: x.len(),
-        });
-    }
-    for i in 0..n {
-        if !x[i].is_finite() || lower[i].is_nan() || upper[i].is_nan() || lower[i] > upper[i] {
-            return Err(OptimizationError::InvalidInput {
-                reason: "in-place box projection received non-finite point or inverted bounds"
-                    .to_owned(),
-            });
-        }
-        x[i] = x[i].max(lower[i]).min(upper[i]);
-    }
-    Ok(())
+    engine_opt::project_box_in_place(x, lower, upper).map_err(map_opt_error)
 }
 
 #[verified_engine::verified]

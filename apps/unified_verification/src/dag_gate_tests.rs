@@ -69,7 +69,7 @@ fn test_rejects_upward_pure_to_engine_edge_and_runtime_to_tooling_edge() {
     write_root_workspace(
         &tmp,
         &[
-            "crates/01_pure/pure_math",
+            "crates/01_pure/math_commons",
             "crates/02_engines/engine_linalg",
             "apps/xtask",
         ],
@@ -79,7 +79,7 @@ fn test_rejects_upward_pure_to_engine_edge_and_runtime_to_tooling_edge() {
         "apps/xtask",
         "xtask",
         "apps",
-        "[dependencies]\npure_math = { path = \"../../crates/01_pure/pure_math\" }",
+        "[dependencies]\nmath_commons = { path = \"../../crates/01_pure/math_commons\" }",
     );
     write_crate(
         &tmp,
@@ -90,8 +90,8 @@ fn test_rejects_upward_pure_to_engine_edge_and_runtime_to_tooling_edge() {
     );
     write_crate(
         &tmp,
-        "crates/01_pure/pure_math",
-        "pure_math",
+        "crates/01_pure/math_commons",
+        "math_commons",
         "01_pure",
         "[dependencies]\nengine_linalg = { path = \"../../02_engines/engine_linalg\" }",
     );
