@@ -1,6 +1,8 @@
 #![doc = include_str!("../README.md")]
 /// Discrete 2D grid boundary-condition index resolvers.
 pub mod boundary;
+/// Headless CSV/JSON escaping, bounded delimited parsing, and typed table export utilities.
+pub mod export;
 /// Zero-allocation interior/boundary split iteration helpers for 2D grids.
 pub mod iteration;
 /// 3D triangle mesh primitives and OBJ, PLY, STL, and Gaussian-splat exporters.

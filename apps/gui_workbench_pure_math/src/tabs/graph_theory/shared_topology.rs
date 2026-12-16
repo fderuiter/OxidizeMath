@@ -480,8 +480,6 @@ pub fn btree_pos2_to_tuples(map: &BTreeMap<usize, Pos2>) -> BTreeMap<usize, (f32
 
 #[cfg(test)]
 pub use super::io_helpers::queue_topology_handoff;
-pub(crate) use super::io_helpers::{
-    sync_shared_buffer_to_ctx, take_any_pending_handoff, take_pending_handoff_for,
-};
+pub(crate) use super::io_helpers::{sync_shared_buffer_to_ctx, take_any_pending_handoff};
 
 // [cite:graph_parameters_rust]

@@ -338,3 +338,46 @@ fn test_csv_headerless_u_src_isolated_nodes_and_utf8_labels_round_trip() {
         assert_eq!(round.edges, g.edges);
     }
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_csv_round_trip_preserves_backslashes_and_quotes_strict_rfc4180() {
+    let mut g = InterchangeGraph::new(true);
+    g.insert_node(InterchangeNode {
+        id: 0,
+        pos: Some((1.0, 2.0)),
+        label: Some(r"a,b\".to_string()),
+    })
+    .expect("node 0");
+    g.insert_node(InterchangeNode {
+        id: 1,
+        pos: Some((3.0, 4.0)),
+        label: Some(r#"\""#.to_string()),
+    })
+    .expect("node 1");
+    g.insert_node(InterchangeNode {
+        id: 2,
+        pos: None,
+        label: Some(r"\n".to_string()),
+    })
+    .expect("node 2");
+    g.insert_node(InterchangeNode {
+        id: 3,
+        pos: None,
+        label: Some(r#"\\,keep\"me"#.to_string()),
+    })
+    .expect("node 3");
+    g.push_edge(0, 1, 1.5).expect("e01");
+    g.push_edge(1, 2, 2.5).expect("e12");
+    g.push_edge(2, 3, 3.5).expect("e23");
+
+    let csv = to_edge_csv(&g).expect("to_edge_csv");
+    let round = parse_edge_csv(&csv).expect("parse_edge_csv");
+    assert_eq!(round.directed, g.directed);
+    assert_eq!(round.nodes, g.nodes);
+    assert_eq!(round.edges, g.edges);
+
+    assert!(parse_edge_csv("# node,0,not_a_num,1.0,L\n0,1,1.0\n").is_err());
+    assert!(parse_edge_csv("# node,0,1.0,not_a_num,L\n0,1,1.0\n").is_err());
+    assert!(parse_edge_csv("0,1,not_a_weight\n").is_err());
+}

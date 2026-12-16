@@ -134,7 +134,7 @@ graph TD
     pkg_oxidize_cli --> pkg_oxidize_traceability & pkg_oxidizemath
     pkg_unified_verification -.-> pkg_ci_verification & pkg_oxidize_traceability & pkg_scientific_verification & pkg_verified_engine & pkg_workspace_manifest
     pkg_xtask -.-> pkg_workspace_manifest
-    pkg_egui_plot --> pkg_engine_opt & pkg_math_commons
+    pkg_egui_plot --> pkg_engine_opt & pkg_math_commons & pkg_oxidize_core
     pkg_markdown_tests -.-> pkg_ci_verification & pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_diagnostics & pkg_math_diagnostics_derive & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_ed25519 & pkg_oxidize_ffi & pkg_oxidize_py & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_unified_verification & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
     pkg_math_explorer --> pkg_oxidizemath
     pkg_oxidize_ffi --> pkg_math_diagnostics & pkg_oxidizemath

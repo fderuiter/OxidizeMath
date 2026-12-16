@@ -772,6 +772,9 @@
       "signature": "pub use oxidize_core :: boundary"
     },
     {
+      "signature": "pub use oxidize_core :: export"
+    },
+    {
       "signature": "pub use oxidize_core :: mesh"
     },
     {

@@ -4,10 +4,10 @@
 // [cite:battery_degradation]
 
 use super::LifetimeEstimatorTool;
-use crate::tabs::battery_degradation::cell_card::sanitize_csv_text_cell;
 use oxidizemath::engineering::battery_degradation::{
     evaluate_duty_point, DutyPointBreakdown, DAYS_PER_YEAR,
 };
+use oxidizemath::export::escape_csv_field;
 
 const MAX_EXPORT_YEARS: usize = 50;
 
@@ -25,8 +25,8 @@ fn push_csv_row(
     milestone: &str,
 ) {
     let year = days / DAYS_PER_YEAR;
-    let safe_chem = sanitize_csv_text_cell(chemistry);
-    let safe_milestone = sanitize_csv_text_cell(milestone);
+    let safe_chem = escape_csv_field(chemistry);
+    let safe_milestone = escape_csv_field(milestone);
     out.push_str(&format!(
         "{safe_chem},{year:.3},{days:.1},{:.1},{:.3},{:.3},{:.3},{safe_milestone}\n",
         pt.cumulative_cycles,

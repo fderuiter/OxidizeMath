@@ -3,20 +3,20 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{Algorithm, AlgorithmVisualizerState, AlgorithmVisualizerTool};
-use crate::accessibility::AccessibleHoverText;
 use crate::tabs::graph_theory::{
-    io_helpers::{color32_to_hex, render_handoff_buttons},
+    io_helpers::{
+        color32_to_hex, export_topology_edge_csv, export_topology_graphml,
+        export_topology_styled_dot, render_graph_io_panel, GraphExportFormat, GraphIoPanelSpec,
+    },
     plot_export::{
         build_network_datasets, build_network_plot_primitives, EdgePlotSpec, NodePlotGroup,
     },
-    shared_topology::{
-        take_pending_handoff_for, CompactTopologyState, SharedGraphTopology, TopologyHandoffTarget,
-    },
+    shared_topology::{CompactTopologyState, SharedGraphTopology, TopologyHandoffTarget},
 };
 use eframe::egui::{self, Pos2};
 use egui_plot::ExportPrimitive;
 use oxidizemath::pure_math::graph_theory::interchange::{
-    to_edge_csv, to_graphml, to_styled_dot, DotEdgeStyle, DotNodeStyle, DotStyleOverlay,
+    DotEdgeStyle, DotNodeStyle, DotStyleOverlay,
 };
 use std::collections::BTreeMap;
 
@@ -136,18 +136,18 @@ impl AlgorithmVisualizerTool {
 
     /// Resets the visualizer back to its canonical 4x4 undirected grid sample graph.
     pub fn reset_to_sample_grid(&mut self) {
-        self.follow_workspace_graph = true;
+        self.follow_workspace_graph = false;
         self.applied_bus_revision = 0;
         self.active_shared_graph = None;
         self.synced_bus_revision = None;
-        self.topology_source = crate::app::TopologySource::SharedBus;
+        self.topology_source = crate::app::TopologySource::LocalPreset;
         self.build_sample_graph();
         self.bump_revision();
     }
 
     /// Emits styled Graphviz `.dot` reflecting the active predecessor tree, `s-t` min-cut, or MST overlay.
-    pub fn to_styled_dot_string(&self) -> Result<String, String> {
-        let interchange = self.export_shared_topology().to_interchange_graph()?;
+    pub fn to_styled_dot_string(&self) -> Result<String, crate::GuiError> {
+        let topo = self.export_shared_topology();
         let palette = crate::app::SemanticPalette::for_theme(crate::app::ThemeMode::Dark);
         let mut overlay = DotStyleOverlay {
             graph_label: Some(self.dot_overlay_caption()),
@@ -182,7 +182,7 @@ impl AlgorithmVisualizerTool {
                 },
             );
         }
-        to_styled_dot(&interchange, &overlay).map_err(|e| e.to_string())
+        export_topology_styled_dot(&topo, &overlay)
     }
 
     fn dot_overlay_caption(&self) -> String {
@@ -207,86 +207,58 @@ impl AlgorithmVisualizerTool {
     }
 
     /// Serializes the active topology as `.graphml`.
-    pub fn to_graphml_string(&self) -> Result<String, String> {
-        let interchange = self.export_shared_topology().to_interchange_graph()?;
-        to_graphml(&interchange).map_err(|e| e.to_string())
+    pub fn to_graphml_string(&self) -> Result<String, crate::GuiError> {
+        export_topology_graphml(&self.export_shared_topology())
     }
 
     /// Serializes the active topology as weighted `.csv`.
-    pub fn to_csv_string(&self) -> Result<String, String> {
-        let interchange = self.export_shared_topology().to_interchange_graph()?;
-        to_edge_csv(&interchange).map_err(|e| e.to_string())
+    pub fn to_csv_string(&self) -> Result<String, crate::GuiError> {
+        export_topology_edge_csv(&self.export_shared_topology())
     }
 
     pub(super) fn render_topology_io_controls(&mut self, ui: &mut egui::Ui) {
-        if let Some(pending) =
-            take_pending_handoff_for(ui.ctx(), TopologyHandoffTarget::AlgorithmVisualizer)
-        {
-            self.apply_shared_topology(&pending);
-        }
-        if let Some(imported) = self.file_io.poll(ui.ctx()) {
-            self.apply_shared_topology(&imported);
-        }
-        ui.label("Topology & Takeaway Exports:");
+        let spec = GraphIoPanelSpec {
+            target: TopologyHandoffTarget::AlgorithmVisualizer,
+            heading: "Topology & Takeaway Exports:",
+            can_send: !self.node_positions.is_empty(),
+            downloads_enabled: true,
+            import_tip: "Import a .dot, .graphml, .csv, or .json network",
+            reset_button: self
+                .is_custom_topology
+                .then_some(("▦ 4x4 Grid", "Restore default 4x4 sample grid")),
+            dot: (
+                "algorithm_overlay.dot",
+                "Download styled Graphviz .dot with active algorithm overlay",
+            ),
+            graphml: (
+                "algorithm_topology.graphml",
+                "Download GraphML XML topology",
+            ),
+            csv: ("algorithm_edges.csv", "Download weighted CSV edge list"),
+        };
         let snap = self.export_shared_topology();
-        if let Some(shared) = render_handoff_buttons(
-            ui,
-            TopologyHandoffTarget::AlgorithmVisualizer,
-            !self.node_positions.is_empty(),
-            || snap,
-        ) {
-            self.apply_shared_topology(&shared);
+        let outcome = render_graph_io_panel(ui, &mut self.file_io, &spec, || snap);
+        if let Some(topo) = outcome.incoming_topology {
+            self.apply_shared_topology(&topo);
         }
-        ui.horizontal_wrapped(|ui| {
-            if ui
-                .button("📂 Import")
-                .accessible_hover_text("Import a .dot, .graphml, .csv, or .json network")
-                .clicked()
-            {
-                self.file_io.trigger_import_dialog();
-            }
-            if self.is_custom_topology
-                && ui
-                    .button("▦ 4x4 Grid")
-                    .accessible_hover_text("Restore default 4x4 sample grid")
-                    .clicked()
-            {
-                self.reset_to_sample_grid();
-            }
-        });
-        self.render_visualizer_download_buttons(ui);
-        self.file_io.render_status_banner(ui);
-    }
-
-    fn render_visualizer_download_buttons(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal_wrapped(|ui| {
-            if ui
-                .button("⬇ .dot")
-                .accessible_hover_text(
-                    "Download styled Graphviz .dot with active algorithm overlay",
-                )
-                .clicked()
-            {
+        if outcome.reset_requested {
+            self.reset_to_sample_grid();
+        }
+        match outcome.download_requested {
+            Some(GraphExportFormat::Dot) => {
                 self.file_io
-                    .trigger_save_dot("algorithm_overlay.dot", self.to_styled_dot_string());
+                    .trigger_save_dot(spec.dot.0, self.to_styled_dot_string());
             }
-            if ui
-                .button("⬇ .graphml")
-                .accessible_hover_text("Download GraphML XML topology")
-                .clicked()
-            {
+            Some(GraphExportFormat::GraphMl) => {
                 self.file_io
-                    .trigger_save_graphml("algorithm_topology.graphml", self.to_graphml_string());
+                    .trigger_save_graphml(spec.graphml.0, self.to_graphml_string());
             }
-            if ui
-                .button("⬇ .csv")
-                .accessible_hover_text("Download weighted CSV edge list")
-                .clicked()
-            {
+            Some(GraphExportFormat::Csv) => {
                 self.file_io
-                    .trigger_save_csv("algorithm_edges.csv", self.to_csv_string());
+                    .trigger_save_csv(spec.csv.0, self.to_csv_string());
             }
-        });
+            None => {}
+        }
     }
 
     pub(super) fn build_visualizer_plot_primitives(&self) -> Vec<ExportPrimitive> {

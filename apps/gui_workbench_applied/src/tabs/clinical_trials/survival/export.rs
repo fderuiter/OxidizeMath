@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{ArmSurvival, SurvivalAnalysisTool};
+use oxidizemath::export::escape_csv_field;
 use std::fmt::Write as _;
 
 /// Formats all arm `TimePoint` records (`survival_probability`, `ci_lower`, `ci_upper`, `n_at_risk`, `n_events`, `n_censored`) as CSV.
@@ -12,7 +13,7 @@ pub fn format_risk_table_csv(arms: &[ArmSurvival]) -> String {
         "arm,time,survival_probability,ci_lower,ci_upper,n_at_risk,n_events,n_censored\n",
     );
     for arm in arms {
-        let safe_arm = sanitize_csv_cell(&arm.name);
+        let safe_arm = escape_csv_field(&arm.name);
         for (idx, pt) in arm.curve.iter().enumerate() {
             let (lo, hi) = arm
                 .bootstrap_band
@@ -49,7 +50,7 @@ pub fn format_risk_set_csv(tool: &SurvivalAnalysisTool) -> String {
             let _ = writeln!(
                 out,
                 "{},{:.4},{},{},{},{:.6},{lo:.6},{hi:.6}",
-                sanitize_csv_cell(&arm.name),
+                escape_csv_field(&arm.name),
                 pt.time,
                 pt.n_at_risk,
                 pt.n_events,
@@ -59,14 +60,6 @@ pub fn format_risk_set_csv(tool: &SurvivalAnalysisTool) -> String {
         }
     }
     out
-}
-
-fn sanitize_csv_cell(raw: &str) -> String {
-    if raw.contains(',') || raw.contains('"') {
-        format!("\"{}\"", raw.replace('"', "\"\""))
-    } else {
-        raw.to_string()
-    }
 }
 
 /// Formats a standalone Markdown Kaplan-Meier & Hazard Ratio summary card.

@@ -106,6 +106,43 @@ fn test_csv_table_input_runs_linear_fit() {
 }
 
 #[test]
+fn test_csv_quoted_kv_parsing_and_formula_safe_csv_output() {
+    let kv_csv =
+        "\u{feff}# header comment\nkey,value\n\"label, one\",\"hello, \"\"world\"\"\"\nsteps,10\n";
+    let parsed = parse_csv_payload(kv_csv).expect("parse quoted kv csv");
+    assert_eq!(parsed["label, one"], json!("hello, \"world\""));
+    assert_eq!(parsed["steps"], json!(10));
+
+    assert!(parse_csv_payload("\"unterminated,1\n").is_err());
+
+    let mut metrics = Map::new();
+    metrics.insert("=cmd|'/C calc'!A0".to_string(), json!("+SUM(A1:A2)"));
+    metrics.insert("comma,key".to_string(), json!("say \"hi\""));
+    metrics.insert("safe_metric".to_string(), json!(42));
+    metrics.insert("negative_metric".to_string(), json!(-65.0));
+    metrics.insert("sci_metric".to_string(), json!(1e-6));
+    metrics.insert("neg_sci_metric".to_string(), json!(-1.5e-7));
+    metrics.insert("flag_metric".to_string(), json!(true));
+    metrics.insert("null_metric".to_string(), Value::Null);
+    let out = crate::io::SolverOutput {
+        solver: "test_solver",
+        metrics,
+        series: Vec::new(),
+        obj_mesh: None,
+    };
+    let csv = format_solver_output(&out, OutputFormat::Csv).expect("format csv");
+    assert!(csv.starts_with("metric,value\n"));
+    assert!(csv.contains("\"'=cmd|'/C calc'!A0\",\"'+SUM(A1:A2)\"\n"));
+    assert!(csv.contains("\"comma,key\",\"say \"\"hi\"\"\"\n"));
+    assert!(csv.contains("safe_metric,42\n"));
+    assert!(csv.contains("negative_metric,-65.0\n"));
+    assert!(csv.contains("sci_metric,1e-6\n"));
+    assert!(csv.contains("neg_sci_metric,-1.5e-7\n"));
+    assert!(csv.contains("flag_metric,true\n"));
+    assert!(csv.contains("null_metric,null\n"));
+}
+
+#[test]
 fn test_solver_catalog_registers_all_engines_and_domains() {
     let catalog = solver_catalog();
     assert!(catalog.len() >= 19);

@@ -1,6 +1,7 @@
 //! Bounded JSON/CSV input parsing and deterministic JSON/CSV/OBJ output formatting.
 
 use crate::cli::OutputFormat;
+use oxidizemath::export::{BoundedDelimitedReader, escape_csv_field};
 use oxidizemath::registry::{MAX_GRID_SIZE, MAX_ITERATIONS, TOLERANCE_STANDARD};
 use serde_json::{Map, Value, json};
 use std::fs;
@@ -84,20 +85,13 @@ pub(crate) fn load_input_payload(path: &Path) -> Result<Value, String> {
 
 /// Parses a two-column or key-value CSV table into a JSON object (`{ "points": [[x, y], ...], ... }`).
 pub(crate) fn parse_csv_payload(raw: &str) -> Result<Value, String> {
-    let mut rows: Vec<Vec<String>> = Vec::new();
-    for line in raw.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with('#') {
-            continue;
-        }
-        let cols: Vec<String> = trimmed.split(',').map(|s| s.trim().to_string()).collect();
-        rows.push(cols);
-        if rows.len() > MAX_GRID_SIZE + 1 {
-            return Err(format!(
-                "CSV row count exceeds MAX_GRID_SIZE ({MAX_GRID_SIZE})"
-            ));
-        }
-    }
+    let parsed = BoundedDelimitedReader::new()
+        .with_max_bytes(MAX_INPUT_BYTES)
+        .with_max_rows(MAX_GRID_SIZE + 1)
+        .with_delimiter(',')
+        .parse_rows(raw)
+        .map_err(|e| e.to_string())?;
+    let rows: Vec<Vec<String>> = parsed.into_iter().map(|row| row.fields).collect();
     if rows.is_empty() {
         return Err("CSV input contains no data rows".to_string());
     }
@@ -206,7 +200,15 @@ fn format_csv_output(out: &SolverOutput) -> String {
     }
     buf.push_str("metric,value\n");
     for (k, v) in &out.metrics {
-        buf.push_str(&format!("{k},{v}\n"));
+        let safe_key = escape_csv_field(k);
+        let safe_val = match v {
+            Value::Null => "null".to_string(),
+            Value::Bool(b) => b.to_string(),
+            Value::Number(n) => n.to_string(),
+            Value::String(s) => escape_csv_field(s),
+            other @ (Value::Array(_) | Value::Object(_)) => escape_csv_field(&other.to_string()),
+        };
+        buf.push_str(&format!("{safe_key},{safe_val}\n"));
     }
     buf
 }

@@ -215,6 +215,7 @@ pub use ::math_scalars::{
 pub use nalgebra;
 #[cfg(feature = "pure_math")]
 pub use num_complex;
+pub use oxidize_core::export;
 #[cfg(feature = "pure_math")]
 pub use oxidize_core::{boundary, mesh, rng};
 #[cfg(feature = "pure_math")]

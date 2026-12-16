@@ -131,6 +131,12 @@ impl From<std::io::Error> for GuiError {
     }
 }
 
+impl From<oxidizemath::export::TabularError> for GuiError {
+    fn from(value: oxidizemath::export::TabularError) -> Self {
+        Self::Codec(value.to_string())
+    }
+}
+
 impl PartialEq<&str> for GuiError {
     #[oxidizemath::verified_engine::verified]
     fn eq(&self, other: &&str) -> bool {

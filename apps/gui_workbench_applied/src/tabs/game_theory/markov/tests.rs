@@ -78,9 +78,38 @@ fn test_exports_across_all_three_modes_and_baum_welch_em() {
         .unwrap();
     assert_eq!(tool.config.mode, MarkovWorkbenchMode::AbsorbingDtmc);
     let dtmc_csv = tool.format_dtmc_report_csv();
-    assert!(dtmc_csv.contains("expected_steps_to_absorption"));
+    let dtmc_header = dtmc_csv.lines().next().expect("dtmc header");
+    assert!(dtmc_header.contains("expected_steps_to_absorption"));
+    assert!(
+        !dtmc_header.contains("absorb_prob_\""),
+        "prefix must be inside CSV quotes: {dtmc_header}"
+    );
+    assert!(
+        !dtmc_header.contains("fundamental_visits_\""),
+        "prefix must be inside CSV quotes: {dtmc_header}"
+    );
     let dtmc_json = tool.format_dtmc_report_json().unwrap();
     assert!(dtmc_json.contains("expected_possession_value"));
+
+    // State names with commas/quotes must quote the entire prefixed header cell per RFC 4180
+    tool.config.dtmc.state_names[tool.dtmc_out.absorbing_indices[0]] = "Score, (+2)".to_string();
+    let quoted_dtmc_csv = tool.format_dtmc_report_csv();
+    let quoted_header = quoted_dtmc_csv.lines().next().expect("quoted dtmc header");
+    assert!(
+        quoted_header.contains(",\"absorb_prob_Score, (+2)\""),
+        "expected full prefixed header quoted, got: {quoted_header}"
+    );
+    tool.config.hmm.state_names[0] = "Bull, \"High\"".to_string();
+    let quoted_hmm_header = tool
+        .format_hmm_timeline_csv()
+        .lines()
+        .next()
+        .expect("quoted hmm header")
+        .to_string();
+    assert!(
+        quoted_hmm_header.contains(",\"posterior_Bull, \"\"High\"\"\""),
+        "expected full prefixed HMM header quoted, got: {quoted_hmm_header}"
+    );
 }
 
 #[test]
