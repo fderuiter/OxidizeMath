@@ -1,0 +1,64 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_finance:src/finance/yield_curves.rs": [
+      {
+        "signature": "impl CirModel { pub fn affine_coeffs (& self , _ : f64) -> Result < (f64 , f64) , YieldCurveError > }"
+      },
+      {
+        "signature": "impl CirModel { pub fn curve_point (& self , _ : f64 , _ : f64 ,) -> Result < YieldCurvePoint , YieldCurveError > }"
+      },
+      {
+        "signature": "impl CirModel { pub fn feller_ratio (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CirModel { pub fn simulate_path_into (& self , _ : f64 , _ : f64 , _ : & mut OxidizeRng , _ : & mut [f64] ,) -> Result < () , YieldCurveError > }"
+      },
+      {
+        "signature": "impl CirModel { pub fn try_new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , YieldCurveError > }"
+      },
+      {
+        "signature": "impl HullWhiteModel { pub fn bond_price (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , YieldCurveError > }"
+      },
+      {
+        "signature": "impl HullWhiteModel { pub fn curve_point (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < YieldCurvePoint , YieldCurveError > }"
+      },
+      {
+        "signature": "impl HullWhiteModel { pub fn market_discount (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl HullWhiteModel { pub fn market_forward (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl HullWhiteModel { pub fn try_new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , YieldCurveError > }"
+      },
+      {
+        "signature": "impl VasicekModel { pub fn affine_coeffs (& self , _ : f64) -> Result < (f64 , f64) , YieldCurveError > }"
+      },
+      {
+        "signature": "impl VasicekModel { pub fn curve_point (& self , _ : f64 , _ : f64 ,) -> Result < YieldCurvePoint , YieldCurveError > }"
+      },
+      {
+        "signature": "impl VasicekModel { pub fn simulate_path_into (& self , _ : f64 , _ : f64 , _ : & mut OxidizeRng , _ : & mut [f64] ,) -> Result < () , YieldCurveError > }"
+      },
+      {
+        "signature": "impl VasicekModel { pub fn try_new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , YieldCurveError > }"
+      },
+      {
+        "signature": "pub enum YieldCurveError"
+      },
+      {
+        "signature": "pub struct CirModel"
+      },
+      {
+        "signature": "pub struct HullWhiteModel"
+      },
+      {
+        "signature": "pub struct VasicekModel"
+      },
+      {
+        "signature": "pub struct YieldCurvePoint"
+      }
+    ]
+  }
+}

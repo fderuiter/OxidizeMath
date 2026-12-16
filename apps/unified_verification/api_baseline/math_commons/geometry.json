@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "apis": {
+    "math_commons:src/geometry.rs": [
+      {
+        "signature": "pub fn covariance_ellipse_ring_points < const N : usize > (_ : [f64 ; 2] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> [[f64 ; 2] ; N]"
+      },
+      {
+        "signature": "pub fn splat_grid_steps (_ : usize , _ : usize , _ : usize , _ : usize) -> (usize , usize , usize)"
+      }
+    ]
+  }
+}

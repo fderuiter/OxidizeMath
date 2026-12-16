@@ -1,0 +1,287 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_cs:src/cs/cryptography/keccak.rs": [
+      {
+        "signature": "impl KeccakSponge { pub const fn new_sha3_256 () -> Self }"
+      },
+      {
+        "signature": "impl KeccakSponge { pub const fn new_sha3_512 () -> Self }"
+      },
+      {
+        "signature": "impl KeccakSponge { pub const fn new_shake128 () -> Self }"
+      },
+      {
+        "signature": "impl KeccakSponge { pub const fn new_shake256 () -> Self }"
+      },
+      {
+        "signature": "impl KeccakSponge { pub fn absorb (& mut self , _ : & [u8]) }"
+      },
+      {
+        "signature": "impl KeccakSponge { pub fn finalize (& mut self) }"
+      },
+      {
+        "signature": "impl KeccakSponge { pub fn squeeze (& mut self , _ : & mut [u8]) }"
+      },
+      {
+        "signature": "pub fn keccak_f1600 (_ : & mut [u64 ; 25])"
+      },
+      {
+        "signature": "pub fn sha3_256 (_ : & [u8]) -> [u8 ; 32]"
+      },
+      {
+        "signature": "pub fn sha3_512 (_ : & [u8]) -> [u8 ; 64]"
+      },
+      {
+        "signature": "pub fn shake128 (_ : & [u8] , _ : & mut [u8])"
+      },
+      {
+        "signature": "pub fn shake256 (_ : & [u8] , _ : & mut [u8])"
+      },
+      {
+        "signature": "pub struct KeccakSponge"
+      }
+    ],
+    "domain_cs:src/cs/cryptography/ml_dsa.rs": [
+      {
+        "signature": "impl MlDsaSecurityLevel { pub const fn sizes (self) -> MlDsaKeySizes }"
+      },
+      {
+        "signature": "pub const ML_DSA_N : usize"
+      },
+      {
+        "signature": "pub const ML_DSA_Q : u64"
+      },
+      {
+        "signature": "pub enum MlDsaSecurityLevel"
+      },
+      {
+        "signature": "pub fn ml_dsa_keygen_in_place (_ : MlDsaSecurityLevel , _ : & [u8 ; 32] , _ : & mut [u8] , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+      },
+      {
+        "signature": "pub fn ml_dsa_sign_in_place (_ : MlDsaSecurityLevel , _ : & [u8] , _ : & [u8] , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+      },
+      {
+        "signature": "pub fn ml_dsa_verify_in_place (_ : MlDsaSecurityLevel , _ : & [u8] , _ : & [u8] , _ : & [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+      },
+      {
+        "signature": "pub struct MlDsaKeySizes"
+      }
+    ],
+    "domain_cs:src/cs/cryptography/ml_kem.rs": [
+      {
+        "signature": "impl MlKemVariant { pub const fn sizes (self) -> MlKemSizes }"
+      },
+      {
+        "signature": "pub enum MlKemVariant"
+      },
+      {
+        "signature": "pub fn ml_kem_decaps_in_place (_ : MlKemVariant , _ : & [u8] , _ : & [u8] , _ : & mut [u8 ; 32] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+      },
+      {
+        "signature": "pub fn ml_kem_encaps_derand_in_place (_ : MlKemVariant , _ : & [u8] , _ : & [u8 ; 32] , _ : & mut [u8] , _ : & mut [u8 ; 32] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+      },
+      {
+        "signature": "pub fn ml_kem_encaps_in_place (_ : MlKemVariant , _ : & [u8] , _ : & mut OxidizeRng , _ : & mut [u8] , _ : & mut [u8 ; 32] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+      },
+      {
+        "signature": "pub fn ml_kem_keygen_derand_in_place (_ : MlKemVariant , _ : & [u8 ; 32] , _ : & [u8 ; 32] , _ : & mut [u8] , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+      },
+      {
+        "signature": "pub fn ml_kem_keygen_in_place (_ : MlKemVariant , _ : & mut OxidizeRng , _ : & mut [u8] , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+      },
+      {
+        "signature": "pub struct MlKemSizes"
+      }
+    ],
+    "domain_cs:src/cs/cryptography/mod.rs": [
+      {
+        "signature": "pub use keccak :: KeccakSponge"
+      },
+      {
+        "signature": "pub use keccak :: sha3_256"
+      },
+      {
+        "signature": "pub use keccak :: sha3_512"
+      },
+      {
+        "signature": "pub use keccak :: shake128"
+      },
+      {
+        "signature": "pub use keccak :: shake256"
+      },
+      {
+        "signature": "pub use ml_dsa :: MlDsaKeySizes"
+      },
+      {
+        "signature": "pub use ml_dsa :: MlDsaSecurityLevel"
+      },
+      {
+        "signature": "pub use ml_dsa :: ml_dsa_keygen_in_place"
+      },
+      {
+        "signature": "pub use ml_dsa :: ml_dsa_sign_in_place"
+      },
+      {
+        "signature": "pub use ml_dsa :: ml_dsa_verify_in_place"
+      },
+      {
+        "signature": "pub use ml_kem :: MlKemSizes"
+      },
+      {
+        "signature": "pub use ml_kem :: MlKemVariant"
+      },
+      {
+        "signature": "pub use ml_kem :: ml_kem_decaps_in_place"
+      },
+      {
+        "signature": "pub use ml_kem :: ml_kem_encaps_derand_in_place"
+      },
+      {
+        "signature": "pub use ml_kem :: ml_kem_encaps_in_place"
+      },
+      {
+        "signature": "pub use ml_kem :: ml_kem_keygen_derand_in_place"
+      },
+      {
+        "signature": "pub use ml_kem :: ml_kem_keygen_in_place"
+      },
+      {
+        "signature": "pub use pairings :: BilinearPairingCurve"
+      },
+      {
+        "signature": "pub use pairings :: Fp2Element"
+      },
+      {
+        "signature": "pub use pairings :: PairingPoint"
+      },
+      {
+        "signature": "pub use pairings :: tate_pairing"
+      },
+      {
+        "signature": "pub use pairings :: tate_pairing_with_distortion"
+      },
+      {
+        "signature": "pub use signatures :: EcdsaP256PublicKey"
+      },
+      {
+        "signature": "pub use signatures :: EcdsaP256Signature"
+      },
+      {
+        "signature": "pub use signatures :: Ed25519PublicKey"
+      },
+      {
+        "signature": "pub use signatures :: Ed25519Signature"
+      },
+      {
+        "signature": "pub use signatures :: ecdsa_p256_public_key"
+      },
+      {
+        "signature": "pub use signatures :: ecdsa_p256_sign"
+      },
+      {
+        "signature": "pub use signatures :: ecdsa_p256_verify"
+      },
+      {
+        "signature": "pub use signatures :: ed25519_public_key"
+      },
+      {
+        "signature": "pub use signatures :: ed25519_sign"
+      },
+      {
+        "signature": "pub use signatures :: ed25519_verify"
+      }
+    ],
+    "domain_cs:src/cs/cryptography/pairings.rs": [
+      {
+        "signature": "impl BilinearPairingCurve { pub fn add (& self , _ : PairingPoint , _ : PairingPoint) -> PairingPoint }"
+      },
+      {
+        "signature": "impl BilinearPairingCurve { pub fn is_on_curve (& self , _ : PairingPoint) -> bool }"
+      },
+      {
+        "signature": "impl BilinearPairingCurve { pub fn new (_ : u64 , _ : u64) -> Result < Self , CryptoError > }"
+      },
+      {
+        "signature": "impl BilinearPairingCurve { pub fn scalar_mul (& self , _ : PairingPoint , _ : u64) -> PairingPoint }"
+      },
+      {
+        "signature": "impl Fp2Element { pub const fn from_fp (_ : u64 , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl Fp2Element { pub const fn one () -> Self }"
+      },
+      {
+        "signature": "impl Fp2Element { pub const fn zero () -> Self }"
+      },
+      {
+        "signature": "impl Fp2Element { pub fn add (self , _ : Self , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl Fp2Element { pub fn inv (self , _ : u64) -> Option < Self > }"
+      },
+      {
+        "signature": "impl Fp2Element { pub fn mul (self , _ : Self , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl Fp2Element { pub fn pow_u128 (self , _ : u128 , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl Fp2Element { pub fn sub (self , _ : Self , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl PairingPoint { pub const fn from_fp (_ : u64 , _ : u64 , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl PairingPoint { pub fn distortion_map (self , _ : u64) -> Self }"
+      },
+      {
+        "signature": "pub enum PairingPoint"
+      },
+      {
+        "signature": "pub fn tate_pairing (_ : & BilinearPairingCurve , _ : PairingPoint , _ : PairingPoint ,) -> Result < Fp2Element , CryptoError >"
+      },
+      {
+        "signature": "pub fn tate_pairing_with_distortion (_ : & BilinearPairingCurve , _ : PairingPoint , _ : PairingPoint ,) -> Result < Fp2Element , CryptoError >"
+      },
+      {
+        "signature": "pub struct BilinearPairingCurve"
+      },
+      {
+        "signature": "pub struct Fp2Element"
+      }
+    ],
+    "domain_cs:src/cs/cryptography/signatures.rs": [
+      {
+        "signature": "pub fn ecdsa_p256_public_key (_ : & [u64 ; 4]) -> Result < EcdsaP256PublicKey , CryptoError >"
+      },
+      {
+        "signature": "pub fn ecdsa_p256_sign (_ : & [u64 ; 4] , _ : & [u8] ,) -> Result < EcdsaP256Signature , CryptoError >"
+      },
+      {
+        "signature": "pub fn ecdsa_p256_verify (_ : & EcdsaP256PublicKey , _ : & [u8] , _ : & EcdsaP256Signature ,) -> Result < () , CryptoError >"
+      },
+      {
+        "signature": "pub struct EcdsaP256PublicKey"
+      },
+      {
+        "signature": "pub struct EcdsaP256Signature"
+      },
+      {
+        "signature": "pub use super :: ed25519 :: Ed25519PublicKey"
+      },
+      {
+        "signature": "pub use super :: ed25519 :: Ed25519Signature"
+      },
+      {
+        "signature": "pub use super :: ed25519 :: ed25519_public_key"
+      },
+      {
+        "signature": "pub use super :: ed25519 :: ed25519_sign"
+      },
+      {
+        "signature": "pub use super :: ed25519 :: ed25519_verify"
+      }
+    ]
+  }
+}

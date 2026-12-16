@@ -1,0 +1,193 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_prob:src/conjugate/beta_gamma.rs": [
+      {
+        "signature": "impl BetaBinomial { pub const fn alpha (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub const fn beta (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub fn credible_interval (& self , _ : f64) -> Result < CredibleInterval , ProbError > }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub fn log_bayes_factor (& self , _ : & Self , _ : u64 , _ : u64 ,) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub fn log_bayes_factor_vs_point (& self , _ : f64 , _ : u64 , _ : u64 ,) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub fn log_marginal_likelihood (& self , _ : u64 , _ : u64) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub fn posterior (& self) -> Result < Beta , ProbError > }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub fn posterior_mean (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub fn posterior_predictive (& self , _ : u64) -> PosteriorPredictiveSummary }"
+      },
+      {
+        "signature": "impl BetaBinomial { pub fn update (& self , _ : u64 , _ : u64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub const fn rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub const fn shape (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub fn credible_interval (& self , _ : f64) -> Result < CredibleInterval , ProbError > }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub fn log_bayes_factor (& self , _ : & Self , _ : u64 , _ : f64 ,) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub fn log_marginal_likelihood (& self , _ : u64 , _ : f64) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub fn posterior (& self) -> Result < Gamma , ProbError > }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub fn posterior_mean (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub fn posterior_predictive (& self) -> PosteriorPredictiveSummary }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub fn posterior_variance (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GammaPoisson { pub fn update (& self , _ : u64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct BetaBinomial"
+      },
+      {
+        "signature": "pub struct GammaPoisson"
+      }
+    ],
+    "engine_prob:src/conjugate/dirichlet_multinomial.rs": [
+      {
+        "signature": "impl < const K : usize > DirichletMultinomial < K > { pub const fn alpha (& self) -> & [f64 ; K] }"
+      },
+      {
+        "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn log_bayes_factor (& self , _ : & Self , _ : & [u64 ; K]) -> f64 }"
+      },
+      {
+        "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn log_marginal_likelihood (& self , _ : & [u64 ; K]) -> f64 }"
+      },
+      {
+        "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn marginal_credible_interval (& self , _ : usize , _ : f64 ,) -> Result < CredibleInterval , ProbError > }"
+      },
+      {
+        "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn new (_ : [f64 ; K]) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn posterior_mean (& self) -> [f64 ; K] }"
+      },
+      {
+        "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn posterior_predictive_component (& self , _ : usize , _ : u64 ,) -> Result < PosteriorPredictiveSummary , ProbError > }"
+      },
+      {
+        "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn total_concentration (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < const K : usize > DirichletMultinomial < K > { pub fn update (& self , _ : & [u64 ; K]) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct DirichletMultinomial < const K : usize >"
+      }
+    ],
+    "engine_prob:src/conjugate/mod.rs": [
+      {
+        "signature": "pub struct CredibleInterval"
+      },
+      {
+        "signature": "pub struct PosteriorPredictiveSummary"
+      },
+      {
+        "signature": "pub use beta_gamma :: BetaBinomial"
+      },
+      {
+        "signature": "pub use beta_gamma :: GammaPoisson"
+      },
+      {
+        "signature": "pub use dirichlet_multinomial :: DirichletMultinomial"
+      },
+      {
+        "signature": "pub use normal_models :: NormalInverseGamma"
+      },
+      {
+        "signature": "pub use normal_models :: NormalNormal"
+      }
+    ],
+    "engine_prob:src/conjugate/normal_models.rs": [
+      {
+        "signature": "impl NormalInverseGamma { pub const fn posterior_mean (& self) -> f64 }"
+      },
+      {
+        "signature": "impl NormalInverseGamma { pub fn log_bayes_factor (& self , _ : & Self , _ : & [f64]) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "impl NormalInverseGamma { pub fn log_marginal_likelihood (& self , _ : & [f64]) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "impl NormalInverseGamma { pub fn mean_credible_interval (& self , _ : f64) -> Result < CredibleInterval , ProbError > }"
+      },
+      {
+        "signature": "impl NormalInverseGamma { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl NormalInverseGamma { pub fn posterior_predictive (& self) -> PosteriorPredictiveSummary }"
+      },
+      {
+        "signature": "impl NormalInverseGamma { pub fn posterior_variance_mean (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl NormalInverseGamma { pub fn update (& self , _ : & [f64]) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl NormalNormal { pub const fn posterior_mean (& self) -> f64 }"
+      },
+      {
+        "signature": "impl NormalNormal { pub const fn posterior_predictive (& self) -> PosteriorPredictiveSummary }"
+      },
+      {
+        "signature": "impl NormalNormal { pub const fn posterior_var (& self) -> f64 }"
+      },
+      {
+        "signature": "impl NormalNormal { pub fn credible_interval (& self , _ : f64) -> Result < CredibleInterval , ProbError > }"
+      },
+      {
+        "signature": "impl NormalNormal { pub fn log_bayes_factor (& self , _ : & Self , _ : & [f64]) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "impl NormalNormal { pub fn log_marginal_likelihood (& self , _ : & [f64]) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "impl NormalNormal { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl NormalNormal { pub fn posterior (& self) -> Result < Normal , ProbError > }"
+      },
+      {
+        "signature": "impl NormalNormal { pub fn update (& self , _ : & [f64]) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct NormalInverseGamma"
+      },
+      {
+        "signature": "pub struct NormalNormal"
+      }
+    ]
+  }
+}

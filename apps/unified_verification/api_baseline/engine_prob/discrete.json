@@ -1,0 +1,124 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_prob:src/discrete/bernoulli_binomial.rs": [
+      {
+        "signature": "impl Bernoulli { pub const fn p (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Bernoulli { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Binomial { pub const fn n (& self) -> u64 }"
+      },
+      {
+        "signature": "impl Binomial { pub const fn p (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Binomial { pub fn new (_ : u64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Geometric { pub const fn p (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Geometric { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct Bernoulli"
+      },
+      {
+        "signature": "pub struct Binomial"
+      },
+      {
+        "signature": "pub struct Geometric"
+      }
+    ],
+    "engine_prob:src/discrete/categorical.rs": [
+      {
+        "signature": "impl < 'a > Categorical < 'a > { pub const fn num_categories (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > Categorical < 'a > { pub const fn weights (& self) -> & 'a [f64] }"
+      },
+      {
+        "signature": "impl < 'a > Categorical < 'a > { pub fn new (_ : & 'a [f64]) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl < 'a > Categorical < 'a > { pub fn prob (& self , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl CategoricalOwned { pub fn as_view (& self) -> Categorical < '_ > }"
+      },
+      {
+        "signature": "impl CategoricalOwned { pub fn new (_ : Vec < f64 >) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct Categorical < 'a >"
+      },
+      {
+        "signature": "pub struct CategoricalOwned"
+      }
+    ],
+    "engine_prob:src/discrete/mod.rs": [
+      {
+        "signature": "pub use bernoulli_binomial :: Bernoulli"
+      },
+      {
+        "signature": "pub use bernoulli_binomial :: Binomial"
+      },
+      {
+        "signature": "pub use bernoulli_binomial :: Geometric"
+      },
+      {
+        "signature": "pub use categorical :: Categorical"
+      },
+      {
+        "signature": "pub use categorical :: CategoricalOwned"
+      },
+      {
+        "signature": "pub use poisson_nb :: NegativeBinomial"
+      },
+      {
+        "signature": "pub use poisson_nb :: Poisson"
+      },
+      {
+        "signature": "pub use poisson_nb :: Zip"
+      }
+    ],
+    "engine_prob:src/discrete/poisson_nb.rs": [
+      {
+        "signature": "impl NegativeBinomial { pub const fn p (& self) -> f64 }"
+      },
+      {
+        "signature": "impl NegativeBinomial { pub const fn r (& self) -> f64 }"
+      },
+      {
+        "signature": "impl NegativeBinomial { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Poisson { pub const fn lambda (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Poisson { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Zip { pub const fn lambda (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Zip { pub const fn pi (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Zip { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct NegativeBinomial"
+      },
+      {
+        "signature": "pub struct Poisson"
+      },
+      {
+        "signature": "pub struct Zip"
+      }
+    ]
+  }
+}

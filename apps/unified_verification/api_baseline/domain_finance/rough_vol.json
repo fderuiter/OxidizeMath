@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_finance:src/finance/rough_vol.rs": [
+      {
+        "signature": "impl RoughBergomiParams { pub fn try_new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , RoughVolError > }"
+      },
+      {
+        "signature": "pub const fn volterra_fft_buf_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn volterra_fft_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub enum RoughVolError"
+      },
+      {
+        "signature": "pub fn hybrid_volterra_convolve_into (_ : f64 , _ : f64 , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , RoughVolError >"
+      },
+      {
+        "signature": "pub fn rough_bergomi_atm_skew (_ : & RoughBergomiParams , _ : & RoughSmileConfig , _ : & mut RoughVolWorkspace < '_ > ,) -> Result < f64 , RoughVolError >"
+      },
+      {
+        "signature": "pub fn rough_bergomi_smile_into (_ : & RoughBergomiParams , _ : & RoughSmileConfig , _ : & [f64] , _ : & mut RoughVolWorkspace < '_ > , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , RoughVolError >"
+      },
+      {
+        "signature": "pub struct RoughBergomiParams"
+      },
+      {
+        "signature": "pub struct RoughSmileConfig"
+      },
+      {
+        "signature": "pub struct RoughVolWorkspace < 'a >"
+      }
+    ]
+  }
+}

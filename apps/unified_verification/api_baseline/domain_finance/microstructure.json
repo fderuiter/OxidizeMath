@@ -1,0 +1,70 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_finance:src/finance/microstructure.rs": [
+      {
+        "signature": "impl LimitOrderBook { pub fn asks (& self) -> & [BookLevel] }"
+      },
+      {
+        "signature": "impl LimitOrderBook { pub fn best_ask (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl LimitOrderBook { pub fn best_bid (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl LimitOrderBook { pub fn bids (& self) -> & [BookLevel] }"
+      },
+      {
+        "signature": "impl LimitOrderBook { pub fn execute_market (& mut self , _ : BookSide , _ : f64 ,) -> Result < (f64 , f64) , MicrostructureError > }"
+      },
+      {
+        "signature": "impl LimitOrderBook { pub fn insert_limit (& mut self , _ : BookSide , _ : f64 , _ : f64 ,) -> Result < () , MicrostructureError > }"
+      },
+      {
+        "signature": "impl LimitOrderBook { pub fn mid_price (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl LimitOrderBook { pub fn quantize_price (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LimitOrderBook { pub fn try_new (_ : f64) -> Result < Self , MicrostructureError > }"
+      },
+      {
+        "signature": "pub const MAX_BOOK_LEVELS : usize"
+      },
+      {
+        "signature": "pub enum BookSide"
+      },
+      {
+        "signature": "pub enum MicrostructureError"
+      },
+      {
+        "signature": "pub fn avellaneda_stoikov_quotes (_ : & AvellanedaStoikovParams , _ : f64 , _ : f64 , _ : f64 ,) -> Result < AvellanedaStoikovQuote , MicrostructureError >"
+      },
+      {
+        "signature": "pub fn simulate_hawkes_almgren_chriss_into (_ : & AlmgrenChrissConfig , _ : & HawkesParams < '_ > , _ : usize , _ : u64 , _ : & mut [HawkesEvent] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < usize , MicrostructureError >"
+      },
+      {
+        "signature": "pub fn simulate_hawkes_market_making_into (_ : & AvellanedaStoikovParams , _ : & HawkesParams < '_ > , _ : & MarketMakingSimConfig , _ : & mut [HawkesEvent] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < MarketMakingSummary , MicrostructureError >"
+      },
+      {
+        "signature": "pub struct AvellanedaStoikovParams"
+      },
+      {
+        "signature": "pub struct AvellanedaStoikovQuote"
+      },
+      {
+        "signature": "pub struct BookLevel"
+      },
+      {
+        "signature": "pub struct LimitOrderBook"
+      },
+      {
+        "signature": "pub struct MarketMakingSimConfig"
+      },
+      {
+        "signature": "pub struct MarketMakingSummary"
+      }
+    ]
+  }
+}

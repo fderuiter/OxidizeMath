@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_py:src/errors.rs": [
+      {
+        "signature": "pub fn register_exceptions (_ : Python < '_ > , _ : & Bound < '_ , PyModule >) -> PyResult < () >"
+      },
+      {
+        "signature": "pub fn to_py_err (_ : Python < '_ > , _ : & Error) -> PyErr"
+      },
+      {
+        "signature": "pub fn validation_py_err (_ : Python < '_ > , _ : & str , _ : & str) -> PyErr"
+      }
+    ]
+  }
+}

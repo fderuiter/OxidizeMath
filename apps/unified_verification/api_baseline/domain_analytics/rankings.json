@@ -1,0 +1,134 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_analytics:src/analytics/rankings/bradley_terry.rs": [
+      {
+        "signature": "impl BradleyTerryModel { pub fn new (_ : & [f64]) -> Result < Self , RankingError > }"
+      },
+      {
+        "signature": "impl BradleyTerryModel { pub fn win_probability (& self , _ : usize , _ : usize) -> Result < f64 , RankingError > }"
+      },
+      {
+        "signature": "impl BradleyTerryModel { pub fn worths (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl PairwiseComparison { pub fn new (_ : usize , _ : usize , _ : f64) -> Result < Self , RankingError > }"
+      },
+      {
+        "signature": "pub fn bradley_terry_fisher_into (_ : & [f64] , _ : & [PairwiseComparison] , _ : & mut [f64] ,) -> Result < () , RankingError >"
+      },
+      {
+        "signature": "pub fn bradley_terry_log_likelihood (_ : & [f64] , _ : & [PairwiseComparison] ,) -> Result < f64 , RankingError >"
+      },
+      {
+        "signature": "pub fn bradley_terry_probability (_ : f64 , _ : f64) -> Result < f64 , RankingError >"
+      },
+      {
+        "signature": "pub fn fit_bradley_terry_mm_into (_ : usize , _ : & [PairwiseComparison] , _ : & RankingFitConfig , _ : & mut OwnedByteArena , _ : & mut [f64] ,) -> Result < RankingFitReport , RankingError >"
+      },
+      {
+        "signature": "pub fn fit_bradley_terry_newton_into (_ : usize , _ : & [PairwiseComparison] , _ : & RankingFitConfig , _ : & mut OwnedByteArena , _ : & mut [f64] ,) -> Result < RankingFitReport , RankingError >"
+      },
+      {
+        "signature": "pub struct BradleyTerryModel"
+      },
+      {
+        "signature": "pub struct PairwiseComparison"
+      }
+    ],
+    "domain_analytics:src/analytics/rankings/mod.rs": [
+      {
+        "signature": "pub use bradley_terry :: BradleyTerryModel"
+      },
+      {
+        "signature": "pub use bradley_terry :: PairwiseComparison"
+      },
+      {
+        "signature": "pub use bradley_terry :: bradley_terry_fisher_into"
+      },
+      {
+        "signature": "pub use bradley_terry :: bradley_terry_log_likelihood"
+      },
+      {
+        "signature": "pub use bradley_terry :: bradley_terry_probability"
+      },
+      {
+        "signature": "pub use bradley_terry :: fit_bradley_terry_mm_into"
+      },
+      {
+        "signature": "pub use bradley_terry :: fit_bradley_terry_newton_into"
+      },
+      {
+        "signature": "pub use plackett_luce :: PlackettLuceModel"
+      },
+      {
+        "signature": "pub use plackett_luce :: RankingFitConfig"
+      },
+      {
+        "signature": "pub use plackett_luce :: RankingFitReport"
+      },
+      {
+        "signature": "pub use plackett_luce :: equal_skill_plackett_luce_fisher_diag"
+      },
+      {
+        "signature": "pub use plackett_luce :: fit_plackett_luce_mm_into"
+      },
+      {
+        "signature": "pub use plackett_luce :: fit_plackett_luce_newton_into"
+      },
+      {
+        "signature": "pub use plackett_luce :: plackett_luce_fisher_into"
+      },
+      {
+        "signature": "pub use plackett_luce :: plackett_luce_log_likelihood"
+      },
+      {
+        "signature": "pub use plackett_luce :: plackett_luce_order_probability"
+      },
+      {
+        "signature": "pub use plackett_luce :: plackett_luce_workspace_bytes"
+      }
+    ],
+    "domain_analytics:src/analytics/rankings/plackett_luce.rs": [
+      {
+        "signature": "impl PlackettLuceModel { pub fn new (_ : & [f64]) -> Result < Self , RankingError > }"
+      },
+      {
+        "signature": "impl PlackettLuceModel { pub fn order_probability (& self , _ : & [usize]) -> Result < f64 , RankingError > }"
+      },
+      {
+        "signature": "impl PlackettLuceModel { pub fn worths (& self) -> & [f64] }"
+      },
+      {
+        "signature": "pub fn equal_skill_plackett_luce_fisher_diag (_ : usize) -> Result < f64 , RankingError >"
+      },
+      {
+        "signature": "pub fn plackett_luce_fisher_into (_ : & [f64] , _ : & [& [usize]] , _ : & mut [f64] ,) -> Result < () , RankingError >"
+      },
+      {
+        "signature": "pub fn plackett_luce_log_likelihood (_ : & [f64] , _ : & [& [usize]] ,) -> Result < f64 , RankingError >"
+      },
+      {
+        "signature": "pub fn plackett_luce_order_probability (_ : & [f64] , _ : & [usize] ,) -> Result < f64 , RankingError >"
+      },
+      {
+        "signature": "pub fn plackett_luce_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct PlackettLuceModel"
+      },
+      {
+        "signature": "pub struct RankingFitConfig"
+      },
+      {
+        "signature": "pub struct RankingFitReport"
+      },
+      {
+        "signature": "pub use super :: plackett_luce_fit :: fit_plackett_luce_mm_into"
+      },
+      {
+        "signature": "pub use super :: plackett_luce_fit :: fit_plackett_luce_newton_into"
+      }
+    ]
+  }
+}

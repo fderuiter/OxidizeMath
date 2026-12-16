@@ -1,0 +1,43 @@
+{
+  "format_version": 3,
+  "apis": {
+    "math_commons:src/special_functions.rs": [
+      {
+        "signature": "pub fn beta_function (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn digamma (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn erf (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn erfc (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn erfc_inv (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn factorial (_ : u64) -> f64"
+      },
+      {
+        "signature": "pub fn gamma_function (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn ln_beta (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn ln_gamma (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn reg_incomplete_beta (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn reg_lower_incomplete_gamma (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn reg_upper_incomplete_gamma (_ : f64 , _ : f64) -> f64"
+      }
+    ]
+  }
+}

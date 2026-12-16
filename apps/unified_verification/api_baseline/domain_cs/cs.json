@@ -1,0 +1,40 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_cs:src/cs/mod.rs": [
+      {
+        "signature": "impl CsScratch { pub const fn byte_capacity (& self) -> usize }"
+      },
+      {
+        "signature": "impl CsScratch { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl CsScratch { pub fn arena_mut (& mut self) -> & mut OwnedByteArena }"
+      },
+      {
+        "signature": "impl CsScratch { pub fn as_arena (& mut self) -> ByteArena < '_ > }"
+      },
+      {
+        "signature": "impl CsScratch { pub fn cursor (& mut self) -> ByteCursor < '_ > }"
+      },
+      {
+        "signature": "impl CsScratch { pub fn ensure_capacity (& mut self , _ : usize) -> Result < () , ArenaError > }"
+      },
+      {
+        "signature": "impl CsScratch { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl CsScratch { pub fn try_with_capacity (_ : usize) -> Result < Self , ArenaError > }"
+      },
+      {
+        "signature": "impl CsScratch { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct CsScratch"
+      },
+      {
+        "signature": "pub use crate :: error"
+      }
+    ]
+  }
+}

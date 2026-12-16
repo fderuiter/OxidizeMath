@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_finance:src/finance/implied_vol.rs": [
+      {
+        "signature": "pub enum ImpliedVolError"
+      },
+      {
+        "signature": "pub fn implied_volatility_halley_brent (_ : f64 , _ : & OptionContract , _ : & ImpliedVolConfig ,) -> Result < ImpliedVolResult , ImpliedVolError >"
+      },
+      {
+        "signature": "pub struct ImpliedVolConfig"
+      },
+      {
+        "signature": "pub struct ImpliedVolResult"
+      },
+      {
+        "signature": "pub struct OptionContract"
+      }
+    ]
+  }
+}

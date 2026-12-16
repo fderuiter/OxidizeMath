@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ffi:src/diagnostics.rs": [
+      {
+        "signature": "pub fn map_error_to_status (_ : & Error) -> OxidizeStatus"
+      },
+      {
+        "signature": "pub fn populate_boundary_error (_ : & mut OxidizeDiagnosticBuffer , _ : OxidizeStatus , _ : & str , _ : & str , _ : & str ,) -> OxidizeStatus"
+      },
+      {
+        "signature": "pub fn populate_diagnostic (_ : & mut OxidizeDiagnosticBuffer , _ : & Error) -> OxidizeStatus"
+      }
+    ]
+  }
+}

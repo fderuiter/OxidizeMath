@@ -1,0 +1,82 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_prob:src/traits.rs": [
+      {
+        "signature": "pub trait ContinuousDistribution : LogDensity < f64 > + Quantile < f64 > + SeededSampler < f64 >"
+      },
+      {
+        "signature": "pub trait ContinuousDistribution { fn cdf (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait ContinuousDistribution { fn log_pdf (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait ContinuousDistribution { fn mean (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "pub trait ContinuousDistribution { fn pdf (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait ContinuousDistribution { fn sf (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait ContinuousDistribution { fn std_dev (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "pub trait ContinuousDistribution { fn variance (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "pub trait DiscreteDistribution : LogDensity < u64 > + Quantile < u64 > + SeededSampler < u64 >"
+      },
+      {
+        "signature": "pub trait DiscreteDistribution { fn cdf (& self , _ : u64) -> f64 }"
+      },
+      {
+        "signature": "pub trait DiscreteDistribution { fn log_pmf (& self , _ : u64) -> f64 }"
+      },
+      {
+        "signature": "pub trait DiscreteDistribution { fn mean (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "pub trait DiscreteDistribution { fn pmf (& self , _ : u64) -> f64 }"
+      },
+      {
+        "signature": "pub trait DiscreteDistribution { fn sf (& self , _ : u64) -> f64 }"
+      },
+      {
+        "signature": "pub trait DiscreteDistribution { fn std_dev (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "pub trait DiscreteDistribution { fn variance (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "pub trait LogDensity < X >"
+      },
+      {
+        "signature": "pub trait LogDensity < X > { fn density (& self , _ : X) -> f64 }"
+      },
+      {
+        "signature": "pub trait LogDensity < X > { fn log_density (& self , _ : X) -> f64 }"
+      },
+      {
+        "signature": "pub trait Quantile < X >"
+      },
+      {
+        "signature": "pub trait Quantile < X > { fn quantile (& self , _ : f64) -> Result < X , ProbError > }"
+      },
+      {
+        "signature": "pub trait SeededSampler < X >"
+      },
+      {
+        "signature": "pub trait SeededSampler < X > { fn sample_seeded (& self , _ : u64) -> X }"
+      },
+      {
+        "signature": "pub trait SeededSampler < X > { fn sample_slice_into < R : RngCore + ? Sized > (& self , _ : & mut [X] , _ : & mut R) }"
+      },
+      {
+        "signature": "pub trait SeededSampler < X > { fn sample_with_rng < R : RngCore + ? Sized > (& self , _ : & mut R) -> X }"
+      }
+    ]
+  }
+}

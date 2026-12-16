@@ -441,3 +441,43 @@ fn test_rejects_new_direct_nalgebra_rustfft_and_statrs_in_domains_and_apps() {
             .any(|v| v.contains("oxidize-cli") && v.contains("directly on `nalgebra`"))
     );
 }
+
+#[test]
+fn test_rejects_facade_feature_key_drift_between_primary_and_compat() {
+    let tmp = TempTestDir::new("dag_gate_facade_feature_parity");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/04_bindings/oxidizemath",
+            "crates/04_bindings/math_explorer",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/04_bindings/oxidizemath",
+        "oxidizemath",
+        "04_bindings",
+        "facade_role = \"facade\"\n[features]\ndefault = []\nruntime-metrics = []\n",
+    );
+    write_crate(
+        &tmp,
+        "crates/04_bindings/math_explorer",
+        "math_explorer",
+        "04_bindings",
+        "facade_role = \"compat_facade\"\n[features]\ndefault = []\nextra-flag = []\n",
+    );
+
+    let violations = collect_dag_violations(&tmp);
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("missing Cargo feature `runtime-metrics`")),
+        "Expected missing runtime-metrics violation, got: {violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("extra Cargo feature `extra-flag`")),
+        "Expected extra-flag violation, got: {violations:?}"
+    );
+}

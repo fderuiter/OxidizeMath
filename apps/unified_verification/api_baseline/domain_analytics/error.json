@@ -1,0 +1,76 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_analytics:src/error.rs": [
+      {
+        "signature": "pub use domains :: DemographyError"
+      },
+      {
+        "signature": "pub use domains :: MusicTheoryError"
+      },
+      {
+        "signature": "pub use domains :: PsychometricsError"
+      },
+      {
+        "signature": "pub use domains :: RankingError"
+      },
+      {
+        "signature": "pub use domains :: StylometryError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: KellyError"
+      },
+      {
+        "signature": "pub use sports :: EloError"
+      },
+      {
+        "signature": "pub use sports :: Glicko2Error"
+      },
+      {
+        "signature": "pub use sports :: MarketPricingError"
+      },
+      {
+        "signature": "pub use sports :: MatchModelError"
+      },
+      {
+        "signature": "pub use umbrella :: AnalyticsError"
+      }
+    ],
+    "domain_analytics:src/error/domains.rs": [
+      {
+        "signature": "pub enum DemographyError"
+      },
+      {
+        "signature": "pub enum MusicTheoryError"
+      },
+      {
+        "signature": "pub enum PsychometricsError"
+      },
+      {
+        "signature": "pub enum RankingError"
+      },
+      {
+        "signature": "pub enum StylometryError"
+      }
+    ],
+    "domain_analytics:src/error/sports.rs": [
+      {
+        "signature": "pub enum EloError"
+      },
+      {
+        "signature": "pub enum Glicko2Error"
+      },
+      {
+        "signature": "pub enum MarketPricingError"
+      },
+      {
+        "signature": "pub enum MatchModelError"
+      }
+    ],
+    "domain_analytics:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum AnalyticsError"
+      }
+    ]
+  }
+}

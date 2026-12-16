@@ -1,0 +1,30 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_economics:src/error.rs": [
+      {
+        "signature": "pub enum EconometricsError"
+      },
+      {
+        "signature": "pub enum MacroeconomicsError"
+      },
+      {
+        "signature": "pub enum SocialChoiceError"
+      },
+      {
+        "signature": "pub enum TimeSeriesError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: GameTheoryError"
+      },
+      {
+        "signature": "pub use umbrella :: EconomicsError"
+      }
+    ],
+    "domain_economics:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum EconomicsError"
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ed25519:src/ed25519.rs": [
+      {
+        "signature": "pub fn ed25519_public_key (_ : & [u8 ; 32]) -> [u8 ; 32]"
+      },
+      {
+        "signature": "pub fn ed25519_sign (_ : & [u8 ; 32] , _ : & [u8]) -> [u8 ; 64]"
+      },
+      {
+        "signature": "pub fn ed25519_verify (_ : & [u8 ; 32] , _ : & [u8] , _ : & [u8 ; 64]) -> bool"
+      }
+    ]
+  }
+}

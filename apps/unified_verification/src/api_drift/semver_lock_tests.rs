@@ -301,8 +301,9 @@ fn regenerate_baseline_prunes_apps_shard_with_certified_module_without_semver_bu
 
     assert!(regenerate_baseline_in_dir(&ws, false).is_ok());
     let shards_dir = resolve_baseline_shards_dir(&ws);
-    assert!(shards_dir.join("math_commons.json").is_file());
+    assert!(shards_dir.join("math_commons/lib.json").is_file());
     assert!(!shards_dir.join("gui_workbench_applied.json").exists());
+    assert!(!shards_dir.join("gui_workbench_applied").exists());
 
     let _ = fs::remove_dir_all(&ws);
 }

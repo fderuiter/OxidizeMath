@@ -1,0 +1,40 @@
+{
+  "format_version": 3,
+  "apis": {
+    "latex_math:src/symbols.rs": [
+      {
+        "signature": "pub fn accent_kind_from_cmd (_ : & str) -> Option < MathAccent >"
+      },
+      {
+        "signature": "pub fn is_delimiter_size_prefix (_ : & str) -> bool"
+      },
+      {
+        "signature": "pub fn is_upright_function (_ : & str) -> bool"
+      },
+      {
+        "signature": "pub fn lookup_delimiter_symbol (_ : & str) -> Option < & 'static str >"
+      },
+      {
+        "signature": "pub fn lookup_greek_or_ident (_ : & str) -> Option < & 'static str >"
+      },
+      {
+        "signature": "pub fn lookup_operator (_ : & str) -> Option < & 'static str >"
+      },
+      {
+        "signature": "pub fn lookup_symbol (_ : & str) -> Option < SymbolEntry >"
+      },
+      {
+        "signature": "pub fn map_blackboard_bold (_ : & str) -> String"
+      },
+      {
+        "signature": "pub fn resolve_text_escapes (_ : & str) -> String"
+      },
+      {
+        "signature": "pub fn style_from_cmd (_ : & str) -> Option < MathStyle >"
+      },
+      {
+        "signature": "pub struct SymbolEntry"
+      }
+    ]
+  }
+}

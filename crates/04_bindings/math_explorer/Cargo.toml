@@ -26,6 +26,7 @@ oxidizemath = { version = "0.5.0", path = "../oxidizemath", default-features = f
 
 [features]
 default = []
+runtime-metrics = ["oxidizemath/runtime-metrics"]
 nalgebra = ["oxidizemath/nalgebra"]
 pure_math = ["oxidizemath/pure_math"]
 actuarial = ["pure_math", "oxidizemath/actuarial"]

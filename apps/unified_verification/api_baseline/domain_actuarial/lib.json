@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_actuarial:src/lib.rs": [
+      {
+        "signature": "pub mod __doctest_facade"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: actuarial :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: actuarial }"
+      },
+      {
+        "signature": "pub mod prelude"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: actuarial :: * }"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: error :: ActuarialError }"
+      }
+    ]
+  }
+}

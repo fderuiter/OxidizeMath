@@ -1,0 +1,154 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_cs:src/cs/dsp/biquad.rs": [
+      {
+        "signature": "impl BiquadFilter { pub fn bandpass (_ : f64 , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn frequency_response (& self , _ : f64 , _ : f64) -> Complex64 }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn from_coeffs (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn high_shelf (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn highpass (_ : f64 , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn low_shelf (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn lowpass (_ : f64 , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn notch (_ : f64 , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn peaking_eq (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn process_into (& mut self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DspError > }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn process_sample (& mut self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl BiquadFilter { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl ButterworthIir { pub fn frequency_response (& self , _ : f64 , _ : f64) -> Complex64 }"
+      },
+      {
+        "signature": "impl ButterworthIir { pub fn lowpass (_ : usize , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl ButterworthIir { pub fn process_into (& mut self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DspError > }"
+      },
+      {
+        "signature": "impl ButterworthIir { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "pub struct BiquadFilter"
+      },
+      {
+        "signature": "pub struct ButterworthIir"
+      }
+    ],
+    "domain_cs:src/cs/dsp/fir_lpc.rs": [
+      {
+        "signature": "impl FirFilter { pub fn convolve_into (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DspError > }"
+      },
+      {
+        "signature": "impl FirFilter { pub fn lowpass_windowed_sinc (_ : usize , _ : f64 , _ : f64 , _ : WindowKind ,) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl FirFilter { pub fn taps (& self) -> & [f64] }"
+      },
+      {
+        "signature": "pub fn autocorrelation_into (_ : & [f64] , _ : & mut [f64]) -> Result < () , DspError >"
+      },
+      {
+        "signature": "pub fn levinson_durbin_into (_ : & [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < LpcResult , DspError >"
+      },
+      {
+        "signature": "pub fn lpc_is_stable (_ : & [f64]) -> bool"
+      },
+      {
+        "signature": "pub fn lpc_predict_into (_ : & [f64] , _ : & [f64] , _ : & mut [f64]) -> Result < () , DspError >"
+      },
+      {
+        "signature": "pub struct FirFilter"
+      },
+      {
+        "signature": "pub struct LpcResult"
+      }
+    ],
+    "domain_cs:src/cs/dsp/mod.rs": [
+      {
+        "signature": "pub use biquad :: BiquadFilter"
+      },
+      {
+        "signature": "pub use biquad :: ButterworthIir"
+      },
+      {
+        "signature": "pub use fir_lpc :: FirFilter"
+      },
+      {
+        "signature": "pub use fir_lpc :: LpcResult"
+      },
+      {
+        "signature": "pub use fir_lpc :: autocorrelation_into"
+      },
+      {
+        "signature": "pub use fir_lpc :: levinson_durbin_into"
+      },
+      {
+        "signature": "pub use fir_lpc :: lpc_is_stable"
+      },
+      {
+        "signature": "pub use fir_lpc :: lpc_predict_into"
+      },
+      {
+        "signature": "pub use stft :: MelFilterbank"
+      },
+      {
+        "signature": "pub use stft :: StftWorkspace"
+      }
+    ],
+    "domain_cs:src/cs/dsp/stft.rs": [
+      {
+        "signature": "impl MelFilterbank { pub fn mfcc_into (& self , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , DspError > }"
+      },
+      {
+        "signature": "impl MelFilterbank { pub fn new (_ : f64 , _ : usize , _ : usize , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl StftWorkspace { pub const fn num_bins (& self) -> usize }"
+      },
+      {
+        "signature": "impl StftWorkspace { pub fn istft_into (& mut self , _ : & [Complex64] , _ : usize , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < usize , DspError > }"
+      },
+      {
+        "signature": "impl StftWorkspace { pub fn new (_ : usize , _ : usize , _ : WindowKind) -> Result < Self , DspError > }"
+      },
+      {
+        "signature": "impl StftWorkspace { pub fn num_frames (& self , _ : usize) -> Result < usize , DspError > }"
+      },
+      {
+        "signature": "impl StftWorkspace { pub fn power_spectrogram_into (& mut self , _ : & [f64] , _ : & mut [f64] ,) -> Result < usize , DspError > }"
+      },
+      {
+        "signature": "impl StftWorkspace { pub fn stft_into (& mut self , _ : & [f64] , _ : & mut [Complex64] ,) -> Result < usize , DspError > }"
+      },
+      {
+        "signature": "pub struct MelFilterbank"
+      },
+      {
+        "signature": "pub struct StftWorkspace"
+      }
+    ]
+  }
+}

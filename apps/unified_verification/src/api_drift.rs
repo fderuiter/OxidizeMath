@@ -400,13 +400,13 @@ pub fn check_api_drift_with_cache(cache: &mut AstCache) -> bool {
             println!("  - {v}");
         }
     }
-    let expected_crates: std::collections::BTreeSet<String> = current_apis
+    let expected_shards: std::collections::BTreeSet<(String, String)> = current_apis
         .keys()
-        .map(|k| storage::shard_key_for_entry(k))
+        .map(|k| storage::submod_key_for_entry(k))
         .collect();
     let baseline_apis = match storage::load_baseline_shards_strict(
         &resolve_baseline_shards_dir(&root),
-        &expected_crates,
+        &expected_shards,
     ) {
         Ok(map) => map,
         Err(errors) => {

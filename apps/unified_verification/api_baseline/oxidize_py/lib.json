@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_py:src/lib.rs": [
+      {
+        "signature": "pub fn extract_diagnostic_summary (_ : & Error ,) -> (String , std :: collections :: HashMap < String , String >)"
+      },
+      {
+        "signature": "pub fn parse_boundary_condition (_ : & str , _ : f64) -> Result < BoundaryCondition >"
+      },
+      {
+        "signature": "pub fn parse_fit_model (_ : & str) -> Result < FitModel >"
+      }
+    ]
+  }
+}

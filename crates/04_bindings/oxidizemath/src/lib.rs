@@ -43,9 +43,11 @@ pub use engine_pde;
 pub use engine_prob;
 pub use engine_spectral;
 pub use engine_symbolic;
+pub use math_commons;
 pub use math_commons::{
     ast, constants, geometry, math_kernel, poi, primitives, registry, series, stochastic, wigner,
 };
+pub use math_diagnostics;
 pub use math_memory;
 pub use math_rng;
 pub use math_scalars;
@@ -104,28 +106,16 @@ pub mod applied {
         pub mod kalman {
             /// Re-exports of zero-allocation stack EKF (`FastEkf`) and RK4 tangent integrator.
             pub mod ekf {
-                pub use ::engine_diffeq::ekf::{
-                    FastEkf, MIN_COV_DIAG, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian,
-                };
+                pub use ::engine_diffeq::ekf::*;
             }
             #[cfg(feature = "epidemiology")]
-            pub use ::domain_epidemiology::epidemiology::compartmental::kalman::{
-                SeirKalmanModel, seir_rhs_and_jac,
-            };
+            pub use ::domain_epidemiology::epidemiology::compartmental::kalman::*;
             #[cfg(feature = "medicine")]
-            pub use ::domain_medicine::medicine::pharmacokinetics::kalman::{
-                PkKalmanModel, pk_rhs_and_jac,
-            };
+            pub use ::domain_medicine::medicine::pharmacokinetics::kalman::*;
             #[cfg(feature = "physics")]
-            pub use ::domain_physics::physics::chaos::kalman::{
-                LorenzKalmanModel, lorenz_rhs_and_jac,
-            };
-            pub use ::engine_diffeq::ekf::{
-                FastEkf, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian,
-            };
-            pub use ::engine_diffeq::kalman::{
-                KalmanFilter, KalmanFilterBuilder, KalmanModel, KalmanSystem,
-            };
+            pub use ::domain_physics::physics::chaos::kalman::*;
+            pub use ::engine_diffeq::ekf::*;
+            pub use ::engine_diffeq::kalman::*;
             pub use ::engine_diffeq::{FastCvKalman, KalmanError, fast_cv};
         }
     }
@@ -180,16 +170,10 @@ pub use domain_or::or;
 #[cfg(feature = "physics")]
 pub mod physics {
     //! Classical, quantum, relativistic, statistical, and medical physics.
-    pub use ::domain_physics::physics::{
-        astrophysics, chaos, error, fluid_dynamics, high_energy, mri, nuclear, optics, quantum,
-        solid_state, standard_model, stat_mech,
-    };
+    pub use ::domain_physics::physics::*;
     /// Medical physics, dosimetry, optical motion, and clinical respiratory gating.
     pub mod medical {
-        pub use ::domain_physics::physics::medical::{
-            GatingError, accelerator, calibration, dose, evaluation, imaging, imrt_plan,
-            optical_motion, optimization, signal, thermodynamics,
-        };
+        pub use ::domain_physics::physics::medical::*;
         /// Clinical respiratory beam gating and (with `engineering`) RF/mmWave radar solvers.
         pub mod radar_gating {
             #[cfg(feature = "engineering")]

@@ -9,6 +9,8 @@ use syn::visit::Visit;
 mod facade_context;
 #[path = "facade_errors.rs"]
 mod facade_errors;
+#[path = "facade_reachability.rs"]
+mod facade_reachability;
 #[path = "facade_signatures.rs"]
 mod facade_signatures;
 
@@ -357,6 +359,12 @@ pub(crate) fn check_facade_completeness_in_dir_with_cache(
     let (parsed_sigs, _) = build_parsed_signatures_counted(&ctx, apis);
     let mut violations = Vec::new();
     check_root_facade_modules(&ctx, workspace_root, cache, &mut violations);
+    facade_reachability::check_facade_pub_use_reachability(
+        &ctx,
+        workspace_root,
+        cache,
+        &mut violations,
+    );
     check_crate_error_reexports(
         &ctx,
         workspace_root,

@@ -1,0 +1,103 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_actuarial:src/actuarial/risk/mod.rs": [
+      {
+        "signature": "pub use panjer :: FrequencyLaw"
+      },
+      {
+        "signature": "pub use panjer :: PanjerSummary"
+      },
+      {
+        "signature": "pub use panjer :: panjer_recursion"
+      },
+      {
+        "signature": "pub use panjer :: panjer_recursion_into"
+      },
+      {
+        "signature": "pub use panjer :: panjer_summary"
+      },
+      {
+        "signature": "pub use reinsurance :: ReinsuranceLayerResult"
+      },
+      {
+        "signature": "pub use reinsurance :: stop_loss_net_premium"
+      },
+      {
+        "signature": "pub use reinsurance :: xl_layer_expected_loss"
+      },
+      {
+        "signature": "pub use ruin :: ParetoSeverity"
+      },
+      {
+        "signature": "pub use ruin :: RuinResult"
+      },
+      {
+        "signature": "pub use ruin :: exponential_ruin_exact"
+      },
+      {
+        "signature": "pub use ruin :: pollaczek_khinchine_pareto_ruin"
+      },
+      {
+        "signature": "pub use ruin :: pollaczek_khinchine_ruin_into"
+      }
+    ],
+    "domain_actuarial:src/actuarial/risk/panjer.rs": [
+      {
+        "signature": "impl FrequencyLaw { pub fn panjer_params (& self , _ : f64) -> Result < (f64 , f64 , f64) , ActuarialError > }"
+      },
+      {
+        "signature": "pub enum FrequencyLaw"
+      },
+      {
+        "signature": "pub fn panjer_recursion (_ : FrequencyLaw , _ : & [f64] , _ : usize ,) -> Result < Vec < f64 > , ActuarialError >"
+      },
+      {
+        "signature": "pub fn panjer_recursion_into (_ : FrequencyLaw , _ : & [f64] , _ : & mut [f64] ,) -> Result < () , ActuarialError >"
+      },
+      {
+        "signature": "pub fn panjer_summary (_ : & [f64] , _ : f64) -> Result < PanjerSummary , ActuarialError >"
+      },
+      {
+        "signature": "pub struct PanjerSummary"
+      }
+    ],
+    "domain_actuarial:src/actuarial/risk/reinsurance.rs": [
+      {
+        "signature": "pub fn stop_loss_net_premium (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < ReinsuranceLayerResult , ActuarialError >"
+      },
+      {
+        "signature": "pub fn xl_layer_expected_loss (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < ReinsuranceLayerResult , ActuarialError >"
+      },
+      {
+        "signature": "pub struct ReinsuranceLayerResult"
+      }
+    ],
+    "domain_actuarial:src/actuarial/risk/ruin.rs": [
+      {
+        "signature": "impl ParetoSeverity { pub fn equilibrium_survival (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl ParetoSeverity { pub fn mean (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ParetoSeverity { pub fn new (_ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "pub fn exponential_ruin_exact (_ : f64 , _ : f64 , _ : f64 ,) -> Result < RuinResult , ActuarialError >"
+      },
+      {
+        "signature": "pub fn pollaczek_khinchine_pareto_ruin (_ : ParetoSeverity , _ : f64 , _ : f64 , _ : usize ,) -> Result < RuinResult , ActuarialError >"
+      },
+      {
+        "signature": "pub fn pollaczek_khinchine_ruin_into < F > (_ : f64 , _ : f64 , _ : usize , _ : F , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < RuinResult , ActuarialError > where F : Fn (f64) -> f64 ,"
+      },
+      {
+        "signature": "pub struct ParetoSeverity"
+      },
+      {
+        "signature": "pub struct RuinResult"
+      }
+    ]
+  }
+}

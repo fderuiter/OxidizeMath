@@ -1,0 +1,43 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_linalg:src/dense_ops.rs": [
+      {
+        "signature": "pub fn cholesky_factor_dense < T : Scalar > (_ : & DenseMatrix < T >) -> Result < DenseMatrix < T > , LinalgError >"
+      },
+      {
+        "signature": "pub fn cholesky_solve_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > ,) -> Result < DenseVector < T > , LinalgError >"
+      },
+      {
+        "signature": "pub fn least_squares_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > ,) -> Result < DenseVector < T > , LinalgError >"
+      },
+      {
+        "signature": "pub fn lu_determinant_dense < T : Scalar > (_ : & DenseMatrix < T >) -> Result < T , LinalgError >"
+      },
+      {
+        "signature": "pub fn lu_inverse_dense < T : Scalar > (_ : & DenseMatrix < T >) -> Result < DenseMatrix < T > , LinalgError >"
+      },
+      {
+        "signature": "pub fn pseudoinverse_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : T ,) -> Result < DenseMatrix < T > , LinalgError >"
+      },
+      {
+        "signature": "pub fn real_eigenvalues_dense < T : Scalar > (_ : & DenseMatrix < T > ,) -> Result < Vec < Complex < T > > , LinalgError >"
+      },
+      {
+        "signature": "pub fn solve_linear_system_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > ,) -> Result < DenseVector < T > , LinalgError >"
+      },
+      {
+        "signature": "pub fn svd_dense < T : Scalar > (_ : & DenseMatrix < T >) -> Result < DenseSvd < T > , LinalgError >"
+      },
+      {
+        "signature": "pub fn symmetric_eigen_dense < T : Scalar > (_ : & DenseMatrix < T > ,) -> Result < (DenseVector < T > , DenseMatrix < T >) , LinalgError >"
+      },
+      {
+        "signature": "pub fn tikhonov_solve_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > , _ : T ,) -> Result < DenseVector < T > , LinalgError >"
+      },
+      {
+        "signature": "pub type DenseSvd < T > = (DenseMatrix < T > , DenseVector < T > , DenseMatrix < T >)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "format_version": 3,
+  "apis": {
+    "math_scalars:src/lib.rs": [
+      {
+        "signature": "pub use accumulators :: CompensatedDot"
+      },
+      {
+        "signature": "pub use accumulators :: CompensatedSum"
+      },
+      {
+        "signature": "pub use boundary :: GridBoundary"
+      },
+      {
+        "signature": "pub use boundary :: symmetric_neumann_axis_neighbors"
+      },
+      {
+        "signature": "pub use boundary :: validate_grid_spacing_2d"
+      },
+      {
+        "signature": "pub use complex :: Complex"
+      },
+      {
+        "signature": "pub use complex :: Complex32"
+      },
+      {
+        "signature": "pub use complex :: Complex64"
+      },
+      {
+        "signature": "pub use csr :: CsrError"
+      },
+      {
+        "signature": "pub use csr :: CsrGraph"
+      },
+      {
+        "signature": "pub use csr :: CsrStructureView"
+      },
+      {
+        "signature": "pub use csr :: CsrView"
+      },
+      {
+        "signature": "pub use csr :: build_undirected_csr_last_wins"
+      },
+      {
+        "signature": "pub use csr :: coalesce_directed_csr_sum"
+      },
+      {
+        "signature": "pub use csr :: csr_count_undirected_edges"
+      },
+      {
+        "signature": "pub use csr :: csr_mean_active_degree"
+      },
+      {
+        "signature": "pub use csr :: csr_prefix_sum_and_cursors"
+      },
+      {
+        "signature": "pub use csr :: validate_csr_slices"
+      },
+      {
+        "signature": "pub use csr :: validate_csr_structure"
+      },
+      {
+        "signature": "pub use dense :: DenseMatrix"
+      },
+      {
+        "signature": "pub use dense :: DenseVector"
+      },
+      {
+        "signature": "pub use dual :: Dual"
+      },
+      {
+        "signature": "pub use error :: ScalarError"
+      },
+      {
+        "signature": "pub use geometry :: Mat2"
+      },
+      {
+        "signature": "pub use geometry :: Mat3"
+      },
+      {
+        "signature": "pub use geometry :: Mat4"
+      },
+      {
+        "signature": "pub use geometry :: Point2"
+      },
+      {
+        "signature": "pub use geometry :: Point3"
+      },
+      {
+        "signature": "pub use geometry :: Quat"
+      },
+      {
+        "signature": "pub use geometry :: StaticMat"
+      },
+      {
+        "signature": "pub use geometry :: StaticVec"
+      },
+      {
+        "signature": "pub use geometry :: Vec2"
+      },
+      {
+        "signature": "pub use geometry :: Vec3"
+      },
+      {
+        "signature": "pub use geometry :: Vec4"
+      },
+      {
+        "signature": "pub use ieee :: hypot_f32"
+      },
+      {
+        "signature": "pub use ieee :: hypot_f64"
+      },
+      {
+        "signature": "pub use ieee :: sqrt_f32"
+      },
+      {
+        "signature": "pub use ieee :: sqrt_f64"
+      },
+      {
+        "signature": "pub use linalg_error :: LinalgError"
+      },
+      {
+        "signature": "pub use linalg_error :: LinearAlgebraError"
+      },
+      {
+        "signature": "pub use linalg_error :: mat_idx"
+      },
+      {
+        "signature": "pub use moments :: WeightedMoments"
+      },
+      {
+        "signature": "pub use series :: PointSeries"
+      },
+      {
+        "signature": "pub use series :: Sample2D"
+      },
+      {
+        "signature": "pub use traits :: ComplexField"
+      },
+      {
+        "signature": "pub use traits :: Field"
+      },
+      {
+        "signature": "pub use traits :: RealField"
+      },
+      {
+        "signature": "pub use traits :: RefOps"
+      },
+      {
+        "signature": "pub use traits :: Ring"
+      },
+      {
+        "signature": "pub use traits :: Scalar"
+      },
+      {
+        "signature": "pub use views_2d :: Grid2DView"
+      },
+      {
+        "signature": "pub use views_2d :: Grid2DViewMut"
+      },
+      {
+        "signature": "pub use views_2d :: GridXY"
+      },
+      {
+        "signature": "pub use views_2d :: MatrixView"
+      },
+      {
+        "signature": "pub use views_2d :: MatrixViewMut"
+      },
+      {
+        "signature": "pub use views_2d :: RowCol"
+      },
+      {
+        "signature": "pub use workspace :: AlignedBytes"
+      },
+      {
+        "signature": "pub use workspace :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use workspace :: ArenaError"
+      },
+      {
+        "signature": "pub use workspace :: ArenaLayout"
+      },
+      {
+        "signature": "pub use workspace :: ByteArena"
+      },
+      {
+        "signature": "pub use workspace :: ByteCursor"
+      },
+      {
+        "signature": "pub use workspace :: Dimension"
+      },
+      {
+        "signature": "pub use workspace :: GridIndex"
+      },
+      {
+        "signature": "pub use workspace :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use workspace :: ScalarWorkspace"
+      },
+      {
+        "signature": "pub use workspace :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use workspace :: StepSize"
+      },
+      {
+        "signature": "pub use workspace :: flatten_2d_index"
+      },
+      {
+        "signature": "pub use workspace :: flatten_3d_index"
+      }
+    ]
+  }
+}

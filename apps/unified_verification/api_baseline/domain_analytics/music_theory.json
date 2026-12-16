@@ -1,0 +1,135 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_analytics:src/analytics/music_theory/mod.rs": [
+      {
+        "signature": "pub use rhythm :: bjorklund_rhythm_into"
+      },
+      {
+        "signature": "pub use roughness :: Partial"
+      },
+      {
+        "signature": "pub use roughness :: plomp_levelt_pair_roughness"
+      },
+      {
+        "signature": "pub use roughness :: plomp_levelt_spectrum_roughness"
+      },
+      {
+        "signature": "pub use tonnetz :: TonnetzOp"
+      },
+      {
+        "signature": "pub use tonnetz :: Triad"
+      },
+      {
+        "signature": "pub use tonnetz :: TriadMode"
+      },
+      {
+        "signature": "pub use tonnetz :: apply_sequence"
+      },
+      {
+        "signature": "pub use tuning :: PrimeLimitRatio"
+      },
+      {
+        "signature": "pub use tuning :: harmonic_cycle_comma_drift_cents"
+      },
+      {
+        "signature": "pub use tuning :: pythagorean_comma"
+      },
+      {
+        "signature": "pub use tuning :: syntonic_comma"
+      }
+    ],
+    "domain_analytics:src/analytics/music_theory/rhythm.rs": [
+      {
+        "signature": "pub fn bjorklund_rhythm_into (_ : usize , _ : usize , _ : & mut OwnedByteArena , _ : & mut [bool] ,) -> Result < () , MusicTheoryError >"
+      }
+    ],
+    "domain_analytics:src/analytics/music_theory/roughness.rs": [
+      {
+        "signature": "impl Partial { pub fn new (_ : f64 , _ : f64) -> Result < Self , MusicTheoryError > }"
+      },
+      {
+        "signature": "pub fn plomp_levelt_pair_roughness (_ : Partial , _ : Partial) -> Result < f64 , MusicTheoryError >"
+      },
+      {
+        "signature": "pub fn plomp_levelt_spectrum_roughness (_ : & [Partial]) -> Result < f64 , MusicTheoryError >"
+      },
+      {
+        "signature": "pub struct Partial"
+      }
+    ],
+    "domain_analytics:src/analytics/music_theory/tonnetz.rs": [
+      {
+        "signature": "impl Triad { pub const fn apply (self , _ : TonnetzOp) -> Self }"
+      },
+      {
+        "signature": "impl Triad { pub const fn leading_tone (self) -> Self }"
+      },
+      {
+        "signature": "impl Triad { pub const fn new (_ : u8 , _ : TriadMode) -> Self }"
+      },
+      {
+        "signature": "impl Triad { pub const fn parallel (self) -> Self }"
+      },
+      {
+        "signature": "impl Triad { pub const fn pitch_classes (self) -> [u8 ; 3] }"
+      },
+      {
+        "signature": "impl Triad { pub const fn relative (self) -> Self }"
+      },
+      {
+        "signature": "pub enum TonnetzOp"
+      },
+      {
+        "signature": "pub enum TriadMode"
+      },
+      {
+        "signature": "pub fn apply_sequence (_ : Triad , _ : & [TonnetzOp]) -> Triad"
+      },
+      {
+        "signature": "pub struct Triad"
+      }
+    ],
+    "domain_analytics:src/analytics/music_theory/tuning.rs": [
+      {
+        "signature": "impl PrimeLimitRatio { pub const fn inverse (self) -> Self }"
+      },
+      {
+        "signature": "impl PrimeLimitRatio { pub fn as_f64 (self) -> f64 }"
+      },
+      {
+        "signature": "impl PrimeLimitRatio { pub fn cents (self) -> f64 }"
+      },
+      {
+        "signature": "impl PrimeLimitRatio { pub fn checked_div (self , _ : Self) -> Result < Self , MusicTheoryError > }"
+      },
+      {
+        "signature": "impl PrimeLimitRatio { pub fn checked_mul (self , _ : Self) -> Result < Self , MusicTheoryError > }"
+      },
+      {
+        "signature": "impl PrimeLimitRatio { pub fn checked_pow (self , _ : i32) -> Result < Self , MusicTheoryError > }"
+      },
+      {
+        "signature": "impl PrimeLimitRatio { pub fn new (_ : u128 , _ : u128) -> Result < Self , MusicTheoryError > }"
+      },
+      {
+        "signature": "impl PrimeLimitRatio { pub fn octave_reduced (self) -> Result < Self , MusicTheoryError > }"
+      },
+      {
+        "signature": "impl PrimeLimitRatio { pub fn prime_limit (self) -> u128 }"
+      },
+      {
+        "signature": "pub const fn pythagorean_comma () -> PrimeLimitRatio"
+      },
+      {
+        "signature": "pub const fn syntonic_comma () -> PrimeLimitRatio"
+      },
+      {
+        "signature": "pub fn harmonic_cycle_comma_drift_cents (_ : & [PrimeLimitRatio] ,) -> Result < f64 , MusicTheoryError >"
+      },
+      {
+        "signature": "pub struct PrimeLimitRatio"
+      }
+    ]
+  }
+}

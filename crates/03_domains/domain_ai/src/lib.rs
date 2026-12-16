@@ -31,10 +31,7 @@ pub mod __doctest_facade {
     pub use crate::ai;
     pub use ::engine_linalg::nalgebra;
     pub use ::engine_opt;
-    pub use ::pure_math::__doctest_facade::{
-        ast, constants, diagnostics, math_kernel, math_types, mesh, num_complex, petgraph, poi,
-        primitives, pure_math, rand, registry, rng, series, wigner,
-    };
+    pub use ::pure_math::__doctest_facade::*;
 }
 
 #[cfg(test)]

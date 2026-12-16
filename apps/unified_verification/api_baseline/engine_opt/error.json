@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_opt:src/error.rs": [
+      {
+        "signature": "pub enum FitError"
+      },
+      {
+        "signature": "pub enum OptError"
+      },
+      {
+        "signature": "pub use engine_linalg :: LinalgError"
+      },
+      {
+        "signature": "pub use math_diagnostics :: Diagnostic"
+      },
+      {
+        "signature": "pub use math_diagnostics :: DiagnosticVisitor"
+      },
+      {
+        "signature": "pub use math_diagnostics :: Severity"
+      }
+    ]
+  }
+}

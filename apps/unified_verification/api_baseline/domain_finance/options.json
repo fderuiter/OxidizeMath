@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_finance:src/finance/options.rs": [
+      {
+        "signature": "pub enum BarrierType"
+      },
+      {
+        "signature": "pub enum ExerciseStyle"
+      },
+      {
+        "signature": "pub fn barrier_option_price (_ : & BlackScholesParams , _ : OptionType , _ : f64 , _ : BarrierType ,) -> Result < f64 , OptionPricingError >"
+      },
+      {
+        "signature": "pub fn crr_binomial_price_into (_ : & BlackScholesParams , _ : OptionType , _ : ExerciseStyle , _ : usize , _ : & mut [f64] ,) -> Result < f64 , OptionPricingError >"
+      },
+      {
+        "signature": "pub fn geometric_asian_price (_ : & BlackScholesParams , _ : OptionType) -> f64"
+      }
+    ]
+  }
+}

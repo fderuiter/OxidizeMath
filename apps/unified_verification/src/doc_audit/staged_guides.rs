@@ -3,7 +3,7 @@
 use super::facade_imports::{
     FacadeImportPatterns, check_example_facade_imports_with_regex,
     check_markdown_facade_imports_with_regex, check_rustdoc_facade_imports_with_regexes,
-    discover_domain_dirs, discover_facade_and_cli_dirs,
+    discover_domain_crates, discover_facade_and_cli_dirs,
 };
 use super::manifest_model::WorkspaceManifestModel;
 use super::trait_contracts::TraitContractRegistry;
@@ -107,7 +107,8 @@ pub fn audit_staged_facade_import_hygiene(
         return Vec::new();
     }
     let patterns = FacadeImportPatterns::new();
-    let domain_dirs = discover_domain_dirs(workspace_root);
+    let domain_crates = discover_domain_crates(workspace_root);
+    let domain_dirs: Vec<PathBuf> = domain_crates.iter().map(|(_, p)| p.clone()).collect();
     let facade_cli_dirs = discover_facade_and_cli_dirs(workspace_root);
     let mut violations = Vec::new();
     for raw in existing_staged {
@@ -125,12 +126,19 @@ pub fn audit_staged_facade_import_hygiene(
         } else if is_domain_src_rs_rel(workspace_root, rel, &domain_dirs)
             || is_domain_src_rs_rel(workspace_root, rel, &facade_cli_dirs)
         {
+            let owner_crate = domain_crates
+                .iter()
+                .find(|(_, dir)| {
+                    is_domain_src_rs_rel(workspace_root, rel, std::slice::from_ref(dir))
+                })
+                .map(|(name, _)| name.as_str());
             if let Ok(content) = fs::read_to_string(&full_path) {
                 violations.extend(check_rustdoc_facade_imports_with_regexes(
                     &full_path,
                     &content,
                     &patterns.doc_re,
                     &patterns.forbidden_re,
+                    owner_crate,
                 ));
             }
         } else if is_example_or_bench_rs_rel(workspace_root, rel, &facade_cli_dirs)

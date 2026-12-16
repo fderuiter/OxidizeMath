@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_prob:src/ot.rs": [
+      {
+        "signature": "pub const fn sinkhorn_scratch_len (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn sinkhorn_ot_into (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : SinkhornConfig , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < SinkhornResult , ProbError >"
+      },
+      {
+        "signature": "pub fn wasserstein_1d_f32_inplace (_ : & mut [f32] , _ : & mut [f32]) -> Result < f32 , ProbError >"
+      },
+      {
+        "signature": "pub fn wasserstein_1d_into (_ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < f64 , ProbError >"
+      },
+      {
+        "signature": "pub fn wasserstein_1d_sorted (_ : & [f64] , _ : & [f64]) -> Result < f64 , ProbError >"
+      },
+      {
+        "signature": "pub struct SinkhornConfig"
+      },
+      {
+        "signature": "pub struct SinkhornResult"
+      }
+    ]
+  }
+}

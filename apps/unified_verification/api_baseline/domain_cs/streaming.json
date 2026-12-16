@@ -1,0 +1,133 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_cs:src/cs/streaming/filters.rs": [
+      {
+        "signature": "impl BloomFilter { pub fn contains_u64 (& self , _ : u64) -> bool }"
+      },
+      {
+        "signature": "impl BloomFilter { pub fn insert_u64 (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl BloomFilter { pub fn new (_ : usize , _ : usize) -> Result < Self , StreamingError > }"
+      },
+      {
+        "signature": "impl BloomFilter { pub fn with_fpr (_ : usize , _ : f64) -> Result < Self , StreamingError > }"
+      },
+      {
+        "signature": "impl XorFilter { pub fn build_from_keys (_ : & [u64]) -> Result < Self , StreamingError > }"
+      },
+      {
+        "signature": "impl XorFilter { pub fn contains_u64 (& self , _ : u64) -> bool }"
+      },
+      {
+        "signature": "pub struct BloomFilter"
+      },
+      {
+        "signature": "pub struct XorFilter"
+      }
+    ],
+    "domain_cs:src/cs/streaming/hll_cms.rs": [
+      {
+        "signature": "impl CountMinSketch { pub fn estimate_u64 (& self , _ : u64) -> u64 }"
+      },
+      {
+        "signature": "impl CountMinSketch { pub fn merge (& mut self , _ : & Self) -> Result < () , StreamingError > }"
+      },
+      {
+        "signature": "impl CountMinSketch { pub fn new (_ : usize , _ : usize) -> Result < Self , StreamingError > }"
+      },
+      {
+        "signature": "impl CountMinSketch { pub fn update_u64 (& mut self , _ : u64 , _ : u64) }"
+      },
+      {
+        "signature": "impl CountMinSketch { pub fn with_seed (_ : usize , _ : usize , _ : u64) -> Result < Self , StreamingError > }"
+      },
+      {
+        "signature": "impl HyperLogLog { pub const fn num_registers (& self) -> usize }"
+      },
+      {
+        "signature": "impl HyperLogLog { pub fn estimate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HyperLogLog { pub fn insert_bytes (& mut self , _ : & [u8]) }"
+      },
+      {
+        "signature": "impl HyperLogLog { pub fn insert_u64 (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl HyperLogLog { pub fn merge (& mut self , _ : & Self) -> Result < () , StreamingError > }"
+      },
+      {
+        "signature": "impl HyperLogLog { pub fn new (_ : u8) -> Result < Self , StreamingError > }"
+      },
+      {
+        "signature": "impl HyperLogLog { pub fn with_seed (_ : u8 , _ : u64) -> Result < Self , StreamingError > }"
+      },
+      {
+        "signature": "pub struct CountMinSketch"
+      },
+      {
+        "signature": "pub struct HyperLogLog"
+      }
+    ],
+    "domain_cs:src/cs/streaming/mod.rs": [
+      {
+        "signature": "pub use filters :: BloomFilter"
+      },
+      {
+        "signature": "pub use filters :: XorFilter"
+      },
+      {
+        "signature": "pub use hll_cms :: CountMinSketch"
+      },
+      {
+        "signature": "pub use hll_cms :: HyperLogLog"
+      },
+      {
+        "signature": "pub use quantiles :: KllSketch"
+      },
+      {
+        "signature": "pub use quantiles :: TDigest"
+      }
+    ],
+    "domain_cs:src/cs/streaming/quantiles.rs": [
+      {
+        "signature": "impl KllSketch { pub const fn k (& self) -> usize }"
+      },
+      {
+        "signature": "impl KllSketch { pub fn new (_ : usize) -> Result < Self , StreamingError > }"
+      },
+      {
+        "signature": "impl KllSketch { pub fn quantile_into (& self , _ : f64 , _ : & mut [(f64 , u64)]) -> Result < f64 , StreamingError > }"
+      },
+      {
+        "signature": "impl KllSketch { pub fn total_buffered (& self) -> usize }"
+      },
+      {
+        "signature": "impl KllSketch { pub fn update (& mut self , _ : f64) -> Result < () , StreamingError > }"
+      },
+      {
+        "signature": "impl TDigest { pub const fn total_weight (& self) -> f64 }"
+      },
+      {
+        "signature": "impl TDigest { pub fn add (& mut self , _ : f64 , _ : f64) -> Result < () , StreamingError > }"
+      },
+      {
+        "signature": "impl TDigest { pub fn compress (& mut self) }"
+      },
+      {
+        "signature": "impl TDigest { pub fn new (_ : f64) -> Result < Self , StreamingError > }"
+      },
+      {
+        "signature": "impl TDigest { pub fn quantile (& mut self , _ : f64) -> Result < f64 , StreamingError > }"
+      },
+      {
+        "signature": "pub struct KllSketch"
+      },
+      {
+        "signature": "pub struct TDigest"
+      }
+    ]
+  }
+}

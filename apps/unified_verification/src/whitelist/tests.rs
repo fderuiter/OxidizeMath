@@ -225,7 +225,7 @@ fn test_path_matches_lossy_supports_package_keyed_directory_prefixes() {
         match_file_name: true,
     };
     let ws_root = crate::manifest_cache::workspace_root_dir();
-    let shard_file = ws_root.join("apps/unified_verification/api_baseline/pure_math.json");
+    let shard_file = ws_root.join("apps/unified_verification/api_baseline/pure_math/algebra.json");
     assert!(path_matches_lossy(
         &shard_file,
         "unified_verification:api_baseline/",

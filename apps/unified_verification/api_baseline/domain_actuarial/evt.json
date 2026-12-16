@@ -1,0 +1,160 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_actuarial:src/actuarial/evt/copulas.rs": [
+      {
+        "signature": "impl ClaytonCopula { pub const fn upper_tail_dependence (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ClaytonCopula { pub fn cdf (& self , _ : & [f64]) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl ClaytonCopula { pub fn from_gaussian_rho (_ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl ClaytonCopula { pub fn from_kendall_tau (_ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl ClaytonCopula { pub fn lower_tail_dependence (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ClaytonCopula { pub fn new (_ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl GumbelCopula { pub const fn lower_tail_dependence (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GumbelCopula { pub fn cdf (& self , _ : & [f64]) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl GumbelCopula { pub fn from_gaussian_rho (_ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl GumbelCopula { pub fn from_kendall_tau (_ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl GumbelCopula { pub fn new (_ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl GumbelCopula { pub fn upper_tail_dependence (& self) -> f64 }"
+      },
+      {
+        "signature": "impl StudentTCopula { pub fn equicorr_joint_tail (& self , _ : usize , _ : f64) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl StudentTCopula { pub fn new (_ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl StudentTCopula { pub fn tail_dependence (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn compare_tail_crash_copulas (_ : usize , _ : f64 , _ : f64 , _ : f64 ,) -> Result < CopulaTailComparison , ActuarialError >"
+      },
+      {
+        "signature": "pub fn equicorr_gaussian_joint_tail (_ : usize , _ : f64 , _ : f64) -> Result < f64 , ActuarialError >"
+      },
+      {
+        "signature": "pub struct ClaytonCopula"
+      },
+      {
+        "signature": "pub struct CopulaTailComparison"
+      },
+      {
+        "signature": "pub struct GumbelCopula"
+      },
+      {
+        "signature": "pub struct StudentTCopula"
+      }
+    ],
+    "domain_actuarial:src/actuarial/evt/gev.rs": [
+      {
+        "signature": "impl GevDistribution { pub fn cdf (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl GevDistribution { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl GevDistribution { pub fn quantile (& self , _ : f64) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl GevDistribution { pub fn return_level (& self , _ : f64) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "pub fn fit_gev_pwm (_ : & [f64]) -> Result < GevDistribution , ActuarialError >"
+      },
+      {
+        "signature": "pub fn fit_gev_pwm_into (_ : & [f64] , _ : & mut [f64] ,) -> Result < GevDistribution , ActuarialError >"
+      },
+      {
+        "signature": "pub struct GevDistribution"
+      }
+    ],
+    "domain_actuarial:src/actuarial/evt/gpd.rs": [
+      {
+        "signature": "impl GpdDistribution { pub fn cdf (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl GpdDistribution { pub fn new (_ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl GpdDistribution { pub fn tvar_at (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl GpdDistribution { pub fn var_at (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "pub fn fit_gpd_pwm (_ : & [f64]) -> Result < GpdDistribution , ActuarialError >"
+      },
+      {
+        "signature": "pub fn pot_var_tvar (_ : & [f64] , _ : f64 , _ : f64 ,) -> Result < PotRiskEstimate , ActuarialError >"
+      },
+      {
+        "signature": "pub struct GpdDistribution"
+      },
+      {
+        "signature": "pub struct PotRiskEstimate"
+      }
+    ],
+    "domain_actuarial:src/actuarial/evt/mod.rs": [
+      {
+        "signature": "pub use copulas :: ClaytonCopula"
+      },
+      {
+        "signature": "pub use copulas :: CopulaTailComparison"
+      },
+      {
+        "signature": "pub use copulas :: GumbelCopula"
+      },
+      {
+        "signature": "pub use copulas :: StudentTCopula"
+      },
+      {
+        "signature": "pub use copulas :: compare_tail_crash_copulas"
+      },
+      {
+        "signature": "pub use copulas :: equicorr_gaussian_joint_tail"
+      },
+      {
+        "signature": "pub use gev :: GevDistribution"
+      },
+      {
+        "signature": "pub use gev :: fit_gev_pwm"
+      },
+      {
+        "signature": "pub use gev :: fit_gev_pwm_into"
+      },
+      {
+        "signature": "pub use gpd :: GpdDistribution"
+      },
+      {
+        "signature": "pub use gpd :: PotRiskEstimate"
+      },
+      {
+        "signature": "pub use gpd :: fit_gpd_pwm"
+      },
+      {
+        "signature": "pub use gpd :: pot_var_tvar"
+      }
+    ]
+  }
+}

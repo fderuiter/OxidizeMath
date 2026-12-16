@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_spectral:src/discrete_fft.rs": [
+      {
+        "signature": "impl FastFourierTransform { pub fn ensure_capacity (& mut self , _ : usize) -> Result < () , TransformError > }"
+      },
+      {
+        "signature": "impl FastFourierTransform { pub fn forward_in_place (& mut self , _ : & mut [Complex64]) -> Result < () , TransformError > }"
+      },
+      {
+        "signature": "impl FastFourierTransform { pub fn forward_into (& mut self , _ : & [Complex64] , _ : & mut [Complex64] ,) -> Result < () , TransformError > }"
+      },
+      {
+        "signature": "impl FastFourierTransform { pub fn inverse_into (& mut self , _ : & [Complex64] , _ : & mut [Complex64] ,) -> Result < () , TransformError > }"
+      },
+      {
+        "signature": "impl FastFourierTransform { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl FastFourierTransform { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct FastFourierTransform"
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ed25519:src/sha512.rs": [
+      {
+        "signature": "impl Sha512 { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl Sha512 { pub fn finalize (self) -> [u8 ; 64] }"
+      },
+      {
+        "signature": "impl Sha512 { pub fn update (& mut self , _ : & [u8]) }"
+      },
+      {
+        "signature": "pub fn sha512 (_ : & [u8]) -> [u8 ; 64]"
+      },
+      {
+        "signature": "pub fn sha512_slices (_ : & [& [u8]]) -> [u8 ; 64]"
+      },
+      {
+        "signature": "pub struct Sha512"
+      }
+    ]
+  }
+}
