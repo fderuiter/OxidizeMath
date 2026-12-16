@@ -12,11 +12,51 @@ pub const WORKSPACE_WHITELIST_CANDIDATES: &[&str] = &[
 ];
 
 /// Configuration for `workflow_linter` loaded from `verification_whitelist.toml`.
-#[derive(Deserialize, Debug, Clone, Default)]
+#[derive(Deserialize, Debug, Clone, Default, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct WorkflowLinterConfig {
-    /// Explicit job-level write permission exceptions for deployment workflows.
+    /// Explicit job-level write permission exceptions for deployment and security workflows.
     #[serde(default, alias = "allowed_job_permissions")]
     pub exceptions: Vec<JobPermissionException>,
+    /// Minimum release cooldown in days required on Dependabot version updates.
+    #[serde(default)]
+    pub min_dependabot_cooldown_days: Option<u64>,
+    /// Required Dependabot ecosystem entries expected in `.github/dependabot.yml`.
+    #[serde(default)]
+    pub required_dependabot_ecosystems: Vec<RequiredDependabotEcosystem>,
+    /// Required security workflows and action prefixes expected under `.github/workflows/`.
+    #[serde(default)]
+    pub required_security_workflows: Vec<RequiredSecurityWorkflow>,
+}
+
+impl WorkflowLinterConfig {
+    /// Returns `true` when any Dependabot or required security workflow policy is configured.
+    #[must_use]
+    pub fn has_supply_chain_policy(&self) -> bool {
+        self.min_dependabot_cooldown_days.is_some()
+            || !self.required_dependabot_ecosystems.is_empty()
+            || !self.required_security_workflows.is_empty()
+    }
+}
+
+/// Required package ecosystem entry enforced in `.github/dependabot.yml`.
+#[derive(Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct RequiredDependabotEcosystem {
+    /// Dependabot `package-ecosystem` identifier (e.g., `"cargo"`, `"github-actions"`, `"pip"`, `"npm"`).
+    pub ecosystem: String,
+    /// Expected manifest `directory` path in `.github/dependabot.yml` (e.g., `"/"`).
+    pub directory: String,
+}
+
+/// Required security workflow and action prefix enforced under `.github/workflows/`.
+#[derive(Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct RequiredSecurityWorkflow {
+    /// Relative workflow path (e.g., `".github/workflows/codeql.yml"`).
+    pub workflow: String,
+    /// Required action repository/prefix invoked by at least one step (e.g., `"github/codeql-action/"`).
+    pub action_prefix: String,
 }
 
 /// Scoped exception allowing specific write permissions on a named job in a specific workflow.
@@ -127,6 +167,29 @@ pub fn validate_workflow_linter_config(
             )));
         }
     }
+    if cfg.min_dependabot_cooldown_days == Some(0) {
+        return Err(crate::CiVerificationError::InvalidConfig(format!(
+            "Invalid [workflow_linter] min_dependabot_cooldown_days in {}: must be greater than 0",
+            path.display()
+        )));
+    }
+    for entry in &cfg.required_dependabot_ecosystems {
+        let dir = entry.directory.trim();
+        if entry.ecosystem.trim().is_empty() || dir.is_empty() || !dir.starts_with('/') {
+            return Err(crate::CiVerificationError::InvalidConfig(format!(
+                "Invalid [[workflow_linter.required_dependabot_ecosystems]] entry in {}: ecosystem must be non-empty and directory must start with '/'",
+                path.display()
+            )));
+        }
+    }
+    for entry in &cfg.required_security_workflows {
+        if entry.workflow.trim().is_empty() || entry.action_prefix.trim().is_empty() {
+            return Err(crate::CiVerificationError::InvalidConfig(format!(
+                "Invalid [[workflow_linter.required_security_workflows]] entry in {}: workflow and action_prefix must be non-empty",
+                path.display()
+            )));
+        }
+    }
     Ok(())
 }
 
@@ -168,6 +231,9 @@ fn read_ci_whitelist(path: &Path) -> Result<CiWhitelistSections, String> {
         .map_err(|err| format!("Failed to parse {}: {}", path.display(), err))?;
     if let Some(cfg) = &parsed.security {
         validate_security_config(cfg, path).map_err(|e| e.to_string())?;
+    }
+    if let Some(cfg) = &parsed.workflow_linter {
+        validate_workflow_linter_config(cfg, path).map_err(|e| e.to_string())?;
     }
     Ok(parsed)
 }
@@ -211,5 +277,60 @@ pub(crate) fn workflow_path_matches_normalized(path: &Path, configured: &str) ->
                 || norm_actual.contains(&format!("/{trimmed}/")))
     } else {
         norm_actual == norm_expected || norm_actual.ends_with(&format!("/{norm_expected}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_workflow_linter_supply_chain_config_parsing_and_validation() {
+        let raw = r#"
+[workflow_linter]
+min_dependabot_cooldown_days = 7
+
+[[workflow_linter.required_dependabot_ecosystems]]
+ecosystem = "cargo"
+directory = "/"
+
+[[workflow_linter.required_security_workflows]]
+workflow = ".github/workflows/codeql.yml"
+action_prefix = "github/codeql-action/"
+"#;
+        let parsed: CiWhitelistSections = toml::from_str(raw).expect("valid config");
+        let cfg = parsed.workflow_linter.expect("workflow_linter section");
+        assert!(cfg.has_supply_chain_policy());
+        assert_eq!(cfg.min_dependabot_cooldown_days, Some(7));
+        assert_eq!(cfg.required_dependabot_ecosystems.len(), 1);
+        assert_eq!(cfg.required_security_workflows.len(), 1);
+        assert!(validate_workflow_linter_config(&cfg, Path::new("test.toml")).is_ok());
+    }
+
+    #[test]
+    fn test_workflow_linter_config_rejects_invalid_supply_chain_fields() {
+        let zero_cooldown = WorkflowLinterConfig {
+            min_dependabot_cooldown_days: Some(0),
+            ..Default::default()
+        };
+        assert!(validate_workflow_linter_config(&zero_cooldown, Path::new("t.toml")).is_err());
+
+        let bad_dir = WorkflowLinterConfig {
+            required_dependabot_ecosystems: vec![RequiredDependabotEcosystem {
+                ecosystem: "pip".to_string(),
+                directory: "crates/04_bindings/oxidize_py".to_string(),
+            }],
+            ..Default::default()
+        };
+        assert!(validate_workflow_linter_config(&bad_dir, Path::new("t.toml")).is_err());
+
+        let empty_action = WorkflowLinterConfig {
+            required_security_workflows: vec![RequiredSecurityWorkflow {
+                workflow: ".github/workflows/codeql.yml".to_string(),
+                action_prefix: "   ".to_string(),
+            }],
+            ..Default::default()
+        };
+        assert!(validate_workflow_linter_config(&empty_action, Path::new("t.toml")).is_err());
     }
 }

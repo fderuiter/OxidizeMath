@@ -1,4 +1,7 @@
-pub use crate::config::{JobPermissionException, WorkflowLinterConfig, find_whitelist_path};
+pub use crate::config::{
+    JobPermissionException, RequiredDependabotEcosystem, RequiredSecurityWorkflow,
+    WorkflowLinterConfig, find_whitelist_path,
+};
 use serde_json::Value;
 use std::fs;
 use std::path::Path;
@@ -19,6 +22,22 @@ pub fn load_workflow_exceptions(path: Option<&Path>) -> Vec<JobPermissionExcepti
             .workflow_linter
             .unwrap_or_default();
     cfg.exceptions
+}
+
+fn load_workflow_linter_config(
+    repo_root: &Path,
+    whitelist_path: Option<&Path>,
+) -> WorkflowLinterConfig {
+    let resolved = whitelist_path.map(Path::to_path_buf).or_else(|| {
+        let local = repo_root.join(crate::config::WHITELIST_FILE_NAME);
+        local.is_file().then_some(local)
+    });
+    let Some(path) = resolved else {
+        return WorkflowLinterConfig::default();
+    };
+    crate::config::load_ci_whitelist_or_default(Some(path.as_path()), &[] as &[&Path])
+        .workflow_linter
+        .unwrap_or_default()
 }
 
 fn workflow_path_matches(workflow_path: &Path, configured_workflow: &str) -> bool {
@@ -367,15 +386,17 @@ fn lint_workflow_file(
     passed
 }
 
-/// Lints all `.yml`/`.yaml` workflows inside `workflows_dir` and `.github/actions` manifests using `whitelist_path`.
+/// Lints all `.yml`/`.yaml` workflows inside `workflows_dir`, `.github/actions` manifests,
+/// and declarative supply-chain controls using `whitelist_path`.
 pub fn lint_workflows_in_dir(workflows_dir: &Path, whitelist_path: Option<&Path>) -> bool {
     let (repo_root, actions_dir) = docker::infer_repo_and_actions_dirs(workflows_dir);
-    if !workflows_dir.exists() && !actions_dir.exists() {
+    let cfg = load_workflow_linter_config(&repo_root, whitelist_path);
+    if !workflows_dir.exists() && !actions_dir.exists() && !cfg.has_supply_chain_policy() {
         println!("No .github/workflows directory found. Skipping workflow linting.");
         return true;
     }
 
-    let exceptions = load_workflow_exceptions(whitelist_path);
+    let exceptions = &cfg.exceptions;
     let mut all_passed = true;
 
     if workflows_dir.exists() {
@@ -395,7 +416,7 @@ pub fn lint_workflows_in_dir(workflows_dir: &Path, whitelist_path: Option<&Path>
             }
             if path.is_file()
                 && (path_str.ends_with(".yml") || path_str.ends_with(".yaml"))
-                && !lint_workflow_file(path, &repo_root, &exceptions)
+                && !lint_workflow_file(path, &repo_root, exceptions)
             {
                 all_passed = false;
             }
@@ -406,9 +427,13 @@ pub fn lint_workflows_in_dir(workflows_dir: &Path, whitelist_path: Option<&Path>
         all_passed = false;
     }
 
+    if !supply_chain::validate_supply_chain_policy(&repo_root, &cfg) {
+        all_passed = false;
+    }
+
     if all_passed {
         println!(
-            "All workflows passed linting (read-only permissions, concurrency controls, job timeouts, action pinning, and safe run expressions enforced)."
+            "All workflows passed linting (read-only permissions, concurrency controls, job timeouts, action pinning, safe run expressions, and supply-chain policies enforced)."
         );
     }
 
@@ -444,6 +469,10 @@ mod reusable_caller_tests;
 #[cfg(test)]
 #[path = "workflow_linter/size_tests.rs"]
 mod size_tests;
+mod supply_chain;
+#[cfg(test)]
+#[path = "workflow_linter/supply_chain_tests.rs"]
+mod supply_chain_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

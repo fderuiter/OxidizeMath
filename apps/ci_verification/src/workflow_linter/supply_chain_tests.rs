@@ -1,0 +1,275 @@
+use super::supply_chain::{validate_dependabot_config, validate_required_security_workflows};
+use super::*;
+
+const SAMPLE_WHITELIST: &str = r#"
+[workflow_linter]
+min_dependabot_cooldown_days = 7
+
+[[workflow_linter.required_dependabot_ecosystems]]
+ecosystem = "cargo"
+directory = "/"
+
+[[workflow_linter.required_dependabot_ecosystems]]
+ecosystem = "github-actions"
+directory = "/"
+
+[[workflow_linter.required_dependabot_ecosystems]]
+ecosystem = "pip"
+directory = "/crates/04_bindings/oxidize_py"
+
+[[workflow_linter.required_dependabot_ecosystems]]
+ecosystem = "npm"
+directory = "/crates/04_bindings/oxidize_wasm"
+
+[[workflow_linter.required_security_workflows]]
+workflow = ".github/workflows/codeql.yml"
+action_prefix = "github/codeql-action/"
+
+[[workflow_linter.required_security_workflows]]
+workflow = ".github/workflows/dependency-review.yml"
+action_prefix = "actions/dependency-review-action"
+
+[[workflow_linter.exceptions]]
+workflow = ".github/workflows/codeql.yml"
+job = "analyze"
+allow_write = ["security-events"]
+reason = "CodeQL SARIF upload requires security-events: write"
+"#;
+
+const SAMPLE_DEPENDABOT: &str = r#"
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "pip"
+    directory: "/crates/04_bindings/oxidize_py"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "npm"
+    directory: "/crates/04_bindings/oxidize_wasm"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+"#;
+
+const SAMPLE_CODEQL: &str = r#"
+name: CodeQL
+permissions: {}
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+"#;
+
+const SAMPLE_DEP_REVIEW: &str = r#"
+name: Dependency Review
+permissions: {}
+concurrency:
+  group: dep-review-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
+"#;
+
+fn write_fixture(root: &Path, rel: &str, content: &str) {
+    let full = root.join(rel);
+    if let Some(parent) = full.parent() {
+        fs::create_dir_all(parent).unwrap();
+    }
+    fs::write(full, content).unwrap();
+}
+
+fn setup_compliant_repo(tag: &str) -> PathBuf {
+    let root = crate::test_utils::create_temp_test_dir(&format!("oxidize_supply_chain_{tag}"));
+    write_fixture(&root, "verification_whitelist.toml", SAMPLE_WHITELIST);
+    write_fixture(&root, ".github/dependabot.yml", SAMPLE_DEPENDABOT);
+    write_fixture(&root, ".github/workflows/codeql.yml", SAMPLE_CODEQL);
+    write_fixture(
+        &root,
+        ".github/workflows/dependency-review.yml",
+        SAMPLE_DEP_REVIEW,
+    );
+    root
+}
+
+#[test]
+fn test_compliant_supply_chain_repo_passes_lint_workflows_in_dir() {
+    let root = setup_compliant_repo("compliant");
+    let wl = root.join("verification_whitelist.toml");
+    assert!(lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn test_missing_dependabot_or_ecosystem_fails_linting() {
+    let root = setup_compliant_repo("missing_dependabot");
+    let wl = root.join("verification_whitelist.toml");
+    let cfg = load_workflow_linter_config(&root, Some(&wl));
+
+    fs::remove_file(root.join(".github/dependabot.yml")).unwrap();
+    let err = validate_dependabot_config(&root, &cfg).expect_err("missing dependabot must fail");
+    assert!(err.contains("Missing .github/dependabot.yml"), "{err}");
+    assert!(!lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+
+    let without_npm = r#"
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    cooldown: { default-days: 7 }
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    cooldown: { default-days: 7 }
+  - package-ecosystem: "pip"
+    directory: "/crates/04_bindings/oxidize_py"
+    cooldown: { default-days: 7 }
+"#;
+    write_fixture(&root, ".github/dependabot.yml", without_npm);
+    let eco_err = validate_dependabot_config(&root, &cfg).expect_err("missing npm must fail");
+    assert!(eco_err.contains("npm"), "{eco_err}");
+    assert!(!lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn test_missing_or_short_dependabot_cooldown_fails_linting() {
+    let root = setup_compliant_repo("bad_cooldown");
+    let wl = root.join("verification_whitelist.toml");
+    let cfg = load_workflow_linter_config(&root, Some(&wl));
+
+    let short_cooldown = SAMPLE_DEPENDABOT.replace("default-days: 7", "default-days: 3");
+    write_fixture(&root, ".github/dependabot.yml", &short_cooldown);
+    let err = validate_dependabot_config(&root, &cfg).expect_err("short cooldown must fail");
+    assert!(err.contains("below required minimum of 7 days"), "{err}");
+    assert!(!lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+
+    let no_cooldown = r#"
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+  - package-ecosystem: "pip"
+    directory: "/crates/04_bindings/oxidize_py"
+  - package-ecosystem: "npm"
+    directory: "/crates/04_bindings/oxidize_wasm"
+"#;
+    write_fixture(&root, ".github/dependabot.yml", no_cooldown);
+    let missing_err =
+        validate_dependabot_config(&root, &cfg).expect_err("missing cooldown must fail");
+    assert!(
+        missing_err.contains("missing required cooldown"),
+        "{missing_err}"
+    );
+    assert!(!lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn test_removed_or_inactive_security_workflows_fail_linting() {
+    let root = setup_compliant_repo("removed_workflows");
+    let wl = root.join("verification_whitelist.toml");
+    let cfg = load_workflow_linter_config(&root, Some(&wl));
+
+    fs::remove_file(root.join(".github/workflows/codeql.yml")).unwrap();
+    let err = validate_required_security_workflows(&root, &cfg)
+        .expect_err("removed codeql workflow must fail");
+    assert!(err.contains("codeql.yml"), "{err}");
+    assert!(!lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+
+    write_fixture(&root, ".github/workflows/codeql.yml", SAMPLE_CODEQL);
+    fs::remove_file(root.join(".github/workflows/dependency-review.yml")).unwrap();
+    let dep_err = validate_required_security_workflows(&root, &cfg)
+        .expect_err("removed dependency-review workflow must fail");
+    assert!(dep_err.contains("dependency-review.yml"), "{dep_err}");
+    assert!(!lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+
+    let wrong_action = SAMPLE_DEP_REVIEW.replace(
+        "actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec",
+        "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+    );
+    write_fixture(
+        &root,
+        ".github/workflows/dependency-review.yml",
+        &wrong_action,
+    );
+    let prefix_err = validate_required_security_workflows(&root, &cfg)
+        .expect_err("workflow missing required action must fail");
+    assert!(
+        prefix_err.contains("actions/dependency-review-action"),
+        "{prefix_err}"
+    );
+    assert!(!lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+
+    let _ = fs::remove_dir_all(&root);
+}
