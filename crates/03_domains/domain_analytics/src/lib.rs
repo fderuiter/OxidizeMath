@@ -32,8 +32,7 @@ pub mod __doctest_facade {
     /// Historical `pure_math` shim for doctests.
     pub mod pure_math {
         pub use ::pure_math::pure_math::{
-            algebra, algorithmic_information, analysis, differential_geometry, elliptic_curves,
-            graph_theory, hyperbolic, knot_theory, number_theory, special_functions, tensor,
+            algebra, analysis, elliptic_curves, number_theory, special_functions,
         };
         /// Historical `pure_math::statistics` shim including analytics sports modules.
         pub mod statistics {

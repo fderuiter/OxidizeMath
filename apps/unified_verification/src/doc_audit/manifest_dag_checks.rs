@@ -1,7 +1,7 @@
 //! Fail-closed tier, intra-`01_pure`, vendored, and full-graph cycle checks for `WorkspaceManifestModel`.
 
 use super::manifest_model::PackageManifest;
-use crate::dag_gate::pure01_subrank;
+use crate::dag_gate::{DagTier, effective_dag_tier, pure01_subrank};
 use oxidize_traceability::workspace::{ReleaseRole, TierKind};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -83,26 +83,28 @@ fn check_manifest_edge(
     let Some(dep_tier) = dep_pkg.effective_tier else {
         return;
     };
-    if dep_tier > pkg_tier {
-        violations.push(format!(
-            "{}/Cargo.toml: Tier violation in [{kind}]: `{}` ({}) cannot depend on higher-tier `{}` ({})",
-            pkg.member_dir,
-            pkg.name,
-            pkg_tier.as_str(),
-            dep_pkg.name,
-            dep_tier.as_str()
-        ));
-    } else if pkg_tier == TierKind::Domains03 && dep_tier == TierKind::Domains03 {
-        violations.push(format!(
-            "{}/Cargo.toml: Cross-domain dependency violation in [{kind}]: Tier 3 crate `{}` cannot depend on sibling Tier 3 crate `{}` (promote shared math primitives to `pure_math` or lower-tier engines instead)",
-            pkg.member_dir, pkg.name, dep_pkg.name
-        ));
-    } else if pkg_tier == TierKind::Pure01
+    let pkg_dag = effective_dag_tier(&pkg.name, pkg_tier);
+    let dep_dag = effective_dag_tier(&dep_pkg.name, dep_tier);
+    if pkg_tier == TierKind::Pure01
         && dep_tier == TierKind::Pure01
         && pure01_subrank(&dep_pkg.name) > pure01_subrank(&pkg.name)
     {
         violations.push(format!(
-            "{}/Cargo.toml: Intra-tier `01_pure` violation in [{kind}]: `{}` cannot depend upward on `{}` (`diagnostics`/`federated_registry`/`oxidize_core` < `math_commons` < `pure_math`)",
+            "{}/Cargo.toml: Intra-tier `01_pure` violation in [{kind}]: `{}` cannot depend upward on `{}` (`diagnostics`/`federated_registry`/`oxidize_core` < `math_commons` < `02_engines` < `pure_math`)",
+            pkg.member_dir, pkg.name, dep_pkg.name
+        ));
+    } else if matches!((pkg_dag, dep_dag), (Some(src), Some(dst)) if dst > src) {
+        violations.push(format!(
+            "{}/Cargo.toml: Tier violation in [{kind}]: `{}` ({}) cannot depend on higher-tier `{}` ({})",
+            pkg.member_dir,
+            pkg.name,
+            pkg_dag.map_or(pkg_tier.as_str(), DagTier::as_str),
+            dep_pkg.name,
+            dep_dag.map_or(dep_tier.as_str(), DagTier::as_str)
+        ));
+    } else if pkg_tier == TierKind::Domains03 && dep_tier == TierKind::Domains03 {
+        violations.push(format!(
+            "{}/Cargo.toml: Cross-domain dependency violation in [{kind}]: Tier 3 crate `{}` cannot depend on sibling Tier 3 crate `{}` (promote shared math primitives to `pure_math` or lower-tier engines instead)",
             pkg.member_dir, pkg.name, dep_pkg.name
         ));
     }

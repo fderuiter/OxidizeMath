@@ -1,5 +1,7 @@
 //! Damped Newton-Raphson stage solver for Tier 1 `ImplicitMidpoint` and shared linear algebra helpers.
+// [cite:engine_linalg]
 
+use engine_linalg::{lu_factor_in_place, lu_solve_factored};
 use math_commons::math_kernel::types::flatten_2d_index;
 
 use super::traits::{OdeSystem, VectorOperations};
@@ -8,7 +10,6 @@ pub(super) const MAX_STACK_N: usize = 16;
 pub(super) const FD_EPS: f64 = 1e-7;
 pub(super) const NEWTON_TOL: f64 = 1e-12;
 pub(super) const NEWTON_ACCEPT_TOL: f64 = 1e-9;
-const PIVOT_EPS: f64 = 1e-15;
 
 #[inline]
 #[verified_engine::verified]
@@ -27,58 +28,23 @@ pub(super) fn max_abs(xs: &[f64]) -> f64 {
 }
 
 #[verified_engine::verified]
-pub(super) fn solve_linear_in_place(a: &mut [f64], b: &mut [f64], n: usize) -> bool {
-    for col in 0..n {
-        let mut pivot_row = col;
-        let mut pivot_val = a[mat_at(col, col, n)].abs();
-        for row in (col + 1)..n {
-            let v = a[mat_at(row, col, n)].abs();
-            if v > pivot_val {
-                pivot_val = v;
-                pivot_row = row;
-            }
-        }
-        if !pivot_val.is_finite() || pivot_val < PIVOT_EPS {
-            return false;
-        }
-        if pivot_row != col {
-            for k in col..n {
-                a.swap(mat_at(col, k, n), mat_at(pivot_row, k, n));
-            }
-            b.swap(col, pivot_row);
-        }
-        eliminate_below(a, b, n, col);
+pub(super) fn solve_linear_in_place(
+    a: &mut [f64],
+    b: &mut [f64],
+    pivots: &mut [usize],
+    sol: &mut [f64],
+    n: usize,
+) -> bool {
+    if n == 0 {
+        return true;
     }
-    back_substitute(a, b, n)
-}
-
-#[verified_engine::verified]
-fn eliminate_below(a: &mut [f64], b: &mut [f64], n: usize, col: usize) {
-    let diag = a[mat_at(col, col, n)];
-    for row in (col + 1)..n {
-        let factor = a[mat_at(row, col, n)] / diag;
-        a[mat_at(row, col, n)] = 0.0;
-        for k in (col + 1)..n {
-            let pivot_k = a[mat_at(col, k, n)];
-            a[mat_at(row, k, n)] -= factor * pivot_k;
-        }
-        b[row] -= factor * b[col];
+    if lu_factor_in_place(a, n, &mut pivots[..n], 1e-15).is_err()
+        || lu_solve_factored(a, n, &pivots[..n], b, &mut sol[..n]).is_err()
+        || !slice_is_finite(&sol[..n])
+    {
+        return false;
     }
-}
-
-#[verified_engine::verified]
-fn back_substitute(a: &[f64], b: &mut [f64], n: usize) -> bool {
-    for row in (0..n).rev() {
-        let mut sum = b[row];
-        for k in (row + 1)..n {
-            sum -= a[mat_at(row, k, n)] * b[k];
-        }
-        let val = sum / a[mat_at(row, row, n)];
-        if !val.is_finite() {
-            return false;
-        }
-        b[row] = val;
-    }
+    b[..n].copy_from_slice(&sol[..n]);
     true
 }
 
@@ -127,6 +93,8 @@ struct MidpointScratch<'a, State> {
     rhs: &'a mut [f64],
     f_base: &'a mut [f64],
     k_saved: &'a mut [f64],
+    pivots: &'a mut [usize],
+    sol: &'a mut [f64],
 }
 
 #[verified_engine::verified]
@@ -227,7 +195,7 @@ where
             }
             sc.rhs[i] = -sc.rhs[i];
         }
-        if !solve_linear_in_place(sc.mat, sc.rhs, d) {
+        if !solve_linear_in_place(sc.mat, sc.rhs, sc.pivots, sc.sol, d) {
             return false;
         }
         let Some(ks) = sc.k.as_f64_slice() else {
@@ -269,6 +237,8 @@ where
         let mut rhs = [0.0_f64; MAX_STACK_N];
         let mut f_base = [0.0_f64; MAX_STACK_N];
         let mut k_saved = [0.0_f64; MAX_STACK_N];
+        let mut pivots = [0_usize; MAX_STACK_N];
+        let mut sol = [0.0_f64; MAX_STACK_N];
         let mut sc = MidpointScratch {
             initial,
             stage,
@@ -278,6 +248,8 @@ where
             rhs: &mut rhs[..d],
             f_base: &mut f_base[..d],
             k_saved: &mut k_saved[..d],
+            pivots: &mut pivots[..d],
+            sol: &mut sol[..d],
         };
         Some(midpoint_newton_core(
             system, t_mid, half_dt, max_iters, &mut sc,
@@ -287,6 +259,8 @@ where
         let mut rhs = vec![0.0_f64; d];
         let mut f_base = vec![0.0_f64; d];
         let mut k_saved = vec![0.0_f64; d];
+        let mut pivots = vec![0_usize; d];
+        let mut sol = vec![0.0_f64; d];
         let mut sc = MidpointScratch {
             initial,
             stage,
@@ -296,6 +270,8 @@ where
             rhs: &mut rhs,
             f_base: &mut f_base,
             k_saved: &mut k_saved,
+            pivots: &mut pivots,
+            sol: &mut sol,
         };
         Some(midpoint_newton_core(
             system, t_mid, half_dt, max_iters, &mut sc,

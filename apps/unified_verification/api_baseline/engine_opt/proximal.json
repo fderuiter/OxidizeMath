@@ -1,0 +1,49 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_opt:src/proximal.rs": [
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub const fn lambda (& self) -> f64 }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub const fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn cost (& mut self , _ : & DenseMatrix < f64 > , _ : & DenseVector < f64 > , _ : & DenseVector < f64 > ,) -> f64 }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn solve_fista (& self , _ : & DenseMatrix < f64 > , _ : & DenseVector < f64 > , _ : & DenseVector < f64 > , _ : & ProximalConfig ,) -> Result < ProximalSolution , OptError > }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn solve_fista_with_workspace (& self , _ : & DenseMatrix < f64 > , _ : & DenseVector < f64 > , _ : & DenseVector < f64 > , _ : & ProximalConfig , _ : & mut ProximalWorkspace , _ : & mut DenseVector < f64 > ,) -> Result < ProximalStats , OptError > }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn solve_ista (& self , _ : & DenseMatrix < f64 > , _ : & DenseVector < f64 > , _ : & DenseVector < f64 > , _ : & ProximalConfig ,) -> Result < ProximalSolution , OptError > }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn solve_ista_with_workspace (& self , _ : & DenseMatrix < f64 > , _ : & DenseVector < f64 > , _ : & DenseVector < f64 > , _ : & ProximalConfig , _ : & mut ProximalWorkspace , _ : & mut DenseVector < f64 > ,) -> Result < ProximalStats , OptError > }"
+      },
+      {
+        "signature": "impl ProximalWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn soft_threshold (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct L1RegularizedLeastSquares"
+      },
+      {
+        "signature": "pub struct ProximalConfig"
+      },
+      {
+        "signature": "pub struct ProximalSolution"
+      },
+      {
+        "signature": "pub struct ProximalStats"
+      },
+      {
+        "signature": "pub struct ProximalWorkspace"
+      }
+    ]
+  }
+}

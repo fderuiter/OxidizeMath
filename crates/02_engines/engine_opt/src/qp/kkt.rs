@@ -1,16 +1,19 @@
-//! Internal zero-allocation KKT linear solver, blocking step computation, and objective
-//! evaluation for [`super::QuadraticProgram`].
+// [cite:engine_opt]
+//! Internal zero-allocation KKT linear solver backed by `engine_linalg::{lu_factor_in_place, lu_solve_factored}`,
+//! blocking step computation, and objective evaluation for [`super::QuadraticProgram`].
 
-use super::{QpWorkspace, QuadraticProgram};
-use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
+use super::{QpRef, QpWorkspace};
+use engine_linalg::{lu_factor_in_place, lu_solve_factored, mat_idx};
+use math_scalars::{ComplexField, DenseMatrix, DenseVector};
 
 #[verified_engine::verified]
-fn kkt_matrix_inf_norm(a: &DMatrix<f64>, dim: usize) -> f64 {
+fn kkt_matrix_inf_norm(a: &[f64], dim: usize) -> f64 {
+    debug_assert!(a.len() >= dim * dim);
     let mut max_row = 0.0_f64;
     for r in 0..dim {
         let mut row_sum = 0.0_f64;
         for c in 0..dim {
-            row_sum += a[(r, c)].abs();
+            row_sum += a[mat_idx(r, c, dim)].abs();
         }
         max_row = max_row.max(row_sum);
     }
@@ -19,7 +22,7 @@ fn kkt_matrix_inf_norm(a: &DMatrix<f64>, dim: usize) -> f64 {
 
 #[verified_engine::verified]
 pub(super) fn try_append_independent_row(
-    mat: &DMatrix<f64>,
+    mat: &DenseMatrix<f64>,
     row_idx: usize,
     n: usize,
     basis_len: &mut usize,
@@ -34,7 +37,7 @@ pub(super) fn try_append_independent_row(
         ws.kkt_sol[j] = v;
         row_norm_sq += v * v;
     }
-    let row_norm = row_norm_sq.sqrt();
+    let row_norm = ComplexField::sqrt(row_norm_sq);
     if !row_norm.is_finite() || row_norm == 0.0 {
         return false;
     }
@@ -53,7 +56,7 @@ pub(super) fn try_append_independent_row(
     for j in 0..n {
         res_norm_sq += ws.kkt_sol[j] * ws.kkt_sol[j];
     }
-    let res_norm = res_norm_sq.sqrt();
+    let res_norm = ComplexField::sqrt(res_norm_sq);
     if !res_norm.is_finite() || res_norm <= 1e-10 * row_norm {
         return false;
     }
@@ -66,70 +69,24 @@ pub(super) fn try_append_independent_row(
 }
 
 #[verified_engine::verified]
-fn solve_dense_gaussian_in_place(
-    a: &mut DMatrix<f64>,
-    b: &mut DVector<f64>,
-    x: &mut DVector<f64>,
-    dim: usize,
-) -> bool {
-    let kkt_inf = kkt_matrix_inf_norm(a, dim);
-    let piv_tol = (1e-14 * kkt_inf).max(if kkt_inf > 0.0 {
-        f64::MIN_POSITIVE
-    } else {
-        1e-14
-    });
-    let mut well_conditioned = true;
-    for k in 0..dim {
-        let mut max_row = k;
-        let mut max_val = a[(k, k)].abs();
-        for r in (k + 1)..dim {
-            let v = a[(r, k)].abs();
-            if v > max_val {
-                max_val = v;
-                max_row = r;
-            }
-        }
-        if max_row != k {
-            for c in k..dim {
-                let tmp = a[(k, c)];
-                a[(k, c)] = a[(max_row, c)];
-                a[(max_row, c)] = tmp;
-            }
-            let tmp_b = b[k];
-            b[k] = b[max_row];
-            b[max_row] = tmp_b;
-        }
-        let piv = if a[(k, k)].abs() < piv_tol {
-            well_conditioned = false;
-            if a[(k, k)] >= 0.0 { piv_tol } else { -piv_tol }
-        } else {
-            a[(k, k)]
-        };
-        for r in (k + 1)..dim {
-            let factor = a[(r, k)] / piv;
-            if factor != 0.0 {
-                for c in (k + 1)..dim {
-                    a[(r, c)] -= factor * a[(k, c)];
-                }
-                b[r] -= factor * b[k];
-            }
-        }
-        a[(k, k)] = piv;
+fn solve_kkt_lu_in_place(ws: &mut QpWorkspace, dim: usize, tol: f64) -> bool {
+    debug_assert!(ws.lu_mat.len() >= dim * dim);
+    debug_assert!(ws.lu_pivots.len() >= dim);
+    let lu = &mut ws.lu_mat[..dim * dim];
+    let pivots = &mut ws.lu_pivots[..dim];
+    let rhs = &ws.kkt_rhs.as_slice()[..dim];
+    let sol = &mut ws.kkt_sol.as_mut_slice()[..dim];
+    if lu_factor_in_place(lu, dim, pivots, tol).is_err() {
+        return false;
     }
-
-    for i in (0..dim).rev() {
-        let mut acc = b[i];
-        for c in (i + 1)..dim {
-            acc -= a[(i, c)] * x[c];
-        }
-        x[i] = acc / a[(i, i)];
-    }
-    well_conditioned
+    lu_solve_factored(lu, dim, pivots, rhs, sol).is_ok()
 }
 
 #[verified_engine::verified]
-fn constraint_block_scale(qp: &QuadraticProgram, ws: &QpWorkspace) -> f64 {
+fn constraint_block_scale(qp: QpRef<'_>, ws: &QpWorkspace) -> f64 {
     let n = qp.c.len();
+    debug_assert_eq!(qp.q.nrows(), n);
+    debug_assert_eq!(qp.q.ncols(), n);
     let mut q_inf = 0.0_f64;
     for i in 0..n {
         let mut row_sum = 0.0_f64;
@@ -154,7 +111,7 @@ fn constraint_block_scale(qp: &QuadraticProgram, ws: &QpWorkspace) -> f64 {
         a_inf = a_inf.max(row_sum);
     }
     if q_inf > 0.0 && a_inf > 0.0 {
-        (q_inf / a_inf).sqrt()
+        ComplexField::sqrt(q_inf / a_inf)
     } else {
         1.0
     }
@@ -162,8 +119,8 @@ fn constraint_block_scale(qp: &QuadraticProgram, ws: &QpWorkspace) -> f64 {
 
 #[verified_engine::verified]
 fn assemble_active_kkt(
-    qp: &QuadraticProgram,
-    x: &DVector<f64>,
+    qp: QpRef<'_>,
+    x: &DenseVector<f64>,
     ws: &mut QpWorkspace,
     c_scale: f64,
     dual_reg: f64,
@@ -172,17 +129,15 @@ fn assemble_active_kkt(
     let m_eq = qp.b_eq.len();
     let dim = n + m_eq + ws.working_set.len();
 
+    ws.lu_mat[..dim * dim].fill(0.0);
     for r in 0..dim {
         ws.kkt_rhs[r] = 0.0;
-        for c in 0..dim {
-            ws.kkt_mat[(r, c)] = 0.0;
-        }
     }
     for i in 0..n {
         let mut gx = qp.c[i];
         for j in 0..n {
             let qij = 0.5 * (qp.q[(i, j)] + qp.q[(j, i)]);
-            ws.kkt_mat[(i, j)] = qij;
+            ws.lu_mat[mat_idx(i, j, dim)] = qij;
             gx += qij * x[j];
         }
         ws.kkt_rhs[i] = -gx;
@@ -193,8 +148,8 @@ fn assemble_active_kkt(
         for j in 0..n {
             let a_rj = qp.a_eq[(r, j)];
             let scaled = c_scale * a_rj;
-            ws.kkt_mat[(row, j)] = scaled;
-            ws.kkt_mat[(j, row)] = scaled;
+            ws.lu_mat[mat_idx(row, j, dim)] = scaled;
+            ws.lu_mat[mat_idx(j, row, dim)] = scaled;
             res -= a_rj * x[j];
         }
         ws.kkt_rhs[row] = c_scale * res;
@@ -205,26 +160,26 @@ fn assemble_active_kkt(
         for j in 0..n {
             let a_ij = qp.a_ineq[(ineq_idx, j)];
             let scaled = c_scale * a_ij;
-            ws.kkt_mat[(row, j)] = scaled;
-            ws.kkt_mat[(j, row)] = scaled;
+            ws.lu_mat[mat_idx(row, j, dim)] = scaled;
+            ws.lu_mat[mat_idx(j, row, dim)] = scaled;
             res -= a_ij * x[j];
         }
         ws.kkt_rhs[row] = c_scale * res;
     }
     if dual_reg > 0.0 {
         for r in n..dim {
-            ws.kkt_mat[(r, r)] = -dual_reg;
+            ws.lu_mat[mat_idx(r, r, dim)] = -dual_reg;
         }
     }
 }
 
 #[verified_engine::verified]
 pub(super) fn solve_active_kkt(
-    qp: &QuadraticProgram,
-    x: &DVector<f64>,
+    qp: QpRef<'_>,
+    x: &DenseVector<f64>,
     ws: &mut QpWorkspace,
-    eq_mult_out: &mut DVector<f64>,
-    ineq_mult_out: &mut DVector<f64>,
+    eq_mult_out: &mut DenseVector<f64>,
+    ineq_mult_out: &mut DenseVector<f64>,
 ) {
     let n = qp.c.len();
     let m_eq = qp.b_eq.len();
@@ -232,18 +187,31 @@ pub(super) fn solve_active_kkt(
     let c_scale = constraint_block_scale(qp, ws);
 
     assemble_active_kkt(qp, x, ws, c_scale, 0.0);
-    let kkt_inf = kkt_matrix_inf_norm(&ws.kkt_mat, dim);
-    let well_conditioned =
-        solve_dense_gaussian_in_place(&mut ws.kkt_mat, &mut ws.kkt_rhs, &mut ws.kkt_sol, dim);
-    if !well_conditioned && dim > n {
+    let kkt_inf = kkt_matrix_inf_norm(&ws.lu_mat[..dim * dim], dim);
+    let piv_tol = (1e-14 * kkt_inf).max(if kkt_inf > 0.0 {
+        f64::MIN_POSITIVE
+    } else {
+        1e-14
+    });
+    let mut solved = solve_kkt_lu_in_place(ws, dim, piv_tol);
+    if !solved {
         let reg = if kkt_inf > 0.0 {
             (1e-10 * kkt_inf).max(f64::MIN_POSITIVE)
         } else {
             1e-10
         };
         assemble_active_kkt(qp, x, ws, c_scale, reg);
-        let _ =
-            solve_dense_gaussian_in_place(&mut ws.kkt_mat, &mut ws.kkt_rhs, &mut ws.kkt_sol, dim);
+        if dim == n {
+            for i in 0..n {
+                ws.lu_mat[mat_idx(i, i, dim)] += reg;
+            }
+        }
+        solved = solve_kkt_lu_in_place(ws, dim, f64::MIN_POSITIVE);
+    }
+    if !solved {
+        for i in 0..dim {
+            ws.kkt_sol[i] = 0.0;
+        }
     }
 
     for j in 0..n {
@@ -260,14 +228,15 @@ pub(super) fn solve_active_kkt(
 
 #[verified_engine::verified]
 pub(super) fn compute_blocking_step(
-    qp: &QuadraticProgram,
-    x: &DVector<f64>,
+    qp: QpRef<'_>,
+    x: &DenseVector<f64>,
     ws: &QpWorkspace,
     tol: f64,
     cap_at_one: bool,
 ) -> (f64, Option<usize>) {
     let n = qp.c.len();
     let m_ineq = qp.b_ineq.len();
+    debug_assert_eq!(ws.is_active.len(), m_ineq);
     let mut alpha = if cap_at_one { 1.0_f64 } else { f64::INFINITY };
     let mut blocking: Option<usize> = None;
 
@@ -296,16 +265,19 @@ pub(super) fn compute_blocking_step(
     } else {
         alpha.max(0.0)
     };
+    debug_assert!(clamped >= 0.0);
     (clamped, blocking)
 }
 
 #[verified_engine::verified]
 pub(super) fn step_curvature_and_slope(
-    qp: &QuadraticProgram,
-    x: &DVector<f64>,
-    p: &DVector<f64>,
+    qp: QpRef<'_>,
+    x: &DenseVector<f64>,
+    p: &DenseVector<f64>,
 ) -> (f64, f64) {
     let n = qp.c.len();
+    debug_assert_eq!(x.len(), n);
+    debug_assert_eq!(p.len(), n);
     let mut p_q_p = 0.0_f64;
     let mut g_dot_p = 0.0_f64;
     for i in 0..n {
@@ -323,8 +295,9 @@ pub(super) fn step_curvature_and_slope(
 }
 
 #[verified_engine::verified]
-pub(super) fn evaluate_qp_objective(qp: &QuadraticProgram, x: &DVector<f64>) -> f64 {
+pub(super) fn evaluate_qp_objective(qp: QpRef<'_>, x: &DenseVector<f64>) -> f64 {
     let n = qp.c.len();
+    debug_assert_eq!(x.len(), n);
     let mut quad = 0.0;
     let mut lin = 0.0;
     for i in 0..n {
@@ -337,5 +310,3 @@ pub(super) fn evaluate_qp_objective(qp: &QuadraticProgram, x: &DVector<f64>) -> 
     }
     0.5 * quad + lin
 }
-
-// [cite:pure_math]

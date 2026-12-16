@@ -35,7 +35,7 @@ math_rng = { version = "0.5.0", path = "../../00_foundation/math_rng" }
 math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars" }
 num-complex = { workspace = true }
 oxidize_core = { version = "0.1.0", path = "../../01_pure/oxidize_core" }
-pure_math = { version = "0.5.0", path = "../../01_pure/pure_math" }
+pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", default-features = false, features = ["analysis", "statistics"] }
 rand = { workspace = true }
 serde = { workspace = true, features = ["std"] }
 thiserror = { workspace = true }

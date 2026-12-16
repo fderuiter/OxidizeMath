@@ -1,0 +1,34 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_opt:src/box_bounds.rs": [
+      {
+        "signature": "impl BoxBounds { pub fn dim (& self) -> usize }"
+      },
+      {
+        "signature": "impl BoxBounds { pub fn new (_ : DenseVector < f64 > , _ : DenseVector < f64 >) -> Result < Self , OptError > }"
+      },
+      {
+        "signature": "impl BoxBounds { pub fn unbounded (_ : usize) -> Result < Self , OptError > }"
+      },
+      {
+        "signature": "impl BoxBounds { pub fn uniform (_ : usize , _ : f64 , _ : f64) -> Result < Self , OptError > }"
+      },
+      {
+        "signature": "pub fn project_box_in_place (_ : & mut [f64] , _ : & [f64] , _ : & [f64]) -> Result < () , OptError >"
+      },
+      {
+        "signature": "pub fn project_box_slice (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & mut [f64] ,) -> Result < () , OptError >"
+      },
+      {
+        "signature": "pub struct BoxBounds"
+      },
+      {
+        "signature": "pub struct ConstrainedSolution"
+      },
+      {
+        "signature": "pub struct ConstrainedStats"
+      }
+    ]
+  }
+}

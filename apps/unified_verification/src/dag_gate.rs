@@ -1,7 +1,7 @@
 //! Fail-closed workspace five-tier DAG and single-domain feature isolation gate (`check-dag`).
 //!
 //! Validates the strict downward runtime dependency hierarchy
-//! `apps -> 04_bindings -> 03_domains -> 02_engines -> 01_pure -> 00_foundation`,
+//! `apps -> 04_bindings -> 03_domains -> pure_math -> 02_engines -> 01_pure (core/commons) -> 00_foundation`,
 //! forbids peer `domain_* -> domain_*` edges and runtime-to-tooling edges, and verifies
 //! that each single-domain Cargo feature on `oxidizemath`, `math_explorer`,
 //! `math_explorer_gui`, and `oxidize-cli` activates at most one `domain_*` crate.
@@ -47,12 +47,13 @@ const FORBIDDEN_EXTERNAL_DEPS: &[(&str, &str)] = &[
     ),
 ];
 
-/// Logical runtime tier in the strict downward five-tier hierarchy (`04_bindings -> ... -> 00_foundation`), plus `apps`.
+/// Logical runtime tier in the strict downward hierarchy (`04_bindings -> 03_domains -> pure_math -> 02_engines -> 01_pure -> 00_foundation`), plus `apps`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DagTier {
     Foundation00,
     Pure01,
     Engines02,
+    PureMath,
     Domains03,
     Bindings04,
     Apps,
@@ -65,10 +66,26 @@ impl DagTier {
             Self::Foundation00 => "00_foundation",
             Self::Pure01 => "01_pure",
             Self::Engines02 => "02_engines",
+            Self::PureMath => "01_pure (pure_math)",
             Self::Domains03 => "03_domains",
             Self::Bindings04 => "04_bindings",
             Self::Apps => "apps",
         }
+    }
+}
+
+/// Maps a package name and [`TierKind`] to its effective [`DagTier`] rank.
+#[must_use]
+pub(crate) fn effective_dag_tier(pkg_name: &str, kind: TierKind) -> Option<DagTier> {
+    match kind {
+        TierKind::Foundation00 => Some(DagTier::Foundation00),
+        TierKind::Pure01 if pkg_name == "pure_math" => Some(DagTier::PureMath),
+        TierKind::Pure01 => Some(DagTier::Pure01),
+        TierKind::Engines02 => Some(DagTier::Engines02),
+        TierKind::Domains03 => Some(DagTier::Domains03),
+        TierKind::Bindings04 => Some(DagTier::Bindings04),
+        TierKind::Apps => Some(DagTier::Apps),
+        TierKind::Vendored => None,
     }
 }
 
@@ -78,18 +95,6 @@ pub enum DagRole {
     Runtime(DagTier),
     Vendored,
     Tooling,
-}
-
-fn from_tier_kind(kind: TierKind) -> Option<DagRole> {
-    match kind {
-        TierKind::Foundation00 => Some(DagRole::Runtime(DagTier::Foundation00)),
-        TierKind::Pure01 => Some(DagRole::Runtime(DagTier::Pure01)),
-        TierKind::Engines02 => Some(DagRole::Runtime(DagTier::Engines02)),
-        TierKind::Domains03 => Some(DagRole::Runtime(DagTier::Domains03)),
-        TierKind::Bindings04 => Some(DagRole::Runtime(DagTier::Bindings04)),
-        TierKind::Apps => Some(DagRole::Runtime(DagTier::Apps)),
-        TierKind::Vendored => Some(DagRole::Vendored),
-    }
 }
 
 pub(crate) fn pure01_subrank(pkg_name: &str) -> u8 {
@@ -119,7 +124,7 @@ pub fn classify_package(pkg: &PackageManifest) -> Option<DagRole> {
     {
         return Some(DagRole::Vendored);
     }
-    from_tier_kind(decl_tier)
+    effective_dag_tier(&pkg.name, decl_tier).map(DagRole::Runtime)
 }
 
 fn check_single_edge(
@@ -166,9 +171,15 @@ fn check_single_edge(
                 pkg.member_dir, pkg.name, dep_pkg.name
             ));
         }
+        (DagRole::Runtime(DagTier::Pure01), DagRole::Runtime(DagTier::PureMath)) => {
+            violations.push(format!(
+                "[DAG] {}/Cargo.toml ([{section}]): intra-tier `01_pure` ordering violation `{}` -> `{}` (`diagnostics`/`federated_registry`/`oxidize_core` < `math_commons` < `02_engines` < `pure_math`).\n  Remediation: Keep lower-level `01_pure` infrastructure crates independent of higher-level `pure_math`.",
+                pkg.member_dir, pkg.name, dep_pkg.name
+            ));
+        }
         (DagRole::Runtime(src_tier), DagRole::Runtime(dst_tier)) if dst_tier > src_tier => {
             violations.push(format!(
-                "[DAG] {}/Cargo.toml ([{section}]): upward tier edge `{}` (source tier `{}`) -> `{}` (target tier `{}`) violates `apps -> 04_bindings -> 03_domains -> 02_engines -> 01_pure -> 00_foundation`.\n  Remediation: Promote shared primitives downward to `{}` (or lower), or relocate higher-tier wrappers to `{}` and re-export through `oxidizemath`.",
+                "[DAG] {}/Cargo.toml ([{section}]): upward tier edge `{}` (source tier `{}`) -> `{}` (target tier `{}`) violates `apps -> 04_bindings -> 03_domains -> pure_math -> 02_engines -> 01_pure -> 00_foundation`.\n  Remediation: Promote shared primitives downward to `{}` (or lower), or relocate higher-tier wrappers to `{}` and re-export through `oxidizemath`.",
                 pkg.member_dir,
                 pkg.name,
                 src_tier.as_str(),
@@ -472,7 +483,7 @@ pub fn check_dag_in_dir(workspace_root: &Path) -> bool {
     let violations = collect_dag_violations(workspace_root);
     if violations.is_empty() {
         println!(
-            "[+] Verified strict 5-tier DAG (`04_bindings -> 03_domains -> 02_engines -> 01_pure -> 00_foundation`) and isolated single-domain feature closures."
+            "[+] Verified strict 5-tier DAG (`04_bindings -> 03_domains -> pure_math -> 02_engines -> 01_pure -> 00_foundation`) and isolated single-domain feature closures."
         );
         return true;
     }

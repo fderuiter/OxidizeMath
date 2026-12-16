@@ -1,104 +1,127 @@
-//! Proximal splitting solvers (`ISTA` and `FISTA`) with soft-thresholding and
-//! preallocated zero-allocation workspaces for [`L1RegularizedLeastSquares`].
+//! Proximal gradient optimization (`ISTA`, `FISTA`) and soft-thresholding operators
+//! delegating to [`engine_opt::L1RegularizedLeastSquares`].
+// [cite:engine_opt]
 
-use super::OptimizationError;
+use super::{OptimizationError, map_opt_error};
 use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
-#[path = "proximal_kernels.rs"]
-mod proximal_kernels;
-use proximal_kernels::{
-    ProximalStepInput, compute_ax_minus_y_and_grad, estimate_lipschitz_bound,
-    evaluate_lasso_cost_in_place, proximal_grad_inf_norm, proximal_step_with_backtracking,
-    validate_proximal_inputs,
-};
-
-/// Configuration for [`L1RegularizedLeastSquares`] proximal gradient solvers (`ISTA` / `FISTA`).
+/// Configuration for iterative soft-thresholding (`ISTA` / `FISTA`) proximal solvers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ProximalConfig {
-    /// Maximum number of proximal iterations.
+    /// Maximum proximal gradient iterations.
     pub max_iterations: usize,
-    /// Infinity-norm iterate change tolerance $\|x_{k+1} - x_k\|_\infty \le \tau$.
+    /// Stopping tolerance on the proximal gradient mapping norm $\|\mathcal{G}_\eta(x)\|_\infty$.
     pub tolerance: f64,
-    /// Optional explicit step size $\eta \in (0, 1/L]$; when `None`, estimated via power iteration.
+    /// Optional fixed step size $\eta > 0$. When `None`, estimated via power iteration on $A^\top A$
+    /// and safeguarded with backtracking Lipschitz line search.
     pub step_size: Option<f64>,
 }
 
 impl Default for ProximalConfig {
     #[verified_engine::verified]
     fn default() -> Self {
+        let d = engine_opt::ProximalConfig::default();
         Self {
-            max_iterations: 1_000,
-            tolerance: 1e-8,
-            step_size: None,
+            max_iterations: d.max_iterations,
+            tolerance: d.tolerance,
+            step_size: d.step_size,
         }
     }
 }
 
-/// Copy convergence summary returned by zero-allocation workspace proximal solves.
+impl ProximalConfig {
+    #[inline]
+    const fn to_engine(self) -> engine_opt::ProximalConfig {
+        engine_opt::ProximalConfig {
+            max_iterations: self.max_iterations,
+            tolerance: self.tolerance,
+            step_size: self.step_size,
+        }
+    }
+}
+
+/// Zero-allocation convergence summary returned by workspace proximal solvers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ProximalStats {
     /// Final objective value $\frac{1}{2}\|A x^* - y\|_2^2 + \lambda \|x^*\|_1$.
     pub objective: f64,
     /// Number of iterations executed.
     pub iterations: usize,
-    /// Whether the stopping criterion was reached within `max_iterations`.
+    /// Whether the proximal gradient residual dropped below `config.tolerance`.
     pub converged: bool,
 }
 
 /// Owned solution returned by [`L1RegularizedLeastSquares::solve_ista`] and [`L1RegularizedLeastSquares::solve_fista`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProximalSolution {
-    /// Optimal sparse parameter vector $x^*$.
+    /// Optimal sparse parameter vector $x^* \in \mathbb{R}^n$.
     pub x: DVector<f64>,
-    /// Final objective value.
+    /// Final objective value $\frac{1}{2}\|A x^* - y\|_2^2 + \lambda \|x^*\|_1$.
     pub objective: f64,
     /// Number of iterations executed.
     pub iterations: usize,
-    /// Whether the solver converged within `max_iterations`.
+    /// Whether the convergence criterion was satisfied.
     pub converged: bool,
 }
 
-/// Reusable preallocated scratch buffers for zero-allocation `ISTA` and `FISTA` solves.
+/// Reusable preallocated workspace for zero-allocation `ISTA` and `FISTA` solves.
 #[derive(Debug, Clone)]
 pub struct ProximalWorkspace {
-    pub(super) residual: DVector<f64>,
-    pub(super) grad: DVector<f64>,
-    pub(super) x_prev: DVector<f64>,
-    pub(super) x_cand: DVector<f64>,
-    pub(super) y_extrap: DVector<f64>,
-    pub(super) power_v: DVector<f64>,
+    inner: engine_opt::ProximalWorkspace,
 }
 
 impl ProximalWorkspace {
-    /// Allocates reusable buffers sized for an `nrows x ncols` design matrix $A$.
+    /// Allocates residual and gradient scratch buffers for a design matrix of size `nrows x ncols`.
     #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(nrows: usize, ncols: usize) -> Self {
         Self {
-            residual: DVector::zeros(nrows),
-            grad: DVector::zeros(ncols),
-            x_prev: DVector::zeros(ncols),
-            x_cand: DVector::zeros(ncols),
-            y_extrap: DVector::zeros(ncols),
-            power_v: DVector::zeros(ncols),
+            inner: engine_opt::ProximalWorkspace::new(nrows, ncols),
         }
     }
 }
 
-/// Evaluates the scalar proximal soft-thresholding operator $\mathcal{S}_\tau(z) = \operatorname{sign}(z)\max(|z| - \tau, 0)$.
+/// Scalar $L_1$ proximal (soft-thresholding) operator delegating to [`engine_opt::soft_threshold`].
 #[inline]
+#[must_use]
 #[verified_engine::verified]
 pub fn soft_threshold(value: f64, threshold: f64) -> f64 {
-    let thresh = threshold.max(0.0);
-    if value > thresh {
-        value - thresh
-    } else if value < -thresh {
-        value + thresh
-    } else {
-        0.0
-    }
+    engine_opt::soft_threshold(value, threshold)
 }
 
-#[doc = include_str!("../../../../../../../docs/math_specs/snippets/opt_l1_lsq.md")]
+/// L1-regularized least squares (LASSO) proximal splitting solver (`ISTA` / `FISTA`).
+///
+/// Minimizes the composite convex objective
+/// $$\min_{x \in \mathbb{R}^n} \frac{1}{2}\|A x - y\|_2^2 + \lambda \|x\|_1$$
+/// via proximal gradient descent (`ISTA`) or Nesterov-accelerated proximal splitting (`FISTA`).
+///
+/// Reference: Beck & Teboulle (2009), *A Fast Iterative Shrinkage-Thresholding Algorithm*,
+/// DOI: 10.1137/080716542; [`docs/math_specs/pure_math.md`](../../../../../../../docs/math_specs/pure_math.md).
+///
+/// # Stability
+/// Delegates to [`engine_opt::L1RegularizedLeastSquares`], which estimates the Lipschitz constant
+/// $L = \|A^\top A\|_2$ via power iteration and adapts step sizes with backtracking and gradient
+/// restart, executing with zero heap allocations inside workspace-backed solve routines.
+///
+/// # Domain of Validity
+/// Requires finite design matrix $A \in \mathbb{R}^{m \times n}$, finite target vector
+/// $y \in \mathbb{R}^m$, non-negative penalty $\lambda \ge 0$, and non-empty dimensions.
+///
+/// # Examples
+/// ```
+/// use math_scalars::{DenseMatrix, DenseVector};
+/// use pure_math::pure_math::analysis::optimization::proximal::{
+///     L1RegularizedLeastSquares, ProximalConfig,
+/// };
+///
+/// let a = DenseMatrix::from_row_slice(2, 2, &[1.0, 0.0, 0.0, 1.0]);
+/// let y = DenseVector::from_row_slice(&[2.0, 0.1]);
+/// let x0 = DenseVector::zeros(2);
+/// let sol = L1RegularizedLeastSquares::new(0.5)
+///     .solve_fista(&a, &y, &x0, &ProximalConfig::default())
+///     .unwrap();
+/// assert!((sol.x[0] - 1.5).abs() < 1e-6);
+/// assert!(sol.x[1].abs() < 1e-6);
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct L1RegularizedLeastSquares {
     lambda: f64,
@@ -106,12 +129,14 @@ pub struct L1RegularizedLeastSquares {
 
 impl L1RegularizedLeastSquares {
     /// Constructs an $L_1$-regularized least-squares objective with penalty weight `lambda`.
+    #[must_use]
     #[verified_engine::verified]
     pub fn new(lambda: f64) -> Self {
         Self { lambda }
     }
 
     /// Returns the configured $L_1$ regularization penalty $\lambda$.
+    #[must_use]
     #[verified_engine::verified]
     pub const fn lambda(&self) -> f64 {
         self.lambda
@@ -120,23 +145,10 @@ impl L1RegularizedLeastSquares {
     /// Evaluates $\frac{1}{2}\|A x - y\|_2^2 + \lambda \|x\|_1$ without heap allocations.
     #[verified_engine::verified]
     pub fn cost(&mut self, a: &DMatrix<f64>, x: &DVector<f64>, y: &DVector<f64>) -> f64 {
-        let nrows = y.len().min(a.nrows());
-        let ncols = x.len().min(a.ncols());
-        let mut l2_sq = 0.0_f64;
-        for r in 0..nrows {
-            let mut ax_r = 0.0_f64;
-            for c in 0..ncols {
-                ax_r += a[(r, c)] * x[c];
-            }
-            let diff = y[r] - ax_r;
-            l2_sq += diff * diff;
-        }
-        let l1_term = x.iter().map(|v| v.abs()).sum::<f64>();
-        0.5 * l2_sq + self.lambda * l1_term
+        engine_opt::L1RegularizedLeastSquares::new(self.lambda).cost(a, x, y)
     }
 
-    /// Solves $\min_x \frac{1}{2}\|A x - y\|_2^2 + \lambda \|x\|_1$ using Iterative Shrinkage-Thresholding (`ISTA`)
-    /// with zero heap allocations inside the solver loop.
+    /// Solves the LASSO problem via `ISTA` using preallocated `ws` with zero heap allocations.
     #[verified_engine::verified]
     pub fn solve_ista_with_workspace(
         &self,
@@ -147,73 +159,17 @@ impl L1RegularizedLeastSquares {
         ws: &mut ProximalWorkspace,
         x_out: &mut DVector<f64>,
     ) -> Result<ProximalStats, OptimizationError> {
-        validate_proximal_inputs(self.lambda, a, y, x0, config, ws, x_out)?;
-        let backtrack = config.step_size.is_none();
-        let mut l_curr = match config.step_size {
-            Some(eta) => 1.0 / eta,
-            None => estimate_lipschitz_bound(a, ws),
-        };
-        x_out.copy_from(x0);
-        let mut converged = false;
-        let mut iter_done = 0;
-
-        for iter in 0..config.max_iterations {
-            ws.x_prev.copy_from(x_out);
-            let f_z = compute_ax_minus_y_and_grad(
-                a,
-                ws.x_prev.as_slice(),
-                y.as_slice(),
-                ws.residual.as_mut_slice(),
-                ws.grad.as_mut_slice(),
-            );
-            let step_in = ProximalStepInput {
-                lambda: self.lambda,
-                a,
-                y: y.as_slice(),
-                z: ws.x_prev.as_slice(),
-                f_z,
-                grad_z: ws.grad.as_slice(),
-                backtrack,
-            };
-            let Some(eta) = proximal_step_with_backtracking(
-                &step_in,
-                &mut l_curr,
-                ws.residual.as_mut_slice(),
-                ws.x_cand.as_mut_slice(),
-            ) else {
-                x_out.copy_from(&ws.x_prev);
-                converged = false;
-                iter_done = iter + 1;
-                break;
-            };
-            x_out.copy_from(&ws.x_cand);
-            let inv_eta = 1.0 / eta;
-            let mut prox_grad_inf = 0.0_f64;
-            for i in 0..x_out.len() {
-                prox_grad_inf = prox_grad_inf.max((ws.x_prev[i] - x_out[i]).abs() * inv_eta);
-            }
-            iter_done = iter + 1;
-            if prox_grad_inf <= config.tolerance {
-                converged = true;
-                break;
-            }
-        }
-        let objective = evaluate_lasso_cost_in_place(
-            self.lambda,
-            a,
-            x_out.as_slice(),
-            y.as_slice(),
-            ws.residual.as_mut_slice(),
-        );
+        let stats = engine_opt::L1RegularizedLeastSquares::new(self.lambda)
+            .solve_ista_with_workspace(a, y, x0, &config.to_engine(), &mut ws.inner, x_out)
+            .map_err(map_opt_error)?;
         Ok(ProximalStats {
-            objective,
-            iterations: iter_done,
-            converged,
+            objective: stats.objective,
+            iterations: stats.iterations,
+            converged: stats.converged,
         })
     }
 
-    /// Solves $\min_x \frac{1}{2}\|A x - y\|_2^2 + \lambda \|x\|_1$ using Fast Iterative Shrinkage-Thresholding (`FISTA`,
-    /// Beck & Teboulle 2009) with adaptive gradient restart and zero heap allocations inside the loop.
+    /// Solves the LASSO problem via accelerated `FISTA` using preallocated `ws` with zero heap allocations.
     #[verified_engine::verified]
     pub fn solve_fista_with_workspace(
         &self,
@@ -224,89 +180,13 @@ impl L1RegularizedLeastSquares {
         ws: &mut ProximalWorkspace,
         x_out: &mut DVector<f64>,
     ) -> Result<ProximalStats, OptimizationError> {
-        validate_proximal_inputs(self.lambda, a, y, x0, config, ws, x_out)?;
-        let backtrack = config.step_size.is_none();
-        let mut l_curr = match config.step_size {
-            Some(eta) => 1.0 / eta,
-            None => estimate_lipschitz_bound(a, ws),
-        };
-        x_out.copy_from(x0);
-        ws.y_extrap.copy_from(x0);
-        let mut t_curr = 1.0_f64;
-        let mut converged = false;
-        let mut iter_done = 0;
-
-        for iter in 0..config.max_iterations {
-            ws.x_prev.copy_from(x_out);
-            let f_y = compute_ax_minus_y_and_grad(
-                a,
-                ws.y_extrap.as_slice(),
-                y.as_slice(),
-                ws.residual.as_mut_slice(),
-                ws.grad.as_mut_slice(),
-            );
-            let step_in = ProximalStepInput {
-                lambda: self.lambda,
-                a,
-                y: y.as_slice(),
-                z: ws.y_extrap.as_slice(),
-                f_z: f_y,
-                grad_z: ws.grad.as_slice(),
-                backtrack,
-            };
-            let Some(eta) = proximal_step_with_backtracking(
-                &step_in,
-                &mut l_curr,
-                ws.residual.as_mut_slice(),
-                ws.x_cand.as_mut_slice(),
-            ) else {
-                x_out.copy_from(&ws.x_prev);
-                converged = false;
-                iter_done = iter + 1;
-                break;
-            };
-            let mut restart_dot = 0.0_f64;
-            for i in 0..x_out.len() {
-                let x_new = ws.x_cand[i];
-                restart_dot += (ws.y_extrap[i] - x_new) * (x_new - ws.x_prev[i]);
-                x_out[i] = x_new;
-            }
-            iter_done = iter + 1;
-            let prox_grad_inf = proximal_grad_inf_norm(
-                self.lambda,
-                a,
-                y.as_slice(),
-                x_out.as_slice(),
-                eta,
-                ws.residual.as_mut_slice(),
-                ws.grad.as_mut_slice(),
-            );
-            if prox_grad_inf <= config.tolerance {
-                converged = true;
-                break;
-            }
-            let (t_next, beta) = if restart_dot > 0.0 {
-                (1.0, 0.0)
-            } else {
-                let tn = 0.5 * (1.0 + (1.0 + 4.0 * t_curr * t_curr).sqrt());
-                (tn, (t_curr - 1.0) / tn)
-            };
-            for i in 0..x_out.len() {
-                ws.y_extrap[i] = x_out[i] + beta * (x_out[i] - ws.x_prev[i]);
-            }
-            t_curr = t_next;
-        }
-        let objective = evaluate_lasso_cost_in_place(
-            self.lambda,
-            a,
-            x_out.as_slice(),
-            y.as_slice(),
-            ws.residual.as_mut_slice(),
-        );
+        let stats = engine_opt::L1RegularizedLeastSquares::new(self.lambda)
+            .solve_fista_with_workspace(a, y, x0, &config.to_engine(), &mut ws.inner, x_out)
+            .map_err(map_opt_error)?;
         Ok(ProximalStats {
-            objective,
-            iterations: iter_done,
-            converged,
+            objective: stats.objective,
+            iterations: stats.iterations,
+            converged: stats.converged,
         })
     }
 
@@ -319,14 +199,14 @@ impl L1RegularizedLeastSquares {
         x0: &DVector<f64>,
         config: &ProximalConfig,
     ) -> Result<ProximalSolution, OptimizationError> {
-        let mut ws = ProximalWorkspace::new(a.nrows(), a.ncols());
-        let mut x = DVector::zeros(a.ncols());
-        let stats = self.solve_ista_with_workspace(a, y, x0, config, &mut ws, &mut x)?;
+        let sol = engine_opt::L1RegularizedLeastSquares::new(self.lambda)
+            .solve_ista(a, y, x0, &config.to_engine())
+            .map_err(map_opt_error)?;
         Ok(ProximalSolution {
-            x,
-            objective: stats.objective,
-            iterations: stats.iterations,
-            converged: stats.converged,
+            x: sol.x,
+            objective: sol.objective,
+            iterations: sol.iterations,
+            converged: sol.converged,
         })
     }
 
@@ -339,16 +219,14 @@ impl L1RegularizedLeastSquares {
         x0: &DVector<f64>,
         config: &ProximalConfig,
     ) -> Result<ProximalSolution, OptimizationError> {
-        let mut ws = ProximalWorkspace::new(a.nrows(), a.ncols());
-        let mut x = DVector::zeros(a.ncols());
-        let stats = self.solve_fista_with_workspace(a, y, x0, config, &mut ws, &mut x)?;
+        let sol = engine_opt::L1RegularizedLeastSquares::new(self.lambda)
+            .solve_fista(a, y, x0, &config.to_engine())
+            .map_err(map_opt_error)?;
         Ok(ProximalSolution {
-            x,
-            objective: stats.objective,
-            iterations: stats.iterations,
-            converged: stats.converged,
+            x: sol.x,
+            objective: sol.objective,
+            iterations: sol.iterations,
+            converged: sol.converged,
         })
     }
 }
-
-// [cite:pure_math]

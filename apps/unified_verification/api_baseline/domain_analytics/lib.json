@@ -51,34 +51,16 @@
         "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: algebra } }"
       },
       {
-        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: algorithmic_information } }"
-      },
-      {
         "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: analysis } }"
       },
       {
-        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: differential_geometry } }"
-      },
-      {
         "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: elliptic_curves } }"
-      },
-      {
-        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: graph_theory } }"
-      },
-      {
-        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: hyperbolic } }"
-      },
-      {
-        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: knot_theory } }"
       },
       {
         "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: number_theory } }"
       },
       {
         "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: special_functions } }"
-      },
-      {
-        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: tensor } }"
       },
       {
         "signature": "pub mod __doctest_facade { pub mod pure_math }"

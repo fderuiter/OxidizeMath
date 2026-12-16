@@ -1,0 +1,55 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_opt:src/qp.rs": [
+      {
+        "signature": "impl QpRef < '_ > { pub fn solve_with_workspace (self , _ : & DenseVector < f64 > , _ : & QpConfig , _ : & mut QpWorkspace , _ : & mut DenseVector < f64 > , _ : & mut DenseVector < f64 > , _ : & mut DenseVector < f64 > ,) -> Result < QpStats , OptError > }"
+      },
+      {
+        "signature": "impl QpWorkspace { pub fn active_inequalities (& self) -> & [usize] }"
+      },
+      {
+        "signature": "impl QpWorkspace { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl QpWorkspace { pub fn take_active_inequalities (& mut self) -> Vec < usize > }"
+      },
+      {
+        "signature": "impl QuadraticProgram { pub fn as_ref (& self) -> QpRef < '_ > }"
+      },
+      {
+        "signature": "impl QuadraticProgram { pub fn inequality_constrained (_ : DenseMatrix < f64 > , _ : DenseVector < f64 > , _ : DenseMatrix < f64 > , _ : DenseVector < f64 > ,) -> Result < Self , OptError > }"
+      },
+      {
+        "signature": "impl QuadraticProgram { pub fn new (_ : DenseMatrix < f64 > , _ : DenseVector < f64 > , _ : DenseMatrix < f64 > , _ : DenseVector < f64 > , _ : DenseMatrix < f64 > , _ : DenseVector < f64 > ,) -> Result < Self , OptError > }"
+      },
+      {
+        "signature": "impl QuadraticProgram { pub fn solve (& self , _ : & QpConfig) -> Result < QpSolution , OptError > }"
+      },
+      {
+        "signature": "impl QuadraticProgram { pub fn solve_with_workspace (& self , _ : & DenseVector < f64 > , _ : & QpConfig , _ : & mut QpWorkspace , _ : & mut DenseVector < f64 > , _ : & mut DenseVector < f64 > , _ : & mut DenseVector < f64 > ,) -> Result < QpStats , OptError > }"
+      },
+      {
+        "signature": "pub enum QpStatus"
+      },
+      {
+        "signature": "pub struct QpConfig"
+      },
+      {
+        "signature": "pub struct QpRef < 'a >"
+      },
+      {
+        "signature": "pub struct QpSolution"
+      },
+      {
+        "signature": "pub struct QpStats"
+      },
+      {
+        "signature": "pub struct QpWorkspace"
+      },
+      {
+        "signature": "pub struct QuadraticProgram"
+      }
+    ]
+  }
+}

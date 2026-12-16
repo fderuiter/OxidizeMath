@@ -51,6 +51,12 @@
         "signature": "pub use memory :: WasmF64Buffer"
       },
       {
+        "signature": "pub use opt :: MAX_OPT_DIM"
+      },
+      {
+        "signature": "pub use opt :: WasmOptWorkspace"
+      },
+      {
         "signature": "pub use pde :: MAX_PDE_CELLS"
       },
       {

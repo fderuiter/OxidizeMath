@@ -335,6 +335,77 @@ impl<T: Field> Polynomial<T> {
     }
 }
 
+impl Polynomial<f64> {
+    /// Monic Euclidean greatest common divisor over $\mathbb{R}\[x\]$ delegating to
+    /// [`engine_symbolic::poly::gcd::poly_gcd_into`].
+    ///
+    /// # Examples
+    /// ```
+    /// use pure_math::pure_math::algebra::polynomial::Polynomial;
+    ///
+    /// let a = Polynomial::new(vec![-1.0, 0.0, 1.0]); // x^2 - 1
+    /// let b = Polynomial::new(vec![1.0, -2.0, 1.0]); // (x - 1)^2
+    /// let g = a.gcd_real(&b, 1e-12);
+    /// assert_eq!(g.degree(), Some(1));
+    /// assert!((g.coeffs[0] + 1.0).abs() < 1e-10);
+    /// assert!((g.coeffs[1] - 1.0).abs() < 1e-10);
+    /// ```
+    // [cite:engine_symbolic]
+    #[must_use]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn gcd_real(&self, other: &Self, tol: f64) -> Self {
+        let max_len = self.coeffs.len().max(other.coeffs.len()).max(1);
+        let bytes = engine_symbolic::poly::gcd::poly_gcd_workspace_bytes::<f64>(max_len);
+        let Ok(mut arena) = math_memory::OwnedByteArena::try_with_capacity(bytes) else {
+            return self.gcd(other);
+        };
+        let mut gcd_out = vec![0.0_f64; max_len];
+        match engine_symbolic::poly::gcd::poly_gcd_into(
+            &self.coeffs,
+            &other.coeffs,
+            &mut gcd_out,
+            tol,
+            &mut arena,
+        ) {
+            Ok(len) => Self::new(gcd_out[..len].to_vec()),
+            Err(_) => self.gcd(other),
+        }
+    }
+
+    /// Extended Euclidean algorithm over $\mathbb{R}\[x\]$ returning monic $(g, s, t)$ with
+    /// $s a + t b = g$, delegating to [`engine_symbolic::poly::gcd::poly_extended_gcd_into`].
+    // [cite:engine_symbolic]
+    #[must_use]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn extended_gcd_real(&self, other: &Self, tol: f64) -> (Self, Self, Self) {
+        let max_len = self.coeffs.len().max(other.coeffs.len()).max(1);
+        let cap = self.coeffs.len() + other.coeffs.len() + 2;
+        let bytes = engine_symbolic::poly::gcd::poly_gcd_workspace_bytes::<f64>(max_len);
+        let Ok(mut arena) = math_memory::OwnedByteArena::try_with_capacity(bytes) else {
+            return self.extended_gcd(other);
+        };
+        let mut g_out = vec![0.0_f64; cap];
+        let mut s_out = vec![0.0_f64; cap];
+        let mut t_out = vec![0.0_f64; cap];
+        match engine_symbolic::poly::gcd::poly_extended_gcd_into(
+            &self.coeffs,
+            &other.coeffs,
+            &mut g_out,
+            &mut s_out,
+            &mut t_out,
+            tol,
+            &mut arena,
+        ) {
+            Ok((ng, ns, nt)) => (
+                Self::new(g_out[..ng].to_vec()),
+                Self::new(s_out[..ns].to_vec()),
+                Self::new(t_out[..nt].to_vec()),
+            ),
+            Err(_) => self.extended_gcd(other),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::pure_math::algebra::{Fp, Polynomial};
@@ -382,5 +453,22 @@ mod tests {
         assert_eq!(neg_poly.content(), 6);
         let min_poly = Polynomial::new(vec![i64::MIN, 4_i64]);
         assert_eq!(min_poly.content(), 4);
+    }
+
+    #[test]
+    fn real_poly_gcd_and_extended_gcd_delegate_to_engine_symbolic() {
+        // (x - 2)(x + 1) = x^2 - x - 2, (x - 2)(x - 3) = x^2 - 5x + 6 => gcd = x - 2
+        let a = Polynomial::new(vec![-2.0_f64, -1.0, 1.0]);
+        let b = Polynomial::new(vec![6.0_f64, -5.0, 1.0]);
+        let g = a.gcd_real(&b, 1e-12);
+        assert_eq!(g.degree(), Some(1));
+        assert!((g.coeffs[0] + 2.0).abs() < 1e-10 && (g.coeffs[1] - 1.0).abs() < 1e-10);
+
+        let (eg, s, t) = a.extended_gcd_real(&b, 1e-12);
+        assert_eq!(eg.degree(), Some(1));
+        let bezout = &(&s * &a) + &(&t * &b);
+        for x in [-1.5_f64, 0.0, 2.0, 4.0] {
+            assert!((bezout.eval(x) - eg.eval(x)).abs() < 1e-10);
+        }
     }
 }

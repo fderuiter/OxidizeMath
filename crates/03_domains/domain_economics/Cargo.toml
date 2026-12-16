@@ -39,7 +39,7 @@ engine_opt = { version = "0.5.0", path = "../../02_engines/engine_opt" }
 engine_pde = { version = "0.5.0", path = "../../02_engines/engine_pde", features = ["std"] }
 engine_prob = { version = "0.5.0", path = "../../02_engines/engine_prob", default-features = false }
 math_commons = { version = "0.5.0", path = "../../01_pure/math_commons" }
-pure_math = { version = "0.5.0", path = "../../01_pure/pure_math" }
+pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", default-features = false, features = ["analysis", "discrete", "statistics"] }
 
 [dev-dependencies]
 approx = { workspace = true }

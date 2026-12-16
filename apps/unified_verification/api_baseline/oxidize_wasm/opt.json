@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_wasm:src/opt.rs": [
+      {
+        "signature": "impl WasmOptWorkspace { pub fn max_vars (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmOptWorkspace { pub fn project_box (& self , _ : & mut [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmOptWorkspace { pub fn solve_lasso_fista (& self , _ : & [f64] , _ : & [f64] , _ : f64 , _ : usize , _ : f64 , _ : & mut [f64] ,) -> Result < f64 , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmOptWorkspace { pub fn solve_lp_simplex (& self , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : usize , _ : & mut [f64] ,) -> Result < f64 , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmOptWorkspace { pub fn solve_qp_active_set (& self , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : usize , _ : & mut [f64] ,) -> Result < f64 , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmOptWorkspace { pub fn try_new (_ : usize) -> Result < Self , WasmSdkError > }"
+      },
+      {
+        "signature": "pub const MAX_OPT_DIM : usize"
+      },
+      {
+        "signature": "pub struct WasmOptWorkspace"
+      }
+    ]
+  }
+}
