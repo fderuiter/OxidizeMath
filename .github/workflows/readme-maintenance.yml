@@ -79,7 +79,7 @@ jobs:
           cache-profile: dev
           cache-restore-only: "true"
       - name: Run hello_world Quickstart Example
-        run: cargo run --package oxidize-cli --features physics --example hello_world
+        run: cargo run --package oxidize-cli --features quantum --example hello_world
 
   refresh-visuals:
     name: Refresh README Visual Captures
