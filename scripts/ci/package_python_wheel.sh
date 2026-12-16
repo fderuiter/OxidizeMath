@@ -6,7 +6,26 @@ VENV_DIR="target/python-wheels-venv"
 rm -rf "$OUT_DIR" "$VENV_DIR"
 mkdir -p "$OUT_DIR"
 
-python3 -m venv "$VENV_DIR"
+if [ -z "${PYTHON_BIN:-}" ]; then
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      if command -v python >/dev/null 2>&1; then
+        PYTHON_BIN="python"
+      else
+        PYTHON_BIN="python3"
+      fi
+      ;;
+    *)
+      if command -v python3 >/dev/null 2>&1; then
+        PYTHON_BIN="python3"
+      else
+        PYTHON_BIN="python"
+      fi
+      ;;
+  esac
+fi
+
+"$PYTHON_BIN" -m venv "$VENV_DIR"
 if [ -x "$VENV_DIR/Scripts/python.exe" ]; then
   VENV_PY="$VENV_DIR/Scripts/python.exe"
   VENV_BIN="$VENV_DIR/Scripts"

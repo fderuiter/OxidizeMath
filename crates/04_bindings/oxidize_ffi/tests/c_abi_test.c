@@ -118,20 +118,56 @@ int main(void) {
     st = oxidize_diffeq_rk4_linear_f64(ode_a_view, ode_b_view, ode_y_view, 1, 0.0, 10, &diag);
     assert(st == OXIDIZE_STATUS_INVALID_PARAMETER);
 
-    /* 10. Crank-Nicolson 1D diffusion + invalid grid error path */
+    /* 10. Crank-Nicolson 1D diffusion + non-zero Dirichlet + invalid enum/grid paths */
     double u[16];
     const double dx = 6.28318530717958647692 / 16.0;
     for (int i = 0; i < 16; ++i) {
         u[i] = sin((double)i * dx);
     }
     OxidizeMutSliceF64 u_view = {u, 16};
-    st = oxidize_pde_crank_nicolson_1d_f64(u_view, dx, 0.1, 0.05, 1, OXIDIZE_BOUNDARY_CONDITION_PERIODIC, &diag);
+    st = oxidize_pde_crank_nicolson_1d_f64(
+        u_view, dx, 0.1, 0.05, 1, OXIDIZE_BOUNDARY_CONDITION_PERIODIC, 0.0, &diag);
     assert(st == OXIDIZE_STATUS_OK);
     assert(fabs(u[4] - exp(-0.005)) < 2e-2);
 
+    double u_dir[11];
+    for (int i = 0; i < 11; ++i) {
+        u_dir[i] = 0.0;
+    }
+    OxidizeMutSliceF64 u_dir_view = {u_dir, 11};
+    st = oxidize_pde_crank_nicolson_1d_f64(
+        u_dir_view, 0.1, 0.5, 0.1, 200, OXIDIZE_BOUNDARY_CONDITION_DIRICHLET, 25.0, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    assert(fabs(u_dir[5] - 25.0) < 1e-3);
+
+    st = oxidize_pde_crank_nicolson_1d_f64(
+        u_dir_view, 0.1, 0.5, 0.05, 1, OXIDIZE_BOUNDARY_CONDITION_DIRICHLET, (double)NAN, &diag);
+    assert(st == OXIDIZE_STATUS_INVALID_PARAMETER);
+    assert(strcmp(diag.code, "FFI-007") == 0);
+
+    st = oxidize_pde_crank_nicolson_1d_f64(u_dir_view, 0.1, 0.5, 0.05, 1, -1, 0.0, &diag);
+    assert(st == OXIDIZE_STATUS_INVALID_PARAMETER);
+    assert(strcmp(diag.code, "FFI-005") == 0);
+
+    st = oxidize_opt_fit_model_f64(xs_view, ys_view, 99, false, &fit_res, &diag);
+    assert(st == OXIDIZE_STATUS_INVALID_PARAMETER);
+    assert(strcmp(diag.code, "FFI-004") == 0);
+
+    /* Overlapping input/output buffers must be rejected before creating Rust slices */
+    OxidizeMutSliceF64 overlap_b_view = {b, 2};
+    st = oxidize_linalg_lu_solve_f64(a_view, b_view, overlap_b_view, 2, &diag);
+    assert(st == OXIDIZE_STATUS_INVALID_PARAMETER);
+    assert(strcmp(diag.code, "FFI-006") == 0);
+
+    OxidizeMutSliceF64 overlap_a_view = {a + 1, 2};
+    st = oxidize_linalg_cholesky_solve_f64(a_view, b_view, overlap_a_view, 2, &diag);
+    assert(st == OXIDIZE_STATUS_INVALID_PARAMETER);
+    assert(strcmp(diag.code, "FFI-006") == 0);
+
     double u_tiny[1] = {1.0};
     OxidizeMutSliceF64 u_tiny_view = {u_tiny, 1};
-    st = oxidize_pde_crank_nicolson_1d_f64(u_tiny_view, 0.1, 0.1, 0.01, 1, OXIDIZE_BOUNDARY_CONDITION_PERIODIC, &diag);
+    st = oxidize_pde_crank_nicolson_1d_f64(
+        u_tiny_view, 0.1, 0.1, 0.01, 1, OXIDIZE_BOUNDARY_CONDITION_PERIODIC, 0.0, &diag);
     assert(st == OXIDIZE_STATUS_INVALID_DIMENSION);
 
     /* 11. Radix-2 1D FFT forward + inverse round-trip + invalid length error path */

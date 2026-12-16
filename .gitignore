@@ -29,3 +29,6 @@ papers/output/
 dist/
 __pycache__/
 *.py[cod]
+bindings/r/oxidizemath/src/Makevars
+bindings/r/oxidizemath/src/*.o
+bindings/r/oxidizemath/src/*.so

@@ -60,6 +60,25 @@ pub enum OxidizeFitModel {
     Sinusoidal = 8,
 }
 
+impl TryFrom<i32> for OxidizeFitModel {
+    type Error = OxidizeStatus;
+
+    fn try_from(tag: i32) -> Result<Self, Self::Error> {
+        match tag {
+            0 => Ok(Self::Linear),
+            1 => Ok(Self::Quadratic),
+            2 => Ok(Self::Cubic),
+            3 => Ok(Self::Quartic),
+            4 => Ok(Self::Exponential),
+            5 => Ok(Self::PowerLaw),
+            6 => Ok(Self::Logarithmic),
+            7 => Ok(Self::Logistic),
+            8 => Ok(Self::Sinusoidal),
+            _ => Err(OxidizeStatus::InvalidParameter),
+        }
+    }
+}
+
 impl OxidizeFitModel {
     /// Converts this C ABI enum tag into [`FitModel`].
     #[must_use]
@@ -88,6 +107,19 @@ pub enum OxidizeBoundaryCondition {
     Neumann = 1,
     /// Fixed-value Dirichlet boundary (using `dirichlet_value`).
     Dirichlet = 2,
+}
+
+impl TryFrom<i32> for OxidizeBoundaryCondition {
+    type Error = OxidizeStatus;
+
+    fn try_from(tag: i32) -> Result<Self, Self::Error> {
+        match tag {
+            0 => Ok(Self::Periodic),
+            1 => Ok(Self::Neumann),
+            2 => Ok(Self::Dirichlet),
+            _ => Err(OxidizeStatus::InvalidParameter),
+        }
+    }
 }
 
 impl OxidizeBoundaryCondition {

@@ -36,8 +36,17 @@ oxidize_rk4_linear <- function(a, b, y, dt, steps) {
   .Call(r_oxidize_rk4_linear, a_row_major, as.double(b), as.double(y), as.double(dt), as.integer(steps))
 }
 
-oxidize_crank_nicolson_1d <- function(u, dx, diffusivity, dt, steps = 1L, bc = 0L) {
-  .Call(r_oxidize_crank_nicolson_1d, as.double(u), as.double(dx), as.double(diffusivity), as.double(dt), as.integer(steps), as.integer(bc))
+oxidize_crank_nicolson_1d <- function(u, dx, diffusivity, dt, steps = 1L, bc = 0L, dirichlet_value = 0.0) {
+  .Call(
+    r_oxidize_crank_nicolson_1d,
+    as.double(u),
+    as.double(dx),
+    as.double(diffusivity),
+    as.double(dt),
+    as.integer(steps),
+    as.integer(bc),
+    as.double(dirichlet_value)
+  )
 }
 
 oxidize_fft_1d_inplace <- function(interleaved, inverse = FALSE) {

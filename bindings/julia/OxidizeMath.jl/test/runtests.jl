@@ -65,4 +65,51 @@ using OxidizeMath
 
     @test_throws OxidizeMathError lu_solve(A, [1.0])
     @test_throws OxidizeMathError fft_1d_inplace!([1.0, 0.0, 2.0, 0.0, 3.0, 0.0])
+
+    u_dir = zeros(Float64, 11)
+    crank_nicolson_1d!(
+        u_dir,
+        0.1,
+        0.5,
+        0.1;
+        steps=200,
+        bc=OXIDIZE_BOUNDARY_CONDITION_DIRICHLET,
+        dirichlet_value=25.0,
+    )
+    @test abs(u_dir[6] - 25.0) < 1e-3
+
+    err_nan = try
+        crank_nicolson_1d!(
+            zeros(Float64, 11),
+            0.1,
+            0.5,
+            0.05;
+            steps=1,
+            bc=OXIDIZE_BOUNDARY_CONDITION_DIRICHLET,
+            dirichlet_value=NaN,
+        )
+        nothing
+    catch e
+        e
+    end
+    @test err_nan isa OxidizeMathError
+    @test err_nan.status == OXIDIZE_STATUS_INVALID_PARAMETER
+
+    err_bad_model = try
+        fit_curve([0.0, 1.0, 2.0, 3.0], [1.0, 3.0, 5.0, 7.0]; model=Int32(99))
+        nothing
+    catch e
+        e
+    end
+    @test err_bad_model isa OxidizeMathError
+    @test err_bad_model.status == OXIDIZE_STATUS_INVALID_PARAMETER
+
+    err_bad_bc = try
+        crank_nicolson_1d!(zeros(Float64, 11), 0.1, 0.5, 0.05; steps=1, bc=Int32(-1))
+        nothing
+    catch e
+        e
+    end
+    @test err_bad_bc isa OxidizeMathError
+    @test err_bad_bc.status == OXIDIZE_STATUS_INVALID_PARAMETER
 end

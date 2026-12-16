@@ -74,5 +74,6 @@ def crank_nicolson_1d_inplace_f64(
     dt: float,
     steps: int = 1,
     bc: str = "periodic",
+    dirichlet_value: float = 0.0,
 ) -> None: ...
 def fft_1d_inplace(interleaved: NDArray[np.float64], inverse: bool = False) -> None: ...

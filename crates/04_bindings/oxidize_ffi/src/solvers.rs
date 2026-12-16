@@ -5,7 +5,8 @@
 // [cite:engine_pde]
 
 use crate::ffi_safety::{
-    maybe_diag_mut, validate_const_slice, validate_mut_slice, validate_out_ptr, write_solver_err,
+    maybe_diag_mut, validate_const_slice, validate_mut_slice, validate_out_ptr,
+    validate_two_const_and_one_mut_slices, write_boundary_err, write_solver_err,
 };
 use crate::types::{
     OxidizeBoundaryCondition, OxidizeDiagnosticBuffer, OxidizeFitModel, OxidizeFitResult,
@@ -51,16 +52,10 @@ pub unsafe extern "C" fn oxidize_linalg_lu_solve_f64(
     n: usize,
     diag_out: *mut OxidizeDiagnosticBuffer,
 ) -> OxidizeStatus {
-    let a_slice = match unsafe { validate_const_slice(a.ptr, a.len, "a", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let b_slice = match unsafe { validate_const_slice(b.ptr, b.len, "b", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let x_slice = match unsafe { validate_mut_slice(x.ptr, x.len, "x", diag_out) } {
-        Ok(s) => s,
+    let (a_slice, b_slice, x_slice) = match unsafe {
+        validate_two_const_and_one_mut_slices(a.ptr, a.len, b.ptr, b.len, x.ptr, x.len, diag_out)
+    } {
+        Ok(slices) => slices,
         Err(st) => return st,
     };
     match solve_lu_f64(a_slice, b_slice, x_slice, n) {
@@ -85,16 +80,10 @@ pub unsafe extern "C" fn oxidize_linalg_lu_solve_f32(
     n: usize,
     diag_out: *mut OxidizeDiagnosticBuffer,
 ) -> OxidizeStatus {
-    let a_slice = match unsafe { validate_const_slice(a.ptr, a.len, "a", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let b_slice = match unsafe { validate_const_slice(b.ptr, b.len, "b", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let x_slice = match unsafe { validate_mut_slice(x.ptr, x.len, "x", diag_out) } {
-        Ok(s) => s,
+    let (a_slice, b_slice, x_slice) = match unsafe {
+        validate_two_const_and_one_mut_slices(a.ptr, a.len, b.ptr, b.len, x.ptr, x.len, diag_out)
+    } {
+        Ok(slices) => slices,
         Err(st) => return st,
     };
     match solve_lu_f32(a_slice, b_slice, x_slice, n) {
@@ -119,16 +108,10 @@ pub unsafe extern "C" fn oxidize_linalg_cholesky_solve_f64(
     n: usize,
     diag_out: *mut OxidizeDiagnosticBuffer,
 ) -> OxidizeStatus {
-    let a_slice = match unsafe { validate_const_slice(a.ptr, a.len, "a", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let b_slice = match unsafe { validate_const_slice(b.ptr, b.len, "b", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let x_slice = match unsafe { validate_mut_slice(x.ptr, x.len, "x", diag_out) } {
-        Ok(s) => s,
+    let (a_slice, b_slice, x_slice) = match unsafe {
+        validate_two_const_and_one_mut_slices(a.ptr, a.len, b.ptr, b.len, x.ptr, x.len, diag_out)
+    } {
+        Ok(slices) => slices,
         Err(st) => return st,
     };
     match solve_cholesky_f64(a_slice, b_slice, x_slice, n) {
@@ -156,16 +139,10 @@ pub unsafe extern "C" fn oxidize_linalg_qr_least_squares_f64(
     rank_out: *mut usize,
     diag_out: *mut OxidizeDiagnosticBuffer,
 ) -> OxidizeStatus {
-    let a_slice = match unsafe { validate_const_slice(a.ptr, a.len, "a", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let b_slice = match unsafe { validate_const_slice(b.ptr, b.len, "b", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let x_slice = match unsafe { validate_mut_slice(x.ptr, x.len, "x", diag_out) } {
-        Ok(s) => s,
+    let (a_slice, b_slice, x_slice) = match unsafe {
+        validate_two_const_and_one_mut_slices(a.ptr, a.len, b.ptr, b.len, x.ptr, x.len, diag_out)
+    } {
+        Ok(slices) => slices,
         Err(st) => return st,
     };
     match solve_qr_least_squares_f64(a_slice, m, n, b_slice, x_slice) {
@@ -193,11 +170,24 @@ pub unsafe extern "C" fn oxidize_linalg_qr_least_squares_f64(
 pub unsafe extern "C" fn oxidize_opt_fit_model_f64(
     xs: OxidizeSliceF64,
     ys: OxidizeSliceF64,
-    model: OxidizeFitModel,
+    model: i32,
     log_mode: bool,
     result_out: *mut OxidizeFitResult,
     diag_out: *mut OxidizeDiagnosticBuffer,
 ) -> OxidizeStatus {
+    let model_enum = match OxidizeFitModel::try_from(model) {
+        Ok(m) => m,
+        Err(_) => {
+            return unsafe {
+                write_boundary_err(
+                    diag_out,
+                    OxidizeStatus::InvalidParameter,
+                    "FFI-004",
+                    "invalid OxidizeFitModel tag",
+                )
+            };
+        }
+    };
     let xs_slice = match unsafe { validate_const_slice(xs.ptr, xs.len, "xs", diag_out) } {
         Ok(s) => s,
         Err(st) => return st,
@@ -210,7 +200,7 @@ pub unsafe extern "C" fn oxidize_opt_fit_model_f64(
         Ok(r) => r,
         Err(st) => return st,
     };
-    match fit_curve_f64(xs_slice, ys_slice, model.into_engine(), log_mode) {
+    match fit_curve_f64(xs_slice, ys_slice, model_enum.into_engine(), log_mode) {
         Ok(fit) => {
             let mut coeffs = [0.0_f64; 5];
             let src = fit.coefficients();
@@ -246,16 +236,10 @@ pub unsafe extern "C" fn oxidize_diffeq_rk4_linear_f64(
     steps: usize,
     diag_out: *mut OxidizeDiagnosticBuffer,
 ) -> OxidizeStatus {
-    let a_slice = match unsafe { validate_const_slice(a.ptr, a.len, "a", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let b_slice = match unsafe { validate_const_slice(b.ptr, b.len, "b", diag_out) } {
-        Ok(s) => s,
-        Err(st) => return st,
-    };
-    let y_slice = match unsafe { validate_mut_slice(y.ptr, y.len, "y", diag_out) } {
-        Ok(s) => s,
+    let (a_slice, b_slice, y_slice) = match unsafe {
+        validate_two_const_and_one_mut_slices(a.ptr, a.len, b.ptr, b.len, y.ptr, y.len, diag_out)
+    } {
+        Ok(slices) => slices,
         Err(st) => return st,
     };
     match integrate_linear_ode_rk4_f64(a_slice, b_slice, y_slice, dim, 0.0, dt, steps) {
@@ -279,14 +263,45 @@ pub unsafe extern "C" fn oxidize_pde_crank_nicolson_1d_f64(
     diffusivity: f64,
     dt: f64,
     steps: usize,
-    bc: OxidizeBoundaryCondition,
+    bc: i32,
+    dirichlet_value: f64,
     diag_out: *mut OxidizeDiagnosticBuffer,
 ) -> OxidizeStatus {
+    let bc_enum = match OxidizeBoundaryCondition::try_from(bc) {
+        Ok(b) => b,
+        Err(_) => {
+            return unsafe {
+                write_boundary_err(
+                    diag_out,
+                    OxidizeStatus::InvalidParameter,
+                    "FFI-005",
+                    "invalid OxidizeBoundaryCondition tag",
+                )
+            };
+        }
+    };
+    if bc_enum == OxidizeBoundaryCondition::Dirichlet && !dirichlet_value.is_finite() {
+        return unsafe {
+            write_boundary_err(
+                diag_out,
+                OxidizeStatus::InvalidParameter,
+                "FFI-007",
+                "dirichlet_value must be finite when bc selects Dirichlet",
+            )
+        };
+    }
     let u_slice = match unsafe { validate_mut_slice(u.ptr, u.len, "u", diag_out) } {
         Ok(s) => s,
         Err(st) => return st,
     };
-    match step_crank_nicolson_1d_f64(u_slice, dx, diffusivity, dt, steps, bc.into_engine(0.0)) {
+    match step_crank_nicolson_1d_f64(
+        u_slice,
+        dx,
+        diffusivity,
+        dt,
+        steps,
+        bc_enum.into_engine(dirichlet_value),
+    ) {
         Ok(()) => {
             unsafe { oxidize_diagnostic_clear(diag_out) };
             OxidizeStatus::Ok

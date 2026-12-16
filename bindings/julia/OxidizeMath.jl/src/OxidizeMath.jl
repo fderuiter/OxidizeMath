@@ -53,15 +53,20 @@ function lib_path()
     ext = Sys.isapple() ? "dylib" : (Sys.iswindows() ? "dll" : "so")
     prefix = Sys.iswindows() ? "" : "lib"
     libname = "$(prefix)oxidize_ffi.$(ext)"
-    pkg_candidate = normpath(joinpath(@__DIR__, "..", "..", "..", "..", "lib", libname))
-    if isfile(pkg_candidate)
-        return pkg_candidate
+    candidates = [
+        normpath(joinpath(@__DIR__, "..", "..", "..", "..", "lib", libname)),
+        normpath(joinpath(@__DIR__, "..", "..", "..", "lib", libname)),
+        normpath(joinpath(@__DIR__, "..", "..", "..", "..", "target", "release", libname)),
+    ]
+    for candidate in candidates
+        if isfile(candidate)
+            return candidate
+        end
     end
-    ws_candidate = normpath(joinpath(@__DIR__, "..", "..", "..", "..", "target", "release", libname))
-    if isfile(ws_candidate)
-        return ws_candidate
-    end
-    return pkg_candidate
+    error(
+        "Could not locate $(libname). Set ENV[\"OXIDIZE_FFI_LIB\"] or build `oxidize_ffi`. " *
+        "Checked locations: " * join(candidates, ", ")
+    )
 end
 
 const _LIB_HANDLE = Ref{Ptr{Cvoid}}(C_NULL)
@@ -255,19 +260,21 @@ function crank_nicolson_1d!(
     dt::Float64;
     steps::Int=1,
     bc::Int32=OXIDIZE_BOUNDARY_CONDITION_PERIODIC,
+    dirichlet_value::Float64=0.0,
 )
     diag = Ref(empty_diag())
     GC.@preserve u diag begin
         st = ccall(
             _sym(:oxidize_pde_crank_nicolson_1d_f64),
             Int32,
-            (OxidizeMutSliceF64, Float64, Float64, Float64, Csize_t, Int32, Ptr{OxidizeDiagnosticBuffer}),
+            (OxidizeMutSliceF64, Float64, Float64, Float64, Csize_t, Int32, Float64, Ptr{OxidizeDiagnosticBuffer}),
             OxidizeMutSliceF64(pointer(u), length(u)),
             dx,
             diffusivity,
             dt,
             Csize_t(steps),
             bc,
+            dirichlet_value,
             Base.unsafe_convert(Ptr{OxidizeDiagnosticBuffer}, diag),
         )
         _check_status(st, diag)
