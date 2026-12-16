@@ -17,10 +17,6 @@ use oxidizemath::verified_engine::engine::VerifiedEngine;
 use super::backend::MuteReason;
 use super::backend::SonificationBackend;
 use super::frame::{LIMITER_CEILING_DBFS, LIMITER_CEILING_LINEAR};
-#[cfg(feature = "engineering")]
-use super::mappings::{
-    doppler_shift_60ghz_hz, medical_radar_frame, RadarDopplerAudioInput, RADAR_CARRIER_60GHZ_HZ,
-};
 use super::synth::OfflinePcmSynthesizer;
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::InteractiveTool;
@@ -38,6 +34,10 @@ use crate::tabs::mri::pulse::{
 use crate::tabs::mri::MriTool;
 use crate::test_isolation::{
     compute_mono_fft_magnitudes as mono_fft_mags, peak_magnitude_around as bin_peak,
+};
+#[cfg(feature = "engineering")]
+use gui_workbench_physics::audio_mappings::{
+    doppler_shift_60ghz_hz, medical_radar_frame, RadarDopplerAudioInput, RADAR_CARRIER_60GHZ_HZ,
 };
 
 fn rms_stereo(interleaved: &[f32]) -> f32 {

@@ -10,9 +10,16 @@ pub const TRACEABILITY_MANIFEST_JSON: &str =
     include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
 
 #[cfg(not(target_arch = "wasm32"))]
+const OXIDIZE_GUI_ENABLED_FEATURES_CSV: &str = match option_env!("OXIDIZE_GUI_ENABLED_FEATURES") {
+    Some(csv) => csv,
+    None => "",
+};
+
+#[cfg(not(target_arch = "wasm32"))]
 inventory::submit! {
     gui_framework::tabs::traceability::web_snapshot::TraceabilityManifestProvider {
         json: TRACEABILITY_MANIFEST_JSON,
+        enabled_features_csv: OXIDIZE_GUI_ENABLED_FEATURES_CSV,
     }
 }
 
@@ -26,19 +33,19 @@ inventory::submit! {
     }
 }
 
-#[cfg(all(
-    feature = "ai",
-    feature = "biology",
-    feature = "cs",
-    feature = "physics"
-))]
-pub use gui_framework::volumetric_scene;
 pub use gui_framework::{
     accessibility, async_sim, audio, camera, csv_reader, framework, handoffs, macros, math_commons,
     oxidize_core, plot3d_viewport, presets, reflective_ui, sensitivity, starter_gallery,
     tab_metadata, telemetry, url_state, web_io, web_shell_contract, GuiError, ModalFrameContext,
     ModalLifecycle,
 };
+#[cfg(all(
+    feature = "ai",
+    feature = "biology",
+    feature = "cs",
+    feature = "physics"
+))]
+pub use gui_workbench_ai::volumetric_scene;
 pub use oxidizemath::{
     self, diagnostics, engine_diffeq, engine_linalg, engine_opt, engine_pde, engine_spectral,
     engine_symbolic, scientific_metadata, verified_engine,

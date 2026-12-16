@@ -8,9 +8,11 @@ use crate::framework::InteractiveToolExt;
 use oxidizemath::verified_engine::engine::VerifiedEngine;
 
 use super::frame::{WaveformPreset, LIMITER_CEILING_LINEAR};
-use super::mappings::{galactic_orbits_frame, geodesic_bundle_frame, GeodesicVoiceSample};
 use super::synth::OfflinePcmSynthesizer;
 use super::{MuteReason, SonificationBackend};
+use gui_workbench_physics::audio_mappings::{
+    galactic_orbits_frame, geodesic_bundle_frame, GeodesicVoiceSample,
+};
 use oxidizemath::physics::astrophysics::{
     DwarfMorphology, GalacticDiskSystem, HaloProfile, Mpc, OrbitPopulationConfig,
 };

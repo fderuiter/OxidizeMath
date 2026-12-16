@@ -2,14 +2,14 @@
 
 use oxidizemath::verified_engine::engine::VerifiedEngine;
 
-use super::backend::SonificationBackend;
-use super::frame::LIMITER_CEILING_LINEAR;
-use super::mappings::spin_resonance::larmor_carrier_hz;
-use super::mappings::{
+use super::spin_resonance::larmor_carrier_hz;
+use super::{
     bloch_fid_frame, hahn_echo_isochromat_frame, kspace_voxel_ensemble_frame, zeeman_bloch_frame,
 };
-use super::synth::OfflinePcmSynthesizer;
-use super::tests::{compute_mono_fft_magnitudes, peak_magnitude_around};
+use crate::audio::backend::SonificationBackend;
+use crate::audio::frame::LIMITER_CEILING_LINEAR;
+use crate::audio::synth::OfflinePcmSynthesizer;
+use crate::test_isolation::{compute_mono_fft_magnitudes, peak_magnitude_around};
 
 #[test]
 fn test_zero_alloc_1000_steps_spin_resonance_mappings_and_pcm_synth() {

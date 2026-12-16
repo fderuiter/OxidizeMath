@@ -7,9 +7,10 @@ use super::{
     silence_all_audio_on_webgl_loss, snapshot_ui_state, submit_tool_frame,
     toggle_mute_from_user_gesture, AudioEngineController, AutoSilenceReason, WaveformPreset,
 };
-use crate::audio::mappings::{
-    attractor_frame, elliptic_torsion_frame, fractran_register_frame, ulam_spiral_frame,
-    EllipticTorsionSample, UlamPolySample,
+use gui_workbench_physics::audio_mappings::attractor_frame;
+use gui_workbench_pure_math::audio_mappings::{
+    elliptic_torsion_frame, fractran_register_frame, ulam_spiral_frame, EllipticTorsionSample,
+    UlamPolySample,
 };
 
 #[wasm_bindgen_test]
@@ -96,7 +97,7 @@ fn wasm_mri_kspace_and_60ghz_radar_sonification_lifecycle() {
     use oxidizemath::engine_linalg::nalgebra::Vector3;
     use oxidizemath::physics::medical::radar_gating::BeamState;
 
-    use crate::audio::mappings::{medical_radar_frame, RadarDopplerAudioInput};
+    use gui_workbench_physics::audio_mappings::{medical_radar_frame, RadarDopplerAudioInput};
 
     if !snapshot_ui_state().muted {
         toggle_mute_from_user_gesture();

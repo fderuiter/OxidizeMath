@@ -259,14 +259,14 @@ impl MriPulseWorkspace {
     ) -> crate::audio::SonificationFrame {
         let clamped = idx.min(MRI_PULSE_SAMPLES - 1);
         match mode {
-            MriPulseMode::HahnSpinEcho => crate::audio::mappings::hahn_echo_isochromat_frame(
+            MriPulseMode::HahnSpinEcho => crate::audio_mappings::hahn_echo_isochromat_frame(
                 &self.echo_spins[clamped],
                 &ISOCHROMAT_OFFSETS_HZ,
                 b_field.z,
                 m0,
             ),
             MriPulseMode::InversionPulse | MriPulseMode::ContinuousField => {
-                crate::audio::mappings::bloch_fid_frame(self.trajectory[clamped], b_field, m0)
+                crate::audio_mappings::bloch_fid_frame(self.trajectory[clamped], b_field, m0)
             }
         }
     }

@@ -7,7 +7,8 @@ use super::rl_sculpt::{
     apply_rl_brush_stroke, mean_bellman_residual, new_rl_brush_kit, solve_bellman_with_policy,
     RlMazePreset, RlOverlayMode, RlSolverMode,
 };
-use crate::audio::{mappings::rl_td_surprise_frame, SonificationFrame};
+use crate::audio::SonificationFrame;
+use crate::audio_mappings::rl_td_surprise_frame;
 use crate::framework::{
     InputMode, InteractionContext, InteractiveTool, RasterBrushState, RasterBrushStroke,
     SpatialBrushKit,

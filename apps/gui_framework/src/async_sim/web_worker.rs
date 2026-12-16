@@ -5,6 +5,7 @@
 use crate::web_io::PlatformInstant;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
+use std::sync::OnceLock;
 
 /// Runtime transport selected for off-main-thread volumetric simulation stepping.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,7 +100,46 @@ pub struct VolumetricStepJob {
     pub substeps: u32,
 }
 
-/// Executes `job.substeps` 7-point periodic 3D Schnakenberg sweeps in `f32` via `domain_biology`.
+/// Domain-agnostic callback executing a 3D volumetric step on `(u, v)` with scratch buffers.
+pub type VolumetricStepFn = fn(VolumetricStepJob, &mut [f32], &mut [f32], &mut [f32], &mut [f32]);
+
+/// Static volumetric step kernel provider registered by domain workbenches via [`inventory`].
+#[doc(hidden)]
+pub struct VolumetricStepProvider {
+    /// Function executing a 3D reaction-diffusion batch step.
+    pub step: VolumetricStepFn,
+}
+
+inventory::collect!(VolumetricStepProvider);
+
+static REGISTERED_STEPPER: OnceLock<VolumetricStepFn> = OnceLock::new();
+
+/// Registers a process-wide volumetric step kernel for [`VolumetricWorkerBridge`].
+pub fn register_volumetric_stepper(step: VolumetricStepFn) {
+    let _ = REGISTERED_STEPPER.set(step);
+}
+
+fn noop_step(
+    _job: VolumetricStepJob,
+    _u: &mut [f32],
+    _v: &mut [f32],
+    _u_next: &mut [f32],
+    _v_next: &mut [f32],
+) {
+}
+
+fn resolve_registered_stepper() -> VolumetricStepFn {
+    if let Some(&step) = REGISTERED_STEPPER.get() {
+        return step;
+    }
+    inventory::iter::<VolumetricStepProvider>
+        .into_iter()
+        .next()
+        .map(|provider| provider.step)
+        .unwrap_or(noop_step)
+}
+
+/// Executes `job.substeps` 3D volumetric sweeps via the registered [`VolumetricStepFn`].
 pub fn step_schnakenberg_3d_f32(
     job: VolumetricStepJob,
     u: &mut [f32],
@@ -107,25 +147,7 @@ pub fn step_schnakenberg_3d_f32(
     u_next: &mut [f32],
     v_next: &mut [f32],
 ) {
-    #[cfg(feature = "biology")]
-    {
-        let domain_job = oxidizemath::biology::morphogenesis::VolumetricStepJob {
-            dim: job.dim,
-            dt: job.dt,
-            du: job.du,
-            dv: job.dv,
-            a: job.a,
-            b: job.b,
-            substeps: job.substeps,
-        };
-        oxidizemath::biology::morphogenesis::step_schnakenberg_3d_f32(
-            domain_job, u, v, u_next, v_next,
-        );
-    }
-    #[cfg(not(feature = "biology"))]
-    {
-        let _ = (job, u, v, u_next, v_next);
-    }
+    (resolve_registered_stepper())(job, u, v, u_next, v_next);
 }
 
 /// Non-blocking off-main-thread bridge for high-resolution 3D volumetric stepping.
@@ -144,14 +166,20 @@ impl Default for VolumetricWorkerBridge {
 }
 
 impl VolumetricWorkerBridge {
-    /// Creates a new off-main-thread worker bridge using probed runtime capabilities.
+    /// Creates a new off-main-thread worker bridge using the registered volumetric stepper.
     #[must_use]
     pub fn new() -> Self {
+        Self::with_stepper(resolve_registered_stepper())
+    }
+
+    /// Creates a new off-main-thread worker bridge using an explicit [`VolumetricStepFn`].
+    #[must_use]
+    pub fn with_stepper(stepper: VolumetricStepFn) -> Self {
         let caps = probe_web_worker_capabilities();
         #[cfg(target_arch = "wasm32")]
-        let (caps, inner) = wasm_impl::WasmVolumetricWorker::spawn(caps);
+        let (caps, inner) = wasm_impl::WasmVolumetricWorker::spawn(caps, stepper);
         #[cfg(not(target_arch = "wasm32"))]
-        let inner = NativeVolumetricWorker::spawn();
+        let inner = NativeVolumetricWorker::spawn(stepper);
         Self { caps, inner }
     }
 
@@ -211,7 +239,7 @@ struct NativeVolumetricWorker {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl NativeVolumetricWorker {
-    fn spawn() -> Self {
+    fn spawn(stepper: VolumetricStepFn) -> Self {
         let (tx, job_rx) = mpsc::sync_channel::<NativeJobPayload>(1);
         let (res_tx, rx) = mpsc::sync_channel::<NativeJobResult>(1);
         let _ = std::thread::Builder::new()
@@ -226,7 +254,7 @@ impl NativeVolumetricWorker {
                         u_scratch.resize(n, 0.0);
                         v_scratch.resize(n, 0.0);
                     }
-                    step_schnakenberg_3d_f32(
+                    stepper(
                         payload.job,
                         &mut payload.u,
                         &mut payload.v,

@@ -9,9 +9,9 @@ use crate::camera::Camera3D;
 #[cfg(test)]
 use crate::oxidize_core::mesh::export_mesh_to_obj_string;
 use crate::oxidize_core::mesh::{scale_mesh_to_millimeters, Mesh, Point3D as CorePoint3D};
-use crate::volumetric_scene::VolumeCutFilter;
 use eframe::egui;
 use egui_plot::PlotPoint;
+use oxidizemath::ai::gaussian_splatting::volumetric::VolumeCutFilter;
 use oxidizemath::biology::diffusion::FiniteDifference3D;
 use oxidizemath::biology::morphogenesis::{SchnakenbergKinetics, TuringSystem};
 use oxidizemath::cs::geometry::isosurface::{

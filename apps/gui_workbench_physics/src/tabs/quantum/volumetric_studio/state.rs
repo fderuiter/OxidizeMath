@@ -5,7 +5,7 @@
 use super::ast_field::DEFAULT_CUSTOM_3D_EXPR;
 use super::webgpu_runner::ComputeBackend;
 use crate::camera::Camera3D;
-use crate::volumetric_scene::VolumeCutFilter;
+use oxidizemath::ai::gaussian_splatting::volumetric::VolumeCutFilter;
 use oxidizemath::physics::quantum::{OrbitalQuantumNumbers, QuantumFieldObservable};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

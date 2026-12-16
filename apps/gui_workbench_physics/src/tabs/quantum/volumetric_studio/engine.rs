@@ -7,16 +7,17 @@ pub mod mesh_ops;
 use super::ast_field::{CompiledAstFieldKernel, PREVIEW_DRAG_GRID};
 use super::export_3d::extract_implicit_splats_into;
 use super::implicit::ImplicitRuntimeEvaluator;
+use super::splat_ws::{
+    extract_voxel_splats_into, project_and_rasterize_workspace, seed_3d_turing_gyroid,
+    VolumetricSplatWorkspace,
+};
 use super::state::{
     FieldSourceMode, QuantumObservableChoice, VolumetricStudioConfig, MAX_VOLUMETRIC_GRID,
     MIN_VOLUMETRIC_GRID, STUDIO_CAMERA_DISTANCE, STUDIO_VIEWPORT_EXTENT,
 };
 use crate::framework::recovery::DiagnosticReport;
 use crate::oxidize_core::mesh::Mesh;
-use crate::volumetric_scene::{
-    extract_voxel_splats_into, presets::seed_3d_turing_gyroid, project_and_rasterize_workspace,
-    VolumetricSplatWorkspace, MAX_DYNAMIC_SPLATS,
-};
+use crate::volumetric_scene::MAX_DYNAMIC_SPLATS;
 use mesh_ops::{
     extract_slice_contours_into, inject_turing_pulse, sample_voxel_nearest, ProjectedFacet,
     MAX_RENDERED_FACETS,

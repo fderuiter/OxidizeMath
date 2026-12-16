@@ -2,7 +2,6 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-#[cfg(any(feature = "physics", feature = "pure_math"))]
 use crate::math_commons::ast::ShaderTarget;
 use eframe::egui;
 
@@ -17,7 +16,6 @@ pub enum ShaderExportFormat {
 
 impl ShaderExportFormat {
     /// Converts this export format into the corresponding AST [`ShaderTarget`].
-    #[cfg(any(feature = "physics", feature = "pure_math"))]
     #[must_use]
     pub const fn ast_target(self) -> ShaderTarget {
         match self {
