@@ -180,6 +180,43 @@ pub(super) fn button_min_size(ctx: &egui::Context) -> egui::Vec2 {
     }
 }
 
+pub(super) fn render_toggle_button(
+    ui: &mut egui::Ui,
+    base_id: egui::Id,
+    tool_name: &str,
+    labels: (&str, &str),
+    flags: (bool, bool),
+    min_size: egui::Vec2,
+) -> bool {
+    let (is_playing, can_toggle) = flags;
+    let enabled = ui.is_enabled() && can_toggle;
+    let text = if is_playing { labels.1 } else { labels.0 };
+    let shortcuts_on = crate::app::theme::are_character_shortcuts_enabled(ui.ctx());
+    let suffix = if shortcuts_on { " (Space)" } else { "" };
+    let a11y_label = if is_playing {
+        format!("Pause {tool_name} simulation{suffix}")
+    } else {
+        format!("Play {tool_name} simulation{suffix}")
+    };
+    let info =
+        egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, is_playing, &a11y_label);
+    let resp = ui.add_enabled(enabled, egui::Button::new(text).min_size(min_size));
+    resp.widget_info({
+        let info = info.clone();
+        move || info.clone()
+    });
+    let resp_id = resp.id;
+    ui.ctx().data_mut(|d| {
+        d.insert_temp(base_id.with("play_button_info"), info);
+        d.insert_temp(base_id.with("play_button_widget_id"), resp_id);
+    });
+    let clicked = resp.accessible_hover_text(&a11y_label).clicked();
+    if clicked {
+        mark_tooltip_announced(ui.ctx(), resp_id);
+    }
+    clicked
+}
+
 pub(super) fn render_step_and_reset_buttons(
     ui: &mut egui::Ui,
     base_id: egui::Id,

@@ -14,15 +14,19 @@ use oxidizemath::physics::astrophysics::{
 };
 
 impl GalacticOrbitSimulator {
-    pub(super) fn render_transport_and_metrics(&mut self, ui: &mut egui::Ui) {
-        if let Some(action) = PlaybackTransport::in_thread(
+    pub(super) fn run_orbit_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport = PlaybackTransport::in_thread(
             "galactic_orbits_transport",
             "Galactic Orbit Simulator",
             self.cfg.is_playing,
         )
-        .reset_label("↺ Reset Orbits")
-        .show(ui)
-        {
+        .reset_label("↺ Reset Orbits");
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => self.cfg.is_playing = true,
                 PlaybackAction::Pause => {
@@ -42,6 +46,10 @@ impl GalacticOrbitSimulator {
             }
             self.revision = self.revision.wrapping_add(1).max(1);
         }
+    }
+
+    pub(super) fn render_transport_and_metrics(&mut self, ui: &mut egui::Ui) {
+        self.run_orbit_transport(ui, true);
 
         let outer_v = decompose_rotation_curve(
             4.0 * self.cfg.disk_scale_kpc,

@@ -64,32 +64,51 @@ impl LossLandscapeTool {
 
     pub(super) fn draw_controls(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "loss_landscape_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            ui.heading("Loss Landscape Arena");
-            Self::draw_ordered_bound_pair(ui, "Weight (w) Range", &mut self.w_min, &mut self.w_max);
-            Self::draw_ordered_bound_pair(ui, "Bias (b) Range", &mut self.b_min, &mut self.b_max);
-            ui.separator();
-            egui::ScrollArea::vertical()
-                .id_salt("loss_arena_scroll")
-                .show(ui, |ui| {
-                    self.draw_transport_and_mode_ui(ui);
-                    if self.surface == LandscapeSurface::LinearMse {
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                ui.heading("Loss Landscape Arena");
+                Self::draw_ordered_bound_pair(
+                    ui,
+                    "Weight (w) Range",
+                    &mut this.w_min,
+                    &mut this.w_max,
+                );
+                Self::draw_ordered_bound_pair(
+                    ui,
+                    "Bias (b) Range",
+                    &mut this.b_min,
+                    &mut this.b_max,
+                );
+                ui.separator();
+                egui::ScrollArea::vertical()
+                    .id_salt("loss_arena_scroll")
+                    .show(ui, |ui| {
+                        this.draw_transport_and_mode_ui(ui);
+                        if this.surface == LandscapeSurface::LinearMse {
+                            ui.separator();
+                            this.draw_empirical_regression_ui(ui);
+                        }
                         ui.separator();
-                        self.draw_empirical_regression_ui(ui);
-                    }
-                    ui.separator();
-                    self.draw_physics_and_sculpt_ui(ui);
-                    ui.separator();
-                    self.draw_racers_and_camera_ui(ui);
-                });
-        });
+                        this.draw_physics_and_sculpt_ui(ui);
+                        ui.separator();
+                        this.draw_racers_and_camera_ui(ui);
+                    });
+            },
+            |this, ui| this.run_transport(ui, false),
+        );
     }
 
-    fn draw_transport_and_mode_ui(&mut self, ui: &mut egui::Ui) {
-        if let Some(act) =
-            PlaybackTransport::in_thread("loss_arena_transport", self.name(), self.is_playing)
-                .show(ui)
-        {
+    fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport =
+            PlaybackTransport::in_thread("loss_arena_transport", self.name(), self.is_playing);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(act) = action {
             match act {
                 PlaybackAction::Play => self.is_playing = true,
                 PlaybackAction::Pause => self.is_playing = false,
@@ -101,6 +120,10 @@ impl LossLandscapeTool {
                 }
             }
         }
+    }
+
+    fn draw_transport_and_mode_ui(&mut self, ui: &mut egui::Ui) {
+        self.run_transport(ui, true);
         ui.horizontal(|ui| {
             ui.selectable_value(&mut self.view_mode, LandscapeViewMode::View3D, "3D Surface");
             ui.selectable_value(

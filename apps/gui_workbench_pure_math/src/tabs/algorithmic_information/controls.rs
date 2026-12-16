@@ -45,15 +45,18 @@ impl FractranMachineTool {
         });
     }
 
-    fn show_transport_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label(egui::RichText::new("Execution Transport").strong());
-        if let Some(action) = PlaybackTransport::in_thread(
+    pub(super) fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport = PlaybackTransport::in_thread(
             "fractran_transport",
             "FRACTRAN Virtual Machine",
             self.is_playing,
-        )
-        .show(ui)
-        {
+        );
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => {
                     if !self.live.halted && self.live.cycle.is_none() {
@@ -77,6 +80,11 @@ impl FractranMachineTool {
                 }
             }
         }
+    }
+
+    fn show_transport_controls(&mut self, ui: &mut egui::Ui) {
+        ui.label(egui::RichText::new("Execution Transport").strong());
+        self.run_transport(ui, true);
 
         let mut spf = self.config.steps_per_frame;
         if ui

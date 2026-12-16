@@ -213,35 +213,44 @@ impl TrainingMonitorTool {
         sq.sqrt()
     }
 
+    fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let t = PlaybackTransport::in_thread(
+            "training_monitor_transport",
+            "Training Monitor",
+            self.is_training,
+        )
+        .play_label("▶ Train")
+        .step_label("⏭ Step Epoch");
+        let act = if render {
+            t.show(ui)
+        } else {
+            t.poll_headless(ui)
+        };
+        match act {
+            Some(PlaybackAction::Play) => self.is_training = true,
+            Some(PlaybackAction::Pause) => self.is_training = false,
+            Some(PlaybackAction::Step) => self.step_once(),
+            Some(PlaybackAction::Reset) => self.reset(),
+            Some(PlaybackAction::StepBack | PlaybackAction::ScrubTo(_)) | None => {}
+        }
+    }
+
     fn draw_controls(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "training_monitor_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            ui.heading("Controls");
-            ui.separator();
-
-            if let Some(action) = PlaybackTransport::in_thread(
-                "training_monitor_transport",
-                "Training Monitor",
-                self.is_training,
-            )
-            .play_label("▶ Train")
-            .step_label("⏭ Step Epoch")
-            .show(ui)
-            {
-                match action {
-                    PlaybackAction::Play => self.is_training = true,
-                    PlaybackAction::Pause => self.is_training = false,
-                    PlaybackAction::Step => self.step_once(),
-                    PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
-                    PlaybackAction::Reset => self.reset(),
-                }
-            }
-
-            ui.separator();
-            self.draw_hyperparameters(ui);
-            ui.separator();
-            self.draw_runtime_metrics(ui);
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                ui.heading("Controls");
+                ui.separator();
+                this.run_transport(ui, true);
+                ui.separator();
+                this.draw_hyperparameters(ui);
+                ui.separator();
+                this.draw_runtime_metrics(ui);
+            },
+            |this, ui| this.run_transport(ui, false),
+        );
     }
 
     fn draw_hyperparameters(&mut self, ui: &mut egui::Ui) {
@@ -294,19 +303,16 @@ impl TrainingMonitorTool {
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.label(format!("Epoch: {}", self.epoch));
-            if let Some(last_loss) = self.loss_history.last() {
-                ui.colored_label(palette.info, format!("Loss: {:.4}", last_loss[1]));
-            } else {
-                ui.colored_label(palette.muted_text, "Loss: —");
-            }
-            if let Some(last_acc) = self.accuracy_history.last() {
-                ui.colored_label(
-                    palette.success,
-                    format!("Accuracy: {:.1}%", last_acc[1] * 100.0),
-                );
-            } else {
-                ui.colored_label(palette.muted_text, "Accuracy: —");
-            }
+            match self.loss_history.last() {
+                Some(l) => ui.colored_label(palette.info, format!("Loss: {:.4}", l[1])),
+                None => ui.colored_label(palette.muted_text, "Loss: —"),
+            };
+            match self.accuracy_history.last() {
+                Some(a) => {
+                    ui.colored_label(palette.success, format!("Accuracy: {:.1}%", a[1] * 100.0))
+                }
+                None => ui.colored_label(palette.muted_text, "Accuracy: —"),
+            };
             ui.monospace(format!("Grad Norm: {:.4}", self.last_grad_norm));
         });
     }

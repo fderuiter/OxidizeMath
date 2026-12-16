@@ -58,6 +58,33 @@ impl Default for TurbulenceTool {
 
 use crate::framework::{InteractiveTool, PlaybackAction, PlaybackTransport};
 
+impl TurbulenceTool {
+    fn run_transport(&mut self, ui: &mut egui::Ui, reset_this_frame: &mut bool, render: bool) {
+        let transport =
+            PlaybackTransport::in_thread("turbulence_transport", "Turbulence", !self.paused);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
+            match action {
+                PlaybackAction::Play => self.paused = false,
+                PlaybackAction::Pause => self.paused = true,
+                PlaybackAction::Step => {
+                    self.paused = true;
+                    self.update(TURBULENCE_STEP_DT);
+                }
+                PlaybackAction::Reset => {
+                    self.time = 0.0;
+                    *reset_this_frame = true;
+                }
+                PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
+            }
+        }
+    }
+}
+
 impl InteractiveTool for TurbulenceTool {
     fn theory(&self) -> &dyn oxidizemath::scientific_metadata::theory::TheoryDescribable {
         self
@@ -96,108 +123,96 @@ impl InteractiveTool for TurbulenceTool {
 
         let mut reset_this_frame = false;
         let panel_id = crate::framework::scoped_panel_id(ui, "turbulence_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            ui.heading("Turbulence Analysis");
-            ui.separator();
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            &mut (&mut *self, &mut reset_this_frame),
+            |(tool, reset_this_frame), ui| {
+                ui.heading("Turbulence Analysis");
+                ui.separator();
 
-            if let Some(action) =
-                PlaybackTransport::in_thread("turbulence_transport", "Turbulence", !self.paused)
-                    .show(ui)
-            {
-                match action {
-                    PlaybackAction::Play => self.paused = false,
-                    PlaybackAction::Pause => self.paused = true,
-                    PlaybackAction::Step => {
-                        self.paused = true;
-                        self.update(TURBULENCE_STEP_DT);
-                    }
-                    PlaybackAction::Reset => {
-                        self.time = 0.0;
-                        reset_this_frame = true;
-                    }
-                    PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
+                tool.run_transport(ui, reset_this_frame, true);
+                ui.separator();
+
+                ui.label("Geometry");
+                ui.horizontal(|ui| {
+                    ui.radio_value(&mut tool.geometry, Geometry::Pipe, "Pipe Flow");
+                    ui.radio_value(&mut tool.geometry, Geometry::FlatPlate, "Flat Plate");
+                });
+
+                ui.separator();
+                ui.heading("Fluid Properties");
+                crate::accessibility::labeled_controls::labeled_drag_value(
+                    ui,
+                    "Density (kg/m³)",
+                    egui::DragValue::new(&mut tool.density)
+                        .speed(10.0)
+                        .range(0.0..=20000.0),
+                );
+                crate::accessibility::labeled_controls::labeled_drag_value(
+                    ui,
+                    "Dynamic Viscosity (Pa·s)",
+                    egui::DragValue::new(&mut tool.dynamic_viscosity)
+                        .speed(0.0001)
+                        .range(1e-6..=10.0),
+                );
+
+                ui.separator();
+                ui.heading("Flow Parameters");
+                crate::accessibility::labeled_controls::labeled_drag_value(
+                    ui,
+                    "Velocity (m/s)",
+                    egui::DragValue::new(&mut tool.velocity)
+                        .speed(0.1)
+                        .range(0.0..=1000.0),
+                );
+                let length_label = match tool.geometry {
+                    Geometry::Pipe => "Diameter (m)",
+                    Geometry::FlatPlate => "Length (m)",
+                };
+                crate::accessibility::labeled_controls::labeled_drag_value(
+                    ui,
+                    length_label,
+                    egui::DragValue::new(&mut tool.length)
+                        .speed(0.01)
+                        .range(0.0..=100.0),
+                );
+
+                ui.separator();
+                ui.heading("Results");
+                ui.label(format!("Reynolds Number: {:.2}", reynolds_number));
+
+                let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
+                let (regime_text, color) = match regime {
+                    FlowRegime::Laminar => ("Laminar", palette.success),
+                    FlowRegime::Transitional => ("Transitional", palette.warning),
+                    FlowRegime::Turbulent => ("Turbulent", palette.error),
+                };
+                ui.colored_label(color, format!("Regime: {}", regime_text));
+
+                ui.separator();
+                ui.label("Presets:");
+                if ui.button("💧 Water in Pipe").clicked() {
+                    tool.density = 1000.0;
+                    tool.dynamic_viscosity = 0.001;
+                    tool.geometry = Geometry::Pipe;
+                    tool.length = 0.1;
+                    tool.velocity = 0.5;
                 }
-            }
-            ui.separator();
-
-            ui.label("Geometry");
-            ui.horizontal(|ui| {
-                ui.radio_value(&mut self.geometry, Geometry::Pipe, "Pipe Flow");
-                ui.radio_value(&mut self.geometry, Geometry::FlatPlate, "Flat Plate");
-            });
-
-            ui.separator();
-            ui.heading("Fluid Properties");
-            crate::accessibility::labeled_controls::labeled_drag_value(
-                ui,
-                "Density (kg/m³)",
-                egui::DragValue::new(&mut self.density)
-                    .speed(10.0)
-                    .range(0.0..=20000.0),
-            );
-            crate::accessibility::labeled_controls::labeled_drag_value(
-                ui,
-                "Dynamic Viscosity (Pa·s)",
-                egui::DragValue::new(&mut self.dynamic_viscosity)
-                    .speed(0.0001)
-                    .range(1e-6..=10.0),
-            );
-
-            ui.separator();
-            ui.heading("Flow Parameters");
-            crate::accessibility::labeled_controls::labeled_drag_value(
-                ui,
-                "Velocity (m/s)",
-                egui::DragValue::new(&mut self.velocity)
-                    .speed(0.1)
-                    .range(0.0..=1000.0),
-            );
-            let length_label = match self.geometry {
-                Geometry::Pipe => "Diameter (m)",
-                Geometry::FlatPlate => "Length (m)",
-            };
-            crate::accessibility::labeled_controls::labeled_drag_value(
-                ui,
-                length_label,
-                egui::DragValue::new(&mut self.length)
-                    .speed(0.01)
-                    .range(0.0..=100.0),
-            );
-
-            ui.separator();
-            ui.heading("Results");
-            ui.label(format!("Reynolds Number: {:.2}", reynolds_number));
-
-            let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
-            let (regime_text, color) = match regime {
-                FlowRegime::Laminar => ("Laminar", palette.success),
-                FlowRegime::Transitional => ("Transitional", palette.warning),
-                FlowRegime::Turbulent => ("Turbulent", palette.error),
-            };
-            ui.colored_label(color, format!("Regime: {}", regime_text));
-
-            ui.separator();
-            ui.label("Presets:");
-            if ui.button("💧 Water in Pipe").clicked() {
-                self.density = 1000.0;
-                self.dynamic_viscosity = 0.001;
-                self.geometry = Geometry::Pipe;
-                self.length = 0.1;
-                self.velocity = 0.5;
-            }
-            if ui.button("💨 Air over Wing").clicked() {
-                self.density = 1.225;
-                self.dynamic_viscosity = 1.81e-5;
-                self.geometry = Geometry::FlatPlate;
-                self.length = 1.0;
-                self.velocity = 50.0;
-            }
-            if ui.button("🍯 Honey").clicked() {
-                self.density = 1420.0;
-                self.dynamic_viscosity = 10.0;
-                self.velocity = 0.1;
-            }
-        });
+                if ui.button("💨 Air over Wing").clicked() {
+                    tool.density = 1.225;
+                    tool.dynamic_viscosity = 1.81e-5;
+                    tool.geometry = Geometry::FlatPlate;
+                    tool.length = 1.0;
+                    tool.velocity = 50.0;
+                }
+                if ui.button("🍯 Honey").clicked() {
+                    tool.density = 1420.0;
+                    tool.dynamic_viscosity = 10.0;
+                    tool.velocity = 0.1;
+                }
+            },
+            |(tool, reset_this_frame), ui| tool.run_transport(ui, reset_this_frame, false),
+        );
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
             Plot::new("turbulence_plot")
@@ -462,3 +477,7 @@ inventory::submit! {
         preset_generator: || STARTER_PRESET_JSON,
     }
 }
+
+#[cfg(test)]
+#[path = "turbulence_tests.rs"]
+mod tests;

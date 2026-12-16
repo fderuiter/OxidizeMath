@@ -27,10 +27,8 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
         ui.separator();
     }
 
-    fn draw_status_and_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+    fn run_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, render: bool) {
         let state = self.controller.state();
-        Self::render_worker_status_badge(ui, state);
-
         let canvas_sculpt_focused = self
             .brush_state
             .focused_id
@@ -45,10 +43,15 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
                 .timeline(self.controller.timeline_metadata())
                 .can_reset(true)
                 .allow_space_shortcut(!canvas_sculpt_focused);
-        if M::supports_sonification() && M::sonification_tool_id().is_none() {
-            transport = transport.with_sonification(&mut self.audio_settings);
-        }
-        if let Some(action) = transport.show(ui) {
+        let action = if render {
+            if M::supports_sonification() && M::sonification_tool_id().is_none() {
+                transport = transport.with_sonification(&mut self.audio_settings);
+            }
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             let cmd = match action {
                 PlaybackAction::Play => Some(SimCommand::Start),
                 PlaybackAction::Pause => Some(SimCommand::Pause),
@@ -66,44 +69,56 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
         }
     }
 
+    fn draw_status_and_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        Self::render_worker_status_badge(ui, self.controller.state());
+        self.run_transport(ui, ctx, true);
+    }
+
     pub(super) fn draw_left_panel(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let panel_id = crate::framework::scoped_panel_id(ui, format!("{}_controls", M::name()));
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            ui.heading(M::name());
-            ui.separator();
-            self.draw_status_and_transport(ui, &ctx);
-            if let Some(tool_id) = M::sonification_tool_id() {
-                let worker_state = self.controller.state();
-                if matches!(worker_state, SimWorkerState::Faulted) {
-                    crate::audio::notify_solver_diverged();
-                }
-                let frame = self
-                    .stepped_snapshot
-                    .as_ref()
-                    .or_else(|| self.controller.latest_snapshot())
-                    .map_or_else(crate::audio::SonificationFrame::silent, |s| s.sonification);
-                let is_idle = !matches!(
-                    worker_state,
-                    SimWorkerState::Running | SimWorkerState::Stepping
-                ) && self.stepped_snapshot.is_none();
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |this, ui| {
+                ui.heading(M::name());
                 ui.separator();
-                crate::audio::render_sonification_panel(ui, tool_id, &frame, is_idle);
-            }
-            ui.separator();
-            ui.label("Simulation Constants");
-            if ui
-                .add(
-                    egui::Slider::new(&mut self.steps_per_frame, 1..=100)
-                        .text("Speed (Steps/Frame)"),
-                )
-                .changed()
-            {
-                let _ =
-                    self.sync_or_recover_command(Some(SimCommand::SetSpeed(self.steps_per_frame)));
-            }
-            self.draw_model_parameters(ui, &ctx);
-        });
+                this.draw_status_and_transport(ui, &ctx);
+                if let Some(tool_id) = M::sonification_tool_id() {
+                    let worker_state = this.controller.state();
+                    if matches!(worker_state, SimWorkerState::Faulted) {
+                        crate::audio::notify_solver_diverged();
+                    }
+                    let frame = this
+                        .stepped_snapshot
+                        .as_ref()
+                        .or_else(|| this.controller.latest_snapshot())
+                        .map_or_else(crate::audio::SonificationFrame::silent, |s| s.sonification);
+                    let is_idle = !matches!(
+                        worker_state,
+                        SimWorkerState::Running | SimWorkerState::Stepping
+                    ) && this.stepped_snapshot.is_none();
+                    ui.separator();
+                    crate::audio::render_sonification_panel(ui, tool_id, &frame, is_idle);
+                }
+                ui.separator();
+                ui.label("Simulation Constants");
+                if ui
+                    .add(
+                        egui::Slider::new(&mut this.steps_per_frame, 1..=100)
+                            .text("Speed (Steps/Frame)"),
+                    )
+                    .changed()
+                {
+                    let _ = this
+                        .sync_or_recover_command(Some(SimCommand::SetSpeed(this.steps_per_frame)));
+                }
+                this.draw_model_parameters(ui, &ctx);
+            },
+            |this, ui| {
+                this.run_transport(ui, &ctx, false);
+            },
+        );
     }
 
     fn draw_presets_and_actions(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) -> bool {

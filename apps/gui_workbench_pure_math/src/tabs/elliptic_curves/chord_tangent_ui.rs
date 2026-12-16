@@ -208,10 +208,26 @@ fn render_orbit_and_transport(tool: &mut WeierstrassPlaygroundTool, ui: &mut egu
         .checkbox(&mut tool.state.show_orbit, "Show [k]P Subgroup Orbit")
         .changed();
 
-    if let Some(action) =
-        PlaybackTransport::in_thread("weierstrass_orbit_transport", tool.name(), tool.is_playing)
-            .show(ui)
-    {
+    changed |= run_transport(tool, ui, true);
+    changed
+}
+
+pub(crate) fn poll_collapsed_transport(tool: &mut WeierstrassPlaygroundTool, ui: &mut egui::Ui) {
+    if run_transport(tool, ui, false) {
+        tool.rebuild_lattice();
+    }
+}
+
+fn run_transport(tool: &mut WeierstrassPlaygroundTool, ui: &mut egui::Ui, render: bool) -> bool {
+    let mut changed = false;
+    let transport =
+        PlaybackTransport::in_thread("weierstrass_orbit_transport", tool.name(), tool.is_playing);
+    let action = if render {
+        transport.show(ui)
+    } else {
+        transport.poll_headless(ui)
+    };
+    if let Some(action) = action {
         match action {
             PlaybackAction::Play => tool.is_playing = true,
             PlaybackAction::Pause => tool.is_playing = false,

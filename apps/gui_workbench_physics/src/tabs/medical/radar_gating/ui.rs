@@ -24,18 +24,23 @@ pub fn show_tool_inside(tool: &mut RadarGatingTool, ui: &mut egui::Ui) {
     let panel_id = crate::framework::scoped_panel_id(ui, "radar_gating_controls");
     PaneSidePanel::left(panel_id)
         .default_width(305.0)
-        .show_inside(ui, |ui| {
-            let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
-                render_side_controls(tool, ui);
-            });
-            crate::accessibility::register_scroll_area_a11y(
-                ui.ctx(),
-                scroll.id,
-                "Radar gating controls",
-                true,
-                false,
-            );
-        });
+        .show_inside_with_collapsed(
+            ui,
+            tool,
+            |tool, ui| {
+                let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
+                    render_side_controls(tool, ui);
+                });
+                crate::accessibility::register_scroll_area_a11y(
+                    ui.ctx(),
+                    scroll.id,
+                    "Radar gating controls",
+                    true,
+                    false,
+                );
+            },
+            |tool, ui| run_radar_transport(tool, ui, false),
+        );
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
         render_central_workspace(tool, ui);
@@ -88,14 +93,18 @@ fn render_side_controls(tool: &mut RadarGatingTool, ui: &mut egui::Ui) {
     crate::audio::render_sonification_panel(ui, "radar_gating", &frame, is_interlocked);
 }
 
-fn render_transport_and_status(tool: &mut RadarGatingTool, ui: &mut egui::Ui) {
-    match PlaybackTransport::in_thread(
+fn run_radar_transport(tool: &mut RadarGatingTool, ui: &mut egui::Ui, render: bool) {
+    let transport = PlaybackTransport::in_thread(
         "radar_gating_transport",
         "Radar Respiratory Gating",
         tool.playing,
-    )
-    .show(ui)
-    {
+    );
+    let action = if render {
+        transport.show(ui)
+    } else {
+        transport.poll_headless(ui)
+    };
+    match action {
         Some(PlaybackAction::Play) => tool.playing = true,
         Some(PlaybackAction::Pause) => {
             tool.playing = false;
@@ -110,6 +119,10 @@ fn render_transport_and_status(tool: &mut RadarGatingTool, ui: &mut egui::Ui) {
         }
         Some(PlaybackAction::StepBack | PlaybackAction::ScrubTo(_)) | None => {}
     }
+}
+
+fn render_transport_and_status(tool: &mut RadarGatingTool, ui: &mut egui::Ui) {
+    run_radar_transport(tool, ui, true);
 
     let palette = SemanticPalette::from_visuals(ui.visuals());
     let beam_state = tool.pipeline.gating.state();

@@ -290,12 +290,14 @@ impl EllipticCurvePlayground {
         }
     }
 
-    pub(super) fn render_controls_panel(&mut self, ui: &mut egui::Ui) {
-        if let Some(action) =
-            PlaybackTransport::in_thread("ec_fp_transport", self.name(), self.is_playing)
-                .step_label("⏭ Step [k]P")
-                .show(ui)
-        {
+    pub(super) fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let t = PlaybackTransport::in_thread("ec_fp_transport", self.name(), self.is_playing)
+            .step_label("⏭ Step [k]P");
+        if let Some(action) = if render {
+            t.show(ui)
+        } else {
+            t.poll_headless(ui)
+        } {
             match action {
                 PlaybackAction::Play => {
                     self.is_playing = true;
@@ -312,6 +314,10 @@ impl EllipticCurvePlayground {
                 PlaybackAction::Reset => *self = Self::default(),
             }
         }
+    }
+
+    pub(super) fn render_controls_panel(&mut self, ui: &mut egui::Ui) {
+        self.run_transport(ui, true);
         ui.separator();
         self.render_nt_atlas_and_handoff_controls(ui);
         ui.separator();

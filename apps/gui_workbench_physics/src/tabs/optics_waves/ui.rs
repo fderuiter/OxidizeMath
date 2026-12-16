@@ -182,51 +182,63 @@ impl OpticsWaveTool {
             });
     }
 
+    fn run_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, render: bool) {
+        let transport = PlaybackTransport::from_worker_state(
+            "optics_waves_transport",
+            "OpticsWaves",
+            self.worker.state(),
+        )
+        .can_reset(true);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
+            match action {
+                PlaybackAction::Play => {
+                    let _ = self.worker.send_command(SimCommand::Start);
+                }
+                PlaybackAction::Pause => {
+                    let _ = self.worker.send_command(SimCommand::Pause);
+                }
+                PlaybackAction::Step => {
+                    let _ = self.worker.send_command(SimCommand::Step(1));
+                }
+                PlaybackAction::StepBack => {
+                    let _ = self.worker.send_command(SimCommand::StepBack(1));
+                }
+                PlaybackAction::ScrubTo(step) => {
+                    let _ = self.worker.send_command(SimCommand::SeekStep(step));
+                }
+                PlaybackAction::Reset => {
+                    self.reset();
+                    ctx.request_repaint();
+                }
+            }
+        }
+    }
+
     pub(crate) fn draw_controls(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let panel_id = crate::framework::scoped_panel_id(ui, "optics_waves_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.heading("Optics & Waves Controls");
-                ui.separator();
-                self.draw_medium_controls(ui);
-                ui.separator();
-                self.draw_overlay_and_detector_controls(ui);
-                ui.separator();
-
-                if let Some(action) = PlaybackTransport::from_worker_state(
-                    "optics_waves_transport",
-                    "OpticsWaves",
-                    self.worker.state(),
-                )
-                .can_reset(true)
-                .show(ui)
-                {
-                    match action {
-                        PlaybackAction::Play => {
-                            let _ = self.worker.send_command(SimCommand::Start);
-                        }
-                        PlaybackAction::Pause => {
-                            let _ = self.worker.send_command(SimCommand::Pause);
-                        }
-                        PlaybackAction::Step => {
-                            let _ = self.worker.send_command(SimCommand::Step(1));
-                        }
-                        PlaybackAction::StepBack => {
-                            let _ = self.worker.send_command(SimCommand::StepBack(1));
-                        }
-                        PlaybackAction::ScrubTo(step) => {
-                            let _ = self.worker.send_command(SimCommand::SeekStep(step));
-                        }
-                        PlaybackAction::Reset => {
-                            self.reset();
-                            ctx.request_repaint();
-                        }
-                    }
-                }
-                self.draw_sensor_readouts(ui);
-            });
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |this, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.heading("Optics & Waves Controls");
+                    ui.separator();
+                    this.draw_medium_controls(ui);
+                    ui.separator();
+                    this.draw_overlay_and_detector_controls(ui);
+                    ui.separator();
+                    this.run_transport(ui, &ctx, true);
+                    this.draw_sensor_readouts(ui);
+                });
+            },
+            |this, ui| this.run_transport(ui, &ctx, false),
+        );
     }
 
     pub(crate) fn draw_canvas(&mut self, ui: &mut egui::Ui) {

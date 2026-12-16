@@ -21,27 +21,32 @@ impl PotentialFlowTool {
         let panel_id = scoped_panel_id(parent_ui, "potential_flow_controls");
         let ctx = parent_ui.ctx().clone();
         let (u_inf, gamma, lift, drag) = self.aerodynamic_summary();
-        PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.heading("Potential Flow Controls");
-                ui.small(format!(
-                    "U∞={u_inf:.1} | Γ={gamma:.1} | L'={lift:.1} | D'={drag:.1}"
-                ))
-                .accessible_hover_text(
-                    "Freestream speed, total circulation, Kutta-Joukowski lift per unit span, and Lagally source-sink drag",
-                );
-                self.draw_preset_buttons(&ctx, ui);
-                ui.separator();
-                self.draw_layer_and_dye_controls(&ctx, ui);
-                ui.separator();
-                self.draw_grid_and_view_sliders(ui);
-                self.draw_brush_toolbar(ui);
-                ui.separator();
-                self.draw_add_element_section(ui);
-                ui.separator();
-                self.draw_active_elements_section(&ctx, ui);
-            });
-        });
+        PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |tool, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.heading("Potential Flow Controls");
+                    ui.small(format!(
+                        "U∞={u_inf:.1} | Γ={gamma:.1} | L'={lift:.1} | D'={drag:.1}"
+                    ))
+                    .accessible_hover_text(
+                        "Freestream speed, total circulation, Kutta-Joukowski lift per unit span, and Lagally source-sink drag",
+                    );
+                    tool.draw_preset_buttons(&ctx, ui);
+                    ui.separator();
+                    tool.draw_layer_and_dye_controls(&ctx, ui);
+                    ui.separator();
+                    tool.draw_grid_and_view_sliders(ui);
+                    tool.draw_brush_toolbar(ui);
+                    ui.separator();
+                    tool.draw_add_element_section(ui);
+                    ui.separator();
+                    tool.draw_active_elements_section(&ctx, ui);
+                });
+            },
+            |tool, ui| tool.run_dye_transport(&ctx, ui, false),
+        );
     }
 
     fn draw_preset_buttons(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
@@ -78,6 +83,35 @@ impl PotentialFlowTool {
         });
     }
 
+    fn run_dye_transport(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, render: bool) {
+        let canvas_sculpt_focused = self.brush_kit.focused_plot_id().is_some();
+        let transport = PlaybackTransport::in_thread(
+            "potential_flow_dye_transport",
+            "Potential Flow",
+            self.dye_playing,
+        )
+        .reset_label("↺ Reseed")
+        .allow_space_shortcut(!canvas_sculpt_focused);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        match action {
+            Some(PlaybackAction::Play) => self.dye_playing = true,
+            Some(PlaybackAction::Pause) => self.dye_playing = false,
+            Some(PlaybackAction::Step) => {
+                self.dye_playing = false;
+                self.step_dye_tracers(0.03 * self.dye_speed);
+            }
+            Some(PlaybackAction::Reset) => {
+                self.reseed_dye_emitters();
+                announce_live_status(ctx, "Reseeded dye tracer emitters");
+            }
+            Some(PlaybackAction::StepBack | PlaybackAction::ScrubTo(_)) | None => {}
+        }
+    }
+
     fn draw_layer_and_dye_controls(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         ui.label("Visualization Layers");
         ui.horizontal_wrapped(|ui| {
@@ -93,28 +127,7 @@ impl PotentialFlowTool {
             );
 
         ui.add_space(4.0);
-        let canvas_sculpt_focused = self.brush_kit.focused_plot_id().is_some();
-        let action = PlaybackTransport::in_thread(
-            "potential_flow_dye_transport",
-            "Potential Flow",
-            self.dye_playing,
-        )
-        .reset_label("↺ Reseed")
-        .allow_space_shortcut(!canvas_sculpt_focused)
-        .show(ui);
-        match action {
-            Some(PlaybackAction::Play) => self.dye_playing = true,
-            Some(PlaybackAction::Pause) => self.dye_playing = false,
-            Some(PlaybackAction::Step) => {
-                self.dye_playing = false;
-                self.step_dye_tracers(0.03 * self.dye_speed);
-            }
-            Some(PlaybackAction::Reset) => {
-                self.reseed_dye_emitters();
-                announce_live_status(ctx, "Reseeded dye tracer emitters");
-            }
-            Some(PlaybackAction::StepBack | PlaybackAction::ScrubTo(_)) | None => {}
-        }
+        self.run_dye_transport(ctx, ui, true);
         ui.add(
             egui::Slider::new(&mut self.dye_speed, DYE_SPEED_MIN..=DYE_SPEED_MAX).text("Dye Speed"),
         );

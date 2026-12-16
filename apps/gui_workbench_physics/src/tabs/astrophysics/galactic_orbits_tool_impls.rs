@@ -20,23 +20,28 @@ impl InteractiveTool for GalacticOrbitSimulator {
             ui.ctx().request_repaint();
         }
         let panel_id = crate::framework::scoped_panel_id(ui, "galactic_orbits_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.heading("Playback & Invariants");
-                self.render_transport_and_metrics(ui);
-                ui.separator();
-                if self.render_controls(ui) {
-                    self.rebuild_system(8);
-                }
-            });
-            crate::accessibility::labeled_controls::register_scroll_area_a11y(
-                ui.ctx(),
-                scroll_out.id,
-                "Galactic orbit controls",
-                true,
-                false,
-            );
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |tool, ui| {
+                let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.heading("Playback & Invariants");
+                    tool.render_transport_and_metrics(ui);
+                    ui.separator();
+                    if tool.render_controls(ui) {
+                        tool.rebuild_system(8);
+                    }
+                });
+                crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                    ui.ctx(),
+                    scroll_out.id,
+                    "Galactic orbit controls",
+                    true,
+                    false,
+                );
+            },
+            |tool, ui| tool.run_orbit_transport(ui, false),
+        );
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
             ui.heading("Galactic Disk, Slingshot & Tidal Stream Orbits");

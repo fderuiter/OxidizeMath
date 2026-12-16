@@ -279,21 +279,26 @@ impl InteractiveTool for EllipticCurvePlayground {
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.advance_animation(ui.ctx());
-        PaneSidePanel::left(scoped_panel_id(ui, "ec_fp_controls")).show_inside(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.heading(self.name());
-                let help_btn = ui
-                    .add(egui::Button::new("❓").min_size(egui::vec2(24.0, 24.0)))
-                    .accessible_hover_text("Toggle Theory Context Portal");
-                if help_btn.clicked() {
-                    let key = egui::Id::new("SHOW_THEORY_PORTAL");
-                    let next = !ui.ctx().data(|d| d.get_temp::<bool>(key).unwrap_or(false));
-                    crate::framework::record_theory_portal_toggle(ui.ctx(), help_btn.id, next);
-                }
-            });
-            ui.separator();
-            self.render_controls_panel(ui);
-        });
+        PaneSidePanel::left(scoped_panel_id(ui, "ec_fp_controls")).show_inside_with_collapsed(
+            ui,
+            self,
+            |this, ui| {
+                ui.horizontal(|ui| {
+                    ui.heading(this.name());
+                    let help_btn = ui
+                        .add(egui::Button::new("❓").min_size(egui::vec2(24.0, 24.0)))
+                        .accessible_hover_text("Toggle Theory Context Portal");
+                    if help_btn.clicked() {
+                        let key = egui::Id::new("SHOW_THEORY_PORTAL");
+                        let next = !ui.ctx().data(|d| d.get_temp::<bool>(key).unwrap_or(false));
+                        crate::framework::record_theory_portal_toggle(ui.ctx(), help_btn.id, next);
+                    }
+                });
+                ui.separator();
+                this.render_controls_panel(ui);
+            },
+            |this, ui| this.run_transport(ui, false),
+        );
         egui::CentralPanel::default().show_inside(ui, |ui| {
             self.render_nt_atlas_split(ui);
             let model = TorusCanvasModel {

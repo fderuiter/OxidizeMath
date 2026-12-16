@@ -308,11 +308,16 @@ impl InteractiveTool for WeierstrassPlaygroundTool {
             ui.ctx().request_repaint();
         }
         let panel_id = scoped_panel_id(ui, "weierstrass_playground_controls");
-        PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            ui.heading(self.name());
-            ui.separator();
-            chord_tangent_ui::render_side_panel(self, ui);
-        });
+        PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |this, ui| {
+                ui.heading(this.name());
+                ui.separator();
+                chord_tangent_ui::render_side_panel(this, ui);
+            },
+            chord_tangent_ui::poll_collapsed_transport,
+        );
         egui::CentralPanel::default().show_inside(ui, |ui| {
             chord_tangent_ui::render_weierstrass_atlas_split(self, ui);
             chord_tangent_canvas::render_interactive_canvas(self, ui);

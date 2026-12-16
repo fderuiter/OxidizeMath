@@ -55,21 +55,26 @@ impl NeuralNetworkVizTool {
     pub(super) fn draw_controls(&mut self, parent_ui: &mut egui::Ui) {
         let ctx = parent_ui.ctx().clone();
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "nn_viz_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.heading("Controls");
-                if !self.upstream_linked {
-                    self.render_bus_coupling_controls(ui, &ctx);
-                }
-                ui.separator();
-                self.render_nn_transport(ui, &ctx);
-                ui.separator();
-                self.draw_mode_and_kuramoto_controls(ui);
-                if self.mode == NeuralDynamicsMode::HodgkinHuxley {
-                    self.render_hh_controls(ui);
-                }
-            });
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.heading("Controls");
+                    if !this.upstream_linked {
+                        this.render_bus_coupling_controls(ui, &ctx);
+                    }
+                    ui.separator();
+                    this.render_nn_transport(ui, &ctx, true);
+                    ui.separator();
+                    this.draw_mode_and_kuramoto_controls(ui);
+                    if this.mode == NeuralDynamicsMode::HodgkinHuxley {
+                        this.render_hh_controls(ui);
+                    }
+                });
+            },
+            |this, ui| this.render_nn_transport(ui, &ctx, false),
+        );
     }
 
     fn render_hh_controls(&mut self, ui: &mut egui::Ui) {
@@ -106,11 +111,15 @@ impl NeuralNetworkVizTool {
         );
     }
 
-    fn render_nn_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        if let Some(action) =
-            PlaybackTransport::in_thread("nn_viz_transport", "Neural Network Viz", self.is_running)
-                .show(ui)
-        {
+    fn render_nn_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, render: bool) {
+        let transport =
+            PlaybackTransport::in_thread("nn_viz_transport", "Neural Network Viz", self.is_running);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => self.is_running = true,
                 PlaybackAction::Pause => self.is_running = false,

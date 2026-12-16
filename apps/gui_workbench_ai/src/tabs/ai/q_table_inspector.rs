@@ -157,15 +157,12 @@ impl QTableInspectorTool {
                 .state_values_mut()
                 .copy_from_slice(&self.latest_snap.state_values);
             temp_ws.sync_topology(&self.mdp);
-            self.latest_snap.q_table = temp_ws.q_table().to_vec();
-            self.latest_snap.theta_logits = temp_ws.theta_logits().to_vec();
-            self.latest_snap.state_values = temp_ws.state_values().to_vec();
         } else {
-            self.latest_snap.q_table = temp_ws.q_table().to_vec();
-            self.latest_snap.theta_logits = temp_ws.theta_logits().to_vec();
-            self.latest_snap.state_values = temp_ws.state_values().to_vec();
             self.latest_snap.greedy_actions = vec![None; temp_ws.q_table().len()];
         }
+        self.latest_snap.q_table = temp_ws.q_table().to_vec();
+        self.latest_snap.theta_logits = temp_ws.theta_logits().to_vec();
+        self.latest_snap.state_values = temp_ws.state_values().to_vec();
         self.latest_snap.mdp = self.mdp.clone();
         self.latest_snap.solver_mode = self.solver_mode;
         self.latest_snap.bellman = solve_bellman_with_policy(&self.mdp, &temp_ws, self.solver_mode);
@@ -173,9 +170,11 @@ impl QTableInspectorTool {
 
     fn sync_sculpt_to_worker(&mut self) {
         self.refresh_snapshot_bellman();
-        let payload = build_rl_sculpt_payload(&self.mdp, self.solver_mode);
-        let mdp_clone = self.mdp.clone();
-        let solver = self.solver_mode;
+        let (payload, mdp_clone, solver) = (
+            build_rl_sculpt_payload(&self.mdp, self.solver_mode),
+            self.mdp.clone(),
+            self.solver_mode,
+        );
         let _ = self
             .worker
             .sync_or_recover(Some(SimCommand::SyncSculptState(payload)), move || {
@@ -261,51 +260,77 @@ impl QTableInspectorTool {
 
     fn draw_side_panel(&mut self, parent_ui: &mut egui::Ui, ctx: &egui::Context, legend_size: f32) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "q_table_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                self.draw_training_transport(ui, ctx);
-                ui.separator();
-                ui.heading("Maze Sculpting");
-                if render_rl_sculpt_toolbar(
-                    ui,
-                    "q_table_inspector",
-                    &mut self.mdp,
-                    &mut self.brush_kit,
-                    &mut self.maze_preset,
-                ) {
-                    self.sync_sculpt_to_worker();
-                }
-                if ui
-                    .add(egui::Slider::new(&mut self.mdp.gamma, 0.0..=1.0).text("Discount (γ)"))
-                    .changed()
-                {
-                    self.sync_sculpt_to_worker();
-                }
-                self.draw_view_and_legend(ui, legend_size);
-                ui.separator();
-                render_sonification_panel(
-                    ui,
-                    "q_table_inspector",
-                    &self.latest_audio,
-                    !self.worker.state().is_running(),
-                );
-            });
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    this.draw_training_transport(ui, ctx);
+                    ui.separator();
+                    ui.heading("Maze Sculpting");
+                    if render_rl_sculpt_toolbar(
+                        ui,
+                        "q_table_inspector",
+                        &mut this.mdp,
+                        &mut this.brush_kit,
+                        &mut this.maze_preset,
+                    ) {
+                        this.sync_sculpt_to_worker();
+                    }
+                    if ui
+                        .add(egui::Slider::new(&mut this.mdp.gamma, 0.0..=1.0).text("Discount (γ)"))
+                        .changed()
+                    {
+                        this.sync_sculpt_to_worker();
+                    }
+                    this.draw_view_and_legend(ui, legend_size);
+                    ui.separator();
+                    render_sonification_panel(
+                        ui,
+                        "q_table_inspector",
+                        &this.latest_audio,
+                        !this.worker.state().is_running(),
+                    );
+                });
+            },
+            |this, ui| this.run_transport(ui, ctx, false),
+        );
+    }
+
+    fn run_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, render: bool) {
+        let focused = self
+            .brush_kit
+            .focused_plot_id()
+            .is_some_and(|id| ui.ctx().memory(|m| m.has_focus(id)));
+        let t = PlaybackTransport::from_worker_state(
+            "q_table_transport",
+            "Q-Table Inspector",
+            self.worker.state(),
+        )
+        .play_label("▶ Train 100")
+        .step_label("⏭ Step Episode")
+        .can_reset(true)
+        .allow_space_shortcut(!focused);
+        if let Some(a) = if render {
+            t.show(ui)
+        } else {
+            t.poll_headless(ui)
+        } {
+            self.handle_transport_action(a, ctx);
+        }
     }
 
     fn draw_training_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.heading("Training Controls");
-
         let state = self.worker.state();
         ui.label(format!("Episodes Trained: {}", self.episodes_trained));
         if state.is_running() {
             let info = crate::app::SemanticPalette::from_visuals(ui.visuals()).info;
             ui.colored_label(info, "⏳ Training in background...");
         }
-
         ui.horizontal(|ui| {
-            let solver_label = ui.label("Solver:");
-            let solver_combo = egui::ComboBox::from_id_salt("q_table_solver")
+            let lbl = ui.label("Solver:");
+            let combo = egui::ComboBox::from_id_salt("q_table_solver")
                 .selected_text(self.solver_mode.label())
                 .show_ui(ui, |ui| {
                     for mode in [RlSolverMode::TabularQ, RlSolverMode::PolicyGradient] {
@@ -317,24 +342,9 @@ impl QTableInspectorTool {
                         }
                     }
                 });
-            solver_combo.response.labelled_by(solver_label.id);
+            combo.response.labelled_by(lbl.id);
         });
-
-        let canvas_focused = self
-            .brush_kit
-            .focused_plot_id()
-            .is_some_and(|id| ui.ctx().memory(|m| m.has_focus(id)));
-        if let Some(action) =
-            PlaybackTransport::from_worker_state("q_table_transport", "Q-Table Inspector", state)
-                .play_label("▶ Train 100")
-                .step_label("⏭ Step Episode")
-                .can_reset(true)
-                .allow_space_shortcut(!canvas_focused)
-                .show(ui)
-        {
-            self.handle_transport_action(action, ctx);
-        }
-
+        self.run_transport(ui, ctx, true);
         if ui
             .add_enabled(state.is_ready(), egui::Button::new("▶ Train 1000 Episodes"))
             .accessible_hover_text("Train the agent for 1000 episodes in the background")
@@ -438,20 +448,17 @@ impl crate::framework::ToolPersistence for QTableInspectorTool {
     fn try_load_state(&mut self, state: &str) -> Result<(), crate::GuiError> {
         (self.try_load_preset_state(state)).map_err(crate::GuiError::from)
     }
-
     fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
         crate::async_sim::ui::worker_divergence_status(
             self.worker.state(),
             self.worker.diagnostic_report(),
         )
     }
-
     fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
         self.reset();
         true
     }
 }
-
 impl crate::framework::ToolExporter for QTableInspectorTool {
     fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
         crate::framework::ExportCapabilities::plot()
@@ -463,7 +470,6 @@ impl crate::framework::ToolExporter for QTableInspectorTool {
         self.build_q_table_export_tables()
     }
 }
-
 impl crate::framework::ToolStepping for QTableInspectorTool {
     fn step_simulation(&mut self) {
         self.step_q_table_episode();
@@ -481,13 +487,8 @@ inventory::submit! {
         display_name: "Q-Table Inspector",
         domain: "ai",
         tags: &[
-            "q-learning",
-            "bellman",
-            "temporal difference",
-            "action-value",
-            "reinforcement learning",
-            "rl",
-            "sonification",
+            "q-learning", "bellman", "temporal difference", "action-value",
+            "reinforcement learning", "rl", "sonification",
         ],
         legacy_aliases: &[],
         module_tokens: &[],

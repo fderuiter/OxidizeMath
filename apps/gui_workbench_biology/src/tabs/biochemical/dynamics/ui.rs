@@ -31,20 +31,25 @@ impl BiochemicalDynamicsTool {
 
     fn draw_side_panel(&mut self, ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(ui, "biochemical_dynamics_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.heading("Enzyme Kinetics & RD");
-                ui.separator();
-                self.draw_transport_and_view(ui);
-                ui.separator();
-                self.draw_kinetics_sliders(ui);
-                ui.separator();
-                self.draw_spatial_rd_sliders(ui);
-            });
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |this, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.heading("Enzyme Kinetics & RD");
+                    ui.separator();
+                    this.draw_transport_and_view(ui);
+                    ui.separator();
+                    this.draw_kinetics_sliders(ui);
+                    ui.separator();
+                    this.draw_spatial_rd_sliders(ui);
+                });
+            },
+            |this, ui| this.run_transport(ui, false),
+        );
     }
 
-    fn draw_transport_and_view(&mut self, ui: &mut egui::Ui) {
+    fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
         let worker_state = if FiniteStateGuard::diverged(self) {
             SimWorkerState::Faulted
         } else if self.state.playing {
@@ -52,14 +57,18 @@ impl BiochemicalDynamicsTool {
         } else {
             SimWorkerState::Ready
         };
-        if let Some(action) = PlaybackTransport::from_worker_state(
+        let transport = PlaybackTransport::from_worker_state(
             "biochemical_rd_transport",
             "Enzyme Reaction-Diffusion",
             worker_state,
         )
-        .can_reset(true)
-        .show(ui)
-        {
+        .can_reset(true);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => self.state.playing = true,
                 PlaybackAction::Pause => self.state.playing = false,
@@ -71,6 +80,10 @@ impl BiochemicalDynamicsTool {
                 PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
             }
         }
+    }
+
+    fn draw_transport_and_view(&mut self, ui: &mut egui::Ui) {
+        self.run_transport(ui, true);
         ui.add_space(4.0);
         ui.label("Plot Layout:");
         for view in KineticsPlotView::ALL {

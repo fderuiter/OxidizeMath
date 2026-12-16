@@ -27,11 +27,16 @@ impl HyperbolicBilliardsTool {
         }
 
         let panel_id = scoped_panel_id(ui, "hyperbolic_billiards_controls");
-        PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                self.render_billiards_controls(ui);
-            });
-        });
+        PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |this, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    this.render_billiards_controls(ui);
+                });
+            },
+            |this, ui| this.run_transport(ui, false),
+        );
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
             ui.columns(2, |cols| {
@@ -41,17 +46,25 @@ impl HyperbolicBilliardsTool {
         });
     }
 
-    fn render_billiards_controls(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Playback & Table");
-        if let Some(action) = PlaybackTransport::in_thread(
+    fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport = PlaybackTransport::in_thread(
             "hyperbolic_billiards_transport",
             "Hyperbolic Geodesic Billiards",
             self.is_playing,
-        )
-        .show(ui)
-        {
+        );
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             self.handle_playback_action(action);
         }
+    }
+
+    fn render_billiards_controls(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Playback & Table");
+        self.run_transport(ui, true);
 
         ui.separator();
         ui.label("Disk Projection:");

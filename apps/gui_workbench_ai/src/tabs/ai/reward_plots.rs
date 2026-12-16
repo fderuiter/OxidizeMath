@@ -92,20 +92,49 @@ impl RewardPlotsTool {
 
     fn draw_controls(&mut self, parent_ui: &mut egui::Ui, ctx: &egui::Context) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "reward_plots_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                self.draw_training_section(ui, ctx);
-                ui.separator();
-                self.draw_topology_section(ui);
-                ui.separator();
-                render_sonification_panel(
-                    ui,
-                    "reward_plots",
-                    &self.latest_audio,
-                    !self.controller.state().is_running(),
-                );
-            });
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    this.draw_training_section(ui, ctx);
+                    ui.separator();
+                    this.draw_topology_section(ui);
+                    ui.separator();
+                    render_sonification_panel(
+                        ui,
+                        "reward_plots",
+                        &this.latest_audio,
+                        !this.controller.state().is_running(),
+                    );
+                });
+            },
+            |this, ui| this.run_transport(ui, ctx, false),
+        );
+    }
+
+    fn run_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, render: bool) {
+        let state = self.controller.state();
+        let has_unfinished =
+            self.episodes_trained < self.target_episodes && self.target_episodes > 0;
+        let play_label = if has_unfinished {
+            "▶ Resume".to_string()
+        } else {
+            format!("▶ Train {}", self.training_steps)
+        };
+        let transport =
+            PlaybackTransport::from_worker_state("reward_plots_transport", "Reward Plots", state)
+                .play_label(&play_label)
+                .step_label("⏭ Step Episode")
+                .can_reset(true);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
+            self.handle_transport_action(action, has_unfinished, ctx);
+        }
     }
 
     fn draw_training_section(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
@@ -127,23 +156,7 @@ impl RewardPlotsTool {
             );
         }
 
-        let has_unfinished =
-            self.episodes_trained < self.target_episodes && self.target_episodes > 0;
-        let play_label = if has_unfinished {
-            "▶ Resume".to_string()
-        } else {
-            format!("▶ Train {}", self.training_steps)
-        };
-
-        if let Some(action) =
-            PlaybackTransport::from_worker_state("reward_plots_transport", "Reward Plots", state)
-                .play_label(&play_label)
-                .step_label("⏭ Step Episode")
-                .can_reset(true)
-                .show(ui)
-        {
-            self.handle_transport_action(action, has_unfinished, ctx);
-        }
+        self.run_transport(ui, ctx, true);
     }
 
     fn draw_topology_section(&mut self, ui: &mut egui::Ui) {
