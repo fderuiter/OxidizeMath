@@ -1,0 +1,16 @@
+[doc_verification.min_src_doctests]
+"domain_quantum" = 12
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 17
+"constructor" = 6
+"formatter" = 3
+"workspace_init" = 8
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_quantum" = 34
+
+[cohesion.unguarded_path_caps]
+"crates/03_domains/domain_quantum/src/quantum/quantum/scattering.rs" = 1
+"crates/03_domains/domain_quantum/src/quantum/quantum/tridiagonal.rs" = 1
+"crates/03_domains/domain_quantum/src/quantum/solid_state/bcs.rs" = 1

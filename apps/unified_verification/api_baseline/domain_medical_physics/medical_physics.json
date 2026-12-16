@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_medical_physics:src/medical_physics/mod.rs": [
+      {
+        "signature": "pub use crate :: error"
+      }
+    ]
+  }
+}

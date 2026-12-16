@@ -45,8 +45,10 @@ engineering = ["oxidizemath/engineering"]
 epidemiology = ["oxidizemath/epidemiology"]
 finance = ["oxidizemath/finance"]
 medicine = ["oxidizemath/medicine"]
+medical_physics = ["oxidizemath/medical_physics"]
 or = ["oxidizemath/or"]
 physics = ["oxidizemath/physics"]
+quantum = ["oxidizemath/quantum"]
 
 [dependencies]
 accesskit_consumer = { workspace = true }

@@ -105,7 +105,7 @@ Or clone the repository and run a verified Quantum Mechanics example in under a 
 ```bash
 git clone https://github.com/fderuiter/OxidizeMath.git
 cd OxidizeMath
-cargo run --package oxidize-cli --features physics --example hello_world
+cargo run --package oxidize-cli --features quantum --example hello_world
 ```
 
 Expected result from `hello_world` (Clebsch-Gordan coefficient for `j1=1.5, m1=-0.5, j2=1.0, m2=1.0, J=2.5, M=0.5`):

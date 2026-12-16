@@ -45,7 +45,7 @@ cargo run --package oxidize-cli -- verify-certificate \
 Pass `--features <domain>` and `--example <name>` (with optional `--input <json>` and `--output <path>` flags) to run any cataloged demonstration:
 
 ```bash
-cargo run --release --package oxidize-cli --features physics --example hello_world
+cargo run --release --package oxidize-cli --features quantum --example hello_world
 cargo run --release --package oxidize-cli --features biology --example hodgkin_huxley_demo
 cargo run --release --package oxidize-cli --features ai --example transformer_demo
 ```

@@ -8,8 +8,9 @@ use eframe::egui;
 use egui_plot::{Line, LineStyle, MarkerShape, PlotPoints, Points};
 use oxidizemath::constants::C;
 use oxidizemath::physics::astrophysics::{
-    evaluate_relativistic_beaming, tangential_critical_radius_kpc,
-    validate_christoffel_radial_connection, CentralBlackHoleConfig, HaloProfile, OrbitParticleKind,
+    evaluate_relativistic_beaming_rs, tangential_critical_radius_kpc,
+    validate_christoffel_radial_connection_rs, CentralBlackHoleConfig, HaloProfile,
+    OrbitParticleKind,
 };
 
 use crate::reflective_ui::render_copyable_metric;
@@ -237,14 +238,13 @@ impl GalacticOrbitSimulator {
             "Captured at ISCO",
             &format!("{captured} / {}", self.system.particles().len()),
         );
-        if let Ok(bh) = self.cfg.central_bh.to_schwarzschild_bh() {
-            if let Ok((gamma_r00, _pw)) = validate_christoffel_radial_connection(&bh, 6.0) {
-                render_copyable_metric(
-                    ui,
-                    "Christoffel Γ^r_00 (6 R_s)",
-                    &format!("{gamma_r00:.3e} m⁻¹"),
-                );
-            }
+        let rs_m = self.cfg.central_bh.schwarzschild_radius_m();
+        if let Ok((gamma_r00, _pw)) = validate_christoffel_radial_connection_rs(rs_m, 6.0) {
+            render_copyable_metric(
+                ui,
+                "Christoffel Γ^r_00 (6 R_s)",
+                &format!("{gamma_r00:.3e} m⁻¹"),
+            );
         }
     }
 
@@ -312,9 +312,6 @@ impl GalacticOrbitSimulator {
         plot_ui: &mut egui_plot::PlotUi<'_>,
         palette: &crate::app::SemanticPalette,
     ) {
-        let Ok(bh) = self.cfg.central_bh.to_schwarzschild_bh() else {
-            return;
-        };
         let rs_kpc = self.cfg.central_bh.horizon_radius_kpc();
         let beta_scale = self.cfg.central_bh.relativistic_beta_scale;
         let u_b = self.cfg.central_bh.magnetic_energy_density_j_m3;
@@ -335,8 +332,8 @@ impl GalacticOrbitSimulator {
                 0.0
             };
             let v_eff_m_s = (speed_kms * beta_scale * C).clamp(0.0, 0.998 * C);
-            let boost = evaluate_relativistic_beaming(&bh, r / rs_kpc, v_eff_m_s, los_cos, u_b)
-                .map_or(1.0, |b| b.radiance_weight);
+            let boost = evaluate_relativistic_beaming_rs(r / rs_kpc, v_eff_m_s, los_cos, u_b)
+                .radiance_weight;
             if boost >= 1.0 {
                 app_pts.push([p.x_kpc, p.y_kpc]);
             } else {

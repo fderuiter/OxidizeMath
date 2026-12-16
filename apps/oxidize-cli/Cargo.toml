@@ -46,8 +46,10 @@ engineering = ["pure_math", "oxidizemath/engineering"]
 epidemiology = ["pure_math", "oxidizemath/epidemiology"]
 finance = ["pure_math", "oxidizemath/finance"]
 medicine = ["pure_math", "oxidizemath/medicine"]
+medical_physics = ["pure_math", "oxidizemath/medical_physics"]
 or = ["pure_math", "oxidizemath/or"]
 physics = ["pure_math", "oxidizemath/physics"]
+quantum = ["pure_math", "oxidizemath/quantum"]
 serde = ["oxidizemath/serde"]
 
 [[example]]
@@ -56,7 +58,7 @@ required-features = ["biology"]
 
 [[example]]
 name = "bench_music"
-required-features = ["engineering", "physics"]
+required-features = ["engineering", "medical_physics"]
 
 [[example]]
 name = "hodgkin_huxley_demo"
@@ -76,7 +78,7 @@ required-features = ["pure_math"]
 
 [[example]]
 name = "hello_world"
-required-features = ["physics"]
+required-features = ["quantum"]
 
 [[example]]
 name = "transformer_demo"
@@ -104,7 +106,7 @@ required-features = ["physics"]
 
 [[example]]
 name = "mmwave_setup"
-required-features = ["engineering", "physics"]
+required-features = ["engineering", "medical_physics"]
 
 [[example]]
 name = "isosurface_torus"

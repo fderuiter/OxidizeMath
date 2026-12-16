@@ -25,7 +25,7 @@ pub(super) fn draw_controls_panel(tool: &mut ChladniWaveTankTool, parent_ui: &mu
             super::sonification::draw_sonification_section(tool, ui);
             ui.separator();
             tool.draw_sculpt_controls(ui);
-            #[cfg(feature = "physics")]
+            #[cfg(feature = "quantum")]
             {
                 ui.separator();
                 super::metamaterial::draw_physics_metamaterial_controls(tool, ui);

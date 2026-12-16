@@ -15,10 +15,10 @@ mod host_sweeps {
     use domain_physics::physics::fluid_dynamics::lattice_boltzmann::{
         BgkCollision, CollisionModel, D2Q9, Lattice2D, LatticeBoltzmannD2Q9,
     };
-    use domain_physics::physics::quantum::schrodinger::{
+    use domain_quantum::quantum::quantum::schrodinger::{
         evolve_state, state_norm_squared, time_evolution_operator,
     };
-    use domain_physics::physics::quantum::types::{QuantumOperator, QuantumState};
+    use domain_quantum::quantum::quantum::types::{QuantumOperator, QuantumState};
     use nalgebra::{DMatrix, DVector};
     use num_complex::Complex;
     use proptest::collection::vec;

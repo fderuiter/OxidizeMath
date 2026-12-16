@@ -50,19 +50,19 @@ pub use gui_workbench_physics::tabs::astrophysics;
 pub use gui_workbench_physics::tabs::chaos;
 #[cfg(feature = "physics")]
 pub use gui_workbench_physics::tabs::fluid_dynamics;
-#[cfg(feature = "physics")]
+#[cfg(feature = "medical_physics")]
 pub use gui_workbench_physics::tabs::medical;
-#[cfg(feature = "physics")]
+#[cfg(feature = "medical_physics")]
 pub use gui_workbench_physics::tabs::mri;
 #[cfg(feature = "physics")]
 pub use gui_workbench_physics::tabs::optics;
 #[cfg(feature = "physics")]
 pub use gui_workbench_physics::tabs::optics_waves;
-#[cfg(feature = "physics")]
+#[cfg(feature = "quantum")]
 pub use gui_workbench_physics::tabs::quantum;
-#[cfg(feature = "physics")]
+#[cfg(all(feature = "physics", feature = "quantum"))]
 pub use gui_workbench_physics::tabs::relativity;
-#[cfg(feature = "physics")]
+#[cfg(any(feature = "physics", feature = "quantum"))]
 pub use gui_workbench_physics::tabs::solid_state;
 
 #[cfg(feature = "pure_math")]
@@ -110,7 +110,7 @@ pub fn link_workbenches() {
     gui_workbench_biology::register_workbench();
     #[cfg(feature = "climate")]
     gui_workbench_climate::register_workbench();
-    #[cfg(feature = "physics")]
+    #[cfg(any(feature = "physics", feature = "quantum", feature = "medical_physics"))]
     gui_workbench_physics::register_workbench();
     #[cfg(any(feature = "pure_math", feature = "finance"))]
     gui_workbench_pure_math::register_workbench();

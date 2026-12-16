@@ -8,14 +8,13 @@ use crate::camera::Camera3D;
 use oxidizemath::ai::gaussian_splatting::projection::{
     project_scene_lensed_into, LensedProjectionOutcome, LensedSplatImageSpec, SplatCameraProjection,
 };
-use oxidizemath::constants::SOLAR_MASS;
+use oxidizemath::constants::{C, G, SOLAR_MASS};
 use oxidizemath::engine_linalg::nalgebra::{Point2, Vector2, Vector3};
 use oxidizemath::physics::astrophysics::{
-    compute_splat_beaming_weight as compute_splat_beaming_weight_kernel,
-    halo_lens_deflection_and_jacobian, schwarzschild_thin_lens_images,
-    tangential_critical_radius_kpc, validate_christoffel_radial_connection, HaloProfile,
+    compute_splat_beaming_weight_rs as compute_splat_beaming_weight_kernel,
+    halo_lens_deflection_and_jacobian, schwarzschild_thin_lens_images_rs,
+    tangential_critical_radius_kpc, validate_christoffel_radial_connection_rs, HaloProfile,
 };
-use oxidizemath::physics::high_energy::general_relativity::SchwarzschildBlackHole;
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -288,7 +287,7 @@ pub fn project_and_rasterize_lensed_workspace(
         focal: (focal, focal),
         scale_multiplier,
     };
-    let bh = SchwarzschildBlackHole::new(1.0e8 * SOLAR_MASS).expect("valid lens black hole");
+    let rs_m = (2.0 * G * 1.0e8 * SOLAR_MASS) / (C * C);
     let cam_forward = Vector3::new(
         view_matrix[(2, 0)],
         view_matrix[(2, 1)],
@@ -303,10 +302,9 @@ pub fn project_and_rasterize_lensed_workspace(
         &ws.scene,
         &proj,
         |_idx, g, _cam_vec, beta_pt| {
-            let rad_w = compute_splat_beaming_weight(&bh, &g.mean.coords, &cam_forward, lens);
+            let rad_w = compute_splat_beaming_weight(&g.mean.coords, &cam_forward, lens);
             max_boost = max_boost.max(rad_w);
             evaluate_lens_mode_outcome(
-                &bh,
                 lens,
                 lens_center,
                 &nfw_halo,
@@ -334,7 +332,7 @@ pub fn project_and_rasterize_lensed_workspace(
     } else {
         0.0
     };
-    let (gamma_r00, _) = validate_christoffel_radial_connection(&bh, 6.0).unwrap_or((0.0, 0.0));
+    let (gamma_r00, _) = validate_christoffel_radial_connection_rs(rs_m, 6.0).unwrap_or((0.0, 0.0));
     LensedFrameTelemetry {
         emitted_images: ws.projected_splats.len(),
         shadow_masked_rays: masked_rays,
@@ -348,7 +346,6 @@ pub fn project_and_rasterize_lensed_workspace(
 
 /// Computes the relativistic Doppler beaming weight for a volumetric splat.
 pub fn compute_splat_beaming_weight(
-    bh: &SchwarzschildBlackHole,
     world_pos: &Vector3<f64>,
     cam_forward: &Vector3<f64>,
     lens: &SplatLensConfig,
@@ -357,7 +354,6 @@ pub fn compute_splat_beaming_weight(
         return 1.0;
     }
     compute_splat_beaming_weight_kernel(
-        bh,
         [world_pos.x, world_pos.y, world_pos.z],
         [cam_forward.x, cam_forward.y, cam_forward.z],
         lens.peak_orbital_beta,
@@ -368,7 +364,6 @@ pub fn compute_splat_beaming_weight(
 #[allow(clippy::too_many_arguments)]
 /// Evaluates the gravitational lensing ray-deflection outcome for a given lens mode.
 pub fn evaluate_lens_mode_outcome(
-    bh: &SchwarzschildBlackHole,
     lens: &SplatLensConfig,
     lens_center: Vector2<f64>,
     nfw_halo: &HaloProfile,
@@ -390,7 +385,7 @@ pub fn evaluate_lens_mode_outcome(
             secondary: None,
         },
         SplatLensMode::Schwarzschild => {
-            evaluate_schwarzschild_outcome(bh, lens, lens_center, rel, radiance_weight, masked_rays)
+            evaluate_schwarzschild_outcome(lens, lens_center, rel, radiance_weight, masked_rays)
         }
         SplatLensMode::NfwCusp | SplatLensMode::BurkertCore => {
             let halo = if lens.mode == SplatLensMode::NfwCusp {
@@ -415,20 +410,13 @@ pub fn evaluate_lens_mode_outcome(
 }
 
 fn evaluate_schwarzschild_outcome(
-    bh: &SchwarzschildBlackHole,
     lens: &SplatLensConfig,
     lens_center: Vector2<f64>,
     rel: Vector2<f64>,
     radiance_weight: f64,
     masked_rays: &mut usize,
 ) -> LensedProjectionOutcome {
-    let Ok(dual) = schwarzschild_thin_lens_images(bh, rel, lens.einstein_radius, lens.viewport_rs)
-    else {
-        return LensedProjectionOutcome {
-            primary: None,
-            secondary: None,
-        };
-    };
+    let dual = schwarzschild_thin_lens_images_rs(rel, lens.einstein_radius, lens.viewport_rs);
     if dual.primary.is_none() {
         *masked_rays += 1;
     }

@@ -31,6 +31,8 @@ security_required = false
 [features]
 default = []
 physics = ["oxidizemath/physics", "gui_framework/physics"]
+quantum = ["oxidizemath/quantum", "gui_framework/quantum"]
+medical_physics = ["oxidizemath/medical_physics", "gui_framework/medical_physics"]
 ai = ["oxidizemath/ai", "gui_framework/ai"]
 applied = ["oxidizemath/applied", "gui_framework/applied"]
 biology = ["oxidizemath/biology", "gui_framework/biology"]

@@ -210,7 +210,7 @@ fn verify_six_umbrellas(bus: &DiagnosticBus) -> usize {
         error::AppliedError::from(error::KalmanError::MatrixInversionError).into(),
         error::BiologyError::from(error::KineticsError::InvalidParameters).into(),
         error::EpidemiologyDomainError::from(error::NetworkModelError::InvalidNodeCount).into(),
-        error::PhysicsError::from(error::NuclearError::VolumeZero).into(),
+        error::PhysicsError::from(error::ChaosError::InvalidParameter("dt".to_string())).into(),
     ];
     for u in &umbrellas {
         assert!(u.source().is_some());

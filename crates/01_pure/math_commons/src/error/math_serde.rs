@@ -94,6 +94,11 @@ const KNOWN_NUMERICAL_REASONS: &[&str] = &[
     "non-finite scalar cannot form an interval enclosure",
     "interval division by zero-containing enclosure",
     "2D upwind advection grid dimensions overflow usize",
+    "schwarzschild_deflection_angle_rs: Schwarzschild radius must be positive",
+    "schwarzschild_deflection_angle_rs: impact parameter must be positive",
+    "validate_christoffel_radial_connection_rs: Schwarzschild radius must be positive",
+    "validate_christoffel_radial_connection_rs: invalid Schwarzschild connection",
+    "validate_christoffel_radial_connection_rs: geodesic acceleration failed",
 ];
 
 const KNOWN_CONVERSION_REASONS: &[&str] = &[

@@ -19,7 +19,7 @@ pub enum LinacGatePhase {
     SafetyInterlock,
 }
 
-#[cfg(feature = "physics")]
+#[cfg(feature = "medical_physics")]
 impl From<oxidizemath::physics::medical::radar_gating::BeamState> for LinacGatePhase {
     #[oxidizemath::verified_engine::verified]
     fn from(state: oxidizemath::physics::medical::radar_gating::BeamState) -> Self {

@@ -1,0 +1,30 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_quantum:src/error.rs": [
+      {
+        "signature": "pub enum HighEnergyError"
+      },
+      {
+        "signature": "pub enum SolidStateError"
+      },
+      {
+        "signature": "pub enum StandardModelError"
+      },
+      {
+        "signature": "pub use crate :: quantum :: nuclear :: types :: NuclearError"
+      },
+      {
+        "signature": "pub use crate :: quantum :: quantum :: hydrogenic :: QuantumError"
+      },
+      {
+        "signature": "pub use umbrella :: QuantumDomainError"
+      }
+    ],
+    "domain_quantum:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum QuantumDomainError"
+      }
+    ]
+  }
+}
