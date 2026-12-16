@@ -141,7 +141,7 @@ int main(void) {
     assert(fabs(u_dir[5] - 25.0) < 1e-3);
 
     st = oxidize_pde_crank_nicolson_1d_f64(
-        u_dir_view, 0.1, 0.5, 0.05, 1, OXIDIZE_BOUNDARY_CONDITION_DIRICHLET, (double)NAN, &diag);
+        u_dir_view, 0.1, 0.5, 0.05, 1, OXIDIZE_BOUNDARY_CONDITION_DIRICHLET, nan(""), &diag);
     assert(st == OXIDIZE_STATUS_INVALID_PARAMETER);
     assert(strcmp(diag.code, "FFI-007") == 0);
 

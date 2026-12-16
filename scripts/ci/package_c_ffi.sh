@@ -62,10 +62,15 @@ if [ "$IS_WINDOWS" = "1" ]; then
       exit 1
     fi
     VCVARS="${VS_INSTALL}\\VC\\Auxiliary\\Build\\vcvars64.bat"
-    cmd.exe //c "call \"${VCVARS}\" >nul && cl.exe /nologo /std:c11 /W4 /WX /I\"${STAGE_DIR}/include\" crates/04_bindings/oxidize_ffi/tests/c_abi_test.c /Fe:target/c_abi_test.exe /Fo:target/c_abi_test.obj /link target/release/oxidize_ffi.dll.lib"
+    STAGE_INCLUDE_WIN="${STAGE_DIR//\//\\}\\include"
+    BUILD_BAT="target/build_c_abi_test.bat"
+    printf '@echo off\r\ncall "%s" >nul || exit /b 1\r\ncl.exe /nologo /std:c11 /W4 /WX /I"%s" crates\\04_bindings\\oxidize_ffi\\tests\\c_abi_test.c /Fe:target\\c_abi_test.exe /Fo:target\\c_abi_test.obj /link target\\release\\oxidize_ffi.dll.lib || exit /b 1\r\n' \
+      "$VCVARS" "$STAGE_INCLUDE_WIN" > "$BUILD_BAT"
+    MSYS_NO_PATHCONV=1 cmd.exe /c 'target\build_c_abi_test.bat'
+    rm -f "$BUILD_BAT"
   fi
   ./target/c_abi_test.exe
-  rm -f target/c_abi_test.exe target/c_abi_test.obj target/oxidize_ffi.dll
+  rm -f target/c_abi_test.exe target/c_abi_test.obj target/oxidize_ffi.dll target/build_c_abi_test.bat
 elif [ -f target/release/liboxidize_ffi.a ] && command -v cc >/dev/null 2>&1; then
   cc -std=c99 -Wall -Wextra -Werror \
     -I"$STAGE_DIR/include" \
