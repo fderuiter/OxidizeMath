@@ -16,7 +16,12 @@ pub(crate) enum OutputFormat {
 pub(crate) enum CliCommand {
     Banner,
     Help,
+    Version,
     ListSolvers {
+        format: OutputFormat,
+    },
+    Describe {
+        solver: String,
         format: OutputFormat,
     },
     Run {
@@ -45,7 +50,9 @@ pub(crate) fn parse_args(args: &[String]) -> Result<CliCommand, String> {
     };
     match first {
         "-h" | "--help" | "help" => Ok(CliCommand::Help),
+        "-V" | "--version" => Ok(CliCommand::Version),
         "list-solvers" => parse_list_solvers(&args[1..]),
+        "describe" => parse_describe(&args[1..]),
         "run" => parse_run(&args[1..]),
         "check-fixtures" => parse_check_fixtures(&args[1..]),
         "verify-certificate" => parse_verify_certificate(&args[1..]),
@@ -87,6 +94,26 @@ fn parse_list_solvers(args: &[String]) -> Result<CliCommand, String> {
         idx += 1;
     }
     Ok(CliCommand::ListSolvers { format })
+}
+
+fn parse_describe(args: &[String]) -> Result<CliCommand, String> {
+    let mut solver = None;
+    let mut format = OutputFormat::Text;
+    let mut idx = 0;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--solver" | "-s" => solver = Some(next_value(args, &mut idx, "--solver")?.to_string()),
+            "--format" | "-f" => format = parse_format(next_value(args, &mut idx, "--format")?)?,
+            "-h" | "--help" => return Ok(CliCommand::Help),
+            other => return Err(format!("Unexpected flag `{other}` for `describe`")),
+        }
+        idx += 1;
+    }
+    if !matches!(format, OutputFormat::Text | OutputFormat::Json) {
+        return Err("`describe` only supports `--format text` or `--format json`".to_string());
+    }
+    let solver = solver.ok_or_else(|| "Missing required `--solver <id>` flag".to_string())?;
+    Ok(CliCommand::Describe { solver, format })
 }
 
 fn parse_run(args: &[String]) -> Result<CliCommand, String> {
@@ -186,8 +213,10 @@ pub(crate) fn usage_text() -> &'static str {
     "Usage: oxidize-cli <command> [options]\n\n\
      Commands:\n\
        list-solvers [--format text|json]\n\
-       run --solver <id> [--input <file.json|file.csv>] [--output <file>] [--format json|csv|obj]\n\
+       describe --solver <id> [--format text|json]\n\
+       run --solver <id> [--input <file.json|file.csv|->] [--output <file>] [--format json|csv|obj]\n\
        check-fixtures [--dir <fixtures_dir>] [--solver <id>]\n\
        verify-certificate [--cert <Verification_Certificate.json>] [--manifest <traceability_manifest.json>] [--sums <SHA256SUMS>] [--base-dir <dir>] [--public-key <64-hex>]\n\
+       --version | -V\n\
        --help | -h"
 }

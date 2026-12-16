@@ -1,10 +1,11 @@
 //! Bounded JSON/CSV input parsing and deterministic JSON/CSV/OBJ output formatting.
 
 use crate::cli::OutputFormat;
-use oxidizemath::export::{BoundedDelimitedReader, escape_csv_field};
+use oxidizemath::export::{BoundedDelimitedReader, escape_csv_field, strip_utf8_bom};
 use oxidizemath::registry::{MAX_GRID_SIZE, MAX_ITERATIONS, TOLERANCE_STANDARD};
 use serde_json::{Map, Value, json};
 use std::fs;
+use std::io::Read;
 use std::path::Path;
 
 /// Maximum raw input payload size accepted by `oxidize-cli` (8 MiB).
@@ -58,8 +59,39 @@ pub(crate) fn check_finite(label: &str, val: f64) -> Result<f64, String> {
     Ok(val)
 }
 
-/// Reads a JSON or CSV input file into a [`serde_json::Value`].
+/// Reads a bounded UTF-8 payload from any [`Read`] stream up to `max_bytes`.
+pub(crate) fn read_bounded_payload<R: Read>(reader: R, max_bytes: usize) -> Result<String, String> {
+    let cap = max_bytes.saturating_add(1) as u64;
+    let mut bytes = Vec::new();
+    reader
+        .take(cap)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("Failed to read stdin input: {e}"))?;
+    if bytes.len() > max_bytes {
+        return Err(format!("Stdin input exceeds {max_bytes} byte safety cap"));
+    }
+    String::from_utf8(bytes).map_err(|e| format!("Stdin input is not valid UTF-8: {e}"))
+}
+
+/// Parses a stdin payload as JSON (when starting with `{` or `[`) or CSV otherwise.
+pub(crate) fn parse_stdin_payload(raw: &str) -> Result<Value, String> {
+    let trimmed = strip_utf8_bom(raw).trim_start();
+    if trimmed.is_empty() {
+        return Err("Stdin input is empty".to_string());
+    }
+    if trimmed.starts_with('{') || trimmed.starts_with('[') {
+        serde_json::from_str::<Value>(trimmed).map_err(|e| format!("Invalid JSON on stdin: {e}"))
+    } else {
+        parse_csv_payload(raw)
+    }
+}
+
+/// Reads a JSON or CSV input file (or stdin when `path == "-"`) into a [`serde_json::Value`].
 pub(crate) fn load_input_payload(path: &Path) -> Result<Value, String> {
+    if path == Path::new("-") {
+        let raw = read_bounded_payload(std::io::stdin().lock(), MAX_INPUT_BYTES)?;
+        return parse_stdin_payload(&raw);
+    }
     let metadata = fs::metadata(path)
         .map_err(|e| format!("Failed to stat input `{}`: {e}", path.display()))?;
     if metadata.len() as usize > MAX_INPUT_BYTES {
@@ -189,27 +221,39 @@ pub(crate) fn format_solver_output(
     }
 }
 
+fn format_csv_metric_value(v: &Value) -> String {
+    match v {
+        Value::Null => "null".to_string(),
+        Value::Bool(b) => b.to_string(),
+        Value::Number(n) => n.to_string(),
+        Value::String(s) => escape_csv_field(s),
+        other @ (Value::Array(_) | Value::Object(_)) => escape_csv_field(&other.to_string()),
+    }
+}
+
+fn append_csv_metrics(buf: &mut String, metrics: &Map<String, Value>, prefix: &str) {
+    buf.push_str(prefix);
+    buf.push_str("metric,value\n");
+    for (k, v) in metrics {
+        let safe_key = escape_csv_field(k);
+        let safe_val = format_csv_metric_value(v);
+        buf.push_str(&format!("{prefix}{safe_key},{safe_val}\n"));
+    }
+}
+
 fn format_csv_output(out: &SolverOutput) -> String {
     let mut buf = String::new();
     if !out.series.is_empty() {
+        if !out.metrics.is_empty() {
+            append_csv_metrics(&mut buf, &out.metrics, "# ");
+        }
         buf.push_str("x,y\n");
         for [x, y] in &out.series {
             buf.push_str(&format!("{x:.12},{y:.12}\n"));
         }
         return buf;
     }
-    buf.push_str("metric,value\n");
-    for (k, v) in &out.metrics {
-        let safe_key = escape_csv_field(k);
-        let safe_val = match v {
-            Value::Null => "null".to_string(),
-            Value::Bool(b) => b.to_string(),
-            Value::Number(n) => n.to_string(),
-            Value::String(s) => escape_csv_field(s),
-            other @ (Value::Array(_) | Value::Object(_)) => escape_csv_field(&other.to_string()),
-        };
-        buf.push_str(&format!("{safe_key},{safe_val}\n"));
-    }
+    append_csv_metrics(&mut buf, &out.metrics, "");
     buf
 }
 
