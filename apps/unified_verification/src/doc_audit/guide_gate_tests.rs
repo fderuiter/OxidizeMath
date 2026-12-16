@@ -61,7 +61,7 @@ cargo doc --workspace --no-deps
 ";
     let violations = check_markdown_cargo_commands(&md_path, &root, bad_md, &model);
     assert_eq!(violations.len(), 4, "Violations: {violations:?}");
-    assert!(violations[0].contains("requires feature(s) [\"physics\"]"));
+    assert!(violations[0].contains("requires feature(s) [\"quantum\"]"));
     assert!(violations[1].contains("Template `--example <example_name>`"));
     assert!(violations[2].contains("omits `-p <package>`"));
     assert!(violations[3].contains("omits `--all-features`"));
@@ -74,7 +74,7 @@ fn cargo_cli_check_accepts_valid_feature_gated_commands_and_rustdoc_headers() {
     let md_path = root.join("README.md");
     let good_md = "\
 ```bash
-cargo run --package oxidize-cli --features physics --example hello_world
+cargo run --package oxidize-cli --features quantum --example hello_world
 cargo run --package oxidize-cli --features applied,ai --example grpo_demo
 cargo run --package oxidize-cli --features <domain_feature> --example <example_name>
 cargo test -p pure_math --lib pure_math::statistics::markov
