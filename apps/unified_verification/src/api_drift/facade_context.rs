@@ -8,9 +8,12 @@ pub(crate) struct FacadeContext {
     pub facade_dir: String,
     pub facade_pkg_names: BTreeSet<String>,
     pub reachable_pkgs: BTreeSet<String>,
+    pub foundation_facade_pkgs: BTreeSet<String>,
+    pub engine_pkgs: BTreeSet<String>,
     pub tier2_engine_pkgs: BTreeSet<String>,
     pub engine_and_domain_dirs: Vec<(String, String)>,
     pub domain_mods: Vec<(String, String)>,
+    pub domain_pkg_mods: Vec<(String, String)>,
     pub umbrella_crates: Vec<(String, String)>,
 }
 
@@ -43,11 +46,20 @@ impl FacadeContext {
         {
             reachable_pkgs.insert(p.name.clone());
         }
-        let tier2_engine_pkgs: BTreeSet<String> = model
+        let foundation_facade_pkgs: BTreeSet<String> = model
+            .foundation_facade_pkgs()
+            .into_iter()
+            .map(|p| p.name.clone())
+            .collect();
+        let engine_pkgs: BTreeSet<String> = model
             .engine_pkgs()
             .into_iter()
-            .filter(|p| p.name != "math_commons")
             .map(|p| p.name.clone())
+            .collect();
+        let tier2_engine_pkgs: BTreeSet<String> = engine_pkgs
+            .iter()
+            .filter(|name| name.as_str() != "math_commons")
+            .cloned()
             .collect();
         let engine_and_domain_dirs: Vec<(String, String)> = model
             .engine_pkgs()
@@ -56,15 +68,19 @@ impl FacadeContext {
             .map(|p| (p.name.clone(), p.member_dir.clone()))
             .collect();
         let domain_mods = collect_domain_mods_from_model(model);
+        let domain_pkg_mods = collect_domain_pkg_mods_from_model(model);
         let umbrella_crates = collect_umbrellas_from_model(model);
         Some(Self {
             has_manifest: true,
             facade_dir: facade.member_dir.clone(),
             facade_pkg_names,
             reachable_pkgs,
+            foundation_facade_pkgs,
+            engine_pkgs,
             tier2_engine_pkgs,
             engine_and_domain_dirs,
             domain_mods,
+            domain_pkg_mods,
             umbrella_crates,
         })
     }
@@ -78,9 +94,12 @@ impl FacadeContext {
                 .into_iter()
                 .collect(),
             reachable_pkgs: reachable.iter().map(|s| (*s).to_string()).collect(),
+            foundation_facade_pkgs: BTreeSet::new(),
+            engine_pkgs: tier2_engines.iter().map(|s| (*s).to_string()).collect(),
             tier2_engine_pkgs: tier2_engines.iter().map(|s| (*s).to_string()).collect(),
             engine_and_domain_dirs: Vec::new(),
             domain_mods: Vec::new(),
+            domain_pkg_mods: Vec::new(),
             umbrella_crates: Vec::new(),
         }
     }
@@ -97,6 +116,21 @@ fn collect_domain_mods_from_model(model: &WorkspaceManifestModel) -> Vec<(String
                 .clone()
                 .unwrap_or_else(|| p.name.trim_start_matches("domain_").to_string());
             (p.member_dir.clone(), m)
+        })
+        .collect()
+}
+
+fn collect_domain_pkg_mods_from_model(model: &WorkspaceManifestModel) -> Vec<(String, String)> {
+    model
+        .domain_pkgs()
+        .into_iter()
+        .map(|p| {
+            let m = p
+                .metadata
+                .facade_module
+                .clone()
+                .unwrap_or_else(|| p.name.trim_start_matches("domain_").to_string());
+            (p.name.clone(), m)
         })
         .collect()
 }

@@ -1,0 +1,59 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_economics:src/economics/macroeconomics/dsge.rs": [
+      {
+        "signature": "pub enum BlanchardKahnStatus"
+      },
+      {
+        "signature": "pub fn solve_dsge_bk (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < DsgeSolution , MacroeconomicsError >"
+      },
+      {
+        "signature": "pub struct DsgeSolution"
+      }
+    ],
+    "domain_economics:src/economics/macroeconomics/hank.rs": [
+      {
+        "signature": "pub fn filter_dsge_states (_ : DsgeKalmanModel , _ : DVector < f64 > , _ : DMatrix < f64 > , _ : & [DVector < f64 >] ,) -> Result < Vec < DVector < f64 > > , MacroeconomicsError >"
+      },
+      {
+        "signature": "pub fn solve_aiyagari_equilibrium (_ : & AiyagariConfig ,) -> Result < HankEquilibrium , MacroeconomicsError >"
+      },
+      {
+        "signature": "pub struct AiyagariConfig"
+      },
+      {
+        "signature": "pub struct DsgeKalmanModel"
+      },
+      {
+        "signature": "pub struct HankEquilibrium"
+      }
+    ],
+    "domain_economics:src/economics/macroeconomics/mod.rs": [
+      {
+        "signature": "pub use dsge :: BlanchardKahnStatus"
+      },
+      {
+        "signature": "pub use dsge :: DsgeSolution"
+      },
+      {
+        "signature": "pub use dsge :: solve_dsge_bk"
+      },
+      {
+        "signature": "pub use hank :: AiyagariConfig"
+      },
+      {
+        "signature": "pub use hank :: DsgeKalmanModel"
+      },
+      {
+        "signature": "pub use hank :: HankEquilibrium"
+      },
+      {
+        "signature": "pub use hank :: filter_dsge_states"
+      },
+      {
+        "signature": "pub use hank :: solve_aiyagari_equilibrium"
+      }
+    ]
+  }
+}

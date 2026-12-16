@@ -484,9 +484,10 @@ fn test_api_baseline_excludes_apps_tier_while_shared_audits_keep_gui_crates() {
         "{\"gui_app:src/lib.rs\": [{\"signature\": \"pub fn api ()\"}]}\n",
     );
     regenerate_baseline_in_dir(&ws, false).unwrap();
-    assert!(shards_dir.join("core_lib.json").is_file());
+    assert!(shards_dir.join("core_lib/lib.json").is_file());
     assert!(!shards_dir.join("gui_app.json").exists());
-    assert!(!shards_dir.join("unified_verification.json").exists());
+    assert!(!shards_dir.join("gui_app").exists());
+    assert!(!shards_dir.join("unified_verification").exists());
 
     let ws_root = crate::manifest_cache::workspace_root_dir();
     assert!(

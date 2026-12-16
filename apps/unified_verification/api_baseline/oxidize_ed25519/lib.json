@@ -1,0 +1,46 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ed25519:src/lib.rs": [
+      {
+        "signature": "pub use ed25519 :: ed25519_public_key"
+      },
+      {
+        "signature": "pub use ed25519 :: ed25519_sign"
+      },
+      {
+        "signature": "pub use ed25519 :: ed25519_verify"
+      },
+      {
+        "signature": "pub use hex :: decode_hex_fixed"
+      },
+      {
+        "signature": "pub use hex :: encode_hex_lower"
+      },
+      {
+        "signature": "pub use hex :: encode_hex_lower_32"
+      },
+      {
+        "signature": "pub use hex :: encode_hex_lower_64"
+      },
+      {
+        "signature": "pub use hex :: encode_hex_lower_buf"
+      },
+      {
+        "signature": "pub use sha512 :: Sha512"
+      },
+      {
+        "signature": "pub use sha512 :: sha512"
+      },
+      {
+        "signature": "pub use sha512 :: sha512_slices"
+      },
+      {
+        "signature": "pub use zeroize :: SecretBytes"
+      },
+      {
+        "signature": "pub use zeroize :: zeroize_bytes"
+      }
+    ]
+  }
+}

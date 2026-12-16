@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "apis": {
+    "latex_math:src/parser.rs": [
+      {
+        "signature": "pub fn parse_latex (_ : & str) -> Result < MathNode , LatexParseError >"
+      },
+      {
+        "signature": "pub fn parse_latex_with_budget (_ : & str , _ : ParseBudget ,) -> Result < MathNode , LatexParseError >"
+      }
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_core:src/export/escape.rs": [
+      {
+        "signature": "pub fn escape_csv_field (_ : & str) -> String"
+      },
+      {
+        "signature": "pub fn escape_json_string (_ : & str) -> String"
+      },
+      {
+        "signature": "pub fn strip_utf8_bom (_ : & str) -> & str"
+      }
+    ],
+    "oxidize_core:src/export/mod.rs": [
+      {
+        "signature": "pub use escape :: escape_csv_field"
+      },
+      {
+        "signature": "pub use escape :: escape_json_string"
+      },
+      {
+        "signature": "pub use escape :: strip_utf8_bom"
+      },
+      {
+        "signature": "pub use reader :: BoundedDelimitedReader"
+      },
+      {
+        "signature": "pub use reader :: DEFAULT_MAX_BYTES"
+      },
+      {
+        "signature": "pub use reader :: DEFAULT_MAX_COLS"
+      },
+      {
+        "signature": "pub use reader :: DEFAULT_MAX_ROWS"
+      },
+      {
+        "signature": "pub use reader :: DelimitedRow"
+      },
+      {
+        "signature": "pub use reader :: TabularError"
+      },
+      {
+        "signature": "pub use reader :: split_delimited_line"
+      },
+      {
+        "signature": "pub use tables :: ExportCell"
+      },
+      {
+        "signature": "pub use tables :: ExportTable"
+      },
+      {
+        "signature": "pub use tables :: MAX_RASTER_TABLE_ROWS"
+      },
+      {
+        "signature": "pub use tables :: compute_grid_2d_stride"
+      },
+      {
+        "signature": "pub use tables :: format_tables_csv"
+      },
+      {
+        "signature": "pub use tables :: format_tables_json"
+      }
+    ],
+    "oxidize_core:src/export/reader.rs": [
+      {
+        "signature": "impl BoundedDelimitedReader { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl BoundedDelimitedReader { pub const fn with_delimiter (self , _ : char) -> Self }"
+      },
+      {
+        "signature": "impl BoundedDelimitedReader { pub const fn with_max_bytes (self , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl BoundedDelimitedReader { pub const fn with_max_cols (self , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl BoundedDelimitedReader { pub const fn with_max_rows (self , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl BoundedDelimitedReader { pub fn parse_rows (& self , _ : & str) -> Result < Vec < DelimitedRow > , TabularError > }"
+      },
+      {
+        "signature": "pub const DEFAULT_MAX_BYTES : usize"
+      },
+      {
+        "signature": "pub const DEFAULT_MAX_COLS : usize"
+      },
+      {
+        "signature": "pub const DEFAULT_MAX_ROWS : usize"
+      },
+      {
+        "signature": "pub enum TabularError"
+      },
+      {
+        "signature": "pub fn split_delimited_line (_ : & str , _ : char , _ : usize , _ : usize ,) -> Result < Vec < String > , TabularError >"
+      },
+      {
+        "signature": "pub struct BoundedDelimitedReader"
+      },
+      {
+        "signature": "pub struct DelimitedRow"
+      }
+    ],
+    "oxidize_core:src/export/tables.rs": [
+      {
+        "signature": "impl ExportCell { pub fn text (_ : impl Into < String >) -> Self }"
+      },
+      {
+        "signature": "impl ExportCell { pub fn to_csv_field (& self) -> String }"
+      },
+      {
+        "signature": "impl ExportCell { pub fn to_json_value (& self) -> String }"
+      },
+      {
+        "signature": "impl ExportTable { pub fn from_bounded_grid_2d < F > (_ : impl Into < String > , _ : usize , _ : usize , _ : Vec < String > , _ : F ,) -> Self where F : FnMut (usize , usize) -> Vec < ExportCell > , }"
+      },
+      {
+        "signature": "impl ExportTable { pub fn is_non_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl ExportTable { pub fn new (_ : impl Into < String > , _ : Vec < String > , _ : Vec < Vec < ExportCell > >) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_RASTER_TABLE_ROWS : usize"
+      },
+      {
+        "signature": "pub enum ExportCell"
+      },
+      {
+        "signature": "pub fn compute_grid_2d_stride (_ : usize , _ : usize , _ : usize) -> (usize , usize)"
+      },
+      {
+        "signature": "pub fn format_tables_csv (_ : & [ExportTable]) -> Option < String >"
+      },
+      {
+        "signature": "pub fn format_tables_json (_ : & [ExportTable]) -> Option < String >"
+      },
+      {
+        "signature": "pub struct ExportTable"
+      }
+    ]
+  }
+}

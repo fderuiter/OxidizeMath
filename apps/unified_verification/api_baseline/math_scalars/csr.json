@@ -1,0 +1,58 @@
+{
+  "format_version": 3,
+  "apis": {
+    "math_scalars:src/csr.rs": [
+      {
+        "signature": "impl < T > CsrGraph < T > { pub fn as_structure_view (& self) -> CsrStructureView < '_ > }"
+      },
+      {
+        "signature": "impl < T > CsrGraph < T > { pub fn as_view (& self) -> CsrView < '_ , T > }"
+      },
+      {
+        "signature": "impl < T > CsrGraph < T > { pub fn nnz (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T > CsrGraph < T > { pub fn row_entries (& self , _ : usize) -> (& [usize] , & [T]) }"
+      },
+      {
+        "signature": "impl CsrError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl CsrError { pub const fn error_type (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum CsrError"
+      },
+      {
+        "signature": "pub fn build_undirected_csr_last_wins < T : RealField > (_ : usize , _ : & [(usize , usize , T)] ,) -> CsrGraph < T >"
+      },
+      {
+        "signature": "pub fn coalesce_directed_csr_sum < T : RealField > (_ : usize , _ : usize , _ : Vec < (usize , usize , T) > , _ : bool ,) -> CsrGraph < T >"
+      },
+      {
+        "signature": "pub fn csr_count_undirected_edges (_ : usize , _ : & [usize] , _ : & [usize]) -> usize"
+      },
+      {
+        "signature": "pub fn csr_mean_active_degree (_ : usize , _ : & [usize]) -> f64"
+      },
+      {
+        "signature": "pub fn csr_prefix_sum_and_cursors (_ : & mut [usize] , _ : & mut [usize])"
+      },
+      {
+        "signature": "pub fn validate_csr_slices < T : RealField > (_ : usize , _ : usize , _ : & [usize] , _ : & [usize] , _ : & [T] ,) -> Result < () , CsrError >"
+      },
+      {
+        "signature": "pub fn validate_csr_structure (_ : usize , _ : usize , _ : & [usize] , _ : & [usize] ,) -> Result < () , CsrError >"
+      },
+      {
+        "signature": "pub struct CsrGraph < T = f64 >"
+      },
+      {
+        "signature": "pub use crate :: csr_views :: CsrStructureView"
+      },
+      {
+        "signature": "pub use crate :: csr_views :: CsrView"
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "format_version": 3,
+  "apis": {
+    "latex_math:src/ast.rs": [
+      {
+        "signature": "impl MathAccent { pub const fn combining_mark (self) -> char }"
+      },
+      {
+        "signature": "impl MathAccent { pub const fn mathml_accent (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl MathDelimiter { pub const fn glyph (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl MathEnvKind { pub const fn delimiters (self) -> (MathDelimiter , MathDelimiter) }"
+      },
+      {
+        "signature": "impl MathEnvKind { pub const fn is_matrix (self) -> bool }"
+      },
+      {
+        "signature": "impl MathEnvKind { pub fn from_name (_ : & str) -> Option < Self > }"
+      },
+      {
+        "signature": "impl MathStyle { pub const fn mathml_variant (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl ParseBudget { pub const PAPER : Self }"
+      },
+      {
+        "signature": "impl ParseBudget { pub const UI : Self }"
+      },
+      {
+        "signature": "pub enum LatexParseError"
+      },
+      {
+        "signature": "pub enum MathAccent"
+      },
+      {
+        "signature": "pub enum MathDelimiter"
+      },
+      {
+        "signature": "pub enum MathEnvKind"
+      },
+      {
+        "signature": "pub enum MathNode"
+      },
+      {
+        "signature": "pub enum MathSpace"
+      },
+      {
+        "signature": "pub enum MathStyle"
+      },
+      {
+        "signature": "pub enum SymbolCategory"
+      },
+      {
+        "signature": "pub struct ParseBudget"
+      }
+    ]
+  }
+}

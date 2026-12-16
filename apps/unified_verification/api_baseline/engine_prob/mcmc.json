@@ -1,0 +1,161 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_prob:src/mcmc/advi.rs": [
+      {
+        "signature": "pub const fn advi_scratch_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn mean_field_advi_into < M : LogDensityGrad > (_ : & M , _ : AdviConfig , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < AdviReport , ProbError >"
+      },
+      {
+        "signature": "pub struct AdviConfig"
+      },
+      {
+        "signature": "pub struct AdviReport"
+      }
+    ],
+    "engine_prob:src/mcmc/diagnostics.rs": [
+      {
+        "signature": "pub fn effective_sample_size (_ : & [f64]) -> Result < f64 , ProbError >"
+      },
+      {
+        "signature": "pub fn split_r_hat (_ : & [& [f64]]) -> Result < f64 , ProbError >"
+      },
+      {
+        "signature": "pub fn summarize_chains (_ : & [& [f64]]) -> Result < ChainDiagnostics , ProbError >"
+      },
+      {
+        "signature": "pub struct ChainDiagnostics"
+      }
+    ],
+    "engine_prob:src/mcmc/hmc.rs": [
+      {
+        "signature": "impl < 'a , F > TapeLogDensity < 'a , F > where F : Fn (& mut engine_symbolic :: ReverseTape < '_ , f64 > , & [engine_symbolic :: TapeVar] ,) -> Result < engine_symbolic :: TapeVar , engine_symbolic :: SymbolicError > , { pub fn new (_ : & 'a mut [u8] , _ : engine_symbolic :: TapeCapacity , _ : F ,) -> Self }"
+      },
+      {
+        "signature": "pub const fn hmc_scratch_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn hmc_sample_into < M : LogDensityGrad > (_ : & M , _ : HmcConfig , _ : & [f64] , _ : usize , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < HmcReport , ProbError >"
+      },
+      {
+        "signature": "pub struct HmcConfig"
+      },
+      {
+        "signature": "pub struct HmcReport"
+      },
+      {
+        "signature": "pub struct TapeLogDensity < 'a , F >"
+      },
+      {
+        "signature": "pub trait LogDensityGrad"
+      },
+      {
+        "signature": "pub trait LogDensityGrad { fn log_density_and_grad (& self , _ : & [f64] , _ : & mut [f64]) -> Result < f64 , ProbError > }"
+      }
+    ],
+    "engine_prob:src/mcmc/mh.rs": [
+      {
+        "signature": "impl RandomWalkMh { pub fn new (_ : MhConfig) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl RandomWalkMh { pub fn sample_into < F > (& self , _ : F , _ : & [f64] , _ : usize , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < MhReport , ProbError > where F : Fn (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "pub const fn mh_scratch_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct MhConfig"
+      },
+      {
+        "signature": "pub struct MhReport"
+      },
+      {
+        "signature": "pub struct RandomWalkMh"
+      }
+    ],
+    "engine_prob:src/mcmc/mod.rs": [
+      {
+        "signature": "pub use advi :: AdviConfig"
+      },
+      {
+        "signature": "pub use advi :: AdviReport"
+      },
+      {
+        "signature": "pub use advi :: advi_scratch_len"
+      },
+      {
+        "signature": "pub use advi :: mean_field_advi_into"
+      },
+      {
+        "signature": "pub use diagnostics :: ChainDiagnostics"
+      },
+      {
+        "signature": "pub use diagnostics :: effective_sample_size"
+      },
+      {
+        "signature": "pub use diagnostics :: split_r_hat"
+      },
+      {
+        "signature": "pub use diagnostics :: summarize_chains"
+      },
+      {
+        "signature": "pub use hmc :: HmcConfig"
+      },
+      {
+        "signature": "pub use hmc :: HmcReport"
+      },
+      {
+        "signature": "pub use hmc :: LogDensityGrad"
+      },
+      {
+        "signature": "pub use hmc :: TapeLogDensity"
+      },
+      {
+        "signature": "pub use hmc :: hmc_sample_into"
+      },
+      {
+        "signature": "pub use hmc :: hmc_scratch_len"
+      },
+      {
+        "signature": "pub use mh :: MhConfig"
+      },
+      {
+        "signature": "pub use mh :: MhReport"
+      },
+      {
+        "signature": "pub use mh :: RandomWalkMh"
+      },
+      {
+        "signature": "pub use mh :: mh_scratch_len"
+      },
+      {
+        "signature": "pub use nuts :: NutsConfig"
+      },
+      {
+        "signature": "pub use nuts :: NutsReport"
+      },
+      {
+        "signature": "pub use nuts :: nuts_sample_into"
+      },
+      {
+        "signature": "pub use nuts :: nuts_scratch_len"
+      }
+    ],
+    "engine_prob:src/mcmc/nuts.rs": [
+      {
+        "signature": "pub const fn nuts_scratch_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn nuts_sample_into < M : LogDensityGrad > (_ : & M , _ : NutsConfig , _ : & [f64] , _ : usize , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < NutsReport , ProbError >"
+      },
+      {
+        "signature": "pub struct NutsConfig"
+      },
+      {
+        "signature": "pub struct NutsReport"
+      }
+    ]
+  }
+}

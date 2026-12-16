@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_ai:src/error.rs": [
+      {
+        "signature": "pub enum AIError"
+      },
+      {
+        "signature": "pub type Result < T > = math_commons :: error :: MathResult < T >"
+      },
+      {
+        "signature": "pub use crate :: ai :: lorahub :: LoraError"
+      }
+    ]
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_analytics:src/analytics/stylometry/burrows_delta.rs": [
+      {
+        "signature": "impl BurrowsDeltaModel { pub fn delta_raw (& self , _ : & [f64] , _ : & [f64]) -> Result < f64 , StylometryError > }"
+      },
+      {
+        "signature": "impl BurrowsDeltaModel { pub fn fit (_ : & [f64] , _ : usize , _ : usize ,) -> Result < Self , StylometryError > }"
+      },
+      {
+        "signature": "pub fn attribute_burrows_delta_into (_ : & [f64] , _ : usize , _ : usize , _ : & [f64] , _ : & mut OwnedByteArena ,) -> Result < AttributionResult , StylometryError >"
+      },
+      {
+        "signature": "pub fn burrows_delta_distance (_ : & [f64] , _ : & [f64]) -> Result < f64 , StylometryError >"
+      },
+      {
+        "signature": "pub fn burrows_delta_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct AttributionResult"
+      },
+      {
+        "signature": "pub struct BurrowsDeltaModel"
+      }
+    ],
+    "domain_analytics:src/analytics/stylometry/lexical.rs": [
+      {
+        "signature": "pub fn herdans_c (_ : usize , _ : usize) -> Result < f64 , StylometryError >"
+      },
+      {
+        "signature": "pub fn type_token_ratio (_ : usize , _ : usize) -> Result < f64 , StylometryError >"
+      },
+      {
+        "signature": "pub fn yules_k (_ : & [u64]) -> Result < f64 , StylometryError >"
+      },
+      {
+        "signature": "pub fn yules_k_from_spectrum (_ : & [(u64 , u64)]) -> Result < f64 , StylometryError >"
+      }
+    ],
+    "domain_analytics:src/analytics/stylometry/mod.rs": [
+      {
+        "signature": "pub use burrows_delta :: AttributionResult"
+      },
+      {
+        "signature": "pub use burrows_delta :: BurrowsDeltaModel"
+      },
+      {
+        "signature": "pub use burrows_delta :: attribute_burrows_delta_into"
+      },
+      {
+        "signature": "pub use burrows_delta :: burrows_delta_distance"
+      },
+      {
+        "signature": "pub use burrows_delta :: burrows_delta_workspace_bytes"
+      },
+      {
+        "signature": "pub use lexical :: herdans_c"
+      },
+      {
+        "signature": "pub use lexical :: type_token_ratio"
+      },
+      {
+        "signature": "pub use lexical :: yules_k"
+      },
+      {
+        "signature": "pub use lexical :: yules_k_from_spectrum"
+      },
+      {
+        "signature": "pub use ngrams :: attribute_text_ngrams_into"
+      },
+      {
+        "signature": "pub use ngrams :: count_char_ngrams_into"
+      },
+      {
+        "signature": "pub use ngrams :: count_word_ngrams_into"
+      },
+      {
+        "signature": "pub use ngrams :: ngram_cosine_similarity"
+      },
+      {
+        "signature": "pub use zipf :: ZipfMandelbrotFit"
+      },
+      {
+        "signature": "pub use zipf :: fit_pure_zipf"
+      },
+      {
+        "signature": "pub use zipf :: fit_zipf_mandelbrot"
+      }
+    ],
+    "domain_analytics:src/analytics/stylometry/ngrams.rs": [
+      {
+        "signature": "pub fn attribute_text_ngrams_into (_ : & [& str] , _ : & str , _ : usize , _ : usize , _ : & mut OwnedByteArena ,) -> Result < (usize , f64) , StylometryError >"
+      },
+      {
+        "signature": "pub fn count_char_ngrams_into (_ : & str , _ : usize , _ : & mut [f64] ,) -> Result < usize , StylometryError >"
+      },
+      {
+        "signature": "pub fn count_word_ngrams_into (_ : & str , _ : usize , _ : & mut [f64] ,) -> Result < usize , StylometryError >"
+      },
+      {
+        "signature": "pub fn ngram_cosine_similarity (_ : & [f64] , _ : & [f64]) -> Result < f64 , StylometryError >"
+      }
+    ],
+    "domain_analytics:src/analytics/stylometry/zipf.rs": [
+      {
+        "signature": "impl ZipfMandelbrotFit { pub fn predict (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub fn fit_pure_zipf (_ : & [f64] , _ : & [f64]) -> Result < ZipfMandelbrotFit , StylometryError >"
+      },
+      {
+        "signature": "pub fn fit_zipf_mandelbrot (_ : & [f64] , _ : & [f64] ,) -> Result < ZipfMandelbrotFit , StylometryError >"
+      },
+      {
+        "signature": "pub struct ZipfMandelbrotFit"
+      }
+    ]
+  }
+}

@@ -124,7 +124,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y shellcheck)
+          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck)
           shellcheck scripts/*.sh scripts/ci/*.sh
 
   preflight-nostd:

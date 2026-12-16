@@ -1,0 +1,85 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_economics:src/economics/social_choice/cooperative.rs": [
+      {
+        "signature": "pub fn shapley_values (_ : usize , _ : & [f64] ,) -> Result < Vec < f64 > , SocialChoiceError >"
+      }
+    ],
+    "domain_economics:src/economics/social_choice/matching.rs": [
+      {
+        "signature": "pub fn gale_shapley (_ : & [Vec < usize >] , _ : & [Vec < usize >] ,) -> Result < StableMatching , SocialChoiceError >"
+      },
+      {
+        "signature": "pub fn is_stable_matching (_ : & StableMatching , _ : & [Vec < usize >] , _ : & [Vec < usize >] ,) -> bool"
+      },
+      {
+        "signature": "pub struct StableMatching"
+      }
+    ],
+    "domain_economics:src/economics/social_choice/mod.rs": [
+      {
+        "signature": "pub use cooperative :: shapley_values"
+      },
+      {
+        "signature": "pub use matching :: StableMatching"
+      },
+      {
+        "signature": "pub use matching :: gale_shapley"
+      },
+      {
+        "signature": "pub use matching :: is_stable_matching"
+      },
+      {
+        "signature": "pub use voting :: BordaResult"
+      },
+      {
+        "signature": "pub use voting :: IrvResult"
+      },
+      {
+        "signature": "pub use voting :: SchulzeResult"
+      },
+      {
+        "signature": "pub use voting :: borda_count"
+      },
+      {
+        "signature": "pub use voting :: condorcet_matrix"
+      },
+      {
+        "signature": "pub use voting :: condorcet_winner"
+      },
+      {
+        "signature": "pub use voting :: instant_runoff"
+      },
+      {
+        "signature": "pub use voting :: schulze_method"
+      }
+    ],
+    "domain_economics:src/economics/social_choice/voting.rs": [
+      {
+        "signature": "pub fn borda_count (_ : & [Vec < usize >] , _ : usize ,) -> Result < BordaResult , SocialChoiceError >"
+      },
+      {
+        "signature": "pub fn condorcet_matrix (_ : & [Vec < usize >] , _ : usize ,) -> Result < Vec < Vec < usize > > , SocialChoiceError >"
+      },
+      {
+        "signature": "pub fn condorcet_winner (_ : & [Vec < usize >] , _ : usize ,) -> Result < Option < usize > , SocialChoiceError >"
+      },
+      {
+        "signature": "pub fn instant_runoff (_ : & [Vec < usize >] , _ : usize ,) -> Result < IrvResult , SocialChoiceError >"
+      },
+      {
+        "signature": "pub fn schulze_method (_ : & [Vec < usize >] , _ : usize ,) -> Result < SchulzeResult , SocialChoiceError >"
+      },
+      {
+        "signature": "pub struct BordaResult"
+      },
+      {
+        "signature": "pub struct IrvResult"
+      },
+      {
+        "signature": "pub struct SchulzeResult"
+      }
+    ]
+  }
+}

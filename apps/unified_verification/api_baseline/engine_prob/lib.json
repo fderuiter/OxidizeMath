@@ -1,0 +1,190 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_prob:src/lib.rs": [
+      {
+        "signature": "pub use conjugate :: BetaBinomial"
+      },
+      {
+        "signature": "pub use conjugate :: CredibleInterval"
+      },
+      {
+        "signature": "pub use conjugate :: DirichletMultinomial"
+      },
+      {
+        "signature": "pub use conjugate :: GammaPoisson"
+      },
+      {
+        "signature": "pub use conjugate :: NormalInverseGamma"
+      },
+      {
+        "signature": "pub use conjugate :: NormalNormal"
+      },
+      {
+        "signature": "pub use conjugate :: PosteriorPredictiveSummary"
+      },
+      {
+        "signature": "pub use continuous :: Beta"
+      },
+      {
+        "signature": "pub use continuous :: ChiSquared"
+      },
+      {
+        "signature": "pub use continuous :: Exponential"
+      },
+      {
+        "signature": "pub use continuous :: Gamma"
+      },
+      {
+        "signature": "pub use continuous :: Gev"
+      },
+      {
+        "signature": "pub use continuous :: Gpd"
+      },
+      {
+        "signature": "pub use continuous :: LogNormal"
+      },
+      {
+        "signature": "pub use continuous :: Normal"
+      },
+      {
+        "signature": "pub use continuous :: StudentT"
+      },
+      {
+        "signature": "pub use continuous :: Uniform"
+      },
+      {
+        "signature": "pub use continuous :: Weibull"
+      },
+      {
+        "signature": "pub use discrete :: Bernoulli"
+      },
+      {
+        "signature": "pub use discrete :: Binomial"
+      },
+      {
+        "signature": "pub use discrete :: Categorical"
+      },
+      {
+        "signature": "pub use discrete :: CategoricalOwned"
+      },
+      {
+        "signature": "pub use discrete :: Geometric"
+      },
+      {
+        "signature": "pub use discrete :: NegativeBinomial"
+      },
+      {
+        "signature": "pub use discrete :: Poisson"
+      },
+      {
+        "signature": "pub use discrete :: Zip"
+      },
+      {
+        "signature": "pub use error :: ProbError"
+      },
+      {
+        "signature": "pub use mcmc :: AdviConfig"
+      },
+      {
+        "signature": "pub use mcmc :: AdviReport"
+      },
+      {
+        "signature": "pub use mcmc :: ChainDiagnostics"
+      },
+      {
+        "signature": "pub use mcmc :: HmcConfig"
+      },
+      {
+        "signature": "pub use mcmc :: HmcReport"
+      },
+      {
+        "signature": "pub use mcmc :: LogDensityGrad"
+      },
+      {
+        "signature": "pub use mcmc :: MhConfig"
+      },
+      {
+        "signature": "pub use mcmc :: MhReport"
+      },
+      {
+        "signature": "pub use mcmc :: NutsConfig"
+      },
+      {
+        "signature": "pub use mcmc :: NutsReport"
+      },
+      {
+        "signature": "pub use mcmc :: RandomWalkMh"
+      },
+      {
+        "signature": "pub use mcmc :: TapeLogDensity"
+      },
+      {
+        "signature": "pub use mcmc :: advi_scratch_len"
+      },
+      {
+        "signature": "pub use mcmc :: effective_sample_size"
+      },
+      {
+        "signature": "pub use mcmc :: hmc_sample_into"
+      },
+      {
+        "signature": "pub use mcmc :: hmc_scratch_len"
+      },
+      {
+        "signature": "pub use mcmc :: mean_field_advi_into"
+      },
+      {
+        "signature": "pub use mcmc :: mh_scratch_len"
+      },
+      {
+        "signature": "pub use mcmc :: nuts_sample_into"
+      },
+      {
+        "signature": "pub use mcmc :: nuts_scratch_len"
+      },
+      {
+        "signature": "pub use mcmc :: split_r_hat"
+      },
+      {
+        "signature": "pub use mcmc :: summarize_chains"
+      },
+      {
+        "signature": "pub use ot :: SinkhornConfig"
+      },
+      {
+        "signature": "pub use ot :: SinkhornResult"
+      },
+      {
+        "signature": "pub use ot :: sinkhorn_ot_into"
+      },
+      {
+        "signature": "pub use ot :: sinkhorn_scratch_len"
+      },
+      {
+        "signature": "pub use ot :: wasserstein_1d_f32_inplace"
+      },
+      {
+        "signature": "pub use ot :: wasserstein_1d_into"
+      },
+      {
+        "signature": "pub use ot :: wasserstein_1d_sorted"
+      },
+      {
+        "signature": "pub use traits :: ContinuousDistribution"
+      },
+      {
+        "signature": "pub use traits :: DiscreteDistribution"
+      },
+      {
+        "signature": "pub use traits :: LogDensity"
+      },
+      {
+        "signature": "pub use traits :: Quantile"
+      },
+      {
+        "signature": "pub use traits :: SeededSampler"
+      }
+    ]
+  }
+}

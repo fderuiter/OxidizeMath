@@ -1,0 +1,42 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_cs:src/error.rs": [
+      {
+        "signature": "pub enum CodingError"
+      },
+      {
+        "signature": "pub enum CryptoError"
+      },
+      {
+        "signature": "pub enum DspError"
+      },
+      {
+        "signature": "pub enum FormalVerificationError"
+      },
+      {
+        "signature": "pub enum IsosurfaceError"
+      },
+      {
+        "signature": "pub enum StreamingError"
+      },
+      {
+        "signature": "pub enum SystemsError"
+      },
+      {
+        "signature": "pub enum VisionError"
+      },
+      {
+        "signature": "pub use crate :: cs :: geometry :: isosurface :: types :: VoxelGridError"
+      },
+      {
+        "signature": "pub use umbrella :: CsDomainError"
+      }
+    ],
+    "domain_cs:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum CsDomainError"
+      }
+    ]
+  }
+}

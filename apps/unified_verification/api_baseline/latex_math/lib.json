@@ -1,0 +1,85 @@
+{
+  "format_version": 3,
+  "apis": {
+    "latex_math:src/lib.rs": [
+      {
+        "signature": "pub use ast :: LatexParseError"
+      },
+      {
+        "signature": "pub use ast :: MathAccent"
+      },
+      {
+        "signature": "pub use ast :: MathDelimiter"
+      },
+      {
+        "signature": "pub use ast :: MathEnvKind"
+      },
+      {
+        "signature": "pub use ast :: MathNode"
+      },
+      {
+        "signature": "pub use ast :: MathSpace"
+      },
+      {
+        "signature": "pub use ast :: MathStyle"
+      },
+      {
+        "signature": "pub use ast :: ParseBudget"
+      },
+      {
+        "signature": "pub use ast :: SymbolCategory"
+      },
+      {
+        "signature": "pub use delims :: contains_tall_math"
+      },
+      {
+        "signature": "pub use parser :: parse_latex"
+      },
+      {
+        "signature": "pub use parser :: parse_latex_with_budget"
+      },
+      {
+        "signature": "pub use scanner :: read_command"
+      },
+      {
+        "signature": "pub use scanner :: read_group_arg"
+      },
+      {
+        "signature": "pub use scanner :: skip_whitespace"
+      },
+      {
+        "signature": "pub use symbols :: SymbolEntry"
+      },
+      {
+        "signature": "pub use symbols :: accent_kind_from_cmd"
+      },
+      {
+        "signature": "pub use symbols :: is_delimiter_size_prefix"
+      },
+      {
+        "signature": "pub use symbols :: is_upright_function"
+      },
+      {
+        "signature": "pub use symbols :: lookup_delimiter_symbol"
+      },
+      {
+        "signature": "pub use symbols :: lookup_greek_or_ident"
+      },
+      {
+        "signature": "pub use symbols :: lookup_operator"
+      },
+      {
+        "signature": "pub use symbols :: lookup_symbol"
+      },
+      {
+        "signature": "pub use symbols :: map_blackboard_bold"
+      },
+      {
+        "signature": "pub use symbols :: resolve_text_escapes"
+      },
+      {
+        "signature": "pub use symbols :: style_from_cmd"
+      }
+    ]
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_prob:src/continuous/beta_gamma.rs": [
+      {
+        "signature": "impl Beta { pub const fn alpha (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Beta { pub const fn beta (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Beta { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Exponential { pub const fn rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Exponential { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Gamma { pub const fn rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Gamma { pub const fn shape (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Gamma { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct Beta"
+      },
+      {
+        "signature": "pub struct Exponential"
+      },
+      {
+        "signature": "pub struct Gamma"
+      }
+    ],
+    "engine_prob:src/continuous/evt.rs": [
+      {
+        "signature": "impl Gev { pub const fn mu (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Gev { pub const fn sigma (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Gev { pub const fn xi (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Gev { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Gpd { pub const fn sigma (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Gpd { pub const fn xi (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Gpd { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Gpd { pub fn pot_var (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , ProbError > }"
+      },
+      {
+        "signature": "pub struct Gev"
+      },
+      {
+        "signature": "pub struct Gpd"
+      }
+    ],
+    "engine_prob:src/continuous/mod.rs": [
+      {
+        "signature": "pub use beta_gamma :: Beta"
+      },
+      {
+        "signature": "pub use beta_gamma :: Exponential"
+      },
+      {
+        "signature": "pub use beta_gamma :: Gamma"
+      },
+      {
+        "signature": "pub use evt :: Gev"
+      },
+      {
+        "signature": "pub use evt :: Gpd"
+      },
+      {
+        "signature": "pub use normal :: LogNormal"
+      },
+      {
+        "signature": "pub use normal :: Normal"
+      },
+      {
+        "signature": "pub use student_chi :: ChiSquared"
+      },
+      {
+        "signature": "pub use student_chi :: StudentT"
+      },
+      {
+        "signature": "pub use uniform_weibull :: Uniform"
+      },
+      {
+        "signature": "pub use uniform_weibull :: Weibull"
+      }
+    ],
+    "engine_prob:src/continuous/normal.rs": [
+      {
+        "signature": "impl LogNormal { pub const fn mu (& self) -> f64 }"
+      },
+      {
+        "signature": "impl LogNormal { pub const fn sigma (& self) -> f64 }"
+      },
+      {
+        "signature": "impl LogNormal { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Normal { pub const fn location (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Normal { pub const fn scale (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Normal { pub const fn standard () -> Self }"
+      },
+      {
+        "signature": "impl Normal { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct LogNormal"
+      },
+      {
+        "signature": "pub struct Normal"
+      }
+    ],
+    "engine_prob:src/continuous/student_chi.rs": [
+      {
+        "signature": "impl ChiSquared { pub const fn dof (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ChiSquared { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl StudentT { pub const fn dof (& self) -> f64 }"
+      },
+      {
+        "signature": "impl StudentT { pub fn new (_ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct ChiSquared"
+      },
+      {
+        "signature": "pub struct StudentT"
+      }
+    ],
+    "engine_prob:src/continuous/uniform_weibull.rs": [
+      {
+        "signature": "impl Uniform { pub const fn max (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Uniform { pub const fn min (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Uniform { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "impl Weibull { pub const fn scale (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Weibull { pub const fn shape (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Weibull { pub fn new (_ : f64 , _ : f64) -> Result < Self , ProbError > }"
+      },
+      {
+        "signature": "pub struct Uniform"
+      },
+      {
+        "signature": "pub struct Weibull"
+      }
+    ]
+  }
+}

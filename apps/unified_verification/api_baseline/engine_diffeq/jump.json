@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_diffeq:src/jump.rs": [
+      {
+        "signature": "pub use crate :: ogata :: HawkesEvent"
+      },
+      {
+        "signature": "pub use crate :: ogata :: HawkesParams"
+      },
+      {
+        "signature": "pub use crate :: ogata :: OgataThinningSolver"
+      },
+      {
+        "signature": "pub use math_commons :: math_kernel :: types :: ssa_sample_event"
+      }
+    ]
+  }
+}

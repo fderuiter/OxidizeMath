@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_prob:src/error.rs": [
+      {
+        "signature": "impl ProbError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum ProbError"
+      }
+    ]
+  }
+}

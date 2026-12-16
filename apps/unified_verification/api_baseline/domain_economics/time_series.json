@@ -1,0 +1,74 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_economics:src/economics/time_series/garch.rs": [
+      {
+        "signature": "pub fn filter_garch11_variance (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Vec < f64 > , TimeSeriesError >"
+      },
+      {
+        "signature": "pub fn fit_arch (_ : & [f64] , _ : usize) -> Result < ArchEstimate , TimeSeriesError >"
+      },
+      {
+        "signature": "pub fn fit_garch11 (_ : & [f64]) -> Result < Garch11Estimate , TimeSeriesError >"
+      },
+      {
+        "signature": "pub fn garch11_log_likelihood (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , TimeSeriesError >"
+      },
+      {
+        "signature": "pub struct ArchEstimate"
+      },
+      {
+        "signature": "pub struct Garch11Estimate"
+      }
+    ],
+    "domain_economics:src/economics/time_series/mod.rs": [
+      {
+        "signature": "pub use garch :: ArchEstimate"
+      },
+      {
+        "signature": "pub use garch :: Garch11Estimate"
+      },
+      {
+        "signature": "pub use garch :: filter_garch11_variance"
+      },
+      {
+        "signature": "pub use garch :: fit_arch"
+      },
+      {
+        "signature": "pub use garch :: fit_garch11"
+      },
+      {
+        "signature": "pub use garch :: garch11_log_likelihood"
+      },
+      {
+        "signature": "pub use var :: VarEstimate"
+      },
+      {
+        "signature": "pub use var :: fevd"
+      },
+      {
+        "signature": "pub use var :: fit_var"
+      },
+      {
+        "signature": "pub use var :: svar_cholesky_irf"
+      }
+    ],
+    "domain_economics:src/economics/time_series/var.rs": [
+      {
+        "signature": "impl VarEstimate { pub fn companion_matrix (& self) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "pub fn fevd (_ : & VarEstimate , _ : usize) -> Result < Vec < DMatrix < f64 > > , TimeSeriesError >"
+      },
+      {
+        "signature": "pub fn fit_var (_ : & DMatrix < f64 > , _ : usize) -> Result < VarEstimate , TimeSeriesError >"
+      },
+      {
+        "signature": "pub fn svar_cholesky_irf (_ : & VarEstimate , _ : usize ,) -> Result < Vec < DMatrix < f64 > > , TimeSeriesError >"
+      },
+      {
+        "signature": "pub struct VarEstimate"
+      }
+    ]
+  }
+}

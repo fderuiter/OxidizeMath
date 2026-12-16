@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "apis": {
+    "latex_math:src/scanner.rs": [
+      {
+        "signature": "pub fn read_command (_ : & [char] , _ : usize) -> Result < (String , usize) , LatexParseError >"
+      },
+      {
+        "signature": "pub fn read_group_arg (_ : & [char] , _ : usize) -> Result < (String , usize) , LatexParseError >"
+      },
+      {
+        "signature": "pub fn skip_whitespace (_ : & [char] , _ : & mut usize)"
+      }
+    ]
+  }
+}

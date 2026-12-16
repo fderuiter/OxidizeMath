@@ -1,0 +1,46 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_finance:src/finance/vol_surface.rs": [
+      {
+        "signature": "impl HestonParams { pub fn feller_ratio (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HestonParams { pub fn try_new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , VolSurfaceError > }"
+      },
+      {
+        "signature": "impl SabrParams { pub fn try_new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , VolSurfaceError > }"
+      },
+      {
+        "signature": "pub enum VolSurfaceError"
+      },
+      {
+        "signature": "pub fn heston_carr_madan_fft_into (_ : & HestonParams , _ : & MarketContext , _ : & [f64] , _ : & CarrMadanConfig , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , VolSurfaceError >"
+      },
+      {
+        "signature": "pub fn heston_characteristic_fn (_ : Complex64 , _ : & MarketContext , _ : & HestonParams) -> Complex64"
+      },
+      {
+        "signature": "pub fn heston_quadrature_call_price (_ : & HestonParams , _ : & MarketContext , _ : f64 , _ : f64 , _ : usize , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn heston_smile_iv_into (_ : & MarketContext , _ : & [f64] , _ : & [f64] , _ : & mut [f64] ,)"
+      },
+      {
+        "signature": "pub fn sabr_implied_volatility (_ : & SabrParams , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , VolSurfaceError >"
+      },
+      {
+        "signature": "pub struct CarrMadanConfig"
+      },
+      {
+        "signature": "pub struct HestonParams"
+      },
+      {
+        "signature": "pub struct MarketContext"
+      },
+      {
+        "signature": "pub struct SabrParams"
+      }
+    ]
+  }
+}

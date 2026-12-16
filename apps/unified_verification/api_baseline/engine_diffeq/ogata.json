@@ -1,0 +1,34 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_diffeq:src/ogata.rs": [
+      {
+        "signature": "impl < 'a > HawkesParams < 'a > { pub const fn dim (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > HawkesParams < 'a > { pub fn max_branching_row_sum (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < 'a > HawkesParams < 'a > { pub fn try_new (_ : & 'a [f64] , _ : & 'a [f64] , _ : & 'a [f64]) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "impl < 'a > HawkesParams < 'a > { pub fn univariate_stationary_rate (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl OgataThinningSolver { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl OgataThinningSolver { pub fn try_simulate_into < R : RngCore + ? Sized > (_ : & HawkesParams < '_ > , _ : f64 , _ : & mut R , _ : & mut [f64] , _ : & mut [HawkesEvent] ,) -> Result < usize , DiffeqError > }"
+      },
+      {
+        "signature": "pub struct HawkesEvent"
+      },
+      {
+        "signature": "pub struct HawkesParams < 'a >"
+      },
+      {
+        "signature": "pub struct OgataThinningSolver"
+      }
+    ]
+  }
+}

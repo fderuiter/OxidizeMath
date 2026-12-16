@@ -1,0 +1,49 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_or:src/lib.rs": [
+      {
+        "signature": "pub mod __doctest_facade"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: OptError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: or }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use engine_opt }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: * }"
+      },
+      {
+        "signature": "pub mod prelude"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: error :: * }"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: or :: * }"
+      }
+    ]
+  }
+}

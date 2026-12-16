@@ -1,0 +1,362 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_physics:src/physics/chaos/compiled_fractal.rs": [
+      {
+        "signature": "impl CompiledFractalKernel { pub fn classify_c_plane_point (& self , _ : Complex < f64 > , _ : Option < f64 > , _ : u32 ,) -> (u8 , f64 , f64) }"
+      },
+      {
+        "signature": "impl CompiledFractalKernel { pub fn escape_time (& self , _ : Complex < f64 > , _ : Complex < f64 > , _ : u32) -> u32 }"
+      },
+      {
+        "signature": "impl CompiledFractalKernel { pub fn from_compiled (_ : CompiledExpr , _ : & [f64]) -> Self }"
+      },
+      {
+        "signature": "impl CompiledFractalKernel { pub fn quadratic () -> Self }"
+      },
+      {
+        "signature": "impl CompiledFractalKernel { pub fn smooth_escape_time (& self , _ : Complex < f64 > , _ : Complex < f64 > , _ : u32) -> f64 }"
+      },
+      {
+        "signature": "impl CompiledFractalKernel { pub fn trace_critical_orbit (& self , _ : Complex < f64 > , _ : & mut [Complex < f64 >]) -> usize }"
+      },
+      {
+        "signature": "impl CompiledFractalKernel { pub fn try_quadratic () -> Result < Self , crate :: error :: ChaosError > }"
+      },
+      {
+        "signature": "pub const MAX_FRACTAL_PARAMS : usize"
+      },
+      {
+        "signature": "pub struct CompiledFractalKernel"
+      }
+    ],
+    "domain_physics:src/physics/chaos/double_pendulum.rs": [
+      {
+        "signature": "impl DoublePendulum { pub fn angular_velocities (& self , _ : & ArrayState < 4 >) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl DoublePendulum { pub fn cartesian_positions (& self , _ : & ArrayState < 4 >) -> ([f64 ; 2] , [f64 ; 2]) }"
+      },
+      {
+        "signature": "impl DoublePendulum { pub fn default_chaotic_state () -> ArrayState < 4 > }"
+      },
+      {
+        "signature": "impl DoublePendulum { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl DoublePendulum { pub fn potential_energy (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl DoublePendulum { pub fn seed_on_poincare_section (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Option < ArrayState < 4 > > }"
+      },
+      {
+        "signature": "pub struct DoublePendulum"
+      }
+    ],
+    "domain_physics:src/physics/chaos/fractals.rs": [
+      {
+        "signature": "pub const SMOOTH_ESCAPE_RADIUS_SQR : f64"
+      },
+      {
+        "signature": "pub fn correlation_dimension (_ : & [Vector3 < f64 >] , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn correlation_dimension_in_place (_ : & mut [Vector3 < f64 >] , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn escape_time_julia (_ : Complex < f64 > , _ : Complex < f64 > , _ : u32) -> u32"
+      },
+      {
+        "signature": "pub fn escape_time_mandelbrot (_ : Complex < f64 > , _ : u32) -> u32"
+      },
+      {
+        "signature": "pub fn renormalize_escape_step (_ : u32 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn smooth_escape_julia (_ : Complex < f64 > , _ : Complex < f64 > , _ : u32) -> f64"
+      },
+      {
+        "signature": "pub fn smooth_escape_mandelbrot (_ : Complex < f64 > , _ : u32) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/chaos/henon_heiles.rs": [
+      {
+        "signature": "impl HenonHeiles { pub fn escape_energy (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HenonHeiles { pub fn max_py_at_section (& self , _ : f64 , _ : f64) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl HenonHeiles { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl HenonHeiles { pub fn potential_xy (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl HenonHeiles { pub fn seed_on_poincare_section (& self , _ : f64 , _ : f64 , _ : f64) -> Option < ArrayState < 4 > > }"
+      },
+      {
+        "signature": "pub struct HenonHeiles"
+      },
+      {
+        "signature": "pub type HenonHeilesSystem = HenonHeiles"
+      }
+    ],
+    "domain_physics:src/physics/chaos/kalman.rs": [
+      {
+        "signature": "impl LorenzKalmanModel { pub fn q_diag (& self , _ : f64) -> [f64 ; 3] }"
+      },
+      {
+        "signature": "pub fn lorenz_rhs_and_jac (_ : & [f64 ; 3] , _ : f64 , _ : f64 , _ : f64 ,) -> ([f64 ; 3] , [[f64 ; 3] ; 3])"
+      },
+      {
+        "signature": "pub struct LorenzKalmanModel"
+      }
+    ],
+    "domain_physics:src/physics/chaos/logistic.rs": [
+      {
+        "signature": "impl LogisticMap { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub const ATTRACTOR_POINTS : usize"
+      },
+      {
+        "signature": "pub const TRANSIENT_STEPS : usize"
+      },
+      {
+        "signature": "pub fn generate_bifurcation_diagram (_ : f64 , _ : f64 , _ : usize) -> Vec < (f64 , f64) >"
+      },
+      {
+        "signature": "pub struct LogisticMap"
+      }
+    ],
+    "domain_physics:src/physics/chaos/lorenz.rs": [
+      {
+        "signature": "impl LorenzBuilder { pub fn beta (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl LorenzBuilder { pub fn build (self , _ : LorenzState) -> LorenzSystem }"
+      },
+      {
+        "signature": "impl LorenzBuilder { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl LorenzBuilder { pub fn rho (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl LorenzBuilder { pub fn sigma (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl LorenzState { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl LorenzSystem { pub fn default_chaotic (_ : LorenzState) -> Self }"
+      },
+      {
+        "signature": "impl LorenzSystem { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl LorenzSystem { pub fn step_with < S : Solver < Vector3 < f64 > > > (& mut self , _ : & mut S , _ : f64) }"
+      },
+      {
+        "signature": "pub struct LorenzBuilder"
+      },
+      {
+        "signature": "pub struct LorenzState"
+      },
+      {
+        "signature": "pub struct LorenzSystem"
+      }
+    ],
+    "domain_physics:src/physics/chaos/metrics.rs": [
+      {
+        "signature": "pub fn array_lyapunov_exponent < const N : usize , S , Sol > (_ : & S , _ : & mut Sol , _ : ArrayState < N > , _ : f64 , _ : usize , _ : f64 ,) -> Option < f64 > where S : OdeSystem < ArrayState < N > > + ? Sized , Sol : Solver < ArrayState < N > > ,"
+      },
+      {
+        "signature": "pub fn logistic_lyapunov (_ : f64 , _ : f64 , _ : usize) -> f64"
+      },
+      {
+        "signature": "pub fn lorenz_lyapunov < S , Sol > (_ : & S , _ : & mut Sol , _ : Vector3 < f64 > , _ : f64 , _ : usize , _ : f64 ,) -> Result < f64 , ChaosError > where S : OdeSystem < Vector3 < f64 > > + ? Sized , Sol : Solver < Vector3 < f64 > > ,"
+      },
+      {
+        "signature": "pub fn lyapunov_exponent_4d < S , Sol > (_ : & S , _ : & mut Sol , _ : ArrayState < 4 > , _ : f64 , _ : usize , _ : f64 ,) -> Option < f64 > where S : OdeSystem < ArrayState < 4 > > + ? Sized , Sol : Solver < ArrayState < 4 > > ,"
+      },
+      {
+        "signature": "pub fn lyapunov_exponent_6d < S , Sol > (_ : & S , _ : & mut Sol , _ : ArrayState < 6 > , _ : f64 , _ : usize , _ : f64 ,) -> Option < f64 > where S : OdeSystem < ArrayState < 6 > > + ? Sized , Sol : Solver < ArrayState < 6 > > ,"
+      }
+    ],
+    "domain_physics:src/physics/chaos/mod.rs": [
+      {
+        "signature": "pub use compiled_fractal :: CompiledFractalKernel"
+      },
+      {
+        "signature": "pub use compiled_fractal :: MAX_FRACTAL_PARAMS"
+      },
+      {
+        "signature": "pub use double_pendulum :: DoublePendulum"
+      },
+      {
+        "signature": "pub use henon_heiles :: HenonHeiles"
+      },
+      {
+        "signature": "pub use henon_heiles :: HenonHeilesSystem"
+      },
+      {
+        "signature": "pub use kalman :: LorenzKalmanModel"
+      },
+      {
+        "signature": "pub use kalman :: lorenz_rhs_and_jac"
+      },
+      {
+        "signature": "pub use three_body :: ThreeBodyChoreography"
+      },
+      {
+        "signature": "pub use upo_control :: LORENZ_BETA"
+      },
+      {
+        "signature": "pub use upo_control :: LORENZ_RHO0"
+      },
+      {
+        "signature": "pub use upo_control :: LORENZ_SIGMA"
+      },
+      {
+        "signature": "pub use upo_control :: LORENZ_UPO_STEPS"
+      },
+      {
+        "signature": "pub use upo_control :: PlantStepOutput"
+      },
+      {
+        "signature": "pub use upo_control :: UpoControlConfig"
+      },
+      {
+        "signature": "pub use upo_control :: compute_ogy_rayleigh_thrust"
+      },
+      {
+        "signature": "pub use upo_control :: lorenz_sensor_variance"
+      },
+      {
+        "signature": "pub use upo_control :: nearest_upo_index"
+      },
+      {
+        "signature": "pub use upo_control :: observe_and_score_upo_step"
+      },
+      {
+        "signature": "pub use upo_control :: positive_control_fraction"
+      },
+      {
+        "signature": "pub use upo_control :: precompute_viswanath_upo"
+      },
+      {
+        "signature": "pub use upo_control :: quantize_bin"
+      },
+      {
+        "signature": "pub use upo_control :: upo_features_and_bin"
+      }
+    ],
+    "domain_physics:src/physics/chaos/poincare.rs": [
+      {
+        "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub const fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub const fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub fn clear (& mut self) }"
+      },
+      {
+        "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub fn get (& self , _ : usize) -> Option < PoincarePoint > }"
+      },
+      {
+        "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub fn push (& mut self , _ : PoincarePoint) }"
+      },
+      {
+        "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub fn push_crossing < const N : usize > (& mut self , _ : & PoincareCrossing < N >) }"
+      },
+      {
+        "signature": "impl < const N : usize > PoincareSection < N > { pub fn detect_crossing (& self , _ : f64 , _ : f64 , _ : & ArrayState < N > , _ : & ArrayState < N > , _ : & ArrayState < N > , _ : & ArrayState < N > ,) -> Option < PoincareCrossing < N > > }"
+      },
+      {
+        "signature": "impl PoincareSection < 12 > { pub fn figure_eight () -> Self }"
+      },
+      {
+        "signature": "impl PoincareSection < 4 > { pub fn double_pendulum () -> Self }"
+      },
+      {
+        "signature": "impl PoincareSection < 4 > { pub fn henon_heiles () -> Self }"
+      },
+      {
+        "signature": "pub enum CrossingDirection"
+      },
+      {
+        "signature": "pub struct PoincareCrossing < const N : usize >"
+      },
+      {
+        "signature": "pub struct PoincarePoint"
+      },
+      {
+        "signature": "pub struct PoincareRingBuffer < const CAP : usize >"
+      },
+      {
+        "signature": "pub struct PoincareSection < const N : usize >"
+      }
+    ],
+    "domain_physics:src/physics/chaos/three_body.rs": [
+      {
+        "signature": "pub use crate :: physics :: astrophysics :: nbody :: FIGURE_EIGHT_PERIOD"
+      },
+      {
+        "signature": "pub use crate :: physics :: astrophysics :: nbody :: FigureEightThreeBody"
+      },
+      {
+        "signature": "pub use crate :: physics :: astrophysics :: nbody :: FigureEightThreeBody as ThreeBodyChoreography"
+      }
+    ],
+    "domain_physics:src/physics/chaos/upo_control.rs": [
+      {
+        "signature": "pub const LORENZ_BETA : f64"
+      },
+      {
+        "signature": "pub const LORENZ_RHO0 : f64"
+      },
+      {
+        "signature": "pub const LORENZ_SIGMA : f64"
+      },
+      {
+        "signature": "pub const LORENZ_UPO_STEPS : usize"
+      },
+      {
+        "signature": "pub fn compute_ogy_rayleigh_thrust (_ : f64 , _ : f64) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub fn lorenz_sensor_variance (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn nearest_upo_index (_ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [f64 ; 3] ,) -> (usize , f64)"
+      },
+      {
+        "signature": "pub fn observe_and_score_upo_step (_ : & mut FastEkf < 3 > , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : Vec3 < f64 > , _ : Vec3 < f64 > , _ : f64 , _ : f64 , _ : f64 , _ : UpoControlConfig , _ : & mut OxidizeRng ,) -> PlantStepOutput"
+      },
+      {
+        "signature": "pub fn precompute_viswanath_upo (_ : f64 ,) -> ([[f64 ; 3] ; LORENZ_UPO_STEPS] , [[f64 ; 3] ; LORENZ_UPO_STEPS])"
+      },
+      {
+        "signature": "pub fn upo_features_and_bin (_ : & [f64 ; 3] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] ,) -> ([f64 ; 4] , usize)"
+      },
+      {
+        "signature": "pub struct UpoControlConfig"
+      },
+      {
+        "signature": "pub use engine_diffeq :: control :: PlantStepOutput"
+      },
+      {
+        "signature": "pub use engine_diffeq :: control :: positive_control_fraction"
+      },
+      {
+        "signature": "pub use engine_diffeq :: control :: quantize_bin"
+      }
+    ]
+  }
+}

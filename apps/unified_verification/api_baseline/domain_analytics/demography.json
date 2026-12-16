@@ -1,0 +1,139 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_analytics:src/analytics/demography/euler_lotka.rs": [
+      {
+        "signature": "pub fn euler_lotka_intrinsic_rate (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < f64 , DemographyError >"
+      },
+      {
+        "signature": "pub fn euler_lotka_summary (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < EulerLotkaSummary , DemographyError >"
+      },
+      {
+        "signature": "pub fn mean_generation_time (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 ,) -> Result < f64 , DemographyError >"
+      },
+      {
+        "signature": "pub fn net_reproductive_rate (_ : & [f64] , _ : & [f64]) -> Result < f64 , DemographyError >"
+      },
+      {
+        "signature": "pub struct EulerLotkaSummary"
+      }
+    ],
+    "domain_analytics:src/analytics/demography/lee_carter.rs": [
+      {
+        "signature": "impl LeeCarterModel { pub fn a_x (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl LeeCarterModel { pub fn b_x (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl LeeCarterModel { pub fn drift (& self) -> f64 }"
+      },
+      {
+        "signature": "impl LeeCarterModel { pub fn explained_variance_ratio (& self) -> f64 }"
+      },
+      {
+        "signature": "impl LeeCarterModel { pub fn fit (_ : & [f64] , _ : usize , _ : usize , _ : & mut OwnedByteArena ,) -> Result < Self , DemographyError > }"
+      },
+      {
+        "signature": "impl LeeCarterModel { pub fn forecast_rates_into (& self , _ : f64 , _ : & mut [f64] ,) -> Result < () , DemographyError > }"
+      },
+      {
+        "signature": "impl LeeCarterModel { pub fn k_t (& self) -> & [f64] }"
+      },
+      {
+        "signature": "pub fn cohort_survival_from_rates (_ : & [f64] , _ : f64 ,) -> Result < f64 , DemographyError >"
+      },
+      {
+        "signature": "pub fn lee_carter_fit_into (_ : & [f64] , _ : usize , _ : usize , _ : & mut OwnedByteArena , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < (f64 , f64) , DemographyError >"
+      },
+      {
+        "signature": "pub fn lee_carter_workspace_bytes (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct LeeCarterModel"
+      }
+    ],
+    "domain_analytics:src/analytics/demography/leslie.rs": [
+      {
+        "signature": "impl LefkovitchMatrix { pub fn dim (& self) -> usize }"
+      },
+      {
+        "signature": "impl LefkovitchMatrix { pub fn new (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < Self , DemographyError > }"
+      },
+      {
+        "signature": "impl LefkovitchMatrix { pub fn project_steps_into (& self , _ : & [f64] , _ : usize , _ : & mut OwnedByteArena , _ : & mut [f64] ,) -> Result < () , DemographyError > }"
+      },
+      {
+        "signature": "impl LefkovitchMatrix { pub fn step_into (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DemographyError > }"
+      },
+      {
+        "signature": "impl LeslieMatrix { pub fn dim (& self) -> usize }"
+      },
+      {
+        "signature": "impl LeslieMatrix { pub fn dominant_eigen_into (& self , _ : & mut OwnedByteArena , _ : & mut [f64] , _ : usize , _ : f64 ,) -> Result < PopulationGrowthSummary , DemographyError > }"
+      },
+      {
+        "signature": "impl LeslieMatrix { pub fn new (_ : & [f64] , _ : & [f64]) -> Result < Self , DemographyError > }"
+      },
+      {
+        "signature": "impl LeslieMatrix { pub fn project_steps_into (& self , _ : & [f64] , _ : usize , _ : & mut OwnedByteArena , _ : & mut [f64] ,) -> Result < () , DemographyError > }"
+      },
+      {
+        "signature": "impl LeslieMatrix { pub fn step_into (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DemographyError > }"
+      },
+      {
+        "signature": "pub fn leslie_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct LefkovitchMatrix"
+      },
+      {
+        "signature": "pub struct LeslieMatrix"
+      },
+      {
+        "signature": "pub struct PopulationGrowthSummary"
+      }
+    ],
+    "domain_analytics:src/analytics/demography/mod.rs": [
+      {
+        "signature": "pub use euler_lotka :: EulerLotkaSummary"
+      },
+      {
+        "signature": "pub use euler_lotka :: euler_lotka_intrinsic_rate"
+      },
+      {
+        "signature": "pub use euler_lotka :: euler_lotka_summary"
+      },
+      {
+        "signature": "pub use euler_lotka :: mean_generation_time"
+      },
+      {
+        "signature": "pub use euler_lotka :: net_reproductive_rate"
+      },
+      {
+        "signature": "pub use lee_carter :: LeeCarterModel"
+      },
+      {
+        "signature": "pub use lee_carter :: cohort_survival_from_rates"
+      },
+      {
+        "signature": "pub use lee_carter :: lee_carter_fit_into"
+      },
+      {
+        "signature": "pub use lee_carter :: lee_carter_workspace_bytes"
+      },
+      {
+        "signature": "pub use leslie :: LefkovitchMatrix"
+      },
+      {
+        "signature": "pub use leslie :: LeslieMatrix"
+      },
+      {
+        "signature": "pub use leslie :: PopulationGrowthSummary"
+      },
+      {
+        "signature": "pub use leslie :: leslie_workspace_bytes"
+      }
+    ]
+  }
+}

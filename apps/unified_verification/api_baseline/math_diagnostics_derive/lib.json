@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "apis": {
+    "math_diagnostics_derive:src/lib.rs": [
+      {
+        "signature": "pub fn derive_diagnostic (_ : TokenStream) -> TokenStream"
+      }
+    ]
+  }
+}

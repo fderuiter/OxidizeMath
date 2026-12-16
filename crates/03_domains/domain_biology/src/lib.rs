@@ -14,11 +14,7 @@ pub mod __doctest_facade {
         pub use ::pure_math::__doctest_facade::prelude::*;
     }
     pub use crate::biology;
-    pub use ::pure_math::__doctest_facade::{
-        ast, bootstrap, constants, diagnostics, math_kernel, math_types, mesh, monte_carlo,
-        num_complex, petgraph, poi, primitives, pure_math, qmc, rand, registry, rng, series,
-        wigner,
-    };
+    pub use ::pure_math::__doctest_facade::*;
 }
 
 #[cfg(test)]

@@ -30,11 +30,7 @@ pub mod __doctest_facade {
         pub use crate::medicine::{clinical_trials, freesurfer, pharmacokinetics, win_ratio};
     }
     pub use crate::medicine;
-    pub use ::pure_math::__doctest_facade::{
-        ast, bootstrap, constants, diagnostics, math_kernel, math_memory, math_scalars, math_types,
-        mesh, monte_carlo, num_complex, petgraph, poi, primitives, pure_math, qmc, rand, registry,
-        rng, series, wigner,
-    };
+    pub use ::pure_math::__doctest_facade::*;
 }
 
 #[cfg(test)]

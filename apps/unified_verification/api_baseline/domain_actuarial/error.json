@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_actuarial:src/error.rs": [
+      {
+        "signature": "pub enum ActuarialError"
+      }
+    ]
+  }
+}

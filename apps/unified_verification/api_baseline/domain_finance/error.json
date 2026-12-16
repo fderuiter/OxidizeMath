@@ -1,0 +1,42 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_finance:src/error.rs": [
+      {
+        "signature": "pub enum CopulaError"
+      },
+      {
+        "signature": "pub use crate :: finance :: black_scholes :: OptionPricingError"
+      },
+      {
+        "signature": "pub use crate :: finance :: implied_vol :: ImpliedVolError"
+      },
+      {
+        "signature": "pub use crate :: finance :: microstructure :: MicrostructureError"
+      },
+      {
+        "signature": "pub use crate :: finance :: portfolio :: PortfolioError"
+      },
+      {
+        "signature": "pub use crate :: finance :: rough_vol :: RoughVolError"
+      },
+      {
+        "signature": "pub use crate :: finance :: vol_surface :: VolSurfaceError"
+      },
+      {
+        "signature": "pub use crate :: finance :: yield_curves :: YieldCurveError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: KellyError"
+      },
+      {
+        "signature": "pub use umbrella :: FinanceError"
+      }
+    ],
+    "domain_finance:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum FinanceError"
+      }
+    ]
+  }
+}

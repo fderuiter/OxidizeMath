@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "workspace_manifest:src/gui.rs": [
+      {
+        "signature": "impl GuiCrateSpec { pub fn declares_feature (& self , _ : & str) -> bool }"
+      },
+      {
+        "signature": "impl GuiCrateSpec { pub fn matching_features < 'a > (& self , _ : & 'a [String]) -> Vec < & 'a str > }"
+      },
+      {
+        "signature": "pub fn discover_gui_crates_std (_ : & Path) -> Result < Vec < GuiCrateSpec > , WorkspaceError >"
+      },
+      {
+        "signature": "pub fn find_gui_crate_by_role_std (_ : & Path , _ : GuiRole ,) -> Result < Option < GuiCrateSpec > , WorkspaceError >"
+      },
+      {
+        "signature": "pub struct GuiCrateSpec"
+      }
+    ]
+  }
+}

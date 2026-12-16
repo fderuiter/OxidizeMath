@@ -1,0 +1,177 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_actuarial:src/actuarial/mortality/greenwood.rs": [
+      {
+        "signature": "pub fn greenwood_survival (_ : & [SurvivalObservation] ,) -> Result < Vec < GreenwoodPoint > , ActuarialError >"
+      },
+      {
+        "signature": "pub fn greenwood_survival_into (_ : & [SurvivalObservation] , _ : & mut [SurvivalObservation] , _ : & mut [GreenwoodPoint] ,) -> Result < usize , ActuarialError >"
+      },
+      {
+        "signature": "pub struct GreenwoodPoint"
+      },
+      {
+        "signature": "pub struct SurvivalObservation"
+      }
+    ],
+    "domain_actuarial:src/actuarial/mortality/laws.rs": [
+      {
+        "signature": "impl ConstantHazard { pub fn new (_ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl GompertzMakeham { pub const fn soa_sult () -> Self }"
+      },
+      {
+        "signature": "impl GompertzMakeham { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl LeeCarterFit { pub fn predicted_rate (& self , _ : usize , _ : usize) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl WeibullMortality { pub fn new (_ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "pub fn fit_lee_carter (_ : & [f64] , _ : usize , _ : usize ,) -> Result < LeeCarterFit , ActuarialError >"
+      },
+      {
+        "signature": "pub fn fit_lee_carter_into (_ : & [f64] , _ : usize , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < f64 , ActuarialError >"
+      },
+      {
+        "signature": "pub struct ConstantHazard"
+      },
+      {
+        "signature": "pub struct GompertzMakeham"
+      },
+      {
+        "signature": "pub struct LeeCarterFit"
+      },
+      {
+        "signature": "pub struct WeibullMortality"
+      },
+      {
+        "signature": "pub trait MortalityLaw"
+      },
+      {
+        "signature": "pub trait MortalityLaw { fn force_of_mortality (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait MortalityLaw { fn mortality_probability (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait MortalityLaw { fn survival_probability (& self , _ : f64 , _ : f64) -> f64 }"
+      }
+    ],
+    "domain_actuarial:src/actuarial/mortality/life_table.rs": [
+      {
+        "signature": "impl LifeTable { pub fn annuity_due (& self , _ : usize , _ : f64) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl LifeTable { pub fn annuity_immediate (& self , _ : usize , _ : f64) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl LifeTable { pub fn endowment_nsp (& self , _ : usize , _ : usize , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl LifeTable { pub fn from_gompertz_makeham (_ : & crate :: actuarial :: mortality :: GompertzMakeham , _ : usize , _ : usize , _ : f64 ,) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl LifeTable { pub fn from_law < L : MortalityLaw > (_ : & L , _ : usize , _ : usize , _ : f64 ,) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "impl LifeTable { pub fn net_annual_premium (& self , _ : usize , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl LifeTable { pub fn net_level_reserve (& self , _ : usize , _ : usize , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "impl LifeTable { pub fn row (& self , _ : usize) -> Result < & LifeTableRow , ActuarialError > }"
+      },
+      {
+        "signature": "impl LifeTable { pub fn rows (& self) -> & [LifeTableRow] }"
+      },
+      {
+        "signature": "impl LifeTable { pub fn whole_life_nsp (& self , _ : usize , _ : f64) -> Result < f64 , ActuarialError > }"
+      },
+      {
+        "signature": "pub struct LifeTable"
+      },
+      {
+        "signature": "pub struct LifeTableRow"
+      }
+    ],
+    "domain_actuarial:src/actuarial/mortality/mod.rs": [
+      {
+        "signature": "pub use greenwood :: GreenwoodPoint"
+      },
+      {
+        "signature": "pub use greenwood :: SurvivalObservation"
+      },
+      {
+        "signature": "pub use greenwood :: greenwood_survival"
+      },
+      {
+        "signature": "pub use greenwood :: greenwood_survival_into"
+      },
+      {
+        "signature": "pub use laws :: ConstantHazard"
+      },
+      {
+        "signature": "pub use laws :: GompertzMakeham"
+      },
+      {
+        "signature": "pub use laws :: LeeCarterFit"
+      },
+      {
+        "signature": "pub use laws :: MortalityLaw"
+      },
+      {
+        "signature": "pub use laws :: WeibullMortality"
+      },
+      {
+        "signature": "pub use laws :: fit_lee_carter"
+      },
+      {
+        "signature": "pub use laws :: fit_lee_carter_into"
+      },
+      {
+        "signature": "pub use life_table :: LifeTable"
+      },
+      {
+        "signature": "pub use life_table :: LifeTableRow"
+      },
+      {
+        "signature": "pub use thiele :: ThieleConfig"
+      },
+      {
+        "signature": "pub use thiele :: ThieleTrajectoryPoint"
+      },
+      {
+        "signature": "pub use thiele :: continuous_whole_life_nsp"
+      },
+      {
+        "signature": "pub use thiele :: solve_thiele_reserve"
+      },
+      {
+        "signature": "pub use thiele :: solve_thiele_reserve_into"
+      }
+    ],
+    "domain_actuarial:src/actuarial/mortality/thiele.rs": [
+      {
+        "signature": "pub fn continuous_whole_life_nsp < L : MortalityLaw > (_ : & L , _ : f64 , _ : f64 , _ : f64 , _ : usize ,) -> Result < (f64 , f64) , ActuarialError >"
+      },
+      {
+        "signature": "pub fn solve_thiele_reserve < L : MortalityLaw > (_ : & L , _ : & ThieleConfig ,) -> Result < (f64 , Vec < ThieleTrajectoryPoint >) , ActuarialError >"
+      },
+      {
+        "signature": "pub fn solve_thiele_reserve_into < L : MortalityLaw > (_ : & L , _ : & ThieleConfig , _ : & mut [ThieleTrajectoryPoint] ,) -> Result < (f64 , usize) , ActuarialError >"
+      },
+      {
+        "signature": "pub struct ThieleConfig"
+      },
+      {
+        "signature": "pub struct ThieleTrajectoryPoint"
+      }
+    ]
+  }
+}

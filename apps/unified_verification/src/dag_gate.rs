@@ -412,14 +412,26 @@ pub fn collect_dag_violations(workspace_root: &Path) -> Vec<String> {
         }
     }
 
-    let candidate_feats = collect_candidate_domain_features(&model);
+    audit_feature_isolated_packages(workspace_root, &model, &roles, &mut violations);
+    audit_facade_feature_parity(&model, &mut violations);
+
+    violations
+}
+
+fn audit_feature_isolated_packages(
+    workspace_root: &Path,
+    model: &WorkspaceManifestModel,
+    roles: &BTreeMap<String, DagRole>,
+    violations: &mut Vec<String>,
+) {
+    let candidate_feats = collect_candidate_domain_features(model);
     for pkg_name in FEATURE_ISOLATED_PACKAGES {
         let Some(pkg) = model.packages_by_name.get(*pkg_name) else {
             continue;
         };
         for feat in &candidate_feats {
             if pkg.features.contains_key(feat) {
-                audit_single_feature_closure(workspace_root, pkg, feat, &roles, &mut violations);
+                audit_single_feature_closure(workspace_root, pkg, feat, roles, violations);
             } else {
                 violations.push(format!(
                     "[DAG] {}/Cargo.toml: feature-isolated package `{}` is missing candidate domain feature `{feat}`.\n  Remediation: Declare `{feat}` under `[features]` in `{}/Cargo.toml` so single-domain feature isolation covers every workspace domain.",
@@ -428,8 +440,31 @@ pub fn collect_dag_violations(workspace_root: &Path) -> Vec<String> {
             }
         }
     }
+}
 
-    violations
+fn audit_facade_feature_parity(model: &WorkspaceManifestModel, violations: &mut Vec<String>) {
+    let Some(primary) = model.primary_facade_pkg() else {
+        return;
+    };
+    let primary_keys: BTreeSet<&str> = primary.features.keys().map(String::as_str).collect();
+    for facade in model.facade_pkgs() {
+        if facade.name == primary.name {
+            continue;
+        }
+        let compat_keys: BTreeSet<&str> = facade.features.keys().map(String::as_str).collect();
+        for missing in primary_keys.difference(&compat_keys) {
+            violations.push(format!(
+                "[DAG] {}/Cargo.toml: compatibility facade `{}` is missing Cargo feature `{missing}` declared on primary facade `{}`.\n  Remediation: Forward `{missing} = [\"{}/{missing}\"]` under `[features]` in `{}/Cargo.toml`.",
+                facade.member_dir, facade.name, primary.name, primary.name, facade.member_dir
+            ));
+        }
+        for extra in compat_keys.difference(&primary_keys) {
+            violations.push(format!(
+                "[DAG] {}/Cargo.toml: compatibility facade `{}` declares extra Cargo feature `{extra}` absent from primary facade `{}`.\n  Remediation: Remove `{extra}` from `{}/Cargo.toml` or declare it on `{}`.",
+                facade.member_dir, facade.name, primary.name, facade.member_dir, primary.name
+            ));
+        }
+    }
 }
 
 /// Runs the fail-closed tier DAG and feature-closure check against `workspace_root`.

@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_core:src/lib.rs": [
+      {
+        "signature": "pub fn verify_module_registered (_ : & str) -> bool"
+      }
+    ]
+  }
+}

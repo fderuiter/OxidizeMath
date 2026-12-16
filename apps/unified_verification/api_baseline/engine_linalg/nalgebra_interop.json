@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_linalg:src/nalgebra_interop.rs": [
+      {
+        "signature": "pub trait FromNalgebra < T > : Sized"
+      },
+      {
+        "signature": "pub trait FromNalgebra < T > { fn from_nalgebra (_ : T) -> Self }"
+      },
+      {
+        "signature": "pub trait IntoNalgebra"
+      },
+      {
+        "signature": "pub trait IntoNalgebra { fn into_nalgebra (self) -> Self :: Target }"
+      },
+      {
+        "signature": "pub trait IntoNalgebra { type Target }"
+      }
+    ]
+  }
+}

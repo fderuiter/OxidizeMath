@@ -1,0 +1,138 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_analytics:src/analytics/psychometrics/cat.rs": [
+      {
+        "signature": "pub fn cat_workspace_bytes (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn run_cat_session_into < F > (_ : & [IrtItem] , _ : & CatConfig , _ : & mut OwnedByteArena , _ : & mut [usize] , _ : & mut [bool] , _ : F ,) -> Result < CatReport , PsychometricsError > where F : FnMut (usize) -> bool ,"
+      },
+      {
+        "signature": "pub fn select_next_item_max_fisher (_ : & [IrtItem] , _ : & [bool] , _ : f64 ,) -> Result < Option < usize > , PsychometricsError >"
+      },
+      {
+        "signature": "pub struct CatConfig"
+      },
+      {
+        "signature": "pub struct CatReport"
+      }
+    ],
+    "domain_analytics:src/analytics/psychometrics/irt.rs": [
+      {
+        "signature": "impl GradedResponseItem { pub fn category_probabilities_into (& self , _ : f64 , _ : & mut [f64] ,) -> Result < () , PsychometricsError > }"
+      },
+      {
+        "signature": "impl GradedResponseItem { pub fn category_probability (& self , _ : f64 , _ : usize ,) -> Result < f64 , PsychometricsError > }"
+      },
+      {
+        "signature": "impl GradedResponseItem { pub fn fisher_information (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl GradedResponseItem { pub fn new (_ : f64 , _ : & [f64]) -> Result < Self , PsychometricsError > }"
+      },
+      {
+        "signature": "impl GradedResponseItem { pub fn num_categories (& self) -> usize }"
+      },
+      {
+        "signature": "impl IrtItem { pub fn derivative (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl IrtItem { pub fn fisher_information (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl IrtItem { pub fn one_pl (_ : f64) -> Result < Self , PsychometricsError > }"
+      },
+      {
+        "signature": "impl IrtItem { pub fn probability (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl IrtItem { pub fn three_pl (_ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , PsychometricsError > }"
+      },
+      {
+        "signature": "impl IrtItem { pub fn two_pl (_ : f64 , _ : f64) -> Result < Self , PsychometricsError > }"
+      },
+      {
+        "signature": "pub struct GradedResponseItem"
+      },
+      {
+        "signature": "pub struct IrtItem"
+      }
+    ],
+    "domain_analytics:src/analytics/psychometrics/mod.rs": [
+      {
+        "signature": "pub use cat :: CatConfig"
+      },
+      {
+        "signature": "pub use cat :: CatReport"
+      },
+      {
+        "signature": "pub use cat :: cat_workspace_bytes"
+      },
+      {
+        "signature": "pub use cat :: run_cat_session_into"
+      },
+      {
+        "signature": "pub use cat :: select_next_item_max_fisher"
+      },
+      {
+        "signature": "pub use irt :: GradedResponseItem"
+      },
+      {
+        "signature": "pub use irt :: IrtItem"
+      },
+      {
+        "signature": "pub use reliability :: cronbach_alpha"
+      },
+      {
+        "signature": "pub use reliability :: mcdonald_omega"
+      },
+      {
+        "signature": "pub use scoring :: AbilityEstimate"
+      },
+      {
+        "signature": "pub use scoring :: EapConfig"
+      },
+      {
+        "signature": "pub use scoring :: MapConfig"
+      },
+      {
+        "signature": "pub use scoring :: eap_workspace_bytes"
+      },
+      {
+        "signature": "pub use scoring :: score_eap_into"
+      },
+      {
+        "signature": "pub use scoring :: score_map"
+      }
+    ],
+    "domain_analytics:src/analytics/psychometrics/reliability.rs": [
+      {
+        "signature": "pub fn cronbach_alpha (_ : & [f64] , _ : usize , _ : usize ,) -> Result < f64 , PsychometricsError >"
+      },
+      {
+        "signature": "pub fn mcdonald_omega (_ : & [f64] , _ : & [f64] ,) -> Result < f64 , PsychometricsError >"
+      }
+    ],
+    "domain_analytics:src/analytics/psychometrics/scoring.rs": [
+      {
+        "signature": "pub fn eap_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn score_eap_into (_ : & [IrtItem] , _ : & [bool] , _ : & EapConfig , _ : & mut OwnedByteArena ,) -> Result < AbilityEstimate , PsychometricsError >"
+      },
+      {
+        "signature": "pub fn score_map (_ : & [IrtItem] , _ : & [bool] , _ : & MapConfig ,) -> Result < AbilityEstimate , PsychometricsError >"
+      },
+      {
+        "signature": "pub struct AbilityEstimate"
+      },
+      {
+        "signature": "pub struct EapConfig"
+      },
+      {
+        "signature": "pub struct MapConfig"
+      }
+    ]
+  }
+}

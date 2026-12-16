@@ -1,0 +1,174 @@
+{
+  "format_version": 3,
+  "apis": {
+    "math_scalars:src/views_2d/grid.rs": [
+      {
+        "signature": "impl < 'a , T > Grid2DView < 'a , T > { pub const fn as_slice (& self) -> & 'a [T] }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DView < 'a , T > { pub const fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DView < 'a , T > { pub const fn width (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DView < 'a , T > { pub fn get (& self , _ : GridXY) -> Option < & 'a T > }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DView < 'a , T > { pub fn new (_ : & 'a [T] , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DView < 'a , T > { pub fn row (& self , _ : usize) -> Option < & 'a [T] > }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DView < 'a , T > { pub fn try_new (_ : & 'a [T] , _ : usize , _ : usize) -> Result < Self , LinalgError > }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub const fn as_slice (& self) -> & [T] }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub const fn as_view (& self) -> Grid2DView < '_ , T > }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub const fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub const fn width (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub fn get (& self , _ : GridXY) -> Option < & T > }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub fn get_mut (& mut self , _ : GridXY) -> Option < & mut T > }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub fn new (_ : & 'a mut [T] , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub fn row (& self , _ : usize) -> Option < & [T] > }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub fn row_mut (& mut self , _ : usize) -> Option < & mut [T] > }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub fn swap (& mut self , _ : GridXY , _ : GridXY) }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub fn try_new (_ : & 'a mut [T] , _ : usize , _ : usize) -> Result < Self , LinalgError > }"
+      },
+      {
+        "signature": "impl < 'a , T > Grid2DViewMut < 'a , T > { pub fn try_swap (& mut self , _ : GridXY , _ : GridXY) -> Result < () , LinalgError > }"
+      },
+      {
+        "signature": "impl GridXY { pub const fn flat_index (self , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl GridXY { pub const fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl GridXY { pub const fn transpose (self) -> Self }"
+      },
+      {
+        "signature": "pub struct Grid2DView < 'a , T >"
+      },
+      {
+        "signature": "pub struct Grid2DViewMut < 'a , T >"
+      },
+      {
+        "signature": "pub struct GridXY"
+      }
+    ],
+    "math_scalars:src/views_2d/mod.rs": [
+      {
+        "signature": "impl < 'a , T > MatrixView < 'a , T > { pub const fn as_slice (& self) -> & 'a [T] }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixView < 'a , T > { pub const fn ncols (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixView < 'a , T > { pub const fn nrows (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixView < 'a , T > { pub fn get (& self , _ : RowCol) -> Option < & 'a T > }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixView < 'a , T > { pub fn new (_ : & 'a [T] , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixView < 'a , T > { pub fn row (& self , _ : usize) -> Option < & 'a [T] > }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixView < 'a , T > { pub fn try_new (_ : & 'a [T] , _ : usize , _ : usize) -> Result < Self , LinalgError > }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub const fn as_slice (& self) -> & [T] }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub const fn as_view (& self) -> MatrixView < '_ , T > }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub const fn ncols (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub const fn nrows (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub fn get (& self , _ : RowCol) -> Option < & T > }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub fn get_mut (& mut self , _ : RowCol) -> Option < & mut T > }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub fn new (_ : & 'a mut [T] , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub fn row (& self , _ : usize) -> Option < & [T] > }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub fn row_mut (& mut self , _ : usize) -> Option < & mut [T] > }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub fn swap (& mut self , _ : RowCol , _ : RowCol) }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub fn try_new (_ : & 'a mut [T] , _ : usize , _ : usize) -> Result < Self , LinalgError > }"
+      },
+      {
+        "signature": "impl < 'a , T > MatrixViewMut < 'a , T > { pub fn try_swap (& mut self , _ : RowCol , _ : RowCol) -> Result < () , LinalgError > }"
+      },
+      {
+        "signature": "impl RowCol { pub const fn flat_index (self , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl RowCol { pub const fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl RowCol { pub const fn transpose (self) -> Self }"
+      },
+      {
+        "signature": "pub struct MatrixView < 'a , T >"
+      },
+      {
+        "signature": "pub struct MatrixViewMut < 'a , T >"
+      },
+      {
+        "signature": "pub struct RowCol"
+      },
+      {
+        "signature": "pub use grid :: Grid2DView"
+      },
+      {
+        "signature": "pub use grid :: Grid2DViewMut"
+      },
+      {
+        "signature": "pub use grid :: GridXY"
+      }
+    ]
+  }
+}

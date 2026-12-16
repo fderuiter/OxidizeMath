@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ed25519:src/hex.rs": [
+      {
+        "signature": "pub fn decode_hex_fixed < const N : usize > (_ : & str) -> Option < [u8 ; N] >"
+      },
+      {
+        "signature": "pub fn encode_hex_lower (_ : & [u8]) -> alloc :: string :: String"
+      },
+      {
+        "signature": "pub fn encode_hex_lower_32 (_ : & [u8 ; 32]) -> [u8 ; 64]"
+      },
+      {
+        "signature": "pub fn encode_hex_lower_64 (_ : & [u8 ; 64]) -> [u8 ; 128]"
+      },
+      {
+        "signature": "pub fn encode_hex_lower_buf (_ : & [u8] , _ : & mut [u8]) -> Option < usize >"
+      }
+    ]
+  }
+}

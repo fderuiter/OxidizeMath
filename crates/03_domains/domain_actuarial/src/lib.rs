@@ -30,12 +30,12 @@ pub mod prelude {
 pub mod __doctest_facade {
     /// Doctest error re-exports.
     pub mod error {
-        pub use crate::error::ActuarialError;
+        pub use crate::error::*;
     }
     /// Doctest prelude re-exports.
     pub mod prelude {
         pub use crate::actuarial::*;
-        pub use crate::error::ActuarialError;
+        pub use crate::error::*;
     }
     pub use crate::actuarial;
 }

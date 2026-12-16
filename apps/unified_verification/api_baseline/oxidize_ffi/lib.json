@@ -1,0 +1,73 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ffi:src/lib.rs": [
+      {
+        "signature": "pub use diagnostics :: map_error_to_status"
+      },
+      {
+        "signature": "pub use diagnostics :: populate_boundary_error"
+      },
+      {
+        "signature": "pub use diagnostics :: populate_diagnostic"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_diagnostic_clear"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_diffeq_rk4_linear_f64"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_ffi_version"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_linalg_cholesky_solve_f64"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_linalg_lu_solve_f32"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_linalg_lu_solve_f64"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_linalg_qr_least_squares_f64"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_opt_fit_model_f64"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_pde_crank_nicolson_1d_f64"
+      },
+      {
+        "signature": "pub use solvers :: oxidize_pde_fft_1d_inplace_f64"
+      },
+      {
+        "signature": "pub use types :: OxidizeBoundaryCondition"
+      },
+      {
+        "signature": "pub use types :: OxidizeDiagnosticBuffer"
+      },
+      {
+        "signature": "pub use types :: OxidizeFitModel"
+      },
+      {
+        "signature": "pub use types :: OxidizeFitResult"
+      },
+      {
+        "signature": "pub use types :: OxidizeMutSliceF32"
+      },
+      {
+        "signature": "pub use types :: OxidizeMutSliceF64"
+      },
+      {
+        "signature": "pub use types :: OxidizeSliceF32"
+      },
+      {
+        "signature": "pub use types :: OxidizeSliceF64"
+      },
+      {
+        "signature": "pub use types :: OxidizeStatus"
+      }
+    ]
+  }
+}

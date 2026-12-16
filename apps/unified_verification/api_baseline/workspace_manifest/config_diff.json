@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "workspace_manifest:src/config_diff.rs": [
+      {
+        "signature": "impl ConfigDiffScope { pub const fn is_full_workspace (& self) -> bool }"
+      },
+      {
+        "signature": "pub enum ConfigDiffScope"
+      },
+      {
+        "signature": "pub fn classify_staged_config_diff (_ : & Path , _ : & Path , _ : & str , _ : & [WorkspaceCrate] ,) -> ConfigDiffScope"
+      },
+      {
+        "signature": "pub fn classify_traceability_diff (_ : & str , _ : & str , _ : & [WorkspaceCrate] ,) -> ConfigDiffScope"
+      },
+      {
+        "signature": "pub fn classify_whitelist_diff (_ : & str , _ : & str , _ : & [WorkspaceCrate] ,) -> ConfigDiffScope"
+      }
+    ]
+  }
+}

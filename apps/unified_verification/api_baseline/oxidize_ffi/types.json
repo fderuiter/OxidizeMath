@@ -1,0 +1,40 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ffi:src/types.rs": [
+      {
+        "signature": "impl OxidizeBoundaryCondition { pub const fn into_engine (self , _ : f64) -> BoundaryCondition }"
+      },
+      {
+        "signature": "impl OxidizeFitModel { pub const fn into_engine (self) -> FitModel }"
+      },
+      {
+        "signature": "pub enum OxidizeBoundaryCondition"
+      },
+      {
+        "signature": "pub enum OxidizeFitModel"
+      },
+      {
+        "signature": "pub enum OxidizeStatus"
+      },
+      {
+        "signature": "pub struct OxidizeDiagnosticBuffer"
+      },
+      {
+        "signature": "pub struct OxidizeFitResult"
+      },
+      {
+        "signature": "pub struct OxidizeMutSliceF32"
+      },
+      {
+        "signature": "pub struct OxidizeMutSliceF64"
+      },
+      {
+        "signature": "pub struct OxidizeSliceF32"
+      },
+      {
+        "signature": "pub struct OxidizeSliceF64"
+      }
+    ]
+  }
+}

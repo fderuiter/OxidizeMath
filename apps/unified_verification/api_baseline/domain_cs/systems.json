@@ -1,0 +1,151 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_cs:src/cs/systems/jackson.rs": [
+      {
+        "signature": "impl ClosedJacksonNetwork { pub fn from_routing (_ : Vec < f64 > , _ : Vec < f64 >) -> Result < Self , SystemsError > }"
+      },
+      {
+        "signature": "impl ClosedJacksonNetwork { pub fn from_visit_ratios (_ : Vec < f64 > , _ : Vec < f64 > ,) -> Result < Self , SystemsError > }"
+      },
+      {
+        "signature": "impl ClosedJacksonNetwork { pub fn solve_mva (& self , _ : usize) -> Result < ClosedJacksonSolution , SystemsError > }"
+      },
+      {
+        "signature": "impl ClosedJacksonNetwork { pub fn solve_mva_into (& self , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < f64 , SystemsError > }"
+      },
+      {
+        "signature": "impl ClosedJacksonNetwork { pub fn visit_ratios (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl OpenJacksonNetwork { pub const fn num_stations (& self) -> usize }"
+      },
+      {
+        "signature": "impl OpenJacksonNetwork { pub fn new (_ : Vec < f64 > , _ : Vec < f64 > , _ : Vec < f64 > ,) -> Result < Self , SystemsError > }"
+      },
+      {
+        "signature": "impl OpenJacksonNetwork { pub fn required_scratch_bytes (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl OpenJacksonNetwork { pub fn solve (& self) -> Result < OpenJacksonSolution , SystemsError > }"
+      },
+      {
+        "signature": "impl OpenJacksonNetwork { pub fn solve_into (& self , _ : & mut CsScratch , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < (f64 , f64) , SystemsError > }"
+      },
+      {
+        "signature": "pub struct ClosedJacksonNetwork"
+      },
+      {
+        "signature": "pub struct ClosedJacksonSolution"
+      },
+      {
+        "signature": "pub struct OpenJacksonNetwork"
+      },
+      {
+        "signature": "pub struct OpenJacksonSolution"
+      }
+    ],
+    "domain_cs:src/cs/systems/mod.rs": [
+      {
+        "signature": "pub use jackson :: ClosedJacksonNetwork"
+      },
+      {
+        "signature": "pub use jackson :: ClosedJacksonSolution"
+      },
+      {
+        "signature": "pub use jackson :: OpenJacksonNetwork"
+      },
+      {
+        "signature": "pub use jackson :: OpenJacksonSolution"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: queueing :: ErlangBTrunk"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: queueing :: Mg1Queue"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: queueing :: MmcQueue"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: queueing :: QueueingError"
+      },
+      {
+        "signature": "pub use quorum :: QuorumSystem"
+      },
+      {
+        "signature": "pub use vector_clock :: CausalOrder"
+      },
+      {
+        "signature": "pub use vector_clock :: VectorClock"
+      }
+    ],
+    "domain_cs:src/cs/systems/quorum.rs": [
+      {
+        "signature": "impl QuorumSystem { pub const fn num_nodes (& self) -> usize }"
+      },
+      {
+        "signature": "impl QuorumSystem { pub fn availability (& self , _ : f64) -> Result < f64 , SystemsError > }"
+      },
+      {
+        "signature": "impl QuorumSystem { pub fn grid (_ : usize , _ : usize) -> Result < Self , SystemsError > }"
+      },
+      {
+        "signature": "impl QuorumSystem { pub fn has_intersection_property (& self) -> bool }"
+      },
+      {
+        "signature": "impl QuorumSystem { pub fn is_minimal (& self) -> bool }"
+      },
+      {
+        "signature": "impl QuorumSystem { pub fn majority (_ : usize) -> Result < Self , SystemsError > }"
+      },
+      {
+        "signature": "impl QuorumSystem { pub fn majority_availability (_ : usize , _ : f64) -> Result < f64 , SystemsError > }"
+      },
+      {
+        "signature": "impl QuorumSystem { pub fn new (_ : usize , _ : Vec < u64 >) -> Result < Self , SystemsError > }"
+      },
+      {
+        "signature": "impl QuorumSystem { pub fn quorums (& self) -> & [u64] }"
+      },
+      {
+        "signature": "impl QuorumSystem { pub fn read_write_intersects (_ : usize , _ : usize , _ : usize ,) -> Result < bool , SystemsError > }"
+      },
+      {
+        "signature": "pub struct QuorumSystem"
+      }
+    ],
+    "domain_cs:src/cs/systems/vector_clock.rs": [
+      {
+        "signature": "impl < const N : usize > VectorClock < N > { pub const fn entries (& self) -> & [u64 ; N] }"
+      },
+      {
+        "signature": "impl < const N : usize > VectorClock < N > { pub const fn from_entries (_ : [u64 ; N]) -> Self }"
+      },
+      {
+        "signature": "impl < const N : usize > VectorClock < N > { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl < const N : usize > VectorClock < N > { pub fn compare (& self , _ : & Self) -> CausalOrder }"
+      },
+      {
+        "signature": "impl < const N : usize > VectorClock < N > { pub fn happens_before (& self , _ : & Self) -> bool }"
+      },
+      {
+        "signature": "impl < const N : usize > VectorClock < N > { pub fn is_concurrent (& self , _ : & Self) -> bool }"
+      },
+      {
+        "signature": "impl < const N : usize > VectorClock < N > { pub fn merge (& mut self , _ : & Self) }"
+      },
+      {
+        "signature": "impl < const N : usize > VectorClock < N > { pub fn tick (& mut self , _ : usize) -> Result < u64 , SystemsError > }"
+      },
+      {
+        "signature": "pub enum CausalOrder"
+      },
+      {
+        "signature": "pub struct VectorClock < const N : usize >"
+      }
+    ]
+  }
+}

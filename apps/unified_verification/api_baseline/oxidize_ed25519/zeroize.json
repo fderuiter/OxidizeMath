@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ed25519:src/zeroize.rs": [
+      {
+        "signature": "impl < const N : usize > SecretBytes < N > { pub const fn as_bytes (& self) -> & [u8 ; N] }"
+      },
+      {
+        "signature": "impl < const N : usize > SecretBytes < N > { pub const fn as_bytes_mut (& mut self) -> & mut [u8 ; N] }"
+      },
+      {
+        "signature": "impl < const N : usize > SecretBytes < N > { pub const fn new (_ : [u8 ; N]) -> Self }"
+      },
+      {
+        "signature": "pub fn zeroize_bytes (_ : & mut [u8])"
+      },
+      {
+        "signature": "pub struct SecretBytes < const N : usize >"
+      }
+    ]
+  }
+}

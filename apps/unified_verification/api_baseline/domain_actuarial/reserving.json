@@ -1,0 +1,79 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_actuarial:src/actuarial/reserving/bornhuetter_ferguson.rs": [
+      {
+        "signature": "pub fn bornhuetter_ferguson (_ : & LossTriangle , _ : & [f64] ,) -> Result < BornhuetterFergusonResult , ActuarialError >"
+      },
+      {
+        "signature": "pub struct BornhuetterFergusonResult"
+      }
+    ],
+    "domain_actuarial:src/actuarial/reserving/chain_ladder.rs": [
+      {
+        "signature": "impl LossTriangle { pub fn benchmark_4x4 () -> Self }"
+      },
+      {
+        "signature": "impl LossTriangle { pub fn new (_ : Vec < Vec < f64 > >) -> Result < Self , ActuarialError > }"
+      },
+      {
+        "signature": "pub fn mack_chain_ladder (_ : & LossTriangle) -> Result < MackChainLadderResult , ActuarialError >"
+      },
+      {
+        "signature": "pub fn mack_chain_ladder_into (_ : & LossTriangle , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < (f64 , f64 , f64 , f64) , ActuarialError >"
+      },
+      {
+        "signature": "pub struct LossTriangle"
+      },
+      {
+        "signature": "pub struct MackChainLadderResult"
+      }
+    ],
+    "domain_actuarial:src/actuarial/reserving/credibility.rs": [
+      {
+        "signature": "pub fn buhlmann_rate (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < (f64 , f64) , ActuarialError >"
+      },
+      {
+        "signature": "pub fn buhlmann_straub_credibility (_ : & [CredibilityClass < '_ >] ,) -> Result < BuhlmannStraubResult , ActuarialError >"
+      },
+      {
+        "signature": "pub struct BuhlmannStraubResult"
+      },
+      {
+        "signature": "pub struct CredibilityClass < 'a >"
+      }
+    ],
+    "domain_actuarial:src/actuarial/reserving/mod.rs": [
+      {
+        "signature": "pub use bornhuetter_ferguson :: BornhuetterFergusonResult"
+      },
+      {
+        "signature": "pub use bornhuetter_ferguson :: bornhuetter_ferguson"
+      },
+      {
+        "signature": "pub use chain_ladder :: LossTriangle"
+      },
+      {
+        "signature": "pub use chain_ladder :: MackChainLadderResult"
+      },
+      {
+        "signature": "pub use chain_ladder :: mack_chain_ladder"
+      },
+      {
+        "signature": "pub use chain_ladder :: mack_chain_ladder_into"
+      },
+      {
+        "signature": "pub use credibility :: BuhlmannStraubResult"
+      },
+      {
+        "signature": "pub use credibility :: CredibilityClass"
+      },
+      {
+        "signature": "pub use credibility :: buhlmann_rate"
+      },
+      {
+        "signature": "pub use credibility :: buhlmann_straub_credibility"
+      }
+    ]
+  }
+}

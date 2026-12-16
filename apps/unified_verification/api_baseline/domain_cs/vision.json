@@ -1,0 +1,138 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_cs:src/cs/vision/camera.rs": [
+      {
+        "signature": "impl PinholeCamera { pub const fn intrinsic_matrix (& self) -> [f64 ; 9] }"
+      },
+      {
+        "signature": "impl PinholeCamera { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , VisionError > }"
+      },
+      {
+        "signature": "impl PinholeCamera { pub fn project (& self , _ : & [f64 ; 3]) -> Result < [f64 ; 2] , VisionError > }"
+      },
+      {
+        "signature": "impl PinholeCamera { pub fn unproject (& self , _ : & [f64 ; 2]) -> [f64 ; 3] }"
+      },
+      {
+        "signature": "pub fn calibrate_pinhole_dlt_into (_ : & [[f64 ; 3]] , _ : & [[f64 ; 2]] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < CameraCalibration , VisionError >"
+      },
+      {
+        "signature": "pub struct CameraCalibration"
+      },
+      {
+        "signature": "pub struct PinholeCamera"
+      }
+    ],
+    "domain_cs:src/cs/vision/epipolar.rs": [
+      {
+        "signature": "pub fn decompose_essential_into (_ : & [f64 ; 9] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < EssentialDecomposition , VisionError >"
+      },
+      {
+        "signature": "pub fn essential_from_fundamental (_ : & [f64 ; 9] , _ : & [f64 ; 9] , _ : & [f64 ; 9]) -> [f64 ; 9]"
+      },
+      {
+        "signature": "pub fn estimate_fundamental_8pt_into (_ : & [[f64 ; 2]] , _ : & [[f64 ; 2]] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < [f64 ; 9] , VisionError >"
+      },
+      {
+        "signature": "pub fn estimate_homography_dlt_into (_ : & [[f64 ; 2]] , _ : & [[f64 ; 2]] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < [f64 ; 9] , VisionError >"
+      },
+      {
+        "signature": "pub fn estimate_homography_ransac_into (_ : & [[f64 ; 2]] , _ : & [[f64 ; 2]] , _ : HomographyRansacConfig , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < HomographyResult , VisionError >"
+      },
+      {
+        "signature": "pub fn triangulate_point_dlt_into (_ : & [f64 ; 12] , _ : & [f64 ; 12] , _ : & [f64 ; 2] , _ : & [f64 ; 2] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < [f64 ; 3] , VisionError >"
+      },
+      {
+        "signature": "pub fn triangulate_points_into (_ : & [f64 ; 12] , _ : & [f64 ; 12] , _ : & [[f64 ; 2]] , _ : & [[f64 ; 2]] , _ : & mut [[f64 ; 3]] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , VisionError >"
+      },
+      {
+        "signature": "pub struct HomographyRansacConfig"
+      },
+      {
+        "signature": "pub struct HomographyResult"
+      },
+      {
+        "signature": "pub type EssentialDecomposition = ([f64 ; 9] , [f64 ; 9] , [f64 ; 3])"
+      }
+    ],
+    "domain_cs:src/cs/vision/icp.rs": [
+      {
+        "signature": "pub fn icp_point_to_plane_into (_ : & [[f64 ; 3]] , _ : & FlatBvh , _ : & [[f64 ; 3]] , _ : RigidTransform3D , _ : IcpConfig , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < IcpResult , VisionError >"
+      },
+      {
+        "signature": "pub struct IcpConfig"
+      },
+      {
+        "signature": "pub struct IcpResult"
+      }
+    ],
+    "domain_cs:src/cs/vision/mod.rs": [
+      {
+        "signature": "pub use camera :: CameraCalibration"
+      },
+      {
+        "signature": "pub use camera :: PinholeCamera"
+      },
+      {
+        "signature": "pub use camera :: calibrate_pinhole_dlt_into"
+      },
+      {
+        "signature": "pub use epipolar :: HomographyRansacConfig"
+      },
+      {
+        "signature": "pub use epipolar :: HomographyResult"
+      },
+      {
+        "signature": "pub use epipolar :: decompose_essential_into"
+      },
+      {
+        "signature": "pub use epipolar :: essential_from_fundamental"
+      },
+      {
+        "signature": "pub use epipolar :: estimate_fundamental_8pt_into"
+      },
+      {
+        "signature": "pub use epipolar :: estimate_homography_dlt_into"
+      },
+      {
+        "signature": "pub use epipolar :: estimate_homography_ransac_into"
+      },
+      {
+        "signature": "pub use epipolar :: triangulate_point_dlt_into"
+      },
+      {
+        "signature": "pub use epipolar :: triangulate_points_into"
+      },
+      {
+        "signature": "pub use icp :: IcpConfig"
+      },
+      {
+        "signature": "pub use icp :: IcpResult"
+      },
+      {
+        "signature": "pub use icp :: icp_point_to_plane_into"
+      },
+      {
+        "signature": "pub use registration :: RigidTransform3D"
+      },
+      {
+        "signature": "pub use registration :: kabsch_umeyama_into"
+      }
+    ],
+    "domain_cs:src/cs/vision/registration.rs": [
+      {
+        "signature": "impl RigidTransform3D { pub const fn identity () -> Self }"
+      },
+      {
+        "signature": "impl RigidTransform3D { pub fn transform_point (& self , _ : & [f64 ; 3]) -> [f64 ; 3] }"
+      },
+      {
+        "signature": "pub fn kabsch_umeyama_into (_ : & [[f64 ; 3]] , _ : & [[f64 ; 3]] , _ : bool , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < RigidTransform3D , VisionError >"
+      },
+      {
+        "signature": "pub struct RigidTransform3D"
+      }
+    ]
+  }
+}
