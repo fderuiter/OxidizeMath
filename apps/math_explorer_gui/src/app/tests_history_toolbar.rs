@@ -131,6 +131,7 @@ fn test_all_tabs_render_undo_and_redo_buttons_matching_can_undo_and_can_redo() {
     for tab_idx in 0..app.tabs.len() {
         app.selected_tab = tab_idx;
         app.layout.pane_tabs[0] = tab_idx;
+        app.split_ratio = 0.50;
         app.session_manager = WorkspaceSessionManager::default();
         let out_idle = run_frame(&ctx, &mut app, Vec::new());
         let undo_btns = find_buttons_matching(&out_idle, "↩ Undo");
