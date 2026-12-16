@@ -4,6 +4,7 @@
 use super::{TspSolution, validate_distance_matrix};
 use crate::error::RoutingError;
 use crate::or::OrScratch;
+use crate::or::numerics::rel_tol;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_memory::padded_slice_bytes;
 
@@ -217,7 +218,7 @@ fn two_opt_segment_delta(n: usize, dist: &[f64], tour: &[usize], i: usize, j: us
 /// Reference: Croes (1958), DOI: `10.1287/opre.6.6.791`; see [`docs/math_specs/domain_or.md`](../../../../../../docs/math_specs/domain_or.md).
 ///
 /// # Stability
-/// Strict improvement threshold $\epsilon = 10^{-12}$ guarantees monotonic descent and finite termination
+/// Scale-relative strict improvement threshold guarantees monotonic descent and finite termination
 /// with zero heap allocations.
 ///
 /// # Domain of Validity
@@ -241,15 +242,17 @@ pub fn improve_tour_2opt_in_place(
             reason: "tour contains out-of-range vertex index",
         });
     }
-    if n <= 3 {
+    if n <= 2 {
         return Ok(closed_tour_cost(n, dist, tour));
     }
+    let mut tour_cost = closed_tour_cost(n, dist, tour);
     for _ in 0..max_passes {
         let mut improved = false;
         for i in 1..(n - 1) {
             for j in (i + 1)..n {
-                if two_opt_segment_delta(n, dist, tour, i, j) < -1e-12 {
+                if two_opt_segment_delta(n, dist, tour, i, j) < -rel_tol(tour_cost) {
                     tour[i..=j].reverse();
+                    tour_cost = closed_tour_cost(n, dist, tour);
                     improved = true;
                 }
             }
@@ -258,5 +261,5 @@ pub fn improve_tour_2opt_in_place(
             break;
         }
     }
-    Ok(closed_tour_cost(n, dist, tour))
+    Ok(tour_cost)
 }
