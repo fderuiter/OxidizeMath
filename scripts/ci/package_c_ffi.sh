@@ -55,7 +55,16 @@ elif [ "$REQUIRE_JULIA_TEST" = "1" ]; then
   exit 1
 fi
 
-if command -v R >/dev/null 2>&1 && command -v Rscript >/dev/null 2>&1; then
+IS_WINDOWS=0
+case "${TARGET_LABEL}:$(uname -s)" in
+  windows-*|*:MINGW*|*:MSYS*|*:CYGWIN*)
+    IS_WINDOWS=1
+    ;;
+esac
+
+if [ "$IS_WINDOWS" = "1" ] && [ "$REQUIRE_R_TEST" != "1" ]; then
+  echo "Skipping R verification on Windows (REQUIRE_R_TEST=$REQUIRE_R_TEST)."
+elif command -v R >/dev/null 2>&1 && command -v Rscript >/dev/null 2>&1; then
   mkdir -p "$R_LIB_DIR"
   R CMD INSTALL --no-multiarch -l "$R_LIB_DIR" "$VERIFY_DIR/bindings/r/oxidizemath"
   R_LIBS_USER="$(cd "$R_LIB_DIR" && pwd)" \

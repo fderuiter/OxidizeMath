@@ -36,6 +36,9 @@ jobs:
       - name: Verify oxidizemath.h and Julia ABI definitions
         shell: bash
         run: cargo run -p xtask -- check-bindings-abi
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh
 
   build-c-ffi:
     name: Build & Test C FFI (${{ matrix.target }})
