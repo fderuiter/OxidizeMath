@@ -21,5 +21,5 @@ Three solver routines in Tier 2 [`engine_opt`](../../crates/02_engines/engine_op
 ## Consequences
 
 - **Positive**: Decreasing logistic curves converge to machine precision, flat logistic inputs produce finite centered seeds, rank-0 Jacobians with nonzero residuals fail closed with `FitError::SingularMatrix`, and small-cost linear and nonlinear iLQR problems converge to optimal cost with `max_feedforward <= cfg.tolerance`.
-- **Positive**: Preserves `#![no_std]` and optional `alloc` support, zero-allocation workspace bounds, all existing public signatures in [`engine_opt.json`](../../apps/unified_verification/api_baseline/engine_opt.json), `<= 60` statements/lines per function, and `<= 500` lines per file.
+- **Positive**: Preserves `#![no_std]` and optional `alloc` support, zero-allocation workspace bounds, all existing public signatures in [`engine_opt/fit.json`](../../apps/unified_verification/api_baseline/engine_opt/fit.json) and [`engine_opt/ilqr.json`](../../apps/unified_verification/api_baseline/engine_opt/ilqr.json), `<= 60` statements/lines per function, and `<= 500` lines per file.
 - **Trade-offs**: Small-cost iLQR problems initialized with large `reg_init` perform additional regularization-decay iterations before reporting convergence instead of stopping prematurely.
