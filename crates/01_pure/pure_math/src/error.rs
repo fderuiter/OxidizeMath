@@ -217,34 +217,52 @@ pub enum KellyError {
     },
 }
 
+#[cfg(feature = "analysis")]
 mod helpers;
 mod stochastic;
 mod submodule_diagnostics;
 mod umbrella;
+#[cfg(feature = "analysis")]
 pub(crate) use helpers::ensure_math;
 
-pub use crate::pure_math::{
-    algebra::{BraidError, LaurentError},
-    algorithmic_information::FractranError,
-    analysis::{
-        evolution::EvolutionError, evolutionary::GameTheoryError, optimization::OptimizationError,
-        roots::AnalysisError, stochastic::StochasticError, transforms::TransformError,
-    },
-    differential_geometry::hyperbolic::Su11HyperbolicError,
-    elliptic_curves::EllipticCurveError,
-    graph_theory::{GraphTheoryError, wardrop::WardropError},
-    hyperbolic::HyperbolicError,
-    knot_theory::KnotError,
-    number_theory::ambs::AmbsError,
-    statistics::{
-        monte_carlo::MonteCarloError, poisson::PoissonError, queueing::QueueingError,
-        risk::RiskError,
-    },
-    tensor::types::TensorError,
+#[cfg(feature = "algebra")]
+pub use crate::pure_math::algebra::{BraidError, LaurentError};
+#[cfg(feature = "discrete")]
+pub use crate::pure_math::algorithmic_information::FractranError;
+#[cfg(feature = "analysis")]
+pub use crate::pure_math::analysis::{
+    evolution::EvolutionError, evolutionary::GameTheoryError, optimization::OptimizationError,
+    roots::AnalysisError, stochastic::StochasticError, transforms::TransformError,
 };
+#[cfg(feature = "geometry")]
+pub use crate::pure_math::differential_geometry::hyperbolic::Su11HyperbolicError;
+#[cfg(feature = "algebra")]
+pub use crate::pure_math::elliptic_curves::EllipticCurveError;
+#[cfg(feature = "discrete")]
+pub use crate::pure_math::graph_theory::{GraphTheoryError, wardrop::WardropError};
+#[cfg(feature = "geometry")]
+pub use crate::pure_math::hyperbolic::HyperbolicError;
+#[cfg(feature = "topology")]
+pub use crate::pure_math::knot_theory::KnotError;
+#[cfg(feature = "algebra")]
+pub use crate::pure_math::number_theory::ambs::AmbsError;
+#[cfg(feature = "statistics")]
+pub use crate::pure_math::statistics::{
+    monte_carlo::MonteCarloError, poisson::PoissonError, queueing::QueueingError, risk::RiskError,
+};
+#[cfg(feature = "geometry")]
+pub use crate::pure_math::tensor::types::TensorError;
 pub use math_scalars::{LinalgError, LinearAlgebraError, ScalarError};
 pub use stochastic::{MarkovError, OuError, TdaError, ZipError};
 pub use umbrella::PureMathError;
 
-#[cfg(test)]
+#[cfg(all(
+    test,
+    feature = "algebra",
+    feature = "analysis",
+    feature = "geometry",
+    feature = "topology",
+    feature = "discrete",
+    feature = "statistics"
+))]
 mod tests;

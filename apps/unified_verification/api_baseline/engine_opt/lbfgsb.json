@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_opt:src/lbfgsb.rs": [
+      {
+        "signature": "impl LbfgsBSolver { pub const fn new (_ : LbfgsBConfig) -> Self }"
+      },
+      {
+        "signature": "impl LbfgsBSolver { pub fn solve < F > (& self , _ : F , _ : & DenseVector < f64 > , _ : & BoxBounds ,) -> Result < ConstrainedSolution , OptError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl LbfgsBSolver { pub fn solve_slices_with_workspace < F > (& self , _ : F , _ : & DenseVector < f64 > , _ : & [f64] , _ : & [f64] , _ : & mut LbfgsBWorkspace , _ : & mut DenseVector < f64 > ,) -> Result < ConstrainedStats , OptError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl LbfgsBSolver { pub fn solve_with_workspace < F > (& self , _ : F , _ : & DenseVector < f64 > , _ : & BoxBounds , _ : & mut LbfgsBWorkspace , _ : & mut DenseVector < f64 > ,) -> Result < ConstrainedStats , OptError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl LbfgsBWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct LbfgsBConfig"
+      },
+      {
+        "signature": "pub struct LbfgsBSolver"
+      },
+      {
+        "signature": "pub struct LbfgsBWorkspace"
+      }
+    ]
+  }
+}

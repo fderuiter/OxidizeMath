@@ -28,6 +28,7 @@ pub mod __doctest_facade {
     pub mod prelude {
         pub use super::error::*;
         pub use crate::math_types::{Float, Integer, Rational};
+        #[cfg(feature = "geometry")]
         pub use crate::pure_math::differential_geometry::CotangentLaplacian;
         pub use diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
         pub use math_commons::primitives::{
@@ -54,6 +55,7 @@ pub mod __doctest_facade {
             MaturityTier, ParameterConstraint, TheoryDescribable,
         };
     }
+    #[cfg(feature = "statistics")]
     pub use crate::pure_math::statistics::{bootstrap, monte_carlo, qmc};
     pub use crate::{math_types, pure_math};
     pub use diagnostics;
@@ -69,6 +71,7 @@ pub mod __doctest_facade {
     pub use nalgebra;
     pub use num_complex;
     pub use oxidize_core::{boundary, export, mesh, rng};
+    #[cfg(feature = "discrete")]
     pub use petgraph;
     pub use rand;
 }

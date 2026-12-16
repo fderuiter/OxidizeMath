@@ -28,6 +28,8 @@ extern crate alloc;
 /// assert!(inv[4].abs() < 1e-9);
 /// ```
 pub mod almgren_chriss;
+/// `#![no_std]` Euclidean box projection kernels and box-constrained optimization summaries.
+pub mod box_bounds;
 /// Finite-horizon backward induction and infinite-horizon Howard policy iteration (`lu_solve`) solvers.
 ///
 /// # Example
@@ -56,12 +58,26 @@ pub mod error;
 pub mod fit;
 /// Single-shooting box-projected iterative LQR (`iLQR`) solvers.
 pub mod ilqr;
+/// Box-constrained limited-memory BFGS (`L-BFGS-B`) quasi-Newton solver.
+#[cfg(feature = "alloc")]
+pub mod lbfgsb;
+/// Two-phase Simplex linear programming (`LP`) solver with Bland's anti-cycling rule.
+#[cfg(feature = "alloc")]
+pub mod lp;
 /// Monotone 1D Mean-Field Game (Engquist-Osher HJB / donor-cell Fokker-Planck) Mann solvers.
 pub mod mfg;
 /// Constrained receding-horizon projected nonlinear Model Predictive Control (`MPC`) solvers.
 pub mod mpc;
 /// Lemke-Howson bimatrix complementary pivoting and polymatrix regret-matching Nash solvers.
 pub mod nash;
+/// Derivative-free n-dimensional Nelder-Mead simplex minimizer.
+#[cfg(feature = "alloc")]
+pub mod nelder_mead;
+/// Proximal splitting (`ISTA` / `FISTA`) solvers and `#![no_std]` soft-thresholding.
+pub mod proximal;
+/// Primal active-set convex quadratic programming (`QP`) solver backed by `engine_linalg` LU.
+#[cfg(feature = "alloc")]
+pub mod qp;
 /// Central finite-difference parameter perturbation, elasticity, and instruction-budget math.
 pub mod sensitivity;
 
@@ -69,14 +85,33 @@ pub use almgren_chriss::{
     AlmgrenChrissConfig, almgren_chriss_analytical_trajectory_into, almgren_chriss_workspace_len,
     solve_almgren_chriss_mpc_into,
 };
+#[cfg(feature = "alloc")]
+pub use box_bounds::{BoxBounds, ConstrainedSolution};
+pub use box_bounds::{ConstrainedStats, project_box_in_place, project_box_slice};
 pub use dp::{dp_finite_workspace_len, dp_infinite_workspace_len};
 pub use error::{FitError, LinalgError, OptError};
 pub use ilqr::ilqr_workspace_len;
+#[cfg(feature = "alloc")]
+pub use lbfgsb::{LbfgsBConfig, LbfgsBSolver, LbfgsBWorkspace};
+#[cfg(feature = "alloc")]
+pub use lp::{
+    LinearProgram, LpConstraintSense, LpPivotStep, LpRef, LpSolution, LpStats, LpStatus,
+    SimplexConfig, SimplexSolver, SimplexWorkspace,
+};
 pub use math_scalars::series::{PointSeries, Sample2D};
 pub use math_scalars::workspace::{ScalarWorkspace, SolverWorkspace};
 pub use mfg::mfg_1d_workspace_len;
 pub use mpc::mpc_workspace_len;
 pub use nash::{nash_bimatrix_workspace_len, nash_polymatrix_workspace_len};
+#[cfg(feature = "alloc")]
+pub use nelder_mead::{
+    NelderMeadConfig, NelderMeadSolution, NelderMeadSolver, NelderMeadStats, NelderMeadWorkspace,
+};
+pub use proximal::{L1RegularizedLeastSquares, ProximalConfig, ProximalStats, soft_threshold};
+#[cfg(feature = "alloc")]
+pub use proximal::{ProximalSolution, ProximalWorkspace};
+#[cfg(feature = "alloc")]
+pub use qp::{QpConfig, QpRef, QpSolution, QpStats, QpStatus, QpWorkspace, QuadraticProgram};
 
 #[cfg(test)]
 mod serde_tests;

@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 // [cite:engine_linalg]
 // [cite:engine_diffeq]
+// [cite:engine_opt]
 // [cite:engine_pde]
 // [cite:engine_spectral]
 // [cite:math_commons]
@@ -61,6 +62,19 @@ pub mod linalg;
 /// assert_eq!(buf.len(), 8);
 /// ```
 pub mod memory;
+/// Constrained LP, active-set QP, FISTA LASSO, and box-projection workspace handles.
+///
+/// # Example
+///
+/// ```rust
+/// use oxidize_wasm::WasmOptWorkspace;
+///
+/// let opt = WasmOptWorkspace::try_new(4).expect("opt workspace");
+/// let mut x = [-1.0, 2.5];
+/// opt.project_box(&mut x, &[0.0, 0.0], &[1.0, 2.0]).expect("box projection");
+/// assert_eq!(x, [0.0, 2.0]);
+/// ```
+pub mod opt;
 /// Continuum 1D/2D/3D finite-difference stencil and radix-2 FFT workspace handles.
 ///
 /// # Example
@@ -81,6 +95,7 @@ pub use error::{DiagnosticField, WasmSdkError, WasmSdkResult};
 pub use kalman::WasmKalmanWorkspace;
 pub use linalg::{MAX_LINALG_DIM, WasmLinalgWorkspace};
 pub use memory::{MAX_WASM_F32_BUFFER_LEN, MAX_WASM_F64_BUFFER_LEN, WasmF32Buffer, WasmF64Buffer};
+pub use opt::{MAX_OPT_DIM, WasmOptWorkspace};
 pub use pde::{MAX_PDE_CELLS, WasmPdeWorkspace};
 pub use spectral::{MAX_SPECTRAL_SAMPLES, WasmSpectralWorkspace};
 

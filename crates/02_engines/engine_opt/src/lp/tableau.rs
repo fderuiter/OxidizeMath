@@ -1,8 +1,10 @@
+// [cite:engine_opt]
 //! Internal zero-allocation tableau assembly, Bland anti-cycling pivot rules,
 //! Phase I artificial basis cleanup, and primal/dual extraction for [`super::SimplexSolver`].
 
-use super::{LinearProgram, LpConstraintSense, LpPivotStep, OptimizationError, SimplexWorkspace};
-use math_scalars::DenseVector as DVector;
+use super::{LpConstraintSense, LpPivotStep, LpRef, SimplexWorkspace};
+use crate::error::OptError;
+use math_scalars::DenseVector;
 
 #[derive(Clone, Copy)]
 pub(super) struct TableauDims {
@@ -21,11 +23,20 @@ pub(super) struct PivotLoopStats {
 }
 
 #[verified_engine::verified]
-pub(super) fn assemble_tableau(
-    lp: &LinearProgram,
-    ws: &mut SimplexWorkspace,
-    tol: f64,
-) -> TableauDims {
+fn effective_row_sense(sense: LpConstraintSense, flipped: bool) -> LpConstraintSense {
+    match (sense, flipped) {
+        (LpConstraintSense::LessEqual, false) | (LpConstraintSense::GreaterEqual, true) => {
+            LpConstraintSense::LessEqual
+        }
+        (LpConstraintSense::GreaterEqual, false) | (LpConstraintSense::LessEqual, true) => {
+            LpConstraintSense::GreaterEqual
+        }
+        (LpConstraintSense::Equal, _) => LpConstraintSense::Equal,
+    }
+}
+
+#[verified_engine::verified]
+pub(super) fn assemble_tableau(lp: LpRef<'_>, ws: &mut SimplexWorkspace, tol: f64) -> TableauDims {
     let n = lp.c.len();
     let m = lp.b.len();
     ws.tableau.fill(0.0);
@@ -35,14 +46,7 @@ pub(super) fn assemble_tableau(
     for r in 0..m {
         let flip = lp.b[r] < -tol;
         ws.row_flipped[r] = flip;
-        let effective_sense = match (lp.senses[r], flip) {
-            (LpConstraintSense::LessEqual, false) => LpConstraintSense::LessEqual,
-            (LpConstraintSense::LessEqual, true) => LpConstraintSense::GreaterEqual,
-            (LpConstraintSense::GreaterEqual, false) => LpConstraintSense::GreaterEqual,
-            (LpConstraintSense::GreaterEqual, true) => LpConstraintSense::LessEqual,
-            (LpConstraintSense::Equal, _) => LpConstraintSense::Equal,
-        };
-        match effective_sense {
+        match effective_row_sense(lp.senses[r], flip) {
             LpConstraintSense::LessEqual => num_slack_surplus += 1,
             LpConstraintSense::GreaterEqual => {
                 num_slack_surplus += 1;
@@ -64,16 +68,7 @@ pub(super) fn assemble_tableau(
             ws.tableau[(r, c)] = sign * lp.a[(r, c)];
         }
         ws.tableau[(r, rhs_col)] = (sign * lp.b[r]).max(0.0);
-        let effective_sense = match (lp.senses[r], ws.row_flipped[r]) {
-            (LpConstraintSense::LessEqual, false) | (LpConstraintSense::GreaterEqual, true) => {
-                LpConstraintSense::LessEqual
-            }
-            (LpConstraintSense::GreaterEqual, false) | (LpConstraintSense::LessEqual, true) => {
-                LpConstraintSense::GreaterEqual
-            }
-            (LpConstraintSense::Equal, _) => LpConstraintSense::Equal,
-        };
-        match effective_sense {
+        match effective_row_sense(lp.senses[r], ws.row_flipped[r]) {
             LpConstraintSense::LessEqual => {
                 ws.tableau[(r, next_slack)] = 1.0;
                 ws.basis[r] = next_slack;
@@ -129,7 +124,7 @@ pub(super) fn init_phase_one_costs(dims: &TableauDims, ws: &mut SimplexWorkspace
 #[verified_engine::verified]
 pub(super) fn init_phase_two_costs(
     dims: &TableauDims,
-    orig_c: &DVector<f64>,
+    orig_c: &DenseVector<f64>,
     ws: &mut SimplexWorkspace,
 ) {
     let m = dims.num_constraints;
@@ -179,7 +174,7 @@ fn pivot_tableau_in_place(dims: &TableauDims, ws: &mut SimplexWorkspace, row: us
 fn record_phase_two_snapshot(
     dims: &TableauDims,
     ws: &mut SimplexWorkspace,
-    orig_c: &DVector<f64>,
+    orig_c: &DenseVector<f64>,
     iteration: usize,
     entering_col: usize,
     leaving_row: usize,
@@ -257,8 +252,8 @@ pub(super) fn run_simplex_pivots(
     phase: u8,
     max_iters: usize,
     tol: f64,
-    orig_c: &DVector<f64>,
-) -> Result<PivotLoopStats, OptimizationError> {
+    orig_c: &DenseVector<f64>,
+) -> Result<PivotLoopStats, OptError> {
     let m = dims.num_constraints;
     if phase == 2 {
         record_phase_two_snapshot(dims, ws, orig_c, 0, usize::MAX, usize::MAX);
@@ -288,8 +283,8 @@ pub(super) fn run_simplex_pivots(
             record_phase_two_snapshot(dims, ws, orig_c, iter + 1, ecol, lrow);
         }
     }
-    Err(OptimizationError::InvalidInput {
-        reason: "Simplex solver exceeded max_iterations".to_owned(),
+    Err(OptError::ConvergenceFailed {
+        iterations: max_iters,
     })
 }
 
@@ -376,10 +371,10 @@ pub(super) fn drive_artificials_from_basis(
 
 #[verified_engine::verified]
 pub(super) fn verify_lp_primal_feasibility(
-    lp: &LinearProgram,
+    lp: LpRef<'_>,
     dims: &TableauDims,
     ws: &SimplexWorkspace,
-    x_out: &DVector<f64>,
+    x_out: &DenseVector<f64>,
     tol: f64,
 ) -> bool {
     if !x_out.iter().all(|v| v.is_finite()) {
@@ -419,10 +414,10 @@ pub(super) fn verify_lp_primal_feasibility(
 #[verified_engine::verified]
 pub(super) fn extract_lp_outputs(
     dims: &TableauDims,
-    orig_c: &DVector<f64>,
+    orig_c: &DenseVector<f64>,
     ws: &SimplexWorkspace,
-    x_out: &mut DVector<f64>,
-    shadow_out: &mut DVector<f64>,
+    x_out: &mut DenseVector<f64>,
+    shadow_out: &mut DenseVector<f64>,
 ) -> f64 {
     x_out.fill(0.0);
     let m = dims.num_constraints;
@@ -443,5 +438,3 @@ pub(super) fn extract_lp_outputs(
     }
     obj
 }
-
-// [cite:pure_math]

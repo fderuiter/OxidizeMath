@@ -1,0 +1,64 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_opt:src/lp.rs": [
+      {
+        "signature": "impl LinearProgram { pub fn new (_ : DenseVector < f64 > , _ : DenseMatrix < f64 > , _ : DenseVector < f64 > , _ : Vec < LpConstraintSense > ,) -> Result < Self , OptError > }"
+      },
+      {
+        "signature": "impl LinearProgram { pub fn standard_le (_ : DenseVector < f64 > , _ : DenseMatrix < f64 > , _ : DenseVector < f64 > ,) -> Result < Self , OptError > }"
+      },
+      {
+        "signature": "impl SimplexSolver { pub const fn new (_ : SimplexConfig) -> Self }"
+      },
+      {
+        "signature": "impl SimplexSolver { pub fn solve (& self , _ : & LinearProgram) -> Result < LpSolution , OptError > }"
+      },
+      {
+        "signature": "impl SimplexSolver { pub fn solve_ref_with_workspace (& self , _ : LpRef < '_ > , _ : & mut SimplexWorkspace , _ : & mut DenseVector < f64 > , _ : & mut DenseVector < f64 > ,) -> Result < LpStats , OptError > }"
+      },
+      {
+        "signature": "impl SimplexSolver { pub fn solve_with_workspace (& self , _ : & LinearProgram , _ : & mut SimplexWorkspace , _ : & mut DenseVector < f64 > , _ : & mut DenseVector < f64 > ,) -> Result < LpStats , OptError > }"
+      },
+      {
+        "signature": "impl SimplexWorkspace { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl SimplexWorkspace { pub fn pivot_history (& self) -> & [LpPivotStep] }"
+      },
+      {
+        "signature": "impl SimplexWorkspace { pub fn take_pivot_history (& mut self) -> Vec < LpPivotStep > }"
+      },
+      {
+        "signature": "pub enum LpConstraintSense"
+      },
+      {
+        "signature": "pub enum LpStatus"
+      },
+      {
+        "signature": "pub struct LinearProgram"
+      },
+      {
+        "signature": "pub struct LpPivotStep"
+      },
+      {
+        "signature": "pub struct LpRef < 'a >"
+      },
+      {
+        "signature": "pub struct LpSolution"
+      },
+      {
+        "signature": "pub struct LpStats"
+      },
+      {
+        "signature": "pub struct SimplexConfig"
+      },
+      {
+        "signature": "pub struct SimplexSolver"
+      },
+      {
+        "signature": "pub struct SimplexWorkspace"
+      }
+    ]
+  }
+}

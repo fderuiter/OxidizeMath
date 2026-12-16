@@ -79,7 +79,26 @@ pub use proximal::{
 };
 pub use qp::{QpConfig, QpSolution, QpStats, QpStatus, QpWorkspace, QuadraticProgram};
 
+impl From<engine_opt::OptError> for OptimizationError {
+    fn from(err: engine_opt::OptError) -> Self {
+        match err {
+            engine_opt::OptError::InvalidDimension => Self::DimensionMismatch {
+                expected: 0,
+                actual: 0,
+            },
+            other => Self::InvalidInput {
+                reason: other.to_string(),
+            },
+        }
+    }
+}
+
+pub(crate) fn map_opt_error(err: engine_opt::OptError) -> OptimizationError {
+    OptimizationError::from(err)
+}
+
 #[cfg(test)]
 mod tests;
 
 // [cite:pure_math]
+// [cite:engine_opt]

@@ -5,11 +5,14 @@
 //! over hyperrectangles $[a_1, b_1] \times \dots \times [a_d, b_d]$ backed by Joe-Kuo Sobol,
 //! prime-base Halton, Latin Hypercube, or IID Monte Carlo sampling.
 
+#[cfg(feature = "statistics")]
 use crate::pure_math::statistics::monte_carlo::{
     MonteCarloError, MonteCarloWorkspace, SamplingMethod,
 };
+#[cfg(feature = "statistics")]
 use crate::pure_math::statistics::qmc::{MAX_HALTON_DIM, MAX_SOBOL_DIM};
 use math_commons::quadrature::{clenshaw_curtis_integrate, gauss_kronrod_integrate};
+#[cfg(feature = "statistics")]
 use oxidize_core::rng::OxidizeRng;
 
 /// Result of an integration operation.
@@ -181,6 +184,7 @@ pub enum MultivariateRule {
 ///
 /// # Domain of Validity
 /// Requires finite hyperrectangle bounds $a_j \le b_j$, positive sample count $N \ge 1$, and dimension $1 \le d \le 32$ for Sobol or $1 \le d \le 64$ for Halton, LHS, and IID Monte Carlo.
+#[cfg(feature = "statistics")]
 #[derive(Debug, Clone)]
 pub struct MultivariateIntegrator {
     rule: MultivariateRule,
@@ -191,6 +195,7 @@ pub struct MultivariateIntegrator {
     workspace: MonteCarloWorkspace,
 }
 
+#[cfg(feature = "statistics")]
 impl MultivariateIntegrator {
     /// Constructs a preallocated hyperrectangle integrator with the specified [`MultivariateRule`].
     #[verified_engine::verified(alloc_ok = "constructor")]

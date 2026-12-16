@@ -27,6 +27,7 @@ security_required = false
 [dependencies]
 engine_diffeq = { version = "0.5.0", path = "../../02_engines/engine_diffeq", default-features = false, features = ["alloc", "linalg"] }
 engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg", default-features = false, features = ["alloc"] }
+engine_opt = { version = "0.5.0", path = "../../02_engines/engine_opt", default-features = false, features = ["alloc"] }
 engine_pde = { version = "0.5.0", path = "../../02_engines/engine_pde", default-features = false, features = ["alloc"] }
 engine_spectral = { version = "0.5.0", path = "../../02_engines/engine_spectral", default-features = false, features = ["alloc"] }
 engine_symbolic = { version = "0.5.0", path = "../../02_engines/engine_symbolic", default-features = false, features = ["alloc"] }

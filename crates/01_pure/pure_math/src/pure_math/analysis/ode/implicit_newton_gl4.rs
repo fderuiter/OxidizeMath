@@ -27,6 +27,8 @@ struct Gl4Scratch<'a, State> {
     rhs: &'a mut [f64],
     saved: &'a mut [f64],
     f_base: &'a mut [f64],
+    pivots: &'a mut [usize],
+    sol: &'a mut [f64],
 }
 
 #[verified_engine::verified]
@@ -172,7 +174,7 @@ where
     for v in sc.rhs.iter_mut() {
         *v = -*v;
     }
-    if !solve_linear_in_place(sc.mat, sc.rhs, n2) {
+    if !solve_linear_in_place(sc.mat, sc.rhs, sc.pivots, sc.sol, n2) {
         return false;
     }
     let (Some(k1s), Some(k2s)) = (sc.k1.as_f64_slice(), sc.k2.as_f64_slice()) else {
@@ -256,6 +258,8 @@ where
         let mut rhs = [0.0_f64; MAX_STACK_N];
         let mut saved = [0.0_f64; MAX_STACK_N];
         let mut f_base = [0.0_f64; MAX_STACK_N];
+        let mut pivots = [0_usize; MAX_STACK_N];
+        let mut sol = [0.0_f64; MAX_STACK_N];
         let mut sc = Gl4Scratch {
             base,
             stage,
@@ -269,6 +273,8 @@ where
             rhs: &mut rhs[..n2],
             saved: &mut saved[..n2],
             f_base: &mut f_base[..n2],
+            pivots: &mut pivots[..n2],
+            sol: &mut sol[..n2],
         };
         Some(gl4_newton_core(system, t, dt, max_iters, &mut sc))
     } else {
@@ -278,6 +284,8 @@ where
         let mut rhs = vec![0.0_f64; n2];
         let mut saved = vec![0.0_f64; n2];
         let mut f_base = vec![0.0_f64; n2];
+        let mut pivots = vec![0_usize; n2];
+        let mut sol = vec![0.0_f64; n2];
         let mut sc = Gl4Scratch {
             base,
             stage,
@@ -291,6 +299,8 @@ where
             rhs: &mut rhs,
             saved: &mut saved,
             f_base: &mut f_base,
+            pivots: &mut pivots,
+            sol: &mut sol,
         };
         Some(gl4_newton_core(system, t, dt, max_iters, &mut sc))
     }
