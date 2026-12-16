@@ -1,10 +1,14 @@
 //! Solver registry and dispatch across Tier 2 engines and feature-gated Tier 3 domains.
 
+mod analytics;
 mod domains_a;
 mod domains_b;
 mod engines;
+mod prob;
+mod schema;
 
 use crate::io::SolverOutput;
+pub(crate) use schema::describe_solver;
 use serde::Serialize;
 use serde_json::Value;
 

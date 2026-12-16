@@ -53,7 +53,7 @@ fn cargo_cli_check_flags_missing_example_features_and_virtual_manifest_test() {
     let md_path = root.join("README.md");
     let bad_md = "\
 ```bash
-cargo run --package oxidize-cli --example hello_world
+cargo run --package oxidize-cli --no-default-features --example hello_world
 cargo run --package oxidize-cli --example <example_name>
 cargo test --lib pure_math::statistics::markov
 cargo doc --workspace --no-deps
@@ -74,6 +74,7 @@ fn cargo_cli_check_accepts_valid_feature_gated_commands_and_rustdoc_headers() {
     let md_path = root.join("README.md");
     let good_md = "\
 ```bash
+cargo run --package oxidize-cli --example hello_world
 cargo run --package oxidize-cli --features physics --example hello_world
 cargo run --package oxidize-cli --features applied,ai --example grpo_demo
 cargo run --package oxidize-cli --features <domain_feature> --example <example_name>
@@ -83,15 +84,13 @@ RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --all-features
 ";
     assert!(check_markdown_cargo_commands(&md_path, &root, good_md, &model).is_empty());
 
-    let bad_ex =
-        "//! Run with:\n//!   cargo run --package oxidize-cli --example transformer_simple\n";
+    let bad_ex = "//! Run with:\n//!   cargo run --package oxidize-cli --no-default-features --example transformer_simple\n";
     let ex_violations =
         check_rustdoc_cargo_commands(Path::new("transformer_simple.rs"), bad_ex, &model);
     assert_eq!(ex_violations.len(), 1);
     assert!(ex_violations[0].contains("requires feature(s) [\"ai\"]"));
 
-    let bad_backtick_ex =
-        "//! To run:\n//! `cargo run --package oxidize-cli --example transformer_simple`\n";
+    let bad_backtick_ex = "//! To run:\n//! `cargo run --package oxidize-cli --no-default-features --example transformer_simple`\n";
     let bt_violations =
         check_rustdoc_cargo_commands(Path::new("transformer_simple.rs"), bad_backtick_ex, &model);
     assert_eq!(bt_violations.len(), 1);

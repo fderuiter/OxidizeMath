@@ -91,6 +91,7 @@ fn run_physics_cg(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_j1")]
         j1: f64,
@@ -160,6 +161,7 @@ fn run_biology_hh(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_v0")]
         v0: f64,
@@ -216,6 +218,7 @@ fn run_epidemiology_sir(_payload: &Value) -> Result<SolverOutput, String> {
 
 #[cfg(feature = "epidemiology")]
 #[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SirInput {
     #[serde(default = "sir_pop")]
     population: f64,
@@ -297,6 +300,7 @@ fn run_cs_isosurface(_payload: &Value) -> Result<SolverOutput, String> {
 
 #[cfg(feature = "cs")]
 #[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 struct IsosurfaceInput {
     #[serde(default = "iso_dim")]
     dim: usize,
@@ -379,6 +383,7 @@ fn run_engineering_uart(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_baud")]
         baud_rate: u32,
@@ -418,6 +423,7 @@ fn run_ai_transformer(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_seq")]
         seq_len: usize,

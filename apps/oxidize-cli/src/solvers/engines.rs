@@ -13,62 +13,59 @@ use oxidizemath::registry::TOLERANCE_STANDARD;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
+const fn mk_engine(
+    id: &'static str,
+    crate_name: &'static str,
+    description: &'static str,
+) -> SolverDescriptor {
+    SolverDescriptor {
+        id,
+        tier: "02_engines",
+        crate_name,
+        required_feature: None,
+        available: true,
+        outputs: "json,csv",
+        description,
+    }
+}
+
 pub(crate) fn engine_descriptors() -> Vec<SolverDescriptor> {
     vec![
-        SolverDescriptor {
-            id: "linalg_lu",
-            tier: "02_engines",
-            crate_name: "engine_linalg",
-            required_feature: None,
-            available: true,
-            outputs: "json,csv",
-            description: "Partial-pivoting LU linear solve Ax = b and determinant",
-        },
-        SolverDescriptor {
-            id: "opt_linear_fit",
-            tier: "02_engines",
-            crate_name: "engine_opt",
-            required_feature: None,
-            available: true,
-            outputs: "json,csv",
-            description: "Least-squares curve fitting (linear/polynomial) from JSON or CSV points",
-        },
-        SolverDescriptor {
-            id: "diffeq_rk4",
-            tier: "02_engines",
-            crate_name: "engine_diffeq",
-            required_feature: None,
-            available: true,
-            outputs: "json,csv",
-            description: "4th-order Runge-Kutta harmonic oscillator integration",
-        },
-        SolverDescriptor {
-            id: "pde_heat_1d",
-            tier: "02_engines",
-            crate_name: "engine_pde",
-            required_feature: None,
-            available: true,
-            outputs: "json,csv",
-            description: "1D Crank-Nicolson parabolic heat diffusion stepper",
-        },
-        SolverDescriptor {
-            id: "spectral_fft",
-            tier: "02_engines",
-            crate_name: "engine_spectral",
-            required_feature: None,
-            available: true,
-            outputs: "json,csv",
-            description: "Radix-2 1D Cooley-Tukey FFT magnitude spectrum",
-        },
-        SolverDescriptor {
-            id: "symbolic_poly",
-            tier: "02_engines",
-            crate_name: "engine_symbolic",
-            required_feature: None,
-            available: true,
-            outputs: "json,csv",
-            description: "Horner univariate polynomial evaluation and symbolic derivative",
-        },
+        mk_engine(
+            "linalg_lu",
+            "engine_linalg",
+            "Partial-pivoting LU linear solve Ax = b and determinant",
+        ),
+        mk_engine(
+            "opt_linear_fit",
+            "engine_opt",
+            "Least-squares curve fitting (linear/polynomial) from JSON or CSV points",
+        ),
+        mk_engine(
+            "diffeq_rk4",
+            "engine_diffeq",
+            "4th-order Runge-Kutta harmonic oscillator integration",
+        ),
+        mk_engine(
+            "pde_heat_1d",
+            "engine_pde",
+            "1D Crank-Nicolson parabolic heat diffusion stepper",
+        ),
+        mk_engine(
+            "spectral_fft",
+            "engine_spectral",
+            "Radix-2 1D Cooley-Tukey FFT magnitude spectrum",
+        ),
+        mk_engine(
+            "symbolic_poly",
+            "engine_symbolic",
+            "Horner univariate polynomial evaluation and symbolic derivative",
+        ),
+        mk_engine(
+            "prob_beta_binomial",
+            "engine_prob",
+            "Beta-Binomial conjugate Bayesian posterior and credible interval",
+        ),
     ]
 }
 
@@ -80,11 +77,13 @@ pub(crate) fn try_run_engine(id: &str, payload: &Value) -> Option<Result<SolverO
         "pde_heat_1d" => Some(run_pde_heat_1d(payload)),
         "spectral_fft" => Some(run_spectral_fft(payload)),
         "symbolic_poly" => Some(run_symbolic_poly(payload)),
+        "prob_beta_binomial" => Some(super::prob::run_prob_beta_binomial(payload)),
         _ => None,
     }
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct LinalgLuInput {
     #[serde(default = "default_lu_matrix")]
     matrix: Vec<f64>,
@@ -141,6 +140,7 @@ fn run_linalg_lu(payload: &Value) -> Result<SolverOutput, String> {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct OptFitInput {
     #[serde(default = "default_fit_points")]
     points: Vec<[f64; 2]>,
@@ -202,6 +202,7 @@ impl OdeSystem<f64> for HarmonicOscillator {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct DiffeqRk4Input {
     #[serde(default = "default_omega")]
     omega: f64,
@@ -269,6 +270,7 @@ fn run_diffeq_rk4(payload: &Value) -> Result<SolverOutput, String> {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct PdeHeat1dInput {
     #[serde(default = "default_pde_n")]
     grid_size: usize,
@@ -344,6 +346,7 @@ fn run_pde_heat_1d(payload: &Value) -> Result<SolverOutput, String> {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SpectralFftInput {
     #[serde(default = "default_fft_signal")]
     values: Vec<f64>,
@@ -392,6 +395,7 @@ fn run_spectral_fft(payload: &Value) -> Result<SolverOutput, String> {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SymbolicPolyInput {
     #[serde(default = "default_poly_coeffs")]
     coefficients: Vec<f64>,
