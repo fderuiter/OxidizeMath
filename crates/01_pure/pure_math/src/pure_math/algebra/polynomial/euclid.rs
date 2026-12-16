@@ -336,7 +336,7 @@ impl<T: Field> Polynomial<T> {
 }
 
 impl Polynomial<f64> {
-    /// Monic Euclidean greatest common divisor over $\mathbb{R}[x]$ delegating to
+    /// Monic Euclidean greatest common divisor over $\mathbb{R}\[x\]$ delegating to
     /// [`engine_symbolic::poly::gcd::poly_gcd_into`].
     ///
     /// # Examples
@@ -372,7 +372,7 @@ impl Polynomial<f64> {
         }
     }
 
-    /// Extended Euclidean algorithm over $\mathbb{R}[x]$ returning monic $(g, s, t)$ with
+    /// Extended Euclidean algorithm over $\mathbb{R}\[x\]$ returning monic $(g, s, t)$ with
     /// $s a + t b = g$, delegating to [`engine_symbolic::poly::gcd::poly_extended_gcd_into`].
     // [cite:engine_symbolic]
     #[must_use]
