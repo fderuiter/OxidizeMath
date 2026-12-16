@@ -61,14 +61,16 @@ mod recovery_alerts_tests;
     feature = "biology",
     feature = "finance",
     feature = "physics",
-    feature = "pure_math"
+    feature = "pure_math",
+    feature = "quantum"
 ))]
 pub mod shader_foundry;
 #[cfg(any(
     feature = "biology",
     feature = "finance",
     feature = "physics",
-    feature = "pure_math"
+    feature = "pure_math",
+    feature = "quantum"
 ))]
 mod shader_params;
 pub mod side_panel;

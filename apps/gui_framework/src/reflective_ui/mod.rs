@@ -18,9 +18,11 @@ pub use slider::SweepMode;
     feature = "applied",
     feature = "engineering",
     feature = "epidemiology",
+    feature = "medical_physics",
     feature = "medicine",
     feature = "physics",
-    feature = "pure_math"
+    feature = "pure_math",
+    feature = "quantum"
 ))]
 fn format_metric_label(label: &str, value: &str) -> String {
     if label.is_empty() {
@@ -37,9 +39,11 @@ fn format_metric_label(label: &str, value: &str) -> String {
     feature = "applied",
     feature = "engineering",
     feature = "epidemiology",
+    feature = "medical_physics",
     feature = "medicine",
     feature = "physics",
-    feature = "pure_math"
+    feature = "pure_math",
+    feature = "quantum"
 ))]
 pub fn render_copyable_metric(ui: &mut egui::Ui, label: &str, value: &str) -> egui::Response {
     let response = ui
@@ -69,7 +73,13 @@ pub fn render_copyable_metric(ui: &mut egui::Ui, label: &str, value: &str) -> eg
     response
 }
 
-#[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
+#[cfg(any(
+    feature = "ai",
+    feature = "medical_physics",
+    feature = "physics",
+    feature = "pure_math",
+    feature = "quantum"
+))]
 fn copy_formula_text(ui: &egui::Ui, text: &str, status: &str) {
     ui.ctx().copy_text(text.to_string());
     #[cfg(not(any(test, feature = "test-support")))]
@@ -77,7 +87,13 @@ fn copy_formula_text(ui: &egui::Ui, text: &str, status: &str) {
     crate::accessibility::announce_live_status(ui.ctx(), status);
 }
 
-#[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
+#[cfg(any(
+    feature = "ai",
+    feature = "medical_physics",
+    feature = "physics",
+    feature = "pure_math",
+    feature = "quantum"
+))]
 fn save_formula_tex(ctx: &egui::Context, latex_str: &str) {
     #[cfg(any(test, feature = "test-support"))]
     let _ = latex_str;
@@ -92,7 +108,13 @@ fn save_formula_tex(ctx: &egui::Context, latex_str: &str) {
 }
 
 /// Renders a mathematical formula (LaTeX with optional plain text) alongside inline export buttons and a right-click context menu.
-#[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
+#[cfg(any(
+    feature = "ai",
+    feature = "medical_physics",
+    feature = "physics",
+    feature = "pure_math",
+    feature = "quantum"
+))]
 pub fn render_formula_with_export(
     ui: &mut egui::Ui,
     latex_str: &str,
@@ -137,7 +159,13 @@ pub fn render_formula_with_export(
     attach_formula_context_menu(response, latex_str, plain_text)
 }
 
-#[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
+#[cfg(any(
+    feature = "ai",
+    feature = "medical_physics",
+    feature = "physics",
+    feature = "pure_math",
+    feature = "quantum"
+))]
 fn attach_formula_context_menu(
     response: egui::Response,
     latex_str: &str,

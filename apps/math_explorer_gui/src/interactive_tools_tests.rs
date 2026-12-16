@@ -8,8 +8,10 @@ mod tests {
         feature = "climate",
         feature = "engineering",
         feature = "epidemiology",
+        feature = "medical_physics",
         feature = "physics",
-        feature = "pure_math"
+        feature = "pure_math",
+        feature = "quantum"
     ))]
     fn check_one<T: crate::framework::InteractiveTool + Default>(ctx: &eframe::egui::Context) {
         let mut tool = T::default();
@@ -83,12 +85,47 @@ mod tests {
         }
     }
 
+    #[cfg(any(feature = "medical_physics", feature = "physics", feature = "quantum"))]
+    fn check_physics_family_tools(ctx: &eframe::egui::Context) {
+        #[cfg(feature = "quantum")]
+        {
+            check_one::<crate::tabs::solid_state::band_structure::BandStructureTool>(ctx);
+            check_one::<crate::tabs::solid_state::bcs::BcsSuperconductivityTool>(ctx);
+            check_one::<crate::tabs::quantum::clebsch::ClebschGordanTool>(ctx);
+        }
+        #[cfg(all(feature = "physics", feature = "quantum"))]
+        {
+            check_one::<crate::tabs::solid_state::ising::IsingModelTool>(ctx);
+            check_one::<crate::tabs::solid_state::quantum_stats::QuantumStatsPhononTool>(ctx);
+        }
+        #[cfg(feature = "physics")]
+        {
+            check_one::<crate::tabs::solid_state::sandpile::AbelianSandpileStudio>(ctx);
+            check_one::<crate::tabs::fluid_dynamics::potential_flow::PotentialFlowTool>(ctx);
+            check_one::<crate::tabs::fluid_dynamics::turbulence::TurbulenceTool>(ctx);
+            check_one::<crate::tabs::chaos::hamiltonian::HamiltonianChaosLab>(ctx);
+        }
+        #[cfg(feature = "medical_physics")]
+        {
+            check_one::<crate::tabs::medical::beam_profiling::BeamProfilingTool>(ctx);
+            check_one::<crate::tabs::medical::dose::DoseCalculationTool>(ctx);
+            #[cfg(feature = "applied")]
+            check_one::<crate::tabs::medical::pharmacokinetic_regimen::PharmacokineticRegimenTool>(
+                ctx,
+            );
+            #[cfg(feature = "engineering")]
+            check_one::<crate::tabs::medical::radar_gating::RadarGatingTool>(ctx);
+        }
+    }
+
     #[cfg(any(
         feature = "ai",
         feature = "biology",
         feature = "climate",
         feature = "epidemiology",
-        feature = "physics"
+        feature = "medical_physics",
+        feature = "physics",
+        feature = "quantum"
     ))]
     fn check_science_and_ai_tools(ctx: &eframe::egui::Context) {
         #[cfg(feature = "ai")]
@@ -107,26 +144,8 @@ mod tests {
             #[cfg(all(feature = "applied", feature = "epidemiology", feature = "physics"))]
             check_one::<crate::tabs::ai::closed_loop_control::ClosedLoopControlTool>(ctx);
         }
-        #[cfg(feature = "physics")]
-        {
-            check_one::<crate::tabs::solid_state::band_structure::BandStructureTool>(ctx);
-            check_one::<crate::tabs::solid_state::bcs::BcsSuperconductivityTool>(ctx);
-            check_one::<crate::tabs::solid_state::ising::IsingModelTool>(ctx);
-            check_one::<crate::tabs::solid_state::quantum_stats::QuantumStatsPhononTool>(ctx);
-            check_one::<crate::tabs::solid_state::sandpile::AbelianSandpileStudio>(ctx);
-            check_one::<crate::tabs::quantum::clebsch::ClebschGordanTool>(ctx);
-            check_one::<crate::tabs::fluid_dynamics::potential_flow::PotentialFlowTool>(ctx);
-            check_one::<crate::tabs::fluid_dynamics::turbulence::TurbulenceTool>(ctx);
-            check_one::<crate::tabs::medical::beam_profiling::BeamProfilingTool>(ctx);
-            check_one::<crate::tabs::medical::dose::DoseCalculationTool>(ctx);
-            #[cfg(feature = "applied")]
-            check_one::<crate::tabs::medical::pharmacokinetic_regimen::PharmacokineticRegimenTool>(
-                ctx,
-            );
-            #[cfg(feature = "engineering")]
-            check_one::<crate::tabs::medical::radar_gating::RadarGatingTool>(ctx);
-            check_one::<crate::tabs::chaos::hamiltonian::HamiltonianChaosLab>(ctx);
-        }
+        #[cfg(any(feature = "medical_physics", feature = "physics", feature = "quantum"))]
+        check_physics_family_tools(ctx);
         #[cfg(feature = "climate")]
         {
             check_one::<crate::tabs::climate::cera::CeraTool>(ctx);
@@ -158,8 +177,10 @@ mod tests {
         feature = "climate",
         feature = "engineering",
         feature = "epidemiology",
+        feature = "medical_physics",
         feature = "physics",
-        feature = "pure_math"
+        feature = "pure_math",
+        feature = "quantum"
     ))]
     #[test]
     fn test_additional_interactive_tools() {
@@ -171,7 +192,9 @@ mod tests {
             feature = "biology",
             feature = "climate",
             feature = "epidemiology",
-            feature = "physics"
+            feature = "medical_physics",
+            feature = "physics",
+            feature = "quantum"
         ))]
         check_science_and_ai_tools(&ctx);
     }
