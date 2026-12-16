@@ -1,5 +1,9 @@
 """Zero-copy PyO3 and NumPy bindings for OxidizeMath verified numerical solvers."""
 
+from typing import TypedDict
+import numpy as np
+from numpy.typing import NDArray
+
 from oxidize_py._oxidize_py import (
     DiffeqError,
     DomainValidationError,
@@ -20,6 +24,17 @@ from oxidize_py._oxidize_py import (
     rk4_linear_inplace_f64,
 )
 
+
+class CurveFitResult(TypedDict):
+    """Typed dictionary returned by `fit_curve`."""
+
+    coeffs: NDArray[np.float64]
+    r_squared: float
+    rmse: float
+    degree: int
+    valid_points: int
+
+
 __all__ = [
     "__version__",
     "OxidizeMathError",
@@ -28,6 +43,7 @@ __all__ = [
     "DiffeqError",
     "PdeError",
     "DomainValidationError",
+    "CurveFitResult",
     "lu_solve_f64",
     "lu_solve_into_f64",
     "lu_solve_f32",

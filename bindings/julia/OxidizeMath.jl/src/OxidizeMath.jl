@@ -2,58 +2,18 @@ module OxidizeMath
 
 using Libdl
 
+include("abi_generated.jl")
+
 export OxidizeMathError,
-       OXIDIZE_STATUS_OK,
-       OXIDIZE_STATUS_NULL_POINTER,
-       OXIDIZE_STATUS_INVALID_DIMENSION,
-       OXIDIZE_STATUS_SINGULAR_MATRIX,
        lu_solve,
+       lu_solve_f32,
        cholesky_solve,
        qr_least_squares,
        fit_curve,
        rk4_linear!,
        crank_nicolson_1d!,
+       fft_1d_inplace!,
        ffi_version
-
-const OXIDIZE_STATUS_OK = Int32(0)
-const OXIDIZE_STATUS_NULL_POINTER = Int32(1)
-const OXIDIZE_STATUS_MISALIGNED_POINTER = Int32(2)
-const OXIDIZE_STATUS_INVALID_DIMENSION = Int32(3)
-const OXIDIZE_STATUS_NON_FINITE_INPUT = Int32(4)
-const OXIDIZE_STATUS_SINGULAR_MATRIX = Int32(5)
-const OXIDIZE_STATUS_NOT_POSITIVE_DEFINITE = Int32(6)
-const OXIDIZE_STATUS_INVALID_PARAMETER = Int32(7)
-const OXIDIZE_STATUS_CONVERGENCE_FAILURE = Int32(8)
-const OXIDIZE_STATUS_BUFFER_TOO_SMALL = Int32(9)
-
-struct OxidizeSliceF64
-    ptr::Ptr{Float64}
-    len::Csize_t
-end
-
-struct OxidizeMutSliceF64
-    ptr::Ptr{Float64}
-    len::Csize_t
-end
-
-struct OxidizeFitResult
-    coeffs::NTuple{5,Float64}
-    coeff_len::Csize_t
-    r_squared::Float64
-    rmse::Float64
-    degree::Csize_t
-    valid_points::Csize_t
-end
-
-struct OxidizeDiagnosticBuffer
-    status::Int32
-    severity::Int32
-    field_count::Csize_t
-    error_type::NTuple{64,UInt8}
-    code::NTuple{32,UInt8}
-    message::NTuple{256,UInt8}
-    fields::NTuple{256,UInt8}
-end
 
 function empty_diag()
     OxidizeDiagnosticBuffer(
@@ -87,12 +47,21 @@ function Base.showerror(io::IO, e::OxidizeMathError)
 end
 
 function lib_path()
-    if haskey(ENV, "OXIDIZE_FFI_LIB")
+    if haskey(ENV, "OXIDIZE_FFI_LIB") && !isempty(ENV["OXIDIZE_FFI_LIB"])
         return ENV["OXIDIZE_FFI_LIB"]
     end
     ext = Sys.isapple() ? "dylib" : (Sys.iswindows() ? "dll" : "so")
     prefix = Sys.iswindows() ? "" : "lib"
-    return joinpath(@__DIR__, "..", "..", "..", "target", "release", "$(prefix)oxidize_ffi.$(ext)")
+    libname = "$(prefix)oxidize_ffi.$(ext)"
+    pkg_candidate = normpath(joinpath(@__DIR__, "..", "..", "..", "..", "lib", libname))
+    if isfile(pkg_candidate)
+        return pkg_candidate
+    end
+    ws_candidate = normpath(joinpath(@__DIR__, "..", "..", "..", "..", "target", "release", libname))
+    if isfile(ws_candidate)
+        return ws_candidate
+    end
+    return pkg_candidate
 end
 
 const _LIB_HANDLE = Ref{Ptr{Cvoid}}(C_NULL)
@@ -123,9 +92,9 @@ function ffi_version()::String
     return unsafe_string(ptr)
 end
 
-function _to_row_major(A::AbstractMatrix{Float64})::Vector{Float64}
+function _to_row_major(A::AbstractMatrix{T})::Vector{T} where {T<:AbstractFloat}
     m, n = size(A)
-    out = Vector{Float64}(undef, m * n)
+    out = Vector{T}(undef, m * n)
     idx = 1
     @inbounds for i in 1:m, j in 1:n
         out[idx] = A[i, j]
@@ -148,6 +117,28 @@ function lu_solve(A::AbstractMatrix{Float64}, b::AbstractVector{Float64})::Vecto
             OxidizeSliceF64(pointer(a_flat), length(a_flat)),
             OxidizeSliceF64(pointer(b_vec), length(b_vec)),
             OxidizeMutSliceF64(pointer(x), length(x)),
+            Csize_t(n),
+            Base.unsafe_convert(Ptr{OxidizeDiagnosticBuffer}, diag),
+        )
+        _check_status(st, diag)
+    end
+    return x
+end
+
+function lu_solve_f32(A::AbstractMatrix{Float32}, b::AbstractVector{Float32})::Vector{Float32}
+    n = size(A, 1)
+    a_flat = _to_row_major(A)
+    b_vec = collect(Float32, b)
+    x = zeros(Float32, n)
+    diag = Ref(empty_diag())
+    GC.@preserve a_flat b_vec x diag begin
+        st = ccall(
+            _sym(:oxidize_linalg_lu_solve_f32),
+            Int32,
+            (OxidizeSliceF32, OxidizeSliceF32, OxidizeMutSliceF32, Csize_t, Ptr{OxidizeDiagnosticBuffer}),
+            OxidizeSliceF32(pointer(a_flat), length(a_flat)),
+            OxidizeSliceF32(pointer(b_vec), length(b_vec)),
+            OxidizeMutSliceF32(pointer(x), length(x)),
             Csize_t(n),
             Base.unsafe_convert(Ptr{OxidizeDiagnosticBuffer}, diag),
         )
@@ -203,7 +194,12 @@ function qr_least_squares(A::AbstractMatrix{Float64}, b::AbstractVector{Float64}
     return (x, Int(rank_ref[]))
 end
 
-function fit_curve(xs::Vector{Float64}, ys::Vector{Float64}; model::Int32=Int32(0), log_mode::Bool=false)
+function fit_curve(
+    xs::Vector{Float64},
+    ys::Vector{Float64};
+    model::Int32=OXIDIZE_FIT_MODEL_LINEAR,
+    log_mode::Bool=false,
+)
     res = Ref(OxidizeFitResult(ntuple(_ -> 0.0, 5), Csize_t(0), 0.0, 0.0, Csize_t(0), Csize_t(0)))
     diag = Ref(empty_diag())
     GC.@preserve xs ys res diag begin
@@ -221,7 +217,13 @@ function fit_curve(xs::Vector{Float64}, ys::Vector{Float64}; model::Int32=Int32(
         _check_status(st, diag)
     end
     r = res[]
-    return (coeffs=collect(r.coeffs[1:Int(r.coeff_len)]), r_squared=r.r_squared, rmse=r.rmse, degree=Int(r.degree))
+    return (
+        coeffs=collect(r.coeffs[1:Int(r.coeff_len)]),
+        r_squared=r.r_squared,
+        rmse=r.rmse,
+        degree=Int(r.degree),
+        valid_points=Int(r.valid_points),
+    )
 end
 
 function rk4_linear!(A::AbstractMatrix{Float64}, b::Vector{Float64}, y::Vector{Float64}, dt::Float64, steps::Int)
@@ -246,7 +248,14 @@ function rk4_linear!(A::AbstractMatrix{Float64}, b::Vector{Float64}, y::Vector{F
     return y
 end
 
-function crank_nicolson_1d!(u::Vector{Float64}, dx::Float64, diffusivity::Float64, dt::Float64; steps::Int=1, bc::Int32=Int32(0))
+function crank_nicolson_1d!(
+    u::Vector{Float64},
+    dx::Float64,
+    diffusivity::Float64,
+    dt::Float64;
+    steps::Int=1,
+    bc::Int32=OXIDIZE_BOUNDARY_CONDITION_PERIODIC,
+)
     diag = Ref(empty_diag())
     GC.@preserve u diag begin
         st = ccall(
@@ -264,6 +273,22 @@ function crank_nicolson_1d!(u::Vector{Float64}, dx::Float64, diffusivity::Float6
         _check_status(st, diag)
     end
     return u
+end
+
+function fft_1d_inplace!(interleaved::Vector{Float64}; inverse::Bool=false)::Vector{Float64}
+    diag = Ref(empty_diag())
+    GC.@preserve interleaved diag begin
+        st = ccall(
+            _sym(:oxidize_pde_fft_1d_inplace_f64),
+            Int32,
+            (OxidizeMutSliceF64, Bool, Ptr{OxidizeDiagnosticBuffer}),
+            OxidizeMutSliceF64(pointer(interleaved), length(interleaved)),
+            inverse,
+            Base.unsafe_convert(Ptr{OxidizeDiagnosticBuffer}, diag),
+        )
+        _check_status(st, diag)
+    end
+    return interleaved
 end
 
 end
