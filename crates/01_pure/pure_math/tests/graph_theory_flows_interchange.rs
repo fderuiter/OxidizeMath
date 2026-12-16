@@ -376,4 +376,8 @@ fn test_csv_round_trip_preserves_backslashes_and_quotes_strict_rfc4180() {
     assert_eq!(round.directed, g.directed);
     assert_eq!(round.nodes, g.nodes);
     assert_eq!(round.edges, g.edges);
+
+    assert!(parse_edge_csv("# node,0,not_a_num,1.0,L\n0,1,1.0\n").is_err());
+    assert!(parse_edge_csv("# node,0,1.0,not_a_num,L\n0,1,1.0\n").is_err());
+    assert!(parse_edge_csv("0,1,not_a_weight\n").is_err());
 }

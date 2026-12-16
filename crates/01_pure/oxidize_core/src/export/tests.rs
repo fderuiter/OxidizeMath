@@ -124,3 +124,41 @@ fn test_bounded_grid_stride_and_multi_table_csv_json() {
     assert!(json.contains("\"shared\": null"));
     assert!(json.contains("\"extra\": true"));
 }
+
+#[test]
+fn test_tabular_error_display_and_edge_cases() {
+    let default_reader = BoundedDelimitedReader::default();
+    assert_eq!(default_reader.max_bytes, DEFAULT_MAX_BYTES);
+    assert_eq!(default_reader.max_rows, DEFAULT_MAX_ROWS);
+    assert_eq!(default_reader.max_cols, DEFAULT_MAX_COLS);
+
+    let err_rows = TabularError::TooManyRows { max_rows: 3 };
+    let msg_rows: String = err_rows.into();
+    assert!(msg_rows.contains("3 rows"));
+    assert_eq!(err_rows.to_string(), msg_rows);
+
+    let err_cols = TabularError::TooManyColumns {
+        line_number: 4,
+        max_cols: 2,
+    };
+    assert!(err_cols.to_string().contains("Line 4"));
+    assert!(err_cols.to_string().contains("2 columns"));
+
+    let empty_grid = ExportTable::from_bounded_grid_2d("Empty", 0, 5, vec!["x".into()], |_, _| {
+        vec![ExportCell::Int(0)]
+    });
+    assert!(empty_grid.rows.is_empty());
+
+    let (sx, sy) = compute_grid_2d_stride(5, 3, 2);
+    assert!(5usize.div_ceil(sx) * 3usize.div_ceil(sy) <= 2);
+    let (sx2, sy2) = compute_grid_2d_stride(3, 7, 3);
+    assert!(3usize.div_ceil(sx2) * 7usize.div_ceil(sy2) <= 3);
+
+    let blank = ExportTable::new("   ", vec!["a".into()], vec![vec![ExportCell::Int(1)]]);
+    let dup1 = ExportTable::new("dup", vec!["a".into()], vec![vec![ExportCell::Int(2)]]);
+    let dup2 = ExportTable::new("dup", vec!["a".into()], vec![vec![ExportCell::Int(3)]]);
+    let json = format_tables_json(&[blank, dup1, dup2]).expect("JSON");
+    assert!(json.contains("\"table_0\""));
+    assert!(json.contains("\"dup\""));
+    assert!(json.contains("\"dup_2\""));
+}
