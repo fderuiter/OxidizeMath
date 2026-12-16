@@ -14,14 +14,8 @@ pub(crate) fn domain_descriptors_b() -> Vec<SolverDescriptor> {
         outputs: "json,csv",
         description,
     };
-    vec![
-        mk(
-            "analytics_glicko2",
-            "domain_analytics",
-            "analytics",
-            cfg!(feature = "analytics"),
-            "Plomp-Levelt psychoacoustic pair roughness / analytics kernel",
-        ),
+    let mut list = super::analytics::analytics_descriptors();
+    list.extend([
         mk(
             "economics_replicator",
             "domain_economics",
@@ -64,12 +58,14 @@ pub(crate) fn domain_descriptors_b() -> Vec<SolverDescriptor> {
             cfg!(feature = "climate"),
             "CERA climate-invariant encoder forward configuration check",
         ),
-    ]
+    ]);
+    list
 }
 
 pub(crate) fn try_run_domain_b(id: &str, payload: &Value) -> Option<Result<SolverOutput, String>> {
     match id {
-        "analytics_glicko2" => Some(run_analytics(payload)),
+        "analytics_glicko2" => Some(super::analytics::run_analytics_glicko2(payload)),
+        "analytics_roughness" => Some(super::analytics::run_analytics_roughness(payload)),
         "economics_replicator" => Some(run_economics(payload)),
         "finance_black_scholes" => Some(run_finance(payload)),
         "medicine_pk" => Some(run_medicine(payload)),
@@ -78,50 +74,6 @@ pub(crate) fn try_run_domain_b(id: &str, payload: &Value) -> Option<Result<Solve
         "climate_cera" => Some(run_climate_cera(payload)),
         _ => None,
     }
-}
-
-#[cfg(not(feature = "analytics"))]
-fn run_analytics(_payload: &Value) -> Result<SolverOutput, String> {
-    Err("Solver `analytics_glicko2` requires `--features analytics`".to_string())
-}
-
-#[cfg(feature = "analytics")]
-fn run_analytics(payload: &Value) -> Result<SolverOutput, String> {
-    use crate::io::check_finite;
-    use oxidizemath::analytics::music_theory::roughness::{Partial, plomp_levelt_pair_roughness};
-    use serde::Deserialize;
-    use serde_json::{Map, json};
-
-    #[derive(Deserialize)]
-    struct Input {
-        #[serde(default = "d_f1")]
-        f1_hz: f64,
-        #[serde(default = "d_f2")]
-        f2_hz: f64,
-    }
-    fn d_f1() -> f64 {
-        440.0
-    }
-    fn d_f2() -> f64 {
-        466.16
-    }
-
-    let cfg: Input =
-        serde_json::from_value(payload.clone()).map_err(|e| format!("Invalid input: {e}"))?;
-    let p1 = Partial::new(check_finite("f1_hz", cfg.f1_hz)?, 1.0)
-        .map_err(|e| format!("Invalid partial 1: {e}"))?;
-    let p2 = Partial::new(check_finite("f2_hz", cfg.f2_hz)?, 1.0)
-        .map_err(|e| format!("Invalid partial 2: {e}"))?;
-    let roughness = plomp_levelt_pair_roughness(p1, p2)
-        .map_err(|e| format!("Roughness calculation failed: {e}"))?;
-    let mut metrics = Map::new();
-    metrics.insert("roughness".to_string(), json!(roughness));
-    Ok(SolverOutput {
-        solver: "analytics_glicko2",
-        metrics,
-        series: vec![[cfg.f2_hz - cfg.f1_hz, roughness]],
-        obj_mesh: None,
-    })
 }
 
 #[cfg(not(feature = "economics"))]
@@ -138,6 +90,7 @@ fn run_economics(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_x")]
         x: f64,
@@ -178,6 +131,7 @@ fn run_finance(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_s")]
         spot: f64,
@@ -241,6 +195,7 @@ fn run_medicine(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_dose")]
         dose: f64,
@@ -305,6 +260,7 @@ fn run_actuarial(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_age")]
         age: usize,
@@ -355,6 +311,7 @@ fn run_or_eoq(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_demand")]
         annual_demand: f64,
@@ -405,6 +362,7 @@ fn run_climate_cera(payload: &Value) -> Result<SolverOutput, String> {
     use serde_json::{Map, json};
 
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Input {
         #[serde(default = "d_levels")]
         num_levels: usize,

@@ -123,6 +123,16 @@ Launch the interactive desktop workbench (all domain tabs enabled by default):
 cargo run --release --package math_explorer_gui
 ```
 
+Or evaluate every Tier 2 numerical engine and Tier 3 domain solver directly from the command line via [`oxidize-cli`](apps/oxidize-cli/README.md) (all domain solvers enabled by default):
+
+```bash
+cargo run --package oxidize-cli -- list-solvers
+cargo run --package oxidize-cli -- describe --solver analytics_glicko2
+cargo run --package oxidize-cli -- run --solver opt_linear_fit --format csv
+cargo run --package oxidize-cli -- check-fixtures
+cargo run --package oxidize-cli -- verify-certificate --cert Verification_Certificate.json --sums SHA256SUMS
+```
+
 Explore all 32 runnable CLI examples in [apps/oxidize-cli/examples/README.md](apps/oxidize-cli/examples/README.md).
 
 <details>
@@ -233,6 +243,7 @@ Full guides live in `docs/` so this README stays focused on onboarding and navig
 - [Zero-Allocation Runtime Guide](docs/architecture/zero_allocation_runtime.md): NASA Power of 10 Rule 3 enforcement, `VerifiedAllocator`, and `VerifiedEngine`.
 - [Interactive Tool Walkthrough](docs/architecture/interactive_tool_walkthrough.md): tutorial for adding new simulation tabs to `math_explorer_gui`.
 - [Math Explorer GUI Guide](apps/math_explorer_gui/README.md): desktop and WebAssembly shell architecture, presets, and worker pipeline.
+- [Oxidize CLI Guide](apps/oxidize-cli/README.md): headless engine/domain solver execution, parameter schema discovery, golden fixtures, and offline certificate verification.
 - [CLI Examples Catalog](apps/oxidize-cli/examples/README.md): all 32 runnable examples and their feature flags.
 
 ## Contributing
