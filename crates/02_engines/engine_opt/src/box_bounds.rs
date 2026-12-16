@@ -31,6 +31,7 @@ pub fn project_box_slice(
             return Err(OptError::InvalidParameter);
         }
         out[i] = x[i].max(lower[i]).min(upper[i]);
+        debug_assert!(out[i] >= lower[i] && out[i] <= upper[i]);
     }
     Ok(())
 }
@@ -47,6 +48,7 @@ pub fn project_box_in_place(x: &mut [f64], lower: &[f64], upper: &[f64]) -> Resu
             return Err(OptError::InvalidParameter);
         }
         x[i] = x[i].max(lower[i]).min(upper[i]);
+        debug_assert!(x[i] >= lower[i] && x[i] <= upper[i]);
     }
     Ok(())
 }
@@ -66,6 +68,8 @@ pub(crate) fn validate_line_search_params(
     {
         return Err(OptError::InvalidParameter);
     }
+    debug_assert!(armijo_c1 > 0.0 && armijo_c1 < 1.0);
+    debug_assert!(backtrack_beta > 0.0 && backtrack_beta < 1.0);
     Ok(())
 }
 
@@ -97,6 +101,8 @@ impl BoxBounds {
                 return Err(OptError::InvalidParameter);
             }
         }
+        debug_assert_eq!(lower.len(), upper.len());
+        debug_assert!(!lower.is_empty());
         Ok(Self { lower, upper })
     }
 
@@ -119,6 +125,7 @@ impl BoxBounds {
     #[must_use]
     #[verified_engine::verified]
     pub fn dim(&self) -> usize {
+        debug_assert_eq!(self.lower.len(), self.upper.len());
         self.lower.len()
     }
 }
@@ -160,11 +167,15 @@ pub(crate) fn projected_gradient_inf_norm_slices(
     lower: &[f64],
     upper: &[f64],
 ) -> f64 {
+    debug_assert_eq!(x.len(), grad.len());
+    debug_assert_eq!(x.len(), lower.len());
+    debug_assert_eq!(x.len(), upper.len());
     let mut max_pg = 0.0_f64;
     for i in 0..x.len() {
         let proj = (x[i] - grad[i]).max(lower[i]).min(upper[i]);
         max_pg = max_pg.max((x[i] - proj).abs());
     }
+    debug_assert!(max_pg >= 0.0);
     max_pg
 }
 

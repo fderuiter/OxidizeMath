@@ -14,6 +14,10 @@ pub(super) fn compute_ax_minus_y_and_grad(
     residual: &mut [f64],
     grad: &mut [f64],
 ) -> f64 {
+    debug_assert_eq!(a.nrows(), y.len());
+    debug_assert_eq!(a.nrows(), residual.len());
+    debug_assert_eq!(a.ncols(), x.len());
+    debug_assert_eq!(a.ncols(), grad.len());
     for (r, res) in residual.iter_mut().enumerate() {
         *res = -y[r];
     }
@@ -45,6 +49,9 @@ pub(super) fn evaluate_smooth_lsq(
     y: &[f64],
     residual: &mut [f64],
 ) -> f64 {
+    debug_assert_eq!(a.nrows(), y.len());
+    debug_assert_eq!(a.nrows(), residual.len());
+    debug_assert_eq!(a.ncols(), x.len());
     for (r, res) in residual.iter_mut().enumerate() {
         *res = -y[r];
     }
@@ -62,6 +69,9 @@ pub(super) fn evaluate_smooth_lsq(
 fn power_iterate_gram(a: &DenseMatrix<f64>, ws: &mut ProximalWorkspace, iters: usize) -> f64 {
     let ncols = a.ncols();
     let nrows = a.nrows();
+    debug_assert_eq!(ws.residual.len(), nrows);
+    debug_assert_eq!(ws.grad.len(), ncols);
+    debug_assert_eq!(ws.power_v.len(), ncols);
     let mut rayleigh = 0.0_f64;
     for _ in 0..iters {
         ws.residual.fill(0.0);
@@ -134,7 +144,9 @@ pub(super) fn estimate_lipschitz_bound(a: &DenseMatrix<f64>, ws: &mut ProximalWo
     } else {
         frob_sq
     };
-    base.max(1e-12)
+    let bound = base.max(1e-12);
+    debug_assert!(bound > 0.0 && bound.is_finite());
+    bound
 }
 
 #[verified_engine::verified]
@@ -182,6 +194,7 @@ pub(super) fn evaluate_lasso_cost_in_place(
     y: &[f64],
     residual: &mut [f64],
 ) -> f64 {
+    debug_assert!(lambda >= 0.0);
     let smooth = evaluate_smooth_lsq(a, x, y, residual);
     let l1: f64 = x.iter().map(|v| v.abs()).sum();
     smooth + lambda * l1
@@ -253,6 +266,8 @@ pub(super) fn proximal_grad_inf_norm(
     residual: &mut [f64],
     grad: &mut [f64],
 ) -> f64 {
+    debug_assert!(eta > 0.0 && eta.is_finite());
+    debug_assert_eq!(x.len(), grad.len());
     let _ = compute_ax_minus_y_and_grad(a, x, y, residual, grad);
     let thresh = eta * lambda;
     let inv_eta = 1.0 / eta;

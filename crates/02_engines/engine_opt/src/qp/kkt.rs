@@ -8,6 +8,7 @@ use math_scalars::{ComplexField, DenseMatrix, DenseVector};
 
 #[verified_engine::verified]
 fn kkt_matrix_inf_norm(a: &[f64], dim: usize) -> f64 {
+    debug_assert!(a.len() >= dim * dim);
     let mut max_row = 0.0_f64;
     for r in 0..dim {
         let mut row_sum = 0.0_f64;
@@ -69,6 +70,8 @@ pub(super) fn try_append_independent_row(
 
 #[verified_engine::verified]
 fn solve_kkt_lu_in_place(ws: &mut QpWorkspace, dim: usize, tol: f64) -> bool {
+    debug_assert!(ws.lu_mat.len() >= dim * dim);
+    debug_assert!(ws.lu_pivots.len() >= dim);
     let lu = &mut ws.lu_mat[..dim * dim];
     let pivots = &mut ws.lu_pivots[..dim];
     let rhs = &ws.kkt_rhs.as_slice()[..dim];
@@ -82,6 +85,8 @@ fn solve_kkt_lu_in_place(ws: &mut QpWorkspace, dim: usize, tol: f64) -> bool {
 #[verified_engine::verified]
 fn constraint_block_scale(qp: QpRef<'_>, ws: &QpWorkspace) -> f64 {
     let n = qp.c.len();
+    debug_assert_eq!(qp.q.nrows(), n);
+    debug_assert_eq!(qp.q.ncols(), n);
     let mut q_inf = 0.0_f64;
     for i in 0..n {
         let mut row_sum = 0.0_f64;
@@ -231,6 +236,7 @@ pub(super) fn compute_blocking_step(
 ) -> (f64, Option<usize>) {
     let n = qp.c.len();
     let m_ineq = qp.b_ineq.len();
+    debug_assert_eq!(ws.is_active.len(), m_ineq);
     let mut alpha = if cap_at_one { 1.0_f64 } else { f64::INFINITY };
     let mut blocking: Option<usize> = None;
 
@@ -259,6 +265,7 @@ pub(super) fn compute_blocking_step(
     } else {
         alpha.max(0.0)
     };
+    debug_assert!(clamped >= 0.0);
     (clamped, blocking)
 }
 
@@ -269,6 +276,8 @@ pub(super) fn step_curvature_and_slope(
     p: &DenseVector<f64>,
 ) -> (f64, f64) {
     let n = qp.c.len();
+    debug_assert_eq!(x.len(), n);
+    debug_assert_eq!(p.len(), n);
     let mut p_q_p = 0.0_f64;
     let mut g_dot_p = 0.0_f64;
     for i in 0..n {
@@ -288,6 +297,7 @@ pub(super) fn step_curvature_and_slope(
 #[verified_engine::verified]
 pub(super) fn evaluate_qp_objective(qp: QpRef<'_>, x: &DenseVector<f64>) -> f64 {
     let n = qp.c.len();
+    debug_assert_eq!(x.len(), n);
     let mut quad = 0.0;
     let mut lin = 0.0;
     for i in 0..n {
