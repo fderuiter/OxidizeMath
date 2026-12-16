@@ -32,7 +32,23 @@ serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 
 [features]
-default = []
+default = ["full"]
+full = [
+    "actuarial",
+    "ai",
+    "analytics",
+    "applied",
+    "biology",
+    "climate",
+    "cs",
+    "economics",
+    "engineering",
+    "epidemiology",
+    "finance",
+    "medicine",
+    "or",
+    "physics",
+]
 pure_math = ["oxidizemath/pure_math"]
 actuarial = ["pure_math", "oxidizemath/actuarial"]
 applied = ["pure_math", "oxidizemath/applied"]
