@@ -51,7 +51,7 @@ pub(super) fn analyze_and_render_template(
     Ok((out, total_refs))
 }
 
-fn eval_condition(raw: &str, ctx: &PushSimContext<'_>) -> Result<bool, ()> {
+pub(super) fn eval_condition(raw: &str, ctx: &PushSimContext<'_>) -> Result<bool, ()> {
     let trimmed = raw.trim();
     if let Some((prefix, expr, rest)) = next_closed_gha_expr(trimmed)? {
         if prefix.is_empty() && rest.is_empty() {

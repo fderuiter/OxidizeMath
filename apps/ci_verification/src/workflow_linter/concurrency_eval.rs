@@ -129,6 +129,7 @@ pub(super) trait EvalContext {
 pub(super) enum SimEvent<'a> {
     PushBranch(&'a str),
     PushTag(&'a str),
+    PullRequest(&'a str),
     MergeGroup(&'a str),
     Schedule(&'a str),
     WorkflowDispatch(&'a str),
@@ -143,6 +144,7 @@ impl SimEvent<'_> {
                 return ("merge_group", format!("refs/heads/{n}"), n, "branch");
             }
             Self::PushBranch(b) => ("push", b),
+            Self::PullRequest(b) => ("pull_request", b),
             Self::Schedule(b) => ("schedule", b),
             Self::WorkflowDispatch(b) => ("workflow_dispatch", b),
         };
