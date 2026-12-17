@@ -204,6 +204,12 @@ fn run_fast_preflight_gates() {
     } else {
         run_verification("batch-static");
     }
+
+    println!("\n--- Step 2b: Python, Shell & Hook Script Linting ---");
+    crate::external_lints::check_scripts(&[]);
+
+    println!("\n--- Step 2c: Unused Dependency Check (cargo machete) ---");
+    crate::external_lints::check_machete(&[]);
 }
 
 fn run_compile_and_doc_gates() {
@@ -229,6 +235,9 @@ fn run_compile_and_doc_gates() {
 fn run_audit_gates() {
     println!("\n--- Step 7: Supply-Chain & Numerical Security Gate ---");
     check_security(&[]);
+
+    println!("\n--- Step 7b: Cargo Packaging Dry-Run ---");
+    crate::external_lints::check_package_dry_run(&["--allow-dirty".to_string()]);
 
     println!("\n--- Step 8: 6-Tier Scientific Verification Pyramid ---");
     run_scientific_verification("verify-pyramid");

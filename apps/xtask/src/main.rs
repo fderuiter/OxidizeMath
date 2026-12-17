@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 mod bindings_abi;
 mod ci_matrix;
+mod external_lints;
 mod features;
 mod gates;
 mod markdown_links;
@@ -60,11 +61,14 @@ fn dispatch_command(cmd: &str, rest: &[String]) {
         "check-api-drift" => gates::check_api_drift(),
         "ci-detect-changes" | "ci-matrix" => ci_matrix::ci_detect_changes(rest),
         "check-markdown-links" => check_markdown_links(),
+        "check-machete" => external_lints::check_machete(rest),
         "check-dag" => gates::check_dag(),
         "check-maturity" => gates::check_maturity(rest),
         "check-no-std" => no_std::check_no_std(rest),
+        "check-package-dry-run" => external_lints::check_package_dry_run(rest),
         "check-profiles" => gates::check_profiles(),
         "check-release-tag" => gates::check_release_tag(rest),
+        "check-scripts" => external_lints::check_scripts(rest),
         "check-security" => gates::check_security(rest),
         "check-staged-duplicates" => gates::check_staged_duplicates(),
         "check-vulnerabilities" => gates::check_vulnerabilities(),
@@ -105,6 +109,7 @@ fn print_check_gates_help() {
     println!(
         "  check-file-lengths       - Run centralized verification suite for file-length constraints"
     );
+    println!("  check-machete            - Detect unused Cargo dependencies via cargo machete");
     println!(
         "  check-markdown-links     - Check all internal relative markdown documentation links"
     );
@@ -114,9 +119,15 @@ fn print_check_gates_help() {
     println!(
         "  check-no-std             - Dynamically verify #![no_std] crates across non-std features and thumbv7em-none-eabihf"
     );
+    println!(
+        "  check-package-dry-run    - Verify cargo package --no-verify across publishable crates (--allow-dirty supported)"
+    );
     println!("  check-profiles           - Verify Cargo release profile invariants");
     println!(
         "  check-release-tag        - Verify git release tag parity and WiX pre-release mapping"
+    );
+    println!(
+        "  check-scripts            - Lint Python scripts (ruff) and shell/hook scripts (shellcheck)"
     );
     println!(
         "  check-security           - Verify Cargo.lock sources, SPDX licenses, advisories, and Tier 5 security_* suites"

@@ -3,6 +3,7 @@
 
 for profile in "$HOME/.bash_profile" "$HOME/.zprofile" "$HOME/.bashrc" "$HOME/.zshrc"; do
     if [ -f "$profile" ]; then
+        # shellcheck source=/dev/null
         . "$profile" >/dev/null 2>&1 || true
     fi
 done
@@ -29,7 +30,7 @@ echo "Running pre-push verification check..."
 PRE_PUSH_REFS="$PUSH_REFS" cargo run -p xtask -- lint-push --hook "$@" </dev/null
 EXIT_CODE=$?
 
-if [ $EXIT_CODE -ne 0 ]; then
+if [ "$EXIT_CODE" -ne 0 ]; then
     echo "Pre-push checks failed! Push blocked."
     exit 1
 fi
