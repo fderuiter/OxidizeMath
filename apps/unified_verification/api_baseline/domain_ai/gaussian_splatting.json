@@ -159,7 +159,7 @@
         "signature": "pub const NEAR_PLANE_Z : f64"
       },
       {
-        "signature": "pub fn compute_jacobian (_ : & Vector3 < f64 > , _ : f64 , _ : f64) -> SMatrix < f64 , 2 , 3 >"
+        "signature": "pub fn compute_jacobian (_ : & Vector3 < f64 > , _ : f64 , _ : f64) -> [[f64 ; 3] ; 2]"
       },
       {
         "signature": "pub fn ewa_low_pass_covariance (_ : f64 , _ : f64) -> Matrix2 < f64 >"
@@ -168,7 +168,7 @@
         "signature": "pub fn invert_covariance_2d (_ : & Matrix2 < f64 >) -> Option < Matrix2 < f64 > >"
       },
       {
-        "signature": "pub fn project_covariance (_ : & Matrix3 < f64 > , _ : & Matrix4 < f64 > , _ : & SMatrix < f64 , 2 , 3 > ,) -> Matrix2 < f64 >"
+        "signature": "pub fn project_covariance (_ : & Matrix3 < f64 > , _ : & Matrix4 < f64 > , _ : & [[f64 ; 3] ; 2] ,) -> Matrix2 < f64 >"
       },
       {
         "signature": "pub fn project_lensed_covariance (_ : & Matrix2 < f64 > , _ : & Matrix2 < f64 > ,) -> Matrix2 < f64 >"
@@ -264,13 +264,13 @@
         "signature": "pub const TRANSMITTANCE_CUTOFF : f64"
       },
       {
-        "signature": "pub fn blend_gaussians (_ : & [Gaussian2D] , _ : & engine_linalg :: nalgebra :: Point2 < f64 > ,) -> Vector3 < f64 >"
+        "signature": "pub fn blend_gaussians (_ : & [Gaussian2D] , _ : & engine_linalg :: Point2 < f64 > ,) -> Vector3 < f64 >"
       },
       {
-        "signature": "pub fn blend_gaussians_rgba (_ : & [Gaussian2D] , _ : & engine_linalg :: nalgebra :: Point2 < f64 > ,) -> (Vector3 < f64 > , f64)"
+        "signature": "pub fn blend_gaussians_rgba (_ : & [Gaussian2D] , _ : & engine_linalg :: Point2 < f64 > ,) -> (Vector3 < f64 > , f64)"
       },
       {
-        "signature": "pub fn evaluate_gaussian_opacity (_ : & Gaussian2D , _ : & engine_linalg :: nalgebra :: Point2 < f64 > ,) -> f64"
+        "signature": "pub fn evaluate_gaussian_opacity (_ : & Gaussian2D , _ : & engine_linalg :: Point2 < f64 >) -> f64"
       }
     ],
     "domain_ai:src/ai/gaussian_splatting/sh.rs": [

@@ -91,7 +91,7 @@ fn build_dense_noise_projector(
     for snap in snapshots {
         for r in 0..n {
             for c in 0..n {
-                r_xx[r * n + c] += snap[r] * snap[c].conj();
+                r_xx[math_scalars::mat_idx(r, c, n)] += snap[r] * snap[c].conj();
             }
         }
     }
@@ -125,9 +125,9 @@ fn build_dense_noise_projector(
     let mut p_noise = DenseMatrix::<Complex<f64>>::zeros(n, n);
     for &(_, idx) in pairs.iter().skip(num_targets) {
         for r in 0..n {
-            let v_r = eigenvectors[r * n + idx];
+            let v_r = eigenvectors[math_scalars::mat_idx(r, idx, n)];
             for c in 0..n {
-                let v_c = eigenvectors[c * n + idx];
+                let v_c = eigenvectors[math_scalars::mat_idx(c, idx, n)];
                 p_noise[(r, c)] += v_r * v_c.conj();
             }
         }

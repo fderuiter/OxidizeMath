@@ -26,7 +26,7 @@
         "signature": "pub fn material_derivative_scalar (_ : f64 , _ : Vector3 < f64 > , _ : Vector3 < f64 > ,) -> f64"
       },
       {
-        "signature": "pub fn material_derivative_vector (_ : Vector3 < f64 > , _ : Vector3 < f64 > , _ : & engine_linalg :: nalgebra :: Matrix3 < f64 > ,) -> Vector3 < f64 >"
+        "signature": "pub fn material_derivative_vector (_ : Vector3 < f64 > , _ : Vector3 < f64 > , _ : & engine_linalg :: Mat3 < f64 > ,) -> Vector3 < f64 >"
       },
       {
         "signature": "pub struct Euler"

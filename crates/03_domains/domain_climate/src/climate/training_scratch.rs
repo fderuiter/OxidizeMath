@@ -295,9 +295,13 @@ mod tests {
         );
     }
 
-    #[test]
-    fn test_conv_backward_cera_predict_and_trainer_zero_heap_allocations() {
-        let _guard = VERIFIED_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    fn build_cera_zero_alloc_fixture() -> (
+        CeraConfig,
+        DMatrix<f32>,
+        DMatrix<f32>,
+        DMatrix<f32>,
+        DMatrix<f32>,
+    ) {
         let cfg = CeraConfig {
             learning_rate: 0.01,
             lambda_pred: 0.2,
@@ -310,17 +314,24 @@ mod tests {
             num_levels: 4,
             output_size: 3,
         };
-        let mut model_ref = Cera::new(cfg.clone()).expect("valid CERA");
-        let mut model_ws = Cera::new(cfg).expect("valid CERA");
         let ctrl_in = DMatrix::from_fn(16, 2, |r, c| (r as f32) * 0.05 + (c as f32) * 0.1);
         let warm_in = DMatrix::from_fn(16, 2, |r, c| (r as f32) * 0.05 + 0.5 + (c as f32) * 0.1);
         let ctrl_tgt = DMatrix::from_fn(4, 3, |r, c| ((r + c) as f32) * 0.2);
-
         let ctrl_head = DMatrix::from_row_slice(
             8,
             ctrl_in.ncols(),
             &ctrl_in.as_slice()[..8 * ctrl_in.ncols()],
         );
+        (cfg, ctrl_in, warm_in, ctrl_tgt, ctrl_head)
+    }
+
+    #[test]
+    fn test_conv_backward_cera_predict_and_trainer_zero_heap_allocations() {
+        let _guard = VERIFIED_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let (cfg, ctrl_in, warm_in, ctrl_tgt, ctrl_head) = build_cera_zero_alloc_fixture();
+        let mut model_ref = Cera::new(cfg.clone()).expect("valid CERA");
+        let mut model_ws = Cera::new(cfg).expect("valid CERA");
+
         let ref_losses = CeraTrainer::new(&mut model_ref).train(&ctrl_in, &ctrl_tgt, &warm_in);
         let ref_pred = model_ref.predict(&ctrl_head);
 

@@ -15,32 +15,28 @@ impl<T: ComplexField + Copy> DenseMatrix<T> {
         Self::from_fn(self.ncols(), self.nrows(), |r, c| self[(c, r)].conj())
     }
 
-    /// Matrix exponential $\exp(A)$ for a square matrix via scaling-and-squaring
+    /// Fallible matrix exponential $\exp(A)$ for a square matrix via scaling-and-squaring
     /// Taylor series ($\|A / 2^s\|_F \le 0.25$, degree 18).
     ///
-    /// # Panics
-    /// Panics if `self` is not square.
-    #[must_use]
-    pub fn exp(&self) -> Self {
-        assert_eq!(
-            self.nrows(),
-            self.ncols(),
-            "DenseMatrix::exp requires a square matrix"
-        );
+    /// Returns [`LinalgError::DimensionMismatch`] if `self` is not square.
+    pub fn try_exp(&self) -> Result<Self, LinalgError> {
+        if self.nrows() != self.ncols() {
+            return Err(LinalgError::DimensionMismatch);
+        }
         let n = self.nrows();
         if n == 0 {
-            return Self::zeros(0, 0);
+            return Ok(Self::zeros(0, 0));
         }
         let norm = self.norm();
         if !norm.is_finite() {
-            return Self::from_element(n, n, T::nan());
+            return Ok(Self::from_element(n, n, T::nan()));
         }
         let mut s: u32 = 0;
         let mut scaled_norm = norm;
         let half = <T::Real as ComplexField>::from_f64(0.5);
         let threshold = <T::Real as ComplexField>::from_f64(0.25);
         while scaled_norm > threshold && s < 60 {
-            scaled_norm = scaled_norm * half;
+            scaled_norm *= half;
             s += 1;
         }
         let scale = T::from_f64(0.5_f64.powi(s as i32));
@@ -55,7 +51,18 @@ impl<T: ComplexField + Copy> DenseMatrix<T> {
         for _ in 0..s {
             sum = &sum * &sum;
         }
-        sum
+        Ok(sum)
+    }
+
+    /// Matrix exponential $\exp(A)$ for a square matrix via scaling-and-squaring
+    /// Taylor series ($\|A / 2^s\|_F \le 0.25$, degree 18).
+    ///
+    /// # Panics
+    /// Panics if `self` is not square.
+    #[must_use]
+    pub fn exp(&self) -> Self {
+        self.try_exp()
+            .expect("DenseMatrix::exp requires a square matrix")
     }
 }
 

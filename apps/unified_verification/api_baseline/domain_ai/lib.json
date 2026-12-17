@@ -42,10 +42,16 @@
         "signature": "pub mod __doctest_facade { pub use crate :: ai }"
       },
       {
-        "signature": "pub mod __doctest_facade { pub use engine_linalg :: nalgebra }"
+        "signature": "pub mod __doctest_facade { pub use engine_linalg }"
       },
       {
         "signature": "pub mod __doctest_facade { pub use engine_opt }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_rng }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_scalars }"
       },
       {
         "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: * }"

@@ -3,10 +3,10 @@
   "apis": {
     "domain_economics:src/economics/econometrics/count.rs": [
       {
-        "signature": "pub fn fit_zip_count_em (_ : Vec < Count > , _ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < ZipInferenceResult , EconometricsError >"
+        "signature": "pub fn fit_zip_count_em (_ : Vec < Count > , _ : DenseMatrix < f64 > , _ : DenseMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < ZipInferenceResult , EconometricsError >"
       },
       {
-        "signature": "pub fn fit_zip_count_mle (_ : Vec < Count > , _ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < ZipInferenceResult , EconometricsError >"
+        "signature": "pub fn fit_zip_count_mle (_ : Vec < Count > , _ : DenseMatrix < f64 > , _ : DenseMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < ZipInferenceResult , EconometricsError >"
       },
       {
         "signature": "pub struct ZipInferenceResult"

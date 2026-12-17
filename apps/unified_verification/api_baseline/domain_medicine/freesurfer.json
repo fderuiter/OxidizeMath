@@ -35,19 +35,19 @@
     ],
     "domain_medicine:src/medicine/freesurfer/glm.rs": [
       {
-        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn contrast_variance_factor (& self , _ : & DVector < T >) -> Result < T , EngineeringError > }"
+        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn contrast_variance_factor (& self , _ : & DenseVector < T >) -> Result < T , EngineeringError > }"
       },
       {
-        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn contrast_variance_factor_with_workspace (& self , _ : & DVector < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , EngineeringError > }"
+        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn contrast_variance_factor_with_workspace (& self , _ : & DenseVector < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , EngineeringError > }"
       },
       {
-        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn estimate_beta (& self , _ : & DVector < T >) -> Result < DVector < T > , EngineeringError > }"
+        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn estimate_beta (& self , _ : & DenseVector < T >) -> Result < DenseVector < T > , EngineeringError > }"
       },
       {
-        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn estimate_beta_with_workspace (& self , _ : & DVector < T > , _ : & mut DVector < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , EngineeringError > }"
+        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn estimate_beta_with_workspace (& self , _ : & DenseVector < T > , _ : & mut DenseVector < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , EngineeringError > }"
       },
       {
-        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn factor_into_with_workspace (& mut self , _ : & DMatrix < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , EngineeringError > }"
+        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn factor_into_with_workspace (& mut self , _ : & DenseMatrix < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , EngineeringError > }"
       },
       {
         "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn ncols (& self) -> usize }"
@@ -56,16 +56,16 @@
         "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn nrows (& self) -> usize }"
       },
       {
-        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn t_statistic (& self , _ : & DVector < T > , _ : & DVector < T > , _ : T ,) -> Result < T , EngineeringError > }"
+        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn t_statistic (& self , _ : & DenseVector < T > , _ : & DenseVector < T > , _ : T ,) -> Result < T , EngineeringError > }"
       },
       {
-        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn t_statistic_with_workspace (& self , _ : & DVector < T > , _ : & DVector < T > , _ : T , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , EngineeringError > }"
+        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn t_statistic_with_workspace (& self , _ : & DenseVector < T > , _ : & DenseVector < T > , _ : T , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , EngineeringError > }"
       },
       {
-        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn try_new (_ : & DMatrix < T >) -> Result < Self , EngineeringError > }"
+        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn try_new (_ : & DenseMatrix < T >) -> Result < Self , EngineeringError > }"
       },
       {
-        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn try_new_with_workspace (_ : & DMatrix < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Self , EngineeringError > }"
+        "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn try_new_with_workspace (_ : & DenseMatrix < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Self , EngineeringError > }"
       },
       {
         "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn try_with_capacity (_ : usize , _ : usize) -> Result < Self , ArenaError > }"
@@ -74,19 +74,19 @@
         "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn with_capacity (_ : usize , _ : usize) -> Self }"
       },
       {
-        "signature": "pub fn estimate_beta < T : RealField + Scalar > (_ : & DMatrix < T > , _ : & DVector < T > ,) -> Result < DVector < T > , EngineeringError >"
+        "signature": "pub fn estimate_beta < T : RealField + Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > ,) -> Result < DenseVector < T > , EngineeringError >"
       },
       {
-        "signature": "pub fn estimate_beta_with_workspace < T : RealField + Scalar > (_ : & DMatrix < T > , _ : & DVector < T > , _ : & mut DVector < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , EngineeringError >"
+        "signature": "pub fn estimate_beta_with_workspace < T : RealField + Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > , _ : & mut DenseVector < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , EngineeringError >"
       },
       {
         "signature": "pub fn glm_workspace_bytes < T : Scalar > (_ : usize , _ : usize) -> usize"
       },
       {
-        "signature": "pub fn t_statistic < T : RealField + Scalar > (_ : & DVector < T > , _ : & DVector < T > , _ : & DMatrix < T > , _ : T ,) -> Result < T , EngineeringError >"
+        "signature": "pub fn t_statistic < T : RealField + Scalar > (_ : & DenseVector < T > , _ : & DenseVector < T > , _ : & DenseMatrix < T > , _ : T ,) -> Result < T , EngineeringError >"
       },
       {
-        "signature": "pub fn t_statistic_with_workspace < T : RealField + Scalar > (_ : & DVector < T > , _ : & DVector < T > , _ : & DMatrix < T > , _ : T , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , EngineeringError >"
+        "signature": "pub fn t_statistic_with_workspace < T : RealField + Scalar > (_ : & DenseVector < T > , _ : & DenseVector < T > , _ : & DenseMatrix < T > , _ : T , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , EngineeringError >"
       },
       {
         "signature": "pub struct GlmDesignQr < T : RealField + Scalar >"

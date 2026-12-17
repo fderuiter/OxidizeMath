@@ -481,14 +481,9 @@ fn compute_crps_series(rng: &mut OxidizeRng, cfg: &CalibrationWorkbenchConfig) -
     let means = vec![0.0; n];
     let raw_stds = vec![raw_sigma; n];
     let cal_stds = vec![cal_sigma; n];
+    let u = |r: &mut OxidizeRng| sample_closed_open::<f64, _>(r);
     let obs: Vec<f64> = (0..n)
-        .map(|_| {
-            (sample_closed_open::<f64, _>(rng)
-                + sample_closed_open::<f64, _>(rng)
-                + sample_closed_open::<f64, _>(rng)
-                - 1.5)
-                * 1.4
-        })
+        .map(|_| (u(rng) + u(rng) + u(rng) - 1.5) * 1.4)
         .collect();
     let mean_raw = dataset_gaussian_crps(&means, &raw_stds, &obs).unwrap_or(0.0);
     let mean_cal = dataset_gaussian_crps(&means, &cal_stds, &obs).unwrap_or(0.0);

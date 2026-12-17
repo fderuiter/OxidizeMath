@@ -15,7 +15,7 @@
         "signature": "pub trait PredictorModel"
       },
       {
-        "signature": "pub trait PredictorModel { fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S >) -> DMatrix < f32 > }"
+        "signature": "pub trait PredictorModel { fn forward (& self , _ : & DMatrix < f32 >) -> DMatrix < f32 > }"
       },
       {
         "signature": "pub use crate :: climate :: workspace :: PredictorWorkspace"

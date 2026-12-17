@@ -3,7 +3,7 @@
   "apis": {
     "domain_climate:src/climate/autoencoder.rs": [
       {
-        "signature": "impl Autoencoder { pub fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> (DMatrix < f32 > , DMatrix < f32 >) }"
+        "signature": "impl Autoencoder { pub fn forward (& self , _ : & DMatrix < f32 >) -> (DMatrix < f32 > , DMatrix < f32 >) }"
       },
       {
         "signature": "impl Autoencoder { pub fn new (_ : usize , _ : usize) -> Self }"
@@ -24,7 +24,7 @@
         "signature": "impl ConvLayer { pub fn new_with_rng < R : Rng + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> Self }"
       },
       {
-        "signature": "impl Decoder { pub fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> DMatrix < f32 > }"
+        "signature": "impl Decoder { pub fn forward (& self , _ : & DMatrix < f32 >) -> DMatrix < f32 > }"
       },
       {
         "signature": "impl Decoder { pub fn new (_ : usize , _ : usize) -> Self }"
@@ -33,7 +33,7 @@
         "signature": "impl Decoder { pub fn new_from_layers (_ : [ConvLayer ; 3]) -> Self }"
       },
       {
-        "signature": "impl Encoder { pub fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> DMatrix < f32 > }"
+        "signature": "impl Encoder { pub fn forward (& self , _ : & DMatrix < f32 >) -> DMatrix < f32 > }"
       },
       {
         "signature": "impl Encoder { pub fn new (_ : usize , _ : usize) -> Self }"
@@ -60,10 +60,10 @@
         "signature": "pub trait AutoencoderModel"
       },
       {
-        "signature": "pub trait AutoencoderModel { fn encode < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S >) -> DMatrix < f32 > }"
+        "signature": "pub trait AutoencoderModel { fn encode (& self , _ : & DMatrix < f32 >) -> DMatrix < f32 > }"
       },
       {
-        "signature": "pub trait AutoencoderModel { fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> (DMatrix < f32 > , DMatrix < f32 >) }"
+        "signature": "pub trait AutoencoderModel { fn forward (& self , _ : & DMatrix < f32 >) -> (DMatrix < f32 > , DMatrix < f32 >) }"
       },
       {
         "signature": "pub use autoencoder_tape :: AutoencoderTapeHandles"

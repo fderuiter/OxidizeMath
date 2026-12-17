@@ -233,7 +233,7 @@
         "signature": "impl TrackingFilter { pub fn amplitude (& self) -> f64 }"
       },
       {
-        "signature": "impl TrackingFilter { pub fn covariance (& self) -> & DMatrix < f64 > }"
+        "signature": "impl TrackingFilter { pub fn covariance (& self) -> & DenseMatrix < f64 > }"
       },
       {
         "signature": "impl TrackingFilter { pub fn new (_ : f64 , _ : f64 , _ : ConstantVelocityModel) -> Self }"

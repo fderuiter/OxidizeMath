@@ -66,9 +66,6 @@
         "signature": "pub mod __doctest_facade { pub use crate :: finance }"
       },
       {
-        "signature": "pub mod __doctest_facade { pub use engine_linalg :: nalgebra }"
-      },
-      {
         "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: * }"
       },
       {

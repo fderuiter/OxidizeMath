@@ -79,10 +79,10 @@
         "signature": "impl DenseLayer { pub fn new_on_stream (_ : usize , _ : usize , _ : u64) -> Self }"
       },
       {
-        "signature": "impl DenseLayer { pub fn new_with_rng < R : rand :: Rng + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> Self }"
+        "signature": "impl DenseLayer { pub fn new_with_rng < R : RngCore + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> Self }"
       },
       {
-        "signature": "impl DenseLayer { pub fn new_with_xavier_rng < R : rand :: Rng + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> Self }"
+        "signature": "impl DenseLayer { pub fn new_with_xavier_rng < R : RngCore + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> Self }"
       },
       {
         "signature": "pub fn dot_product (_ : & Vector , _ : & Vector) -> Scalar"
@@ -117,7 +117,7 @@
         "signature": "impl TwoLayerMLP { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
       },
       {
-        "signature": "impl TwoLayerMLP { pub fn new_with_rng < R : rand :: Rng + ? Sized > (_ : usize , _ : usize , _ : usize , _ : & mut R ,) -> Self }"
+        "signature": "impl TwoLayerMLP { pub fn new_with_rng < R : math_rng :: RngCore + ? Sized > (_ : usize , _ : usize , _ : usize , _ : & mut R ,) -> Self }"
       },
       {
         "signature": "impl TwoLayerMLP { pub fn new_xavier (_ : usize , _ : usize , _ : usize) -> Self }"

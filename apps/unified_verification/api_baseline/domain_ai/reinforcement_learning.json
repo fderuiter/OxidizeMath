@@ -432,7 +432,7 @@
         "signature": "pub trait ExplorationStrategy < S , A > : Send"
       },
       {
-        "signature": "pub trait ExplorationStrategy < S , A > { fn select_action (& self , _ : & S , _ : & [A] , _ : & [f64] , _ : & mut dyn rand :: RngCore ,) -> Option < A > where S : State , A : Action }"
+        "signature": "pub trait ExplorationStrategy < S , A > { fn select_action (& self , _ : & S , _ : & [A] , _ : & [f64] , _ : & mut dyn math_rng :: RngCore ,) -> Option < A > where S : State , A : Action }"
       }
     ],
     "domain_ai:src/ai/reinforcement_learning/types.rs": [

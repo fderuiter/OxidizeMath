@@ -287,20 +287,30 @@ impl<T: ComplexField + Copy> DenseVector<T> {
         self.norm_squared().sqrt()
     }
 
-    /// Hermitian inner product $\langle \text{self}, \text{rhs} \rangle = \sum_i \overline{a_i} b_i$.
+    /// Fallible Hermitian inner product $\langle \text{self}, \text{rhs} \rangle = \sum_i \overline{a_i} b_i$.
+    ///
+    /// Returns [`crate::linalg_error::LinalgError::DimensionMismatch`] when lengths differ.
     #[inline]
-    #[must_use]
-    pub fn dotc(&self, rhs: &Self) -> T {
-        assert_eq!(
-            self.len(),
-            rhs.len(),
-            "DenseVector::dotc dimension mismatch"
-        );
+    pub fn try_dotc(&self, rhs: &Self) -> Result<T, crate::linalg_error::LinalgError> {
+        if self.len() != rhs.len() {
+            return Err(crate::linalg_error::LinalgError::DimensionMismatch);
+        }
         let mut acc = T::zero();
         for (&a, &b) in self.data.iter().zip(&rhs.data) {
             acc += a.conj() * b;
         }
-        acc
+        Ok(acc)
+    }
+
+    /// Hermitian inner product $\langle \text{self}, \text{rhs} \rangle = \sum_i \overline{a_i} b_i$.
+    ///
+    /// # Panics
+    /// Panics if `self.len() != rhs.len()`.
+    #[inline]
+    #[must_use]
+    pub fn dotc(&self, rhs: &Self) -> T {
+        self.try_dotc(rhs)
+            .expect("DenseVector::dotc dimension mismatch")
     }
 }
 

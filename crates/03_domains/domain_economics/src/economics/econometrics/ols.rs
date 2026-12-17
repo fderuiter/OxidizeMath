@@ -83,7 +83,7 @@ fn invert_xtx(x: &DMatrix<f64>) -> Result<DMatrix<f64>, EconometricsError> {
     })
 }
 
-fn compute_sandwich_meat(
+fn compute_hc_meat(
     x: &DMatrix<f64>,
     e: &DVector<f64>,
     xtx_inv: &DMatrix<f64>,
@@ -91,73 +91,86 @@ fn compute_sandwich_meat(
 ) -> DMatrix<f64> {
     let (n, k) = x.shape();
     let mut meat = DMatrix::zeros(k, k);
+    let scale = if matches!(cov_type, CovarianceType::Hc1) {
+        (n as f64) / ((n - k) as f64)
+    } else {
+        1.0
+    };
+    for i in 0..n {
+        let xi = x.row(i);
+        let hii = if matches!(cov_type, CovarianceType::Hc2 | CovarianceType::Hc3) {
+            let mut quad = 0.0;
+            for r in 0..k {
+                for c in 0..k {
+                    quad += xi[r] * xtx_inv[(r, c)] * xi[c];
+                }
+            }
+            quad.clamp(0.0, 1.0 - 1e-10)
+        } else {
+            0.0
+        };
+        let denom = match cov_type {
+            CovarianceType::Hc2 => 1.0 - hii,
+            CovarianceType::Hc3 => (1.0 - hii) * (1.0 - hii),
+            _ => 1.0,
+        };
+        let w = scale * (e[i] * e[i]) / denom;
+        for r in 0..k {
+            for c in 0..k {
+                meat[(r, c)] += xi[r] * xi[c] * w;
+            }
+        }
+    }
+    meat
+}
+
+fn compute_newey_west_meat(x: &DMatrix<f64>, e: &DVector<f64>, max_lag: usize) -> DMatrix<f64> {
+    let (n, k) = x.shape();
+    let mut meat = DMatrix::zeros(k, k);
+    let l_max = max_lag.min(n.saturating_sub(1));
+    for i in 0..n {
+        let xi = x.row(i);
+        let e2 = e[i] * e[i];
+        for r in 0..k {
+            for c in 0..k {
+                meat[(r, c)] += xi[r] * xi[c] * e2;
+            }
+        }
+    }
+    for lag in 1..=l_max {
+        let weight = 1.0 - (lag as f64) / ((l_max + 1) as f64);
+        let mut gamma_l = DMatrix::<f64>::zeros(k, k);
+        for t in lag..n {
+            let xt = x.row(t);
+            let xtm = x.row(t - lag);
+            let prod = e[t] * e[t - lag];
+            for r in 0..k {
+                for c in 0..k {
+                    gamma_l[(r, c)] += xt[r] * xtm[c] * prod;
+                }
+            }
+        }
+        for r in 0..k {
+            for c in 0..k {
+                meat[(r, c)] += (gamma_l[(r, c)] + gamma_l[(c, r)]) * weight;
+            }
+        }
+    }
+    meat
+}
+
+fn compute_sandwich_meat(
+    x: &DMatrix<f64>,
+    e: &DVector<f64>,
+    xtx_inv: &DMatrix<f64>,
+    cov_type: CovarianceType,
+) -> DMatrix<f64> {
     match cov_type {
-        CovarianceType::Classical => meat,
+        CovarianceType::Classical => DMatrix::zeros(x.ncols(), x.ncols()),
         CovarianceType::Hc0 | CovarianceType::Hc1 | CovarianceType::Hc2 | CovarianceType::Hc3 => {
-            let scale = if matches!(cov_type, CovarianceType::Hc1) {
-                (n as f64) / ((n - k) as f64)
-            } else {
-                1.0
-            };
-            for i in 0..n {
-                let xi = x.row(i);
-                let hii = if matches!(cov_type, CovarianceType::Hc2 | CovarianceType::Hc3) {
-                    let mut quad = 0.0;
-                    for r in 0..k {
-                        for c in 0..k {
-                            quad += xi[r] * xtx_inv[(r, c)] * xi[c];
-                        }
-                    }
-                    quad.clamp(0.0, 1.0 - 1e-10)
-                } else {
-                    0.0
-                };
-                let denom = match cov_type {
-                    CovarianceType::Hc2 => 1.0 - hii,
-                    CovarianceType::Hc3 => (1.0 - hii) * (1.0 - hii),
-                    _ => 1.0,
-                };
-                let w = scale * (e[i] * e[i]) / denom;
-                for r in 0..k {
-                    for c in 0..k {
-                        meat[(r, c)] += xi[r] * xi[c] * w;
-                    }
-                }
-            }
-            meat
+            compute_hc_meat(x, e, xtx_inv, cov_type)
         }
-        CovarianceType::NeweyWest { max_lag } => {
-            let l_max = max_lag.min(n.saturating_sub(1));
-            for i in 0..n {
-                let xi = x.row(i);
-                let e2 = e[i] * e[i];
-                for r in 0..k {
-                    for c in 0..k {
-                        meat[(r, c)] += xi[r] * xi[c] * e2;
-                    }
-                }
-            }
-            for lag in 1..=l_max {
-                let weight = 1.0 - (lag as f64) / ((l_max + 1) as f64);
-                let mut gamma_l = DMatrix::<f64>::zeros(k, k);
-                for t in lag..n {
-                    let xt = x.row(t);
-                    let xtm = x.row(t - lag);
-                    let prod = e[t] * e[t - lag];
-                    for r in 0..k {
-                        for c in 0..k {
-                            gamma_l[(r, c)] += xt[r] * xtm[c] * prod;
-                        }
-                    }
-                }
-                for r in 0..k {
-                    for c in 0..k {
-                        meat[(r, c)] += (gamma_l[(r, c)] + gamma_l[(c, r)]) * weight;
-                    }
-                }
-            }
-            meat
-        }
+        CovarianceType::NeweyWest { max_lag } => compute_newey_west_meat(x, e, max_lag),
     }
 }
 
