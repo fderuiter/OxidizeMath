@@ -67,7 +67,7 @@ jobs:
           version: "1.10"
       - name: Set up R
         if: runner.os != 'Windows'
-        uses: r-lib/actions/setup-r@929c772977a3a13c8733b363bf5a2f685c25dd91 # v2.9.0
+        uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
         with:
           r-version: "4.4"
       - name: Build, Test, and Package C FFI Archive
