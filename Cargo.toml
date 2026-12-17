@@ -111,7 +111,7 @@ nalgebra = "0.34.0"
 num-complex = "0.4.6"
 num-traits = "0.2.19"
 numpy = "0.30.0"
-petgraph = "0.6.4"
+petgraph = "0.8.3"
 png = "0.18"
 proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
 proptest = "1.6"
