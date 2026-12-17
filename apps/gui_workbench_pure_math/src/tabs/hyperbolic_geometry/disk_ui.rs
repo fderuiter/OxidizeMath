@@ -314,7 +314,7 @@ impl HyperbolicDiskTool {
     }
 
     fn handle_canvas_keyboard(&mut self, ui: &egui::Ui, response: &egui::Response) {
-        let modal_clear = egui_plot::active_top_modal_layer(ui.ctx()).is_none()
+        let modal_clear = plot_workbench::active_top_modal_layer(ui.ctx()).is_none()
             && !egui::Popup::is_any_open(ui.ctx());
         let allow_reset = crate::framework::is_pane_shortcut_allowed(ui);
         if response.has_focus() && modal_clear {

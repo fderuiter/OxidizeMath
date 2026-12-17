@@ -92,8 +92,8 @@ fn test_riemann_plot_screenshot_generation() {
     assert!(!tool.cached_true_curve.is_empty());
 
     let datasets = vec![("sin(x)".to_string(), tool.cached_true_curve.clone())];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path("riemann_memoized_plot.png"),
             png_data,

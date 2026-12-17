@@ -409,9 +409,8 @@ fn try_execute_framework_action(
 }
 
 fn execute_dispatched_widget_action(ctx: &egui::Context, action: PaletteAction) {
-    use egui_plot::{
-        commands::CommandRegistryData, dispatch_plot_ui_action, DispatchedPlotUiAction, FitType,
-    };
+    use egui_plot::commands::CommandRegistryData;
+    use plot_workbench::{dispatch_plot_ui_action, DispatchedPlotUiAction, FitType};
     use PaletteAction as A;
     if let Some((context, name)) = dispatched_command_pair(&action) {
         CommandRegistryData::dispatch(ctx, name, context);

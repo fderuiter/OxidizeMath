@@ -1697,24 +1697,12 @@ name = "egui_plot"
 version = "0.34.1"
 dependencies = [
  "ahash",
- "arboard",
  "document-features",
  "egui",
  "emath",
- "engine_opt",
- "image",
- "js-sys",
- "latex_math",
- "math_commons",
- "oxidize_core",
- "png",
- "rfd",
  "serde",
  "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
  "wasm-bindgen-test",
- "web-sys",
 ]
 
 [[package]]
@@ -2422,6 +2410,7 @@ dependencies = [
  "js-sys",
  "oxidize_traceability",
  "oxidizemath",
+ "plot_workbench",
  "png",
  "rfd",
  "serde",
@@ -2441,6 +2430,7 @@ dependencies = [
  "gui_framework",
  "inventory",
  "oxidizemath",
+ "plot_workbench",
  "serde",
  "serde_json",
  "wasm-bindgen-test",
@@ -2456,6 +2446,7 @@ dependencies = [
  "gui_framework",
  "inventory",
  "oxidizemath",
+ "plot_workbench",
  "serde",
  "serde_json",
  "wasm-bindgen-test",
@@ -2470,6 +2461,7 @@ dependencies = [
  "gui_framework",
  "inventory",
  "oxidizemath",
+ "plot_workbench",
  "png",
  "serde",
  "serde_json",
@@ -2485,6 +2477,7 @@ dependencies = [
  "gui_framework",
  "inventory",
  "oxidizemath",
+ "plot_workbench",
  "serde",
  "serde_json",
 ]
@@ -2498,6 +2491,7 @@ dependencies = [
  "gui_framework",
  "inventory",
  "oxidizemath",
+ "plot_workbench",
  "png",
  "serde",
  "serde_json",
@@ -2516,6 +2510,7 @@ dependencies = [
  "inventory",
  "oxidizemath",
  "petgraph",
+ "plot_workbench",
  "serde",
  "serde_json",
  "wasm-bindgen-test",
@@ -3050,6 +3045,7 @@ dependencies = [
  "oxidize_traceability",
  "oxidize_wasm",
  "oxidizemath",
+ "plot_workbench",
  "pure_math",
  "scientific_metadata",
  "serde",
@@ -3133,6 +3129,7 @@ dependencies = [
  "muda",
  "oxidize_traceability",
  "oxidizemath",
+ "plot_workbench",
  "png",
  "serde",
  "serde_json",
@@ -4092,6 +4089,31 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
+
+[[package]]
+name = "plot_workbench"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "arboard",
+ "egui",
+ "egui_plot",
+ "emath",
+ "engine_opt",
+ "image",
+ "js-sys",
+ "latex_math",
+ "math_commons",
+ "math_scalars",
+ "oxidize_core",
+ "png",
+ "rfd",
+ "serde",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm-bindgen-test",
+ "web-sys",
+]
 
 [[package]]
 name = "png"

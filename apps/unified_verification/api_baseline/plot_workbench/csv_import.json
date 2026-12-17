@@ -1,0 +1,39 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/csv_import/mod.rs": [
+      {
+        "signature": "pub const MAX_CSV_IMPORT_BYTES : usize"
+      },
+      {
+        "signature": "pub const MAX_CSV_IMPORT_ROWS : usize"
+      },
+      {
+        "signature": "pub const MAX_CSV_IMPORT_SERIES : usize"
+      },
+      {
+        "signature": "pub enum CsvImportError"
+      },
+      {
+        "signature": "pub fn parse_csv (_ : & str) -> Vec < ImportedDataset >"
+      },
+      {
+        "signature": "pub fn parse_csv_bounded (_ : & str) -> Result < CsvImportOutcome , CsvImportError >"
+      },
+      {
+        "signature": "pub fn unescape_formula_label (_ : & str) -> String"
+      },
+      {
+        "signature": "pub struct CsvImportOutcome"
+      },
+      {
+        "signature": "pub use self :: tokenize :: split_line"
+      }
+    ],
+    "plot_workbench:src/csv_import/tokenize.rs": [
+      {
+        "signature": "pub fn split_line (_ : & str , _ : char) -> Vec < String >"
+      }
+    ]
+  }
+}

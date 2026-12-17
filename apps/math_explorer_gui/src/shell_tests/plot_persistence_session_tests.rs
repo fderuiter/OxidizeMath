@@ -3,9 +3,8 @@
 #[cfg(feature = "physics")]
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
-use egui_plot::{
-    FitType, ImportedDataset, OrderedId, PlotBounds, PlotOverlaySnapshot, SavedCallout,
-};
+use egui_plot::{ImportedDataset, PlotBounds, SavedCallout};
+use plot_workbench::{FitType, OrderedId, PlotOverlaySnapshot};
 
 use crate::app::{AppState, MathExplorerApp, ViewportLayout, WorkspaceSessionManager};
 
@@ -250,8 +249,8 @@ fn test_export_restored_session_overlay_figure() {
             vec![restored.callouts[0].point],
         ),
     ];
-    let opts = egui_plot::export::ExportOptions::default();
-    if let Ok(svg) = egui_plot::export::export_custom_svg(&datasets, &opts) {
+    let opts = plot_workbench::export::ExportOptions::default();
+    if let Ok(svg) = plot_workbench::export::export_custom_svg(&datasets, &opts) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path("restored_plot_overlay.svg"),
             svg,

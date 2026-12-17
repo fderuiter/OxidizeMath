@@ -313,8 +313,8 @@ impl crate::framework::ToolExporter for RadarGatingTool {
         ]
     }
 
-    fn export_figure_options(&self) -> Option<egui_plot::export::ExportOptions> {
-        Some(egui_plot::export::ExportOptions {
+    fn export_figure_options(&self) -> Option<plot_workbench::export::ExportOptions> {
+        Some(plot_workbench::export::ExportOptions {
             line_thickness: 2.2,
             ..Default::default()
         })

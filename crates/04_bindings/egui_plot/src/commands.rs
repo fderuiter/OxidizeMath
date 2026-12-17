@@ -389,7 +389,7 @@ impl CommandRegistryData {
     }
 
     /// Checks a registered `"Plot Accessibility"` single-key command without allowing modifier collisions.
-    pub(crate) fn check_unmodified_a11y_key(ctx: &Context, ui: &Ui, name: &str, key: Key) -> bool {
+    pub fn check_unmodified_a11y_key(ctx: &Context, ui: &Ui, name: &str, key: Key) -> bool {
         if Self::take_dispatched(ctx, name, "Plot Accessibility") {
             return true;
         }
@@ -404,7 +404,7 @@ impl CommandRegistryData {
     }
 
     /// Checks `Alt+ArrowDown` (`Some(1)`) or `Alt+ArrowUp` (`Some(-1)`) saved callout cycling.
-    pub(crate) fn check_callout_navigation_step(ctx: &Context, ui: &Ui) -> Option<isize> {
+    pub fn check_callout_navigation_step(ctx: &Context, ui: &Ui) -> Option<isize> {
         if Self::register_and_check(
             ctx,
             "Next Callout",
@@ -433,7 +433,7 @@ impl CommandRegistryData {
     }
 
     /// Checks `Shift+Delete` or dispatched `"Clear All Callouts"` on a focused plot.
-    pub(crate) fn check_clear_all_callouts(ctx: &Context, ui: &Ui) -> bool {
+    pub fn check_clear_all_callouts(ctx: &Context, ui: &Ui) -> bool {
         Self::register_and_check(
             ctx,
             "Clear All Callouts",

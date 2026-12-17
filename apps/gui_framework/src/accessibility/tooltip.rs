@@ -1,13 +1,13 @@
 //! Shared WCAG 2.2 SC 1.4.13 & SC 4.1.3 widget tooltip traits for `math_explorer_gui`.
 //!
 //! Delegates hover/focus persistence, modal-safe `Key::Escape` dismissal, single-shot
-//! entry speech, and action-announcement suppression to [`egui_plot::a11y`].
+//! entry speech, and action-announcement suppression to [`plot_workbench::a11y`].
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui::{Response, WidgetText};
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
-pub use egui_plot::a11y::{
+pub use plot_workbench::a11y::{
     dismiss_widget_tooltip, is_action_announcement_active, is_tooltip_dismissed,
     layer_may_handle_escape, mark_tooltip_announced, set_action_announcement_active,
     show_accessible_widget_tooltip, ACTION_ANNOUNCED_KEY, TOOLTIP_ANNOUNCED_KEY,
@@ -37,14 +37,16 @@ impl AccessibleHoverText for Response {
             || {
                 let widget_text = text_fn().into();
                 let raw = widget_text.text().to_owned();
-                let spoken = egui_plot::format_math_for_speech(&raw);
+                let spoken = plot_workbench::format_math_for_speech(&raw);
                 let visual = match widget_text {
                     WidgetText::LayoutJob(_) | WidgetText::Galley(_) => widget_text,
                     _ => {
                         let style = self.ctx.style();
                         let font_id = eframe::egui::TextStyle::Body.resolve(&style);
                         let color = style.visuals.text_color();
-                        WidgetText::from(egui_plot::parse_prose_with_font(&raw, font_id, color))
+                        WidgetText::from(plot_workbench::parse_prose_with_font(
+                            &raw, font_id, color,
+                        ))
                     }
                 };
                 (visual, spoken)
@@ -71,12 +73,12 @@ impl AccessibleTheoryHover for Response {
                 let style = self.ctx.style();
                 let font_id = eframe::egui::TextStyle::Body.resolve(&style);
                 let color = style.visuals.text_color();
-                let visual = WidgetText::from(egui_plot::parse_prose_with_font(
+                let visual = WidgetText::from(plot_workbench::parse_prose_with_font(
                     &theory.theory_description(),
                     font_id,
                     color,
                 ));
-                let spoken = egui_plot::format_math_for_speech(&theory.phonetic_description());
+                let spoken = plot_workbench::format_math_for_speech(&theory.phonetic_description());
                 (visual, spoken)
             },
             super::announce_tooltip_status,

@@ -123,7 +123,7 @@ pub fn persist_panel_size(
 fn is_panel_splitter_modal_open(ctx: &egui::Context) -> bool {
     egui::Popup::is_any_open(ctx)
         || ctx.memory(|m| m.top_modal_layer().is_some())
-        || egui_plot::active_top_modal_layer(ctx).is_some()
+        || plot_workbench::active_top_modal_layer(ctx).is_some()
         || ctx.data(|d| {
             d.get_temp::<bool>(egui::Id::new("SHELL_MODAL_OR_SASH_FOCUSED"))
                 .unwrap_or(false)

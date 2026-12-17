@@ -1,0 +1,109 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/export_primitives/bounds.rs": [
+      {
+        "signature": "pub fn compute_primitive_bounds (_ : & [ExportPrimitive]) -> Option < [f64 ; 4] >"
+      },
+      {
+        "signature": "pub fn compute_primitive_bounds_for_options (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Option < [f64 ; 4] >"
+      }
+    ],
+    "plot_workbench:src/export_primitives/mod.rs": [
+      {
+        "signature": "pub fn append_last_plot_primitives (_ : & [ExportPrimitive])"
+      },
+      {
+        "signature": "pub fn clear_last_plot_primitives ()"
+      },
+      {
+        "signature": "pub fn datasets_to_primitives (_ : & [(String , Vec < [f64 ; 2] >)]) -> Vec < ExportPrimitive >"
+      },
+      {
+        "signature": "pub fn decode_png_rgba (_ : & [u8]) -> Result < (usize , usize , Vec < [u8 ; 4] >) , String >"
+      },
+      {
+        "signature": "pub fn export_primitives_png (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < Vec < u8 > , String >"
+      },
+      {
+        "signature": "pub fn export_raster_gif (_ : & [egui :: ColorImage] , _ : & ExportOptions , _ : u32 ,) -> Result < Vec < u8 > , String >"
+      },
+      {
+        "signature": "pub fn get_last_plot_primitives () -> Vec < ExportPrimitive >"
+      },
+      {
+        "signature": "pub fn has_drawable_primitives (_ : & [ExportPrimitive]) -> bool"
+      },
+      {
+        "signature": "pub fn has_finite_dataset_points (_ : & [(String , Vec < [f64 ; 2] >)]) -> bool"
+      },
+      {
+        "signature": "pub fn has_finite_shared_dataset_points (_ : & [(String , SharedPoints)]) -> bool"
+      },
+      {
+        "signature": "pub fn materialized_export_primitives_call_count () -> usize"
+      },
+      {
+        "signature": "pub fn reset_materialized_export_primitives_call_count ()"
+      },
+      {
+        "signature": "pub fn shared_datasets_to_primitives (_ : & [(String , SharedPoints)]) -> Vec < ExportPrimitive >"
+      },
+      {
+        "signature": "pub use bounds :: compute_primitive_bounds"
+      },
+      {
+        "signature": "pub use bounds :: compute_primitive_bounds_for_options"
+      },
+      {
+        "signature": "pub use egui_plot :: export_types :: DeferredPlotPrimitive"
+      },
+      {
+        "signature": "pub use egui_plot :: export_types :: ExportPrimitive"
+      },
+      {
+        "signature": "pub use egui_plot :: export_types :: LazyPlotPrimitives"
+      },
+      {
+        "signature": "pub use raster :: render_primitives_image"
+      },
+      {
+        "signature": "pub use raster :: render_primitives_image_with_bounds"
+      },
+      {
+        "signature": "pub use raster :: scale_color_image"
+      },
+      {
+        "signature": "pub use svg :: encode_base64"
+      },
+      {
+        "signature": "pub use svg :: export_primitives_svg"
+      },
+      {
+        "signature": "pub use svg :: export_raster_svg"
+      }
+    ],
+    "plot_workbench:src/export_primitives/raster.rs": [
+      {
+        "signature": "pub fn render_primitives_image (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < egui :: ColorImage , String >"
+      },
+      {
+        "signature": "pub fn render_primitives_image_with_bounds (_ : & [ExportPrimitive] , _ : & ExportOptions , _ : Option < [f64 ; 4] > ,) -> Result < egui :: ColorImage , String >"
+      },
+      {
+        "signature": "pub fn scale_color_image (_ : & egui :: ColorImage , _ : usize , _ : usize , _ : & ExportOptions ,) -> egui :: ColorImage"
+      }
+    ],
+    "plot_workbench:src/export_primitives/svg.rs": [
+      {
+        "signature": "pub fn export_primitives_svg (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < String , String >"
+      },
+      {
+        "signature": "pub fn export_raster_svg (_ : & egui :: ColorImage , _ : & ExportOptions ,) -> Result < String , String >"
+      },
+      {
+        "signature": "pub use super :: svg_encoding :: encode_base64"
+      }
+    ]
+  }
+}

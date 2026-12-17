@@ -78,7 +78,7 @@ fn normalize_path_types(path: &mut syn::Path) {
 
 fn normalize_type(ty: &mut syn::Type) {
     match ty {
-        syn::Type::BareFn(bf) => {
+        syn::Type::FnPtr(bf) => {
             for arg in &mut bf.inputs {
                 arg.attrs.clear();
                 arg.name = None;
@@ -106,11 +106,11 @@ fn normalize_signature(sig: &syn::Signature) -> syn::Signature {
         match input {
             syn::FnArg::Receiver(recv) => {
                 recv.attrs.clear();
-                if recv.reference.is_none() {
+                if matches!(recv.kind, syn::ReceiverKind::Value) {
                     recv.mutability = None;
-                }
-                if recv.colon_token.is_some() {
-                    normalize_type(&mut recv.ty);
+                } else if let syn::ReceiverKind::Typed(_, ty) = &mut recv.kind {
+                    recv.mutability = None;
+                    normalize_type(ty);
                 }
             }
             syn::FnArg::Typed(pat_type) => {

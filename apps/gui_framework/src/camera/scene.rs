@@ -8,8 +8,9 @@ mod scene_batch;
 mod scene_decor;
 
 use eframe::egui;
-use egui_plot::{LineStyle, MarkerShape, Plot3DSeries, Plot3DSeriesSidecar, PlotUi};
+use egui_plot::{LineStyle, MarkerShape, PlotUi};
 use oxidizemath::engine_linalg::Point3;
+use plot_workbench::{Plot3DSeries, Plot3DSeriesSidecar, PlotUi3DExt as _};
 
 use super::Camera3D;
 use scene_batch::{

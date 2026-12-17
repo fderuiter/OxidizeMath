@@ -268,6 +268,7 @@ impl Default for MathExplorerApp {
 impl MathExplorerApp {
     /// `new` (an associated function).
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        plot_workbench::install_plot_chrome_hooks();
         #[cfg(target_arch = "wasm32")]
         wasm_fonts::install_compact_fonts(&cc.egui_ctx);
         let mut app = Self::default();

@@ -1,0 +1,146 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/poi/interaction.rs": [
+      {
+        "signature": "pub fn find_closest_poi (_ : & [CriticalPoint] , _ : Pos2 , _ : & PlotTransform , _ : f32 ,) -> Option < (usize , Pos2) >"
+      },
+      {
+        "signature": "pub fn format_critical_point_live_summary (_ : & CriticalPoint , _ : usize , _ : usize ,) -> String"
+      },
+      {
+        "signature": "pub fn handle_focused_plot_poi_keys (_ : & Ui , _ : & [CriticalPoint] , _ : & mut Option < usize > , _ : Option < isize > ,)"
+      },
+      {
+        "signature": "pub fn paint_critical_point_markers (_ : & Ui , _ : & PlotTransform , _ : & [CriticalPoint] , _ : & mut Vec < Shape > ,)"
+      },
+      {
+        "signature": "pub fn pin_poi_by_index (_ : & Ui , _ : usize , _ : & [CriticalPoint] , _ : & mut Vec < SavedCallout > ,) -> Option < usize >"
+      },
+      {
+        "signature": "pub fn render_active_poi (_ : & Ui , _ : & Response , _ : & CriticalPoint , _ : & ActivePoiRenderOptions < '_ > , _ : & mut Vec < Shape > ,) -> (Vec < Cursor > , PlotPoint)"
+      },
+      {
+        "signature": "pub fn show_critical_point_tooltip (_ : & Response , _ : Pos2 , _ : & CriticalPoint , _ : bool , _ : bool ,)"
+      },
+      {
+        "signature": "pub fn try_pin_clicked_poi (_ : & Ui , _ : Pos2 , _ : Option < usize > , _ : & [CriticalPoint] , _ : & PlotTransform , _ : f32 , _ : & mut Vec < SavedCallout > ,) -> bool"
+      },
+      {
+        "signature": "pub struct ActivePoiRenderOptions < 'a >"
+      }
+    ],
+    "plot_workbench:src/poi/intersect.rs": [
+      {
+        "signature": "pub const MAX_PAIRWISE_INTERSECTION_SERIES : usize"
+      }
+    ],
+    "plot_workbench:src/poi/mod.rs": [
+      {
+        "signature": "impl CriticalPoint { pub fn callout_label (& self) -> String }"
+      },
+      {
+        "signature": "impl CriticalPoint { pub fn series_summary (& self) -> String }"
+      },
+      {
+        "signature": "impl CriticalPoint { pub fn tooltip_title (& self) -> String }"
+      },
+      {
+        "signature": "impl CriticalPointKind { pub const fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl RefLineEntry { pub fn matches (& self , _ : Id , _ : & str , _ : f64) -> bool }"
+      },
+      {
+        "signature": "pub const MAX_CRITICAL_POINTS : usize"
+      },
+      {
+        "signature": "pub enum CriticalPointKind"
+      },
+      {
+        "signature": "pub fn detect_critical_points (_ : & [Box < dyn PlotItem + '_ >] , _ : & PlotTransform ,) -> Vec < CriticalPoint >"
+      },
+      {
+        "signature": "pub fn detect_critical_points_call_count () -> usize"
+      },
+      {
+        "signature": "pub fn detect_critical_points_from_shared (_ : & [(Id , String , SharedPoints)] , _ : & [RefLineEntry] , _ : & [RefLineEntry] , _ : & PlotTransform ,) -> Vec < CriticalPoint >"
+      },
+      {
+        "signature": "pub fn reset_detect_critical_points_call_count ()"
+      },
+      {
+        "signature": "pub struct CriticalPoint"
+      },
+      {
+        "signature": "pub struct RefLineEntry"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: LinePoiScan"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: LocalExtremum"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: closest_threshold_crossing"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: detect_local_extrema"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: detect_local_extrema_into"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: eval_segment_at_x"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: interpolate_threshold_crossings"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: interpolate_y_at_x"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: intersect_polylines"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: intersect_polylines_into"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: parabolic_vertex"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: peak_extremum"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: scan_line_pois"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: segment_intersection_2d"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: threshold_crossings_into"
+      },
+      {
+        "signature": "pub use math_commons :: poi :: y_at_x_into"
+      },
+      {
+        "signature": "pub use self :: interaction :: find_closest_poi"
+      },
+      {
+        "signature": "pub use self :: interaction :: handle_focused_plot_poi_keys"
+      },
+      {
+        "signature": "pub use self :: interaction :: paint_critical_point_markers"
+      },
+      {
+        "signature": "pub use self :: interaction :: render_active_poi"
+      },
+      {
+        "signature": "pub use self :: interaction :: try_pin_clicked_poi"
+      },
+      {
+        "signature": "pub use self :: intersect :: MAX_PAIRWISE_INTERSECTION_SERIES"
+      }
+    ]
+  }
+}

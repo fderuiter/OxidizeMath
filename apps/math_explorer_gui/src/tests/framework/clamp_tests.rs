@@ -85,7 +85,7 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
     }
     let post_ds = fw.active_tool.as_ref().unwrap().export_datasets();
     assert!(inspect_datasets_for_divergence(&post_ds).is_ok());
-    if let Ok(png) = egui_plot::export::export_custom_png(&post_ds, &Default::default()) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&post_ds, &Default::default()) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path(
                 "clamp_parameters_lorenz_recovery.png",

@@ -202,12 +202,12 @@ fn test_collect_rs_files_and_unverified_modules() {
         assert!(f.extension().and_then(|s| s.to_str()) == Some("rs"));
         let p_str = crate::whitelist::lossy_slash_path(f);
         assert!(!p_str.contains("/target/"));
-        if p_str.contains("crates/04_bindings/egui_plot/src/file_io.rs") {
+        if p_str.contains("crates/04_bindings/plot_workbench/src/file_io/wasm.rs") {
             saw_egui_plot = true;
         }
     }
     if ws_root
-        .join("crates/04_bindings/egui_plot/src/file_io.rs")
+        .join("crates/04_bindings/plot_workbench/src/file_io/wasm.rs")
         .is_file()
     {
         assert!(

@@ -271,7 +271,7 @@ impl SimulationFramework {
     pub fn show_inside(&mut self, ui: &mut egui::Ui, id_source: &str) {
         let ctx = ui.ctx().clone();
         egui_plot::clear_last_plot_datasets();
-        egui_plot::clear_last_plot_primitives();
+        plot_workbench::clear_last_plot_primitives();
         let interactive_input = has_interactive_ui_input(&ctx);
         if interactive_input {
             self.url_sync.rev_cache.untracked_tool_revision = self
@@ -371,6 +371,7 @@ impl SimulationFramework {
     }
 
     pub fn new(domain: &str) -> Self {
+        plot_workbench::install_plot_chrome_hooks();
         super::overlay_sync::new(domain)
     }
 

@@ -1,0 +1,57 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/snapshot/mod.rs": [
+      {
+        "signature": "impl PlotOverlaySnapshot { pub fn clear_manual_bounds (& mut self) }"
+      },
+      {
+        "signature": "impl PlotOverlaySnapshot { pub fn hash_state (& self , _ : & mut impl Hasher) }"
+      },
+      {
+        "signature": "impl PlotOverlaySnapshot { pub fn is_default (& self) -> bool }"
+      },
+      {
+        "signature": "pub const DEFAULT_CUSTOM_FIT_FORMULA : & str"
+      },
+      {
+        "signature": "pub const DEFAULT_GRID_DENSITY : f32"
+      },
+      {
+        "signature": "pub const MAX_SNAPSHOT_CALLOUTS : usize"
+      },
+      {
+        "signature": "pub const MAX_SNAPSHOT_DATASETS : usize"
+      },
+      {
+        "signature": "pub const MAX_SNAPSHOT_FORMULA_BYTES : usize"
+      },
+      {
+        "signature": "pub const MAX_SNAPSHOT_LABEL_CHARS : usize"
+      },
+      {
+        "signature": "pub const MAX_SNAPSHOT_TOTAL_POINTS : usize"
+      },
+      {
+        "signature": "pub struct OrderedId"
+      },
+      {
+        "signature": "pub struct PlotOverlaySnapshot"
+      },
+      {
+        "signature": "pub use scope :: begin_plot_persistence_scope"
+      },
+      {
+        "signature": "pub use scope :: end_plot_persistence_scope"
+      }
+    ],
+    "plot_workbench:src/snapshot/scope.rs": [
+      {
+        "signature": "pub fn begin_plot_persistence_scope (_ : & Context , _ : u64 , _ : u64 , _ : & BTreeMap < String , PlotOverlaySnapshot > ,)"
+      },
+      {
+        "signature": "pub fn end_plot_persistence_scope (_ : & Context , _ : u64 ,) -> BTreeMap < String , PlotOverlaySnapshot >"
+      }
+    ]
+  }
+}

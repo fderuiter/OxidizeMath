@@ -119,7 +119,7 @@ impl BoxBarrierConfig {
             .checkbox(&mut self.enabled, "2D Box-Constraint Barrier")
             .changed();
         if self.enabled {
-            let clamp_job = egui_plot::parse_prose_with_inline_math(
+            let clamp_job = plot_workbench::parse_prose_with_inline_math(
                 "Clamps racers onto [w_min, w_max] × [b_min, b_max]",
                 egui::TextStyle::Small,
                 ui,

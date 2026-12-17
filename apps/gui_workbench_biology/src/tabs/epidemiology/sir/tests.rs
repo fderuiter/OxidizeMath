@@ -158,12 +158,10 @@ fn test_sir_epidemic_peak_and_logistic_fit_r2() {
     assert!(peak_day > 10.0 && peak_day < 40.0);
     assert!(peak_infected >= max_sample - 1e-6);
 
-    let fit = oxidizemath::fit::fit_model(
-        &tool.r_points[..],
-        oxidizemath::fit::FitModel::Logistic,
-        false,
-    )
-    .expect("SIR Recovered logistic fit");
+    let r_pairs: Vec<[f64; 2]> = tool.r_points.iter().map(|p| [p.x, p.y]).collect();
+    let fit =
+        oxidizemath::fit::fit_model(&r_pairs[..], oxidizemath::fit::FitModel::Logistic, false)
+            .expect("SIR Recovered logistic fit");
     assert!(
         fit.r_squared >= 0.99,
         "SIR Recovered Logistic R^2 = {}",

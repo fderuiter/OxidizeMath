@@ -36,14 +36,14 @@ fn resolve_perf_screenshot_path(output_path: &str) -> std::path::PathBuf {
 
 fn maybe_write_perf_screenshot(output_path: &str) {
     if std::env::var_os("OXIDIZE_GENERATE_PERF_SCREENSHOTS").is_some() {
-        let opts = egui_plot::export::ExportOptions {
+        let opts = plot_workbench::export::ExportOptions {
             width: 1000,
             height: 600,
             ..Default::default()
         };
-        let prms = egui_plot::get_last_plot_primitives();
-        let img = egui_plot::render_primitives_image(&prms, &opts).expect("render image");
-        let png = egui_plot::color32_image_to_png(&img).expect("encode PNG");
+        let prms = plot_workbench::get_last_plot_primitives();
+        let img = plot_workbench::render_primitives_image(&prms, &opts).expect("render image");
+        let png = plot_workbench::color32_image_to_png(&img).expect("encode PNG");
         let target = crate::test_isolation::unique_temp_artifact_path(output_path);
         std::fs::write(&target, png).expect("write verification PNG");
     }
@@ -76,7 +76,7 @@ fn measure_warmed_sir_frames(
     bench_id: &str,
 ) -> (SimulationFramework, f64, usize, usize) {
     egui_plot::clear_last_plot_datasets();
-    egui_plot::clear_last_plot_primitives();
+    plot_workbench::clear_last_plot_primitives();
     let mut framework = SimulationFramework::new("epidemiology");
     assert!(framework.select_tool_by_name("SirTool"));
     framework.active_tool = Some(Box::new(build_borrowed_sir_tool(len)));
@@ -183,7 +183,7 @@ fn measure_warmed_ode_frames(
     bench_id: &str,
 ) -> (SimulationFramework, f64, usize, usize) {
     egui_plot::clear_last_plot_datasets();
-    egui_plot::clear_last_plot_primitives();
+    plot_workbench::clear_last_plot_primitives();
     let mut framework = SimulationFramework::new("analysis");
     assert!(framework.select_tool_by_name("OdeSolverTool"));
     framework.active_tool = Some(Box::new(build_three_ode_comparison_tool(exact_len)));
@@ -263,7 +263,7 @@ fn test_idle_frames_zero_series_clones_three_200k_ode_comparison_series() {
 #[test]
 fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
     egui_plot::clear_last_plot_datasets();
-    egui_plot::clear_last_plot_primitives();
+    plot_workbench::clear_last_plot_primitives();
 
     let mut framework = SimulationFramework::new("analysis");
     assert!(framework.select_tool_by_name("OdeSolverTool"));
@@ -272,39 +272,43 @@ fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
     let _ = ctx.run(input.clone(), |c| framework.show(c, "ode_parity"));
 
     let ds_frame1 = egui_plot::get_last_plot_datasets();
-    let prms_frame1 = egui_plot::get_last_plot_primitives();
-    let csv_before = egui_plot::export::format_csv(&ds_frame1);
-    let json_before = egui_plot::export::format_json(&ds_frame1);
-    let opts = egui_plot::export::ExportOptions::default();
-    let svg_before = egui_plot::export::export_custom_svg(&ds_frame1, &opts).expect("svg export");
-    let png_before = egui_plot::export::export_custom_png(&ds_frame1, &opts).expect("png export");
+    let prms_frame1 = plot_workbench::get_last_plot_primitives();
+    let csv_before = plot_workbench::export::format_csv(&ds_frame1);
+    let json_before = plot_workbench::export::format_json(&ds_frame1);
+    let opts = plot_workbench::export::ExportOptions::default();
+    let svg_before =
+        plot_workbench::export::export_custom_svg(&ds_frame1, &opts).expect("svg export");
+    let png_before =
+        plot_workbench::export::export_custom_png(&ds_frame1, &opts).expect("png export");
     let gif_before =
-        egui_plot::export::export_custom_gif(std::slice::from_ref(&ds_frame1), &opts, 10)
+        plot_workbench::export::export_custom_gif(std::slice::from_ref(&ds_frame1), &opts, 10)
             .expect("gif export");
     let prm_svg_before =
-        egui_plot::export_primitives::export_primitives_svg(&prms_frame1, &opts).expect("prm svg");
+        plot_workbench::export_primitives::export_primitives_svg(&prms_frame1, &opts)
+            .expect("prm svg");
 
     let _ = ctx.run(input, |c| framework.show(c, "ode_parity"));
     let ds_frame2 = egui_plot::get_last_plot_datasets();
-    let prms_frame2 = egui_plot::get_last_plot_primitives();
-    assert_eq!(csv_before, egui_plot::export::format_csv(&ds_frame2));
-    assert_eq!(json_before, egui_plot::export::format_json(&ds_frame2));
+    let prms_frame2 = plot_workbench::get_last_plot_primitives();
+    assert_eq!(csv_before, plot_workbench::export::format_csv(&ds_frame2));
+    assert_eq!(json_before, plot_workbench::export::format_json(&ds_frame2));
     assert_eq!(
         svg_before,
-        egui_plot::export::export_custom_svg(&ds_frame2, &opts).expect("svg export")
+        plot_workbench::export::export_custom_svg(&ds_frame2, &opts).expect("svg export")
     );
     assert_eq!(
         png_before,
-        egui_plot::export::export_custom_png(&ds_frame2, &opts).expect("png export")
+        plot_workbench::export::export_custom_png(&ds_frame2, &opts).expect("png export")
     );
     assert_eq!(
         gif_before,
-        egui_plot::export::export_custom_gif(std::slice::from_ref(&ds_frame2), &opts, 10)
+        plot_workbench::export::export_custom_gif(std::slice::from_ref(&ds_frame2), &opts, 10)
             .expect("gif export")
     );
     assert_eq!(
         prm_svg_before,
-        egui_plot::export_primitives::export_primitives_svg(&prms_frame2, &opts).expect("prm svg")
+        plot_workbench::export_primitives::export_primitives_svg(&prms_frame2, &opts)
+            .expect("prm svg")
     );
 
     // Inject NaN dataset and verify immediate detection + Step Back restoration

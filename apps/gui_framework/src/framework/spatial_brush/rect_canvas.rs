@@ -4,10 +4,8 @@
 
 use super::{BrushMode, BrushStroke, SpatialBrushKit};
 use eframe::egui::{self, Key, Pos2, Rect, Shape};
-use egui_plot::{
-    commands::{CommandRegistryData, CommandTrigger},
-    focus_ring_stroke,
-};
+use egui_plot::commands::{CommandRegistryData, CommandTrigger};
+use plot_workbench::focus_ring_stroke;
 
 impl SpatialBrushKit {
     pub(super) fn register_shortcuts(ctx: &egui::Context) {

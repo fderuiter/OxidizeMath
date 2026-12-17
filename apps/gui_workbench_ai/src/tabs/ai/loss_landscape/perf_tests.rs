@@ -4,7 +4,8 @@ use super::{LandscapeViewMode, LossLandscapeTool};
 use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, SimulationFramework};
 use eframe::egui;
-use egui_plot::{series_share_x, ExportPrimitive, TableSeriesRef};
+use egui_plot::ExportPrimitive;
+use plot_workbench::data_table::{format_tsv, series_share_x, TableSeriesRef};
 
 fn raw_frame() -> egui::RawInput {
     egui::RawInput {
@@ -69,7 +70,7 @@ fn test_2d_contours_batches_raster_image_eight_contours_and_shared_x_loss_slices
     assert!(tool.cache.last_2d_has_plot_image);
     assert_eq!(tool.cache.last_2d_contour_item_count, 8);
 
-    let prims = egui_plot::get_last_plot_primitives();
+    let prims = plot_workbench::get_last_plot_primitives();
     let raster_count = prims
         .iter()
         .filter(|p| matches!(p, ExportPrimitive::RasterImage { .. }))
@@ -205,7 +206,7 @@ fn test_loss_landscape_2d_and_3d_data_table_modals_render_aligned_loss_values() 
             color: egui::Color32::LIGHT_BLUE,
         })
         .collect();
-    let tsv_2d = egui_plot::format_tsv(&refs_2d);
+    let tsv_2d = format_tsv(&refs_2d);
     assert!(tsv_2d.starts_with("X\tb = -1.00\t"));
     assert!(tsv_2d.contains("-2\t2509\t"));
 

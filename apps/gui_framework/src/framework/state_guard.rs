@@ -245,7 +245,7 @@ impl SimulationFramework {
         tool_datasets: Vec<(String, egui_plot::SharedPoints)>,
     ) {
         let active_name = self.active_tool.as_ref().map(|t| t.name());
-        let plot_datasets_3d = egui_plot::get_last_plot_datasets_3d();
+        let plot_datasets_3d = plot_workbench::get_last_plot_datasets_3d();
         if !plot_datasets_3d.is_empty() {
             self.recovery.current_valid_plot_datasets_3d = plot_datasets_3d;
         }

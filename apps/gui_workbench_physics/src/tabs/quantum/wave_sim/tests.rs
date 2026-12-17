@@ -476,12 +476,12 @@ fn test_crank_nicolson_sculpted_tunneling_png_export_artifact() {
         "expected wavefunction and potential traces"
     );
 
-    let options = egui_plot::export::ExportOptions {
+    let options = plot_workbench::export::ExportOptions {
         width: 1100,
         height: 680,
         ..Default::default()
     };
-    let png_bytes = egui_plot::export::export_custom_png(&datasets, &options)
+    let png_bytes = plot_workbench::export::export_custom_png(&datasets, &options)
         .expect("renders Crank-Nicolson tunneling PNG");
     assert!(png_bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
     let _ = std::fs::write(

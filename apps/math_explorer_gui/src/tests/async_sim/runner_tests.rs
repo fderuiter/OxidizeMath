@@ -82,8 +82,8 @@ fn test_morphogenesis_runner_offload() {
             .map(|x| [x as f64, (x as f64 * 0.2).sin()])
             .collect(),
     )];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path("morphogenesis_sim.png"),
             png_data,
@@ -126,8 +126,8 @@ fn test_reward_plots_runner_batch_training() {
         .map(|(i, &r)| [i as f64, r])
         .collect();
     let datasets = vec![("Episode Reward".to_string(), points)];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path("reward_plots_training.png"),
             png_data,
@@ -207,8 +207,8 @@ fn test_ising_runner_offload() {
             [1.0, snap_after.custom_data[0]],
         ],
     )];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path("ising_simulation.png"),
             png_data,
@@ -262,8 +262,8 @@ fn test_mri_runner_offload() {
 
     let points: Vec<[f64; 2]> = data.history.iter().map(|(t, m)| [*t, m.x]).collect();
     let datasets = vec![("MRI Transverse Decay Mx".to_string(), points)];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path("mri_simulation.png"),
             png_data,

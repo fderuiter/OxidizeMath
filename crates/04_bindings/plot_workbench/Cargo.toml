@@ -1,0 +1,80 @@
+[package]
+name = "plot_workbench"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+description = "First-party scientific plotting workbench chrome, LaTeX math layout, curve fitting, critical-point analysis, data tables, accessibility, and multi-format export extensions for egui_plot."
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[package.metadata.oxidize]
+tier = "04_bindings"
+release_role = "internal"
+facade_role = "none"
+traceability = false
+maturity = "Experimental"
+wasm_target = true
+theory_verified = false
+security_required = false
+
+[features]
+default = []
+serde = [
+    "dep:serde",
+    "egui/serde",
+    "egui_plot/serde",
+    "engine_opt/serde",
+    "math_commons/serde",
+]
+
+[dependencies]
+ahash = { workspace = true }
+egui = { workspace = true }
+egui_plot = { workspace = true }
+emath = { workspace = true }
+engine_opt = { path = "../../02_engines/engine_opt" }
+image = { workspace = true }
+latex_math = { path = "../../00_foundation/latex_math" }
+math_commons = { path = "../../01_pure/math_commons" }
+math_scalars = { path = "../../00_foundation/math_scalars" }
+oxidize_core = { path = "../../01_pure/oxidize_core" }
+png = { workspace = true }
+serde = { workspace = true, optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+arboard = { workspace = true }
+rfd = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true, features = [
+    "HtmlAnchorElement",
+    "HtmlInputElement",
+    "Blob",
+    "BlobPropertyBag",
+    "Url",
+    "Navigator",
+    "Clipboard",
+    "ClipboardItem",
+    "File",
+    "FileList",
+    "FileReader",
+    "Event",
+    "EventTarget",
+] }
+
+[dev-dependencies]
+egui = { workspace = true, features = ["default_fonts"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+
+[lints]
+workspace = true

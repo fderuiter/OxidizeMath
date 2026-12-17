@@ -9,11 +9,11 @@ use super::rotation_curve_tool::RotationCurveExplorer;
 use super::*;
 use crate::framework::FiniteStateGuard;
 use crate::framework::InteractiveToolExt;
-use egui_plot::export::{color32_image_to_png, format_csv, ExportOptions};
-use egui_plot::export_primitives::{
+use oxidizemath::physics::astrophysics::DwarfMorphology;
+use plot_workbench::export::{color32_image_to_png, format_csv, ExportOptions};
+use plot_workbench::export_primitives::{
     datasets_to_primitives, export_primitives_svg, render_primitives_image,
 };
-use oxidizemath::physics::astrophysics::DwarfMorphology;
 
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test;

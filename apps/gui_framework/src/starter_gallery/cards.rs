@@ -64,7 +64,7 @@ fn render_card_header(
         let text_w = (card_width - 42.0).max(56.0);
         ui.vertical(|ui| {
             ui.set_max_width(text_w);
-            let title_job = egui_plot::parse_prose_with_font(
+            let title_job = plot_workbench::parse_prose_with_font(
                 title,
                 egui::FontId::proportional(15.0),
                 ui.visuals().strong_text_color(),
@@ -110,7 +110,7 @@ pub(super) fn render_starter_card(
                     card_width,
                 );
                 ui.add_space(8.0);
-                let desc = egui_plot::parse_prose_with_font(
+                let desc = plot_workbench::parse_prose_with_font(
                     card.description,
                     egui::FontId::proportional(12.0),
                     ui.visuals().text_color(),
@@ -158,20 +158,20 @@ pub(super) fn render_challenge_card(
                     card_width,
                 );
                 ui.add_space(6.0);
-                let desc = egui_plot::parse_prose_with_font(
+                let desc = plot_workbench::parse_prose_with_font(
                     card.description,
                     egui::FontId::proportional(12.0),
                     ui.visuals().text_color(),
                 );
                 ui.add(egui::Label::new(desc).wrap());
                 ui.add_space(4.0);
-                let locked = egui_plot::parse_prose_with_font(
+                let locked = plot_workbench::parse_prose_with_font(
                     &format!("🔒 {}", card.locked_inputs),
                     egui::FontId::proportional(11.0),
                     palette.muted_text,
                 );
                 ui.add(egui::Label::new(locked).wrap());
-                let target = egui_plot::parse_prose_with_font(
+                let target = plot_workbench::parse_prose_with_font(
                     &format!("🎯 {}", card.target_summary),
                     egui::FontId::proportional(11.0),
                     palette.accent,

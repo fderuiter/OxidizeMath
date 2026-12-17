@@ -141,7 +141,7 @@ impl LpSimplexTool {
             };
             ui.label(format!("Binding Constraints: {active_txt}"));
             ui.separator();
-            let dual_job = egui_plot::parse_prose_with_inline_math(
+            let dual_job = plot_workbench::parse_prose_with_inline_math(
                 "Dual Shadow Prices (∂z*/∂b_i):",
                 egui::TextStyle::Body,
                 ui,
@@ -149,7 +149,7 @@ impl LpSimplexTool {
             );
             ui.label(dual_job);
             for (idx, &y) in m.shadow_prices.iter().enumerate() {
-                let y_job = egui_plot::parse_prose_with_inline_math(
+                let y_job = plot_workbench::parse_prose_with_inline_math(
                     &format!("  y_{} = {:+.4}", idx + 1, y),
                     egui::TextStyle::Monospace,
                     ui,

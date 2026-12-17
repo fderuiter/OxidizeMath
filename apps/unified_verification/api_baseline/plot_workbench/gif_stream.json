@@ -1,0 +1,55 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/gif_stream/mod.rs": [
+      {
+        "signature": "impl StreamingGifEncoder { pub const fn frames_encoded (& self) -> usize }"
+      },
+      {
+        "signature": "impl StreamingGifEncoder { pub const fn speed (& self) -> i32 }"
+      },
+      {
+        "signature": "impl StreamingGifEncoder { pub fn encode_color_image (& mut self , _ : egui :: ColorImage) -> Result < bool , String > }"
+      },
+      {
+        "signature": "impl StreamingGifEncoder { pub fn encode_color_image_ref (& mut self , _ : & egui :: ColorImage) -> Result < bool , String > }"
+      },
+      {
+        "signature": "impl StreamingGifEncoder { pub fn finish (self) -> Result < Vec < u8 > , String > }"
+      },
+      {
+        "signature": "impl StreamingGifEncoder { pub fn new (_ : u32) -> Result < Self , String > }"
+      },
+      {
+        "signature": "impl StreamingGifEncoder { pub fn new_with_speed (_ : u32 , _ : i32) -> Result < Self , String > }"
+      },
+      {
+        "signature": "pub const DEFAULT_GIF_SPEED : i32"
+      },
+      {
+        "signature": "pub const MAX_GIF_SPEED : i32"
+      },
+      {
+        "signature": "pub const MIN_GIF_SPEED : i32"
+      },
+      {
+        "signature": "pub fn clamp_gif_speed (_ : i32) -> i32"
+      },
+      {
+        "signature": "pub fn color32_images_to_gif_with_speed (_ : & [egui :: ColorImage] , _ : u32 , _ : i32 ,) -> Result < Vec < u8 > , String >"
+      },
+      {
+        "signature": "pub fn decode_gif_animation_summary (_ : & [u8]) -> Result < GifAnimationSummary , String >"
+      },
+      {
+        "signature": "pub fn gif_frame_delay (_ : u32) -> image :: Delay"
+      },
+      {
+        "signature": "pub struct GifAnimationSummary"
+      },
+      {
+        "signature": "pub struct StreamingGifEncoder"
+      }
+    ]
+  }
+}

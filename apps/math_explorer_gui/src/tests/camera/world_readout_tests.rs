@@ -26,7 +26,7 @@ fn run_tool_and_capture_3d(tool: &mut dyn InteractiveTool) -> Vec<(String, Vec<[
         egui_plot::clear_last_plot_datasets();
         tool.show(sub_ctx);
     });
-    egui_plot::get_last_plot_datasets_3d()
+    plot_workbench::get_last_plot_datasets_3d()
 }
 
 fn assert_datasets_3d_invariant(

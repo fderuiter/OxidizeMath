@@ -40,6 +40,7 @@ members = [
     "crates/03_domains/domain_physics",
     "crates/03_domains/domain_quantum",
     "crates/04_bindings/egui_plot",
+    "crates/04_bindings/plot_workbench",
     "crates/04_bindings/oxidizemath",
     "crates/04_bindings/oxidize_ffi",
     "crates/04_bindings/oxidize_py",
@@ -84,6 +85,7 @@ result_unit_err = "deny"
 broken_intra_doc_links = "warn"
 
 [workspace.dependencies]
+# Peer-locked to egui/eframe 0.33.3 (accesskit 0.21.x); see .github/dependabot.yml ignore rules.
 accesskit_consumer = "0.31.0"
 ahash = { version = "0.8.11", default-features = false, features = ["no-rng", "std"] }
 approx = "0.5.1"
@@ -98,8 +100,10 @@ egui = { version = "0.33.3", default-features = false, features = ["accesskit"] 
 egui_glow = { version = "0.33.3", default-features = false }
 egui_plot = "0.34.1"
 emath = { version = "0.33.3", default-features = false }
+# Peer-locked to egui/eframe/emath/egui_glow 0.33.3; see .github/dependabot.yml ignore rules.
 epaint_default_fonts = "0.33.3"
-flate2 = { version = "1.1.9", default-features = false, features = ["rust_backend"] }
+# Peer-locked to png 0.18.1 (miniz_oxide 0.8.x); flate2 >=1.1.10 pulls miniz_oxide 0.9.x.
+flate2 = { version = ">=1.1.9, <1.1.10", default-features = false, features = ["rust_backend"] }
 futures = "0.3"
 getrandom = { version = "0.2.17", features = ["js"] }
 image = { version = "0.25", default-features = false, features = ["gif", "png"] }
@@ -119,6 +123,7 @@ pyo3 = { version = "0.30.1", features = ["abi3-py310"] }
 quote = "1.0.45"
 rand = { version = "0.8.6", default-features = false, features = ["std", "alloc"] }
 rand_chacha = { version = "0.3.1", default-features = false }
+# Peer-locked to rand 0.8.x and rand_chacha 0.3.x; see .github/dependabot.yml ignore rules.
 rand_core = { version = "0.6.4", default-features = false }
 regex = "1.10"
 rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
@@ -129,7 +134,8 @@ syn = { version = "3.0.10", features = ["full", "fold", "visit-mut", "visit"] }
 thiserror = "2.0.18"
 toml = "1.1.2"
 ureq = { version = "3.6.0", features = ["json"] }
-walkdir = "2.4"
+# Peer-locked to criterion 0.8.2 (walkdir ^2.3) to avoid duplicate walkdir crate families.
+walkdir = "2.5.1"
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
 wasm-bindgen-test = "0.3.80"

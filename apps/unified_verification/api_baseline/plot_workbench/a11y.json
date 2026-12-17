@@ -1,0 +1,204 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/a11y/axis_zoom.rs": [
+      {
+        "signature": "pub const AXIS_ZOOM_STEP : f64"
+      },
+      {
+        "signature": "pub const MAX_AXIS_ZOOM_INDEX : f64"
+      },
+      {
+        "signature": "pub const MIN_AXIS_ZOOM_INDEX : f64"
+      },
+      {
+        "signature": "pub fn allocate_plot_axis_response (_ : & mut Ui , _ : egui :: Rect , _ : bool , _ : bool , _ : & str ,) -> Response"
+      },
+      {
+        "signature": "pub fn handle_plot_axis_interactions (_ : & mut Ui , _ : & mut AxisZoomTarget < '_ > , _ : & PlotAxisInteractionConfig < '_ > , _ : & [(Response , String)] , _ : & [(Response , String)] , _ : & mut dyn FnMut (& mut Ui , & mut AxisZoomTarget < '_ >) ,)"
+      },
+      {
+        "signature": "pub struct AxisZoomTarget < 'a >"
+      },
+      {
+        "signature": "pub struct PlotAxisInteractionConfig < 'a >"
+      }
+    ],
+    "plot_workbench:src/a11y/controls.rs": [
+      {
+        "signature": "pub fn labeled_combo_box < R > (_ : & mut Ui , _ : impl std :: hash :: Hash , _ : impl Into < WidgetText > , _ : impl Into < WidgetText > , _ : impl FnOnce (& mut Ui) -> R ,) -> egui :: InnerResponse < Option < R > >"
+      },
+      {
+        "signature": "pub fn labeled_drag_value (_ : & mut Ui , _ : impl Into < WidgetText > , _ : DragValue < '_ > ,) -> Response"
+      },
+      {
+        "signature": "pub fn labeled_text_edit (_ : & mut Ui , _ : impl Into < WidgetText > , _ : TextEdit < '_ > ,) -> Response"
+      },
+      {
+        "signature": "pub fn register_scroll_area_a11y (_ : & egui :: Context , _ : egui :: Id , _ : & str , _ : bool , _ : bool ,)"
+      }
+    ],
+    "plot_workbench:src/a11y/mod.rs": [
+      {
+        "signature": "pub fn contrast_ratio (_ : Color32 , _ : Color32) -> f32"
+      },
+      {
+        "signature": "pub fn emit_plot_live_message (_ : & Context , _ : String , _ : bool)"
+      },
+      {
+        "signature": "pub fn focus_ring_stroke (_ : & egui :: Visuals , _ : Color32) -> Stroke"
+      },
+      {
+        "signature": "pub fn focusable_tab_button (_ : & mut Ui , _ : bool , _ : & str) -> Response"
+      },
+      {
+        "signature": "pub fn set_accesskit_bounds (_ : & Context , _ : Id , _ : Rect)"
+      },
+      {
+        "signature": "pub fn set_live_region_announcer (_ : PlotLiveRegionAnnouncer)"
+      },
+      {
+        "signature": "pub fn step_tablist_on_arrow_keys (_ : & Ui , _ : & [Response]) -> Option < usize >"
+      },
+      {
+        "signature": "pub type PlotLiveRegionAnnouncer = fn (& Context , & str , bool)"
+      },
+      {
+        "signature": "pub use self :: axis_zoom :: PlotAxisInteractionConfig"
+      },
+      {
+        "signature": "pub use self :: axis_zoom :: allocate_plot_axis_response"
+      },
+      {
+        "signature": "pub use self :: axis_zoom :: handle_plot_axis_interactions"
+      },
+      {
+        "signature": "pub use self :: controls :: labeled_combo_box"
+      },
+      {
+        "signature": "pub use self :: controls :: labeled_drag_value"
+      },
+      {
+        "signature": "pub use self :: controls :: labeled_text_edit"
+      },
+      {
+        "signature": "pub use self :: controls :: register_scroll_area_a11y"
+      },
+      {
+        "signature": "pub use self :: point_tooltip :: PointTooltipState"
+      },
+      {
+        "signature": "pub use self :: point_tooltip :: SnappedTooltipArgs"
+      },
+      {
+        "signature": "pub use self :: point_tooltip :: preprocess_point_tooltip_frame"
+      },
+      {
+        "signature": "pub use self :: point_tooltip :: show_snapped_point_tooltip"
+      },
+      {
+        "signature": "pub use self :: tooltip :: ACTION_ANNOUNCED_KEY"
+      },
+      {
+        "signature": "pub use self :: tooltip :: AccessibleTooltipExt"
+      },
+      {
+        "signature": "pub use self :: tooltip :: SUPPRESS_FOCUS_TOOLTIP_KEY"
+      },
+      {
+        "signature": "pub use self :: tooltip :: TOOLTIP_ANNOUNCED_KEY"
+      },
+      {
+        "signature": "pub use self :: tooltip :: TOOLTIP_DISMISSED_KEY"
+      },
+      {
+        "signature": "pub use self :: tooltip :: TOOLTIP_HOVER_MARGIN"
+      },
+      {
+        "signature": "pub use self :: tooltip :: dismiss_widget_tooltip"
+      },
+      {
+        "signature": "pub use self :: tooltip :: is_action_announcement_active"
+      },
+      {
+        "signature": "pub use self :: tooltip :: is_tooltip_dismissed"
+      },
+      {
+        "signature": "pub use self :: tooltip :: layer_may_handle_escape"
+      },
+      {
+        "signature": "pub use self :: tooltip :: mark_tooltip_announced"
+      },
+      {
+        "signature": "pub use self :: tooltip :: set_action_announcement_active"
+      },
+      {
+        "signature": "pub use self :: tooltip :: set_programmatic_focus_tooltip_suppressed"
+      },
+      {
+        "signature": "pub use self :: tooltip :: show_accessible_widget_tooltip"
+      }
+    ],
+    "plot_workbench:src/a11y/point_tooltip.rs": [
+      {
+        "signature": "pub fn preprocess_point_tooltip_frame (_ : & Response , _ : bool ,) -> Option < PointTooltipState >"
+      },
+      {
+        "signature": "pub fn show_snapped_point_tooltip (_ : & Response , _ : SnappedTooltipArgs < '_ >)"
+      },
+      {
+        "signature": "pub struct PointTooltipState"
+      },
+      {
+        "signature": "pub struct SnappedTooltipArgs < 'a >"
+      }
+    ],
+    "plot_workbench:src/a11y/tooltip.rs": [
+      {
+        "signature": "pub const ACTION_ANNOUNCED_KEY : & str"
+      },
+      {
+        "signature": "pub const SUPPRESS_FOCUS_TOOLTIP_KEY : & str"
+      },
+      {
+        "signature": "pub const TOOLTIP_ANNOUNCED_KEY : & str"
+      },
+      {
+        "signature": "pub const TOOLTIP_DISMISSED_KEY : & str"
+      },
+      {
+        "signature": "pub const TOOLTIP_HOVER_MARGIN : f32"
+      },
+      {
+        "signature": "pub fn dismiss_widget_tooltip (_ : & Context , _ : Id)"
+      },
+      {
+        "signature": "pub fn is_action_announcement_active (_ : & Context) -> bool"
+      },
+      {
+        "signature": "pub fn is_tooltip_dismissed (_ : & Context , _ : Id) -> bool"
+      },
+      {
+        "signature": "pub fn layer_may_handle_escape (_ : & Context , _ : LayerId) -> bool"
+      },
+      {
+        "signature": "pub fn mark_tooltip_announced (_ : & Context , _ : Id)"
+      },
+      {
+        "signature": "pub fn set_action_announcement_active (_ : & Context , _ : bool)"
+      },
+      {
+        "signature": "pub fn set_programmatic_focus_tooltip_suppressed (_ : & Context , _ : bool)"
+      },
+      {
+        "signature": "pub fn show_accessible_widget_tooltip < V , S > (_ : & Response , _ : impl FnOnce () -> (V , S) , _ : impl FnOnce (& Context , & str) ,) where V : Into < WidgetText > , S : AsRef < str > ,"
+      },
+      {
+        "signature": "pub trait AccessibleTooltipExt"
+      },
+      {
+        "signature": "pub trait AccessibleTooltipExt { fn accessible_tooltip (self , _ : impl Into < WidgetText >) -> Self }"
+      }
+    ]
+  }
+}

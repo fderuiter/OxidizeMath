@@ -129,7 +129,7 @@ pub fn render_imrt_solver_and_pareto_panel(
     ui.separator();
     ui.group(|ui| {
         ui.label(RichText::new("Inverse Optimizer & Clinical Pareto Curve").strong());
-        let beta_job = egui_plot::parse_prose_with_inline_math(
+        let beta_job = plot_workbench::parse_prose_with_inline_math(
             "OAR Penalty β_OAR",
             egui::TextStyle::Body,
             ui,

@@ -63,8 +63,6 @@ default = []
 serde = [
     "dep:serde",
     "egui/serde",
-    "engine_opt/serde",
-    "math_commons/serde",
 ]
 
 [lib]
@@ -84,51 +82,9 @@ workspace = true
 [dependencies.emath]
 workspace = true
 
-[dependencies.engine_opt]
-path = "../../02_engines/engine_opt"
-
-[dependencies.latex_math]
-path = "../../00_foundation/latex_math"
-
-[dependencies.math_commons]
-path = "../../01_pure/math_commons"
-
-[dependencies.oxidize_core]
-path = "../../01_pure/oxidize_core"
-
 [dependencies.serde]
 workspace = true
 optional = true
-
-[dependencies.png]
-workspace = true
-
-[dependencies.image]
-workspace = true
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rfd = { workspace = true }
-arboard = { workspace = true }
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = { workspace = true }
-wasm-bindgen-futures = { workspace = true }
-js-sys = { workspace = true }
-web-sys = { workspace = true, features = [
-    "HtmlAnchorElement",
-    "HtmlInputElement",
-    "Blob",
-    "BlobPropertyBag",
-    "Url",
-    "Navigator",
-    "Clipboard",
-    "ClipboardItem",
-    "File",
-    "FileList",
-    "FileReader",
-    "Event",
-    "EventTarget",
-] }
 
 [dev-dependencies]
 egui = { workspace = true, features = ["default_fonts"] }

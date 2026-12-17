@@ -4,9 +4,9 @@ use crate::app::ui_panels::render_help_window;
 use crate::command_palette::CommandPalette;
 use crate::starter_gallery::{show_starter_gallery_overlay, StarterCard};
 use eframe::egui::{self, vec2, Context, Event, Id, Key, Modifiers, Pos2, RawInput, Rect};
-use egui_plot::{
-    show_export_modal, CallbackExportSource, ExportModalConfig, ExportModalState, Legend, Line,
-    Plot, PlotMemory,
+use egui_plot::{Legend, Line, Plot, PlotMemory};
+use plot_workbench::{
+    show_export_modal, CallbackExportSource, ExportModalConfig, ExportModalState,
 };
 
 fn screen_raw() -> RawInput {

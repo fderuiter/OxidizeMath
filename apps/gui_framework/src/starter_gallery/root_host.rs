@@ -166,20 +166,22 @@ fn render_gallery_tablist(
             ];
             let mut responses = Vec::with_capacity(tabs.len());
             for (tab, label) in &tabs {
-                let resp = egui_plot::a11y::focusable_tab_button(ui, *active_tab == *tab, label);
+                let resp =
+                    plot_workbench::a11y::focusable_tab_button(ui, *active_tab == *tab, label);
                 if resp.clicked() {
                     *active_tab = *tab;
                 }
                 responses.push(resp);
             }
-            if let Some(next_idx) = egui_plot::a11y::step_tablist_on_arrow_keys(ui, &responses) {
+            if let Some(next_idx) = plot_workbench::a11y::step_tablist_on_arrow_keys(ui, &responses)
+            {
                 *active_tab = tabs[next_idx].0;
                 crate::accessibility::announce_live_status(
                     ui.ctx(),
                     format!("Selected gallery tab: {}", tabs[next_idx].1),
                 );
             }
-            egui_plot::a11y::set_accesskit_bounds(ui.ctx(), tablist_id, ui.min_rect());
+            plot_workbench::a11y::set_accesskit_bounds(ui.ctx(), tablist_id, ui.min_rect());
         },
     );
 }

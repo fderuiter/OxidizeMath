@@ -62,7 +62,7 @@ impl QpActiveSetTool {
             .changed();
         changed |= render_linear_triple(ui, "Ineq 1 (≤)", &mut self.state.ineq1);
         changed |= render_linear_triple(ui, "Ineq 2 (≤)", &mut self.state.ineq2);
-        let eq_job = egui_plot::parse_prose_with_inline_math(
+        let eq_job = plot_workbench::parse_prose_with_inline_math(
             "Enforce Equality a'x = b_eq",
             egui::TextStyle::Body,
             ui,
@@ -96,7 +96,7 @@ impl QpActiveSetTool {
             ));
             ui.label(format!("Objective q(x*) = {:.4}", m.objective));
             if let Some(lam) = m.eq_multiplier {
-                let lam_job = egui_plot::parse_prose_with_inline_math(
+                let lam_job = plot_workbench::parse_prose_with_inline_math(
                     &format!("  λ_eq* = {lam:+.4}"),
                     egui::TextStyle::Monospace,
                     ui,
@@ -104,7 +104,7 @@ impl QpActiveSetTool {
                 );
                 ui.label(lam_job);
             }
-            let kkt_job = egui_plot::parse_prose_with_inline_math(
+            let kkt_job = plot_workbench::parse_prose_with_inline_math(
                 "KKT Multipliers (μ_i* ≥ 0):",
                 egui::TextStyle::Body,
                 ui,

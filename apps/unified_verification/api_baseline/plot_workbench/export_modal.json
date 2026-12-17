@@ -1,0 +1,72 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/export_modal/gif_job.rs": [
+      {
+        "signature": "impl ModalGifJobHandle { pub fn cancel (& mut self) -> bool }"
+      },
+      {
+        "signature": "impl ModalGifJobHandle { pub fn is_active (& self) -> bool }"
+      },
+      {
+        "signature": "impl ModalGifJobHandle { pub fn progress (& self) -> Option < (usize , usize) > }"
+      },
+      {
+        "signature": "pub struct ModalGifJobHandle"
+      }
+    ],
+    "plot_workbench:src/export_modal/mod.rs": [
+      {
+        "signature": "impl ExportModalState { pub fn bindings (& mut self) -> ExportModalBindings < '_ > }"
+      },
+      {
+        "signature": "pub enum ExportModalAction"
+      },
+      {
+        "signature": "pub fn clipboard_status_id (_ : egui :: Id) -> egui :: Id"
+      },
+      {
+        "signature": "pub fn show_export_modal (_ : & egui :: Context , _ : ExportModalBindings < '_ > , _ : & ExportModalConfig < '_ > , _ : & mut impl ExportDataSource ,)"
+      },
+      {
+        "signature": "pub struct CallbackExportSource < D , F >"
+      },
+      {
+        "signature": "pub struct ExportModalBindings < 'a >"
+      },
+      {
+        "signature": "pub struct ExportModalConfig < 'a >"
+      },
+      {
+        "signature": "pub struct ExportModalState"
+      },
+      {
+        "signature": "pub trait ExportDataSource"
+      },
+      {
+        "signature": "pub trait ExportDataSource { fn active_gif_progress (& self) -> Option < (usize , usize) > }"
+      },
+      {
+        "signature": "pub trait ExportDataSource { fn cancel_gif_export (& mut self) -> bool }"
+      },
+      {
+        "signature": "pub trait ExportDataSource { fn export_datasets (& mut self) -> Vec < ExportDataset > }"
+      },
+      {
+        "signature": "pub trait ExportDataSource { fn figure_capability (& self) -> (bool , & 'static str) }"
+      },
+      {
+        "signature": "pub trait ExportDataSource { fn intercept_action (& mut self , _ : ExportModalAction) -> bool }"
+      },
+      {
+        "signature": "pub trait ExportDataSource { fn sample_gif_frames (& mut self , _ : usize) -> Vec < DatasetFrame > }"
+      },
+      {
+        "signature": "pub trait ExportDataSource { fn status_color (& self) -> Option < egui :: Color32 > }"
+      },
+      {
+        "signature": "pub use gif_job :: ModalGifJobHandle"
+      }
+    ]
+  }
+}

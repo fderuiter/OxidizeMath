@@ -365,7 +365,7 @@ fn test_high_contrast_rasters_and_progress_bars_meet_wcag() {
             );
         }
     }
-    for (idx, &c) in egui_plot::export::EXPORT_PALETTE.iter().enumerate() {
+    for (idx, &c) in plot_workbench::export::EXPORT_PALETTE.iter().enumerate() {
         assert!(
             contrast_ratio(c, egui::Color32::WHITE) >= 3.0,
             "EXPORT_PALETTE[{idx}] contrast on WHITE < 3.0:1"

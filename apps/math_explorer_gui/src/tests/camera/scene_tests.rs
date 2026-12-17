@@ -4,6 +4,7 @@ use super::*;
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
 use oxidizemath::engine_linalg::Point3;
+use plot_workbench::PlotUi3DExt as _;
 
 #[cfg(any(feature = "physics", feature = "pure_math"))]
 fn interior_intersection(

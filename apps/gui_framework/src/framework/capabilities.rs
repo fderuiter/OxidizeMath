@@ -186,18 +186,18 @@ pub trait ToolExporter {
     }
     /// Optional hook to export 3D world-coordinate `(X, Y, Z)` datasets.
     fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        egui_plot::get_last_plot_datasets_3d()
+        plot_workbench::get_last_plot_datasets_3d()
     }
     /// Optional hook to extract offscreen drawable plot primitives.
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        egui_plot::get_last_plot_primitives()
+        plot_workbench::get_last_plot_primitives()
     }
     /// Optional hook for texture-backed tools to expose their rendered 2D raster field.
     fn export_raster_image(&self) -> Option<egui::ColorImage> {
         None
     }
     /// Optional hook to provide custom figure export options.
-    fn export_figure_options(&self) -> Option<egui_plot::export::ExportOptions> {
+    fn export_figure_options(&self) -> Option<plot_workbench::export::ExportOptions> {
         None
     }
     /// Optional cold-path hook to build a watertight 3D triangle mesh for `.stl`, `.ply`, and `.obj` exports.
@@ -240,7 +240,7 @@ pub trait ToolStepping {
     fn sample_animation_frames(
         &mut self,
         _num_frames: usize,
-    ) -> Vec<egui_plot::export::DatasetFrame> {
+    ) -> Vec<plot_workbench::export::DatasetFrame> {
         Vec::new()
     }
 }

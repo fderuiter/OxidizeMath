@@ -1,0 +1,83 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/data_table/format.rs": [
+      {
+        "signature": "pub fn format_pois_csv (_ : & [crate :: poi :: CriticalPoint]) -> String"
+      },
+      {
+        "signature": "pub fn format_pois_tsv (_ : & [crate :: poi :: CriticalPoint]) -> String"
+      },
+      {
+        "signature": "pub fn format_table_value (_ : f64) -> String"
+      },
+      {
+        "signature": "pub fn format_tsv (_ : & [TableSeriesRef < '_ >]) -> String"
+      },
+      {
+        "signature": "pub fn format_tsv_3d (_ : & [TableSeriesRef3D < '_ >]) -> String"
+      },
+      {
+        "signature": "pub fn series_share_x (_ : & [TableSeriesRef < '_ >]) -> bool"
+      },
+      {
+        "signature": "pub struct TableSeriesRef < 'a >"
+      },
+      {
+        "signature": "pub struct TableSeriesRef3D < 'a >"
+      }
+    ],
+    "plot_workbench:src/data_table/mod.rs": [
+      {
+        "signature": "pub const MAX_INLINE_SERIES_TABS : usize"
+      },
+      {
+        "signature": "pub enum DataTableViewMode"
+      },
+      {
+        "signature": "pub fn data_table_clipboard_status_id (_ : Id) -> Id"
+      },
+      {
+        "signature": "pub fn poll_data_table_clipboard_status (_ : & Context , _ : Id , _ : & mut DataTableState)"
+      },
+      {
+        "signature": "pub fn show_data_table_modal_with_shared_pois (_ : & Context , _ : Id , _ : & str , _ : & mut bool , _ : & mut DataTableState , _ : & [(String , SharedPoints , Color32)] , _ : & [CriticalPoint] ,)"
+      },
+      {
+        "signature": "pub struct DataTableState"
+      },
+      {
+        "signature": "pub use format :: TableSeriesRef"
+      },
+      {
+        "signature": "pub use format :: TableSeriesRef3D"
+      },
+      {
+        "signature": "pub use format :: format_pois_csv"
+      },
+      {
+        "signature": "pub use format :: format_pois_tsv"
+      },
+      {
+        "signature": "pub use format :: format_table_value"
+      },
+      {
+        "signature": "pub use format :: format_tsv"
+      },
+      {
+        "signature": "pub use format :: format_tsv_3d"
+      },
+      {
+        "signature": "pub use format :: series_share_x"
+      },
+      {
+        "signature": "pub use table_3d :: show_data_table_modal_3d"
+      }
+    ],
+    "plot_workbench:src/data_table/table_3d.rs": [
+      {
+        "signature": "pub fn show_data_table_modal_3d (_ : & Context , _ : Id , _ : & str , _ : & mut bool , _ : & mut DataTableState , _ : & [Plot3DSeries] ,)"
+      }
+    ]
+  }
+}

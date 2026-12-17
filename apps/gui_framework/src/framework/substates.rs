@@ -17,7 +17,7 @@ pub struct ExportController {
     /// Whether the figure/dataset export modal is open.
     pub show_modal: bool,
     /// Figure export dimensions, DPI, and formatting options.
-    pub options: egui_plot::export::ExportOptions,
+    pub options: plot_workbench::export::ExportOptions,
     /// Number of deterministic frames sampled for animated GIF exports.
     pub gif_frames: u32,
     /// Last export status banner message, if any.
@@ -40,7 +40,7 @@ impl Default for ExportController {
     fn default() -> Self {
         Self {
             show_modal: false,
-            options: egui_plot::export::ExportOptions::default(),
+            options: plot_workbench::export::ExportOptions::default(),
             gif_frames: 20,
             status_message: None,
             status_severity: ExportStatusSeverity::Success,

@@ -30,7 +30,7 @@ fn extract_from_impl_source(imp: &syn::ItemImpl, target_ident: &str) -> Option<S
     if last_type_ident(&imp.self_ty).as_deref() != Some(target_ident) {
         return None;
     }
-    let (_, trait_path, _) = imp.trait_.as_ref()?;
+    let (trait_path, _) = imp.trait_.as_ref()?;
     let last_seg = trait_path.segments.last()?;
     if last_seg.ident != "From" {
         return None;

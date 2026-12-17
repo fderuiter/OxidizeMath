@@ -96,7 +96,7 @@ pub(in crate::framework) fn persist_export_bytes(
         writer(filename, bytes);
     } else {
         #[cfg(not(any(test, feature = "test-support")))]
-        egui_plot::export::save_file_dialog(
+        plot_workbench::export::save_file_dialog(
             filename,
             bytes,
             format.filter_name(),

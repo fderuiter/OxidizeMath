@@ -315,8 +315,8 @@ fn test_simulation_framework_recovery_banner_ui_and_screenshot() {
             ],
         ),
     ];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path(
                 "simulation_framework_state_guard_rollback.png",

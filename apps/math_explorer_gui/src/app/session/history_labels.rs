@@ -62,7 +62,7 @@ struct FrameworkSummary {
 fn active_framework_summary(state: &AppState) -> Option<FrameworkSummary> {
     let tab_name = state.selected_tab_name.as_deref()?;
     let raw = state.tab_states.get(tab_name)?;
-    let cleaned = egui_plot::export::strip_utf8_bom(raw.as_ref());
+    let cleaned = plot_workbench::export::strip_utf8_bom(raw.as_ref());
     serde_json::from_str::<FrameworkSummary>(cleaned).ok()
 }
 

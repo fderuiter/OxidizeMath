@@ -161,7 +161,7 @@ pub(in crate::framework) fn render_latex_tab(
     art: &CodeArtifact,
 ) {
     ui.label(egui::RichText::new("Symbolic Governing Equation:").strong());
-    egui_plot::render_math_label(
+    plot_workbench::render_math_label(
         ui,
         &art.symbolic_latex,
         egui::TextStyle::Body,
@@ -169,7 +169,7 @@ pub(in crate::framework) fn render_latex_tab(
     );
     ui.add_space(6.0);
     ui.label(egui::RichText::new("Parameter-Calibrated Equation:").strong());
-    egui_plot::render_math_label(
+    plot_workbench::render_math_label(
         ui,
         &art.calibrated_latex,
         egui::TextStyle::Body,

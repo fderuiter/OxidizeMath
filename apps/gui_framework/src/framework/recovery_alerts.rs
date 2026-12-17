@@ -125,7 +125,7 @@ pub(in crate::framework) fn run_active_tool_with_state_guard(
             );
             if let Some(ref snapshot) = fw.recovery.last_valid_snapshot {
                 egui_plot::clear_last_plot_datasets();
-                egui_plot::clear_last_plot_primitives();
+                plot_workbench::clear_last_plot_primitives();
                 egui_plot::append_last_plot_shared_datasets(&snapshot.plot_datasets);
             }
         } else {

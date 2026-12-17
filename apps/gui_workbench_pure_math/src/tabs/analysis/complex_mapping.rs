@@ -417,7 +417,7 @@ impl crate::framework::ToolStepping for ComplexMappingTool {
     fn sample_animation_frames(
         &mut self,
         _num_frames: usize,
-    ) -> Vec<egui_plot::export::DatasetFrame> {
+    ) -> Vec<plot_workbench::export::DatasetFrame> {
         Vec::new()
     }
 }
