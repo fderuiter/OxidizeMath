@@ -1,86 +1,152 @@
 #!/usr/bin/env bash
 set -euo pipefail
+shopt -s nullglob
+
+if command -v sha256sum >/dev/null 2>&1; then
+  SHACHECK=(sha256sum -c)
+elif command -v shasum >/dev/null 2>&1; then
+  SHACHECK=(shasum -a 256 -c)
+else
+  echo "Error: Neither sha256sum nor shasum is available" >&2
+  exit 1
+fi
+
+verify_bundle_checksums() {
+  local bundle_dir="$1"
+  local filter_filename="${2:-}"
+  local sums_file="${bundle_dir}/SHA256SUMS"
+
+  if [ ! -f "$sums_file" ]; then
+    echo "Error: Missing required checksum manifest: $sums_file" >&2
+    exit 1
+  fi
+
+  if [ ! -s "$sums_file" ]; then
+    echo "Error: Checksum manifest is empty: $sums_file" >&2
+    exit 1
+  fi
+
+  local normalized_sums
+  normalized_sums="$(tr -d '\r' < "$sums_file")"
+
+  local sums_to_check
+  if [ -n "$filter_filename" ]; then
+    sums_to_check="$(
+      printf '%s\n' "$normalized_sums" | awk -v target="$filter_filename" '
+        /^[0-9a-fA-F]{64}[[:space:]]+\*?/ {
+          name = $0
+          sub(/^[0-9a-fA-F]{64}[[:space:]]+\*?/, "", name)
+          if (name == target) {
+            print $0
+          }
+        }
+      '
+    )"
+    if [ -z "$sums_to_check" ]; then
+      echo "Error: Checksum manifest $sums_file is missing required entry for $filter_filename" >&2
+      exit 1
+    fi
+  else
+    sums_to_check="$normalized_sums"
+    if ! printf '%s\n' "$sums_to_check" | grep -q '[^[:space:]]'; then
+      echo "Error: Checksum manifest contains no checksum entries: $sums_file" >&2
+      exit 1
+    fi
+  fi
+
+  if ! (
+    cd "$bundle_dir" || exit 1
+    printf '%s\n' "$sums_to_check" | "${SHACHECK[@]}" -
+  ); then
+    echo "Error: Checksum verification failed for $sums_file" >&2
+    exit 1
+  fi
+}
+
+stage_checksummed_bundle() {
+  local bundle_dir="$1"
+  local sums_dest="$2"
+  local filter_filename="$3"
+  shift 3
+
+  if [ ! -d "$bundle_dir" ]; then
+    echo "Error: Missing required artifact bundle directory: $bundle_dir" >&2
+    exit 1
+  fi
+
+  local find_expr=()
+  local pat
+  for pat in "$@"; do
+    if [ "${#find_expr[@]}" -gt 0 ]; then
+      find_expr+=(-o)
+    fi
+    find_expr+=(-name "$pat")
+  done
+
+  local matched_files=()
+  local file
+  while IFS= read -r -d '' file; do
+    matched_files+=("$file")
+  done < <(find "$bundle_dir" -type f \( "${find_expr[@]}" \) -print0)
+
+  if [ "${#matched_files[@]}" -eq 0 ]; then
+    echo "Error: No matching payload files found in required bundle directory: $bundle_dir" >&2
+    exit 1
+  fi
+
+  for file in "${matched_files[@]}"; do
+    if [ ! -s "$file" ]; then
+      echo "Error: Payload file is empty: $file" >&2
+      exit 1
+    fi
+  done
+
+  verify_bundle_checksums "$bundle_dir" "$filter_filename"
+
+  cp -- "${matched_files[@]}" release-assets/
+  cp -- "${bundle_dir}/SHA256SUMS" "release-assets/${sums_dest}"
+}
+
+stage_required_file() {
+  local src_path="$1"
+  local dest_name="$2"
+
+  if [ ! -f "$src_path" ]; then
+    echo "Error: Missing required release artifact: $src_path" >&2
+    exit 1
+  fi
+
+  if [ ! -s "$src_path" ]; then
+    echo "Error: Required release artifact is empty: $src_path" >&2
+    exit 1
+  fi
+
+  cp -- "$src_path" "release-assets/${dest_name}"
+}
 
 mkdir -p release-assets
 
-# Copy Debian packages
-if [ -d artifacts/math_explorer-deb ]; then
-  find artifacts/math_explorer-deb -type f -name "*.deb" -exec cp {} release-assets/ \;
-fi
+# Stage GUI installers (Linux .deb, macOS .dmg, Windows WiX)
+stage_checksummed_bundle "artifacts/math_explorer-deb" "SHA256SUMS-deb" "" "*.deb"
+stage_checksummed_bundle "artifacts/math_explorer-dmg" "SHA256SUMS-dmg" "" "*.dmg"
+stage_checksummed_bundle "artifacts/math_explorer-wix" "SHA256SUMS-wix" "" "*.msi" "*.exe" "*.wix"
 
-# Copy macOS disk images
-if [ -d artifacts/math_explorer-dmg ]; then
-  find artifacts/math_explorer-dmg -type f -name "*.dmg" -exec cp {} release-assets/ \;
-fi
+# Stage academic papers bundle (filter SHA256SUMS to papers-bundle.tar.gz since unpacked files are omitted)
+stage_checksummed_bundle "artifacts/papers-release-bundle" "SHA256SUMS-papers" "papers-bundle.tar.gz" "papers-bundle.tar.gz"
 
-# Copy Windows WiX installers (.msi or .exe)
-if [ -d artifacts/math_explorer-wix ]; then
-  find artifacts/math_explorer-wix -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.wix" \) -exec cp {} release-assets/ \;
-fi
+# Stage standalone oxidize_wasm JS/TS WebAssembly SDK bundle
+stage_checksummed_bundle "artifacts/oxidize-wasm-sdk" "SHA256SUMS-wasm-sdk" "" "oxidize-wasm-npm-sdk.tar.gz"
 
-# Copy academic paper bundles
-if [ -d artifacts/papers-release-bundle ]; then
-  find artifacts/papers-release-bundle -type f -name "papers-bundle.tar.gz" -exec cp {} release-assets/ \;
-fi
-
-# Copy standalone oxidize_wasm JS/TS WebAssembly SDK bundle
-if [ -d artifacts/oxidize-wasm-sdk ]; then
-  find artifacts/oxidize-wasm-sdk -type f -name "oxidize-wasm-npm-sdk.tar.gz" -exec cp {} release-assets/ \;
-fi
-
-# Copy Python abi3 wheels and C FFI header/library archives
-for dir in artifacts/oxidize-py-wheels-*; do
-  if [ -d "$dir" ]; then
-    label="$(basename "$dir")"
-    find "$dir" -type f -name "*.whl" -exec cp {} release-assets/ \;
-    if [ -f "$dir/SHA256SUMS" ]; then
-      cp "$dir/SHA256SUMS" "release-assets/SHA256SUMS-${label}"
-    fi
-  fi
-done
-for dir in artifacts/oxidize-ffi-*; do
-  if [ -d "$dir" ]; then
-    label="$(basename "$dir")"
-    find "$dir" -type f -name "oxidize-ffi-*.tar.gz" -exec cp {} release-assets/ \;
-    if [ -f "$dir/SHA256SUMS" ]; then
-      cp "$dir/SHA256SUMS" "release-assets/SHA256SUMS-${label}"
-    fi
-  fi
+# Stage Python abi3 wheels and C FFI header/library archives across all required matrix targets
+for target in linux-x86_64 macos-arm64 windows-x86_64; do
+  stage_checksummed_bundle "artifacts/oxidize-py-wheels-${target}" "SHA256SUMS-oxidize-py-wheels-${target}" "" "*.whl"
+  stage_checksummed_bundle "artifacts/oxidize-ffi-${target}" "SHA256SUMS-oxidize-ffi-${target}" "" "oxidize-ffi-*.tar.gz"
 done
 
-# Copy standalone oxidize-cli archives (Linux, macOS, Windows)
-for cli_dir in artifacts/oxidize-cli-deb artifacts/oxidize-cli-dmg artifacts/oxidize-cli-wix; do
-  if [ -d "${cli_dir}" ]; then
-    find "${cli_dir}" -type f \( -name "oxidize-cli-*.tar.gz" -o -name "oxidize-cli-*.zip" \) -exec cp {} release-assets/ \;
-  fi
-done
+# Stage standalone oxidize-cli archives (Linux, macOS, Windows)
+stage_checksummed_bundle "artifacts/oxidize-cli-deb" "SHA256SUMS-cli-linux" "" "oxidize-cli-*.tar.gz" "oxidize-cli-*.zip"
+stage_checksummed_bundle "artifacts/oxidize-cli-dmg" "SHA256SUMS-cli-macos" "" "oxidize-cli-*.tar.gz" "oxidize-cli-*.zip"
+stage_checksummed_bundle "artifacts/oxidize-cli-wix" "SHA256SUMS-cli-windows" "" "oxidize-cli-*.tar.gz" "oxidize-cli-*.zip"
 
-# Copy signed/attested Verification_Certificate.json for offline air-gapped CLI verification
-if [ -f artifacts/verification-certificate-linux_artifact/Verification_Certificate.json ]; then
-  cp artifacts/verification-certificate-linux_artifact/Verification_Certificate.json release-assets/Verification_Certificate.json
-fi
-# Attach component-specific checksum manifests to avoid filename collision
-if [ -f artifacts/math_explorer-deb/SHA256SUMS ]; then
-  cp artifacts/math_explorer-deb/SHA256SUMS release-assets/SHA256SUMS-deb
-fi
-if [ -f artifacts/math_explorer-dmg/SHA256SUMS ]; then
-  cp artifacts/math_explorer-dmg/SHA256SUMS release-assets/SHA256SUMS-dmg
-fi
-if [ -f artifacts/math_explorer-wix/SHA256SUMS ]; then
-  cp artifacts/math_explorer-wix/SHA256SUMS release-assets/SHA256SUMS-wix
-fi
-if [ -f artifacts/papers-release-bundle/SHA256SUMS ]; then
-  cp artifacts/papers-release-bundle/SHA256SUMS release-assets/SHA256SUMS-papers
-fi
-if [ -f artifacts/oxidize-wasm-sdk/SHA256SUMS ]; then
-  cp artifacts/oxidize-wasm-sdk/SHA256SUMS release-assets/SHA256SUMS-wasm-sdk
-fi
-if [ -f artifacts/oxidize-cli-deb/SHA256SUMS ]; then
-  cp artifacts/oxidize-cli-deb/SHA256SUMS release-assets/SHA256SUMS-cli-linux
-fi
-if [ -f artifacts/oxidize-cli-dmg/SHA256SUMS ]; then
-  cp artifacts/oxidize-cli-dmg/SHA256SUMS release-assets/SHA256SUMS-cli-macos
-fi
-if [ -f artifacts/oxidize-cli-wix/SHA256SUMS ]; then
-  cp artifacts/oxidize-cli-wix/SHA256SUMS release-assets/SHA256SUMS-cli-windows
-fi
+# Stage signed/attested Verification_Certificate.json for offline air-gapped CLI verification
+stage_required_file "artifacts/verification-certificate-linux_artifact/Verification_Certificate.json" "Verification_Certificate.json"

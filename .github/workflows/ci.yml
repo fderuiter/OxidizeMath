@@ -161,7 +161,7 @@ jobs:
 
   ci-gate:
     name: CI Gate
-    if: always()
+    if: ${{ !cancelled() }}
     needs: [detect-changes, pre-flight, build-native, build-wasm, compile-papers, feature-matrix-seed, feature-matrix, package, bindings]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -222,7 +222,7 @@ jobs:
     name: Publish Release
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && startsWith(github.ref, 'refs/tags/v')
     needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix, bindings]
-    permissions: { contents: write }
+    permissions: { contents: write, id-token: write, attestations: write }
     uses: ./.github/workflows/ci-release.yml
     secrets:
       OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}

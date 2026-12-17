@@ -247,6 +247,9 @@ cargo run -p xtask -- check-release-tag
 # Simulate release tag parity against [workspace.package].version (currently 0.5.0; exits non-zero on mismatch such as RELEASE_TAG=v0.6.0)
 RELEASE_TAG=v0.5.0 cargo run -p unified_verification --release -- check-release-tag
 RELEASE_TAG=v0.5.0 cargo run -p xtask -- check-release-tag
+
+# Run fail-closed release asset staging and upstream SHA256SUMS verification tests
+bash scripts/ci/test_prepare_release_assets.sh
 ```
 
 ### Prerequisites (Ubuntu / Debian)

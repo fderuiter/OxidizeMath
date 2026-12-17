@@ -173,6 +173,31 @@ fn validate_cancel_jobs_and_flag(cancel_yaml: &Value, cancel_path: &str) -> Resu
     Ok(())
 }
 
+fn validate_target_jobs_skip_on_cancel(
+    target_yaml: &Value,
+    target_path: &str,
+) -> Result<(), String> {
+    let Some(jobs) = target_yaml.get("jobs").and_then(Value::as_object) else {
+        return Ok(());
+    };
+    for (job_id, job_val) in jobs {
+        let Some(cond) = job_val.get("if").and_then(Value::as_str) else {
+            continue;
+        };
+        let compact: String = cond
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect::<String>()
+            .to_ascii_lowercase();
+        if compact.contains("always()") && !compact.contains("!cancelled()") {
+            return Err(format!(
+                "{target_path} job '{job_id}' calls always() without guarding against cancellation via !cancelled(): '{cond}'"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn validate_closed_pr_cancel_pair(
     target_yaml: &Value,
     cancel_yaml: &Value,
@@ -181,6 +206,7 @@ fn validate_closed_pr_cancel_pair(
 ) -> Result<(), String> {
     validate_cancel_triggers_and_permissions(target_yaml, cancel_yaml, cancel_path)?;
     validate_cancel_jobs_and_flag(cancel_yaml, cancel_path)?;
+    validate_target_jobs_skip_on_cancel(target_yaml, target_path)?;
 
     let target_name = workflow_name(target_yaml, target_path)?;
     let cancel_name = workflow_name(cancel_yaml, cancel_path)?;
@@ -289,6 +315,12 @@ fn test_closed_pr_cancel_parity_detects_drift() {
         err.contains("cancel-in-progress"),
         "unexpected error: {err}"
     );
+
+    let mut always_target = target.clone();
+    always_target["jobs"]["ci-gate"]["if"] = Value::String("always()".to_string());
+    let err = validate_closed_pr_cancel_pair(&always_target, &cancel, "ci.yml", "ci-cancel.yml")
+        .expect_err("target job with unguarded always() must fail");
+    assert!(err.contains("!cancelled()"), "unexpected error: {err}");
 
     let mut runnable_job = cancel;
     runnable_job["jobs"]["cancel"]["if"] = Value::Bool(true);

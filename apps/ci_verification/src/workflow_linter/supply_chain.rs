@@ -1,4 +1,4 @@
-use crate::config::{RequiredSecurityWorkflow, WorkflowLinterConfig};
+use crate::config::{RequiredReleasePolicy, RequiredSecurityWorkflow, WorkflowLinterConfig};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::fs;
@@ -294,12 +294,88 @@ pub(super) fn validate_required_security_workflows(
     Ok(())
 }
 
-/// Runs all declarative supply-chain policy checks (Dependabot + required security workflows).
+fn job_has_non_empty_environment(job_map: &Map<String, Value>) -> bool {
+    match job_map.get("environment") {
+        Some(Value::String(name)) => !name.trim().is_empty(),
+        Some(Value::Object(env_map)) => env_map
+            .get("name")
+            .and_then(Value::as_str)
+            .is_some_and(|name| !name.trim().is_empty()),
+        _ => false,
+    }
+}
+
+fn job_invokes_action_prefix(job_map: &Map<String, Value>, action_prefix: &str) -> bool {
+    job_map
+        .get("steps")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|step| step.get("uses").and_then(Value::as_str))
+        .any(|uses| uses.trim().starts_with(action_prefix))
+}
+
+fn validate_single_release_policy(
+    repo_root: &Path,
+    req: &RequiredReleasePolicy,
+) -> Result<(), String> {
+    let wf_rel = req.workflow.trim().trim_start_matches("./");
+    let job_id = req.job.trim();
+    let wf_path = repo_root.join(wf_rel);
+    if !wf_path.is_file() {
+        return Err(format!(
+            "Missing required release workflow '{wf_rel}' configured in [workflow_linter] policy."
+        ));
+    }
+    super::docker::canonicalize_within(&wf_path, repo_root, wf_rel, "repository root")?;
+    let content = fs::read_to_string(&wf_path)
+        .map_err(|e| format!("Failed to read required release workflow '{wf_rel}': {e}"))?;
+    let yaml: Value = serde_saphyr::from_str(&content)
+        .map_err(|e| format!("Invalid YAML syntax in required release workflow '{wf_rel}': {e}"))?;
+    let Some(job_map) = yaml
+        .get("jobs")
+        .and_then(Value::as_object)
+        .and_then(|jobs| jobs.get(job_id))
+        .and_then(Value::as_object)
+    else {
+        return Err(format!(
+            "Required release workflow '{wf_rel}' is missing job '{job_id}'."
+        ));
+    };
+    if req.require_environment && !job_has_non_empty_environment(job_map) {
+        return Err(format!(
+            "Required release job '{job_id}' in '{wf_rel}' must declare a non-empty 'environment'."
+        ));
+    }
+    for prefix in &req.required_action_prefixes {
+        let trimmed = prefix.trim();
+        if !job_invokes_action_prefix(job_map, trimmed) {
+            return Err(format!(
+                "Required release job '{job_id}' in '{wf_rel}' must invoke an action matching '{trimmed}'."
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Validates all required release workflow policies configured in `[workflow_linter]`.
+pub(super) fn validate_required_release_policies(
+    repo_root: &Path,
+    cfg: &WorkflowLinterConfig,
+) -> Result<(), String> {
+    for req in &cfg.required_release_policies {
+        validate_single_release_policy(repo_root, req)?;
+    }
+    Ok(())
+}
+
+/// Runs all declarative supply-chain policy checks (Dependabot + security & release workflows).
 pub(super) fn validate_supply_chain_policy(repo_root: &Path, cfg: &WorkflowLinterConfig) -> bool {
     let mut passed = true;
     for check in [
         validate_dependabot_config(repo_root, cfg),
         validate_required_security_workflows(repo_root, cfg),
+        validate_required_release_policies(repo_root, cfg),
     ] {
         if let Err(msg) = check {
             eprintln!("Error in supply-chain policy: {msg}");

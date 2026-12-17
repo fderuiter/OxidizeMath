@@ -1,4 +1,7 @@
-use super::supply_chain::{validate_dependabot_config, validate_required_security_workflows};
+use super::supply_chain::{
+    validate_dependabot_config, validate_required_release_policies,
+    validate_required_security_workflows,
+};
 use super::*;
 
 const SAMPLE_WHITELIST: &str = r#"
@@ -30,6 +33,22 @@ action_prefix = "github/codeql-action/"
 [[workflow_linter.required_security_workflows]]
 workflow = ".github/workflows/dependency-review.yml"
 action_prefix = "actions/dependency-review-action"
+
+[[workflow_linter.required_release_policies]]
+workflow = ".github/workflows/ci-release.yml"
+job = "publish-release"
+require_environment = true
+required_action_prefixes = [
+    "anchore/sbom-action@",
+    "actions/attest-build-provenance@",
+    "actions/attest-sbom@",
+]
+
+[[workflow_linter.exceptions]]
+workflow = ".github/workflows/ci-release.yml"
+job = "publish-release"
+allow_write = ["contents", "id-token", "attestations"]
+reason = "Release publishing requires contents, OIDC id-token, and attestations write scopes"
 
 [[workflow_linter.exceptions]]
 workflow = ".github/workflows/codeql.yml"
@@ -132,6 +151,25 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
 "#;
 
+const SAMPLE_RELEASE: &str = r#"
+name: CI Release Publication
+permissions: {}
+concurrency: { group: "ci-release-${{ github.workflow }}-${{ github.run_id }}", cancel-in-progress: false }
+on: { workflow_call: {} }
+jobs:
+  publish-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: { name: release }
+    permissions: { contents: write, id-token: write, attestations: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+      - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e
+"#;
+
 fn write_fixture(root: &Path, rel: &str, content: &str) {
     let full = root.join(rel);
     if let Some(parent) = full.parent() {
@@ -150,6 +188,7 @@ fn setup_compliant_repo(tag: &str) -> PathBuf {
         ".github/workflows/dependency-review.yml",
         SAMPLE_DEP_REVIEW,
     );
+    write_fixture(&root, ".github/workflows/ci-release.yml", SAMPLE_RELEASE);
     root
 }
 
@@ -385,5 +424,53 @@ updates:
     write_fixture(&root, ".github/dependabot.yml", &shared_within_cap);
     assert!(validate_dependabot_config(&root, &cfg).is_ok());
 
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn test_release_policy_enforces_environment_provenance_and_sbom_steps() {
+    let root = setup_compliant_repo("release_policy");
+    let wl = root.join("verification_whitelist.toml");
+    let cfg = load_workflow_linter_config(&root, Some(&wl));
+    assert!(validate_required_release_policies(&root, &cfg).is_ok());
+
+    let cases = [
+        (
+            "    environment: { name: release }\n",
+            "",
+            "must declare a non-empty 'environment'",
+        ),
+        (
+            "environment: { name: release }",
+            "environment: { name: \"   \" }",
+            "must declare a non-empty 'environment'",
+        ),
+        (
+            "      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8\n",
+            "",
+            "actions/attest-build-provenance@",
+        ),
+        (
+            "      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56\n",
+            "",
+            "anchore/sbom-action@",
+        ),
+        (
+            "      - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e\n",
+            "",
+            "actions/attest-sbom@",
+        ),
+    ];
+    for (needle, replacement, expected_err) in cases {
+        let mutated = SAMPLE_RELEASE.replace(needle, replacement);
+        write_fixture(&root, ".github/workflows/ci-release.yml", &mutated);
+        let err = validate_required_release_policies(&root, &cfg)
+            .expect_err("weakened release workflow must fail");
+        assert!(err.contains(expected_err), "unexpected error: {err}");
+        assert!(!lint_workflows_in_dir(
+            &root.join(".github/workflows"),
+            Some(&wl)
+        ));
+    }
     let _ = fs::remove_dir_all(&root);
 }
