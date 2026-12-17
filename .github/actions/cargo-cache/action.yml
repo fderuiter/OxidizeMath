@@ -138,11 +138,6 @@ runs:
       uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
         path: |
-          target/*
-          !target/debug/
-          !target/release/
-          !target/wasm-release/
-          !target/${{ steps.cache-meta.outputs.target }}/
           target/debug/*
           target/release/*
           target/wasm-release/*
@@ -156,6 +151,7 @@ runs:
           !target/debug/examples/
           !target/*/debug/examples/
           target/.cache-compiler-hash
+          target/.rustc_info.json
           !target/incremental/
           !target/*/incremental/
           !target/*/*/incremental/
@@ -207,11 +203,6 @@ runs:
       uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
         path: |
-          target/*
-          !target/debug/
-          !target/release/
-          !target/wasm-release/
-          !target/${{ steps.cache-meta.outputs.target }}/
           target/debug/*
           target/release/*
           target/wasm-release/*
@@ -225,6 +216,7 @@ runs:
           !target/debug/examples/
           !target/*/debug/examples/
           target/.cache-compiler-hash
+          target/.rustc_info.json
           !target/incremental/
           !target/*/incremental/
           !target/*/*/incremental/
