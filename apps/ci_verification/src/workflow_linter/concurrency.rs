@@ -1,5 +1,5 @@
 use super::concurrency_eval::{
-    ExprRefs, PushSimContext, SimEvent, Token, eval_tokens, next_closed_gha_expr,
+    EvalContext, ExprRefs, PushSimContext, SimEvent, Token, eval_tokens, next_closed_gha_expr,
     parse_ident_or_context, tokenize_expr,
 };
 use super::expressions::skip_single_quoted;
@@ -30,7 +30,7 @@ fn scan_fallback_refs(expr: &str) -> ExprRefs {
 
 pub(super) fn analyze_and_render_template(
     raw: &str,
-    ctx: Option<&PushSimContext<'_>>,
+    ctx: Option<&dyn EvalContext>,
 ) -> Result<(String, ExprRefs), ()> {
     let (mut remaining, mut out, mut total_refs) = (raw, String::new(), ExprRefs::default());
     while let Some((prefix, expr, rest)) = next_closed_gha_expr(remaining)? {
