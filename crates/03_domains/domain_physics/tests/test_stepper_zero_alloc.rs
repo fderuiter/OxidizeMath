@@ -11,7 +11,7 @@ use domain_physics::physics::fluid_dynamics::solver::{FluidParticleSystem, Poten
 use domain_physics::physics::fluid_dynamics::types::{
     FlowState, FluidProperties, SpatialGradients,
 };
-use engine_linalg::nalgebra::{Matrix3, Vector2, Vector3};
+use engine_linalg::{Mat3 as Matrix3, Vec2 as Vector2, Vec3 as Vector3};
 use pure_math::pure_math::analysis::ode::{RungeKutta4, TimeStepper};
 use verified_engine::engine::VerifiedEngine;
 

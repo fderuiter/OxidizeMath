@@ -10,7 +10,7 @@ use crate::framework::{scoped_panel_id, PaneSidePanel, PlaybackAction, PlaybackT
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
-use oxidizemath::num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use oxidizemath::pure_math::differential_geometry::hyperbolic::{
     project_disk_point, unproject_disk_point, HyperbolicModel,
 };

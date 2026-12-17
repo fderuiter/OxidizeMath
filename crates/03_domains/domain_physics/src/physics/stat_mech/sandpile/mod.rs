@@ -26,8 +26,8 @@ mod tests;
 use engine_opt::error::FitError;
 use engine_opt::fit::CurveFit;
 use math_commons::math_kernel::types::flatten_2d_index;
+use math_rng::RngCore;
 use oxidize_core::rng::OxidizeRng;
-use rand::RngCore;
 use serde::{Deserialize, Serialize};
 
 pub use algebra::{SandpileElement, TransientSandpile};

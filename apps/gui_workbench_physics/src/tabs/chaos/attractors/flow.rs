@@ -1,6 +1,6 @@
 use crate::framework::{CoupledExpressionBank, MAX_SYNTHESIZED_PARAMS};
 use crate::math_commons::ast::CompiledExpr;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::pure_math::analysis::ode::{rk4_step_copy, OdeSystem};
 
 /// `DEFAULT_FLOW_EXPRS` (a constant).

@@ -3,14 +3,16 @@
 
 use super::*;
 use crate::ai::transformer::{Decoder, Encoder, EncoderLayer};
-use engine_linalg::nalgebra::RowDVector;
+use engine_linalg::DenseVector as RowDVector;
 use engine_symbolic::tape_workspace_bytes;
 use math_memory::OwnedByteArena;
-use rand::Rng;
+use math_rng::RngCore as Rng;
 use verified_engine::engine::VerifiedEngine;
 
 fn random_matrix(rows: usize, cols: usize, rng: &mut impl Rng) -> DMatrix<f64> {
-    DMatrix::from_fn(rows, cols, |_, _| (rng.r#gen::<f64>() - 0.5) * 0.8)
+    DMatrix::from_fn(rows, cols, |_, _| {
+        (math_rng::sample_closed_open::<f64, _>(rng) - 0.5) * 0.8
+    })
 }
 
 fn build_test_transformer(
@@ -59,9 +61,14 @@ fn causal_loss(
         if c > r { f64::NEG_INFINITY } else { 0.0 }
     });
     let enc = m.encoder.forward(src.clone(), None);
-    m.decoder
-        .forward(tgt.clone(), &enc, Some(&causal_mask), None)
-        .dot(seed)
+    let out = m
+        .decoder
+        .forward(tgt.clone(), &enc, Some(&causal_mask), None);
+    out.as_slice()
+        .iter()
+        .zip(seed.as_slice())
+        .map(|(&a, &b)| a * b)
+        .sum()
 }
 
 #[test]

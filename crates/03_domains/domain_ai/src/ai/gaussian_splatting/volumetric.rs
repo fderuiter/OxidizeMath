@@ -4,7 +4,7 @@
 // [cite:gaussian_splatting]
 
 use super::Gaussian3D;
-use engine_linalg::nalgebra::{Point3, UnitQuaternion, Vector3};
+use engine_linalg::{Point3, Quat as UnitQuaternion, Vec3 as Vector3};
 use math_commons::geometry::splat_grid_steps;
 
 /// Half-space cutting plane filter applied during volumetric extraction (`coord[axis] <= max_coord` kept).
@@ -65,10 +65,19 @@ pub fn rotation_from_normal(normal: [f64; 3]) -> UnitQuaternion<f64> {
     }
     let unit = target / norm;
     let z_axis = Vector3::z();
-    if unit.dot(&z_axis) < -0.999_9 {
-        UnitQuaternion::from_axis_angle(&Vector3::x_axis(), core::f64::consts::PI)
+    let dot = unit.dot(&z_axis);
+    if dot < -0.999_9 {
+        UnitQuaternion::from_axis_angle(Vector3::x(), core::f64::consts::PI)
     } else {
-        UnitQuaternion::rotation_between(&z_axis, &unit).unwrap_or_else(UnitQuaternion::identity)
+        let axis = z_axis.cross(&unit);
+        let w = 1.0 + dot;
+        let q = UnitQuaternion::new(w, axis.x, axis.y, axis.z);
+        let q_norm = (q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z).sqrt();
+        if q_norm > 1e-12 {
+            UnitQuaternion::new(q.w / q_norm, q.x / q_norm, q.y / q_norm, q.z / q_norm)
+        } else {
+            UnitQuaternion::identity()
+        }
     }
 }
 

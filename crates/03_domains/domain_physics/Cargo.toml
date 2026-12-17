@@ -25,8 +25,7 @@ security_required = true
 
 [dependencies]
 math_memory = { version = "0.5.0", path = "../../00_foundation/math_memory", features = ["std"] }
-rand = { workspace = true }
-num-complex = { workspace = true }
+math_rng = { version = "0.5.0", path = "../../00_foundation/math_rng" }
 serde = { workspace = true, features = ["std"] }
 thiserror = { workspace = true }
 oxidize_core = { version = "0.1.0", path = "../../01_pure/oxidize_core" }
@@ -34,14 +33,13 @@ verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engi
 
 math_commons = { version = "0.5.0", path = "../../01_pure/math_commons" }
 math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", features = ["std"] }
-engine_diffeq = { version = "0.5.0", path = "../../02_engines/engine_diffeq", features = ["std", "linalg", "nalgebra"] }
-engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg", features = ["std", "nalgebra"] }
+engine_diffeq = { version = "0.5.0", path = "../../02_engines/engine_diffeq", features = ["std", "linalg"] }
+engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg", features = ["std"] }
 engine_opt = { version = "0.5.0", path = "../../02_engines/engine_opt" }
 engine_pde = { version = "0.5.0", path = "../../02_engines/engine_pde", features = ["std"] }
-rand_core = { workspace = true }
 scientific_metadata = { version = "0.5.0", path = "../../00_foundation/scientific_metadata" }
 math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics", features = ["derive"] }
-pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", default-features = false, features = ["algebra", "analysis", "geometry", "nalgebra"] }
+pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", default-features = false, features = ["algebra", "analysis", "geometry"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 

@@ -1,6 +1,6 @@
 use crate::ai::transformer::traits::NormalizationLayer;
 use crate::error::AIError;
-use engine_linalg::nalgebra::{DMatrix, RowDVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as RowDVector};
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
 
@@ -120,8 +120,16 @@ impl LayerNorm {
         let mut output = DMatrix::zeros(x.nrows(), d_model);
         for r in 0..x.nrows() {
             let row = x.row(r);
-            let mean = row.mean();
-            let variance = row.variance();
+            let inv_d = 1.0 / d_model as f64;
+            let mean = row.iter().copied().sum::<f64>() * inv_d;
+            let variance = row
+                .iter()
+                .map(|&v| {
+                    let d = v - mean;
+                    d * d
+                })
+                .sum::<f64>()
+                * inv_d;
             let inv_std = 1.0 / (variance + self.epsilon).sqrt();
 
             for c in 0..d_model {
@@ -266,13 +274,24 @@ mod tests {
     use super::*;
     use approx::assert_relative_eq;
 
+    fn slice_mean(s: &[f64]) -> f64 {
+        s.iter().copied().sum::<f64>() / s.len() as f64
+    }
+
+    fn slice_variance(s: &[f64]) -> f64 {
+        let m = slice_mean(s);
+        s.iter().map(|&v| (v - m) * (v - m)).sum::<f64>() / s.len() as f64
+    }
+
     #[test]
     #[verified_engine::verified]
     fn test_layer_norm() {
         let d_model = 4;
         let layer_norm = LayerNorm::new(d_model);
         let mut input = DMatrix::from_row_slice(1, 4, &[1.0, 2.0, 3.0, 4.0]);
-        input.apply(|x| *x *= 10.0); // Scale up to make mean/variance more meaningful
+        for x in input.iter_mut() {
+            *x *= 10.0; // Scale up to make mean/variance more meaningful
+        }
 
         let output = layer_norm.forward(&input);
 
@@ -280,12 +299,12 @@ mod tests {
         // Since gamma=1 and beta=0 by default, the output should be normalized.
         let output_row = output.row(0);
         assert_relative_eq!(
-            output_row.mean(),
+            slice_mean(output_row),
             0.0,
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
         assert_relative_eq!(
-            output_row.variance().sqrt(),
+            slice_variance(output_row).sqrt(),
             1.0,
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
@@ -326,12 +345,12 @@ mod tests {
         for r in 0..2 {
             let row = output.row(r);
             assert_relative_eq!(
-                row.mean(),
+                slice_mean(row),
                 0.0,
                 epsilon = math_commons::registry::TOLERANCE_FAST
             );
             assert_relative_eq!(
-                row.variance().sqrt(),
+                slice_variance(row).sqrt(),
                 1.0,
                 epsilon = math_commons::registry::TOLERANCE_FAST
             );
@@ -365,8 +384,8 @@ mod tests {
         let output = ln.forward(&input);
 
         let row = input.row(0);
-        let mean = row.mean();
-        let var = row.variance();
+        let mean = slice_mean(row);
+        let var = slice_variance(row);
         let inv_std = 1.0 / (var + 1e-5).sqrt();
 
         let expected_0 = (2.0 - mean) * inv_std * 2.0 + 1.0;

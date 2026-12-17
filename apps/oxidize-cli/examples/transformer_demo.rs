@@ -1,7 +1,7 @@
 //! Example target for transformer demo.
 mod common;
 use oxidizemath::ai::transformer::Encoder;
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 
 fn main() {
     let io = common::ExampleIo::from_args();

@@ -9,7 +9,9 @@ use domain_ai::ai::gaussian_splatting::{
     rasterize_gaussians_into,
     rendering::blend_gaussians,
 };
-use engine_linalg::nalgebra::{Matrix2, Matrix4, Point2, Point3, UnitQuaternion, Vector3};
+use engine_linalg::{
+    Mat2 as Matrix2, Mat4 as Matrix4, Point2, Point3, Quat as UnitQuaternion, Vec3 as Vector3,
+};
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 
@@ -30,7 +32,11 @@ fn test_project_scene_into_and_blend_zero_allocation_hot_path() {
             Gaussian3D {
                 mean: Point3::new(0.3, -0.1, 0.4),
                 scale: Vector3::new(0.55, 0.30, 0.20),
-                rotation: UnitQuaternion::new(Vector3::new(0.1, 0.2, -0.3)),
+                rotation: {
+                    let axis = Vector3::new(0.1, 0.2, -0.3);
+                    let angle = axis.norm();
+                    UnitQuaternion::from_axis_angle(axis / angle, angle)
+                },
                 opacity: 0.75,
                 color: Vector3::new(0.2, 0.7, 0.95),
             },

@@ -1,6 +1,6 @@
 use super::types::LoraStateDict;
 use crate::error::LoraError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 
 /// Element tile size (4,096 `f64` = 32 KiB) chosen so the active output tile
 /// remains resident in L1 data cache while accumulating across all LoRA modules.
@@ -155,7 +155,7 @@ impl ObjectiveStrategy for L1RegularizationStrategy {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use engine_linalg::nalgebra::DMatrix;
+    use engine_linalg::DenseMatrix as DMatrix;
 
     #[test]
     #[verified_engine::verified]
@@ -187,7 +187,7 @@ mod tests {
                 .collect();
             dict.insert(
                 "attn.weight".to_string(),
-                DMatrix::from_vec(rows, cols, data),
+                DMatrix::from_row_slice(rows, cols, &data),
             );
             modules.push(dict);
         }
@@ -212,7 +212,7 @@ mod tests {
         let mut single = LoraStateDict::new();
         single.insert(
             "w".to_string(),
-            DMatrix::from_vec(2, 2, vec![1.0, -2.0, 3.5, 4.0]),
+            DMatrix::from_row_slice(2, 2, &[1.0, -2.0, 3.5, 4.0]),
         );
         let out = LinearCombinationStrategy
             .combine(&[single], &[2.5])
@@ -280,11 +280,11 @@ mod tests {
     #[test]
     fn test_linear_combination_preserves_zero_and_non_finite_ieee754_propagation() {
         let mut m0 = LoraStateDict::new();
-        m0.insert("w".to_string(), DMatrix::from_vec(1, 2, vec![1.0, 2.0]));
+        m0.insert("w".to_string(), DMatrix::from_row_slice(1, 2, &[1.0, 2.0]));
         let mut m1 = LoraStateDict::new();
         m1.insert(
             "w".to_string(),
-            DMatrix::from_vec(1, 2, vec![f64::INFINITY, f64::NAN]),
+            DMatrix::from_row_slice(1, 2, &[f64::INFINITY, f64::NAN]),
         );
 
         let out = LinearCombinationStrategy

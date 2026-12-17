@@ -1,4 +1,4 @@
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 
 /// Module 3.1: Text Encoding
 /// Input: Text Prompt y.
@@ -49,7 +49,7 @@ pub fn classifier_free_guidance(
     noise_uncond: &DMatrix<f64>,
     guidance_scale: f64,
 ) -> DMatrix<f64> {
-    noise_uncond + (noise_cond - noise_uncond) * guidance_scale
+    noise_uncond + &((noise_cond - noise_uncond) * guidance_scale)
 }
 
 #[cfg(test)]

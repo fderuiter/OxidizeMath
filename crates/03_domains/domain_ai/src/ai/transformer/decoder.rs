@@ -2,7 +2,7 @@ use super::attention::MultiHeadAttention;
 use super::feed_forward::FeedForward;
 use super::layer_norm::LayerNorm;
 use crate::ai::transformer::traits::{AttentionMechanism, FeedForwardNetwork, NormalizationLayer};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 
 /// A single Decoder layer.
 pub struct DecoderLayer<
@@ -92,19 +92,19 @@ impl<A: AttentionMechanism, F: FeedForwardNetwork, N: NormalizationLayer> Decode
     ) -> DMatrix<f64> {
         // 1. Masked self-attention
         let self_attn_output = self.self_attn.forward(x, x, x, self_attn_mask);
-        let x_plus_self_attn = x + self_attn_output;
+        let x_plus_self_attn = x + &self_attn_output;
         let normed_self_attn = self.norm1.forward(&x_plus_self_attn);
 
         // 2. Cross-attention (Encoder-Decoder attention)
         let cross_attn_output =
             self.cross_attn
                 .forward(&normed_self_attn, enc_output, enc_output, cross_attn_mask);
-        let normed_self_attn_plus_cross = &normed_self_attn + cross_attn_output;
+        let normed_self_attn_plus_cross = &normed_self_attn + &cross_attn_output;
         let normed_cross_attn = self.norm2.forward(&normed_self_attn_plus_cross);
 
         // 3. Feed-forward network
         let ff_output = self.feed_forward.forward(&normed_cross_attn);
-        let normed_cross_attn_plus_ff = &normed_cross_attn + ff_output;
+        let normed_cross_attn_plus_ff = &normed_cross_attn + &ff_output;
         self.norm3.forward(&normed_cross_attn_plus_ff)
     }
 }

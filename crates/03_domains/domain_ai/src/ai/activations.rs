@@ -1,13 +1,14 @@
 // Implementation of various activation functions.
 pub(crate) use crate::ai::activation_kernels as kernel;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 
 /// Applies the Rectified Linear Unit (ReLU) activation function element-wise, in-place.
 /// ReLU(x) = max(0, x)
 #[verified_engine::verified]
 pub fn relu(matrix: &mut DMatrix<f64>) {
-    // The apply method takes a closure that mutates the element in place without allocation.
-    matrix.apply(|x| *x = kernel::relu(*x));
+    for x in matrix.iter_mut() {
+        *x = kernel::relu(*x);
+    }
 }
 
 /// Applies the softmax function to each row of a matrix for numerical stability.
@@ -22,8 +23,12 @@ pub fn softmax_row_wise(matrix: &DMatrix<f64>) -> DMatrix<f64> {
         return result;
     }
 
-    for (src_row, mut dst_row) in matrix.row_iter().zip(result.row_iter_mut()) {
-        kernel::softmax_into(&src_row, &mut dst_row);
+    for r in 0..nrows {
+        let start = r * ncols;
+        kernel::softmax_into(
+            matrix.row(r),
+            &mut result.as_mut_slice()[start..start + ncols],
+        );
     }
     result
 }
@@ -50,12 +55,12 @@ mod tests {
 
         // Each row should sum to 1.0
         assert_relative_eq!(
-            softmax_result.row(0).sum(),
+            softmax_result.row(0).iter().sum::<f64>(),
             1.0,
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
         assert_relative_eq!(
-            softmax_result.row(1).sum(),
+            softmax_result.row(1).iter().sum::<f64>(),
             1.0,
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
@@ -88,12 +93,12 @@ mod tests {
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
         assert_relative_eq!(
-            result.row(0).sum(),
+            result.row(0).iter().sum::<f64>(),
             1.0,
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
         assert_relative_eq!(
-            result.row(1).sum(),
+            result.row(1).iter().sum::<f64>(),
             1.0,
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
@@ -123,7 +128,7 @@ mod tests {
                 );
             }
             assert_relative_eq!(
-                result.row(r).sum(),
+                result.row(r).iter().sum::<f64>(),
                 1.0,
                 epsilon = math_commons::registry::TOLERANCE_FAST
             );
@@ -141,7 +146,7 @@ mod tests {
                 );
             }
             assert_relative_eq!(
-                res_zeros.row(r).sum(),
+                res_zeros.row(r).iter().sum::<f64>(),
                 1.0,
                 epsilon = math_commons::registry::TOLERANCE_FAST
             );
@@ -165,7 +170,7 @@ mod tests {
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
         assert_relative_eq!(
-            result.row(0).sum(),
+            result.row(0).iter().sum::<f64>(),
             1.0,
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
@@ -184,7 +189,7 @@ mod tests {
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
         assert_relative_eq!(
-            result.row(1).sum(),
+            result.row(1).iter().sum::<f64>(),
             1.0,
             epsilon = math_commons::registry::TOLERANCE_FAST
         );
@@ -215,7 +220,7 @@ mod tests {
     #[verified_engine::verified]
     fn test_matrix_vector_relu_numerical_equivalence() {
         use crate::ai::deep_learning_theory::calculus;
-        use engine_linalg::nalgebra::DVector;
+        use engine_linalg::DenseVector as DVector;
 
         let values = vec![-10.0, -2.5, -0.0, 0.0, 0.001, 1.0, 42.5, -100.0];
         let mut matrix = DMatrix::from_row_slice(2, 4, &values);
@@ -236,7 +241,7 @@ mod tests {
     #[verified_engine::verified]
     fn test_matrix_vector_softmax_equivalence_and_trailing_nan() {
         use crate::ai::deep_learning_theory::probability;
-        use engine_linalg::nalgebra::DVector;
+        use engine_linalg::DenseVector as DVector;
 
         let row0 = [-1.5, 0.25, 2.0, 4.5];
         let row1 = [1.0, f64::NAN, 2.0, 3.0];

@@ -6,7 +6,7 @@ use domain_medical_physics::medical_physics::medical::calibration::hu_to_density
 use domain_medical_physics::medical_physics::medical::optical_motion::calibration::LinearCalibrator;
 use domain_medical_physics::medical_physics::mri::bloch::BlochSimulator;
 use domain_medical_physics::medical_physics::mri::proton::boltzmann_ratio;
-use engine_linalg::nalgebra::Vector3;
+use engine_linalg::Vec3;
 use pure_math::pure_math::analysis::ode::TimeStepper;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
@@ -44,8 +44,8 @@ fn security_subnormal_bloch_stepping_zero_heap_allocations() {
     let sub = f64::MIN_POSITIVE * 0.5;
     assert!(sub > 0.0 && !sub.is_normal());
 
-    let mut bloch = BlochSimulator::new(Vector3::new(1.0, 0.0, 0.0), 1.0);
-    bloch.set_b_field(Vector3::new(0.0, sub, 1.5));
+    let mut bloch = BlochSimulator::new(Vec3::new(1.0, 0.0, 0.0), 1.0);
+    bloch.set_b_field(Vec3::new(0.0, sub, 1.5));
     bloch.set_relaxation(0.8, 0.1);
 
     let (finite, metrics) = VerifiedEngine::run_verified(|| {

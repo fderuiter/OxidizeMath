@@ -3,7 +3,7 @@
 use super::state::RadarGatingState;
 use crate::math_commons::constants::C;
 use crate::oxidize_core::rng::{sample_closed_open, OxidizeRng};
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::physics::medical::radar_gating::geometry::angle_resolution;
 use oxidizemath::physics::medical::radar_gating::{
     compute_coarse_fft_profile, Beamformer, FmcwConfig, MusicEstimator, SpatialCztConfig,

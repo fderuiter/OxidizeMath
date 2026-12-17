@@ -25,7 +25,6 @@ pub mod __doctest_facade {
     pub use crate::medical_physics as physics;
     pub use ::pure_math::__doctest_facade::*;
     pub use engine_linalg;
-    pub use engine_linalg::nalgebra;
     pub use engine_opt::fit;
 }
 

@@ -11,7 +11,7 @@ use crate::framework::{
 };
 use eframe::egui::{self, Color32, CornerRadius, Stroke, Vec2};
 use egui_plot::{Callout, PlotPoint};
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 
 pub(super) fn draw_side_panel(
     tool: &mut AttractorPlotter,

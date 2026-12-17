@@ -22,7 +22,6 @@ pub mod __doctest_facade {
     }
     pub use crate::quantum as physics;
     pub use ::pure_math::__doctest_facade::*;
-    pub use engine_linalg::nalgebra;
 }
 
 #[cfg(test)]

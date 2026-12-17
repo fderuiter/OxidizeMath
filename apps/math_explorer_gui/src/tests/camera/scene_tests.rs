@@ -3,7 +3,7 @@
 use super::*;
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 
 #[cfg(any(feature = "physics", feature = "pure_math"))]
 fn interior_intersection(

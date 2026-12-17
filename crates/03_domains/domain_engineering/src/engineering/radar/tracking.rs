@@ -11,7 +11,7 @@ use engine_diffeq::{
     KalmanError,
     kalman::{KalmanFilter, KalmanModel},
 };
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix, DenseVector};
 
 /// 1D discrete-time Constant-Velocity (CV) state-space model for mmWave radar tracking:
 /// $$\mathbf{x}_{k+1} = \begin{pmatrix} 1 & \Delta t \\ 0 & 1 \end{pmatrix} \mathbf{x}_k + \mathbf{w}_k, \qquad z_k = \begin{pmatrix} 1 & 0 \end{pmatrix} \mathbf{x}_k + v_k$$
@@ -47,35 +47,35 @@ impl ConstantVelocityModel {
 
 impl KalmanModel<f64> for ConstantVelocityModel {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn transition_matrix(&self, dt: f64) -> DMatrix<f64> {
+    fn transition_matrix(&self, dt: f64) -> DenseMatrix<f64> {
         if !dt.is_finite() || dt <= 0.0 {
-            return DMatrix::identity(2, 2);
+            return DenseMatrix::identity(2, 2);
         }
-        DMatrix::from_row_slice(2, 2, &[1.0, dt, 0.0, 1.0])
+        DenseMatrix::from_row_slice(2, 2, &[1.0, dt, 0.0, 1.0])
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn measurement_matrix(&self) -> DMatrix<f64> {
+    fn measurement_matrix(&self) -> DenseMatrix<f64> {
         // [1, 0] -> Measure position only
-        DMatrix::from_row_slice(1, 2, &[1.0, 0.0])
+        DenseMatrix::from_row_slice(1, 2, &[1.0, 0.0])
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn process_noise(&self, dt: f64) -> DMatrix<f64> {
+    fn process_noise(&self, dt: f64) -> DenseMatrix<f64> {
         if !dt.is_finite()
             || dt <= 0.0
             || !self.process_noise_var.is_finite()
             || self.process_noise_var < 0.0
         {
-            return DMatrix::zeros(2, 2);
+            return DenseMatrix::zeros(2, 2);
         }
-        DMatrix::identity(2, 2) * (self.process_noise_var * dt)
+        DenseMatrix::identity(2, 2) * (self.process_noise_var * dt)
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn measurement_noise(&self) -> DMatrix<f64> {
+    fn measurement_noise(&self) -> DenseMatrix<f64> {
         // R is 1x1 matrix for scalar measurement
-        DMatrix::from_row_slice(1, 1, &[self.measurement_noise_var])
+        DenseMatrix::from_row_slice(1, 1, &[self.measurement_noise_var])
     }
 }
 
@@ -123,8 +123,8 @@ impl TrackingFilter {
             });
         }
 
-        let initial_state = DVector::from_vec(vec![initial_amplitude, 0.0]);
-        let initial_covariance = DMatrix::identity(2, 2);
+        let initial_state = DenseVector::from_vec(vec![initial_amplitude, 0.0]);
+        let initial_covariance = DenseMatrix::identity(2, 2);
 
         let inner = KalmanFilter::builder(model, dt)
             .initial_state(initial_state)
@@ -161,7 +161,7 @@ impl TrackingFilter {
     pub fn update(&mut self, measured_amplitude: f64) {
         // Optimization: Use from_column_slice to avoid extra allocation if vector was larger,
         // though here we just need a 1-element vector. from_element is cleaner.
-        let measurement = DVector::from_element(1, measured_amplitude);
+        let measurement = DenseVector::from_element(1, measured_amplitude);
         // Error handling: In this controlled domain (scalar update), inversion should rarely fail given R > 0.
         // If it fails (KalmanError::MatrixInversionError), we simply skip the update to maintain robustness
         // rather than crashing the real-time tracking loop.
@@ -187,7 +187,7 @@ impl TrackingFilter {
     ///
     /// Useful for visualizing uncertainty or debugging filter convergence.
     #[verified_engine::verified]
-    pub fn covariance(&self) -> &DMatrix<f64> {
+    pub fn covariance(&self) -> &DenseMatrix<f64> {
         &self.inner.covariance
     }
 }

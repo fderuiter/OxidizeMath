@@ -7,7 +7,7 @@ use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, ExportStatusSeverity};
 use egui::{CentralPanel, Frame};
 use egui_plot::PlotPoint;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::mri::bloch::BlochSimulator;
 use oxidizemath::pure_math::analysis::ode::RungeKutta4;
 use std::collections::VecDeque;

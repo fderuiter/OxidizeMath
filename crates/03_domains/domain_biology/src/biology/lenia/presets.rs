@@ -5,7 +5,6 @@ use super::engine::LeniaEngine;
 use super::kernel::{GrowthParams, KernelShells};
 use math_commons::math_kernel::types::flatten_2d_index;
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
 
 const ORBIUM_DIM: usize = 20;
 
@@ -212,7 +211,7 @@ pub fn stamp_species_at(
                 analytic_species_density(species, (dx as f64) / radius, (dy as f64) / radius);
             if base > 1e-4 {
                 let jitter = if noise_amp > 0.0 {
-                    rng.gen_range(-noise_amp..=noise_amp)
+                    math_rng::sample_symmetric_open::<f64, _>(rng) * noise_amp
                 } else {
                     0.0
                 };

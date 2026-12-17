@@ -9,7 +9,7 @@ use crate::framework::{
 use crate::oxidize_core::mesh::{ColoredMesh, Mesh};
 use eframe::egui;
 use egui_plot::MarkerShape;
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 use oxidizemath::physics::solid_state::lattice::{
     BodyCenteredCubic, CrystalSystem, FaceCenteredCubic, SimpleCubic, UnitCell,
 };

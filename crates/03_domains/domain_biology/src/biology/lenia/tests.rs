@@ -1,9 +1,8 @@
 use super::presets::stamp_species_at;
 use super::*;
 use math_commons::math_kernel::types::flatten_2d_index;
-use num_complex::Complex;
+use math_scalars::Complex;
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
 
 #[test]
 #[verified_engine::verified]
@@ -81,7 +80,7 @@ fn test_fft_convolution_matches_direct_and_is_shift_equivariant() {
     let (shift_x, shift_y) = (9usize, 21usize);
     for y in 0..h {
         for x in 0..w {
-            let val = rng.gen_range(0.0..1.0);
+            let val = math_rng::sample_closed_open::<f64, _>(&mut rng);
             engine_a.state_mut()[flatten_2d_index(x, y, w)] = val;
             let tx = (x + shift_x) % w;
             let ty = (y + shift_y) % h;

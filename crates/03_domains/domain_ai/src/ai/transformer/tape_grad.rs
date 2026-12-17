@@ -15,7 +15,7 @@ use super::tape_grad_layers::{
     slice_head_cols_row_major,
 };
 use super::{DecoderLayer, FeedForward, LayerNorm, MultiHeadAttention, Transformer};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity, TapeSlice};
 use math_memory::SolverWorkspace;
 use math_scalars::RealField;
@@ -130,14 +130,9 @@ pub fn record_mha_on_tape_masked<'a, T: RealField>(
     let w_v = tape.push_inputs(w_v_cm)?;
     let w_o = tape.push_inputs(w_o_cm)?;
 
-    let w_q_rm = tape.transpose_col_major(w_q, d_model, d_model)?;
-    let w_k_rm = tape.transpose_col_major(w_k, d_model, d_model)?;
-    let w_v_rm = tape.transpose_col_major(w_v, d_model, d_model)?;
-    let w_o_rm = tape.transpose_col_major(w_o, d_model, d_model)?;
-
-    let q_proj = tape.matmul_row_major(q_rm, w_q_rm, seq_q, d_model, d_model)?;
-    let k_proj = tape.matmul_row_major(k_rm, w_k_rm, seq_k, d_model, d_model)?;
-    let v_proj = tape.matmul_row_major(v_rm, w_v_rm, seq_k, d_model, d_model)?;
+    let q_proj = tape.matmul_row_major(q_rm, w_q, seq_q, d_model, d_model)?;
+    let k_proj = tape.matmul_row_major(k_rm, w_k, seq_k, d_model, d_model)?;
+    let v_proj = tape.matmul_row_major(v_rm, w_v, seq_k, d_model, d_model)?;
 
     let mut head_outs = [TapeSlice { start: 0, len: 0 }; 32];
     if num_heads > head_outs.len() {
@@ -155,7 +150,7 @@ pub fn record_mha_on_tape_masked<'a, T: RealField>(
             tape.scaled_dot_product_attention_row_major(qh, kh, vh, mask, seq_q, seq_k, d_k, d_k)?;
     }
     let concat = concat_heads_row_major(tape, &head_outs[..num_heads], seq_q, d_k)?;
-    let out = tape.matmul_row_major(concat, w_o_rm, seq_q, d_model, d_model)?;
+    let out = tape.matmul_row_major(concat, w_o, seq_q, d_model, d_model)?;
     Ok((MhaTapeHandles { w_q, w_k, w_v, w_o }, out))
 }
 
@@ -320,7 +315,7 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
         d_enc_wq0_out: &mut [f64],
         d_dec_ffn_w1_0_out: &mut [f64],
     ) -> Result<(), SymbolicError> {
-        let (seq_src, d_model) = src.shape();
+        let (seq_src, _d_model) = src.shape();
         let seq_tgt = tgt.nrows();
         if d_src_out.len() != src.len() || d_tgt_out.len() != tgt.len() {
             return Err(SymbolicError::DimensionMismatch {
@@ -333,9 +328,9 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
         let cap = self.tape_capacity_inner(seq_src, seq_tgt);
         let mut tape = ReverseTape::<f64>::from_cursor(&mut cursor, cap)?;
 
-        let src_cm = tape.push_inputs(src.as_slice())?;
-        let tgt_cm = tape.push_inputs(tgt.as_slice())?;
-        let mut enc_rm = tape.transpose_col_major(src_cm, seq_src, d_model)?;
+        let src_rm = tape.push_inputs(src.as_slice())?;
+        let tgt_rm = tape.push_inputs(tgt.as_slice())?;
+        let mut enc_rm = src_rm;
         let mut enc_wq0 = TapeSlice { start: 0, len: 0 };
         for (idx, layer) in self.encoder.layers.iter().enumerate() {
             let (h, next) = record_encoder_layer_f64(&mut tape, layer, enc_rm, seq_src)?;
@@ -345,7 +340,7 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
             enc_rm = next;
         }
 
-        let mut dec_rm = tape.transpose_col_major(tgt_cm, seq_tgt, d_model)?;
+        let mut dec_rm = tgt_rm;
         let mut dec_w1_0 = TapeSlice { start: 0, len: 0 };
         for (idx, layer) in self.decoder.layers.iter().enumerate() {
             let (h, next) = record_decoder_layer_f64(
@@ -363,11 +358,10 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
             dec_rm = next;
         }
 
-        let out_cm = tape.transpose_col_major(dec_rm, d_model, seq_tgt)?;
-        tape.backward_with_grad(out_cm, output_grad.as_slice())?;
+        tape.backward_with_grad(dec_rm, output_grad.as_slice())?;
 
-        d_src_out.copy_from_slice(tape.grad_slice(src_cm)?);
-        d_tgt_out.copy_from_slice(tape.grad_slice(tgt_cm)?);
+        d_src_out.copy_from_slice(tape.grad_slice(src_rm)?);
+        d_tgt_out.copy_from_slice(tape.grad_slice(tgt_rm)?);
         if enc_wq0.len() == d_enc_wq0_out.len() {
             d_enc_wq0_out.copy_from_slice(tape.grad_slice(enc_wq0)?);
         }
@@ -406,7 +400,7 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
                 capacity: MAX_TAPE_LAYERS,
             });
         }
-        let (seq_src, d_model) = src.shape();
+        let (seq_src, _d_model) = src.shape();
         let seq_tgt = tgt.nrows();
         if d_src_out.len() != src.len() || d_tgt_out.len() != tgt.len() {
             return Err(SymbolicError::DimensionMismatch {
@@ -419,9 +413,9 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
         let cap = self.tape_capacity_inner(seq_src, seq_tgt);
         let mut tape = ReverseTape::<f64>::from_cursor(&mut cursor, cap)?;
 
-        let src_cm = tape.push_inputs(src.as_slice())?;
-        let tgt_cm = tape.push_inputs(tgt.as_slice())?;
-        let mut enc_rm = tape.transpose_col_major(src_cm, seq_src, d_model)?;
+        let src_rm = tape.push_inputs(src.as_slice())?;
+        let tgt_rm = tape.push_inputs(tgt.as_slice())?;
+        let mut enc_rm = src_rm;
         let mut enc_handles = [None; MAX_TAPE_LAYERS];
         for (idx, layer) in self.encoder.layers.iter().enumerate() {
             let (h, next) = record_encoder_layer_f64(&mut tape, layer, enc_rm, seq_src)?;
@@ -429,7 +423,7 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
             enc_rm = next;
         }
 
-        let mut dec_rm = tape.transpose_col_major(tgt_cm, seq_tgt, d_model)?;
+        let mut dec_rm = tgt_rm;
         let mut dec_handles = [None; MAX_TAPE_LAYERS];
         for (idx, layer) in self.decoder.layers.iter().enumerate() {
             let (h, next) = record_decoder_layer_f64(
@@ -445,11 +439,10 @@ impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
             dec_rm = next;
         }
 
-        let out_cm = tape.transpose_col_major(dec_rm, d_model, seq_tgt)?;
-        tape.backward_with_grad(out_cm, output_grad.as_slice())?;
+        tape.backward_with_grad(dec_rm, output_grad.as_slice())?;
 
-        d_src_out.copy_from_slice(tape.grad_slice(src_cm)?);
-        d_tgt_out.copy_from_slice(tape.grad_slice(tgt_cm)?);
+        d_src_out.copy_from_slice(tape.grad_slice(src_rm)?);
+        d_tgt_out.copy_from_slice(tape.grad_slice(tgt_rm)?);
         for (idx, out) in enc_grads.iter_mut().enumerate() {
             if let Some(h) = enc_handles[idx] {
                 copy_encoder_layer_grads(&tape, h, out)?;

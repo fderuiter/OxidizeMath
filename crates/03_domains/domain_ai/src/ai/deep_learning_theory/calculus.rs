@@ -5,26 +5,26 @@ use crate::ai::activation_kernels as kernel;
 /// Applied element-wise.
 #[verified_engine::verified]
 pub fn relu(z: &Vector) -> Vector {
-    z.map(kernel::relu)
+    z.map(|&v| kernel::relu(v))
 }
 
 /// Derivative of ReLU.
 /// f'(z) = 1 if z > 0, else 0.
 #[verified_engine::verified]
 pub fn relu_prime(z: &Vector) -> Vector {
-    z.map(kernel::relu_prime)
+    z.map(|&v| kernel::relu_prime(v))
 }
 
 /// Sigmoid activation function: \sigma(z) = 1 / (1 + e^{-z}).
 #[verified_engine::verified]
 pub fn sigmoid(z: &Vector) -> Vector {
-    z.map(kernel::sigmoid)
+    z.map(|&v| kernel::sigmoid(v))
 }
 
 /// Derivative of Sigmoid: \sigma'(z) = \sigma(z) * (1 - \sigma(z)).
 #[verified_engine::verified]
 pub fn sigmoid_prime(z: &Vector) -> Vector {
-    z.map(kernel::sigmoid_prime)
+    z.map(|&v| kernel::sigmoid_prime(v))
 }
 
 /// Computes the gradients for a linear layer during backpropagation.
@@ -49,10 +49,7 @@ pub fn linear_backward(grad_z: &Vector, x: &Vector, w: &Matrix) -> (Vector, Matr
     let grad_x = w.transpose() * grad_z;
 
     // dL/dW = dL/dz * x^T (outer product)
-    // In nalgebra, we can do this via gemm or explicit multiplication
-    // grad_z is (out, 1), x is (in, 1). We want (out, in).
-    // grad_z * x^T
-    let grad_w = grad_z * x.transpose();
+    let grad_w = Matrix::from_fn(grad_z.len(), x.len(), |r, c| grad_z[r] * x[c]);
 
     // dL/db = dL/dz
     let grad_b = grad_z.clone();
@@ -78,24 +75,24 @@ where
 /// Tanh activation function.
 #[verified_engine::verified]
 pub fn tanh(z: &Vector) -> Vector {
-    z.map(kernel::tanh)
+    z.map(|&v| kernel::tanh(v))
 }
 
 /// Derivative of Tanh: 1 - tanh^2(z).
 #[verified_engine::verified]
 pub fn tanh_prime(z: &Vector) -> Vector {
-    z.map(kernel::tanh_prime)
+    z.map(|&v| kernel::tanh_prime(v))
 }
 
 /// GELU (Gaussian Error Linear Unit) activation function.
 /// Approximation: 0.5 * z * (1 + tanh(sqrt(2/pi) * (z + 0.044715 * z^3)))
 #[verified_engine::verified]
 pub fn gelu(z: &Vector) -> Vector {
-    z.map(kernel::gelu)
+    z.map(|&v| kernel::gelu(v))
 }
 
 /// Derivative of GELU (Approximation).
 #[verified_engine::verified]
 pub fn gelu_prime(z: &Vector) -> Vector {
-    z.map(kernel::gelu_prime)
+    z.map(|&v| kernel::gelu_prime(v))
 }

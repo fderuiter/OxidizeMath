@@ -19,7 +19,9 @@ pub mod __doctest_facade {
         pub use ::pure_math::__doctest_facade::prelude::*;
     }
     pub use crate::climate;
-    pub use ::engine_linalg::nalgebra;
+    pub use ::engine_linalg;
+    pub use ::math_rng;
+    pub use ::math_scalars;
     pub use ::pure_math::__doctest_facade::*;
 }
 

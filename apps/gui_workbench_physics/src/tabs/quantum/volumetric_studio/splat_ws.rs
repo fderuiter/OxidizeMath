@@ -26,7 +26,7 @@ use oxidizemath::ai::gaussian_splatting::{
 use oxidizemath::biology::diffusion::FiniteDifference3D;
 use oxidizemath::biology::morphogenesis::{SchnakenbergKinetics, TuringSystem};
 use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid};
-use oxidizemath::engine_linalg::nalgebra::UnitQuaternion;
+use oxidizemath::engine_linalg::Quat as UnitQuaternion;
 
 /// Pre-allocated buffers for zero-allocation volumetric `Gaussian3D` extraction and rasterization.
 pub struct VolumetricSplatWorkspace {
@@ -161,7 +161,7 @@ pub fn project_and_rasterize_workspace(
         if ws.splat_centers.len() < ws.splat_centers.capacity() {
             ws.splat_centers.push([splat.mean.x, splat.mean.y]);
         }
-        if let Some(cov2d) = (-2.0 * splat.conic).try_inverse() {
+        if let Some(cov2d) = (splat.conic * -2.0).try_inverse() {
             ws.ellipse_rings.push((
                 covariance_ellipse_ring(splat.mean, &cov2d),
                 splat_stroke_color(&splat.color, splat.opacity),

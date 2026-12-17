@@ -2,7 +2,7 @@
 //! resonance evaluators (`m = 1, h_bar = 1`).
 
 use math_commons::ast::CompiledExpr;
-use num_complex::Complex;
+use math_scalars::Complex;
 
 /// Half-ulp 3-decimal rounding stencil (`±0.00045`) resolving rounded resonance coordinates (`k0 = 2.898`).
 pub const ROUNDING_K_MICRO_DELTA: f64 = 0.00045;

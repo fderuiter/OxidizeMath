@@ -1,6 +1,6 @@
 //! Integration tests for test lorahub.
 use domain_ai::ai::lorahub::{LoraEnsemble, LoraStateDict};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 
 #[test]
 #[verified_engine::verified]
@@ -9,13 +9,13 @@ fn test_lorahub_linear_combination() {
     let mut lora1 = LoraStateDict::new();
     lora1.insert(
         "weight".to_string(),
-        DMatrix::from_vec(2, 2, vec![1.0, 2.0, 3.0, 4.0]),
+        DMatrix::from_row_slice(2, 2, &[1.0, 3.0, 2.0, 4.0]),
     );
 
     let mut lora2 = LoraStateDict::new();
     lora2.insert(
         "weight".to_string(),
-        DMatrix::from_vec(2, 2, vec![2.0, 4.0, 6.0, 8.0]),
+        DMatrix::from_row_slice(2, 2, &[2.0, 6.0, 4.0, 8.0]),
     );
 
     let ensemble = LoraEnsemble::new(vec![lora1, lora2]);

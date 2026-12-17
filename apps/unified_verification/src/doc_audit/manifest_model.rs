@@ -22,6 +22,9 @@ pub struct PackageManifest {
     pub normal_deps: BTreeSet<String>,
     pub dev_deps: BTreeSet<String>,
     pub build_deps: BTreeSet<String>,
+    pub normal_dep_features: BTreeMap<String, BTreeSet<String>>,
+    pub dev_dep_features: BTreeMap<String, BTreeSet<String>>,
+    pub build_dep_features: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// Aggregated workspace Cargo manifests for static CLI, TOML, tier DAG, and catalog validation.
@@ -92,6 +95,40 @@ fn collect_section_dep_names(doc: &toml::Value, section: &str) -> BTreeSet<Strin
     out
 }
 
+fn collect_section_dep_features(
+    doc: &toml::Value,
+    section: &str,
+) -> BTreeMap<String, BTreeSet<String>> {
+    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let push_from = |tbl: &toml::map::Map<String, toml::Value>,
+                     map: &mut BTreeMap<String, BTreeSet<String>>| {
+        for (key, val) in tbl {
+            let Some(dep_tbl) = val.as_table() else {
+                continue;
+            };
+            let pkg_name = dep_tbl
+                .get("package")
+                .and_then(toml::Value::as_str)
+                .unwrap_or(key);
+            let feats = parse_string_array(dep_tbl.get("features"));
+            if !feats.is_empty() {
+                map.entry(pkg_name.to_string()).or_default().extend(feats);
+            }
+        }
+    };
+    if let Some(tbl) = doc.get(section).and_then(toml::Value::as_table) {
+        push_from(tbl, &mut out);
+    }
+    if let Some(targets) = doc.get("target").and_then(toml::Value::as_table) {
+        for target_cfg in targets.values() {
+            if let Some(tbl) = target_cfg.get(section).and_then(toml::Value::as_table) {
+                push_from(tbl, &mut out);
+            }
+        }
+    }
+    out
+}
+
 fn parse_member_manifest(
     workspace_root: &Path,
     member_dir: &str,
@@ -143,6 +180,9 @@ fn parse_member_manifest(
         normal_deps: collect_section_dep_names(&doc, "dependencies"),
         dev_deps: collect_section_dep_names(&doc, "dev-dependencies"),
         build_deps: collect_section_dep_names(&doc, "build-dependencies"),
+        normal_dep_features: collect_section_dep_features(&doc, "dependencies"),
+        dev_dep_features: collect_section_dep_features(&doc, "dev-dependencies"),
+        build_dep_features: collect_section_dep_features(&doc, "build-dependencies"),
     })
 }
 

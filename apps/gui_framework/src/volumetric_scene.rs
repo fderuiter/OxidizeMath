@@ -5,7 +5,7 @@
 use crate::math_commons::geometry::covariance_ellipse_ring_points;
 use crate::math_commons::math_kernel::types::{flatten_2d_index, flatten_3d_index};
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::{Matrix2, Point2, Vector3};
+use oxidizemath::engine_linalg::{Mat2 as Matrix2, Point2, Vec3 as Vector3};
 use std::sync::Arc;
 
 /// Raster resolution for real-time CPU/WASM Gaussian splat alpha compositing.

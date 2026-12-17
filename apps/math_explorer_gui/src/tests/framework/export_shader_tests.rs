@@ -71,7 +71,7 @@ fn setup_fractal_shader_framework() -> (SimulationFramework, CapturedFiles, Arc<
     let mut framework = SimulationFramework::new("__shader_test__");
     let mut fractal = FractalViewer::default();
     fractal.mode = FractalMode::Julia;
-    fractal.julia_c = num_complex::Complex::new(-0.8, 0.156);
+    fractal.julia_c = oxidizemath::math_scalars::Complex::new(-0.8, 0.156);
     fractal.zoom = 2.5;
     framework.active_tool = Some(Box::new(fractal));
 

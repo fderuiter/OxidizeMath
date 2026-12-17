@@ -1,5 +1,5 @@
 use crate::error::GameTheoryError;
-use engine_linalg::nalgebra::DVector;
+use engine_linalg::DenseVector as DVector;
 
 /// Unified Braess Wardrop Frank-Wolfe and Smith route-switching congestion solvers.
 #[path = "equilibrium_braess.rs"]
@@ -86,7 +86,7 @@ impl BoxSet {
     /// ```
     /// # use domain_economics::__doctest_facade as math_explorer;
     /// use math_explorer::applied::game_theory::equilibrium::{BoxSet, ConvexSet};
-    /// use math_explorer::nalgebra::DVector;
+    /// use math_explorer::engine_linalg::DenseVector as DVector;
     ///
     /// let box_set = BoxSet::new(vec![0.0, -1.0], vec![1.0, 1.0]);
     ///
@@ -247,7 +247,7 @@ impl Correspondence for BestResponseCorrespondence {
     #[verified_engine::verified]
     fn is_in_image(&self, source: &DVector<f64>, target: &DVector<f64>) -> bool {
         let expected = (self.mapping)(source);
-        (target - expected).norm() <= self.tolerance
+        (target - &expected).norm() <= self.tolerance
     }
 }
 
@@ -259,7 +259,7 @@ impl Correspondence for BestResponseCorrespondence {
 /// ```
 /// # use domain_economics::__doctest_facade as math_explorer;
 /// use math_explorer::applied::game_theory::equilibrium::{ScalarBestResponse, is_fixed_point};
-/// use math_explorer::nalgebra::DVector;
+/// use math_explorer::engine_linalg::DenseVector as DVector;
 ///
 /// // Symmetric 2-bidder first-price shading on Uniform(0, 100) with reserve r = 50 at v = 100
 /// let best_response = ScalarBestResponse::new(|_b| 62.5, 0.5);
@@ -353,7 +353,7 @@ mod tests {
     fn test_fixed_point() {
         // Define a simple mapping f(x) = 0.5 * x. Fixed point is 0.
         let correspondence = BestResponseCorrespondence {
-            mapping: Box::new(|x| 0.5 * x),
+            mapping: Box::new(|x| x.scale(0.5)),
             tolerance: math_commons::registry::TOLERANCE_FAST,
         };
 

@@ -5,7 +5,7 @@ use engine_diffeq::ekf::{
     rk4_step_with_jacobian, scalar_obs_dvec_dmat,
 };
 use engine_diffeq::kalman::KalmanSystem;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Continuous-time Lorenz vector field and analytical $3 \times 3$ Jacobian at effective Rayleigh number `rho_eff`.
 ///
@@ -126,7 +126,7 @@ mod tests {
     use super::{LorenzKalmanModel, lorenz_rhs_and_jac};
     use engine_diffeq::ekf::FastEkf;
     use engine_diffeq::kalman::KalmanSystem;
-    use engine_linalg::nalgebra::DVector;
+    use engine_linalg::DenseVector as DVector;
     use verified_engine::engine::VerifiedEngine;
 
     #[test]

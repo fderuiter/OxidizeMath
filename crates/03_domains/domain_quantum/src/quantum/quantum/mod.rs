@@ -46,8 +46,8 @@
 //! ```rust
 //! # use domain_quantum::__doctest_facade as math_explorer;
 //! use math_explorer::physics::quantum::{QuantumState, QuantumOperator, evolve_state, sigma_x};
-//! use math_explorer::nalgebra::DVector;
-//! use math_explorer::num_complex::Complex;
+//! use math_explorer::prelude::DenseVector as DVector;
+//! use math_explorer::math_scalars::Complex;
 //!
 //! // 1. Define Initial State |0> = [1, 0]^T
 //! let psi_0 = QuantumState::new(DVector::from_vec(vec![
@@ -142,8 +142,7 @@ pure_math::property_invariant_verification!(
     test = {
         let h = construct_two_state_eigen_hamiltonian(1.0, 2.5, 0.3);
         let u = time_evolution_operator(&h, 0.2, 1.0);
-        let diff =
-            &u.matrix.adjoint() * &u.matrix - engine_linalg::nalgebra::DMatrix::identity(2, 2);
+        let diff = &u.matrix.adjoint() * &u.matrix - engine_linalg::DenseMatrix::identity(2, 2);
         assert!(diff.norm() < 1e-12);
     }
 );
@@ -159,9 +158,9 @@ pure_math::formal_proof_verification!(
     ],
     test = {
         let h = construct_two_state_eigen_hamiltonian(-0.5, 1.5, 0.25);
-        let psi0 = QuantumState::new(engine_linalg::nalgebra::DVector::from_vec(vec![
-            num_complex::Complex::new(0.6, 0.0),
-            num_complex::Complex::new(0.0, 0.8),
+        let psi0 = QuantumState::new(engine_linalg::DenseVector::from_vec(vec![
+            math_scalars::Complex::new(0.6, 0.0),
+            math_scalars::Complex::new(0.0, 0.8),
         ]));
         let psi1 = evolve_state(&psi0, &h, 0.35, 1.0);
         assert!((state_norm_squared(&psi1) - 1.0).abs() < 1e-12);

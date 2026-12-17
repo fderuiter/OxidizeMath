@@ -12,7 +12,7 @@ use engine_linalg::{
 };
 use engine_spectral::{czt_workspace_bytes, try_czt};
 use math_memory::OwnedByteArena;
-use num_complex::Complex;
+use math_scalars::Complex;
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 

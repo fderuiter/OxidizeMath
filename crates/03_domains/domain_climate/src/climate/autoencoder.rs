@@ -1,12 +1,12 @@
 //! This module defines the autoencoder architecture for the CERA framework.
-use rand::Rng;
+use math_rng::RngCore as Rng;
 
 use crate::climate::tensor_ops::conv1d;
 pub use crate::climate::workspace::{
     AutoencoderBackwardWorkspace, AutoencoderWorkspace, ConvBackwardWorkspace, DecoderWorkspace,
     EncoderWorkspace,
 };
-use engine_linalg::nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, ParamType};
 
 #[path = "autoencoder_tape.rs"]
@@ -26,14 +26,11 @@ pub use autoencoder_tape::{AutoencoderTapeHandles, record_autoencoder_on_tape};
 pub trait AutoencoderModel {
     /// Encodes the input data into a latent representation.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    fn encode<S: Storage<f32, Dyn, Dyn>>(&self, input: &Matrix<f32, Dyn, Dyn, S>) -> DMatrix<f32>;
+    fn encode(&self, input: &DMatrix<f32>) -> DMatrix<f32>;
 
     /// Performs a forward pass through the autoencoder.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    fn forward<S: Storage<f32, Dyn, Dyn>>(
-        &self,
-        input: &Matrix<f32, Dyn, Dyn, S>,
-    ) -> (DMatrix<f32>, DMatrix<f32>);
+    fn forward(&self, input: &DMatrix<f32>) -> (DMatrix<f32>, DMatrix<f32>);
 }
 
 /// A simple leaky ReLU activation function.
@@ -93,10 +90,10 @@ impl ConvLayer {
         let alpha = 0.01_f32;
         let limit = (6.0 / ((1.0 + alpha * alpha) * fan_in)).sqrt();
         let kernel = DMatrix::from_fn(out_channels, in_channels, |_, _| {
-            (rng.r#gen::<f32>() * 2.0 - 1.0) * limit
+            (math_rng::sample_closed_open::<f32, _>(rng) * 2.0 - 1.0) * limit
         });
-        let bias = DVector::from_fn(out_channels, |_, _| {
-            (rng.r#gen::<f32>() * 2.0 - 1.0) * 0.01 * limit
+        let bias = DVector::from_fn(out_channels, |_| {
+            (math_rng::sample_closed_open::<f32, _>(rng) * 2.0 - 1.0) * 0.01 * limit
         });
         Self { kernel, bias }
     }
@@ -127,8 +124,11 @@ impl ConvLayer {
 
         // Bias gradient: dB = (1 / N) * sum(dZ rows)
         let mut grad_b = DVector::zeros(self.bias.len());
-        for row in loss_grad.row_iter() {
-            grad_b += row.transpose();
+        let cols = self.bias.len().min(loss_grad.ncols());
+        for r in 0..loss_grad.nrows() {
+            for c in 0..cols {
+                grad_b[c] += loss_grad[(r, c)];
+            }
         }
         grad_b /= n_samples as f32;
 
@@ -181,11 +181,8 @@ impl Encoder {
 
     /// Encodes the input data into a latent representation.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    pub fn forward<S: Storage<f32, Dyn, Dyn>>(
-        &self,
-        input: &Matrix<f32, Dyn, Dyn, S>,
-    ) -> DMatrix<f32> {
-        let mut x = input.clone_owned();
+    pub fn forward(&self, input: &DMatrix<f32>) -> DMatrix<f32> {
+        let mut x = input.clone();
         for (i, layer) in self.layers.iter().enumerate() {
             x = conv1d(&x, &layer.kernel, &layer.bias);
             // No activation on the final layer
@@ -227,11 +224,8 @@ impl Decoder {
 
     /// Reconstructs the input data from the latent representation.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    pub fn forward<S: Storage<f32, Dyn, Dyn>>(
-        &self,
-        latent_representation: &Matrix<f32, Dyn, Dyn, S>,
-    ) -> DMatrix<f32> {
-        let mut x = latent_representation.clone_owned();
+    pub fn forward(&self, latent_representation: &DMatrix<f32>) -> DMatrix<f32> {
+        let mut x = latent_representation.clone();
         for (i, layer) in self.layers.iter().enumerate() {
             x = conv1d(&x, &layer.kernel, &layer.bias);
             if i < self.layers.len() - 1 {
@@ -267,10 +261,7 @@ impl Autoencoder {
 
     /// Performs a forward pass through the autoencoder.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    pub fn forward<S: Storage<f32, Dyn, Dyn>>(
-        &self,
-        input: &Matrix<f32, Dyn, Dyn, S>,
-    ) -> (DMatrix<f32>, DMatrix<f32>) {
+    pub fn forward(&self, input: &DMatrix<f32>) -> (DMatrix<f32>, DMatrix<f32>) {
         let latent = self.encoder.forward(input);
         let reconstruction = self.decoder.forward(&latent);
         (latent, reconstruction)
@@ -279,15 +270,12 @@ impl Autoencoder {
 
 impl AutoencoderModel for Autoencoder {
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    fn encode<S: Storage<f32, Dyn, Dyn>>(&self, input: &Matrix<f32, Dyn, Dyn, S>) -> DMatrix<f32> {
+    fn encode(&self, input: &DMatrix<f32>) -> DMatrix<f32> {
         self.encoder.forward(input)
     }
 
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    fn forward<S: Storage<f32, Dyn, Dyn>>(
-        &self,
-        input: &Matrix<f32, Dyn, Dyn, S>,
-    ) -> (DMatrix<f32>, DMatrix<f32>) {
+    fn forward(&self, input: &DMatrix<f32>) -> (DMatrix<f32>, DMatrix<f32>) {
         let latent = self.encoder.forward(input);
         let reconstruction = self.decoder.forward(&latent);
         (latent, reconstruction)
@@ -297,7 +285,7 @@ impl AutoencoderModel for Autoencoder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use engine_linalg::nalgebra::DMatrix;
+    use engine_linalg::DenseMatrix as DMatrix;
 
     #[test]
     #[verified_engine::verified]
@@ -310,8 +298,9 @@ mod tests {
 
         let autoencoder = Autoencoder::new(in_channels, latent_channels);
 
+        let mut rng = oxidize_core::rng::OxidizeRng::default();
         let input = DMatrix::from_fn(n_samples, in_channels, |_, _| {
-            oxidize_core::rng::OxidizeRng::default().r#gen()
+            math_rng::sample_closed_open::<f32, _>(&mut rng)
         });
 
         let (latent, reconstruction) = autoencoder.forward(&input);
@@ -328,7 +317,11 @@ mod tests {
         let mut matrix = DMatrix::from_row_slice(2, 2, &[-1.0, 2.0, -3.0, 0.0]);
         leaky_relu(&mut matrix, 0.1);
         let expected = DMatrix::from_row_slice(2, 2, &[-0.1, 2.0, -0.3, 0.0]);
-        assert!((matrix - expected).abs().max() < math_commons::registry::TOLERANCE_FAST_F32);
+        let max_diff = (matrix - expected)
+            .iter()
+            .map(|v| v.abs())
+            .fold(0.0_f32, f32::max);
+        assert!(max_diff < math_commons::registry::TOLERANCE_FAST_F32);
     }
 
     #[test]

@@ -2,7 +2,7 @@
 use super::calculus::relu;
 use super::linear_algebra::{DenseLayer, Vector};
 use crate::ai::optimization::{Optimizer, ParamType};
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity, TapeSlice, tape_workspace_bytes};
 use math_memory::{OwnedByteArena, SolverWorkspace};
 use math_scalars::RealField;
@@ -71,11 +71,11 @@ pub fn record_two_layer_mlp_on_tape<'a, T: RealField>(
     let x_s = tape.push_inputs(x)?;
     let w1_s = tape.push_inputs(w1)?;
     let b1_s = tape.push_inputs(b1)?;
-    let z1_s = tape.linear_col_major(w1_s, x_s, Some(b1_s), hid_dim, in_dim)?;
+    let z1_s = tape.linear_row_major(w1_s, x_s, Some(b1_s), hid_dim, in_dim)?;
     let a1_s = tape.relu_slice(z1_s)?;
     let w2_s = tape.push_inputs(w2)?;
     let b2_s = tape.push_inputs(b2)?;
-    let out_s = tape.linear_col_major(w2_s, a1_s, Some(b2_s), out_dim, hid_dim)?;
+    let out_s = tape.linear_row_major(w2_s, a1_s, Some(b2_s), out_dim, hid_dim)?;
     Ok(TwoLayerMlpTapeHandles {
         w1: w1_s,
         b1: b1_s,
@@ -112,7 +112,7 @@ impl TwoLayerMLP {
 
     /// Constructs a two-layer MLP initialized deterministically using `rng`.
     #[verified_engine::verified(alloc_ok = "constructor")]
-    pub fn new_with_rng<R: rand::Rng + ?Sized>(
+    pub fn new_with_rng<R: math_rng::RngCore + ?Sized>(
         input_dim: usize,
         hidden_dim: usize,
         output_dim: usize,

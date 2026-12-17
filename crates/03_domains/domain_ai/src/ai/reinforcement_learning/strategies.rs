@@ -11,7 +11,7 @@ pub trait ExplorationStrategy<S, A>: Send {
         state: &S,
         available_actions: &[A],
         q_values: &[f64],
-        rng: &mut dyn rand::RngCore,
+        rng: &mut dyn math_rng::RngCore,
     ) -> Option<A>
     where
         S: State,
@@ -43,7 +43,7 @@ where
         _state: &S,
         available_actions: &[A],
         q_values: &[f64],
-        rng: &mut dyn rand::RngCore,
+        rng: &mut dyn math_rng::RngCore,
     ) -> Option<A> {
         if available_actions.is_empty() {
             return None;

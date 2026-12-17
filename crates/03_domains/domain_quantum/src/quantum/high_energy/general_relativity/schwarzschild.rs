@@ -1,7 +1,7 @@
 //! Schwarzschild spacetime metric, orbital potentials, Flamm paraboloid, and twin clock dilation.
 
 use math_commons::constants::{C, G};
-use math_scalars::{StaticMat as SMatrix, StaticVec as SVector, Vec4 as Vector4};
+use math_scalars::{StaticMat as SMatrix, StaticVec as SVector, Vec4};
 use pure_math::pure_math::tensor::{
     GeodesicStepStatus, LorentzianConnection4D, SchwarzschildConnection4D, StaticMetric,
     TensorError,
@@ -237,7 +237,7 @@ impl SchwarzschildBlackHole {
     /// $\ell = r^2 \sin^2\theta\,u^\varphi$ along an affine geodesic.
     #[must_use]
     #[verified_engine::verified]
-    pub fn killing_invariants(&self, pos: &Vector4<f64>, vel: &Vector4<f64>) -> (f64, f64) {
+    pub fn killing_invariants(&self, pos: &Vec4<f64>, vel: &Vec4<f64>) -> (f64, f64) {
         let Ok(rs) = self.schwarzschild_radius() else {
             return (0.0, 0.0);
         };
@@ -253,8 +253,8 @@ impl SchwarzschildBlackHole {
     #[verified_engine::verified]
     pub fn step_geodesic_rk4(
         &self,
-        pos: &mut Vector4<f64>,
-        vel: &mut Vector4<f64>,
+        pos: &mut Vec4<f64>,
+        vel: &mut Vec4<f64>,
         d_lambda: f64,
     ) -> GeodesicStepStatus {
         let Ok(conn) = self.connection_4d() else {
@@ -295,10 +295,10 @@ impl SchwarzschildBlackHole {
 #[verified_engine::verified]
 fn rk4_single_stage(
     conn: &SchwarzschildConnection4D,
-    pos: &Vector4<f64>,
-    vel: &Vector4<f64>,
+    pos: &Vec4<f64>,
+    vel: &Vec4<f64>,
     h: f64,
-) -> Option<(Vector4<f64>, Vector4<f64>, f64)> {
+) -> Option<(Vec4<f64>, Vec4<f64>, f64)> {
     let a1 = conn.geodesic_acceleration(pos, vel).ok()?;
     let p2 = *pos + 0.5 * h * (*vel);
     let v2 = *vel + 0.5 * h * a1;

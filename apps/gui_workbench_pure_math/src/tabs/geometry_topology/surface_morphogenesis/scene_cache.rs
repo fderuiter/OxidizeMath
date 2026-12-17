@@ -40,11 +40,11 @@ impl SurfaceMorphogenesisTool {
         if self.cached_scene_key == Some(key) {
             return;
         }
-        let pts_na: Vec<oxidizemath::engine_linalg::nalgebra::Point3<f64>> = eng
+        let pts_na: Vec<oxidizemath::engine_linalg::Point3<f64>> = eng
             .flow
             .points()
             .iter()
-            .map(|p| oxidizemath::engine_linalg::nalgebra::Point3::new(p.x, p.y, p.z))
+            .map(|p| oxidizemath::engine_linalg::Point3::new(p.x, p.y, p.z))
             .collect();
         let scalars = eng.overlay_field(self.overlay_mode);
         let (min_s, max_s, lut) = build_overlay_lut(scalars);
@@ -68,7 +68,7 @@ impl SurfaceMorphogenesisTool {
 fn emit_morphogenesis_wireframe(
     scene_builder: &mut crate::camera::scene::Scene3DBuilder,
     eng: &super::solver::MorphogenesisSurfaceEngine,
-    pts: &[oxidizemath::engine_linalg::nalgebra::Point3<f64>],
+    pts: &[oxidizemath::engine_linalg::Point3<f64>],
     scalars: &[f64],
     min_s: f64,
     max_s: f64,

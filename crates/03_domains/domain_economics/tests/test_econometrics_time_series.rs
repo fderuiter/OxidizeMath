@@ -9,7 +9,7 @@ use domain_economics::economics::time_series::{
     fevd, fit_arch, fit_garch11, fit_var, svar_cholesky_irf,
 };
 use engine_linalg::OwnedByteArena;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 struct TestRng(u64);
 

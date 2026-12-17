@@ -4,7 +4,7 @@
 //! steps of the radar signal processing pipeline. It converts complex radar returns into
 //! sub-millimeter displacement measurements.
 
-use num_complex::Complex;
+use math_scalars::Complex;
 use std::f64::consts::PI;
 
 /// Handles phase extraction and unwrapping to track displacement over time.

@@ -245,9 +245,8 @@ impl VrChaosState {
 #[cfg(feature = "physics")]
 struct LorenzTrajectoryStepper {
     sys: oxidizemath::physics::chaos::lorenz::LorenzSystem,
-    solver: oxidizemath::pure_math::analysis::ode::RungeKutta4<
-        oxidizemath::engine_linalg::nalgebra::Vector3<f64>,
-    >,
+    solver:
+        oxidizemath::pure_math::analysis::ode::RungeKutta4<oxidizemath::engine_linalg::Vec3<f64>>,
 }
 
 #[cfg(feature = "physics")]
@@ -265,7 +264,7 @@ impl LorenzTrajectoryStepper {
     }
 
     fn reset_origin(&mut self) {
-        self.sys.state.vec = oxidizemath::engine_linalg::nalgebra::Vector3::new(1.0, 1.0, 1.0);
+        self.sys.state.vec = oxidizemath::engine_linalg::Vec3::new(1.0, 1.0, 1.0);
     }
 
     fn step(&mut self, dt: f64) -> Point3D {
@@ -336,7 +335,7 @@ impl LorenzTrajectoryStepper {
 
 #[cfg(feature = "physics")]
 pub(crate) fn compute_physics_lyapunov(sigma: f64, rho: f64, beta: f64, dt: f64) -> Option<f64> {
-    use oxidizemath::engine_linalg::nalgebra::Vector3;
+    use oxidizemath::engine_linalg::Vec3 as Vector3;
     use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
     use oxidizemath::physics::chaos::metrics::lorenz_lyapunov;
     use oxidizemath::pure_math::analysis::ode::RungeKutta4;
@@ -363,7 +362,7 @@ pub(crate) fn compute_physics_correlation(
     dense_trace: &[Point3D],
     radius: f64,
 ) -> (Option<f64>, Option<f64>) {
-    use oxidizemath::engine_linalg::nalgebra::Vector3;
+    use oxidizemath::engine_linalg::Vec3 as Vector3;
     use oxidizemath::physics::chaos::fractals::correlation_dimension;
 
     let source = if landmarks.len() >= 8 {

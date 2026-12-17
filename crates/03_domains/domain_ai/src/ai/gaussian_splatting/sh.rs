@@ -4,7 +4,7 @@ use super::projection::{
     sanitize_scale_multiplier,
 };
 use super::structs::{Gaussian2D, Scene};
-use engine_linalg::nalgebra::Vector3;
+use engine_linalg::Vec3 as Vector3;
 
 /// Number of real Spherical Harmonics coefficients for degrees 0 through 3 ($(3 + 1)^2 = 16$).
 pub const SH_NUM_COEFFS: usize = 16;
@@ -258,8 +258,7 @@ pub fn project_scene_sh_with_pixel_spacing_into(
     out_splats: &mut Vec<Gaussian2D>,
 ) {
     out_splats.clear();
-    let rot = cam.view_matrix.fixed_view::<3, 3>(0, 0);
-    let trans = cam.view_matrix.fixed_view::<3, 1>(0, 3);
+    let (rot, trans) = super::projection::view_rotation_translation(&cam.view_matrix);
     let cam_pos = -(rot.transpose() * trans);
     let scale_factor = sanitize_scale_multiplier(cam.scale_multiplier);
     let ewa_filter = ewa_low_pass_covariance(pixel_spacing.0, pixel_spacing.1);

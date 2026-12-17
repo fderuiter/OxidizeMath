@@ -173,9 +173,18 @@ fn test_compose_low_rank_adapters_huang_2023() {
     let expected_b = &b0 * 0.6 + &b1 * 0.4;
     let expected_dw = &expected_b * &expected_a;
 
-    assert_relative_eq!(comp.a, expected_a, epsilon = 1e-12);
-    assert_relative_eq!(comp.b, expected_b, epsilon = 1e-12);
-    assert_relative_eq!(comp.delta_w, expected_dw, epsilon = 1e-12);
+    assert_eq!(comp.a.shape(), expected_a.shape());
+    for (&x, &y) in comp.a.as_slice().iter().zip(expected_a.as_slice()) {
+        assert_relative_eq!(x, y, epsilon = 1e-12);
+    }
+    assert_eq!(comp.b.shape(), expected_b.shape());
+    for (&x, &y) in comp.b.as_slice().iter().zip(expected_b.as_slice()) {
+        assert_relative_eq!(x, y, epsilon = 1e-12);
+    }
+    assert_eq!(comp.delta_w.shape(), expected_dw.shape());
+    for (&x, &y) in comp.delta_w.as_slice().iter().zip(expected_dw.as_slice()) {
+        assert_relative_eq!(x, y, epsilon = 1e-12);
+    }
 
     // Shape mismatch rejected.
     let bad_b = DMatrix::zeros(2, 3);
@@ -200,8 +209,8 @@ fn test_compose_low_rank_adapters_multi_tile_matches_reference() {
         let b_data: Vec<f64> = (0..(dim * rank))
             .map(|i| ((i * 3 + m * 7) % 17) as f64 * 0.1 - 0.8)
             .collect();
-        a_mats.push(DMatrix::from_vec(rank, dim, a_data));
-        b_mats.push(DMatrix::from_vec(dim, rank, b_data));
+        a_mats.push(DMatrix::from_row_slice(rank, dim, &a_data));
+        b_mats.push(DMatrix::from_row_slice(dim, rank, &b_data));
     }
 
     let comp = compose_low_rank_adapters(&a_mats, &b_mats, &weights)
@@ -233,8 +242,14 @@ fn test_compose_low_rank_adapters_edge_cases_and_errors() {
     let single =
         compose_low_rank_adapters(std::slice::from_ref(&a0), std::slice::from_ref(&b0), &[2.0])
             .expect("single-module composition");
-    assert_relative_eq!(single.a, &a0 * 2.0, epsilon = 1e-12);
-    assert_relative_eq!(single.b, &b0 * 2.0, epsilon = 1e-12);
+    let exp_single_a = &a0 * 2.0;
+    let exp_single_b = &b0 * 2.0;
+    for (&x, &y) in single.a.as_slice().iter().zip(exp_single_a.as_slice()) {
+        assert_relative_eq!(x, y, epsilon = 1e-12);
+    }
+    for (&x, &y) in single.b.as_slice().iter().zip(exp_single_b.as_slice()) {
+        assert_relative_eq!(x, y, epsilon = 1e-12);
+    }
 
     let zero_comp = compose_low_rank_adapters(
         &[DMatrix::zeros(0, 3), DMatrix::zeros(0, 3)],

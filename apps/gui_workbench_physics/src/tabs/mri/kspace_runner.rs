@@ -4,8 +4,8 @@ use super::kspace_types::{
     MAX_TRAJECTORY_POINTS, STUDIO_FOV_METERS,
 };
 use crate::math_commons::math_kernel::types::flatten_2d_index;
-use num_complex::Complex;
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, Vector3};
+use oxidizemath::engine_linalg::{DenseMatrix as DMatrix, Vec3 as Vector3};
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::physics::mri::bloch::BlochSimulator;
 use oxidizemath::physics::mri::proton;
 use oxidizemath::physics::mri::reconstruction::Fft2dWorkspace;

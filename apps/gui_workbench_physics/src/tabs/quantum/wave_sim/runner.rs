@@ -9,8 +9,8 @@ use super::presets::{
 };
 use crate::framework::recovery::DiagnosticReport;
 use crate::math_commons::ast::Expr;
-use num_complex::Complex;
-use oxidizemath::engine_linalg::nalgebra::DVector;
+use oxidizemath::engine_linalg::DenseVector as DVector;
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::physics::quantum::{gaussian_wavepacket_into, CrankNicolson1D, QuantumState};
 use oxidizemath::registry::MAX_GRID_SIZE;
 use std::sync::{Arc, RwLock};

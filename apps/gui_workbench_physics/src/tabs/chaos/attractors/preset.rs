@@ -10,7 +10,7 @@ use super::{
 };
 use crate::framework::Camera3D;
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use std::collections::BTreeMap;
 
 /// JSON preset envelope for Lorenz Butterfly Effect Twin Trajectory divergence.

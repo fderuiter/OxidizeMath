@@ -2,7 +2,7 @@
 // [cite:economics]
 
 use crate::error::TimeSeriesError;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Fitted `ARCH(q)` conditional volatility model $\sigma_t^2 = \omega + \sum_{i=1}^q \alpha_i \varepsilon_{t-i}^2$.
 #[derive(Debug, Clone)]
@@ -143,10 +143,9 @@ pub fn fit_arch(returns: &[f64], q: usize) -> Result<ArchEstimate, TimeSeriesErr
         y[row] = returns[t] * returns[t];
     }
     let sample_var = (returns.iter().map(|r| r * r).sum::<f64>() / (n as f64)).max(1e-12);
-    let b = x
-        .tr_mul(&x)
+    let b = (&x.transpose() * &x)
         .try_inverse()
-        .map(|inv| inv * x.tr_mul(&y))
+        .map(|inv| &inv * &x.tr_mul(&y))
         .unwrap_or_else(|| {
             let mut fallback = DVector::zeros(q + 1);
             fallback[0] = sample_var.max(1e-8);

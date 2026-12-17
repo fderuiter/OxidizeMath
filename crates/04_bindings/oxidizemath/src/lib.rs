@@ -230,7 +230,7 @@ pub mod physics {
         #[::verified_engine::verified]
         pub fn schwarzschild_thin_lens_images(
             bh: &::domain_quantum::quantum::high_energy::general_relativity::SchwarzschildBlackHole,
-            source_beta: ::engine_linalg::nalgebra::Vector2<f64>,
+            source_beta: ::engine_linalg::Vec2<f64>,
             theta_e: f64,
             r_s_visual: f64,
         ) -> Result<

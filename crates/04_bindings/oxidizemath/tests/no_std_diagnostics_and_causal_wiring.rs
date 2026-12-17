@@ -251,7 +251,6 @@ mod full_domain_wiring {
         use oxidizemath::DenseVector;
         use oxidizemath::ai::deep_learning_theory::cycle::TrainingLoop;
         use oxidizemath::ai::deep_learning_theory::model::{Trainable, TwoLayerMLP};
-        use oxidizemath::nalgebra::DVector;
 
         let run_mlp = || -> Result<(), AIError> {
             let mut mlp = TwoLayerMLP::new(2, 3, 2);
@@ -263,28 +262,26 @@ mod full_domain_wiring {
         };
         let run_loop = || -> Result<f64, AIError> {
             let mut trainer = TrainingLoop::new(2, 3, 2, Box::new(FailingOptimizer));
-            let x = DVector::from_vec(vec![1.0, 0.5]);
-            let y = DVector::from_vec(vec![1.0, 0.0]);
+            let x = DenseVector::from_vec(vec![1.0, 0.5]);
+            let y = DenseVector::from_vec(vec![1.0, 0.0]);
             Ok(trainer.train_step(&x, &y)?)
         };
         assert!(run_mlp().unwrap_err().source().is_some());
         assert!(run_loop().unwrap_err().source().is_some());
     }
 
-    #[cfg(feature = "nalgebra")]
     #[test]
     fn climate_optimization_methods_convert_into_climate_error_via_question_mark() {
-        use oxidizemath::DenseVector;
         use oxidizemath::climate::autoencoder::{Autoencoder, ConvLayer};
         use oxidizemath::climate::predictor::Predictor;
-        use oxidizemath::nalgebra::DMatrix;
         use oxidizemath::pure_math::analysis::optimization::Trainable;
+        use oxidizemath::{DenseMatrix, DenseVector};
 
-        let check_conv = || -> Result<DMatrix<f32>, ClimateError> {
+        let check_conv = || -> Result<DenseMatrix<f32>, ClimateError> {
             let mut conv = ConvLayer::new(2, 2);
             let mut opt = FailingOptimizer;
-            let x = DMatrix::from_element(1, 2, 1.0_f32);
-            let g = DMatrix::from_element(1, 2, 0.5_f32);
+            let x = DenseMatrix::from_element(1, 2, 1.0_f32);
+            let g = DenseMatrix::from_element(1, 2, 0.5_f32);
             Ok(conv.backward_update(&x, &g, &mut opt, 0)?)
         };
         let check_ae = || -> Result<(), ClimateError> {
@@ -349,14 +346,13 @@ mod full_domain_wiring {
         assert!(g1.source().is_some() && g2.source().is_some());
     }
 
-    #[cfg(feature = "nalgebra")]
     #[test]
     fn applied_graph_replicator_system_converts_and_visits_zero_alloc() {
+        use oxidizemath::DenseMatrix;
         use oxidizemath::applied::game_theory::evolutionary::GraphReplicatorSystem;
-        use oxidizemath::nalgebra::DMatrix;
 
-        let non_square = DMatrix::from_row_slice(1, 2, &[1.0, 0.0]);
-        let square = DMatrix::from_row_slice(2, 2, &[3.0, 0.0, 4.0, 1.0]);
+        let non_square = DenseMatrix::from_row_slice(1, 2, &[1.0, 0.0]);
+        let square = DenseMatrix::from_row_slice(2, 2, &[3.0, 0.0, 4.0, 1.0]);
 
         let app_err = (|| -> Result<GraphReplicatorSystem, AppliedError> {
             Ok(GraphReplicatorSystem::new(

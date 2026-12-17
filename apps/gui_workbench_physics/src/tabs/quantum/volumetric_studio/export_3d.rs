@@ -18,7 +18,7 @@ use oxidizemath::ai::gaussian_splatting::Gaussian3D;
 use oxidizemath::cs::geometry::isosurface::{
     extract_capped_isosurface, CentralDifferenceEstimator, CutPlaneCap, VoxelGrid,
 };
-use oxidizemath::engine_linalg::nalgebra::{Point3, Vector3};
+use oxidizemath::engine_linalg::{Point3, Vec3 as Vector3};
 
 const POS_LOW_RGB: [u8; 3] = [44, 152, 242];
 const POS_HIGH_RGB: [u8; 3] = [88, 224, 252];

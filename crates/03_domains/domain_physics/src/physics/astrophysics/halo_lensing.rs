@@ -9,7 +9,7 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use engine_linalg::nalgebra::{Matrix2, Vector2};
+use engine_linalg::{Mat2 as Matrix2, Vec2 as Vector2};
 
 use super::lensing::{
     JACOBIAN_EIGEN_FLOOR, ThinLensSample, axisymmetric_lens_jacobian, clamp_away_from_zero,

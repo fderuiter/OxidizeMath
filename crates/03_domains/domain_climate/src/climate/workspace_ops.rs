@@ -8,7 +8,7 @@ use crate::climate::workspace::{
     EncoderWorkspace, PredictorWorkspace,
 };
 use crate::error::ClimateError;
-use engine_linalg::nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, ParamType};
 
 #[verified_engine::verified]
@@ -171,9 +171,9 @@ impl ConvLayer {
 impl Encoder {
     /// Zero-allocation forward pass writing latent codes into `output` using `ws`.
     #[verified_engine::verified]
-    pub fn forward_into<S: Storage<f32, Dyn, Dyn>>(
+    pub fn forward_into(
         &self,
-        input: &Matrix<f32, Dyn, Dyn, S>,
+        input: &DMatrix<f32>,
         ws: &mut EncoderWorkspace,
         output: &mut DMatrix<f32>,
     ) -> Result<(), ClimateError> {
@@ -203,9 +203,9 @@ impl Encoder {
 impl Decoder {
     /// Zero-allocation forward pass writing reconstructed profiles into `output` using `ws`.
     #[verified_engine::verified]
-    pub fn forward_into<S: Storage<f32, Dyn, Dyn>>(
+    pub fn forward_into(
         &self,
-        latent: &Matrix<f32, Dyn, Dyn, S>,
+        latent: &DMatrix<f32>,
         ws: &mut DecoderWorkspace,
         output: &mut DMatrix<f32>,
     ) -> Result<(), ClimateError> {
@@ -235,9 +235,9 @@ impl Decoder {
 impl Autoencoder {
     /// Zero-allocation encode pass writing latent features into `latent_out`.
     #[verified_engine::verified]
-    pub fn encode_into<S: Storage<f32, Dyn, Dyn>>(
+    pub fn encode_into(
         &self,
-        input: &Matrix<f32, Dyn, Dyn, S>,
+        input: &DMatrix<f32>,
         ws: &mut AutoencoderWorkspace,
         latent_out: &mut DMatrix<f32>,
     ) -> Result<(), ClimateError> {
@@ -247,9 +247,9 @@ impl Autoencoder {
 
     /// Zero-allocation forward pass writing `(latent_out, recon_out)` using `ws`.
     #[verified_engine::verified]
-    pub fn forward_into<S: Storage<f32, Dyn, Dyn>>(
+    pub fn forward_into(
         &self,
-        input: &Matrix<f32, Dyn, Dyn, S>,
+        input: &DMatrix<f32>,
         ws: &mut AutoencoderWorkspace,
         latent_out: &mut DMatrix<f32>,
         recon_out: &mut DMatrix<f32>,
@@ -327,9 +327,9 @@ impl Autoencoder {
 impl Predictor {
     /// Zero-allocation forward pass writing predictions into `output` using `ws`.
     #[verified_engine::verified]
-    pub fn forward_into<S: Storage<f32, Dyn, Dyn>>(
+    pub fn forward_into(
         &self,
-        input: &Matrix<f32, Dyn, Dyn, S>,
+        input: &DMatrix<f32>,
         ws: &mut PredictorWorkspace,
         output: &mut DMatrix<f32>,
     ) -> Result<(), ClimateError> {

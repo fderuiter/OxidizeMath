@@ -7,7 +7,7 @@ use oxidizemath::economics::social_choice::{
 use oxidizemath::economics::time_series::{
     fevd, fit_arch, fit_garch11, fit_var, svar_cholesky_irf,
 };
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 
 #[derive(Default)]
 /// `SocialChoiceCache` (a struct).

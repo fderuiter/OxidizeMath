@@ -3,7 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui;
 use egui_plot::LineStyle;
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 
 use super::scene_batch::LabelPrimitive3D;
 use super::Scene3DBuilder;

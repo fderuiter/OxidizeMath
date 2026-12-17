@@ -1,7 +1,7 @@
 mod builder;
 pub use builder::{NetworkEpidemicModelBuilder, NetworkModelError};
 
-use rand::Rng;
+use math_rng::{RngCore as Rng, sample_bounded_usize, sample_closed_open};
 use std::f32::consts::TAU;
 
 /// Calculates R0 for a heterogeneous network.
@@ -382,15 +382,15 @@ impl NetworkEpidemicModel {
 
         let radius = 200.0;
         for i in 0..self.num_nodes {
-            let angle = rng.r#gen_range(0.0..TAU);
-            let r = radius * rng.r#gen_range(0.0f32..1.0f32).sqrt();
+            let angle = sample_closed_open::<f32, _>(rng) * TAU;
+            let r = radius * sample_closed_open::<f32, _>(rng).sqrt();
             self.positions[i] = [r * angle.cos(), r * angle.sin()];
         }
 
         self.connect_geometric_edges(60.0);
 
         if self.num_nodes > 0 {
-            let start_idx = rng.r#gen_range(0..self.num_nodes);
+            let start_idx = sample_bounded_usize(rng, self.num_nodes);
             self.states[start_idx] = NodeState::Infected;
             self.scratch_states[start_idx] = NodeState::Infected;
             self.patient_zero = Some(start_idx);
@@ -437,14 +437,14 @@ impl NetworkEpidemicModel {
                 NodeState::Susceptible => {
                     let infected_neighbors = self.count_active_infected_neighbors(i);
                     for _ in 0..infected_neighbors {
-                        if rng.r#gen::<f64>() < self.beta {
+                        if sample_closed_open::<f64, _>(rng) < self.beta {
                             self.scratch_states[i] = NodeState::Infected;
                             break;
                         }
                     }
                 }
                 NodeState::Infected => {
-                    if rng.r#gen::<f64>() < self.gamma {
+                    if sample_closed_open::<f64, _>(rng) < self.gamma {
                         self.scratch_states[i] = NodeState::Recovered;
                     }
                 }

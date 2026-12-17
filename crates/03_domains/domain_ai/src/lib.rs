@@ -29,8 +29,10 @@ pub mod __doctest_facade {
         pub use crate::ai::{grpo, lorahub};
     }
     pub use crate::ai;
-    pub use ::engine_linalg::nalgebra;
+    pub use ::engine_linalg;
     pub use ::engine_opt;
+    pub use ::math_rng;
+    pub use ::math_scalars;
     pub use ::pure_math::__doctest_facade::*;
 }
 

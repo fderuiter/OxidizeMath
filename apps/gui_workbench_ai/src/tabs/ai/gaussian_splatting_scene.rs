@@ -21,7 +21,7 @@ use oxidizemath::ai::gaussian_splatting::{
     projection, Gaussian2D, Gaussian3D, Scene,
 };
 use oxidizemath::constants::{C, G, SOLAR_MASS};
-use oxidizemath::engine_linalg::nalgebra::{Matrix2x3, Point2, Point3, Vector2, Vector3};
+use oxidizemath::engine_linalg::{Point2, Point3, Vec2 as Vector2, Vec3 as Vector3};
 use oxidizemath::physics::astrophysics::{
     tangential_critical_radius_kpc, validate_christoffel_radial_connection_rs, HaloProfile,
 };
@@ -134,7 +134,7 @@ pub(super) fn project_single_splat(
     base: &Gaussian3D,
     scale_factor: f64,
     dist: f64,
-    view_matrix: &oxidizemath::engine_linalg::nalgebra::Matrix4<f64>,
+    view_matrix: &oxidizemath::engine_linalg::Mat4<f64>,
     want_ring: bool,
 ) -> Option<(Gaussian2D, Option<ProjectedSplatRing>)> {
     let camera = &tool.camera;
@@ -154,7 +154,7 @@ pub(super) fn project_single_splat(
         return None;
     }
     let (jacobian, proj_scale) = match camera.projection {
-        ProjectionMode::Parallel => (Matrix2x3::new(zoom, 0.0, 0.0, 0.0, zoom, 0.0), zoom),
+        ProjectionMode::Parallel => ([[zoom, 0.0, 0.0], [0.0, zoom, 0.0]], zoom),
         ProjectionMode::Perspective => {
             if tz <= projection::NEAR_PLANE_Z {
                 return None;
@@ -182,7 +182,7 @@ pub(super) fn project_single_splat(
     });
     let splat_2d = Gaussian2D {
         mean: mean2d,
-        conic: -0.5 * inv_cov,
+        conic: inv_cov * -0.5,
         opacity: scaled.opacity,
         color: scaled.color,
         depth: tz,
@@ -324,7 +324,7 @@ fn populate_tool_ellipse_rings(
         if out_rings.len() >= ring_cap {
             continue;
         }
-        let neg_two_conic = -2.0 * splat.conic;
+        let neg_two_conic = splat.conic * -2.0;
         if let Some(cov2d) = neg_two_conic.try_inverse() {
             let ring_2d = covariance_ellipse_ring(splat.mean, &cov2d);
             let proj_scale = match tool.camera.projection {

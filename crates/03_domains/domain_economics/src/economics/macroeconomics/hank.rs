@@ -4,7 +4,7 @@
 
 use crate::error::MacroeconomicsError;
 use engine_diffeq::kalman::{KalmanFilter, KalmanModel};
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use engine_opt::ScalarWorkspace;
 use engine_opt::dp::{
     DiscreteMdp, HowardDpConfig, dp_infinite_workspace_len, solve_infinite_horizon_dp,

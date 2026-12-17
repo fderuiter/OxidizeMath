@@ -12,7 +12,7 @@ pub use gui_framework::volumetric_scene::SimpleRng;
 use oxidizemath::ai::gaussian_splatting::{Gaussian3D, Scene};
 use oxidizemath::biology::morphogenesis::{DiffusionCoeff, SchnakenbergKinetics, TuringSystem};
 use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid};
-use oxidizemath::engine_linalg::nalgebra::{Point3, UnitQuaternion, Vector3};
+use oxidizemath::engine_linalg::{Point3, Quat as UnitQuaternion, Vec3 as Vector3};
 use oxidizemath::math_kernel::types::{Dimension, StepSize};
 use oxidizemath::physics::quantum::{
     HydrogenicSuperposition3D, OrbitalQuantumNumbers, QuantumFieldObservable,
@@ -161,11 +161,15 @@ fn build_canonical_scene() -> (Scene, Vec<f64>) {
         gaussians.push(Gaussian3D {
             mean: Point3::new(pos[0], pos[1], pos[2]),
             scale: Vector3::new(base_scale[0], base_scale[1], base_scale[2]),
-            rotation: UnitQuaternion::new(Vector3::new(
-                axis_angle[0],
-                axis_angle[1],
-                axis_angle[2],
-            )),
+            rotation: {
+                let axis = Vector3::new(axis_angle[0], axis_angle[1], axis_angle[2]);
+                let angle = axis.norm();
+                if angle > 1e-12 {
+                    UnitQuaternion::from_axis_angle(axis / angle, angle)
+                } else {
+                    UnitQuaternion::identity()
+                }
+            },
             opacity,
             color: Vector3::new(color[0], color[1], color[2]),
         });

@@ -34,7 +34,6 @@ engine_linalg = { path = "../../02_engines/engine_linalg" }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_pde = { path = "../../02_engines/engine_pde" }
 math_commons = { path = "../../01_pure/math_commons" }
-nalgebra = { workspace = true }
 num-complex = { workspace = true }
 oxidize_core = { path = "../../01_pure/oxidize_core" }
 oxidize_traceability = { path = "../../01_pure/oxidize_traceability" }

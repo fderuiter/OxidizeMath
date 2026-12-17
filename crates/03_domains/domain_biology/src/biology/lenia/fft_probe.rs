@@ -10,7 +10,7 @@ use super::kernel::{
 };
 use super::presets::{LeniaSpecies, analytic_species_density};
 use math_commons::math_kernel::types::flatten_2d_index;
-use num_complex::Complex;
+use math_scalars::Complex;
 
 /// Side length of the downsampled 2D periodic FFT probe torus (`32`).
 pub const PROBE_SIDE: usize = 32;

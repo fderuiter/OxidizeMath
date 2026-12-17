@@ -39,7 +39,7 @@ Configure a CERA network and evaluate climate-invariant predictions:
 # use domain_climate::__doctest_facade as math_explorer;
 use math_explorer::climate::cera::Cera;
 use math_explorer::climate::config::CeraConfig;
-use math_explorer::nalgebra::DMatrix;
+use math_explorer::engine_linalg::DenseMatrix as DMatrix;
 
 // Define CERA network architecture configuration
 let config = CeraConfig {

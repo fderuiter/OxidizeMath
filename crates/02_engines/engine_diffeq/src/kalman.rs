@@ -1,14 +1,14 @@
 //! Generic Discrete-Time Linear and Extended Kalman Filter (`EKF`).
 //!
 //! Dimension-agnostic state estimation for linear and nonlinear state-space systems
-//! backed by `nalgebra::DMatrix` and `nalgebra::DVector` under `alloc`/`no_std`.
+//! backed by `math_scalars::DenseMatrix` and `math_scalars::DenseVector` under `alloc`/`no_std`.
 // [cite:engine_diffeq]
 
 #[cfg(feature = "linalg")]
 pub use crate::ekf::{FastEkf, MIN_COV_DIAG, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian};
 use crate::error::KalmanError;
 pub use crate::fast_cv::FastCvKalman;
-use nalgebra::{DMatrix, DVector, RealField};
+use math_scalars::{DenseMatrix, DenseVector, RealField};
 
 /// Defines the linear state-space dynamics model for the discrete-time Kalman Filter.
 ///
@@ -28,16 +28,16 @@ use nalgebra::{DMatrix, DVector, RealField};
 pub trait KalmanModel<T: RealField + Copy> {
     /// Returns the State Transition Matrix ($F_k$) of size $(n \times n)$.
     #[verified_engine::verified]
-    fn transition_matrix(&self, dt: T) -> DMatrix<T>;
+    fn transition_matrix(&self, dt: T) -> DenseMatrix<T>;
     /// Returns the Measurement Matrix ($H_k$) of size $(m \times n)$.
     #[verified_engine::verified]
-    fn measurement_matrix(&self) -> DMatrix<T>;
+    fn measurement_matrix(&self) -> DenseMatrix<T>;
     /// Returns the Process Noise Covariance ($Q_k$) of size $(n \times n)$.
     #[verified_engine::verified]
-    fn process_noise(&self, dt: T) -> DMatrix<T>;
+    fn process_noise(&self, dt: T) -> DenseMatrix<T>;
     /// Returns the Measurement Noise Covariance ($R_k$) of size $(m \times m)$.
     #[verified_engine::verified]
-    fn measurement_noise(&self) -> DMatrix<T>;
+    fn measurement_noise(&self) -> DenseMatrix<T>;
 }
 
 /// Defines a generalized linear or nonlinear Extended Kalman Filter (`EKF`) state-space system.
@@ -67,7 +67,7 @@ pub trait KalmanSystem<T: RealField + Copy> {
     /// # Returns
     /// A tuple `(predicted_state, transition_jacobian)`.
     #[verified_engine::verified]
-    fn predict_state(&self, state: &DVector<T>, dt: T) -> (DVector<T>, DMatrix<T>);
+    fn predict_state(&self, state: &DenseVector<T>, dt: T) -> (DenseVector<T>, DenseMatrix<T>);
     /// Predicts the measurement $z_k$ and returns the measurement Jacobian $H_k$.
     ///
     /// # Arguments
@@ -76,34 +76,34 @@ pub trait KalmanSystem<T: RealField + Copy> {
     /// # Returns
     /// A tuple `(predicted_measurement, measurement_jacobian)`.
     #[verified_engine::verified]
-    fn predict_measurement(&self, state: &DVector<T>) -> (DVector<T>, DMatrix<T>);
+    fn predict_measurement(&self, state: &DenseVector<T>) -> (DenseVector<T>, DenseMatrix<T>);
     /// Returns the Process Noise Covariance $Q_k$.
     #[verified_engine::verified]
-    fn process_noise(&self, dt: T) -> DMatrix<T>;
+    fn process_noise(&self, dt: T) -> DenseMatrix<T>;
     /// Returns the Measurement Noise Covariance $R_k$.
     #[verified_engine::verified]
-    fn measurement_noise(&self) -> DMatrix<T>;
+    fn measurement_noise(&self) -> DenseMatrix<T>;
 }
 
 impl<T: RealField + Copy, M: KalmanModel<T>> KalmanSystem<T> for M {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn predict_state(&self, state: &DVector<T>, dt: T) -> (DVector<T>, DMatrix<T>) {
+    fn predict_state(&self, state: &DenseVector<T>, dt: T) -> (DenseVector<T>, DenseMatrix<T>) {
         let f = self.transition_matrix(dt);
         let x_pred = &f * state;
         (x_pred, f)
     }
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn predict_measurement(&self, state: &DVector<T>) -> (DVector<T>, DMatrix<T>) {
+    fn predict_measurement(&self, state: &DenseVector<T>) -> (DenseVector<T>, DenseMatrix<T>) {
         let h = self.measurement_matrix();
         let z_pred = &h * state;
         (z_pred, h)
     }
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn process_noise(&self, dt: T) -> DMatrix<T> {
+    fn process_noise(&self, dt: T) -> DenseMatrix<T> {
         KalmanModel::process_noise(self, dt)
     }
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn measurement_noise(&self) -> DMatrix<T> {
+    fn measurement_noise(&self) -> DenseMatrix<T> {
         KalmanModel::measurement_noise(self)
     }
 }
@@ -130,9 +130,9 @@ impl<T: RealField + Copy, M: KalmanModel<T>> KalmanSystem<T> for M {
 #[derive(Debug, Clone)]
 pub struct KalmanFilter<T: RealField + Copy, M: KalmanSystem<T>> {
     /// State vector estimate ($\hat{x}$).
-    pub state: DVector<T>,
+    pub state: DenseVector<T>,
     /// State covariance matrix ($P$).
-    pub covariance: DMatrix<T>,
+    pub covariance: DenseMatrix<T>,
     /// The physics/system model strategy.
     pub model: M,
     /// Time step for the filter (if fixed).
@@ -143,8 +143,8 @@ pub struct KalmanFilter<T: RealField + Copy, M: KalmanSystem<T>> {
 ///
 /// Ensures valid initialization by enforcing dimension checks between state and covariance.
 pub struct KalmanFilterBuilder<T: RealField + Copy, M: KalmanSystem<T>> {
-    state: Option<DVector<T>>,
-    covariance: Option<DMatrix<T>>,
+    state: Option<DenseVector<T>>,
+    covariance: Option<DenseMatrix<T>>,
     model: M,
     dt: T,
 }
@@ -162,14 +162,14 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilterBuilder<T, M> {
 
     /// Sets the initial state vector.
     #[verified_engine::verified]
-    pub fn initial_state(mut self, state: DVector<T>) -> Self {
+    pub fn initial_state(mut self, state: DenseVector<T>) -> Self {
         self.state = Some(state);
         self
     }
 
     /// Sets the initial covariance matrix.
     #[verified_engine::verified]
-    pub fn initial_covariance(mut self, covariance: DMatrix<T>) -> Self {
+    pub fn initial_covariance(mut self, covariance: DenseMatrix<T>) -> Self {
         self.covariance = Some(covariance);
         self
     }
@@ -239,7 +239,7 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilter<T, M> {
         {
             return;
         }
-        let mut next_cov = &f * &self.covariance * f.transpose() + q;
+        let mut next_cov = &(&f * &self.covariance) * &f.transpose() + q;
         symmetrize_in_place(&mut next_cov);
         if !all_finite_mat(&next_cov) {
             return;
@@ -254,7 +254,7 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilter<T, M> {
     /// Returns [`KalmanError::Math`] on measurement/Jacobian/noise dimension mismatch or non-finite
     /// innovations, or [`KalmanError::MatrixInversionError`] if the innovation covariance $S_k$ is singular.
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    pub fn update(&mut self, measurement: &DVector<T>) -> Result<(), KalmanError> {
+    pub fn update(&mut self, measurement: &DenseVector<T>) -> Result<(), KalmanError> {
         let n = self.state.len();
         if self.covariance.nrows() != n || self.covariance.ncols() != n {
             return Err(dim_mismatch(
@@ -274,12 +274,12 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilter<T, M> {
         {
             return Err(non_finite_kalman_err());
         }
-        let y = measurement - z_pred;
+        let y = measurement - &z_pred;
         if !all_finite_vec(&y) {
             return Err(non_finite_kalman_err());
         }
         let h_t = h.transpose();
-        let s = &h * &self.covariance * &h_t + &r;
+        let s = &(&h * &self.covariance) * &h_t + r.clone();
         if !all_finite_mat(&s) {
             return Err(KalmanError::MatrixInversionError);
         }
@@ -287,10 +287,11 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilter<T, M> {
         if !all_finite_mat(&s_inv) {
             return Err(KalmanError::MatrixInversionError);
         }
-        let k = &self.covariance * &h_t * s_inv;
-        let next_state = &self.state + &k * y;
-        let i_kh = DMatrix::identity(n, n) - &k * &h;
-        let mut next_cov = &i_kh * &self.covariance * i_kh.transpose() + &k * &r * k.transpose();
+        let k = &(&self.covariance * &h_t) * &s_inv;
+        let next_state = &self.state + &(&k * &y);
+        let i_kh = DenseMatrix::identity(n, n) - &k * &h;
+        let mut next_cov =
+            &(&i_kh * &self.covariance) * &i_kh.transpose() + &(&k * &r) * &k.transpose();
         symmetrize_in_place(&mut next_cov);
         if !all_finite_vec(&next_state) || !all_finite_mat(&next_cov) {
             return Err(non_finite_kalman_err());
@@ -321,10 +322,10 @@ fn non_finite_kalman_err() -> KalmanError {
 #[verified_engine::verified]
 fn validate_update_dimensions<T: RealField + Copy>(
     n: usize,
-    measurement: &DVector<T>,
-    z_pred: &DVector<T>,
-    h: &DMatrix<T>,
-    r: &DMatrix<T>,
+    measurement: &DenseVector<T>,
+    z_pred: &DenseVector<T>,
+    h: &DenseMatrix<T>,
+    r: &DenseMatrix<T>,
 ) -> Result<(), KalmanError> {
     let m = z_pred.len();
     if measurement.len() != m {
@@ -349,17 +350,17 @@ fn validate_update_dimensions<T: RealField + Copy>(
 }
 
 #[verified_engine::verified]
-fn all_finite_vec<T: RealField + Copy>(vec: &DVector<T>) -> bool {
+fn all_finite_vec<T: RealField + Copy>(vec: &DenseVector<T>) -> bool {
     vec.iter().all(|v| v.is_finite())
 }
 
 #[verified_engine::verified]
-fn all_finite_mat<T: RealField + Copy>(mat: &DMatrix<T>) -> bool {
+fn all_finite_mat<T: RealField + Copy>(mat: &DenseMatrix<T>) -> bool {
     mat.iter().all(|v| v.is_finite())
 }
 
 #[verified_engine::verified]
-fn symmetrize_in_place<T: RealField + Copy>(mat: &mut DMatrix<T>) {
+fn symmetrize_in_place<T: RealField + Copy>(mat: &mut DenseMatrix<T>) {
     let n = mat.nrows();
     debug_assert_eq!(n, mat.ncols());
     let half = T::one() / (T::one() + T::one());

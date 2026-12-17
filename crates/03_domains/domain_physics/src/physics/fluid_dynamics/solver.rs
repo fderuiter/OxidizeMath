@@ -7,7 +7,7 @@ use super::analysis::bernoulli_constant;
 use super::conservation::{Euler as InviscidEuler, MomentumEquation};
 use super::potential_flow::{FlowElement, PotentialFlowField};
 use super::types::{FlowState, FluidProperties, SpatialGradients};
-use engine_linalg::nalgebra::{Matrix3, Vector2, Vector3};
+use engine_linalg::{Mat3 as Matrix3, Vec2 as Vector2, Vec3 as Vector3};
 use engine_pde::{
     BoundaryCondition, PdeError, PoissonMethod, PoissonReport, PoissonSolver, SolverWorkspace,
 };
@@ -80,7 +80,7 @@ impl<'a, M: MomentumEquation> FluidParticleSystem<'a, M> {
     ///     FlowState, FluidProperties, SpatialGradients,
     /// };
     /// use engine_pde::{BoundaryCondition, OwnedByteArena, PoissonSolver};
-    /// use engine_linalg::nalgebra::{Matrix3, Vector3};
+    /// use engine_linalg::{Mat3 as Matrix3, Vec3 as Vector3};
     ///
     /// let props = FluidProperties::water();
     /// let mut sys = FluidParticleSystem::new(

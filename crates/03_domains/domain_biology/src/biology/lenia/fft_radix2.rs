@@ -4,7 +4,7 @@
 use super::fft_probe::{PROBE_CELLS, PROBE_CELLS_64, PROBE_SIDE, PROBE_SIDE_64};
 use engine_spectral::try_fft_radix2_raw_inplace;
 use math_commons::math_kernel::types::flatten_2d_index;
-use num_complex::Complex;
+use math_scalars::Complex;
 
 pub(super) const HERMITIAN_COLS: usize = PROBE_SIDE / 2 + 1;
 pub(super) const HERMITIAN_CELLS: usize = HERMITIAN_COLS * PROBE_SIDE;

@@ -34,7 +34,11 @@ impl CeraTool {
         };
         let model = Cera::new(config).ok()?;
         let (control_inputs, control_targets, _) = self.build_training_batches();
-        let eval_sample = control_inputs.rows(0, self.num_levels.max(1)).clone_owned();
+        let eval_sample = oxidizemath::engine_linalg::DenseMatrix::from_fn(
+            self.num_levels.max(1),
+            control_inputs.ncols(),
+            |r, c| control_inputs[(r, c)],
+        );
         let raw_pred = model.predict(&eval_sample);
         if raw_pred.iter().any(|v| !v.is_finite()) {
             return None;

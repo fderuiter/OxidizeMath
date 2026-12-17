@@ -2,7 +2,7 @@
 //! Preallocated complex Thomas-sweep workspace for 1D Crank-Nicolson Cayley propagators.
 
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
-use num_complex::Complex;
+use math_scalars::Complex;
 use pure_math::pure_math::analysis::pde::tridiagonal::{
     apply_tridiagonal, factor_tridiagonal, solve_tridiagonal_factored_in_place,
 };

@@ -5,7 +5,9 @@ use domain_ai::ai::gaussian_splatting::{
     optimization::{DensityAction, determine_density_action},
     project_scene_into, project_splat_backward,
 };
-use engine_linalg::nalgebra::{Matrix2, Point2, Point3, Quaternion, UnitQuaternion, Vector3};
+use engine_linalg::{
+    Mat2 as Matrix2, Point2, Point3, Quat as Quaternion, Quat as UnitQuaternion, Vec3 as Vector3,
+};
 
 fn assert_fd_close(analytical: f64, numerical: f64, label: &str) {
     let denom = analytical.abs().max(numerical.abs()).max(1.0);
@@ -143,18 +145,33 @@ fn check_quat_fd(
     eval_loss: &impl Fn(&Gaussian3D) -> f64,
 ) {
     let eps = 1e-6;
-    let q = *base.rotation.quaternion();
+    let q = base.rotation;
     let basis_q = [
-        Quaternion::new(1.0, 0.0, 0.0, 0.0),
-        Quaternion::new(0.0, 1.0, 0.0, 0.0),
-        Quaternion::new(0.0, 0.0, 1.0, 0.0),
-        Quaternion::new(0.0, 0.0, 0.0, 1.0),
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0],
     ];
-    let analytical_q = [d_quat.w, d_quat.i, d_quat.j, d_quat.k];
+    let norm_q = |w: f64, x: f64, y: f64, z: f64| {
+        let n = (w * w + x * x + y * y + z * z).sqrt();
+        UnitQuaternion::new(w / n, x / n, y / n, z / n)
+    };
+    let analytical_q = [d_quat.w, d_quat.x, d_quat.y, d_quat.z];
     for k in 0..4 {
         let (mut qp, mut qm) = (base.clone(), base.clone());
-        qp.rotation = UnitQuaternion::from_quaternion(q + basis_q[k] * eps);
-        qm.rotation = UnitQuaternion::from_quaternion(q - basis_q[k] * eps);
+        let b = basis_q[k];
+        qp.rotation = norm_q(
+            q.w + b[0] * eps,
+            q.x + b[1] * eps,
+            q.y + b[2] * eps,
+            q.z + b[3] * eps,
+        );
+        qm.rotation = norm_q(
+            q.w - b[0] * eps,
+            q.x - b[1] * eps,
+            q.y - b[2] * eps,
+            q.z - b[3] * eps,
+        );
         assert_fd_close(
             analytical_q[k],
             (eval_loss(&qp) - eval_loss(&qm)) / (2.0 * eps),

@@ -5,7 +5,7 @@ use crate::climate::cera::{Cera, validate_cera_config};
 use crate::climate::loss::EmdWorkspace;
 use crate::climate::predictor::Predictor;
 use crate::error::ClimateError;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Pre-allocated gradient buffers for [`ConvLayer::backward_update_into`].
 #[derive(Debug, Clone)]
@@ -231,6 +231,9 @@ pub struct CeraTrainerWorkspace {
     pub pred_input_vec: DVector<f32>,
     /// Analytical predictor MSE gradient vector `(output_size)`.
     pub pred_loss_grad: DVector<f32>,
+    pub(crate) ctrl_batch: DMatrix<f32>,
+    pub(crate) warm_batch: DMatrix<f32>,
+    pub(crate) tgt_batch: DMatrix<f32>,
 }
 
 impl CeraTrainerWorkspace {
@@ -251,6 +254,9 @@ impl CeraTrainerWorkspace {
             ae_loss_grad: DVector::zeros(model.config.in_channels),
             pred_input_vec: DVector::zeros(pred_in_dim),
             pred_loss_grad: DVector::zeros(model.config.output_size),
+            ctrl_batch: DMatrix::zeros(n_rows, model.config.in_channels),
+            warm_batch: DMatrix::zeros(n_rows, model.config.in_channels),
+            tgt_batch: DMatrix::zeros(model.config.batch_size, model.config.output_size),
         })
     }
 }

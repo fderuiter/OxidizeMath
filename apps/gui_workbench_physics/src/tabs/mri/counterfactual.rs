@@ -5,7 +5,7 @@ use crate::framework::{
     l2_distance_3d, mri_transverse_echo_gain, sanitize_perturbation_delta, DivergenceSnapshot,
     DomainInterventionDelta, SeparationTracker,
 };
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::mri::bloch::{rotating_frame_effective_field, BlochSimulator};
 use oxidizemath::physics::mri::proton;
 use oxidizemath::pure_math::analysis::ode::{RungeKutta4, TimeStepper};

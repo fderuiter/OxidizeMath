@@ -5,7 +5,7 @@ use crate::framework::InteractiveToolExt;
 use crate::framework::{ExportFormat, ExportStatusSeverity, SimulationFramework};
 use crate::tabs::ExplorerTab;
 use eframe::egui;
-use oxidizemath::num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use oxidizemath::pure_math::differential_geometry::hyperbolic::{
     gauss_bonnet_triangle, HyperbolicModel, POINCARE_DISK_RADIUS_MAX,
 };

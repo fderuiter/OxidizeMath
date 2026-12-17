@@ -5,7 +5,7 @@ use engine_diffeq::ekf::{
     rk4_step_with_jacobian, scalar_obs_dvec_dmat,
 };
 use engine_diffeq::kalman::KalmanSystem;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix, DenseVector};
 
 /// Continuous-time SEIR vector field and analytical $4 \times 4$ Jacobian at effective transmission `beta_eff`.
 ///
@@ -96,9 +96,13 @@ pub struct SeirKalmanModel {
 
 impl KalmanSystem<f64> for SeirKalmanModel {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn predict_state(&self, state: &DVector<f64>, dt: f64) -> (DVector<f64>, DMatrix<f64>) {
+    fn predict_state(
+        &self,
+        state: &DenseVector<f64>,
+        dt: f64,
+    ) -> (DenseVector<f64>, DenseMatrix<f64>) {
         if state.len() < 4 {
-            return (DVector::zeros(4), DMatrix::identity(4, 4));
+            return (DenseVector::zeros(4), DenseMatrix::identity(4, 4));
         }
         let s = [state[0], state[1], state[2], state[3]];
         let (nx, jac) = rk4_step_with_jacobian(&s, dt, |x| {
@@ -108,19 +112,22 @@ impl KalmanSystem<f64> for SeirKalmanModel {
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn predict_measurement(&self, state: &DVector<f64>) -> (DVector<f64>, DMatrix<f64>) {
+    fn predict_measurement(
+        &self,
+        state: &DenseVector<f64>,
+    ) -> (DenseVector<f64>, DenseMatrix<f64>) {
         let inf = state.get(2).copied().unwrap_or(0.0);
         scalar_obs_dvec_dmat::<4>(inf, 2)
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn process_noise(&self, dt: f64) -> DMatrix<f64> {
+    fn process_noise(&self, dt: f64) -> DenseMatrix<f64> {
         diag_dmat(&self.q_diag(dt))
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn measurement_noise(&self) -> DMatrix<f64> {
-        DMatrix::from_element(1, 1, self.r_var.max(MIN_MEASUREMENT_VARIANCE))
+    fn measurement_noise(&self) -> DenseMatrix<f64> {
+        DenseMatrix::from_element(1, 1, self.r_var.max(MIN_MEASUREMENT_VARIANCE))
     }
 }
 
@@ -141,7 +148,7 @@ impl SeirKalmanModel {
 mod tests {
     use super::{SeirKalmanModel, seir_rhs_and_jac};
     use engine_diffeq::kalman::KalmanSystem;
-    use engine_linalg::nalgebra::DVector;
+    use engine_linalg::DenseVector;
 
     #[test]
     fn seir_kalman_handles_short_state_slices_safely() {
@@ -154,7 +161,7 @@ mod tests {
             r_var: 4.0,
         };
         for len in 0..4 {
-            let short = DVector::from_element(len, 1.0);
+            let short = DenseVector::from_element(len, 1.0);
             let (nx, jac) = model.predict_state(&short, 0.1);
             assert_eq!(nx.len(), 4);
             assert_eq!((jac.nrows(), jac.ncols()), (4, 4));

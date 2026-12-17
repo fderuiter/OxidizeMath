@@ -2,7 +2,7 @@
 
 use super::super::types::{ElectronVolts, Kelvin};
 use crate::error::SolidStateError;
-use num_complex::Complex;
+use math_scalars::Complex;
 
 #[inline]
 fn dynes_dos_raw(energy_ev: f64, delta_ev: f64, gamma_ev: f64) -> f64 {

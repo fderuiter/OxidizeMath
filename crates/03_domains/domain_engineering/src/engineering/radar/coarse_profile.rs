@@ -3,7 +3,7 @@
 use super::physics::FmcwConfig;
 use engine_spectral::{fft_1d_workspace_bytes, try_fft_1d_inplace};
 use math_memory::OwnedByteArena;
-use num_complex::Complex;
+use math_scalars::Complex;
 
 /// Computes the normalized coarse FMCW FFT range profile (`[range_m, normalized_power]`) within
 /// `[win_start - delta_r, win_end + delta_r]` in $\mathcal{O}(N \log N)$ via [`engine_spectral`].

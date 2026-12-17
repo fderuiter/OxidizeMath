@@ -1,7 +1,6 @@
 use super::*;
 use crate::error::MatchModelError;
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
 
 #[test]
 #[verified_engine::verified]
@@ -224,7 +223,7 @@ fn test_verified_allocator_zero_allocation_score_grid_and_markets() {
 
 #[verified_engine::verified]
 fn sample_from_grid(grid: &ScoreGrid, rng: &mut OxidizeRng) -> (u32, u32) {
-    let u = rng.r#gen::<f64>() * grid.active_mass();
+    let u = math_rng::sample_closed_open::<f64, _>(rng) * grid.active_mass();
     let mut acc = 0.0;
     for h in 0..=grid.max_goals() {
         for a in 0..=grid.max_goals() {

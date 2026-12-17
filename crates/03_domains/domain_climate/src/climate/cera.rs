@@ -8,7 +8,7 @@ use crate::climate::autoencoder::{Autoencoder, AutoencoderModel};
 use crate::climate::predictor::{Predictor, PredictorModel};
 pub use crate::climate::workspace::CeraWorkspace;
 use crate::error::ClimateError;
-use engine_linalg::nalgebra::{DMatrix, Dyn, Matrix, Storage};
+use engine_linalg::DenseMatrix as DMatrix;
 // Re-export CeraConfig for backward compatibility (or convenience)
 pub use crate::climate::config::CeraConfig;
 use verified_engine::Theory;
@@ -92,7 +92,7 @@ impl Cera<Autoencoder, Predictor> {
     /// # use domain_climate::__doctest_facade as math_explorer;
     /// use math_explorer::climate::cera::Cera;
     /// use math_explorer::climate::config::CeraConfig;
-    /// use math_explorer::nalgebra::DMatrix;
+    /// use math_explorer::engine_linalg::DenseMatrix as DMatrix;
     ///
     /// let valid = CeraConfig {
     ///     learning_rate: 0.001,
@@ -130,9 +130,9 @@ impl Cera<Autoencoder, Predictor> {
 
     /// Zero-allocation CERA prediction writing `(batch_size, output_size)` into `output` using `ws`.
     #[verified_engine::verified]
-    pub fn predict_into<S: Storage<f32, Dyn, Dyn>>(
+    pub fn predict_into(
         &self,
-        inputs: &Matrix<f32, Dyn, Dyn, S>,
+        inputs: &DMatrix<f32>,
         ws: &mut CeraWorkspace,
         output: &mut DMatrix<f32>,
     ) -> Result<(), ClimateError> {
@@ -195,9 +195,9 @@ impl<A: AutoencoderModel, P: PredictorModel> Cera<A, P> {
     /// Zero-allocation reshape of aligned latent columns `(batch_size * num_levels, >= aligned_channels)`
     /// into `(batch_size, num_levels * aligned_channels)` inside `output`.
     #[verified_engine::verified]
-    pub fn try_reshape_for_predictor_into<S: Storage<f32, Dyn, Dyn>>(
+    pub fn try_reshape_for_predictor_into(
         &self,
-        latent_matrix: &Matrix<f32, Dyn, Dyn, S>,
+        latent_matrix: &DMatrix<f32>,
         batch_size: usize,
         output: &mut DMatrix<f32>,
     ) -> Result<(), ClimateError> {
@@ -255,9 +255,9 @@ impl<A: AutoencoderModel, P: PredictorModel> Cera<A, P> {
 
     /// Fallibly reshapes `latent_matrix` into `(batch_size, num_levels * aligned_channels)`.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    pub fn try_reshape_for_predictor<S: Storage<f32, Dyn, Dyn>>(
+    pub fn try_reshape_for_predictor(
         &self,
-        latent_matrix: &Matrix<f32, Dyn, Dyn, S>,
+        latent_matrix: &DMatrix<f32>,
         batch_size: usize,
     ) -> Result<DMatrix<f32>, ClimateError> {
         let pred_cols = self
@@ -293,9 +293,9 @@ impl<A: AutoencoderModel, P: PredictorModel> Cera<A, P> {
 
     /// Reshapes a batch of latent vectors for the predictor without panicking on short rows or overflow.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    pub fn reshape_for_predictor<S: Storage<f32, Dyn, Dyn>>(
+    pub fn reshape_for_predictor(
         &self,
-        latent_matrix: &Matrix<f32, Dyn, Dyn, S>,
+        latent_matrix: &DMatrix<f32>,
         batch_size: usize,
     ) -> DMatrix<f32> {
         if let Ok(out) = self.try_reshape_for_predictor(latent_matrix, batch_size) {
@@ -318,10 +318,7 @@ impl<A: AutoencoderModel, P: PredictorModel> Cera<A, P> {
 
     /// Fallibly makes a prediction using the CERA model with strict shape validation.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    pub fn try_predict<S: Storage<f32, Dyn, Dyn>>(
-        &self,
-        inputs: &Matrix<f32, Dyn, Dyn, S>,
-    ) -> Result<DMatrix<f32>, ClimateError> {
+    pub fn try_predict(&self, inputs: &DMatrix<f32>) -> Result<DMatrix<f32>, ClimateError> {
         let num_levels = self.config.num_levels;
         if num_levels == 0 {
             return Err(ClimateError::ZeroLevels);
@@ -341,10 +338,7 @@ impl<A: AutoencoderModel, P: PredictorModel> Cera<A, P> {
 
     /// Makes a prediction using the trained CERA model.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    pub fn predict<S: Storage<f32, Dyn, Dyn>>(
-        &self,
-        inputs: &Matrix<f32, Dyn, Dyn, S>,
-    ) -> DMatrix<f32> {
+    pub fn predict(&self, inputs: &DMatrix<f32>) -> DMatrix<f32> {
         let num_levels = self.config.num_levels;
         if num_levels == 0 || inputs.nrows() < num_levels {
             return DMatrix::zeros(0, self.config.output_size);
@@ -353,7 +347,11 @@ impl<A: AutoencoderModel, P: PredictorModel> Cera<A, P> {
         let Some(used_rows) = batch_size.checked_mul(num_levels) else {
             return DMatrix::zeros(0, self.config.output_size);
         };
-        let trimmed = inputs.rows(0, used_rows);
+        let trimmed = DMatrix::from_row_slice(
+            used_rows,
+            inputs.ncols(),
+            &inputs.as_slice()[..used_rows * inputs.ncols()],
+        );
         let latent = self.autoencoder.encode(&trimmed);
         let predictor_input = self.reshape_for_predictor(&latent, batch_size);
         if predictor_input.nrows() == 0 {
@@ -367,8 +365,7 @@ impl<A: AutoencoderModel, P: PredictorModel> Cera<A, P> {
 mod tests {
     use super::*;
     use crate::climate::training::CeraTrainer;
-    use engine_linalg::nalgebra::DMatrix; // Import Trainer
-    use rand::Rng;
+    use engine_linalg::DenseMatrix as DMatrix; // Import Trainer
 
     // Helper constant for tests
     const TEST_NUM_LEVELS: usize = 30;
@@ -377,11 +374,12 @@ mod tests {
 
     #[verified_engine::verified]
     fn generate_data(n_samples: usize, offset: f32) -> (DMatrix<f32>, DMatrix<f32>) {
+        let mut rng = oxidize_core::rng::OxidizeRng::default();
         let inputs = DMatrix::from_fn(n_samples * TEST_NUM_LEVELS, TEST_IN_CHANNELS, |_, _| {
-            oxidize_core::rng::OxidizeRng::default().r#gen::<f32>() + offset
+            math_rng::sample_closed_open::<f32, _>(&mut rng) + offset
         });
         let targets = DMatrix::from_fn(n_samples, TEST_OUTPUT_SIZE, |_, _| {
-            oxidize_core::rng::OxidizeRng::default().r#gen()
+            math_rng::sample_closed_open::<f32, _>(&mut rng)
         });
         (inputs, targets)
     }

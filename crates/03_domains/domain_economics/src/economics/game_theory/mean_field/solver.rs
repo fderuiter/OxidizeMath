@@ -1,6 +1,6 @@
 use super::physics::{Hamiltonian, QuadraticHamiltonian};
 use super::types::{Density, MFGConfig, Position};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use engine_opt::mfg::{MfgConfig1D, MfgHamiltonian, MfgStats, mfg_1d_workspace_len, solve_mfg_1d};
 use engine_opt::{OptError, ScalarWorkspace};
 
@@ -186,8 +186,8 @@ impl<H: Hamiltonian> MFGSolver for FixedPointSolver<H> {
     ) -> (DMatrix<f64>, DMatrix<f64>) {
         let nx = config.grid_points.get();
         let cols = config.time_steps.get() + 1;
-        let mut u = DMatrix::zeros(nx, cols);
-        let mut m = DMatrix::zeros(nx, cols);
+        let mut u_col = vec![0.0_f64; nx * cols];
+        let mut m_col = vec![0.0_f64; nx * cols];
         let mut ws_buf = vec![0.0_f64; mfg_workspace_len(config)];
         let mut ws = ScalarWorkspace::new(&mut ws_buf);
         let _ = self.solve_into(
@@ -195,10 +195,13 @@ impl<H: Hamiltonian> MFGSolver for FixedPointSolver<H> {
             cost_function,
             terminal_cost,
             initial_distribution,
-            u.as_mut_slice(),
-            m.as_mut_slice(),
+            &mut u_col,
+            &mut m_col,
             &mut ws,
         );
-        (u, m)
+        (
+            DMatrix::from_column_slice(nx, cols, &u_col),
+            DMatrix::from_column_slice(nx, cols, &m_col),
+        )
     }
 }

@@ -1,4 +1,4 @@
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 use oxidizemath::pure_math::statistics::copula::{Correlation, CorrelationMatrix};
 
 pub const MIN_WORKBENCH_ASSETS: usize = 1;

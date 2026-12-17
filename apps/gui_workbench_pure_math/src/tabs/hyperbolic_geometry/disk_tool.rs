@@ -2,7 +2,7 @@
 
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
 use eframe::egui;
-use oxidizemath::num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use oxidizemath::pure_math::differential_geometry::hyperbolic::{
     clamp_to_disk, gauss_bonnet_triangle, is_hyperbolic_schlafli, project_disk_point, GeodesicArc,
     HyperbolicModel, HyperbolicTilingBuffer, Su11Matrix, MAX_TILING_DEPTH,

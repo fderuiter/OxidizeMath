@@ -2,7 +2,7 @@
 
 use std::f64::consts::TAU;
 
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::mri::proton;
 
 #[cfg(feature = "biology")]

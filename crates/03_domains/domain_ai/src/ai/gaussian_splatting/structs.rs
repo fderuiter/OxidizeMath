@@ -1,4 +1,6 @@
-use engine_linalg::nalgebra::{Matrix2, Matrix3, Point2, Point3, UnitQuaternion, Vector3};
+use engine_linalg::{
+    Mat2 as Matrix2, Mat3 as Matrix3, Point2, Point3, Quat as UnitQuaternion, Vec3 as Vector3,
+};
 
 /// Represents a 3D Gaussian in the scene.
 ///
@@ -39,7 +41,7 @@ impl Gaussian3D {
         } else {
             1.0
         };
-        let q = self.rotation.quaternion();
+        let q = self.rotation;
         oxidize_core::mesh::GaussianSplatPly {
             mean: oxidize_core::mesh::Point3D::new(
                 self.mean.x as f32,
@@ -51,7 +53,7 @@ impl Gaussian3D {
                 (self.scale.y * mult) as f32,
                 (self.scale.z * mult) as f32,
             ),
-            rotation: [q.w as f32, q.i as f32, q.j as f32, q.k as f32],
+            rotation: [q.w as f32, q.x as f32, q.y as f32, q.z as f32],
             opacity: self.opacity as f32,
             color: [
                 self.color.x as f32,

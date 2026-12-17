@@ -1,9 +1,9 @@
 //! Image Reconstruction algorithms and pre-planned zero-allocation 2D FFT workspaces.
 
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use engine_spectral::{fft_1d_workspace_bytes, try_fft_1d_raw_inplace};
 use math_memory::{ArenaLayout, ArenaRegion, ByteArena, OwnedByteArena};
-use num_complex::Complex;
+use math_scalars::Complex;
 
 /// Zero-allocation masked 2D k-space Fourier reconstruction workspace and radial PSNR metrics.
 #[path = "reconstruction_kspace.rs"]
@@ -22,14 +22,14 @@ pub use kspace::*;
 ///
 /// ```rust
 /// # use domain_medical_physics::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::DMatrix;
+/// use math_explorer::prelude::DenseMatrix;
 /// use math_explorer::num_complex::Complex;
 /// use math_explorer::physics::mri::reconstruction::Fft2dWorkspace;
 ///
 /// let mut ws = Fft2dWorkspace::new(16, 16);
-/// let density = DMatrix::from_element(16, 16, Complex::new(1.0, 0.0));
-/// let mut k_space = DMatrix::zeros(16, 16);
-/// let mut image = DMatrix::zeros(16, 16);
+/// let density = DenseMatrix::from_element(16, 16, Complex::new(1.0, 0.0));
+/// let mut k_space = DenseMatrix::zeros(16, 16);
+/// let mut image = DenseMatrix::zeros(16, 16);
 ///
 /// ws.simulate_signal_2d_into(&density, &mut k_space);
 /// ws.reconstruct_normalized_2d_into(&k_space, &mut image);
@@ -114,8 +114,8 @@ impl Fft2dWorkspace {
     #[verified_engine::verified]
     fn execute_in_place(
         &mut self,
-        input: &DMatrix<Complex<f64>>,
-        output: &mut DMatrix<Complex<f64>>,
+        input: &DenseMatrix<Complex<f64>>,
+        output: &mut DenseMatrix<Complex<f64>>,
         inverse: bool,
     ) {
         assert_eq!(
@@ -136,18 +136,18 @@ impl Fft2dWorkspace {
         let mut cur = self.arena.raw_cursor();
         let scratch = cur.region_mut(self.scratch);
         let transposed = cur.region_mut(self.transposed);
-        transpose_blocked(input.as_slice(), transposed, rows, cols);
-        process_batch_1d(transposed, cols, inverse, scratch);
-        transpose_blocked(transposed, output.as_mut_slice(), cols, rows);
-        process_batch_1d(output.as_mut_slice(), rows, inverse, scratch);
+        transpose_blocked(input.as_slice(), transposed, cols, rows);
+        process_batch_1d(transposed, rows, inverse, scratch);
+        transpose_blocked(transposed, output.as_mut_slice(), rows, cols);
+        process_batch_1d(output.as_mut_slice(), cols, inverse, scratch);
     }
 
     /// Computes the unnormalized 2D forward DFT $S(k_x, k_y)$ into `out_k_space` without heap allocation.
     #[verified_engine::verified]
     pub fn simulate_signal_2d_into(
         &mut self,
-        density: &DMatrix<Complex<f64>>,
-        out_k_space: &mut DMatrix<Complex<f64>>,
+        density: &DenseMatrix<Complex<f64>>,
+        out_k_space: &mut DenseMatrix<Complex<f64>>,
     ) {
         self.execute_in_place(density, out_k_space, false);
     }
@@ -156,8 +156,8 @@ impl Fft2dWorkspace {
     #[verified_engine::verified]
     pub fn inverse_dft_2d_into(
         &mut self,
-        k_space: &DMatrix<Complex<f64>>,
-        out_image: &mut DMatrix<Complex<f64>>,
+        k_space: &DenseMatrix<Complex<f64>>,
+        out_image: &mut DenseMatrix<Complex<f64>>,
     ) {
         self.execute_in_place(k_space, out_image, true);
     }
@@ -166,8 +166,8 @@ impl Fft2dWorkspace {
     #[verified_engine::verified]
     pub fn reconstruct_normalized_2d_into(
         &mut self,
-        k_space: &DMatrix<Complex<f64>>,
-        out_image: &mut DMatrix<Complex<f64>>,
+        k_space: &DenseMatrix<Complex<f64>>,
+        out_image: &mut DenseMatrix<Complex<f64>>,
     ) {
         self.execute_in_place(k_space, out_image, true);
         let total = self.rows * self.cols;
@@ -182,12 +182,12 @@ impl Fft2dWorkspace {
     #[allow(clippy::too_many_arguments)]
     pub fn try_filter_kspace_2d_into(
         &mut self,
-        density: &DMatrix<Complex<f64>>,
+        density: &DenseMatrix<Complex<f64>>,
         dft_mask: &[f64],
         dft_spikes: &[Complex<f64>],
         identity_pass: bool,
         out_kspace: &mut [Complex<f64>],
-        out_image: &mut DMatrix<Complex<f64>>,
+        out_image: &mut DenseMatrix<Complex<f64>>,
     ) -> Result<(), math_commons::error::MathError> {
         let total = self.rows * self.cols;
         check_mat_shape(density, self.rows, self.cols)?;
@@ -203,20 +203,21 @@ impl Fft2dWorkspace {
             out_image.copy_from(density);
             return Ok(());
         }
-        out_image.copy_from(density);
         let s_reg = self.scratch;
         let t_reg = self.transposed;
         let (rows, cols) = (self.rows, self.cols);
         let mut cur = self.arena.raw_cursor();
         let scratch = cur.region_mut(s_reg);
         let transposed = cur.region_mut(t_reg);
-        process_batch_1d(out_image.as_mut_slice(), rows, false, scratch);
-        transpose_blocked(out_image.as_slice(), transposed, rows, cols);
-        process_batch_1d(transposed, cols, false, scratch);
-        apply_kspace_modulation(transposed, dft_mask, dft_spikes, out_kspace);
-        process_batch_1d(transposed, cols, true, scratch);
-        transpose_blocked(transposed, out_image.as_mut_slice(), cols, rows);
-        process_batch_1d(out_image.as_mut_slice(), rows, true, scratch);
+        transpose_blocked(density.as_slice(), transposed, cols, rows);
+        process_batch_1d(transposed, rows, false, scratch);
+        transpose_blocked(transposed, out_image.as_mut_slice(), rows, cols);
+        process_batch_1d(out_image.as_mut_slice(), cols, false, scratch);
+        apply_kspace_modulation(out_image.as_mut_slice(), dft_mask, dft_spikes, out_kspace);
+        process_batch_1d(out_image.as_mut_slice(), cols, true, scratch);
+        transpose_blocked(out_image.as_slice(), transposed, cols, rows);
+        process_batch_1d(transposed, rows, true, scratch);
+        transpose_blocked(transposed, out_image.as_mut_slice(), rows, cols);
         scale_complex_slice(out_image.as_mut_slice(), 1.0 / (total as f64));
         debug_assert_eq!(out_kspace.len(), total);
         Ok(())
@@ -227,12 +228,12 @@ impl Fft2dWorkspace {
     #[allow(clippy::too_many_arguments)]
     pub fn filter_kspace_2d_into(
         &mut self,
-        density: &DMatrix<Complex<f64>>,
+        density: &DenseMatrix<Complex<f64>>,
         dft_mask: &[f64],
         dft_spikes: &[Complex<f64>],
         identity_pass: bool,
         out_kspace: &mut [Complex<f64>],
-        out_image: &mut DMatrix<Complex<f64>>,
+        out_image: &mut DenseMatrix<Complex<f64>>,
     ) {
         self.try_filter_kspace_2d_into(
             density,
@@ -249,7 +250,7 @@ impl Fft2dWorkspace {
     #[verified_engine::verified]
     pub fn try_forward_transposed_in_place(
         &mut self,
-        density: &mut DMatrix<Complex<f64>>,
+        density: &mut DenseMatrix<Complex<f64>>,
         out_kspace: &mut [Complex<f64>],
     ) -> Result<(), math_commons::error::MathError> {
         let total = self.rows * self.cols;
@@ -258,10 +259,15 @@ impl Fft2dWorkspace {
         if total == 0 {
             return Ok(());
         }
+        let s_reg = self.scratch;
+        let t_reg = self.transposed;
         let (rows, cols) = (self.rows, self.cols);
-        let scratch = self.arena.region_slice_mut(self.scratch);
-        process_batch_1d(density.as_mut_slice(), rows, false, scratch);
-        transpose_blocked(density.as_slice(), out_kspace, rows, cols);
+        let mut cur = self.arena.raw_cursor();
+        let scratch = cur.region_mut(s_reg);
+        let transposed = cur.region_mut(t_reg);
+        transpose_blocked(density.as_slice(), transposed, cols, rows);
+        process_batch_1d(transposed, rows, false, scratch);
+        transpose_blocked(transposed, out_kspace, rows, cols);
         process_batch_1d(out_kspace, cols, false, scratch);
         debug_assert_eq!(out_kspace.len(), total);
         Ok(())
@@ -271,7 +277,7 @@ impl Fft2dWorkspace {
     #[verified_engine::verified]
     pub fn forward_transposed_in_place(
         &mut self,
-        density: &mut DMatrix<Complex<f64>>,
+        density: &mut DenseMatrix<Complex<f64>>,
         out_kspace: &mut [Complex<f64>],
     ) {
         self.try_forward_transposed_in_place(density, out_kspace)
@@ -280,7 +286,7 @@ impl Fft2dWorkspace {
 
     fn forward_transposed_into(
         &mut self,
-        density: &DMatrix<Complex<f64>>,
+        density: &DenseMatrix<Complex<f64>>,
         out_kspace: &mut [Complex<f64>],
     ) {
         let s_reg = self.scratch;
@@ -289,7 +295,7 @@ impl Fft2dWorkspace {
         let mut cur = self.arena.raw_cursor();
         let scratch = cur.region_mut(s_reg);
         let transposed = cur.region_mut(t_reg);
-        transposed.copy_from_slice(density.as_slice());
+        transpose_blocked(density.as_slice(), transposed, cols, rows);
         process_batch_1d(transposed, rows, false, scratch);
         transpose_blocked(transposed, out_kspace, rows, cols);
         process_batch_1d(out_kspace, cols, false, scratch);
@@ -354,22 +360,22 @@ fn transpose_blocked(src: &[Complex<f64>], dst: &mut [Complex<f64>], rows: usize
 }
 
 fn shift_2d_columns(
-    src: &DMatrix<Complex<f64>>,
-    dst: &mut DMatrix<Complex<f64>>,
+    src: &DenseMatrix<Complex<f64>>,
+    dst: &mut DenseMatrix<Complex<f64>>,
     shift_r: usize,
     shift_c: usize,
 ) {
     let rows = src.nrows();
     let cols = src.ncols();
-    let split_r = rows - shift_r;
+    let split_c = cols - shift_c;
     let src_slice = src.as_slice();
     let dst_slice = dst.as_mut_slice();
-    for c in 0..cols {
-        let dc = (c + shift_c) % cols;
-        let src_col = &src_slice[c * rows..(c + 1) * rows];
-        let dst_col = &mut dst_slice[dc * rows..(dc + 1) * rows];
-        dst_col[shift_r..].copy_from_slice(&src_col[..split_r]);
-        dst_col[..shift_r].copy_from_slice(&src_col[split_r..]);
+    for r in 0..rows {
+        let dr = (r + shift_r) % rows;
+        let src_row = &src_slice[r * cols..(r + 1) * cols];
+        let dst_row = &mut dst_slice[dr * cols..(dr + 1) * cols];
+        dst_row[shift_c..].copy_from_slice(&src_row[..split_c]);
+        dst_row[..shift_c].copy_from_slice(&src_row[split_c..]);
     }
 }
 
@@ -387,7 +393,7 @@ fn check_len(expected: usize, actual: usize) -> Result<(), math_commons::error::
 
 #[inline]
 fn check_mat_shape(
-    mat: &DMatrix<Complex<f64>>,
+    mat: &DenseMatrix<Complex<f64>>,
     rows: usize,
     cols: usize,
 ) -> Result<(), math_commons::error::MathError> {
@@ -398,8 +404,8 @@ fn check_mat_shape(
 /// Fallibly shifts zero-frequency (DC) k-space component `(0, 0)` to grid center `(R/2, C/2)` without allocation.
 #[verified_engine::verified]
 pub fn try_fftshift_2d_into(
-    src: &DMatrix<Complex<f64>>,
-    dst: &mut DMatrix<Complex<f64>>,
+    src: &DenseMatrix<Complex<f64>>,
+    dst: &mut DenseMatrix<Complex<f64>>,
 ) -> Result<(), math_commons::error::MathError> {
     let (rows, cols) = src.shape();
     check_mat_shape(dst, rows, cols)?;
@@ -411,15 +417,15 @@ pub fn try_fftshift_2d_into(
 
 /// Shifts zero-frequency (DC) k-space component `(0, 0)` to grid center `(R/2, C/2)`; prefer [`try_fftshift_2d_into`].
 #[verified_engine::verified]
-pub fn fftshift_2d_into(src: &DMatrix<Complex<f64>>, dst: &mut DMatrix<Complex<f64>>) {
+pub fn fftshift_2d_into(src: &DenseMatrix<Complex<f64>>, dst: &mut DenseMatrix<Complex<f64>>) {
     try_fftshift_2d_into(src, dst).expect("fftshift_2d_into shape mismatch");
 }
 
 /// Fallibly inverse-shifts centered k-space `(R/2, C/2)` back to standard DFT layout `(0, 0)` without allocation.
 #[verified_engine::verified]
 pub fn try_ifftshift_2d_into(
-    src: &DMatrix<Complex<f64>>,
-    dst: &mut DMatrix<Complex<f64>>,
+    src: &DenseMatrix<Complex<f64>>,
+    dst: &mut DenseMatrix<Complex<f64>>,
 ) -> Result<(), math_commons::error::MathError> {
     let (rows, cols) = src.shape();
     check_mat_shape(dst, rows, cols)?;
@@ -431,15 +437,18 @@ pub fn try_ifftshift_2d_into(
 
 /// Inverse-shifts centered k-space `(R/2, C/2)` back to standard DFT layout `(0, 0)`; prefer [`try_ifftshift_2d_into`].
 #[verified_engine::verified]
-pub fn ifftshift_2d_into(src: &DMatrix<Complex<f64>>, dst: &mut DMatrix<Complex<f64>>) {
+pub fn ifftshift_2d_into(src: &DenseMatrix<Complex<f64>>, dst: &mut DenseMatrix<Complex<f64>>) {
     try_ifftshift_2d_into(src, dst).expect("ifftshift_2d_into shape mismatch");
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-fn separable_transform(matrix: &DMatrix<Complex<f64>>, inverse: bool) -> DMatrix<Complex<f64>> {
+fn separable_transform(
+    matrix: &DenseMatrix<Complex<f64>>,
+    inverse: bool,
+) -> DenseMatrix<Complex<f64>> {
     let rows = matrix.nrows();
     let cols = matrix.ncols();
-    let mut out = DMatrix::zeros(rows, cols);
+    let mut out = DenseMatrix::zeros(rows, cols);
     if rows == 0 || cols == 0 {
         return out;
     }
@@ -452,7 +461,7 @@ fn separable_transform(matrix: &DMatrix<Complex<f64>>, inverse: bool) -> DMatrix
 /// unit-stride 1D FFT passes ($O(R \cdot C \log(R \cdot C))$):
 /// $S(k_x, k_y) = \sum_{x,y} \rho(x,y) e^{-i 2\pi (k_x x / R + k_y y / C)}$.
 #[verified_engine::verified]
-pub fn simulate_signal_2d(density: &DMatrix<Complex<f64>>) -> DMatrix<Complex<f64>> {
+pub fn simulate_signal_2d(density: &DenseMatrix<Complex<f64>>) -> DenseMatrix<Complex<f64>> {
     separable_transform(density, false)
 }
 
@@ -460,6 +469,6 @@ pub fn simulate_signal_2d(density: &DMatrix<Complex<f64>>) -> DMatrix<Complex<f6
 /// unit-stride 1D IFFT passes ($O(R \cdot C \log(R \cdot C))$):
 /// $\rho(x,y) = \sum_{k_x, k_y} S(k_x, k_y) e^{+i 2\pi (k_x x / R + k_y y / C)}$.
 #[verified_engine::verified]
-pub fn inverse_dft_2d(k_space: &DMatrix<Complex<f64>>) -> DMatrix<Complex<f64>> {
+pub fn inverse_dft_2d(k_space: &DenseMatrix<Complex<f64>>) -> DenseMatrix<Complex<f64>> {
     separable_transform(k_space, true)
 }

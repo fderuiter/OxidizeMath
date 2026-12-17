@@ -3,7 +3,7 @@ use crate::framework::InteractiveToolExt;
 use crate::tabs::hyperbolic_geometry::billiards_tool::HyperbolicBilliardsTool;
 use crate::tabs::hyperbolic_geometry::disk_tool::HyperbolicDiskTool;
 use crate::tabs::hyperbolic_geometry::sync_wasm_hyperbolic_route;
-use oxidizemath::num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use oxidizemath::pure_math::differential_geometry::hyperbolic::{
     HyperbolicModel, POINCARE_DISK_RADIUS_MAX,
 };

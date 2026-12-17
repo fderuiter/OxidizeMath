@@ -1,6 +1,6 @@
 use crate::framework::MathExpressionInputBar;
 use crate::math_commons::ast::{parse, CompiledExpr};
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::physics::chaos::CompiledFractalKernel;
 
 /// `DEFAULT_FRACTAL_EXPR` (a constant).

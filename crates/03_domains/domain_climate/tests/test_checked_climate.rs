@@ -9,7 +9,7 @@ use domain_climate::climate::tensor_ops::{
     conv_transpose1d, conv1d, try_conv_transpose1d, try_conv1d,
 };
 use domain_climate::error::ClimateError;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_commons::error::MathError;
 use math_diagnostics::{Diagnostic, Severity};
 

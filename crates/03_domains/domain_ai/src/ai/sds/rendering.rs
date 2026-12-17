@@ -1,5 +1,5 @@
-use engine_linalg::nalgebra::{DMatrix, Matrix4, Vector3};
-use rand::Rng;
+use engine_linalg::{DenseMatrix as DMatrix, Mat4 as Matrix4, Vec3 as Vector3};
+use math_rng::RngCore as Rng;
 use std::f64::consts::PI;
 
 /// Represents a single ray: r(t) = o + t * d
@@ -142,9 +142,7 @@ pub fn try_generate_ray_bundle(
     let aspect_ratio = width as f64 / height as f64;
     let half_height = (fov_y / 2.0).tan();
     let half_width = aspect_ratio * half_height;
-    let origin = pose
-        .transform_point(&engine_linalg::nalgebra::Point3::origin())
-        .coords;
+    let origin = pose.transform_point(engine_linalg::Point3::origin()).coords;
 
     for x in 0..width {
         for y in 0..height {
@@ -153,7 +151,7 @@ pub fn try_generate_ray_bundle(
             let screen_x = (2.0 * u - 1.0) * half_width;
             let screen_y = (1.0 - 2.0 * v) * half_height;
             let dir_cam = Vector3::new(screen_x, screen_y, -1.0);
-            let raw_world = pose.transform_vector(&dir_cam);
+            let raw_world = pose.transform_vector(dir_cam);
             let norm = raw_world.norm();
             let dir_world = if norm.is_finite() && norm > 0.0 {
                 raw_world / norm
@@ -213,7 +211,7 @@ pub fn stratified_sampling_with_rng<R: Rng + ?Sized>(
     let bin_size = (t_far - t_near) / n_samples as f64;
     for (i, item) in out.iter_mut().enumerate().take(count) {
         let bin_start = t_near + i as f64 * bin_size;
-        *item = bin_start + rng.r#gen::<f64>() * bin_size;
+        *item = bin_start + math_rng::sample_closed_open::<f64, _>(rng) * bin_size;
     }
 }
 
@@ -311,7 +309,7 @@ pub fn render_image_with_rng<M: NeRFModel + ?Sized, R: Rng + ?Sized>(
     rng: &mut R,
 ) -> DMatrix<Vector3<f64>> {
     let Some(expected_rays) = bundle.width.checked_mul(bundle.height) else {
-        return DMatrix::zeros(0, 0);
+        return DMatrix::from_element(0, 0, Vector3::zeros());
     };
     if expected_rays == 0
         || n_samples == 0
@@ -365,7 +363,9 @@ pub fn render_image_with_rng<M: NeRFModel + ?Sized, R: Rng + ?Sized>(
 
     drop(_guard);
 
-    DMatrix::from_vec(bundle.height, bundle.width, ctx.image_data.clone())
+    DMatrix::from_fn(bundle.height, bundle.width, |y, x| {
+        ctx.image_data[x * bundle.height + y]
+    })
 }
 
 #[cfg(test)]

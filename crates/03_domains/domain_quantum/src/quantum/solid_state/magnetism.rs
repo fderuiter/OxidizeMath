@@ -2,7 +2,7 @@
 //!
 //! Models magnetic ordering via exchange interactions between spins.
 
-use engine_linalg::nalgebra::Vector3;
+use engine_linalg::Vec3;
 
 /// Calculates the energy of a spin configuration under the Heisenberg Hamiltonian.
 ///
@@ -13,7 +13,7 @@ use engine_linalg::nalgebra::Vector3;
 #[verified_engine::verified]
 pub fn calculate_heisenberg_energy(
     j: f64,
-    spins: &[Vector3<f64>],
+    spins: &[Vec3<f64>],
     neighbors: &[(usize, usize)],
 ) -> f64 {
     let mut sum_dot_products = 0.0;

@@ -161,7 +161,7 @@ fn test_legacy_nalgebra_allowlist_still_bans_rustfft_and_statrs() {
     );
 
     let violations = collect_dag_violations(&tmp);
-    assert_eq!(violations.len(), 2, "Got: {violations:?}");
+    assert_eq!(violations.len(), 3, "Got: {violations:?}");
     assert!(
         violations
             .iter()
@@ -170,7 +170,106 @@ fn test_legacy_nalgebra_allowlist_still_bans_rustfft_and_statrs() {
     assert!(
         violations
             .iter()
+            .any(|v| v.contains("scientific_verification") && v.contains("directly on `nalgebra`"))
+    );
+    assert!(
+        violations
+            .iter()
             .any(|v| v.contains("scientific_verification") && v.contains("directly on `statrs`"))
+    );
+}
+
+#[test]
+fn test_rejects_rand_and_num_complex_in_domains_and_apps() {
+    let tmp = TempTestDir::new("dag_gate_bans_rand_and_num_complex");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/00_foundation/math_scalars",
+            "crates/03_domains/domain_ai",
+            "apps/gui_workbench_ai",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/00_foundation/math_scalars",
+        "math_scalars",
+        "00_foundation",
+        "[dependencies]\nnum-complex = \"0.4\"",
+    );
+    write_crate(
+        &tmp,
+        "crates/03_domains/domain_ai",
+        "domain_ai",
+        "03_domains",
+        "[dependencies]\nrand = \"0.8\"\nnum-complex = \"0.4\"",
+    );
+    write_crate(
+        &tmp,
+        "apps/gui_workbench_ai",
+        "gui_workbench_ai",
+        "apps",
+        "[dev-dependencies]\nrand = \"0.8\"\nnum-complex = \"0.4\"",
+    );
+
+    let violations = collect_dag_violations(&tmp);
+    assert_eq!(violations.len(), 4, "Got: {violations:?}");
+    for (crate_name, dep_name) in [
+        ("domain_ai", "rand"),
+        ("domain_ai", "num-complex"),
+        ("gui_workbench_ai", "rand"),
+        ("gui_workbench_ai", "num-complex"),
+    ] {
+        assert!(
+            violations
+                .iter()
+                .any(|v| v.contains(crate_name) && v.contains(&format!("directly on `{dep_name}`"))),
+            "Missing violation for `{crate_name}` -> `{dep_name}` in {violations:?}"
+        );
+    }
+}
+
+#[test]
+fn test_rejects_transitive_nalgebra_feature_in_domains_and_apps() {
+    let tmp = TempTestDir::new("dag_gate_bans_transitive_nalgebra_feature");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/03_domains/domain_physics",
+            "apps/gui_workbench_physics",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/03_domains/domain_physics",
+        "domain_physics",
+        "03_domains",
+        "[features]\nextra = [\"engine_linalg/nalgebra\"]\n\n[dependencies]\nengine_linalg = { path = \"../../02_engines/engine_linalg\", features = [\"nalgebra\"] }",
+    );
+    write_crate(
+        &tmp,
+        "apps/gui_workbench_physics",
+        "gui_workbench_physics",
+        "apps",
+        "[dependencies]\noxidizemath = { path = \"../../crates/04_bindings/oxidizemath\", features = [\"physics\", \"nalgebra\"] }",
+    );
+
+    let violations = collect_dag_violations(&tmp);
+    assert_eq!(violations.len(), 3, "Got: {violations:?}");
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("domain_physics") && v.contains("dependency `engine_linalg`"))
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("domain_physics") && v.contains("engine_linalg/nalgebra"))
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("gui_workbench_physics") && v.contains("dependency `oxidizemath`"))
     );
 }
 

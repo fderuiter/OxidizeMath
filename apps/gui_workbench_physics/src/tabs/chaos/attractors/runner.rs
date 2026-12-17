@@ -7,7 +7,7 @@ use crate::async_sim::{
 };
 use crate::framework::recovery::DiagnosticReport;
 use crate::oxidize_core::rng::OxidizeRng;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
 use std::collections::VecDeque;
 use std::sync::Arc;

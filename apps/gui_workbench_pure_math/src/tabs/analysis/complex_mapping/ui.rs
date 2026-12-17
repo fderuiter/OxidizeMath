@@ -10,7 +10,7 @@ use crate::math_commons::math_kernel::colormap::ShaderPalette;
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
 use egui_plot::{Plot, PlotPoint};
-use num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use oxidizemath::pure_math::analysis::complex::mapping::conformal_scale_factor;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 

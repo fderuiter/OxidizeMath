@@ -18,7 +18,7 @@ use domain_finance::finance::rough_vol::{
     rough_bergomi_smile_into, volterra_fft_buf_len,
 };
 use domain_finance::finance::yield_curves::{CirModel, HullWhiteModel};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use pure_math::pure_math::special_functions::distributions::students_t_inverse_cdf;
 
 #[test]
@@ -215,7 +215,7 @@ fn test_rough_bergomi_rejects_every_undersized_workspace_slice() {
 
 #[test]
 fn test_kelly_metrics_and_tail_risk_reject_indefinite_covariances() {
-    let cov_2x2 = DMatrix::from_row_slice(2, 2, &[0.04, 0.09, 0.09, 0.04]);
+    let cov_2x2 = DenseMatrix::from_row_slice(2, 2, &[0.04, 0.09, 0.09, 0.04]);
     let w2 = [1.0, -1.0];
     let mu2 = [0.10, 0.10];
     let spec = PortfolioHorizonSpec::new(0.02, 1_000.0, 1.0).expect("valid spec");
@@ -230,7 +230,8 @@ fn test_kelly_metrics_and_tail_risk_reject_indefinite_covariances() {
     );
 
     // 3x3 symmetric with positive diagonals and a negative eigenvalue
-    let cov_3x3 = DMatrix::from_row_slice(3, 3, &[1.0, 0.9, 0.9, 0.9, 1.0, -0.9, 0.9, -0.9, 1.0]);
+    let cov_3x3 =
+        DenseMatrix::from_row_slice(3, 3, &[1.0, 0.9, 0.9, 0.9, 1.0, -0.9, 0.9, -0.9, 1.0]);
     let w3 = [0.3, 0.3, 0.3];
     let mu3 = [0.08, 0.09, 0.10];
     assert_eq!(
@@ -243,7 +244,7 @@ fn test_kelly_metrics_and_tail_risk_reject_indefinite_covariances() {
     );
 
     // Large (20x20) indefinite matrix exercises heap fallback path
-    let mut cov_20 = DMatrix::identity(20, 20);
+    let mut cov_20 = DenseMatrix::identity(20, 20);
     cov_20[(0, 1)] = 1.5;
     cov_20[(1, 0)] = 1.5;
     let w20 = [0.05; 20];
@@ -380,7 +381,7 @@ mod proptest_invariants {
             excess in 0.05_f64..0.5,
         ) {
             let off = (d0 * d1).sqrt() + excess;
-            let cov = DMatrix::from_row_slice(2, 2, &[d0, off, off, d1]);
+            let cov = DenseMatrix::from_row_slice(2, 2, &[d0, off, off, d1]);
             let res = evaluate_portfolio_kelly_metrics(&[0.5, -0.5], &[0.1, 0.1], &cov, 0.02);
             prop_assert_eq!(res, Err(KellyError::NotPositiveDefinite));
         }

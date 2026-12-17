@@ -2,7 +2,7 @@ use crate::ai::sds::diffusion::{
     NoiseSchedule, inject_noise, sample_timestep_with_rng, try_sample_timestep_with_rng,
 };
 use approx::assert_relative_eq;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use oxidize_core::rng::OxidizeRng;
 
 #[test]

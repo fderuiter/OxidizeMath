@@ -3,7 +3,7 @@
 // [cite:engine_symbolic]
 
 use super::{Autoencoder, AutoencoderModel};
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity, TapeSlice, tape_workspace_bytes};
 use math_memory::{OwnedByteArena, SolverWorkspace};
 use math_scalars::{ComplexField, RealField};
@@ -14,7 +14,7 @@ use pure_math::pure_math::analysis::optimization::{
 /// Parameter `(weight, bias)` slice handles for the 6-layer CERA [`Autoencoder`] on [`ReverseTape`].
 #[derive(Clone, Copy, Debug)]
 pub struct AutoencoderTapeHandles {
-    /// Per-layer `(kernel, bias)` slices (0..3 encoder, 3..6 decoder) in column-major layout.
+    /// Per-layer `(kernel, bias)` slices (0..3 encoder, 3..6 decoder) in row-major layout.
     pub params: [(TapeSlice, TapeSlice); 6],
     /// Final linear reconstruction vector slice.
     pub output: TapeSlice,
@@ -38,7 +38,7 @@ pub fn record_autoencoder_on_tape<'a, T: RealField>(
         let w_s = tape.push_inputs(w)?;
         let b_s = tape.push_inputs(b)?;
         params[i] = (w_s, b_s);
-        let z_s = tape.linear_col_major(w_s, cur, Some(b_s), rows, cols)?;
+        let z_s = tape.linear_row_major(w_s, cur, Some(b_s), rows, cols)?;
         cur = if i != 2 && i != 5 {
             tape.leaky_relu_slice(z_s, alpha)?
         } else {
@@ -204,11 +204,11 @@ mod tests {
         for i in 0..6 {
             let w = if i == 0 { w0_override } else { &w_f64[i] };
             let (rows, cols) = shapes[i];
-            let w_view = math_scalars::MatrixView::new(w, cols, rows);
+            let w_view = math_scalars::MatrixView::new(w, rows, cols);
             let mut next = b_f64[i].clone();
             for (c, &xc) in cur.iter().enumerate().take(cols) {
                 for (r, nr) in next.iter_mut().enumerate().take(rows) {
-                    *nr += w_view[math_scalars::RowCol::new(c, r)] * xc;
+                    *nr += w_view[math_scalars::RowCol::new(r, c)] * xc;
                 }
             }
             if i != 2 && i != 5 {

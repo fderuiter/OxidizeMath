@@ -8,8 +8,8 @@ use oxidizemath::economics::macroeconomics::{
     filter_dsge_states, solve_aiyagari_equilibrium, solve_dsge_bk, AiyagariConfig,
     BlanchardKahnStatus, DsgeKalmanModel,
 };
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
 use oxidizemath::engine_linalg::OwnedByteArena;
+use oxidizemath::engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidizemath::pure_math::statistics::zip_regression::Count;
 
 #[derive(Default)]

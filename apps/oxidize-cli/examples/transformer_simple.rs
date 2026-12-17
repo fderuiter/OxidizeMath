@@ -5,7 +5,7 @@
 
 mod common;
 use oxidizemath::ai::transformer::{Decoder, Encoder, Transformer};
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 
 fn main() {
     let io = common::ExampleIo::from_args();

@@ -1,7 +1,7 @@
 use crate::quantum::quantum::types::{QuantumOperator, QuantumState};
 use core::f64::consts::PI;
-use engine_linalg::nalgebra::{DMatrix, DVector};
-use num_complex::Complex;
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
+use math_scalars::Complex;
 
 #[inline]
 #[verified_engine::verified]

@@ -1,5 +1,5 @@
-use engine_linalg::nalgebra::{DMatrix, DVector};
-use rand::distributions::{Distribution, Uniform};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
+use math_rng::{RngCore, sample_symmetric_open};
 
 /// Represents a scalar value (x \in \mathbb{R}).
 pub type Scalar = f64;
@@ -36,7 +36,7 @@ pub fn linear_transformation(x: &Vector, w: &Matrix, b: &Vector) -> Vector {
     // W is typically (output_dim, input_dim)
     // x is (input_dim)
     // b is (output_dim)
-    (w * x) + b
+    &(w * x) + b
 }
 
 /// A structure representing a dense (fully connected) layer's parameters.
@@ -67,16 +67,20 @@ impl DenseLayer {
 
     /// Creates a new dense layer with He et al. (2015) variance scaling ($\operatorname{Var}(W) = 2 / d_{\mathrm{in}}$).
     #[verified_engine::verified(alloc_ok = "constructor")]
-    pub fn new_with_rng<R: rand::Rng + ?Sized>(
+    pub fn new_with_rng<R: RngCore + ?Sized>(
         input_dim: usize,
         output_dim: usize,
         rng: &mut R,
     ) -> Self {
         let fan_in = input_dim.max(1) as f64;
         let limit = (6.0 / fan_in).sqrt();
-        let dist = Uniform::new(-limit, limit);
 
-        let weights = DMatrix::from_fn(output_dim, input_dim, |_, _| dist.sample(rng));
+        let mut weights = DMatrix::zeros(output_dim, input_dim);
+        for c in 0..input_dim {
+            for r in 0..output_dim {
+                weights[(r, c)] = sample_symmetric_open::<f64, _>(rng) * limit;
+            }
+        }
         let bias = DVector::zeros(output_dim);
 
         Self { weights, bias }
@@ -84,16 +88,20 @@ impl DenseLayer {
 
     /// Creates a new dense layer with Glorot / Xavier uniform scaling ($\operatorname{Var}(W) = 2 / (d_{\mathrm{in}} + d_{\mathrm{out}})$).
     #[verified_engine::verified(alloc_ok = "constructor")]
-    pub fn new_with_xavier_rng<R: rand::Rng + ?Sized>(
+    pub fn new_with_xavier_rng<R: RngCore + ?Sized>(
         input_dim: usize,
         output_dim: usize,
         rng: &mut R,
     ) -> Self {
         let fan_sum = input_dim.saturating_add(output_dim).max(1) as f64;
         let limit = (6.0 / fan_sum).sqrt();
-        let dist = Uniform::new(-limit, limit);
 
-        let weights = DMatrix::from_fn(output_dim, input_dim, |_, _| dist.sample(rng));
+        let mut weights = DMatrix::zeros(output_dim, input_dim);
+        for c in 0..input_dim {
+            for r in 0..output_dim {
+                weights[(r, c)] = sample_symmetric_open::<f64, _>(rng) * limit;
+            }
+        }
         let bias = DVector::zeros(output_dim);
 
         Self { weights, bias }

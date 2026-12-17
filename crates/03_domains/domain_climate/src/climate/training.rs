@@ -6,7 +6,7 @@ use crate::climate::loss::{cera_loss, earth_movers_distance, mse_loss};
 use crate::climate::predictor::PredictorModel;
 pub use crate::climate::workspace::CeraTrainerWorkspace;
 use crate::error::ClimateError;
-use engine_linalg::nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, SGD, Trainable};
 
 /// A trainer for the CERA model.
@@ -36,16 +36,11 @@ impl<'a, A: AutoencoderModel + Trainable<f32>, P: PredictorModel + Trainable<f32
 
 /// Zero-allocation analytical MSE reconstruction gradients written into `(ae_input, ae_loss_grad)`.
 #[verified_engine::verified]
-pub fn compute_reconstruction_gradients_into<
-    S1: Storage<f32, Dyn, Dyn>,
-    S2: Storage<f32, Dyn, Dyn>,
-    S3: Storage<f32, Dyn, Dyn>,
-    S4: Storage<f32, Dyn, Dyn>,
->(
-    control_input: &Matrix<f32, Dyn, Dyn, S1>,
-    control_recon: &Matrix<f32, Dyn, Dyn, S2>,
-    warm_input: &Matrix<f32, Dyn, Dyn, S3>,
-    warm_recon: &Matrix<f32, Dyn, Dyn, S4>,
+pub fn compute_reconstruction_gradients_into(
+    control_input: &DMatrix<f32>,
+    control_recon: &DMatrix<f32>,
+    warm_input: &DMatrix<f32>,
+    warm_recon: &DMatrix<f32>,
     in_channels: usize,
     ae_input: &mut DVector<f32>,
     ae_loss_grad: &mut DVector<f32>,
@@ -97,16 +92,11 @@ pub fn compute_reconstruction_gradients_into<
 
 /// Computes analytical Mean Squared Error gradients and average input for reconstruction batches.
 #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-fn compute_reconstruction_gradients<
-    S1: Storage<f32, Dyn, Dyn>,
-    S2: Storage<f32, Dyn, Dyn>,
-    S3: Storage<f32, Dyn, Dyn>,
-    S4: Storage<f32, Dyn, Dyn>,
->(
-    control_input: &Matrix<f32, Dyn, Dyn, S1>,
-    control_recon: &Matrix<f32, Dyn, Dyn, S2>,
-    warm_input: &Matrix<f32, Dyn, Dyn, S3>,
-    warm_recon: &Matrix<f32, Dyn, Dyn, S4>,
+fn compute_reconstruction_gradients(
+    control_input: &DMatrix<f32>,
+    control_recon: &DMatrix<f32>,
+    warm_input: &DMatrix<f32>,
+    warm_recon: &DMatrix<f32>,
     in_channels: usize,
 ) -> (DVector<f32>, DVector<f32>) {
     let mut ae_input = DVector::zeros(in_channels);
@@ -125,14 +115,10 @@ fn compute_reconstruction_gradients<
 
 /// Zero-allocation analytical MSE prediction gradients written into `(pred_input_vec, pred_loss_grad)`.
 #[verified_engine::verified]
-pub fn compute_prediction_gradients_into<
-    S1: Storage<f32, Dyn, Dyn>,
-    S2: Storage<f32, Dyn, Dyn>,
-    S3: Storage<f32, Dyn, Dyn>,
->(
-    predictor_input: &Matrix<f32, Dyn, Dyn, S1>,
-    prediction: &Matrix<f32, Dyn, Dyn, S2>,
-    targets: &Matrix<f32, Dyn, Dyn, S3>,
+pub fn compute_prediction_gradients_into(
+    predictor_input: &DMatrix<f32>,
+    prediction: &DMatrix<f32>,
+    targets: &DMatrix<f32>,
     (pred_in_dim, output_size): (usize, usize),
     lambda_pred: f32,
     pred_input_vec: &mut DVector<f32>,
@@ -189,14 +175,10 @@ pub fn compute_prediction_gradients_into<
 
 /// Computes analytical Mean Squared Error gradients and average input for prediction batches.
 #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-fn compute_prediction_gradients<
-    S1: Storage<f32, Dyn, Dyn>,
-    S2: Storage<f32, Dyn, Dyn>,
-    S3: Storage<f32, Dyn, Dyn>,
->(
-    predictor_input: &Matrix<f32, Dyn, Dyn, S1>,
-    prediction: &Matrix<f32, Dyn, Dyn, S2>,
-    targets: &Matrix<f32, Dyn, Dyn, S3>,
+fn compute_prediction_gradients(
+    predictor_input: &DMatrix<f32>,
+    prediction: &DMatrix<f32>,
+    targets: &DMatrix<f32>,
     pred_in_dim: usize,
     output_size: usize,
     lambda_pred: f32,
@@ -272,7 +254,7 @@ impl<
     /// use math_explorer::climate::cera::Cera;
     /// use math_explorer::climate::config::CeraConfig;
     /// use math_explorer::climate::training::CeraTrainer;
-    /// use math_explorer::nalgebra::DMatrix;
+    /// use math_explorer::engine_linalg::DenseMatrix as DMatrix;
     ///
     /// let config = CeraConfig {
     ///     learning_rate: 0.01,
@@ -327,15 +309,33 @@ impl<
             for i in 0..n_batches {
                 let input_start = i * input_rows;
                 let target_start = i * batch_size;
-                let control_input_batch = control_inputs.rows(input_start, input_rows);
-                let warm_input_batch = warm_inputs.rows(input_start, input_rows);
-                let control_target_batch = control_targets.rows(target_start, batch_size);
+                let control_input_batch = DMatrix::from_row_slice(
+                    input_rows,
+                    control_inputs.ncols(),
+                    &control_inputs.as_slice()[input_start * control_inputs.ncols()
+                        ..(input_start + input_rows) * control_inputs.ncols()],
+                );
+                let warm_input_batch = DMatrix::from_row_slice(
+                    input_rows,
+                    warm_inputs.ncols(),
+                    &warm_inputs.as_slice()[input_start * warm_inputs.ncols()
+                        ..(input_start + input_rows) * warm_inputs.ncols()],
+                );
+                let control_target_batch = DMatrix::from_row_slice(
+                    batch_size,
+                    control_targets.ncols(),
+                    &control_targets.as_slice()[target_start * control_targets.ncols()
+                        ..(target_start + batch_size) * control_targets.ncols()],
+                );
 
                 let (control_latent, control_recon) =
                     AutoencoderModel::forward(&self.model.autoencoder, &control_input_batch);
                 let (warm_latent, warm_recon) =
                     AutoencoderModel::forward(&self.model.autoencoder, &warm_input_batch);
-                let control_aligned_latent = control_latent.columns(0, aligned_channels);
+                let control_aligned_latent =
+                    DMatrix::from_fn(control_latent.nrows(), aligned_channels, |r, c| {
+                        control_latent[(r, c)]
+                    });
                 let predictor_input = self
                     .model
                     .reshape_for_predictor(&control_aligned_latent, batch_size);
@@ -345,7 +345,10 @@ impl<
                 let recon_loss_warm = mse_loss(&warm_input_batch, &warm_recon);
                 let reconstruction_loss = (recon_loss_control + recon_loss_warm) / 2.0;
                 let prediction_loss = mse_loss(&control_target_batch, &prediction);
-                let warm_aligned_latent = warm_latent.columns(0, aligned_channels);
+                let warm_aligned_latent =
+                    DMatrix::from_fn(warm_latent.nrows(), aligned_channels, |r, c| {
+                        warm_latent[(r, c)]
+                    });
                 let emd_loss = earth_movers_distance(&control_aligned_latent, &warm_aligned_latent);
                 let loss = cera_loss(
                     reconstruction_loss,
@@ -387,7 +390,7 @@ impl<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use engine_linalg::nalgebra::DMatrix;
+    use engine_linalg::DenseMatrix as DMatrix;
 
     #[test]
     #[verified_engine::verified]
@@ -398,8 +401,10 @@ mod tests {
         let warm_input = DMatrix::from_row_slice(4, 2, &[2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]);
         let warm_recon = DMatrix::from_row_slice(2, 2, &[1.9, 3.2, 4.1, 4.8]);
 
-        let control_slice = control_input.rows(0, 2);
-        let warm_slice = warm_input.rows(0, 2);
+        let control_slice =
+            DMatrix::from_row_slice(2, control_input.ncols(), &control_input.as_slice()[..4]);
+        let warm_slice =
+            DMatrix::from_row_slice(2, warm_input.ncols(), &warm_input.as_slice()[..4]);
 
         // Test with borrowed slices
         let (in_slice, grad_slice) = compute_reconstruction_gradients(
@@ -411,8 +416,8 @@ mod tests {
         );
 
         // Test with owned matrices
-        let control_owned = control_slice.clone_owned();
-        let warm_owned = warm_slice.clone_owned();
+        let control_owned = control_slice.clone();
+        let warm_owned = warm_slice.clone();
         let (in_owned, grad_owned) = compute_reconstruction_gradients(
             &control_owned,
             &control_recon,
@@ -431,8 +436,9 @@ mod tests {
         let pred_in = DMatrix::from_row_slice(2, 3, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
         let prediction = DMatrix::from_row_slice(2, 2, &[0.5, 1.5, 2.5, 3.5]);
         let full_targets = DMatrix::from_row_slice(4, 2, &[0.6, 1.4, 2.4, 3.6, 9.0, 9.0, 9.0, 9.0]);
-        let target_slice = full_targets.rows(0, 2);
-        let target_owned = target_slice.clone_owned();
+        let target_slice =
+            DMatrix::from_row_slice(2, full_targets.ncols(), &full_targets.as_slice()[..4]);
+        let target_owned = target_slice.clone();
 
         let (in_slice, grad_slice) =
             compute_prediction_gradients(&pred_in, &prediction, &target_slice, 3, 2, 0.1);

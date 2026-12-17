@@ -55,11 +55,11 @@ fn test_spin_visualizer_propagator_cache_and_parameter_changes() {
     viz.step(0.05);
     let key_initial = viz.cached_key;
     assert!(key_initial.is_some());
-    let ptr_initial = viz.propagator.matrix.as_ptr();
+    let ptr_initial = viz.propagator.matrix.as_slice().as_ptr();
 
     viz.step(0.05);
     assert_eq!(viz.cached_key, key_initial);
-    assert_eq!(viz.propagator.matrix.as_ptr(), ptr_initial);
+    assert_eq!(viz.propagator.matrix.as_slice().as_ptr(), ptr_initial);
 
     viz.step(0.02);
     let key_dt_changed = viz.cached_key;

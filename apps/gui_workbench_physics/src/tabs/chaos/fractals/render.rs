@@ -9,7 +9,7 @@ use crate::async_sim::StateSnapshot;
 use crate::math_commons::math_kernel::colormap::{evaluate_fractal_palette, ShaderPalette};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui;
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::physics::chaos::fractals::{
     escape_time_julia, escape_time_mandelbrot, smooth_escape_julia, smooth_escape_mandelbrot,
 };

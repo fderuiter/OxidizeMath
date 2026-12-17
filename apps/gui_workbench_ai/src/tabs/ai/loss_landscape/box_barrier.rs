@@ -11,7 +11,7 @@ use crate::camera::Scene3DBuilder;
 use crate::framework::enforce_ordered_drag_range;
 use eframe::egui::{self, Stroke};
 use egui_plot::{Line, LineStyle, MarkerShape, PlotPoints, PlotUi, Points};
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 use oxidizemath::pure_math::analysis::optimization::project_box_in_place;
 
 /// Optional 2D box-constraint barrier configuration for [`LossLandscapeTool`].

@@ -2,7 +2,7 @@
 //! delegating to [`engine_linalg::cholesky_factor`] and [`engine_linalg::cholesky_solve_factored`].
 
 use crate::error::KellyError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use engine_linalg::{cholesky_factor, cholesky_solve_factored};
 use math_scalars::mat_idx;
 
@@ -14,7 +14,7 @@ const STACK_CHOL_MAX_DIM: usize = 16;
 /// fallback for larger matrices.
 #[verified_engine::verified]
 pub(crate) fn verify_covariance_positive_definite(
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     n: usize,
 ) -> Result<(), KellyError> {
     if n <= STACK_CHOL_MAX_DIM {
@@ -27,7 +27,7 @@ pub(crate) fn verify_covariance_positive_definite(
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-fn verify_covariance_pd_large(covariance: &DMatrix<f64>, n: usize) -> Result<(), KellyError> {
+fn verify_covariance_pd_large(covariance: &DenseMatrix<f64>, n: usize) -> Result<(), KellyError> {
     let nn = n.checked_mul(n).ok_or(KellyError::NotPositiveDefinite)?;
     let mut sym_flat = vec![0.0_f64; nn];
     let mut chol_flat = vec![0.0_f64; nn];
@@ -37,7 +37,7 @@ fn verify_covariance_pd_large(covariance: &DMatrix<f64>, n: usize) -> Result<(),
 /// Computes in-place lower-triangular Cholesky factor `L` into row-major `chol_flat[..n*n]`.
 #[verified_engine::verified]
 pub(crate) fn cholesky_into_flat(
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     n: usize,
     sym_flat: &mut [f64],
     chol_flat: &mut [f64],

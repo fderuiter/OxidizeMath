@@ -56,7 +56,7 @@ pub mod gl4;
 /// ```
 pub mod jump;
 /// Generic discrete-time linear and Extended Kalman Filter (`EKF`) state estimation.
-#[cfg(feature = "nalgebra")]
+#[cfg(feature = "alloc")]
 pub mod kalman;
 /// Multivariate Itô and Stratonovich Milstein strong-order-1.0 SDE solver.
 pub mod milstein;
@@ -86,7 +86,7 @@ pub use fast_cv::FastCvKalman;
 #[cfg(feature = "linalg")]
 pub use gl4::GaussLegendre4Stepper;
 pub use jump::ssa_sample_event;
-#[cfg(feature = "nalgebra")]
+#[cfg(feature = "alloc")]
 pub use kalman::{KalmanFilter, KalmanFilterBuilder, KalmanModel, KalmanSystem};
 #[cfg(feature = "alloc")]
 pub use math_memory::OwnedByteArena;

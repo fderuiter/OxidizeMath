@@ -3,7 +3,7 @@ use domain_engineering::engineering::radar::{
     clutter::EllipticalFilter, czt::SpatialCztConfig, mimo::Beamformer, phase::PhaseUnwrapper,
     super_resolution::MusicEstimator,
 };
-use num_complex::Complex;
+use math_scalars::Complex;
 use std::f64::consts::PI;
 
 #[test]

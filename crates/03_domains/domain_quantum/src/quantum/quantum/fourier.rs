@@ -1,10 +1,10 @@
 use crate::quantum::quantum::types::{QuantumOperator, QuantumState};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use engine_spectral::{
     SpectralError, fft_1d_workspace_bytes, try_fft_1d_inplace, try_ifft_1d_inplace,
 };
 use math_memory::{OwnedByteArena, SolverWorkspace};
-use num_complex::Complex;
+use math_scalars::Complex;
 
 /// Applies the unitary Quantum Fourier Transform (QFT) in-place to `state` in $\mathcal{O}(N \log N)$
 /// using [`engine_spectral`], scaling by $1 / \sqrt{N}$ to preserve $\|\psi\|_2 = 1$.

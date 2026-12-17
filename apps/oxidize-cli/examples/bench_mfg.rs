@@ -58,8 +58,8 @@ fn main() {
     );
 
     // Simple checksum to ensure optimization doesn't change result
-    let u_sum: f64 = u.sum();
-    let m_sum: f64 = m.sum();
+    let u_sum: f64 = u.iter().copied().sum();
+    let m_sum: f64 = m.iter().copied().sum();
     println!("Checksums: u_sum={:.6}, m_sum={:.6}", u_sum, m_sum);
     io.finish("bench_mfg", serde_json::json!({ "status": "ok" }));
 }

@@ -5,8 +5,8 @@ use domain_quantum::quantum::quantum::{
     construct_1d_hamiltonian, dft_operator, evolve_state, evolve_state_in_place,
     gaussian_wavepacket, sigma_x, sigma_y, sigma_z, state_norm_squared, time_evolution_operator,
 };
-use engine_linalg::nalgebra::{DMatrix, DVector};
-use num_complex::Complex;
+use engine_linalg::{DenseMatrix, DenseVector};
+use math_scalars::Complex;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 
@@ -18,7 +18,7 @@ static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 fn test_normalization() {
     let c1 = Complex::new(3.0, 0.0);
     let c2 = Complex::new(4.0, 0.0);
-    let vec = DVector::from_vec(vec![c1, c2]);
+    let vec = DenseVector::from_vec(vec![c1, c2]);
     let state = QuantumState::new(vec);
 
     let norm = state.norm();
@@ -41,11 +41,11 @@ fn test_normalization() {
 fn test_inner_product() {
     // |0> = [1, 0]
     // |1> = [0, 1]
-    let zero = QuantumState::new(DVector::from_vec(vec![
+    let zero = QuantumState::new(DenseVector::from_vec(vec![
         Complex::new(1.0, 0.0),
         Complex::new(0.0, 0.0),
     ]));
-    let one = QuantumState::new(DVector::from_vec(vec![
+    let one = QuantumState::new(DenseVector::from_vec(vec![
         Complex::new(0.0, 0.0),
         Complex::new(1.0, 0.0),
     ]));
@@ -101,7 +101,7 @@ fn test_time_evolution() {
 
     // Expected: diag(exp(-i*pi), exp(i*pi)) = diag(-1, -1) = -I
     let result = u.matrix;
-    let expected = DMatrix::from_diagonal(&DVector::from_vec(vec![
+    let expected = DenseMatrix::from_diagonal(&DenseVector::from_vec(vec![
         Complex::new(-1.0, 0.0),
         Complex::new(-1.0, 0.0),
     ]));
@@ -121,8 +121,8 @@ fn test_dft_unitarity() {
     let adjoint = QuantumOperator::new(dft.matrix.adjoint());
     let identity_approx = &adjoint.matrix * &dft.matrix;
 
-    let identity = DMatrix::identity(n, n);
-    let i_complex = identity.map(|x| Complex::new(x, 0.0));
+    let identity = DenseMatrix::identity(n, n);
+    let i_complex = identity.map(|&x| Complex::new(x, 0.0));
 
     assert!((identity_approx - i_complex).norm() < math_commons::registry::TOLERANCE_STANDARD);
 }
@@ -133,14 +133,14 @@ fn test_evolve_and_normalize_in_place_zero_allocations_and_parity() {
     let n = 16;
     let dx = 0.25;
     let x_grid: Vec<f64> = (0..n).map(|i| -2.0 + i as f64 * dx).collect();
-    let potential = DVector::from_fn(n, |i, _| 0.5 * x_grid[i] * x_grid[i]);
+    let potential = DenseVector::from_fn(n, |i| 0.5 * x_grid[i] * x_grid[i]);
     let hamiltonian = construct_1d_hamiltonian(&potential, dx, 1.0, 1.0);
     let dt = 0.03;
     let propagator = time_evolution_operator(&hamiltonian, dt, 1.0);
 
     let mut psi_in_place = gaussian_wavepacket(&x_grid, -0.5, 2.0, 0.5);
     let mut psi_ref = psi_in_place.clone();
-    let mut scratch = DVector::from_element(n, Complex::new(0.0, 0.0));
+    let mut scratch = DenseVector::from_element(n, Complex::new(0.0, 0.0));
 
     let ((), metrics) = VerifiedEngine::run_verified(|| {
         for _ in 0..5 {
@@ -164,13 +164,13 @@ fn test_evolve_and_normalize_in_place_zero_allocations_and_parity() {
 #[test]
 #[verified_engine::verified]
 fn test_normalize_in_place_zero_vector_and_exact_parity() {
-    let mut zero_state = QuantumState::new(DVector::from_element(3, Complex::new(0.0, 0.0)));
+    let mut zero_state = QuantumState::new(DenseVector::from_element(3, Complex::new(0.0, 0.0)));
     let ((), _) = VerifiedEngine::run_verified(|| {
         zero_state.normalize_in_place();
     });
     assert_eq!(zero_state.norm(), 0.0);
 
-    let mut state = QuantumState::new(DVector::from_vec(vec![
+    let mut state = QuantumState::new(DenseVector::from_vec(vec![
         Complex::new(3.0, -1.5),
         Complex::new(-2.0, 4.0),
     ]));
@@ -185,8 +185,8 @@ fn test_normalize_in_place_zero_vector_and_exact_parity() {
 #[should_panic(expected = "Propagator matrix must be square")]
 fn test_evolve_state_in_place_rejects_non_square_operator() {
     let mut state = QuantumState::spin_zero();
-    let non_square = QuantumOperator::new(DMatrix::zeros(2, 3));
-    let mut scratch = DVector::from_element(2, Complex::new(0.0, 0.0));
+    let non_square = QuantumOperator::new(DenseMatrix::zeros(2, 3));
+    let mut scratch = DenseVector::from_element(2, Complex::new(0.0, 0.0));
     evolve_state_in_place(&mut state, &non_square, &mut scratch);
 }
 
@@ -195,7 +195,7 @@ fn test_evolve_state_in_place_rejects_non_square_operator() {
 fn test_evolve_state_in_place_rejects_mismatched_scratch() {
     let mut state = QuantumState::spin_zero();
     let propagator = time_evolution_operator(&sigma_x(), 0.1, 1.0);
-    let mut bad_scratch = DVector::from_element(3, Complex::new(0.0, 0.0));
+    let mut bad_scratch = DenseVector::from_element(3, Complex::new(0.0, 0.0));
     evolve_state_in_place(&mut state, &propagator, &mut bad_scratch);
 }
 
@@ -205,7 +205,7 @@ fn test_crank_nicolson_zero_alloc_dynamic_dt_potential_update_and_probs() {
     let n = 64;
     let dx = 0.125;
     let x_grid: Vec<f64> = (0..n).map(|i| -4.0 + i as f64 * dx).collect();
-    let mut potential = DVector::from_fn(n, |i, _| 0.5 * x_grid[i] * x_grid[i]);
+    let mut potential = DenseVector::from_fn(n, |i| 0.5 * x_grid[i] * x_grid[i]);
     let mut hamiltonian = TridiagonalHamiltonian1D::with_capacity(n);
     hamiltonian.update_from_potential(&potential, dx, 1.0, 1.0);
     let mut propagator = CrankNicolsonPropagator1D::with_capacity(n);
@@ -247,7 +247,7 @@ fn test_crank_nicolson_max_grid_size_1000_zero_alloc_and_unitary() {
     assert_eq!(n, 1000);
     let dx = 10.0 / (n as f64 - 1.0);
     let x_grid: Vec<f64> = (0..n).map(|i| -5.0 + i as f64 * dx).collect();
-    let potential = DVector::from_fn(n, |i, _| {
+    let potential = DenseVector::from_fn(n, |i| {
         let x = x_grid[i];
         if x.abs() <= 0.3 { 12.0 } else { 0.2 * x * x }
     });
@@ -270,7 +270,7 @@ fn test_crank_nicolson_max_grid_size_1000_zero_alloc_and_unitary() {
 #[test]
 #[verified_engine::verified]
 fn test_symmetric_eigen_small_empty_non_finite_and_pade_fallback() {
-    let empty_op = QuantumOperator::new(DMatrix::zeros(0, 0));
+    let empty_op = QuantumOperator::new(DenseMatrix::zeros(0, 0));
     let empty_u = time_evolution_operator(&empty_op, 0.1, 1.0);
     assert_eq!(empty_u.matrix.nrows(), 0);
 

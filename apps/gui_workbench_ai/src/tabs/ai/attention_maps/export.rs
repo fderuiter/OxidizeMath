@@ -1,5 +1,5 @@
 use crate::framework::{ExportCell, ExportTable};
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 
 use super::AttentionMapsTool;
 

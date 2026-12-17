@@ -5,8 +5,8 @@ mod step_generic;
 
 use super::model::*;
 use super::state::LatticeState;
+use math_rng::RngCore;
 use pure_math::pure_math::analysis::evolution::{EvolutionEngine, EvolutionError};
-use rand::RngCore;
 use std::any::TypeId;
 use std::marker::PhantomData;
 

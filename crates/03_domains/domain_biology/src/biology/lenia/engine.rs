@@ -11,7 +11,7 @@ use super::{MAX_GRID_SIZE, MIN_GRID_SIZE};
 use engine_spectral::fft_1d_workspace_bytes;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_memory::OwnedByteArena;
-use num_complex::Complex;
+use math_scalars::Complex;
 use oxidize_core::rng::OxidizeRng;
 
 /// Spectral 2D Lenia simulation engine with pre-allocated `Complex<f64>` grids,

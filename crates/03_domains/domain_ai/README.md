@@ -35,10 +35,10 @@ Process tensor representations using vectorized activation and normalization fun
 ```rust
 # use domain_ai::__doctest_facade as math_explorer;
 use math_explorer::ai::activations::{relu, softmax_row_wise};
-use math_explorer::nalgebra::DMatrix;
+use math_explorer::engine_linalg::DenseMatrix as DMatrix;
 
 // Apply the Rectified Linear Unit (ReLU) element-wise in-place
-let mut activations = DMatrix::from_vec(2, 2, vec![-1.5, 2.0, 0.0, -0.5]);
+let mut activations = DMatrix::from_row_slice(2, 2, &[-1.5, 0.0, 2.0, -0.5]);
 relu(&mut activations);
 assert_eq!(activations[(0, 0)], 0.0);
 assert_eq!(activations[(1, 0)], 2.0);
@@ -46,7 +46,7 @@ assert_eq!(activations[(0, 1)], 0.0);
 assert_eq!(activations[(1, 1)], 0.0);
 
 // Compute numerically stable row-wise softmax distributions
-let logits = DMatrix::from_vec(1, 3, vec![1.0, 2.0, 3.0]);
+let logits = DMatrix::from_row_slice(1, 3, &[1.0, 2.0, 3.0]);
 let probabilities = softmax_row_wise(&logits);
 
 let total_probability: f64 = probabilities.iter().sum();

@@ -3,7 +3,7 @@ use approx::assert_relative_eq;
 use domain_ai::ai::transformer::MultiHeadAttention;
 use domain_ai::ai::transformer::attention::scaled_dot_product_attention;
 use domain_ai::error::AIError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 
@@ -38,9 +38,11 @@ fn reference_mha_forward(
     let mut concatenated_output = DMatrix::zeros(sequence_length, d_model);
     for (i, head_output) in head_outputs.iter().enumerate() {
         let start_col = i * d_k;
-        concatenated_output
-            .view_mut((0, start_col), (sequence_length, d_k))
-            .copy_from(head_output);
+        for r in 0..sequence_length {
+            for c in 0..d_k {
+                concatenated_output[(r, start_col + c)] = head_output[(r, c)];
+            }
+        }
     }
 
     concatenated_output * w_o
@@ -151,7 +153,7 @@ fn test_forward_with_weights_visualization() {
 
         // Softmax rows should sum to 1.0
         for r in 0..seq_len {
-            let row_sum: f64 = head_w.row(r).sum();
+            let row_sum: f64 = head_w.row(r).iter().sum();
             assert_relative_eq!(row_sum, 1.0, epsilon = 1e-10);
         }
     }

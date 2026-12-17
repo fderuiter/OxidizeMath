@@ -12,13 +12,13 @@ use super::randomization_schedule::{
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::framework::{CalloutManager, CalloutSpec};
 use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
+use oxidizemath::math_rng::sample_closed_open;
 use oxidizemath::medicine::clinical_trials::{
     analysis::{calculate_risk_metrics, RiskMetrics},
     design::{BlockRandomizer, Group, Patient, StratifiedRandomizer},
     hypothesis_testing::{ChiSquare2x2, HypothesisTest, TestResult},
     types::ContingencyTable,
 };
-use rand::Rng;
 
 const ALPHA: f64 = 0.05;
 pub(super) const MILD_TREAT_RATE: f64 = 0.10;
@@ -299,23 +299,23 @@ impl SimpsonParadoxLab {
             if p.stratum == "Mild" {
                 if grp == Group::Treatment {
                     m_t += 1;
-                    if rng.r#gen::<f64>() < MILD_TREAT_RATE {
+                    if sample_closed_open::<f64, _>(rng) < MILD_TREAT_RATE {
                         m_te += 1;
                     }
                 } else {
                     m_c += 1;
-                    if rng.r#gen::<f64>() < MILD_CTRL_RATE {
+                    if sample_closed_open::<f64, _>(rng) < MILD_CTRL_RATE {
                         m_ce += 1;
                     }
                 }
             } else if grp == Group::Treatment {
                 s_t += 1;
-                if rng.r#gen::<f64>() < SEVERE_TREAT_RATE {
+                if sample_closed_open::<f64, _>(rng) < SEVERE_TREAT_RATE {
                     s_te += 1;
                 }
             } else {
                 s_c += 1;
-                if rng.r#gen::<f64>() < SEVERE_CTRL_RATE {
+                if sample_closed_open::<f64, _>(rng) < SEVERE_CTRL_RATE {
                     s_ce += 1;
                 }
             }

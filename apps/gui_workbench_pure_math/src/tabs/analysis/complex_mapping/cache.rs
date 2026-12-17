@@ -3,7 +3,7 @@
 use super::ui::CONTOUR_RESOLUTION;
 use super::{ComplexMappingTool, MappingFunction, COMPLEX_COORD_MAX, COMPLEX_COORD_MIN};
 use egui_plot::{PlotBounds, PlotPoint};
-use num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use std::hash::{Hash as _, Hasher as _};
 use std::ops::Range;
 use std::sync::Arc;

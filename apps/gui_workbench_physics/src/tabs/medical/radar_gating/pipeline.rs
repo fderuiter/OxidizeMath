@@ -11,8 +11,8 @@ use super::spectra::{
 use super::state::RadarGatingState;
 use crate::oxidize_core::rng::{sample_closed_open, OxidizeRng};
 use crate::tabs::medical::link_bus::GatingTelemetry;
-use num_complex::Complex;
 use oxidizemath::engine_linalg::Point3;
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::physics::medical::evaluation::{
     pearson_correlation, root_mean_square_error, spatial_accuracy_error,
 };

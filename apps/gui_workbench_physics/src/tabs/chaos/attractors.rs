@@ -6,7 +6,7 @@ use crate::framework::{
     Camera3D, CoupledExpressionBank, ExportCapabilities, InteractiveTool, Scene3DBuilder,
 };
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::{Point3, Vector3};
+use oxidizemath::engine_linalg::{Point3, Vec3 as Vector3};
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
 use std::collections::VecDeque;
 use std::sync::Arc;

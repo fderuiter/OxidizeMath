@@ -9,7 +9,7 @@
 //! # Example
 //! ```rust
 //! # use domain_physics::__doctest_facade as math_explorer;
-//! use math_explorer::nalgebra::Vector2;
+//! use math_explorer::engine_linalg::Vec2 as Vector2;
 //! use math_explorer::physics::astrophysics::{HaloProfile, halo_thin_lens_sample};
 //!
 //! let nfw = HaloProfile::NfwCusp {
@@ -24,7 +24,7 @@
 // [cite:dwarf_galaxy_empirical_dependencies]
 // [cite:general_relativity_geodesics]
 
-use engine_linalg::nalgebra::{Matrix2, Vector2};
+use engine_linalg::{Mat2 as Matrix2, Vec2 as Vector2};
 use math_commons::error::MathError;
 
 /// Minimum relative angular separation $|\theta - \theta_E| / \theta_E$ near the Einstein ring.

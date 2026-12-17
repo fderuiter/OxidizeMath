@@ -4,7 +4,7 @@
 
 use crate::error::TimeSeriesError;
 use engine_linalg::cholesky_factor;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Fitted `VAR(p)` model $y_t = c + \sum_{\ell=1}^p A_\ell y_{t-\ell} + u_t$.
 #[derive(Debug, Clone)]
@@ -30,8 +30,11 @@ impl VarEstimate {
         let kp = self.k * self.lag_order;
         let mut comp = DMatrix::zeros(kp, kp);
         for (l, a_l) in self.lag_matrices.iter().enumerate() {
-            comp.view_mut((0, l * self.k), (self.k, self.k))
-                .copy_from(a_l);
+            for r in 0..self.k {
+                for c in 0..self.k {
+                    comp[(r, l * self.k + c)] = a_l[(r, c)];
+                }
+            }
         }
         if self.lag_order > 1 {
             let sub = self.k * (self.lag_order - 1);
@@ -75,21 +78,19 @@ pub fn fit_var(data: &DMatrix<f64>, lag_order: usize) -> Result<VarEstimate, Tim
         }
     }
 
-    let xtx_inv = x.tr_mul(&x).try_inverse().ok_or(TimeSeriesError::Linalg(
+    let xt = x.transpose();
+    let xtx_inv = (&xt * &x).try_inverse().ok_or(TimeSeriesError::Linalg(
         engine_linalg::LinalgError::SingularMatrix,
     ))?;
-    let b_hat = xtx_inv * x.tr_mul(&y); // (1 + Kp) x K
-    let resid = &y - &x * &b_hat;
+    let b_hat = &xtx_inv * &(&xt * &y); // (1 + Kp) x K
+    let resid = &y - &(&x * &b_hat);
     let df = (t_eff - n_reg) as f64;
-    let residual_cov = resid.tr_mul(&resid) / df;
+    let residual_cov = (&resid.transpose() * &resid) / df;
 
-    let intercept = b_hat.row(0).transpose();
+    let intercept = DVector::from_slice(b_hat.row(0));
     let mut lag_matrices = Vec::with_capacity(lag_order);
     for lag in 0..lag_order {
-        let block = b_hat
-            .view((1 + lag * k, 0), (k, k))
-            .transpose()
-            .into_owned();
+        let block = DMatrix::from_fn(k, k, |r, c| b_hat[(1 + lag * k + c, r)]);
         lag_matrices.push(block);
     }
 

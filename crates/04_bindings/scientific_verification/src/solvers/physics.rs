@@ -26,7 +26,9 @@ use domain_quantum::quantum::quantum::tridiagonal::{
 use domain_quantum::quantum::quantum::types::{QuantumOperator, QuantumState};
 use domain_quantum::quantum::solid_state::bcs::{BcsGapSolver, IsotropicBCSModel};
 use domain_quantum::quantum::solid_state::types::ElectronVolts;
-use nalgebra::{DMatrix, DVector, Matrix3, Vector3};
+use engine_linalg::{
+    DenseMatrix as DMatrix, DenseVector as DVector, Mat3 as Matrix3, Vec3 as Vector3,
+};
 use num_complex::Complex;
 use pure_math::pure_math::analysis::ode::symplectic::Yoshida4;
 use pure_math::pure_math::analysis::ode::{ArrayState, RungeKutta4, Solver, TimeStepper};
@@ -304,7 +306,7 @@ fn certify_mri_and_quantum() -> Vec<SolverCertificate> {
     });
 
     let n_q = 20usize;
-    let pot = DVector::from_fn(n_q, |i, _| 0.3 * (-1.0 + 0.1 * i as f64).powi(2));
+    let pot = DVector::from_fn(n_q, |i| 0.3 * (-1.0 + 0.1 * i as f64).powi(2));
     let tri_h = TridiagonalHamiltonian1D::from_potential(&pot, 0.1, 1.0, 1.0);
     let mut dense_h = DMatrix::<Complex<f64>>::zeros(n_q, n_q);
     for i in 0..n_q {
@@ -314,7 +316,7 @@ fn certify_mri_and_quantum() -> Vec<SolverCertificate> {
             dense_h[(i + 1, i)] = Complex::new(tri_h.off_diagonal()[i], 0.0);
         }
     }
-    let psi0 = QuantumState::new(DVector::from_fn(n_q, |i, _| {
+    let psi0 = QuantumState::new(DVector::from_fn(n_q, |i| {
         Complex::new((-0.2 * (i as f64 - 9.5).powi(2)).exp(), 0.0)
     }));
     let psi_exact =

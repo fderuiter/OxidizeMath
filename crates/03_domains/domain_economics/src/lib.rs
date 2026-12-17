@@ -37,9 +37,10 @@ pub mod __doctest_facade {
     pub use ::pure_math::__doctest_facade::*;
     pub use engine_diffeq;
     pub use engine_linalg;
-    pub use engine_linalg::nalgebra;
     pub use engine_opt;
     pub use engine_pde;
+    pub use math_rng;
+    pub use math_scalars;
 }
 
 #[cfg(test)]

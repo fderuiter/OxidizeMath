@@ -104,7 +104,7 @@ pub use upo_control::{
 mod tests {
     use super::*;
     use approx::assert_relative_eq;
-    use engine_linalg::nalgebra as na;
+    use engine_linalg::Vec3 as Vector3;
     use scientific_metadata::theory::TheoryDescribable;
 
     #[test]
@@ -180,11 +180,11 @@ mod tests {
         let system = lorenz::LorenzSystem::default_chaotic(state);
 
         // Test with RK4
-        let dummy_state = na::Vector3::zeros();
+        let dummy_state = Vector3::zeros();
         let lambda_rk4 = metrics::lorenz_lyapunov(
             &system,
             &mut RungeKutta4::new(&dummy_state),
-            na::Vector3::new(10.0, 10.0, 10.0),
+            Vector3::new(10.0, 10.0, 10.0),
             0.01,
             100,
             1.0,
@@ -201,7 +201,7 @@ mod tests {
         let lambda_euler = metrics::lorenz_lyapunov(
             &system,
             &mut Euler::new(&dummy_state),
-            na::Vector3::new(10.0, 10.0, 10.0),
+            Vector3::new(10.0, 10.0, 10.0),
             0.0001, // Euler needs smaller step for stability
             100,
             1.0,
@@ -222,7 +222,7 @@ mod tests {
         // Dimension should be 1. But we just test the C(epsilon) calculation here.
         let mut traj = Vec::new();
         for i in 0..10 {
-            traj.push(na::Vector3::new(i as f64, 0.0, 0.0));
+            traj.push(Vector3::new(i as f64, 0.0, 0.0));
         }
 
         // Epsilon = 1.1. Pairs with dist < 1.1 are adjacent points.
@@ -274,13 +274,13 @@ mod tests {
         use pure_math::pure_math::analysis::ode::{OdeSystem, RungeKutta4};
 
         struct InstantCollapseSink;
-        impl OdeSystem<na::Vector3<f64>> for InstantCollapseSink {
-            fn derivative(&self, _t: f64, state: &na::Vector3<f64>) -> na::Vector3<f64> {
+        impl OdeSystem<Vector3<f64>> for InstantCollapseSink {
+            fn derivative(&self, _t: f64, state: &Vector3<f64>) -> Vector3<f64> {
                 -1000.0 * (*state)
             }
         }
 
-        let init = na::Vector3::zeros();
+        let init = Vector3::zeros();
         let mut rk4 = RungeKutta4::new(&init);
         let lambda =
             metrics::lorenz_lyapunov(&InstantCollapseSink, &mut rk4, init, 0.002, 5, 0.1).unwrap();
@@ -308,18 +308,18 @@ mod tests {
             .rho(28.0)
             .beta(8.0 / 3.0)
             .build(lorenz::LorenzState::new(1.0, 1.0, 1.0));
-        let mut solver = RungeKutta4::new(&na::Vector3::zeros());
+        let mut solver = RungeKutta4::new(&Vector3::zeros());
         let mut scratch = [
-            na::Vector3::new(9.0, 0.0, 0.0),
-            na::Vector3::new(3.0, 0.0, 0.0),
-            na::Vector3::new(0.0, 0.0, 0.0),
-            na::Vector3::new(1.0, 0.0, 0.0),
-            na::Vector3::new(2.0, 0.0, 0.0),
-            na::Vector3::new(4.0, 0.0, 0.0),
-            na::Vector3::new(8.0, 0.0, 0.0),
-            na::Vector3::new(7.0, 0.0, 0.0),
-            na::Vector3::new(6.0, 0.0, 0.0),
-            na::Vector3::new(5.0, 0.0, 0.0),
+            Vector3::new(9.0, 0.0, 0.0),
+            Vector3::new(3.0, 0.0, 0.0),
+            Vector3::new(0.0, 0.0, 0.0),
+            Vector3::new(1.0, 0.0, 0.0),
+            Vector3::new(2.0, 0.0, 0.0),
+            Vector3::new(4.0, 0.0, 0.0),
+            Vector3::new(8.0, 0.0, 0.0),
+            Vector3::new(7.0, 0.0, 0.0),
+            Vector3::new(6.0, 0.0, 0.0),
+            Vector3::new(5.0, 0.0, 0.0),
         ];
 
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
@@ -332,7 +332,7 @@ mod tests {
                 let lc = metrics::lorenz_lyapunov(
                     &chaotic,
                     &mut solver,
-                    na::Vector3::new(10.0, 10.0, 10.0),
+                    Vector3::new(10.0, 10.0, 10.0),
                     0.01,
                     24,
                     0.25,
@@ -341,7 +341,7 @@ mod tests {
                 let lconv = metrics::lorenz_lyapunov(
                     &stable,
                     &mut solver,
-                    na::Vector3::new(0.0, 0.0, 0.0),
+                    Vector3::new(0.0, 0.0, 0.0),
                     0.02,
                     30,
                     1.0,
@@ -350,7 +350,7 @@ mod tests {
                 let lsig0 = metrics::lorenz_lyapunov(
                     &decoupled,
                     &mut solver,
-                    na::Vector3::new(0.0, 1.0, 1.0),
+                    Vector3::new(0.0, 1.0, 1.0),
                     0.05,
                     100,
                     2.0,

@@ -5,7 +5,7 @@ use super::SurfaceViewer;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui;
 use egui_plot::LineStyle;
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 use oxidizemath::pure_math::differential_geometry::surface::ParametricSurface;
 use std::hash::{Hash as _, Hasher as _};
 

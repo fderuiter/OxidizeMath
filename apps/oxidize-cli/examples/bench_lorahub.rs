@@ -2,7 +2,7 @@
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
 mod common;
 use oxidizemath::applied::lorahub::{LoraEnsemble, LoraStateDict};
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 use std::time::Instant;
 
 fn main() {

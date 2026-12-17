@@ -6,8 +6,8 @@ use super::maze::{GridCellRole, MAX_RL_GRID_DIM, MIN_RL_GRID_DIM, SculptedGridMd
 use super::{GridState, Move};
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
+use math_rng::RngCore;
 use oxidize_core::rng::OxidizeRng;
-use rand::RngCore;
 
 /// Canonical 4-action ordering `[Up, Down, Left, Right]` used by dense RL tables.
 pub const ALL_MOVES: [Move; 4] = [Move::Up, Move::Down, Move::Left, Move::Right];

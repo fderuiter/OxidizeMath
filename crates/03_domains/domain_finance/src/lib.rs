@@ -41,7 +41,6 @@ pub mod __doctest_facade {
         }
     }
     pub use crate::finance;
-    pub use ::engine_linalg::nalgebra;
     pub use ::pure_math::__doctest_facade::*;
 }
 

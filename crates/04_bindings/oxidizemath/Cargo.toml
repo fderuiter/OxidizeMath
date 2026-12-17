@@ -75,7 +75,7 @@ pure_math = [
     "dep:rand",
 ]
 actuarial = ["pure_math", "dep:domain_actuarial"]
-applied = ["pure_math", "engine_diffeq/nalgebra"]
+applied = ["pure_math"]
 ai = ["pure_math", "dep:domain_ai"]
 analytics = ["pure_math", "dep:domain_analytics"]
 biology = ["pure_math", "dep:domain_biology"]

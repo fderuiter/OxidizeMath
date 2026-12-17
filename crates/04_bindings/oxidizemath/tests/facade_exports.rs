@@ -245,13 +245,12 @@ fn ai_facade_exports_adam_and_ai_error_without_internal_crate_imports() {
 
     let _generic: GenericAdam<f64, usize> =
         GenericAdam::new(lr.value()).expect("valid GenericAdam");
-    #[cfg(feature = "nalgebra")]
     {
+        use oxidizemath::DenseVector;
         use oxidizemath::ai::optimization::mean_squared_error;
-        use oxidizemath::prelude::DVector;
 
-        let y_pred = DVector::from_vec(vec![1.0_f64, 2.0]);
-        let y_true = DVector::from_vec(vec![1.0_f64, 1.0]);
+        let y_pred = DenseVector::from_vec(vec![1.0_f64, 2.0]);
+        let y_true = DenseVector::from_vec(vec![1.0_f64, 1.0]);
         let mse = mean_squared_error(&y_pred, &y_true).expect("valid MSE");
         assert!((mse - 0.5).abs() < 1e-12);
     }

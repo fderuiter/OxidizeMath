@@ -1,8 +1,8 @@
 //! Metropolis-Hastings red-black stencil sweeps and Fermi evolutionary game kernels for [`super::SpinLattice`].
 
 use super::{KB, SpinLattice};
+use math_rng::RngCore;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
-use rand::{Rng, RngCore};
 
 const TWO_POW_64: f64 = 18_446_744_073_709_551_616.0;
 
@@ -446,7 +446,7 @@ impl SpinLattice {
         let w = self.width;
 
         for _ in 0..steps {
-            let idx = self.rng.gen_range(0..count);
+            let idx = math_rng::sample_bounded_usize(&mut self.rng, count);
             if self.pinned[idx] {
                 continue;
             }
@@ -460,7 +460,7 @@ impl SpinLattice {
             let x = idx % w;
             let y = idx / w;
             let s_i = self.spins[idx];
-            let dir = self.rng.gen_range(0..self.degree);
+            let dir = math_rng::sample_bounded_usize(&mut self.rng, self.degree);
             let j_idx = self.neighbor_index_xy(x, y, idx, dir);
             let s_j = self.spins[j_idx];
             if s_i != s_j {

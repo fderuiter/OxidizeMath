@@ -39,14 +39,11 @@ impl Camera3D {
 
     /// Builds a 4x4 pinhole world-to-camera matrix (`[right, up, depth]` with `depth = camera_distance - viewer_z`).
     #[must_use]
-    pub fn view_matrix(
-        &self,
-        camera_distance: f64,
-    ) -> oxidizemath::engine_linalg::nalgebra::Matrix4<f64> {
+    pub fn view_matrix(&self, camera_distance: f64) -> oxidizemath::engine_linalg::Mat4<f64> {
         let c0 = self.rotate_to_camera_space(&[1.0, 0.0, 0.0]);
         let c1 = self.rotate_to_camera_space(&[0.0, 1.0, 0.0]);
         let c2 = self.rotate_to_camera_space(&[0.0, 0.0, 1.0]);
-        oxidizemath::engine_linalg::nalgebra::Matrix4::new(
+        oxidizemath::engine_linalg::Mat4::new(
             c0[0],
             c1[0],
             c2[0],
@@ -97,11 +94,11 @@ impl Camera3D {
         self.project_with_depth(point).0
     }
 
-    /// Projects a `oxidizemath::engine_linalg::nalgebra::Point3<f64>` into `([proj_x, proj_y], viewer_z)`.
+    /// Projects a `oxidizemath::engine_linalg::Point3<f64>` into `([proj_x, proj_y], viewer_z)`.
     #[must_use]
     pub fn project_point_with_depth(
         &self,
-        point: &oxidizemath::engine_linalg::nalgebra::Point3<f64>,
+        point: &oxidizemath::engine_linalg::Point3<f64>,
     ) -> ([f64; 2], f64) {
         self.project_with_depth(&[point.x, point.y, point.z])
     }

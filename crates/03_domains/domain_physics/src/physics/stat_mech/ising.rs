@@ -15,8 +15,8 @@ mod evolution;
 
 use super::KB;
 pub use super::graph_ising::GraphSpinSystem;
+use math_rng::RngCore;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
-use rand::Rng;
 
 /// A 2D Spin Lattice for the Ising Model.
 ///
@@ -88,7 +88,7 @@ impl SpinLattice {
             usize::from(width > 1) * 2 + usize::from(height > 1) * 2
         };
         let spins = (0..count)
-            .map(|_| if rng.gen_bool(0.5) { 1 } else { -1 })
+            .map(|_| if (rng.next_u32() as i32) < 0 { 1 } else { -1 })
             .collect();
         let pinned = vec![false; count];
         SpinLattice {
@@ -247,7 +247,7 @@ impl SpinLattice {
     #[inline]
     #[verified_engine::verified]
     pub fn metropolis_step(&mut self, temperature: f64, j_coupling: f64, h_field: f64) {
-        use rand::RngCore;
+        use math_rng::RngCore;
         let count = self.spins.len();
         if count == 0 || !temperature.is_finite() || !j_coupling.is_finite() || !h_field.is_finite()
         {

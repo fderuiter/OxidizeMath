@@ -4,7 +4,7 @@ use super::CrystalViewer;
 use crate::oxidize_core::mesh::{
     append_colored_part, build_cylinder, build_uv_sphere, ColoredMesh, Point3D, VertexColor,
 };
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 
 impl CrystalViewer {
     #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]

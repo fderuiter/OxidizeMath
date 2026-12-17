@@ -94,12 +94,11 @@ pub(super) fn assert_multi_state_and_drawdown_kelly_solvers() {
 pub(super) fn assert_portfolio_kelly_tail_risk_copula_and_bsm() {
     use oxidizemath::pure_math::statistics::{black_scholes, copula};
 
-    #[cfg(feature = "nalgebra")]
     {
-        use oxidizemath::nalgebra::DMatrix;
+        use oxidizemath::DenseMatrix;
 
         let mu = [0.12, 0.12, 0.12];
-        let cov = DMatrix::from_row_slice(
+        let cov = DenseMatrix::from_row_slice(
             3,
             3,
             &[0.04, 0.024, 0.024, 0.024, 0.04, 0.024, 0.024, 0.024, 0.04],

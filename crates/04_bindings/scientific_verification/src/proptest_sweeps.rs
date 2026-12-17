@@ -19,7 +19,7 @@ mod host_sweeps {
         evolve_state, state_norm_squared, time_evolution_operator,
     };
     use domain_quantum::quantum::quantum::types::{QuantumOperator, QuantumState};
-    use nalgebra::{DMatrix, DVector};
+    use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
     use num_complex::Complex;
     use proptest::collection::vec;
     use proptest::prelude::*;

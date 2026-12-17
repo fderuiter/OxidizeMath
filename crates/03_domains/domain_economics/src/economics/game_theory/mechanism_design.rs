@@ -1,9 +1,9 @@
+pub use distribution::RandDistribution;
+use math_rng::RngCore as Rng;
 use pure_math::pure_math::analysis::roots::{AnalysisError, Bisection, RootFinder};
 use pure_math::pure_math::statistics::monte_carlo::{
     MonteCarloError, MonteCarloEstimate, two_sided_normal_z,
 };
-use rand::Rng;
-pub use rand::distributions::Distribution as RandDistribution;
 
 /// Pure-Rust continuous valuation distributions (`Uniform`, `Exp`, `Beta`).
 #[path = "mechanism_design_dist.rs"]

@@ -11,7 +11,7 @@ use crate::math_commons::ast::{parse, Expr};
 use crate::math_commons::math_kernel::colormap::{domain_color_with_palette, ShaderPalette};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui;
-use num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 

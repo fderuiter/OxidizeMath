@@ -7,12 +7,12 @@ use engine_linalg::{
     mat_mul_transpose_right_array, sqrt_f64,
 };
 
-#[cfg(feature = "nalgebra")]
+#[cfg(feature = "alloc")]
 use crate::error::KalmanError;
-#[cfg(feature = "nalgebra")]
+#[cfg(feature = "alloc")]
 use crate::kalman::{KalmanFilter, KalmanSystem};
-#[cfg(feature = "nalgebra")]
-use nalgebra::{DMatrix, DVector};
+#[cfg(feature = "alloc")]
+use math_scalars::{DenseMatrix, DenseVector};
 
 /// Minimum scalar measurement variance floor preventing singular innovation covariance when `sensor_noise == 0.0`.
 pub const MIN_MEASUREMENT_VARIANCE: f64 = 1.0e-8;
@@ -140,7 +140,7 @@ impl<const N: usize> FastEkf<N> {
     ///
     /// # Errors
     /// Returns [`KalmanError`] if [`KalmanFilter::builder`] dimension checks fail.
-    #[cfg(feature = "nalgebra")]
+    #[cfg(feature = "alloc")]
     #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_from_validated_builder<M: KalmanSystem<f64>>(
         model: M,
@@ -149,8 +149,8 @@ impl<const N: usize> FastEkf<N> {
         init_cov_diag: [f64; N],
     ) -> Result<Self, KalmanError> {
         let kf = KalmanFilter::builder(model, dt)
-            .initial_state(DVector::from_column_slice(&init_state))
-            .initial_covariance(DMatrix::from_diagonal(&DVector::from_column_slice(
+            .initial_state(DenseVector::from_column_slice(&init_state))
+            .initial_covariance(DenseMatrix::from_diagonal(&DenseVector::from_column_slice(
                 &init_cov_diag,
             )))
             .build()?;
@@ -171,7 +171,7 @@ impl<const N: usize> FastEkf<N> {
     }
 
     /// Validates dimensions via [`KalmanFilter::builder`] at startup, falling back to [`Self::new`].
-    #[cfg(feature = "nalgebra")]
+    #[cfg(feature = "alloc")]
     #[must_use]
     #[verified_engine::verified]
     pub fn from_validated_builder<M: KalmanSystem<f64>>(
@@ -271,48 +271,48 @@ fn symmetrize_cov<const N: usize>(cov: &mut [[f64; N]; N], clamp_diag: bool) {
     }
 }
 
-/// Converts a fixed-size stack array into a dynamic [`DVector<f64>`].
-#[cfg(feature = "nalgebra")]
+/// Converts a fixed-size stack array into a dynamic [`DenseVector<f64>`].
+#[cfg(feature = "alloc")]
 #[must_use]
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-pub fn array_to_dvec<const N: usize>(arr: &[f64; N]) -> DVector<f64> {
-    let out = DVector::from_column_slice(arr);
+pub fn array_to_dvec<const N: usize>(arr: &[f64; N]) -> DenseVector<f64> {
+    let out = DenseVector::from_column_slice(arr);
     debug_assert_eq!(out.len(), N);
     out
 }
 
-/// Converts a row-major fixed-size matrix array into a dynamic [`DMatrix<f64>`].
-#[cfg(feature = "nalgebra")]
+/// Converts a row-major fixed-size matrix array into a dynamic [`DenseMatrix<f64>`].
+#[cfg(feature = "alloc")]
 #[must_use]
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-pub fn array_to_dmat<const N: usize>(mat: &[[f64; N]; N]) -> DMatrix<f64> {
-    let out = DMatrix::from_fn(N, N, |r, c| mat[r][c]);
+pub fn array_to_dmat<const N: usize>(mat: &[[f64; N]; N]) -> DenseMatrix<f64> {
+    let out = DenseMatrix::from_fn(N, N, |r, c| mat[r][c]);
     debug_assert_eq!(out.nrows(), N);
     out
 }
 
-/// Builds an $N \times N$ diagonal [`DMatrix<f64>`] from a fixed-size diagonal slice.
-#[cfg(feature = "nalgebra")]
+/// Builds an $N \times N$ diagonal [`DenseMatrix<f64>`] from a fixed-size diagonal slice.
+#[cfg(feature = "alloc")]
 #[must_use]
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-pub fn diag_dmat<const N: usize>(diag: &[f64; N]) -> DMatrix<f64> {
-    let out = DMatrix::from_diagonal(&DVector::from_column_slice(diag));
+pub fn diag_dmat<const N: usize>(diag: &[f64; N]) -> DenseMatrix<f64> {
+    let out = DenseMatrix::from_diagonal(&DenseVector::from_column_slice(diag));
     debug_assert_eq!(out.nrows(), N);
     out
 }
 
 /// Builds a scalar measurement vector `[val]` and $1 \times N$ unit observation Jacobian selecting `obs_idx`.
-#[cfg(feature = "nalgebra")]
+#[cfg(feature = "alloc")]
 #[must_use]
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn scalar_obs_dvec_dmat<const N: usize>(
     val: f64,
     obs_idx: usize,
-) -> (DVector<f64>, DMatrix<f64>) {
+) -> (DenseVector<f64>, DenseMatrix<f64>) {
     debug_assert!(obs_idx < N);
-    let mut h = DMatrix::zeros(1, N);
+    let mut h = DenseMatrix::zeros(1, N);
     if obs_idx < N {
         h[(0, obs_idx)] = 1.0;
     }
-    (DVector::from_element(1, val), h)
+    (DenseVector::from_element(1, val), h)
 }

@@ -4,7 +4,7 @@ use super::ensemble::LoraEnsemble;
 use super::strategies::{CombinationStrategy, ObjectiveStrategy, combine_weighted_slices_tiled};
 use super::types::LoraStateDict;
 use crate::error::LoraError;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use pure_math::pure_math::analysis::optimization::{
     NelderMeadConfig, NelderMeadSolver, NelderMeadWorkspace, soft_threshold,
 };
@@ -172,7 +172,7 @@ fn solve_bounded_fista(
 
     for iter in 0..config.max_iterations {
         w_prev.copy_from(&w);
-        let res_y = design * &y_ex - y_vec;
+        let res_y = &(design * &y_ex) - y_vec;
         let f_y = 0.5 * res_y.norm_squared();
         let grad_y = design.transpose() * &res_y;
         let mut eta = 0.0_f64;
@@ -189,7 +189,7 @@ fn solve_bounded_fista(
                 quad_lin += grad_y[i] * d;
                 diff_sq += d * d;
             }
-            let f_cand = 0.5 * (design * &w_cand - y_vec).norm_squared();
+            let f_cand = 0.5 * (&(design * &w_cand) - y_vec).norm_squared();
             if f_cand.is_finite()
                 && f_cand <= f_y + quad_lin + 0.5 * l_curr * diff_sq + 1e-12 * (1.0 + f_y)
             {
@@ -209,7 +209,7 @@ fn solve_bounded_fista(
             restart_dot += (y_ex[i] - w_cand[i]) * (w_cand[i] - w_prev[i]);
             w[i] = w_cand[i];
         }
-        let grad_w = design.transpose() * (design * &w - y_vec);
+        let grad_w = design.transpose() * (&(design * &w) - y_vec);
         let mut pg_inf = 0.0_f64;
         for i in 0..n {
             let p = soft_threshold(w[i] - eta * grad_w[i], eta * lambda_eff).clamp(w_min, w_max);
@@ -364,9 +364,7 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
         for key in &keys {
             let t_target = target.get(key).ok_or(LoraError::KeyMismatch)?;
             let len = t_target.len();
-            y_vec
-                .rows_mut(offset, len)
-                .copy_from_slice(t_target.as_slice());
+            y_vec.as_mut_slice()[offset..offset + len].copy_from_slice(t_target.as_slice());
             for (col_idx, module) in self.modules.iter().enumerate() {
                 let m_ten = module.get(key).ok_or(LoraError::KeyMismatch)?;
                 for (r, &val) in m_ten.as_slice().iter().enumerate() {

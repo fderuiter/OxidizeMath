@@ -9,8 +9,8 @@ use domain_quantum::quantum::quantum::{
     sigma_y, sigma_z, state_norm_squared, time_evolution_operator,
     time_evolution_operator_2x2_into, transmission_probability,
 };
-use engine_linalg::nalgebra::{DMatrix, DVector};
-use num_complex::Complex;
+use engine_linalg::{DenseMatrix, DenseVector};
+use math_scalars::Complex;
 use std::sync::Mutex;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
@@ -20,8 +20,8 @@ static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 static VERIFIED_LOCK: Mutex<()> = Mutex::new(());
 
-fn extreme_hill_well_potential(x_axis: &[f64]) -> DVector<f64> {
-    let mut pot = DVector::from_element(x_axis.len(), 0.0_f64);
+fn extreme_hill_well_potential(x_axis: &[f64]) -> DenseVector<f64> {
+    let mut pot = DenseVector::from_element(x_axis.len(), 0.0_f64);
     for (i, &x) in x_axis.iter().enumerate() {
         if (-0.45..=-0.10).contains(&x) {
             pot[i] = 450.0;
@@ -38,7 +38,7 @@ fn test_double_barrier_quantum_sculpt_unitarity_transmission_and_zero_allocation
     let dx = (x_max - x_min) / (n as f64 - 1.0);
     let x_axis: Vec<f64> = (0..n).map(|i| x_min + i as f64 * dx).collect();
 
-    let mut potential = DVector::from_element(n, 0.0_f64);
+    let mut potential = DenseVector::from_element(n, 0.0_f64);
     for (i, &x) in x_axis.iter().enumerate() {
         if (-0.65..=-0.30).contains(&x) || (0.30..=0.65).contains(&x) {
             potential[i] = 6.0;
@@ -48,7 +48,7 @@ fn test_double_barrier_quantum_sculpt_unitarity_transmission_and_zero_allocation
     let mut hamiltonian = construct_1d_hamiltonian(&potential, dx, 1.0, 1.0);
     let propagator = time_evolution_operator(&hamiltonian, dt, 1.0);
     let frob_err = (propagator.matrix.adjoint() * &propagator.matrix
-        - DMatrix::<Complex<f64>>::identity(n, n))
+        - DenseMatrix::<Complex<f64>>::identity(n, n))
     .norm();
     assert!(
         frob_err < 1e-6,
@@ -56,7 +56,7 @@ fn test_double_barrier_quantum_sculpt_unitarity_transmission_and_zero_allocation
     );
 
     let mut psi = gaussian_wavepacket(&x_axis, -2.2, 4.2, 0.45);
-    let mut scratch = DVector::from_element(n, Complex::new(0.0, 0.0));
+    let mut scratch = DenseVector::from_element(n, Complex::new(0.0, 0.0));
     let split_idx = x_axis.partition_point(|&x| x <= 0.70);
 
     let extreme_pot = extreme_hill_well_potential(&x_axis);
@@ -111,14 +111,14 @@ fn test_crank_nicolson_1d_tunneling_parity_sculpt_and_zero_allocations() {
         .collect();
     let split_idx = x_axis.partition_point(|&x| x <= 0.70);
 
-    let pot_vec = DVector::from_vec(potential.clone());
+    let pot_vec = DenseVector::from_vec(potential.clone());
     let dense_h = construct_1d_hamiltonian(&pot_vec, dx, 1.0, 1.0);
     let psi0_dense = gaussian_wavepacket(&x_axis, -2.2, 4.2, 0.45);
     let psi_dense = evolve_state(&psi0_dense, &dense_h, 80.0 * dt, 1.0);
 
     let mut solver = CrankNicolson1D::new(&potential, dx, dt, 1.0, 1.0);
     assert!(solver.is_valid());
-    let mut psi_cn = QuantumState::new(DVector::from_element(n, Complex::new(0.0, 0.0)));
+    let mut psi_cn = QuantumState::new(DenseVector::from_element(n, Complex::new(0.0, 0.0)));
     let mut density = vec![0.0; n];
     let sculpted: Vec<f64> = potential
         .iter()
@@ -191,7 +191,7 @@ fn test_crank_nicolson_1d_max_grid_latency_and_zero_allocations() {
 
 #[test]
 fn test_closed_form_2x2_and_hydrogenic_superposition_zero_allocations() {
-    let custom_h = QuantumOperator::new(DMatrix::from_row_slice(
+    let custom_h = QuantumOperator::new(DenseMatrix::from_row_slice(
         2,
         2,
         &[
@@ -206,7 +206,7 @@ fn test_closed_form_2x2_and_hydrogenic_superposition_zero_allocations() {
         .iter()
         .map(|op| time_evolution_operator(op, 0.37, 1.1))
         .collect();
-    let mut out = QuantumOperator::new(DMatrix::zeros(2, 2));
+    let mut out = QuantumOperator::new(DenseMatrix::zeros(2, 2));
 
     let mut studio = HydrogenicSuperposition3D::new(
         OrbitalQuantumNumbers::new(1, 0, 0).expect("1s"),

@@ -35,7 +35,7 @@ cargo run --release --package oxidize-cli --features ai --example transformer_de
 ```rust
 # use domain_ai::__doctest_facade as math_explorer;
 use math_explorer::ai::transformer::Encoder;
-use math_explorer::nalgebra::DMatrix;
+use math_explorer::engine_linalg::DenseMatrix as DMatrix;
 
 // 1. Configure the Architecture
 let num_layers = 2;

@@ -204,7 +204,7 @@ fn make_quad_pane_controllers() -> [SimulationController; 4] {
     use crate::tabs::chaos::fractals::{FractalMode, FractalRenderRequest, FractalRunner};
     use crate::tabs::fluid_dynamics::lattice_boltzmann::LbmUnified;
     use crate::tabs::solid_state::ising::{IsingRunner, IsingSharedParams};
-    use num_complex::Complex;
+    use oxidizemath::math_scalars::Complex;
     use oxidizemath::physics::stat_mech::ising::SpinLattice;
     use std::collections::HashMap;
     use std::sync::atomic::AtomicU64;

@@ -1,4 +1,4 @@
-use engine_linalg::nalgebra::DVector;
+use engine_linalg::DenseVector;
 
 /// Time and proximity related parameters.
 ///
@@ -147,17 +147,17 @@ impl Default for SocialParams {
 #[derive(Debug, Clone)]
 pub struct ComplimentParams {
     /// Vector of compliment intensity scores.
-    pub compliments: DVector<f64>,
+    pub compliments: DenseVector<f64>,
     /// Weights corresponding to each compliment type (e.g., appearance vs cooking).
-    pub compliment_weights: DVector<f64>,
+    pub compliment_weights: DenseVector<f64>,
 }
 
 impl Default for ComplimentParams {
     #[verified_engine::verified(alloc_ok = "constructor")]
     fn default() -> Self {
         Self {
-            compliments: DVector::from_vec(vec![10.0, 5.0, 8.0]),
-            compliment_weights: DVector::from_vec(vec![1.0, 0.5, 0.75]),
+            compliments: DenseVector::from_vec(vec![10.0, 5.0, 8.0]),
+            compliment_weights: DenseVector::from_vec(vec![1.0, 0.5, 0.75]),
         }
     }
 }

@@ -2,7 +2,7 @@
 
 use crate::climate::autoencoder::{ConvLayer, leaky_relu};
 pub use crate::climate::workspace::PredictorWorkspace;
-use engine_linalg::nalgebra::{DMatrix, Dyn, Matrix, Storage};
+use engine_linalg::DenseMatrix as DMatrix;
 
 #[path = "predictor_tape.rs"]
 mod predictor_tape;
@@ -21,7 +21,7 @@ pub use predictor_tape::{PredictorTapeHandles, record_predictor_on_tape};
 pub trait PredictorModel {
     /// Performs a forward pass through the predictor.
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    fn forward<S: Storage<f32, Dyn, Dyn>>(&self, input: &Matrix<f32, Dyn, Dyn, S>) -> DMatrix<f32>;
+    fn forward(&self, input: &DMatrix<f32>) -> DMatrix<f32>;
 }
 
 /// A multi-layer perceptron (MLP) used as the predictor in the CERA framework.
@@ -80,8 +80,8 @@ impl Predictor {
 
 impl PredictorModel for Predictor {
     #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-    fn forward<S: Storage<f32, Dyn, Dyn>>(&self, input: &Matrix<f32, Dyn, Dyn, S>) -> DMatrix<f32> {
-        let mut x = input.clone_owned();
+    fn forward(&self, input: &DMatrix<f32>) -> DMatrix<f32> {
+        let mut x = input.clone();
         for (i, layer) in self.layers.iter().enumerate() {
             x = crate::climate::tensor_ops::conv1d(&x, &layer.kernel, &layer.bias);
             if i < self.layers.len() - 1 {
@@ -95,9 +95,8 @@ impl PredictorModel for Predictor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use engine_linalg::nalgebra::DMatrix;
+    use engine_linalg::DenseMatrix as DMatrix;
     use pure_math::pure_math::analysis::optimization::SGD;
-    use rand::Rng;
 
     #[test]
     #[verified_engine::verified]
@@ -108,8 +107,9 @@ mod tests {
 
         let predictor = Predictor::new(input_size, output_size);
 
+        let mut rng = oxidize_core::rng::OxidizeRng::default();
         let input = DMatrix::from_fn(batch_size, input_size, |_, _| {
-            oxidize_core::rng::OxidizeRng::default().r#gen()
+            math_rng::sample_closed_open::<f32, _>(&mut rng)
         });
 
         let output = predictor.forward(&input);

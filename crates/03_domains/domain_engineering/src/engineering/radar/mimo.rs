@@ -5,7 +5,7 @@
 //! (e.g., sternum vs. abdomen), resolving the "Human Shape Geometric Error".
 
 use crate::error::RadarError;
-use num_complex::Complex;
+use math_scalars::Complex;
 use std::f64::consts::PI;
 
 /// Handles MIMO beamforming operations.

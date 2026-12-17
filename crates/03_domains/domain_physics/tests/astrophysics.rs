@@ -236,7 +236,7 @@ fn test_schwarzschild_and_halo_lensing_jacobians_shadow_and_caustics_zero_alloc(
         halo_thin_lens_sample, sample_halo_lensing_into, schwarzschild_thin_lens_images_rs,
         tangential_critical_radius_kpc,
     };
-    use engine_linalg::nalgebra::Vector2;
+    use engine_linalg::Vec2 as Vector2;
 
     let nfw = HaloProfile::NfwCusp {
         virial_mass_solar: 4.0e11,

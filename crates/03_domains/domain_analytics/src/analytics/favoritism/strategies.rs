@@ -1,7 +1,7 @@
 use super::types::FavoritismInputs;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix, DenseVector};
+use math_rng::{RngCore, sample_closed_open};
 use pure_math::pure_math::analysis::integration::Integrator;
-use rand::{Rng, RngCore};
 
 const EPSILON: f64 = math_commons::registry::TOLERANCE_STANDARD;
 
@@ -148,11 +148,11 @@ pub struct GiftStrategy;
 impl<I: Integrator + ?Sized> ScoringStrategy<I> for GiftStrategy {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn calculate(&self, inputs: &FavoritismInputs, _ctx: &mut ScoringContext<I>) -> f64 {
-        let gift_matrix = DMatrix::from_diagonal(&DVector::from_vec(vec![
+        let gift_matrix = DenseMatrix::from_diagonal(&DenseVector::from_vec(vec![
             inputs.gifts.g_emotional,
             inputs.gifts.g_practical,
         ]));
-        gift_matrix.determinant()
+        engine_linalg::lu_determinant_dense(&gift_matrix).unwrap_or(0.0)
     }
 }
 
@@ -229,7 +229,7 @@ impl<I: Integrator + ?Sized> ScoringStrategy<I> for StochasticStrategy {
         // Wait, gen_range is a default method on Rng.
         // If we have `dyn RngCore`, we can wrap it in something that implements `Rng`?
         // Actually, `dyn RngCore` implements `Rng`.
-        ctx.rng.gen_range(0.9..1.1)
+        0.9 + 0.2 * sample_closed_open::<f64, _>(ctx.rng)
     }
 }
 

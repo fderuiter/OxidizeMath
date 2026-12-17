@@ -6,7 +6,7 @@
 
 use engine_spectral::{czt_workspace_bytes, try_czt};
 use math_memory::OwnedByteArena;
-use num_complex::Complex;
+use math_scalars::Complex;
 use std::f64::consts::PI;
 
 /// Calculates direct summation CZT as a zero-overhead fallback for tiny bin counts or signals.

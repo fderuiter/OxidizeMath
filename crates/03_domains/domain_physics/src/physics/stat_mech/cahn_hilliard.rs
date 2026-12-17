@@ -13,7 +13,7 @@ use math_commons::error::MathError;
 use math_commons::math_kernel::types::{
     Dimension, ScalarWorkspace, StepSize, fill_standard_normal,
 };
-use rand_core::RngCore;
+use math_rng::RngCore;
 
 /// 2D conserved Cahn-Hilliard-Cook (Hohenberg-Halperin Model B) phase-separation SPDE solver evolving
 /// $\partial_t \phi = M \nabla^2(\phi^3 - \phi - \kappa \nabla^2 \phi) + \nabla \cdot \vec{\eta}$ via

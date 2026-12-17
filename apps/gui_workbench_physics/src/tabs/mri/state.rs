@@ -9,7 +9,7 @@ use super::runner::MriSnapshot;
 use super::tool::{MriTool, MriToolState};
 use crate::async_sim::{SimCommand, SimWorkerState};
 use crate::framework::ChallengeEvaluation;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use std::collections::VecDeque;
 
 impl MriTool {

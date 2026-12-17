@@ -1,13 +1,13 @@
 //! Classical Dynamics Simulator using Bloch Equations.
 
 use super::proton;
-use engine_linalg::nalgebra::Vector3;
+use engine_linalg::Vec3;
 use pure_math::pure_math::analysis::ode::{OdeSystem, Solver, TimeStepper, rk4_step_copy};
 
 /// Classical Dynamics Simulator using Bloch Equations.
 pub struct BlochSimulator {
     /// Current magnetization vector $\vec{M} = (M_x, M_y, M_z)$.
-    pub magnetization: Vector3<f64>,
+    pub magnetization: Vec3<f64>,
     /// Equilibrium magnetization $M_0$ (aligned with z-axis).
     pub m0: f64,
     /// Longitudinal relaxation time ($T_1$) in seconds.
@@ -15,12 +15,12 @@ pub struct BlochSimulator {
     /// Transverse relaxation time ($T_2$) in seconds.
     pub t2: f64,
     /// External magnetic field vector $\vec{B}$ in Tesla.
-    pub b_field: Vector3<f64>,
+    pub b_field: Vec3<f64>,
 }
 
-impl OdeSystem<Vector3<f64>> for BlochSimulator {
+impl OdeSystem<Vec3<f64>> for BlochSimulator {
     #[verified_engine::verified]
-    fn derivative(&self, _t: f64, state: &Vector3<f64>) -> Vector3<f64> {
+    fn derivative(&self, _t: f64, state: &Vec3<f64>) -> Vec3<f64> {
         let gamma = proton::GYROMAGNETIC_RATIO;
 
         // Precession term: M x (gamma B)
@@ -29,16 +29,16 @@ impl OdeSystem<Vector3<f64>> for BlochSimulator {
         // Relaxation terms
         // Transverse relaxation (x and y components decay with T2)
         let transverse_decay = if self.t2.is_infinite() {
-            Vector3::zeros()
+            Vec3::zeros()
         } else {
-            Vector3::new(state.x / self.t2, state.y / self.t2, 0.0)
+            Vec3::new(state.x / self.t2, state.y / self.t2, 0.0)
         };
 
         // Longitudinal relaxation (z component recovers to M0 with T1)
         let longitudinal_recovery = if self.t1.is_infinite() {
-            Vector3::zeros()
+            Vec3::zeros()
         } else {
-            Vector3::new(0.0, 0.0, (state.z - self.m0) / self.t1)
+            Vec3::new(0.0, 0.0, (state.z - self.m0) / self.t1)
         };
 
         // Total derivative dM/dt
@@ -46,14 +46,14 @@ impl OdeSystem<Vector3<f64>> for BlochSimulator {
     }
 }
 
-impl TimeStepper<Vector3<f64>> for BlochSimulator {
+impl TimeStepper<Vec3<f64>> for BlochSimulator {
     #[verified_engine::verified]
-    fn get_state(&self) -> &Vector3<f64> {
+    fn get_state(&self) -> &Vec3<f64> {
         &self.magnetization
     }
 
     #[verified_engine::verified]
-    fn get_state_mut(&mut self) -> &mut Vector3<f64> {
+    fn get_state_mut(&mut self) -> &mut Vec3<f64> {
         &mut self.magnetization
     }
 
@@ -67,7 +67,7 @@ impl TimeStepper<Vector3<f64>> for BlochSimulator {
     }
 
     #[verified_engine::verified]
-    fn step_with<S: Solver<Vector3<f64>>>(&mut self, solver: &mut S, dt: f64) {
+    fn step_with<S: Solver<Vec3<f64>>>(&mut self, solver: &mut S, dt: f64) {
         let t = self.current_time();
         let mut state = self.magnetization;
         solver.step(self, t, &mut state, dt);
@@ -78,19 +78,19 @@ impl TimeStepper<Vector3<f64>> for BlochSimulator {
 
 impl BlochSimulator {
     /// Creates a new BlochSimulator.
-    pub fn new(initial_magnetization: Vector3<f64>, m0: f64) -> Self {
+    pub fn new(initial_magnetization: Vec3<f64>, m0: f64) -> Self {
         Self {
             magnetization: initial_magnetization,
             m0,
             t1: f64::INFINITY,
             t2: f64::INFINITY,
-            b_field: Vector3::zeros(),
+            b_field: Vec3::zeros(),
         }
     }
 
     /// Sets the magnetic field vector $\vec{B}$.
     #[verified_engine::verified]
-    pub fn set_b_field(&mut self, b_field: Vector3<f64>) {
+    pub fn set_b_field(&mut self, b_field: Vec3<f64>) {
         self.b_field = b_field;
     }
 
@@ -107,7 +107,7 @@ impl BlochSimulator {
     #[allow(clippy::too_many_arguments)]
     pub fn advance_isochromat_grid<const K: usize>(
         &mut self,
-        spins: &mut [[Vector3<f64>; K]],
+        spins: &mut [[Vec3<f64>; K]],
         rho: &[f64],
         exp_t1: &[f64],
         exp_t2: &[f64],
@@ -123,7 +123,7 @@ impl BlochSimulator {
 }
 
 fn advance_isochromat_grid_kernel<const K: usize>(
-    spins: &mut [[Vector3<f64>; K]],
+    spins: &mut [[Vec3<f64>; K]],
     rho: &[f64],
     exp_t1: &[f64],
     exp_t2: &[f64],
@@ -146,11 +146,11 @@ fn advance_isochromat_grid_kernel<const K: usize>(
         if b0 == 0.0 {
             if K == 3 && ens[0] == ens[1] && ens[1] == ens[2] {
                 let m = ens[0];
-                let next_m = Vector3::new(m.x * e2, m.y * e2, m0 + (m.z - m0) * e1);
+                let next_m = Vec3::new(m.x * e2, m.y * e2, m0 + (m.z - m0) * e1);
                 *ens = [next_m; K];
             } else {
                 for m in ens.iter_mut() {
-                    *m = Vector3::new(m.x * e2, m.y * e2, m0 + (m.z - m0) * e1);
+                    *m = Vec3::new(m.x * e2, m.y * e2, m0 + (m.z - m0) * e1);
                 }
             }
         } else {
@@ -158,7 +158,7 @@ fn advance_isochromat_grid_kernel<const K: usize>(
             for (s, m) in ens.iter_mut().enumerate() {
                 let bz = b0 + ((s as f64) - center) * spread;
                 let (sin_th, cos_th) = (gamma_dt * bz).sin_cos();
-                *m = Vector3::new(
+                *m = Vec3::new(
                     e2 * (m.x * cos_th + m.y * sin_th),
                     e2 * (-m.x * sin_th + m.y * cos_th),
                     m0 + (m.z - m0) * e1,
@@ -177,7 +177,7 @@ pub fn rotating_frame_effective_field(
     omega_rf: f64,
     b1_amp: f64,
     phase_rad: f64,
-) -> Vector3<f64> {
+) -> Vec3<f64> {
     let delta_bz = b0 - omega_rf / proton::GYROMAGNETIC_RATIO;
-    Vector3::new(b1_amp * phase_rad.cos(), b1_amp * phase_rad.sin(), delta_bz)
+    Vec3::new(b1_amp * phase_rad.cos(), b1_amp * phase_rad.sin(), delta_bz)
 }

@@ -5,7 +5,7 @@ use super::{CurvatureHeatmap, CurvatureType};
 use crate::math_commons::math_kernel::colormap::mapped_gradient;
 use eframe::egui;
 use egui_plot::LineStyle;
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 use oxidizemath::pure_math::differential_geometry::surface::{
     KleinBottle, ParametricSurface, Sphere, SurfaceAnalysis, Torus,
 };

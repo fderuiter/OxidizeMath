@@ -63,13 +63,13 @@ fn reference_csr_evolve(
     steps: usize,
     params: (f64, f64, f64),
 ) {
-    use rand::Rng;
+    use math_rng::{sample_bounded_usize, sample_closed_open};
     let (row_ptr, col_idx, weights) = csr;
     let (temperature, j_coupling, h_field) = params;
     let n = spins.len();
     let inv_kbt = 1.0 / (KB * temperature);
     for _ in 0..steps {
-        let idx = rng.gen_range(0..n);
+        let idx = sample_bounded_usize(rng, n);
         let s_i = spins[idx];
         let mut nbr_sum = 0.0_f64;
         for k in row_ptr[idx]..row_ptr[idx + 1] {
@@ -80,7 +80,7 @@ fn reference_csr_evolve(
             true
         } else {
             let exponent = (-inv_kbt * delta_e).clamp(-500.0, 0.0);
-            rng.r#gen::<f64>() < exponent.exp()
+            sample_closed_open::<f64, _>(rng) < exponent.exp()
         };
         if accept {
             spins[idx] = -s_i;

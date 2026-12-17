@@ -5,7 +5,7 @@ use super::dixon_coles::{DixonColesParams, dixon_coles_grid, dixon_coles_tau};
 use super::grid::ScoreGrid;
 use super::poisson::poisson_log_pmf;
 use crate::error::MatchModelError;
-use engine_linalg::nalgebra::DVector;
+use engine_linalg::DenseVector;
 use pure_math::pure_math::analysis::optimization::{Adam, Optimizer};
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -395,11 +395,11 @@ pub fn fit_dixon_coles_with_optimizer(
 ) -> Result<FittedDixonColes, MatchModelError> {
     validate_calibration_inputs(matches, num_teams)?;
     let dim = num_teams + num_teams + 2;
-    let mut state = DVector::zeros(dim);
+    let mut state = DenseVector::zeros(dim);
     state[num_teams + num_teams] = 0.15;
     project_identifiable_and_feasible(state.as_mut_slice(), num_teams);
 
-    let mut grad = DVector::zeros(dim);
+    let mut grad = DenseVector::zeros(dim);
     let mut best_state = state.clone();
     let mut best_ll = f64::NEG_INFINITY;
     let mut converged = false;

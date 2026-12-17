@@ -4,8 +4,60 @@
 
 use super::{DenseMatrix, DenseVector};
 use crate::linalg_error::{LinalgError, mat_idx};
-use crate::traits::{RealField, Ring};
+use crate::traits::{ComplexField, RealField, Ring};
 use alloc::vec::Vec;
+
+impl<T: ComplexField + Copy> DenseMatrix<T> {
+    /// Conjugate transpose (Hermitian adjoint) $A^H$.
+    #[inline]
+    #[must_use]
+    pub fn adjoint(&self) -> Self {
+        Self::from_fn(self.ncols(), self.nrows(), |r, c| self[(c, r)].conj())
+    }
+
+    /// Matrix exponential $\exp(A)$ for a square matrix via scaling-and-squaring
+    /// Taylor series ($\|A / 2^s\|_F \le 0.25$, degree 18).
+    ///
+    /// # Panics
+    /// Panics if `self` is not square.
+    #[must_use]
+    pub fn exp(&self) -> Self {
+        assert_eq!(
+            self.nrows(),
+            self.ncols(),
+            "DenseMatrix::exp requires a square matrix"
+        );
+        let n = self.nrows();
+        if n == 0 {
+            return Self::zeros(0, 0);
+        }
+        let norm = self.norm();
+        if !norm.is_finite() {
+            return Self::from_element(n, n, T::nan());
+        }
+        let mut s: u32 = 0;
+        let mut scaled_norm = norm;
+        let half = <T::Real as ComplexField>::from_f64(0.5);
+        let threshold = <T::Real as ComplexField>::from_f64(0.25);
+        while scaled_norm > threshold && s < 60 {
+            scaled_norm = scaled_norm * half;
+            s += 1;
+        }
+        let scale = T::from_f64(0.5_f64.powi(s as i32));
+        let scaled = self * scale;
+        let mut sum = Self::identity(n, n);
+        let mut term = Self::identity(n, n);
+        for k in 1..=18_u32 {
+            let inv_k = T::from_f64(1.0 / f64::from(k));
+            term = (&term * &scaled) * inv_k;
+            sum = &sum + &term;
+        }
+        for _ in 0..s {
+            sum = &sum * &sum;
+        }
+        sum
+    }
+}
 
 impl<T: Clone> DenseMatrix<T> {
     /// Fallibly extracts column `c` as a [`DenseVector`], returning

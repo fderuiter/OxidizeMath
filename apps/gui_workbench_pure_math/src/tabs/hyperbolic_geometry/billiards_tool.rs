@@ -2,7 +2,7 @@
 
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
 use eframe::egui;
-use oxidizemath::num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use oxidizemath::pure_math::differential_geometry::hyperbolic::{
     is_hyperbolic_schlafli, HyperbolicBilliardConfig, HyperbolicBilliardSystem, HyperbolicModel,
 };

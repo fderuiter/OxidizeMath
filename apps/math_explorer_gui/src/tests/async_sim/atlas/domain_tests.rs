@@ -363,7 +363,7 @@ fn test_chaos_fractal_and_bifurcation_zero_alloc_wcag() {
 
     let f_th = frac::FractalViewer::default().theory_parameters();
     let f_pair = ("julia_re", "julia_im");
-    let c0 = num_complex::Complex::new(0.0, 0.0);
+    let c0 = oxidizemath::math_scalars::Complex::new(0.0, 0.0);
     let f_c = frac::FractalCartographer::new(
         &f_th,
         f_pair,

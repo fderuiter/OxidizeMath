@@ -6,7 +6,7 @@ use crate::handoffs::{
     MAX_CHAOS_LANDMARKS,
 };
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::chaos::fractals::correlation_dimension_in_place;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use oxidizemath::physics::chaos::metrics::lorenz_lyapunov;

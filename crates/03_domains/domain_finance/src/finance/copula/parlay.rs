@@ -5,7 +5,7 @@ use super::core::{CorrelationMatrix, Probability};
 use super::gaussian::{MAX_STACK_LEGS, evaluate_copula_cdf, sgp_joint_probability_with_scratch};
 use super::transforms::fast_norm_inv;
 use crate::error::CopulaError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::{Dimension, sample_standard_normal};
 use oxidize_core::rng::OxidizeRng;
@@ -73,7 +73,7 @@ pub const fn parlay_simulation_scratch_len(num_legs: usize) -> usize {
 ///
 /// ```
 /// # use domain_finance::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::DMatrix;
+/// use math_explorer::prelude::DenseMatrix;
 /// use math_explorer::pure_math::statistics::copula::{
 ///     CorrelationMatrix, Probability, price_correlated_parlay,
 /// };
@@ -83,7 +83,7 @@ pub const fn parlay_simulation_scratch_len(num_legs: usize) -> usize {
 ///     Probability::new(0.50).unwrap(),
 ///     Probability::new(0.60).unwrap(),
 /// ];
-/// let corr = CorrelationMatrix::new(DMatrix::from_row_slice(
+/// let corr = CorrelationMatrix::new(DenseMatrix::from_row_slice(
 ///     3,
 ///     3,
 ///     &[1.0, 0.45, 0.25, 0.45, 1.0, 0.30, 0.25, 0.30, 1.0],
@@ -115,7 +115,7 @@ pub fn price_correlated_parlay_with_scratch(
 }
 
 fn run_antithetic_cholesky_pairs(
-    cholesky: &DMatrix<f64>,
+    cholesky: &DenseMatrix<f64>,
     thresholds: &[f64],
     eps: &mut [f64],
     n_pairs: usize,
@@ -292,7 +292,7 @@ mod tests {
             Probability::new(0.50).unwrap(),
             Probability::new(0.60).unwrap(),
         ];
-        let corr = CorrelationMatrix::new(DMatrix::from_row_slice(
+        let corr = CorrelationMatrix::new(DenseMatrix::from_row_slice(
             3,
             3,
             &[1.0, 0.50, 0.25, 0.50, 1.0, 0.35, 0.25, 0.35, 1.0],

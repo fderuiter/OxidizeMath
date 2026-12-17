@@ -1,34 +1,29 @@
 use super::*;
-use engine_linalg::nalgebra::{Point3, UnitQuaternion};
+use engine_linalg::{Point3, Quat as UnitQuaternion};
 
 #[test]
 #[verified_engine::verified]
 fn test_jacobian_and_guards() {
     let t = Vector3::new(1.0, 2.0, 5.0);
     let j = compute_jacobian(&t, 100.0, 100.0);
-    assert_eq!(j[(0, 0)], 20.0);
-    assert_eq!(j[(0, 2)], -4.0);
+    assert_eq!(j[0][0], 20.0);
+    assert_eq!(j[0][2], -4.0);
 
+    let zeros = [[0.0; 3]; 2];
     assert_eq!(
         compute_jacobian(&Vector3::new(1.0, 2.0, 0.0), 100.0, 100.0),
-        SMatrix::<f64, 2, 3>::zeros()
+        zeros
     );
     assert_eq!(
         compute_jacobian(&Vector3::new(1.0, 2.0, -3.0), 100.0, 100.0),
-        SMatrix::<f64, 2, 3>::zeros()
+        zeros
     );
     assert_eq!(
         compute_jacobian(&Vector3::new(f64::NAN, 2.0, 5.0), 100.0, 100.0),
-        SMatrix::<f64, 2, 3>::zeros()
+        zeros
     );
-    assert_eq!(
-        compute_jacobian(&t, 0.0, 100.0),
-        SMatrix::<f64, 2, 3>::zeros()
-    );
-    assert_eq!(
-        compute_jacobian(&t, 100.0, -5.0),
-        SMatrix::<f64, 2, 3>::zeros()
-    );
+    assert_eq!(compute_jacobian(&t, 0.0, 100.0), zeros);
+    assert_eq!(compute_jacobian(&t, 100.0, -5.0), zeros);
 }
 
 #[test]

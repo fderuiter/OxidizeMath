@@ -187,9 +187,9 @@ pub fn try_compute_mono_fft_magnitudes(
     interleaved_stereo: &[f32],
     fft_len: usize,
 ) -> Result<Vec<f32>, crate::GuiError> {
-    use num_complex::Complex;
     use oxidizemath::engine_spectral::{fft_1d_workspace_bytes, try_fft_1d_inplace};
     use oxidizemath::math_memory::OwnedByteArena;
+    use oxidizemath::math_scalars::Complex;
     let mut buf: Vec<Complex<f32>> = (0..fft_len)
         .map(|i| {
             let l = interleaved_stereo.get(i * 2).copied().unwrap_or(0.0);

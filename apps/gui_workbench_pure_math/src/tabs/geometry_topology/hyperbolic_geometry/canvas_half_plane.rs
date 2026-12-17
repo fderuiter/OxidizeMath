@@ -9,7 +9,7 @@ use crate::accessibility::{
 };
 use crate::app::SemanticPalette;
 use eframe::egui;
-use num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use oxidizemath::pure_math::hyperbolic::{
     cayley_complex_to_half_plane_clamped, sample_disk_geodesic_into, GeodesicSegment,
     HalfPlanePoint, HorocycleDisk, HorocycleHalfPlane,

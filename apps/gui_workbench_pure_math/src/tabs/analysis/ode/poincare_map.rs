@@ -8,8 +8,6 @@ use crate::presets::OdePreset;
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui::{self, Align2, Color32};
 use egui_plot::{Line, LineStyle, Plot, PlotPoint, PlotPoints, Points, Text};
-use oxidizemath::engine_linalg::nalgebra_interop::IntoNalgebra;
-use oxidizemath::engine_linalg::nalgebra_ops::eigen;
 use oxidizemath::engine_linalg::Mat2;
 use oxidizemath::pure_math::algebra::linear_algebra::canonical::CompanionMatrix;
 
@@ -103,26 +101,20 @@ pub fn classify_equilibrium(tau: f64, delta: f64) -> EquilibriumRegime {
 }
 
 /// Formats the eigenvalue pair $\lambda_{1,2} = \frac{\tau \pm \sqrt{\tau^2 - 4\Delta}}{2}$
-/// via `CompanionMatrix` and `eigen::try_matrix_eigenvalues`.
+/// for the $2 \times 2$ companion matrix realizing $(\tau, \Delta)$.
 #[must_use]
 pub fn format_eigenvalues(tau: f64, delta: f64) -> String {
-    let mat = CompanionMatrix::new(vec![delta, -tau]).to_matrix();
-    if let Ok(eigs) = eigen::try_matrix_eigenvalues(&mat.into_nalgebra()) {
-        if eigs.len() == 2 {
-            if eigs[0].im.abs() <= 1.0e-12 && eigs[1].im.abs() <= 1.0e-12 {
-                let (l1, l2) = if eigs[0].re >= eigs[1].re {
-                    (eigs[0].re, eigs[1].re)
-                } else {
-                    (eigs[1].re, eigs[0].re)
-                };
-                return format!("{l1:.3}, {l2:.3}");
-            }
-            let re = eigs[0].re;
-            let im = eigs[0].im.abs();
-            return format!("{re:.3} ± {im:.3}i");
-        }
+    let disc = tau * tau - 4.0 * delta;
+    if disc >= 0.0 {
+        let s = disc.sqrt();
+        let l1 = 0.5 * (tau + s);
+        let l2 = 0.5 * (tau - s);
+        format!("{l1:.3}, {l2:.3}")
+    } else {
+        let re = 0.5 * tau;
+        let im = 0.5 * (-disc).sqrt();
+        format!("{re:.3} ± {im:.3}i")
     }
-    format!("{:.3}, {:.3}", 0.5 * tau, 0.5 * tau)
 }
 
 fn regime_label_anchors() -> [(EquilibriumRegime, [f64; 2]); 6] {

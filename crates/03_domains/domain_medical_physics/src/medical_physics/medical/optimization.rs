@@ -1,6 +1,6 @@
 //! Inverse Planning Optimization and Multi-Objective Clinical Pareto Trade-Off Solvers.
 
-use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
+use engine_linalg::{DenseMatrix, DenseVector as DVector};
 use pure_math::pure_math::analysis::optimization::{
     BoxBounds, LbfgsBConfig, LbfgsBSolver, LbfgsBWorkspace, OptimizationError, ParetoWorkspace,
     extract_pareto_frontier_indices_into,
@@ -10,7 +10,7 @@ use pure_math::pure_math::analysis::optimization::{
 #[derive(Debug, Clone, Copy)]
 pub struct ImrtProblem<'a> {
     /// Non-negative dose-deposition matrix $K \in \mathbb{R}_{\ge 0}^{V \times B}$ (Gy per unit fluence).
-    pub influence: &'a DMatrix<f64>,
+    pub influence: &'a DenseMatrix<f64>,
     /// Voxel indices $\mathcal{T}$ belonging to the planning target volume (`PTV`).
     pub tumor_indices: &'a [usize],
     /// Voxel indices $\mathcal{O}$ belonging to organs at risk (`OAR`).

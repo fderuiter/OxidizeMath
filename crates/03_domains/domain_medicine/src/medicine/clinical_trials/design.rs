@@ -1,6 +1,5 @@
 use super::types::ClinicalTrialError;
-use rand::Rng;
-use rand::seq::SliceRandom;
+use math_rng::{RngCore as Rng, sample_bounded_usize};
 use std::collections::HashMap;
 
 /// Represents the group assignment for a patient in a clinical trial.
@@ -49,7 +48,7 @@ impl AllocationStrategy for SimpleRandomizer {
     ) -> Result<Vec<Group>, ClinicalTrialError> {
         let mut assignments = Vec::with_capacity(n_subjects);
         for _ in 0..n_subjects {
-            if rng.r#gen::<bool>() {
+            if (rng.next_u32() & 1) == 0 {
                 assignments.push(Group::Treatment);
             } else {
                 assignments.push(Group::Control);
@@ -139,7 +138,10 @@ impl AllocationStrategy for BlockRandomizer {
                 block.push(Group::Treatment);
                 block.push(Group::Control);
             }
-            block.shuffle(rng);
+            for i in (1..block.len()).rev() {
+                let j = sample_bounded_usize(rng, i + 1);
+                block.swap(i, j);
+            }
             assignments.extend(block);
         }
 
