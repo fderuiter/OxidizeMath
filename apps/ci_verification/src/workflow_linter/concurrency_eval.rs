@@ -144,13 +144,17 @@ impl ExprRefs {
     }
 }
 
+pub(super) trait EvalContext {
+    fn resolve(&self, segments: &[String]) -> Result<GhaVal, ()>;
+}
+
 pub(super) struct PushSimContext<'a> {
     pub(super) branch: &'a str,
     pub(super) run_id: &'a str,
     pub(super) sha: &'a str,
 }
 
-impl PushSimContext<'_> {
+impl EvalContext for PushSimContext<'_> {
     fn resolve(&self, segments: &[String]) -> Result<GhaVal, ()> {
         if !segments
             .first()
@@ -384,7 +388,7 @@ fn step_eval_token(
     expect_operand: &mut bool,
     ops: &mut Vec<OpItem>,
     vals: &mut Vec<GhaVal>,
-    ctx: &PushSimContext<'_>,
+    ctx: &dyn EvalContext,
 ) -> Result<(), ()> {
     match (&tokens[*idx], *expect_operand) {
         (Token::Val(v), true) => {
@@ -429,7 +433,7 @@ fn step_eval_token(
     Ok(())
 }
 
-pub(super) fn eval_tokens(tokens: &[Token], ctx: &PushSimContext<'_>) -> Result<GhaVal, ()> {
+pub(super) fn eval_tokens(tokens: &[Token], ctx: &dyn EvalContext) -> Result<GhaVal, ()> {
     if tokens.is_empty() {
         return Err(());
     }
