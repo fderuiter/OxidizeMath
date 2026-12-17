@@ -155,7 +155,7 @@ runs:
           target/${{ steps.cache-meta.outputs.target }}/wasm-release/*
           !target/debug/examples/
           !target/*/debug/examples/
-          !target/.cache-start-marker
+          target/.cache-compiler-hash
           !target/incremental/
           !target/*/incremental/
           !target/*/*/incremental/
@@ -172,13 +172,34 @@ runs:
           ${{ runner.os }}-cargo-target-${{ inputs.scope }}-${{ inputs.profile }}-${{ steps.cache-meta.outputs.target }}-${{ steps.cache-meta.outputs.compiler-hash }}-
           ${{ runner.os }}-cargo-target-${{ inputs.scope }}-${{ inputs.profile }}-${{ steps.cache-meta.outputs.target }}-
 
-    - name: Mark Cargo cache build start for stale artifact pruning
+    - name: Reset stale Cargo profiles on compiler change and record compiler hash
       if: inputs.restore-only != 'true' && (github.event_name != 'pull_request' || inputs.allow-pr-save == 'true')
       shell: bash
+      env:
+        ACTIVE_COMPILER_HASH: ${{ steps.cache-meta.outputs.compiler-hash }}
+        ACTIVE_TARGET: ${{ steps.cache-meta.outputs.target }}
+        TARGET_CACHE_HIT: ${{ steps.target-cache.outputs.cache-hit }}
       run: |
         set -euo pipefail
+        shopt -s nullglob
         mkdir -p target
-        touch target/.cache-start-marker
+        hash_file="target/.cache-compiler-hash"
+        restored_hash=""
+        if [ -f "$hash_file" ]; then
+          restored_hash="$(tr -d '\r\n' < "$hash_file")"
+        fi
+        if [ "${TARGET_CACHE_HIT:-}" != "true" ] && [ "$restored_hash" != "$ACTIVE_COMPILER_HASH" ]; then
+          for profile in debug release wasm-release; do
+            rm -rf "target/${profile}"
+            if [ -n "${ACTIVE_TARGET:-}" ]; then
+              rm -rf "target/${ACTIVE_TARGET}/${profile}"
+            fi
+            for target_dir in target/*/; do
+              rm -rf "${target_dir}${profile}"
+            done
+          done
+        fi
+        printf '%s\n' "$ACTIVE_COMPILER_HASH" > "$hash_file"
 
     - name: Restore Cargo target directory
       id: target-cache-restore
@@ -203,7 +224,7 @@ runs:
           target/${{ steps.cache-meta.outputs.target }}/wasm-release/*
           !target/debug/examples/
           !target/*/debug/examples/
-          !target/.cache-start-marker
+          target/.cache-compiler-hash
           !target/incremental/
           !target/*/incremental/
           !target/*/*/incremental/
