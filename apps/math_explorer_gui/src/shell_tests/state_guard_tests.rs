@@ -3,9 +3,21 @@
 use crate::framework::recovery::*;
 use crate::framework::{InteractiveToolExt, SimulationFramework};
 
+fn framework_with_ctx(domain: &str) -> (SimulationFramework, eframe::egui::Context) {
+    let mut framework = SimulationFramework::new(domain);
+    let ctx = eframe::egui::Context::default();
+    framework.set_plot_context(ctx.clone());
+    (framework, ctx)
+}
+
+fn set_plot_datasets(ctx: &eframe::egui::Context, ds: &[(String, Vec<[f64; 2]>)]) {
+    egui_plot::clear_last_plot_datasets(ctx);
+    egui_plot::append_last_plot_datasets(ctx, ds);
+}
+
 #[test]
 fn test_simulation_framework_state_snapshot_caching_and_memory_limit() {
-    let mut framework = SimulationFramework::new("chaos");
+    let (mut framework, ctx) = framework_with_ctx("chaos");
     assert!(framework.active_tool.is_some());
 
     // Verify initial snapshot is cached on tool selection
@@ -28,7 +40,7 @@ fn test_simulation_framework_state_snapshot_caching_and_memory_limit() {
                 .collect(),
         ),
     ];
-    egui_plot::append_last_plot_datasets(&mock_datasets);
+    egui_plot::append_last_plot_datasets(&ctx, &mock_datasets);
 
     framework.cache_valid_snapshot();
     let snap = framework
@@ -44,7 +56,7 @@ fn test_simulation_framework_state_snapshot_caching_and_memory_limit() {
 
 #[test]
 fn test_simulation_framework_runtime_inspection_and_divergence_detection() {
-    let mut framework = SimulationFramework::new("fluid_dynamics");
+    let (mut framework, ctx) = framework_with_ctx("fluid_dynamics");
     assert!(!framework.is_diverged());
     assert!(framework.diagnostic_report().is_none());
 
@@ -53,8 +65,7 @@ fn test_simulation_framework_runtime_inspection_and_divergence_detection() {
         "Velocity Field".to_string(),
         vec![[0.0, 1.0], [1.0, 2.0], [2.0, 3.0]],
     )];
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&valid_data);
+    set_plot_datasets(&ctx, &valid_data);
     assert!(framework.inspect_runtime_state().is_ok());
     assert!(!framework.is_diverged());
 
@@ -63,8 +74,7 @@ fn test_simulation_framework_runtime_inspection_and_divergence_detection() {
         "Velocity Field".to_string(),
         vec![[0.0, 1.0], [1.0, f64::NAN], [2.0, 3.0]],
     )];
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&diverged_data);
+    set_plot_datasets(&ctx, &diverged_data);
 
     let result = framework.inspect_runtime_state();
     assert!(result.is_err());
@@ -80,15 +90,14 @@ fn test_simulation_framework_runtime_inspection_and_divergence_detection() {
 
 #[test]
 fn test_simulation_framework_step_back_rollback_restores_parameters_and_plot() {
-    let mut framework = SimulationFramework::new("chaos");
+    let (mut framework, ctx) = framework_with_ctx("chaos");
 
     // Establish pre-divergence state and plot data
     let pre_divergence_data = vec![(
         "Trajectory".to_string(),
         vec![[0.0, 1.0], [1.0, 2.5], [2.0, 4.0]],
     )];
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&pre_divergence_data);
+    set_plot_datasets(&ctx, &pre_divergence_data);
     framework.recovery.current_valid_plot_datasets = vec![(
         "Trajectory".to_string(),
         egui_plot::SharedPoints::from(pre_divergence_data[0].1.as_slice()),
@@ -102,8 +111,7 @@ fn test_simulation_framework_step_back_rollback_restores_parameters_and_plot() {
         "Trajectory".to_string(),
         vec![[0.0, 1.0], [1.0, f64::INFINITY]],
     )];
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&diverged_data);
+    set_plot_datasets(&ctx, &diverged_data);
     let _ = framework.inspect_runtime_state();
     assert!(framework.is_diverged());
 
@@ -117,7 +125,7 @@ fn test_simulation_framework_step_back_rollback_restores_parameters_and_plot() {
     let post_state = framework.active_tool.as_ref().unwrap().save_state();
     assert_eq!(pre_state, post_state);
 
-    let restored_plot = egui_plot::get_last_plot_datasets();
+    let restored_plot = egui_plot::get_last_plot_datasets(&ctx);
     assert_eq!(restored_plot.len(), 1);
     assert_eq!(restored_plot[0].0, "Trajectory");
     assert_eq!(restored_plot[0].1, vec![[0.0, 1.0], [1.0, 2.5], [2.0, 4.0]]);
@@ -125,7 +133,7 @@ fn test_simulation_framework_step_back_rollback_restores_parameters_and_plot() {
 
 #[test]
 fn test_simulation_framework_auto_scale_step_size_halves_dt_and_restarts() {
-    let mut framework = SimulationFramework::new("analysis");
+    let (mut framework, ctx) = framework_with_ctx("analysis");
 
     // Select ODE Solver tool
     if let Some(pos) = framework
@@ -144,8 +152,7 @@ fn test_simulation_framework_auto_scale_step_size_halves_dt_and_restarts() {
         "Solution y(t)".to_string(),
         vec![[0.0, 1.0], [0.1, f64::NAN]],
     )];
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&diverged_data);
+    set_plot_datasets(&ctx, &diverged_data);
     let _ = framework.inspect_runtime_state();
     assert!(framework.is_diverged());
 
@@ -208,7 +215,7 @@ fn test_simulation_framework_preserves_view_and_selection_during_rollback() {
 
 #[test]
 fn test_simulation_framework_performance_benchmarks() {
-    let mut framework = SimulationFramework::new("chaos");
+    let (mut framework, ctx) = framework_with_ctx("chaos");
 
     // Benchmark 1: Runtime state inspection latency over 10,000 points (< 1 ms constraint)
     let large_datasets = vec![
@@ -221,8 +228,7 @@ fn test_simulation_framework_performance_benchmarks() {
             (0..5000).map(|i| [i as f64, (i as f64).cos()]).collect(),
         ),
     ];
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&large_datasets);
+    set_plot_datasets(&ctx, &large_datasets);
 
     let inspect_start = crate::web_io::PlatformInstant::now();
     let res = framework.inspect_runtime_state();
@@ -287,8 +293,8 @@ fn test_simulation_framework_recovery_banner_ui_and_screenshot() {
         "Lattice Velocity".to_string(),
         vec![[0.0, 0.5], [1.0, f64::NAN]],
     )];
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&nan_data);
+    egui_plot::clear_last_plot_datasets(&ctx);
+    egui_plot::append_last_plot_datasets(&ctx, &nan_data);
 
     let _ = framework.inspect_runtime_state();
     assert!(framework.is_diverged());
@@ -328,7 +334,7 @@ fn test_simulation_framework_recovery_banner_ui_and_screenshot() {
 
 #[test]
 fn test_simulation_framework_reset_synchronizes_snapshot_for_step_back() {
-    let mut framework = SimulationFramework::new("analysis");
+    let (mut framework, ctx) = framework_with_ctx("analysis");
     assert!(framework.select_tool_by_name("OdeSolverTool"));
     let baseline = framework
         .persistence
@@ -345,7 +351,7 @@ fn test_simulation_framework_reset_synchronizes_snapshot_for_step_back() {
         .as_mut()
         .unwrap()
         .load_state(&modified);
-    egui_plot::append_last_plot_datasets(&[("Modified Run".to_string(), vec![[0.0, 5.0]])]);
+    egui_plot::append_last_plot_datasets(&ctx, &[("Modified Run".to_string(), vec![[0.0, 5.0]])]);
     framework.recovery.current_valid_plot_datasets = vec![(
         "Modified Run".to_string(),
         egui_plot::SharedPoints::from(vec![[0.0, 5.0]]),
@@ -355,7 +361,7 @@ fn test_simulation_framework_reset_synchronizes_snapshot_for_step_back() {
     let before_reset = crate::web_io::PlatformInstant::now();
     framework.reset_parameters();
 
-    assert!(egui_plot::get_last_plot_datasets().is_empty());
+    assert!(egui_plot::get_last_plot_datasets(&ctx).is_empty());
     assert!(framework.recovery.current_valid_plot_datasets.is_empty());
     let snap = framework
         .last_valid_snapshot()
@@ -468,10 +474,9 @@ fn test_apply_starter_card_malformed_surfaces_toast_and_telemetry_warning() {
 #[test]
 fn test_starter_card_launch_isolates_cross_pane_plot_datasets_and_syncs_owner() {
     crate::test_isolation::reset_thread_local_gui_mocks();
-    let mut fw = SimulationFramework::new("epidemiology");
+    let (mut fw, ctx) = framework_with_ctx("epidemiology");
     let foreign_plot = vec![("OtherPaneCurve".to_string(), vec![[0.0, 99.0], [1.0, 88.0]])];
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&foreign_plot);
+    set_plot_datasets(&ctx, &foreign_plot);
 
     let cards =
         crate::starter_gallery::get_starter_cards_for_domain("epidemiology", &fw.available_tools);
@@ -481,8 +486,7 @@ fn test_starter_card_launch_isolates_cross_pane_plot_datasets_and_syncs_owner() 
         .expect("NetworkPropagationTool starter card expected");
     assert!(fw.launch_starter_card(net_card).is_ok());
 
-    // NetworkPropagationTool uses default egui_plot export_datasets(), so foreign pane data must
-    // neither leak into its snapshot/cache nor be wiped from egui_plot's global buffer.
+    // NetworkPropagationTool uses default export_datasets(), so foreign pane data stays isolated.
     assert!(fw.recovery.current_valid_plot_datasets.is_empty());
     assert!(fw
         .last_valid_snapshot()
@@ -491,6 +495,6 @@ fn test_starter_card_launch_isolates_cross_pane_plot_datasets_and_syncs_owner() 
         fw.url_sync.sync_state.datasets_owner_tool,
         Some("Network Propagation")
     );
-    assert_eq!(egui_plot::get_last_plot_datasets(), foreign_plot);
-    egui_plot::clear_last_plot_datasets();
+    assert_eq!(egui_plot::get_last_plot_datasets(&ctx), foreign_plot);
+    egui_plot::clear_last_plot_datasets(&ctx);
 }

@@ -30,7 +30,7 @@ fn run_deferred_frame(framework: &mut SimulationFramework, format: ExportFormat)
         ..Default::default()
     };
     let _ = ctx.run(raw_input.clone(), |ctx| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::clear_last_plot_datasets(ctx);
         framework.export.show_modal = true;
         framework.queue_export(format);
         framework.show(ctx, "export_test_framework");
@@ -401,7 +401,7 @@ fn test_deferred_png_clipboard_and_raster_csv_clipboard_capability_guard() {
     let mut ok_fw = new_framework_with_tool(build_registered_tool("PartitionsWidget"));
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::clear_last_plot_datasets(ctx);
         ok_fw.export.show_modal = true;
         ok_fw
             .export

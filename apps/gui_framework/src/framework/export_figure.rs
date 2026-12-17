@@ -24,13 +24,28 @@ pub(super) use gif_sampler::{
     GifJobPayload,
 };
 
+fn resolve_captured_or_tool_primitives(
+    tool: &dyn InteractiveTool,
+    ctx: Option<&egui::Context>,
+) -> Vec<ExportPrimitive> {
+    let direct = tool.export_plot_primitives();
+    if has_drawable_primitives(&direct) {
+        direct
+    } else {
+        ctx.map(plot_workbench::get_last_plot_primitives)
+            .unwrap_or_default()
+    }
+}
+
 pub(super) fn resolve_tool_primitives_with_fallback(
     tool: &dyn InteractiveTool,
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     preloaded_plot_prims: Option<Vec<ExportPrimitive>>,
+    ctx: Option<&egui::Context>,
 ) -> Vec<ExportPrimitive> {
     let mut primitives = Vec::new();
-    let plot_prims = preloaded_plot_prims.unwrap_or_else(|| tool.export_plot_primitives());
+    let plot_prims =
+        preloaded_plot_prims.unwrap_or_else(|| resolve_captured_or_tool_primitives(tool, ctx));
     let plot_has_raster = plot_prims
         .iter()
         .any(|p| matches!(p, ExportPrimitive::RasterImage { .. }));
@@ -86,10 +101,11 @@ fn render_tool_color_image_with_fallback(
     tool: &dyn InteractiveTool,
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
+    ctx: Option<&egui::Context>,
 ) -> Result<egui::ColorImage, String> {
     let mut preloaded_prims = None;
     if let Some(raster) = valid_raster_image(tool) {
-        let plot_prims = tool.export_plot_primitives();
+        let plot_prims = resolve_captured_or_tool_primitives(tool, ctx);
         if !has_drawable_primitives(&plot_prims) {
             let (target_w, target_h) = resolve_gif_canvas_dimensions(options)?;
             return Ok(scale_color_image(&raster, target_w, target_h, options));
@@ -97,7 +113,7 @@ fn render_tool_color_image_with_fallback(
         preloaded_prims = Some(plot_prims);
     }
     let primitives =
-        resolve_tool_primitives_with_fallback(tool, fallback_datasets, preloaded_prims);
+        resolve_tool_primitives_with_fallback(tool, fallback_datasets, preloaded_prims, ctx);
     if !has_drawable_primitives(&primitives) {
         return Err(format!(
             "{} produced no finite plot primitives or raster image to export",
@@ -111,8 +127,9 @@ fn render_tool_png_with_fallback(
     tool: &dyn InteractiveTool,
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
+    ctx: Option<&egui::Context>,
 ) -> Result<Vec<u8>, String> {
-    let image = render_tool_color_image_with_fallback(tool, fallback_datasets, options)?;
+    let image = render_tool_color_image_with_fallback(tool, fallback_datasets, options, ctx)?;
     color32_image_to_png(&image)
 }
 
@@ -120,17 +137,18 @@ fn render_tool_svg_with_fallback(
     tool: &dyn InteractiveTool,
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
+    ctx: Option<&egui::Context>,
 ) -> Result<String, String> {
     let mut preloaded_prims = None;
     if let Some(raster) = valid_raster_image(tool) {
-        let plot_prims = tool.export_plot_primitives();
+        let plot_prims = resolve_captured_or_tool_primitives(tool, ctx);
         if !has_drawable_primitives(&plot_prims) {
             return export_raster_svg(&raster, options);
         }
         preloaded_prims = Some(plot_prims);
     }
     let primitives =
-        resolve_tool_primitives_with_fallback(tool, fallback_datasets, preloaded_prims);
+        resolve_tool_primitives_with_fallback(tool, fallback_datasets, preloaded_prims, ctx);
     if !has_drawable_primitives(&primitives) {
         return Err(format!(
             "{} produced no finite plot primitives or raster image to export",
@@ -159,7 +177,7 @@ fn copy_tool_image_to_clipboard_scoped(
     ctx: Option<&egui::Context>,
     scope_id: egui::Id,
 ) -> Result<&'static str, String> {
-    let color_img = render_tool_color_image_with_fallback(tool, fallback_datasets, options)?;
+    let color_img = render_tool_color_image_with_fallback(tool, fallback_datasets, options, ctx)?;
     #[cfg(any(test, feature = "test-support"))]
     {
         let _ = (&color_img, ctx, scope_id);
@@ -214,12 +232,13 @@ pub(in crate::framework) fn dispatch_png_export(fw: &mut SimulationFramework) {
     let filename =
         crate::framework::export_persistence::build_export_filename(&tool_name, ExportFormat::Png);
     let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
+    let plot_ctx = fw.recovery.last_plot_ctx.as_ref();
     let tool = fw
         .active_tool
         .as_ref()
         .expect("verified active tool")
         .as_ref();
-    match render_tool_png_with_fallback(tool, &fallback, &fw.export.options) {
+    match render_tool_png_with_fallback(tool, &fallback, &fw.export.options, plot_ctx) {
         Ok(bytes) => crate::framework::export_persistence::complete_file_export(
             fw,
             ExportFormat::Png,
@@ -250,12 +269,19 @@ pub(in crate::framework) fn dispatch_png_clipboard_export(
         .unwrap_or_else(|| {
             crate::framework::export_modal_host::export_modal_scope_id(fw, &fw.domain)
         });
+    let effective_ctx = ctx.or(fw.recovery.last_plot_ctx.as_ref());
     let tool = fw
         .active_tool
         .as_ref()
         .expect("verified active tool")
         .as_ref();
-    match copy_tool_image_to_clipboard_scoped(tool, &fallback, &fw.export.options, ctx, scope_id) {
+    match copy_tool_image_to_clipboard_scoped(
+        tool,
+        &fallback,
+        &fw.export.options,
+        effective_ctx,
+        scope_id,
+    ) {
         Ok(msg) => fw.set_export_status(ExportStatusSeverity::Success, msg),
         Err(err) => fw.set_export_status(
             ExportStatusSeverity::Error,
@@ -271,12 +297,13 @@ pub(in crate::framework) fn dispatch_svg_export(fw: &mut SimulationFramework) {
     let filename =
         crate::framework::export_persistence::build_export_filename(&tool_name, ExportFormat::Svg);
     let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
+    let plot_ctx = fw.recovery.last_plot_ctx.as_ref();
     let tool = fw
         .active_tool
         .as_ref()
         .expect("verified active tool")
         .as_ref();
-    match render_tool_svg_with_fallback(tool, &fallback, &fw.export.options) {
+    match render_tool_svg_with_fallback(tool, &fallback, &fw.export.options, plot_ctx) {
         Ok(svg) => {
             let bytes = svg.as_bytes().to_vec();
             crate::framework::export_persistence::complete_file_export(

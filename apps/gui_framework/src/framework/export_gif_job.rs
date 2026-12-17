@@ -260,21 +260,23 @@ pub(in crate::framework) fn start_gif_export(
         fw.export.export_gif_fps,
         fw.export.options.clone(),
     );
+    let effective_ctx = ctx.cloned().or_else(|| fw.recovery.last_plot_ctx.clone());
     let tool = fw
         .active_tool
         .as_mut()
         .expect("verified active tool")
         .as_mut();
-    let payload = match sample_tool_gif_payload(tool, &fallback, &opts, frames) {
-        Ok(payload) => payload,
-        Err(err) => {
-            fw.set_export_status(
-                ExportStatusSeverity::Error,
-                format!("GIF export failed: {err}"),
-            );
-            return;
-        }
-    };
+    let payload =
+        match sample_tool_gif_payload(tool, &fallback, &opts, frames, effective_ctx.as_ref()) {
+            Ok(payload) => payload,
+            Err(err) => {
+                fw.set_export_status(
+                    ExportStatusSeverity::Error,
+                    format!("GIF export failed: {err}"),
+                );
+                return;
+            }
+        };
     let cursor = GifFrameCursor::new(payload, opts);
     match spawn_framework_gif_job(filename, cursor, fps, ctx) {
         Ok(job) => {

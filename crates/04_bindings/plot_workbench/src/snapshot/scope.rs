@@ -37,7 +37,7 @@ pub fn begin_plot_persistence_scope(
     generation: u64,
     seed_snapshots: &BTreeMap<String, PlotOverlaySnapshot>,
 ) {
-    crate::hooks_impl::ensure_plot_chrome_hooks_installed();
+    crate::hooks_impl::ensure_plot_chrome_hooks_installed(ctx);
     ctx.data_mut(|d| {
         let stack: &mut Vec<ActivePlotScope> = d.get_temp_mut_or_default(active_scope_stack_id());
         stack.push(ActivePlotScope {

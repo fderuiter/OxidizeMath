@@ -124,7 +124,9 @@ fn audit_staged_file_full(
         inherited.as_deref(),
     );
 
-    if ctx.check_missing_docs {
+    let is_vendored_file_exempt =
+        ctx.vendored_manifest_exempt && ctx.whitelist.is_vendored_file(path);
+    if ctx.check_missing_docs && !is_vendored_file_exempt {
         ok &= missing_docs::audit_file_missing_docs(
             ast,
             file_path,
@@ -134,7 +136,7 @@ fn audit_staged_file_full(
         );
     }
 
-    if ctx.check_clippy_bypasses {
+    if !is_vendored_file_exempt {
         let mut clippy_visitor =
             lint_policy::ClippyBypassVisitor::new(file_path.to_string(), ctx.max_fn_lines);
         clippy_visitor.visit_file(ast);
@@ -157,21 +159,19 @@ fn finalize_scoped_member_checks(
     cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let mut ok = true;
-    if ctx.check_clippy_bypasses {
-        scan_untouched_files_for_touched_impls(untouched, &mut state.impl_type_files, cache);
-        ok &= cohesion::audit_member_impl_shards(
-            ctx.package_name,
-            ctx.member_dir,
-            &state.impl_type_files,
-            ctx.whitelist,
-            false,
-        );
-        ok &= cohesion::check_stale_member_unguarded_path_caps(
-            ctx.member_dir,
-            ctx.whitelist,
-            &state.matched_path_keys,
-        );
-    }
+    scan_untouched_files_for_touched_impls(untouched, &mut state.impl_type_files, cache);
+    ok &= cohesion::audit_member_impl_shards(
+        ctx.package_name,
+        ctx.member_dir,
+        &state.impl_type_files,
+        ctx.whitelist,
+        false,
+    );
+    ok &= cohesion::check_stale_member_unguarded_path_caps(
+        ctx.member_dir,
+        ctx.whitelist,
+        &state.matched_path_keys,
+    );
     if ctx.check_missing_docs {
         ok &= missing_docs::check_stale_member_missing_docs_caps(
             ctx.member_dir,
@@ -210,14 +210,14 @@ fn audit_member_sources_scoped(
                 cache,
             );
         } else {
-            if ctx.check_missing_docs {
-                missing_docs::record_existing_file_cap(
-                    &file_path,
-                    ctx.whitelist,
-                    &mut state.matched_missing_docs_keys,
-                );
-            }
-            if ctx.check_clippy_bypasses {
+            if !ctx.vendored_manifest_exempt || !ctx.whitelist.is_vendored_file(&path) {
+                if ctx.check_missing_docs {
+                    missing_docs::record_existing_file_cap(
+                        &file_path,
+                        ctx.whitelist,
+                        &mut state.matched_missing_docs_keys,
+                    );
+                }
                 cohesion::record_existing_unguarded_path_cap(
                     &file_path,
                     ctx.whitelist,
@@ -267,7 +267,7 @@ fn audit_single_member_scoped(
         member_dir: &member_dir,
         package_name,
         whitelist,
-        check_clippy_bypasses: !lint_policy::is_vendored_egui_plot_exempt(member, &parsed),
+        vendored_manifest_exempt: lint_policy::is_vendored_egui_plot_exempt(member, &parsed),
         check_missing_docs: !missing_docs::is_vendored_missing_docs_exempt(
             member, &parsed, whitelist,
         ),

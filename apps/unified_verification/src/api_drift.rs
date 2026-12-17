@@ -97,12 +97,7 @@ fn collect_filtered_crate_roots(
         let mut roots: Vec<PathBuf> = model
             .packages_by_name
             .values()
-            .filter(|pkg| {
-                pkg.has_lib
-                    && pkg.effective_release_role
-                        != Some(oxidize_traceability::workspace::ReleaseRole::Vendored)
-                    && include(pkg)
-            })
+            .filter(|pkg| pkg.has_lib && include(pkg))
             .map(|pkg| workspace_root.join(&pkg.member_dir).join("src/lib.rs"))
             .filter(|p| p.is_file())
             .collect();
@@ -135,9 +130,14 @@ pub fn extract_apis_in_dir_with_cache(
     workspace_root: &Path,
     cache: &mut AstCache,
 ) -> BTreeMap<String, Vec<ApiItem>> {
+    let wl_path = workspace_root.join(crate::whitelist::WHITELIST_FILE_NAME);
+    let whitelist = crate::whitelist::load_whitelist_or_default(
+        wl_path.is_file().then_some(wl_path.as_path()),
+        &[] as &[&Path],
+    );
     let mut apis = BTreeMap::new();
     for crate_lib in collect_api_baseline_crate_roots(workspace_root) {
-        traverse_crate_root_with_cache(&crate_lib, workspace_root, &mut apis, cache);
+        traverse_crate_root_with_cache(&crate_lib, workspace_root, &whitelist, &mut apis, cache);
     }
     apis
 }

@@ -4,7 +4,6 @@
 //! upward crate dependencies.
 
 use std::any::Any;
-use std::sync::{Arc, RwLock};
 
 use egui::{
     Color32, Context, FontId, Id, Pos2, Rect, Response, Shape, Stroke, TextStyle, Ui, Vec2b,
@@ -163,6 +162,22 @@ pub struct AfterPlotPaintedParams<'a> {
     pub auto_content_bounds: PlotBounds,
     /// Axis-drag zoom permissions.
     pub allow_axis_zoom_drag: Vec2b,
+}
+
+/// Parameters passed to [`PlotChromeHooks::hover_poi`].
+pub struct HoverPoiParams<'a> {
+    /// Active plot area response.
+    pub plot_area_response: &'a Response,
+    /// Current pointer position in screen coordinates.
+    pub pointer: Pos2,
+    /// Active plot coordinate transform.
+    pub transform: &'a PlotTransform,
+    /// Squared screen-pixel snap distance threshold.
+    pub snap_dist_sq: f32,
+    /// Whether X coordinates are shown in tooltips.
+    pub show_x: bool,
+    /// Whether Y coordinates are shown in tooltips.
+    pub show_y: bool,
 }
 
 /// Return payload for [`PlotChromeHooks::hover_poi`]: active cursors, matched item id, snapped point, and POI index.
@@ -336,17 +351,11 @@ pub trait PlotChromeHooks: Send + Sync + 'static {
     }
 
     /// Tests whether `pointer` hovers a critical point and renders its active highlight/tooltip.
-    #[allow(clippy::too_many_arguments)]
     fn hover_poi(
         &self,
         _ui: &Ui,
         _session: &dyn Any,
-        _plot_area_response: &Response,
-        _pointer: Pos2,
-        _transform: &PlotTransform,
-        _snap_dist_sq: f32,
-        _show_x: bool,
-        _show_y: bool,
+        _params: &HoverPoiParams<'_>,
         _shapes: &mut Vec<Shape>,
     ) -> Option<HoveredPoiResult> {
         None
@@ -377,12 +386,12 @@ pub trait PlotChromeHooks: Send + Sync + 'static {
     ) {
     }
 
+    /// Clears workbench-owned frame captures (3D sidecar, primitives) stored on `ctx`.
+    fn clear_frame_captures(&self, _ctx: &Context) {}
+
     /// Runs post-paint workbench chrome: CSV inputs, fit status badge, top toolbar, axis keyboard
     /// interactions, data table modal, export modal, settings/callout modals, context menu,
     /// deferred export capture, persistence sync, and screenshot event handling.
-    /// Clears workbench-owned thread-local frame captures (3D sidecar, primitives).
-    fn clear_frame_captures(&self) {}
-
     fn after_plot_painted(
         &self,
         _ui: &mut Ui,
@@ -401,28 +410,6 @@ pub struct NoopPlotChromeHooks;
 
 impl PlotChromeHooks for NoopPlotChromeHooks {}
 
-static REGISTERED_HOOKS: RwLock<Option<Arc<dyn PlotChromeHooks>>> = RwLock::new(None);
-static NOOP_HOOKS: NoopPlotChromeHooks = NoopPlotChromeHooks;
-
-/// Installs a process-wide [`PlotChromeHooks`] implementation.
-pub fn register_plot_chrome_hooks(hooks: Arc<dyn PlotChromeHooks>) {
-    if let Ok(mut slot) = REGISTERED_HOOKS.write() {
-        *slot = Some(hooks);
-    }
-}
-
-/// Returns the currently registered [`PlotChromeHooks`] implementation, or [`NoopPlotChromeHooks`].
-#[must_use]
-pub fn plot_chrome_hooks() -> Arc<dyn PlotChromeHooks> {
-    REGISTERED_HOOKS
-        .read()
-        .ok()
-        .and_then(|slot| slot.clone())
-        .unwrap_or_else(|| Arc::new(NoopPlotChromeHooks))
-}
-
-/// Borrows the default no-op hooks singleton (used when only a lightweight fallback is needed).
-#[must_use]
-pub fn noop_plot_chrome_hooks() -> &'static dyn PlotChromeHooks {
-    &NOOP_HOOKS
-}
+pub use crate::context_state::{
+    has_plot_chrome_hooks, plot_chrome_hooks, register_plot_chrome_hooks,
+};

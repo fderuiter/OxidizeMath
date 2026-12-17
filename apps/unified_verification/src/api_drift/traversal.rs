@@ -349,6 +349,7 @@ fn resolve_crate_root_and_pkg(crate_lib: &Path) -> Option<(PathBuf, String)> {
 pub(crate) fn traverse_crate_root_with_cache(
     crate_lib: &Path,
     workspace_root: &Path,
+    whitelist: &crate::whitelist::VerificationWhitelist,
     apis: &mut BTreeMap<String, Vec<ApiItem>>,
     cache: &mut AstCache,
 ) {
@@ -383,7 +384,7 @@ pub(crate) fn traverse_crate_root_with_cache(
             visitor.visit_module_ast(ast, &active_filter, &mod_dir)
         };
 
-        if !visitor.items.is_empty() {
+        if !visitor.items.is_empty() && !whitelist.is_vendored_file(&file_path) {
             let mut items = visitor.items;
             items.sort();
             items.dedup();

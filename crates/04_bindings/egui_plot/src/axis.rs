@@ -239,7 +239,7 @@ impl<'a> AxisWidget<'a> {
         }
 
         let label_text = self.hints.label.text();
-        let job = crate::hooks::plot_chrome_hooks().layout_label(
+        let job = crate::hooks::plot_chrome_hooks(ui.ctx()).layout_label(
             label_text,
             TextStyle::Body,
             ui,

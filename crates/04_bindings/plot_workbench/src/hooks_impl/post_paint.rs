@@ -83,6 +83,7 @@ pub(crate) fn run_after_plot_painted(
     );
 
     capture_deferred_exports(
+        ui.ctx(),
         items,
         &session.item_shared_points,
         sidecar_3d,
@@ -151,7 +152,7 @@ fn handle_csv_and_settings_toggle(
     access_state: &mut AccessState,
 ) {
     data_table::set_data_table_allow_csv_import(ui.ctx(), params.plot_id, params.allow_csv_import);
-    if let Some(status) = export::drain_import_status(params.plot_id)
+    if let Some(status) = export::drain_import_status(ui.ctx(), params.plot_id)
         && params.allow_csv_import
     {
         access_state.import_toast = Some(status);
@@ -421,6 +422,7 @@ fn sync_access_state_to_memory(ui: &Ui, mem: &mut PlotMemory, access_state: &Acc
 }
 
 fn capture_deferred_exports(
+    ctx: &egui::Context,
     items: &mut [Box<dyn PlotItem + '_>],
     item_shared_points: &[SharedPoints],
     sidecar_3d: Option<&Plot3DSeriesSidecar>,
@@ -457,8 +459,8 @@ fn capture_deferred_exports(
             item.append_deferred_export_with_cached(cached, dst, &mut deferred_primitives);
         }
     }
-    egui_plot::append_deferred_plot_datasets(deferred_datasets, items_hash);
-    export_primitives::append_deferred_plot_primitives(deferred_primitives);
+    egui_plot::append_deferred_plot_datasets(ctx, deferred_datasets, items_hash);
+    export_primitives::append_deferred_plot_primitives(ctx, deferred_primitives);
 }
 
 fn finalize_persistence_and_screenshots(

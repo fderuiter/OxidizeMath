@@ -481,7 +481,7 @@ impl<M: UnifiedModel> crate::framework::ToolExporter for UnifiedSimTool<M> {
                 }
             }
         }
-        egui_plot::get_last_plot_datasets()
+        Vec::new()
     }
 
     fn export_raster_image(&self) -> Option<ColorImage> {

@@ -34,14 +34,14 @@ fn resolve_perf_screenshot_path(output_path: &str) -> std::path::PathBuf {
     }
 }
 
-fn maybe_write_perf_screenshot(output_path: &str) {
+fn maybe_write_perf_screenshot(ctx: &egui::Context, output_path: &str) {
     if std::env::var_os("OXIDIZE_GENERATE_PERF_SCREENSHOTS").is_some() {
         let opts = plot_workbench::export::ExportOptions {
             width: 1000,
             height: 600,
             ..Default::default()
         };
-        let prms = plot_workbench::get_last_plot_primitives();
+        let prms = plot_workbench::get_last_plot_primitives(ctx);
         let img = plot_workbench::render_primitives_image(&prms, &opts).expect("render image");
         let png = plot_workbench::color32_image_to_png(&img).expect("encode PNG");
         let target = crate::test_isolation::unique_temp_artifact_path(output_path);
@@ -74,13 +74,13 @@ fn build_borrowed_sir_tool(len: usize) -> SirTool {
 fn measure_warmed_sir_frames(
     len: usize,
     bench_id: &str,
-) -> (SimulationFramework, f64, usize, usize) {
-    egui_plot::clear_last_plot_datasets();
-    plot_workbench::clear_last_plot_primitives();
+) -> (egui::Context, SimulationFramework, f64, usize, usize) {
+    let ctx = egui::Context::default();
+    egui_plot::clear_last_plot_datasets(&ctx);
+    plot_workbench::clear_last_plot_primitives(&ctx);
     let mut framework = SimulationFramework::new("epidemiology");
     assert!(framework.select_tool_by_name("SirTool"));
     framework.active_tool = Some(Box::new(build_borrowed_sir_tool(len)));
-    let ctx = egui::Context::default();
     let input = frame_input();
     for _ in 0..4 {
         let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
@@ -98,14 +98,14 @@ fn measure_warmed_sir_frames(
         }
         start.elapsed().as_secs_f64() * 1000.0 / 5.0
     });
-    (framework, avg_ms, alloc_count, alloc_bytes)
+    (ctx, framework, avg_ms, alloc_count, alloc_bytes)
 }
 
 #[cfg(feature = "epidemiology")]
 #[test]
 fn test_idle_frames_zero_series_clones_400k_borrowed_points() {
-    let (_, _, _, baseline_bytes) = measure_warmed_sir_frames(8_192, "sir_8k_bench");
-    let (framework, avg_ms, alloc_count, alloc_bytes) =
+    let (_, _, _, _, baseline_bytes) = measure_warmed_sir_frames(8_192, "sir_8k_bench");
+    let (ctx, framework, avg_ms, alloc_count, alloc_bytes) =
         measure_warmed_sir_frames(400_002, "sir_400k_bench");
 
     let snap = framework
@@ -140,7 +140,7 @@ fn test_idle_frames_zero_series_clones_400k_borrowed_points() {
             "Idle 400,002-point frame took {avg_ms:.3} ms"
         );
     }
-    maybe_write_perf_screenshot("/tmp/sir_shared_series_verification.png");
+    maybe_write_perf_screenshot(&ctx, "/tmp/sir_shared_series_verification.png");
 }
 
 #[cfg(feature = "pure_math")]
@@ -181,13 +181,13 @@ fn build_three_ode_comparison_tool(exact_len: usize) -> OdeSolverTool {
 fn measure_warmed_ode_frames(
     exact_len: usize,
     bench_id: &str,
-) -> (SimulationFramework, f64, usize, usize) {
-    egui_plot::clear_last_plot_datasets();
-    plot_workbench::clear_last_plot_primitives();
+) -> (egui::Context, SimulationFramework, f64, usize, usize) {
+    let ctx = egui::Context::default();
+    egui_plot::clear_last_plot_datasets(&ctx);
+    plot_workbench::clear_last_plot_primitives(&ctx);
     let mut framework = SimulationFramework::new("analysis");
     assert!(framework.select_tool_by_name("OdeSolverTool"));
     framework.active_tool = Some(Box::new(build_three_ode_comparison_tool(exact_len)));
-    let ctx = egui::Context::default();
     let input = frame_input();
     for _ in 0..5 {
         let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
@@ -205,7 +205,7 @@ fn measure_warmed_ode_frames(
         }
         start.elapsed().as_secs_f64() * 1000.0 / 5.0
     });
-    (framework, avg_ms, alloc_count, alloc_bytes)
+    (ctx, framework, avg_ms, alloc_count, alloc_bytes)
 }
 
 #[cfg(feature = "pure_math")]
@@ -237,8 +237,8 @@ fn assert_ode_3x200k_snapshot(framework: &SimulationFramework) {
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_idle_frames_zero_series_clones_three_200k_ode_comparison_series() {
-    let (_, _, _, baseline_bytes) = measure_warmed_ode_frames(8_192, "ode_3x8k_bench");
-    let (framework, avg_ms, alloc_count, alloc_bytes) =
+    let (_, _, _, _, baseline_bytes) = measure_warmed_ode_frames(8_192, "ode_3x8k_bench");
+    let (ctx, framework, avg_ms, alloc_count, alloc_bytes) =
         measure_warmed_ode_frames(200_002, "ode_3x200k_bench");
 
     assert_ode_3x200k_snapshot(&framework);
@@ -256,23 +256,23 @@ fn test_idle_frames_zero_series_clones_three_200k_ode_comparison_series() {
             "Idle 3x200,002 ODE frame took {avg_ms:.3} ms"
         );
     }
-    maybe_write_perf_screenshot("/tmp/ode_shared_comparison_verification.png");
+    maybe_write_perf_screenshot(&ctx, "/tmp/ode_shared_comparison_verification.png");
 }
 
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
-    egui_plot::clear_last_plot_datasets();
-    plot_workbench::clear_last_plot_primitives();
+    let ctx = egui::Context::default();
+    egui_plot::clear_last_plot_datasets(&ctx);
+    plot_workbench::clear_last_plot_primitives(&ctx);
 
     let mut framework = SimulationFramework::new("analysis");
     assert!(framework.select_tool_by_name("OdeSolverTool"));
-    let ctx = egui::Context::default();
     let input = frame_input();
     let _ = ctx.run(input.clone(), |c| framework.show(c, "ode_parity"));
 
-    let ds_frame1 = egui_plot::get_last_plot_datasets();
-    let prms_frame1 = plot_workbench::get_last_plot_primitives();
+    let ds_frame1 = egui_plot::get_last_plot_datasets(&ctx);
+    let prms_frame1 = plot_workbench::get_last_plot_primitives(&ctx);
     let csv_before = plot_workbench::export::format_csv(&ds_frame1);
     let json_before = plot_workbench::export::format_json(&ds_frame1);
     let opts = plot_workbench::export::ExportOptions::default();
@@ -288,8 +288,8 @@ fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
             .expect("prm svg");
 
     let _ = ctx.run(input, |c| framework.show(c, "ode_parity"));
-    let ds_frame2 = egui_plot::get_last_plot_datasets();
-    let prms_frame2 = plot_workbench::get_last_plot_primitives();
+    let ds_frame2 = egui_plot::get_last_plot_datasets(&ctx);
+    let prms_frame2 = plot_workbench::get_last_plot_primitives(&ctx);
     assert_eq!(csv_before, plot_workbench::export::format_csv(&ds_frame2));
     assert_eq!(json_before, plot_workbench::export::format_json(&ds_frame2));
     assert_eq!(
@@ -312,11 +312,11 @@ fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
     );
 
     // Inject NaN dataset and verify immediate detection + Step Back restoration
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[("y(t)".to_string(), vec![[0.0, f64::NAN]])]);
+    egui_plot::clear_last_plot_datasets(&ctx);
+    egui_plot::append_last_plot_datasets(&ctx, &[("y(t)".to_string(), vec![[0.0, f64::NAN]])]);
     assert!(framework.inspect_runtime_state().is_err());
     assert!(framework.is_diverged());
     assert!(framework.rollback_step_back());
     assert!(!framework.is_diverged());
-    assert_eq!(egui_plot::get_last_plot_datasets(), ds_frame2);
+    assert_eq!(egui_plot::get_last_plot_datasets(&ctx), ds_frame2);
 }

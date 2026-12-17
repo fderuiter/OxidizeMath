@@ -8,18 +8,18 @@ mod post_paint;
 mod session;
 
 use std::any::Any;
-use std::sync::{Arc, Once};
+use std::sync::Arc;
 
 use egui::{
-    Color32, Context, FontId, Id, Pos2, Rect, Response, Shape, Stroke, TextStyle, Ui,
-    text::LayoutJob,
+    Color32, Context, FontId, Id, Rect, Response, Shape, Stroke, TextStyle, Ui, text::LayoutJob,
 };
 use egui_plot::{
     Cursor, PlotBounds, PlotItem, PlotMemory, PlotPoint, PlotTransform, PlotUi,
     export_types::ImportedDataset,
     hooks::{
         AfterLegendParams, AfterPlotPaintedParams, BeforeShowParams, FocusedPlotPoint,
-        PlotChromeHooks, PrepareItemsParams, PreparedSessionOutput, SnappedPointTooltipArgs,
+        HoverPoiParams, PlotChromeHooks, PrepareItemsParams, PreparedSessionOutput,
+        SnappedPointTooltipArgs,
     },
 };
 
@@ -35,15 +35,16 @@ use session::{WorkbenchFrameSession, downcast_sidecar, peek_runtime_cache};
 #[derive(Debug, Default)]
 pub struct WorkbenchPlotChromeHooks;
 
-/// Installs [`WorkbenchPlotChromeHooks`] as the active [`egui_plot::hooks::PlotChromeHooks`].
-pub fn install_plot_chrome_hooks() {
-    egui_plot::hooks::register_plot_chrome_hooks(Arc::new(WorkbenchPlotChromeHooks));
+/// Installs [`WorkbenchPlotChromeHooks`] as the active [`egui_plot::hooks::PlotChromeHooks`] on `ctx`.
+pub fn install_plot_chrome_hooks(ctx: &Context) {
+    egui_plot::hooks::register_plot_chrome_hooks(ctx, Arc::new(WorkbenchPlotChromeHooks));
 }
 
-/// Ensures [`WorkbenchPlotChromeHooks`] has been installed at least once in this process.
-pub(crate) fn ensure_plot_chrome_hooks_installed() {
-    static HOOKS_INSTALLED: Once = Once::new();
-    HOOKS_INSTALLED.call_once(install_plot_chrome_hooks);
+/// Ensures [`WorkbenchPlotChromeHooks`] is installed on `ctx`.
+pub(crate) fn ensure_plot_chrome_hooks_installed(ctx: &Context) {
+    if !egui_plot::has_plot_chrome_hooks(ctx) {
+        install_plot_chrome_hooks(ctx);
+    }
 }
 
 impl PlotChromeHooks for WorkbenchPlotChromeHooks {
@@ -155,7 +156,7 @@ impl PlotChromeHooks for WorkbenchPlotChromeHooks {
             },
             mem,
         );
-        let newly_imported = export::drain_imported_datasets(params.plot_id);
+        let newly_imported = export::drain_imported_datasets(ctx, params.plot_id);
         if params.allow_csv_import {
             if !newly_imported.is_empty() {
                 plot_overlays::merge_imported_datasets(&mut mem.imported_datasets, newly_imported);
@@ -270,25 +271,25 @@ impl PlotChromeHooks for WorkbenchPlotChromeHooks {
         &self,
         ui: &Ui,
         session: &dyn Any,
-        plot_area_response: &Response,
-        pointer: Pos2,
-        transform: &PlotTransform,
-        snap_dist_sq: f32,
-        show_x: bool,
-        show_y: bool,
+        params: &HoverPoiParams<'_>,
         shapes: &mut Vec<Shape>,
     ) -> Option<(Vec<Cursor>, Option<Id>, Option<PlotPoint>, usize)> {
         let frame = session.downcast_ref::<WorkbenchFrameSession>()?;
-        let (poi_idx, _) =
-            poi::find_closest_poi(&frame.critical_points, pointer, transform, snap_dist_sq)?;
+        let (poi_idx, _) = poi::find_closest_poi(
+            &frame.critical_points,
+            params.pointer,
+            params.transform,
+            params.snap_dist_sq,
+        )?;
         let cp = &frame.critical_points[poi_idx];
         let opts = poi::interaction::ActivePoiRenderOptions {
-            transform,
-            show_x,
-            show_y,
+            transform: params.transform,
+            show_x: params.show_x,
+            show_y: params.show_y,
             keyboard_focused: false,
         };
-        let (cursors, pt) = poi::render_active_poi(ui, plot_area_response, cp, &opts, shapes);
+        let (cursors, pt) =
+            poi::render_active_poi(ui, params.plot_area_response, cp, &opts, shapes);
         Some((cursors, Some(cp.item_id), Some(pt), poi_idx))
     }
 
@@ -335,9 +336,9 @@ impl PlotChromeHooks for WorkbenchPlotChromeHooks {
         }
     }
 
-    fn clear_frame_captures(&self) {
-        crate::sidecar_3d::clear_last_plot_datasets_3d();
-        crate::export_primitives::clear_last_plot_primitives();
+    fn clear_frame_captures(&self, ctx: &Context) {
+        crate::sidecar_3d::clear_last_plot_datasets_3d(ctx);
+        crate::export_primitives::clear_last_plot_primitives(ctx);
     }
 
     fn after_plot_painted(

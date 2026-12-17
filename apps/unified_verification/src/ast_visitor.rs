@@ -235,7 +235,6 @@ fn is_clone_detector_candidate(path_str: &str) -> bool {
         || rel.starts_with("math_explorer_gui/");
     in_first_party
         && !rel.contains("/target/")
-        && !rel.contains("/egui_plot/")
         && !rel.contains("unified_verification")
         && !rel.contains("colormap.rs")
 }
@@ -244,11 +243,12 @@ pub(crate) fn run_clone_detector_for_files_with_cache(
     files: &[String],
     cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
+    let whitelist = crate::whitelist::load_workspace_whitelist();
     let candidates: Vec<&Path> = files
         .iter()
         .filter(|p| is_clone_detector_candidate(p))
         .map(Path::new)
-        .filter(|p| p.is_file())
+        .filter(|p| p.is_file() && !whitelist.is_vendored_file(p))
         .collect();
     if candidates.is_empty() {
         return true;
@@ -294,12 +294,15 @@ pub fn run_clone_detector_with_cache(
         .iter()
         .map(|dir| crate::manifest_cache::resolve_workspace_path_from(&ws_root, dir))
         .collect();
+    let whitelist = crate::whitelist::load_workspace_whitelist();
     let scan_paths: Vec<PathBuf> =
-        crate::utils::collect_rs_files_filtered(&first_party_dirs, &["target", "egui_plot"])
+        crate::utils::collect_rs_files_filtered(&first_party_dirs, &["target"])
             .into_iter()
             .filter(|path| {
                 let path_str = crate::whitelist::lossy_slash_path(path);
-                !path_str.contains("unified_verification") && !path_str.contains("colormap.rs")
+                !whitelist.is_vendored_file(path)
+                    && !path_str.contains("unified_verification")
+                    && !path_str.contains("colormap.rs")
             })
             .collect();
     cache.preload_sources(&scan_paths);

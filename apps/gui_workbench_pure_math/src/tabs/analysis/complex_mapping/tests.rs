@@ -198,7 +198,7 @@ fn hover_frame_input(pos: egui::Pos2) -> egui::RawInput {
 
 fn run_tool_frame(ctx: &egui::Context, tool: &mut ComplexMappingTool, raw: egui::RawInput) {
     let _ = ctx.run(raw, |c| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::clear_last_plot_datasets(c);
         tool.show(c);
     });
 }
@@ -388,7 +388,7 @@ fn dispatch_framework_export(
         ..Default::default()
     };
     let _ = ctx.run(raw.clone(), |c| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::clear_last_plot_datasets(c);
         fw.export.show_modal = fmt != crate::framework::ExportFormat::Csv;
         fw.queue_export(fmt);
         fw.show(c, "cm_export_fw");

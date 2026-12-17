@@ -1,0 +1,79 @@
+{
+  "format_version": 3,
+  "apis": {
+    "egui_plot:src/context_state.rs": [
+      {
+        "signature": "pub fn append_deferred_plot_datasets (_ : & Context , _ : Vec < DeferredDatasetEntry > , _ : u64 ,)"
+      },
+      {
+        "signature": "pub fn append_last_plot_datasets (_ : & Context , _ : & [(String , Vec < [f64 ; 2] >)])"
+      },
+      {
+        "signature": "pub fn append_last_plot_shared_datasets (_ : & Context , _ : & [(String , SharedPoints)])"
+      },
+      {
+        "signature": "pub fn check_last_plot_datasets_finite (_ : & Context) -> Result < bool , (String , char , usize , f64) >"
+      },
+      {
+        "signature": "pub fn check_last_plot_datasets_finite_skipping (_ : & Context , _ : & [(String , SharedPoints)] ,) -> Result < bool , (String , char , usize , f64) >"
+      },
+      {
+        "signature": "pub fn clear_last_plot_datasets (_ : & Context)"
+      },
+      {
+        "signature": "pub fn clear_live_region_announcer (_ : & Context)"
+      },
+      {
+        "signature": "pub fn clear_pending_callouts (_ : & Context)"
+      },
+      {
+        "signature": "pub fn drain_pending_callouts (_ : & Context , _ : Id) -> Vec < CanvasCallout >"
+      },
+      {
+        "signature": "pub fn emit_plot_live_message (_ : & Context , _ : String , _ : bool)"
+      },
+      {
+        "signature": "pub fn emit_plot_tooltip_message (_ : & Context , _ : String)"
+      },
+      {
+        "signature": "pub fn get_last_plot_datasets (_ : & Context) -> Vec < (String , Vec < [f64 ; 2] >) >"
+      },
+      {
+        "signature": "pub fn get_last_plot_shared_datasets (_ : & Context) -> Vec < (String , SharedPoints) >"
+      },
+      {
+        "signature": "pub fn has_plot_chrome_hooks (_ : & Context) -> bool"
+      },
+      {
+        "signature": "pub fn is_action_announcement_active (_ : & Context) -> bool"
+      },
+      {
+        "signature": "pub fn last_plot_capture_hash (_ : & Context) -> u64"
+      },
+      {
+        "signature": "pub fn plot_chrome_hooks (_ : & Context) -> Arc < dyn PlotChromeHooks >"
+      },
+      {
+        "signature": "pub fn push_pending_callout (_ : & Context , _ : Id , _ : CanvasCallout)"
+      },
+      {
+        "signature": "pub fn register_plot_chrome_hooks (_ : & Context , _ : Arc < dyn PlotChromeHooks >)"
+      },
+      {
+        "signature": "pub fn set_action_announcement_active (_ : & Context , _ : bool)"
+      },
+      {
+        "signature": "pub fn set_live_region_announcer (_ : & Context , _ : PlotLiveRegionAnnouncer)"
+      },
+      {
+        "signature": "pub struct PlotFrameCapture"
+      },
+      {
+        "signature": "pub struct PlotHostServices"
+      },
+      {
+        "signature": "pub type PlotLiveRegionAnnouncer = fn (& Context , & str , bool)"
+      }
+    ]
+  }
+}

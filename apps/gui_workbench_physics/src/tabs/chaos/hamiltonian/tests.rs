@@ -234,7 +234,7 @@ fn test_simulation_framework_exports_csv_json_png_svg_gif() {
         ExportFormat::Gif,
     ] {
         let _ = ctx.run(raw_viewport(), |ctx| {
-            egui_plot::clear_last_plot_datasets();
+            egui_plot::clear_last_plot_datasets(ctx);
             fw.queue_export(fmt);
             fw.show(ctx, "hamiltonian_export_fw");
         });

@@ -31,8 +31,6 @@ fn is_excluded_crate_prefix(path: &str) -> bool {
     path.starts_with("crates/unified_verification/")
         || path.starts_with("crates/markdown_tests/")
         || path.starts_with("crates/04_bindings/markdown_tests/")
-        || path.starts_with("crates/04_bindings/egui_plot/")
-        || path.starts_with("crates/egui_plot/")
 }
 
 fn is_core_crate_area(path: &str) -> bool {
@@ -49,12 +47,15 @@ fn is_test_source_path(path: &str) -> bool {
 }
 
 /// Returns `true` if `path` is a production `src/*.rs` file in a core mathematical or runtime
-/// crate (`crates/`, `math_explorer/`, or `apps/math_explorer_gui/`), excluding vendored
-/// `egui_plot`, tooling/test crates, and `*_tests.rs` / `tests.rs` test modules.
+/// crate (`crates/`, `math_explorer/`, or `apps/math_explorer_gui/`), excluding manifested
+/// vendored files, tooling/test crates, and `*_tests.rs` / `tests.rs` test modules.
 pub(crate) fn is_core_path(path: &str) -> bool {
     let norm = path.replace('\\', "/");
     let trimmed = norm.strip_prefix("./").unwrap_or(&norm);
     if !trimmed.ends_with(".rs") || is_test_source_path(trimmed) || !is_core_crate_area(trimmed) {
+        return false;
+    }
+    if crate::whitelist::load_workspace_whitelist().is_vendored_file(Path::new(trimmed)) {
         return false;
     }
     trimmed.contains("/src/")

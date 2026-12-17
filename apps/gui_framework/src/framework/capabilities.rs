@@ -182,15 +182,15 @@ pub trait ToolExporter {
     }
     /// Optional hook to export 2D tool datasets.
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        egui_plot::get_last_plot_datasets()
+        Vec::new()
     }
     /// Optional hook to export 3D world-coordinate `(X, Y, Z)` datasets.
     fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        plot_workbench::get_last_plot_datasets_3d()
+        Vec::new()
     }
     /// Optional hook to extract offscreen drawable plot primitives.
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        plot_workbench::get_last_plot_primitives()
+        Vec::new()
     }
     /// Optional hook for texture-backed tools to expose their rendered 2D raster field.
     fn export_raster_image(&self) -> Option<egui::ColorImage> {

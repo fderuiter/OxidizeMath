@@ -297,8 +297,8 @@ fn test_format_math_for_speech_plain_english_and_snake_case() {
 
 #[test]
 fn test_plot_landmark_callout_and_data_table_accesskit_have_no_raw_tex() {
-    crate::install_plot_chrome_hooks();
     let ctx = egui::Context::default();
+    crate::install_plot_chrome_hooks(&ctx);
     ctx.enable_accesskit();
 
     let out = ctx.run(egui::RawInput::default(), |ctx| {

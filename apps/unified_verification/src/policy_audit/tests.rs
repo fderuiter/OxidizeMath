@@ -304,6 +304,11 @@ fn test_vendored_egui_plot_lints_exemption_conditions() {
         "[package]\nname = \"egui_plot\"\nversion = \"0.34.0\"\n\n[lints.rust]\nmissing_docs = \"warn\"\n[lints.clippy]\ntoo_many_lines = \"deny\"\n",
     )
     .unwrap();
+    fs::write(
+        &whitelist_file,
+        "[vendored_files]\nfiles = [\"egui_plot/src/lib.rs\"]\n",
+    )
+    .unwrap();
     assert!(run_policy_audit_with_whitelist(
         &[vendored.as_str()],
         &whitelist_file

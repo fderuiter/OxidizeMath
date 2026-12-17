@@ -49,6 +49,8 @@ pub(crate) struct VerificationWhitelist {
     #[serde(default)]
     pub verification_debt: Option<VerificationDebtConfig>,
     #[serde(default)]
+    pub vendored_files: Option<VendoredFilesConfig>,
+    #[serde(default)]
     pub workflow_linter: Option<WorkflowLinterConfig>,
     #[serde(default)]
     pub verify_suite: Option<VerifySuiteConfig>,
@@ -86,6 +88,32 @@ impl Default for CohesionConfig {
             impl_shard_caps: BTreeMap::new(),
             unguarded_path_caps: BTreeMap::new(),
         }
+    }
+}
+
+/// Explicit file-level manifest of upstream vendored files loaded from `[vendored_files]`.
+#[derive(Deserialize, Debug, Clone, Default, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct VendoredFilesConfig {
+    /// Workspace-relative file paths exempt from first-party verification gates.
+    #[serde(default)]
+    pub files: Vec<String>,
+}
+
+impl VerificationWhitelist {
+    /// Returns `true` if `path` matches an explicit file entry in `[vendored_files].files`.
+    pub(crate) fn is_vendored_file(&self, path: &Path) -> bool {
+        let Some(cfg) = &self.vendored_files else {
+            return false;
+        };
+        let opts = PathMatchOptions {
+            trim_dot_slash: true,
+            require_non_empty: true,
+            match_file_name: false,
+        };
+        cfg.files
+            .iter()
+            .any(|pattern| path_matches_lossy(path, pattern, opts))
     }
 }
 
@@ -282,6 +310,14 @@ fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String
     if let Some(cfg) = &parsed.verification_debt {
         debt::validate_verification_debt_config(cfg, path)?;
     }
+    if let Some(cfg) = &parsed.vendored_files
+        && cfg.files.iter().any(|f| f.trim().is_empty())
+    {
+        return Err(format!(
+            "Invalid [vendored_files] files in {}: entries must be non-empty",
+            path.display()
+        ));
+    }
     if let Some(cfg) = &parsed.security {
         validate_security_config(cfg, path).map_err(|e| e.to_string())?;
     }
@@ -319,6 +355,12 @@ pub(crate) fn load_whitelist_or_default<P: AsRef<Path>>(
     candidates: &[P],
 ) -> VerificationWhitelist {
     load_whitelist_strict(explicit_path, candidates).unwrap_or_default()
+}
+
+/// Loads the active workspace `verification_whitelist.toml` with fallback to defaults.
+pub(crate) fn load_workspace_whitelist() -> VerificationWhitelist {
+    let resolved = find_whitelist_path();
+    load_whitelist_or_default(resolved.as_deref(), WORKSPACE_WHITELIST_CANDIDATES)
 }
 
 /// Converts a path lossily to UTF-8 and replaces backslashes with forward slashes.

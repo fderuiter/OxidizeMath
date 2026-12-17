@@ -95,6 +95,7 @@ pub struct RecoveryController {
     pub(in crate::framework) last_announced_fault: Option<String>,
     pub(in crate::framework) step_counter: usize,
     pub(in crate::framework) branch_engine: CounterfactualBranchEngine,
+    pub(in crate::framework) last_plot_ctx: Option<egui::Context>,
 }
 
 /// Dedicated challenge HUD sub-controller owning active inverse challenge and completion state.

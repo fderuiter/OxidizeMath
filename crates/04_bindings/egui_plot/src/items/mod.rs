@@ -379,7 +379,7 @@ pub trait PlotItem {
         // this method is only called, if the value is in the result set of find_closest()
         let world_point = plot.world_point.or_else(|| {
             plot.sidecar_3d.and_then(|s| {
-                crate::hooks::plot_chrome_hooks().lookup_sidecar_3d_world_point(
+                crate::hooks::plot_chrome_hooks(plot.ui.ctx()).lookup_sidecar_3d_world_point(
                     s,
                     self.id(),
                     elem.index,
@@ -1702,7 +1702,7 @@ impl PlotItem for Text {
             self.color
         };
 
-        let job = crate::hooks::plot_chrome_hooks().layout_label(
+        let job = crate::hooks::plot_chrome_hooks(ui.ctx()).layout_label(
             self.text.text(),
             TextStyle::Small,
             ui,
@@ -3017,7 +3017,7 @@ pub(super) fn rulers_and_tooltip_at_value(
     let (title, body_lines) = format_value_tooltip_content(value, name, plot, label_formatter);
     let announce =
         !name.is_empty() && (plot_area_response.hovered() || plot_area_response.gained_focus());
-    crate::hooks::plot_chrome_hooks().show_snapped_point_tooltip(
+    crate::hooks::plot_chrome_hooks(&plot_area_response.ctx).show_snapped_point_tooltip(
         plot_area_response,
         crate::hooks::SnappedPointTooltipArgs {
             anchor_pos,

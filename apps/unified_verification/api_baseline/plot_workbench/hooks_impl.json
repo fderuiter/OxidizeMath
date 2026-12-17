@@ -3,7 +3,7 @@
   "apis": {
     "plot_workbench:src/hooks_impl/mod.rs": [
       {
-        "signature": "pub fn install_plot_chrome_hooks ()"
+        "signature": "pub fn install_plot_chrome_hooks (_ : & Context)"
       },
       {
         "signature": "pub struct WorkbenchPlotChromeHooks"

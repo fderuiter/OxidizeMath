@@ -369,10 +369,6 @@ impl crate::framework::ToolExporter for RelativisticJetBeamingLab {
         ExportCapabilities::plot()
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
-        if !datasets.is_empty() {
-            return datasets;
-        }
         match self.cfg.plot_mode {
             JetPlotMode::PolarTwinJetLobe => vec![
                 ("Approaching Jet Lobe".into(), self.approaching_lobe.clone()),

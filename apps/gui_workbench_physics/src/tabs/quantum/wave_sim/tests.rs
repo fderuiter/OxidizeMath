@@ -274,11 +274,13 @@ fn test_zero_allocation_hot_path_propagator_cache_and_state_guard_rollback() {
     fw.cache_valid_snapshot();
     let baseline = fw.active_tool.as_ref().unwrap().save_state();
 
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[(
-        "Probability |ψ|²".to_string(),
-        vec![[0.0, f64::NAN]],
-    )]);
+    let ctx = egui::Context::default();
+    fw.set_plot_context(ctx.clone());
+    egui_plot::clear_last_plot_datasets(&ctx);
+    egui_plot::append_last_plot_datasets(
+        &ctx,
+        &[("Probability |ψ|²".to_string(), vec![[0.0, f64::NAN]])],
+    );
     assert!(fw.inspect_runtime_state().is_err());
     assert!(fw.is_diverged());
     assert!(fw.rollback_step_back());

@@ -12,7 +12,12 @@ pub(in crate::framework) fn export_datasets_with_fallback(
     let Some(tool) = &fw.active_tool else {
         return Vec::new();
     };
-    let datasets = tool.export_datasets();
+    let mut datasets = tool.export_datasets();
+    if datasets.is_empty() {
+        if let Some(ctx) = fw.recovery.last_plot_ctx.as_ref() {
+            datasets = egui_plot::get_last_plot_datasets(ctx);
+        }
+    }
     if datasets.is_empty()
         && fw.url_sync.sync_state.datasets_owner_tool == Some(tool.name())
         && !fw.recovery.current_valid_plot_datasets.is_empty()
@@ -29,7 +34,12 @@ pub(in crate::framework) fn export_datasets_3d_with_fallback(
     let Some(tool) = &fw.active_tool else {
         return Vec::new();
     };
-    let datasets = tool.export_datasets_3d();
+    let mut datasets = tool.export_datasets_3d();
+    if datasets.is_empty() {
+        if let Some(ctx) = fw.recovery.last_plot_ctx.as_ref() {
+            datasets = plot_workbench::get_last_plot_datasets_3d(ctx);
+        }
+    }
     if datasets.is_empty()
         && fw.url_sync.sync_state.datasets_owner_tool == Some(tool.name())
         && !fw.recovery.current_valid_plot_datasets_3d.is_empty()

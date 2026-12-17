@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "apis": {
+    "egui_plot:src/format.rs": [
+      {
+        "signature": "pub const FIT_SCI_LOWER : f64"
+      },
+      {
+        "signature": "pub const FIT_SCI_UPPER : f64"
+      },
+      {
+        "signature": "pub const READOUT_SCI_LOWER : f64"
+      },
+      {
+        "signature": "pub const READOUT_SCI_UPPER : f64"
+      },
+      {
+        "signature": "pub fn format_axis_tick (_ : f64 , _ : f64) -> String"
+      },
+      {
+        "signature": "pub fn format_fit_param (_ : f64) -> String"
+      },
+      {
+        "signature": "pub fn format_readout_value (_ : f64 , _ : usize , _ : usize) -> String"
+      },
+      {
+        "signature": "pub fn format_trimmed_sci_12 (_ : f64) -> String"
+      },
+      {
+        "signature": "pub fn format_world_coord (_ : f64) -> String"
+      },
+      {
+        "signature": "pub fn round_sig_figs_12 (_ : f64) -> f64"
+      }
+    ]
+  }
+}

@@ -226,7 +226,8 @@ impl CalloutManager {
     #[allow(clippy::too_many_lines)]
     pub fn render_on_plot(&mut self, plot_ui: &mut PlotUi) {
         // Drain context menu canvas creations for this plot
-        for pending in egui_plot::drain_pending_callouts(plot_ui.plot_id()) {
+        let plot_ctx = plot_ui.ctx().clone();
+        for pending in egui_plot::drain_pending_callouts(&plot_ctx, plot_ui.plot_id()) {
             self.add_callout(pending.target_point, pending.text, pending.label_offset);
         }
 

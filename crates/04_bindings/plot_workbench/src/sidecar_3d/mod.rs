@@ -4,7 +4,6 @@
 //! `[f64; 3]` coordinates so hover tooltips, keyboard point navigation,
 //! `Table View`, CSV exports, and JSON exports remain invariant to 3D camera pose.
 
-use std::cell::RefCell;
 use std::sync::Arc;
 
 use ahash::HashMap;
@@ -261,44 +260,54 @@ enum DeferredDatasets3DEntry {
     Owned(Vec<(String, Vec<[f64; 3]>)>),
 }
 
-thread_local! {
-    static LAST_PLOT_DATASETS_3D: RefCell<Vec<DeferredDatasets3DEntry>> =
-        const { RefCell::new(Vec::new()) };
+const LAST_PLOT_DATASETS_3D_KEY: &str = "PLOT_WORKBENCH_LAST_DATASETS_3D";
+
+#[derive(Clone, Default)]
+struct CapturedDatasets3D {
+    entries: Vec<DeferredDatasets3DEntry>,
 }
 
-/// Clears the thread-local 3D plot datasets recorded during the current frame.
-pub fn clear_last_plot_datasets_3d() {
-    LAST_PLOT_DATASETS_3D.with(|d| d.borrow_mut().clear());
+/// Clears the `egui::Context`-scoped 3D plot datasets recorded during the current frame.
+pub fn clear_last_plot_datasets_3d(ctx: &egui::Context) {
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<CapturedDatasets3D>(Id::new(LAST_PLOT_DATASETS_3D_KEY))
+            .entries
+            .clear();
+    });
 }
 
 /// Appends a shared [`Plot3DSeriesSidecar`] handle without cloning vertex arrays during the frame.
-pub fn append_last_plot_sidecar_3d(sidecar: &Plot3DSeriesSidecar) {
+pub fn append_last_plot_sidecar_3d(ctx: &egui::Context, sidecar: &Plot3DSeriesSidecar) {
     if !sidecar.has_export_points() {
         return;
     }
-    LAST_PLOT_DATASETS_3D.with(|d| {
-        d.borrow_mut()
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<CapturedDatasets3D>(Id::new(LAST_PLOT_DATASETS_3D_KEY))
+            .entries
             .push(DeferredDatasets3DEntry::Sidecar(sidecar.clone()));
     });
 }
 
 /// Appends 3D world-coordinate datasets rendered during the current frame.
-pub fn append_last_plot_datasets_3d(datasets: &[(String, Vec<[f64; 3]>)]) {
+pub fn append_last_plot_datasets_3d(ctx: &egui::Context, datasets: &[(String, Vec<[f64; 3]>)]) {
     if datasets.is_empty() {
         return;
     }
-    LAST_PLOT_DATASETS_3D.with(|d| {
-        d.borrow_mut()
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<CapturedDatasets3D>(Id::new(LAST_PLOT_DATASETS_3D_KEY))
+            .entries
             .push(DeferredDatasets3DEntry::Owned(datasets.to_vec()));
     });
 }
 
-/// Returns all 3D world-coordinate datasets rendered during the current frame.
+/// Returns all 3D world-coordinate datasets rendered during the current frame in `ctx`.
 #[must_use]
-pub fn get_last_plot_datasets_3d() -> Vec<(String, Vec<[f64; 3]>)> {
-    LAST_PLOT_DATASETS_3D.with(|d| {
+pub fn get_last_plot_datasets_3d(ctx: &egui::Context) -> Vec<(String, Vec<[f64; 3]>)> {
+    ctx.data_mut(|d| {
+        let captured =
+            d.get_temp_mut_or_default::<CapturedDatasets3D>(Id::new(LAST_PLOT_DATASETS_3D_KEY));
         let mut out = Vec::new();
-        for entry in d.borrow().iter() {
+        for entry in &captured.entries {
             match entry {
                 DeferredDatasets3DEntry::Sidecar(sidecar) => {
                     out.extend(sidecar.export_datasets_3d());

@@ -1,3 +1,22 @@
+[vendored_files]
+# Explicit 11-file upstream egui_plot vendor manifest (commit 68188e89).
+# Only these exact files are exempt from first-party length, Clippy-bypass,
+# missing-docs, clone-detector, API-drift, and ADR-trigger checks; any other
+# file added under crates/04_bindings/egui_plot/ is audited as first-party code.
+files = [
+    "crates/04_bindings/egui_plot/src/axis.rs",
+    "crates/04_bindings/egui_plot/src/items/bar.rs",
+    "crates/04_bindings/egui_plot/src/items/box_elem.rs",
+    "crates/04_bindings/egui_plot/src/items/mod.rs",
+    "crates/04_bindings/egui_plot/src/items/rect_elem.rs",
+    "crates/04_bindings/egui_plot/src/items/values.rs",
+    "crates/04_bindings/egui_plot/src/legend.rs",
+    "crates/04_bindings/egui_plot/src/lib.rs",
+    "crates/04_bindings/egui_plot/src/memory.rs",
+    "crates/04_bindings/egui_plot/src/plot_ui.rs",
+    "crates/04_bindings/egui_plot/src/transform.rs",
+]
+
 [doc_verification]
 # Only vendored third-party crates are exempt from mandatory architectural headings
 allowlist = [
@@ -257,10 +276,8 @@ gui_tool_scopes = [
 ]
 
 [missing_docs]
-# Only vendored crates may use crate-level #![allow(missing_docs)]
-vendored_crates = [
-    "egui_plot",
-]
+# File-level vendored exemptions are enforced via [vendored_files] above.
+vendored_crates = []
 
 [security]
 allowed_sources = [

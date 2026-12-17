@@ -220,7 +220,7 @@ fn run_fv_export_frame(
         ..Default::default()
     };
     let _ = ctx.run(raw, |ctx| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::clear_last_plot_datasets(ctx);
         framework.export.show_modal = true;
         framework.queue_export(format);
         framework.show(ctx, "fv_export_test");

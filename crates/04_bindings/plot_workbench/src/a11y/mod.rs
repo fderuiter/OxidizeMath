@@ -37,44 +37,21 @@ pub use self::{
 };
 
 /// Callback signature invoked whenever plot chrome dispatches a polite or assertive live message.
-pub type PlotLiveRegionAnnouncer = fn(&Context, &str, bool);
+pub type PlotLiveRegionAnnouncer = egui_plot::PlotLiveRegionAnnouncer;
 
-static PLOT_LIVE_ANNOUNCER: std::sync::RwLock<Option<PlotLiveRegionAnnouncer>> =
-    std::sync::RwLock::new(None);
-
-/// Registers an application-level live-region announcer callback for plot announcements.
-pub fn set_live_region_announcer(announcer: PlotLiveRegionAnnouncer) {
-    if let Ok(mut slot) = PLOT_LIVE_ANNOUNCER.write() {
-        *slot = Some(announcer);
-    }
+/// Registers an application-level live-region announcer callback on `ctx` for plot announcements.
+pub fn set_live_region_announcer(ctx: &Context, announcer: PlotLiveRegionAnnouncer) {
+    egui_plot::set_live_region_announcer(ctx, announcer);
 }
 
 /// Dispatches a polite (`assertive = false`) or assertive (`assertive = true`) plot live message.
 pub fn emit_plot_live_message(ctx: &Context, message: String, assertive: bool) {
-    set_action_announcement_active(ctx, true);
-    let announcer = PLOT_LIVE_ANNOUNCER.read().ok().and_then(|slot| *slot);
-    if let Some(callback) = announcer {
-        callback(ctx, &message, assertive);
-    } else {
-        let key = if assertive {
-            "aria_live_assertive_message"
-        } else {
-            "aria_live_message"
-        };
-        ctx.data_mut(|d| d.insert_temp(Id::new(key), message));
-    }
+    egui_plot::emit_plot_live_message(ctx, message, assertive);
 }
 
 /// Dispatches a polite tooltip announcement without overriding the action-announcement guard.
 pub(crate) fn emit_plot_tooltip_message(ctx: &Context, message: String) {
-    let prev = is_action_announcement_active(ctx);
-    let announcer = PLOT_LIVE_ANNOUNCER.read().ok().and_then(|slot| *slot);
-    if let Some(callback) = announcer {
-        callback(ctx, &message, false);
-    } else {
-        ctx.data_mut(|d| d.insert_temp(Id::new("aria_live_message"), message));
-    }
-    set_action_announcement_active(ctx, prev);
+    egui_plot::emit_plot_tooltip_message(ctx, message);
 }
 
 fn srgb_channel_to_linear(channel: u8) -> f32 {

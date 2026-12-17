@@ -74,8 +74,7 @@ pub const FILE_LENGTH_WARN_LINES: usize = 450;
 pub const FILE_LENGTH_MAX_LINES: usize = 500;
 pub const INLINE_TEST_MAX_LINES: usize = 400;
 pub const FILE_LENGTH_EXTENSIONS: &[&str] = &["rs", "js", "mjs", "html", "css", "py", "sh"];
-pub const FILE_LENGTH_EXCLUDED_DIRS: &[&str] =
-    &["target", "egui_plot", "dist", "node_modules", "__pycache__"];
+pub const FILE_LENGTH_EXCLUDED_DIRS: &[&str] = &["target", "dist", "node_modules", "__pycache__"];
 
 pub fn is_file_length_tracked_path(path: &str) -> bool {
     Path::new(path)
@@ -191,9 +190,10 @@ fn check_single_rs_file_length(
     }
 }
 
-pub(crate) fn check_file_lengths_with_warnings_and_cache(
+pub(crate) fn check_file_lengths_with_whitelist(
     members: &[String],
     warn_threshold: usize,
+    whitelist: &crate::whitelist::VerificationWhitelist,
     cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> (Vec<String>, Vec<String>) {
     let mut exceeding = Vec::new();
@@ -202,6 +202,9 @@ pub(crate) fn check_file_lengths_with_warnings_and_cache(
     for path in
         collect_files_by_extensions(members, FILE_LENGTH_EXTENSIONS, FILE_LENGTH_EXCLUDED_DIRS)
     {
+        if whitelist.is_vendored_file(&path) {
+            continue;
+        }
         if path.extension().and_then(|s| s.to_str()) == Some("rs") {
             check_single_rs_file_length(
                 &path,
@@ -221,6 +224,15 @@ pub(crate) fn check_file_lengths_with_warnings_and_cache(
         }
     }
     (exceeding, warnings)
+}
+
+pub(crate) fn check_file_lengths_with_warnings_and_cache(
+    members: &[String],
+    warn_threshold: usize,
+    cache: &mut oxidize_traceability::traceability::AstCache,
+) -> (Vec<String>, Vec<String>) {
+    let whitelist = crate::whitelist::load_workspace_whitelist();
+    check_file_lengths_with_whitelist(members, warn_threshold, &whitelist, cache)
 }
 
 pub(crate) fn check_file_lengths_with_cache(

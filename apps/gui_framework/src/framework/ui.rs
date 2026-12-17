@@ -270,8 +270,12 @@ impl SimulationFramework {
     #[allow(missing_docs, clippy::too_many_lines)]
     pub fn show_inside(&mut self, ui: &mut egui::Ui, id_source: &str) {
         let ctx = ui.ctx().clone();
-        egui_plot::clear_last_plot_datasets();
-        plot_workbench::clear_last_plot_primitives();
+        self.recovery.last_plot_ctx = Some(ctx.clone());
+        plot_workbench::install_plot_chrome_hooks(&ctx);
+        crate::accessibility::ensure_plot_live_bridge(&ctx);
+        crate::framework::fit_bridge::ensure_custom_fit_bridge(&ctx);
+        egui_plot::clear_last_plot_datasets(&ctx);
+        plot_workbench::clear_last_plot_primitives(&ctx);
         let interactive_input = has_interactive_ui_input(&ctx);
         if interactive_input {
             self.url_sync.rev_cache.untracked_tool_revision = self
@@ -371,8 +375,12 @@ impl SimulationFramework {
     }
 
     pub fn new(domain: &str) -> Self {
-        plot_workbench::install_plot_chrome_hooks();
         super::overlay_sync::new(domain)
+    }
+
+    /// Binds an `egui::Context` for headless plot-capture inspection and recovery.
+    pub fn set_plot_context(&mut self, ctx: egui::Context) {
+        self.recovery.last_plot_ctx = Some(ctx);
     }
 
     pub fn set_suspended(&mut self, suspended: bool) {

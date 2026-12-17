@@ -246,7 +246,7 @@ pub(super) struct MemberAuditContext<'a> {
     pub(super) member_dir: &'a Path,
     pub(super) package_name: Option<&'a str>,
     pub(super) whitelist: &'a VerificationWhitelist,
-    pub(super) check_clippy_bypasses: bool,
+    pub(super) vendored_manifest_exempt: bool,
     pub(super) check_missing_docs: bool,
     pub(super) reject_item_level_missing_docs: bool,
     pub(super) max_fn_lines: usize,
@@ -271,7 +271,7 @@ fn audit_single_member(
     };
 
     let mut success = manifest_cache.check_manifest_lints_once(member, &cargo_toml_path, &parsed);
-    let check_clippy_bypasses = !lint_policy::is_vendored_egui_plot_exempt(member, &parsed);
+    let vendored_manifest_exempt = lint_policy::is_vendored_egui_plot_exempt(member, &parsed);
     let check_missing_docs =
         !missing_docs::is_vendored_missing_docs_exempt(member, &parsed, whitelist);
     let reject_item_level_missing_docs =
@@ -285,7 +285,7 @@ fn audit_single_member(
         member_dir: &member_dir,
         package_name,
         whitelist,
-        check_clippy_bypasses,
+        vendored_manifest_exempt,
         check_missing_docs,
         reject_item_level_missing_docs,
         max_fn_lines,
@@ -410,3 +410,5 @@ mod gui_opt_out_tests;
 mod missing_docs_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod vendored_files_tests;

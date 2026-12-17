@@ -9,13 +9,13 @@
         "signature": "pub fn dispatch_plot_ui_action (_ : & egui :: Context , _ : DispatchedPlotUiAction)"
       },
       {
-        "signature": "pub fn fit_custom_with_registered_callback (_ : & [[f64 ; 2]] , _ : & str , _ : & [f64] , _ : & str ,) -> Result < FitResult , String >"
+        "signature": "pub fn fit_custom_with_registered_callback (_ : & egui :: Context , _ : & [[f64 ; 2]] , _ : & str , _ : & [f64] , _ : & str ,) -> Result < FitResult , String >"
       },
       {
-        "signature": "pub fn has_custom_fit_callback () -> bool"
+        "signature": "pub fn has_custom_fit_callback (_ : & egui :: Context) -> bool"
       },
       {
-        "signature": "pub fn register_custom_fit_callback (_ : impl Fn (& str) -> Result < Arc < dyn CustomFitEvaluator > , String > + Send + Sync + 'static ,)"
+        "signature": "pub fn register_custom_fit_callback (_ : & egui :: Context , _ : impl Fn (& str) -> Result < Arc < dyn CustomFitEvaluator > , String > + Send + Sync + 'static ,)"
       }
     ]
   }

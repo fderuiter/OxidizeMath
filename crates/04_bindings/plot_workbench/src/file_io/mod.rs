@@ -255,8 +255,8 @@ mod wasm_tests {
 
         let ctx = egui::Context::default();
         let plot_id = egui::Id::new("wasm_browser_csv_import_plot");
-        let _ = drain_imported_datasets(plot_id);
-        let _ = drain_import_status(plot_id);
+        let _ = drain_imported_datasets(&ctx, plot_id);
+        let _ = drain_import_status(&ctx, plot_id);
         trigger_import_csv_for_plot(&ctx, plot_id);
         if let Some(plot_input) = doc
             .query_selector("input[type='file'][accept*='text/csv']")

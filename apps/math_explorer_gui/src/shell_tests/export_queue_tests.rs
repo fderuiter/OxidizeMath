@@ -285,8 +285,6 @@ mod tests {
         // When clear_last_plot_datasets is called at the beginning of the frame,
         // querying tool.export_datasets() immediately during action bar rendering
         // yields empty datasets because tool.show(ctx) has not yet run.
-        egui_plot::clear_last_plot_datasets();
-
         let mut framework = SimulationFramework::new("analysis");
         framework.export.queue.custom_writer = Some(Arc::new(|_, _| {}));
         // Select RiemannIntegrationTool (which relies on default egui_plot::get_last_plot_datasets())

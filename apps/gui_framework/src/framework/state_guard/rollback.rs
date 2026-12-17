@@ -173,8 +173,10 @@ pub(in crate::framework) fn restore_snapshot_plots(
     fw: &mut SimulationFramework,
     plot_datasets: Vec<(String, egui_plot::SharedPoints)>,
 ) {
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_shared_datasets(&plot_datasets);
+    if let Some(ctx) = fw.recovery.last_plot_ctx.as_ref() {
+        egui_plot::clear_last_plot_datasets(ctx);
+        egui_plot::append_last_plot_shared_datasets(ctx, &plot_datasets);
+    }
     fw.url_sync.sync_state.datasets_owner_tool = fw
         .active_tool
         .as_ref()
@@ -291,7 +293,9 @@ pub(in crate::framework) fn reset_parameters(fw: &mut SimulationFramework) {
         fw.persistence.baseline_tool_state = new_tool.save_state();
         fw.active_tool = Some(new_tool);
     }
-    egui_plot::clear_last_plot_datasets();
+    if let Some(ctx) = fw.recovery.last_plot_ctx.as_ref() {
+        egui_plot::clear_last_plot_datasets(ctx);
+    }
     fw.recovery.current_valid_plot_datasets.clear();
     fw.recovery.current_valid_plot_datasets_3d.clear();
     fw.url_sync.rev_cache.last_plot_capture_hash = None;

@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "apis": {
+    "egui_plot:src/export_types.rs": [
+      {
+        "signature": "impl DeferredPlotPrimitive { pub fn materialize_into (& self , _ : & mut Vec < ExportPrimitive >) }"
+      },
+      {
+        "signature": "impl ImportedDataset { pub fn new (_ : impl Into < String > , _ : Vec < [f64 ; 2] >) -> Self }"
+      },
+      {
+        "signature": "impl LazyPlotPrimitives { pub fn materialize_into (& self , _ : & mut Vec < ExportPrimitive >) }"
+      },
+      {
+        "signature": "impl LazyPlotPrimitives { pub fn new (_ : impl Fn (& mut Vec < ExportPrimitive >) + Send + Sync + 'static) -> Self }"
+      },
+      {
+        "signature": "pub enum DeferredPlotPrimitive"
+      },
+      {
+        "signature": "pub enum ExportPrimitive"
+      },
+      {
+        "signature": "pub struct ImportedDataset"
+      },
+      {
+        "signature": "pub struct LazyPlotPrimitives"
+      }
+    ]
+  }
+}

@@ -1,34 +1,31 @@
 //! Plot-scoped asynchronous CSV dataset and import status queues.
 
 use std::collections::VecDeque;
-use std::sync::{Mutex, OnceLock, PoisonError};
 
+use egui::{Context, Id};
 use egui_plot::ImportedDataset;
 
 use crate::csv_import::{CsvImportError, CsvImportOutcome, parse_csv_bounded};
 
-/// Maximum number of unconsumed plot CSV import payloads or status messages retained globally.
+/// Maximum number of unconsumed plot CSV import payloads or status messages retained per context.
 pub(super) const MAX_PENDING_PLOT_IMPORTS: usize = 64;
 
-pub(super) type PendingImport = (egui::Id, Vec<ImportedDataset>);
-pub(super) type PendingImportStatus = (egui::Id, String, bool);
+const PENDING_IMPORTS_KEY: &str = "PLOT_WORKBENCH_PENDING_IMPORTS";
 
-pub(super) fn pending_imports_queue() -> &'static Mutex<VecDeque<PendingImport>> {
-    static QUEUE: OnceLock<Mutex<VecDeque<PendingImport>>> = OnceLock::new();
-    QUEUE.get_or_init(|| Mutex::new(VecDeque::new()))
+pub(super) type PendingImport = (Id, Vec<ImportedDataset>);
+pub(super) type PendingImportStatus = (Id, String, bool);
+
+#[derive(Clone, Default)]
+struct PendingImportQueues {
+    imports: VecDeque<PendingImport>,
+    statuses: VecDeque<PendingImportStatus>,
 }
 
-pub(super) fn pending_status_queue() -> &'static Mutex<VecDeque<PendingImportStatus>> {
-    static QUEUE: OnceLock<Mutex<VecDeque<PendingImportStatus>>> = OnceLock::new();
-    QUEUE.get_or_init(|| Mutex::new(VecDeque::new()))
-}
-
-fn push_bounded<T>(queue: &Mutex<VecDeque<T>>, item: T) {
-    let mut guard = queue.lock().unwrap_or_else(PoisonError::into_inner);
-    if guard.len() >= MAX_PENDING_PLOT_IMPORTS {
-        guard.pop_front();
+fn push_bounded<T>(queue: &mut VecDeque<T>, item: T) {
+    if queue.len() >= MAX_PENDING_PLOT_IMPORTS {
+        queue.pop_front();
     }
-    guard.push_back(item);
+    queue.push_back(item);
 }
 
 fn format_import_outcome_message(source: &str, outcome: &CsvImportOutcome) -> String {
@@ -42,42 +39,42 @@ fn format_import_outcome_message(source: &str, outcome: &CsvImportOutcome) -> St
     }
 }
 
-/// Drains any asynchronously imported datasets queued for `plot_id` (preserving sibling plots' entries).
+/// Drains any asynchronously imported datasets queued for `plot_id` in `ctx` (preserving sibling plots' entries).
 #[must_use]
-pub fn drain_imported_datasets(plot_id: egui::Id) -> Vec<ImportedDataset> {
-    let mut datasets = Vec::new();
-    let mut guard = pending_imports_queue()
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let mut remaining = VecDeque::with_capacity(guard.len());
-    for (id, ds_list) in guard.drain(..) {
-        if id == plot_id || id == egui::Id::NULL {
-            datasets.extend(ds_list);
-        } else {
-            remaining.push_back((id, ds_list));
+pub fn drain_imported_datasets(ctx: &Context, plot_id: Id) -> Vec<ImportedDataset> {
+    ctx.data_mut(|d| {
+        let queues = d.get_temp_mut_or_default::<PendingImportQueues>(Id::new(PENDING_IMPORTS_KEY));
+        let mut datasets = Vec::new();
+        let mut remaining = VecDeque::with_capacity(queues.imports.len());
+        for (id, ds_list) in queues.imports.drain(..) {
+            if id == plot_id || id == Id::NULL {
+                datasets.extend(ds_list);
+            } else {
+                remaining.push_back((id, ds_list));
+            }
         }
-    }
-    *guard = remaining;
-    datasets
+        queues.imports = remaining;
+        datasets
+    })
 }
 
-/// Drains the latest asynchronous CSV import status `(message, is_error)` for `plot_id`.
+/// Drains the latest asynchronous CSV import status `(message, is_error)` for `plot_id` in `ctx`.
 #[must_use]
-pub fn drain_import_status(plot_id: egui::Id) -> Option<(String, bool)> {
-    let mut latest = None;
-    let mut guard = pending_status_queue()
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let mut remaining = VecDeque::with_capacity(guard.len());
-    for (id, msg, is_error) in guard.drain(..) {
-        if id == plot_id || id == egui::Id::NULL {
-            latest = Some((msg, is_error));
-        } else {
-            remaining.push_back((id, msg, is_error));
+pub fn drain_import_status(ctx: &Context, plot_id: Id) -> Option<(String, bool)> {
+    ctx.data_mut(|d| {
+        let queues = d.get_temp_mut_or_default::<PendingImportQueues>(Id::new(PENDING_IMPORTS_KEY));
+        let mut latest = None;
+        let mut remaining = VecDeque::with_capacity(queues.statuses.len());
+        for (id, msg, is_error) in queues.statuses.drain(..) {
+            if id == plot_id || id == Id::NULL {
+                latest = Some((msg, is_error));
+            } else {
+                remaining.push_back((id, msg, is_error));
+            }
         }
-    }
-    *guard = remaining;
-    latest
+        queues.statuses = remaining;
+        latest
+    })
 }
 
 /// Parses CSV text immediately for a plot overlay and emits a live-region status announcement.
@@ -125,12 +122,20 @@ pub fn enqueue_csv_text_import(
 ) -> (String, bool) {
     match parse_immediate_csv_overlay(ctx, source, content) {
         Ok((datasets, msg)) => {
-            push_bounded(pending_imports_queue(), (plot_id, datasets));
-            push_bounded(pending_status_queue(), (plot_id, msg.clone(), false));
+            ctx.data_mut(|d| {
+                let queues =
+                    d.get_temp_mut_or_default::<PendingImportQueues>(Id::new(PENDING_IMPORTS_KEY));
+                push_bounded(&mut queues.imports, (plot_id, datasets));
+                push_bounded(&mut queues.statuses, (plot_id, msg.clone(), false));
+            });
             (msg, false)
         }
         Err(err) => {
-            push_bounded(pending_status_queue(), (plot_id, err.clone(), true));
+            ctx.data_mut(|d| {
+                let queues =
+                    d.get_temp_mut_or_default::<PendingImportQueues>(Id::new(PENDING_IMPORTS_KEY));
+                push_bounded(&mut queues.statuses, (plot_id, err.clone(), true));
+            });
             (err, true)
         }
     }
@@ -147,7 +152,11 @@ pub fn process_plot_csv_import(
             let _ = enqueue_csv_text_import(ctx, plot_id, &name, &content);
         }
         Err(err) => {
-            push_bounded(pending_status_queue(), (plot_id, err.clone(), true));
+            ctx.data_mut(|d| {
+                let queues =
+                    d.get_temp_mut_or_default::<PendingImportQueues>(Id::new(PENDING_IMPORTS_KEY));
+                push_bounded(&mut queues.statuses, (plot_id, err.clone(), true));
+            });
             crate::a11y::emit_plot_live_message(ctx, err, true);
             ctx.request_repaint();
         }

@@ -94,7 +94,7 @@ fn render_context_fit_actions(
 }
 
 fn render_custom_fit_controls(ui: &mut Ui, access_state: &mut AccessState) {
-    if !has_custom_fit_callback() {
+    if !has_custom_fit_callback(ui.ctx()) {
         return;
     }
     let selected = access_state.fit_model == Some(FitType::Custom);

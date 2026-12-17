@@ -50,10 +50,10 @@
     ],
     "plot_workbench:src/file_io/queue.rs": [
       {
-        "signature": "pub fn drain_import_status (_ : egui :: Id) -> Option < (String , bool) >"
+        "signature": "pub fn drain_import_status (_ : & Context , _ : Id) -> Option < (String , bool) >"
       },
       {
-        "signature": "pub fn drain_imported_datasets (_ : egui :: Id) -> Vec < ImportedDataset >"
+        "signature": "pub fn drain_imported_datasets (_ : & Context , _ : Id) -> Vec < ImportedDataset >"
       },
       {
         "signature": "pub fn enqueue_csv_text_import (_ : & egui :: Context , _ : egui :: Id , _ : & str , _ : & str ,) -> (String , bool)"

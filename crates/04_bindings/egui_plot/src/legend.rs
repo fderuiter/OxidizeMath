@@ -176,7 +176,7 @@ impl LegendEntry {
     }
 
     fn ui(&self, ui: &mut Ui, text_style: &TextStyle, min_row_height: f32) -> Response {
-        let hooks = crate::hooks::plot_chrome_hooks();
+        let hooks = crate::hooks::plot_chrome_hooks(ui.ctx());
         let job = hooks.layout_label(
             &self.name,
             text_style.clone(),
@@ -497,7 +497,7 @@ fn render_legend_frame_contents(
             .map(str::trim)
             .filter(|title| !title.is_empty())
             .unwrap_or("Plot legend");
-        crate::hooks::plot_chrome_hooks().register_scroll_area_a11y(
+        crate::hooks::plot_chrome_hooks(ui.ctx()).register_scroll_area_a11y(
             ui.ctx(),
             scroll.id,
             label,
@@ -538,7 +538,7 @@ fn render_legend_frame_contents(
     if allow_csv {
         response_union.context_menu(|ui| {
             if ui.button("Import CSV").clicked() {
-                crate::hooks::plot_chrome_hooks()
+                crate::hooks::plot_chrome_hooks(ui.ctx())
                     .trigger_import_csv_for_plot(ui.ctx(), target_plot_id);
                 ui.close();
             }

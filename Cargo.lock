@@ -1701,8 +1701,6 @@ dependencies = [
  "egui",
  "emath",
  "serde",
- "serde_json",
- "wasm-bindgen-test",
 ]
 
 [[package]]
@@ -2477,7 +2475,6 @@ dependencies = [
  "gui_framework",
  "inventory",
  "oxidizemath",
- "plot_workbench",
  "serde",
  "serde_json",
 ]

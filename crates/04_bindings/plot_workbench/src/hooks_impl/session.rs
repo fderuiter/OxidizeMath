@@ -169,7 +169,7 @@ pub(crate) fn prepare_session<'a>(
         with_runtime_cache_mut(mem, PlotRuntimeCache::clear_fit);
     }
     if let Some(sidecar) = sidecar_3d {
-        sidecar_3d::append_last_plot_sidecar_3d(sidecar);
+        sidecar_3d::append_last_plot_sidecar_3d(ui.ctx(), sidecar);
     }
 
     let (item_shared_points, base_series_for_menu, fit_status) =

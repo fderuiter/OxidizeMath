@@ -327,24 +327,21 @@ pub trait InteractiveToolExt: InteractiveTool {
     }
     /// Forwards `export_datasets` through the active capability provider.
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.capabilities().exporter.map_or_else(
-            egui_plot::get_last_plot_datasets,
-            ToolExporter::export_datasets,
-        )
+        self.capabilities()
+            .exporter
+            .map_or_else(Vec::new, ToolExporter::export_datasets)
     }
     /// Forwards `export_datasets_3d` through the active capability provider.
     fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        self.capabilities().exporter.map_or_else(
-            plot_workbench::get_last_plot_datasets_3d,
-            ToolExporter::export_datasets_3d,
-        )
+        self.capabilities()
+            .exporter
+            .map_or_else(Vec::new, ToolExporter::export_datasets_3d)
     }
     /// Forwards `export_plot_primitives` through the active capability provider.
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.capabilities().exporter.map_or_else(
-            plot_workbench::get_last_plot_primitives,
-            ToolExporter::export_plot_primitives,
-        )
+        self.capabilities()
+            .exporter
+            .map_or_else(Vec::new, ToolExporter::export_plot_primitives)
     }
     /// Forwards `export_raster_image` through the active capability provider.
     fn export_raster_image(&self) -> Option<egui::ColorImage> {
