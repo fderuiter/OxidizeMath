@@ -10,15 +10,39 @@ use egui_plot::{Line, LineStyle, MarkerShape, Plot, PlotPoints, Points};
 use oxidizemath::physics::high_energy::{critical_impact_parameter, GeodesicKind};
 
 impl BlackHoleGeodesicWorkbench {
-    pub(super) fn render_transport_and_metrics(&mut self, ui: &mut egui::Ui) {
-        if let Some(action) = PlaybackTransport::in_thread(
+    pub(super) fn draw_side_panel(&mut self, ui: &mut egui::Ui) {
+        let panel_id = crate::framework::scoped_panel_id(ui, "bh_geodesic_controls");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |tool, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.heading("Spacetime & Killing Readouts");
+                    tool.render_transport_and_metrics(ui);
+                    ui.separator();
+                    if tool.render_controls(ui) {
+                        let prewarm = if tool.cfg.is_playing { 0 } else { 800 };
+                        tool.rebuild_bundle(prewarm);
+                    }
+                });
+            },
+            |tool, ui| tool.run_geodesic_transport(ui, false),
+        );
+    }
+
+    fn run_geodesic_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport = PlaybackTransport::in_thread(
             "bh_geodesic_transport",
             "Black Hole Geodesic Workbench",
             self.cfg.is_playing,
         )
-        .reset_label("↺ Re-Launch")
-        .show(ui)
-        {
+        .reset_label("↺ Re-Launch");
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => {
                     self.rebuild_bundle(0);
@@ -37,6 +61,10 @@ impl BlackHoleGeodesicWorkbench {
             }
             self.revision = self.revision.wrapping_add(1).max(1);
         }
+    }
+
+    pub(super) fn render_transport_and_metrics(&mut self, ui: &mut egui::Ui) {
+        self.run_geodesic_transport(ui, true);
 
         let b_crit = critical_impact_parameter(1.0).unwrap_or(2.598_076);
         render_copyable_metric(ui, "Photon Sphere r_ph", "1.500 R_s");

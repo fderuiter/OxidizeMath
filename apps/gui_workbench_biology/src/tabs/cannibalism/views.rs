@@ -28,33 +28,46 @@ pub fn render_tool_inside(tool: &mut PopulationStructureTool, parent_ui: &mut eg
     });
 }
 
+fn run_transport(tool: &mut PopulationStructureTool, ui: &mut egui::Ui, render: bool) {
+    let transport = PlaybackTransport::in_thread(
+        "cannibalism_transport",
+        tool.name(),
+        !tool.paused && !tool.diverged(),
+    );
+    let action = if render {
+        transport.show(ui)
+    } else {
+        transport.poll_headless(ui)
+    };
+    if let Some(action) = action {
+        handle_playback_action(tool, action);
+    }
+}
+
 fn render_controls_panel(tool: &mut PopulationStructureTool, parent_ui: &mut egui::Ui) {
     let panel_id = crate::framework::scoped_panel_id(parent_ui, "cannibalism_controls");
-    crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-        ui.heading("Population Structure");
-        if let Some(action) = PlaybackTransport::in_thread(
-            "cannibalism_transport",
-            tool.name(),
-            !tool.paused && !tool.diverged(),
-        )
-        .show(ui)
-        {
-            handle_playback_action(tool, action);
-        }
-        render_courant_and_metrics(tool, ui);
-        ui.separator();
-        render_view_selector(tool, ui);
-        ui.separator();
-        let mut rebuild = false;
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            rebuild |= render_grid_sliders(tool, ui);
-            rebuild |= render_kernel_sliders(tool, ui);
-        });
-        if rebuild {
-            tool.config = tool.config.clamped();
-            tool.rebuild_and_warmup();
-        }
-    });
+    crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+        parent_ui,
+        tool,
+        |tool, ui| {
+            ui.heading("Population Structure");
+            run_transport(tool, ui, true);
+            render_courant_and_metrics(tool, ui);
+            ui.separator();
+            render_view_selector(tool, ui);
+            ui.separator();
+            let mut rebuild = false;
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                rebuild |= render_grid_sliders(tool, ui);
+                rebuild |= render_kernel_sliders(tool, ui);
+            });
+            if rebuild {
+                tool.config = tool.config.clamped();
+                tool.rebuild_and_warmup();
+            }
+        },
+        |tool, ui| run_transport(tool, ui, false),
+    );
 }
 
 fn handle_playback_action(tool: &mut PopulationStructureTool, action: PlaybackAction) {

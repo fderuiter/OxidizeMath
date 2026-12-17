@@ -236,50 +236,61 @@ impl MriKSpaceTool {
         }
     }
 
+    fn run_studio_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, render: bool) {
+        let transport = PlaybackTransport::from_worker_state(
+            "mri_kspace_transport",
+            "MRI k-Space Studio",
+            self.worker.state(),
+        )
+        .can_reset(true);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
+            match action {
+                PlaybackAction::Play => {
+                    let _ = self.worker.send_command(SimCommand::Start);
+                }
+                PlaybackAction::Pause => {
+                    let _ = self.worker.send_command(SimCommand::Pause);
+                }
+                PlaybackAction::Step => {
+                    let _ = self.worker.send_command(SimCommand::Step(1));
+                }
+                PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
+                PlaybackAction::Reset => {
+                    self.reset();
+                    ctx.request_repaint();
+                }
+            }
+        }
+    }
+
     fn draw_studio_side_panel(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let panel_id = crate::framework::scoped_panel_id(ui, "mri_kspace_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            ui.heading("2D MRI Studio");
-            ui.separator();
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |tool, ui| {
+                ui.heading("2D MRI Studio");
+                ui.separator();
 
-            let locked = self.is_challenge_locked();
-            ui.add_enabled_ui(!locked, |ui| {
-                self.draw_phantom_and_grid_controls(ui);
-                self.draw_rf_and_sequence_controls(ui);
-            });
-            self.draw_mask_and_brush_controls(ui);
-            ui.separator();
-
-            if let Some(action) = PlaybackTransport::from_worker_state(
-                "mri_kspace_transport",
-                "MRI k-Space Studio",
-                self.worker.state(),
-            )
-            .can_reset(true)
-            .show(ui)
-            {
-                match action {
-                    PlaybackAction::Play => {
-                        let _ = self.worker.send_command(SimCommand::Start);
-                    }
-                    PlaybackAction::Pause => {
-                        let _ = self.worker.send_command(SimCommand::Pause);
-                    }
-                    PlaybackAction::Step => {
-                        let _ = self.worker.send_command(SimCommand::Step(1));
-                    }
-                    PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
-                    PlaybackAction::Reset => {
-                        self.reset();
-                        ctx.request_repaint();
-                    }
-                }
-            }
-
-            ui.separator();
-            self.draw_selected_voxel_telemetry(ui);
-        });
+                let locked = tool.is_challenge_locked();
+                ui.add_enabled_ui(!locked, |ui| {
+                    tool.draw_phantom_and_grid_controls(ui);
+                    tool.draw_rf_and_sequence_controls(ui);
+                });
+                tool.draw_mask_and_brush_controls(ui);
+                ui.separator();
+                tool.run_studio_transport(ui, &ctx, true);
+                ui.separator();
+                tool.draw_selected_voxel_telemetry(ui);
+            },
+            |tool, ui| tool.run_studio_transport(ui, &ctx, false),
+        );
     }
 
     fn draw_interactive_tile(

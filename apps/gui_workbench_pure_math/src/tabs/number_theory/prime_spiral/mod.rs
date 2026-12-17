@@ -129,9 +129,13 @@ impl InteractiveTool for PrimeSpiralWidget {
         if self.texture.is_none() || self.last_theme != Some(theme) {
             self.regenerate_texture(ui.ctx());
         }
-        PaneSidePanel::left(scoped_panel_id(ui, "ulam_spiral_controls")).show_inside(ui, |ui| {
-            self.render_playhead_controls(ui);
-        });
+        PaneSidePanel::left(scoped_panel_id(ui, "ulam_spiral_controls"))
+            .show_inside_with_collapsed(
+                ui,
+                self,
+                |this, ui| this.render_playhead_controls(ui),
+                |this, ui| this.run_transport(ui, false),
+            );
         egui::CentralPanel::default().show_inside(ui, |ui| {
             self.render_spiral_canvas(ui);
         });

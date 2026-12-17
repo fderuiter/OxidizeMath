@@ -1,62 +1,75 @@
 use super::*;
 
 impl SpikeAnalysisTool {
+    fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport = PlaybackTransport::in_thread(
+            "spike_analysis_transport",
+            "Spike Train Analysis",
+            self.is_running,
+        );
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
+            match action {
+                PlaybackAction::Play => self.is_running = true,
+                PlaybackAction::Pause => self.is_running = false,
+                PlaybackAction::Step => self.step_once(),
+                PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
+                PlaybackAction::Reset => self.reset(),
+            }
+        }
+    }
+
     pub(super) fn draw_controls(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "spike_analysis_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            ui.heading("Configuration");
-            ui.separator();
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                ui.heading("Configuration");
+                ui.separator();
 
-            ui.add(
-                egui::Slider::new(&mut self.input_current, 0.0..=50.0)
-                    .text("Input Current (µA/cm²) - I_ext"),
-            );
+                ui.add(
+                    egui::Slider::new(&mut this.input_current, 0.0..=50.0)
+                        .text("Input Current (µA/cm²) - I_ext"),
+                );
 
-            if ui
-                .add(
-                    egui::Slider::new(&mut self.spike_threshold, -50.0..=20.0)
-                        .text("Spike Threshold (mV) - Threshold"),
-                )
-                .changed()
-            {
-                for pt in &mut self.spike_plot_points {
-                    pt.y = self.spike_threshold;
+                if ui
+                    .add(
+                        egui::Slider::new(&mut this.spike_threshold, -50.0..=20.0)
+                            .text("Spike Threshold (mV) - Threshold"),
+                    )
+                    .changed()
+                {
+                    for pt in &mut this.spike_plot_points {
+                        pt.y = this.spike_threshold;
+                    }
                 }
-            }
 
-            ui.separator();
-            ui.add(
-                egui::Slider::new(&mut self.simulation_speed, 1..=100)
-                    .text("Simulation Speed (steps/frame)"),
-            );
+                ui.separator();
+                ui.add(
+                    egui::Slider::new(&mut this.simulation_speed, 1..=100)
+                        .text("Simulation Speed (steps/frame)"),
+                );
 
-            ui.separator();
-            if let Some(action) = PlaybackTransport::in_thread(
-                "spike_analysis_transport",
-                "Spike Train Analysis",
-                self.is_running,
-            )
-            .show(ui)
-            {
-                match action {
-                    PlaybackAction::Play => self.is_running = true,
-                    PlaybackAction::Pause => self.is_running = false,
-                    PlaybackAction::Step => self.step_once(),
-                    PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
-                    PlaybackAction::Reset => self.reset(),
-                }
-            }
+                ui.separator();
+                this.run_transport(ui, true);
 
-            ui.separator();
-            crate::audio::render_sonification_panel(
-                ui,
-                "spike_analysis",
-                &self.sonification,
-                !self.is_running && self.time <= 0.0,
-            );
-            ui.separator();
-            self.draw_telemetry_labels(ui);
-        });
+                ui.separator();
+                crate::audio::render_sonification_panel(
+                    ui,
+                    "spike_analysis",
+                    &this.sonification,
+                    !this.is_running && this.time <= 0.0,
+                );
+                ui.separator();
+                this.draw_telemetry_labels(ui);
+            },
+            |this, ui| this.run_transport(ui, false),
+        );
     }
 
     fn draw_telemetry_labels(&self, ui: &mut egui::Ui) {

@@ -49,95 +49,101 @@ impl VolumetricFieldStudioTool {
         }
     }
 
-    pub(super) fn draw_side_panel(&mut self, parent_ui: &mut egui::Ui) {
-        let panel_id = scoped_panel_id(parent_ui, "volumetric_field_studio_controls");
-        PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            ui.heading("Volumetric Field Studio");
-            ui.small("3D Implicit CAD, MarchingCubes & Gaussian3D");
-            ui.separator();
-            if !matches!(
-                self.config.source,
-                FieldSourceMode::CustomImplicit | FieldSourceMode::CustomImplicitAst
-            ) {
-                self.draw_playback_bar(ui);
-                ui.separator();
-            } else {
-                let reset_btn = ui
-                    .add_sized(
-                        [ui.available_width(), 28.0],
-                        egui::Button::new("↻ Reset Field"),
-                    )
-                    .accessible_hover_text("Reset field state and re-evaluate the 3D volume");
-                if reset_btn.clicked() {
-                    self.config.running = false;
-                    self.webgpu_runner.reset();
-                    self.engine.reset_simulation(&self.config);
-                    self.refresh_zero_alloc();
-                }
-                ui.separator();
-            }
-            let mut dirty = self.draw_source_and_model_controls(ui);
-            ui.separator();
-            dirty |= self.draw_render_and_slice_controls(ui);
-            let pointer_down = ui.input(|i| i.pointer.any_down());
-            if dirty {
-                self.config.clamp_in_place();
-                let drag_preview =
-                    self.config.source == FieldSourceMode::CustomImplicitAst && pointer_down;
-                self.refresh_with_drag_preview(drag_preview);
-            } else if self.engine.preview_drag_active && !pointer_down {
-                self.refresh_with_drag_preview(false);
-            }
-            ui.separator();
-            self.draw_probe_and_export_section(ui);
-            ui.separator();
-            draw_gpu_shader_preview_section(
-                ui,
-                &self.config,
-                &mut self.webgpu_runner.shader_preview,
-            );
-            ui.separator();
-            egui::CollapsingHeader::new("View")
-                .default_open(false)
-                .show(ui, |ui| {
-                    let prev_cam = self.config.camera;
-                    self.config.camera.ui(ui);
-                    if self.config.camera != prev_cam {
-                        self.engine.extract_current_grid_zero_alloc(&self.config);
-                        self.splat_dirty = true;
-                    }
-                });
-        });
+    fn reset_field_state(&mut self) {
+        self.config.running = false;
+        self.webgpu_runner.reset();
+        self.engine.reset_simulation(&self.config);
+        self.refresh_zero_alloc();
     }
 
-    fn draw_playback_bar(&mut self, ui: &mut egui::Ui) {
-        let action = PlaybackTransport::in_thread(
+    pub(super) fn draw_side_panel(&mut self, parent_ui: &mut egui::Ui) {
+        let panel_id = scoped_panel_id(parent_ui, "volumetric_field_studio_controls");
+        let is_implicit = matches!(
+            self.config.source,
+            FieldSourceMode::CustomImplicit | FieldSourceMode::CustomImplicitAst
+        );
+        PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| this.draw_expanded_side_panel(ui, is_implicit),
+            |this, ui| {
+                if !is_implicit {
+                    this.draw_playback_bar(ui, false);
+                }
+            },
+        );
+    }
+
+    fn draw_expanded_side_panel(&mut self, ui: &mut egui::Ui, is_implicit: bool) {
+        ui.heading("Volumetric Field Studio");
+        ui.small("3D Implicit CAD, MarchingCubes & Gaussian3D");
+        ui.separator();
+        if !is_implicit {
+            self.draw_playback_bar(ui, true);
+        } else if ui
+            .add_sized(
+                [ui.available_width(), 28.0],
+                egui::Button::new("↻ Reset Field"),
+            )
+            .accessible_hover_text("Reset field state and re-evaluate the 3D volume")
+            .clicked()
+        {
+            self.reset_field_state();
+        }
+        ui.separator();
+        let mut dirty = self.draw_source_and_model_controls(ui);
+        ui.separator();
+        dirty |= self.draw_render_and_slice_controls(ui);
+        let pointer_down = ui.input(|i| i.pointer.any_down());
+        if dirty {
+            self.config.clamp_in_place();
+            let drag = self.config.source == FieldSourceMode::CustomImplicitAst && pointer_down;
+            self.refresh_with_drag_preview(drag);
+        } else if self.engine.preview_drag_active && !pointer_down {
+            self.refresh_with_drag_preview(false);
+        }
+        ui.separator();
+        self.draw_probe_and_export_section(ui);
+        ui.separator();
+        draw_gpu_shader_preview_section(ui, &self.config, &mut self.webgpu_runner.shader_preview);
+        ui.separator();
+        egui::CollapsingHeader::new("View")
+            .default_open(false)
+            .show(ui, |ui| {
+                let prev_cam = self.config.camera;
+                self.config.camera.ui(ui);
+                if self.config.camera != prev_cam {
+                    self.engine.extract_current_grid_zero_alloc(&self.config);
+                    self.splat_dirty = true;
+                }
+            });
+    }
+
+    fn draw_playback_bar(&mut self, ui: &mut egui::Ui, render: bool) {
+        let t = PlaybackTransport::in_thread(
             "volumetric_studio_transport",
             "Volumetric Field Studio",
             self.config.running,
-        )
-        .show(ui);
-        if let Some(act) = action {
-            match act {
-                PlaybackAction::Play => {
-                    self.config.running = true;
-                    self.last_step_tick = PlatformInstant::now();
-                }
-                PlaybackAction::Pause => {
-                    self.config.running = false;
-                }
-                PlaybackAction::Step => {
-                    self.config.running = false;
-                    self.step_zero_alloc();
-                }
-                PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
-                PlaybackAction::Reset => {
-                    self.config.running = false;
-                    self.webgpu_runner.reset();
-                    self.engine.reset_simulation(&self.config);
-                    self.refresh_zero_alloc();
-                }
+        );
+        let Some(act) = (if render {
+            t.show(ui)
+        } else {
+            t.poll_headless(ui)
+        }) else {
+            return;
+        };
+        match act {
+            PlaybackAction::Play => {
+                self.config.running = true;
+                self.last_step_tick = PlatformInstant::now();
             }
+            PlaybackAction::Pause => self.config.running = false,
+            PlaybackAction::Step => {
+                self.config.running = false;
+                self.step_zero_alloc();
+            }
+            PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
+            PlaybackAction::Reset => self.reset_field_state(),
         }
     }
 
@@ -420,12 +426,8 @@ impl VolumetricFieldStudioTool {
         mix: f64,
         iso: f64,
     ) {
-        self.config.n1 = q1.0;
-        self.config.l1 = q1.1;
-        self.config.m1 = q1.2;
-        self.config.n2 = q2.0;
-        self.config.l2 = q2.1;
-        self.config.m2 = q2.2;
+        (self.config.n1, self.config.l1, self.config.m1) = q1;
+        (self.config.n2, self.config.l2, self.config.m2) = q2;
         self.config.superposition_mix = mix;
         self.config.iso_threshold = iso;
     }
@@ -436,24 +438,17 @@ impl VolumetricFieldStudioTool {
         let fallback_reason = self.webgpu_runner.fallback_reason();
         ui.label("Compute Backend");
         ui.horizontal(|ui| {
+            let cb = &mut self.config.compute_backend;
             ui.add_enabled_ui(gpu_available, |ui| {
-                let resp = ui.selectable_value(
-                    &mut self.config.compute_backend,
-                    ComputeBackend::WebGpuCompute,
-                    ComputeBackend::WebGpuCompute.label(),
-                );
+                let r = ui.selectable_value(cb, ComputeBackend::WebGpuCompute, ComputeBackend::WebGpuCompute.label());
                 if !gpu_available {
                     let tip = fallback_reason.as_deref().unwrap_or(
                         "navigator.gpu unavailable in this browser; clamped to <= 48³ CPU Zero-Alloc",
                     );
-                    resp.accessible_hover_text(tip);
+                    r.accessible_hover_text(tip);
                 }
             });
-            ui.selectable_value(
-                &mut self.config.compute_backend,
-                ComputeBackend::CpuZeroAlloc,
-                ComputeBackend::CpuZeroAlloc.label(),
-            );
+            ui.selectable_value(cb, ComputeBackend::CpuZeroAlloc, ComputeBackend::CpuZeroAlloc.label());
         });
         if let Some(reason) = fallback_reason {
             let color = SemanticPalette::from_visuals(ui.visuals()).warning;
@@ -463,11 +458,11 @@ impl VolumetricFieldStudioTool {
         if !gpu_available {
             self.config.compute_backend = ComputeBackend::CpuZeroAlloc;
         }
-        let changed = self.config.compute_backend != prev;
-        if changed {
+        if self.config.compute_backend != prev {
             self.config.clamp_in_place();
+            return true;
         }
-        changed
+        false
     }
 }
 
@@ -482,18 +477,24 @@ fn draw_orbital_triple(
     ui.horizontal(|ui| {
         let lbl = crate::accessibility::attach_accessible_label;
         ui.label(label);
-        let rn = ui.add(egui::DragValue::new(n).range(1..=6).prefix("n="));
-        lbl(rn, format!("{label} n"));
-        let max_l = n.saturating_sub(1);
-        *l = (*l).min(max_l);
-        let rl = ui.add(egui::DragValue::new(l).range(0..=max_l).prefix("l="));
-        lbl(rl, format!("{label} l"));
-        let lim_m = *l as i32;
-        *m = (*m).clamp(-lim_m, lim_m);
-        let rm = ui.add(egui::DragValue::new(m).range(-lim_m..=lim_m).prefix("m="));
-        lbl(rm, format!("{label} m"));
+        let r = ui.add(egui::DragValue::new(n).range(1..=6).prefix("n="));
+        lbl(r, format!("{label} n"));
+        *l = (*l).min(n.saturating_sub(1));
+        let r = ui.add(
+            egui::DragValue::new(l)
+                .range(0..=n.saturating_sub(1))
+                .prefix("l="),
+        );
+        lbl(r, format!("{label} l"));
+        *m = (*m).clamp(-(*l as i32), *l as i32);
+        let r = ui.add(
+            egui::DragValue::new(m)
+                .range(-(*l as i32)..=*l as i32)
+                .prefix("m="),
+        );
+        lbl(r, format!("{label} m"));
     });
-    let clamped = OrbitalQuantumNumbers::clamped(*n, *l, *m);
-    (*n, *l, *m) = (clamped.n, clamped.l, clamped.m);
+    let c = OrbitalQuantumNumbers::clamped(*n, *l, *m);
+    (*n, *l, *m) = (c.n, c.l, c.m);
     (*n, *l, *m) != prev
 }

@@ -71,14 +71,70 @@ impl IsingModelTool {
         }
     }
 
-    pub(super) fn draw_graph_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        if let Some(action) = PlaybackTransport::in_thread(
+    pub(super) fn run_active_transport(
+        &mut self,
+        ui: &mut egui::Ui,
+        ctx: &egui::Context,
+        render: bool,
+    ) {
+        if self.is_graph_mode() {
+            self.run_graph_transport(ui, ctx, render);
+        } else {
+            let canvas_focused = self
+                .brush_state
+                .focused_id
+                .is_some_and(|id| ctx.memory(|m| m.has_focus(id)));
+            let transport = PlaybackTransport::from_worker_state(
+                "ising_transport",
+                "Ising Model",
+                self.worker.state(),
+            )
+            .can_reset(true)
+            .allow_space_shortcut(!canvas_focused);
+            let action = if render {
+                transport.show(ui)
+            } else {
+                transport.poll_headless(ui)
+            };
+            if let Some(action) = action {
+                match action {
+                    PlaybackAction::Play => {
+                        let _ = self
+                            .worker
+                            .send_command(crate::async_sim::SimCommand::Start);
+                    }
+                    PlaybackAction::Pause => {
+                        let _ = self
+                            .worker
+                            .send_command(crate::async_sim::SimCommand::Pause);
+                    }
+                    PlaybackAction::Step => {
+                        let _ = self
+                            .worker
+                            .send_command(crate::async_sim::SimCommand::Step(1));
+                    }
+                    PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
+                    PlaybackAction::Reset => {
+                        self.reset();
+                        ctx.request_repaint();
+                    }
+                }
+            }
+        }
+    }
+
+    fn run_graph_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, render: bool) {
+        let transport = PlaybackTransport::in_thread(
             "ising_graph_transport",
             "Ising CSR Graph",
             self.graph_running,
-        )
-        .show(ui)
-        {
+        );
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => self.graph_running = true,
                 PlaybackAction::Pause => self.graph_running = false,

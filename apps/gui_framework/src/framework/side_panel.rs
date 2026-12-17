@@ -41,6 +41,32 @@ fn records_key() -> egui::Id {
     egui::Id::new("PANE_SIDE_PANEL_FRAME_RECORDS")
 }
 
+fn current_side_panel_id_key() -> egui::Id {
+    egui::Id::new("CURRENT_PANE_SIDE_PANEL_ID")
+}
+
+pub(crate) fn current_side_panel_id(ctx: &egui::Context) -> Option<egui::Id> {
+    ctx.data(|d| d.get_temp::<egui::Id>(current_side_panel_id_key()))
+}
+
+fn with_current_side_panel_id<R>(
+    ctx: &egui::Context,
+    panel_id: egui::Id,
+    f: impl FnOnce() -> R,
+) -> R {
+    let prev = current_side_panel_id(ctx);
+    ctx.data_mut(|d| d.insert_temp(current_side_panel_id_key(), panel_id));
+    let out = f();
+    ctx.data_mut(|d| {
+        if let Some(prev_id) = prev {
+            d.insert_temp(current_side_panel_id_key(), prev_id);
+        } else {
+            d.remove::<egui::Id>(current_side_panel_id_key());
+        }
+    });
+    out
+}
+
 fn enclosing_pane_width(parent_ui: &egui::Ui) -> f32 {
     parent_ui
         .ctx()
@@ -155,13 +181,28 @@ impl PaneSidePanel {
         parent_ui: &mut egui::Ui,
         add_contents: impl FnOnce(&mut egui::Ui) -> R,
     ) -> egui::InnerResponse<Option<R>> {
+        self.show_inside_with_collapsed(parent_ui, &mut (), |_, ui| add_contents(ui), |_, _| {})
+    }
+
+    /// Renders the side panel inside `parent_ui`, invoking `on_collapsed` when collapsed.
+    pub fn show_inside_with_collapsed<S, R>(
+        self,
+        parent_ui: &mut egui::Ui,
+        state: &mut S,
+        add_contents: impl FnOnce(&mut S, &mut egui::Ui) -> R,
+        on_collapsed: impl FnOnce(&mut S, &mut egui::Ui),
+    ) -> egui::InnerResponse<Option<R>> {
         let ctx = parent_ui.ctx().clone();
         let pane_width = enclosing_pane_width(parent_ui);
         let outer_max = compute_outer_max_width(parent_ui, pane_width);
         if Self::is_collapsed(&ctx, self.id) {
-            self.show_collapsed_rail(parent_ui, &ctx, pane_width, outer_max)
+            self.show_collapsed_rail(parent_ui, &ctx, pane_width, outer_max, |ui| {
+                on_collapsed(state, ui);
+            })
         } else {
-            self.show_expanded_panel(parent_ui, &ctx, pane_width, outer_max, add_contents)
+            self.show_expanded_panel(parent_ui, &ctx, pane_width, outer_max, |ui| {
+                add_contents(state, ui)
+            })
         }
     }
 
@@ -171,6 +212,7 @@ impl PaneSidePanel {
         ctx: &egui::Context,
         pane_width: f32,
         outer_max: f32,
+        on_collapsed: impl FnOnce(&mut egui::Ui),
     ) -> egui::InnerResponse<Option<R>> {
         let rail_id = self.id.with("collapsed_rail");
         let rail_w = COLLAPSED_RAIL_WIDTH.min(outer_max);
@@ -178,11 +220,13 @@ impl PaneSidePanel {
             Side::Left => egui::SidePanel::left(rail_id),
             Side::Right => egui::SidePanel::right(rail_id),
         };
+        let panel_id = self.id;
         let inner = base
             .resizable(false)
             .exact_width(rail_w)
             .show_inside(parent_ui, |ui| {
-                render_collapsed_toggle(ui, ctx, self.id, self.side);
+                render_collapsed_toggle(ui, ctx, panel_id, self.side);
+                with_current_side_panel_id(ctx, panel_id, || on_collapsed(ui));
                 None
             });
         record_panel_metrics(
@@ -391,7 +435,9 @@ fn render_expanded_contents<R>(
     let scroll_out = egui::ScrollArea::vertical()
         .id_salt(scroll_salt)
         .auto_shrink([false, false])
-        .show(&mut child_ui, add_contents);
+        .show(&mut child_ui, |ui| {
+            with_current_side_panel_id(ctx, id, || add_contents(ui))
+        });
     if scroll_out.content_size.y > scroll_out.inner_rect.height() {
         let _ = ctx.animate_bool_with_time(scroll_out.id.with("v"), true, 0.0);
     }

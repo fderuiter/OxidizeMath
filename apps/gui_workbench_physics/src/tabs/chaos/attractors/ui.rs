@@ -20,36 +20,41 @@ pub(super) fn draw_side_panel(
 ) {
     let worker_faulted = tool.worker.state() == SimWorkerState::Faulted;
     let panel_id = crate::framework::scoped_panel_id(parent_ui, "attractor_controls");
-    crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-        ui.heading("3D Chaotic Attractor");
-        ui.separator();
-
-        draw_mode_and_atlas_selector(tool, ui, ctx);
-        ui.separator();
-
-        draw_parameter_sliders(tool, ui);
-        super::divergence_plot::draw_initial_and_twin_controls(tool, ui, ctx);
-        draw_simulation_controls(tool, ui, ctx, worker_faulted);
-        ui.separator();
-        crate::audio::render_sonification_panel(
-            ui,
-            "attractors",
-            &tool.latest_sonification,
-            tool.is_paused() || worker_faulted,
-        );
-
-        egui::CollapsingHeader::new("View")
-            .default_open(true)
-            .show(ui, |ui| tool.camera.ui(ui));
-
-        if tool.mode == super::AttractorMode::Lorenz {
+    crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+        parent_ui,
+        tool,
+        |tool, ui| {
+            ui.heading("3D Chaotic Attractor");
             ui.separator();
-            ui.checkbox(&mut tool.show_annotations, "Show Fixed Points");
-        }
 
-        ui.separator();
-        tool.draw_telemetry_and_handoff(ui, ctx);
-    });
+            draw_mode_and_atlas_selector(tool, ui, ctx);
+            ui.separator();
+
+            draw_parameter_sliders(tool, ui);
+            super::divergence_plot::draw_initial_and_twin_controls(tool, ui, ctx);
+            draw_simulation_controls(tool, ui, ctx, worker_faulted);
+            ui.separator();
+            crate::audio::render_sonification_panel(
+                ui,
+                "attractors",
+                &tool.latest_sonification,
+                tool.is_paused() || worker_faulted,
+            );
+
+            egui::CollapsingHeader::new("View")
+                .default_open(true)
+                .show(ui, |ui| tool.camera.ui(ui));
+
+            if tool.mode == super::AttractorMode::Lorenz {
+                ui.separator();
+                ui.checkbox(&mut tool.show_annotations, "Show Fixed Points");
+            }
+
+            ui.separator();
+            tool.draw_telemetry_and_handoff(ui, ctx);
+        },
+        |tool, ui| run_attractor_transport(tool, ui, ctx, worker_faulted, false),
+    );
 }
 
 fn draw_mode_and_atlas_selector(
@@ -137,11 +142,12 @@ fn draw_parameter_sliders(tool: &mut AttractorPlotter, ui: &mut egui::Ui) {
     });
 }
 
-fn draw_transport_and_fork_controls(
+fn run_attractor_transport(
     tool: &mut AttractorPlotter,
     ui: &mut egui::Ui,
     ctx: &egui::Context,
     worker_faulted: bool,
+    render: bool,
 ) {
     let transport_state = if tool.diverged() || worker_faulted {
         SimWorkerState::Faulted
@@ -153,17 +159,30 @@ fn draw_transport_and_fork_controls(
         tool.worker.state()
     };
 
-    if let Some(action) = PlaybackTransport::from_worker_state(
+    let transport = PlaybackTransport::from_worker_state(
         "attractor_transport",
         "Attractor Plotter",
         transport_state,
     )
     .timeline(tool.worker.timeline_metadata())
-    .can_reset(true)
-    .show(ui)
-    {
+    .can_reset(true);
+    let action = if render {
+        transport.show(ui)
+    } else {
+        transport.poll_headless(ui)
+    };
+    if let Some(action) = action {
         super::timeline::handle_transport_action(tool, action, ctx);
     }
+}
+
+fn draw_transport_and_fork_controls(
+    tool: &mut AttractorPlotter,
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    worker_faulted: bool,
+) {
+    run_attractor_transport(tool, ui, ctx, worker_faulted, true);
 
     let can_fork = tool.step_count > 0 && !tool.diverged() && !worker_faulted;
     let is_forked = tool.twin.is_some();

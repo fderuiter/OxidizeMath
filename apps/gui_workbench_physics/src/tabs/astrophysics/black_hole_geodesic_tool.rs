@@ -294,18 +294,7 @@ impl InteractiveTool for BlackHoleGeodesicWorkbench {
             self.advance_burst();
             ui.ctx().request_repaint();
         }
-        let panel_id = crate::framework::scoped_panel_id(ui, "bh_geodesic_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.heading("Spacetime & Killing Readouts");
-                self.render_transport_and_metrics(ui);
-                ui.separator();
-                if self.render_controls(ui) {
-                    let prewarm = if self.cfg.is_playing { 0 } else { 800 };
-                    self.rebuild_bundle(prewarm);
-                }
-            });
-        });
+        self.draw_side_panel(ui);
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
             ui.heading("Schwarzschild Geodesic & Photon-Ring Workbench");

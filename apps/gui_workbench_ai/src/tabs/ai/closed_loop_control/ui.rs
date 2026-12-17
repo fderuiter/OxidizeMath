@@ -24,11 +24,18 @@ pub fn show_tool_inside(tool: &mut ClosedLoopControlTool, ui: &mut egui::Ui) {
 
     PaneSidePanel::left("closed_loop_control_panel")
         .default_width(305.0)
-        .show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                render_side_controls(tool, ui);
-            });
-        });
+        .show_inside_with_collapsed(
+            ui,
+            tool,
+            |tool, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    render_side_controls(tool, ui);
+                });
+            },
+            |tool, ui| {
+                run_transport(tool, ui, false);
+            },
+        );
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
         render_central_workspace(tool, ui);
@@ -59,18 +66,22 @@ fn render_side_controls(tool: &mut ClosedLoopControlTool, ui: &mut egui::Ui) {
     }
 }
 
-fn render_transport_and_telemetry(tool: &mut ClosedLoopControlTool, ui: &mut egui::Ui) {
+fn run_transport(tool: &mut ClosedLoopControlTool, ui: &mut egui::Ui, render: bool) {
     let canvas_focused = tool
         .focused_canvas
         .is_some_and(|id| ui.ctx().memory(|m| m.has_focus(id)));
-    match PlaybackTransport::in_thread(
+    let transport = PlaybackTransport::in_thread(
         "closed_loop_control_transport",
         "Closed-Loop EKF Control",
         tool.playing,
     )
-    .allow_space_shortcut(!canvas_focused)
-    .show(ui)
-    {
+    .allow_space_shortcut(!canvas_focused);
+    let action = if render {
+        transport.show(ui)
+    } else {
+        transport.poll_headless(ui)
+    };
+    match action {
         Some(PlaybackAction::Play) => tool.playing = true,
         Some(PlaybackAction::Pause) => tool.playing = false,
         Some(PlaybackAction::Step) => {
@@ -81,6 +92,10 @@ fn render_transport_and_telemetry(tool: &mut ClosedLoopControlTool, ui: &mut egu
         }
         Some(PlaybackAction::StepBack | PlaybackAction::ScrubTo(_)) | None => {}
     }
+}
+
+fn render_transport_and_telemetry(tool: &mut ClosedLoopControlTool, ui: &mut egui::Ui) {
+    run_transport(tool, ui, true);
 
     let palette = SemanticPalette::from_visuals(ui.visuals());
     let out = tool.pipeline.last_output;

@@ -6,7 +6,7 @@ mod audio;
 #[path = "playback_helpers.rs"]
 mod helpers;
 
-use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
+use crate::accessibility::{announce_live_status, mark_tooltip_announced};
 use crate::async_sim::{SimWorkerState, TimelineMetadata};
 use eframe::egui;
 
@@ -166,9 +166,16 @@ impl<'a> PlaybackTransport<'a> {
                 .is_some_and(|meta| meta.current_step > meta.min_step)
     }
 
+    fn stable_base_id(&self, ui: &egui::Ui) -> egui::Id {
+        match crate::framework::side_panel::current_side_panel_id(ui.ctx()) {
+            Some(panel_id) => panel_id.with(self.id_salt),
+            None => ui.make_persistent_id(self.id_salt),
+        }
+    }
+
     /// Renders the transport bar (and timeline scrubber if opted in) and returns any triggered [`PlaybackAction`].
     pub fn show(mut self, ui: &mut egui::Ui) -> Option<PlaybackAction> {
-        let base_id = ui.make_persistent_id(self.id_salt);
+        let base_id = self.stable_base_id(ui);
         let min_size = helpers::button_min_size(ui.ctx());
         let ui_enabled = ui.is_enabled();
         let mut action = self.render_button_row(ui, base_id, min_size, ui_enabled);
@@ -181,6 +188,24 @@ impl<'a> PlaybackTransport<'a> {
             }
         }
 
+        self.finish_frame(ui, base_id, ui_enabled, action)
+    }
+
+    /// Polls playback shortcuts, Command Palette dispatches, Compare-Sync broadcasts, and
+    /// reduced-motion auto-pause edges without rendering transport widgets.
+    pub fn poll_headless(self, ui: &mut egui::Ui) -> Option<PlaybackAction> {
+        let base_id = self.stable_base_id(ui);
+        let ui_enabled = ui.is_enabled();
+        self.finish_frame(ui, base_id, ui_enabled, None)
+    }
+
+    fn finish_frame(
+        self,
+        ui: &egui::Ui,
+        base_id: egui::Id,
+        ui_enabled: bool,
+        mut action: Option<PlaybackAction>,
+    ) -> Option<PlaybackAction> {
         let reduced_motion_rising = helpers::detect_reduced_motion_edge(ui.ctx(), base_id);
         let mut should_announce = true;
         if ui_enabled {
@@ -233,7 +258,14 @@ impl<'a> PlaybackTransport<'a> {
             ui_enabled && self.can_reset,
         );
         ui.horizontal_wrapped(|ui| {
-            if self.render_toggle_button(ui, base_id, min_size) {
+            if helpers::render_toggle_button(
+                ui,
+                base_id,
+                self.tool_name,
+                (self.play_label, self.pause_label),
+                (self.is_playing, self.can_toggle),
+                min_size,
+            ) {
                 action = Some(if self.is_playing {
                     PlaybackAction::Pause
                 } else {
@@ -342,48 +374,6 @@ impl<'a> PlaybackTransport<'a> {
         (None, false)
     }
 
-    fn render_toggle_button(
-        &self,
-        ui: &mut egui::Ui,
-        base_id: egui::Id,
-        min_size: egui::Vec2,
-    ) -> bool {
-        let enabled = ui.is_enabled() && self.can_toggle;
-        let text = if self.is_playing {
-            self.pause_label
-        } else {
-            self.play_label
-        };
-        let shortcuts_on = crate::app::theme::are_character_shortcuts_enabled(ui.ctx());
-        let suffix = if shortcuts_on { " (Space)" } else { "" };
-        let a11y_label = if self.is_playing {
-            format!("Pause {} simulation{suffix}", self.tool_name)
-        } else {
-            format!("Play {} simulation{suffix}", self.tool_name)
-        };
-        let info = egui::WidgetInfo::selected(
-            egui::WidgetType::Button,
-            enabled,
-            self.is_playing,
-            &a11y_label,
-        );
-        let resp = ui.add_enabled(enabled, egui::Button::new(text).min_size(min_size));
-        resp.widget_info({
-            let info = info.clone();
-            move || info.clone()
-        });
-        let resp_id = resp.id;
-        ui.ctx().data_mut(|d| {
-            d.insert_temp(base_id.with("play_button_info"), info);
-            d.insert_temp(base_id.with("play_button_widget_id"), resp_id);
-        });
-        let clicked = resp.accessible_hover_text(&a11y_label).clicked();
-        if clicked {
-            mark_tooltip_announced(ui.ctx(), resp_id);
-        }
-        clicked
-    }
-
     fn check_dispatched_playback_commands(&self, ctx: &egui::Context) -> Option<PlaybackAction> {
         helpers::take_dispatched_playback_action(
             ctx,
@@ -488,3 +478,7 @@ impl<'a> PlaybackTransport<'a> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "playback_collapsed_tests.rs"]
+mod collapsed_tests;

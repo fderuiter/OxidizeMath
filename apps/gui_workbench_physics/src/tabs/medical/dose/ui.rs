@@ -31,11 +31,20 @@ pub fn show_tool_inside(tool: &mut DoseCalculationTool, parent_ui: &mut egui::Ui
     let panel_id = scoped_panel_id(parent_ui, "dose_controls");
     PaneSidePanel::left(panel_id)
         .default_width(310.0)
-        .show_inside(parent_ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                changed |= render_side_panel_contents(tool, ui);
-            });
-        });
+        .show_inside_with_collapsed(
+            parent_ui,
+            &mut (&mut *tool, &mut changed),
+            |(tool, changed), ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    **changed |= render_side_panel_contents(tool, ui);
+                });
+            },
+            |(tool, _), ui| {
+                if tool.imrt_mode && tool.gating_4d_enabled {
+                    run_4d_transport(tool, ui, false);
+                }
+            },
+        );
 
     if changed {
         tool.refresh_model();
@@ -67,12 +76,9 @@ fn render_side_panel_contents(tool: &mut DoseCalculationTool, ui: &mut egui::Ui)
     let mut changed = false;
     ui.heading("Dose & 4D IMRT Workbench");
     ui.add_enabled_ui(tool.active_challenge.is_none(), |ui| {
-        if ui
+        changed |= ui
             .checkbox(&mut tool.imrt_mode, "4-Beam Coplanar IMRT Mode")
-            .changed()
-        {
-            changed = true;
-        }
+            .changed();
         if tool.imrt_mode
             && ui
                 .checkbox(&mut tool.gating_4d_enabled, "4D Respiratory-Gated Delivery")
@@ -86,11 +92,9 @@ fn render_side_panel_contents(tool: &mut DoseCalculationTool, ui: &mut egui::Ui)
             tool.texture = None;
         }
     });
-
     ui.separator();
     render_medical_sonification(tool, ui);
     ui.separator();
-
     if tool.imrt_mode {
         if tool.gating_4d_enabled {
             changed |= render_4d_gating_panel(tool, ui);
@@ -162,17 +166,17 @@ fn render_medical_sonification(tool: &DoseCalculationTool, ui: &mut egui::Ui) {
     crate::audio::render_sonification_panel(ui, "dose_calculation", &frame, is_paused);
 }
 
-fn render_4d_gating_panel(tool: &mut DoseCalculationTool, ui: &mut egui::Ui) -> bool {
-    let mut changed = false;
-    ui.label(RichText::new("4D Respiratory Delivery & LINAC").strong());
-
-    let canvas_focused = tool
+fn run_4d_transport(tool: &mut DoseCalculationTool, ui: &mut egui::Ui, render: bool) {
+    let focused = tool
         .focused_canvas_id()
         .is_some_and(|id| ui.ctx().memory(|m| m.has_focus(id)));
-    match PlaybackTransport::in_thread("dose_4d_transport", "4D IMRT Delivery", tool.playing_4d)
-        .allow_space_shortcut(!canvas_focused)
-        .show(ui)
-    {
+    let t = PlaybackTransport::in_thread("dose_4d_transport", "4D IMRT Delivery", tool.playing_4d)
+        .allow_space_shortcut(!focused);
+    match if render {
+        t.show(ui)
+    } else {
+        t.poll_headless(ui)
+    } {
         Some(PlaybackAction::Play) => tool.playing_4d = true,
         Some(PlaybackAction::Pause) => {
             tool.playing_4d = false;
@@ -188,23 +192,23 @@ fn render_4d_gating_panel(tool: &mut DoseCalculationTool, ui: &mut egui::Ui) -> 
         }
         Some(PlaybackAction::StepBack | PlaybackAction::ScrubTo(_)) | None => {}
     }
+}
 
+fn render_4d_gating_panel(tool: &mut DoseCalculationTool, ui: &mut egui::Ui) -> bool {
+    let mut changed = false;
+    ui.label(RichText::new("4D Respiratory Delivery & LINAC").strong());
+    run_4d_transport(tool, ui, true);
     render_4d_mode_and_fault_buttons(tool, ui);
-
     ui.horizontal(|ui| {
         ui.label("Gun Current I_b (mA):");
-        if ui
+        changed |= ui
             .add(bounded_drag_value(
                 &mut tool.beam_current_ma,
                 0.0..=300.0,
                 2.0,
             ))
-            .changed()
-        {
-            changed = true;
-        }
+            .changed();
     });
-
     render_4d_clinical_metrics(tool, ui);
     changed
 }

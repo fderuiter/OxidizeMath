@@ -15,33 +15,42 @@ use oxidizemath::physics::astrophysics::nbody::FigureEightThreeBody;
 impl HamiltonianChaosLab {
     pub(super) fn render_side_panel(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = scoped_panel_id(parent_ui, "hamiltonian_chaos_controls");
-        PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            ui.heading("Hamiltonian Chaos Lab");
-            ui.separator();
+        PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                ui.heading("Hamiltonian Chaos Lab");
+                ui.separator();
 
-            self.render_transport_controls(ui);
-            ui.separator();
+                this.render_transport_controls(ui, true);
+                ui.separator();
 
-            self.render_model_and_solver_selectors(ui);
-            ui.separator();
+                this.render_model_and_solver_selectors(ui);
+                ui.separator();
 
-            self.render_parameter_sliders(ui);
-            ui.separator();
+                this.render_parameter_sliders(ui);
+                ui.separator();
 
-            self.render_ensemble_actions(ui);
-            ui.separator();
+                this.render_ensemble_actions(ui);
+                ui.separator();
 
-            self.render_conservation_readout(ui);
-        });
+                this.render_conservation_readout(ui);
+            },
+            |this, ui| this.render_transport_controls(ui, false),
+        );
     }
 
-    fn render_transport_controls(&mut self, ui: &mut egui::Ui) {
-        let action = PlaybackTransport::in_thread(
+    fn render_transport_controls(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport = PlaybackTransport::in_thread(
             "hamiltonian_chaos_transport",
             "Hamiltonian Chaos Lab",
             self.is_playing,
-        )
-        .show(ui);
+        );
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
 
         match action {
             Some(PlaybackAction::Play) => self.is_playing = true,

@@ -387,9 +387,12 @@ impl InteractiveTool for FractranMachineTool {
             parent_ui.ctx().request_repaint();
         }
         let side_id = crate::framework::scoped_panel_id(parent_ui, "fractran_controls_panel");
-        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
-            self.show_controls_panel(ui);
-        });
+        crate::framework::PaneSidePanel::left(side_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| this.show_controls_panel(ui),
+            |this, ui| this.run_transport(ui, false),
+        );
         self.show_complexity_panel(parent_ui);
         egui::CentralPanel::default().show_inside(parent_ui, |ui| {
             self.show_registers_and_rules(ui);

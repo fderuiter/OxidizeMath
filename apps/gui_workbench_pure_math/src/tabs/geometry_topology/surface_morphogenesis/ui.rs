@@ -22,33 +22,42 @@ impl SurfaceMorphogenesisTool {
         self.ensure_engine();
         let panel_id =
             crate::framework::scoped_panel_id(parent_ui, "surface_morphogenesis_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            ui.heading("Surface Morphogenesis");
-            self.draw_transport_and_status(ui);
-            ui.separator();
-            self.draw_surface_controls(ui);
-            ui.separator();
-            self.draw_kinetics_and_buckling_controls(ui);
-            ui.separator();
-            self.draw_overlay_and_brush_controls(ui);
-            ui.separator();
-            egui::CollapsingHeader::new("View")
-                .default_open(true)
-                .show(ui, |ui| self.camera.ui(ui));
-            ui.separator();
-            let frame = self.current_sonification_frame();
-            render_sonification_panel(ui, "SurfaceMorphogenesisTool", &frame, !self.is_playing);
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                ui.heading("Surface Morphogenesis");
+                this.draw_transport_and_status(ui);
+                ui.separator();
+                this.draw_surface_controls(ui);
+                ui.separator();
+                this.draw_kinetics_and_buckling_controls(ui);
+                ui.separator();
+                this.draw_overlay_and_brush_controls(ui);
+                ui.separator();
+                egui::CollapsingHeader::new("View")
+                    .default_open(true)
+                    .show(ui, |ui| this.camera.ui(ui));
+                ui.separator();
+                let frame = this.current_sonification_frame();
+                render_sonification_panel(ui, "SurfaceMorphogenesisTool", &frame, !this.is_playing);
+            },
+            |this, ui| this.run_transport(ui, false),
+        );
     }
 
-    fn draw_transport_and_status(&mut self, ui: &mut egui::Ui) {
-        if let Some(action) = PlaybackTransport::in_thread(
+    fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport = PlaybackTransport::in_thread(
             "surface_morpho_transport",
             "Surface Morphogenesis",
             self.is_playing,
-        )
-        .show(ui)
-        {
+        );
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => self.is_playing = true,
                 PlaybackAction::Pause => {
@@ -68,6 +77,10 @@ impl SurfaceMorphogenesisTool {
                 PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
             }
         }
+    }
+
+    fn draw_transport_and_status(&mut self, ui: &mut egui::Ui) {
+        self.run_transport(ui, true);
         if let Some(eng) = self.engine.as_ref() {
             ui.horizontal_wrapped(|ui| {
                 ui.small(format!(

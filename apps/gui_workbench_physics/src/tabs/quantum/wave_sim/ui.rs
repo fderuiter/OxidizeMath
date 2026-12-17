@@ -48,31 +48,36 @@ impl WaveSimulatorTool {
     pub(super) fn draw_left_panel(&mut self, parent_ui: &mut egui::Ui) {
         let ctx = parent_ui.ctx().clone();
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "Wave Simulator_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            ui.heading("Wave Simulator");
-            ui.separator();
-            self.draw_status_and_transport(ui, &ctx);
-            ui.separator();
-            self.draw_preset_and_sandbox(ui, &ctx);
-            ui.separator();
-            self.draw_wavepacket_and_barrier_sliders(ui, &ctx);
-            ui.separator();
-            let locked = self.is_challenge_locked();
-            ui.add_enabled_ui(!locked, |ui| self.draw_sculpt_controls(ui, &ctx));
-            ui.separator();
-            let is_paused = !matches!(
-                self.worker.state(),
-                SimWorkerState::Running | SimWorkerState::Stepping
-            );
-            crate::audio::render_sonification_panel(
-                ui,
-                "wave_sim",
-                &self.latest_sonification,
-                is_paused,
-            );
-            ui.separator();
-            self.draw_tunneling_readouts(ui);
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                ui.heading("Wave Simulator");
+                ui.separator();
+                this.draw_status_and_transport(ui, &ctx);
+                ui.separator();
+                this.draw_preset_and_sandbox(ui, &ctx);
+                ui.separator();
+                this.draw_wavepacket_and_barrier_sliders(ui, &ctx);
+                ui.separator();
+                let locked = this.is_challenge_locked();
+                ui.add_enabled_ui(!locked, |ui| this.draw_sculpt_controls(ui, &ctx));
+                ui.separator();
+                let is_paused = !matches!(
+                    this.worker.state(),
+                    SimWorkerState::Running | SimWorkerState::Stepping
+                );
+                crate::audio::render_sonification_panel(
+                    ui,
+                    "wave_sim",
+                    &this.latest_sonification,
+                    is_paused,
+                );
+                ui.separator();
+                this.draw_tunneling_readouts(ui);
+            },
+            |this, ui| this.run_transport(ui, &ctx, false),
+        );
     }
 
     fn apply_playback_action(&mut self, action: PlaybackAction, ctx: &egui::Context) {
@@ -107,24 +112,31 @@ impl WaveSimulatorTool {
         });
     }
 
-    fn draw_status_and_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+    fn run_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, render: bool) {
         let state = self.worker.state();
-        Self::draw_worker_status_badge(ui, state);
-
         let canvas_sculpt_focused = !self.is_challenge_locked()
             && self.brush_kit.is_sculpting()
             && self
                 .brush_kit
                 .focused_plot_id()
                 .is_some_and(|id| ctx.memory(|m| m.has_focus(id)));
-        if let Some(action) =
+        let transport =
             PlaybackTransport::from_worker_state("wave_sim_transport", "Wave Simulator", state)
                 .can_reset(true)
-                .allow_space_shortcut(!canvas_sculpt_focused)
-                .show(ui)
-        {
+                .allow_space_shortcut(!canvas_sculpt_focused);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             self.apply_playback_action(action, ctx);
         }
+    }
+
+    fn draw_status_and_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        Self::draw_worker_status_badge(ui, self.worker.state());
+        self.run_transport(ui, ctx, true);
         let speed_slider = egui::Slider::new(&mut self.steps_per_frame, 1..=MAX_STEPS_PER_FRAME)
             .clamping(egui::SliderClamping::Always)
             .text(wave_parameter_label("steps_per_frame"));

@@ -39,20 +39,25 @@ impl LeniaTool {
 
     fn draw_side_controls(&mut self, ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(ui, "lenia_studio_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            ui.heading("Lenia Studio");
-            ui.separator();
-            self.draw_playback_and_species(ui);
-            ui.separator();
-            self.draw_kernel_and_growth_sliders(ui);
-            ui.separator();
-            self.draw_rule_sandboxes(ui);
-            ui.separator();
-            self.draw_brush_and_grid_controls(ui);
-        });
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |this, ui| {
+                ui.heading("Lenia Studio");
+                ui.separator();
+                this.draw_playback_and_species(ui);
+                ui.separator();
+                this.draw_kernel_and_growth_sliders(ui);
+                ui.separator();
+                this.draw_rule_sandboxes(ui);
+                ui.separator();
+                this.draw_brush_and_grid_controls(ui);
+            },
+            |this, ui| this.run_transport(ui, false),
+        );
     }
 
-    fn draw_playback_and_species(&mut self, ui: &mut egui::Ui) {
+    fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
         let transport_state = if FiniteStateGuard::diverged(self) {
             SimWorkerState::Faulted
         } else if self.playing {
@@ -63,12 +68,19 @@ impl LeniaTool {
         let canvas_focused = self
             .focused_canvas
             .is_some_and(|id| ui.ctx().memory(|m| m.has_focus(id)));
-        if let Some(action) =
-            PlaybackTransport::from_worker_state("lenia_transport", "Lenia Studio", transport_state)
-                .can_reset(true)
-                .allow_space_shortcut(!canvas_focused)
-                .show(ui)
-        {
+        let transport = PlaybackTransport::from_worker_state(
+            "lenia_transport",
+            "Lenia Studio",
+            transport_state,
+        )
+        .can_reset(true)
+        .allow_space_shortcut(!canvas_focused);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => self.playing = true,
                 PlaybackAction::Pause => self.playing = false,
@@ -80,6 +92,10 @@ impl LeniaTool {
                 PlaybackAction::Reset => self.reseed_current_genome(),
             }
         }
+    }
+
+    fn draw_playback_and_species(&mut self, ui: &mut egui::Ui) {
+        self.run_transport(ui, true);
         ui.small(format!(
             "Step: {:.2} ms | Mass: {:.1} | max(U): {:.3}",
             self.last_step_ms,

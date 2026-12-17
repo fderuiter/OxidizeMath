@@ -18,54 +18,63 @@ impl RiemannianPdeStudio {
     pub(super) fn draw_side_panel(&mut self, parent_ui: &mut egui::Ui) {
         self.ensure_initialized();
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "riemannian_pde_controls");
-        PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            ui.heading("Riemannian PDE Studio");
-            ui.separator();
+        PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |this, ui| {
+                ui.heading("Riemannian PDE Studio");
+                ui.separator();
 
-            self.draw_transport_bar(ui);
-            self.draw_preset_launcher(ui);
-            ui.separator();
-            self.draw_manifold_controls(ui);
-            ui.separator();
-            self.draw_regime_controls(ui);
-            ui.separator();
-            self.draw_brush_controls(ui);
-            ui.separator();
-            self.draw_telemetry_panel(ui);
+                this.draw_transport_bar(ui);
+                this.draw_preset_launcher(ui);
+                ui.separator();
+                this.draw_manifold_controls(ui);
+                ui.separator();
+                this.draw_regime_controls(ui);
+                ui.separator();
+                this.draw_brush_controls(ui);
+                ui.separator();
+                this.draw_telemetry_panel(ui);
 
-            egui::CollapsingHeader::new("View")
-                .default_open(true)
-                .show(ui, |ui| self.config.camera.ui(ui));
+                egui::CollapsingHeader::new("View")
+                    .default_open(true)
+                    .show(ui, |ui| this.config.camera.ui(ui));
 
-            if let (Some(geom), Some(eng)) = (&self.geometry, &self.engine) {
-                let frame = synthesize_manifold_frame(
-                    geom,
-                    eng,
-                    self.config.regime.coerce_to_enabled_features(),
-                );
-                crate::audio::render_sonification_panel(
-                    ui,
-                    "riemannian_pde_studio",
-                    &frame,
-                    !self.config.running,
-                );
-            }
-        });
+                if let (Some(geom), Some(eng)) = (&this.geometry, &this.engine) {
+                    let frame = synthesize_manifold_frame(
+                        geom,
+                        eng,
+                        this.config.regime.coerce_to_enabled_features(),
+                    );
+                    crate::audio::render_sonification_panel(
+                        ui,
+                        "riemannian_pde_studio",
+                        &frame,
+                        !this.config.running,
+                    );
+                }
+            },
+            |this, ui| this.run_transport(ui, false),
+        );
     }
 
-    fn draw_transport_bar(&mut self, ui: &mut egui::Ui) {
+    fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
         let sculpt_canvas_focused = self.config.brush_mode == ViewportBrushMode::Sculpt
             && self
                 .viewport_response_id
                 .is_some_and(|id| ui.ctx().memory(|m| m.has_focus(id)));
-        if let Some(action) = PlaybackTransport::in_thread(
+        let transport = PlaybackTransport::in_thread(
             "riemannian_pde_transport",
             "Riemannian PDE Studio",
             self.config.running,
         )
-        .allow_space_shortcut(!sculpt_canvas_focused)
-        .show(ui)
-        {
+        .allow_space_shortcut(!sculpt_canvas_focused);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => self.config.running = true,
                 PlaybackAction::Pause => {
@@ -81,6 +90,10 @@ impl RiemannianPdeStudio {
                 PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
             }
         }
+    }
+
+    fn draw_transport_bar(&mut self, ui: &mut egui::Ui) {
+        self.run_transport(ui, true);
     }
 
     fn draw_preset_launcher(&mut self, ui: &mut egui::Ui) {

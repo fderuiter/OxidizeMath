@@ -186,19 +186,28 @@ fn draw_presets(tool: &mut MorphogenesisTool, ui: &mut egui::Ui) {
     let _ = tool.atlas.show_toggle_button(ui);
 }
 
-fn draw_playback_transport(tool: &mut MorphogenesisTool, ui: &mut egui::Ui, ctx: &egui::Context) {
+fn draw_playback_transport(
+    tool: &mut MorphogenesisTool,
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    render: bool,
+) {
     let canvas_focused = tool
         .focused_canvas_id()
         .is_some_and(|id| ctx.memory(|m| m.has_focus(id)));
-    let Some(action) = PlaybackTransport::from_worker_state(
+    let transport = PlaybackTransport::from_worker_state(
         "morphogenesis_transport",
         "Morphogenesis",
         tool.worker.state(),
     )
     .timeline(tool.worker.timeline_metadata())
     .can_reset(true)
-    .allow_space_shortcut(!canvas_focused)
-    .show(ui) else {
+    .allow_space_shortcut(!canvas_focused);
+    let Some(action) = (if render {
+        transport.show(ui)
+    } else {
+        transport.poll_headless(ui)
+    }) else {
         return;
     };
     match action {
@@ -238,45 +247,50 @@ fn draw_playback_transport(tool: &mut MorphogenesisTool, ui: &mut egui::Ui, ctx:
 pub(super) fn draw_controls(tool: &mut MorphogenesisTool, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let panel_id = crate::framework::scoped_panel_id(ui, "morphogenesis_controls");
-    crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-        ui.heading("Morphogenesis Controls");
-        ui.separator();
+    crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+        ui,
+        tool,
+        |tool, ui| {
+            ui.heading("Morphogenesis Controls");
+            ui.separator();
 
-        draw_kinetics_selector(tool, ui);
-        ui.separator();
-        draw_parameter_sliders(tool, ui);
-        super::minimap::draw_cfl_and_minimap(tool, ui);
-        ui.separator();
-        super::advection::draw_wind_tunnel_controls(tool, ui);
-        ui.separator();
-        draw_playback_transport(tool, ui, &ctx);
+            draw_kinetics_selector(tool, ui);
+            ui.separator();
+            draw_parameter_sliders(tool, ui);
+            super::minimap::draw_cfl_and_minimap(tool, ui);
+            ui.separator();
+            super::advection::draw_wind_tunnel_controls(tool, ui);
+            ui.separator();
+            draw_playback_transport(tool, ui, &ctx, true);
 
-        let current_step = tool
-            .worker
-            .timeline_metadata()
-            .map_or(tool.local_runner.step_count, |m| {
-                m.current_step.max(tool.local_runner.step_count)
-            });
-        let can_fork = current_step > 0 && FiniteStateGuard::is_finite_state(tool);
-        let is_forked = tool.is_forked();
-        if let Some(cf_action) =
-            CounterfactualTransport::new(&mut tool.branch_engine, can_fork, is_forked).show(ui)
-        {
-            let _ = tool.apply_morpho_branch_action(cf_action);
-            ctx.request_repaint();
-        }
+            let current_step = tool
+                .worker
+                .timeline_metadata()
+                .map_or(tool.local_runner.step_count, |m| {
+                    m.current_step.max(tool.local_runner.step_count)
+                });
+            let can_fork = current_step > 0 && FiniteStateGuard::is_finite_state(tool);
+            let is_forked = tool.is_forked();
+            if let Some(cf_action) =
+                CounterfactualTransport::new(&mut tool.branch_engine, can_fork, is_forked).show(ui)
+            {
+                let _ = tool.apply_morpho_branch_action(cf_action);
+                ctx.request_repaint();
+            }
 
-        tool.draw_heatmap_mode_selector(ui);
-        if let Some(cmd) = draw_morpho_sculpt_controls(
-            ui,
-            &mut tool.brush_kit,
-            &mut tool.sculpt_microfluidic_layer,
-        ) {
-            tool.apply_sculpt_quick_action(cmd, &ctx);
-        }
-        draw_presets(tool, ui);
-        super::brush::draw_brush_section(tool, ui, &ctx);
-    });
+            tool.draw_heatmap_mode_selector(ui);
+            if let Some(cmd) = draw_morpho_sculpt_controls(
+                ui,
+                &mut tool.brush_kit,
+                &mut tool.sculpt_microfluidic_layer,
+            ) {
+                tool.apply_sculpt_quick_action(cmd, &ctx);
+            }
+            draw_presets(tool, ui);
+            super::brush::draw_brush_section(tool, ui, &ctx);
+        },
+        |tool, ui| draw_playback_transport(tool, ui, &ctx, false),
+    );
 }
 
 fn draw_turing_field_plot(

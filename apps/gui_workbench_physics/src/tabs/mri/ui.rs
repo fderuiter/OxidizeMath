@@ -202,18 +202,21 @@ impl MriTool {
         });
     }
 
-    fn draw_playback_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        ui.heading("Simulation");
-        if let Some(action) = PlaybackTransport::from_worker_state(
+    fn run_worker_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, render: bool) {
+        let transport = PlaybackTransport::from_worker_state(
             "mri_transport",
             "MRI Physics",
             self.worker.state(),
         )
         .timeline(self.worker.timeline_metadata())
         .reset_label("↻ Reset (90° Pulse)")
-        .can_reset(true)
-        .show(ui)
-        {
+        .can_reset(true);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => {
                     let _ = self.worker.send_command(SimCommand::Start);
@@ -236,6 +239,11 @@ impl MriTool {
                 }
             }
         }
+    }
+
+    fn draw_playback_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.heading("Simulation");
+        self.run_worker_transport(ui, ctx, true);
 
         if ui
             .add(
@@ -263,16 +271,19 @@ impl MriTool {
         self.render_refocus_pulse_button(ui, ctx);
     }
 
-    fn draw_pulse_playhead_controls(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Pulse Sequence Playhead");
-        if let Some(action) = PlaybackTransport::in_thread(
+    fn run_pulse_playhead_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport = PlaybackTransport::in_thread(
             "mri_pulse_playhead_transport",
             "MRI Pulse Playhead",
             self.pulse_workspace.playhead_playing,
         )
-        .can_reset(true)
-        .show(ui)
-        {
+        .can_reset(true);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             let last = MRI_PULSE_SAMPLES - 1;
             match action {
                 PlaybackAction::Play => {
@@ -302,6 +313,11 @@ impl MriTool {
                 }
             }
         }
+    }
+
+    fn draw_pulse_playhead_controls(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Pulse Sequence Playhead");
+        self.run_pulse_playhead_transport(ui, true);
         let max_idx = MRI_PULSE_SAMPLES - 1;
         let _ = ui.add(
             egui::Slider::new(&mut self.pulse_workspace.playhead_idx, 0..=max_idx).text("Sample"),
@@ -317,43 +333,54 @@ impl MriTool {
     fn draw_side_panel(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let panel_id = crate::framework::scoped_panel_id(ui, "controls_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.heading("MRI Physics Control");
-                ui.separator();
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            ui,
+            self,
+            |tool, ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.heading("MRI Physics Control");
+                    ui.separator();
 
-                let is_faulted = self.worker.state() == SimWorkerState::Faulted;
-                if is_faulted {
-                    if !self.fault_notified {
-                        self.fault_notified = true;
-                        crate::audio::notify_solver_diverged();
+                    let is_faulted = tool.worker.state() == SimWorkerState::Faulted;
+                    if is_faulted {
+                        if !tool.fault_notified {
+                            tool.fault_notified = true;
+                            crate::audio::notify_solver_diverged();
+                        }
+                    } else {
+                        tool.fault_notified = false;
                     }
-                } else {
-                    self.fault_notified = false;
-                }
 
-                self.draw_relaxation_controls(ui);
-                self.draw_magnetic_field_controls(ui);
-                self.draw_rf_pulse_controls(ui);
-                let _ = self.callout_manager.render_ui(ui);
-                ui.separator();
-                if self.pulse_config.mode.is_continuous() {
-                    self.draw_playback_controls(ui, &ctx);
+                    tool.draw_relaxation_controls(ui);
+                    tool.draw_magnetic_field_controls(ui);
+                    tool.draw_rf_pulse_controls(ui);
+                    let _ = tool.callout_manager.render_ui(ui);
+                    ui.separator();
+                    if tool.pulse_config.mode.is_continuous() {
+                        tool.draw_playback_controls(ui, &ctx);
+                    } else {
+                        tool.draw_pulse_playhead_controls(ui);
+                    }
+                    ui.separator();
+                    tool.latest_sonification = tool.current_sonification_frame();
+                    let frame = tool.latest_sonification;
+                    crate::audio::render_sonification_panel(ui, "mri_bloch", &frame, is_faulted);
+                    ui.separator();
+                    ui.label(format!("Time: {:.3} s", tool.current_time));
+                    ui.label(format!("|M|: {:.3}", tool.simulator.magnetization.norm()));
+                    ui.label(format!("Mx: {:.3}", tool.simulator.magnetization.x));
+                    ui.label(format!("My: {:.3}", tool.simulator.magnetization.y));
+                    ui.label(format!("Mz: {:.3}", tool.simulator.magnetization.z));
+                });
+            },
+            |tool, ui| {
+                if tool.pulse_config.mode.is_continuous() {
+                    tool.run_worker_transport(ui, &ctx, false);
                 } else {
-                    self.draw_pulse_playhead_controls(ui);
+                    tool.run_pulse_playhead_transport(ui, false);
                 }
-                ui.separator();
-                self.latest_sonification = self.current_sonification_frame();
-                let frame = self.latest_sonification;
-                crate::audio::render_sonification_panel(ui, "mri_bloch", &frame, is_faulted);
-                ui.separator();
-                ui.label(format!("Time: {:.3} s", self.current_time));
-                ui.label(format!("|M|: {:.3}", self.simulator.magnetization.norm()));
-                ui.label(format!("Mx: {:.3}", self.simulator.magnetization.x));
-                ui.label(format!("My: {:.3}", self.simulator.magnetization.y));
-                ui.label(format!("Mz: {:.3}", self.simulator.magnetization.z));
-            });
-        });
+            },
+        );
     }
 
     fn draw_central_panel(&mut self, ui: &mut egui::Ui) {

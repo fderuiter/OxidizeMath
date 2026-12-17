@@ -6,9 +6,7 @@ use super::{ising_spin_color, IsingBrushMode, IsingModelTool, DEFAULT_ISING_SIZE
 use crate::accessibility::{AccessibleHoverText, AccessibleTheoryHover};
 use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::SimCommand;
-use crate::framework::{
-    draw_brush_palette_controls, PlaybackAction, PlaybackTransport, RasterBrushCanvas,
-};
+use crate::framework::{draw_brush_palette_controls, RasterBrushCanvas};
 use crate::reflective_ui::AnimatedSlider;
 use eframe::egui;
 
@@ -277,38 +275,7 @@ impl IsingModelTool {
     }
 
     fn draw_transport_and_metrics(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        let canvas_focused = self
-            .brush_state
-            .focused_id
-            .is_some_and(|id| ctx.memory(|m| m.has_focus(id)));
-        if self.is_graph_mode() {
-            self.draw_graph_transport(ui, ctx);
-        } else if let Some(action) = PlaybackTransport::from_worker_state(
-            "ising_transport",
-            "Ising Model",
-            self.worker.state(),
-        )
-        .can_reset(true)
-        .allow_space_shortcut(!canvas_focused)
-        .show(ui)
-        {
-            match action {
-                PlaybackAction::Play => {
-                    let _ = self.worker.send_command(SimCommand::Start);
-                }
-                PlaybackAction::Pause => {
-                    let _ = self.worker.send_command(SimCommand::Pause);
-                }
-                PlaybackAction::Step => {
-                    let _ = self.worker.send_command(SimCommand::Step(1));
-                }
-                PlaybackAction::StepBack | PlaybackAction::ScrubTo(_) => {}
-                PlaybackAction::Reset => {
-                    self.reset();
-                    ctx.request_repaint();
-                }
-            }
-        }
+        self.run_active_transport(ui, ctx, true);
 
         ui.separator();
         if !self.is_graph_mode()
@@ -344,46 +311,51 @@ impl IsingModelTool {
         crate::framework::PaneSidePanel::left(panel_id)
             .resizable(true)
             .default_width(260.0)
-            .show_inside(parent_ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.heading("Ising Model Controls");
-                    self.draw_topology_source_controls(ui, ctx);
-                    ui.separator();
+            .show_inside_with_collapsed(
+                parent_ui,
+                self,
+                |tool, ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        ui.heading("Ising Model Controls");
+                        tool.draw_topology_source_controls(ui, ctx);
+                        ui.separator();
 
-                    self.draw_mode_and_preset_controls(ui, ctx);
-                    ui.separator();
+                        tool.draw_mode_and_preset_controls(ui, ctx);
+                        ui.separator();
 
-                    match self.mode {
-                        IsingInteractionMode::Ferromagnetic => {
-                            self.draw_ferromagnetic_controls(ui, ctx);
+                        match tool.mode {
+                            IsingInteractionMode::Ferromagnetic => {
+                                tool.draw_ferromagnetic_controls(ui, ctx);
+                            }
+                            IsingInteractionMode::FermiGame => {
+                                tool.draw_fermi_game_controls(ui);
+                            }
                         }
-                        IsingInteractionMode::FermiGame => {
-                            self.draw_fermi_game_controls(ui);
+
+                        ui.separator();
+                        tool.draw_brush_controls(ui, ctx);
+                        ui.separator();
+                        let _ = tool.atlas.show_toggle_button(ui);
+                        tool.render_ising_atlas_panel(ui, ctx);
+
+                        ui.separator();
+                        if ui
+                            .add(
+                                egui::Slider::new(&mut tool.steps_per_frame, 100..=50000)
+                                    .text("Simulation Speed (Steps/Frame)")
+                                    .logarithmic(true),
+                            )
+                            .changed()
+                        {
+                            tool.sync_shared_params();
                         }
-                    }
 
-                    ui.separator();
-                    self.draw_brush_controls(ui, ctx);
-                    ui.separator();
-                    let _ = self.atlas.show_toggle_button(ui);
-                    self.render_ising_atlas_panel(ui, ctx);
-
-                    ui.separator();
-                    if ui
-                        .add(
-                            egui::Slider::new(&mut self.steps_per_frame, 100..=50000)
-                                .text("Simulation Speed (Steps/Frame)")
-                                .logarithmic(true),
-                        )
-                        .changed()
-                    {
-                        self.sync_shared_params();
-                    }
-
-                    ui.separator();
-                    self.draw_transport_and_metrics(ui, ctx);
-                });
-            });
+                        ui.separator();
+                        tool.draw_transport_and_metrics(ui, ctx);
+                    });
+                },
+                |tool, ui| tool.run_active_transport(ui, ctx, false),
+            );
     }
 
     fn draw_lattice_canvas(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, side: f32) {

@@ -40,31 +40,36 @@ fn draw_side_panel(
     ctx: &egui::Context,
 ) {
     let panel_id = scoped_panel_id(parent_ui, "relativity_playground_side");
-    PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            ui.heading("Geodesic Playground");
-            draw_mode_and_view_selectors(tool, ui);
-            ui.separator();
-            let mut recompute = draw_mode_selectors(tool, ui);
-            recompute |= super::sandbox::draw_sandbox_controls(tool, ui);
-            recompute |= draw_parameter_sliders(tool, ui);
-            ui.separator();
-            if tool.atlas.show_toggle_button(ui) {
-                tool.state.atlas_visible = tool.atlas.is_visible();
-                tool.revision = tool.revision.wrapping_add(1);
-            }
-            ui.separator();
-            draw_transport_and_scrubber(tool, ui, ctx, recompute);
-            ui.separator();
-            let audio_frame = tool.build_audio_frame();
-            let is_paused = !tool.state.is_playing || tool.halted_near_singularity;
-            render_sonification_panel(ui, "geodesic_playground", &audio_frame, is_paused);
-            ui.separator();
-            egui::CollapsingHeader::new("3D Camera")
-                .default_open(false)
-                .show(ui, |ui| tool.state.camera.ui(ui));
-        });
-    });
+    PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+        parent_ui,
+        tool,
+        |tool, ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                ui.heading("Geodesic Playground");
+                draw_mode_and_view_selectors(tool, ui);
+                ui.separator();
+                let mut recompute = draw_mode_selectors(tool, ui);
+                recompute |= super::sandbox::draw_sandbox_controls(tool, ui);
+                recompute |= draw_parameter_sliders(tool, ui);
+                ui.separator();
+                if tool.atlas.show_toggle_button(ui) {
+                    tool.state.atlas_visible = tool.atlas.is_visible();
+                    tool.revision = tool.revision.wrapping_add(1);
+                }
+                ui.separator();
+                draw_transport_and_scrubber(tool, ui, ctx, recompute);
+                ui.separator();
+                let audio_frame = tool.build_audio_frame();
+                let is_paused = !tool.state.is_playing || tool.halted_near_singularity;
+                render_sonification_panel(ui, "geodesic_playground", &audio_frame, is_paused);
+                ui.separator();
+                egui::CollapsingHeader::new("3D Camera")
+                    .default_open(false)
+                    .show(ui, |ui| tool.state.camera.ui(ui));
+            });
+        },
+        |tool, ui| run_transport(tool, ui, ctx, false),
+    );
 }
 
 fn draw_mode_and_view_selectors(tool: &mut GeodesicPlaygroundTool, ui: &mut egui::Ui) {
@@ -218,43 +223,24 @@ fn draw_fan_and_step_sliders(tool: &mut GeodesicPlaygroundTool, ui: &mut egui::U
     changed
 }
 
-fn draw_transport_and_scrubber(
+fn run_transport(
     tool: &mut GeodesicPlaygroundTool,
     ui: &mut egui::Ui,
     ctx: &egui::Context,
-    recompute: bool,
+    render: bool,
 ) {
-    if recompute {
-        tool.clamp_state_in_place();
-        tool.rebuild_trajectory(560);
-        if tool.state.view_mode == ViewportViewMode::LensingCamera2D {
-            tool.refresh_lensing_pixels_in_place();
-        }
-        tool.state.scrub_index = tool.samples.len().saturating_sub(1);
-        tool.revision = tool.revision.wrapping_add(1);
-    }
-    if let Some(action) = PlaybackTransport::in_thread(
+    let t = PlaybackTransport::in_thread(
         "geodesic_playground_transport",
         "Geodesic Playground",
         tool.state.is_playing,
-    )
-    .show(ui)
-    {
-        apply_transport_action(tool, action);
-        tool.revision = tool.revision.wrapping_add(1);
-        ctx.request_repaint();
-    }
-    let max_idx = tool.samples.len().saturating_sub(1);
-    if max_idx > 0
-        && ui
-            .add(egui::Slider::new(&mut tool.state.scrub_index, 0..=max_idx).text("Scrub Step"))
-            .changed()
-    {
-        tool.revision = tool.revision.wrapping_add(1);
-    }
-}
-
-fn apply_transport_action(tool: &mut GeodesicPlaygroundTool, action: PlaybackAction) {
+    );
+    let Some(action) = (if render {
+        t.show(ui)
+    } else {
+        t.poll_headless(ui)
+    }) else {
+        return;
+    };
     match action {
         PlaybackAction::Play => {
             if tool.samples.len() >= super::MAX_TRAJECTORY_SAMPLES || tool.halted_near_singularity {
@@ -285,6 +271,34 @@ fn apply_transport_action(tool: &mut GeodesicPlaygroundTool, action: PlaybackAct
             tool.state.is_playing = false;
             tool.state.scrub_index = step.min(tool.samples.len().saturating_sub(1));
         }
+    }
+    tool.revision = tool.revision.wrapping_add(1);
+    ctx.request_repaint();
+}
+
+fn draw_transport_and_scrubber(
+    tool: &mut GeodesicPlaygroundTool,
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    recompute: bool,
+) {
+    if recompute {
+        tool.clamp_state_in_place();
+        tool.rebuild_trajectory(560);
+        if tool.state.view_mode == ViewportViewMode::LensingCamera2D {
+            tool.refresh_lensing_pixels_in_place();
+        }
+        tool.state.scrub_index = tool.samples.len().saturating_sub(1);
+        tool.revision = tool.revision.wrapping_add(1);
+    }
+    run_transport(tool, ui, ctx, true);
+    let max_idx = tool.samples.len().saturating_sub(1);
+    if max_idx > 0
+        && ui
+            .add(egui::Slider::new(&mut tool.state.scrub_index, 0..=max_idx).text("Scrub Step"))
+            .changed()
+    {
+        tool.revision = tool.revision.wrapping_add(1);
     }
 }
 
@@ -469,21 +483,14 @@ fn draw_twin_clocks_panel(
     }
 }
 
-pub(super) fn active_sample(tool: &GeodesicPlaygroundTool) -> Option<TrajectorySample> {
-    let idx = tool
-        .state
-        .scrub_index
-        .min(tool.samples.len().saturating_sub(1));
-    tool.samples.get(idx).copied()
+fn sample_at(samples: &[TrajectorySample], idx: usize) -> Option<TrajectorySample> {
+    samples
+        .get(idx.min(samples.len().saturating_sub(1)))
+        .copied()
 }
-
+pub(super) fn active_sample(tool: &GeodesicPlaygroundTool) -> Option<TrajectorySample> {
+    sample_at(&tool.samples, tool.state.scrub_index)
+}
 pub(super) fn active_twin_sample(tool: &GeodesicPlaygroundTool) -> Option<TrajectorySample> {
-    if tool.twin_samples.is_empty() {
-        return None;
-    }
-    let idx = tool
-        .state
-        .scrub_index
-        .min(tool.twin_samples.len().saturating_sub(1));
-    tool.twin_samples.get(idx).copied()
+    sample_at(&tool.twin_samples, tool.state.scrub_index)
 }

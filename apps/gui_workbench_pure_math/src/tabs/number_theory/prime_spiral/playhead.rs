@@ -183,13 +183,15 @@ impl PrimeSpiralWidget {
         ctx.request_repaint();
     }
 
-    pub(super) fn render_playhead_controls(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Ulam Spiral Playhead");
-        ui.separator();
-        if let Some(action) =
-            PlaybackTransport::in_thread("ulam_spiral_transport", self.name(), self.is_playing)
-                .show(ui)
-        {
+    pub(super) fn run_transport(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport =
+            PlaybackTransport::in_thread("ulam_spiral_transport", self.name(), self.is_playing);
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => {
                     self.is_playing = true;
@@ -215,6 +217,12 @@ impl PrimeSpiralWidget {
                 }
             }
         }
+    }
+
+    pub(super) fn render_playhead_controls(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Ulam Spiral Playhead");
+        ui.separator();
+        self.run_transport(ui, true);
         ui.separator();
         self.render_mode_and_polynomial_sliders(ui);
         ui.separator();

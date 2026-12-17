@@ -174,37 +174,42 @@ impl SpinVisualizer {
 
     pub(super) fn draw_controls(&mut self, parent_ui: &mut egui::Ui, ex: f64, ey: f64, ez: f64) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "spin_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            ui.heading("Controls");
-            ui.separator();
+        crate::framework::PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+            parent_ui,
+            self,
+            |tool, ui| {
+                ui.heading("Controls");
+                ui.separator();
 
-            ui.group(|ui| {
-                ui.add(
-                    egui::Slider::new(&mut self.b_field[0], -5.0..=5.0)
-                        .text("Magnetic Field B - Bx"),
-                );
-                ui.add(egui::Slider::new(&mut self.b_field[1], -5.0..=5.0).text("By"));
-                ui.add(egui::Slider::new(&mut self.b_field[2], -5.0..=5.0).text("Bz"));
-            });
+                ui.group(|ui| {
+                    ui.add(
+                        egui::Slider::new(&mut tool.b_field[0], -5.0..=5.0)
+                            .text("Magnetic Field B - Bx"),
+                    );
+                    ui.add(egui::Slider::new(&mut tool.b_field[1], -5.0..=5.0).text("By"));
+                    ui.add(egui::Slider::new(&mut tool.b_field[2], -5.0..=5.0).text("Bz"));
+                });
 
-            self.draw_bloch_steering_controls(ui);
-            ui.separator();
-            self.draw_transport_controls(ui);
-            ui.separator();
-            ui.heading("View");
-            self.camera.ui(ui);
+                tool.draw_bloch_steering_controls(ui);
+                ui.separator();
+                tool.run_transport_controls(ui, true);
+                ui.separator();
+                ui.heading("View");
+                tool.camera.ui(ui);
 
-            ui.separator();
-            let frame = crate::audio_mappings::zeeman_bloch_frame([ex, ey, ez], self.b_field);
-            let is_paused = self.paused && self.active_drag.is_none();
-            crate::audio::render_sonification_panel(ui, "spin_viz", &frame, is_paused);
+                ui.separator();
+                let frame = crate::audio_mappings::zeeman_bloch_frame([ex, ey, ez], tool.b_field);
+                let is_paused = tool.paused && tool.active_drag.is_none();
+                crate::audio::render_sonification_panel(ui, "spin_viz", &frame, is_paused);
 
-            ui.horizontal_wrapped(|ui| {
-                ui.label(format!("Ex: {ex:.3}"));
-                ui.label(format!("Ey: {ey:.3}"));
-                ui.label(format!("Ez: {ez:.3}"));
-            });
-        });
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(format!("Ex: {ex:.3}"));
+                    ui.label(format!("Ey: {ey:.3}"));
+                    ui.label(format!("Ez: {ez:.3}"));
+                });
+            },
+            |tool, ui| tool.run_transport_controls(ui, false),
+        );
     }
 
     fn draw_bloch_steering_controls(&mut self, ui: &mut egui::Ui) {
@@ -256,14 +261,18 @@ impl SpinVisualizer {
         });
     }
 
-    fn draw_transport_controls(&mut self, ui: &mut egui::Ui) {
-        if let Some(action) = PlaybackTransport::in_thread(
+    fn run_transport_controls(&mut self, ui: &mut egui::Ui, render: bool) {
+        let transport = PlaybackTransport::in_thread(
             "spin_viz_transport",
             "Spin Dynamics (Bloch Sphere)",
             !self.paused,
-        )
-        .show(ui)
-        {
+        );
+        let action = if render {
+            transport.show(ui)
+        } else {
+            transport.poll_headless(ui)
+        };
+        if let Some(action) = action {
             match action {
                 PlaybackAction::Play => self.paused = false,
                 PlaybackAction::Pause => self.paused = true,
