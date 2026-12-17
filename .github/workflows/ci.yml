@@ -161,7 +161,7 @@ jobs:
 
   ci-gate:
     name: CI Gate
-    if: always()
+    if: ${{ !cancelled() }}
     needs: [detect-changes, pre-flight, build-native, build-wasm, compile-papers, feature-matrix-seed, feature-matrix, package, bindings]
     runs-on: ubuntu-latest
     timeout-minutes: 5
