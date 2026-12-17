@@ -3,14 +3,21 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
+#[cfg(feature = "quantum")]
 pub mod band_structure;
+#[cfg(feature = "quantum")]
 pub mod bcs;
 /// `crystal_viewer` (a module).
+#[cfg(feature = "quantum")]
 pub mod crystal_viewer;
+#[cfg(feature = "quantum")]
 pub mod datasheet;
 /// `ising` (a module).
+#[cfg(all(feature = "physics", feature = "quantum"))]
 pub mod ising;
+#[cfg(all(feature = "physics", feature = "quantum"))]
 pub mod quantum_stats;
+#[cfg(feature = "physics")]
 pub mod sandpile;
 
 /// Explorer tab hosting solid-state band theory, crystal lattices, Ising spins, BCS superconductivity, quantum statistics, and Abelian sandpiles.

@@ -19,14 +19,11 @@ fn test_physics_leaf_wrappers_preserve_source_chain() {
     let chaos = ChaosError::from(sample_math_err());
     assert!(chaos.source().is_some());
 
-    let he = HighEnergyError::from(sample_math_err());
-    assert!(he.source().is_some());
+    let fluid = FluidError::from(sample_math_err());
+    assert!(fluid.source().is_some());
 
     let sm = StatMechError::from(sample_math_err());
     assert!(sm.source().is_some());
-
-    let qm = QuantumError::from(sample_math_err());
-    assert!(qm.source().is_some());
 }
 
 #[test]
@@ -34,24 +31,11 @@ fn test_physics_leaf_wrappers_preserve_source_chain() {
 fn test_physics_umbrella_variants_preserve_source_and_diagnostics() {
     let cases: Vec<PhysicsError> = vec![
         ChaosError::from(sample_math_err()).into(),
-        DoseFluenceError::Singularity.into(),
         FluidError::InvalidDensity { value: -1.0 }.into(),
-        GatingError::InterlockLatched.into(),
-        HighEnergyError::InvalidMomentum.into(),
-        NuclearError::InvalidHalfLife.into(),
-        QuantumError::InvalidPrincipalQuantumNumber {
-            n: 0,
-            min: 1,
-            max: 6,
-        }
-        .into(),
-        SolidStateError::InvalidParameter("band".to_string()).into(),
-        StandardModelError::LandauPole { scale: 100.0 }.into(),
         StatMechError::InvalidTemperature(-5.0).into(),
         sample_math_err().into(),
         GameTheoryError::NonSquarePayoffMatrix { rows: 2, cols: 3 }.into(),
         KalmanError::MatrixInversionError.into(),
-        engine_spectral::SpectralError::EmptyInput.into(),
     ];
 
     let bus = DiagnosticBus::new();

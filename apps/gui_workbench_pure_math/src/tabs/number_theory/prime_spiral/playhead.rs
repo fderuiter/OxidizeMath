@@ -13,7 +13,7 @@ use crate::accessibility::{
 };
 use crate::app::SemanticPalette;
 use crate::audio::frame::MAX_VOICES;
-use crate::audio::mappings::{ulam_spiral_frame, UlamPolySample};
+use crate::audio_mappings::{ulam_spiral_frame, UlamPolySample};
 use crate::framework::{InteractiveTool, PlaybackAction, PlaybackTransport};
 use crate::web_io::PlatformInstant;
 

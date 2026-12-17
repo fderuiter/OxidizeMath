@@ -4,6 +4,7 @@
 use super::JobShopSchedule;
 use crate::error::SchedulingError;
 use crate::or::OrScratch;
+use crate::or::numerics::rel_tol;
 use math_commons::math_kernel::types::flatten_2d_index;
 
 /// Single operation inside a job's machine routing sequence.
@@ -41,6 +42,7 @@ fn validate_job_shop_inputs(
             actual: ops.len().min(starts_out.len()),
         });
     }
+    let mut total_duration = 0.0f64;
     for op in ops {
         if op.machine >= num_machines {
             return Err(SchedulingError::IndexOutOfBounds {
@@ -52,6 +54,13 @@ fn validate_job_shop_inputs(
             return Err(SchedulingError::InvalidParameter {
                 name: "duration",
                 value: op.duration,
+            });
+        }
+        total_duration += op.duration;
+        if !total_duration.is_finite() {
+            return Err(SchedulingError::InvalidParameter {
+                name: "duration",
+                value: total_duration,
             });
         }
     }
@@ -181,7 +190,7 @@ fn build_mwkr_initial_sequences(
     }
     let total = num_jobs * num_machines;
     for _ in 0..total {
-        let mut best_j = 0usize;
+        let mut best_j: Option<usize> = None;
         let mut best_est = f64::INFINITY;
         let mut best_rem = -1.0f64;
         for j in 0..num_jobs {
@@ -190,14 +199,23 @@ fn build_mwkr_initial_sequences(
             }
             let op = ops[j * num_machines + buf.job_step[j]];
             let est = buf.job_ready[j].max(buf.mach_ready[op.machine]);
-            if est + 1e-12 < best_est
-                || ((est - best_est).abs() <= 1e-12 && buf.job_rem_work[j] > best_rem)
-            {
+            let better = match best_j {
+                None => true,
+                Some(_) => {
+                    let tol = rel_tol(est.max(best_est));
+                    best_est - est > tol
+                        || ((est - best_est).abs() <= tol && buf.job_rem_work[j] > best_rem)
+                }
+            };
+            if better {
                 best_est = est;
                 best_rem = buf.job_rem_work[j];
-                best_j = j;
+                best_j = Some(j);
             }
         }
+        let Some(best_j) = best_j else {
+            break;
+        };
         let op_id = best_j * num_machines + buf.job_step[best_j];
         let op = ops[op_id];
         let end = best_est + op.duration;
@@ -272,7 +290,7 @@ pub fn solve_job_shop_in_place(
                     mach_seq,
                     &mut eval,
                     trial_starts,
-                ) && cmax + 1e-12 < best_cmax
+                ) && best_cmax - cmax > rel_tol(best_cmax)
                 {
                     best_cmax = cmax;
                     starts_out.copy_from_slice(trial_starts);

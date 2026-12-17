@@ -1,0 +1,24 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_medical_physics:src/error.rs": [
+      {
+        "signature": "pub enum DoseFluenceError"
+      },
+      {
+        "signature": "pub enum MriError"
+      },
+      {
+        "signature": "pub use crate :: medical_physics :: medical :: radar_gating :: GatingError"
+      },
+      {
+        "signature": "pub use umbrella :: MedicalPhysicsError"
+      }
+    ],
+    "domain_medical_physics:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum MedicalPhysicsError"
+      }
+    ]
+  }
+}

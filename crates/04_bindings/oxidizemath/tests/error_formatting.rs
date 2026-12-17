@@ -13,7 +13,9 @@
     feature = "epidemiology",
     feature = "finance",
     feature = "medicine",
-    feature = "physics"
+    feature = "medical_physics",
+    feature = "physics",
+    feature = "quantum"
 ))]
 
 use oxidizemath::diagnostics::Diagnostic;

@@ -47,7 +47,7 @@ impl Default for AttractorPlotter {
             audio_settings: crate::audio::AcousticSettings::default(),
             twin: None,
             branch_engine: crate::framework::CounterfactualBranchEngine::default(),
-            latest_sonification: crate::audio::mappings::attractor_frame(
+            latest_sonification: crate::audio_mappings::attractor_frame(
                 [init.x, init.y, init.z],
                 [0.0, 26.0, -1.67],
                 false,

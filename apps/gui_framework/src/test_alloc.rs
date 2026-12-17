@@ -85,7 +85,6 @@ impl Drop for TrackingResetGuard {
 
 /// Executes `f` and returns `(output, alloc_count, alloc_bytes)` recorded by
 /// `VerifiedAllocator` on the calling thread without any size threshold filter.
-#[cfg(any(feature = "epidemiology", feature = "pure_math"))]
 pub fn measure_coord_series_allocs<R>(f: impl FnOnce() -> R) -> (R, usize, usize) {
     oxidizemath::verified_engine::allocator::reset_thread_alloc_stats();
     let out = f();

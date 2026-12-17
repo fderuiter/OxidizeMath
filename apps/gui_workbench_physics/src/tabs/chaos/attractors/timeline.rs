@@ -159,7 +159,7 @@ impl AttractorRunner {
             )
         };
         let diverged = matches!(self.execution_state, SolverExecutionState::Diverged { .. });
-        let sonification = crate::audio::mappings::attractor_frame([v.x, v.y, v.z], rhs, diverged);
+        let sonification = crate::audio_mappings::attractor_frame([v.x, v.y, v.z], rhs, diverged);
         let snapshot = AttractorSnapshot {
             history: self.history.clone(),
             current_vec: v,

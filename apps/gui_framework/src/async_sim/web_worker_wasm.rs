@@ -3,7 +3,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{
-    select_wasm_transport, step_schnakenberg_3d_f32, PlatformInstant, VolumetricStepJob,
+    select_wasm_transport, PlatformInstant, VolumetricStepFn, VolumetricStepJob,
     WebWorkerCapabilities, WorkerTransportMode,
 };
 use std::cell::RefCell;
@@ -119,10 +119,14 @@ pub(super) struct WasmVolumetricWorker {
     in_flight: bool,
     worker_attempted: bool,
     transport: WorkerTransportMode,
+    stepper: VolumetricStepFn,
 }
 
 impl WasmVolumetricWorker {
-    pub(super) fn spawn(caps: WebWorkerCapabilities) -> (WebWorkerCapabilities, Self) {
+    pub(super) fn spawn(
+        caps: WebWorkerCapabilities,
+        stepper: VolumetricStepFn,
+    ) -> (WebWorkerCapabilities, Self) {
         let worker_attempted = !caps.dedicated_worker_available;
         let transport = caps.selected_transport;
         (
@@ -139,6 +143,7 @@ impl WasmVolumetricWorker {
                 in_flight: false,
                 worker_attempted,
                 transport,
+                stepper,
             },
         )
     }
@@ -277,7 +282,7 @@ impl WasmVolumetricWorker {
         let mut v_work = v.to_vec();
         self.fallback_u.resize(n, 0.0);
         self.fallback_v.resize(n, 0.0);
-        step_schnakenberg_3d_f32(
+        (self.stepper)(
             job,
             &mut u_work,
             &mut v_work,

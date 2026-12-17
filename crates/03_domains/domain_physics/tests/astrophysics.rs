@@ -233,14 +233,11 @@ fn test_symplectic_leapfrog_conserves_invariants_with_zero_allocations() {
 fn test_schwarzschild_and_halo_lensing_jacobians_shadow_and_caustics_zero_alloc() {
     use domain_physics::physics::astrophysics::{
         ThinLensSample, clamp_einstein_separation, halo_lens_deflection_and_jacobian,
-        halo_thin_lens_sample, sample_halo_lensing_into, schwarzschild_thin_lens_images,
+        halo_thin_lens_sample, sample_halo_lensing_into, schwarzschild_thin_lens_images_rs,
         tangential_critical_radius_kpc,
     };
-    use domain_physics::physics::high_energy::general_relativity::SchwarzschildBlackHole;
     use engine_linalg::nalgebra::Vector2;
 
-    let bh = SchwarzschildBlackHole::new(1.0e8 * math_commons::constants::SOLAR_MASS)
-        .expect("valid black hole");
     let nfw = HaloProfile::NfwCusp {
         virial_mass_solar: 4.0e11,
         scale_radius_kpc: 3.5,
@@ -256,11 +253,9 @@ fn test_schwarzschild_and_halo_lensing_jacobians_shadow_and_caustics_zero_alloc(
 
     let ((ring, occluded, r_crit_nfw, r_crit_burk), _metrics) =
         VerifiedEngine::run_verified(|| {
-            let on_axis = schwarzschild_thin_lens_images(&bh, Vector2::new(0.0, 0.0), 1.0, 0.25)
-                .expect("ring");
+            let on_axis = schwarzschild_thin_lens_images_rs(Vector2::new(0.0, 0.0), 1.0, 0.25);
             let inside_shadow =
-                schwarzschild_thin_lens_images(&bh, Vector2::new(0.05, 0.0), 0.30, 0.30)
-                    .expect("shadow");
+                schwarzschild_thin_lens_images_rs(Vector2::new(0.05, 0.0), 0.30, 0.30);
             sample_halo_lensing_into(0.05, 8.0, None, &nfw, 2.5e7, &mut nfw_buf);
             sample_halo_lensing_into(0.05, 8.0, None, &burkert, 2.5e7, &mut burk_buf);
             let rc_n = tangential_critical_radius_kpc(None, &nfw, 2.5e7, 15.0);
@@ -303,8 +298,8 @@ fn test_schwarzschild_and_halo_lensing_jacobians_shadow_and_caustics_zero_alloc(
 #[verified_engine::verified]
 fn test_paczynski_wiita_isco_capture_rosetta_christoffel_and_beaming_zero_alloc() {
     use domain_physics::physics::astrophysics::{
-        CentralBlackHoleConfig, evaluate_relativistic_beaming,
-        validate_christoffel_radial_connection,
+        CentralBlackHoleConfig, evaluate_relativistic_beaming_rs,
+        validate_christoffel_radial_connection_rs,
     };
     use math_commons::constants::C;
 
@@ -339,21 +334,18 @@ fn test_paczynski_wiita_isco_capture_rosetta_christoffel_and_beaming_zero_alloc(
     rel_sys.reseed_orbits(4, 4, 0.18);
     newt_sys.reseed_orbits(4, 4, 0.18);
 
-    let bh_metric = bh_cfg.to_schwarzschild_bh().expect("valid metric");
+    let rs_m = bh_cfg.schwarzschild_radius_m();
 
     let ((conn, beam_horizon, beam_approach, beam_recede), _metrics) =
         VerifiedEngine::run_verified(|| {
             newt_sys.step_n_leapfrog(0.4, 90);
             rel_sys.step_n_leapfrog(0.4, 90);
-            let conn = validate_christoffel_radial_connection(&bh_metric, 6.0)
+            let conn = validate_christoffel_radial_connection_rs(rs_m, 6.0)
                 .expect("christoffel connection");
             // Singularity clamps: r <= R_s (0.5 * R_s) and v >= 0.999 * C (1.5 * C) stay finite!
-            let b_hor = evaluate_relativistic_beaming(&bh_metric, 0.5, 1.5 * C, 1.0, 2.0)
-                .expect("clamped beaming");
-            let b_app = evaluate_relativistic_beaming(&bh_metric, 6.0, 0.45 * C, 0.9, 2.0)
-                .expect("approaching");
-            let b_rec = evaluate_relativistic_beaming(&bh_metric, 6.0, 0.45 * C, -0.9, 2.0)
-                .expect("receding");
+            let b_hor = evaluate_relativistic_beaming_rs(0.5, 1.5 * C, 1.0, 2.0);
+            let b_app = evaluate_relativistic_beaming_rs(6.0, 0.45 * C, 0.9, 2.0);
+            let b_rec = evaluate_relativistic_beaming_rs(6.0, 0.45 * C, -0.9, 2.0);
             (conn, b_hor, b_app, b_rec)
         });
 

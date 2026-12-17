@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn test_fresh_app_rebuilds_clean_context_state_and_texture_handles() {
-        #[cfg(feature = "physics")]
+        #[cfg(all(feature = "physics", feature = "quantum"))]
         use crate::framework::InteractiveTool;
 
         let old_ctx = egui::Context::default();
@@ -205,7 +205,7 @@ mod tests {
         restored_app.restore_recovery_snapshot(&snapshot, &restored_ctx);
         assert_eq!(restored_app.selected_tab, solid_state_idx);
 
-        #[cfg(feature = "physics")]
+        #[cfg(all(feature = "physics", feature = "quantum"))]
         {
             let mut old_ising = crate::tabs::solid_state::ising::IsingModelTool::default();
             let old_out = old_ctx.run(egui::RawInput::default(), |ctx| {

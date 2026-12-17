@@ -1,12 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #![doc = include_str!("../README.md")]
 
-#[cfg(all(
-    feature = "ai",
-    feature = "biology",
-    feature = "cs",
-    feature = "physics"
-))]
 pub use gui_framework::volumetric_scene;
 pub use gui_framework::{
     accessibility, app, async_sim, audio, camera, command_palette, csv_reader, framework, handoffs,
@@ -20,6 +14,8 @@ pub use oxidizemath::{
     engine_symbolic, scientific_metadata, verified_engine,
 };
 
+pub mod audio_mappings;
+mod starter_packs;
 pub mod tabs;
 
 /// Anchor function invoked by `math_explorer_gui` so linkers retain all `inventory::submit!`

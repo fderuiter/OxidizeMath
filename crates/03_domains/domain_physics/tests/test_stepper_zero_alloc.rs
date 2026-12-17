@@ -11,18 +11,12 @@ use domain_physics::physics::fluid_dynamics::solver::{FluidParticleSystem, Poten
 use domain_physics::physics::fluid_dynamics::types::{
     FlowState, FluidProperties, SpatialGradients,
 };
-use domain_physics::physics::mri::bloch::BlochSimulator;
 use engine_linalg::nalgebra::{Matrix3, Vector2, Vector3};
 use pure_math::pure_math::analysis::ode::{RungeKutta4, TimeStepper};
 use verified_engine::engine::VerifiedEngine;
 
 #[test]
 fn test_physics_time_steppers_zero_alloc_under_verified_engine() {
-    let mut bloch = BlochSimulator::new(Vector3::new(1.0, 0.0, 0.0), 1.0);
-    bloch.set_b_field(Vector3::new(0.0, 0.0, 1.5));
-    bloch.set_relaxation(0.8, 0.1);
-    let mut bloch_rk4 = RungeKutta4::new(&bloch.magnetization);
-
     let mut lorenz = LorenzBuilder::new().build(LorenzState::new(1.0, 1.0, 1.0));
     let mut lorenz_rk4 = RungeKutta4::new(&lorenz.state.vec);
 
@@ -48,8 +42,6 @@ fn test_physics_time_steppers_zero_alloc_under_verified_engine() {
 
     VerifiedEngine::run_verified(|| {
         for _ in 0..8 {
-            bloch.step(1e-4);
-            bloch.step_with(&mut bloch_rk4, 1e-4);
             lorenz.step(0.01);
             lorenz.step_with(&mut lorenz_rk4, 0.01);
             particle.step(0.01);
@@ -59,7 +51,6 @@ fn test_physics_time_steppers_zero_alloc_under_verified_engine() {
         }
     });
 
-    assert!(bloch.magnetization.iter().all(|v| v.is_finite()));
     assert!(lorenz.state.vec.iter().all(|v| v.is_finite()));
     assert!(particle.state.velocity.iter().all(|v| v.is_finite()));
     assert!(tracer.position.x > -1.0 && tracer.position.y.is_finite());

@@ -14,8 +14,33 @@ use super::state::{
     MIN_VOLUMETRIC_GRID,
 };
 use crate::async_sim::web_worker::{
-    step_schnakenberg_3d_f32, VolumetricStepJob, VolumetricWorkerBridge,
+    step_schnakenberg_3d_f32, VolumetricStepJob, VolumetricStepProvider, VolumetricWorkerBridge,
 };
+
+fn biology_step_schnakenberg_3d_f32(
+    job: VolumetricStepJob,
+    u: &mut [f32],
+    v: &mut [f32],
+    u_next: &mut [f32],
+    v_next: &mut [f32],
+) {
+    let domain_job = oxidizemath::biology::morphogenesis::VolumetricStepJob {
+        dim: job.dim,
+        dt: job.dt,
+        du: job.du,
+        dv: job.dv,
+        a: job.a,
+        b: job.b,
+        substeps: job.substeps,
+    };
+    oxidizemath::biology::morphogenesis::step_schnakenberg_3d_f32(domain_job, u, v, u_next, v_next);
+}
+
+inventory::submit! {
+    VolumetricStepProvider {
+        step: biology_step_schnakenberg_3d_f32,
+    }
+}
 use crate::async_sim::webgpu::{
     GpuPulseSpec, WebGpuComputeDispatcher, WebGpuDispatcherState, MAX_PULSES_PER_SUBMIT,
 };

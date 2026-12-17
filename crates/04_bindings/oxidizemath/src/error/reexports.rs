@@ -68,6 +68,11 @@ pub use domain_medicine::error::{
     ClinicalTrialError, EngineeringError, MedicineError, PharmacokineticsError,
 };
 
+#[cfg(feature = "medical_physics")]
+pub use domain_medical_physics::error::{
+    DoseFluenceError, GatingError, MedicalPhysicsError, MriError,
+};
+
 #[cfg(feature = "or")]
 pub use domain_or::error::{
     InventoryError, NetworkFlowError, OrDomainError, RoutingError, SchedulingError,
@@ -75,8 +80,13 @@ pub use domain_or::error::{
 
 #[cfg(feature = "physics")]
 pub use domain_physics::error::{
-    ChaosError, DoseFluenceError, FluidError, GatingError, HighEnergyError, NuclearError,
-    PhysicsError, QuantumError, SandpileError, SolidStateError, StandardModelError, StatMechError,
+    ChaosError, FluidError, PhysicsError, SandpileError, StatMechError,
+};
+
+#[cfg(feature = "quantum")]
+pub use domain_quantum::error::{
+    HighEnergyError, NuclearError, QuantumDomainError, QuantumError, SolidStateError,
+    StandardModelError,
 };
 
 #[cfg(feature = "pure_math")]

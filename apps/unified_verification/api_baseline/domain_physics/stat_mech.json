@@ -463,9 +463,6 @@
     ],
     "domain_physics:src/physics/stat_mech/mod.rs": [
       {
-        "signature": "pub const KB : f64"
-      },
-      {
         "signature": "pub use allen_cahn :: AllenCahn2D"
       },
       {
@@ -503,6 +500,9 @@
       },
       {
         "signature": "pub use kpz :: KpzModel2D"
+      },
+      {
+        "signature": "pub use math_commons :: constants :: KB"
       }
     ],
     "domain_physics:src/physics/stat_mech/quantum_stats.rs": [

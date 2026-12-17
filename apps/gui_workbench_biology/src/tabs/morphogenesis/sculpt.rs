@@ -249,14 +249,7 @@ pub(crate) fn draw_morpho_3d_bridges(tool: &super::MorphogenesisTool, ui: &mut e
                 .map(|s| s.u_data.as_slice())
                 .or_else(|| d.downcast_ref::<Vec<f64>>().map(Vec::as_slice))
         }) {
-            let splat_count =
-                crate::volumetric_scene::presets::build_scene_from_2d_morphogenesis_slice(
-                    u_data,
-                    snapshot.width,
-                    snapshot.height,
-                )
-                .gaussians
-                .len();
+            let splat_count = count_extruded_3d_splats(u_data, snapshot.width, snapshot.height);
             ui.small(format!("Extruded 3D Gaussian splats: {splat_count}"));
         }
     }
@@ -426,4 +419,43 @@ impl super::runner::MorphogenesisKineticsRunner {
     pub(crate) fn enforce_mask_concentrations(&mut self) {
         enforce_system_mask(&mut self.system, self.width, self.height);
     }
+}
+
+#[cfg(all(
+    feature = "ai",
+    feature = "applied",
+    feature = "biology",
+    feature = "physics"
+))]
+fn count_extruded_3d_splats(u_slice: &[f64], width: usize, height: usize) -> usize {
+    if width < 2 || height < 2 || u_slice.len() < width * height {
+        return 0;
+    }
+    let depth = 5usize;
+    let data = gui_framework::volumetric_scene::extrude_2d_slice_to_3d_voxels(
+        u_slice, width, height, depth,
+    );
+    let view = oxidizemath::ai::gaussian_splatting::volumetric::VoxelGridView {
+        dims: [width, height, depth],
+        origin: [-1.6, -1.6, -0.7],
+        voxel_size: [
+            3.2 / ((width - 1) as f32),
+            3.2 / ((height - 1) as f32),
+            0.35,
+        ],
+        data: &data,
+    };
+    let mut gaussians = Vec::with_capacity(192);
+    let mut grads = Vec::with_capacity(192);
+    oxidizemath::ai::gaussian_splatting::volumetric::extract_voxel_splats_into(
+        &view,
+        oxidizemath::ai::gaussian_splatting::volumetric::VolumetricExtractParams {
+            min_abs_value: 0.02,
+            signed_palette: false,
+            cut: None,
+        },
+        &mut gaussians,
+        &mut grads,
+    );
+    gaussians.len()
 }

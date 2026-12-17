@@ -20,7 +20,7 @@ pub mod rotation_curves;
 
 pub use accretion_disk::{
     ACCRETION_WORLD_RS, AccretionSplatSpec, build_relativistic_accretion_disk_specs,
-    compute_splat_beaming_weight,
+    compute_splat_beaming_weight_rs,
 };
 
 pub use galaxies::{
@@ -31,7 +31,8 @@ pub use lensing::{
     EINSTEIN_SEPARATION_REL_FLOOR, JACOBIAN_EIGEN_FLOOR, SchwarzschildDualImages,
     SchwarzschildLensImage, ThinLensSample, axisymmetric_lens_jacobian, clamp_einstein_separation,
     halo_lens_deflection_and_jacobian, halo_thin_lens_sample, sample_halo_lensing_into,
-    schwarzschild_deflection_angle, schwarzschild_thin_lens_images, tangential_critical_radius_kpc,
+    schwarzschild_deflection_angle_rs, schwarzschild_thin_lens_images_rs,
+    tangential_critical_radius_kpc,
 };
 pub use orbits::{
     GalacticDiskSystem, KPC_PER_MYR_PER_KMS, OrbitParticleKind, OrbitPopulationConfig,
@@ -39,9 +40,9 @@ pub use orbits::{
 };
 pub use paczynski_wiita::{
     CentralBlackHoleConfig, HORIZON_CLEARANCE_FACTOR, MAX_RELATIVISTIC_BETA,
-    RelativisticBeamingSample, evaluate_relativistic_beaming, is_captured_at_isco,
+    RelativisticBeamingSample, evaluate_relativistic_beaming_rs, is_captured_at_isco,
     paczynski_wiita_acceleration_kpc, paczynski_wiita_circular_speed_kms,
-    paczynski_wiita_potential_kpc, validate_christoffel_radial_connection,
+    paczynski_wiita_potential_kpc, validate_christoffel_radial_connection_rs,
 };
 pub use rotation_curves::{
     BaryonicDiskConfig, DwarfMorphology, G_KPC_KMS2_PER_SOLAR_MASS, HaloProfile, METERS_PER_KPC,

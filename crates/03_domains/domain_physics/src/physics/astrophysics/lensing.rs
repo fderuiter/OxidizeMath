@@ -3,7 +3,7 @@
 //! Computes zero-allocation thin-lens deflection angles, convergence $\kappa$, tangential shear
 //! $\gamma$, $2 \times 2$ magnification Jacobians $J_{\text{lens}} = \partial\boldsymbol{\theta}/\partial\boldsymbol{\beta}$,
 //! dual Einstein-ring images with $1.5 R_s$ photon-sphere shadow masking for
-//! [`SchwarzschildBlackHole`], and caustic radii comparing [`super::rotation_curves::HaloProfile::NfwCusp`] against
+//! Schwarzschild point-mass lenses, and caustic radii comparing [`super::rotation_curves::HaloProfile::NfwCusp`] against
 //! [`super::rotation_curves::HaloProfile::BurkertCore`].
 //!
 //! # Example
@@ -25,9 +25,7 @@
 // [cite:general_relativity_geodesics]
 
 use engine_linalg::nalgebra::{Matrix2, Vector2};
-
-use crate::error::HighEnergyError;
-use crate::physics::high_energy::general_relativity::SchwarzschildBlackHole;
+use math_commons::error::MathError;
 
 /// Minimum relative angular separation $|\theta - \theta_E| / \theta_E$ near the Einstein ring.
 pub const EINSTEIN_SEPARATION_REL_FLOOR: f64 = 1.0e-3;
@@ -67,7 +65,7 @@ pub struct SchwarzschildLensImage {
     pub magnification_abs: f64,
 }
 
-/// Dual-image thin-lens solution and $1.5 R_s$ shadow horizon metadata for [`SchwarzschildBlackHole`].
+/// Dual-image thin-lens solution and $1.5 R_s$ shadow horizon metadata for a Schwarzschild point-mass lens.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SchwarzschildDualImages {
     /// Effective Einstein ring radius $\theta_E > 0$.
@@ -149,22 +147,25 @@ pub fn axisymmetric_lens_jacobian(
 /// Computes the weak-field Schwarzschild bending angle $\hat{\alpha}(b) = \frac{2 R_s}{b}$ outside $1.5 R_s$.
 ///
 /// # Errors
-/// Returns [`HighEnergyError`] if the black hole mass is invalid or `impact_parameter_m` is non-finite.
+/// Returns [`MathError`] if `rs_m` or `impact_parameter_m` is non-finite or non-positive.
 #[verified_engine::verified]
-pub fn schwarzschild_deflection_angle(
-    bh: &SchwarzschildBlackHole,
+pub fn schwarzschild_deflection_angle_rs(
+    rs_m: f64,
     impact_parameter_m: f64,
-) -> Result<f64, HighEnergyError> {
-    let rs = bh.schwarzschild_radius()?;
-    let r_ph = bh.photon_sphere_radius()?;
+) -> Result<f64, MathError> {
+    if !rs_m.is_finite() || rs_m <= 0.0 {
+        return Err(MathError::NumericalError {
+            reason: "schwarzschild_deflection_angle_rs: Schwarzschild radius must be positive",
+        });
+    }
+    let r_ph = 1.5 * rs_m;
     if !impact_parameter_m.is_finite() || impact_parameter_m <= 0.0 {
-        return Err(HighEnergyError::InvalidRadius {
-            radius: impact_parameter_m,
-            limit: r_ph,
+        return Err(MathError::NumericalError {
+            reason: "schwarzschild_deflection_angle_rs: impact parameter must be positive",
         });
     }
     let b_safe = impact_parameter_m.max(r_ph);
-    Ok((2.0 * rs) / b_safe)
+    Ok((2.0 * rs_m) / b_safe)
 }
 
 #[verified_engine::verified]
@@ -198,26 +199,20 @@ fn build_schwarzschild_image(
 }
 
 /// Evaluates dual Einstein-ring thin-lens images and $2 \times 2$ shear Jacobians for a
-/// [`SchwarzschildBlackHole`], masking any ray inside `photon_sphere_radius` ($1.5 R_s$).
-///
-/// # Errors
-/// Propagates [`HighEnergyError`] if `bh` has an invalid mass.
+/// Schwarzschild point-mass lens, masking any ray inside the photon sphere ($1.5 R_s$).
+#[must_use]
 #[verified_engine::verified]
-pub fn schwarzschild_thin_lens_images(
-    bh: &SchwarzschildBlackHole,
+pub fn schwarzschild_thin_lens_images_rs(
     source_offset: Vector2<f64>,
     einstein_radius: f64,
     viewport_rs: f64,
-) -> Result<SchwarzschildDualImages, HighEnergyError> {
-    let rs_phys = bh.schwarzschild_radius()?;
-    let r_ph_phys = bh.photon_sphere_radius()?;
-    let shadow_ratio = r_ph_phys / rs_phys;
+) -> SchwarzschildDualImages {
     let rs_view = if viewport_rs.is_finite() {
         viewport_rs.max(0.0)
     } else {
         0.0
     };
-    let shadow_radius = shadow_ratio * rs_view;
+    let shadow_radius = 1.5 * rs_view;
     let theta_e = if einstein_radius.is_finite() {
         einstein_radius.max(1.0e-5)
     } else {
@@ -243,12 +238,12 @@ pub fn schwarzschild_thin_lens_images(
     let theta_plus = 0.5 * (beta + disc);
     let theta_minus = 0.5 * (beta - disc);
 
-    Ok(SchwarzschildDualImages {
+    SchwarzschildDualImages {
         einstein_radius: theta_e,
         shadow_radius,
         primary: build_schwarzschild_image(dir, theta_plus, theta_e, shadow_radius),
         secondary: build_schwarzschild_image(dir, theta_minus, theta_e, shadow_radius),
-    })
+    }
 }
 
 pub use super::halo_lensing::{

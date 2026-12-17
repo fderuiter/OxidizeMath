@@ -1432,6 +1432,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "domain_medical_physics"
+version = "0.5.0"
+dependencies = [
+ "approx",
+ "diagnostics",
+ "engine_linalg",
+ "engine_opt",
+ "engine_spectral",
+ "math_commons",
+ "math_diagnostics",
+ "math_memory",
+ "math_scalars",
+ "num-complex",
+ "pure_math",
+ "thiserror 2.0.21",
+ "verified_engine",
+]
+
+[[package]]
 name = "domain_medicine"
 version = "0.5.0"
 dependencies = [
@@ -1478,8 +1497,6 @@ dependencies = [
  "engine_linalg",
  "engine_opt",
  "engine_pde",
- "engine_spectral",
- "engine_symbolic",
  "math_commons",
  "math_diagnostics",
  "math_memory",
@@ -1492,6 +1509,27 @@ dependencies = [
  "rand_core 0.6.4",
  "scientific_metadata",
  "serde",
+ "thiserror 2.0.21",
+ "verified_engine",
+]
+
+[[package]]
+name = "domain_quantum"
+version = "0.5.0"
+dependencies = [
+ "approx",
+ "diagnostics",
+ "engine_linalg",
+ "engine_spectral",
+ "engine_symbolic",
+ "math_commons",
+ "math_diagnostics",
+ "math_memory",
+ "math_scalars",
+ "num-complex",
+ "proptest",
+ "pure_math",
+ "scientific_metadata",
  "thiserror 2.0.21",
  "verified_engine",
 ]
@@ -3124,9 +3162,11 @@ dependencies = [
  "domain_engineering",
  "domain_epidemiology",
  "domain_finance",
+ "domain_medical_physics",
  "domain_medicine",
  "domain_or",
  "domain_physics",
+ "domain_quantum",
  "engine_diffeq",
  "engine_linalg",
  "engine_opt",
@@ -4063,9 +4103,11 @@ dependencies = [
  "domain_engineering",
  "domain_epidemiology",
  "domain_finance",
+ "domain_medical_physics",
  "domain_medicine",
  "domain_or",
  "domain_physics",
+ "domain_quantum",
  "engine_diffeq",
  "engine_linalg",
  "engine_opt",
@@ -4789,9 +4831,11 @@ dependencies = [
  "domain_engineering",
  "domain_epidemiology",
  "domain_finance",
+ "domain_medical_physics",
  "domain_medicine",
  "domain_or",
  "domain_physics",
+ "domain_quantum",
  "engine_linalg",
  "engine_opt",
  "engine_pde",
