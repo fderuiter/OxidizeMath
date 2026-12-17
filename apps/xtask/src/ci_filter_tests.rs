@@ -233,6 +233,15 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool, bool, bool, bool, bool)] = &[
         false,
     ),
     (
+        ".github/actions/setup-playwright/action.yml",
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+    ),
+    (
         ".github/actions/setup-wasm-web/action.yml",
         false,
         true,
