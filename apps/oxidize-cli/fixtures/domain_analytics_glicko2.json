@@ -1,0 +1,25 @@
+{
+  "name": "domain_analytics_glicko2",
+  "solver": "analytics_glicko2",
+  "input": {
+    "rating": 1500.0,
+    "rating_deviation": 350.0,
+    "volatility": 0.06,
+    "tau": 0.5,
+    "matches": [
+      {
+        "opponent_rating": 1700.0,
+        "opponent_rd": 300.0,
+        "score": 1.0
+      }
+    ]
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "matches_played": 1,
+    "rating": 1745.778328856306,
+    "rating_delta": 245.77832885630596,
+    "rating_deviation": 290.79574829267534,
+    "volatility": 0.06000060600044554
+  }
+}
