@@ -91,7 +91,7 @@ arboard = "3.4"
 bytemuck = { version = "1.25.2", default-features = false, features = ["min_const_generics"] }
 chrono = "0.4"
 console_error_panic_hook = "0.1.7"
-dashu = { version = "0.4.4", features = ["num-traits_v02"] }
+dashu = { version = "0.6.3", features = ["num-traits_v02"] }
 document-features = "0.2.10"
 eframe = { version = "0.33.3", default-features = false, features = ["accesskit", "glow"] }
 egui = { version = "0.33.3", default-features = false, features = ["accesskit"] }
