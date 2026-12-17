@@ -71,14 +71,14 @@ pub(super) fn accumulate_normal_system<const M: usize, P, J>(
     domain_ok: fn(f64, f64) -> bool,
     theta: &[f64; M],
     k: usize,
-    norms: (f64, f64),
+    norms: (f64, f64, f64),
     eval_jac: &J,
 ) -> Result<NormalSystem<M>, FitError>
 where
     P: PointSeries + ?Sized,
     J: Fn(f64, &[f64; M]) -> (f64, [f64; M]),
 {
-    let (current_sse, y_norm) = norms;
+    let (current_sse, y_norm, sse_zero) = norms;
     let mut jtj_acc = [[CompensatedDot::<f64>::new(); M]; M];
     let mut jtr_acc = [CompensatedDot::<f64>::new(); M];
 
@@ -108,15 +108,22 @@ where
     let mut jtr = [0.0_f64; M];
     let r_scale = ComplexField::sqrt(current_sse.max(0.0)).max(y_norm.rel_tol());
     let mut scaled_grad = 0.0_f64;
+    let mut any_nonzero_col = false;
     for row in 0..k {
         jtr[row] = jtr_acc[row].total();
         for col in row..k {
             jtj[row][col] = jtj_acc[row][col].total();
         }
         let col_norm = jtj_acc[row][row].sqrt_nonneg();
-        if col_norm > 0.0 && r_scale > 0.0 {
-            scaled_grad = scaled_grad.max(jtr[row].abs() / (col_norm * r_scale));
+        if col_norm > 0.0 {
+            any_nonzero_col = true;
+            if r_scale > 0.0 {
+                scaled_grad = scaled_grad.max(jtr[row].abs() / (col_norm * r_scale));
+            }
         }
+    }
+    if !any_nonzero_col && current_sse > sse_zero {
+        return Err(FitError::SingularMatrix);
     }
     symmetrize_upper(&mut jtj, k);
     Ok((jtj, jtr, scaled_grad))
