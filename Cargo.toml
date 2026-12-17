@@ -84,7 +84,7 @@ result_unit_err = "deny"
 broken_intra_doc_links = "warn"
 
 [workspace.dependencies]
-accesskit_consumer = "0.31.0"
+accesskit_consumer = "0.39.3"
 ahash = { version = "0.8.11", default-features = false, features = ["no-rng", "std"] }
 approx = "0.5.1"
 arboard = "3.4"
