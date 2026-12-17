@@ -11,9 +11,9 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  # pull_request_target runs the workflow from the base branch, so a PR cannot edit this gate
-  # for its own push events. It never checks out PR code.
-  pull_request_target:
+  # Uses read-only pull-requests: read without checking out PR code; branch ruleset 29210813
+  # enforces code owner review so PRs cannot self-bypass edits to this workflow.
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
   pull_request_review:
     types: [submitted, edited, dismissed]
