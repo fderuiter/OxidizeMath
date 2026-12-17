@@ -76,3 +76,20 @@ fn test_push_plan_rustdoc_args_escalates_on_root_config_edits() {
         );
     }
 }
+
+#[test]
+fn test_git_lines_in_fails_closed_on_git_error() {
+    let tmp_dir =
+        std::env::temp_dir().join(format!("xtask_push_git_lines_test_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+    std::fs::create_dir_all(&tmp_dir).unwrap();
+
+    let err = super::git::git_lines_in(&tmp_dir, &["diff", "--name-only"])
+        .expect_err("git_lines_in must return Err when git fails");
+    assert!(
+        err.contains("failed"),
+        "Error message should include failure details: {err}"
+    );
+
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+}

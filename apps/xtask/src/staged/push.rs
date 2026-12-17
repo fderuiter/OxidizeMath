@@ -1,3 +1,4 @@
+use super::git::{git_lines_in, unwrap_git_or_exit};
 use super::graph::{expand_reverse_dependents, is_root_config_escalation, load_workspace_crates};
 use super::{
     WorkspaceCrate, build_host_clippy_args, build_wasm_clippy_args, select_direct_touched_crates,
@@ -90,24 +91,6 @@ pub(crate) fn parse_pre_push_stdin(input: &str) -> Vec<PushRefUpdate> {
     updates
 }
 
-fn git_lines_in(repo_root: &Path, args: &[&str]) -> Vec<String> {
-    let Ok(output) = Command::new("git")
-        .current_dir(repo_root)
-        .args(args)
-        .output()
-    else {
-        return Vec::new();
-    };
-    if !output.status.success() {
-        return Vec::new();
-    }
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .map(|l| l.trim().replace('\\', "/"))
-        .filter(|l| !l.is_empty())
-        .collect()
-}
-
 fn git_commit_exists(repo_root: &Path, rev: &str) -> bool {
     let spec = format!("{rev}^{{commit}}");
     Command::new("git")
@@ -123,7 +106,10 @@ fn git_commit_exists(repo_root: &Path, rev: &str) -> bool {
         .is_ok_and(|s| s.success())
 }
 
-fn find_branch_base_for_commit(repo_root: &Path, commit_oid: &str) -> Option<String> {
+fn find_branch_base_for_commit(
+    repo_root: &Path,
+    commit_oid: &str,
+) -> Result<Option<String>, String> {
     for candidate in ["@{upstream}", "origin/main", "main"] {
         if !git_commit_exists(repo_root, candidate) {
             continue;
@@ -131,15 +117,18 @@ fn find_branch_base_for_commit(repo_root: &Path, commit_oid: &str) -> Option<Str
         let lines = git_lines_in(
             repo_root,
             &["--no-optional-locks", "merge-base", commit_oid, candidate],
-        );
+        )?;
         if let Some(base) = lines.into_iter().next() {
-            return Some(base);
+            return Ok(Some(base));
         }
     }
-    None
+    Ok(None)
 }
 
-fn collect_paths_for_hook_updates(repo_root: &Path, updates: &[PushRefUpdate]) -> Vec<String> {
+fn collect_paths_for_hook_updates(
+    repo_root: &Path,
+    updates: &[PushRefUpdate],
+) -> Result<Vec<String>, String> {
     let mut paths = BTreeSet::new();
     for upd in updates {
         if is_zero_oid(&upd.local_oid) {
@@ -149,7 +138,7 @@ fn collect_paths_for_hook_updates(repo_root: &Path, updates: &[PushRefUpdate]) -
             if !is_zero_oid(&upd.remote_oid) && git_commit_exists(repo_root, &upd.remote_oid) {
                 Some(upd.remote_oid.clone())
             } else {
-                find_branch_base_for_commit(repo_root, &upd.local_oid)
+                find_branch_base_for_commit(repo_root, &upd.local_oid)?
             };
         let diff_args: Vec<String> = match base_oid {
             Some(base) => vec![
@@ -173,14 +162,14 @@ fn collect_paths_for_hook_updates(repo_root: &Path, updates: &[PushRefUpdate]) -
             ],
         };
         let arg_refs: Vec<&str> = diff_args.iter().map(String::as_str).collect();
-        paths.extend(git_lines_in(repo_root, &arg_refs));
+        paths.extend(git_lines_in(repo_root, &arg_refs)?);
     }
-    paths.into_iter().collect()
+    Ok(paths.into_iter().collect())
 }
 
-fn collect_paths_for_cli_push(repo_root: &Path) -> Vec<String> {
+fn collect_paths_for_cli_push(repo_root: &Path) -> Result<Vec<String>, String> {
     let mut paths = BTreeSet::new();
-    if let Some(base) = find_branch_base_for_commit(repo_root, "HEAD") {
+    if let Some(base) = find_branch_base_for_commit(repo_root, "HEAD")? {
         let range = format!("{base}...HEAD");
         paths.extend(git_lines_in(
             repo_root,
@@ -192,7 +181,7 @@ fn collect_paths_for_cli_push(repo_root: &Path) -> Vec<String> {
                 "--name-only",
                 &range,
             ],
-        ));
+        )?);
     }
     paths.extend(git_lines_in(
         repo_root,
@@ -204,7 +193,7 @@ fn collect_paths_for_cli_push(repo_root: &Path) -> Vec<String> {
             "--cached",
             "--name-only",
         ],
-    ));
+    )?);
     paths.extend(git_lines_in(
         repo_root,
         &[
@@ -214,8 +203,8 @@ fn collect_paths_for_cli_push(repo_root: &Path) -> Vec<String> {
             "diff",
             "--name-only",
         ],
-    ));
-    paths.into_iter().collect()
+    )?);
+    Ok(paths.into_iter().collect())
 }
 
 pub(crate) fn build_push_plan(changed_paths: &[String], crates: &[WorkspaceCrate]) -> PushLintPlan {
@@ -352,9 +341,15 @@ pub fn lint_push(args: &[String]) {
             println!("No pushed branch updates detected; skipping lint-push.");
             return;
         }
-        collect_paths_for_hook_updates(&repo_root, &updates)
+        unwrap_git_or_exit(
+            collect_paths_for_hook_updates(&repo_root, &updates),
+            "collect changed paths for pre-push hook updates",
+        )
     } else {
-        collect_paths_for_cli_push(&repo_root)
+        unwrap_git_or_exit(
+            collect_paths_for_cli_push(&repo_root),
+            "collect changed paths for lint-push",
+        )
     };
 
     let crates = load_workspace_crates(&repo_root);

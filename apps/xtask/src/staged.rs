@@ -1,15 +1,14 @@
+mod git;
 mod graph;
 pub(crate) mod push;
+mod runners;
 mod snapshot;
 
 use crate::gates::{
-    HOST_CLIPPY_ARGS, WASM_CLIPPY_ARGS, resolve_target_dir, run_cmd_in_dir_with_env,
-    run_verification_in_dir_with_env, workspace_root,
+    HOST_CLIPPY_ARGS, WASM_CLIPPY_ARGS, resolve_target_dir, run_verification_in_dir_with_env,
+    workspace_root,
 };
-use crate::markdown_links::{
-    check_markdown_links_for_files_in_dir_with_edited_adrs,
-    check_markdown_links_in_dir_with_edited_adrs, is_adr_record_path, normalize_rel_path,
-};
+use git::{git_staged_paths_in, unwrap_git_or_exit};
 #[cfg(test)]
 use graph::is_root_config_escalation;
 pub(crate) use graph::load_workspace_crates;
@@ -17,11 +16,14 @@ pub(crate) use graph::load_workspace_crates;
 pub(crate) use graph::parse_workspace_members;
 use graph::{classify_staged_root_configs, expand_reverse_dependents};
 pub use push::lint_push;
+use runners::{
+    run_staged_format_gates, run_staged_markdown_and_clippy_gates, run_staged_script_gates,
+};
 use snapshot::{GitSnapshotEnv, sync_index_snapshot};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, exit};
+use std::process::exit;
 
 pub(crate) use workspace_manifest::WorkspaceCrate;
 
@@ -32,36 +34,11 @@ pub(crate) struct StagedLintPlan {
     pub run_workflows: bool,
     pub scan_all_markdown: bool,
     pub markdown_files: Vec<PathBuf>,
+    pub ruff_files: Vec<String>,
+    pub shellcheck_files: Vec<String>,
     pub host_clippy_packages: Vec<String>,
     pub host_clippy_args: Option<Vec<String>>,
     pub wasm_clippy_args: Option<Vec<String>>,
-}
-
-fn git_staged_paths_in(repo_root: &Path, extra_args: &[&str]) -> Vec<String> {
-    let mut args = vec![
-        "--no-optional-locks",
-        "-c",
-        "core.quotepath=false",
-        "diff",
-        "--cached",
-        "--name-only",
-    ];
-    args.extend_from_slice(extra_args);
-    let Ok(output) = Command::new("git")
-        .current_dir(repo_root)
-        .args(&args)
-        .output()
-    else {
-        return Vec::new();
-    };
-    if !output.status.success() {
-        return Vec::new();
-    }
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .map(|l| l.trim().replace('\\', "/"))
-        .filter(|l| !l.is_empty())
-        .collect()
 }
 
 fn find_owning_crate<'a>(path: &str, crates: &'a [WorkspaceCrate]) -> Option<&'a WorkspaceCrate> {
@@ -262,6 +239,20 @@ fn select_crates_with_config_scope<'a>(
         .collect()
 }
 
+fn collect_staged_script_targets(existing_staged: &[String]) -> (Vec<String>, Vec<String>) {
+    let ruff_files = existing_staged
+        .iter()
+        .filter(|p| p.starts_with("scripts/") && p.ends_with(".py"))
+        .cloned()
+        .collect();
+    let shellcheck_files = existing_staged
+        .iter()
+        .filter(|p| p.ends_with(".sh") || p.starts_with(".githooks/"))
+        .cloned()
+        .collect();
+    (ruff_files, shellcheck_files)
+}
+
 pub(crate) fn build_staged_plan_with_config_scope(
     all_staged: &[String],
     existing_staged: &[String],
@@ -276,6 +267,7 @@ pub(crate) fn build_staged_plan_with_config_scope(
         .filter(|p| p.ends_with(".md"))
         .map(PathBuf::from)
         .collect();
+    let (ruff_files, shellcheck_files) = collect_staged_script_targets(existing_staged);
     let existing_set: HashSet<&str> = existing_staged.iter().map(String::as_str).collect();
     let has_deleted_or_renamed = all_staged
         .iter()
@@ -288,6 +280,8 @@ pub(crate) fn build_staged_plan_with_config_scope(
             run_workflows: true,
             scan_all_markdown: true,
             markdown_files,
+            ruff_files,
+            shellcheck_files,
             host_clippy_packages: crates.iter().map(|c| c.package_name.clone()).collect(),
             host_clippy_args: Some(HOST_CLIPPY_ARGS.iter().map(|s| (*s).to_string()).collect()),
             wasm_clippy_args: Some(WASM_CLIPPY_ARGS.iter().map(|s| (*s).to_string()).collect()),
@@ -316,75 +310,11 @@ pub(crate) fn build_staged_plan_with_config_scope(
         scan_all_markdown: has_deleted_or_renamed
             || all_staged.iter().any(|p| p == "papers/references.bib"),
         markdown_files,
+        ruff_files,
+        shellcheck_files,
         host_clippy_packages,
         host_clippy_args,
         wasm_clippy_args: build_wasm_clippy_args(&touched_web),
-    }
-}
-
-fn run_staged_format_gates(
-    plan: &StagedLintPlan,
-    snapshot_dir: &Path,
-    cargo_envs: &[(&str, &str)],
-) {
-    if plan.full_workspace {
-        println!("\n--- Staged Workspace Format Check ---");
-        run_cmd_in_dir_with_env(
-            "cargo",
-            &["fmt", "--all", "--", "--check"],
-            snapshot_dir,
-            cargo_envs,
-        );
-        return;
-    }
-    for (edition, files) in &plan.rustfmt_by_edition {
-        println!("\n--- Staged Format Check (edition {edition}) ---");
-        let mut args = vec!["--edition", edition.as_str(), "--check"];
-        let file_refs: Vec<&str> = files.iter().map(String::as_str).collect();
-        args.extend(file_refs);
-        run_cmd_in_dir_with_env("rustfmt", &args, snapshot_dir, &[]);
-    }
-}
-
-fn run_staged_markdown_and_clippy_gates(
-    plan: &StagedLintPlan,
-    snapshot_dir: &Path,
-    cargo_envs: &[(&str, &str)],
-) {
-    let staged_adrs: HashSet<String> = plan
-        .markdown_files
-        .iter()
-        .map(|p| normalize_rel_path(&p.display().to_string()))
-        .filter(|p| is_adr_record_path(p))
-        .collect();
-    if plan.scan_all_markdown {
-        println!("\n--- Staged Full-Repository Documentation Link Check ---");
-        check_markdown_links_in_dir_with_edited_adrs(snapshot_dir, &staged_adrs);
-    } else {
-        let mut doc_targets = plan.markdown_files.clone();
-        for rs_files in plan.rustfmt_by_edition.values() {
-            doc_targets.extend(rs_files.iter().map(PathBuf::from));
-        }
-        if !doc_targets.is_empty() {
-            println!("\n--- Staged Documentation Link Check ---");
-            check_markdown_links_for_files_in_dir_with_edited_adrs(
-                snapshot_dir,
-                &doc_targets,
-                &staged_adrs,
-            );
-        }
-    }
-
-    if let Some(host_args) = &plan.host_clippy_args {
-        println!("\n--- Targeted Clippy Lints (Host) ---");
-        let host_refs: Vec<&str> = host_args.iter().map(String::as_str).collect();
-        run_cmd_in_dir_with_env("cargo", &host_refs, snapshot_dir, cargo_envs);
-    }
-
-    if let Some(wasm_args) = &plan.wasm_clippy_args {
-        println!("\n--- Targeted Clippy Lints (WebAssembly) ---");
-        let wasm_refs: Vec<&str> = wasm_args.iter().map(String::as_str).collect();
-        run_cmd_in_dir_with_env("cargo", &wasm_refs, snapshot_dir, cargo_envs);
     }
 }
 
@@ -406,11 +336,13 @@ fn prepare_snapshot_and_plan(
         exit(1);
     }
 
-    let existing_staged: Vec<String> =
-        git_staged_paths_in(repo_root, &["--no-renames", "--diff-filter=ACMRT"])
-            .into_iter()
-            .filter(|p| snapshot_dir.join(p).is_file())
-            .collect();
+    let existing_staged: Vec<String> = unwrap_git_or_exit(
+        git_staged_paths_in(repo_root, &["--no-renames", "--diff-filter=ACMRT"]),
+        "query existing staged Git paths",
+    )
+    .into_iter()
+    .filter(|p| snapshot_dir.join(p).is_file())
+    .collect();
     let crates = load_workspace_crates(&snapshot_dir);
     let (full_workspace, config_scoped_packages) =
         classify_staged_root_configs(repo_root, &snapshot_dir, all_staged, &crates);
@@ -422,7 +354,11 @@ fn prepare_snapshot_and_plan(
         full_workspace,
         &config_scoped_packages,
     );
-    if !git_staged_paths_in(repo_root, &["-M", "--diff-filter=DR"]).is_empty() {
+    let deleted_or_renamed = unwrap_git_or_exit(
+        git_staged_paths_in(repo_root, &["-M", "--diff-filter=DR"]),
+        "query deleted or renamed staged Git paths",
+    );
+    if !deleted_or_renamed.is_empty() {
         plan.scan_all_markdown = true;
     }
     (git_env, target_dir, snapshot_dir, plan)
@@ -431,7 +367,10 @@ fn prepare_snapshot_and_plan(
 pub fn lint_staged() {
     println!("=== Running Scoped Staged Lint Suite ===");
     let repo_root = workspace_root();
-    let all_staged = git_staged_paths_in(&repo_root, &["--no-renames"]);
+    let all_staged = unwrap_git_or_exit(
+        git_staged_paths_in(&repo_root, &["--no-renames"]),
+        "query staged Git paths",
+    );
     if all_staged.is_empty() {
         println!("No staged changes detected; skipping lint-staged.");
         return;
@@ -471,6 +410,7 @@ pub fn lint_staged() {
         );
     }
 
+    run_staged_script_gates(&plan, &snapshot_dir);
     run_staged_markdown_and_clippy_gates(&plan, &snapshot_dir, &cargo_envs);
 
     println!("\n=== Staged Lint Checks Passed Successfully ===");
@@ -478,6 +418,8 @@ pub fn lint_staged() {
 
 #[cfg(test)]
 mod push_tests;
+#[cfg(test)]
+mod script_plan_tests;
 #[cfg(test)]
 mod snapshot_tests;
 #[cfg(test)]
