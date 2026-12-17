@@ -42,6 +42,7 @@ pure_math = []
 [dependencies]
 eframe = { workspace = true }
 egui_plot = { workspace = true, features = ["serde"] }
+plot_workbench = { path = "../../crates/04_bindings/plot_workbench" }
 gui_framework = { version = "0.5.0", path = "../gui_framework", default-features = false }
 oxidizemath = { version = "0.5.0", path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math"] }
 inventory = { workspace = true }

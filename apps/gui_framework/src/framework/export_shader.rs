@@ -393,7 +393,7 @@ pub(in crate::framework) fn write_system_text_clipboard(
                 "framework_action_bar_clipboard_status",
                 fw.session.instance_id,
             ));
-            (egui_plot::export::copy_text_to_clipboard_with_callback(content, move |cb| {
+            (plot_workbench::export::copy_text_to_clipboard_with_callback(content, move |cb| {
                 egui_ctx.data_mut(|d| {
                     let status = match cb {
                         Ok(()) => ActionBarExportStatus {
@@ -417,7 +417,7 @@ pub(in crate::framework) fn write_system_text_clipboard(
             }))
             .map_err(crate::GuiError::from)
         } else {
-            (egui_plot::export::copy_text_to_clipboard(content)).map_err(crate::GuiError::from)
+            (plot_workbench::export::copy_text_to_clipboard(content)).map_err(crate::GuiError::from)
         }
     }
 }

@@ -6,8 +6,8 @@
 
 use crate::framework::InteractiveToolExt;
 use eframe::egui::{self, EventFilter, Key, Modifiers, Pos2, Rect, Shape};
-use egui_plot::focus_ring_stroke;
 use oxidizemath::math_kernel::types::flatten_2d_index;
+use plot_workbench::focus_ring_stroke;
 
 pub(crate) use super::sculpt_codec::*;
 use super::{ChladniWaveTankTool, GRID_SIZE};

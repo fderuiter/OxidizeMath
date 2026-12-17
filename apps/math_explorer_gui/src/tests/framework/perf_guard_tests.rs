@@ -428,8 +428,8 @@ fn test_all_registered_tools_snapshot_memory_within_2mb_and_export_pngs() {
 
     // Export visual verification PNGs for ODE pinned baseline rollback and Temperature static plot
     let ode = populate_ode_with_runs(3, 0, 250);
-    let opts = egui_plot::export::ExportOptions::default();
-    if let Ok(png) = egui_plot::export::export_custom_png(&ode.export_datasets(), &opts) {
+    let opts = plot_workbench::export::ExportOptions::default();
+    if let Ok(png) = plot_workbench::export::export_custom_png(&ode.export_datasets(), &opts) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path(
                 "ode_pinned_baseline_preserved_rollback.png",
@@ -443,7 +443,7 @@ fn test_all_registered_tools_snapshot_memory_within_2mb_and_export_pngs() {
     egui_plot::clear_last_plot_datasets();
     let _ = ctx.run(egui::RawInput::default(), |ctx| temp.show(ctx));
     if let Ok(png) =
-        egui_plot::export::export_custom_png(&egui_plot::get_last_plot_datasets(), &opts)
+        plot_workbench::export::export_custom_png(&egui_plot::get_last_plot_datasets(), &opts)
     {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path(

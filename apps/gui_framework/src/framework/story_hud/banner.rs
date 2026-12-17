@@ -152,7 +152,7 @@ fn draw_story_banner(
         return action;
     };
     ui.horizontal_wrapped(|ui| {
-        let heading_job = egui_plot::parse_prose_with_inline_math(
+        let heading_job = plot_workbench::parse_prose_with_inline_math(
             &format!(
                 "{} {} — Step {}/{total}: {}",
                 story.icon,
@@ -194,7 +194,7 @@ fn draw_story_banner(
             action = HudBannerAction::CloseHud;
         }
     });
-    let narrative_job = egui_plot::parse_prose_with_inline_math(
+    let narrative_job = plot_workbench::parse_prose_with_inline_math(
         step.narrative,
         egui::TextStyle::Body,
         ui,
@@ -215,7 +215,7 @@ fn draw_challenge_banner(
     let mut action = HudBannerAction::None;
     let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
     ui.horizontal_wrapped(|ui| {
-        let title_job = egui_plot::parse_prose_with_inline_math(
+        let title_job = plot_workbench::parse_prose_with_inline_math(
             &format!("{} Challenge: {}", challenge.icon, challenge.title),
             egui::TextStyle::Body,
             ui,
@@ -245,7 +245,7 @@ fn draw_challenge_banner(
             action = HudBannerAction::CloseHud;
         }
     });
-    let summary_job = egui_plot::parse_prose_with_inline_math(
+    let summary_job = plot_workbench::parse_prose_with_inline_math(
         challenge.goal_summary,
         egui::TextStyle::Body,
         ui,
@@ -254,7 +254,7 @@ fn draw_challenge_banner(
     ui.add(egui::Label::new(summary_job).wrap());
     ui.small(format!("Target AST: {}", challenge.predicate_expr));
     if show_hint {
-        let hint_job = egui_plot::parse_prose_with_inline_math(
+        let hint_job = plot_workbench::parse_prose_with_inline_math(
             &format!("Hint: {}", challenge.hint),
             egui::TextStyle::Body,
             ui,
@@ -309,7 +309,7 @@ pub(in crate::framework) fn flush_hud_announcements(
             .then(|| story.steps.get(step_index))
             .flatten()
         {
-            let msg = egui_plot::format_math_for_speech(&format!(
+            let msg = plot_workbench::format_math_for_speech(&format!(
                 "Guided story {}, step {} of {}: {}. {}",
                 story.title,
                 step_index + 1,

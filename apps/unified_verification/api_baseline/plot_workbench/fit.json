@@ -1,0 +1,96 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/fit/custom.rs": [
+      {
+        "signature": "pub fn fit_custom_evaluator (_ : & [[f64 ; 2]] , _ : Arc < dyn CustomFitEvaluator > , _ : & str , _ : & [f64] , _ : & str ,) -> Result < FitResult , String >"
+      },
+      {
+        "signature": "pub struct CustomEvaluatorHandle"
+      },
+      {
+        "signature": "pub trait CustomFitEvaluator : Send + Sync + std :: fmt :: Debug"
+      },
+      {
+        "signature": "pub trait CustomFitEvaluator { fn eval (& self , _ : f64 , _ : & [f64]) -> Option < f64 > }"
+      },
+      {
+        "signature": "pub trait CustomFitEvaluator { fn export_latex (& self , _ : & [f64]) -> Option < String > }"
+      },
+      {
+        "signature": "pub trait CustomFitEvaluator { fn export_python_body (& self , _ : & [f64]) -> Option < String > }"
+      },
+      {
+        "signature": "pub trait CustomFitEvaluator { fn export_rust_body (& self , _ : & [f64]) -> Option < String > }"
+      },
+      {
+        "signature": "pub trait CustomFitEvaluator { fn format_fitted_formula (& self , _ : & str , _ : & [f64]) -> String }"
+      },
+      {
+        "signature": "pub trait CustomFitEvaluator { fn param_names (& self) -> & [String] }"
+      },
+      {
+        "signature": "pub type CustomFitCallback = Arc < dyn Fn (& str) -> Result < Arc < dyn CustomFitEvaluator > , String > + Send + Sync >"
+      }
+    ],
+    "plot_workbench:src/fit/mod.rs": [
+      {
+        "signature": "impl FitResult { pub fn eval (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl FitResult { pub fn from_curve_fit < P : PointSeries + ? Sized > (_ : CurveFit , _ : & P , _ : & str ,) -> Self }"
+      },
+      {
+        "signature": "impl FitType { pub const MENU_PRESETS : [Self ; 9] }"
+      },
+      {
+        "signature": "impl FitType { pub const fn from_fit_model (_ : FitModel) -> Self }"
+      },
+      {
+        "signature": "impl FitType { pub const fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl FitType { pub const fn short_label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl FitType { pub const fn supports_log_mode (self) -> bool }"
+      },
+      {
+        "signature": "impl FitType { pub const fn to_fit_model (self) -> Option < FitModel > }"
+      },
+      {
+        "signature": "pub enum FitType"
+      },
+      {
+        "signature": "pub fn fit_model_with_axes < P : PointSeries + ? Sized > (_ : & P , _ : FitType , _ : & str , _ : bool , _ : bool , _ : bool ,) -> Result < FitResult , FitError >"
+      },
+      {
+        "signature": "pub fn fit_model_with_axes_call_count () -> usize"
+      },
+      {
+        "signature": "pub fn reset_fit_model_with_axes_call_count ()"
+      },
+      {
+        "signature": "pub struct FitResult"
+      },
+      {
+        "signature": "pub use engine_opt :: error :: FitError"
+      },
+      {
+        "signature": "pub use engine_opt :: fit :: MAX_FIT_PARAMS"
+      },
+      {
+        "signature": "pub use self :: custom :: CustomEvaluatorHandle"
+      },
+      {
+        "signature": "pub use self :: custom :: CustomFitCallback"
+      },
+      {
+        "signature": "pub use self :: custom :: CustomFitEvaluator"
+      },
+      {
+        "signature": "pub use self :: custom :: fit_custom_evaluator"
+      }
+    ]
+  }
+}

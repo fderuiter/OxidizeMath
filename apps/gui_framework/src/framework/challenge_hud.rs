@@ -103,7 +103,7 @@ fn render_hud_top_row(
     let mut action = None;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
-        let title_job = egui_plot::parse_prose_with_inline_math(
+        let title_job = plot_workbench::parse_prose_with_inline_math(
             &format!("{} {}", meta.icon, meta.title),
             egui::TextStyle::Body,
             ui,
@@ -112,7 +112,7 @@ fn render_hud_top_row(
         ui.label(title_job);
         render_pass_badge(ui, eval.passed, palette);
         render_score_meter(ui, eval.score, eval.passed, palette);
-        let residual_job = egui_plot::parse_prose_with_inline_math(
+        let residual_job = plot_workbench::parse_prose_with_inline_math(
             &format!("{}: {:.4}", eval.residual_label, eval.residual_value),
             egui::TextStyle::Monospace,
             ui,
@@ -206,21 +206,21 @@ fn render_hud_constraints_row(
 ) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
-        let locked_job = egui_plot::parse_prose_with_inline_math(
+        let locked_job = plot_workbench::parse_prose_with_inline_math(
             &format!("🔒 Locked: {}", meta.locked_inputs),
             egui::TextStyle::Small,
             ui,
             palette.muted_text,
         );
         ui.label(locked_job);
-        let budget_job = egui_plot::parse_prose_with_inline_math(
+        let budget_job = plot_workbench::parse_prose_with_inline_math(
             &format!("🎛 Budget: {}", meta.tunable_budget),
             egui::TextStyle::Small,
             ui,
             palette.muted_text,
         );
         ui.label(budget_job);
-        let target_job = egui_plot::parse_prose_with_inline_math(
+        let target_job = plot_workbench::parse_prose_with_inline_math(
             &format!("🎯 Target: {}", meta.target_summary),
             egui::TextStyle::Small,
             ui,
@@ -228,7 +228,7 @@ fn render_hud_constraints_row(
         );
         ui.label(target_job);
         if !eval.detail.is_empty() {
-            let detail_job = egui_plot::parse_prose_with_inline_math(
+            let detail_job = plot_workbench::parse_prose_with_inline_math(
                 &format!("• {}", eval.detail),
                 egui::TextStyle::Small,
                 ui,

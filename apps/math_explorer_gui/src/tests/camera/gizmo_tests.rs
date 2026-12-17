@@ -4,7 +4,8 @@ use super::gizmo::GizmoAxis;
 use super::*;
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
-use egui_plot::{Line, ModalLifecycle, PlotMemory, PlotPoints};
+use egui_plot::{Line, PlotMemory, PlotPoints};
+use plot_workbench::ModalLifecycle;
 
 fn viewport_input(events: Vec<egui::Event>, dt: f32) -> egui::RawInput {
     egui::RawInput {

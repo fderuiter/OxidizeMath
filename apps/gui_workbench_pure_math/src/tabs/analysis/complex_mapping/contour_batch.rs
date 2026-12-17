@@ -174,7 +174,7 @@ impl PlotItem for ContourBatch<'_> {
     fn append_deferred_export(
         &mut self,
         datasets: &mut Vec<egui_plot::DeferredDatasetEntry>,
-        _primitives: &mut Vec<egui_plot::export_primitives::DeferredPlotPrimitive>,
+        _primitives: &mut Vec<plot_workbench::export_primitives::DeferredPlotPrimitive>,
     ) {
         if !self.is_companion_visual_only() && !self.shared_points.is_empty() {
             datasets.push(egui_plot::DeferredDatasetEntry::SharedPoints {

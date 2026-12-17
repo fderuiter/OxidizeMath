@@ -159,7 +159,7 @@ impl PlotItem for Callout {
                 )
             }
             _ => {
-                let job = crate::latex::parse_plot_label_with_font(
+                let job = crate::hooks::plot_chrome_hooks().layout_label_with_font(
                     self.text.text(),
                     TextStyle::Small.resolve(ui.style()),
                     text_color,

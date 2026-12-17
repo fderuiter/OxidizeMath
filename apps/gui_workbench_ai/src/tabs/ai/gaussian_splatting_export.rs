@@ -10,11 +10,11 @@ use std::sync::Arc;
 
 use crate::oxidize_core::mesh::{export_splats_to_ply_binary, GaussianSplatPly};
 use eframe::egui;
-use egui_plot::export::{color32_image_to_png, ExportOptions};
-use egui_plot::export_primitives::{
+use oxidizemath::ai::gaussian_splatting::SplatRasterWorkspace;
+use plot_workbench::export::{color32_image_to_png, ExportOptions};
+use plot_workbench::export_primitives::{
     export_primitives_svg, render_primitives_image, ExportPrimitive,
 };
-use oxidizemath::ai::gaussian_splatting::SplatRasterWorkspace;
 
 use super::scene::{
     build_circle_ring, SplatLensConfig, SplatLensMode, VolumetricSplatPreset,

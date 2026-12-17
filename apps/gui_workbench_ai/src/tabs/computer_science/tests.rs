@@ -298,7 +298,7 @@ fn assert_fv_mode_exports(label: &str, state_json: &str) {
 
     let prims = tool.export_plot_primitives();
     assert!(
-        egui_plot::export_primitives::has_drawable_primitives(&prims),
+        plot_workbench::export_primitives::has_drawable_primitives(&prims),
         "Cold-path plot primitives empty for {label}"
     );
     let tables = tool.export_tables();
@@ -310,7 +310,7 @@ fn assert_fv_mode_exports(label: &str, state_json: &str) {
     );
     let datasets = tool.export_datasets();
     assert!(
-        egui_plot::export_primitives::has_finite_dataset_points(&datasets),
+        plot_workbench::export_primitives::has_finite_dataset_points(&datasets),
         "Cold-path export_datasets empty for {label}"
     );
 

@@ -176,7 +176,8 @@ impl LegendEntry {
     }
 
     fn ui(&self, ui: &mut Ui, text_style: &TextStyle, min_row_height: f32) -> Response {
-        let job = crate::latex::parse_plot_label_to_layout_job(
+        let hooks = crate::hooks::plot_chrome_hooks();
+        let job = hooks.layout_label(
             &self.name,
             text_style.clone(),
             ui,
@@ -221,7 +222,7 @@ impl LegendEntry {
         ui.painter().galley(text_pos, galley, visuals.text_color());
 
         if response.has_focus() {
-            let ring = crate::a11y::focus_ring_stroke(ui.visuals(), ui.visuals().extreme_bg_color);
+            let ring = hooks.focus_ring_stroke(ui.visuals(), ui.visuals().extreme_bg_color);
             ui.painter()
                 .rect_stroke(rect.expand(1.5), 2.0, ring, egui::StrokeKind::Outside);
         }
@@ -496,7 +497,13 @@ fn render_legend_frame_contents(
             .map(str::trim)
             .filter(|title| !title.is_empty())
             .unwrap_or("Plot legend");
-        crate::a11y_controls::register_scroll_area_a11y(ui.ctx(), scroll.id, label, true, false);
+        crate::hooks::plot_chrome_hooks().register_scroll_area_a11y(
+            ui.ctx(),
+            scroll.id,
+            label,
+            true,
+            false,
+        );
         scroll.inner
     } else {
         render_legend_entries(ui, config, entries, layout.min_row_h, &mut focus_on_item)
@@ -531,7 +538,8 @@ fn render_legend_frame_contents(
     if allow_csv {
         response_union.context_menu(|ui| {
             if ui.button("Import CSV").clicked() {
-                crate::export::trigger_import_csv_for_plot(ui.ctx(), target_plot_id);
+                crate::hooks::plot_chrome_hooks()
+                    .trigger_import_csv_for_plot(ui.ctx(), target_plot_id);
                 ui.close();
             }
         });

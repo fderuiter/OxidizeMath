@@ -335,14 +335,14 @@ pub trait InteractiveToolExt: InteractiveTool {
     /// Forwards `export_datasets_3d` through the active capability provider.
     fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
         self.capabilities().exporter.map_or_else(
-            egui_plot::get_last_plot_datasets_3d,
+            plot_workbench::get_last_plot_datasets_3d,
             ToolExporter::export_datasets_3d,
         )
     }
     /// Forwards `export_plot_primitives` through the active capability provider.
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.capabilities().exporter.map_or_else(
-            egui_plot::get_last_plot_primitives,
+            plot_workbench::get_last_plot_primitives,
             ToolExporter::export_plot_primitives,
         )
     }
@@ -353,7 +353,7 @@ pub trait InteractiveToolExt: InteractiveTool {
             .and_then(ToolExporter::export_raster_image)
     }
     /// Forwards `export_figure_options` through the active capability provider.
-    fn export_figure_options(&self) -> Option<egui_plot::export::ExportOptions> {
+    fn export_figure_options(&self) -> Option<plot_workbench::export::ExportOptions> {
         self.capabilities()
             .exporter
             .and_then(ToolExporter::export_figure_options)
@@ -423,7 +423,7 @@ pub trait InteractiveToolExt: InteractiveTool {
     fn sample_animation_frames(
         &mut self,
         num_frames: usize,
-    ) -> Vec<egui_plot::export::DatasetFrame> {
+    ) -> Vec<plot_workbench::export::DatasetFrame> {
         if let Some(s) = self
             .capabilities_mut()
             .and_then(ToolCapabilitiesMut::stepping_mut)

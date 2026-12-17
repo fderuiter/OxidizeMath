@@ -1,0 +1,322 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/lib.rs": [
+      {
+        "signature": "pub use a11y :: AccessibleTooltipExt"
+      },
+      {
+        "signature": "pub use a11y :: PlotLiveRegionAnnouncer"
+      },
+      {
+        "signature": "pub use a11y :: contrast_ratio"
+      },
+      {
+        "signature": "pub use a11y :: emit_plot_live_message"
+      },
+      {
+        "signature": "pub use a11y :: focus_ring_stroke"
+      },
+      {
+        "signature": "pub use a11y :: focusable_tab_button"
+      },
+      {
+        "signature": "pub use a11y :: labeled_combo_box"
+      },
+      {
+        "signature": "pub use a11y :: labeled_drag_value"
+      },
+      {
+        "signature": "pub use a11y :: labeled_text_edit"
+      },
+      {
+        "signature": "pub use a11y :: set_accesskit_bounds"
+      },
+      {
+        "signature": "pub use a11y :: set_live_region_announcer"
+      },
+      {
+        "signature": "pub use a11y :: step_tablist_on_arrow_keys"
+      },
+      {
+        "signature": "pub use data_table :: DataTableState"
+      },
+      {
+        "signature": "pub use export :: AspectRatioOption"
+      },
+      {
+        "signature": "pub use export :: DatasetFrame"
+      },
+      {
+        "signature": "pub use export :: EXPORT_PALETTE"
+      },
+      {
+        "signature": "pub use export :: ExportDataset"
+      },
+      {
+        "signature": "pub use export :: ExportOptions"
+      },
+      {
+        "signature": "pub use export :: ImportedDataset"
+      },
+      {
+        "signature": "pub use export :: MAX_EXPORT_DIMENSION"
+      },
+      {
+        "signature": "pub use export :: StreamingGifEncoder"
+      },
+      {
+        "signature": "pub use export :: color32_image_to_png"
+      },
+      {
+        "signature": "pub use export_modal :: CallbackExportSource"
+      },
+      {
+        "signature": "pub use export_modal :: ExportDataSource"
+      },
+      {
+        "signature": "pub use export_modal :: ExportModalAction"
+      },
+      {
+        "signature": "pub use export_modal :: ExportModalBindings"
+      },
+      {
+        "signature": "pub use export_modal :: ExportModalConfig"
+      },
+      {
+        "signature": "pub use export_modal :: ExportModalState"
+      },
+      {
+        "signature": "pub use export_modal :: ModalGifJobHandle"
+      },
+      {
+        "signature": "pub use export_modal :: clipboard_status_id"
+      },
+      {
+        "signature": "pub use export_modal :: show_export_modal"
+      },
+      {
+        "signature": "pub use export_primitives :: DeferredPlotPrimitive"
+      },
+      {
+        "signature": "pub use export_primitives :: ExportPrimitive"
+      },
+      {
+        "signature": "pub use export_primitives :: LazyPlotPrimitives"
+      },
+      {
+        "signature": "pub use export_primitives :: append_last_plot_primitives"
+      },
+      {
+        "signature": "pub use export_primitives :: clear_last_plot_primitives"
+      },
+      {
+        "signature": "pub use export_primitives :: compute_primitive_bounds"
+      },
+      {
+        "signature": "pub use export_primitives :: compute_primitive_bounds_for_options"
+      },
+      {
+        "signature": "pub use export_primitives :: datasets_to_primitives"
+      },
+      {
+        "signature": "pub use export_primitives :: decode_png_rgba"
+      },
+      {
+        "signature": "pub use export_primitives :: encode_base64"
+      },
+      {
+        "signature": "pub use export_primitives :: export_primitives_png"
+      },
+      {
+        "signature": "pub use export_primitives :: export_primitives_svg"
+      },
+      {
+        "signature": "pub use export_primitives :: export_raster_gif"
+      },
+      {
+        "signature": "pub use export_primitives :: export_raster_svg"
+      },
+      {
+        "signature": "pub use export_primitives :: get_last_plot_primitives"
+      },
+      {
+        "signature": "pub use export_primitives :: has_drawable_primitives"
+      },
+      {
+        "signature": "pub use export_primitives :: has_finite_dataset_points"
+      },
+      {
+        "signature": "pub use export_primitives :: has_finite_shared_dataset_points"
+      },
+      {
+        "signature": "pub use export_primitives :: render_primitives_image"
+      },
+      {
+        "signature": "pub use export_primitives :: render_primitives_image_with_bounds"
+      },
+      {
+        "signature": "pub use export_primitives :: scale_color_image"
+      },
+      {
+        "signature": "pub use export_primitives :: shared_datasets_to_primitives"
+      },
+      {
+        "signature": "pub use file_io :: save_file_dialog"
+      },
+      {
+        "signature": "pub use fit :: CustomEvaluatorHandle"
+      },
+      {
+        "signature": "pub use fit :: CustomFitCallback"
+      },
+      {
+        "signature": "pub use fit :: CustomFitEvaluator"
+      },
+      {
+        "signature": "pub use fit :: FitError"
+      },
+      {
+        "signature": "pub use fit :: FitResult"
+      },
+      {
+        "signature": "pub use fit :: FitType"
+      },
+      {
+        "signature": "pub use fit :: MAX_FIT_PARAMS"
+      },
+      {
+        "signature": "pub use fit :: fit_custom_evaluator"
+      },
+      {
+        "signature": "pub use fit :: fit_model_with_axes"
+      },
+      {
+        "signature": "pub use fit_overlay :: DispatchedPlotUiAction"
+      },
+      {
+        "signature": "pub use fit_overlay :: dispatch_plot_ui_action"
+      },
+      {
+        "signature": "pub use fit_overlay :: fit_custom_with_registered_callback"
+      },
+      {
+        "signature": "pub use fit_overlay :: has_custom_fit_callback"
+      },
+      {
+        "signature": "pub use fit_overlay :: register_custom_fit_callback"
+      },
+      {
+        "signature": "pub use hooks_impl :: WorkbenchPlotChromeHooks"
+      },
+      {
+        "signature": "pub use hooks_impl :: install_plot_chrome_hooks"
+      },
+      {
+        "signature": "pub use latex :: format_math_for_speech"
+      },
+      {
+        "signature": "pub use latex :: parse_latex_with_font"
+      },
+      {
+        "signature": "pub use latex :: parse_prose_with_font"
+      },
+      {
+        "signature": "pub use latex :: parse_prose_with_inline_math"
+      },
+      {
+        "signature": "pub use latex :: render_math_label"
+      },
+      {
+        "signature": "pub use modal_lifecycle :: ModalFrameContext"
+      },
+      {
+        "signature": "pub use modal_lifecycle :: ModalLifecycle"
+      },
+      {
+        "signature": "pub use modal_lifecycle :: active_top_modal_layer"
+      },
+      {
+        "signature": "pub use modal_lifecycle :: with_masked_pane_input"
+      },
+      {
+        "signature": "pub use poi :: CriticalPoint"
+      },
+      {
+        "signature": "pub use poi :: CriticalPointKind"
+      },
+      {
+        "signature": "pub use poi :: MAX_CRITICAL_POINTS"
+      },
+      {
+        "signature": "pub use poi :: MAX_PAIRWISE_INTERSECTION_SERIES"
+      },
+      {
+        "signature": "pub use poi :: detect_critical_points"
+      },
+      {
+        "signature": "pub use poi :: detect_critical_points_call_count"
+      },
+      {
+        "signature": "pub use poi :: reset_detect_critical_points_call_count"
+      },
+      {
+        "signature": "pub use sidecar_3d :: Plot3DSeries"
+      },
+      {
+        "signature": "pub use sidecar_3d :: Plot3DSeriesSidecar"
+      },
+      {
+        "signature": "pub use sidecar_3d :: PlotUi3DExt"
+      },
+      {
+        "signature": "pub use sidecar_3d :: append_last_plot_datasets_3d"
+      },
+      {
+        "signature": "pub use sidecar_3d :: append_last_plot_sidecar_3d"
+      },
+      {
+        "signature": "pub use sidecar_3d :: clear_last_plot_datasets_3d"
+      },
+      {
+        "signature": "pub use sidecar_3d :: format_world_coord"
+      },
+      {
+        "signature": "pub use sidecar_3d :: get_last_plot_datasets_3d"
+      },
+      {
+        "signature": "pub use snapshot :: DEFAULT_CUSTOM_FIT_FORMULA"
+      },
+      {
+        "signature": "pub use snapshot :: DEFAULT_GRID_DENSITY"
+      },
+      {
+        "signature": "pub use snapshot :: MAX_SNAPSHOT_CALLOUTS"
+      },
+      {
+        "signature": "pub use snapshot :: MAX_SNAPSHOT_DATASETS"
+      },
+      {
+        "signature": "pub use snapshot :: MAX_SNAPSHOT_FORMULA_BYTES"
+      },
+      {
+        "signature": "pub use snapshot :: MAX_SNAPSHOT_LABEL_CHARS"
+      },
+      {
+        "signature": "pub use snapshot :: MAX_SNAPSHOT_TOTAL_POINTS"
+      },
+      {
+        "signature": "pub use snapshot :: OrderedId"
+      },
+      {
+        "signature": "pub use snapshot :: PlotOverlaySnapshot"
+      },
+      {
+        "signature": "pub use snapshot :: begin_plot_persistence_scope"
+      },
+      {
+        "signature": "pub use snapshot :: end_plot_persistence_scope"
+      }
+    ]
+  }
+}

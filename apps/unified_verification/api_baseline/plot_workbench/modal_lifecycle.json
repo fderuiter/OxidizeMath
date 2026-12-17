@@ -1,0 +1,54 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/modal_lifecycle/masking.rs": [
+      {
+        "signature": "pub fn with_masked_pane_input < R > (_ : & Context , _ : bool , _ : impl FnOnce () -> R) -> R"
+      }
+    ],
+    "plot_workbench:src/modal_lifecycle/mod.rs": [
+      {
+        "signature": "impl ModalFrameContext { pub fn close (& mut self) }"
+      },
+      {
+        "signature": "impl ModalLifecycle { pub fn accessible_name (self , _ : impl Into < String >) -> Self }"
+      },
+      {
+        "signature": "impl ModalLifecycle { pub fn backdrop_color (self , _ : Color32) -> Self }"
+      },
+      {
+        "signature": "impl ModalLifecycle { pub fn default_width (self , _ : f32) -> Self }"
+      },
+      {
+        "signature": "impl ModalLifecycle { pub fn frame (self , _ : Frame) -> Self }"
+      },
+      {
+        "signature": "impl ModalLifecycle { pub fn max_height (self , _ : f32) -> Self }"
+      },
+      {
+        "signature": "impl ModalLifecycle { pub fn max_width (self , _ : f32) -> Self }"
+      },
+      {
+        "signature": "impl ModalLifecycle { pub fn new (_ : impl Into < Id >) -> Self }"
+      },
+      {
+        "signature": "impl ModalLifecycle { pub fn show < R > (self , _ : & Context , _ : & mut bool , _ : impl FnOnce (& mut Ui , & mut ModalFrameContext) -> R ,) -> Option < R > }"
+      },
+      {
+        "signature": "impl ModalLifecycle { pub fn title (self , _ : impl Into < RichText >) -> Self }"
+      },
+      {
+        "signature": "pub fn active_top_modal_layer (_ : & Context) -> Option < LayerId >"
+      },
+      {
+        "signature": "pub struct ModalFrameContext"
+      },
+      {
+        "signature": "pub struct ModalLifecycle"
+      },
+      {
+        "signature": "pub use self :: masking :: with_masked_pane_input"
+      }
+    ]
+  }
+}

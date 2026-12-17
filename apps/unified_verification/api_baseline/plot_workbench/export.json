@@ -1,0 +1,236 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/export/clipboard.rs": [
+      {
+        "signature": "pub fn copy_image_to_clipboard (_ : & egui :: ColorImage) -> Result < () , String >"
+      },
+      {
+        "signature": "pub fn copy_image_to_clipboard_with_callback < F > (_ : & egui :: ColorImage , _ : F ,) -> Result < () , String > where F : FnOnce (Result < () , String >) + 'static ,"
+      },
+      {
+        "signature": "pub fn copy_text_to_clipboard (_ : & str) -> Result < () , String >"
+      },
+      {
+        "signature": "pub fn copy_text_to_clipboard_with_callback < F > (_ : & str , _ : F) -> Result < () , String > where F : FnOnce (Result < () , String >) + 'static ,"
+      },
+      {
+        "signature": "pub fn read_text_from_clipboard_with_callback < F > (_ : F) -> Result < () , String > where F : FnOnce (Result < String , String >) + 'static ,"
+      }
+    ],
+    "plot_workbench:src/export/image.rs": [
+      {
+        "signature": "pub fn color32_image_to_png (_ : & egui :: ColorImage) -> Result < Vec < u8 > , String >"
+      },
+      {
+        "signature": "pub fn color32_images_to_gif (_ : & [egui :: ColorImage] , _ : u32) -> Result < Vec < u8 > , String >"
+      },
+      {
+        "signature": "pub fn compute_dataset_frames_bounds (_ : & [DatasetFrame] , _ : & ExportOptions ,) -> Option < [f64 ; 4] >"
+      },
+      {
+        "signature": "pub fn export_custom_gif (_ : & [DatasetFrame] , _ : & ExportOptions , _ : u32 ,) -> Result < Vec < u8 > , String >"
+      },
+      {
+        "signature": "pub fn export_custom_image (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions ,) -> Result < egui :: ColorImage , String >"
+      },
+      {
+        "signature": "pub fn export_custom_image_with_bounds (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions , _ : Option < [f64 ; 4] > ,) -> Result < egui :: ColorImage , String >"
+      },
+      {
+        "signature": "pub fn export_custom_png (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions ,) -> Result < Vec < u8 > , String >"
+      },
+      {
+        "signature": "pub fn export_custom_svg (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions ,) -> Result < String , String >"
+      },
+      {
+        "signature": "pub fn sample_progressive_frames (_ : & [ExportDataset] , _ : usize ,) -> Vec < DatasetFrame >"
+      }
+    ],
+    "plot_workbench:src/export/mod.rs": [
+      {
+        "signature": "impl AspectRatioOption { pub fn ratio (& self) -> Option < f32 > }"
+      },
+      {
+        "signature": "pub const EXPORT_PALETTE : & [egui :: Color32]"
+      },
+      {
+        "signature": "pub const MAX_EXPORT_DIMENSION : u32"
+      },
+      {
+        "signature": "pub enum AspectRatioOption"
+      },
+      {
+        "signature": "pub fn export_csv (_ : & [(String , Vec < [f64 ; 2] >)])"
+      },
+      {
+        "signature": "pub fn export_csv_3d (_ : & [(String , Vec < [f64 ; 3] >)])"
+      },
+      {
+        "signature": "pub fn export_json (_ : & [(String , Vec < [f64 ; 2] >)])"
+      },
+      {
+        "signature": "pub fn export_json_3d (_ : & [(String , Vec < [f64 ; 3] >)])"
+      },
+      {
+        "signature": "pub fn format_csv (_ : & [(String , Vec < [f64 ; 2] >)]) -> String"
+      },
+      {
+        "signature": "pub fn format_csv_3d (_ : & [(String , Vec < [f64 ; 3] >)]) -> String"
+      },
+      {
+        "signature": "pub fn format_json (_ : & [(String , Vec < [f64 ; 2] >)]) -> String"
+      },
+      {
+        "signature": "pub fn format_json_3d (_ : & [(String , Vec < [f64 ; 3] >)]) -> String"
+      },
+      {
+        "signature": "pub struct ExportOptions"
+      },
+      {
+        "signature": "pub type DatasetFrame = Vec < ExportDataset >"
+      },
+      {
+        "signature": "pub type ExportDataset = (String , Vec < [f64 ; 2] >)"
+      },
+      {
+        "signature": "pub use clipboard :: copy_image_to_clipboard"
+      },
+      {
+        "signature": "pub use clipboard :: copy_image_to_clipboard_with_callback"
+      },
+      {
+        "signature": "pub use clipboard :: copy_text_to_clipboard"
+      },
+      {
+        "signature": "pub use clipboard :: copy_text_to_clipboard_with_callback"
+      },
+      {
+        "signature": "pub use clipboard :: read_text_from_clipboard_with_callback"
+      },
+      {
+        "signature": "pub use crate :: csv_import :: CsvImportError"
+      },
+      {
+        "signature": "pub use crate :: csv_import :: CsvImportOutcome"
+      },
+      {
+        "signature": "pub use crate :: csv_import :: MAX_CSV_IMPORT_BYTES"
+      },
+      {
+        "signature": "pub use crate :: csv_import :: MAX_CSV_IMPORT_ROWS"
+      },
+      {
+        "signature": "pub use crate :: csv_import :: MAX_CSV_IMPORT_SERIES"
+      },
+      {
+        "signature": "pub use crate :: csv_import :: parse_csv"
+      },
+      {
+        "signature": "pub use crate :: csv_import :: parse_csv_bounded"
+      },
+      {
+        "signature": "pub use crate :: csv_import :: split_line"
+      },
+      {
+        "signature": "pub use crate :: csv_import :: unescape_formula_label"
+      },
+      {
+        "signature": "pub use crate :: file_io :: PickerOutcome"
+      },
+      {
+        "signature": "pub use crate :: file_io :: download_browser_file"
+      },
+      {
+        "signature": "pub use crate :: file_io :: drain_import_status"
+      },
+      {
+        "signature": "pub use crate :: file_io :: drain_imported_datasets"
+      },
+      {
+        "signature": "pub use crate :: file_io :: infer_mime_type"
+      },
+      {
+        "signature": "pub use crate :: file_io :: open_browser_file_picker"
+      },
+      {
+        "signature": "pub use crate :: file_io :: request_browser_repaint"
+      },
+      {
+        "signature": "pub use crate :: file_io :: sanitize_download_filename"
+      },
+      {
+        "signature": "pub use crate :: file_io :: save_file_dialog"
+      },
+      {
+        "signature": "pub use crate :: file_io :: strip_utf8_bom"
+      },
+      {
+        "signature": "pub use crate :: file_io :: trigger_import_csv_for_plot"
+      },
+      {
+        "signature": "pub use crate :: gif_stream :: DEFAULT_GIF_SPEED"
+      },
+      {
+        "signature": "pub use crate :: gif_stream :: GifAnimationSummary"
+      },
+      {
+        "signature": "pub use crate :: gif_stream :: MAX_GIF_SPEED"
+      },
+      {
+        "signature": "pub use crate :: gif_stream :: MIN_GIF_SPEED"
+      },
+      {
+        "signature": "pub use crate :: gif_stream :: StreamingGifEncoder"
+      },
+      {
+        "signature": "pub use crate :: gif_stream :: clamp_gif_speed"
+      },
+      {
+        "signature": "pub use crate :: gif_stream :: color32_images_to_gif_with_speed"
+      },
+      {
+        "signature": "pub use crate :: gif_stream :: decode_gif_animation_summary"
+      },
+      {
+        "signature": "pub use crate :: gif_stream :: gif_frame_delay"
+      },
+      {
+        "signature": "pub use egui_plot :: export_types :: ImportedDataset"
+      },
+      {
+        "signature": "pub use image :: color32_image_to_png"
+      },
+      {
+        "signature": "pub use image :: color32_images_to_gif"
+      },
+      {
+        "signature": "pub use image :: compute_dataset_frames_bounds"
+      },
+      {
+        "signature": "pub use image :: export_custom_gif"
+      },
+      {
+        "signature": "pub use image :: export_custom_image"
+      },
+      {
+        "signature": "pub use image :: export_custom_image_with_bounds"
+      },
+      {
+        "signature": "pub use image :: export_custom_png"
+      },
+      {
+        "signature": "pub use image :: export_custom_svg"
+      },
+      {
+        "signature": "pub use image :: sample_progressive_frames"
+      },
+      {
+        "signature": "pub use oxidize_core :: export :: escape_csv_field"
+      },
+      {
+        "signature": "pub use oxidize_core :: export :: escape_json_string"
+      }
+    ]
+  }
+}

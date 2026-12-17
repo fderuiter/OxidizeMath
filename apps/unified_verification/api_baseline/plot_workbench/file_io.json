@@ -1,0 +1,83 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/file_io/mod.rs": [
+      {
+        "signature": "pub fn infer_mime_type (_ : & str) -> & 'static str"
+      },
+      {
+        "signature": "pub fn read_bounded_csv_path (_ : & std :: path :: Path , _ : & str ,) -> Result < (String , String) , String >"
+      },
+      {
+        "signature": "pub fn sanitize_download_filename (_ : & str , _ : & str) -> String"
+      },
+      {
+        "signature": "pub fn save_file_dialog (_ : & str , _ : & [u8] , _ : & str , _ : & [& str])"
+      },
+      {
+        "signature": "pub fn trigger_import_csv_for_plot (_ : & egui :: Context , _ : egui :: Id)"
+      },
+      {
+        "signature": "pub use oxidize_core :: export :: strip_utf8_bom"
+      },
+      {
+        "signature": "pub use self :: queue :: drain_import_status"
+      },
+      {
+        "signature": "pub use self :: queue :: drain_imported_datasets"
+      },
+      {
+        "signature": "pub use self :: queue :: enqueue_csv_text_import"
+      },
+      {
+        "signature": "pub use self :: queue :: parse_immediate_csv_overlay"
+      },
+      {
+        "signature": "pub use self :: queue :: process_plot_csv_import"
+      },
+      {
+        "signature": "pub use self :: wasm :: PickerOutcome"
+      },
+      {
+        "signature": "pub use self :: wasm :: download_browser_file"
+      },
+      {
+        "signature": "pub use self :: wasm :: open_browser_file_picker"
+      },
+      {
+        "signature": "pub use self :: wasm :: request_browser_repaint"
+      }
+    ],
+    "plot_workbench:src/file_io/queue.rs": [
+      {
+        "signature": "pub fn drain_import_status (_ : egui :: Id) -> Option < (String , bool) >"
+      },
+      {
+        "signature": "pub fn drain_imported_datasets (_ : egui :: Id) -> Vec < ImportedDataset >"
+      },
+      {
+        "signature": "pub fn enqueue_csv_text_import (_ : & egui :: Context , _ : egui :: Id , _ : & str , _ : & str ,) -> (String , bool)"
+      },
+      {
+        "signature": "pub fn parse_immediate_csv_overlay (_ : & egui :: Context , _ : & str , _ : & str ,) -> Result < (Vec < ImportedDataset > , String) , String >"
+      },
+      {
+        "signature": "pub fn process_plot_csv_import (_ : & egui :: Context , _ : egui :: Id , _ : Result < (String , String) , String > ,)"
+      }
+    ],
+    "plot_workbench:src/file_io/wasm.rs": [
+      {
+        "signature": "pub fn download_browser_file (_ : & str , _ : & [u8]) -> Result < () , String >"
+      },
+      {
+        "signature": "pub fn open_browser_file_picker < F > (_ : & str , _ : F) where F : FnOnce (PickerOutcome) + 'static ,"
+      },
+      {
+        "signature": "pub fn request_browser_repaint ()"
+      },
+      {
+        "signature": "pub type PickerOutcome = Option < Result < (String , String) , String > >"
+      }
+    ]
+  }
+}

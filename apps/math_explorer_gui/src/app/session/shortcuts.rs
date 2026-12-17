@@ -99,7 +99,7 @@ pub(crate) fn wants_non_canvas_keyboard_input(app: &MathExplorerApp, ctx: &egui:
         || app.show_starter_gallery
         || app.chrome.show_help_menu
         || egui::Popup::is_any_open(ctx)
-        || egui_plot::active_top_modal_layer(ctx).is_some()
+        || plot_workbench::active_top_modal_layer(ctx).is_some()
     {
         return true;
     }

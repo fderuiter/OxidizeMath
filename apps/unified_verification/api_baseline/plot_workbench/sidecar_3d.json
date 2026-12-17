@@ -1,0 +1,85 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/sidecar_3d/mod.rs": [
+      {
+        "signature": "impl Plot3DSeries { pub fn new (_ : impl Into < String > , _ : Vec < [f64 ; 2] > , _ : Vec < [f64 ; 3] > , _ : Color32 ,) -> Self }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn accessible_datasets_2d (& self) -> Vec < (String , Vec < [f64 ; 2] > , Color32) > }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn accessible_shared_datasets_2d (& self) -> Vec < (String , SharedPoints , Color32) > }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn clear (& mut self) }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn export_datasets_3d (& self) -> Vec < (String , Vec < [f64 ; 3] >) > }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn has_export_points (& self) -> bool }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn iter_shared_projected_2d (& self) -> impl Iterator < Item = (& str , & SharedPoints) > }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn push_series (& mut self , _ : Plot3DSeries) }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn register_item_vertices (& mut self , _ : Id , _ : Vec < [f64 ; 3] >) }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn register_projected_pair (& mut self , _ : [f64 ; 2] , _ : [f64 ; 3]) }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn series (& self) -> & [Plot3DSeries] }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn shared_ptr (& self) -> usize }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn shares_allocation_with (& self , _ : & Self) -> bool }"
+      },
+      {
+        "signature": "impl Plot3DSeriesSidecar { pub fn world_point (& self , _ : Id , _ : usize , _ : [f64 ; 2]) -> Option < [f64 ; 3] > }"
+      },
+      {
+        "signature": "pub fn append_last_plot_datasets_3d (_ : & [(String , Vec < [f64 ; 3] >)])"
+      },
+      {
+        "signature": "pub fn append_last_plot_sidecar_3d (_ : & Plot3DSeriesSidecar)"
+      },
+      {
+        "signature": "pub fn clear_last_plot_datasets_3d ()"
+      },
+      {
+        "signature": "pub fn get_last_plot_datasets_3d () -> Vec < (String , Vec < [f64 ; 3] >) >"
+      },
+      {
+        "signature": "pub struct Plot3DSeries"
+      },
+      {
+        "signature": "pub struct Plot3DSeriesSidecar"
+      },
+      {
+        "signature": "pub trait PlotUi3DExt"
+      },
+      {
+        "signature": "pub trait PlotUi3DExt { fn set_3d_sidecar (& mut self , _ : Plot3DSeriesSidecar) }"
+      },
+      {
+        "signature": "pub trait PlotUi3DExt { fn sidecar_3d (& self) -> Option < & Plot3DSeriesSidecar > }"
+      },
+      {
+        "signature": "pub trait PlotUi3DExt { fn sidecar_3d_mut (& mut self) -> & mut Plot3DSeriesSidecar }"
+      },
+      {
+        "signature": "pub use egui_plot :: format :: format_world_coord"
+      }
+    ]
+  }
+}

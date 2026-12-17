@@ -10,7 +10,7 @@ pub fn decode_workspace_share_param(
     }
     let compressed = base64url::decode(trimmed, MAX_URL_FRAGMENT_BYTES)?;
     let json_str = inflate_bounded_deflate(&compressed)?;
-    let cleaned = egui_plot::export::strip_utf8_bom(&json_str);
+    let cleaned = plot_workbench::export::strip_utf8_bom(&json_str);
     validate_json_streaming_with_bounds(cleaned, WORKSPACE_URL_JSON_BOUNDS)?;
 
     let wire: WireWorkspaceEnvelope = serde_json::from_str(cleaned)

@@ -6,8 +6,8 @@ use crate::framework::InteractiveToolExt;
 use std::sync::Arc;
 
 use eframe::egui;
-use egui_plot::export::{color32_image_to_png, ExportOptions};
-use egui_plot::export_primitives::{
+use plot_workbench::export::{color32_image_to_png, ExportOptions};
+use plot_workbench::export_primitives::{
     datasets_to_primitives, export_primitives_svg, export_raster_svg, has_drawable_primitives,
     render_primitives_image, scale_color_image, ExportPrimitive,
 };
@@ -72,7 +72,9 @@ pub(super) fn resolve_gif_canvas_dimensions(
     if let Some(ratio) = options.aspect_ratio.ratio().filter(|&r| r > 0.0) {
         target_h = (target_w as f32 / ratio).round().max(1.0) as u32;
     }
-    if target_w > egui_plot::MAX_EXPORT_DIMENSION || target_h > egui_plot::MAX_EXPORT_DIMENSION {
+    if target_w > plot_workbench::MAX_EXPORT_DIMENSION
+        || target_h > plot_workbench::MAX_EXPORT_DIMENSION
+    {
         return Err(format!(
             "Requested dimensions ({target_w}x{target_h}) exceed maximum limit"
         ));
@@ -165,19 +167,22 @@ fn copy_tool_image_to_clipboard_scoped(
     #[cfg(not(any(test, feature = "test-support")))]
     {
         if let Some(egui_ctx) = ctx.cloned() {
-            let status_id = egui_plot::clipboard_status_id(scope_id);
-            egui_plot::export::copy_image_to_clipboard_with_callback(&color_img, move |res| {
-                egui_ctx.data_mut(|d| {
-                    let msg = match res {
-                        Ok(()) => "Copied plot image to clipboard!".to_string(),
-                        Err(e) => format!("Clipboard copy failed: {e}"),
-                    };
-                    d.insert_temp(status_id, msg);
-                });
-                egui_ctx.request_repaint();
-            })?;
+            let status_id = plot_workbench::clipboard_status_id(scope_id);
+            plot_workbench::export::copy_image_to_clipboard_with_callback(
+                &color_img,
+                move |res| {
+                    egui_ctx.data_mut(|d| {
+                        let msg = match res {
+                            Ok(()) => "Copied plot image to clipboard!".to_string(),
+                            Err(e) => format!("Clipboard copy failed: {e}"),
+                        };
+                        d.insert_temp(status_id, msg);
+                    });
+                    egui_ctx.request_repaint();
+                },
+            )?;
         } else {
-            egui_plot::export::copy_image_to_clipboard(&color_img)?;
+            plot_workbench::export::copy_image_to_clipboard(&color_img)?;
         }
     }
     #[cfg(target_arch = "wasm32")]

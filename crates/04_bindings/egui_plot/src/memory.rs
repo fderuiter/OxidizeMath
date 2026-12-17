@@ -1,4 +1,6 @@
+use std::any::Any;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use egui::{Context, Id, Pos2, Vec2b};
 
@@ -34,7 +36,7 @@ pub struct PlotMemory {
     pub(crate) y_axis_thickness: BTreeMap<usize, f32>,
 
     /// Persisted imported datasets overlaid on the plot.
-    pub imported_datasets: Vec<crate::export::ImportedDataset>,
+    pub imported_datasets: Vec<crate::export_types::ImportedDataset>,
 
     /// Persisted callout annotations overlaid on the plot.
     #[cfg_attr(feature = "serde", serde(default))]
@@ -83,9 +85,9 @@ pub struct PlotMemory {
     /// Last right-click position captured in plot coordinates.
     pub last_right_click_coord: Option<[f64; 2]>,
 
-    /// Transient per-plot memoization cache for series, curve fits, and critical points.
+    /// Transient per-plot memoization cache managed by registered [`crate::hooks::PlotChromeHooks`].
     #[cfg_attr(feature = "serde", serde(skip))]
-    pub(crate) runtime_cache: crate::runtime_cache::PlotRuntimeCache,
+    pub(crate) runtime_cache: Option<Arc<dyn Any + Send + Sync>>,
 }
 
 /// Persisted canvas callout annotation data.
@@ -142,6 +144,36 @@ impl PlotMemory {
     #[inline]
     pub fn set_bounds(&mut self, bounds: PlotBounds) {
         self.transform.set_bounds(bounds);
+    }
+
+    /// Clears the transient per-plot runtime cache.
+    #[inline]
+    pub fn reset_runtime_cache(&mut self) {
+        self.runtime_cache = None;
+    }
+
+    /// Borrows the opaque runtime cache slot managed by [`crate::hooks::PlotChromeHooks`].
+    #[inline]
+    pub fn runtime_cache_slot(&self) -> Option<&(dyn Any + Send + Sync)> {
+        self.runtime_cache.as_deref()
+    }
+
+    /// Mutably borrows the opaque runtime cache slot managed by [`crate::hooks::PlotChromeHooks`].
+    #[inline]
+    pub fn runtime_cache_slot_mut(&mut self) -> &mut Option<Arc<dyn Any + Send + Sync>> {
+        &mut self.runtime_cache
+    }
+
+    /// Clears cached X-axis label thicknesses so they are re-measured on the next frame.
+    #[inline]
+    pub fn clear_x_axis_thickness(&mut self) {
+        self.x_axis_thickness.clear();
+    }
+
+    /// Clears cached Y-axis label thicknesses so they are re-measured on the next frame.
+    #[inline]
+    pub fn clear_y_axis_thickness(&mut self) {
+        self.y_axis_thickness.clear();
     }
 }
 

@@ -141,7 +141,7 @@ pub fn render_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool
     record_open_popover_focus(ctx, state_id);
 
     let can_escape =
-        egui_plot::active_top_modal_layer(ctx).is_none() && !egui::Popup::is_any_open(ctx);
+        plot_workbench::active_top_modal_layer(ctx).is_none() && !egui::Popup::is_any_open(ctx);
     if can_escape && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
         dismiss_accessibility_popover(ctx, show_popover, state_id);
         return;

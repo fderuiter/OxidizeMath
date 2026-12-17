@@ -11,6 +11,7 @@ const UI_CRATE_ROOTS: &[&str] = &[
     "gui_framework",
     "js_sys",
     "muda",
+    "plot_workbench",
     "rfd",
     "wasm_bindgen",
     "wasm_bindgen_futures",

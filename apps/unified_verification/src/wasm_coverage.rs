@@ -359,8 +359,8 @@ mod tests {
         let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut cache = AstCache::new();
         for rel in [
-            "crates/04_bindings/egui_plot/src/file_io.rs",
-            "crates/04_bindings/egui_plot/src/export.rs",
+            "crates/04_bindings/plot_workbench/src/file_io/wasm.rs",
+            "crates/04_bindings/plot_workbench/src/export/mod.rs",
             "crates/04_bindings/egui_plot/src/export_modal.rs",
         ] {
             let path = ws_root.join(rel);

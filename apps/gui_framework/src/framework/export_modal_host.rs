@@ -14,8 +14,8 @@ struct FrameworkExportSource<'a> {
     ctx: egui::Context,
 }
 
-impl egui_plot::export_modal::ExportDataSource for FrameworkExportSource<'_> {
-    fn export_datasets(&mut self) -> Vec<egui_plot::export::ExportDataset> {
+impl plot_workbench::export_modal::ExportDataSource for FrameworkExportSource<'_> {
+    fn export_datasets(&mut self) -> Vec<plot_workbench::export::ExportDataset> {
         let Some(tool) = self.active_tool.as_ref() else {
             return Vec::new();
         };
@@ -30,7 +30,10 @@ impl egui_plot::export_modal::ExportDataSource for FrameworkExportSource<'_> {
         }
     }
 
-    fn sample_gif_frames(&mut self, num_frames: usize) -> Vec<egui_plot::export::DatasetFrame> {
+    fn sample_gif_frames(
+        &mut self,
+        num_frames: usize,
+    ) -> Vec<plot_workbench::export::DatasetFrame> {
         let step_count = num_frames.max(1);
         let Some(tool) = self.active_tool.as_mut() else {
             return Vec::new();
@@ -41,7 +44,7 @@ impl egui_plot::export_modal::ExportDataSource for FrameworkExportSource<'_> {
             && !self.cached_plot_datasets.is_empty()
         {
             let owned = super::export_queue::materialize_shared_datasets(self.cached_plot_datasets);
-            egui_plot::export::sample_progressive_frames(&owned, step_count)
+            plot_workbench::export::sample_progressive_frames(&owned, step_count)
         } else {
             frames
         }
@@ -61,15 +64,15 @@ impl egui_plot::export_modal::ExportDataSource for FrameworkExportSource<'_> {
         Some(self.status_color)
     }
 
-    fn intercept_action(&mut self, action: egui_plot::ExportModalAction) -> bool {
-        if action == egui_plot::ExportModalAction::SaveGif && self.gif_progress.is_some() {
+    fn intercept_action(&mut self, action: plot_workbench::ExportModalAction) -> bool {
+        if action == plot_workbench::ExportModalAction::SaveGif && self.gif_progress.is_some() {
             return true;
         }
         let (format, target) = match action {
-            egui_plot::ExportModalAction::SavePng => (ExportFormat::Png, ExportTarget::File),
-            egui_plot::ExportModalAction::SaveSvg => (ExportFormat::Svg, ExportTarget::File),
-            egui_plot::ExportModalAction::SaveGif => (ExportFormat::Gif, ExportTarget::File),
-            egui_plot::ExportModalAction::CopyClipboard => {
+            plot_workbench::ExportModalAction::SavePng => (ExportFormat::Png, ExportTarget::File),
+            plot_workbench::ExportModalAction::SaveSvg => (ExportFormat::Svg, ExportTarget::File),
+            plot_workbench::ExportModalAction::SaveGif => (ExportFormat::Gif, ExportTarget::File),
+            plot_workbench::ExportModalAction::CopyClipboard => {
                 (ExportFormat::Png, ExportTarget::Clipboard)
             }
         };
@@ -123,7 +126,7 @@ pub(in crate::framework) fn poll_export_modal_clipboard_status(
     scope_id: egui::Id,
 ) {
     if let Some(msg) =
-        ctx.data_mut(|d| d.remove_temp::<String>(egui_plot::clipboard_status_id(scope_id)))
+        ctx.data_mut(|d| d.remove_temp::<String>(plot_workbench::clipboard_status_id(scope_id)))
     {
         let sev = if msg.contains("failed") || msg.contains("unavailable") {
             ExportStatusSeverity::Error
@@ -149,7 +152,7 @@ pub(in crate::framework) fn show_export_modal_dialog(
         .map_or("simulation", |tool| tool.name());
     let (png_filename, svg_filename, gif_filename) = export_filenames_for_tool(tool_name);
     let window_title = format!("Export High-Res Plot - {id_source}");
-    let config = egui_plot::export_modal::ExportModalConfig {
+    let config = plot_workbench::export_modal::ExportModalConfig {
         window_title: &window_title,
         id: scope_id,
         png_filename: &png_filename,
@@ -162,7 +165,7 @@ pub(in crate::framework) fn show_export_modal_dialog(
         .palette_color(&ctx.style().visuals);
     let gif_progress = crate::framework::export_gif_job::active_gif_progress(fw);
     let mut cancel_gif_requested = false;
-    let bindings = egui_plot::export_modal::ExportModalBindings {
+    let bindings = plot_workbench::export_modal::ExportModalBindings {
         open: &mut fw.export.show_modal,
         options: &mut fw.export.options,
         bg_dark: &mut fw.export.export_bg_dark,
@@ -181,7 +184,7 @@ pub(in crate::framework) fn show_export_modal_dialog(
         status_color,
         ctx: ctx.clone(),
     };
-    egui_plot::export_modal::show_export_modal(ctx, bindings, &config, &mut source);
+    plot_workbench::export_modal::show_export_modal(ctx, bindings, &config, &mut source);
     if cancel_gif_requested {
         crate::framework::export_gif_job::cancel_active_gif_export(fw, true);
     }

@@ -230,6 +230,7 @@ quantum = [
 [dependencies]
 eframe = { workspace = true }
 egui_plot = { workspace = true, features = ["serde"] }
+plot_workbench = { path = "../../crates/04_bindings/plot_workbench" }
 federated_registry = { version = "0.1.0", path = "../../crates/01_pure/federated_registry" }
 gui_framework = { version = "0.5.0", path = "../gui_framework", default-features = false }
 gui_workbench_ai = { version = "0.5.0", path = "../gui_workbench_ai", optional = true, default-features = false }

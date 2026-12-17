@@ -84,8 +84,8 @@ fn test_spin_visualizer_viewport_and_watertight_b_arrow_export() {
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |ctx| viz.show(ctx));
     assert!(!egui_plot::get_last_plot_datasets().is_empty());
-    assert!(!egui_plot::get_last_plot_datasets_3d().is_empty());
-    assert!(!egui_plot::get_last_plot_primitives().is_empty());
+    assert!(!plot_workbench::get_last_plot_datasets_3d().is_empty());
+    assert!(!plot_workbench::get_last_plot_primitives().is_empty());
 
     let cm_with_b = viz
         .export_colored_mesh_3d()

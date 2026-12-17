@@ -11,15 +11,19 @@ fn run_modal_escape_frame(
 ) -> (egui::Id, bool) {
     let mut btn_state = (egui::Id::NULL, false);
     let _ = ctx.run(raw_frame_input(None, events), |ctx| {
-        egui_plot::ModalLifecycle::new("test_modal_escape").show(ctx, is_open, |ui, modal_ctx| {
-            let resp = ui
-                .button("Modal Action")
-                .accessible_hover_text("Modal action tooltip");
-            btn_state = (resp.id, resp.has_focus());
-            if ui.button("Close").clicked() {
-                modal_ctx.close();
-            }
-        });
+        plot_workbench::ModalLifecycle::new("test_modal_escape").show(
+            ctx,
+            is_open,
+            |ui, modal_ctx| {
+                let resp = ui
+                    .button("Modal Action")
+                    .accessible_hover_text("Modal action tooltip");
+                btn_state = (resp.id, resp.has_focus());
+                if ui.button("Close").clicked() {
+                    modal_ctx.close();
+                }
+            },
+        );
     });
     btn_state
 }
@@ -275,7 +279,7 @@ fn run_stacked_popover_modal_frame(
         egui::CentralPanel::default().show(ctx, |ui| {
             state.trigger_id = ui.button("Accessibility Trigger").id;
         });
-        egui_plot::ModalLifecycle::new("stacked_popover_modal")
+        plot_workbench::ModalLifecycle::new("stacked_popover_modal")
             .title("Stacked Modal")
             .show(ctx, &mut state.modal_open, |ui, _| {
                 let _ = ui.button("Modal OK");
@@ -393,7 +397,7 @@ fn test_theory_portal_respects_active_modal_and_closes_after_modal_dismissal() {
                modal_open: &mut bool,
                events: Vec<egui::Event>| {
         let _ = ctx.run(raw_frame_input(None, events), |ctx| {
-            egui_plot::ModalLifecycle::new("theory_portal_blocking_modal")
+            plot_workbench::ModalLifecycle::new("theory_portal_blocking_modal")
                 .title("Blocking Modal")
                 .show(ctx, modal_open, |ui, _| {
                     let _ = ui.button("Dismiss");

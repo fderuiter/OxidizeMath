@@ -158,7 +158,7 @@ pub fn try_render_ui_to_png(
             }
         }
     }
-    let png = egui_plot::export::color32_image_to_png(&fb)
+    let png = plot_workbench::export::color32_image_to_png(&fb)
         .map_err(|e| crate::GuiError::codec(format!("encode UI verification PNG: {e}")))?;
     if png.len() <= 4096 {
         return Err(crate::GuiError::validation(format!(

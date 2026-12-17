@@ -290,7 +290,10 @@ fn verify_edit_callout_modal(ctx: &Context, app: &mut MathExplorerApp, plot_id: 
     assert!(!has_rendered_text(&out_esc, "Edit Callout Annotation"));
 }
 
-fn pane_export_options(app: &MathExplorerApp, pane_idx: usize) -> egui_plot::export::ExportOptions {
+fn pane_export_options(
+    app: &MathExplorerApp,
+    pane_idx: usize,
+) -> plot_workbench::export::ExportOptions {
     app.pane_tab(pane_idx)
         .unwrap()
         .framework()

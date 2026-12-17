@@ -295,7 +295,7 @@ pub fn announce_status(message: &str) {
 /// Dispatches a `"polite"` or `"assertive"` message to the WAI-ARIA twin-slot live region.
 #[cfg(target_arch = "wasm32")]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
-    let spoken = egui_plot::format_math_for_speech(message);
+    let spoken = plot_workbench::format_math_for_speech(message);
     #[cfg(any(test, feature = "test-support"))]
     TEST_ANNOUNCEMENTS.with(|a| {
         a.borrow_mut().push((spoken.clone(), priority.to_string()));
@@ -354,7 +354,7 @@ pub fn announce_status(message: &str) {
 /// Dispatches a `"polite"` or `"assertive"` status message to the thread-local [`TwinSlotLiveRegion`].
 #[cfg(not(target_arch = "wasm32"))]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
-    let spoken = egui_plot::format_math_for_speech(message);
+    let spoken = plot_workbench::format_math_for_speech(message);
     let is_assertive =
         priority.eq_ignore_ascii_case("assertive") || priority.eq_ignore_ascii_case("alert");
     speech::notify_live_announcement(is_assertive);

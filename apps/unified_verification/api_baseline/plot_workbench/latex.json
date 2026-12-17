@@ -1,0 +1,62 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/latex/job.rs": [
+      {
+        "signature": "pub fn math_box_to_layout_job (_ : & MathBox , _ : & mut LayoutJob)"
+      }
+    ],
+    "plot_workbench:src/latex/mod.rs": [
+      {
+        "signature": "pub enum MathBox"
+      },
+      {
+        "signature": "pub fn parse_latex_to_box (_ : & str , _ : & FontId , _ : Color32 ,) -> Result < MathBox , LatexParseError >"
+      },
+      {
+        "signature": "pub fn parse_latex_to_layout_job (_ : & str , _ : TextStyle , _ : & Ui , _ : Color32 ,) -> LayoutJob"
+      },
+      {
+        "signature": "pub fn parse_latex_with_font (_ : & str , _ : FontId , _ : Color32) -> LayoutJob"
+      },
+      {
+        "signature": "pub fn parse_plot_label_to_layout_job (_ : & str , _ : TextStyle , _ : & Ui , _ : Color32 ,) -> LayoutJob"
+      },
+      {
+        "signature": "pub fn parse_plot_label_with_font (_ : & str , _ : FontId , _ : Color32) -> LayoutJob"
+      },
+      {
+        "signature": "pub fn parse_prose_with_font (_ : & str , _ : FontId , _ : Color32) -> LayoutJob"
+      },
+      {
+        "signature": "pub fn parse_prose_with_inline_math (_ : & str , _ : TextStyle , _ : & Ui , _ : Color32 ,) -> LayoutJob"
+      },
+      {
+        "signature": "pub fn render_math_box_ui (_ : & mut Ui , _ : & MathBox) -> Response"
+      },
+      {
+        "signature": "pub fn render_math_label (_ : & mut Ui , _ : & str , _ : TextStyle , _ : Color32 ,) -> Response"
+      },
+      {
+        "signature": "pub use latex_math :: LatexParseError"
+      },
+      {
+        "signature": "pub use latex_math :: MathAccent"
+      },
+      {
+        "signature": "pub use latex_math :: MathDelimiter"
+      },
+      {
+        "signature": "pub use self :: job :: math_box_to_layout_job"
+      },
+      {
+        "signature": "pub use self :: speech :: format_math_for_speech"
+      }
+    ],
+    "plot_workbench:src/latex/speech.rs": [
+      {
+        "signature": "pub fn format_math_for_speech (_ : & str) -> String"
+      }
+    ]
+  }
+}

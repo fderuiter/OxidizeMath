@@ -327,8 +327,9 @@ mod tests {
                 vec![[0.0, 0.0], [0.5, 1.2], [1.0, 0.4], [1.5, -1.0], [2.0, -0.9]],
             ),
         ];
-        let options = egui_plot::export::ExportOptions::default();
-        if let Ok(png_data) = egui_plot::export::export_custom_png(&sample_datasets, &options) {
+        let options = plot_workbench::export::ExportOptions::default();
+        if let Ok(png_data) = plot_workbench::export::export_custom_png(&sample_datasets, &options)
+        {
             crate::test_isolation::write_temp_artifact(
                 "deferred_export_queue_verification.png",
                 png_data,
@@ -410,7 +411,7 @@ mod tests {
 
         let clips = captured_clipboard.lock().unwrap();
         assert_eq!(clips.len(), 1);
-        let expected_csv = egui_plot::export::format_csv(
+        let expected_csv = plot_workbench::export::format_csv(
             &framework.active_tool.as_ref().unwrap().export_datasets(),
         );
         assert_eq!(clips[0], expected_csv);

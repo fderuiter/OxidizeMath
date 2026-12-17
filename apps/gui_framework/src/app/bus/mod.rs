@@ -131,7 +131,7 @@ impl WorkspaceDataBusSnapshot {
     /// Parses a standalone serialized `data_bus` JSON string with `.mws` `ToolStateBounds`.
     #[cfg(test)]
     pub fn from_session_json(raw: &str) -> Result<Self, String> {
-        let cleaned = egui_plot::export::strip_utf8_bom(raw);
+        let cleaned = plot_workbench::export::strip_utf8_bom(raw);
         ToolStateBounds::SESSION.validate_json(cleaned)?;
         let bus: Self =
             serde_json::from_str(cleaned).map_err(|e| format!("Invalid WorkspaceDataBus: {e}"))?;
@@ -142,7 +142,7 @@ impl WorkspaceDataBusSnapshot {
     /// Parses a standalone serialized `data_bus` JSON string with `URL_JSON_BOUNDS`.
     #[cfg(test)]
     pub fn from_url_json(raw: &str) -> Result<Self, String> {
-        let cleaned = egui_plot::export::strip_utf8_bom(raw);
+        let cleaned = plot_workbench::export::strip_utf8_bom(raw);
         URL_JSON_BOUNDS.validate_json(cleaned)?;
         let bus: Self = serde_json::from_str(cleaned)
             .map_err(|e| format!("Invalid URL WorkspaceDataBus: {e}"))?;
@@ -155,7 +155,7 @@ impl WorkspaceDataBusSnapshot {
 ///
 /// Fast-paths without heap allocation when none of the embedded graph-bus keys appear in `json_str`.
 pub fn validate_embedded_url_bus_json(json_str: &str) -> Result<(), crate::GuiError> {
-    let cleaned = egui_plot::export::strip_utf8_bom(json_str);
+    let cleaned = plot_workbench::export::strip_utf8_bom(json_str);
     if !cleaned.contains("\"data_bus\"")
         && !cleaned.contains("\"seeded_graph\"")
         && !cleaned.contains("\"frozen_graph\"")

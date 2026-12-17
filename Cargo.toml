@@ -40,6 +40,7 @@ members = [
     "crates/03_domains/domain_physics",
     "crates/03_domains/domain_quantum",
     "crates/04_bindings/egui_plot",
+    "crates/04_bindings/plot_workbench",
     "crates/04_bindings/oxidizemath",
     "crates/04_bindings/oxidize_ffi",
     "crates/04_bindings/oxidize_py",

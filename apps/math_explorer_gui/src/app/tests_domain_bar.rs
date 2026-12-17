@@ -231,8 +231,8 @@ fn test_generate_domain_switcher_bar_screenshot() {
         ));
     }
 
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path("domain_switcher_bar.png"),
             png_data,

@@ -319,7 +319,7 @@ impl crate::framework::ToolExporter for HyperbolicBilliardsTool {
     }
 
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        egui_plot::export_primitives::datasets_to_primitives(&self.export_datasets())
+        plot_workbench::export_primitives::datasets_to_primitives(&self.export_datasets())
     }
 }
 

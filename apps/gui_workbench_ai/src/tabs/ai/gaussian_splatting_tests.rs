@@ -62,7 +62,7 @@ fn test_gaussian_splatting_renders_interactive_3d_scene_without_placeholder() {
         "Expected alpha-blended Gaussian splats to illuminate scene pixels, got {lit_pixels}"
     );
     assert!(!egui_plot::get_last_plot_datasets().is_empty());
-    assert!(!egui_plot::get_last_plot_primitives().is_empty());
+    assert!(!plot_workbench::get_last_plot_primitives().is_empty());
 
     let ak = out
         .platform_output

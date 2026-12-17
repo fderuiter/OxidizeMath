@@ -6,7 +6,7 @@ use egui_plot::commands::{CommandRegistryData, CommandTrigger};
 use federated_registry::Severity;
 
 pub(crate) fn is_context_modal_or_popup_open(ctx: &egui::Context) -> bool {
-    egui::Popup::is_any_open(ctx) || egui_plot::active_top_modal_layer(ctx).is_some()
+    egui::Popup::is_any_open(ctx) || plot_workbench::active_top_modal_layer(ctx).is_some()
 }
 
 pub(crate) struct DesktopShortcutSpec<'a> {
@@ -73,7 +73,7 @@ fn can_trigger_command_palette_shortcut(app: &MathExplorerApp, ctx: &egui::Conte
         egui::Order::Foreground,
         egui::Id::new("global_workspace_starter_gallery_overlay"),
     );
-    match egui_plot::active_top_modal_layer(ctx) {
+    match plot_workbench::active_top_modal_layer(ctx) {
         None => true,
         Some(layer) => {
             (app.chrome.command_palette.is_open && layer == palette_layer)
@@ -93,7 +93,7 @@ fn can_trigger_starter_gallery_shortcut(app: &MathExplorerApp, ctx: &egui::Conte
         egui::Order::Foreground,
         egui::Id::new("global_workspace_starter_gallery_overlay"),
     );
-    match egui_plot::active_top_modal_layer(ctx) {
+    match plot_workbench::active_top_modal_layer(ctx) {
         None => true,
         Some(layer) => app.show_starter_gallery && layer == gallery_layer,
     }
@@ -110,7 +110,7 @@ fn can_trigger_help_shortcut(app: &MathExplorerApp, ctx: &egui::Context) -> bool
         egui::Order::Foreground,
         egui::Id::new("keyboard_shortcuts_modal"),
     );
-    match egui_plot::active_top_modal_layer(ctx) {
+    match plot_workbench::active_top_modal_layer(ctx) {
         None => true,
         Some(layer) => app.chrome.show_help_menu && layer == help_layer,
     }

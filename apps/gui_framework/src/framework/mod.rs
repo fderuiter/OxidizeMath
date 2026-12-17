@@ -87,7 +87,6 @@ pub use code_export::*;
 pub use code_export_modal::CodeExportTab;
 pub use counterfactual::*;
 pub use decimate::*;
-pub use egui_plot::{ModalFrameContext, ModalLifecycle};
 #[cfg(any(test, feature = "test-support"))]
 pub use export_figure::encode_progressive_primitive_gif;
 pub use export_queue::*;
@@ -108,6 +107,7 @@ pub use panel_splitter::{
 };
 pub use persistence::framework_json_semantically_eq;
 pub use playback::*;
+pub use plot_workbench::{ModalFrameContext, ModalLifecycle};
 pub use raster_brush::*;
 pub use recovery::*;
 pub use side_panel::{

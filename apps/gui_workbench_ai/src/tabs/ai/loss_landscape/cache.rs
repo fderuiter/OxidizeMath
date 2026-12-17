@@ -371,7 +371,7 @@ impl LossLandscapeTool {
         if self.view_mode == super::LandscapeViewMode::Contour2D {
             return Vec::new();
         }
-        let live = egui_plot::get_last_plot_datasets_3d();
+        let live = plot_workbench::get_last_plot_datasets_3d();
         if !live.is_empty() {
             live
         } else {

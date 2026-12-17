@@ -206,7 +206,7 @@ fn build_wire_panes(panes: &[ShareUrlParams]) -> Result<Vec<WirePaneShareEntry>,
             validate_wire_hud_fields(pane.preset.as_deref(), pane.challenge.as_deref(), pane.step)?;
         let state = match pane.state_json.as_deref() {
             Some(raw_json) => {
-                let cleaned = egui_plot::export::strip_utf8_bom(raw_json);
+                let cleaned = plot_workbench::export::strip_utf8_bom(raw_json);
                 if cleaned.len() > MAX_DECODED_WORKSPACE_URL_BYTES {
                     return Err(crate::GuiError::from(format!(
                         "Workspace URL payload ({} bytes) exceeds maximum limit ({MAX_DECODED_WORKSPACE_URL_BYTES} bytes); {MWS_EXPORT_GUIDANCE}",

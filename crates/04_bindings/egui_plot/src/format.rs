@@ -2,21 +2,21 @@
 //! accessibility announcements, callout badges, and regression formulas.
 
 /// Lower magnitude threshold below which plot readouts and ticks switch to scientific notation.
-pub(crate) const READOUT_SCI_LOWER: f64 = 1e-4;
+pub const READOUT_SCI_LOWER: f64 = 1e-4;
 
 /// Upper magnitude threshold at or above which plot readouts and ticks switch to scientific notation.
-pub(crate) const READOUT_SCI_UPPER: f64 = 1e6;
+pub const READOUT_SCI_UPPER: f64 = 1e6;
 
 /// Lower magnitude threshold below which curve-fit coefficients switch to scientific notation.
-pub(crate) const FIT_SCI_LOWER: f64 = 1e-3;
+pub const FIT_SCI_LOWER: f64 = 1e-3;
 
 /// Upper magnitude threshold at or above which curve-fit coefficients switch to scientific notation.
-pub(crate) const FIT_SCI_UPPER: f64 = 1e5;
+pub const FIT_SCI_UPPER: f64 = 1e5;
 
 /// Rounds `value` to 12 significant decimal digits across the full finite `f64` range
 /// (`1e-308..=1e308`), stripping IEEE-754 binary-to-decimal rounding artifacts.
 #[must_use]
-pub(crate) fn round_sig_figs_12(value: f64) -> f64 {
+pub fn round_sig_figs_12(value: f64) -> f64 {
     if !value.is_finite() {
         return value;
     }
@@ -29,7 +29,7 @@ pub(crate) fn round_sig_figs_12(value: f64) -> f64 {
 /// Formats `value` in scientific notation rounded to 12 significant digits with trailing
 /// fractional zeros stripped (for example, `3.0 * 10_f64.powi(-8)` renders as `"3e-8"`).
 #[must_use]
-pub(crate) fn format_trimmed_sci_12(value: f64) -> String {
+pub fn format_trimmed_sci_12(value: f64) -> String {
     if !value.is_finite() {
         return value.to_string();
     }
@@ -50,7 +50,7 @@ pub(crate) fn format_trimmed_sci_12(value: f64) -> String {
 /// Formats an axis tick mark with 12-significant-digit mantissa rounding, switching to
 /// scientific notation outside `[1e-4, 1e6)`.
 #[must_use]
-pub(crate) fn format_axis_tick(value: f64, step_size: f64) -> String {
+pub fn format_axis_tick(value: f64, step_size: f64) -> String {
     if !value.is_finite() {
         return value.to_string();
     }
@@ -76,11 +76,7 @@ pub(crate) fn format_axis_tick(value: f64, step_size: f64) -> String {
 /// (with `sci_decimals` fractional mantissa digits, e.g. `4` -> `"4.9000e-7"`) and fixed-point
 /// inside `[1e-4, 1e6)`.
 #[must_use]
-pub(crate) fn format_readout_value(
-    value: f64,
-    fixed_decimals: usize,
-    sci_decimals: usize,
-) -> String {
+pub fn format_readout_value(value: f64, fixed_decimals: usize, sci_decimals: usize) -> String {
     if !value.is_finite() {
         return value.to_string();
     }
@@ -104,7 +100,7 @@ pub(crate) fn format_readout_value(
 /// Formats a curve-fit model parameter to 4 significant digits, using scientific notation
 /// outside `[1e-3, 1e5)`.
 #[must_use]
-pub(crate) fn format_fit_param(value: f64) -> String {
+pub fn format_fit_param(value: f64) -> String {
     if !value.is_finite() {
         return value.to_string();
     }
@@ -123,4 +119,27 @@ pub(crate) fn format_fit_param(value: f64) -> String {
     let exp10 = abs_r.log10().floor() as i32;
     let decimals = (3 - exp10).max(0) as usize;
     format!("{rounded:.decimals$}")
+}
+
+/// Formats a 3D world-space coordinate with scientific notation outside `[1e-3, 1e6)`.
+#[must_use]
+pub fn format_world_coord(value: f64) -> String {
+    if value.is_nan() {
+        return "NaN".to_owned();
+    }
+    if value.is_infinite() {
+        return if value.is_sign_positive() {
+            "inf".to_owned()
+        } else {
+            "-inf".to_owned()
+        };
+    }
+    if value == 0.0 {
+        return "0.0000".to_owned();
+    }
+    if !(1e-3..1e6).contains(&value.abs()) {
+        format!("{value:.4e}")
+    } else {
+        format!("{value:.4}")
+    }
 }

@@ -39,11 +39,12 @@ pub struct PlotUi<'a> {
     pub(crate) response: Response,
     pub(crate) bounds_modifications: Vec<BoundsModification>,
     pub(crate) plot_id: egui::Id,
-    pub(crate) sidecar_3d: Option<crate::Plot3DSeriesSidecar>,
+    pub(crate) sidecar_3d: Option<std::sync::Arc<dyn std::any::Any + Send + Sync>>,
 }
 
 impl<'a> PlotUi<'a> {
-    pub(crate) fn auto_color(&mut self) -> Color32 {
+    /// Returns the next automatic palette color for a plot item.
+    pub fn auto_color(&mut self) -> Color32 {
         let i = self.next_auto_color_idx;
         self.next_auto_color_idx += 1;
         let palette = if self.ctx.style().visuals.dark_mode {
@@ -69,20 +70,22 @@ impl<'a> PlotUi<'a> {
         self.items.len()
     }
 
-    /// Attaches a world-coordinate 3D series sidecar to this plot frame.
-    pub fn set_3d_sidecar(&mut self, sidecar: crate::Plot3DSeriesSidecar) {
+    /// Attaches an opaque 3D series sidecar payload to this plot frame.
+    pub fn set_sidecar_3d_any(&mut self, sidecar: std::sync::Arc<dyn std::any::Any + Send + Sync>) {
         self.sidecar_3d = Some(sidecar);
     }
 
-    /// Returns a shared reference to the 3D series sidecar if attached.
+    /// Returns a shared reference to the opaque 3D series sidecar payload, if attached.
     #[must_use]
-    pub fn sidecar_3d(&self) -> Option<&crate::Plot3DSeriesSidecar> {
-        self.sidecar_3d.as_ref()
+    pub fn sidecar_3d_any(&self) -> Option<&(dyn std::any::Any + Send + Sync)> {
+        self.sidecar_3d.as_deref()
     }
 
-    /// Returns a mutable reference to the 3D series sidecar, initializing an empty one if needed.
-    pub fn sidecar_3d_mut(&mut self) -> &mut crate::Plot3DSeriesSidecar {
-        self.sidecar_3d.get_or_insert_with(Default::default)
+    /// Returns a mutable reference to the opaque 3D series sidecar slot.
+    pub fn sidecar_3d_slot_mut(
+        &mut self,
+    ) -> &mut Option<std::sync::Arc<dyn std::any::Any + Send + Sync>> {
+        &mut self.sidecar_3d
     }
 
     /// The plot bounds as they were in the last frame. If called on the first frame and the bounds were not

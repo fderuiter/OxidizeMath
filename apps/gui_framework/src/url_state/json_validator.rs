@@ -192,7 +192,7 @@ pub fn validate_json_streaming_with_bounds(
     json_str: &str,
     bounds: ToolStateBounds,
 ) -> Result<(), crate::GuiError> {
-    let cleaned = egui_plot::export::strip_utf8_bom(json_str);
+    let cleaned = plot_workbench::export::strip_utf8_bom(json_str);
     if cleaned.len() > bounds.max_bytes {
         return Err(crate::GuiError::from(format!(
             "JSON state size ({} bytes) exceeds maximum allowed limit ({} bytes)",

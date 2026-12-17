@@ -3,8 +3,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::framework::InteractiveToolExt;
 use eframe::egui;
-use egui_plot::export::{compute_dataset_frames_bounds, DatasetFrame, ExportOptions};
-use egui_plot::export_primitives::{
+use plot_workbench::export::{compute_dataset_frames_bounds, DatasetFrame, ExportOptions};
+use plot_workbench::export_primitives::{
     compute_primitive_bounds_for_options, has_drawable_primitives, has_finite_dataset_points,
     scale_color_image, ExportPrimitive,
 };
@@ -208,7 +208,7 @@ pub(in crate::framework) fn render_progressive_primitive_slice(
     if !has_drawable_primitives(slice) {
         return Ok(egui::ColorImage::new([0, 0], Vec::new()));
     }
-    egui_plot::export_primitives::render_primitives_image_with_bounds(slice, options, bounds)
+    plot_workbench::export_primitives::render_primitives_image_with_bounds(slice, options, bounds)
 }
 
 /// Encodes a sequence of progressive primitive frames into a GIF byte payload for tests.
@@ -221,7 +221,7 @@ pub fn encode_progressive_primitive_gif(
 ) -> Result<Vec<u8>, String> {
     let total_steps = count.max(1);
     let bounds = compute_primitive_bounds_for_options(primitives, options);
-    let mut encoder = egui_plot::export::StreamingGifEncoder::new(fps)?;
+    let mut encoder = plot_workbench::export::StreamingGifEncoder::new(fps)?;
     for step in 1..=total_steps {
         let img =
             render_progressive_primitive_slice(primitives, bounds, step, total_steps, options)?;
@@ -233,7 +233,7 @@ pub fn encode_progressive_primitive_gif(
 pub(in crate::framework) fn sample_tool_animation_frames<T: InteractiveTool + ?Sized>(
     tool: &mut T,
     num_frames: usize,
-) -> Vec<egui_plot::export::DatasetFrame> {
+) -> Vec<plot_workbench::export::DatasetFrame> {
     let count = num_frames.max(1);
     let mut frames = Vec::with_capacity(count);
     for _ in 0..count {
@@ -246,7 +246,7 @@ pub(in crate::framework) fn sample_tool_animation_frames<T: InteractiveTool + ?S
     if frames.is_empty() {
         let ds = tool.export_datasets();
         if !ds.is_empty() {
-            frames = egui_plot::export::sample_progressive_frames(&ds, count);
+            frames = plot_workbench::export::sample_progressive_frames(&ds, count);
         }
     }
     frames

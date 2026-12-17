@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::math_commons::ast::{is_universal_constant, parse_equation, CompiledExpr, Expr};
-use egui_plot::{CustomFitEvaluator, MAX_FIT_PARAMS};
+use plot_workbench::{CustomFitEvaluator, MAX_FIT_PARAMS};
 
 #[derive(Debug)]
 struct CompiledCustomFitEvaluator {
@@ -118,7 +118,7 @@ pub fn compile_custom_fit_expr(
 
 /// Registers the `CompiledExpr`-backed custom regression compiler with `egui_plot`.
 pub fn ensure_custom_fit_bridge() {
-    egui_plot::register_custom_fit_callback(|expr| {
+    plot_workbench::register_custom_fit_callback(|expr| {
         compile_custom_fit_expr(expr).map_err(String::from)
     });
 }
@@ -132,7 +132,7 @@ mod tests {
     #[test]
     fn test_compiled_custom_fit_bridge_six_params_and_zero_alloc() {
         ensure_custom_fit_bridge();
-        assert!(egui_plot::has_custom_fit_callback());
+        assert!(plot_workbench::has_custom_fit_callback());
 
         // 6-parameter custom regression through crate::math_commons::ast::CompiledExpr
         let formula = "a + b * x + c * exp(-d * x) + f * cos(w * x)";
@@ -145,8 +145,9 @@ mod tests {
             .collect();
 
         let seeds = [0.5, 0.2, 1.8, 0.4, 0.5, 1.3];
-        let fit = egui_plot::fit_custom_with_registered_callback(&pts, formula, &seeds, "Wave6")
-            .expect("6-param custom regression should converge");
+        let fit =
+            plot_workbench::fit_custom_with_registered_callback(&pts, formula, &seeds, "Wave6")
+                .expect("6-param custom regression should converge");
         assert_eq!(fit.coefficients.len(), 6);
         assert!(fit.r_squared >= 0.9999, "R² = {}", fit.r_squared);
         assert!(fit.rmse < 1e-4, "RMSE = {}", fit.rmse);
