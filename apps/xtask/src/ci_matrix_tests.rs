@@ -208,6 +208,59 @@ fn test_per_crate_verification_debt_keeps_papers_changed_false() {
     assert!(root_wl.papers_changed);
 }
 
+#[test]
+fn test_evaluate_changed_paths_wasm_test_scripts_trigger_wasm() {
+    for path in [
+        "scripts/wasm_test_runner.py",
+        "scripts/wasm_runner/cli.py",
+        "scripts/playwright_smoke.py",
+        "scripts/test_web_shell_sw_contract.mjs",
+    ] {
+        let flags = evaluate_changed_paths(&[path]);
+        assert_eq!(
+            flags,
+            ScopedChangeFlags {
+                docs_only: false,
+                rust_changed: true,
+                wasm_changed: true,
+                bindings_changed: false,
+                installer_changed: false,
+                papers_changed: false,
+            },
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn test_evaluate_changed_paths_bindings_abi_and_tool_cache_trigger_bindings() {
+    for (path, expect_installer) in [
+        ("apps/xtask/src/bindings_abi.rs", false),
+        ("apps/xtask/src/bindings_abi/tests.rs", false),
+        (".github/actions/ci-tool-cache/action.yml", true),
+    ] {
+        let flags = evaluate_changed_paths(&[path]);
+        assert_eq!(
+            flags,
+            ScopedChangeFlags {
+                docs_only: false,
+                rust_changed: true,
+                wasm_changed: true,
+                bindings_changed: true,
+                installer_changed: expect_installer,
+                papers_changed: false,
+            },
+            "{path}"
+        );
+    }
+
+    let sibling = evaluate_changed_paths(&["apps/xtask/src/bindings_abi_other.rs"]);
+    assert!(
+        !sibling.bindings_changed,
+        "unrelated sibling path must not trigger bindings_changed"
+    );
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn run_git_checked(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
