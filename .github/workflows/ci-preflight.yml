@@ -110,14 +110,14 @@ jobs:
         run: cargo run -p xtask -- check-markdown-links
       - name: Check System Overview Freshness
         run: cargo run -p xtask -- generate-overview --check
-      - name: Install Python and Shell Linters (ruff, shellcheck)
+      - name: Install Script Linters (ruff & shellcheck)
         shell: bash
         run: |
           set -euo pipefail
           python3 -m pip install --user ruff==0.17.6 || python3 -m pip install --break-system-packages ruff==0.17.6
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck)
-      - name: Lint Python, Shell Scripts & Git Hooks (ruff, shellcheck)
+      - name: Lint Scripts (ruff & shellcheck)
         run: cargo run -p xtask -- check-scripts
       - name: Test Release Asset Staging Script
         shell: bash

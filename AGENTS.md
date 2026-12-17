@@ -33,28 +33,37 @@ cargo check --workspace
 cargo build --workspace --all-features
 
 # Run fast offline snapshot-backed pre-commit checks scoped to staged files and directly touched crates
-# (executed automatically by .githooks/pre-commit; fails closed on Git index errors; syncs
-# <target_dir>/lint-staged-snapshot, runs rustfmt, scoped batch-staged checks on touched crates/staged
-# guides/staged .rs citations, single .github/ workflow lint, ruff on staged scripts/**/*.py, shellcheck
-# on staged *.sh and .githooks/*, .md or deletion/rename link scans, and direct-crate host Clippy +
-# conditional GUI/wasm32 Clippy)
+# (executed automatically by .githooks/pre-commit; fails closed on Git index errors, syncs
+# <target_dir>/lint-staged-snapshot, runs rustfmt, ruff on staged scripts/**/*.py, shellcheck on
+# staged *.sh and .githooks/*, scoped batch-staged checks on touched crates/staged guides/staged .rs
+# citations, single .github/ workflow lint, .md or deletion/rename link scans, and direct-crate host
+# Clippy + conditional GUI/wasm32 Clippy)
 cargo run -p xtask -- lint-staged
 
 # Run offline pre-push checks across commits being pushed (executed automatically by .githooks/pre-push;
-# runs reverse-dependent host & web-reachable wasm32 Clippy, verify-records, traceability, and check-certificate)
+# fails closed on Git diff errors, runs reverse-dependent host & web-reachable wasm32 Clippy,
+# verify-records, traceability, and check-certificate)
 cargo run -p xtask -- lint-push
 
 # Run the full PR verification suite before opening or updating a pull request (formatting, batched static
 # & single-parse AST checks across profiles, ADRs, file lengths, workflows, crate docs, AST clones, API drift,
 # in-process traceability, entropy, policy audit, and declarative verification_trust.json & [verify_suite] floors,
-# plus check-scripts [ruff + shellcheck], check-machete, host & WASM clippy, rustdoc, doctests, no_std,
-# markdown links, overview freshness, security, check-package-dry-run --allow-dirty, and verify-pyramid)
+# plus check-scripts [ruff & shellcheck including .githooks/*], check-machete, host & WASM clippy, rustdoc,
+# doctests, no_std, links, overview freshness, security, check-package-dry-run --allow-dirty, and verify-pyramid)
 cargo run -p xtask -- lint-all
 
-# Install local CLI prerequisites required by check-scripts, check-machete, lint-staged (scripts/hooks), and lint-all
+# Run the shared pre-flight external lint and packaging dry-run subcommands individually
+cargo run -p xtask -- check-scripts
+cargo run -p xtask -- check-machete
+cargo run -p xtask -- check-package-dry-run --allow-dirty
+```
+
+Install the local CLI prerequisites required by `check-scripts` (`ruff`, `shellcheck`), `check-machete` (`cargo-machete`), and `lint-all` (Ubuntu / Debian):
+
+```bash
 python3 -m pip install --user ruff==0.17.6
-sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
-cargo binstall --no-confirm cargo-machete@0.9.1  # or: cargo install --locked cargo-machete@0.9.1
+sudo apt-get update && sudo apt-get install -y shellcheck
+cargo binstall --no-confirm cargo-machete@0.9.1
 ```
 
 Before opening or updating a pull request, individual or batched quality gates defined in [.github/workflows/ci.yml](.github/workflows/ci.yml) can also be run directly:
@@ -137,9 +146,9 @@ cargo run -p xtask -- check-certificate --write-trust
 # Pre-flight dependency, security, packaging dry-run, overview freshness, script/hook lint, and no_std checks (.github/workflows/ci-preflight.yml)
 cargo run -p xtask -- check-machete
 cargo run -p xtask -- check-security
-cargo run -p xtask -- check-package-dry-run            # pass --allow-dirty for local uncommitted trees
+cargo run -p xtask -- check-package-dry-run --allow-dirty
 cargo run -p xtask -- generate-overview --check
-cargo run -p xtask -- check-scripts                    # runs `ruff check scripts` and `shellcheck scripts/*.sh scripts/ci/*.sh .githooks/pre-commit .githooks/pre-push`
+cargo run -p xtask -- check-scripts
 cargo run -p xtask -- check-no-std --skip-std-default-docs
 
 # Native unit/integration tests, benchmark targets, CLI fixtures, example smoke suite, and WebAssembly target checks (.github/workflows/ci-native.yml)

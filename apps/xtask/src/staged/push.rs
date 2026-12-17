@@ -1,4 +1,4 @@
-use super::git::{git_lines_in, unwrap_git_or_exit};
+use super::git::run_git_lines;
 use super::graph::{expand_reverse_dependents, is_root_config_escalation, load_workspace_crates};
 use super::{
     WorkspaceCrate, build_host_clippy_args, build_wasm_clippy_args, select_direct_touched_crates,
@@ -11,7 +11,7 @@ use crate::gates::{
 use std::collections::BTreeSet;
 use std::io::{IsTerminal, Read};
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, exit};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct PushRefUpdate {
@@ -89,6 +89,10 @@ pub(crate) fn parse_pre_push_stdin(input: &str) -> Vec<PushRefUpdate> {
         }
     }
     updates
+}
+
+pub(super) fn git_lines_in(repo_root: &Path, args: &[&str]) -> Result<Vec<String>, String> {
+    run_git_lines(repo_root, args)
 }
 
 fn git_commit_exists(repo_root: &Path, rev: &str) -> bool {
@@ -341,16 +345,14 @@ pub fn lint_push(args: &[String]) {
             println!("No pushed branch updates detected; skipping lint-push.");
             return;
         }
-        unwrap_git_or_exit(
-            collect_paths_for_hook_updates(&repo_root, &updates),
-            "collect changed paths for pre-push hook updates",
-        )
+        collect_paths_for_hook_updates(&repo_root, &updates)
     } else {
-        unwrap_git_or_exit(
-            collect_paths_for_cli_push(&repo_root),
-            "collect changed paths for lint-push",
-        )
-    };
+        collect_paths_for_cli_push(&repo_root)
+    }
+    .unwrap_or_else(|err| {
+        eprintln!("Failed to determine pushed Git changes: {err}");
+        exit(1);
+    });
 
     let crates = load_workspace_crates(&repo_root);
     let plan = build_push_plan(&changed_paths, &crates);

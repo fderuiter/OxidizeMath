@@ -205,10 +205,10 @@ fn run_fast_preflight_gates() {
         run_verification("batch-static");
     }
 
-    println!("\n--- Step 2b: Python, Shell Scripts & Git Hooks Linting ---");
-    crate::external_lints::check_scripts();
+    println!("\n--- Step 2b: Python, Shell & Hook Script Linting ---");
+    crate::external_lints::check_scripts(&[]);
 
-    println!("\n--- Step 2c: Unused Dependencies Check (cargo-machete) ---");
+    println!("\n--- Step 2c: Unused Dependency Check (cargo machete) ---");
     crate::external_lints::check_machete(&[]);
 }
 
