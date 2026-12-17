@@ -1575,7 +1575,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "71ddb8ac7643d1dba1bb02110e804406dd459a838efcb14011ced10556711a8e"
 dependencies = [
  "bytemuck",
- "emath",
+ "emath 0.33.3",
  "serde",
 ]
 
@@ -1623,7 +1623,7 @@ dependencies = [
  "accesskit",
  "ahash",
  "bitflags 2.13.2",
- "emath",
+ "emath 0.33.3",
  "epaint",
  "log",
  "nohash-hasher",
@@ -1699,7 +1699,7 @@ dependencies = [
  "ahash",
  "document-features",
  "egui",
- "emath",
+ "emath 0.38.1",
  "serde",
  "serde_json",
  "wasm-bindgen-test",
@@ -1720,6 +1720,12 @@ dependencies = [
  "bytemuck",
  "serde",
 ]
+
+[[package]]
+name = "emath"
+version = "0.38.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "81529a8267210f2d5956e1b248113915992b98046a2815a1e3e9989bf30e2c75"
 
 [[package]]
 name = "encoding_rs"
@@ -1894,7 +1900,7 @@ dependencies = [
  "ahash",
  "bytemuck",
  "ecolor",
- "emath",
+ "emath 0.33.3",
  "epaint_default_fonts",
  "log",
  "nohash-hasher",
@@ -4098,7 +4104,7 @@ dependencies = [
  "arboard",
  "egui",
  "egui_plot",
- "emath",
+ "emath 0.38.1",
  "engine_opt",
  "image",
  "js-sys",

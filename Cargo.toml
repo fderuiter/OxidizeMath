@@ -99,7 +99,7 @@ eframe = { version = "0.33.3", default-features = false, features = ["accesskit"
 egui = { version = "0.33.3", default-features = false, features = ["accesskit"] }
 egui_glow = { version = "0.33.3", default-features = false }
 egui_plot = "0.34.1"
-emath = { version = "0.33.3", default-features = false }
+emath = { version = "0.38.0", default-features = false }
 # Peer-locked to egui/eframe/emath/egui_glow 0.33.3; see .github/dependabot.yml ignore rules.
 epaint_default_fonts = "0.33.3"
 # Peer-locked to png 0.18.1 (miniz_oxide 0.8.x); flate2 >=1.1.10 pulls miniz_oxide 0.9.x.
