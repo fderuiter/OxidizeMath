@@ -13,6 +13,8 @@ use walkdir::WalkDir;
 pub const MAX_WORKFLOW_LINES: usize = 500;
 /// Maximum permitted line count for any individual inline `run:` script block.
 pub const MAX_RUN_SCRIPT_LINES: usize = 25;
+/// Maximum permitted `timeout-minutes` value for any workflow job.
+pub const MAX_JOB_TIMEOUT_MINUTES: u64 = 60;
 
 /// Loads configured job-level permission exceptions from `verification_whitelist.toml`.
 pub fn load_workflow_exceptions(path: Option<&Path>) -> Vec<JobPermissionException> {
@@ -207,23 +209,36 @@ pub(crate) fn validate_job_timeouts(yaml: &Value) -> Result<(), String> {
         }
 
         match job_map.get("timeout-minutes") {
-            Some(Value::Number(num)) if num.as_u64().unwrap_or(0) > 0 => {}
+            Some(Value::Number(num))
+                if num
+                    .as_u64()
+                    .is_some_and(|m| (1..=MAX_JOB_TIMEOUT_MINUTES).contains(&m)) => {}
+            Some(Value::Number(num))
+                if num.as_u64().is_some_and(|m| m > MAX_JOB_TIMEOUT_MINUTES) =>
+            {
+                return Err(format!(
+                    "Job '{job_name}' timeout-minutes ({num}) exceeds the maximum allowed {MAX_JOB_TIMEOUT_MINUTES} minutes."
+                ));
+            }
             Some(_) => {
                 return Err(format!(
-                    "Job '{}' timeout-minutes must be a positive integer.",
-                    job_name
+                    "Job '{job_name}' timeout-minutes must be a positive integer."
                 ));
             }
             None => {
                 return Err(format!(
-                    "Job '{}' is missing a 'timeout-minutes' specification.",
-                    job_name
+                    "Job '{job_name}' is missing a 'timeout-minutes' specification."
                 ));
             }
         }
     }
 
     Ok(())
+}
+
+/// Validates that pull-request-runnable matrix jobs do not hardcode `strategy.fail-fast: false`.
+pub(crate) fn validate_matrix_fail_fast(yaml: &Value) -> Result<(), String> {
+    matrix::validate_matrix_fail_fast(yaml)
 }
 
 /// Validates job-level reusable workflow `uses` and step-level action `uses` relative to
@@ -373,6 +388,7 @@ fn lint_workflow_file(
         perm_res,
         validate_concurrency_block(&yaml),
         validate_job_timeouts(&yaml),
+        validate_matrix_fail_fast(&yaml),
         pin_res,
         validate_run_script_expressions(&yaml),
         validate_run_script_lengths(&yaml),
@@ -459,6 +475,7 @@ mod concurrency_eval;
 mod concurrency_tests;
 mod docker;
 mod expressions;
+mod matrix;
 mod pinning;
 #[cfg(test)]
 #[path = "workflow_linter/policy_tests.rs"]

@@ -145,12 +145,22 @@ impl ExprRefs {
 }
 
 pub(super) struct PushSimContext<'a> {
+    pub(super) event_name: &'a str,
     pub(super) branch: &'a str,
     pub(super) run_id: &'a str,
     pub(super) sha: &'a str,
 }
 
 impl PushSimContext<'_> {
+    pub(super) fn for_pull_request() -> Self {
+        Self {
+            event_name: "pull_request",
+            branch: "main",
+            run_id: "1001",
+            sha: "1111111111111111111111111111111111111111",
+        }
+    }
+
     fn resolve(&self, segments: &[String]) -> Result<GhaVal, ()> {
         if !segments
             .first()
@@ -171,7 +181,7 @@ impl PushSimContext<'_> {
         }
         match prop.as_str() {
             "workflow" => Ok(GhaVal::Str("CI".to_string())),
-            "event_name" => Ok(GhaVal::Str("push".to_string())),
+            "event_name" => Ok(GhaVal::Str(self.event_name.to_string())),
             "ref" => Ok(GhaVal::Str(format!("refs/heads/{}", self.branch))),
             "ref_name" => Ok(GhaVal::Str(self.branch.to_string())),
             "ref_type" => Ok(GhaVal::Str("branch".to_string())),

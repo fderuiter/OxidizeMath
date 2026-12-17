@@ -51,7 +51,7 @@ fn analyze_and_render_template(
     Ok((out, total_refs))
 }
 
-fn eval_condition(raw: &str, ctx: &PushSimContext<'_>) -> Result<bool, ()> {
+pub(super) fn eval_condition(raw: &str, ctx: &PushSimContext<'_>) -> Result<bool, ()> {
     let trimmed = raw.trim();
     if let Some((prefix, expr, rest)) = next_closed_gha_expr(trimmed)? {
         if prefix.is_empty() && rest.is_empty() {
@@ -225,11 +225,13 @@ fn verify_run_unique_group(
         return Ok(());
     }
     let ctx_a = PushSimContext {
+        event_name: "push",
         branch: sample,
         run_id: "1001",
         sha: "1111111111111111111111111111111111111111",
     };
     let ctx_b = PushSimContext {
+        event_name: "push",
         branch: sample,
         run_id: "1002",
         sha: "2222222222222222222222222222222222222222",
@@ -266,6 +268,7 @@ fn validate_cancel_on_branch(
         )),
         Value::String(expr) => {
             let ctx = PushSimContext {
+                event_name: "push",
                 branch: sample_branch,
                 run_id: "1001",
                 sha: "1111111111111111111111111111111111111111",
@@ -332,6 +335,7 @@ fn active_push_branches_for_job(
             .filter(|pat| {
                 sample_branches(pat).iter().any(|sample| {
                     let ctx = PushSimContext {
+                        event_name: "push",
                         branch: sample,
                         run_id: "1001",
                         sha: "1111111111111111111111111111111111111111",
