@@ -88,7 +88,7 @@ impl AcousticCellRole {
     }
 
     /// Quantizes a continuous refractive index $n(x, y)$ into a discrete `u8` role.
-    #[cfg(feature = "physics")]
+    #[cfg(feature = "quantum")]
     pub(crate) fn from_refractive_index(n: f64) -> Self {
         if !n.is_finite() || (n - 1.0).abs() < 0.12 {
             Self::Baseline

@@ -6,11 +6,9 @@
 
 use eframe::egui;
 use egui_plot::{Line, LineStyle, Plot, PlotPoints};
-use oxidizemath::constants::SOLAR_MASS;
 use oxidizemath::physics::astrophysics::{
     sample_halo_lensing_into, tangential_critical_radius_kpc, HaloProfile, ThinLensSample,
 };
-use oxidizemath::physics::high_energy::general_relativity::SchwarzschildBlackHole;
 
 use crate::reflective_ui::render_copyable_metric;
 
@@ -95,8 +93,6 @@ impl RotationCurveExplorer {
         self.burkert_crit_kpc =
             tangential_critical_radius_kpc(Some(&baryons), &burk, sigma_crit, r_max);
 
-        let bh = SchwarzschildBlackHole::new(1.0e8 * SOLAR_MASS).expect("valid bh");
-        let bh_rs_phys = bh.schwarzschild_radius().unwrap_or(1.0);
         let rs_kpc = self.cfg.relativity.central_bh_rs_kpc.clamp(0.01, 2.0);
         let n = self.dilation_samples.len();
         for (idx, slot) in self.dilation_samples.iter_mut().enumerate() {
@@ -105,9 +101,7 @@ impl RotationCurveExplorer {
                 .get(idx)
                 .map_or(0.05 + (idx as f64 / n.max(1) as f64) * r_max, |s| s.radius);
             let r_over_rs = (r_kpc / rs_kpc).max(1.001);
-            let g_tau = bh
-                .gravitational_time_dilation(r_over_rs * bh_rs_phys)
-                .unwrap_or(1.0);
+            let g_tau = (1.0 - 1.0 / r_over_rs).sqrt();
             *slot = [r_kpc, g_tau];
         }
     }

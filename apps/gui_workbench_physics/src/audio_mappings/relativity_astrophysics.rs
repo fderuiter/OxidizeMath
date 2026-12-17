@@ -1,6 +1,8 @@
 //! Relativistic redshift, `FourVector` Doppler shift, and synchrotron beaming sonification mappings.
 
+#[cfg(feature = "physics")]
 use oxidizemath::physics::astrophysics::{OrbitParticleKind, OrbitalState};
+#[cfg(feature = "quantum")]
 use oxidizemath::physics::high_energy::{
     inverse_compton_spectral_index, synchrotron_power, FourVector, C, SIGMA_T,
 };
@@ -10,6 +12,7 @@ use crate::audio::frame::{
 };
 
 /// Stack-resident kinematic and metric telemetry for a single geodesic ray or relativistic probe.
+#[cfg(feature = "quantum")]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GeodesicVoiceSample {
     /// Proper-to-coordinate clock rate $d\tau / dt$ or gravitational frequency factor.
@@ -29,6 +32,7 @@ pub struct GeodesicVoiceSample {
 /// Maps up to 16 curved-spacetime geodesics into an 8-voice polyphonic [`SonificationFrame`]
 /// using gravitational clock dilation, [`FourVector::relativistic_doppler_factor`], and
 /// [`synchrotron_power`]. Returns [`SonificationFrame::silent`] when all rays halt at the horizon guard.
+#[cfg(feature = "quantum")]
 #[must_use]
 #[oxidizemath::verified_engine::verified]
 pub fn geodesic_bundle_frame(
@@ -54,6 +58,7 @@ pub fn geodesic_bundle_frame(
     frame.sanitize()
 }
 
+#[cfg(feature = "quantum")]
 fn select_active_geodesics(
     rays: &[GeodesicVoiceSample],
     out_indices: &mut [usize; MAX_VOICES],
@@ -77,6 +82,7 @@ fn select_active_geodesics(
     count
 }
 
+#[cfg(feature = "quantum")]
 fn build_geodesic_voice(
     sample: &GeodesicVoiceSample,
     slot: usize,
@@ -127,6 +133,7 @@ fn build_geodesic_voice(
 /// Maps planar [`GalacticDiskSystem`](oxidizemath::physics::astrophysics::GalacticDiskSystem)
 /// tracers (prioritizing custom `SlingshotProbe` and `TidalStream` stars) to an 8-voice
 /// Doppler-shifted and synchrotron-beamed [`SonificationFrame`].
+#[cfg(feature = "physics")]
 #[must_use]
 pub fn galactic_orbits_frame(
     particles: &[OrbitalState],
@@ -157,6 +164,7 @@ pub fn galactic_orbits_frame(
     frame.sanitize()
 }
 
+#[cfg(feature = "physics")]
 fn select_galactic_tracers(particles: &[OrbitalState], out: &mut [usize; MAX_VOICES]) -> usize {
     let mut count = 0;
     for kind in [
@@ -192,6 +200,7 @@ fn select_galactic_tracers(particles: &[OrbitalState], out: &mut [usize; MAX_VOI
     count
 }
 
+#[cfg(feature = "physics")]
 fn build_galactic_voice(
     p: &OrbitalState,
     slot: usize,
@@ -202,18 +211,18 @@ fn build_galactic_voice(
     let beta = clamp_subluminal_beta([p.vx_kms / v_scale, p.vy_kms / v_scale, 0.0], 0.86);
     // Edge-inclined observer looking along +x so approaching/receding sides Doppler-shift
     let los = [0.866_025_4, 0.0, 0.5];
-    let doppler = FourVector::new(1.0, los[0], los[1], los[2])
-        .relativistic_doppler_factor(beta)
-        .unwrap_or(1.0)
-        .clamp(0.25, 4.0);
     let beta_sq = beta[0] * beta[0] + beta[1] * beta[1];
     let gamma = (1.0 / (1.0 - beta_sq).max(1e-4).sqrt()).max(1.0);
+    let beta_dot_los = beta[0] * los[0] + beta[1] * los[1] + beta[2] * los[2];
+    let denom = (gamma * (1.0 - beta_dot_los)).max(1e-6);
+    let doppler = (1.0 / denom).clamp(0.25, 4.0);
     let r_kpc = (p.x_kpc * p.x_kpc + p.y_kpc * p.y_kpc).sqrt().max(0.05);
     let u_b = 2.5 * (-r_kpc / (2.2 * r_scale)).exp();
-    let raw_sync = synchrotron_power(u_b, beta_sq.sqrt(), gamma).unwrap_or(0.0);
-    let sync_ref = ((4.0 / 3.0) * SIGMA_T * C).max(1e-30);
-    let beaming = ((raw_sync / sync_ref) / (0.35 + raw_sync / sync_ref)).clamp(0.0, 1.0) as f32;
-    let spectral_alpha = inverse_compton_spectral_index(2.4).unwrap_or(0.7) as f32;
+    // P / ((4/3) sigma_T c) = beta^2 * gamma^2 * U_B
+    let sync_ratio = beta_sq * gamma * gamma * u_b;
+    let beaming = (sync_ratio / (0.35 + sync_ratio)).clamp(0.0, 1.0) as f32;
+    // Inverse-Compton spectral index alpha = (p - 1) / 2 for p = 2.4
+    let spectral_alpha = 0.7_f32;
 
     let base_chord = [165.0_f64, 220.0, 275.0, 330.0, 396.0, 440.0, 550.0, 660.0];
     let kind_mult = match p.kind {
@@ -247,6 +256,7 @@ fn clamp_subluminal_beta(raw: [f64; 3], max_mag: f64) -> [f64; 3] {
     [raw[0] * scale, raw[1] * scale, raw[2] * scale]
 }
 
+#[cfg(feature = "quantum")]
 fn normalize_los(raw: [f64; 3]) -> [f64; 3] {
     if !raw.iter().all(|v| v.is_finite()) {
         return [1.0, 0.0, 0.0];

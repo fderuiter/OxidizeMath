@@ -16,10 +16,10 @@ pub mod chaos;
 #[cfg(feature = "physics")]
 /// `fluid_dynamics` (a module).
 pub mod fluid_dynamics;
-#[cfg(feature = "physics")]
+#[cfg(feature = "medical_physics")]
 /// `medical` (a module).
 pub mod medical;
-#[cfg(feature = "physics")]
+#[cfg(feature = "medical_physics")]
 /// `mri` (a module).
 pub mod mri;
 #[cfg(feature = "physics")]
@@ -27,11 +27,11 @@ pub mod mri;
 pub mod optics;
 #[cfg(feature = "physics")]
 pub mod optics_waves;
-#[cfg(feature = "physics")]
+#[cfg(feature = "quantum")]
 /// `quantum` (a module).
 pub mod quantum;
-#[cfg(feature = "physics")]
+#[cfg(all(feature = "physics", feature = "quantum"))]
 pub mod relativity;
-#[cfg(feature = "physics")]
+#[cfg(any(feature = "physics", feature = "quantum"))]
 /// `solid_state` (a module).
 pub mod solid_state;

@@ -37,6 +37,7 @@ biology = ["oxidizemath/biology"]
 epidemiology = ["oxidizemath/epidemiology"]
 medicine = ["oxidizemath/medicine"]
 physics = ["oxidizemath/physics"]
+quantum = ["oxidizemath/quantum"]
 pure_math = []
 
 [dependencies]

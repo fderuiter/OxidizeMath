@@ -43,7 +43,8 @@ pub use gui_framework::{
     feature = "ai",
     feature = "biology",
     feature = "cs",
-    feature = "physics"
+    feature = "physics",
+    feature = "quantum"
 ))]
 pub use gui_workbench_ai::volumetric_scene;
 pub use oxidizemath::{
@@ -142,10 +143,12 @@ mod shell_tests;
     feature = "engineering",
     feature = "epidemiology",
     feature = "finance",
+    feature = "medical_physics",
     feature = "medicine",
     feature = "or",
     feature = "physics",
-    feature = "pure_math"
+    feature = "pure_math",
+    feature = "quantum"
 ))]
 mod tests;
 #[cfg(test)]

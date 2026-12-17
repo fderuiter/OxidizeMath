@@ -48,7 +48,9 @@ domain_engineering = { version = "0.5.0", path = "../../03_domains/domain_engine
 domain_epidemiology = { version = "0.5.0", path = "../../03_domains/domain_epidemiology", optional = true }
 domain_finance = { version = "0.5.0", path = "../../03_domains/domain_finance", optional = true }
 domain_medicine = { version = "0.5.0", path = "../../03_domains/domain_medicine", optional = true }
+domain_medical_physics = { version = "0.5.0", path = "../../03_domains/domain_medical_physics", optional = true }
 domain_or = { version = "0.5.0", path = "../../03_domains/domain_or", optional = true }
+domain_quantum = { version = "0.5.0", path = "../../03_domains/domain_quantum", optional = true }
 nalgebra = { workspace = true, optional = true }
 num-complex = { workspace = true, optional = true }
 oxidize_core = { version = "0.1.0", path = "../../01_pure/oxidize_core" }
@@ -84,8 +86,10 @@ engineering = ["pure_math", "dep:domain_engineering"]
 epidemiology = ["pure_math", "dep:domain_epidemiology"]
 finance = ["pure_math", "dep:domain_finance"]
 medicine = ["pure_math", "dep:domain_medicine"]
+medical_physics = ["pure_math", "dep:domain_medical_physics"]
 or = ["pure_math", "dep:domain_or"]
 physics = ["pure_math", "dep:domain_physics"]
+quantum = ["pure_math", "dep:domain_quantum"]
 serde = [
     "engine_diffeq/serde",
     "engine_linalg/serde",
