@@ -21,6 +21,12 @@ pub struct WorkflowLinterConfig {
     /// Minimum release cooldown in days required on Dependabot version updates.
     #[serde(default)]
     pub min_dependabot_cooldown_days: Option<u64>,
+    /// Maximum `open-pull-requests-limit` permitted on any single Dependabot ecosystem entry.
+    #[serde(default)]
+    pub max_dependabot_open_prs_per_ecosystem: Option<u64>,
+    /// Maximum combined `open-pull-requests-limit` permitted across Dependabot entries sharing a schedule slot.
+    #[serde(default)]
+    pub max_dependabot_open_prs_per_slot: Option<u64>,
     /// Required Dependabot ecosystem entries expected in `.github/dependabot.yml`.
     #[serde(default)]
     pub required_dependabot_ecosystems: Vec<RequiredDependabotEcosystem>,
@@ -34,6 +40,8 @@ impl WorkflowLinterConfig {
     #[must_use]
     pub fn has_supply_chain_policy(&self) -> bool {
         self.min_dependabot_cooldown_days.is_some()
+            || self.max_dependabot_open_prs_per_ecosystem.is_some()
+            || self.max_dependabot_open_prs_per_slot.is_some()
             || !self.required_dependabot_ecosystems.is_empty()
             || !self.required_security_workflows.is_empty()
     }
@@ -173,6 +181,18 @@ pub fn validate_workflow_linter_config(
             path.display()
         )));
     }
+    if cfg.max_dependabot_open_prs_per_ecosystem == Some(0) {
+        return Err(crate::CiVerificationError::InvalidConfig(format!(
+            "Invalid [workflow_linter] max_dependabot_open_prs_per_ecosystem in {}: must be greater than 0",
+            path.display()
+        )));
+    }
+    if cfg.max_dependabot_open_prs_per_slot == Some(0) {
+        return Err(crate::CiVerificationError::InvalidConfig(format!(
+            "Invalid [workflow_linter] max_dependabot_open_prs_per_slot in {}: must be greater than 0",
+            path.display()
+        )));
+    }
     for entry in &cfg.required_dependabot_ecosystems {
         let dir = entry.directory.trim();
         if entry.ecosystem.trim().is_empty() || dir.is_empty() || !dir.starts_with('/') {
@@ -289,6 +309,8 @@ mod tests {
         let raw = r#"
 [workflow_linter]
 min_dependabot_cooldown_days = 7
+max_dependabot_open_prs_per_ecosystem = 4
+max_dependabot_open_prs_per_slot = 4
 
 [[workflow_linter.required_dependabot_ecosystems]]
 ecosystem = "cargo"
@@ -302,9 +324,23 @@ action_prefix = "github/codeql-action/"
         let cfg = parsed.workflow_linter.expect("workflow_linter section");
         assert!(cfg.has_supply_chain_policy());
         assert_eq!(cfg.min_dependabot_cooldown_days, Some(7));
+        assert_eq!(cfg.max_dependabot_open_prs_per_ecosystem, Some(4));
+        assert_eq!(cfg.max_dependabot_open_prs_per_slot, Some(4));
         assert_eq!(cfg.required_dependabot_ecosystems.len(), 1);
         assert_eq!(cfg.required_security_workflows.len(), 1);
         assert!(validate_workflow_linter_config(&cfg, Path::new("test.toml")).is_ok());
+
+        let eco_cap_only = WorkflowLinterConfig {
+            max_dependabot_open_prs_per_ecosystem: Some(4),
+            ..Default::default()
+        };
+        assert!(eco_cap_only.has_supply_chain_policy());
+
+        let slot_cap_only = WorkflowLinterConfig {
+            max_dependabot_open_prs_per_slot: Some(4),
+            ..Default::default()
+        };
+        assert!(slot_cap_only.has_supply_chain_policy());
     }
 
     #[test]
@@ -314,6 +350,18 @@ action_prefix = "github/codeql-action/"
             ..Default::default()
         };
         assert!(validate_workflow_linter_config(&zero_cooldown, Path::new("t.toml")).is_err());
+
+        let zero_per_eco = WorkflowLinterConfig {
+            max_dependabot_open_prs_per_ecosystem: Some(0),
+            ..Default::default()
+        };
+        assert!(validate_workflow_linter_config(&zero_per_eco, Path::new("t.toml")).is_err());
+
+        let zero_per_slot = WorkflowLinterConfig {
+            max_dependabot_open_prs_per_slot: Some(0),
+            ..Default::default()
+        };
+        assert!(validate_workflow_linter_config(&zero_per_slot, Path::new("t.toml")).is_err());
 
         let bad_dir = WorkflowLinterConfig {
             required_dependabot_ecosystems: vec![RequiredDependabotEcosystem {

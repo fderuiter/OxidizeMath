@@ -1,5 +1,5 @@
 use super::concurrency::eval_condition;
-use super::concurrency_eval::PushSimContext;
+use super::concurrency_eval::{PushSimContext, SimEvent};
 use serde_json::{Map, Value};
 
 fn is_pr_runnable_trigger(trigger: &str) -> bool {
@@ -46,7 +46,7 @@ pub(super) fn validate_matrix_fail_fast(yaml: &Value) -> Result<(), String> {
         Some(_) => return Err("Workflow 'jobs' block must be a mapping.".to_string()),
         None => return Ok(()),
     };
-    let pr_ctx = PushSimContext::for_pull_request();
+    let pr_ctx = PushSimContext::for_event(SimEvent::PullRequest("main"));
     for (job_name, job_val) in jobs {
         let Some(job_map) = job_val.as_object() else {
             return Err(format!("Job '{job_name}' must be a mapping."));

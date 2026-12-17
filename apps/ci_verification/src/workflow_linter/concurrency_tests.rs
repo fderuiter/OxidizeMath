@@ -1,3 +1,5 @@
+use super::concurrency::analyze_and_render_template;
+use super::concurrency_eval::{PushSimContext, SimEvent};
 use super::*;
 
 fn check_concurrency(content: &str) -> Result<(), String> {
@@ -7,12 +9,12 @@ fn check_concurrency(content: &str) -> Result<(), String> {
 }
 
 #[test]
-fn test_accepts_pr_scoped_concurrency_with_run_id_or_sha_fallbacks() {
+fn test_accepts_ref_scoped_concurrency_and_pure_validation_push_cancel() {
     for valid_yaml in [
         r#"
 name: Rust CI
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || format('{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 on:
   push:
@@ -23,26 +25,45 @@ on:
   merge_group:
     branches: [ "main", "master" ]
   workflow_dispatch:
+  schedule:
+    - cron: "17 7 * * *"
+jobs:
+  deploy-pages:
+    uses: ./.github/workflows/ci-pages.yml
 "#,
         r#"
-name: PR Scoped Parenthesized
+name: CodeQL
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && (github.event.pull_request.number || github.ref) || github.run_id }}
-  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+  group: codeql-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || format('{0}-{1}', github.event_name, github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 on:
   push:
-    branches: main
+    branches: [ "main", "master" ]
   pull_request:
-    branches: main
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
 "#,
         r#"
-name: Commit SHA Scoped Push
+name: Wildcard Validation
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 on:
   push:
     branches: [ "main", "release/*", "!release/*-wip" ]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
 "#,
     ] {
         assert_eq!(
@@ -54,70 +75,73 @@ on:
 }
 
 #[test]
-fn test_rejects_unscoped_github_ref_and_ref_name_on_push_branches() {
+fn test_rejects_run_id_sha_static_and_colliding_push_groups() {
     for bad_group in [
-        "${{ github.workflow }}-${{ github.ref }}",
-        "${{ github.workflow }}-${{ github.ref_name }}",
-        "${{ github.workflow }}-${{ github['ref'] }}",
-        "${{ github.workflow }}-${{ github['ref_name'] }}",
-        "${{ github.workflow }}-${{ github.ref || github.run_id }}",
-        "${{ github.workflow }}-${{ github.ref_name || github.sha }}",
+        "${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}",
+        "${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}",
+        "${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}",
         "${{ github.workflow }}-${{ github.event.pull_request.number }}",
+        "static-ci-group",
     ] {
-        let mapping_yaml = format!(
+        let wf = format!(
             "name: CI\nconcurrency:\n  group: {bad_group}\n  cancel-in-progress: false\non:\n  push:\n    branches: [\"main\", \"master\"]\n"
         );
-        let err = check_concurrency(&mapping_yaml)
-            .expect_err(&format!("expected failure for group: {bad_group}"));
-        assert!(
-            err.contains("concurrency"),
-            "unexpected error for {bad_group}: {err}"
-        );
+        let err =
+            check_concurrency(&wf).expect_err(&format!("expected failure for group: {bad_group}"));
+        assert!(err.contains("concurrency"), "unexpected error: {err}");
     }
 
-    let shorthand_ref = r#"
-name: Shorthand Ref
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+    let colliding_schedule = r#"
+name: Colliding Schedule
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 on:
   push:
     branches: [ "main" ]
+  schedule:
+    - cron: "0 0 * * *"
 "#;
-    assert!(check_concurrency(shorthand_ref).is_err());
+    let err =
+        check_concurrency(colliding_schedule).expect_err("schedule must not collide with push");
+    assert!(err.contains("collides"), "unexpected error: {err}");
 }
 
 #[test]
-fn test_rejects_cancel_in_progress_that_cancels_main_master_or_wildcard_branches() {
-    for (label, cancel_rule, branches) in [
-        ("bool true", "true", "[\"main\"]"),
+fn test_deploy_aware_cancel_rules_on_push_schedule_and_dispatch() {
+    for (label, job_block) in [
+        ("environment block", "    environment: github-pages\n"),
+        ("pages write", "    permissions: { pages: write }\n"),
+        ("contents write", "    permissions: { contents: write }\n"),
+        ("id-token write", "    permissions: { id-token: write }\n"),
         (
-            "commit 159c2d9d leaving master cancelable",
-            "${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}",
-            "[\"main\", \"master\"]",
+            "ci-pages reusable",
+            "    uses: ./.github/workflows/ci-pages.yml\n",
         ),
         (
-            "missing main exclusion",
-            "${{ github.ref_name != 'master' }}",
-            "[\"main\", \"master\"]",
-        ),
-        (
-            "disjunctive bypass",
-            "${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}",
-            "[\"main\", \"master\"]",
-        ),
-        (
-            "wildcard branch insufficiently excluded",
-            "${{ github.ref != 'refs/heads/main' }}",
-            "[\"main\", \"release/*\"]",
+            "ci-release reusable",
+            "    uses: ./.github/workflows/ci-release.yml\n",
         ),
     ] {
         let wf = format!(
-            "name: CI\nconcurrency:\n  group: ${{{{ github.workflow }}}}-${{{{ github.run_id }}}}\n  cancel-in-progress: {cancel_rule}\non:\n  push:\n    branches: {branches}\n"
+            "name: Deploy\nconcurrency:\n  group: ${{{{ github.workflow }}}}-${{{{ github.event_name }}}}-${{{{ github.ref }}}}\n  cancel-in-progress: ${{{{ github.event_name == 'push' }}}}\non:\n  push:\n    branches: [\"main\"]\njobs:\n  deploy:\n{job_block}"
         );
         let err = check_concurrency(&wf).expect_err(&format!("expected rejection for {label}"));
-        assert!(
-            err.contains("cancel-in-progress"),
-            "case '{label}' got unexpected error: {err}"
+        assert!(err.contains("cancel-in-progress"), "case '{label}': {err}");
+    }
+
+    for (label, extra_trigger) in [
+        (
+            "schedule cancel",
+            "  schedule:\n    - cron: \"0 0 * * *\"\n",
+        ),
+        ("workflow_dispatch cancel", "  workflow_dispatch:\n"),
+    ] {
+        let wf = format!(
+            "name: Validation\nconcurrency:\n  group: ${{{{ github.workflow }}}}-${{{{ github.event_name }}}}-${{{{ github.ref }}}}\n  cancel-in-progress: true\non:\n  push:\n    branches: [\"main\"]\n{extra_trigger}jobs:\n  check:\n    runs-on: ubuntu-latest\n    permissions: {{ contents: read }}\n"
         );
+        let err = check_concurrency(&wf).expect_err(&format!("expected rejection for {label}"));
+        assert!(err.contains("cancel-in-progress"), "case '{label}': {err}");
     }
 }
 
@@ -126,7 +150,7 @@ fn test_validates_job_level_pages_lock_and_rejects_invalid_job_concurrency() {
     let valid_pages = r#"
 name: CI With Pages Lock
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && (github.event.pull_request.number || github.ref) || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || format('{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 on:
   push:
@@ -138,6 +162,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: github-pages
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -158,8 +183,8 @@ jobs:
             "Job 'deploy-pages'",
         ),
         (
-            "job unscoped github.ref on main",
-            "group: pages-${{ github.ref }}\n      cancel-in-progress: false",
+            "job run_id on main",
+            "group: pages-${{ github.run_id }}\n      cancel-in-progress: false",
             "Job 'deploy-pages'",
         ),
         ("job missing group", "cancel-in-progress: false", "group"),
@@ -176,31 +201,65 @@ jobs:
         ),
     ] {
         let wf = format!(
-            "name: Bad Job\nconcurrency:\n  group: ${{{{ github.workflow }}}}-${{{{ github.run_id }}}}\n  cancel-in-progress: false\non:\n  push:\n    branches: [\"main\"]\njobs:\n  deploy-pages:\n    runs-on: ubuntu-latest\n    concurrency:\n      {bad_job_conc}\n"
+            "name: Bad Job\nconcurrency:\n  group: ${{{{ github.workflow }}}}-${{{{ github.event_name }}}}-${{{{ github.ref }}}}\n  cancel-in-progress: false\non:\n  push:\n    branches: [\"main\"]\njobs:\n  deploy-pages:\n    runs-on: ubuntu-latest\n    environment: github-pages\n    concurrency:\n      {bad_job_conc}\n"
         );
         let err = check_concurrency(&wf).expect_err(&format!("expected failure for {label}"));
-        assert!(
-            err.contains(expected_msg),
-            "case '{label}' got unexpected error: {err}"
-        );
+        assert!(err.contains(expected_msg), "case '{label}': {err}");
     }
 }
 
-#[test]
-fn test_preserves_workflow_call_tag_only_and_repo_ci_workflow() {
-    for non_branch_push in [
-        "name: Reusable\nconcurrency: reusable-ci\non: workflow_call\n",
-        "name: Tag Release\nconcurrency:\n  group: release-${{ github.ref }}\n  cancel-in-progress: false\non:\n  push:\n    tags: [\"v*\"]\n",
-        "name: Dedicated Pages\nconcurrency:\n  group: pages\n  cancel-in-progress: false\non:\n  push:\n    branches: [\"main\"]\n",
-    ] {
-        assert_eq!(check_concurrency(non_branch_push), Ok(()));
-    }
+fn read_workflow_group(rel_path: &str) -> String {
+    let path = crate::resolve_workspace_path(rel_path);
+    let content = fs::read_to_string(&path).expect("workflow should be readable");
+    let yaml: Value = serde_saphyr::from_str(&content).expect("valid workflow YAML");
+    assert_eq!(validate_concurrency_block(&yaml), Ok(()));
+    yaml["concurrency"]["group"]
+        .as_str()
+        .expect("group string")
+        .to_string()
+}
 
-    let ci_path = crate::resolve_workspace_path(".github/workflows/ci.yml");
-    let ci_content = fs::read_to_string(&ci_path).expect("ci.yml should be readable");
-    assert_eq!(check_concurrency(&ci_content), Ok(()));
+#[test]
+fn test_simulates_ci_event_isolation_and_repo_lint() {
+    let ci_group = read_workflow_group(".github/workflows/ci.yml");
+    let render = |ctx: PushSimContext<'_>| {
+        analyze_and_render_template(&ci_group, Some(&ctx))
+            .expect("group should render")
+            .0
+    };
+    let push_a = render(PushSimContext::for_event(SimEvent::PushBranch("main")));
+    let push_b = render(
+        PushSimContext::for_event(SimEvent::PushBranch("main"))
+            .with_run("2002", "2222222222222222222222222222222222222222"),
+    );
+    let tag_g = render(PushSimContext::for_event(SimEvent::PushTag("v1.0.0")));
+    let mg_g = render(PushSimContext::for_event(SimEvent::MergeGroup("main")));
+    let sched_g = render(PushSimContext::for_event(SimEvent::Schedule("main")));
+
+    assert_eq!(push_a, push_b);
+    assert_ne!(push_a, tag_g);
+    assert_ne!(push_a, mg_g);
+    assert_ne!(push_a, sched_g);
+    assert_ne!(tag_g, sched_g);
     assert!(
         lint_workflows(),
         "Repository workflows must pass lint_workflows()"
     );
+}
+
+#[test]
+fn test_simulates_ci_artifacts_mode_isolation() {
+    let artifacts_group = read_workflow_group(".github/workflows/ci-artifacts.yml");
+    let render_mode = |mode: &str| {
+        analyze_and_render_template(
+            &artifacts_group,
+            Some(
+                &PushSimContext::for_event(SimEvent::PushBranch("main"))
+                    .with_inputs(&[("mode", mode)]),
+            ),
+        )
+        .expect("artifacts group should render")
+        .0
+    };
+    assert_ne!(render_mode("compile-papers"), render_mode("package"));
 }
