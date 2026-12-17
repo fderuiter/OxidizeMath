@@ -85,7 +85,7 @@ result_unit_err = "deny"
 broken_intra_doc_links = "warn"
 
 [workspace.dependencies]
-accesskit_consumer = "0.31.0"
+accesskit_consumer = "0.39.3"
 ahash = { version = "0.8.11", default-features = false, features = ["no-rng", "std"] }
 approx = "0.5.1"
 arboard = "3.4"
@@ -99,7 +99,7 @@ egui = { version = "0.33.3", default-features = false, features = ["accesskit"] 
 egui_glow = { version = "0.33.3", default-features = false }
 egui_plot = "0.34.1"
 emath = { version = "0.33.3", default-features = false }
-epaint_default_fonts = "0.33.3"
+epaint_default_fonts = "0.38.0"
 flate2 = { version = "1.1.9", default-features = false, features = ["rust_backend"] }
 futures = "0.3"
 getrandom = { version = "0.2.17", features = ["js"] }
@@ -108,7 +108,7 @@ inventory = "0.3.24"
 js-sys = "0.3.107"
 libm = "0.2.16"
 muda = { version = "0.19.3", default-features = false }
-nalgebra = "0.34.0"
+nalgebra = "0.35.0"
 num-complex = "0.4.6"
 num-traits = "0.2.19"
 numpy = "0.30.0"
