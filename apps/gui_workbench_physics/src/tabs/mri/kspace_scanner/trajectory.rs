@@ -1,10 +1,11 @@
-//! 2D k-Space trajectory generators, chaotic [`oxidizemath::physics::chaos::lorenz::LorenzSystem`] projection, and physical gradient mapping.
+//! 2D k-Space trajectory generators, chaotic Lorenz projection, and physical gradient mapping.
 
 use super::state::{KSpaceMaskFilter, KSpaceTrajectory, MriKSpaceScannerState};
 use super::{DEFAULT_FOV_METERS, KSPACE_CENTER, KSPACE_DIM, KSPACE_LEN};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::oxidize_core::rng::OxidizeRng;
 use oxidizemath::engine_linalg::nalgebra::Vector3;
+#[cfg(feature = "physics")]
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use oxidizemath::physics::mri::proton::GYROMAGNETIC_RATIO;
 use oxidizemath::physics::mri::scanner::{accumulated_phase, k_space_coordinate};
@@ -111,17 +112,50 @@ fn sample_archimedean_spiral(turns: f64) -> Vec<bool> {
     mask
 }
 
+#[cfg(not(feature = "physics"))]
+fn rk4_lorenz_step(x: f64, y: f64, z: f64, rho: f64, dt: f64) -> (f64, f64, f64) {
+    let f = |a: f64, b: f64, c: f64| -> (f64, f64, f64) {
+        (10.0 * (b - a), a * (rho - c) - b, a * b - (8.0 / 3.0) * c)
+    };
+    let k1 = f(x, y, z);
+    let k2 = f(
+        x + 0.5 * dt * k1.0,
+        y + 0.5 * dt * k1.1,
+        z + 0.5 * dt * k1.2,
+    );
+    let k3 = f(
+        x + 0.5 * dt * k2.0,
+        y + 0.5 * dt * k2.1,
+        z + 0.5 * dt * k2.2,
+    );
+    let k4 = f(x + dt * k3.0, y + dt * k3.1, z + dt * k3.2);
+    (
+        x + (dt / 6.0) * (k1.0 + 2.0 * k2.0 + 2.0 * k3.0 + k4.0),
+        y + (dt / 6.0) * (k1.1 + 2.0 * k2.1 + 2.0 * k3.1 + k4.1),
+        z + (dt / 6.0) * (k1.2 + 2.0 * k2.2 + 2.0 * k3.2 + k4.2),
+    )
+}
+
 fn sample_lorenz_chaotic(steps: usize, rho: f64) -> Vec<bool> {
     let mut mask = vec![false; KSPACE_LEN];
+    let rho_clamped = rho.clamp(10.0, 60.0);
+    #[cfg(feature = "physics")]
     let mut lorenz = LorenzBuilder::new()
         .sigma(10.0)
-        .rho(rho.clamp(10.0, 60.0))
+        .rho(rho_clamped)
         .beta(8.0 / 3.0)
         .build(LorenzState::new(1.0, 1.0, 20.0));
+    #[cfg(not(feature = "physics"))]
+    let mut state = (1.0_f64, 1.0_f64, 20.0_f64);
 
     // Warm up onto the strange attractor before recording k-space samples.
     for _ in 0..80 {
+        #[cfg(feature = "physics")]
         lorenz.step(0.01);
+        #[cfg(not(feature = "physics"))]
+        {
+            state = rk4_lorenz_step(state.0, state.1, state.2, rho_clamped, 0.01);
+        }
     }
     // Always acquire the 3x3 DC calibration core so bulk magnetization is anchored.
     for dr in -1_isize..=1 {
@@ -133,20 +167,29 @@ fn sample_lorenz_chaotic(steps: usize, rho: f64) -> Vec<bool> {
     }
     let z_center = (rho - 1.0).max(10.0);
     for idx in 0..steps {
-        lorenz.step(0.01);
-        let v = lorenz.state.vec;
-        if !v.x.is_finite() || !v.y.is_finite() || !v.z.is_finite() {
+        #[cfg(feature = "physics")]
+        let (vx, vy, vz) = {
+            lorenz.step(0.01);
+            let v = lorenz.state.vec;
+            (v.x, v.y, v.z)
+        };
+        #[cfg(not(feature = "physics"))]
+        let (vx, vy, vz) = {
+            state = rk4_lorenz_step(state.0, state.1, state.2, rho_clamped, 0.01);
+            state
+        };
+        if !vx.is_finite() || !vy.is_finite() || !vz.is_finite() {
             break;
         }
-        let ux_xy = (v.x / 44.0).clamp(-0.5, 0.49);
-        let uy_xy = (v.y / 56.0).clamp(-0.5, 0.49);
+        let ux_xy = (vx / 44.0).clamp(-0.5, 0.49);
+        let uy_xy = (vy / 56.0).clamp(-0.5, 0.49);
         mark_bin_from_normalized_k(&mut mask, ux_xy, uy_xy);
 
         // Golden-angle rotated (x, z) projection fills orthogonal butterfly quadrants incoherently.
         let angle = (idx as f64) * 2.399_963_229_728_653;
         let (sin_a, cos_a) = angle.sin_cos();
-        let rx = v.x / 44.0;
-        let rz = (v.z - z_center) / 52.0;
+        let rx = vx / 44.0;
+        let rz = (vz - z_center) / 52.0;
         let ux_rot = (rx * cos_a - rz * sin_a).clamp(-0.5, 0.49);
         let uy_rot = (rx * sin_a + rz * cos_a).clamp(-0.5, 0.49);
         mark_bin_from_normalized_k(&mut mask, ux_rot, uy_rot);

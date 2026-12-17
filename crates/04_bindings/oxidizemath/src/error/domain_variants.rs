@@ -69,45 +69,56 @@ macro_rules! with_domain_error_variants {
                 #[cfg(feature = "or")]
                 Inventory(InventoryError),
 
+                /// Medical physics crate umbrella error.
+                #[cfg(feature = "medical_physics")]
+                MedicalPhysics(MedicalPhysicsError),
+                /// Radiation dose-fluence modeling error.
+                #[cfg(feature = "medical_physics")]
+                DoseFluence(DoseFluenceError),
+                /// Respiratory beam gating error.
+                #[cfg(feature = "medical_physics")]
+                Gating(GatingError),
+                /// Magnetic resonance imaging (MRI) spin dynamics and polarization error.
+                #[cfg(feature = "medical_physics")]
+                Mri(MriError),
+
                 /// Physics crate umbrella error.
                 #[cfg(feature = "physics")]
                 Physics(PhysicsError),
                 /// Chaos and nonlinear dynamics error.
                 #[cfg(feature = "physics")]
                 Chaos(ChaosError),
-                /// Radiation dose-fluence modeling error.
-                #[cfg(feature = "physics")]
-                DoseFluence(DoseFluenceError),
                 /// Fluid dynamics modeling error.
                 #[cfg(feature = "physics")]
                 Fluid(FluidError),
-                /// Respiratory beam gating error.
-                #[cfg(feature = "physics")]
-                Gating(GatingError),
-                /// High-energy astrophysics error.
-                #[cfg(feature = "physics")]
-                HighEnergy(HighEnergyError),
-                /// Nuclear physics error.
-                #[cfg(feature = "physics")]
-                Nuclear(NuclearError),
-                /// Quantum mechanics and hydrogenic orbital error.
-                #[cfg(feature = "physics")]
-                Quantum(QuantumError),
                 /// Radar array estimation error.
                 #[cfg(feature = "engineering")]
                 Radar(RadarError),
                 /// Abelian sandpile lattice and group error.
                 #[cfg(feature = "physics")]
                 Sandpile(SandpileError),
-                /// Solid-state physics solver error.
-                #[cfg(feature = "physics")]
-                SolidState(SolidStateError),
-                /// Particle physics Standard Model error.
-                #[cfg(feature = "physics")]
-                StandardModel(StandardModelError),
                 /// Statistical mechanics error.
                 #[cfg(feature = "physics")]
                 StatMech(StatMechError),
+
+                /// Quantum physics crate umbrella error.
+                #[cfg(feature = "quantum")]
+                QuantumDomain(QuantumDomainError),
+                /// High-energy astrophysics error.
+                #[cfg(feature = "quantum")]
+                HighEnergy(HighEnergyError),
+                /// Nuclear physics error.
+                #[cfg(feature = "quantum")]
+                Nuclear(NuclearError),
+                /// Quantum mechanics and hydrogenic orbital error.
+                #[cfg(feature = "quantum")]
+                Quantum(QuantumError),
+                /// Solid-state physics solver error.
+                #[cfg(feature = "quantum")]
+                SolidState(SolidStateError),
+                /// Particle physics Standard Model error.
+                #[cfg(feature = "quantum")]
+                StandardModel(StandardModelError),
 
                 /// Pure mathematics crate umbrella error.
                 #[cfg(feature = "pure_math")]

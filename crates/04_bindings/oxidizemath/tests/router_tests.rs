@@ -11,7 +11,7 @@ fn test_primality_routing() {
     assert!(!is_prime(9));
 }
 
-#[cfg(feature = "physics")]
+#[cfg(feature = "quantum")]
 #[test]
 fn test_physics_coefficient_routing() {
     use oxidizemath::physics::quantum::clebsch_gordan;

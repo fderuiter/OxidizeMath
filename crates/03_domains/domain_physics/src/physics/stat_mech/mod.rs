@@ -6,7 +6,7 @@
 //! (Edwards-Wilkinson, Kardar-Parisi-Zhang, Allen-Cahn, and Cahn-Hilliard).
 
 /// Boltzmann Constant in J/K.
-pub const KB: f64 = 1.380649e-23;
+pub use math_commons::constants::KB;
 
 pub mod allen_cahn;
 pub mod cahn_hilliard;

@@ -4,6 +4,7 @@
 use super::MinCostFlowSolution;
 use crate::error::NetworkFlowError;
 use crate::or::OrScratch;
+use crate::or::numerics::rel_tol;
 
 /// Directed capacitated arc with per-unit routing cost.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -152,11 +153,47 @@ fn build_csr_residual(
     }
 }
 
+#[derive(Clone, Copy)]
+struct McfTolerances {
+    cap_eps: f64,
+    cost_eps: f64,
+}
+
+#[verified_engine::verified]
+fn compute_mcf_tolerances(
+    num_nodes: usize,
+    arcs: &[MinCostFlowArc],
+    target_flow: f64,
+) -> McfTolerances {
+    let mut cap_scale = if target_flow.is_finite() {
+        target_flow
+    } else {
+        0.0
+    };
+    let mut max_unit_cost = 0.0f64;
+    for arc in arcs {
+        cap_scale = cap_scale.max(arc.capacity);
+        max_unit_cost = max_unit_cost.max(arc.unit_cost.abs());
+    }
+    let nodes = num_nodes as f64;
+    let cost_scale = max_unit_cost * nodes;
+    let cost_eps = if cost_scale.is_finite() {
+        rel_tol(cost_scale)
+    } else {
+        rel_tol(max_unit_cost) * nodes
+    };
+    McfTolerances {
+        cap_eps: rel_tol(cap_scale),
+        cost_eps,
+    }
+}
+
 #[verified_engine::verified]
 fn spfa_shortest_path(
     num_nodes: usize,
     source: usize,
     sink: usize,
+    tol: McfTolerances,
     csr: &CsrResidual<'_>,
     spfa: &mut SpfaScratch<'_>,
 ) -> Result<bool, NetworkFlowError> {
@@ -180,12 +217,12 @@ fn spfa_shortest_path(
         spfa.in_queue[u] = 0;
         let du = spfa.dist[u];
         for &a in &csr.csr_arcs[csr.head_offsets[u]..csr.head_offsets[u + 1]] {
-            if csr.arc_cap[a] <= 1e-12 {
+            if csr.arc_cap[a] <= tol.cap_eps {
                 continue;
             }
             let v = csr.arc_to[a];
             let cand = du + csr.arc_cost[a];
-            if cand + 1e-12 < spfa.dist[v] {
+            if spfa.dist[v] - cand > tol.cost_eps {
                 spfa.dist[v] = cand;
                 spfa.parent_node[v] = u;
                 spfa.parent_arc[v] = a;
@@ -263,12 +300,13 @@ pub fn solve_min_cost_flow_in_place(
     };
 
     build_csr_residual(num_nodes, arcs, write_cursor, &mut csr);
+    let tol = compute_mcf_tolerances(num_nodes, arcs, target_flow);
 
     let mut total_flow = 0.0;
     let mut total_cost = 0.0;
     let mut steps = 0usize;
-    while total_flow + 1e-12 < target_flow {
-        let found = spfa_shortest_path(num_nodes, source, sink, &csr, &mut spfa)?;
+    while target_flow - total_flow > tol.cap_eps {
+        let found = spfa_shortest_path(num_nodes, source, sink, tol, &csr, &mut spfa)?;
         if !found {
             break;
         }

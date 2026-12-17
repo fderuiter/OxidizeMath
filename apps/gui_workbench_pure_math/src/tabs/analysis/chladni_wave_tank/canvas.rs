@@ -220,9 +220,9 @@ fn draw_secondary_analysis_plot(tool: &mut ChladniWaveTankTool, ui: &mut egui::U
         SecondaryPlotMode::DetectorCrossSection => draw_detector_cross_section_plot(tool, ui),
         SecondaryPlotMode::RadialFftSpectrum => draw_radial_fft_plot(tool, ui),
         SecondaryPlotMode::PhononDispersion => {
-            #[cfg(feature = "physics")]
+            #[cfg(feature = "quantum")]
             super::metamaterial::draw_phonon_dispersion_plot(tool, ui);
-            #[cfg(not(feature = "physics"))]
+            #[cfg(not(feature = "quantum"))]
             draw_radial_fft_plot(tool, ui);
         }
     }

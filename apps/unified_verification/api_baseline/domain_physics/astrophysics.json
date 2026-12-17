@@ -9,7 +9,7 @@
         "signature": "pub fn build_relativistic_accretion_disk_specs () -> Vec < AccretionSplatSpec >"
       },
       {
-        "signature": "pub fn compute_splat_beaming_weight (_ : & SchwarzschildBlackHole , _ : [f64 ; 3] , _ : [f64 ; 3] , _ : f64 , _ : f64 ,) -> f64"
+        "signature": "pub fn compute_splat_beaming_weight_rs (_ : [f64 ; 3] , _ : [f64 ; 3] , _ : f64 , _ : f64 ,) -> f64"
       },
       {
         "signature": "pub struct AccretionSplatSpec"
@@ -93,10 +93,10 @@
         "signature": "pub fn clamp_einstein_separation (_ : f64 , _ : f64) -> f64"
       },
       {
-        "signature": "pub fn schwarzschild_deflection_angle (_ : & SchwarzschildBlackHole , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+        "signature": "pub fn schwarzschild_deflection_angle_rs (_ : f64 , _ : f64 ,) -> Result < f64 , MathError >"
       },
       {
-        "signature": "pub fn schwarzschild_thin_lens_images (_ : & SchwarzschildBlackHole , _ : Vector2 < f64 > , _ : f64 , _ : f64 ,) -> Result < SchwarzschildDualImages , HighEnergyError >"
+        "signature": "pub fn schwarzschild_thin_lens_images_rs (_ : Vector2 < f64 > , _ : f64 , _ : f64 ,) -> SchwarzschildDualImages"
       },
       {
         "signature": "pub struct SchwarzschildDualImages"
@@ -131,7 +131,7 @@
         "signature": "pub use accretion_disk :: build_relativistic_accretion_disk_specs"
       },
       {
-        "signature": "pub use accretion_disk :: compute_splat_beaming_weight"
+        "signature": "pub use accretion_disk :: compute_splat_beaming_weight_rs"
       },
       {
         "signature": "pub use galaxies :: GalaxyModel"
@@ -188,10 +188,10 @@
         "signature": "pub use lensing :: sample_halo_lensing_into"
       },
       {
-        "signature": "pub use lensing :: schwarzschild_deflection_angle"
+        "signature": "pub use lensing :: schwarzschild_deflection_angle_rs"
       },
       {
-        "signature": "pub use lensing :: schwarzschild_thin_lens_images"
+        "signature": "pub use lensing :: schwarzschild_thin_lens_images_rs"
       },
       {
         "signature": "pub use lensing :: tangential_critical_radius_kpc"
@@ -236,7 +236,7 @@
         "signature": "pub use paczynski_wiita :: RelativisticBeamingSample"
       },
       {
-        "signature": "pub use paczynski_wiita :: evaluate_relativistic_beaming"
+        "signature": "pub use paczynski_wiita :: evaluate_relativistic_beaming_rs"
       },
       {
         "signature": "pub use paczynski_wiita :: is_captured_at_isco"
@@ -251,7 +251,7 @@
         "signature": "pub use paczynski_wiita :: paczynski_wiita_potential_kpc"
       },
       {
-        "signature": "pub use paczynski_wiita :: validate_christoffel_radial_connection"
+        "signature": "pub use paczynski_wiita :: validate_christoffel_radial_connection_rs"
       },
       {
         "signature": "pub use rotation_curves :: BaryonicDiskConfig"
@@ -401,7 +401,7 @@
         "signature": "impl CentralBlackHoleConfig { pub fn photon_sphere_radius_kpc (& self) -> f64 }"
       },
       {
-        "signature": "impl CentralBlackHoleConfig { pub fn to_schwarzschild_bh (& self) -> Result < SchwarzschildBlackHole , HighEnergyError > }"
+        "signature": "impl CentralBlackHoleConfig { pub fn schwarzschild_radius_m (& self) -> f64 }"
       },
       {
         "signature": "impl GalacticDiskSystem { pub fn captured_particle_count (& self) -> usize }"
@@ -431,7 +431,7 @@
         "signature": "pub const MAX_RELATIVISTIC_BETA : f64"
       },
       {
-        "signature": "pub fn evaluate_relativistic_beaming (_ : & SchwarzschildBlackHole , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < RelativisticBeamingSample , HighEnergyError >"
+        "signature": "pub fn evaluate_relativistic_beaming_rs (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> RelativisticBeamingSample"
       },
       {
         "signature": "pub fn is_captured_at_isco (_ : f64 , _ : f64 , _ : & CentralBlackHoleConfig) -> bool"
@@ -446,7 +446,7 @@
         "signature": "pub fn paczynski_wiita_potential_kpc (_ : f64 , _ : & CentralBlackHoleConfig) -> f64"
       },
       {
-        "signature": "pub fn validate_christoffel_radial_connection (_ : & SchwarzschildBlackHole , _ : f64 ,) -> Result < (f64 , f64) , HighEnergyError >"
+        "signature": "pub fn validate_christoffel_radial_connection_rs (_ : f64 , _ : f64 ,) -> Result < (f64 , f64) , MathError >"
       },
       {
         "signature": "pub struct CentralBlackHoleConfig"

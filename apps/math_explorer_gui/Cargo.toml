@@ -84,8 +84,10 @@ default = [
     "epidemiology",
     "finance",
     "medicine",
+    "medical_physics",
     "or",
     "physics",
+    "quantum",
     "pure_math",
 ]
 pure_math = [
@@ -194,6 +196,12 @@ medicine = [
     "gui_workbench_biology?/medicine",
     "gui_workbench_ai?/medicine",
 ]
+medical_physics = [
+    "pure_math",
+    "oxidizemath/medical_physics",
+    "dep:gui_workbench_physics",
+    "gui_workbench_physics/medical_physics",
+]
 or = [
     "pure_math",
     "oxidizemath/or",
@@ -209,6 +217,14 @@ physics = [
     "gui_workbench_applied?/physics",
     "gui_workbench_biology?/physics",
     "gui_workbench_ai?/physics",
+]
+quantum = [
+    "pure_math",
+    "oxidizemath/quantum",
+    "dep:gui_workbench_physics",
+    "gui_workbench_physics/quantum",
+    "gui_workbench_pure_math?/quantum",
+    "gui_workbench_ai?/quantum",
 ]
 
 [dependencies]

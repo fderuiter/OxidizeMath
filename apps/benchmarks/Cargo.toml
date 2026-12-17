@@ -32,8 +32,10 @@ oxidizemath = { path = "../../crates/04_bindings/oxidizemath", features = [
     "epidemiology",
     "finance",
     "medicine",
+    "medical_physics",
     "or",
     "physics",
+    "quantum",
     "pure_math",
 ] }
 

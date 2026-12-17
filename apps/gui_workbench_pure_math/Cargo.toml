@@ -41,6 +41,7 @@ climate = ["oxidizemath/climate"]
 epidemiology = ["oxidizemath/epidemiology"]
 medicine = ["oxidizemath/medicine"]
 physics = ["oxidizemath/physics"]
+quantum = ["oxidizemath/quantum"]
 
 [dependencies]
 eframe = { workspace = true }

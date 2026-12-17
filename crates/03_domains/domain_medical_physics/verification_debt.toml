@@ -1,0 +1,12 @@
+[doc_verification.min_src_doctests]
+"domain_medical_physics" = 5
+
+[verification_debt.alloc_ok_reasons]
+"batch_alloc" = 5
+"workspace_init" = 1
+
+[verification_debt.crate_alloc_ok_caps]
+"domain_medical_physics" = 6
+
+[cohesion.unguarded_path_caps]
+"crates/03_domains/domain_medical_physics/src/medical_physics/mri/reconstruction.rs" = 1

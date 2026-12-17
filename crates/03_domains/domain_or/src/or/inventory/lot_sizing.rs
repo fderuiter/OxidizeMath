@@ -4,6 +4,8 @@
 use super::stochastic::inv_normal_cdf;
 use crate::error::InventoryError;
 use crate::or::OrScratch;
+use crate::or::numerics::{sqrt_product3, sqrt_ratio1_2, sqrt_ratio2_1};
+use core::f64::consts::{FRAC_1_SQRT_2, SQRT_2};
 
 /// Closed-form Economic Order Quantity (EOQ) solution.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,13 +79,39 @@ pub fn solve_eoq(
             value: holding_cost,
         });
     }
-    let q = (2.0 * demand_rate * setup_cost / holding_cost).sqrt();
-    let total_cost = (2.0 * demand_rate * setup_cost * holding_cost).sqrt();
+    let q = SQRT_2 * sqrt_ratio2_1(demand_rate, setup_cost, holding_cost);
+    let total_cost = SQRT_2 * sqrt_product3(demand_rate, setup_cost, holding_cost);
+    let cycle_time = SQRT_2 * sqrt_ratio1_2(setup_cost, demand_rate, holding_cost);
+    let orders_per_period = FRAC_1_SQRT_2 * sqrt_ratio2_1(demand_rate, holding_cost, setup_cost);
+    if !q.is_finite() {
+        return Err(InventoryError::InvalidParameter {
+            name: "order_quantity",
+            value: q,
+        });
+    }
+    if !total_cost.is_finite() {
+        return Err(InventoryError::InvalidParameter {
+            name: "total_cost",
+            value: total_cost,
+        });
+    }
+    if !cycle_time.is_finite() {
+        return Err(InventoryError::InvalidParameter {
+            name: "cycle_time",
+            value: cycle_time,
+        });
+    }
+    if !orders_per_period.is_finite() {
+        return Err(InventoryError::InvalidParameter {
+            name: "orders_per_period",
+            value: orders_per_period,
+        });
+    }
     Ok(EoqResult {
         order_quantity: q,
         total_cost,
-        cycle_time: q / demand_rate,
-        orders_per_period: demand_rate / q,
+        cycle_time,
+        orders_per_period,
     })
 }
 
@@ -132,9 +160,16 @@ pub fn solve_qr_policy(
     }
     let z = inv_normal_cdf(service_level);
     let safety_stock = z * lead_time_std;
+    let reorder_point = lead_time_mean + safety_stock;
+    if !safety_stock.is_finite() || !reorder_point.is_finite() {
+        return Err(InventoryError::InvalidParameter {
+            name: "reorder_point",
+            value: reorder_point,
+        });
+    }
     Ok(QrPolicyResult {
         order_quantity: eoq.order_quantity,
-        reorder_point: lead_time_mean + safety_stock,
+        reorder_point,
         safety_stock,
         z_score: z,
     })

@@ -167,18 +167,131 @@ pub use domain_medicine::medicine;
 #[cfg(feature = "or")]
 pub use domain_or::or;
 
-#[cfg(feature = "physics")]
+#[cfg(any(feature = "physics", feature = "quantum", feature = "medical_physics"))]
 pub mod physics {
     //! Classical, quantum, relativistic, statistical, and medical physics.
+    #[cfg(feature = "medical_physics")]
+    pub use ::domain_medical_physics::medical_physics::*;
+    #[cfg(feature = "physics")]
     pub use ::domain_physics::physics::*;
+    #[cfg(feature = "quantum")]
+    pub use ::domain_quantum::quantum::*;
+
+    /// Physics domain error types aggregated from `domain_physics`, `domain_quantum`, and `domain_medical_physics`.
+    pub mod error {
+        #[cfg(feature = "medical_physics")]
+        pub use ::domain_medical_physics::error::*;
+        #[cfg(feature = "physics")]
+        pub use ::domain_physics::error::*;
+        #[cfg(feature = "quantum")]
+        pub use ::domain_quantum::error::*;
+    }
+
+    /// Astrophysical scaling, rotation curves, lensing, and Paczyński-Wiita relativistic orbits.
+    #[cfg(feature = "physics")]
+    pub mod astrophysics {
+        pub use ::domain_physics::physics::astrophysics::*;
+
+        /// Relativistic Doppler beaming weight using a `SchwarzschildBlackHole`.
+        #[cfg(feature = "quantum")]
+        #[::verified_engine::verified]
+        pub fn compute_splat_beaming_weight(
+            bh: &::domain_quantum::quantum::high_energy::general_relativity::SchwarzschildBlackHole,
+            world_pos: [f64; 3],
+            cam_forward: [f64; 3],
+            peak_orbital_beta: f64,
+            magnetic_u_b: f64,
+        ) -> f64 {
+            let _ = bh;
+            ::domain_physics::physics::astrophysics::compute_splat_beaming_weight_rs(
+                world_pos,
+                cam_forward,
+                peak_orbital_beta,
+                magnetic_u_b,
+            )
+        }
+
+        /// Weak-field Schwarzschild deflection angle $\hat{\alpha} = 2 R_s / b$ using a `SchwarzschildBlackHole`.
+        #[cfg(feature = "quantum")]
+        #[::verified_engine::verified]
+        pub fn schwarzschild_deflection_angle(
+            bh: &::domain_quantum::quantum::high_energy::general_relativity::SchwarzschildBlackHole,
+            impact_parameter_m: f64,
+        ) -> Result<f64, ::domain_quantum::error::HighEnergyError> {
+            ::domain_physics::physics::astrophysics::schwarzschild_deflection_angle_rs(
+                bh.schwarzschild_radius()?,
+                impact_parameter_m,
+            )
+            .map_err(::domain_quantum::error::HighEnergyError::Math)
+        }
+
+        /// Dual-image Schwarzschild thin-lens solution using a `SchwarzschildBlackHole`.
+        #[cfg(feature = "quantum")]
+        #[::verified_engine::verified]
+        pub fn schwarzschild_thin_lens_images(
+            bh: &::domain_quantum::quantum::high_energy::general_relativity::SchwarzschildBlackHole,
+            source_beta: ::engine_linalg::nalgebra::Vector2<f64>,
+            theta_e: f64,
+            r_s_visual: f64,
+        ) -> Result<
+            ::domain_physics::physics::astrophysics::SchwarzschildDualImages,
+            ::domain_quantum::error::HighEnergyError,
+        > {
+            let _ = bh;
+            Ok(
+                ::domain_physics::physics::astrophysics::schwarzschild_thin_lens_images_rs(
+                    source_beta,
+                    theta_e,
+                    r_s_visual,
+                ),
+            )
+        }
+
+        /// Cross-checks exact radial Christoffel connection against Paczyński-Wiita using a `SchwarzschildBlackHole`.
+        #[cfg(feature = "quantum")]
+        #[::verified_engine::verified]
+        pub fn validate_christoffel_radial_connection(
+            bh: &::domain_quantum::quantum::high_energy::general_relativity::SchwarzschildBlackHole,
+            r_over_rs: f64,
+        ) -> Result<(f64, f64), ::domain_quantum::error::HighEnergyError> {
+            ::domain_physics::physics::astrophysics::validate_christoffel_radial_connection_rs(
+                bh.schwarzschild_radius()?,
+                r_over_rs,
+            )
+            .map_err(::domain_quantum::error::HighEnergyError::Math)
+        }
+
+        /// Evaluates relativistic Doppler beaming and synchrotron power using a `SchwarzschildBlackHole`.
+        #[cfg(feature = "quantum")]
+        #[::verified_engine::verified]
+        pub fn evaluate_relativistic_beaming(
+            bh: &::domain_quantum::quantum::high_energy::general_relativity::SchwarzschildBlackHole,
+            r_over_rs: f64,
+            speed_m_s: f64,
+            cos_theta: f64,
+            mag_u_b: f64,
+        ) -> Result<
+            ::domain_physics::physics::astrophysics::RelativisticBeamingSample,
+            ::domain_quantum::error::HighEnergyError,
+        > {
+            let _ = bh;
+            Ok(
+                ::domain_physics::physics::astrophysics::evaluate_relativistic_beaming_rs(
+                    r_over_rs, speed_m_s, cos_theta, mag_u_b,
+                ),
+            )
+        }
+    }
+
     /// Medical physics, dosimetry, optical motion, and clinical respiratory gating.
+    #[cfg(feature = "medical_physics")]
     pub mod medical {
-        pub use ::domain_physics::physics::medical::*;
+        pub use ::domain_medical_physics::medical_physics::medical::*;
         /// Clinical respiratory beam gating and (with `engineering`) RF/mmWave radar solvers.
         pub mod radar_gating {
             #[cfg(feature = "engineering")]
             pub use ::domain_engineering::engineering::radar::*;
-            pub use ::domain_physics::physics::medical::radar_gating::*;
+            pub use ::domain_medical_physics::medical_physics::medical::radar_gating::*;
         }
     }
 }

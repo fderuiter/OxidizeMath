@@ -80,7 +80,7 @@ fn draw_secondary_plot_selector(tool: &mut ChladniWaveTankTool, ui: &mut egui::U
                     "2D FFT Spectrum",
                 )
                 .changed();
-            #[cfg(feature = "physics")]
+            #[cfg(feature = "quantum")]
             {
                 changed |= ui
                     .selectable_value(

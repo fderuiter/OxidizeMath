@@ -4,6 +4,7 @@
 use super::{CvrpSolution, validate_distance_matrix};
 use crate::error::RoutingError;
 use crate::or::OrScratch;
+use crate::or::numerics::rel_tol;
 use math_commons::math_kernel::types::flatten_2d_index;
 
 /// Zero-allocation summary returned by [`solve_cvrp_savings_in_place`].
@@ -83,7 +84,7 @@ fn improve_open_route_2opt(n: usize, dist: &[f64], route: &mut [usize]) {
                     old_c += dist[route[k] * n + route[k + 1]];
                     new_c += dist[route[k + 1] * n + route[k]];
                 }
-                if new_c + 1e-12 < old_c {
+                if old_c - new_c > rel_tol(old_c) {
                     route[i..=j].reverse();
                     improved = true;
                 }
@@ -105,10 +106,31 @@ struct CvrpState<'a> {
 }
 
 #[verified_engine::verified]
-fn try_merge_routes(i: usize, j: usize, st: &mut CvrpState<'_>) {
+fn oriented_chain_cost(
+    n: usize,
+    dist: &[f64],
+    route: &[usize],
+    reverse: bool,
+) -> (usize, usize, f64) {
+    let mut cost = 0.0;
+    if reverse {
+        for k in (1..route.len()).rev() {
+            cost += dist[flatten_2d_index(route[k - 1], route[k], n)];
+        }
+        (route[route.len() - 1], route[0], cost)
+    } else {
+        for k in 0..(route.len() - 1) {
+            cost += dist[flatten_2d_index(route[k + 1], route[k], n)];
+        }
+        (route[0], route[route.len() - 1], cost)
+    }
+}
+
+#[verified_engine::verified]
+fn try_merge_routes(n: usize, dist: &[f64], i: usize, j: usize, st: &mut CvrpState<'_>) {
     let ri = st.route_of[i];
     let rj = st.route_of[j];
-    if ri == rj || st.route_load[ri] + st.route_load[rj] > st.capacity + 1e-12 {
+    if ri == rj || st.route_load[ri] + st.route_load[rj] - st.capacity > rel_tol(st.capacity) {
         return;
     }
     let len_i = st.route_len[ri];
@@ -122,10 +144,21 @@ fn try_merge_routes(i: usize, j: usize, st: &mut CvrpState<'_>) {
     if !(i_is_start || i_is_end) || !(j_is_start || j_is_end) {
         return;
     }
-    if i_is_start && !i_is_end {
+    let rev_i = i_is_start && !i_is_end;
+    let rev_j = j_is_end && !j_is_start;
+    let ri_slice = &st.route_nodes[base_i..base_i + len_i];
+    let rj_slice = &st.route_nodes[base_j..base_j + len_j];
+    let old_cost = open_route_cost(n, dist, ri_slice) + open_route_cost(n, dist, rj_slice);
+    let (fi, li, ci) = oriented_chain_cost(n, dist, ri_slice, rev_i);
+    let (fj, lj, cj) = oriented_chain_cost(n, dist, rj_slice, rev_j);
+    let merged_cost = dist[fi] + ci + dist[flatten_2d_index(fj, li, n)] + cj + dist[lj * n];
+    if !merged_cost.is_finite() || old_cost - merged_cost <= rel_tol(old_cost) {
+        return;
+    }
+    if rev_i {
         st.route_nodes[base_i..base_i + len_i].reverse();
     }
-    if j_is_end && !j_is_start {
+    if rev_j {
         st.route_nodes[base_j..base_j + len_j].reverse();
     }
     for k in 0..len_j {
@@ -170,22 +203,26 @@ fn relocate_pass(n: usize, dist: &[f64], demands: &[f64], st: &mut CvrpState<'_>
         while p1 < st.route_len[r1] {
             let b1 = r1 * num_cust;
             let u = st.route_nodes[b1 + p1];
-            let rem_d = removal_delta(n, dist, &st.route_nodes[b1..b1 + st.route_len[r1]], p1);
-            let mut best_gain = -1e-12;
+            let r1_slice = &st.route_nodes[b1..b1 + st.route_len[r1]];
+            let r1_cost = open_route_cost(n, dist, r1_slice);
+            let rem_d = removal_delta(n, dist, r1_slice, p1);
+            let mut best_gain = 0.0;
             let mut best_target = (r1, 0usize);
+            let cap_tol = rel_tol(st.capacity);
             for r2 in 0..num_cust {
                 if r2 == r1
                     || st.route_len[r2] == 0
-                    || st.route_load[r2] + demands[u] > st.capacity + 1e-12
+                    || st.route_load[r2] + demands[u] - st.capacity > cap_tol
                 {
                     continue;
                 }
                 let b2 = r2 * num_cust;
                 let l2 = st.route_len[r2];
+                let r2_slice = &st.route_nodes[b2..b2 + l2];
+                let improve_tol = rel_tol(r1_cost + open_route_cost(n, dist, r2_slice));
                 for p2 in 0..=l2 {
-                    let delta =
-                        rem_d + insertion_delta(n, dist, &st.route_nodes[b2..b2 + l2], p2, u);
-                    if delta < best_gain {
+                    let delta = rem_d + insertion_delta(n, dist, r2_slice, p2, u);
+                    if delta < -improve_tol && delta < best_gain {
                         best_gain = delta;
                         best_target = (r2, p2);
                     }
@@ -339,7 +376,13 @@ pub fn solve_cvrp_savings_in_place(
         if savings_val[idx] <= 0.0 {
             break;
         }
-        try_merge_routes(savings_u[idx] as usize, savings_v[idx] as usize, &mut st);
+        try_merge_routes(
+            n,
+            dist,
+            savings_u[idx] as usize,
+            savings_v[idx] as usize,
+            &mut st,
+        );
     }
     for _ in 0..8 {
         for (r, &len) in st.route_len.iter().enumerate().take(num_cust) {

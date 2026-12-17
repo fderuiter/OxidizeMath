@@ -4,8 +4,7 @@
 //! Emits plain geometric descriptors (`AccretionSplatSpec`) without depending on any peer Tier 3 crate.
 // [cite:general_relativity_geodesics]
 
-use super::evaluate_relativistic_beaming;
-use crate::physics::high_energy::general_relativity::SchwarzschildBlackHole;
+use super::evaluate_relativistic_beaming_rs;
 use engine_linalg::nalgebra::{UnitQuaternion, Vector3};
 use math_commons::constants::C;
 
@@ -47,10 +46,7 @@ pub struct AccretionSplatSpec {
 #[must_use]
 #[verified_engine::verified(alloc_ok = "output_container")]
 pub fn build_relativistic_accretion_disk_specs() -> Vec<AccretionSplatSpec> {
-    let r_isco = SchwarzschildBlackHole::from_schwarzschild_radius(ACCRETION_WORLD_RS)
-        .ok()
-        .and_then(|bh| bh.isco().ok())
-        .unwrap_or(3.0 * ACCRETION_WORLD_RS);
+    let r_isco = 3.0 * ACCRETION_WORLD_RS;
     let ring_count = 8usize;
     let per_ring = 36usize;
     let corona_count = 32usize;
@@ -128,24 +124,22 @@ fn append_coronal_jet_specs(
 /// Computes the Keplerian tangential direction $\hat{t} = (-z, 0, x)^\top / r_{\text{cyl}}$,
 /// line-of-sight cosine $\mu = -\hat{t}\cdot\hat{d}_{\text{cam}}$, orbital speed
 /// $v = c\,\beta_{\text{peak}}\sqrt{\operatorname{clamp}(3 R_s / r, 0.05, 1)}$, and queries
-/// [`evaluate_relativistic_beaming`].
+/// [`evaluate_relativistic_beaming_rs`].
 ///
 /// # Arguments
-/// * `bh` - Central Schwarzschild black hole model.
 /// * `world_pos` - Splat 3D world position `[x, y, z]`.
 /// * `cam_forward` - Camera forward unit vector `[fx, fy, fz]`.
 /// * `peak_orbital_beta` - Peak inner orbital speed $v_{\text{ISCO}} / c$.
 /// * `magnetic_u_b` - Coronal magnetic energy density $U_B$ ($\text{J}\,\text{m}^{-3}$).
 ///
 /// # Returns
-/// Positive radiance multiplier (`1.0` when `peak_orbital_beta <= 1e-4` or on error).
+/// Positive radiance multiplier (`1.0` when `peak_orbital_beta <= 1e-4`).
 ///
 /// # Edge Cases & Diagnostics
 /// Floors cylindrical and 3D radii safely above $1.001 R_s$; zero heap allocations.
 #[must_use]
 #[verified_engine::verified]
-pub fn compute_splat_beaming_weight(
-    bh: &SchwarzschildBlackHole,
+pub fn compute_splat_beaming_weight_rs(
     world_pos: [f64; 3],
     cam_forward: [f64; 3],
     peak_orbital_beta: f64,
@@ -163,8 +157,5 @@ pub fn compute_splat_beaming_weight(
     let los_cos = (-tang_dir.dot(&fwd)).clamp(-1.0, 1.0);
     let kep_falloff = (3.0 / r_over_rs).clamp(0.05, 1.0).sqrt();
     let speed_m_s = (peak_orbital_beta.clamp(0.0, 0.998) * kep_falloff) * C;
-    match evaluate_relativistic_beaming(bh, r_over_rs, speed_m_s, los_cos, magnetic_u_b) {
-        Ok(sample) => sample.radiance_weight,
-        Err(_) => 1.0,
-    }
+    evaluate_relativistic_beaming_rs(r_over_rs, speed_m_s, los_cos, magnetic_u_b).radiance_weight
 }

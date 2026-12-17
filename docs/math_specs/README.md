@@ -1,6 +1,6 @@
 # Canonical Mathematical Specifications
 
-This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 21 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
+This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 23 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
 
 ## Crate Specifications
 
@@ -24,9 +24,11 @@ This directory provides canonical 4-part mathematical contracts (governing equat
 - [`domain_engineering`](domain_engineering.md): Millimeter-wave FMCW radar signal processing, Bluestein Chirp Z-Transform, MIMO/MUSIC estimation, Kalman motion tracking, coupled electrochemical battery degradation, Taylor CNC tool life, and UART frame throughput.
 - [`domain_epidemiology`](domain_epidemiology.md): Deterministic compartmental `SIRModel` / `SEIRModel` systems and heterogeneous `NetworkEpidemicModel` contagion dynamics.
 - [`domain_finance`](domain_finance.md): Markowitz mean-variance portfolio optimization, Kelly criterion sizing, Black-Scholes-Merton option pricing, Gaussian copulas, market overround/devigging/hedging, and Elo/Glicko-2 competitive ratings.
+- [`domain_medical_physics`](domain_medical_physics.md): Clinical radiotherapy respiratory beam gating, TERMA/kernel dose convolution, L-BFGS-B/AL IMRT fluence optimization, MRI Bloch spin dynamics, and k-space FFT reconstruction.
 - [`domain_medicine`](domain_medicine.md): Clinical trial design and Kaplan-Meier/log-rank survival analysis, hierarchical Win Ratio U-statistics, one/two-compartment pharmacokinetics and EKF dosing twins, and FreeSurfer cortical morphometry/GLM.
 - [`domain_or`](domain_or.md): Combinatorial vehicle routing (Held-Karp TSP, Clarke-Wright CVRP, Solomon VRPTW), network optimization (Hungarian assignment, CSR min-cost flow, 0-1 knapsack, 1-swap facility location), scheduling (Johnson's rule, CPM, disjunctive job-shop, serial RCPSP), and inventory control (EOQ, `(Q, R)`, Wagner-Whitin, `DiscreteMdp` `(s, S)`, newsvendor, bullwhip effect).
-- [`domain_physics`](domain_physics.md): 1D Crank-Nicolson quantum Cayley propagation, non-equilibrium continuum SPDEs (Allen-Cahn, Cahn-Hilliard, Edwards-Wilkinson, KPZ), BCS superconductivity, D2Q9 Lattice Boltzmann, galactic potentials, nuclear mass models, clinical radiotherapy beam gating, and general relativity geodesics.
+- [`domain_physics`](domain_physics.md): Classical and continuum physics — non-equilibrium continuum SPDEs (Allen-Cahn, Cahn-Hilliard, Edwards-Wilkinson, KPZ), D2Q9 Lattice Boltzmann and potential flow, galactic dynamics and N-body astrophysics, chaotic attractors, and canonical eikonal ray optics.
+- [`domain_quantum`](domain_quantum.md): 1D Crank-Nicolson quantum Cayley propagation, BCS superconductivity and solid-state lattices, nuclear mass models, Standard Model couplings, and general relativity Schwarzschild geodesics.
 
 ## Supplemental Specifications
 
@@ -34,7 +36,7 @@ This directory provides canonical 4-part mathematical contracts (governing equat
 
 ## 4-Part Docstring Contract
 
-Every public mathematical solver, stepper, or model across the 21 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
+Every public mathematical solver, stepper, or model across the 23 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
 
 1. **Governing Equation**: Display (`$$...$$`) or inline (`$...$`) LaTeX equation, or compile-time `#[embed_theory("papers/...", label = "...")]` extraction.
 2. **Citation**: Peer-reviewed `DOI` / `arXiv` identifier or relative link to the canonical `docs/math_specs/<crate>.md` specification anchored in [`papers/references.bib`](../../papers/references.bib).

@@ -60,10 +60,10 @@ OxidizeMath separates low-level numerical kernels from scientific domains and us
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bento-domains.svg">
         <source media="(prefers-color-scheme: light)" srcset="docs/assets/bento-domains.svg">
-        <img alt="Thirteen feature-gated scientific and quantitative domain crates" src="docs/assets/bento-domains.svg" width="100%">
+        <img alt="Fifteen feature-gated scientific and quantitative domain crates" src="docs/assets/bento-domains.svg" width="100%">
       </picture>
-      <h3>13 Feature-Gated Domains</h3>
-      <p>Pick only the domain crates your project needs from <code>crates/03_domains/</code>: <code>physics</code> (quantum, chaos, MRI, fluid dynamics), <code>biology</code> (Hodgkin-Huxley, morphogenesis), <code>engineering</code> (FMCW/MUSIC radar, battery degradation), <code>epidemiology</code>, <code>finance</code>, <code>actuarial</code>, <code>ai</code>, <code>analytics</code>, <code>cs</code>, <code>economics</code>, <code>medicine</code>, <code>or</code>, and experimental <code>climate</code> (CERA, marked <code>Experimental</code>). Tier 1 <code>pure_math</code> and the <code>applied</code> meta-feature are also available as opt-in Cargo features.</p>
+      <h3>15 Feature-Gated Domains</h3>
+      <p>Pick only the domain crates your project needs from <code>crates/03_domains/</code>: <code>physics</code> (chaos, astrophysics, fluid dynamics, optics, statistical mechanics), <code>quantum</code> (quantum mechanics, nuclear, solid state, high energy, Standard Model), <code>medical_physics</code> (MRI, clinical radiotherapy), <code>biology</code> (Hodgkin-Huxley, morphogenesis), <code>engineering</code> (FMCW/MUSIC radar, battery degradation), <code>epidemiology</code>, <code>finance</code>, <code>actuarial</code>, <code>ai</code>, <code>analytics</code>, <code>cs</code>, <code>economics</code>, <code>medicine</code>, <code>or</code>, and experimental <code>climate</code> (CERA, marked <code>Experimental</code>). Tier 1 <code>pure_math</code> and the <code>applied</code> meta-feature are also available as opt-in Cargo features.</p>
     </td>
   </tr>
   <tr>
@@ -105,7 +105,7 @@ Or clone the repository and run a verified Quantum Mechanics example in under a 
 ```bash
 git clone https://github.com/fderuiter/OxidizeMath.git
 cd OxidizeMath
-cargo run --package oxidize-cli --features physics --example hello_world
+cargo run --package oxidize-cli --features quantum --example hello_world
 ```
 
 Expected result from `hello_world` (Clebsch-Gordan coefficient for `j1=1.5, m1=-0.5, j2=1.0, m2=1.0, J=2.5, M=0.5`):
@@ -161,7 +161,9 @@ Before opening a pull request, run `cargo run -p xtask -- lint-all` to execute f
 | Feature | Scope | Notes |
 | :--- | :--- | :--- |
 | `pure_math` | Algebra, number theory, elliptic curves, statistics, differential geometry | Auto-enabled by all domain features |
-| `physics` | Quantum mechanics, chaos, astrophysics, fluid dynamics, MRI, optics | `nuclear` and `solid_state` submodules are `Experimental` |
+| `physics` | Chaos, astrophysics, fluid dynamics, optics, statistical mechanics | Classical and continuum physics |
+| `quantum` | Quantum mechanics, high energy, nuclear, solid state, Standard Model | `nuclear` and `solid_state` submodules are `Experimental` |
+| `medical_physics` | Clinical radiotherapy dose/gating and MRI physics | Standalone medical physics crate |
 | `biology` | Hodgkin-Huxley neuroscience, morphogenesis, reaction-diffusion, evolution | `Certified` core solvers |
 | `engineering` | FMCW/MIMO/MUSIC radar, battery degradation, CNC tool life, UART | Includes zero-allocation radar DSP |
 | `epidemiology` | SIR/SEIR compartmental, network spread, stochastic Gillespie | Backed by Lean 4 conservation proofs |
