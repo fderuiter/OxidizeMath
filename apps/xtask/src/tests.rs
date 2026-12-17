@@ -323,6 +323,7 @@ fn test_wasm_clippy_args_and_ci_parity() {
 
     let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let combined_ci = [
+        ".github/workflows/ci.yml",
         ".github/workflows/ci-preflight.yml",
         ".github/workflows/ci-native.yml",
         ".github/workflows/ci-wasm.yml",
@@ -330,7 +331,7 @@ fn test_wasm_clippy_args_and_ci_parity() {
     .iter()
     .map(|rel| {
         fs::read_to_string(ws_root.join(rel))
-            .unwrap_or_else(|e| panic!("failed to read {rel}: {e}"))
+            .expect(rel)
             .replace("\r\n", "\n")
     })
     .collect::<Vec<_>>()

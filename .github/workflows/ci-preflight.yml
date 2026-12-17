@@ -59,14 +59,13 @@ jobs:
         uses: ./.github/actions/ci-tool-cache
         with: { tool: cargo-machete, version: "0.9.1" }
       - name: Check Unused Dependencies
-        run: cargo machete
+        run: cargo run -p xtask -- check-machete
       - name: Run Security and Lockfile Policy Gate
         run: cargo run -p xtask -- check-security
       - name: Check Formatting
         run: cargo fmt --all -- --check
       - name: Verify Cargo Packaging Dry-Run
-        shell: bash
-        run: bash scripts/ci/check_cargo_package_dry_run.sh
+        run: cargo run -p xtask -- check-package-dry-run
 
   preflight-scientific:
     name: Pre-flight Scientific Pyramid
@@ -111,18 +110,15 @@ jobs:
         run: cargo run -p xtask -- check-markdown-links
       - name: Check System Overview Freshness
         run: cargo run -p xtask -- generate-overview --check
-      - name: Lint Python Scripts (ruff)
+      - name: Install Script Linters (ruff & shellcheck)
         shell: bash
         run: |
           set -euo pipefail
           python3 -m pip install --user ruff==0.17.6 || python3 -m pip install --break-system-packages ruff==0.17.6
-          PATH="$HOME/.local/bin:$PATH" ruff check scripts
-      - name: Lint Shell Scripts (shellcheck)
-        shell: bash
-        run: |
-          set -euo pipefail
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck)
-          shellcheck scripts/*.sh scripts/ci/*.sh
+      - name: Lint Scripts (ruff & shellcheck)
+        run: cargo run -p xtask -- check-scripts
       - name: Test Release Asset Staging Script
         shell: bash
         run: bash scripts/ci/test_prepare_release_assets.sh

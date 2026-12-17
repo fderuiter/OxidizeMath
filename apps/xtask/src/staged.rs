@@ -1,3 +1,4 @@
+mod git;
 mod graph;
 pub(crate) mod push;
 mod snapshot;
@@ -10,6 +11,8 @@ use crate::markdown_links::{
     check_markdown_links_for_files_in_dir_with_edited_adrs,
     check_markdown_links_in_dir_with_edited_adrs, is_adr_record_path, normalize_rel_path,
 };
+pub(crate) use git::git_staged_paths_in;
+use git::{collect_staged_script_targets, run_staged_format_gates, run_staged_script_gates};
 #[cfg(test)]
 use graph::is_root_config_escalation;
 pub(crate) use graph::load_workspace_crates;
@@ -21,7 +24,7 @@ use snapshot::{GitSnapshotEnv, sync_index_snapshot};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, exit};
+use std::process::exit;
 
 pub(crate) use workspace_manifest::WorkspaceCrate;
 
@@ -29,39 +32,14 @@ pub(crate) use workspace_manifest::WorkspaceCrate;
 pub(crate) struct StagedLintPlan {
     pub full_workspace: bool,
     pub rustfmt_by_edition: BTreeMap<String, Vec<String>>,
+    pub ruff_files: Vec<String>,
+    pub shellcheck_files: Vec<String>,
     pub run_workflows: bool,
     pub scan_all_markdown: bool,
     pub markdown_files: Vec<PathBuf>,
     pub host_clippy_packages: Vec<String>,
     pub host_clippy_args: Option<Vec<String>>,
     pub wasm_clippy_args: Option<Vec<String>>,
-}
-
-fn git_staged_paths_in(repo_root: &Path, extra_args: &[&str]) -> Vec<String> {
-    let mut args = vec![
-        "--no-optional-locks",
-        "-c",
-        "core.quotepath=false",
-        "diff",
-        "--cached",
-        "--name-only",
-    ];
-    args.extend_from_slice(extra_args);
-    let Ok(output) = Command::new("git")
-        .current_dir(repo_root)
-        .args(&args)
-        .output()
-    else {
-        return Vec::new();
-    };
-    if !output.status.success() {
-        return Vec::new();
-    }
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .map(|l| l.trim().replace('\\', "/"))
-        .filter(|l| !l.is_empty())
-        .collect()
 }
 
 fn find_owning_crate<'a>(path: &str, crates: &'a [WorkspaceCrate]) -> Option<&'a WorkspaceCrate> {
@@ -271,6 +249,7 @@ pub(crate) fn build_staged_plan_with_config_scope(
     config_scoped_packages: &BTreeSet<String>,
 ) -> StagedLintPlan {
     let rustfmt_by_edition = collect_rustfmt_by_edition(existing_staged, crates);
+    let (ruff_files, shellcheck_files) = collect_staged_script_targets(existing_staged);
     let markdown_files: Vec<PathBuf> = existing_staged
         .iter()
         .filter(|p| p.ends_with(".md"))
@@ -285,6 +264,8 @@ pub(crate) fn build_staged_plan_with_config_scope(
         return StagedLintPlan {
             full_workspace: true,
             rustfmt_by_edition,
+            ruff_files,
+            shellcheck_files,
             run_workflows: true,
             scan_all_markdown: true,
             markdown_files,
@@ -312,6 +293,8 @@ pub(crate) fn build_staged_plan_with_config_scope(
     StagedLintPlan {
         full_workspace: false,
         rustfmt_by_edition,
+        ruff_files,
+        shellcheck_files,
         run_workflows: all_staged.iter().any(|p| p.starts_with(".github/")),
         scan_all_markdown: has_deleted_or_renamed
             || all_staged.iter().any(|p| p == "papers/references.bib"),
@@ -319,30 +302,6 @@ pub(crate) fn build_staged_plan_with_config_scope(
         host_clippy_packages,
         host_clippy_args,
         wasm_clippy_args: build_wasm_clippy_args(&touched_web),
-    }
-}
-
-fn run_staged_format_gates(
-    plan: &StagedLintPlan,
-    snapshot_dir: &Path,
-    cargo_envs: &[(&str, &str)],
-) {
-    if plan.full_workspace {
-        println!("\n--- Staged Workspace Format Check ---");
-        run_cmd_in_dir_with_env(
-            "cargo",
-            &["fmt", "--all", "--", "--check"],
-            snapshot_dir,
-            cargo_envs,
-        );
-        return;
-    }
-    for (edition, files) in &plan.rustfmt_by_edition {
-        println!("\n--- Staged Format Check (edition {edition}) ---");
-        let mut args = vec!["--edition", edition.as_str(), "--check"];
-        let file_refs: Vec<&str> = files.iter().map(String::as_str).collect();
-        args.extend(file_refs);
-        run_cmd_in_dir_with_env("rustfmt", &args, snapshot_dir, &[]);
     }
 }
 
@@ -408,6 +367,10 @@ fn prepare_snapshot_and_plan(
 
     let existing_staged: Vec<String> =
         git_staged_paths_in(repo_root, &["--no-renames", "--diff-filter=ACMRT"])
+            .unwrap_or_else(|err| {
+                eprintln!("Failed to query staged files: {err}");
+                exit(1);
+            })
             .into_iter()
             .filter(|p| snapshot_dir.join(p).is_file())
             .collect();
@@ -422,7 +385,12 @@ fn prepare_snapshot_and_plan(
         full_workspace,
         &config_scoped_packages,
     );
-    if !git_staged_paths_in(repo_root, &["-M", "--diff-filter=DR"]).is_empty() {
+    let deleted_or_renamed = git_staged_paths_in(repo_root, &["-M", "--diff-filter=DR"])
+        .unwrap_or_else(|err| {
+            eprintln!("Failed to query deleted or renamed staged files: {err}");
+            exit(1);
+        });
+    if !deleted_or_renamed.is_empty() {
         plan.scan_all_markdown = true;
     }
     (git_env, target_dir, snapshot_dir, plan)
@@ -431,7 +399,10 @@ fn prepare_snapshot_and_plan(
 pub fn lint_staged() {
     println!("=== Running Scoped Staged Lint Suite ===");
     let repo_root = workspace_root();
-    let all_staged = git_staged_paths_in(&repo_root, &["--no-renames"]);
+    let all_staged = git_staged_paths_in(&repo_root, &["--no-renames"]).unwrap_or_else(|err| {
+        eprintln!("Failed to inspect staged Git changes: {err}");
+        exit(1);
+    });
     if all_staged.is_empty() {
         println!("No staged changes detected; skipping lint-staged.");
         return;
@@ -455,7 +426,13 @@ pub fn lint_staged() {
         verif_envs.push(("GIT_INDEX_FILE", idx_s.as_str()));
     }
 
-    run_staged_format_gates(&plan, &snapshot_dir, &cargo_envs);
+    run_staged_format_gates(
+        plan.full_workspace,
+        &plan.rustfmt_by_edition,
+        &snapshot_dir,
+        &cargo_envs,
+    );
+    run_staged_script_gates(&plan.ruff_files, &plan.shellcheck_files, &snapshot_dir);
 
     println!("\n--- Staged Static & Single-Pass AST Checks ---");
     run_verification_in_dir_with_env("batch-staged", &[], &snapshot_dir, &target_dir, &verif_envs);
@@ -478,6 +455,8 @@ pub fn lint_staged() {
 
 #[cfg(test)]
 mod push_tests;
+#[cfg(test)]
+mod script_tests;
 #[cfg(test)]
 mod snapshot_tests;
 #[cfg(test)]
