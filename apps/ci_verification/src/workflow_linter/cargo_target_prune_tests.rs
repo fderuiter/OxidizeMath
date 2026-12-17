@@ -47,7 +47,9 @@ fn test_cargo_cache_action_records_compiler_hash_and_removes_mtime_marker() {
         .expect("cargo-cache action must record target/.cache-compiler-hash");
     assert_eq!(
         reset_step.get("if").and_then(Value::as_str),
-        Some("inputs.restore-only != 'true'")
+        Some(
+            "inputs.restore-only != 'true' && (github.event_name != 'pull_request' || inputs.allow-pr-save == 'true')"
+        )
     );
     let env_map = reset_step
         .get("env")

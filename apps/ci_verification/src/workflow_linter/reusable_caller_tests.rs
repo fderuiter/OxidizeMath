@@ -352,7 +352,7 @@ fn test_ci_reusable_caller_permission_ceilings_compatible() {
 }
 
 #[cfg(unix)]
-fn run_ci_gate_script(script: &str, overrides: &[(&str, &str)]) -> bool {
+pub(super) fn run_ci_gate_script(script: &str, overrides: &[(&str, &str)]) -> bool {
     let mut cmd = std::process::Command::new("bash");
     cmd.arg("-c").arg(script);
     let defaults = [
@@ -366,6 +366,7 @@ fn run_ci_gate_script(script: &str, overrides: &[(&str, &str)]) -> bool {
         ("RES_DETECT", "success"),
         ("RES_PREFLIGHT", "success"),
         ("RES_NATIVE", "success"),
+        ("RES_DESKTOP", "skipped"),
         ("RES_WASM", "success"),
         ("RES_PAPERS", "skipped"),
         ("RES_SEED", "success"),
@@ -373,10 +374,7 @@ fn run_ci_gate_script(script: &str, overrides: &[(&str, &str)]) -> bool {
         ("RES_PACKAGE", "success"),
         ("RES_BINDINGS", "skipped"),
     ];
-    for (k, v) in defaults {
-        cmd.env(k, v);
-    }
-    for (k, v) in overrides {
+    for (k, v) in defaults.into_iter().chain(overrides.iter().copied()) {
         cmd.env(k, v);
     }
     cmd.output().expect("run ci-gate").status.success()
