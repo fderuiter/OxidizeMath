@@ -128,3 +128,76 @@ fn test_verification_modes_separate_binaries_and_check_certificate_routing() {
         "--skip-tests"
     ]));
 }
+
+#[test]
+fn test_verify_suite_routing_and_scientific_advisories_mode() {
+    let target_dir = Path::new("/tmp/oxidize_target_probe");
+    let sci_bin = unified_verification_bin_for_mode(target_dir, VerificationMode::Scientific);
+    let sci_adv_bin =
+        unified_verification_bin_for_mode(target_dir, VerificationMode::ScientificAdvisories);
+    assert_eq!(sci_bin, sci_adv_bin);
+
+    let sci_adv_args = verification_build_args(VerificationMode::ScientificAdvisories);
+    assert!(sci_adv_args.contains(&"--features"));
+    assert!(sci_adv_args.contains(&"scientific,advisories"));
+    assert!(sci_adv_args.contains(&"--bin"));
+    assert!(sci_adv_args.contains(&"unified_verification_scientific"));
+
+    assert!(verify_suite_requires_advisories(&[]));
+    assert!(verify_suite_requires_advisories(&[
+        "--check",
+        "--output-cert",
+        "target/verification/Verification_Certificate.json"
+    ]));
+    assert!(!verify_suite_requires_advisories(&["--coverage-only"]));
+    assert!(!verify_suite_requires_advisories(&[
+        "--coverage-only",
+        "--check",
+        "--allow-local-dev"
+    ]));
+}
+
+fn parse_workspace_package_version(cargo_toml: &str) -> Option<String> {
+    let mut in_workspace_package = false;
+    for raw_line in cargo_toml.lines() {
+        let line = raw_line.trim();
+        if line.starts_with('[') {
+            in_workspace_package = line == "[workspace.package]";
+            continue;
+        }
+        if in_workspace_package
+            && let Some(rest) = line.strip_prefix("version")
+            && let Some(rhs) = rest.trim_start().strip_prefix('=')
+        {
+            let value = rhs.trim().trim_matches('"');
+            if !value.is_empty() {
+                return Some(value.to_string());
+            }
+        }
+    }
+    None
+}
+
+#[test]
+fn test_agents_md_matches_workspace_version_and_ci_verification() {
+    let root = workspace_root();
+    let cargo_toml =
+        fs::read_to_string(root.join("Cargo.toml")).expect("failed to read root Cargo.toml");
+    let version = parse_workspace_package_version(&cargo_toml)
+        .expect("missing [workspace.package].version in root Cargo.toml");
+    let agents_md = fs::read_to_string(root.join("AGENTS.md")).expect("failed to read AGENTS.md");
+
+    let expected_tag = format!("RELEASE_TAG=v{version}");
+    assert!(
+        agents_md.contains(&expected_tag),
+        "AGENTS.md must document {expected_tag} to match [workspace.package].version"
+    );
+    assert!(
+        agents_md.contains("cargo test -p ci_verification workflow_linter"),
+        "AGENTS.md must target ci_verification for workflow_linter tests"
+    );
+    assert!(
+        !agents_md.contains("cargo test -p unified_verification workflow_linter"),
+        "AGENTS.md must not reference relocated unified_verification workflow_linter tests"
+    );
+}

@@ -245,7 +245,12 @@ pub fn lint_all() {
 pub fn verify_suite(args: &[String]) {
     println!("=== High-Integrity Verified Suite ===");
     let extra: Vec<&str> = args.iter().map(String::as_str).collect();
-    run_scientific_verification_with_args("verify-suite", &extra);
+    let mode = if verify_suite_requires_advisories(&extra) {
+        VerificationMode::ScientificAdvisories
+    } else {
+        VerificationMode::Scientific
+    };
+    run_verification_with_mode(mode, "verify-suite", &extra, &[]);
 }
 
 pub fn check_certificate(args: &[String]) {
