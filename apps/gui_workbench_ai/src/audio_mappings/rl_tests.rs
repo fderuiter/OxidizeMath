@@ -4,11 +4,11 @@
 
 use oxidizemath::verified_engine::engine::VerifiedEngine;
 
-use super::backend::SonificationBackend;
-use super::frame::{LIMITER_CEILING_DBFS, LIMITER_CEILING_LINEAR};
-use super::mappings::rl_td_surprise_frame;
-use super::synth::OfflinePcmSynthesizer;
-use super::tests::{compute_mono_fft_magnitudes, peak_magnitude_around};
+use super::rl_td_surprise_frame;
+use crate::audio::backend::SonificationBackend;
+use crate::audio::frame::{LIMITER_CEILING_DBFS, LIMITER_CEILING_LINEAR};
+use crate::audio::synth::OfflinePcmSynthesizer;
+use crate::test_isolation::{compute_mono_fft_magnitudes, peak_magnitude_around};
 
 #[test]
 fn test_rl_td_surprise_zero_alloc_1000_steps() {

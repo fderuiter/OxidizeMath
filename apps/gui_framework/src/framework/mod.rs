@@ -57,19 +57,7 @@ pub mod recovery;
 mod recovery_alerts;
 #[cfg(test)]
 mod recovery_alerts_tests;
-#[cfg(any(
-    feature = "biology",
-    feature = "finance",
-    feature = "physics",
-    feature = "pure_math"
-))]
 pub mod shader_foundry;
-#[cfg(any(
-    feature = "biology",
-    feature = "finance",
-    feature = "physics",
-    feature = "pure_math"
-))]
 mod shader_params;
 pub mod side_panel;
 pub mod spatial_brush;
@@ -108,7 +96,6 @@ pub use export_types::*;
 pub use fit_bridge::ensure_custom_fit_bridge;
 pub use history_ui::render_workspace_history_buttons;
 pub use math_input::*;
-#[cfg(any(feature = "pure_math", feature = "applied"))]
 pub use overlay_sync::record_theory_portal_toggle;
 pub use pane_scope::{
     is_button_activation_focused, is_pane_activation_shortcut_allowed, is_pane_shortcut_allowed,

@@ -7,7 +7,7 @@ use std::sync::{atomic::AtomicUsize, Arc};
 impl WaveRunner {
     pub(crate) fn refresh_sonification(&mut self, dt: f64) {
         let modes = self.psi.project_spatial_modes::<8>();
-        self.sonification = crate::audio::mappings::quantum_wavepacket_frame(
+        self.sonification = crate::audio_mappings::quantum_wavepacket_frame(
             &modes,
             &mut self.prev_mode_phases,
             dt.max(1.0e-4),

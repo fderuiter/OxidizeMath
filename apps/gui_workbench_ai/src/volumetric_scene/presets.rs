@@ -1,51 +1,23 @@
-//! Shared dynamic volumetric `Scene` builders for `QuantumTab`, `AiTab`, and `MorphogenesisTab`.
+//! Shared dynamic volumetric `Scene` builders for `AiTab` and cross-workbench presets.
 // [cite:gaussian_splatting]
 // [cite:quantum_mechanics]
 // [cite:favorite_child]
 
-#[path = "volumetric_accretion_preset.rs"]
-mod accretion_preset;
-
-pub use accretion_preset::{build_relativistic_accretion_disk_scene, ACCRETION_WORLD_RS};
-
-use super::{extract_voxel_splats_into, VolumetricSplatWorkspace, MAX_DYNAMIC_SPLATS};
+pub use super::accretion_preset::{build_relativistic_accretion_disk_scene, ACCRETION_WORLD_RS};
+use super::{
+    extract_voxel_splats_into, extrude_2d_slice_to_3d_voxels, fill_3d_turing_gyroid_slices,
+    VolumetricSplatWorkspace, MAX_DYNAMIC_SPLATS,
+};
+pub use gui_framework::volumetric_scene::SimpleRng;
 use oxidizemath::ai::gaussian_splatting::{Gaussian3D, Scene};
 use oxidizemath::biology::morphogenesis::{DiffusionCoeff, SchnakenbergKinetics, TuringSystem};
 use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid};
 use oxidizemath::engine_linalg::nalgebra::{Point3, UnitQuaternion, Vector3};
-use oxidizemath::math_kernel::types::{flatten_2d_index, flatten_3d_index, Dimension, StepSize};
+use oxidizemath::math_kernel::types::{Dimension, StepSize};
 use oxidizemath::physics::quantum::{
     HydrogenicSuperposition3D, OrbitalQuantumNumbers, QuantumFieldObservable,
 };
 use serde::{Deserialize, Serialize};
-
-/// Deterministic PCG-style PRNG used to seed reproducible initial perturbations across 2D/3D grids.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct SimpleRng {
-    state: u64,
-}
-
-impl SimpleRng {
-    /// Creates a new deterministic PRNG seeded with `seed`.
-    pub const fn new(seed: u64) -> Self {
-        Self { state: seed }
-    }
-
-    /// Samples a uniform `f64` in `[0.0, 1.0]`.
-    pub fn next_f64(&mut self) -> f64 {
-        self.state = self.state.wrapping_mul(6364136223846793005).wrapping_add(1);
-        let x = self.state;
-        let x = x ^ (x >> 18);
-        let rot = (x >> 27) as u32;
-        let val = (x as u32).rotate_right(rot);
-        (val as f64) / (u32::MAX as f64)
-    }
-
-    /// Samples a uniform `f64` in `[min, max]`.
-    pub fn range(&mut self, min: f64, max: f64) -> f64 {
-        min + self.next_f64() * (max - min)
-    }
-}
 
 type SplatSpec = ([f64; 3], [f64; 3], [f64; 3], f64, [f64; 3], f64);
 
@@ -135,7 +107,7 @@ pub enum VolumetricSplatPreset {
 
 impl VolumetricSplatPreset {
     /// Returns `true` when set to the default 8-splat canonical scene.
-    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
+    #[oxidizemath::verified_engine::verified]
     pub fn is_canonical(&self) -> bool {
         matches!(self, Self::Canonical)
     }
@@ -240,24 +212,12 @@ pub fn seed_3d_turing_gyroid(
     b: f64,
     seed: u64,
 ) {
-    let u_ss = (a + b).max(0.05);
-    let v_ss = b / (u_ss * u_ss);
-    let mut rng = SimpleRng::new(seed);
-    let k = 2.0 * std::f64::consts::TAU / (dim.max(2) as f64);
-    for z in 0..dim {
-        let kz = (z as f64) * k;
-        for y in 0..dim {
-            let ky = (y as f64) * k;
-            for x in 0..dim {
-                let kx = (x as f64) * k;
-                let idx = flatten_3d_index(x, y, z, dim, dim);
-                let gyroid = kx.sin() * ky.cos() + ky.sin() * kz.cos() + kz.sin() * kx.cos();
-                let jitter = (rng.next_f64() - 0.5) * 0.04;
-                sys.u_mut()[idx] = (u_ss + 0.22 * gyroid + jitter).max(0.02);
-                sys.v_mut()[idx] = (v_ss - 0.12 * gyroid - 0.5 * jitter).max(0.02);
-            }
-        }
-    }
+    let n = dim * dim * dim;
+    let mut u_buf = vec![0.0_f64; n];
+    let mut v_buf = vec![0.0_f64; n];
+    fill_3d_turing_gyroid_slices(&mut u_buf, &mut v_buf, dim, a, b, seed);
+    sys.u_mut()[..n].copy_from_slice(&u_buf);
+    sys.v_mut()[..n].copy_from_slice(&v_buf);
     for _ in 0..6 {
         sys.step(0.008);
     }
@@ -305,20 +265,8 @@ pub fn build_scene_from_2d_morphogenesis_slice(
             gaussians: Vec::new(),
         };
     }
-    let mean = u_slice.iter().take(width * height).sum::<f64>() / ((width * height) as f64);
     let depth = 5usize;
-    let mut data = vec![0.0_f32; width * height * depth];
-    for z in 0..depth {
-        let z_env = (-0.6 * ((z as f32) - 2.0).powi(2)).exp();
-        for y in 0..height {
-            for x in 0..width {
-                let idx_2d = flatten_2d_index(x, y, width);
-                let idx_3d = flatten_3d_index(x, y, z, width, height);
-                let delta = (u_slice[idx_2d] - mean) as f32;
-                data[idx_3d] = delta * z_env;
-            }
-        }
-    }
+    let data = extrude_2d_slice_to_3d_voxels(u_slice, width, height, depth);
     let sx = 3.2 / ((width - 1) as f32);
     let sy = 3.2 / ((height - 1) as f32);
     let Ok(grid) = VoxelGrid::builder()

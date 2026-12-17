@@ -2,11 +2,11 @@
 
 use oxidizemath::verified_engine::engine::VerifiedEngine;
 
-use super::backend::SonificationBackend;
-use super::frame::{SonificationFrame, LIMITER_CEILING_LINEAR};
-use super::synth::OfflinePcmSynthesizer;
-use super::tests::{compute_mono_fft_magnitudes, peak_magnitude_around};
-use super::wav::synthesize_frames_to_wav;
+use crate::audio::backend::SonificationBackend;
+use crate::audio::frame::{SonificationFrame, LIMITER_CEILING_LINEAR};
+use crate::audio::synth::OfflinePcmSynthesizer;
+use crate::audio::wav::synthesize_frames_to_wav;
+use crate::test_isolation::{compute_mono_fft_magnitudes, peak_magnitude_around};
 
 fn chladni_test_rig() -> (
     oxidizemath::pure_math::analysis::pde::wave_2d::Wave2DSolver,
@@ -57,7 +57,7 @@ fn test_chladni_plate_1000_steps_zero_alloc_rustfft_modes_and_wav() {
                 fft.compute_spectrum(solver.displacement());
                 let _ = fft.top_peaks(&mut peaks);
             }
-            latest = super::mappings::chladni_plate_frame(
+            latest = super::chladni_plate_frame(
                 &peaks,
                 probe,
                 params.medium,

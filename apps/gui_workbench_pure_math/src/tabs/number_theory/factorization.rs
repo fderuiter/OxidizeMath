@@ -156,7 +156,7 @@ impl FactorizationTool {
         };
         let mut rows = Vec::with_capacity(factors.len().max(1));
         for &(p, exp) in &factors {
-            let ratio = crate::audio::mappings::just_intonation_ratio(p);
+            let ratio = crate::audio_mappings::just_intonation_ratio(p);
             let power = p.saturating_pow(exp);
             rows.push(vec![
                 u64_export_cell(num),
@@ -262,7 +262,7 @@ impl FactorizationTool {
         if let Some(ref res) = self.results {
             match res {
                 Ok((num, prime_check, factors)) => {
-                    chord_frame = crate::audio::mappings::prime_chord_frame(
+                    chord_frame = crate::audio_mappings::prime_chord_frame(
                         factors,
                         crate::audio::WaveformPreset::JustHarmonic,
                     );
@@ -333,7 +333,7 @@ fn render_factorization_summary(
             let parts: Vec<String> = factors
                 .iter()
                 .map(|&(p, e)| {
-                    let ratio = crate::audio::mappings::just_intonation_ratio(p);
+                    let ratio = crate::audio_mappings::just_intonation_ratio(p);
                     if e == 1 {
                         format!("{p} ({ratio:.3}×)")
                     } else {

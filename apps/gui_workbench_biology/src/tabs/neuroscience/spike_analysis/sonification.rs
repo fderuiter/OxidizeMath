@@ -2,8 +2,8 @@
 //! [`crate::tabs::neuroscience::spike_analysis::SpikeAnalysisTool`].
 
 use super::SpikeAnalysisTool;
-use crate::audio::mappings::spike_analysis_frame;
 use crate::audio::{AcousticSettings, SonificationFrame};
+use crate::audio_mappings::spike_analysis_frame;
 use oxidizemath::biology::neuroscience::HodgkinHuxleyNeuron;
 use std::hash::{Hash, Hasher};
 

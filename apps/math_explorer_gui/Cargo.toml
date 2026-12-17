@@ -89,7 +89,6 @@ default = [
     "pure_math",
 ]
 pure_math = [
-    "gui_framework/pure_math",
     "dep:gui_workbench_pure_math",
     "gui_workbench_pure_math/pure_math",
     "gui_workbench_physics?/pure_math",
@@ -101,14 +100,12 @@ pure_math = [
 actuarial = [
     "pure_math",
     "oxidizemath/actuarial",
-    "gui_framework/actuarial",
     "dep:gui_workbench_applied",
     "gui_workbench_applied/actuarial",
 ]
 applied = [
     "pure_math",
     "oxidizemath/applied",
-    "gui_framework/applied",
     "dep:gui_workbench_applied",
     "gui_workbench_applied/applied",
     "gui_workbench_physics?/applied",
@@ -119,7 +116,6 @@ applied = [
 ai = [
     "pure_math",
     "oxidizemath/ai",
-    "gui_framework/ai",
     "dep:gui_workbench_ai",
     "gui_workbench_ai/ai",
     "gui_workbench_physics?/ai",
@@ -129,7 +125,6 @@ ai = [
 analytics = [
     "pure_math",
     "oxidizemath/analytics",
-    "gui_framework/analytics",
     "dep:gui_workbench_applied",
     "gui_workbench_applied/analytics",
     "gui_workbench_pure_math?/analytics",
@@ -137,7 +132,6 @@ analytics = [
 biology = [
     "pure_math",
     "oxidizemath/biology",
-    "gui_framework/biology",
     "dep:gui_workbench_biology",
     "gui_workbench_biology/biology",
     "gui_workbench_physics?/biology",
@@ -148,7 +142,6 @@ biology = [
 climate = [
     "pure_math",
     "oxidizemath/climate",
-    "gui_framework/climate",
     "dep:gui_workbench_climate",
     "gui_workbench_climate/climate",
     "gui_workbench_physics?/climate",
@@ -157,7 +150,6 @@ climate = [
 cs = [
     "pure_math",
     "oxidizemath/cs",
-    "gui_framework/cs",
     "dep:gui_workbench_ai",
     "gui_workbench_ai/cs",
     "gui_workbench_physics?/cs",
@@ -166,14 +158,12 @@ cs = [
 economics = [
     "pure_math",
     "oxidizemath/economics",
-    "gui_framework/economics",
     "dep:gui_workbench_applied",
     "gui_workbench_applied/economics",
 ]
 engineering = [
     "pure_math",
     "oxidizemath/engineering",
-    "gui_framework/engineering",
     "dep:gui_workbench_applied",
     "gui_workbench_applied/engineering",
     "gui_workbench_physics?/engineering",
@@ -181,7 +171,6 @@ engineering = [
 epidemiology = [
     "pure_math",
     "oxidizemath/epidemiology",
-    "gui_framework/epidemiology",
     "dep:gui_workbench_biology",
     "gui_workbench_biology/epidemiology",
     "gui_workbench_physics?/epidemiology",
@@ -192,14 +181,12 @@ epidemiology = [
 finance = [
     "pure_math",
     "oxidizemath/finance",
-    "gui_framework/finance",
     "dep:gui_workbench_pure_math",
     "gui_workbench_pure_math/finance",
 ]
 medicine = [
     "pure_math",
     "oxidizemath/medicine",
-    "gui_framework/medicine",
     "dep:gui_workbench_applied",
     "gui_workbench_applied/medicine",
     "gui_workbench_physics?/medicine",
@@ -210,14 +197,12 @@ medicine = [
 or = [
     "pure_math",
     "oxidizemath/or",
-    "gui_framework/or",
     "dep:gui_workbench_applied",
     "gui_workbench_applied/or",
 ]
 physics = [
     "pure_math",
     "oxidizemath/physics",
-    "gui_framework/physics",
     "dep:gui_workbench_physics",
     "gui_workbench_physics/physics",
     "gui_workbench_pure_math?/physics",

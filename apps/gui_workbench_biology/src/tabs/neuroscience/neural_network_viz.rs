@@ -219,7 +219,7 @@ impl NeuralNetworkVizTool {
             }
         }
         self.prev_ring_v = before;
-        self.sonification = crate::audio::mappings::neural_ring_frame(&after, &before, 0.0);
+        self.sonification = crate::audio_mappings::neural_ring_frame(&after, &before, 0.0);
     }
 }
 
