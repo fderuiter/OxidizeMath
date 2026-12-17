@@ -4,6 +4,8 @@ use super::*;
 const SAMPLE_WHITELIST: &str = r#"
 [workflow_linter]
 min_dependabot_cooldown_days = 7
+max_dependabot_open_prs_per_ecosystem = 4
+max_dependabot_open_prs_per_slot = 4
 
 [[workflow_linter.required_dependabot_ecosystems]]
 ecosystem = "cargo"
@@ -43,26 +45,42 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 4
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "tuesday"
+      time: "06:00"
+      timezone: "UTC"
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 2
   - package-ecosystem: "pip"
     directory: "/crates/04_bindings/oxidize_py"
     schedule:
       interval: "weekly"
+      day: "wednesday"
+      time: "06:00"
+      timezone: "UTC"
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 2
   - package-ecosystem: "npm"
     directory: "/crates/04_bindings/oxidize_wasm"
     schedule:
       interval: "weekly"
+      day: "thursday"
+      time: "06:00"
+      timezone: "UTC"
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 2
 "#;
 
 const SAMPLE_CODEQL: &str = r#"
@@ -165,13 +183,19 @@ version: 2
 updates:
   - package-ecosystem: "cargo"
     directory: "/"
+    schedule: { interval: "weekly", day: "monday", time: "06:00", timezone: "UTC" }
     cooldown: { default-days: 7 }
+    open-pull-requests-limit: 4
   - package-ecosystem: "github-actions"
     directory: "/"
+    schedule: { interval: "weekly", day: "tuesday", time: "06:00", timezone: "UTC" }
     cooldown: { default-days: 7 }
+    open-pull-requests-limit: 2
   - package-ecosystem: "pip"
     directory: "/crates/04_bindings/oxidize_py"
+    schedule: { interval: "weekly", day: "wednesday", time: "06:00", timezone: "UTC" }
     cooldown: { default-days: 7 }
+    open-pull-requests-limit: 2
 "#;
     write_fixture(&root, ".github/dependabot.yml", without_npm);
     let eco_err = validate_dependabot_config(&root, &cfg).expect_err("missing npm must fail");
@@ -270,6 +294,96 @@ fn test_removed_or_inactive_security_workflows_fail_linting() {
         &root.join(".github/workflows"),
         Some(&wl)
     ));
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn test_missing_or_oversized_dependabot_open_pr_limit_fails_linting() {
+    let root = setup_compliant_repo("bad_pr_limit");
+    let wl = root.join("verification_whitelist.toml");
+    let cfg = load_workflow_linter_config(&root, Some(&wl));
+
+    let oversized =
+        SAMPLE_DEPENDABOT.replace("open-pull-requests-limit: 4", "open-pull-requests-limit: 5");
+    write_fixture(&root, ".github/dependabot.yml", &oversized);
+    let err = validate_dependabot_config(&root, &cfg).expect_err("oversized limit must fail");
+    assert!(
+        err.contains("exceeding maximum of 4 per ecosystem"),
+        "{err}"
+    );
+    assert!(!lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+
+    let missing_limit = SAMPLE_DEPENDABOT.replacen("    open-pull-requests-limit: 4\n", "", 1);
+    write_fixture(&root, ".github/dependabot.yml", &missing_limit);
+    let missing_err = validate_dependabot_config(&root, &cfg)
+        .expect_err("missing open-pull-requests-limit must fail");
+    assert!(
+        missing_err.contains("missing required 'open-pull-requests-limit'"),
+        "{missing_err}"
+    );
+    assert!(!lint_workflows_in_dir(
+        &root.join(".github/workflows"),
+        Some(&wl)
+    ));
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn test_colliding_dependabot_schedule_slots_fail_linting() {
+    let root = setup_compliant_repo("slot_collision");
+    let wl = root.join("verification_whitelist.toml");
+    let cfg = load_workflow_linter_config(&root, Some(&wl));
+
+    let explicit_collision = SAMPLE_DEPENDABOT.replace("day: \"tuesday\"", "day: \"monday\"");
+    write_fixture(&root, ".github/dependabot.yml", &explicit_collision);
+    let err =
+        validate_dependabot_config(&root, &cfg).expect_err("explicit slot collision must fail");
+    assert!(
+        err.contains("combined open-pull-requests-limit=6")
+            && err.contains("exceeding maximum of 4 per slot"),
+        "{err}"
+    );
+
+    let implicit_collision = r#"
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule: { interval: "WEEKLY", time: "06:00" }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 4
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule: { interval: "weekly", day: " MONDAY ", time: " 06:00 ", timezone: "utc" }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 2
+  - package-ecosystem: "pip"
+    directory: "/crates/04_bindings/oxidize_py"
+    schedule: { interval: "weekly", day: "wednesday", time: "06:00", timezone: "UTC" }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 2
+  - package-ecosystem: "npm"
+    directory: "/crates/04_bindings/oxidize_wasm"
+    schedule: { interval: "weekly", day: "thursday", time: "06:00", timezone: "UTC" }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 2
+"#;
+    write_fixture(&root, ".github/dependabot.yml", implicit_collision);
+    let implicit_err = validate_dependabot_config(&root, &cfg)
+        .expect_err("implicit default slot collision must fail");
+    assert!(
+        implicit_err.contains("combined open-pull-requests-limit=6"),
+        "{implicit_err}"
+    );
+
+    let shared_within_cap = SAMPLE_DEPENDABOT.replace("day: \"wednesday\"", "day: \"tuesday\"");
+    write_fixture(&root, ".github/dependabot.yml", &shared_within_cap);
+    assert!(validate_dependabot_config(&root, &cfg).is_ok());
 
     let _ = fs::remove_dir_all(&root);
 }
