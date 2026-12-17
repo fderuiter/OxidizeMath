@@ -208,3 +208,154 @@ fn test_prune_cargo_target_preserves_reused_deps_and_deletes_orphans() {
 
     let _ = fs::remove_dir_all(&fixture);
 }
+
+pub(super) fn assert_target_cache_paths(lines: &[&str]) {
+    assert!(
+        !lines.contains(&"target/*"),
+        "cargo-cache target path must not use broad target/* catch-all"
+    );
+    for required in [
+        "target/debug/*",
+        "target/release/*",
+        "target/wasm-release/*",
+        "target/${{ steps.cache-meta.outputs.target }}/*",
+        "target/${{ steps.cache-meta.outputs.target }}/debug/*",
+        "target/${{ steps.cache-meta.outputs.target }}/release/*",
+        "target/${{ steps.cache-meta.outputs.target }}/wasm-release/*",
+        "target/.cache-compiler-hash",
+        "target/.rustc_info.json",
+    ] {
+        assert!(
+            lines.contains(&required),
+            "missing required cargo-cache path entry {required}"
+        );
+    }
+    for excluded in [
+        "!target/debug/examples/",
+        "!target/*/debug/examples/",
+        "!target/incremental/",
+        "!target/*/incremental/",
+        "!target/*/*/incremental/",
+        "!target/doc/",
+        "!target/*/doc/",
+        "!target/llvm-cov-target/",
+        "!target/package/",
+        "!target/*/package/",
+        "!target/tmp/",
+        "!target/*/tmp/",
+        "!target/verification/",
+    ] {
+        assert!(lines.contains(&excluded), "missing exclusion {excluded}");
+    }
+}
+
+fn glob_segment_matches(pattern: &str, text: &str) -> bool {
+    let mut parts = pattern.split('*');
+    let Some(first) = parts.next() else {
+        return pattern == text;
+    };
+    let Some(mut rest) = text.strip_prefix(first) else {
+        return false;
+    };
+    let mut last_part = None;
+    for part in parts {
+        if let Some(prev) = last_part.replace(part) {
+            let Some(idx) = rest.find(prev) else {
+                return false;
+            };
+            rest = &rest[idx + prev.len()..];
+        }
+    }
+    match last_part {
+        None => rest.is_empty(),
+        Some(tail) => rest.ends_with(tail),
+    }
+}
+
+fn cache_pattern_matches_path(pattern: &str, candidate: &str) -> bool {
+    let pat = pattern.trim_end_matches('/');
+    let cand = candidate.trim_end_matches('/');
+    if !pat.contains('*') && (cand == pat || cand.starts_with(&format!("{pat}/"))) {
+        return true;
+    }
+    let pat_segs: Vec<&str> = pat.split('/').collect();
+    let cand_segs: Vec<&str> = cand.split('/').collect();
+    if pat_segs.contains(&"**") {
+        let prefix: Vec<&str> = pat_segs
+            .iter()
+            .take_while(|&&s| s != "**")
+            .copied()
+            .collect();
+        return cand_segs.len() >= prefix.len()
+            && prefix
+                .iter()
+                .zip(cand_segs.iter())
+                .all(|(p, c)| glob_segment_matches(p, c));
+    }
+    pat_segs.len() == cand_segs.len()
+        && pat_segs
+            .iter()
+            .zip(cand_segs.iter())
+            .all(|(p, c)| glob_segment_matches(p, c))
+}
+
+#[test]
+fn test_cargo_cache_paths_do_not_match_ci_packaging_or_venv_dirs() {
+    let root = crate::workspace_root_dir();
+    let content = fs::read_to_string(root.join(".github/actions/cargo-cache/action.yml"))
+        .expect("cargo-cache action.yml should be readable");
+    let yaml: Value =
+        serde_saphyr::from_str(&content).expect("cargo-cache action.yml must be valid YAML");
+    let steps = yaml["runs"]["steps"]
+        .as_array()
+        .expect("composite action must define runs.steps");
+    let target_paths: Vec<&str> = steps
+        .iter()
+        .filter_map(|s| s.get("with")?.get("path")?.as_str())
+        .filter(|p| p.contains("target/"))
+        .collect();
+    assert_eq!(target_paths.len(), 2, "expected two target cache steps");
+
+    assert!(cache_pattern_matches_path(
+        "target/*",
+        "target/python-wheels-venv"
+    ));
+    assert!(cache_pattern_matches_path(
+        "target/debug/*",
+        "target/debug/deps"
+    ));
+
+    let ephemeral_dirs = [
+        "python-wheels-venv",
+        "python-wheels",
+        "ffi-pkg",
+        "ffi-pkg-verify",
+        "ffi-r-lib",
+        "ffi-release",
+        "cli-stage",
+        "cli-release",
+        "wasm-sdk-pkg",
+        "wasm-sdk-release",
+    ];
+    for paths in target_paths {
+        let positives: Vec<&str> = paths
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('!'))
+            .collect();
+        for triple in ["x86_64-unknown-linux-gnu", "wasm32-unknown-unknown"] {
+            for pat in &positives {
+                let expanded = pat.replace("${{ steps.cache-meta.outputs.target }}", triple);
+                for dir in ephemeral_dirs {
+                    let top = format!("target/{dir}");
+                    let nested = format!("target/{dir}/artifact");
+                    assert!(
+                        !cache_pattern_matches_path(&expanded, &top)
+                            && !cache_pattern_matches_path(&expanded, &nested),
+                        "positive cargo-cache pattern `{pat}` (expanded `{expanded}`) must not match ephemeral CI directory `{top}`"
+                    );
+                }
+            }
+        }
+    }
+}

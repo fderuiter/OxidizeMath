@@ -111,7 +111,7 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
         4,
         "Expected read-write and restore-only steps for registry and target caches"
     );
-    let mut target_step_count = 0usize;
+    let mut target_step_paths: Vec<Vec<&str>> = Vec::new();
     for step in uses_steps {
         let uses_str = step.get("uses").and_then(Value::as_str).unwrap_or_default();
         assert!(
@@ -135,22 +135,21 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
             "must never cache ~/.cargo/bin"
         );
         if cache_paths.contains("target/") {
-            target_step_count += 1;
-            let lines: Vec<&str> = cache_paths.lines().map(str::trim).collect();
-            for excluded in [
-                "!target/incremental/",
-                "!target/doc/",
-                "!target/llvm-cov-target/",
-                "!target/package/",
-                "!target/tmp/",
-                "!target/verification/",
-            ] {
-                assert!(lines.contains(&excluded), "missing exclusion {excluded}");
-            }
+            let lines = non_empty_lines(cache_paths);
+            cargo_target_prune_tests::assert_target_cache_paths(&lines);
+            target_step_paths.push(lines);
             assert_target_restore_keys_fallback(step);
         }
     }
-    assert_eq!(target_step_count, 2, "Expected two target cache steps");
+    assert_eq!(
+        target_step_paths.len(),
+        2,
+        "Expected two target cache steps"
+    );
+    assert_eq!(
+        target_step_paths[0], target_step_paths[1],
+        "target cache save and restore steps must share identical normalized path entries"
+    );
 }
 
 #[test]
