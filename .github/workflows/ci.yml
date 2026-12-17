@@ -138,7 +138,7 @@ jobs:
 
   feature-matrix-seed:
     name: Seed Feature Matrix Cache
-    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.rust_changed == 'true')
+    if: github.event_name != 'pull_request'
     needs: detect-changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -165,7 +165,7 @@ jobs:
 
   feature-matrix:
     name: Domain Tests (${{ matrix.feature || 'core-only' }})
-    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.rust_changed == 'true')
+    if: ${{ !cancelled() && needs.detect-changes.result == 'success' && ((github.event_name != 'pull_request' && needs.feature-matrix-seed.result == 'success') || (github.event_name == 'pull_request' && needs.feature-matrix-seed.result == 'skipped' && needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.rust_changed == 'true')) }}
     needs: [detect-changes, feature-matrix-seed]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -251,7 +251,7 @@ jobs:
             [ "$PAPERS_CHANGED" = "true" ] && m_papers=required || m_papers=optional
             [ "$DOCS_ONLY" != "true" ] && { [ "$RUST_CHANGED" = "true" ] || [ "$INSTALLER_CHANGED" = "true" ]; } && m_pkg=required || m_pkg=optional
             [ "$BINDINGS_CHANGED" = "true" ] && m_bind=required || m_bind=optional
-            req_job build-native "$m_rust" "${RES_NATIVE:-}"; req_job feature-matrix-seed "$m_rust" "${RES_SEED:-}"; req_job feature-matrix "$m_rust" "${RES_MATRIX:-}"
+            req_job build-native "$m_rust" "${RES_NATIVE:-}"; req_job feature-matrix-seed optional "${RES_SEED:-}"; req_job feature-matrix "$m_rust" "${RES_MATRIX:-}"
             req_job build-wasm "$m_wasm" "${RES_WASM:-}"; req_job compile-papers "$m_papers" "${RES_PAPERS:-}"
             req_job package "$m_pkg" "${RES_PACKAGE:-}"; req_job bindings "$m_bind" "${RES_BINDINGS:-}"
           fi
