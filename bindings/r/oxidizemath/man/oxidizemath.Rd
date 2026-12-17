@@ -13,7 +13,7 @@ oxidize_lu_solve(a, b)
 oxidize_cholesky_solve(a, b)
 oxidize_fit_curve(xs, ys, model = 0L, log_mode = FALSE)
 oxidize_rk4_linear(a, b, y, dt, steps)
-oxidize_crank_nicolson_1d(u, dx, diffusivity, dt, steps = 1L, bc = 0L)
+oxidize_crank_nicolson_1d(u, dx, diffusivity, dt, steps = 1L, bc = 0L, dirichlet_value = 0.0)
 }
 \arguments{
   \item{a}{Numeric square matrix.}
@@ -29,5 +29,6 @@ oxidize_crank_nicolson_1d(u, dx, diffusivity, dt, steps = 1L, bc = 0L)
   \item{dt}{Positive time step.}
   \item{steps}{Positive integer step count.}
   \item{bc}{Integer OxidizeBoundaryCondition tag.}
+  \item{dirichlet_value}{Finite numeric boundary value used when bc selects Dirichlet.}
 }
 \value{Numeric solution vector or list of fit parameters.}

@@ -117,6 +117,10 @@ jobs:
         with:
           cache-scope: py-wheel-${{ matrix.target }}
           cache-profile: release
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
       - name: Build abi3 Wheel, Run Pytest, Mypy, and Stubtest
         shell: bash
         run: bash scripts/ci/package_python_wheel.sh

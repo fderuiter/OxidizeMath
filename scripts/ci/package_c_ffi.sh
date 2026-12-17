@@ -30,7 +30,48 @@ for lib in target/release/liboxidize_ffi.a target/release/liboxidize_ffi.so targ
   fi
 done
 
-if [ -f target/release/liboxidize_ffi.a ] && command -v cc >/dev/null 2>&1; then
+IS_WINDOWS=0
+case "${TARGET_LABEL}:$(uname -s)" in
+  windows-*|*:MINGW*|*:MSYS*|*:CYGWIN*)
+    IS_WINDOWS=1
+    ;;
+esac
+
+if [ "$IS_WINDOWS" = "1" ]; then
+  if [ ! -f target/release/oxidize_ffi.dll.lib ] || [ ! -f target/release/oxidize_ffi.dll ]; then
+    echo "Error: expected target/release/oxidize_ffi.dll and oxidize_ffi.dll.lib on Windows" >&2
+    exit 1
+  fi
+  cp target/release/oxidize_ffi.dll target/oxidize_ffi.dll
+  if command -v cl.exe >/dev/null 2>&1; then
+    MSYS_NO_PATHCONV=1 cl.exe /nologo /std:c11 /W4 /WX \
+      /I"$STAGE_DIR/include" \
+      crates/04_bindings/oxidize_ffi/tests/c_abi_test.c \
+      /Fe:target/c_abi_test.exe \
+      /Fo:target/c_abi_test.obj \
+      /link target/release/oxidize_ffi.dll.lib
+  else
+    VSWHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+    if [ ! -x "$VSWHERE" ]; then
+      echo "Error: MSVC cl.exe and vswhere.exe not found on Windows" >&2
+      exit 1
+    fi
+    VS_INSTALL="$("$VSWHERE" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | tr -d '\r')"
+    if [ -z "$VS_INSTALL" ]; then
+      echo "Error: Visual Studio C++ build tools installation not found" >&2
+      exit 1
+    fi
+    VCVARS="${VS_INSTALL}\\VC\\Auxiliary\\Build\\vcvars64.bat"
+    STAGE_INCLUDE_WIN="${STAGE_DIR//\//\\}\\include"
+    BUILD_BAT="target/build_c_abi_test.bat"
+    printf '@echo off\r\ncall "%s" >nul || exit /b 1\r\ncl.exe /nologo /std:c11 /W4 /WX /I"%s" crates\\04_bindings\\oxidize_ffi\\tests\\c_abi_test.c /Fe:target\\c_abi_test.exe /Fo:target\\c_abi_test.obj /link target\\release\\oxidize_ffi.dll.lib || exit /b 1\r\n' \
+      "$VCVARS" "$STAGE_INCLUDE_WIN" > "$BUILD_BAT"
+    MSYS_NO_PATHCONV=1 cmd.exe /c 'target\build_c_abi_test.bat'
+    rm -f "$BUILD_BAT"
+  fi
+  ./target/c_abi_test.exe
+  rm -f target/c_abi_test.exe target/c_abi_test.obj target/oxidize_ffi.dll target/build_c_abi_test.bat
+elif [ -f target/release/liboxidize_ffi.a ] && command -v cc >/dev/null 2>&1; then
   cc -std=c99 -Wall -Wextra -Werror \
     -I"$STAGE_DIR/include" \
     crates/04_bindings/oxidize_ffi/tests/c_abi_test.c \
@@ -39,6 +80,9 @@ if [ -f target/release/liboxidize_ffi.a ] && command -v cc >/dev/null 2>&1; then
     -o target/c_abi_test
   ./target/c_abi_test
   rm -f target/c_abi_test
+else
+  echo "Error: unable to compile c_abi_test.c (missing cc or liboxidize_ffi.a)" >&2
+  exit 1
 fi
 
 ARCHIVE="$OUT_DIR/oxidize-ffi-${TARGET_LABEL}.tar.gz"
@@ -54,13 +98,6 @@ elif [ "$REQUIRE_JULIA_TEST" = "1" ]; then
   echo "Error: julia is required for staged tarball verification" >&2
   exit 1
 fi
-
-IS_WINDOWS=0
-case "${TARGET_LABEL}:$(uname -s)" in
-  windows-*|*:MINGW*|*:MSYS*|*:CYGWIN*)
-    IS_WINDOWS=1
-    ;;
-esac
 
 if [ "$IS_WINDOWS" = "1" ] && [ "$REQUIRE_R_TEST" != "1" ]; then
   echo "Skipping R verification on Windows (REQUIRE_R_TEST=$REQUIRE_R_TEST)."

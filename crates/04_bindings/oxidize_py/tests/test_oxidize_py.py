@@ -122,3 +122,33 @@ def test_gil_release_across_worker_threads() -> None:
 
     for sol in results:
         np.testing.assert_allclose(spd @ sol, rhs, atol=1e-9)
+
+
+def test_crank_nicolson_nonzero_and_nonfinite_dirichlet() -> None:
+    u = np.zeros(11, dtype=np.float64)
+    oxidize_py.crank_nicolson_1d_inplace_f64(
+        u, 0.1, 0.5, 0.1, steps=200, bc="dirichlet", dirichlet_value=25.0
+    )
+    assert abs(u[5] - 25.0) < 1e-3
+
+    with pytest.raises(oxidize_py.PdeError):
+        oxidize_py.crank_nicolson_1d_inplace_f64(
+            np.zeros(11, dtype=np.float64),
+            0.1,
+            0.5,
+            0.05,
+            steps=1,
+            bc="dirichlet",
+            dirichlet_value=float("nan"),
+        )
+
+    with pytest.raises(oxidize_py.PdeError):
+        oxidize_py.crank_nicolson_1d_inplace_f64(
+            np.zeros(11, dtype=np.float64),
+            0.1,
+            0.5,
+            0.05,
+            steps=1,
+            bc="dirichlet",
+            dirichlet_value=float("inf"),
+        )

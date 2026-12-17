@@ -1,0 +1,71 @@
+#!/bin/sh
+set -eu
+
+PKG_DIR="$(pwd)"
+
+resolve_dir() {
+    (cd "$1" 2>/dev/null && pwd)
+}
+
+if [ -n "${OXIDIZE_FFI_INCLUDE_DIR:-}" ]; then
+    INC_ABS="$(resolve_dir "$OXIDIZE_FFI_INCLUDE_DIR")"
+else
+    INC_ABS=""
+    for cand in \
+        "$PKG_DIR/../../../include" \
+        "$PKG_DIR/../../include" \
+        "$PKG_DIR/../../../crates/04_bindings/oxidize_ffi/include" \
+        "$PKG_DIR/../../../../crates/04_bindings/oxidize_ffi/include"
+    do
+        if [ -f "$cand/oxidizemath.h" ]; then
+            INC_ABS="$(resolve_dir "$cand")"
+            break
+        fi
+    done
+fi
+
+if [ -z "$INC_ABS" ] || [ ! -f "$INC_ABS/oxidizemath.h" ]; then
+    echo "Error: could not locate oxidizemath.h. Set OXIDIZE_FFI_INCLUDE_DIR or build oxidize_ffi." >&2
+    exit 1
+fi
+
+if [ -n "${OXIDIZE_FFI_LIB_DIR:-}" ]; then
+    LIB_ABS="$(resolve_dir "$OXIDIZE_FFI_LIB_DIR")"
+else
+    LIB_ABS=""
+    for cand in \
+        "$PKG_DIR/../../../lib" \
+        "$PKG_DIR/../../lib" \
+        "$PKG_DIR/../../../target/release" \
+        "$PKG_DIR/../../../../target/release"
+    do
+        if [ -f "$cand/liboxidize_ffi.a" ] || [ -f "$cand/liboxidize_ffi.so" ] || [ -f "$cand/liboxidize_ffi.dylib" ]; then
+            LIB_ABS="$(resolve_dir "$cand")"
+            break
+        fi
+    done
+fi
+
+if [ -z "$LIB_ABS" ]; then
+    echo "Error: could not locate liboxidize_ffi.{a,so,dylib}. Set OXIDIZE_FFI_LIB_DIR or build oxidize_ffi." >&2
+    exit 1
+fi
+
+UNAME_S="$(uname -s 2>/dev/null || echo unknown)"
+if [ -f "$LIB_ABS/liboxidize_ffi.a" ]; then
+    case "$UNAME_S" in
+        Darwin)
+            OXIDIZE_LIBS="\"$LIB_ABS/liboxidize_ffi.a\" -lm"
+            ;;
+        *)
+            OXIDIZE_LIBS="\"$LIB_ABS/liboxidize_ffi.a\" -lpthread -ldl -lm"
+            ;;
+    esac
+else
+    OXIDIZE_LIBS="-L\"$LIB_ABS\" -Wl,-rpath,\"$LIB_ABS\" -loxidize_ffi"
+fi
+
+sed \
+    -e "s|@OXIDIZE_FFI_INCLUDE_DIR@|$INC_ABS|g" \
+    -e "s|@OXIDIZE_FFI_LIBS@|$OXIDIZE_LIBS|g" \
+    src/Makevars.in > src/Makevars

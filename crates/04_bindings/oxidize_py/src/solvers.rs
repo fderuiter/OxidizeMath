@@ -299,8 +299,9 @@ pub fn rk4_linear_inplace_f64<'py>(
 }
 
 /// Advances a 1D parabolic diffusion field $u_t = D u_{xx}$ in-place via Crank-Nicolson.
+#[allow(clippy::too_many_arguments)]
 #[pyfunction]
-#[pyo3(signature = (u, dx, diffusivity, dt, steps=1, bc="periodic"))]
+#[pyo3(signature = (u, dx, diffusivity, dt, steps=1, bc="periodic", dirichlet_value=0.0))]
 pub fn crank_nicolson_1d_inplace_f64<'py>(
     py: Python<'py>,
     mut u: PyReadwriteArray1<'py, f64>,
@@ -309,6 +310,7 @@ pub fn crank_nicolson_1d_inplace_f64<'py>(
     dt: f64,
     steps: usize,
     bc: &str,
+    dirichlet_value: f64,
 ) -> PyResult<()> {
     let u_slice = u.as_slice_mut().map_err(|_| {
         validation_py_err(
@@ -317,7 +319,7 @@ pub fn crank_nicolson_1d_inplace_f64<'py>(
             "field array 'u' must be C-contiguous and writable",
         )
     })?;
-    let bc_enum = parse_boundary_condition(bc, 0.0).map_err(|e| to_py_err(py, &e))?;
+    let bc_enum = parse_boundary_condition(bc, dirichlet_value).map_err(|e| to_py_err(py, &e))?;
     py.detach(|| step_crank_nicolson_1d_f64(u_slice, dx, diffusivity, dt, steps, bc_enum))
         .map_err(|e| to_py_err(py, &e))
 }

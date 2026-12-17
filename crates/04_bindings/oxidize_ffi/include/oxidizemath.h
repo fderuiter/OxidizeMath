@@ -221,7 +221,7 @@ OxidizeStatus oxidize_linalg_qr_least_squares_f64(struct OxidizeSliceF64 a,
 // writable `OxidizeFitResult`, and `diag_out` must be null or a valid writable diagnostic buffer.
 OxidizeStatus oxidize_opt_fit_model_f64(struct OxidizeSliceF64 xs,
                                         struct OxidizeSliceF64 ys,
-                                        OxidizeFitModel model,
+                                        int32_t model,
                                         bool log_mode,
                                         struct OxidizeFitResult *result_out,
                                         struct OxidizeDiagnosticBuffer *diag_out);
@@ -249,7 +249,8 @@ OxidizeStatus oxidize_pde_crank_nicolson_1d_f64(struct OxidizeMutSliceF64 u,
                                                 double diffusivity,
                                                 double dt,
                                                 size_t steps,
-                                                OxidizeBoundaryCondition bc,
+                                                int32_t bc,
+                                                double dirichlet_value,
                                                 struct OxidizeDiagnosticBuffer *diag_out);
 
 // Computes an in-place radix-2 1D FFT on an interleaved `[re, im, ...]` `f64` buffer.

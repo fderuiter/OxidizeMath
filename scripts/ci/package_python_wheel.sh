@@ -6,7 +6,26 @@ VENV_DIR="target/python-wheels-venv"
 rm -rf "$OUT_DIR" "$VENV_DIR"
 mkdir -p "$OUT_DIR"
 
-python3 -m venv "$VENV_DIR"
+if [ -z "${PYTHON_BIN:-}" ]; then
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      if command -v python >/dev/null 2>&1; then
+        PYTHON_BIN="python"
+      else
+        PYTHON_BIN="python3"
+      fi
+      ;;
+    *)
+      if command -v python3 >/dev/null 2>&1; then
+        PYTHON_BIN="python3"
+      else
+        PYTHON_BIN="python"
+      fi
+      ;;
+  esac
+fi
+
+"$PYTHON_BIN" -m venv "$VENV_DIR"
 if [ -x "$VENV_DIR/Scripts/python.exe" ]; then
   VENV_PY="$VENV_DIR/Scripts/python.exe"
   VENV_BIN="$VENV_DIR/Scripts"
@@ -16,9 +35,9 @@ else
 fi
 export PATH="$VENV_BIN:$PATH"
 
-"$VENV_PY" -m pip install --upgrade pip >/dev/null
+"$VENV_PY" -m pip install --quiet "pip==26.3.1"
 "$VENV_PY" -m pip install --quiet \
-  "maturin>=1.7,<2.0" "mypy>=1.11" "numpy>=1.26" "pytest>=8.0" "twine>=5.0"
+  "maturin==1.16.0" "mypy==2.5.0" "numpy==2.5.5" "pytest==9.2.0" "twine==7.0.0"
 
 maturin build --release \
   --manifest-path crates/04_bindings/oxidize_py/Cargo.toml \

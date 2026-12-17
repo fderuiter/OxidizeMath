@@ -9,15 +9,16 @@ endif
 endif
 
 ifndef OXIDIZE_FFI_LIB_DIR
-ifneq ($(wildcard ../../../../lib/liboxidize_ffi.* ../../../../lib/oxidize_ffi.*),)
+ifneq ($(wildcard ../../../../lib/oxidize_ffi.dll.lib ../../../../lib/liboxidize_ffi.a),)
 OXIDIZE_FFI_LIB_DIR := ../../../../lib
-else ifneq ($(wildcard ../../../lib/liboxidize_ffi.* ../../../lib/oxidize_ffi.*),)
+else ifneq ($(wildcard ../../../lib/oxidize_ffi.dll.lib ../../../lib/liboxidize_ffi.a),)
 OXIDIZE_FFI_LIB_DIR := ../../../lib
 else
 OXIDIZE_FFI_LIB_DIR := ../../../../target/release
 endif
 endif
 
+OXIDIZE_FFI_INC_ABS := $(abspath $(OXIDIZE_FFI_INCLUDE_DIR))
 OXIDIZE_FFI_LIB_ABS := $(abspath $(OXIDIZE_FFI_LIB_DIR))
-PKG_CPPFLAGS = -I$(OXIDIZE_FFI_INCLUDE_DIR)
-PKG_LIBS = -L$(OXIDIZE_FFI_LIB_ABS) -Wl,-rpath,$(OXIDIZE_FFI_LIB_ABS) -loxidize_ffi
+PKG_CPPFLAGS = -I"$(OXIDIZE_FFI_INC_ABS)"
+PKG_LIBS = -L"$(OXIDIZE_FFI_LIB_ABS)" -loxidize_ffi
