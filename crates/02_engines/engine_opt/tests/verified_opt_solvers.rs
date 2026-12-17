@@ -441,3 +441,8 @@ fn verified_ilqr_and_mpc_entry_validation_fail_closed() {
     opt_fixtures::verify_ilqr_entry_validation();
     opt_fixtures::verify_mpc_entry_validation();
 }
+
+#[test]
+fn verified_ilqr_small_cost_lqr_and_cubic_dyn_zero_alloc() {
+    opt_fixtures::verify_small_cost_lqr_and_cubic_dyn();
+}

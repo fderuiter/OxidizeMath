@@ -304,9 +304,18 @@ fn seed_logistic_inner<P: PointSeries + ?Sized>(points: &P) -> Result<[f64; 3], 
     if let Ok((intercept, slope)) = acc.solve() {
         let k_lo = (1e-4 / span).min(1e-4);
         let k_hi = (1e4 / span).max(1e4);
-        let k = (-slope).clamp(k_lo, k_hi);
-        let x0 = if k * span > 1e-9 {
-            x_min + intercept / k
+        let k_raw = -slope;
+        let k_sign = if k_raw < 0.0 { -1.0 } else { 1.0 };
+        let k = k_sign * k_raw.abs().clamp(k_lo, k_hi);
+        let x0 = if k_raw.abs() * span > 1e-9 {
+            let cand = x_min + intercept / k;
+            let lo = x_min - 10.0 * span;
+            let hi = x_max + 10.0 * span;
+            if cand.is_finite() && (lo..=hi).contains(&cand) {
+                cand
+            } else {
+                x_mid
+            }
         } else {
             x_mid
         };
