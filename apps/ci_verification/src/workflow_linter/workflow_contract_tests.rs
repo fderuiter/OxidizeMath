@@ -304,7 +304,10 @@ fn assert_gate_and_deployment_dag(ci_yaml: &Value) {
     let wf = ".github/workflows/ci.yml";
     let ci_gate = job_map(ci_yaml, wf, "ci-gate");
     assert_eq!(ci_gate.get("name").and_then(Value::as_str), Some("CI Gate"));
-    assert_eq!(ci_gate.get("if").and_then(Value::as_str), Some("always()"));
+    assert_eq!(
+        ci_gate.get("if").and_then(Value::as_str),
+        Some("${{ !cancelled() }}")
+    );
 
     let deploy = job_map(ci_yaml, wf, "deploy-pages");
     assert_eq!(

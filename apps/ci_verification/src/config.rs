@@ -33,10 +33,13 @@ pub struct WorkflowLinterConfig {
     /// Required security workflows and action prefixes expected under `.github/workflows/`.
     #[serde(default)]
     pub required_security_workflows: Vec<RequiredSecurityWorkflow>,
+    /// Required release workflow policies (deployment environment and attestation/SBOM actions).
+    #[serde(default)]
+    pub required_release_policies: Vec<RequiredReleasePolicy>,
 }
 
 impl WorkflowLinterConfig {
-    /// Returns `true` when any Dependabot or required security workflow policy is configured.
+    /// Returns `true` when any Dependabot, security workflow, or release policy is configured.
     #[must_use]
     pub fn has_supply_chain_policy(&self) -> bool {
         self.min_dependabot_cooldown_days.is_some()
@@ -44,6 +47,7 @@ impl WorkflowLinterConfig {
             || self.max_dependabot_open_prs_per_slot.is_some()
             || !self.required_dependabot_ecosystems.is_empty()
             || !self.required_security_workflows.is_empty()
+            || !self.required_release_policies.is_empty()
     }
 }
 
@@ -65,6 +69,22 @@ pub struct RequiredSecurityWorkflow {
     pub workflow: String,
     /// Required action repository/prefix invoked by at least one step (e.g., `"github/codeql-action/"`).
     pub action_prefix: String,
+}
+
+/// Required release workflow protections enforced under `.github/workflows/`.
+#[derive(Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct RequiredReleasePolicy {
+    /// Relative workflow path (e.g., `".github/workflows/ci-release.yml"`).
+    pub workflow: String,
+    /// Job identifier within the `jobs` mapping (e.g., `"publish-release"`).
+    pub job: String,
+    /// Whether the target job must declare a non-empty deployment `environment`.
+    #[serde(default)]
+    pub require_environment: bool,
+    /// Required action prefixes that must each be invoked by at least one step in the job.
+    #[serde(default)]
+    pub required_action_prefixes: Vec<String>,
 }
 
 /// Scoped exception allowing specific write permissions on a named job in a specific workflow.
@@ -159,6 +179,30 @@ pub fn validate_security_config(
     Ok(())
 }
 
+fn validate_required_release_policies(
+    policies: &[RequiredReleasePolicy],
+    path: &Path,
+) -> Result<(), crate::CiVerificationError> {
+    for entry in policies {
+        let empty_prefix = entry
+            .required_action_prefixes
+            .iter()
+            .any(|p| p.trim().is_empty());
+        let no_controls = !entry.require_environment && entry.required_action_prefixes.is_empty();
+        if entry.workflow.trim().is_empty()
+            || entry.job.trim().is_empty()
+            || empty_prefix
+            || no_controls
+        {
+            return Err(crate::CiVerificationError::InvalidConfig(format!(
+                "Invalid [[workflow_linter.required_release_policies]] entry in {}: workflow, job, and required_action_prefixes must be non-empty and enable at least one check",
+                path.display()
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Validates `[workflow_linter]` entries from `verification_whitelist.toml`.
 pub fn validate_workflow_linter_config(
     cfg: &WorkflowLinterConfig,
@@ -210,7 +254,7 @@ pub fn validate_workflow_linter_config(
             )));
         }
     }
-    Ok(())
+    validate_required_release_policies(&cfg.required_release_policies, path)
 }
 
 /// Subset of `verification_whitelist.toml` consumed by zero-AST CI gates.
@@ -319,6 +363,12 @@ directory = "/"
 [[workflow_linter.required_security_workflows]]
 workflow = ".github/workflows/codeql.yml"
 action_prefix = "github/codeql-action/"
+
+[[workflow_linter.required_release_policies]]
+workflow = ".github/workflows/ci-release.yml"
+job = "publish-release"
+require_environment = true
+required_action_prefixes = ["anchore/sbom-action@", "actions/attest-build-provenance@"]
 "#;
         let parsed: CiWhitelistSections = toml::from_str(raw).expect("valid config");
         let cfg = parsed.workflow_linter.expect("workflow_linter section");
@@ -328,6 +378,7 @@ action_prefix = "github/codeql-action/"
         assert_eq!(cfg.max_dependabot_open_prs_per_slot, Some(4));
         assert_eq!(cfg.required_dependabot_ecosystems.len(), 1);
         assert_eq!(cfg.required_security_workflows.len(), 1);
+        assert_eq!(cfg.required_release_policies.len(), 1);
         assert!(validate_workflow_linter_config(&cfg, Path::new("test.toml")).is_ok());
 
         let eco_cap_only = WorkflowLinterConfig {
@@ -380,5 +431,16 @@ action_prefix = "github/codeql-action/"
             ..Default::default()
         };
         assert!(validate_workflow_linter_config(&empty_action, Path::new("t.toml")).is_err());
+
+        let noop_release = WorkflowLinterConfig {
+            required_release_policies: vec![RequiredReleasePolicy {
+                workflow: ".github/workflows/ci-release.yml".to_string(),
+                job: "publish-release".to_string(),
+                require_environment: false,
+                required_action_prefixes: vec![],
+            }],
+            ..Default::default()
+        };
+        assert!(validate_workflow_linter_config(&noop_release, Path::new("t.toml")).is_err());
     }
 }

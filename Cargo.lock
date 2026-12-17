@@ -3094,7 +3094,7 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -3909,7 +3909,7 @@ dependencies = [
  "scientific_metadata",
  "serde",
  "serde_json",
- "syn 2.0.119",
+ "syn 3.0.10",
  "toml",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -5359,7 +5359,7 @@ dependencies = [
  "scientific_verification",
  "serde",
  "serde_json",
- "syn 2.0.119",
+ "syn 3.0.10",
  "toml",
  "verified_engine",
  "walkdir 3.1.1",
@@ -5465,7 +5465,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "scientific_metadata",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]

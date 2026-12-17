@@ -480,3 +480,21 @@ fn test_owner_approval_blocks_on_paginated_api_failure() {
 
     let _ = fs::remove_dir_all(&repo);
 }
+
+#[test]
+fn test_owner_approval_workflow_contract() {
+    let path = crate::workspace_root_dir().join(".github/workflows/owner-approval.yml");
+    let wf: Value = serde_saphyr::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    let (on, job) = (&wf["on"], &wf["jobs"]["owner-approval"]);
+    let pr = ["opened", "reopened", "synchronize", "ready_for_review"];
+    let rev = ["submitted", "edited", "dismissed"];
+    assert!(on.get("pull_request_target").is_none());
+    assert_eq!(on["pull_request"]["types"], serde_json::json!(pr));
+    assert_eq!(on["pull_request_review"]["types"], serde_json::json!(rev));
+    assert_eq!(wf["permissions"], serde_json::json!({}));
+    assert_eq!(job["name"], "Owner Approval");
+    assert_eq!(
+        job["permissions"],
+        serde_json::json!({"pull-requests": "read"})
+    );
+}
