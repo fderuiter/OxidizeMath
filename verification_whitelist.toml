@@ -40,6 +40,8 @@ allowlist = [
 
 [workflow_linter]
 min_dependabot_cooldown_days = 7
+max_dependabot_open_prs_per_ecosystem = 4
+max_dependabot_open_prs_per_slot = 4
 
 [[workflow_linter.required_dependabot_ecosystems]]
 ecosystem = "cargo"
