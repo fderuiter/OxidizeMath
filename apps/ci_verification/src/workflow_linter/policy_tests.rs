@@ -133,6 +133,28 @@ fn test_invalid_job_timeout_negative() {
 }
 
 #[test]
+fn test_job_timeout_upper_bound_and_matrix_fail_fast() {
+    assert!(validate_timeouts_str("jobs:\n  ok:\n    timeout-minutes: 60\n").is_ok());
+    let err = validate_timeouts_str("jobs:\n  slow:\n    timeout-minutes: 61\n").unwrap_err();
+    assert!(err.contains("60") && err.contains("slow"), "err: {err}");
+    let check = |s: &str| validate_matrix_fail_fast(&serde_saphyr::from_str::<Value>(s).unwrap());
+    let mx = "strategy:\n      fail-fast: false\n      matrix:\n        x: [1]\n";
+    for bad in [
+        format!("on: pull_request\njobs:\n  m:\n    {mx}"),
+        format!("on: workflow_call\njobs:\n  m:\n    {mx}"),
+    ] {
+        assert!(check(&bad).is_err(), "expected failure: {bad}");
+    }
+    for ok in [
+        "on: pull_request\njobs:\n  m:\n    strategy:\n      fail-fast: ${{ github.event_name == 'pull_request' }}\n      matrix:\n        x: [1]\n".to_string(),
+        format!("on: workflow_call\njobs:\n  m:\n    if: github.event_name != 'pull_request' && github.event_name != 'merge_group'\n    {mx}"),
+        format!("on: push\njobs:\n  m:\n    {mx}"),
+    ] {
+        assert_eq!(check(&ok), Ok(()), "expected pass: {ok}");
+    }
+}
+
+#[test]
 fn test_valid_action_pinning_commit_hash() {
     let yaml = "jobs:\n  test:\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n";
     assert!(validate_action_str(yaml).is_ok());

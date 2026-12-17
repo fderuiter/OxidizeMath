@@ -1,0 +1,22 @@
+name: Cancel Rust CI
+
+permissions: {}
+
+concurrency:
+  group: Rust CI-${{ format('pr-{0}', github.event.pull_request.number || github.ref) }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main, master]
+
+jobs:
+  cancel:
+    name: Cancel In-Progress Run
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: No-op
+        run: ":"
