@@ -389,6 +389,7 @@ fn lint_workflow_file(
         validate_concurrency_block(&yaml),
         validate_job_timeouts(&yaml),
         validate_matrix_fail_fast(&yaml),
+        continue_on_error::validate_continue_on_error(&yaml),
         pin_res,
         validate_run_script_expressions(&yaml),
         validate_run_script_lengths(&yaml),
@@ -449,7 +450,7 @@ pub fn lint_workflows_in_dir(workflows_dir: &Path, whitelist_path: Option<&Path>
 
     if all_passed {
         println!(
-            "All workflows passed linting (read-only permissions, concurrency controls, job timeouts, action pinning, safe run expressions, and supply-chain policies enforced)."
+            "All workflows passed linting (read-only permissions, concurrency controls, job timeouts, no continue-on-error, action pinning, safe run expressions, and supply-chain policies enforced)."
         );
     }
 
@@ -463,38 +464,32 @@ pub fn lint_workflows() -> bool {
 }
 
 #[cfg(test)]
-#[path = "workflow_linter/build_script_rerun_tests.rs"]
 mod build_script_rerun_tests;
 #[cfg(test)]
-#[path = "workflow_linter/cargo_cache_tests.rs"]
 mod cargo_cache_tests;
 #[cfg(test)]
-#[path = "workflow_linter/closed_pr_cancel_tests.rs"]
 mod closed_pr_cancel_tests;
 mod concurrency;
 mod concurrency_eval;
 #[cfg(test)]
-#[path = "workflow_linter/concurrency_tests.rs"]
 mod concurrency_tests;
+mod continue_on_error;
+#[cfg(test)]
+mod continue_on_error_tests;
 mod docker;
 mod expressions;
 mod matrix;
 mod pinning;
 #[cfg(test)]
-#[path = "workflow_linter/policy_tests.rs"]
 mod policy_tests;
 #[cfg(test)]
-#[path = "workflow_linter/reusable_caller_tests.rs"]
 mod reusable_caller_tests;
 #[cfg(test)]
-#[path = "workflow_linter/size_tests.rs"]
 mod size_tests;
 mod supply_chain;
 #[cfg(test)]
-#[path = "workflow_linter/supply_chain_tests.rs"]
 mod supply_chain_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-#[path = "workflow_linter/workflow_contract_tests.rs"]
 mod workflow_contract_tests;
