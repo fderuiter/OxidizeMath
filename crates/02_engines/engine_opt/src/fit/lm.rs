@@ -203,7 +203,7 @@ where
             domain_ok,
             &theta,
             k,
-            (current_sse, y_norm),
+            (current_sse, y_norm, sse_zero),
             eval_jac,
         )?;
         if scaled_grad <= 1e-6 || current_sse <= sse_zero {
@@ -242,7 +242,7 @@ where
         domain_ok,
         &theta,
         k,
-        (current_sse, y_norm),
+        (current_sse, y_norm, sse_zero),
         eval_jac,
     )?;
     finish_lm(
