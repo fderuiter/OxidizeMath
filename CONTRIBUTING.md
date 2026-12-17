@@ -114,9 +114,11 @@ This command builds `unified_verification` once with Cargo's development profile
    ```
 4. **Documentation**: `cargo doc --workspace --no-deps --all-features` (with warnings treated as errors)
 5. **Documentation Tests**: `cargo test --doc --workspace --all-features`
-6. **Markdown Links**: `cargo run -p xtask -- check-markdown-links` (validates internal relative links in active guides, `.rs` docstrings, and edited ADRs, while restricting unchanged historical `docs/adr/*.md` records to sibling `docs/adr/` and `papers/references.bib` targets)
-7. **Dependency Vulnerabilities**: `cargo run -p xtask -- check-vulnerabilities` (scans dependencies against OSV advisories)
-8. **6-Tier Scientific Verification Pyramid**: `cargo run -p xtask -- verify-pyramid` (certifies all 55 numerical solvers via MMS convergence, property sweeps, golden fixtures, stochastic moments, outward-rounded interval enclosures, and `sorry`-free Lean 4 proof digests)
+6. **Bare-Metal `no_std` Verification**: `cargo run -p xtask -- check-no-std --skip-std-default-docs`
+7. **Markdown Links**: `cargo run -p xtask -- check-markdown-links` (validates internal relative links in active guides, `.rs` docstrings, and edited ADRs, while restricting unchanged historical `docs/adr/*.md` records to sibling `docs/adr/` and `papers/references.bib` targets)
+8. **System Overview Freshness**: `cargo run -p xtask -- generate-overview --check`
+9. **Supply-Chain & Numerical Security Gate**: `cargo run -p xtask -- check-security` (scans dependencies against OSV advisories alongside lockfile and numerical security policies)
+10. **6-Tier Scientific Verification Pyramid**: `cargo run -p xtask -- verify-pyramid` (certifies all 55 numerical solvers via MMS convergence, property sweeps, golden fixtures, stochastic moments, outward-rounded interval enclosures, and `sorry`-free Lean 4 proof digests)
 
 Individual gates, baseline regeneration, and the full coverage-backed verification suite can also be invoked directly:
 
@@ -130,13 +132,21 @@ cargo run -p xtask -- check-api-drift
 cargo run -p xtask -- regenerate-baseline
 cargo run -p unified_verification --release -- regenerate-baseline
 
+# Verify declarative trust and emit target/verification/Verification_Certificate.json without llvm-cov
+cargo run -p xtask -- check-certificate --output-cert target/verification/Verification_Certificate.json
+cargo run -p unified_verification --release --features scientific --bin unified_verification_scientific -- check-certificate --output-cert target/verification/Verification_Certificate.json
+
 # Execute the full high-integrity verification suite in read-only --check mode and emit target/verification/Verification_Certificate.json
 cargo run -p xtask -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
-cargo run -p unified_verification --release -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
+cargo run -p unified_verification --release --features scientific,advisories --bin unified_verification_scientific -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
+
+# Execute the coverage-only verification suite variant (requires --features scientific only)
+cargo run -p xtask -- verify-suite --coverage-only --check --allow-local-dev --output-cert target/verification/Verification_Certificate.json
+cargo run -p unified_verification --release --features scientific --bin unified_verification_scientific -- verify-suite --coverage-only --check --allow-local-dev --output-cert target/verification/Verification_Certificate.json
 
 # Explicitly refresh tracked verification_trust.json when Lean 4 proofs or Tier 5 interval enclosures intentionally change
 cargo run -p xtask -- check-certificate --write-trust
-cargo run -p unified_verification --release -- check-certificate --write-trust
+cargo run -p unified_verification --release --features scientific --bin unified_verification_scientific -- check-certificate --write-trust
 ```
 
 ### Troubleshooting

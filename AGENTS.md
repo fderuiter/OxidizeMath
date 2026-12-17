@@ -83,7 +83,7 @@ cargo run -p xtask -- regenerate-baseline
 cargo run -p unified_verification --release -- lint-workflows
 
 # Run workflow linter unit tests directly
-cargo test -p unified_verification workflow_linter
+cargo test -p ci_verification workflow_linter
 
 # Audit member [lints] inheritance, AST/macro Clippy & dead_code bypasses, and Cargo/doctest dependency usage
 cargo run -p xtask -- test-policy-audit
@@ -105,23 +105,53 @@ cargo run -p unified_verification --release -- verify-records --staged
 BASE_SHA="$(git merge-base HEAD origin/main)" HEAD_SHA="HEAD" cargo run -p unified_verification --release -- verify-records
 
 # Verify declarative verification_trust.json, ratcheted [verify_suite] AST/WASM floors, and dynamic certificate emission without llvm-cov
-cargo run -p unified_verification --release -- check-certificate --output-cert target/verification/Verification_Certificate.json
+cargo run -p unified_verification --release --features scientific --bin unified_verification_scientific -- check-certificate --output-cert target/verification/Verification_Certificate.json
 cargo run -p xtask -- check-certificate --output-cert target/verification/Verification_Certificate.json
 
+# Run the 6-tier scientific verification pyramid
+cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- verify-pyramid
+cargo run -p xtask -- verify-pyramid
+
 # Run the full high-integrity verified suite in read-only --check mode and emit target/verification/Verification_Certificate.json
-cargo run -p unified_verification --release -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
+cargo run -p unified_verification --release --features scientific,advisories --bin unified_verification_scientific -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
 cargo run -p xtask -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
 
+# Run the coverage-only verified suite variant (matching ci-native.yml; requires --features scientific only) and sign/verify the certificate
+cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- verify-suite --coverage-only --check --allow-local-dev --output-cert target/verification/Verification_Certificate.json
+cargo run -p xtask -- verify-suite --coverage-only --check --allow-local-dev --output-cert target/verification/Verification_Certificate.json
+RUNNER_OS=Linux UNIFIED_VERIFICATION_BIN=target/debug/unified_verification_scientific bash scripts/ci/sign_and_verify_cert.sh
+
 # Explicitly refresh tracked verification_trust.json only when Lean 4 proofs or Tier 5 interval enclosures intentionally change
-cargo run -p unified_verification --release -- check-certificate --write-trust
+cargo run -p unified_verification --release --features scientific --bin unified_verification_scientific -- check-certificate --write-trust
 cargo run -p xtask -- check-certificate --write-trust
 
-# Native unit/integration tests, benchmark targets, example smoke suite, and WebAssembly target checks
+# Pre-flight dependency, security, packaging dry-run, overview freshness, script lint, and no_std checks (.github/workflows/ci-preflight.yml)
+cargo machete
+cargo run -p xtask -- check-security
+bash scripts/ci/check_cargo_package_dry_run.sh
+cargo run -p xtask -- generate-overview --check
+ruff check scripts
+shellcheck scripts/*.sh scripts/ci/*.sh
+cargo run -p xtask -- check-no-std --skip-std-default-docs
+
+# Native unit/integration tests, benchmark targets, CLI fixtures, example smoke suite, and WebAssembly target checks (.github/workflows/ci-native.yml)
 cargo test --workspace --lib --tests --all-features
 cargo run -p xtask -- check-benches
+cargo bench -p benchmarks --bench solvers_callgrind --no-run
+cargo run -p oxidize-cli --all-features -- check-fixtures
 cargo run -p xtask -- smoke-examples
 cargo check --workspace --target wasm32-unknown-unknown --all-features
 cargo check --tests --workspace --target wasm32-unknown-unknown --all-features
+
+# Polyglot C FFI / Julia / R / Python binding ABI & packaging checks (.github/workflows/bindings.yml)
+cargo run -p xtask -- check-bindings-abi
+bash scripts/ci/package_c_ffi.sh
+bash scripts/ci/package_python_wheel.sh
+target/python-wheels-venv/bin/twine check target/python-wheels/*.whl
+
+# README humanization, anchor/domain parity, and quickstart example checks (.github/workflows/readme-maintenance.yml)
+python3 scripts/check_readme_humanization.py
+cargo run --package oxidize-cli --features quantum --example hello_world
 ```
 
 ### Workflow Concurrency, `run` Script Expression & Reusable Caller Policy
@@ -214,9 +244,9 @@ cargo run -p xtask -- check-profiles
 cargo run -p unified_verification --release -- check-release-tag
 cargo run -p xtask -- check-release-tag
 
-# Simulate release tag parity against [workspace.package].version (currently 0.4.0; exits non-zero on mismatch such as RELEASE_TAG=v0.5.0)
-RELEASE_TAG=v0.4.0 cargo run -p unified_verification --release -- check-release-tag
-RELEASE_TAG=v0.4.0 cargo run -p xtask -- check-release-tag
+# Simulate release tag parity against [workspace.package].version (currently 0.5.0; exits non-zero on mismatch such as RELEASE_TAG=v0.6.0)
+RELEASE_TAG=v0.5.0 cargo run -p unified_verification --release -- check-release-tag
+RELEASE_TAG=v0.5.0 cargo run -p xtask -- check-release-tag
 ```
 
 ### Prerequisites (Ubuntu / Debian)

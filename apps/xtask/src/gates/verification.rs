@@ -7,11 +7,13 @@ pub(crate) enum VerificationMode {
     Static,
     Advisories,
     Scientific,
+    ScientificAdvisories,
 }
 
 static STATIC_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
 static ADVISORIES_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
 static SCIENTIFIC_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
+static SCIENTIFIC_ADVISORIES_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn unified_verification_bin_for_mode(
     target_dir: &Path,
@@ -20,7 +22,9 @@ pub(crate) fn unified_verification_bin_for_mode(
     let bin_name = match mode {
         VerificationMode::Static => "unified_verification",
         VerificationMode::Advisories => "unified_verification_advisories",
-        VerificationMode::Scientific => "unified_verification_scientific",
+        VerificationMode::Scientific | VerificationMode::ScientificAdvisories => {
+            "unified_verification_scientific"
+        }
     };
     let mut bin = target_dir.join("debug").join(bin_name);
     if !std::env::consts::EXE_EXTENSION.is_empty() {
@@ -65,6 +69,16 @@ pub(crate) fn verification_build_args(mode: VerificationMode) -> &'static [&'sta
             "unified_verification_scientific",
             "-q",
         ],
+        VerificationMode::ScientificAdvisories => &[
+            "build",
+            "-p",
+            "unified_verification",
+            "--features",
+            "scientific,advisories",
+            "--bin",
+            "unified_verification_scientific",
+            "-q",
+        ],
     }
 }
 
@@ -77,6 +91,7 @@ pub(crate) fn ensure_verification_built_in_mode(
         VerificationMode::Static => &STATIC_VERIFICATION_BUILT,
         VerificationMode::Advisories => &ADVISORIES_VERIFICATION_BUILT,
         VerificationMode::Scientific => &SCIENTIFIC_VERIFICATION_BUILT,
+        VerificationMode::ScientificAdvisories => &SCIENTIFIC_ADVISORIES_VERIFICATION_BUILT,
     };
     if !built_flag.swap(true, Ordering::SeqCst) {
         let target_str = target_dir.to_string_lossy();
@@ -142,4 +157,8 @@ pub(crate) fn check_certificate_requires_scientific(args: &[&str]) -> bool {
 
 pub(crate) fn check_security_requires_advisories(args: &[&str]) -> bool {
     !args.contains(&"--skip-network")
+}
+
+pub(crate) fn verify_suite_requires_advisories(args: &[&str]) -> bool {
+    !args.contains(&"--coverage-only")
 }
