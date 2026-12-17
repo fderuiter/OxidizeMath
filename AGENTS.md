@@ -23,7 +23,7 @@ Markdown verification gates:
 
 ## 2. Local Cargo Builds & CI Quality Gates
 
-Rust jobs in [.github/workflows/ci.yml](.github/workflows/ci.yml) set `CARGO_INCREMENTAL: "0"` (leaving [.cargo/config.toml](.cargo/config.toml) untouched so local developer builds remain incremental), restore Cargo registry sources and filtered profile-scoped `target/` caches (excluding `incremental/`, `doc/`, `llvm-cov-target/`, `package/`, `tmp/`, and `verification/`) via [.github/actions/cargo-cache/action.yml](.github/actions/cargo-cache/action.yml) (`./.github/actions/cargo-cache`), and cache pinned CLI binaries (`cargo-machete`, `cargo-audit`, `cargo-llvm-cov`, `trunk`, `wasm-bindgen-cli`, and `cargo-packager`) under `~/.cache/ci-tools/` outside `~/.cargo/bin` via [.github/actions/ci-tool-cache/action.yml](.github/actions/ci-tool-cache/action.yml) (`./.github/actions/ci-tool-cache`).
+Rust jobs in [.github/workflows/ci.yml](.github/workflows/ci.yml) set `CARGO_INCREMENTAL: "0"` (leaving [.cargo/config.toml](.cargo/config.toml) untouched so local developer builds remain incremental), restore Cargo registry sources and filtered profile-scoped `target/` caches (excluding `incremental/`, `doc/`, `llvm-cov-target/`, `package/`, `tmp/`, and `verification/`, while persisting `target/.cache-compiler-hash`) via [.github/actions/cargo-cache/action.yml](.github/actions/cargo-cache/action.yml) (`./.github/actions/cargo-cache`), and cache pinned CLI binaries (`cargo-machete`, `cargo-audit`, `cargo-llvm-cov`, `trunk`, `wasm-bindgen-cli`, and `cargo-packager`) under `~/.cache/ci-tools/` outside `~/.cargo/bin` via [.github/actions/ci-tool-cache/action.yml](.github/actions/ci-tool-cache/action.yml) (`./.github/actions/ci-tool-cache`). For writable caches, [.github/actions/cargo-cache/action.yml](.github/actions/cargo-cache/action.yml) records the active `compiler-hash` in `target/.cache-compiler-hash` and clears stale profile directories (`debug`, `release`, `wasm-release`, and matching `<target>/<profile>` paths) before compilation starts whenever a fallback restore is missing or disagrees with the active `compiler-hash`. Before `actions/cache` saves the post-job target archive, writable jobs run [scripts/ci/prune_cargo_target.sh](scripts/ci/prune_cargo_target.sh), which queries `cargo metadata --format-version 1 --locked --offline` to keep reused dependency `.rlib`, `.rmeta`, `.d`, proc-macro library, `build`, and `.fingerprint` artifacts for crates in the active dependency graph while deleting only orphaned crates and empty subdirectories. Verify workflow rules and target pruning locally with `cargo run -p unified_verification --release -- lint-workflows` and `cargo test -p ci_verification workflow_linter`.
 
 Run workspace builds, fast staged-scoped pre-commit checks (`lint-staged`), offline pre-push reverse-dependent checks (`lint-push`), and the full PR verification suite (`lint-all`) aligned with [CONTRIBUTING.md](CONTRIBUTING.md) and [apps/unified_verification/README.md](apps/unified_verification/README.md) via `xtask` (`xtask` builds `unified_verification` with Cargo's default `dev` profile locally to skip release fat LTO):
 
@@ -33,19 +33,37 @@ cargo check --workspace
 cargo build --workspace --all-features
 
 # Run fast offline snapshot-backed pre-commit checks scoped to staged files and directly touched crates
-# (executed automatically by .githooks/pre-commit; syncs <target_dir>/lint-staged-snapshot, runs rustfmt,
-# scoped batch-staged checks on touched crates/staged guides/staged .rs citations, single .github/ workflow
-# lint, .md or deletion/rename link scans, and direct-crate host Clippy + conditional GUI/wasm32 Clippy)
+# (executed automatically by .githooks/pre-commit; fails closed on Git index errors, syncs
+# <target_dir>/lint-staged-snapshot, runs rustfmt, ruff on staged scripts/**/*.py, shellcheck on
+# staged *.sh and .githooks/*, scoped batch-staged checks on touched crates/staged guides/staged .rs
+# citations, single .github/ workflow lint, .md or deletion/rename link scans, and direct-crate host
+# Clippy + conditional GUI/wasm32 Clippy)
 cargo run -p xtask -- lint-staged
 
 # Run offline pre-push checks across commits being pushed (executed automatically by .githooks/pre-push;
-# runs reverse-dependent host & web-reachable wasm32 Clippy, verify-records, traceability, and check-certificate)
+# fails closed on Git diff errors, runs reverse-dependent host & web-reachable wasm32 Clippy,
+# verify-records, traceability, and check-certificate)
 cargo run -p xtask -- lint-push
 
 # Run the full PR verification suite before opening or updating a pull request (formatting, batched static
 # & single-parse AST checks across profiles, ADRs, file lengths, workflows, crate docs, AST clones, API drift,
-# in-process traceability, entropy, policy audit, and declarative verification_trust.json & [verify_suite] floors, plus host & WASM clippy, rustdoc, doctests, links, and security gates)
+# in-process traceability, entropy, policy audit, and declarative verification_trust.json & [verify_suite] floors,
+# plus check-scripts [ruff & shellcheck including .githooks/*], check-machete, host & WASM clippy, rustdoc,
+# doctests, no_std, links, overview freshness, security, check-package-dry-run --allow-dirty, and verify-pyramid)
 cargo run -p xtask -- lint-all
+
+# Run the shared pre-flight external lint and packaging dry-run subcommands individually
+cargo run -p xtask -- check-scripts
+cargo run -p xtask -- check-machete
+cargo run -p xtask -- check-package-dry-run --allow-dirty
+```
+
+Install the local CLI prerequisites required by `check-scripts` (`ruff`, `shellcheck`), `check-machete` (`cargo-machete`), and `lint-all` (Ubuntu / Debian):
+
+```bash
+python3 -m pip install --user ruff==0.17.6
+sudo apt-get update && sudo apt-get install -y shellcheck
+cargo binstall --no-confirm cargo-machete@0.9.1
 ```
 
 Before opening or updating a pull request, individual or batched quality gates defined in [.github/workflows/ci.yml](.github/workflows/ci.yml) can also be run directly:
@@ -79,7 +97,7 @@ cargo run -p xtask -- check-api-drift
 cargo run -p unified_verification --release -- regenerate-baseline
 cargo run -p xtask -- regenerate-baseline
 
-# Lint GitHub Actions workflows (permissions, event-scoped concurrency, timeouts, 40-char SHA or ./ local action pins, and safe run expressions)
+# Lint GitHub Actions workflows (permissions, event-scoped concurrency, timeouts, no continue-on-error, 40-char SHA or ./ local action pins, and safe run expressions)
 cargo run -p unified_verification --release -- lint-workflows
 
 # Run workflow linter unit tests directly
@@ -125,13 +143,12 @@ RUNNER_OS=Linux UNIFIED_VERIFICATION_BIN=target/debug/unified_verification_scien
 cargo run -p unified_verification --release --features scientific --bin unified_verification_scientific -- check-certificate --write-trust
 cargo run -p xtask -- check-certificate --write-trust
 
-# Pre-flight dependency, security, packaging dry-run, overview freshness, script lint, and no_std checks (.github/workflows/ci-preflight.yml)
-cargo machete
+# Pre-flight dependency, security, packaging dry-run, overview freshness, script/hook lint, and no_std checks (.github/workflows/ci-preflight.yml)
+cargo run -p xtask -- check-machete
 cargo run -p xtask -- check-security
-bash scripts/ci/check_cargo_package_dry_run.sh
+cargo run -p xtask -- check-package-dry-run --allow-dirty
 cargo run -p xtask -- generate-overview --check
-ruff check scripts
-shellcheck scripts/*.sh scripts/ci/*.sh
+cargo run -p xtask -- check-scripts
 cargo run -p xtask -- check-no-std --skip-std-default-docs
 
 # Native unit/integration tests, benchmark targets, CLI fixtures, example smoke suite, and WebAssembly target checks (.github/workflows/ci-native.yml)
@@ -185,7 +202,7 @@ In CI, a dedicated `feature-matrix-seed` job warms and saves the shared `feature
 
 ## 4. Local WebAssembly (`Web/WASM`) & Pages Bundle Checks
 
-In [.github/workflows/ci.yml](.github/workflows/ci.yml), the `Web/WASM` leg of `build-and-test` restores pinned `trunk` (`0.22.2`) and `wasm-bindgen-cli` (`0.2.130`) binaries via [.github/actions/ci-tool-cache/action.yml](.github/actions/ci-tool-cache/action.yml), caches `~/.cache/trunk` (keyed by runner OS, `Cargo.lock`, and [apps/math_explorer_gui/Trunk.toml](apps/math_explorer_gui/Trunk.toml) for `wasm-opt` `version_123`), compiles the web application once with `trunk build --release` (which runs [scripts/finalize_web_dist.sh](scripts/finalize_web_dist.sh) during `post_build` to stage precomputed `traceability_manifest.json`, local paper artifacts when present, and `favicon.ico` without standalone `Verification_Certificate.json` or duplicate `papers/*.pdf`, while running [scripts/compress_dist.sh](scripts/compress_dist.sh) to stamp `WASM_SOURCE_SIZE`, `WASM_BROTLI_SIZE`, and `WASM_GZIP_SIZE` into `bootstrap.js` and generate local `.gz`/`.br` assets for self-hosted servers and Playwright wire-progress smoke checks), enforces the 5 MB compressed GUI bundle budget via temporary `brotli -9` and `gzip -9` streams in [scripts/verify_wasm_budget.sh](scripts/verify_wasm_budget.sh), builds and optimizes the standalone `oxidize_wasm` SDK with pinned Binaryen `wasm-opt -Oz --enable-bulk-memory` (`version_123`) while enforcing its `256,000`-byte (`250 KB`) `--sdk` budget under both `brotli -9` and `gzip -9`, executes browser `wasm32` unit tests and Playwright headless Chromium CSP/fault-injection smoke checks via `cargo run -p xtask -- test-wasm --skip-build`, and uploads `wasm_web_dist` (excluding `.gz`/`.br` sidecars) on `refs/heads/main`. Subsequently, `deploy-pages` downloads `wasm_web_dist`, `compiled_papers`, and `verification-certificate-linux_artifact`, validates and injects the live `Verification_Certificate.json` object into `pages_dist/traceability_manifest.json`, strips any residual `.gz`/`.br` or standalone `Verification_Certificate.json` files, stages all 32 root PDFs at `pages_dist/{stem}.pdf` alongside `pages_dist/papers/index.html` and the deploy-time `pages_dist/adr/index.html` catalog rendered from `docs/adr/`, generates and verifies `pages_dist/SHA256SUMS` once across all served files, and publishes the GitHub Pages artifact.
+In [.github/workflows/ci.yml](.github/workflows/ci.yml), the `Web/WASM` leg of `build-and-test` invokes [.github/actions/setup-wasm-web/action.yml](.github/actions/setup-wasm-web/action.yml) to restore pinned `trunk` (`0.22.2`) and `wasm-bindgen-cli` (`0.2.130`) binaries via [.github/actions/ci-tool-cache/action.yml](.github/actions/ci-tool-cache/action.yml), cache `~/.cache/trunk` (keyed by runner OS, `Cargo.lock`, and [apps/math_explorer_gui/Trunk.toml](apps/math_explorer_gui/Trunk.toml) for `wasm-opt` `version_123`), and delegate Playwright `1.65.2` (and optional Pillow `13.0.0`) plus `~/.cache/ms-playwright` and `~/.cache/pip` caching to [.github/actions/setup-playwright/action.yml](.github/actions/setup-playwright/action.yml), compiles the web application once with `trunk build --release` (which runs [scripts/finalize_web_dist.sh](scripts/finalize_web_dist.sh) during `post_build` to stage precomputed `traceability_manifest.json`, local paper artifacts when present, and `favicon.ico` without standalone `Verification_Certificate.json` or duplicate `papers/*.pdf`, while running [scripts/compress_dist.sh](scripts/compress_dist.sh) to stamp `WASM_SOURCE_SIZE`, `WASM_BROTLI_SIZE`, and `WASM_GZIP_SIZE` into `bootstrap.js` and generate local `.gz`/`.br` assets for self-hosted servers and Playwright wire-progress smoke checks), enforces the 5 MB compressed GUI bundle budget via temporary `brotli -9` and `gzip -9` streams in [scripts/verify_wasm_budget.sh](scripts/verify_wasm_budget.sh), builds and optimizes the standalone `oxidize_wasm` SDK with pinned Binaryen `wasm-opt -Oz --enable-bulk-memory` (`version_123`) while enforcing its `256,000`-byte (`250 KB`) `--sdk` budget under both `brotli -9` and `gzip -9`, executes browser `wasm32` unit tests and Playwright headless Chromium CSP/fault-injection smoke checks via `cargo run -p xtask -- test-wasm --skip-build`, and uploads `wasm_web_dist` (excluding `.gz`/`.br` sidecars) on `refs/heads/main`. Subsequently, `deploy-pages` downloads `wasm_web_dist`, `compiled_papers`, and `verification-certificate-linux_artifact`, validates and injects the live `Verification_Certificate.json` object into `pages_dist/traceability_manifest.json`, strips any residual `.gz`/`.br` or standalone `Verification_Certificate.json` files, stages all 32 root PDFs at `pages_dist/{stem}.pdf` alongside `pages_dist/papers/index.html` and the deploy-time `pages_dist/adr/index.html` catalog rendered from `docs/adr/`, generates and verifies `pages_dist/SHA256SUMS` once across all served files, and publishes the GitHub Pages artifact.
 
 ```bash
 # 1. Install the WebAssembly Rust target, Trunk, wasm-bindgen-cli, compression/Binaryen utilities, and Playwright Chromium (Ubuntu / Debian)

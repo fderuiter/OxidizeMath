@@ -308,6 +308,10 @@ fn assert_gate_and_deployment_dag(ci_yaml: &Value) {
         ci_gate.get("if").and_then(Value::as_str),
         Some("${{ !cancelled() }}")
     );
+    assert!(
+        job_needs(ci_gate, "ci-gate").contains(&"build-desktop"),
+        "ci-gate must depend on build-desktop"
+    );
 
     let deploy = job_map(ci_yaml, wf, "deploy-pages");
     assert_eq!(
@@ -335,6 +339,7 @@ fn assert_gate_and_deployment_dag(ci_yaml: &Value) {
         vec![
             "pre-flight",
             "build-native",
+            "build-desktop",
             "build-wasm",
             "package",
             "compile-papers",
@@ -389,10 +394,19 @@ fn assert_pr_matrix_fail_fast_contracts(root: &Path) {
     }
 
     let native_yaml = load_workflow_yaml(root, ".github/workflows/ci-native.yml");
-    let desktop = job_map(
-        &native_yaml,
-        ".github/workflows/ci-native.yml",
-        "build-desktop",
+    assert!(
+        native_yaml
+            .get("jobs")
+            .and_then(Value::as_object)
+            .is_some_and(|jobs| !jobs.contains_key("build-desktop")),
+        "ci-native.yml must not define build-desktop after moving it to ci.yml"
+    );
+
+    let ci_yaml = load_workflow_yaml(root, ".github/workflows/ci.yml");
+    let desktop = job_map(&ci_yaml, ".github/workflows/ci.yml", "build-desktop");
+    assert!(
+        desktop.get("continue-on-error").is_none(),
+        "ci.yml build-desktop must not set continue-on-error"
     );
     assert_eq!(
         desktop
@@ -400,12 +414,12 @@ fn assert_pr_matrix_fail_fast_contracts(root: &Path) {
             .and_then(|s| s.get("fail-fast"))
             .and_then(Value::as_bool),
         Some(false),
-        "ci-native.yml build-desktop must retain fail-fast: false on non-PR runs"
+        "ci.yml build-desktop must retain fail-fast: false on non-PR runs"
     );
     let desktop_if = desktop.get("if").and_then(Value::as_str).unwrap_or("");
     assert!(
         desktop_if.contains("github.event_name != 'pull_request'")
             && desktop_if.contains("github.event_name != 'merge_group'"),
-        "ci-native.yml build-desktop must exclude pull_request and merge_group: {desktop_if}"
+        "ci.yml build-desktop must exclude pull_request and merge_group: {desktop_if}"
     );
 }

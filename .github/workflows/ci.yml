@@ -75,6 +75,51 @@ jobs:
       base_sha: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
       head_sha: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
 
+  # Windows/macOS native workspace builds run on push, nightly schedule, workflow_dispatch, and
+  # v* tags, failing ci-gate and publish-release on error while leaving deploy-pages decoupled.
+  # Pre-merge cross-OS coverage is provided by `package` (ci-artifacts.yml) and `bindings` (bindings.yml).
+  build-desktop:
+    name: Build and Test (${{ matrix.name }})
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
+    needs: detect-changes
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: Windows Native, artifact_name: windows_installer }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: macOS Native, artifact_name: macos_app }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { targets: "${{ matrix.target }}", cache-scope: desktop-dev, cache-profile: dev, cache-target: "${{ matrix.target }}" }
+      - name: Set up Lean 4 toolchain and build proofs
+        uses: ./.github/actions/setup-lean
+      - name: Build (Native)
+        if: runner.os != 'Linux'
+        run: cargo build --workspace --verbose --all-features
+      - name: Run Clippy (Native)
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Run Workspace Tests (Native)
+        if: runner.os != 'Linux'
+        run: cargo test --workspace --lib --tests --all-features --no-fail-fast
+      - name: Check Workspace Benchmarks (Native)
+        run: cargo run -p xtask -- check-benches
+      - name: Smoke Test Registered Examples (Native)
+        run: cargo run -p xtask -- smoke-examples
+      - name: Sign and Verify Local Certificate
+        shell: bash
+        env:
+          RUNNER_OS: ${{ runner.os }}
+        run: bash scripts/ci/sign_and_verify_cert.sh
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh
+
   build-wasm:
     name: Web/WASM Build & Tests
     if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.wasm_changed == 'true')
@@ -93,7 +138,7 @@ jobs:
 
   feature-matrix-seed:
     name: Seed Feature Matrix Cache
-    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.rust_changed == 'true')
+    if: github.event_name != 'pull_request'
     needs: detect-changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -120,7 +165,7 @@ jobs:
 
   feature-matrix:
     name: Domain Tests (${{ matrix.feature || 'core-only' }})
-    if: github.event_name != 'pull_request' || (needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.rust_changed == 'true')
+    if: ${{ !cancelled() && needs.detect-changes.result == 'success' && ((github.event_name != 'pull_request' && needs.feature-matrix-seed.result == 'success') || (github.event_name == 'pull_request' && needs.feature-matrix-seed.result == 'skipped' && needs.detect-changes.outputs.docs_only != 'true' && needs.detect-changes.outputs.rust_changed == 'true')) }}
     needs: [detect-changes, feature-matrix-seed]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -162,7 +207,7 @@ jobs:
   ci-gate:
     name: CI Gate
     if: ${{ !cancelled() }}
-    needs: [detect-changes, pre-flight, build-native, build-wasm, compile-papers, feature-matrix-seed, feature-matrix, package, bindings]
+    needs: [detect-changes, pre-flight, build-native, build-desktop, build-wasm, compile-papers, feature-matrix-seed, feature-matrix, package, bindings]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -180,6 +225,7 @@ jobs:
           RES_DETECT: ${{ needs.detect-changes.result }}
           RES_PREFLIGHT: ${{ needs.pre-flight.result }}
           RES_NATIVE: ${{ needs.build-native.result }}
+          RES_DESKTOP: ${{ needs.build-desktop.result }}
           RES_WASM: ${{ needs.build-wasm.result }}
           RES_PAPERS: ${{ needs.compile-papers.result }}
           RES_SEED: ${{ needs.feature-matrix-seed.result }}
@@ -195,6 +241,8 @@ jobs:
           for kv in "docs_only:${DOCS_ONLY:-}" "rust_changed:${RUST_CHANGED:-}" "wasm_changed:${WASM_CHANGED:-}" "bindings_changed:${BINDINGS_CHANGED:-}" "installer_changed:${INSTALLER_CHANGED:-}" "papers_changed:${PAPERS_CHANGED:-}"; do req_bool "${kv%%:*}" "${kv#*:}"; done
           if [ "$DOCS_ONLY" = "true" ] && [ "$RUST_CHANGED$WASM_CHANGED$BINDINGS_CHANGED$INSTALLER_CHANGED$PAPERS_CHANGED" != "falsefalsefalsefalsefalse" ]; then echo "::error::Contradictory scope outputs: docs_only=true with active build flags" >&2; exit 1; fi
           req_job pre-flight required "${RES_PREFLIGHT:-}"
+          [ "$EVENT_NAME" != "pull_request" ] && [ "$EVENT_NAME" != "merge_group" ] && m_desktop=required || m_desktop=optional
+          req_job build-desktop "$m_desktop" "${RES_DESKTOP:-}"
           if [ "$EVENT_NAME" != "pull_request" ]; then
             for j in "build-native:${RES_NATIVE:-}" "build-wasm:${RES_WASM:-}" "compile-papers:${RES_PAPERS:-}" "feature-matrix-seed:${RES_SEED:-}" "feature-matrix:${RES_MATRIX:-}" "package:${RES_PACKAGE:-}" "bindings:${RES_BINDINGS:-}"; do req_job "${j%%:*}" required "${j#*:}"; done
           else
@@ -203,7 +251,7 @@ jobs:
             [ "$PAPERS_CHANGED" = "true" ] && m_papers=required || m_papers=optional
             [ "$DOCS_ONLY" != "true" ] && { [ "$RUST_CHANGED" = "true" ] || [ "$INSTALLER_CHANGED" = "true" ]; } && m_pkg=required || m_pkg=optional
             [ "$BINDINGS_CHANGED" = "true" ] && m_bind=required || m_bind=optional
-            req_job build-native "$m_rust" "${RES_NATIVE:-}"; req_job feature-matrix-seed "$m_rust" "${RES_SEED:-}"; req_job feature-matrix "$m_rust" "${RES_MATRIX:-}"
+            req_job build-native "$m_rust" "${RES_NATIVE:-}"; req_job feature-matrix-seed optional "${RES_SEED:-}"; req_job feature-matrix "$m_rust" "${RES_MATRIX:-}"
             req_job build-wasm "$m_wasm" "${RES_WASM:-}"; req_job compile-papers "$m_papers" "${RES_PAPERS:-}"
             req_job package "$m_pkg" "${RES_PACKAGE:-}"; req_job bindings "$m_bind" "${RES_BINDINGS:-}"
           fi
@@ -221,7 +269,7 @@ jobs:
   publish-release:
     name: Publish Release
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && startsWith(github.ref, 'refs/tags/v')
-    needs: [pre-flight, build-native, build-wasm, package, compile-papers, feature-matrix, bindings]
+    needs: [pre-flight, build-native, build-desktop, build-wasm, package, compile-papers, feature-matrix, bindings]
     permissions: { contents: write, id-token: write, attestations: write }
     uses: ./.github/workflows/ci-release.yml
     secrets:
