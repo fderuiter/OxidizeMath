@@ -33,7 +33,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
-        with: { targets: x86_64-unknown-linux-gnu, cache-scope: linux-dev, cache-profile: dev, cache-target: x86_64-unknown-linux-gnu, cache-restore-only: "true" }
+        with: { targets: x86_64-unknown-linux-gnu, cache-scope: linux-dev, cache-profile: dev, cache-target: x86_64-unknown-linux-gnu }
       - name: Set up Lean 4 toolchain and build proofs
         uses: ./.github/actions/setup-lean
       - name: Run Clippy (Native)
@@ -44,6 +44,9 @@ jobs:
         run: cargo bench -p benchmarks --bench solvers_callgrind --no-run && cargo run -p oxidize-cli --all-features -- check-fixtures
       - name: Smoke Test Registered Examples (Native)
         run: cargo run -p xtask -- smoke-examples
+      - name: Prune Stale Cargo Target Artifacts
+        shell: bash
+        run: bash scripts/ci/prune_cargo_target.sh
 
   native-coverage:
     name: Native Integrity Verified Suite (Linux)

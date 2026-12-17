@@ -32,6 +32,10 @@ inputs:
     description: Restore caches without saving post-job archives when set to 'true'.
     required: false
     default: "false"
+  cache-allow-pr-save:
+    description: Allow saving post-job caches on pull_request events when set to 'true'.
+    required: false
+    default: "false"
 
 outputs:
   target-cache-hit:
@@ -57,3 +61,4 @@ runs:
         target: ${{ inputs.cache-target }}
         manifest-files: ${{ inputs.cache-manifest-files }}
         restore-only: ${{ inputs.cache-restore-only }}
+        allow-pr-save: ${{ inputs.cache-allow-pr-save }}
