@@ -87,7 +87,7 @@ The following code example shows how to configure and initialize the CERA model 
 ```rust
 use math_explorer::climate::cera::Cera;
 use math_explorer::climate::config::CeraConfig;
-use math_explorer::nalgebra::DMatrix;
+use math_explorer::engine_linalg::DenseMatrix;
 
 // 1. Define model configuration
 let config = CeraConfig {
@@ -107,7 +107,7 @@ let config = CeraConfig {
 let model = Cera::new(config).expect("Valid CERA model configuration");
 
 // 3. Prepare vertical atmospheric profile input matrix
-let inputs = DMatrix::from_fn(10, 2, |r, c| (r + c) as f32 * 0.1);
+let inputs = DenseMatrix::from_fn(10, 2, |r, c| (r + c) as f32 * 0.1);
 
 // 4. Compute climate-invariant prediction
 let predictions = model.predict(&inputs);
