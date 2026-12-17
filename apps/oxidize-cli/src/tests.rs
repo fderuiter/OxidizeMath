@@ -1,8 +1,11 @@
 //! Unit and integration tests for `oxidize-cli` subcommands, bounds, fixtures, and offline verification.
 
 use crate::cli::{CliCommand, OutputFormat, parse_args};
-use crate::io::{format_solver_output, parse_csv_payload};
-use crate::solvers::{run_solver, solver_catalog};
+use crate::io::{
+    MAX_INPUT_BYTES, format_solver_output, parse_csv_payload, parse_stdin_payload,
+    read_bounded_payload,
+};
+use crate::solvers::{describe_solver, run_solver, solver_catalog};
 use crate::summary_banner;
 use crate::verify::run_offline_verification;
 use oxidize_traceability::traceability::{
@@ -45,6 +48,35 @@ fn test_cli_flag_parsing_covers_all_subcommands() {
     assert_eq!(parse_args(&[]).unwrap(), CliCommand::Banner);
     assert_eq!(parse_args(&["--help".into()]).unwrap(), CliCommand::Help);
     assert_eq!(
+        parse_args(&["--version".into()]).unwrap(),
+        CliCommand::Version
+    );
+    assert_eq!(parse_args(&["-V".into()]).unwrap(), CliCommand::Version);
+    assert_eq!(
+        parse_args(&[
+            "describe".into(),
+            "--solver".into(),
+            "analytics_glicko2".into(),
+            "--format".into(),
+            "json".into(),
+        ])
+        .unwrap(),
+        CliCommand::Describe {
+            solver: "analytics_glicko2".into(),
+            format: OutputFormat::Json,
+        }
+    );
+    assert!(
+        parse_args(&[
+            "describe".into(),
+            "--solver".into(),
+            "linalg_lu".into(),
+            "--format".into(),
+            "csv".into(),
+        ])
+        .is_err()
+    );
+    assert_eq!(
         parse_args(&["list-solvers".into(), "--format".into(), "json".into()]).unwrap(),
         CliCommand::ListSolvers {
             format: OutputFormat::Json
@@ -80,6 +112,7 @@ fn test_all_six_tier2_engines_execute_and_respect_bounds() {
         "pde_heat_1d",
         "spectral_fft",
         "symbolic_poly",
+        "prob_beta_binomial",
     ] {
         let out = run_solver(id, &empty).unwrap_or_else(|e| panic!("engine `{id}` failed: {e}"));
         assert_eq!(out.solver, id);
@@ -145,10 +178,76 @@ fn test_csv_quoted_kv_parsing_and_formula_safe_csv_output() {
 #[test]
 fn test_solver_catalog_registers_all_engines_and_domains() {
     let catalog = solver_catalog();
-    assert!(catalog.len() >= 19);
+    assert_eq!(catalog.len(), 21);
     assert!(catalog.iter().any(|s| s.id == "linalg_lu" && s.available));
+    assert!(
+        catalog
+            .iter()
+            .any(|s| s.id == "prob_beta_binomial" && s.available)
+    );
+    assert!(catalog.iter().any(|s| s.id == "analytics_glicko2"));
+    assert!(catalog.iter().any(|s| s.id == "analytics_roughness"));
     assert!(catalog.iter().any(|s| s.id == "cs_isosurface_torus"));
     assert!(catalog.iter().any(|s| s.id == "or_eoq"));
+    for entry in &catalog {
+        let schema = describe_solver(entry.id).expect("every catalog solver has a schema");
+        assert_eq!(schema.id, entry.id);
+        assert!(!schema.parameters.is_empty());
+    }
+    assert!(describe_solver("nonexistent_solver").is_err());
+}
+
+#[test]
+fn test_every_available_solver_rejects_unknown_fields() {
+    let bad_payload = json!({ "__unknown_typo_field__": 123 });
+    for entry in solver_catalog().into_iter().filter(|e| e.available) {
+        let res = run_solver(entry.id, &bad_payload);
+        assert!(
+            res.is_err(),
+            "solver `{}` must reject unknown JSON fields",
+            entry.id
+        );
+    }
+}
+
+#[test]
+fn test_csv_output_preserves_metrics_and_series_with_rfc4180_escaping() {
+    let out = run_solver("opt_linear_fit", &Value::Object(Map::new())).expect("linear fit");
+    let csv = format_solver_output(&out, OutputFormat::Csv).expect("csv output");
+    assert!(csv.starts_with("# metric,value\n"));
+    assert!(csv.contains("# r_squared,"));
+    assert!(csv.contains("# formula,\"y = "));
+    assert!(csv.contains("\nx,y\n"));
+    let roundtrip = parse_csv_payload(&csv).expect("round-trip series from csv with metric header");
+    assert_eq!(roundtrip["points"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn test_bounded_stdin_reads_json_and_csv_and_enforces_cap() {
+    let json_raw = read_bounded_payload(b"{\"degree\":1}".as_slice(), 64).expect("bounded json");
+    let parsed_json = parse_stdin_payload(&json_raw).expect("parse json stdin");
+    assert_eq!(parsed_json["degree"], json!(1));
+
+    let csv_raw = read_bounded_payload(b"x,y\n0,1\n1,3\n".as_slice(), 64).expect("bounded csv");
+    let parsed_csv = parse_stdin_payload(&csv_raw).expect("parse csv stdin");
+    assert_eq!(parsed_csv["points"].as_array().unwrap().len(), 2);
+
+    let over_cap = vec![b'a'; 65];
+    assert!(read_bounded_payload(over_cap.as_slice(), 64).is_err());
+    assert!(parse_stdin_payload("   ").is_err());
+    assert_eq!(MAX_INPUT_BYTES, 8 * 1024 * 1024);
+}
+
+#[cfg(feature = "analytics")]
+#[test]
+fn test_analytics_glicko2_and_roughness_solvers() {
+    let glicko = run_solver("analytics_glicko2", &Value::Object(Map::new())).expect("glicko2");
+    let rating = glicko.metrics["rating"].as_f64().unwrap();
+    assert!(rating > 1700.0 && rating < 1800.0);
+    assert_eq!(glicko.metrics["matches_played"], json!(1));
+
+    let rough = run_solver("analytics_roughness", &Value::Object(Map::new())).expect("roughness");
+    assert!(rough.metrics["roughness"].as_f64().unwrap() > 0.0);
 }
 
 #[cfg(feature = "cs")]
