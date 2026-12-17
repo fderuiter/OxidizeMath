@@ -106,7 +106,7 @@ image = { version = "0.25", default-features = false, features = ["gif", "png"] 
 inventory = "0.3.24"
 js-sys = "0.3.107"
 libm = "0.2.16"
-muda = { version = "0.19.3", default-features = false }
+muda = { version = "0.22.2", default-features = false }
 nalgebra = "0.35.0"
 num-complex = "0.4.6"
 num-traits = "0.2.19"
