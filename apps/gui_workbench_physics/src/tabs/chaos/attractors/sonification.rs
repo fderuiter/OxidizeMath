@@ -2,8 +2,8 @@
 //! for [`crate::tabs::chaos::attractors::AttractorPlotter`].
 
 use super::{AttractorMode, AttractorPlotter, CompiledFlowJob};
-use crate::audio::mappings::attractor_frame;
 use crate::audio::SonificationFrame;
+use crate::audio_mappings::attractor_frame;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 
 #[inline]

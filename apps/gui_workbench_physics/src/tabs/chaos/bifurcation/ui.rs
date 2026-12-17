@@ -129,7 +129,7 @@ impl BifurcationDiagram {
             }
         });
         ui.separator();
-        let frame = crate::audio::mappings::bifurcation_frame(self.selected_r);
+        let frame = crate::audio_mappings::bifurcation_frame(self.selected_r);
         crate::audio::render_sonification_panel(ui, "bifurcation", &frame, false);
     }
 

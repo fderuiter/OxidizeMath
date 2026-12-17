@@ -309,14 +309,7 @@ impl WebGpuComputeDispatcher {
     }
 
     /// Simulates a WebGPU adapter initialization failure on the host dispatcher for unit tests.
-    #[cfg(all(
-        any(test, feature = "test-support"),
-        not(target_arch = "wasm32"),
-        feature = "ai",
-        feature = "biology",
-        feature = "cs",
-        feature = "physics"
-    ))]
+    #[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
     #[oxidizemath::verified_engine::verified]
     pub fn fail_adapter_init_for_test(&mut self, reason: &str) {
         self.host.state = WebGpuDispatcherState::Unavailable;

@@ -30,14 +30,14 @@ security_required = false
 
 [features]
 default = []
-biology = ["oxidizemath/biology", "gui_framework/biology"]
-epidemiology = ["oxidizemath/epidemiology", "gui_framework/epidemiology"]
-ai = ["oxidizemath/ai", "gui_framework/ai"]
-applied = ["oxidizemath/applied", "gui_framework/applied"]
-cs = ["oxidizemath/cs", "gui_framework/cs"]
-medicine = ["oxidizemath/medicine", "gui_framework/medicine"]
-physics = ["oxidizemath/physics", "gui_framework/physics"]
-pure_math = ["gui_framework/pure_math"]
+biology = ["oxidizemath/biology"]
+epidemiology = ["oxidizemath/epidemiology"]
+ai = ["oxidizemath/ai"]
+applied = ["oxidizemath/applied"]
+cs = ["oxidizemath/cs"]
+medicine = ["oxidizemath/medicine"]
+physics = ["oxidizemath/physics"]
+pure_math = []
 
 [dependencies]
 eframe = { workspace = true }

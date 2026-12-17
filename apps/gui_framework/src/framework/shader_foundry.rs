@@ -2,11 +2,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-#[cfg(any(feature = "physics", feature = "pure_math"))]
 use crate::math_commons::ast::{
     complex_prelude_for, format_shader_f32, Expr, ShaderEmitError, ShaderTarget,
 };
-#[cfg(any(feature = "physics", feature = "pure_math"))]
 use crate::math_commons::math_kernel::colormap::colormap_prelude_for;
 use crate::math_commons::math_kernel::colormap::ShaderPalette;
 use eframe::egui;
@@ -81,7 +79,6 @@ pub use compute::{
     OdeRolloutComputeSpec, PdeComputeKinetics, PdeStencilComputeSpec, QuantumWaveComputeSpec,
 };
 
-#[cfg(any(feature = "physics", feature = "pure_math"))]
 struct FormattedDefaults {
     res_w: String,
     res_h: String,
@@ -92,7 +89,6 @@ struct FormattedDefaults {
     hc_flag: u32,
 }
 
-#[cfg(any(feature = "physics", feature = "pure_math"))]
 fn format_defaults(d: &ShaderUniformDefaults) -> Result<FormattedDefaults, String> {
     let map_err = |e: ShaderEmitError| e.to_string();
     Ok(FormattedDefaults {
@@ -114,7 +110,6 @@ fn format_defaults(d: &ShaderUniformDefaults) -> Result<FormattedDefaults, Strin
     })
 }
 
-#[cfg(any(feature = "physics", feature = "pure_math"))]
 fn wgsl_uniform_header(fd: &FormattedDefaults) -> String {
     format!(
         r#"// OxidizeMath Symbolic Shader Foundry — WebGPU / Bevy Fragment Shader
@@ -173,7 +168,6 @@ fn om_resolve_julia_c() -> vec2<f32> {{
     )
 }
 
-#[cfg(any(feature = "physics", feature = "pure_math"))]
 fn glsl_uniform_header(fd: &FormattedDefaults) -> String {
     format!(
         r#"#version 300 es
@@ -223,7 +217,6 @@ vec2 om_resolve_julia_c() {{
     )
 }
 
-#[cfg(feature = "physics")]
 fn emit_wgsl_fractal_main(expr_code: &str, use_julia_seed: bool, smooth: bool) -> String {
     let seed_init = if use_julia_seed {
         "var z = z_pixel;\n    let c = om_resolve_julia_c();"
@@ -274,7 +267,6 @@ fn fs_main(@builtin(position) frag_coord: vec4<f32>) -> @location(0) vec4<f32> {
     )
 }
 
-#[cfg(feature = "physics")]
 fn emit_glsl_fractal_main(expr_code: &str, use_julia_seed: bool, smooth: bool) -> String {
     let seed_init = if use_julia_seed {
         "vec2 z = z_pixel;\n    vec2 c = om_resolve_julia_c();"
@@ -330,7 +322,6 @@ void main() {{ mainImage(om_fragColor, gl_FragCoord.xy); }}
 }
 
 /// Assembles a standalone WebGPU/Bevy `.wgsl` or GLSL ES 3.00 / Shadertoy `.glsl` fractal fragment shader.
-#[cfg(feature = "physics")]
 pub fn emit_fractal_shader(
     format: ShaderExportFormat,
     step_expr: &Expr,
@@ -363,7 +354,6 @@ pub fn emit_fractal_shader(
 }
 
 /// Assembles a standalone `.wgsl` or `.glsl` complex domain-coloring fragment shader.
-#[cfg(feature = "pure_math")]
 pub fn emit_domain_coloring_shader(
     format: ShaderExportFormat,
     map_expr: &Expr,

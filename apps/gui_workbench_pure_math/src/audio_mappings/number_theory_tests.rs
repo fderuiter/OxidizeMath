@@ -5,17 +5,17 @@
 
 use oxidizemath::verified_engine::engine::VerifiedEngine;
 
-use super::backend::SonificationBackend;
-use super::frame::{
-    SonificationFrame, WaveformPreset, LIMITER_CEILING_DBFS, LIMITER_CEILING_LINEAR,
-};
-use super::mappings::{
+use super::{
     elliptic_torsion_frame, fractran_register_frame, just_intonation_ratio, ulam_spiral_frame,
     EllipticTorsionSample, UlamPolySample,
 };
-use super::synth::OfflinePcmSynthesizer;
-use super::tests::compute_mono_fft_magnitudes as mono_fft_magnitudes;
-use super::wav::synthesize_frames_to_wav;
+use crate::audio::backend::SonificationBackend;
+use crate::audio::frame::{
+    SonificationFrame, WaveformPreset, LIMITER_CEILING_DBFS, LIMITER_CEILING_LINEAR,
+};
+use crate::audio::synth::OfflinePcmSynthesizer;
+use crate::audio::wav::synthesize_frames_to_wav;
+use crate::test_isolation::compute_mono_fft_magnitudes as mono_fft_magnitudes;
 
 fn bin_peak(mags: &[f32], sample_rate: u32, fft_len: usize, target_hz: f32) -> f32 {
     let center = ((target_hz * (fft_len as f32)) / (sample_rate as f32)).round() as usize;
@@ -241,4 +241,28 @@ fn test_elliptic_torsion_exact_periodicity_singular_silence_and_wav_export() {
         wav[44..].iter().any(|&b| b != 0),
         "Synthesized stereo WAV payload must contain non-zero PCM audio"
     );
+}
+
+#[test]
+fn test_rustfft_prime_chord_just_intonation() {
+    assert!((just_intonation_ratio(2) - 2.0).abs() < 1e-6);
+    assert!((just_intonation_ratio(3) - 1.5).abs() < 1e-6);
+    assert!((just_intonation_ratio(5) - 1.25).abs() < 1e-6);
+    assert!((just_intonation_ratio(7) - 1.75).abs() < 1e-6);
+
+    let sr = 16_384_u32;
+    let fft_len = 4_096_usize;
+    let mut synth = OfflinePcmSynthesizer::new(sr, fft_len + 1024);
+    let _ = synth.set_muted_from_user_gesture(false);
+
+    let chord = super::prime_chord_frame(&[(2, 1), (3, 4), (5, 1)], WaveformPreset::Sine);
+    synth.apply_frame(&chord);
+    let _ = synth.render_frames(1024);
+    let mags = mono_fft_magnitudes(synth.render_frames(fft_len), fft_len);
+    let m_third = crate::test_isolation::peak_magnitude_around(&mags, sr, fft_len, 275.0);
+    let m_fifth = crate::test_isolation::peak_magnitude_around(&mags, sr, fft_len, 330.0);
+    let m_oct = crate::test_isolation::peak_magnitude_around(&mags, sr, fft_len, 440.0);
+    let m_void = crate::test_isolation::peak_magnitude_around(&mags, sr, fft_len, 512.0);
+    assert!(m_fifth > m_third && m_fifth > m_oct);
+    assert!(m_third > m_void * 8.0 && m_oct > m_void * 8.0);
 }

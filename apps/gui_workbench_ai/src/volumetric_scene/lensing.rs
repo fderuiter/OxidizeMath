@@ -5,6 +5,7 @@
 // [cite:dwarf_galaxy_empirical_dependencies]
 
 use crate::camera::Camera3D;
+pub use gui_framework::volumetric_scene::{build_circle_ring, CAUSTIC_RING_POINTS};
 use oxidizemath::ai::gaussian_splatting::projection::{
     project_scene_lensed_into, LensedProjectionOutcome, LensedSplatImageSpec, SplatCameraProjection,
 };
@@ -22,23 +23,6 @@ use super::{
     covariance_ellipse_ring, rasterize_splats_with_workspace_into, splat_stroke_color,
     VolumetricSplatWorkspace,
 };
-
-/// Number of vertices in a closed gravitational caustic / critical-curve ring polyline.
-pub const CAUSTIC_RING_POINTS: usize = 65;
-
-/// Builds a closed `CAUSTIC_RING_POINTS` polyline circle centered at `center` with `radius`.
-#[must_use]
-pub fn build_circle_ring(center: [f64; 2], radius: f64) -> [[f64; 2]; CAUSTIC_RING_POINTS] {
-    let r = radius.max(0.0);
-    let mut pts = [[0.0_f64; 2]; CAUSTIC_RING_POINTS];
-    let segs = (CAUSTIC_RING_POINTS - 1) as f64;
-    for (idx, slot) in pts.iter_mut().enumerate() {
-        let theta = (idx as f64) * std::f64::consts::TAU / segs;
-        let (sin_t, cos_t) = theta.sin_cos();
-        *slot = [center[0] + r * cos_t, center[1] + r * sin_t];
-    }
-    pts
-}
 
 /// Gravitational thin-lens model applied to projected 3D Gaussian splats.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -288,7 +272,9 @@ pub fn project_and_rasterize_lensed_workspace(
         focal: (focal, focal),
         scale_multiplier,
     };
-    let bh = SchwarzschildBlackHole::new(1.0e8 * SOLAR_MASS).expect("valid lens black hole");
+    let Ok(bh) = SchwarzschildBlackHole::new(1.0e8 * SOLAR_MASS) else {
+        return LensedFrameTelemetry::default();
+    };
     let cam_forward = Vector3::new(
         view_matrix[(2, 0)],
         view_matrix[(2, 1)],
@@ -329,20 +315,44 @@ pub fn project_and_rasterize_lensed_workspace(
         &mut ws.pixel_buffer,
     );
 
-    let shadow_r = if lens.mode == SplatLensMode::Schwarzschild {
+    build_lensed_telemetry(
+        &bh,
+        lens,
+        &nfw_halo,
+        &burk_halo,
+        sigma_crit,
+        ws.projected_splats.len(),
+        masked_rays,
+        max_boost,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_lensed_telemetry(
+    bh: &SchwarzschildBlackHole,
+    lens: &SplatLensConfig,
+    nfw_halo: &HaloProfile,
+    burk_halo: &HaloProfile,
+    sigma_crit: f64,
+    emitted_images: usize,
+    shadow_masked_rays: usize,
+    max_radiance_boost: f64,
+) -> LensedFrameTelemetry {
+    let shadow_radius = if lens.mode == SplatLensMode::Schwarzschild {
         1.5 * lens.viewport_rs.max(0.0)
     } else {
         0.0
     };
-    let (gamma_r00, _) = validate_christoffel_radial_connection(&bh, 6.0).unwrap_or((0.0, 0.0));
+    let (christoffel_gamma_r00, _) =
+        validate_christoffel_radial_connection(bh, 6.0).unwrap_or((0.0, 0.0));
     LensedFrameTelemetry {
-        emitted_images: ws.projected_splats.len(),
-        shadow_masked_rays: masked_rays,
-        shadow_radius: shadow_r,
-        nfw_critical_radius: tangential_critical_radius_kpc(None, &nfw_halo, sigma_crit, 6.0),
-        burkert_critical_radius: tangential_critical_radius_kpc(None, &burk_halo, sigma_crit, 6.0),
-        max_radiance_boost: max_boost,
-        christoffel_gamma_r00: gamma_r00,
+        emitted_images,
+        shadow_masked_rays,
+        shadow_radius,
+        nfw_critical_radius: tangential_critical_radius_kpc(None, nfw_halo, sigma_crit, 6.0),
+        burkert_critical_radius: tangential_critical_radius_kpc(None, burk_halo, sigma_crit, 6.0),
+        max_radiance_boost,
+        christoffel_gamma_r00,
     }
 }
 

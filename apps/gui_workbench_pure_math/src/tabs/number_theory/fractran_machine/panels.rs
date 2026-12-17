@@ -184,7 +184,7 @@ impl FractranMachineTool {
             None
         };
         let (bdm_bits, lz76_bits) = self.complexity_bounds;
-        crate::audio::mappings::fractran_register_frame(
+        crate::audio_mappings::fractran_register_frame(
             self.vm.primes(),
             &self.registers,
             pow2_hit,

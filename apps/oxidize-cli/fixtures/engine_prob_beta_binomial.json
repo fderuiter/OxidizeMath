@@ -1,0 +1,21 @@
+{
+  "name": "engine_prob_beta_binomial",
+  "solver": "prob_beta_binomial",
+  "input": {
+    "alpha": 1.0,
+    "beta": 1.0,
+    "successes": 7,
+    "trials": 10,
+    "credible_level": 0.95,
+    "grid_points": 21
+  },
+  "tolerance": 1e-9,
+  "expected": {
+    "posterior_alpha": 8.0,
+    "posterior_beta": 4.0,
+    "posterior_mean": 0.6666666666666666,
+    "credible_lower": 0.3902574404275754,
+    "credible_upper": 0.8907365561808831,
+    "log_marginal_likelihood": -2.397895272798367
+  }
+}
