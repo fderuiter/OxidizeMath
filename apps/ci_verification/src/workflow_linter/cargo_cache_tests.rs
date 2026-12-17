@@ -481,3 +481,6 @@ fn test_validate_writable_cargo_cache_jobs_prune_rejects_missing_or_non_bash_pru
         Ok(1)
     );
 }
+
+#[path = "cargo_target_prune_tests.rs"]
+mod cargo_target_prune_tests;
