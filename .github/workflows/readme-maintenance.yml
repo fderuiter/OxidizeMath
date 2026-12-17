@@ -17,6 +17,7 @@ on:
       - "scripts/check_readme_humanization.py"
       - "scripts/capture_readme_assets.py"
       - "crates/04_bindings/oxidizemath/Cargo.toml"
+      - ".github/actions/setup-playwright/action.yml"
       - ".github/actions/setup-wasm-web/action.yml"
       - ".github/workflows/readme-maintenance.yml"
   push:
@@ -29,6 +30,7 @@ on:
       - "scripts/check_readme_humanization.py"
       - "scripts/capture_readme_assets.py"
       - "crates/04_bindings/oxidizemath/Cargo.toml"
+      - ".github/actions/setup-playwright/action.yml"
       - ".github/actions/setup-wasm-web/action.yml"
       - ".github/workflows/readme-maintenance.yml"
   workflow_dispatch:
@@ -90,13 +92,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Install Playwright Chromium & Pillow (Social Preview Only)
+      - name: Set up Playwright Chromium & Pillow (Social Preview Only)
         if: inputs.capture_workbench_pngs != true
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --user playwright==1.65.2 pillow==13.0.0 || python3 -m pip install --break-system-packages playwright==1.65.2 pillow==13.0.0
-          python3 -m playwright install --with-deps chromium
+        uses: ./.github/actions/setup-playwright
+        with:
+          install-pillow: "true"
       - name: Render Social Preview PNG Only
         if: inputs.capture_workbench_pngs != true
         shell: bash

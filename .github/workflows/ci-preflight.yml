@@ -40,7 +40,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
-        with: { cache-scope: linux-dev, cache-profile: dev }
+        with: { cache-scope: linux-dev, cache-profile: dev, cache-restore-only: "true" }
       - name: Set up Lean 4 toolchain and build proofs
         uses: ./.github/actions/setup-lean
       - name: Build Unified Verification Tool
@@ -66,9 +66,6 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Verify Cargo Packaging Dry-Run
         run: cargo run -p xtask -- check-package-dry-run
-      - name: Prune Stale Cargo Target Artifacts
-        shell: bash
-        run: bash scripts/ci/prune_cargo_target.sh
 
   preflight-scientific:
     name: Pre-flight Scientific Pyramid

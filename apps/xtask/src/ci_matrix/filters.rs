@@ -84,6 +84,7 @@ const BINDINGS_EXACT_PATHS: &[&str] = &[
     "rust-toolchain.toml",
     ".github/workflows/ci.yml",
     ".github/workflows/bindings.yml",
+    "apps/xtask/src/bindings_abi.rs",
     "scripts/ci/package_c_ffi.sh",
     "scripts/ci/package_python_wheel.sh",
 ];
@@ -92,8 +93,10 @@ const BINDINGS_PREFIXES: &[&str] = &[
     "crates/04_bindings/oxidize_ffi/",
     "crates/04_bindings/oxidize_py/",
     "bindings/",
+    "apps/xtask/src/bindings_abi/",
     ".cargo/",
     ".github/actions/cargo-cache/",
+    ".github/actions/ci-tool-cache/",
     ".github/actions/setup-rust-env/",
     ".github/actions/verify-sha256sums/",
 ];
@@ -110,6 +113,9 @@ const WASM_EXACT_PATHS: &[&str] = &[
     "scripts/finalize_web_dist.sh",
     "scripts/compress_dist.sh",
     "scripts/test_web_shell_contract.mjs",
+    "scripts/test_web_shell_sw_contract.mjs",
+    "scripts/playwright_smoke.py",
+    "scripts/wasm_test_runner.py",
     "scripts/web_test_common.py",
     "scripts/ci/package_wasm_sdk.sh",
 ];
@@ -117,9 +123,11 @@ const WASM_EXACT_PATHS: &[&str] = &[
 const WASM_PREFIXES: &[&str] = &[
     "crates/",
     "scripts/playwright_smoke/",
+    "scripts/wasm_runner/",
     ".cargo/",
     ".github/actions/cargo-cache/",
     ".github/actions/ci-tool-cache/",
+    ".github/actions/setup-playwright/",
     ".github/actions/setup-rust-env/",
     ".github/actions/setup-wasm-web/",
     ".github/actions/verify-sha256sums/",
