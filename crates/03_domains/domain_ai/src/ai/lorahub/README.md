@@ -39,7 +39,7 @@ cargo run --release --package oxidize-cli --features applied,ai --example bench_
 ```rust
 # use domain_ai::__doctest_facade as math_explorer;
 use math_explorer::ai::lorahub::{LoraEnsemble, LoraStateDict};
-use math_explorer::nalgebra::DMatrix;
+use math_explorer::engine_linalg::DenseMatrix as DMatrix;
 
 // 1. Create Dummy LoRA Modules (usually loaded from disk)
 let mut lora_1 = LoraStateDict::new();

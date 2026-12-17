@@ -16,7 +16,7 @@ use crate::framework::SimulationFramework;
 use crate::url_state::{MAX_DECODED_URL_STATE_BYTES, MAX_URL_FRAGMENT_BYTES, URL_JSON_BOUNDS};
 use eframe::egui::{self, vec2, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
 use oxidizemath::engine_diffeq::kalman::{KalmanFilter, KalmanSystem};
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
+use oxidizemath::engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidizemath::medicine::pharmacokinetics::PharmacokineticModel;
 
 fn assert_finite_diff_jacobian<M: KalmanSystem<f64>>(model: &M, x0: &[f64], dt: f64) {

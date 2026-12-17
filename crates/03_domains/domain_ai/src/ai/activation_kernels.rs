@@ -3,8 +3,7 @@
 //! Provides fundamental scalar mathematical activation kernels and their derivatives
 //! used across both matrix operations (in `activations`) and vector operations (in `deep_learning_theory::calculus`).
 
-use engine_linalg::nalgebra::storage::{RawStorage, RawStorageMut};
-use engine_linalg::nalgebra::{DVector, Dim, Matrix, RealField};
+use engine_linalg::{DenseVector as DVector, RealField};
 use std::f64::consts::PI;
 
 /// Elemental Rectified Linear Unit (ReLU) scalar kernel: f(x) = max(0, x).
@@ -95,18 +94,7 @@ pub(crate) fn gelu_prime(x: f64) -> f64 {
 /// and zeroing `dst` when all logits are `-Inf`.
 #[inline]
 #[verified_engine::verified]
-pub(crate) fn softmax_into<T, R1, C1, S1, R2, C2, S2>(
-    src: &Matrix<T, R1, C1, S1>,
-    dst: &mut Matrix<T, R2, C2, S2>,
-) where
-    T: RealField + Copy,
-    R1: Dim,
-    C1: Dim,
-    S1: RawStorage<T, R1, C1>,
-    R2: Dim,
-    C2: Dim,
-    S2: RawStorageMut<T, R2, C2>,
-{
+pub(crate) fn softmax_into<T: RealField + Copy>(src: &[T], dst: &mut [T]) {
     assert_eq!(
         src.len(),
         dst.len(),
@@ -136,9 +124,7 @@ pub(crate) fn softmax_into<T, R1, C1, S1, R2, C2, S2>(
     }
 
     if pos_inf_count > 0 {
-        let inv = T::from_usize(pos_inf_count)
-            .map(|k| T::one() / k)
-            .unwrap_or(zero);
+        let inv = T::one() / T::from_usize(pos_inf_count);
         for (&val, out) in src.iter().zip(dst.iter_mut()) {
             *out = if !val.is_finite() && val > zero {
                 inv

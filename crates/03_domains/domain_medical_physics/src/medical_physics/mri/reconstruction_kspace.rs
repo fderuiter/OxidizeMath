@@ -2,10 +2,10 @@
 //! and spatial error evaluators.
 
 use super::{Fft2dWorkspace, simulate_signal_2d};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use engine_spectral::ifftshift_index;
 use math_commons::math_kernel::types::flatten_2d_index;
-use num_complex::Complex;
+use math_scalars::Complex;
 
 /// Cached forward 2D FFT spectrum of a square spatial phantom.
 #[derive(Clone, Debug)]
@@ -13,7 +13,7 @@ pub struct ForwardKSpaceCache {
     /// Square grid side length $N$.
     pub dim: usize,
     /// Unshifted complex $N \times N$ forward 2D FFT output from [`simulate_signal_2d`].
-    pub raw_kspace: DMatrix<Complex<f64>>,
+    pub raw_kspace: DenseMatrix<Complex<f64>>,
     /// Centered $N \times N$ log-magnitude spectrum $\log_{10}(1 + |S(k)|)$.
     pub centered_log_kspace: Vec<f64>,
     /// Exact Parseval cumulative keyhole PSNR curve `[cutoff_radius_bins, psnr_db]`.
@@ -92,14 +92,14 @@ pub fn compute_forward_kspace(ground_truth: &[f64]) -> ForwardKSpaceCache {
     if dim == 0 {
         return ForwardKSpaceCache {
             dim: 0,
-            raw_kspace: DMatrix::zeros(0, 0),
+            raw_kspace: DenseMatrix::zeros(0, 0),
             centered_log_kspace: Vec::new(),
             radial_psnr_curve: Vec::new(),
         };
     }
     let len = dim * dim;
     let center = dim / 2;
-    let density = DMatrix::from_fn(dim, dim, |r, c| {
+    let density = DenseMatrix::from_fn(dim, dim, |r, c| {
         Complex::new(ground_truth[flatten_2d_index(c, r, dim)], 0.0)
     });
     let raw_kspace = simulate_signal_2d(&density);
@@ -151,13 +151,13 @@ pub fn compute_forward_kspace(ground_truth: &[f64]) -> ForwardKSpaceCache {
 /// Preallocated workspace for zero-allocation masked 2D k-space reconstruction.
 ///
 /// Reuses `masked_raw` and `inv_buf` complex matrices alongside radial accumulator vectors so
-/// [`Self::reconstruct_from_forward_cache_into`] performs zero `DMatrix` or `Vec` allocations
+/// [`Self::reconstruct_from_forward_cache_into`] performs zero `DenseMatrix` or `Vec` allocations
 /// per call inside `VerifiedEngine::run_verified`.
 pub struct KSpaceReconWorkspace {
     dim: usize,
     fft: Fft2dWorkspace,
-    masked_raw: DMatrix<Complex<f64>>,
-    inv_buf: DMatrix<Complex<f64>>,
+    masked_raw: DenseMatrix<Complex<f64>>,
+    inv_buf: DenseMatrix<Complex<f64>>,
     power_sums: Vec<f64>,
     sampled_counts: Vec<usize>,
     bin_counts: Vec<usize>,
@@ -171,8 +171,8 @@ impl KSpaceReconWorkspace {
         Self {
             dim,
             fft: Fft2dWorkspace::new(dim, dim),
-            masked_raw: DMatrix::zeros(dim, dim),
-            inv_buf: DMatrix::zeros(dim, dim),
+            masked_raw: DenseMatrix::zeros(dim, dim),
+            inv_buf: DenseMatrix::zeros(dim, dim),
             power_sums: vec![0.0; max_r + 1],
             sampled_counts: vec![0; max_r + 1],
             bin_counts: vec![0; max_r + 1],

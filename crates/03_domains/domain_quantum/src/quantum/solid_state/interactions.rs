@@ -2,7 +2,7 @@
 //!
 //! Describes how electrons scatter off lattice vibrations.
 
-use num_complex::Complex;
+use math_scalars::Complex;
 
 /// Fröhlich Vertex for electron-phonon interaction.
 /// Describes the coupling of electrons to longitudinal optical (LO) phonons in polar crystals.

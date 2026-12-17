@@ -48,11 +48,9 @@ eframe = { workspace = true }
 egui_plot = { workspace = true, features = ["serde"] }
 federated_registry = { version = "0.1.0", path = "../../crates/01_pure/federated_registry" }
 gui_framework = { version = "0.5.0", path = "../gui_framework", default-features = false }
-oxidizemath = { version = "0.5.0", path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math", "nalgebra"] }
+oxidizemath = { version = "0.5.0", path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["pure_math"] }
 inventory = { workspace = true }
-num-complex = { workspace = true }
 petgraph = { workspace = true }
-rand = { workspace = true }
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 

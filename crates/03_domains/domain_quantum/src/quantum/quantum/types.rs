@@ -1,6 +1,6 @@
 // [cite:quantum_mechanics]
-use engine_linalg::nalgebra::{DMatrix, DVector};
-use num_complex::Complex;
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
+use math_scalars::Complex;
 use scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;
 
@@ -268,13 +268,13 @@ impl QuantumOperator {
         let psi = state.vector.as_slice();
         let mat = self.matrix.as_slice();
         let mut acc = Complex::new(0.0, 0.0);
-        for (c, &psi_c) in psi.iter().enumerate() {
-            let col = &mat[c * n..(c + 1) * n];
-            let mut col_sum = Complex::new(0.0, 0.0);
-            for (&psi_r, &a_rc) in psi.iter().zip(col.iter()) {
-                col_sum += psi_r.conj() * a_rc;
+        for (r, &psi_r) in psi.iter().enumerate() {
+            let row = &mat[r * n..(r + 1) * n];
+            let mut row_sum = Complex::new(0.0, 0.0);
+            for (&a_rc, &psi_c) in row.iter().zip(psi.iter()) {
+                row_sum += a_rc * psi_c;
             }
-            acc += col_sum * psi_c;
+            acc += psi_r.conj() * row_sum;
         }
         Ok(acc)
     }
@@ -357,7 +357,7 @@ mod tests {
         let denom = (n + 1) as f64;
         let norm = (2.0 / denom).sqrt();
         let phase = Complex::from_polar(1.0, 0.75);
-        let vec = DVector::from_fn(n, |j, _| {
+        let vec = DVector::from_fn(n, |j| {
             let s1 = norm * (((j + 1) as f64) * std::f64::consts::PI / denom).sin();
             let s3 = norm * (3.0 * ((j + 1) as f64) * std::f64::consts::PI / denom).sin();
             Complex::new(0.6 * s1, 0.0) + phase * (0.8 * s3)

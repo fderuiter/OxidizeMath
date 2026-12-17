@@ -1,7 +1,7 @@
 //! Pre-factored Householder QR General Linear Model (GLM) estimators and contrast `t_statistic` kernels.
 
 use crate::error::EngineeringError;
-use engine_linalg::nalgebra::{DMatrix, DVector, RealField};
+use engine_linalg::{DenseMatrix, DenseVector, RealField};
 use engine_linalg::{
     Scalar, SolverWorkspace, qr_apply_qt, qr_factor_pivoted, qr_factor_workspace_len,
     qr_solve_r_pivoted, qr_solve_rt_permuted,
@@ -31,7 +31,7 @@ pub fn glm_workspace_bytes<T: Scalar>(nrows: usize, ncols: usize) -> usize {
     layout.padded_bytes_for_unaligned()
 }
 
-fn copy_dmatrix_row_major<T: RealField + Scalar>(x: &DMatrix<T>, out: &mut [T]) {
+fn copy_dmatrix_row_major<T: RealField + Scalar>(x: &DenseMatrix<T>, out: &mut [T]) {
     let (m, n) = x.shape();
     for r in 0..m {
         let row = &mut out[r * n..(r + 1) * n];
@@ -85,7 +85,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     #[verified_engine::verified]
     pub fn factor_into_with_workspace(
         &mut self,
-        x: &DMatrix<T>,
+        x: &DenseMatrix<T>,
         workspace: &mut (impl SolverWorkspace + ?Sized),
     ) -> Result<(), EngineeringError> {
         let (m, n) = x.shape();
@@ -121,7 +121,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     /// Factors design matrix `x` (`subjects x predictors`) using caller-supplied `workspace` for QR scratch.
     #[verified_engine::verified]
     pub fn try_new_with_workspace(
-        x: &DMatrix<T>,
+        x: &DenseMatrix<T>,
         workspace: &mut (impl SolverWorkspace + ?Sized),
     ) -> Result<Self, EngineeringError> {
         let (m, n) = x.shape();
@@ -135,7 +135,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
 
     /// Factors design matrix `x` (`subjects x predictors`) via Householder QR with column pivoting.
     #[verified_engine::verified(alloc_ok = "constructor")]
-    pub fn try_new(x: &DMatrix<T>) -> Result<Self, EngineeringError> {
+    pub fn try_new(x: &DenseMatrix<T>) -> Result<Self, EngineeringError> {
         let (m, n) = x.shape();
         let mut arena = OwnedByteArena::with_capacity(glm_workspace_bytes::<T>(m, n));
         Self::try_new_with_workspace(x, &mut arena)
@@ -157,8 +157,8 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     #[verified_engine::verified]
     pub fn estimate_beta_with_workspace(
         &self,
-        y: &DVector<T>,
-        out_beta: &mut DVector<T>,
+        y: &DenseVector<T>,
+        out_beta: &mut DenseVector<T>,
         workspace: &mut (impl SolverWorkspace + ?Sized),
     ) -> Result<(), EngineeringError> {
         if y.len() != self.nrows {
@@ -203,8 +203,8 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
 
     /// Estimates ordinary least-squares parameters $\hat{\beta}$ for vertex observation vector `y` using the cached QR factor.
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    pub fn estimate_beta(&self, y: &DVector<T>) -> Result<DVector<T>, EngineeringError> {
-        let mut out_beta = DVector::from_element(self.ncols, <T as Scalar>::ZERO);
+    pub fn estimate_beta(&self, y: &DenseVector<T>) -> Result<DenseVector<T>, EngineeringError> {
+        let mut out_beta = DenseVector::from_element(self.ncols, <T as Scalar>::ZERO);
         let mut arena =
             OwnedByteArena::with_capacity(glm_workspace_bytes::<T>(self.nrows, self.ncols));
         self.estimate_beta_with_workspace(y, &mut out_beta, &mut arena)?;
@@ -215,7 +215,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     #[verified_engine::verified]
     pub fn contrast_variance_factor_with_workspace(
         &self,
-        c: &DVector<T>,
+        c: &DenseVector<T>,
         workspace: &mut (impl SolverWorkspace + ?Sized),
     ) -> Result<T, EngineeringError> {
         if c.len() != self.ncols {
@@ -246,7 +246,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
 
     /// Computes unscaled contrast variance $c^T (X^T X)^{-1} c = \|R^{-T} P^T c\|_2^2$ directly from $R$ without forming $X^T X$.
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    pub fn contrast_variance_factor(&self, c: &DVector<T>) -> Result<T, EngineeringError> {
+    pub fn contrast_variance_factor(&self, c: &DenseVector<T>) -> Result<T, EngineeringError> {
         let mut arena =
             OwnedByteArena::with_capacity(glm_workspace_bytes::<T>(self.nrows, self.ncols));
         self.contrast_variance_factor_with_workspace(c, &mut arena)
@@ -256,8 +256,8 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     #[verified_engine::verified]
     pub fn t_statistic_with_workspace(
         &self,
-        c: &DVector<T>,
-        beta: &DVector<T>,
+        c: &DenseVector<T>,
+        beta: &DenseVector<T>,
         residual_variance: T,
         workspace: &mut (impl SolverWorkspace + ?Sized),
     ) -> Result<T, EngineeringError> {
@@ -283,8 +283,8 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn t_statistic(
         &self,
-        c: &DVector<T>,
-        beta: &DVector<T>,
+        c: &DenseVector<T>,
+        beta: &DenseVector<T>,
         residual_variance: T,
     ) -> Result<T, EngineeringError> {
         let mut arena =
@@ -294,8 +294,8 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
 }
 
 fn eval_t_ratio<T: RealField + Scalar>(
-    c: &DVector<T>,
-    beta: &DVector<T>,
+    c: &DenseVector<T>,
+    beta: &DenseVector<T>,
     residual_variance: T,
     variance_term: T,
 ) -> Result<T, EngineeringError> {
@@ -315,9 +315,9 @@ fn eval_t_ratio<T: RealField + Scalar>(
 /// Estimates GLM $\hat{\beta}$ into `out_beta` via pivoted Householder QR using `workspace` (`0` heap allocations).
 #[verified_engine::verified]
 pub fn estimate_beta_with_workspace<T: RealField + Scalar>(
-    x: &DMatrix<T>,
-    y: &DVector<T>,
-    out_beta: &mut DVector<T>,
+    x: &DenseMatrix<T>,
+    y: &DenseVector<T>,
+    out_beta: &mut DenseVector<T>,
     workspace: &mut (impl SolverWorkspace + ?Sized),
 ) -> Result<(), EngineeringError> {
     let (m, n) = x.shape();
@@ -371,10 +371,10 @@ pub fn estimate_beta_with_workspace<T: RealField + Scalar>(
 /// Estimates the beta parameters of the GLM using pivoted Householder QR ordinary least squares.
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn estimate_beta<T: RealField + Scalar>(
-    x: &DMatrix<T>,
-    y: &DVector<T>,
-) -> Result<DVector<T>, EngineeringError> {
-    let mut out_beta = DVector::from_element(x.ncols(), <T as Scalar>::ZERO);
+    x: &DenseMatrix<T>,
+    y: &DenseVector<T>,
+) -> Result<DenseVector<T>, EngineeringError> {
+    let mut out_beta = DenseVector::from_element(x.ncols(), <T as Scalar>::ZERO);
     let mut arena = OwnedByteArena::with_capacity(glm_workspace_bytes::<T>(x.nrows(), x.ncols()));
     estimate_beta_with_workspace(x, y, &mut out_beta, &mut arena)?;
     Ok(out_beta)
@@ -383,9 +383,9 @@ pub fn estimate_beta<T: RealField + Scalar>(
 /// Calculates contrast $t = c^T \hat{\beta} / \sqrt{\sigma^2 \|R^{-T} P^T c\|_2^2}$ via pivoted QR using `workspace` (`0` heap allocations).
 #[verified_engine::verified]
 pub fn t_statistic_with_workspace<T: RealField + Scalar>(
-    c: &DVector<T>,
-    beta: &DVector<T>,
-    x: &DMatrix<T>,
+    c: &DenseVector<T>,
+    beta: &DenseVector<T>,
+    x: &DenseMatrix<T>,
     residual_variance: T,
     workspace: &mut (impl SolverWorkspace + ?Sized),
 ) -> Result<T, EngineeringError> {
@@ -430,9 +430,9 @@ pub fn t_statistic_with_workspace<T: RealField + Scalar>(
 /// Calculates the contrast t-statistic $t = c^T \hat{\beta} / \sqrt{\sigma^2 \|R^{-T} P^T c\|_2^2}$ via pivoted QR.
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn t_statistic<T: RealField + Scalar>(
-    c: &DVector<T>,
-    beta: &DVector<T>,
-    x: &DMatrix<T>,
+    c: &DenseVector<T>,
+    beta: &DenseVector<T>,
+    x: &DenseMatrix<T>,
     residual_variance: T,
 ) -> Result<T, EngineeringError> {
     let mut arena = OwnedByteArena::with_capacity(glm_workspace_bytes::<T>(x.nrows(), x.ncols()));
@@ -451,8 +451,8 @@ mod tests {
         let rows = [
             1.0, 0.0, eps, 1.0, 0.0, -eps, 1.0, 0.0, e2, 1.0, 1.0, a, 1.0, 1.0, b, 1.0, 1.0, c_val,
         ];
-        let x = DMatrix::from_row_slice(6, 3, &rows);
-        let beta_true = DVector::from_column_slice(&[2.4, -0.5, 0.4]);
+        let x = DenseMatrix::from_row_slice(6, 3, &rows);
+        let beta_true = DenseVector::from_column_slice(&[2.4, -0.5, 0.4]);
         let y = &x * &beta_true;
 
         let beta_est = estimate_beta(&x, &y).expect("QR GLM beta at eps=1e-8");
@@ -460,7 +460,7 @@ mod tests {
         assert!(rel_l2 <= 1.7e-8, "GLM rel_l2 {rel_l2:e} > 1.7e-8");
         assert!((beta_est[2] - 0.4).abs() <= 2e-8);
 
-        let c = DVector::from_column_slice(&[0.0, 0.0, 1.0]);
+        let c = DenseVector::from_column_slice(&[0.0, 0.0, 1.0]);
         let sigma2 = 1e-6_f64;
         let qr = GlmDesignQr::try_new(&x).expect("pre-factored QR");
         let t_free = t_statistic(&c, &beta_est, &x, sigma2).expect("finite t_statistic");

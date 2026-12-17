@@ -11,8 +11,8 @@ use oxidizemath::climate::{
     autoencoder::Autoencoder, cera::Cera, config::CeraConfig, predictor::Predictor,
     training::CeraTrainer,
 };
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
-use rand::Rng;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
+use oxidizemath::math_rng::sample_closed_open;
 
 const MAX_IN_CHANNELS: usize = 10;
 const MAX_LATENT_CHANNELS: usize = 20;
@@ -96,16 +96,18 @@ impl CeraTool {
         let control_inputs = DMatrix::from_fn(rows, self.in_channels, |r, c| {
             let level_frac = (r % self.num_levels.max(1)) as f32 / levels;
             let channel_phase = (c + 1) as f32 * 0.25;
-            (1.0 - 0.5 * level_frac) * channel_phase + (rng.r#gen::<f32>() - 0.5) * 0.2
+            (1.0 - 0.5 * level_frac) * channel_phase
+                + (sample_closed_open::<f32, _>(&mut rng) - 0.5) * 0.2
         });
         let warm_inputs = DMatrix::from_fn(rows, self.in_channels, |r, c| {
             let level_frac = (r % self.num_levels.max(1)) as f32 / levels;
             let channel_phase = (c + 1) as f32 * 0.25;
-            0.35 + (1.0 - 0.45 * level_frac) * channel_phase + (rng.r#gen::<f32>() - 0.5) * 0.2
+            0.35 + (1.0 - 0.45 * level_frac) * channel_phase
+                + (sample_closed_open::<f32, _>(&mut rng) - 0.5) * 0.2
         });
         let control_targets = DMatrix::from_fn(TRAIN_SAMPLES, self.output_size, |s, c| {
             let base = -0.4 + 0.8 * ((c + 1) as f32 / out_dim);
-            base + (s as f32 * 0.03) + (rng.r#gen::<f32>() - 0.5) * 0.05
+            base + (s as f32 * 0.03) + (sample_closed_open::<f32, _>(&mut rng) - 0.5) * 0.05
         });
         (control_inputs, control_targets, warm_inputs)
     }
@@ -141,7 +143,9 @@ impl CeraTool {
             }
         }
         let (control_inputs, control_targets, warm_inputs) = self.build_training_batches();
-        let eval_sample = control_inputs.rows(0, self.num_levels).clone_owned();
+        let eval_sample = DMatrix::from_fn(self.num_levels, control_inputs.ncols(), |r, c| {
+            control_inputs[(r, c)]
+        });
         if let Some(model) = self.model.as_mut() {
             model.config.epochs = bounded_epochs;
             let mut trainer = CeraTrainer::new(model);

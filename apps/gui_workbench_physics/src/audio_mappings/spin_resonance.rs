@@ -3,7 +3,7 @@
 
 use std::f64::consts::TAU;
 
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 
 use crate::audio::frame::{
     clamp_freq_hz, HarmonicWeights, SonificationFrame, VoiceSpec, WaveformPreset, MAX_VOICES,

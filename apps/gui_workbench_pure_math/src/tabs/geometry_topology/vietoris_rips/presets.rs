@@ -1,8 +1,8 @@
 //! Seeded point-cloud shape generators and starter gallery presets for the Vietoris-Rips TDA workbench.
 
+use oxidizemath::math_rng::{sample_closed_open, sample_symmetric_open};
 use oxidizemath::pure_math::statistics::tda::core::Point2D;
 use oxidizemath::pure_math::statistics::tda::MAX_TDA_POINTS;
-use rand::Rng;
 use std::f64::consts::TAU;
 
 /// Default point count for seeded shape presets.
@@ -133,7 +133,7 @@ fn jitter(rng: &mut crate::oxidize_core::rng::OxidizeRng, scale: f64) -> f64 {
     if scale <= 0.0 {
         0.0
     } else {
-        rng.gen_range(-scale..=scale)
+        sample_symmetric_open::<f64, _>(rng) * scale
     }
 }
 
@@ -184,8 +184,8 @@ fn sample_noisy_clusters(
     (0..count)
         .map(|i| {
             let (cx, cy) = centers[i % centers.len()];
-            let angle = rng.gen_range(0.0..TAU);
-            let dist = rng.gen_range(0.0..spread);
+            let angle = sample_closed_open::<f64, _>(rng) * TAU;
+            let dist = sample_closed_open::<f64, _>(rng) * spread;
             Point2D::new(cx + dist * angle.cos(), cy + dist * angle.sin())
         })
         .collect()
@@ -222,7 +222,12 @@ fn sample_uniform_random(
     count: usize,
 ) -> Vec<Point2D> {
     (0..count)
-        .map(|_| Point2D::new(rng.gen_range(0.0..10.0), rng.gen_range(0.0..10.0)))
+        .map(|_| {
+            Point2D::new(
+                sample_closed_open::<f64, _>(rng) * 10.0,
+                sample_closed_open::<f64, _>(rng) * 10.0,
+            )
+        })
         .collect()
 }
 

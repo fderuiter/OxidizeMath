@@ -3,7 +3,7 @@
 // [cite:knot_braid_topology]
 
 use super::{KnotBraidStudioTool, MAX_REIDEMEISTER_HISTORY};
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 use oxidizemath::pure_math::algebra::{BraidWord, LaurentPolynomial};
 use oxidizemath::pure_math::knot_theory::{
     alexander_polynomial_burau, alexander_polynomial_fox, borromean_rings, compute_bishop_frames,

@@ -418,7 +418,7 @@ fn run_ai_transformer(_payload: &Value) -> Result<SolverOutput, String> {
 fn run_ai_transformer(payload: &Value) -> Result<SolverOutput, String> {
     use crate::io::check_grid_size;
     use oxidizemath::ai::transformer::Encoder;
-    use oxidizemath::engine_linalg::nalgebra::DMatrix;
+    use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
     use serde::Deserialize;
     use serde_json::{Map, json};
 
@@ -452,7 +452,8 @@ fn run_ai_transformer(payload: &Value) -> Result<SolverOutput, String> {
     let mut metrics = Map::new();
     metrics.insert("rows".to_string(), json!(out.nrows()));
     metrics.insert("cols".to_string(), json!(out.ncols()));
-    metrics.insert("mean_abs".to_string(), json!(out.abs().mean()));
+    let mean_abs = out.iter().map(|v| v.abs()).sum::<f64>() / (out.len().max(1) as f64);
+    metrics.insert("mean_abs".to_string(), json!(mean_abs));
     Ok(SolverOutput {
         solver: "ai_transformer",
         metrics,

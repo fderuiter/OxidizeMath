@@ -34,7 +34,7 @@
 //!
 //! ```rust
 //! # use domain_finance::__doctest_facade as math_explorer;
-//! use math_explorer::nalgebra::DMatrix;
+//! use math_explorer::prelude::DenseMatrix;
 //! use math_explorer::pure_math::statistics::copula::{
 //!     Correlation, CorrelationMatrix, Probability, price_correlated_parlay,
 //!     sgp_joint_probability,
@@ -56,7 +56,7 @@
 //!     Probability::new(0.50).unwrap(),
 //!     Probability::new(0.60).unwrap(),
 //! ];
-//! let corr_3 = CorrelationMatrix::new(DMatrix::from_row_slice(
+//! let corr_3 = CorrelationMatrix::new(DenseMatrix::from_row_slice(
 //!     3,
 //!     3,
 //!     &[1.0, 0.50, 0.25, 0.50, 1.0, 0.35, 0.25, 0.35, 1.0],

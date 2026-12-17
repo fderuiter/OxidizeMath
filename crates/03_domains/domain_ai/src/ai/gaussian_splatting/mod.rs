@@ -48,7 +48,7 @@
 //! ```rust
 //! # use domain_ai::__doctest_facade as math_explorer;
 //! use math_explorer::ai::gaussian_splatting::{Gaussian2D, rendering};
-//! use math_explorer::nalgebra::{Point2, Vector3, Matrix2};
+//! use math_explorer::engine_linalg::{Point2, Vec3 as Vector3, Mat2 as Matrix2};
 //!
 //! // 1. Define pre-projected 2D Gaussians
 //! // In a full pipeline, these come from projecting Gaussian3D objects.

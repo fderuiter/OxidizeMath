@@ -3,12 +3,12 @@
 //! applied at each position.
 
 use crate::error::ClimateError;
-use engine_linalg::nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Zero-allocation 1D convolution (`output = input * kernel^T + bias`) into pre-allocated `output`.
 #[verified_engine::verified]
-pub fn try_conv1d_into<S: Storage<f32, Dyn, Dyn>>(
-    input: &Matrix<f32, Dyn, Dyn, S>,
+pub fn try_conv1d_into(
+    input: &DMatrix<f32>,
     kernel: &DMatrix<f32>,
     bias: &DVector<f32>,
     output: &mut DMatrix<f32>,
@@ -56,8 +56,8 @@ pub fn try_conv1d_into<S: Storage<f32, Dyn, Dyn>>(
 ///
 /// Returns [`ClimateError::ChannelMismatch`] if input channels or bias length do not match `kernel`.
 #[verified_engine::verified(alloc_ok = "output_container")]
-pub fn try_conv1d<S: Storage<f32, Dyn, Dyn>>(
-    input: &Matrix<f32, Dyn, Dyn, S>,
+pub fn try_conv1d(
+    input: &DMatrix<f32>,
     kernel: &DMatrix<f32>,
     bias: &DVector<f32>,
 ) -> Result<DMatrix<f32>, ClimateError> {
@@ -79,18 +79,14 @@ pub fn try_conv1d<S: Storage<f32, Dyn, Dyn>>(
 ///
 /// * The output tensor, with shape (N, out_channels).
 #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-pub fn conv1d<S: Storage<f32, Dyn, Dyn>>(
-    input: &Matrix<f32, Dyn, Dyn, S>,
-    kernel: &DMatrix<f32>,
-    bias: &DVector<f32>,
-) -> DMatrix<f32> {
+pub fn conv1d(input: &DMatrix<f32>, kernel: &DMatrix<f32>, bias: &DVector<f32>) -> DMatrix<f32> {
     try_conv1d(input, kernel, bias).unwrap_or_else(|e| panic!("{e}"))
 }
 
 /// Zero-allocation 1D transposed convolution (`output = input * kernel + bias`) into `output`.
 #[verified_engine::verified]
-pub fn try_conv_transpose1d_into<S: Storage<f32, Dyn, Dyn>>(
-    input: &Matrix<f32, Dyn, Dyn, S>,
+pub fn try_conv_transpose1d_into(
+    input: &DMatrix<f32>,
     kernel: &DMatrix<f32>,
     bias: &DVector<f32>,
     output: &mut DMatrix<f32>,
@@ -138,8 +134,8 @@ pub fn try_conv_transpose1d_into<S: Storage<f32, Dyn, Dyn>>(
 ///
 /// Returns [`ClimateError::ChannelMismatch`] if input channels or bias length do not match `kernel`.
 #[verified_engine::verified(alloc_ok = "output_container")]
-pub fn try_conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
-    input: &Matrix<f32, Dyn, Dyn, S>,
+pub fn try_conv_transpose1d(
+    input: &DMatrix<f32>,
     kernel: &DMatrix<f32>,
     bias: &DVector<f32>,
 ) -> Result<DMatrix<f32>, ClimateError> {
@@ -162,8 +158,8 @@ pub fn try_conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
 ///
 /// * The output tensor, with shape (N, out_channels).
 #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
-pub fn conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
-    input: &Matrix<f32, Dyn, Dyn, S>,
+pub fn conv_transpose1d(
+    input: &DMatrix<f32>,
     kernel: &DMatrix<f32>, // Shape (out_channels, in_channels) from the original conv
     bias: &DVector<f32>,
 ) -> DMatrix<f32> {
@@ -173,7 +169,7 @@ pub fn conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use engine_linalg::nalgebra::{DMatrix, DVector};
+    use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 
     #[test]
     #[verified_engine::verified]
@@ -195,7 +191,11 @@ mod tests {
             DMatrix::from_row_slice(2, 4, &[1.1, 2.2, 3.3, 6.4, 4.1, 5.2, 6.3, 15.4]);
 
         assert!(
-            (output - expected_output).abs().max() < math_commons::registry::TOLERANCE_FAST_F32
+            (output - expected_output)
+                .iter()
+                .map(|v| v.abs())
+                .fold(0.0_f32, f32::max)
+                < math_commons::registry::TOLERANCE_FAST_F32
         );
     }
 
@@ -219,7 +219,11 @@ mod tests {
         let expected_output = DMatrix::from_row_slice(2, 3, &[5.1, 6.2, 7.3, 13.1, 14.2, 15.3]);
 
         assert!(
-            (output - expected_output).abs().max() < math_commons::registry::TOLERANCE_FAST_F32
+            (output - expected_output)
+                .iter()
+                .map(|v| v.abs())
+                .fold(0.0_f32, f32::max)
+                < math_commons::registry::TOLERANCE_FAST_F32
         );
     }
 
@@ -241,14 +245,15 @@ mod tests {
         assert_eq!(output.nrows(), 6);
         assert_eq!(output.ncols(), 4);
 
-        let kernel_t = kernel.transpose();
         for i in 0..6 {
-            let expected_row = input.row(i) * &kernel_t + bias.transpose();
+            let expected_row = &kernel * &input.row_vec(i) + bias.clone();
             let actual_row = output.row(i);
-            assert!(
-                (actual_row - expected_row).abs().max()
-                    < math_commons::registry::TOLERANCE_FAST_F32
-            );
+            let max_diff = actual_row
+                .iter()
+                .zip(expected_row.as_slice().iter())
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0_f32, f32::max);
+            assert!(max_diff < math_commons::registry::TOLERANCE_FAST_F32);
         }
     }
 
@@ -270,13 +275,16 @@ mod tests {
         assert_eq!(output.nrows(), 5);
         assert_eq!(output.ncols(), 3);
 
+        let kernel_t = kernel.transpose();
         for i in 0..5 {
-            let expected_row = input.row(i) * &kernel + bias.transpose();
+            let expected_row = &kernel_t * &input.row_vec(i) + bias.clone();
             let actual_row = output.row(i);
-            assert!(
-                (actual_row - expected_row).abs().max()
-                    < math_commons::registry::TOLERANCE_FAST_F32
-            );
+            let max_diff = actual_row
+                .iter()
+                .zip(expected_row.as_slice().iter())
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0_f32, f32::max);
+            assert!(max_diff < math_commons::registry::TOLERANCE_FAST_F32);
         }
     }
 
@@ -296,10 +304,13 @@ mod tests {
         assert_eq!(out_zero_cols.nrows(), 3);
         assert_eq!(out_zero_cols.ncols(), 2);
         for i in 0..3 {
-            assert!(
-                (out_zero_cols.row(i) - bias.transpose()).abs().max()
-                    < math_commons::registry::TOLERANCE_FAST_F32
-            );
+            let max_diff = out_zero_cols
+                .row(i)
+                .iter()
+                .zip(bias.as_slice().iter())
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0_f32, f32::max);
+            assert!(max_diff < math_commons::registry::TOLERANCE_FAST_F32);
         }
     }
 
@@ -319,10 +330,13 @@ mod tests {
         assert_eq!(out_zero_cols.nrows(), 3);
         assert_eq!(out_zero_cols.ncols(), 2);
         for i in 0..3 {
-            assert!(
-                (out_zero_cols.row(i) - bias.transpose()).abs().max()
-                    < math_commons::registry::TOLERANCE_FAST_F32
-            );
+            let max_diff = out_zero_cols
+                .row(i)
+                .iter()
+                .zip(bias.as_slice().iter())
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0_f32, f32::max);
+            assert!(max_diff < math_commons::registry::TOLERANCE_FAST_F32);
         }
     }
 

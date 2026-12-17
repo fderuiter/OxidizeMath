@@ -130,7 +130,7 @@ fn test_portfolio_error_validation() {
 #[test]
 fn test_merton_two_fund_parity_with_upstream_unconstrained_covariance_kelly() {
     use crate::finance::kelly::unconstrained_covariance_kelly;
-    use engine_linalg::nalgebra::DMatrix;
+    use engine_linalg::DenseMatrix;
 
     let returns = [0.13, 0.09, 0.055, 0.04];
     let vols = [0.22, 0.16, 0.11, 0.07];
@@ -144,7 +144,7 @@ fn test_merton_two_fund_parity_with_upstream_unconstrained_covariance_kelly() {
             flat[r * 4 + c] = spec.covariance[r][c];
         }
     }
-    let dmat = DMatrix::from_row_slice(4, 4, &flat);
+    let dmat = DenseMatrix::from_row_slice(4, 4, &flat);
     let kelly = unconstrained_covariance_kelly(&returns, &dmat, rf).unwrap();
     let tan = unconstrained_tangency(&spec, rf).unwrap();
 

@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 
 use super::{attractor_frame, bifurcation_frame, quantum_wavepacket_frame};
 use crate::audio::backend::SonificationBackend;

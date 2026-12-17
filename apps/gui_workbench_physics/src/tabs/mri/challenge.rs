@@ -133,7 +133,7 @@ impl MriKSpaceTool {
         self.callout_manager.set_auto_callout(
             "mri_kspace_net_m",
             tip,
-            format!("|M_xy| = {:.2}", net.xy().norm()),
+            format!("|M_xy| = {:.2}", net.x.hypot(net.y)),
             [18.0_f32, -16.0_f32],
         );
     }

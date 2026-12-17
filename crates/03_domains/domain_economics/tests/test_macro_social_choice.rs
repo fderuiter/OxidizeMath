@@ -9,8 +9,8 @@ use domain_economics::economics::social_choice::{
     borda_count, condorcet_winner, gale_shapley, instant_runoff, schulze_method, shapley_values,
 };
 use engine_linalg::LinalgWorkspace;
-use engine_linalg::nalgebra::{DMatrix, DVector};
 use engine_linalg::qz::{GeneralizedEigenvalue, qz_schur, qz_schur_workspace_len};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 

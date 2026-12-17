@@ -25,15 +25,15 @@ Initialize a `BlochSimulator` and advance magnetization vectors under a static m
 
 ```rust
 # use domain_medical_physics::__doctest_facade as math_explorer;
-use math_explorer::engine_linalg::nalgebra::Vector3;
+use math_explorer::engine_linalg::Vec3;
 use math_explorer::physics::mri::bloch::BlochSimulator;
 use math_explorer::pure_math::analysis::ode::TimeStepper;
 
-let mut bloch = BlochSimulator::new(Vector3::new(1.0, 0.0, 0.0), 1.0);
-bloch.set_b_field(Vector3::new(0.0, 0.0, 1.5));
+let mut bloch = BlochSimulator::new(Vec3::new(1.0, 0.0, 0.0), 1.0);
+bloch.set_b_field(Vec3::new(0.0, 0.0, 1.5));
 bloch.set_relaxation(0.8, 0.1);
 bloch.step(1e-4);
-assert!(bloch.magnetization.iter().all(|v| v.is_finite()));
+assert!(bloch.magnetization.as_slice().iter().all(|v| v.is_finite()));
 ```
 
 ---

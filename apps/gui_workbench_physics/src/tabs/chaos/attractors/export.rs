@@ -5,7 +5,7 @@ use crate::math_commons::math_kernel::colormap::mapped_gradient;
 use crate::oxidize_core::mesh::{
     extrude_polyline_tube, ColoredMesh, Mesh, Point3D, VertexColor, MAX_TUBE_RADIAL_SEGMENTS,
 };
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 
 /// Minimum swept tube radius for 3D Lorenz trajectory export.

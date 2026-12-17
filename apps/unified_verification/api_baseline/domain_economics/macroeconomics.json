@@ -6,7 +6,7 @@
         "signature": "pub enum BlanchardKahnStatus"
       },
       {
-        "signature": "pub fn solve_dsge_bk (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < DsgeSolution , MacroeconomicsError >"
+        "signature": "pub fn solve_dsge_bk (_ : & DenseMatrix < f64 > , _ : & DenseMatrix < f64 > , _ : & DenseMatrix < f64 > , _ : usize , _ : f64 ,) -> Result < DsgeSolution , MacroeconomicsError >"
       },
       {
         "signature": "pub struct DsgeSolution"

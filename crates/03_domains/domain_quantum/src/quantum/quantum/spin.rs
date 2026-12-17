@@ -1,6 +1,6 @@
 use crate::quantum::quantum::types::{QuantumOperator, QuantumState};
-use engine_linalg::nalgebra::{DMatrix, DVector};
-use num_complex::Complex;
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
+use math_scalars::Complex;
 use std::f64::consts::{PI, TAU};
 
 /// Returns the Pauli matrix \sigma_x.
@@ -11,7 +11,9 @@ pub fn sigma_x() -> QuantumOperator {
     let zero = Complex::new(0.0, 0.0);
     let one = Complex::new(1.0, 0.0);
     let elements = vec![zero, one, one, zero];
-    QuantumOperator::new(DMatrix::from_vec(2, 2, elements))
+    QuantumOperator::new(
+        DMatrix::try_from_row_vec(2, 2, elements).unwrap_or_else(|_| DMatrix::zeros(2, 2)),
+    )
 }
 
 /// Returns the Pauli matrix \sigma_y.
@@ -21,12 +23,11 @@ pub fn sigma_x() -> QuantumOperator {
 pub fn sigma_y() -> QuantumOperator {
     let zero = Complex::new(0.0, 0.0);
     let i = Complex::new(0.0, 1.0);
-    // Note: DMatrix::from_vec fills column by column.
-    // Matrix is [[0, -i], [i, 0]]
-    // Col 1: 0, i
-    // Col 2: -i, 0
-    let elements = vec![zero, i, -i, zero];
-    QuantumOperator::new(DMatrix::from_vec(2, 2, elements))
+    // Row-major: [[0, -i], [i, 0]]
+    let elements = vec![zero, -i, i, zero];
+    QuantumOperator::new(
+        DMatrix::try_from_row_vec(2, 2, elements).unwrap_or_else(|_| DMatrix::zeros(2, 2)),
+    )
 }
 
 /// Returns the Pauli matrix \sigma_z.
@@ -37,10 +38,11 @@ pub fn sigma_z() -> QuantumOperator {
     let zero = Complex::new(0.0, 0.0);
     let one = Complex::new(1.0, 0.0);
     let neg_one = Complex::new(-1.0, 0.0);
-    // Col 1: 1, 0
-    // Col 2: 0, -1
+    // Row-major: [[1, 0], [0, -1]]
     let elements = vec![one, zero, zero, neg_one];
-    QuantumOperator::new(DMatrix::from_vec(2, 2, elements))
+    QuantumOperator::new(
+        DMatrix::try_from_row_vec(2, 2, elements).unwrap_or_else(|_| DMatrix::zeros(2, 2)),
+    )
 }
 
 /// Updates a 2-component [`QuantumState`] in place to the normalized SU(2) Bloch state

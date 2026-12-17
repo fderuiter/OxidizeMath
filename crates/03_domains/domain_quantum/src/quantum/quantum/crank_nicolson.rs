@@ -9,7 +9,7 @@ use crate::quantum::quantum::tridiagonal::{
     TridiagonalHamiltonian1D, TridiagonalWorkspace, valid_positive_scalar,
 };
 use crate::quantum::quantum::types::QuantumState;
-use num_complex::Complex;
+use math_scalars::Complex;
 
 /// Self-contained $O(N)$ 1D Crank-Nicolson quantum solver evolving
 /// $\bigl(I + \frac{i\Delta t}{2\hbar}\hat{H}\bigr)\psi^{n+1} = \bigl(I - \frac{i\Delta t}{2\hbar}\hat{H}\bigr)\psi^n$

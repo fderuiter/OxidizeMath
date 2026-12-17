@@ -69,11 +69,9 @@ impl ReplicatorDynamicsTool {
         }
         let n_strat = self.payoff_matrix.nrows();
         let init: Vec<f64> = self.initial_population.iter().copied().collect();
-        use oxidizemath::engine_linalg::nalgebra_interop::IntoNalgebra;
-        let payoff_na = self.payoff_matrix.clone().into_nalgebra();
         let mut sys = GraphReplicatorSystem::from_population_mean(
             graph.node_count(),
-            &payoff_na,
+            &self.payoff_matrix,
             &graph.edges,
             &init,
         )

@@ -1,7 +1,7 @@
 //! Preallocated rotating-frame RF pulse sequence evaluator and MRI inverse challenges.
 
 use crate::framework::{CalloutManager, ChallengeEvaluation, ChallengeMetadata};
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::mri::bloch::{rotating_frame_effective_field, BlochSimulator};
 use oxidizemath::physics::mri::proton;
 use oxidizemath::pure_math::analysis::ode::{RungeKutta4, Solver};

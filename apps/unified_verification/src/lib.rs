@@ -18,6 +18,7 @@ pub(crate) mod ast_helpers;
 pub(crate) mod ast_visitor;
 pub(crate) mod batch;
 pub(crate) mod dag_gate;
+mod dag_gate_dep_policy;
 pub(crate) mod doc_audit;
 pub(crate) mod domain_coverage;
 pub(crate) mod entropy_guard;

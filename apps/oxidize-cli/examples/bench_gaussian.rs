@@ -4,7 +4,7 @@ mod common;
 use oxidizemath::ai::gaussian_splatting::{
     Gaussian2D, SplatRasterGrid, SplatRasterWorkspace, rasterize_gaussians_into,
 };
-use oxidizemath::engine_linalg::nalgebra::{Matrix2, Point2, Vector3};
+use oxidizemath::engine_linalg::{Mat2 as Matrix2, Point2, Vec3 as Vector3};
 use std::time::Instant;
 
 fn main() {

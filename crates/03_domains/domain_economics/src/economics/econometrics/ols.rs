@@ -3,7 +3,7 @@
 // [cite:economics]
 
 use crate::error::EconometricsError;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use engine_linalg::{
     OwnedByteArena, SolverWorkspace, mat_idx, qr_or_svd_solve, qr_or_svd_workspace_len,
 };
@@ -77,10 +77,86 @@ pub fn f_upper_tail_p(f_stat: f64, d1: f64, d2: f64) -> f64 {
 }
 
 fn invert_xtx(x: &DMatrix<f64>) -> Result<DMatrix<f64>, EconometricsError> {
-    let xtx = x.tr_mul(x);
+    let xtx = &x.transpose() * x;
     xtx.try_inverse().ok_or(EconometricsError::SingularMatrix {
         reason: "X^T X is singular or ill-conditioned",
     })
+}
+
+fn compute_hc_meat(
+    x: &DMatrix<f64>,
+    e: &DVector<f64>,
+    xtx_inv: &DMatrix<f64>,
+    cov_type: CovarianceType,
+) -> DMatrix<f64> {
+    let (n, k) = x.shape();
+    let mut meat = DMatrix::zeros(k, k);
+    let scale = if matches!(cov_type, CovarianceType::Hc1) {
+        (n as f64) / ((n - k) as f64)
+    } else {
+        1.0
+    };
+    for i in 0..n {
+        let xi = x.row(i);
+        let hii = if matches!(cov_type, CovarianceType::Hc2 | CovarianceType::Hc3) {
+            let mut quad = 0.0;
+            for r in 0..k {
+                for c in 0..k {
+                    quad += xi[r] * xtx_inv[(r, c)] * xi[c];
+                }
+            }
+            quad.clamp(0.0, 1.0 - 1e-10)
+        } else {
+            0.0
+        };
+        let denom = match cov_type {
+            CovarianceType::Hc2 => 1.0 - hii,
+            CovarianceType::Hc3 => (1.0 - hii) * (1.0 - hii),
+            _ => 1.0,
+        };
+        let w = scale * (e[i] * e[i]) / denom;
+        for r in 0..k {
+            for c in 0..k {
+                meat[(r, c)] += xi[r] * xi[c] * w;
+            }
+        }
+    }
+    meat
+}
+
+fn compute_newey_west_meat(x: &DMatrix<f64>, e: &DVector<f64>, max_lag: usize) -> DMatrix<f64> {
+    let (n, k) = x.shape();
+    let mut meat = DMatrix::zeros(k, k);
+    let l_max = max_lag.min(n.saturating_sub(1));
+    for i in 0..n {
+        let xi = x.row(i);
+        let e2 = e[i] * e[i];
+        for r in 0..k {
+            for c in 0..k {
+                meat[(r, c)] += xi[r] * xi[c] * e2;
+            }
+        }
+    }
+    for lag in 1..=l_max {
+        let weight = 1.0 - (lag as f64) / ((l_max + 1) as f64);
+        let mut gamma_l = DMatrix::<f64>::zeros(k, k);
+        for t in lag..n {
+            let xt = x.row(t);
+            let xtm = x.row(t - lag);
+            let prod = e[t] * e[t - lag];
+            for r in 0..k {
+                for c in 0..k {
+                    gamma_l[(r, c)] += xt[r] * xtm[c] * prod;
+                }
+            }
+        }
+        for r in 0..k {
+            for c in 0..k {
+                meat[(r, c)] += (gamma_l[(r, c)] + gamma_l[(c, r)]) * weight;
+            }
+        }
+    }
+    meat
 }
 
 fn compute_sandwich_meat(
@@ -89,51 +165,12 @@ fn compute_sandwich_meat(
     xtx_inv: &DMatrix<f64>,
     cov_type: CovarianceType,
 ) -> DMatrix<f64> {
-    let (n, k) = x.shape();
-    let mut meat = DMatrix::zeros(k, k);
     match cov_type {
-        CovarianceType::Classical => meat,
+        CovarianceType::Classical => DMatrix::zeros(x.ncols(), x.ncols()),
         CovarianceType::Hc0 | CovarianceType::Hc1 | CovarianceType::Hc2 | CovarianceType::Hc3 => {
-            let scale = if matches!(cov_type, CovarianceType::Hc1) {
-                (n as f64) / ((n - k) as f64)
-            } else {
-                1.0
-            };
-            for i in 0..n {
-                let xi = x.row(i).transpose();
-                let hii = if matches!(cov_type, CovarianceType::Hc2 | CovarianceType::Hc3) {
-                    (xi.transpose() * xtx_inv * &xi)[0].clamp(0.0, 1.0 - 1e-10)
-                } else {
-                    0.0
-                };
-                let denom = match cov_type {
-                    CovarianceType::Hc2 => 1.0 - hii,
-                    CovarianceType::Hc3 => (1.0 - hii) * (1.0 - hii),
-                    _ => 1.0,
-                };
-                let w = scale * (e[i] * e[i]) / denom;
-                meat += (&xi * xi.transpose()) * w;
-            }
-            meat
+            compute_hc_meat(x, e, xtx_inv, cov_type)
         }
-        CovarianceType::NeweyWest { max_lag } => {
-            let l_max = max_lag.min(n.saturating_sub(1));
-            for i in 0..n {
-                let xi = x.row(i).transpose();
-                meat += (&xi * xi.transpose()) * (e[i] * e[i]);
-            }
-            for lag in 1..=l_max {
-                let weight = 1.0 - (lag as f64) / ((l_max + 1) as f64);
-                let mut gamma_l = DMatrix::zeros(k, k);
-                for t in lag..n {
-                    let xt = x.row(t).transpose();
-                    let xtm = x.row(t - lag).transpose();
-                    gamma_l += (&xt * xtm.transpose()) * (e[t] * e[t - lag]);
-                }
-                meat += (&gamma_l + gamma_l.transpose()) * weight;
-            }
-            meat
-        }
+        CovarianceType::NeweyWest { max_lag } => compute_newey_west_meat(x, e, max_lag),
     }
 }
 
@@ -167,11 +204,9 @@ fn compute_ols_f_test(
     let has_intercept = k > 1 && (0..n).all(|i| (x[(i, 0)] - 1.0).abs() < 1e-12);
     let (start_idx, df1) = if has_intercept { (1, k - 1) } else { (0, k) };
     let sub_b = beta.rows(start_idx, df1);
-    let sub_v = covariance
-        .view((start_idx, start_idx), (df1, df1))
-        .into_owned();
+    let sub_v = DMatrix::from_fn(df1, df1, |r, c| covariance[(start_idx + r, start_idx + c)]);
     let f_stat = if let Some(inv_v) = sub_v.try_inverse() {
-        let wald = (sub_b.transpose() * inv_v * sub_b)[0];
+        let wald = sub_b.dot(&(&inv_v * &sub_b));
         (wald / (df1 as f64)).max(0.0)
     } else {
         0.0
@@ -206,13 +241,13 @@ pub fn fit_ols_with_workspace(
         });
     }
     let beta = solve_ols_beta_with_workspace(x, y, workspace)?;
-    let residuals = y - x * &beta;
+    let residuals = y - &(x * &beta);
     let rss = residuals.dot(&residuals);
     let df_resid = n - k;
     let xtx_inv = invert_xtx(x)?;
     let covariance = match cov_type {
         CovarianceType::Classical => &xtx_inv * (rss / (df_resid as f64)),
-        _ => &xtx_inv * compute_sandwich_meat(x, &residuals, &xtx_inv, cov_type) * &xtx_inv,
+        _ => &(&xtx_inv * &compute_sandwich_meat(x, &residuals, &xtx_inv, cov_type)) * &xtx_inv,
     };
 
     let mut std_errors = DVector::zeros(k);

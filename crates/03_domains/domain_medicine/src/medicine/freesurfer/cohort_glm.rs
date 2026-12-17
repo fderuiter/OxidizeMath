@@ -3,7 +3,7 @@
 // [cite:freesurfer]
 
 use super::{GlmDesignQr, MriVolume, Surface, TissueClass, mrf_voxel_posteriors};
-use engine_linalg::nalgebra::{DMatrix, DVector, Vector3};
+use engine_linalg::{DenseMatrix, DenseVector, Vec3};
 use oxidize_core::rng::{BASE_SEED, OxidizeRng, sample_closed_open};
 use std::f64::consts::TAU;
 
@@ -107,12 +107,12 @@ pub fn synthesize_cortical_mri_and_truth(
     for iz in 0..CORTICAL_MRI_DIMS[2] {
         for iy in 0..CORTICAL_MRI_DIMS[1] {
             for ix in 0..CORTICAL_MRI_DIMS[0] {
-                let pos = Vector3::new(
+                let pos = Vec3::new(
                     CORTICAL_MRI_ORIGIN_MM[0] + ix as f64 * CORTICAL_MRI_VOXEL_MM,
                     CORTICAL_MRI_ORIGIN_MM[1] + iy as f64 * CORTICAL_MRI_VOXEL_MM,
                     CORTICAL_MRI_ORIGIN_MM[2] + iz as f64 * CORTICAL_MRI_VOXEL_MM,
                 );
-                let norm_ellip = Vector3::new(
+                let norm_ellip = Vec3::new(
                     pos.x / CORTICAL_SEMI_AXES_MM[0],
                     pos.y / CORTICAL_SEMI_AXES_MM[1],
                     pos.z / CORTICAL_SEMI_AXES_MM[2],
@@ -254,7 +254,7 @@ pub fn sample_gm_posteriors_on_cortex(
         .collect()
 }
 
-fn build_cohort_design_matrix(ages: &[f64], collinear_design: bool) -> DMatrix<f64> {
+fn build_cohort_design_matrix(ages: &[f64], collinear_design: bool) -> DenseMatrix<f64> {
     let mut x_rows = Vec::with_capacity(ages.len() * 3);
     for (s, &age) in ages.iter().enumerate() {
         let is_patient = if s >= 4 { 1.0 } else { 0.0 };
@@ -265,7 +265,7 @@ fn build_cohort_design_matrix(ages: &[f64], collinear_design: bool) -> DMatrix<f
         };
         x_rows.extend_from_slice(&[1.0, is_patient, third_col]);
     }
-    DMatrix::from_row_slice(ages.len(), 3, &x_rows)
+    DenseMatrix::from_row_slice(ages.len(), 3, &x_rows)
 }
 
 /// Evaluates a vertex-wise 8-subject GLM atrophy contrast $t$-map using `GlmDesignQr`.
@@ -305,7 +305,7 @@ pub fn evaluate_cohort_glm(
             Some(singular_msg.to_string()),
         );
     };
-    let contrast = DVector::from_vec(vec![0.0, -1.0, 0.0]);
+    let contrast = DenseVector::from_vec(vec![0.0, -1.0, 0.0]);
     let subj_jitter = [-0.09, 0.06, -0.04, 0.07, -0.08, 0.05, 0.09, -0.06];
     let dof = (n_subj - 3) as f64;
 
@@ -313,7 +313,7 @@ pub fn evaluate_cohort_glm(
     let mut peak_abs = 0.0_f64;
     for (idx, (&base_t, &w)) in thickness_mm.iter().zip(atrophy_weights).enumerate() {
         let phase = ((idx % 7) as f64 - 3.0) * 0.012;
-        let y = DVector::from_fn(n_subj, |s, _| {
+        let y = DenseVector::from_fn(n_subj, |s| {
             let group_loss = if s >= 4 { atrophy_effect_mm * w } else { 0.0 };
             (base_t - group_loss - 0.06 * ages[s] + subj_jitter[s] + phase * (s as f64 - 3.5))
                 .max(0.5)
@@ -325,7 +325,7 @@ pub fn evaluate_cohort_glm(
                 Some(singular_msg.to_string()),
             );
         };
-        let resid = &y - &x * &beta;
+        let resid = &y - &(&x * &beta);
         let sigma2 = (resid.norm_squared() / dof).max(1e-12);
         let Ok(t_val) = design_qr.t_statistic(&contrast, &beta, sigma2) else {
             return (

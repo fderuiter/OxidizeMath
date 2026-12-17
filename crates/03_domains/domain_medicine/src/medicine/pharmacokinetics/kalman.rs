@@ -5,7 +5,7 @@ use engine_diffeq::ekf::{
     rk4_step_with_jacobian, scalar_obs_dvec_dmat,
 };
 use engine_diffeq::kalman::KalmanSystem;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix, DenseVector};
 
 /// Canonical minimum diagonal process-covariance floor for ADME pharmacokinetic EKF models.
 ///
@@ -94,9 +94,13 @@ pub struct PkKalmanModel {
 
 impl KalmanSystem<f64> for PkKalmanModel {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn predict_state(&self, state: &DVector<f64>, dt: f64) -> (DVector<f64>, DMatrix<f64>) {
+    fn predict_state(
+        &self,
+        state: &DenseVector<f64>,
+        dt: f64,
+    ) -> (DenseVector<f64>, DenseMatrix<f64>) {
         if state.len() < 3 {
-            return (DVector::zeros(3), DMatrix::identity(3, 3));
+            return (DenseVector::zeros(3), DenseMatrix::identity(3, 3));
         }
         let dosed = [
             state[0] + self.bioavail * self.dose_bolus_mg,
@@ -109,19 +113,22 @@ impl KalmanSystem<f64> for PkKalmanModel {
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn predict_measurement(&self, state: &DVector<f64>) -> (DVector<f64>, DMatrix<f64>) {
+    fn predict_measurement(
+        &self,
+        state: &DenseVector<f64>,
+    ) -> (DenseVector<f64>, DenseMatrix<f64>) {
         let cp = state.get(1).copied().unwrap_or(0.0);
         scalar_obs_dvec_dmat::<3>(cp, 1)
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn process_noise(&self, dt: f64) -> DMatrix<f64> {
+    fn process_noise(&self, dt: f64) -> DenseMatrix<f64> {
         diag_dmat(&self.q_diag(dt))
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn measurement_noise(&self) -> DMatrix<f64> {
-        DMatrix::from_element(1, 1, self.r_var.max(MIN_MEASUREMENT_VARIANCE))
+    fn measurement_noise(&self) -> DenseMatrix<f64> {
+        DenseMatrix::from_element(1, 1, self.r_var.max(MIN_MEASUREMENT_VARIANCE))
     }
 }
 
@@ -140,7 +147,7 @@ impl PkKalmanModel {
 mod tests {
     use super::{PkKalmanModel, pk_q_diag, pk_rhs_and_jac};
     use engine_diffeq::kalman::KalmanSystem;
-    use engine_linalg::nalgebra::DVector;
+    use engine_linalg::DenseVector;
 
     #[test]
     fn pk_kalman_handles_short_state_slices_safely() {
@@ -153,7 +160,7 @@ mod tests {
             r_var: 0.04,
         };
         for len in 0..3 {
-            let short = DVector::from_element(len, 1.0);
+            let short = DenseVector::from_element(len, 1.0);
             let (nx, jac) = model.predict_state(&short, 0.5);
             assert_eq!(nx.len(), 3);
             assert_eq!((jac.nrows(), jac.ncols()), (3, 3));

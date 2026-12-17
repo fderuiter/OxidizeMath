@@ -5,7 +5,7 @@
 
 use crate::ai::sds::rendering::{NeRFModel, RayBundle};
 use crate::ai::sds::training::DifferentiableNeRF;
-use engine_linalg::nalgebra::{DMatrix, Vector3};
+use engine_linalg::{DenseMatrix as DMatrix, Vec3 as Vector3};
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity, TapeSlice, tape_workspace_bytes};
 use math_memory::{OwnedByteArena, SolverWorkspace};
 use math_scalars::{ComplexField, RealField};
@@ -57,11 +57,12 @@ impl VolumetricRadianceNeRF {
     #[must_use]
     #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(hidden_dim: usize, t_near: f64, t_far: f64, n_samples: usize, stream: u64) -> Self {
-        use rand::Rng;
         let h = hidden_dim.max(1);
         let total = Self::param_count_for(h);
         let mut rng = oxidize_core::rng::OxidizeRng::default().with_stream(stream);
-        let params = DMatrix::from_fn(total, 1, |_, _| (rng.r#gen::<f64>() - 0.5) * 0.5);
+        let params = DMatrix::from_fn(total, 1, |_, _| {
+            (math_rng::sample_closed_open::<f64, _>(&mut rng) - 0.5) * 0.5
+        });
         Self {
             params,
             hidden_dim: h,

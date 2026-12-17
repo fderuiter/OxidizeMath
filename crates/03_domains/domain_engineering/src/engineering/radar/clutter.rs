@@ -2,7 +2,7 @@
 //!
 //! Implements algorithms for distinguishing target reflections from background noise in radar data.
 
-use num_complex::Complex;
+use math_scalars::Complex;
 use std::collections::VecDeque;
 
 /// Cell Averaging Constant False Alarm Rate (CA-CFAR) Noise Estimation.

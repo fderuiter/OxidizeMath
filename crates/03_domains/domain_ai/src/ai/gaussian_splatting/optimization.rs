@@ -3,7 +3,7 @@
 
 use super::structs::{Gaussian2D, Gaussian3D, Scene};
 use crate::error::AIError;
-use engine_linalg::nalgebra::{Point3, Vector3};
+use engine_linalg::{Point3, Vec3 as Vector3};
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity};
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
@@ -135,7 +135,7 @@ fn split_gaussian(g: &Gaussian3D, split_scale_factor: f64) -> (Gaussian3D, Gauss
     } else {
         Vector3::new(0.0, 0.0, 0.5 * new_scale.z)
     };
-    let world_offset = g.rotation.transform_vector(&local_offset);
+    let world_offset = g.rotation.transform_vector(local_offset);
     let child_a = Gaussian3D {
         mean: Point3::from(g.mean.coords + world_offset),
         scale: new_scale,
@@ -380,7 +380,7 @@ pub fn plan_splat_density_actions_into<W: SolverWorkspace + ?Sized>(
 mod tests {
     use super::*;
     use crate::ai::gaussian_splatting::rendering::blend_gaussians;
-    use engine_linalg::nalgebra::{Matrix2, Point2, Vector3};
+    use engine_linalg::{Mat2 as Matrix2, Point2, Vec3 as Vector3};
     use engine_symbolic::tape_workspace_bytes;
     use math_memory::OwnedByteArena;
     use verified_engine::engine::VerifiedEngine;

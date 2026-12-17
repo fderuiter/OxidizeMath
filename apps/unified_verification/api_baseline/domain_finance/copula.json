@@ -23,7 +23,7 @@
         "signature": "impl CorrelationMatrix { pub fn bivariate (_ : Correlation) -> Result < Self , CopulaError > }"
       },
       {
-        "signature": "impl CorrelationMatrix { pub fn cholesky_factor (& self) -> & DMatrix < f64 > }"
+        "signature": "impl CorrelationMatrix { pub fn cholesky_factor (& self) -> & DenseMatrix < f64 > }"
       },
       {
         "signature": "impl CorrelationMatrix { pub fn dimension (& self) -> usize }"
@@ -35,13 +35,13 @@
         "signature": "impl CorrelationMatrix { pub fn get_correlation (& self , _ : usize , _ : usize) -> Option < f64 > }"
       },
       {
-        "signature": "impl CorrelationMatrix { pub fn matrix (& self) -> & DMatrix < f64 > }"
+        "signature": "impl CorrelationMatrix { pub fn matrix (& self) -> & DenseMatrix < f64 > }"
       },
       {
-        "signature": "impl CorrelationMatrix { pub fn new (_ : DMatrix < f64 >) -> Result < Self , CopulaError > }"
+        "signature": "impl CorrelationMatrix { pub fn new (_ : DenseMatrix < f64 >) -> Result < Self , CopulaError > }"
       },
       {
-        "signature": "impl CorrelationMatrix { pub fn new_with_workspace (_ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Self , CopulaError > }"
+        "signature": "impl CorrelationMatrix { pub fn new_with_workspace (_ : DenseMatrix < f64 > , _ : DenseMatrix < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Self , CopulaError > }"
       },
       {
         "signature": "impl CorrelationMatrix { pub fn workspace_bytes (_ : usize) -> usize }"

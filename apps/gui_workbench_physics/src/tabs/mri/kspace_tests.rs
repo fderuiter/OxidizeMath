@@ -212,7 +212,8 @@ fn test_delta_b0_pocket_dropout_and_180_spin_echo_refocusing_rescue() {
         runner.step();
     }
     let dephased_mag = runner.recon_mag[idx];
-    let dephased_net_xy = runner.net_voxel_spin([32, 32]).xy().norm();
+    let dephased_net = runner.net_voxel_spin([32, 32]);
+    let dephased_net_xy = dephased_net.x.hypot(dephased_net.y);
     assert!(
         dephased_mag < baseline_mag * 0.55,
         "ΔB0 pocket must suffer T2* dropout before refocusing ({dephased_mag} vs {baseline_mag})"
@@ -225,7 +226,8 @@ fn test_delta_b0_pocket_dropout_and_180_spin_echo_refocusing_rescue() {
         runner.step();
     }
     let refocused_mag = runner.recon_mag[idx];
-    let refocused_net_xy = runner.net_voxel_spin([32, 32]).xy().norm();
+    let refocused_net = runner.net_voxel_spin([32, 32]);
+    let refocused_net_xy = refocused_net.x.hypot(refocused_net.y);
     assert!(
         refocused_mag > dephased_mag * 1.45 && refocused_net_xy > dephased_net_xy * 1.45,
         "180° refocusing must rescue T2* pocket signal ({refocused_mag} vs {dephased_mag})"

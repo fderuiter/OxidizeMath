@@ -1,7 +1,7 @@
 // [cite:engine_diffeq]
 use super::*;
 use alloc::vec;
-use nalgebra::ComplexField;
+use math_scalars::ComplexField;
 
 #[derive(Debug)]
 struct MockCvModel {
@@ -11,23 +11,23 @@ struct MockCvModel {
 
 impl KalmanModel<f64> for MockCvModel {
     #[verified_engine::verified]
-    fn transition_matrix(&self, dt: f64) -> DMatrix<f64> {
-        DMatrix::from_row_slice(2, 2, &[1.0, dt, 0.0, 1.0])
+    fn transition_matrix(&self, dt: f64) -> DenseMatrix<f64> {
+        DenseMatrix::from_row_slice(2, 2, &[1.0, dt, 0.0, 1.0])
     }
 
     #[verified_engine::verified]
-    fn measurement_matrix(&self) -> DMatrix<f64> {
-        DMatrix::from_row_slice(1, 2, &[1.0, 0.0])
+    fn measurement_matrix(&self) -> DenseMatrix<f64> {
+        DenseMatrix::from_row_slice(1, 2, &[1.0, 0.0])
     }
 
     #[verified_engine::verified]
-    fn process_noise(&self, _dt: f64) -> DMatrix<f64> {
-        DMatrix::identity(2, 2) * self.process_noise
+    fn process_noise(&self, _dt: f64) -> DenseMatrix<f64> {
+        DenseMatrix::identity(2, 2) * self.process_noise
     }
 
     #[verified_engine::verified]
-    fn measurement_noise(&self) -> DMatrix<f64> {
-        DMatrix::from_element(1, 1, self.measurement_noise)
+    fn measurement_noise(&self) -> DenseMatrix<f64> {
+        DenseMatrix::from_element(1, 1, self.measurement_noise)
     }
 }
 
@@ -39,8 +39,8 @@ fn test_kalman_predict_logic() -> Result<(), KalmanError> {
         process_noise: 0.0,
         measurement_noise: 1.0,
     };
-    let x_init = DVector::from_vec(vec![0.0, 10.0]);
-    let p_init = DMatrix::identity(2, 2);
+    let x_init = DenseVector::from_vec(vec![0.0, 10.0]);
+    let p_init = DenseMatrix::identity(2, 2);
     let mut kf = KalmanFilter::builder(model, dt)
         .initial_state(x_init)
         .initial_covariance(p_init)
@@ -57,48 +57,55 @@ fn test_extended_kalman_filter() -> Result<(), KalmanError> {
     struct NonLinearModel;
     impl KalmanSystem<f64> for NonLinearModel {
         #[verified_engine::verified]
-        fn predict_state(&self, state: &DVector<f64>, _dt: f64) -> (DVector<f64>, DMatrix<f64>) {
+        fn predict_state(
+            &self,
+            state: &DenseVector<f64>,
+            _dt: f64,
+        ) -> (DenseVector<f64>, DenseMatrix<f64>) {
             let x = state[0];
             let x_pred = ComplexField::sqrt(x);
             let f_jacobian = 0.5 / x_pred;
             (
-                DVector::from_element(1, x_pred),
-                DMatrix::from_element(1, 1, f_jacobian),
+                DenseVector::from_element(1, x_pred),
+                DenseMatrix::from_element(1, 1, f_jacobian),
             )
         }
 
         #[verified_engine::verified]
-        fn predict_measurement(&self, state: &DVector<f64>) -> (DVector<f64>, DMatrix<f64>) {
+        fn predict_measurement(
+            &self,
+            state: &DenseVector<f64>,
+        ) -> (DenseVector<f64>, DenseMatrix<f64>) {
             let x = state[0];
             let z_pred = x * x;
             let h_jacobian = 2.0 * x;
             (
-                DVector::from_element(1, z_pred),
-                DMatrix::from_element(1, 1, h_jacobian),
+                DenseVector::from_element(1, z_pred),
+                DenseMatrix::from_element(1, 1, h_jacobian),
             )
         }
 
         #[verified_engine::verified]
-        fn process_noise(&self, _dt: f64) -> DMatrix<f64> {
-            DMatrix::from_element(1, 1, 0.1)
+        fn process_noise(&self, _dt: f64) -> DenseMatrix<f64> {
+            DenseMatrix::from_element(1, 1, 0.1)
         }
 
         #[verified_engine::verified]
-        fn measurement_noise(&self) -> DMatrix<f64> {
-            DMatrix::from_element(1, 1, 0.1)
+        fn measurement_noise(&self) -> DenseMatrix<f64> {
+            DenseMatrix::from_element(1, 1, 0.1)
         }
     }
 
     let mut kf = KalmanFilter::builder(NonLinearModel, 1.0)
-        .initial_state(DVector::from_element(1, 100.0))
-        .initial_covariance(DMatrix::from_element(1, 1, 1.0))
+        .initial_state(DenseVector::from_element(1, 100.0))
+        .initial_covariance(DenseMatrix::from_element(1, 1, 1.0))
         .build()?;
     kf.predict();
     assert!(
         ComplexField::abs(kf.state[0] - 10.0) < math_commons::registry::TOLERANCE_FAST,
         "Prediction step failed"
     );
-    let measurement = DVector::from_element(1, 100.0);
+    let measurement = DenseVector::from_element(1, 100.0);
     kf.update(&measurement)?;
     assert!(
         ComplexField::abs(kf.state[0] - 10.0) < 0.5,
@@ -114,31 +121,38 @@ fn test_singular_covariance_error() -> Result<(), KalmanError> {
     struct SingularModel;
     impl KalmanSystem<f64> for SingularModel {
         #[verified_engine::verified]
-        fn predict_state(&self, state: &DVector<f64>, _dt: f64) -> (DVector<f64>, DMatrix<f64>) {
-            (state.clone(), DMatrix::identity(1, 1))
+        fn predict_state(
+            &self,
+            state: &DenseVector<f64>,
+            _dt: f64,
+        ) -> (DenseVector<f64>, DenseMatrix<f64>) {
+            (state.clone(), DenseMatrix::identity(1, 1))
         }
 
         #[verified_engine::verified]
-        fn predict_measurement(&self, _state: &DVector<f64>) -> (DVector<f64>, DMatrix<f64>) {
-            (DVector::from_element(1, 0.0), DMatrix::zeros(1, 1))
+        fn predict_measurement(
+            &self,
+            _state: &DenseVector<f64>,
+        ) -> (DenseVector<f64>, DenseMatrix<f64>) {
+            (DenseVector::from_element(1, 0.0), DenseMatrix::zeros(1, 1))
         }
 
         #[verified_engine::verified]
-        fn process_noise(&self, _dt: f64) -> DMatrix<f64> {
-            DMatrix::zeros(1, 1)
+        fn process_noise(&self, _dt: f64) -> DenseMatrix<f64> {
+            DenseMatrix::zeros(1, 1)
         }
 
         #[verified_engine::verified]
-        fn measurement_noise(&self) -> DMatrix<f64> {
-            DMatrix::zeros(1, 1)
+        fn measurement_noise(&self) -> DenseMatrix<f64> {
+            DenseMatrix::zeros(1, 1)
         }
     }
 
     let mut kf = KalmanFilter::builder(SingularModel, 1.0)
-        .initial_state(DVector::from_element(1, 0.0))
-        .initial_covariance(DMatrix::identity(1, 1))
+        .initial_state(DenseVector::from_element(1, 0.0))
+        .initial_covariance(DenseMatrix::identity(1, 1))
         .build()?;
-    let measurement = DVector::from_element(1, 1.0);
+    let measurement = DenseVector::from_element(1, 1.0);
     let result = kf.update(&measurement);
     assert_eq!(result, Err(KalmanError::MatrixInversionError));
     Ok(())
@@ -151,8 +165,8 @@ fn test_dimension_mismatch() {
         process_noise: 0.0,
         measurement_noise: 1.0,
     };
-    let state = DVector::from_element(2, 0.0);
-    let cov = DMatrix::from_element(3, 3, 1.0);
+    let state = DenseVector::from_element(2, 0.0);
+    let cov = DenseMatrix::from_element(3, 3, 1.0);
     let result = KalmanFilter::builder(model, 1.0)
         .initial_state(state)
         .initial_covariance(cov)
@@ -192,23 +206,23 @@ struct GenericCvModel<T> {
 
 impl<T: RealField + Copy> KalmanModel<T> for GenericCvModel<T> {
     #[verified_engine::verified]
-    fn transition_matrix(&self, dt: T) -> DMatrix<T> {
-        DMatrix::from_row_slice(2, 2, &[T::one(), dt, T::zero(), T::one()])
+    fn transition_matrix(&self, dt: T) -> DenseMatrix<T> {
+        DenseMatrix::from_row_slice(2, 2, &[T::one(), dt, T::zero(), T::one()])
     }
 
     #[verified_engine::verified]
-    fn measurement_matrix(&self) -> DMatrix<T> {
-        DMatrix::from_row_slice(1, 2, &[T::one(), T::zero()])
+    fn measurement_matrix(&self) -> DenseMatrix<T> {
+        DenseMatrix::from_row_slice(1, 2, &[T::one(), T::zero()])
     }
 
     #[verified_engine::verified]
-    fn process_noise(&self, dt: T) -> DMatrix<T> {
-        DMatrix::identity(2, 2) * (self.q * dt)
+    fn process_noise(&self, dt: T) -> DenseMatrix<T> {
+        DenseMatrix::identity(2, 2) * (self.q * dt)
     }
 
     #[verified_engine::verified]
-    fn measurement_noise(&self) -> DMatrix<T> {
-        DMatrix::from_element(1, 1, self.r)
+    fn measurement_noise(&self) -> DenseMatrix<T> {
+        DenseMatrix::from_element(1, 1, self.r)
     }
 }
 
@@ -216,14 +230,14 @@ impl<T: RealField + Copy> KalmanModel<T> for GenericCvModel<T> {
 fn assert_diffuse_prior_spd<T: RealField + Copy>(prior_scale: T, dt: T, q: T, r: T, z1: T, z2: T) {
     let model = GenericCvModel { q, r };
     let mut kf = KalmanFilter::builder(model, dt)
-        .initial_state(DVector::from_element(2, T::zero()))
-        .initial_covariance(DMatrix::identity(2, 2) * prior_scale)
+        .initial_state(DenseVector::from_element(2, T::zero()))
+        .initial_covariance(DenseMatrix::identity(2, 2) * prior_scale)
         .build()
         .expect("valid filter");
     kf.predict();
     assert_eq!(kf.covariance[(0, 1)], kf.covariance[(1, 0)]);
 
-    kf.update(&DVector::from_element(1, z1))
+    kf.update(&DenseVector::from_element(1, z1))
         .expect("first diffuse update succeeds");
     let p00 = kf.covariance[(0, 0)];
     let p01 = kf.covariance[(0, 1)];
@@ -234,7 +248,7 @@ fn assert_diffuse_prior_spd<T: RealField + Copy>(prior_scale: T, dt: T, q: T, r:
     assert!(p00 * p11 - p01 * p10 > T::zero());
 
     let prev_pos = kf.state[0];
-    kf.update(&DVector::from_element(1, z2))
+    kf.update(&DenseVector::from_element(1, z2))
         .expect("second update succeeds");
     assert!(kf.state[0] > prev_pos);
     assert_eq!(kf.covariance[(0, 1)], kf.covariance[(1, 0)]);
@@ -258,13 +272,13 @@ fn test_update_mismatched_measurement_and_bad_model_shapes() -> Result<(), Kalma
         measurement_noise: 1.0,
     };
     let mut kf = KalmanFilter::builder(model, 0.1)
-        .initial_state(DVector::from_vec(vec![2.0, -1.0]))
-        .initial_covariance(DMatrix::identity(2, 2))
+        .initial_state(DenseVector::from_vec(vec![2.0, -1.0]))
+        .initial_covariance(DenseMatrix::identity(2, 2))
         .build()?;
     let saved_state = kf.state.clone();
     let saved_cov = kf.covariance.clone();
 
-    let bad_meas = DVector::from_vec(vec![1.0, 2.0]);
+    let bad_meas = DenseVector::from_vec(vec![1.0, 2.0]);
     let err = kf
         .update(&bad_meas)
         .expect_err("mismatched measurement must error");
@@ -278,7 +292,7 @@ fn test_update_mismatched_measurement_and_bad_model_shapes() -> Result<(), Kalma
     assert_eq!(kf.state, saved_state);
     assert_eq!(kf.covariance, saved_cov);
 
-    let nan_meas = DVector::from_element(1, f64::NAN);
+    let nan_meas = DenseVector::from_element(1, f64::NAN);
     assert!(kf.update(&nan_meas).is_err());
     assert_eq!(kf.state, saved_state);
     assert_eq!(kf.covariance, saved_cov);
@@ -300,35 +314,42 @@ fn test_update_mismatched_h_and_r_dimensions() -> Result<(), KalmanError> {
         bad_r: bool,
     }
     impl KalmanSystem<f64> for BadShapesModel {
-        fn predict_state(&self, state: &DVector<f64>, _dt: f64) -> (DVector<f64>, DMatrix<f64>) {
-            (state.clone(), DMatrix::identity(2, 2))
+        fn predict_state(
+            &self,
+            state: &DenseVector<f64>,
+            _dt: f64,
+        ) -> (DenseVector<f64>, DenseMatrix<f64>) {
+            (state.clone(), DenseMatrix::identity(2, 2))
         }
-        fn predict_measurement(&self, _state: &DVector<f64>) -> (DVector<f64>, DMatrix<f64>) {
+        fn predict_measurement(
+            &self,
+            _state: &DenseVector<f64>,
+        ) -> (DenseVector<f64>, DenseMatrix<f64>) {
             let h = if self.bad_r {
-                DMatrix::from_row_slice(1, 2, &[1.0, 0.0])
+                DenseMatrix::from_row_slice(1, 2, &[1.0, 0.0])
             } else {
-                DMatrix::identity(2, 2)
+                DenseMatrix::identity(2, 2)
             };
-            (DVector::from_element(1, 0.0), h)
+            (DenseVector::from_element(1, 0.0), h)
         }
-        fn process_noise(&self, _dt: f64) -> DMatrix<f64> {
-            DMatrix::identity(2, 2)
+        fn process_noise(&self, _dt: f64) -> DenseMatrix<f64> {
+            DenseMatrix::identity(2, 2)
         }
-        fn measurement_noise(&self) -> DMatrix<f64> {
+        fn measurement_noise(&self) -> DenseMatrix<f64> {
             if self.bad_r {
-                DMatrix::identity(2, 2)
+                DenseMatrix::identity(2, 2)
             } else {
-                DMatrix::identity(1, 1)
+                DenseMatrix::identity(1, 1)
             }
         }
     }
 
     for bad_r in [false, true] {
         let mut kf = KalmanFilter::builder(BadShapesModel { bad_r }, 0.1)
-            .initial_state(DVector::from_element(2, 1.0))
-            .initial_covariance(DMatrix::identity(2, 2))
+            .initial_state(DenseVector::from_element(2, 1.0))
+            .initial_covariance(DenseMatrix::identity(2, 2))
             .build()?;
-        let res = kf.update(&DVector::from_element(1, 3.0));
+        let res = kf.update(&DenseVector::from_element(1, 3.0));
         assert!(matches!(
             res,
             Err(KalmanError::Math(

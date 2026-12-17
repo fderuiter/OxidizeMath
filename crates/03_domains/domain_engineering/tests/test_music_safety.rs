@@ -1,8 +1,8 @@
 //! Integration tests for test music safety.
 use domain_engineering::engineering::radar::super_resolution::MusicEstimator;
 use domain_engineering::error::RadarError;
-use engine_linalg::nalgebra::{DMatrix, DVector};
-use num_complex::Complex;
+use engine_linalg::{DenseMatrix, DenseVector};
+use math_scalars::Complex;
 use std::f64::consts::PI;
 
 #[test]
@@ -84,29 +84,53 @@ fn test_music_invalid_compute_args() {
 fn build_dense_noise_projector(
     snapshots: &[Vec<Complex<f64>>],
     num_targets: usize,
-) -> DMatrix<Complex<f64>> {
+) -> DenseMatrix<Complex<f64>> {
     let n = snapshots[0].len();
     assert!(num_targets < n);
-    let mut r_xx = DMatrix::<Complex<f64>>::zeros(n, n);
+    let mut r_xx = vec![Complex::new(0.0, 0.0); n * n];
     for snap in snapshots {
-        let vec = DVector::from_iterator(n, snap.iter().cloned());
-        r_xx += &vec * vec.adjoint();
+        for r in 0..n {
+            for c in 0..n {
+                r_xx[math_scalars::mat_idx(r, c, n)] += snap[r] * snap[c].conj();
+            }
+        }
     }
-    r_xx /= Complex::new(snapshots.len() as f64, 0.0);
+    let inv_m = 1.0 / snapshots.len() as f64;
+    for v in &mut r_xx {
+        *v *= inv_m;
+    }
 
-    let eigen = r_xx.symmetric_eigen();
-    let mut pairs: Vec<(f64, usize)> = eigen
-        .eigenvalues
+    let mut eigenvalues = vec![0.0_f64; n];
+    let mut eigenvectors = vec![Complex::new(0.0, 0.0); n * n];
+    let mut arena = engine_linalg::OwnedByteArena::with_capacity(
+        engine_linalg::hermitian_eigen_workspace_len(n) * std::mem::size_of::<Complex<f64>>() + 64,
+    );
+    engine_linalg::hermitian_eigen_jacobi(
+        &r_xx,
+        n,
+        &mut eigenvalues,
+        &mut eigenvectors,
+        100,
+        &mut arena,
+    )
+    .expect("Hermitian Jacobi eigendecomposition");
+
+    let mut pairs: Vec<(f64, usize)> = eigenvalues
         .iter()
         .enumerate()
         .map(|(i, &v)| (v, i))
         .collect();
     pairs.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
 
-    let mut p_noise = DMatrix::<Complex<f64>>::zeros(n, n);
+    let mut p_noise = DenseMatrix::<Complex<f64>>::zeros(n, n);
     for &(_, idx) in pairs.iter().skip(num_targets) {
-        let col = eigen.eigenvectors.column(idx);
-        p_noise += col * col.adjoint();
+        for r in 0..n {
+            let v_r = eigenvectors[math_scalars::mat_idx(r, idx, n)];
+            for c in 0..n {
+                let v_c = eigenvectors[math_scalars::mat_idx(c, idx, n)];
+                p_noise[(r, c)] += v_r * v_c.conj();
+            }
+        }
     }
     p_noise
 }
@@ -125,8 +149,8 @@ fn dense_reference_spectrum(
 
     let steps = ((end_range - start_range) / step_range).round() as usize;
     let constant_factor = (4.0 * PI * bandwidth) / (c * n as f64);
-    let mut a_vec = DVector::from_element(n, Complex::new(0.0, 0.0));
-    let mut tmp = DVector::from_element(n, Complex::new(0.0, 0.0));
+    let mut a_vec = DenseVector::from_element(n, Complex::new(0.0, 0.0));
+    let mut tmp = DenseVector::from_element(n, Complex::new(0.0, 0.0));
     let mut spectrum = Vec::with_capacity(steps + 1);
     let mut r = start_range;
 
@@ -138,7 +162,11 @@ fn dense_reference_spectrum(
             a_vec[k] = a_vec[k - 1] * step_phasor;
         }
         p_noise.mul_to(&a_vec, &mut tmp);
-        let den = a_vec.dotc(&tmp).norm();
+        let dotc: Complex<f64> = a_vec
+            .iter()
+            .zip(tmp.iter())
+            .fold(Complex::new(0.0, 0.0), |acc, (&a, &b)| acc + a.conj() * b);
+        let den = dotc.norm();
         spectrum.push((r, 1.0 / (den + 1e-12)));
         r += step_range;
     }

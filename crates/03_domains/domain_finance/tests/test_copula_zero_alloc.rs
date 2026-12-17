@@ -9,7 +9,7 @@ use domain_finance::finance::copula::{
     price_correlated_parlay_with_scratch, sgp_joint_probability, simulate_correlated_parlay,
     simulate_correlated_parlay_into, standard_normal_cdf,
 };
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::special_functions::gamma_beta::{erfc, erfc_inv};
 use std::f64::consts::{FRAC_1_SQRT_2, PI, SQRT_2, TAU};
@@ -245,7 +245,7 @@ fn test_bivariate_29_scipy_benchmarks_and_frechet_bounds() {
 fn test_three_and_four_leg_sgp_scipy_benchmarks() {
     let u3 = [0.55, 0.60, 0.65];
     let legs3: Vec<Probability> = u3.iter().map(|&p| Probability::new(p).unwrap()).collect();
-    let corr3 = CorrelationMatrix::new(DMatrix::from_row_slice(
+    let corr3 = CorrelationMatrix::new(DenseMatrix::from_row_slice(
         3,
         3,
         &[1.0, 0.35, 0.15, 0.35, 1.0, 0.10, 0.15, 0.10, 1.0],
@@ -258,7 +258,7 @@ fn test_three_and_four_leg_sgp_scipy_benchmarks() {
         .iter()
         .map(|&p| Probability::new(p).unwrap())
         .collect();
-    let corr3_ref = CorrelationMatrix::new(DMatrix::from_row_slice(
+    let corr3_ref = CorrelationMatrix::new(DenseMatrix::from_row_slice(
         3,
         3,
         &[1.0, 0.45, -0.10, 0.45, 1.0, 0.50, -0.10, 0.50, 1.0],
@@ -274,7 +274,7 @@ fn test_three_and_four_leg_sgp_scipy_benchmarks() {
         .iter()
         .map(|&p| Probability::new(p).unwrap())
         .collect();
-    let corr4_eq = CorrelationMatrix::new(DMatrix::from_fn(4, 4, |r, c| {
+    let corr4_eq = CorrelationMatrix::new(DenseMatrix::from_fn(4, 4, |r, c| {
         if r == c { 1.0 } else { 0.212_471_235_3 }
     }))
     .unwrap();
@@ -292,12 +292,13 @@ fn test_multileg_equicorrelated_3_to_10_legs() {
             .map(|&p| Probability::new(p).unwrap())
             .collect();
         let rho = 0.45;
-        let corr = CorrelationMatrix::new(DMatrix::from_fn(
-            d,
-            d,
-            |r, c| if r == c { 1.0 } else { rho },
-        ))
-        .unwrap();
+        let corr =
+            CorrelationMatrix::new(DenseMatrix::from_fn(
+                d,
+                d,
+                |r, c| if r == c { 1.0 } else { rho },
+            ))
+            .unwrap();
         let got = sgp_joint_probability(&legs, &corr).unwrap().value();
         let expected = reference_equicorrelated_copula(&raw_u, rho);
         assert!((got - expected).abs() < 1e-4);
@@ -332,12 +333,13 @@ fn test_copula_and_parlay_hot_paths_zero_heap_allocations() {
         Probability::new(0.65).unwrap(),
     ];
 
-    let corr_4 = CorrelationMatrix::new(DMatrix::from_fn(
-        4,
-        4,
-        |r, c| if r == c { 1.0 } else { 0.35 },
-    ))
-    .unwrap();
+    let corr_4 =
+        CorrelationMatrix::new(DenseMatrix::from_fn(
+            4,
+            4,
+            |r, c| if r == c { 1.0 } else { 0.35 },
+        ))
+        .unwrap();
     let copula_4 = GaussianCopula::new(corr_4.clone());
     let legs_4 = [
         Probability::new(0.55).unwrap(),
@@ -348,11 +350,9 @@ fn test_copula_and_parlay_hot_paths_zero_heap_allocations() {
     let mut cdf_scratch_4 = vec![0.0_f64; GaussianCopula::scratch_len(4)];
     let mut sim_scratch_4 = [0.0_f64; parlay_simulation_scratch_len(4)];
 
-    let corr_20 = CorrelationMatrix::new(DMatrix::from_fn(
-        20,
-        20,
-        |r, c| if r == c { 1.0 } else { 0.30 },
-    ))
+    let corr_20 = CorrelationMatrix::new(DenseMatrix::from_fn(20, 20, |r, c| {
+        if r == c { 1.0 } else { 0.30 }
+    }))
     .unwrap();
     let copula_20 = GaussianCopula::new(corr_20.clone());
     let legs_20: Vec<Probability> = (0..20)
@@ -434,15 +434,15 @@ fn test_copula_and_parlay_hot_paths_zero_heap_allocations() {
 fn test_correlation_matrix_with_workspace_zero_heap_allocations() {
     use math_memory::OwnedByteArena;
 
-    let corr_in = DMatrix::from_row_slice(3, 3, &[1.0, 0.3, 0.1, 0.3, 1.0, 0.2, 0.1, 0.2, 1.0]);
+    let corr_in = DenseMatrix::from_row_slice(3, 3, &[1.0, 0.3, 0.1, 0.3, 1.0, 0.2, 0.1, 0.2, 1.0]);
     let corr_expected = corr_in.clone();
-    let chol_buf = DMatrix::zeros(3, 3);
-    let boundary_in = DMatrix::from_row_slice(2, 2, &[1.0, 1.0, 1.0, 1.0]);
+    let chol_buf = DenseMatrix::zeros(3, 3);
+    let boundary_in = DenseMatrix::from_row_slice(2, 2, &[1.0, 1.0, 1.0, 1.0]);
     let boundary_expected = boundary_in.clone();
-    let boundary_buf = DMatrix::zeros(2, 2);
+    let boundary_buf = DenseMatrix::zeros(2, 2);
     let indefinite_in =
-        DMatrix::from_row_slice(3, 3, &[1.0, 0.9, 0.9, 0.9, 1.0, -0.9, 0.9, -0.9, 1.0]);
-    let indefinite_buf = DMatrix::zeros(3, 3);
+        DenseMatrix::from_row_slice(3, 3, &[1.0, 0.9, 0.9, 0.9, 1.0, -0.9, 0.9, -0.9, 1.0]);
+    let indefinite_buf = DenseMatrix::zeros(3, 3);
     let mut ws = OwnedByteArena::with_capacity(CorrelationMatrix::workspace_bytes(3));
 
     let ((corr, boundary, bad), _) = VerifiedEngine::run_verified(|| {

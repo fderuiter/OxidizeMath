@@ -8,9 +8,8 @@
 // [cite:economics]
 
 use crate::error::MacroeconomicsError;
-use engine_linalg::GeneralizedEigenvalue;
-use engine_linalg::nalgebra::DMatrix;
-use engine_linalg::nalgebra_ops::decomposition::qz_schur;
+use engine_linalg::{DenseMatrix, GeneralizedEigenvalue, qz_reorder_stable, qz_schur};
+use math_memory::OwnedByteArena;
 
 /// Blanchard-Kahn (1980) determinacy classification of a linear rational-expectations model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,11 +35,11 @@ pub struct DsgeSolution {
     /// Count of unstable generalized eigenvalues ($|\lambda| > 1 + \mathrm{tol}$, including $\infty$).
     pub n_unstable: usize,
     /// State transition matrix $P$ (`n1 x n1`) in $k_{t+1} = P k_t + R_k \varepsilon_t$ (if determinate).
-    pub state_transition: Option<DMatrix<f64>>,
+    pub state_transition: Option<DenseMatrix<f64>>,
     /// Jump policy matrix $G_y$ (`n2 x n1`) in $y_t = G_y k_t + R_y \varepsilon_t$ (if determinate).
-    pub jump_policy: Option<DMatrix<f64>>,
+    pub jump_policy: Option<DenseMatrix<f64>>,
     /// Contemporaneous jump shock impact matrix $R_y$ (`n2 x n_shocks`) (if determinate).
-    pub jump_shock_impact: Option<DMatrix<f64>>,
+    pub jump_shock_impact: Option<DenseMatrix<f64>>,
 }
 
 /// Solves $A\,\mathbb{E}_t[x_{t+1}] = B x_t + C \varepsilon_t$ via generalized real Schur (`QZ`)
@@ -58,9 +57,9 @@ pub struct DsgeSolution {
 /// Requires finite square $A, B \in \mathbb{R}^{n \times n}$, $C \in \mathbb{R}^{n \times m}$,
 /// and $0 \le n_{\text{predetermined}} \le n$.
 pub fn solve_dsge_bk(
-    a_lead: &DMatrix<f64>,
-    b_curr: &DMatrix<f64>,
-    c_shock: &DMatrix<f64>,
+    a_lead: &DenseMatrix<f64>,
+    b_curr: &DenseMatrix<f64>,
+    c_shock: &DenseMatrix<f64>,
     n_predetermined: usize,
     stability_tol: f64,
 ) -> Result<DsgeSolution, MacroeconomicsError> {
@@ -84,8 +83,7 @@ pub fn solve_dsge_bk(
     };
 
     // Generalized Schur of (B, A): Q^T B Z = S, Q^T A Z = T, so eigenvalues are lambda = S_ii / T_ii.
-    let qz = qz_schur(b_curr, a_lead, Some(tol))
-        .map_err(|_| MacroeconomicsError::Linalg(engine_linalg::LinalgError::NonConvergence))?;
+    let qz = run_qz_dense(b_curr, a_lead, tol)?;
     let n_stable = qz.n_stable;
     let n_unstable = n - n_stable;
     let n_jump = n - n_predetermined;
@@ -124,11 +122,77 @@ pub fn solve_dsge_bk(
     })
 }
 
-type DsgePolicyTriple = (DMatrix<f64>, DMatrix<f64>, DMatrix<f64>);
+type DsgePolicyTriple = (DenseMatrix<f64>, DenseMatrix<f64>, DenseMatrix<f64>);
+
+struct QzDenseResult {
+    s: DenseMatrix<f64>,
+    t: DenseMatrix<f64>,
+    q: DenseMatrix<f64>,
+    z: DenseMatrix<f64>,
+    eigenvalues: Vec<GeneralizedEigenvalue<f64>>,
+    n_stable: usize,
+}
+
+fn run_qz_dense(
+    a: &DenseMatrix<f64>,
+    b: &DenseMatrix<f64>,
+    tol: f64,
+) -> Result<QzDenseResult, MacroeconomicsError> {
+    let n = a.nrows();
+    let mut s = DenseMatrix::zeros(n, n);
+    let mut t = DenseMatrix::zeros(n, n);
+    let mut q = DenseMatrix::zeros(n, n);
+    let mut z = DenseMatrix::zeros(n, n);
+    let mut eigenvalues = vec![
+        GeneralizedEigenvalue {
+            alpha_re: 0.0,
+            alpha_im: 0.0,
+            beta: 1.0,
+        };
+        n
+    ];
+    let ws_bytes = (16 * n * n + 32 * n + 128) * core::mem::size_of::<f64>();
+    let mut ws = OwnedByteArena::with_capacity(ws_bytes);
+    qz_schur(
+        a.as_slice(),
+        b.as_slice(),
+        n,
+        s.as_mut_slice(),
+        t.as_mut_slice(),
+        Some(q.as_mut_slice()),
+        Some(z.as_mut_slice()),
+        &mut eigenvalues,
+        &mut ws,
+    )
+    .map_err(|_| MacroeconomicsError::Linalg(engine_linalg::LinalgError::NonConvergence))?;
+    let n_stable = qz_reorder_stable(
+        s.as_mut_slice(),
+        t.as_mut_slice(),
+        Some(q.as_mut_slice()),
+        Some(z.as_mut_slice()),
+        n,
+        tol,
+        &mut eigenvalues,
+        &mut ws,
+    )
+    .map_err(|_| MacroeconomicsError::Linalg(engine_linalg::LinalgError::NonConvergence))?;
+    Ok(QzDenseResult {
+        s,
+        t,
+        q,
+        z,
+        eigenvalues,
+        n_stable,
+    })
+}
+
+fn submatrix(m: &DenseMatrix<f64>, r0: usize, c0: usize, nr: usize, nc: usize) -> DenseMatrix<f64> {
+    DenseMatrix::from_fn(nr, nc, |r, c| m[(r0 + r, c0 + c)])
+}
 
 fn recover_dsge_policy_matrices(
-    qz: &engine_linalg::nalgebra_ops::decomposition::QzSchurResult,
-    c_shock: &DMatrix<f64>,
+    qz: &QzDenseResult,
+    c_shock: &DenseMatrix<f64>,
     n1: usize,
     n2: usize,
 ) -> Result<DsgePolicyTriple, MacroeconomicsError> {
@@ -136,44 +200,41 @@ fn recover_dsge_policy_matrices(
     let n_shocks = c_shock.ncols();
 
     let (state_transition, jump_policy, z11_inv_opt) = if n1 > 0 {
-        let z11 = qz.z.view((0, 0), (n1, n1)).into_owned();
-        let z21 = qz.z.view((n1, 0), (n2, n1)).into_owned();
-        let s11 = qz.s.view((0, 0), (n1, n1)).into_owned();
-        let t11 = qz.t.view((0, 0), (n1, n1)).into_owned();
-        let z11_inv = z11
-            .clone()
-            .try_inverse()
-            .ok_or(MacroeconomicsError::Linalg(
-                engine_linalg::LinalgError::SingularMatrix,
-            ))?;
+        let z11 = submatrix(&qz.z, 0, 0, n1, n1);
+        let z21 = submatrix(&qz.z, n1, 0, n2, n1);
+        let s11 = submatrix(&qz.s, 0, 0, n1, n1);
+        let t11 = submatrix(&qz.t, 0, 0, n1, n1);
+        let z11_inv = z11.try_inverse().ok_or(MacroeconomicsError::Linalg(
+            engine_linalg::LinalgError::SingularMatrix,
+        ))?;
         let t11_inv = t11.try_inverse().ok_or(MacroeconomicsError::Linalg(
             engine_linalg::LinalgError::SingularMatrix,
         ))?;
-        let p_mat = &z11 * t11_inv * s11 * &z11_inv;
-        let g_y = z21 * &z11_inv;
+        let p_mat = &(&(&z11 * &t11_inv) * &s11) * &z11_inv;
+        let g_y = &z21 * &z11_inv;
         (p_mat, g_y, Some(z11_inv))
     } else {
-        (DMatrix::zeros(0, 0), DMatrix::zeros(n2, 0), None)
+        (DenseMatrix::zeros(0, 0), DenseMatrix::zeros(n2, 0), None)
     };
 
     let jump_shock_impact = if n2 > 0 && n_shocks > 0 {
-        let s22 = qz.s.view((n1, n1), (n2, n2)).into_owned();
-        let q2 = qz.q.view((0, n1), (n, n2)).into_owned();
-        let z22 = qz.z.view((n1, n1), (n2, n2)).into_owned();
+        let s22 = submatrix(&qz.s, n1, n1, n2, n2);
+        let q2 = submatrix(&qz.q, 0, n1, n, n2);
+        let z22 = submatrix(&qz.z, n1, n1, n2, n2);
         let s22_inv = s22.try_inverse().ok_or(MacroeconomicsError::Linalg(
             engine_linalg::LinalgError::SingularMatrix,
         ))?;
-        let u_impact = -s22_inv * q2.tr_mul(c_shock);
+        let u_impact = -(&s22_inv * &(&q2.transpose() * c_shock));
         let eff_z = if let Some(ref z11_inv) = z11_inv_opt {
-            let z21 = qz.z.view((n1, 0), (n2, n1)).into_owned();
-            let z12 = qz.z.view((0, n1), (n1, n2)).into_owned();
-            z22 - z21 * z11_inv * z12
+            let z21 = submatrix(&qz.z, n1, 0, n2, n1);
+            let z12 = submatrix(&qz.z, 0, n1, n1, n2);
+            &z22 - &(&(&z21 * z11_inv) * &z12)
         } else {
             z22
         };
-        eff_z * u_impact
+        &eff_z * &u_impact
     } else {
-        DMatrix::zeros(n2, n_shocks)
+        DenseMatrix::zeros(n2, n_shocks)
     };
 
     Ok((state_transition, jump_policy, jump_shock_impact))

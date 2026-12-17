@@ -12,7 +12,7 @@ use crate::framework::{Plot3DViewport, CAMERA_3D_HELPER_TEXT};
 use crate::math_commons::math_kernel::colormap::mapped_gradient;
 use eframe::egui;
 use egui_plot::Polygon;
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 
 impl RiemannianPdeStudio {
     pub(super) fn draw_viewport(&mut self, parent_ui: &mut egui::Ui) {

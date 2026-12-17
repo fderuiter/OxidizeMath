@@ -66,8 +66,8 @@
 //! use math_explorer::climate::cera::Cera;
 //! use math_explorer::climate::config::CeraConfig;
 //! use math_explorer::climate::training::CeraTrainer;
-//! use math_explorer::nalgebra::DMatrix;
-//! use math_explorer::rand::Rng;
+//! use math_explorer::engine_linalg::DenseMatrix as DMatrix;
+//! use math_explorer::math_rng::sample_closed_open;
 //! use math_explorer::rng::OxidizeRng;
 //!
 //! // 1. Configure the model
@@ -89,9 +89,10 @@
 //!
 //! // 3. Create dummy data (Batch size * Num Levels, Channels)
 //! // In reality, this would be your climate simulation data.
-//! let inputs = DMatrix::from_fn(20, 2, |_, _| OxidizeRng::default().r#gen());
-//! let targets = DMatrix::from_fn(2, 5, |_, _| OxidizeRng::default().r#gen());
-//! let warm_inputs = DMatrix::from_fn(20, 2, |_, _| OxidizeRng::default().r#gen()); // Different climate
+//! let mut rng = OxidizeRng::default();
+//! let inputs = DMatrix::from_fn(20, 2, |_, _| sample_closed_open::<f32, _>(&mut rng));
+//! let targets = DMatrix::from_fn(2, 5, |_, _| sample_closed_open::<f32, _>(&mut rng));
+//! let warm_inputs = DMatrix::from_fn(20, 2, |_, _| sample_closed_open::<f32, _>(&mut rng)); // Different climate
 //!
 //! // 4. Train (using the mock optimizer)
 //! let mut trainer = CeraTrainer::new(&mut model);

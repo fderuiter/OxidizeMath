@@ -6,7 +6,7 @@ use domain_medicine::medicine::freesurfer::{
     cortical_thickness_map_into, estimate_beta_with_workspace, evolve_surface, external_energy,
     glm_workspace_bytes, internal_energy, t_statistic_with_workspace,
 };
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix, DenseVector};
 use math_memory::OwnedByteArena;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
@@ -59,10 +59,10 @@ fn test_freesurfer_internal_energy_and_surface_evolution_100_steps_verified_allo
 
 #[test]
 fn test_glm_with_workspace_zero_heap_allocations() {
-    let x = DMatrix::from_row_slice(5, 2, &[1.0, 0.0, 1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0]);
-    let y = DVector::from_column_slice(&[2.0, 3.5, 5.0, 6.5, 8.0]);
-    let c = DVector::from_column_slice(&[0.0, 1.0]);
-    let mut out_beta = DVector::zeros(2);
+    let x = DenseMatrix::from_row_slice(5, 2, &[1.0, 0.0, 1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0]);
+    let y = DenseVector::from_column_slice(&[2.0, 3.5, 5.0, 6.5, 8.0]);
+    let c = DenseVector::from_column_slice(&[0.0, 1.0]);
+    let mut out_beta = DenseVector::zeros(2);
     let mut design_qr = GlmDesignQr::<f64>::with_capacity(5, 2);
     let mut arena = OwnedByteArena::with_capacity(glm_workspace_bytes::<f64>(5, 2));
 

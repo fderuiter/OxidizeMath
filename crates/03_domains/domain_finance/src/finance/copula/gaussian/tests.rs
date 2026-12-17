@@ -29,7 +29,7 @@ fn exact_equicorrelated_copula_cdf(u: &[f64], rho: f64) -> f64 {
 }
 
 fn equicorrelated_matrix(dim: usize, rho: f64) -> CorrelationMatrix {
-    let mat = DMatrix::from_fn(dim, dim, |i, j| if i == j { 1.0 } else { rho });
+    let mat = DenseMatrix::from_fn(dim, dim, |i, j| if i == j { 1.0 } else { rho });
     CorrelationMatrix::new(mat).expect("valid equicorrelated matrix")
 }
 
@@ -72,7 +72,7 @@ fn test_gaussian_copula_positive_and_negative_correlation() {
 #[test]
 #[verified_engine::verified]
 fn test_boundary_axioms_and_single_leg_identity() {
-    let one_d = GaussianCopula::new(CorrelationMatrix::new(DMatrix::identity(1, 1)).unwrap());
+    let one_d = GaussianCopula::new(CorrelationMatrix::new(DenseMatrix::identity(1, 1)).unwrap());
     let u = Probability::new(0.37).unwrap();
     assert_eq!(one_d.cdf(&[u]).unwrap().value(), 0.37);
 
@@ -118,7 +118,7 @@ fn test_sgp_joint_probability_and_multileg_reduction() {
     let joint2 = sgp_joint_probability(&[p_a, p_b], &corr2).unwrap();
     assert!(joint2.value() < p_a.value() * p_b.value());
 
-    let corr3 = CorrelationMatrix::new(DMatrix::from_row_slice(
+    let corr3 = CorrelationMatrix::new(DenseMatrix::from_row_slice(
         3,
         3,
         &[1.0, -0.15, 0.25, -0.15, 1.0, 0.30, 0.25, 0.30, 1.0],
@@ -132,7 +132,7 @@ fn test_sgp_joint_probability_and_multileg_reduction() {
 #[test]
 #[verified_engine::verified]
 fn test_multivariate_cholesky_validation() {
-    let mat = DMatrix::from_row_slice(3, 3, &[1.0, 0.2, 0.1, 0.2, 1.0, 0.3, 0.1, 0.3, 1.0]);
+    let mat = DenseMatrix::from_row_slice(3, 3, &[1.0, 0.2, 0.1, 0.2, 1.0, 0.3, 0.1, 0.3, 1.0]);
     let corr = CorrelationMatrix::new(mat).unwrap();
     let copula = GaussianCopula::new(corr);
     let u = [
@@ -143,7 +143,8 @@ fn test_multivariate_cholesky_validation() {
     let joint = copula.cdf(&u).unwrap().value();
     assert!(joint > 0.4 * 0.5 * 0.6 && joint <= 0.4);
 
-    let invalid = DMatrix::from_row_slice(3, 3, &[1.0, 0.9, 0.9, 0.9, 1.0, -0.9, 0.9, -0.9, 1.0]);
+    let invalid =
+        DenseMatrix::from_row_slice(3, 3, &[1.0, 0.9, 0.9, 0.9, 1.0, -0.9, 0.9, -0.9, 1.0]);
     assert!(matches!(
         CorrelationMatrix::new(invalid),
         Err(CopulaError::NotPositiveDefinite)
@@ -199,7 +200,7 @@ fn test_multivariate_gaussian_copula_3d_5d_10d_accuracy() {
     assert!((p10.value() - exact10).abs() < 5e-3);
 
     // Non-positive-definite 3x3 matrix (all off-diagonals -0.8 -> eigenvalue -0.6 < 0)
-    let non_spd = DMatrix::from_fn(3, 3, |i, j| if i == j { 1.0 } else { -0.8 });
+    let non_spd = DenseMatrix::from_fn(3, 3, |i, j| if i == j { 1.0 } else { -0.8 });
     assert_eq!(
         CorrelationMatrix::new(non_spd),
         Err(CopulaError::NotPositiveDefinite)
@@ -267,7 +268,7 @@ fn test_cdf_with_seed_and_workspace_zero_allocation_3_to_12_legs() {
 }
 
 fn legacy_unscrambled_genz_step(
-    chol_l: &DMatrix<f64>,
+    chol_l: &DenseMatrix<f64>,
     zs: &[f64],
     shifts: &[f64],
     y: &mut [f64],

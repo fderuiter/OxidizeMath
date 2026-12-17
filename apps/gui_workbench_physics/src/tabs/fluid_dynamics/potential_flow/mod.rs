@@ -10,7 +10,7 @@ use eframe::egui;
 use egui_plot::PlotPoint;
 #[cfg(test)]
 use egui_plot::PlotPoints;
-use oxidizemath::engine_linalg::nalgebra::Vector2;
+use oxidizemath::engine_linalg::Vec2 as Vector2;
 use oxidizemath::physics::fluid_dynamics::{
     potential_flow::{Doublet, FlowElement, PotentialFlowField, Source, UniformFlow, Vortex},
     solver::{PotentialTracerSystem, TracerProbeReadout},

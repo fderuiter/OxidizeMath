@@ -16,7 +16,7 @@
 //! # use domain_physics::__doctest_facade as math_explorer;
 //! use math_explorer::physics::fluid_dynamics::types::{FluidProperties, FlowState, SpatialGradients};
 //! use math_explorer::physics::fluid_dynamics::conservation::{NavierStokes, MomentumEquation};
-//! use math_explorer::nalgebra::{Vector3, Matrix3};
+//! use math_explorer::engine_linalg::{Vec3 as Vector3, Mat3 as Matrix3};
 //!
 //! // 1. Setup Fluid (Water @ 20°C)
 //! let water = FluidProperties::water();

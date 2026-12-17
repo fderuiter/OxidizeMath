@@ -1,6 +1,6 @@
 use crate::error::StatMechError;
 use math_commons::error::MathError;
-use rand::Rng;
+use math_rng::RngCore as Rng;
 
 /// Simulates a 1D Random Walk.
 ///
@@ -20,7 +20,7 @@ pub fn random_walk_1d(steps: usize) -> f64 {
 pub fn random_walk_1d_with_rng<R: Rng + ?Sized>(steps: usize, rng: &mut R) -> f64 {
     let mut position = 0.0;
     for _ in 0..steps {
-        if rng.gen_bool(0.5) {
+        if (rng.next_u64() & 1) == 0 {
             position += 1.0;
         } else {
             position -= 1.0;
@@ -105,7 +105,7 @@ impl engine_diffeq::LangevinSystem<f64> for HarmonicPotential1D {
 /// Fallibly advances a 1D overdamped Brownian particle in harmonic potential $V(x) = \frac{1}{2} k x^2$
 /// using [`engine_diffeq::EulerMaruyamaSolver`] without heap allocations.
 #[verified_engine::verified]
-pub fn try_step_overdamped_brownian_1d<R: rand_core::RngCore + ?Sized>(
+pub fn try_step_overdamped_brownian_1d<R: math_rng::RngCore + ?Sized>(
     x: f64,
     stiffness: f64,
     mobility: f64,
@@ -144,7 +144,7 @@ pub fn try_step_overdamped_brownian_1d<R: rand_core::RngCore + ?Sized>(
 /// Advances a 1D overdamped Brownian particle in harmonic potential $V(x) = \frac{1}{2} k x^2$
 /// using [`engine_diffeq::EulerMaruyamaSolver`] without heap allocations.
 #[verified_engine::verified]
-pub fn step_overdamped_brownian_1d<R: rand_core::RngCore + ?Sized>(
+pub fn step_overdamped_brownian_1d<R: math_rng::RngCore + ?Sized>(
     x: f64,
     stiffness: f64,
     mobility: f64,
@@ -160,7 +160,7 @@ pub fn step_overdamped_brownian_1d<R: rand_core::RngCore + ?Sized>(
 /// via [`engine_diffeq::BaoabLangevinSolver`] without heap allocations.
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
-pub fn try_step_underdamped_langevin_1d<R: rand_core::RngCore + ?Sized>(
+pub fn try_step_underdamped_langevin_1d<R: math_rng::RngCore + ?Sized>(
     q: f64,
     p: f64,
     mass: f64,
@@ -189,7 +189,7 @@ pub fn try_step_underdamped_langevin_1d<R: rand_core::RngCore + ?Sized>(
 /// via [`engine_diffeq::BaoabLangevinSolver`] without heap allocations.
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
-pub fn step_underdamped_langevin_1d<R: rand_core::RngCore + ?Sized>(
+pub fn step_underdamped_langevin_1d<R: math_rng::RngCore + ?Sized>(
     q: f64,
     p: f64,
     mass: f64,

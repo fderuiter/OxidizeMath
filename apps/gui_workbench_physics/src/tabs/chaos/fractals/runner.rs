@@ -10,7 +10,7 @@ use crate::framework::recovery::DiagnosticReport;
 use crate::math_commons::math_kernel::colormap::ShaderPalette;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui;
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;

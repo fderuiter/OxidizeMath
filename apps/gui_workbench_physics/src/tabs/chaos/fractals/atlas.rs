@@ -8,7 +8,7 @@ use crate::async_sim::atlas::{
     RegimeCartographer,
 };
 use eframe::egui;
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};

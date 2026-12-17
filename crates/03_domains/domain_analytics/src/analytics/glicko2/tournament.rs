@@ -4,9 +4,8 @@
 use super::core::{GlickoPlayer, MatchResult, SystemConstant, expected_outcome};
 use super::rating::{increase_rd_for_inactivity, update_rating};
 use crate::error::Glicko2Error;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::cmp::Ordering;
 
@@ -264,9 +263,9 @@ pub fn head_to_head_win_probability(player_i: &GlickoPlayer, player_j: &GlickoPl
 /// assert!((matrix[(0, 1)] - 0.5).abs() < 1e-12);
 /// ```
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-pub fn pairwise_win_matrix(roster: &[GlickoPlayer]) -> DMatrix<f64> {
+pub fn pairwise_win_matrix(roster: &[GlickoPlayer]) -> DenseMatrix<f64> {
     let n = roster.len();
-    let mut matrix = DMatrix::from_element(n, n, 0.5);
+    let mut matrix = DenseMatrix::from_element(n, n, 0.5);
     for i in 0..n {
         for j in (i + 1)..n {
             let p_ij = head_to_head_win_probability(&roster[i], &roster[j]);
@@ -348,7 +347,7 @@ fn select_odd_bye(order: &mut Vec<usize>, games_played: &[usize]) -> Option<usiz
     Some(order.remove(chosen_pos))
 }
 
-fn greedy_swiss_pair(order: &[usize], played: &DMatrix<bool>) -> Vec<Pairing> {
+fn greedy_swiss_pair(order: &[usize], played: &DenseMatrix<bool>) -> Vec<Pairing> {
     let active_len = order.len();
     let mut used = vec![false; active_len];
     let mut pairings = Vec::with_capacity(active_len / 2);
@@ -371,7 +370,7 @@ fn greedy_swiss_pair(order: &[usize], played: &DMatrix<bool>) -> Vec<Pairing> {
     pairings
 }
 
-fn repair_swiss_rematches(pairings: &mut [Pairing], played: &DMatrix<bool>) {
+fn repair_swiss_rematches(pairings: &mut [Pairing], played: &DenseMatrix<bool>) {
     for idx in (0..pairings.len()).rev() {
         let cur = pairings[idx];
         if !played[(cur.player_a, cur.player_b)] {
@@ -429,7 +428,7 @@ pub fn swiss_pairings(
     }
     validate_period_matches(n, prior_matches)?;
 
-    let mut played = DMatrix::from_element(n, n, false);
+    let mut played = DenseMatrix::from_element(n, n, false);
     let mut games_played = vec![0usize; n];
     for m in prior_matches {
         played[(m.player_a, m.player_b)] = true;
@@ -474,7 +473,7 @@ pub fn simulate_period_matches(
         let closeness = p_exp.min(1.0 - p_exp);
         let p_draw = 2.0 * draw_probability * closeness;
         let p_win_a = p_exp - draw_probability * closeness;
-        let u: f64 = rng.r#gen();
+        let u: f64 = math_rng::sample_closed_open(rng);
         let score_a = if u < p_win_a {
             1.0
         } else if u < p_win_a + p_draw {

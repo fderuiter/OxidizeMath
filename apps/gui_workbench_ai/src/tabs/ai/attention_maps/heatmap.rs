@@ -7,7 +7,7 @@ use crate::accessibility::{
 use crate::app::ThemeMode as ThemeContrastMode;
 use crate::framework::InputMode;
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 
 #[inline(always)]
 fn scale_channel_255(v: f64) -> u8 {

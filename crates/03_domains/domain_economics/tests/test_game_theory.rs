@@ -8,7 +8,7 @@ use domain_economics::economics::game_theory::mean_field::{
 };
 use domain_economics::economics::game_theory::mechanism_design::distribution::Uniform;
 use domain_economics::economics::game_theory::mechanism_design::optimal_reserve_price;
-use engine_linalg::nalgebra::DVector;
+use engine_linalg::DenseVector as DVector;
 use engine_linalg::{DenseMatrix, DenseVector};
 use std::num::NonZeroUsize;
 

@@ -1,7 +1,7 @@
 //! Calibrated GISTEMP v4 temperature anomalies, Law Dome / Mauna Loa atmospheric $CO_2$
 //! observations, IPCC AR6 carbon-cycle mass-balance projections, and optional synthetic walks.
 
-use rand::Rng;
+use math_rng::RngCore as Rng;
 
 /// Annual NASA GISTEMP v4 global land-ocean surface temperature anomalies (°C) for 1880..=2023,
 /// referenced to the 1951-1980 climatological baseline mean (0.00°C).
@@ -66,7 +66,7 @@ pub fn get_temperature_anomalies_with_rng<R: Rng + ?Sized>(rng: &mut R) -> Vec<[
     let mut current_anomaly = -0.5;
 
     for year in 1850..=2020 {
-        let noise: f64 = rng.gen_range(-0.15..0.15);
+        let noise: f64 = -0.15 + 0.30 * math_rng::sample_closed_open::<f64, _>(rng);
         let trend = if year < 1950 { 0.002 } else { 0.015 };
         current_anomaly += trend + noise;
         time_series.push([year as f64, current_anomaly]);
@@ -148,7 +148,7 @@ pub fn get_co2_projections_with_rng<R: Rng + ?Sized>(
     let mut current_co2 = 280.0;
 
     for year in 1850..=2020 {
-        let noise: f64 = rng.gen_range(-0.5..0.5);
+        let noise: f64 = -0.5 + math_rng::sample_closed_open::<f64, _>(rng);
         let increase = if year < 1950 { 0.1 } else { 1.5 };
         current_co2 += increase + noise;
         historical.push([year as f64, current_co2]);
@@ -157,7 +157,7 @@ pub fn get_co2_projections_with_rng<R: Rng + ?Sized>(
     let mut current_increase = 1.5;
 
     for year in 2021..=2100 {
-        let noise: f64 = rng.gen_range(-0.5..0.5);
+        let noise: f64 = -0.5 + math_rng::sample_closed_open::<f64, _>(rng);
         let target_increase = 2.5 - (3.5 * scenario);
 
         current_increase += (target_increase - current_increase) * 0.05;

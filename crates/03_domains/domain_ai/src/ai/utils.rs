@@ -1,5 +1,5 @@
 // Utility functions and traits for AI modules.
-use engine_linalg::nalgebra::{DMatrix, RowDVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as RowDVector};
 
 /// An extension trait for `DMatrix` to allow broadcasting addition of a row vector.
 pub trait AddRowVector {
@@ -16,8 +16,12 @@ impl AddRowVector for DMatrix<f64> {
             row_vector.len(),
             "Matrix columns must match row vector length for broadcasting."
         );
-        for mut row in self.row_iter_mut() {
-            row += row_vector;
+        for r in 0..self.nrows() {
+            if let Some(row) = self.row_slice_mut(r) {
+                for (dst, &src) in row.iter_mut().zip(row_vector.as_slice().iter()) {
+                    *dst += src;
+                }
+            }
         }
     }
 }

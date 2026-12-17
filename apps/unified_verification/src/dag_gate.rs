@@ -11,40 +11,13 @@ use oxidize_traceability::workspace::{ReleaseRole, TierKind, resolve_transitive_
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::dag_gate_dep_policy as dep_policy;
+
 const FEATURE_ISOLATED_PACKAGES: &[&str] = &[
     "oxidizemath",
     "math_explorer",
     "math_explorer_gui",
     "oxidize-cli",
-];
-
-const DESIGNATED_NALGEBRA_WRAPPERS: &[&str] = &["engine_linalg"];
-
-const LEGACY_NALGEBRA_ALLOWLIST: &[&str] = &[
-    "pure_math",
-    "engine_diffeq",
-    "oxidizemath",
-    "markdown_tests",
-    "scientific_verification",
-];
-
-const FORBIDDEN_EXTERNAL_DEPS: &[(&str, &str)] = &[
-    (
-        "nalgebra",
-        "Use Tier 0/2 `engine_linalg` native types (`DenseMatrix`, `DenseVector`, `Vec2`/`Vec3`/`Vec4`, `Point2`/`Point3`, `Mat2`/`Mat3`/`Mat4`, `Quat`) or `engine_linalg::nalgebra` instead of depending directly on `nalgebra`.",
-    ),
-    (
-        "rustfft",
-        "Route FFT operations through `engine_spectral` instead of depending directly on `rustfft`.",
-    ),
-    (
-        "statrs",
-        "Use `pure_math` (`special_functions::gamma_beta`, `statistics::distributions`) or Tier 2 `engine_prob` instead of depending directly on `statrs`.",
-    ),
-    (
-        "rand_distr",
-        "Use `math_commons::math_kernel::types` (`sample_standard_normal`, `sample_categorical_index`) or Tier 2 `engine_prob` instead of depending directly on `rand_distr`.",
-    ),
 ];
 
 /// Logical runtime tier in the strict downward hierarchy (`04_bindings -> 03_domains -> pure_math -> 02_engines -> 01_pure -> 00_foundation`), plus `apps`.
@@ -223,40 +196,6 @@ fn audit_package_edges(
     }
 }
 
-fn audit_external_dependency_policy(model: &WorkspaceManifestModel, violations: &mut Vec<String>) {
-    for pkg in model.packages_by_name.values() {
-        let tier_label = match pkg.metadata.tier {
-            Some(TierKind::Foundation00) => "00_foundation",
-            Some(TierKind::Pure01) => "01_pure",
-            Some(TierKind::Engines02) => "02_engines",
-            Some(TierKind::Domains03) => "03_domains",
-            Some(TierKind::Bindings04) => "04_bindings",
-            Some(TierKind::Apps) => "apps",
-            _ => continue,
-        };
-        for (section, deps) in [
-            ("dependencies", &pkg.normal_deps),
-            ("build-dependencies", &pkg.build_deps),
-            ("dev-dependencies", &pkg.dev_deps),
-        ] {
-            for &(banned, remediation) in FORBIDDEN_EXTERNAL_DEPS {
-                let is_nalgebra_allowed = banned == "nalgebra"
-                    && (DESIGNATED_NALGEBRA_WRAPPERS.contains(&pkg.name.as_str())
-                        || LEGACY_NALGEBRA_ALLOWLIST.contains(&pkg.name.as_str()));
-                if is_nalgebra_allowed {
-                    continue;
-                }
-                if deps.iter().any(|d| d == banned) {
-                    violations.push(format!(
-                        "[DAG] {}/Cargo.toml ([{section}]): `{}` (tier `{tier_label}`) must not depend directly on `{banned}`.\n  Remediation: {remediation}",
-                        pkg.member_dir, pkg.name
-                    ));
-                }
-            }
-        }
-    }
-}
-
 fn detect_cycles<'a>(
     curr: &'a str,
     packages: &'a BTreeMap<String, PackageManifest>,
@@ -407,7 +346,7 @@ pub fn collect_dag_violations(workspace_root: &Path) -> Vec<String> {
     }
 
     audit_package_edges(&model, &roles, &mut violations);
-    audit_external_dependency_policy(&model, &mut violations);
+    dep_policy::audit_external_dependency_policy(&model, &mut violations);
 
     let mut cycle_state = BTreeMap::new();
     for name in model.packages_by_name.keys() {

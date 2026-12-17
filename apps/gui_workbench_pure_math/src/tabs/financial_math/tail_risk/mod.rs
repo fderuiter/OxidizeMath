@@ -16,11 +16,11 @@ use crate::oxidize_core::rng::{sample_open, OxidizeRng, BASE_SEED};
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
+use oxidizemath::math_rng::sample_closed_open;
 use oxidizemath::pure_math::statistics::risk::{
     cornish_fisher_cvar, cornish_fisher_var, drawdown_series_from_returns, gaussian_cvar,
     gaussian_var, historical_cvar, historical_var, summarize_return_risk, RiskSummary,
 };
-use rand::Rng;
 
 /// Maximum simulated periodic return horizon preallocated on startup.
 pub const MAX_TAIL_HORIZON: usize = 504;
@@ -115,9 +115,9 @@ impl TailRiskDrawdownTool {
 
         for slot in &mut self.returns_buf[..n] {
             let u1: f64 = sample_open(&mut rng);
-            let u2 = rng.gen::<f64>();
+            let u2: f64 = sample_closed_open(&mut rng);
             let z = (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos();
-            let shock = if rng.gen::<f64>() < self.tail_shock_prob {
+            let shock = if sample_closed_open::<f64, _>(&mut rng) < self.tail_shock_prob {
                 let tail_u: f64 = sample_open(&mut rng);
                 -self.tail_shock_scale * (0.5 + 0.5 * (-tail_u.ln()).min(3.0))
             } else {

@@ -7,6 +7,7 @@ use super::{
 };
 use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use egui_plot::PlotPoint;
+use oxidizemath::math_rng::sample_closed_open;
 use oxidizemath::pure_math::statistics::kelly::{
     drawdown_constrained_push_kelly, push_expected_growth_rate, push_expected_value,
     push_kelly_fraction, BankrollFraction, DrawdownConstraint, PushOutcome, PushWager,
@@ -15,7 +16,6 @@ use oxidizemath::pure_math::statistics::kelly::{
 use oxidizemath::pure_math::statistics::ruin::{
     wilson_interval_95, DrawdownQuantiles, EnsembleSolvencyReport,
 };
-use rand::Rng;
 
 impl BankrollEnsembleLab {
     /// Evaluates three-state push settlements and drawdown-constrained ensemble paths with zero allocations.
@@ -118,7 +118,7 @@ impl BankrollEnsembleLab {
         let net_b = wager.odds().net_profit_multiplier();
         let n = PUSH_PREVIEW_PATH_COUNT;
         for idx in 0..n {
-            let outcome = wager.sample_outcome(rng.r#gen::<f64>());
+            let outcome = wager.sample_outcome(sample_closed_open::<f64, _>(rng));
             let w_new = settle_raw_push(self.path_wealths[idx], f_custom, net_b, outcome);
             self.path_wealths[idx] = w_new;
             if w_new > self.peak_wealths[idx] {

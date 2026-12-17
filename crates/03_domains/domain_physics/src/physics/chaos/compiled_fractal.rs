@@ -3,7 +3,7 @@
 
 use super::fractals::{SMOOTH_ESCAPE_RADIUS_SQR, renormalize_escape_step};
 use math_commons::ast::{CompiledExpr, parse};
-use num_complex::Complex;
+use math_scalars::Complex;
 
 /// Maximum number of synthesized scalar parameters bound to a [`CompiledFractalKernel`].
 pub const MAX_FRACTAL_PARAMS: usize = 8;
@@ -27,7 +27,7 @@ pub const MAX_FRACTAL_PARAMS: usize = 8;
 /// ```rust
 /// # use domain_physics::__doctest_facade as math_explorer;
 /// use math_explorer::physics::chaos::CompiledFractalKernel;
-/// use num_complex::Complex;
+/// use math_scalars::Complex;
 ///
 /// let kernel = CompiledFractalKernel::quadratic();
 /// assert_eq!(kernel.escape_time(Complex::new(0.0, 0.0), Complex::new(0.0, 0.0), 32), 32);

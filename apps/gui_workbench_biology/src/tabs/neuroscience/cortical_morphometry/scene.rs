@@ -10,7 +10,7 @@ use crate::math_commons::math_kernel::colormap::heatmap_color_high_contrast;
 use crate::oxidize_core::mesh::{ColoredMesh, Mesh, Point3D, VertexColor};
 use eframe::egui;
 use egui_plot::LineStyle;
-use oxidizemath::engine_linalg::nalgebra::{Point3, Vector3};
+use oxidizemath::engine_linalg::{Point3, Vec3 as Vector3};
 
 const COLOR_BINS: usize = 64;
 

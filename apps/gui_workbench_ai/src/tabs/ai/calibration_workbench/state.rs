@@ -1,6 +1,7 @@
 //! State, benchmark generation, and evaluation pipeline for `CalibrationWorkbenchTool`.
 
 use crate::oxidize_core::rng::OxidizeRng;
+use oxidizemath::math_rng::sample_closed_open;
 use oxidizemath::primitives::{PositiveFloat, UnitInterval};
 use oxidizemath::pure_math::statistics::calibration::{
     binary_log_loss, brier_score, dataset_gaussian_crps, ensemble_crps_sorted,
@@ -9,7 +10,6 @@ use oxidizemath::pure_math::statistics::calibration::{
     roc_curve, BinningStrategy, BrierDecomposition, IsotonicCalibrator, PlattScaler, PrIntegration,
     PrPoint, ReliabilityBin, RocPoint, TemperatureScaler, DEFAULT_LOG_LOSS_EPSILON,
 };
-use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 /// Synthetic benchmark forecast scenario used in [`super::CalibrationWorkbenchTool`].
@@ -296,10 +296,10 @@ fn sample_cohort(
     let mut outcomes = Vec::with_capacity(n);
     for i in 0..n {
         let grid = -2.4 + 4.8 * ((i as f64) / ((n.saturating_sub(1)).max(1) as f64));
-        let jitter = (rng.gen::<f64>() - 0.5) * 0.35;
+        let jitter = (sample_closed_open::<f64, _>(rng) - 0.5) * 0.35;
         let z_true = grid + shift + jitter;
         let p_true = sigmoid(z_true);
-        outcomes.push(rng.gen::<f64>() < p_true);
+        outcomes.push(sample_closed_open::<f64, _>(rng) < p_true);
         logits.push(distort_logit(z_true, cfg));
     }
     if outcomes.iter().all(|&y| y) {
@@ -481,8 +481,9 @@ fn compute_crps_series(rng: &mut OxidizeRng, cfg: &CalibrationWorkbenchConfig) -
     let means = vec![0.0; n];
     let raw_stds = vec![raw_sigma; n];
     let cal_stds = vec![cal_sigma; n];
+    let u = |r: &mut OxidizeRng| sample_closed_open::<f64, _>(r);
     let obs: Vec<f64> = (0..n)
-        .map(|_| (rng.gen::<f64>() + rng.gen::<f64>() + rng.gen::<f64>() - 1.5) * 1.4)
+        .map(|_| (u(rng) + u(rng) + u(rng) - 1.5) * 1.4)
         .collect();
     let mean_raw = dataset_gaussian_crps(&means, &raw_stds, &obs).unwrap_or(0.0);
     let mean_cal = dataset_gaussian_crps(&means, &cal_stds, &obs).unwrap_or(0.0);

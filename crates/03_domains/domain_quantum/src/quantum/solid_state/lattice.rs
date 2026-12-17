@@ -1,4 +1,4 @@
-use engine_linalg::nalgebra::Vector3;
+use engine_linalg::Vec3;
 
 /// Strategy trait for generating crystal unit cells.
 pub trait CrystalSystem {
@@ -15,11 +15,11 @@ impl CrystalSystem for SimpleCubic {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn generate(&self, a: f64) -> UnitCell {
         let lattice_vectors = [
-            Vector3::new(a, 0.0, 0.0),
-            Vector3::new(0.0, a, 0.0),
-            Vector3::new(0.0, 0.0, a),
+            Vec3::new(a, 0.0, 0.0),
+            Vec3::new(0.0, a, 0.0),
+            Vec3::new(0.0, 0.0, a),
         ];
-        let atomic_positions = vec![Vector3::new(0.0, 0.0, 0.0)];
+        let atomic_positions = vec![Vec3::new(0.0, 0.0, 0.0)];
         UnitCell {
             lattice_vectors,
             atomic_positions,
@@ -35,13 +35,13 @@ impl CrystalSystem for BodyCenteredCubic {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn generate(&self, a: f64) -> UnitCell {
         let lattice_vectors = [
-            Vector3::new(a, 0.0, 0.0),
-            Vector3::new(0.0, a, 0.0),
-            Vector3::new(0.0, 0.0, a),
+            Vec3::new(a, 0.0, 0.0),
+            Vec3::new(0.0, a, 0.0),
+            Vec3::new(0.0, 0.0, a),
         ];
         let atomic_positions = vec![
-            Vector3::new(0.0, 0.0, 0.0),
-            Vector3::new(0.5 * a, 0.5 * a, 0.5 * a),
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(0.5 * a, 0.5 * a, 0.5 * a),
         ];
         UnitCell {
             lattice_vectors,
@@ -58,15 +58,15 @@ impl CrystalSystem for FaceCenteredCubic {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn generate(&self, a: f64) -> UnitCell {
         let lattice_vectors = [
-            Vector3::new(a, 0.0, 0.0),
-            Vector3::new(0.0, a, 0.0),
-            Vector3::new(0.0, 0.0, a),
+            Vec3::new(a, 0.0, 0.0),
+            Vec3::new(0.0, a, 0.0),
+            Vec3::new(0.0, 0.0, a),
         ];
         let atomic_positions = vec![
-            Vector3::new(0.0, 0.0, 0.0),
-            Vector3::new(0.5 * a, 0.5 * a, 0.0),
-            Vector3::new(0.5 * a, 0.0, 0.5 * a),
-            Vector3::new(0.0, 0.5 * a, 0.5 * a),
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(0.5 * a, 0.5 * a, 0.0),
+            Vec3::new(0.5 * a, 0.0, 0.5 * a),
+            Vec3::new(0.0, 0.5 * a, 0.5 * a),
         ];
         UnitCell {
             lattice_vectors,
@@ -79,9 +79,9 @@ impl CrystalSystem for FaceCenteredCubic {
 #[derive(Debug, Clone)]
 pub struct UnitCell {
     /// The three lattice vectors defining the unit cell.
-    pub lattice_vectors: [Vector3<f64>; 3],
+    pub lattice_vectors: [Vec3<f64>; 3],
     /// The positions of atoms within the unit cell.
-    pub atomic_positions: Vec<Vector3<f64>>,
+    pub atomic_positions: Vec<Vec3<f64>>,
 }
 
 #[cfg(test)]
@@ -94,7 +94,7 @@ mod tests {
         let system = SimpleCubic;
         let cell = system.generate(1.0);
         assert_eq!(cell.atomic_positions.len(), 1);
-        assert_eq!(cell.atomic_positions[0], Vector3::new(0.0, 0.0, 0.0));
+        assert_eq!(cell.atomic_positions[0], Vec3::new(0.0, 0.0, 0.0));
     }
 
     #[test]
@@ -103,7 +103,7 @@ mod tests {
         let system = BodyCenteredCubic;
         let cell = system.generate(2.0);
         assert_eq!(cell.atomic_positions.len(), 2);
-        assert_eq!(cell.atomic_positions[1], Vector3::new(1.0, 1.0, 1.0));
+        assert_eq!(cell.atomic_positions[1], Vec3::new(1.0, 1.0, 1.0));
     }
 
     #[test]
@@ -112,6 +112,6 @@ mod tests {
         let system = FaceCenteredCubic;
         let cell = system.generate(2.0);
         assert_eq!(cell.atomic_positions.len(), 4);
-        assert_eq!(cell.atomic_positions[1], Vector3::new(1.0, 1.0, 0.0));
+        assert_eq!(cell.atomic_positions[1], Vec3::new(1.0, 1.0, 0.0));
     }
 }

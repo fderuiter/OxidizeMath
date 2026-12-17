@@ -1,7 +1,7 @@
 //! Zero-allocation bimatrix Lemke-Howson and polymatrix regret-matching Nash solvers.
 
 use super::Correspondence;
-use engine_linalg::nalgebra::DVector;
+use engine_linalg::DenseVector as DVector;
 use engine_opt::nash::{
     BimatrixNashStats, PolymatrixConfig, PolymatrixNashStats, nash_bimatrix_workspace_len,
     nash_polymatrix_workspace_len, solve_bimatrix_lemke_howson, solve_polymatrix_regret_matching,

@@ -1,8 +1,7 @@
 //! Integration tests for cera.
 use domain_climate::climate::cera::{Cera, CeraConfig};
 use domain_climate::climate::training::CeraTrainer;
-use engine_linalg::nalgebra::DMatrix;
-use rand::Rng;
+use engine_linalg::DenseMatrix as DMatrix;
 
 const IN_CHANNELS: usize = 2;
 const LATENT_CHANNELS: usize = 3;
@@ -12,11 +11,12 @@ const OUTPUT_SIZE: usize = 148;
 
 #[verified_engine::verified]
 fn generate_synthetic_data(n_samples: usize, offset: f32) -> (DMatrix<f32>, DMatrix<f32>) {
+    let mut rng = oxidize_core::rng::OxidizeRng::default();
     let inputs = DMatrix::from_fn(n_samples * NUM_LEVELS, IN_CHANNELS, |_, _| {
-        oxidize_core::rng::OxidizeRng::default().r#gen::<f32>() + offset
+        math_rng::sample_closed_open::<f32, _>(&mut rng) + offset
     });
     let targets = DMatrix::from_fn(n_samples, OUTPUT_SIZE, |_, _| {
-        oxidize_core::rng::OxidizeRng::default().r#gen()
+        math_rng::sample_closed_open::<f32, _>(&mut rng)
     });
     (inputs, targets)
 }
@@ -93,7 +93,10 @@ fn test_cera_integration() {
     let fresh_cera = Cera::new(config).unwrap();
     let fresh_prediction = fresh_cera.predict(&test_inputs);
 
-    let difference = (&prediction - &fresh_prediction).abs().sum();
+    let difference: f32 = (&prediction - &fresh_prediction)
+        .iter()
+        .map(|v| v.abs())
+        .sum();
     assert!(
         difference > math_commons::registry::TOLERANCE_FAST_F32,
         "Trained model's prediction should be different from an untrained model's."

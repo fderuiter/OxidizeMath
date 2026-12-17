@@ -126,7 +126,7 @@
         "signature": "pub mod physics { pub mod astrophysics { pub fn schwarzschild_deflection_angle (_ : & :: domain_quantum :: quantum :: high_energy :: general_relativity :: SchwarzschildBlackHole , _ : f64 ,) -> Result < f64 , :: domain_quantum :: error :: HighEnergyError > } }"
       },
       {
-        "signature": "pub mod physics { pub mod astrophysics { pub fn schwarzschild_thin_lens_images (_ : & :: domain_quantum :: quantum :: high_energy :: general_relativity :: SchwarzschildBlackHole , _ : :: engine_linalg :: nalgebra :: Vector2 < f64 > , _ : f64 , _ : f64 ,) -> Result < :: domain_physics :: physics :: astrophysics :: SchwarzschildDualImages , :: domain_quantum :: error :: HighEnergyError , > } }"
+        "signature": "pub mod physics { pub mod astrophysics { pub fn schwarzschild_thin_lens_images (_ : & :: domain_quantum :: quantum :: high_energy :: general_relativity :: SchwarzschildBlackHole , _ : :: engine_linalg :: Vec2 < f64 > , _ : f64 , _ : f64 ,) -> Result < :: domain_physics :: physics :: astrophysics :: SchwarzschildDualImages , :: domain_quantum :: error :: HighEnergyError , > } }"
       },
       {
         "signature": "pub mod physics { pub mod astrophysics { pub fn validate_christoffel_radial_connection (_ : & :: domain_quantum :: quantum :: high_energy :: general_relativity :: SchwarzschildBlackHole , _ : f64 ,) -> Result < (f64 , f64) , :: domain_quantum :: error :: HighEnergyError > } }"

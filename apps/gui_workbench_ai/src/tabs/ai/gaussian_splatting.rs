@@ -15,7 +15,7 @@ use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBui
 use crate::volumetric_scene::{rasterize_splats_with_workspace_into, RecycledColorImagePair};
 use eframe::egui;
 use oxidizemath::ai::gaussian_splatting::{Gaussian2D, Scene, SplatRasterWorkspace};
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 #[cfg(test)]
 use scene::evaluate_density_counts_with_thresholds;

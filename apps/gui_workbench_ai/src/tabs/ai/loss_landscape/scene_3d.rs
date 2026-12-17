@@ -6,7 +6,7 @@ use crate::app::SemanticPalette;
 use crate::camera::Scene3DBuilder;
 use eframe::egui::Stroke;
 use egui_plot::{LineStyle, MarkerShape};
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 
 use super::super::surfaces::{lerp_color, SurfaceGrid};
 use super::super::LossLandscapeTool;

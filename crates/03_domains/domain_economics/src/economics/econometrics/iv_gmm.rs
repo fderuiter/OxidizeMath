@@ -3,7 +3,7 @@
 
 use super::ols::{CovarianceType, student_t_two_sided_p};
 use crate::error::EconometricsError;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use pure_math::pure_math::special_functions::gamma_beta::reg_incomplete_beta;
 
 /// Result of Two-Stage Least Squares (`2SLS`) estimation.
@@ -59,8 +59,13 @@ fn compute_moment_cov(z: &DMatrix<f64>, u: &DVector<f64>) -> DMatrix<f64> {
     let (n, m) = z.shape();
     let mut s = DMatrix::zeros(m, m);
     for i in 0..n {
-        let zi = z.row(i).transpose();
-        s += (&zi * zi.transpose()) * (u[i] * u[i]);
+        let zi = z.row(i);
+        let u2 = u[i] * u[i];
+        for r in 0..m {
+            for c in 0..m {
+                s[(r, c)] += zi[r] * zi[c] * u2;
+            }
+        }
     }
     s / (n as f64)
 }
@@ -81,15 +86,20 @@ fn compute_2sls_covariance(
         _ => {
             let mut meat = DMatrix::zeros(k, k);
             for i in 0..n {
-                let xhi = x_hat.row(i).transpose();
-                meat += (&xhi * xhi.transpose()) * (residuals[i] * residuals[i]);
+                let xhi = x_hat.row(i);
+                let e2 = residuals[i] * residuals[i];
+                for r in 0..k {
+                    for c in 0..k {
+                        meat[(r, c)] += xhi[r] * xhi[c] * e2;
+                    }
+                }
             }
             let scale = if matches!(cov_type, CovarianceType::Hc1) {
                 (n as f64) / (df_resid as f64)
             } else {
                 1.0
             };
-            bread * (meat * scale) * bread
+            &(bread * &(meat * scale)) * bread
         }
     }
 }
@@ -116,21 +126,21 @@ pub fn fit_2sls(
             actual: n,
         });
     }
-    let ztz_inv = z
-        .tr_mul(z)
+    let zt = z.transpose();
+    let ztz_inv = (&zt * z)
         .try_inverse()
         .ok_or(EconometricsError::SingularMatrix {
             reason: "Z^T Z is singular",
         })?;
-    let x_hat = z * (&ztz_inv * z.tr_mul(x));
-    let bread = x_hat
-        .tr_mul(&x_hat)
-        .try_inverse()
-        .ok_or(EconometricsError::SingularMatrix {
-            reason: "X_hat^T X_hat is singular (weak or collinear instruments)",
-        })?;
-    let beta = &bread * x_hat.tr_mul(y);
-    let residuals = y - x * &beta;
+    let x_hat = z * &(&ztz_inv * &(&zt * x));
+    let bread =
+        (&x_hat.transpose() * &x_hat)
+            .try_inverse()
+            .ok_or(EconometricsError::SingularMatrix {
+                reason: "X_hat^T X_hat is singular (weak or collinear instruments)",
+            })?;
+    let beta = &bread * &x_hat.tr_mul(y);
+    let residuals = y - &(x * &beta);
     let df_resid = n - k;
     let covariance = compute_2sls_covariance(&x_hat, &bread, &residuals, cov_type, df_resid);
 
@@ -172,16 +182,17 @@ pub fn fit_gmm(
             reason: "GMM optimal weighting matrix S_hat is singular",
         })?;
 
-    let ztx = z.tr_mul(x) / (n as f64);
+    let ztx = (&z.transpose() * x) / (n as f64);
     let zty = z.tr_mul(y) / (n as f64);
-    let q_mat = ztx.transpose() * &w_opt * &ztx;
+    let ztx_t = ztx.transpose();
+    let q_mat = &(&ztx_t * &w_opt) * &ztx;
     let q_inv = q_mat
         .try_inverse()
         .ok_or(EconometricsError::SingularMatrix {
             reason: "GMM second-step normal matrix is singular",
         })?;
-    let beta = &q_inv * (ztx.transpose() * &w_opt * zty);
-    let residuals = y - x * &beta;
+    let beta = &q_inv * &(&(&ztx_t * &w_opt) * &zty);
+    let residuals = y - &(x * &beta);
     let covariance = &q_inv / (n as f64);
     let mut std_errors = DVector::zeros(k);
     for j in 0..k {
@@ -189,7 +200,7 @@ pub fn fit_gmm(
     }
 
     let g_bar = z.tr_mul(&residuals) / (n as f64);
-    let hansen_j = ((n as f64) * (g_bar.transpose() * &w_opt * g_bar)[0]).max(0.0);
+    let hansen_j = ((n as f64) * g_bar.dot(&(&w_opt * &g_bar))).max(0.0);
     let j_df = m.saturating_sub(k);
     let j_p_value = chi2_upper_p(hansen_j, j_df);
 

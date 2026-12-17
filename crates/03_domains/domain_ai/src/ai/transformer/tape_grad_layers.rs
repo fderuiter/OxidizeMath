@@ -253,7 +253,7 @@ pub(super) fn record_ffn_on_tape<'a, T: RealField>(
             start: x_rm.start + (r * d_model) as u32,
             len: d_model as u32,
         };
-        let z = tape.linear_row_major(w1, row, Some(b1_s), d_ff, d_model)?;
+        let z = tape.linear_col_major(w1, row, Some(b1_s), d_ff, d_model)?;
         if r == 0 {
             h_pre.start = z.start;
         }
@@ -267,7 +267,7 @@ pub(super) fn record_ffn_on_tape<'a, T: RealField>(
             start: h_act.start + (r * d_ff) as u32,
             len: d_ff as u32,
         };
-        let z = tape.linear_row_major(w2, row, Some(b2_s), d_model, d_ff)?;
+        let z = tape.linear_col_major(w2, row, Some(b2_s), d_model, d_ff)?;
         if r == 0 {
             out.start = z.start;
         }

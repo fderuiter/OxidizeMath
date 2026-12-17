@@ -3,7 +3,7 @@ use approx::assert_relative_eq;
 use domain_economics::economics::game_theory::evolutionary::{
     GraphReplicatorSystem, ReplicatorDynamics,
 };
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use engine_linalg::{DenseMatrix, DenseVector};
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;

@@ -18,7 +18,7 @@ use crate::tabs::mri::{MriRunner, MriSharedParams, MriTab};
 use crate::tabs::ExplorerTab;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use std::sync::Arc;
 
 fn test_raw_input() -> egui::RawInput {

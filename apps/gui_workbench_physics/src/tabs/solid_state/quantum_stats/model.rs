@@ -2,7 +2,7 @@
 
 use super::{QuantumStatsMetrics, QuantumStatsMode, QuantumStatsPhononTool};
 use crate::oxidize_core::rng::OxidizeRng;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::solid_state::magnetism::{
     calculate_heisenberg_energy, magnon_dispersion,
 };

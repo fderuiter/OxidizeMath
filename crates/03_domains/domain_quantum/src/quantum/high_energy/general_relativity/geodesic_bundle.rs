@@ -2,7 +2,7 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use math_scalars::Vec4 as Vector4;
+use math_scalars::Vec4;
 use pure_math::pure_math::tensor::GeodesicStepStatus;
 
 use crate::error::HighEnergyError;
@@ -16,9 +16,9 @@ pub const MAX_GEODESIC_TRAJECTORIES: usize = 64;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GeodesicTrajectoryState {
     /// Four-position $x^\mu = (ct, r, \theta, \varphi)$ in units where $R_s$ sets length scale.
-    pub pos: Vector4<f64>,
+    pub pos: Vec4<f64>,
     /// Four-velocity $u^\mu = dx^\mu / d\lambda$.
-    pub vel: Vector4<f64>,
+    pub vel: Vec4<f64>,
     /// Causal classification (`Null` photon ray or `Timelike` test mass).
     pub kind: GeodesicKind,
     /// Impact parameter $b$ (null rays) or specific angular momentum $\ell$ (timelike).
@@ -38,8 +38,8 @@ pub struct GeodesicTrajectoryState {
 impl Default for GeodesicTrajectoryState {
     fn default() -> Self {
         Self {
-            pos: Vector4::new(0.0, 10.0, FRAC_PI_2, 0.0),
-            vel: Vector4::new(1.0, 0.0, 0.0, 0.0),
+            pos: Vec4::new(0.0, 10.0, FRAC_PI_2, 0.0),
+            vel: Vec4::new(1.0, 0.0, 0.0, 0.0),
             kind: GeodesicKind::Null,
             conserved_l_or_b: 4.0,
             initial_phi: 0.0,
@@ -187,8 +187,8 @@ impl SchwarzschildGeodesicBundle {
             let ut0 = 1.0 / f0;
             let uphi0 = -b / (r0 * r0);
             let ur0 = -(1.0 - f0 * (b * b) / (r0 * r0)).max(0.0).sqrt();
-            let pos = Vector4::new(0.0, r0, FRAC_PI_2, phi0);
-            let vel = Vector4::new(ut0, ur0, 0.0, uphi0);
+            let pos = Vec4::new(0.0, r0, FRAC_PI_2, phi0);
+            let vel = Vec4::new(ut0, ur0, 0.0, uphi0);
             let (e0, l0) = self.black_hole.killing_invariants(&pos, &vel);
             self.trajectories[i] = GeodesicTrajectoryState {
                 pos,
@@ -231,8 +231,8 @@ impl SchwarzschildGeodesicBundle {
         let f0 = 1.0 - self.r_s / r0;
         let uphi0 = l / (r0 * r0);
         let ut0 = ((1.0 + (ur0 * ur0) / f0 + r0 * r0 * uphi0 * uphi0) / f0).sqrt();
-        let pos = Vector4::new(0.0, r0, FRAC_PI_2, 0.0);
-        let vel = Vector4::new(ut0, ur0, 0.0, uphi0);
+        let pos = Vec4::new(0.0, r0, FRAC_PI_2, 0.0);
+        let vel = Vec4::new(ut0, ur0, 0.0, uphi0);
         let (e0, l0) = self.black_hole.killing_invariants(&pos, &vel);
         self.trajectories[0] = GeodesicTrajectoryState {
             pos,
@@ -272,14 +272,14 @@ impl SchwarzschildGeodesicBundle {
                 let r0 = x0.hypot(b);
                 let p0 = b.atan2(x0);
                 let f0 = 1.0 - self.r_s / r0;
-                let v = Vector4::new(
+                let v = Vec4::new(
                     1.0 / f0,
                     -(1.0 - f0 * b * b / (r0 * r0)).sqrt(),
                     0.0,
                     -b / (r0 * r0),
                 );
                 (
-                    Vector4::new(0.0, r0, FRAC_PI_2, p0),
+                    Vec4::new(0.0, r0, FRAC_PI_2, p0),
                     v,
                     GeodesicKind::Null,
                     b,
@@ -292,8 +292,8 @@ impl SchwarzschildGeodesicBundle {
                 let uphi0 = l / (r0 * r0);
                 let ut0 = ((1.0 + r0 * r0 * uphi0 * uphi0) / f0).sqrt();
                 (
-                    Vector4::new(0.0, r0, FRAC_PI_2, 0.0),
-                    Vector4::new(ut0, 0.0, 0.0, uphi0),
+                    Vec4::new(0.0, r0, FRAC_PI_2, 0.0),
+                    Vec4::new(ut0, 0.0, 0.0, uphi0),
                     GeodesicKind::Timelike,
                     l,
                     0.0,

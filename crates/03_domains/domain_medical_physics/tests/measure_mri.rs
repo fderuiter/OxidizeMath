@@ -3,8 +3,8 @@ use domain_medical_physics::medical_physics::mri::phantom::fill_shepp_logan_grid
 use domain_medical_physics::medical_physics::mri::reconstruction::{
     Fft2dWorkspace, fftshift_2d_into, ifftshift_2d_into, inverse_dft_2d, simulate_signal_2d,
 };
-use engine_linalg::nalgebra::DMatrix;
-use num_complex::Complex;
+use engine_linalg::DenseMatrix;
+use math_scalars::Complex;
 use std::f64::consts::PI;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{Duration, Instant};
@@ -18,7 +18,7 @@ static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 #[verified_engine::verified]
 fn measure_mri_dft_performance() {
     let size = 64; // 64x64 matrix
-    let density = DMatrix::from_fn(size, size, |r, c| {
+    let density = DenseMatrix::from_fn(size, size, |r, c| {
         let x = r as f64 - size as f64 / 2.0;
         let y = c as f64 - size as f64 / 2.0;
         let val = if (x * x + y * y).sqrt() < size as f64 / 4.0 {
@@ -74,7 +74,7 @@ fn measure_mri_dft_performance() {
 fn test_mri_rectangular_matrix_reconstruction() {
     let rows = 32;
     let cols = 16;
-    let density = DMatrix::from_fn(rows, cols, |r, c| {
+    let density = DenseMatrix::from_fn(rows, cols, |r, c| {
         let x = r as f64 - rows as f64 / 2.0;
         let y = c as f64 - cols as f64 / 2.0;
         let val = if (x * x + y * y).sqrt() < 6.0 {
@@ -116,7 +116,7 @@ fn test_mri_rectangular_matrix_reconstruction() {
 #[verified_engine::verified]
 fn test_mri_empty_matrix() {
     for (rows, cols) in [(0, 0), (0, 9), (9, 0)] {
-        let empty = DMatrix::zeros(rows, cols);
+        let empty = DenseMatrix::zeros(rows, cols);
         let sig = simulate_signal_2d(&empty);
         assert_eq!(sig.shape(), (rows, cols));
         let recon = inverse_dft_2d(&sig);
@@ -125,14 +125,14 @@ fn test_mri_empty_matrix() {
 }
 
 #[verified_engine::verified]
-fn direct_dft_2d(matrix: &DMatrix<Complex<f64>>, inverse: bool) -> DMatrix<Complex<f64>> {
+fn direct_dft_2d(matrix: &DenseMatrix<Complex<f64>>, inverse: bool) -> DenseMatrix<Complex<f64>> {
     let rows = matrix.nrows();
     let cols = matrix.ncols();
     if rows == 0 || cols == 0 {
-        return DMatrix::zeros(rows, cols);
+        return DenseMatrix::zeros(rows, cols);
     }
     let sign = if inverse { 2.0 * PI } else { -2.0 * PI };
-    DMatrix::from_fn(rows, cols, |kr, kc| {
+    DenseMatrix::from_fn(rows, cols, |kr, kc| {
         let mut sum = Complex::new(0.0, 0.0);
         for r in 0..rows {
             for c in 0..cols {
@@ -146,7 +146,7 @@ fn direct_dft_2d(matrix: &DMatrix<Complex<f64>>, inverse: bool) -> DMatrix<Compl
 
 #[verified_engine::verified]
 fn assert_matches_direct_dft(rows: usize, cols: usize) {
-    let input = DMatrix::from_fn(rows, cols, |r, c| {
+    let input = DenseMatrix::from_fn(rows, cols, |r, c| {
         let re = ((r * 7 + c * 3 + 1) as f64 * 0.37).sin();
         let im = ((r * 5 + c * 11 + 2) as f64 * 0.23).cos();
         Complex::new(re, im)
@@ -199,7 +199,7 @@ fn test_mri_single_line_matrices() {
 #[verified_engine::verified]
 fn test_mri_256x256_roundtrip_scaling_guard() {
     let size = 256;
-    let density = DMatrix::from_fn(size, size, |r, c| {
+    let density = DenseMatrix::from_fn(size, size, |r, c| {
         let x = r as f64 - size as f64 / 2.0;
         let y = c as f64 - size as f64 / 2.0;
         let re = if x * x + y * y < (size as f64 / 4.0).powi(2) {
@@ -243,17 +243,17 @@ fn verify_zero_alloc_workspace_grid(size: usize) {
     let mut t2 = vec![0.0; size * size];
     fill_shepp_logan_grid(size, size, &mut rho, &mut t1, &mut t2);
 
-    let density = DMatrix::from_fn(size, size, |r, c| {
+    let density = DenseMatrix::from_fn(size, size, |r, c| {
         Complex::new(
             rho[math_commons::math_kernel::types::flatten_2d_index(c, r, size)],
             0.0,
         )
     });
     let mut ws = Fft2dWorkspace::new(size, size);
-    let mut k_raw = DMatrix::zeros(size, size);
-    let mut k_shifted = DMatrix::zeros(size, size);
-    let mut k_unshifted = DMatrix::zeros(size, size);
-    let mut recon = DMatrix::zeros(size, size);
+    let mut k_raw = DenseMatrix::zeros(size, size);
+    let mut k_shifted = DenseMatrix::zeros(size, size);
+    let mut k_unshifted = DenseMatrix::zeros(size, size);
+    let mut recon = DenseMatrix::zeros(size, size);
 
     let ((), _metrics) = VerifiedEngine::run_verified(|| {
         ws.simulate_signal_2d_into(&density, &mut k_raw);
@@ -278,13 +278,13 @@ fn test_fft2d_workspace_zero_allocation_64_and_128() {
     verify_zero_alloc_workspace_grid(128);
 
     let mut ws = Fft2dWorkspace::new(0, 0);
-    let empty = DMatrix::zeros(0, 0);
-    let mut out = DMatrix::zeros(0, 0);
+    let empty = DenseMatrix::zeros(0, 0);
+    let mut out = DenseMatrix::zeros(0, 0);
     ws.simulate_signal_2d_into(&empty, &mut out);
     ws.resize(7, 5);
-    let odd = DMatrix::from_fn(7, 5, |r, c| Complex::new((r * 5 + c) as f64, -0.5));
-    let mut shifted = DMatrix::zeros(7, 5);
-    let mut unshifted = DMatrix::zeros(7, 5);
+    let odd = DenseMatrix::from_fn(7, 5, |r, c| Complex::new((r * 5 + c) as f64, -0.5));
+    let mut shifted = DenseMatrix::zeros(7, 5);
+    let mut unshifted = DenseMatrix::zeros(7, 5);
     fftshift_2d_into(&odd, &mut shifted);
     ifftshift_2d_into(&shifted, &mut unshifted);
     assert_eq!(odd, unshifted);
@@ -296,7 +296,7 @@ fn test_mri_128x128_pass_sub_millisecond() {
     let size = 128;
     let total = size * size;
     let mut bloch = domain_medical_physics::medical_physics::mri::bloch::BlochSimulator::new(
-        engine_linalg::nalgebra::Vector3::zeros(),
+        engine_linalg::Vec3::zeros(),
         1.0,
     );
     let mut rho = vec![0.0; total];
@@ -306,8 +306,8 @@ fn test_mri_128x128_pass_sub_millisecond() {
     let exp_t1: Vec<f64> = t1.iter().map(|&v| (-0.002 / v.max(1e-4)).exp()).collect();
     let exp_t2: Vec<f64> = t2.iter().map(|&v| (-0.002 / v.max(1e-4)).exp()).collect();
     let delta_b0 = vec![0.0; total];
-    let mut spins = vec![[engine_linalg::nalgebra::Vector3::new(0.0, 0.8, 0.2); 3]; total];
-    let mut trans = DMatrix::zeros(size, size);
+    let mut spins = vec![[engine_linalg::Vec3::new(0.0, 0.8, 0.2); 3]; total];
+    let mut trans = DenseMatrix::zeros(size, size);
     let mut out_kspace = vec![Complex::new(0.0, 0.0); total];
     let mut recon_mag = vec![0.0; total];
     let mut ws128 = Fft2dWorkspace::new(size, size);

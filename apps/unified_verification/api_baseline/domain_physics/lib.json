@@ -39,10 +39,16 @@
         "signature": "pub mod __doctest_facade { pub use crate :: physics }"
       },
       {
-        "signature": "pub mod __doctest_facade { pub use engine_linalg :: nalgebra }"
+        "signature": "pub mod __doctest_facade { pub use engine_linalg }"
       },
       {
         "signature": "pub mod __doctest_facade { pub use engine_opt :: fit }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_rng }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_scalars }"
       },
       {
         "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: * }"

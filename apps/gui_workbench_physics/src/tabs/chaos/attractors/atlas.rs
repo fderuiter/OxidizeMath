@@ -7,7 +7,7 @@ use crate::async_sim::atlas::{
     RegimeCartographer,
 };
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use oxidizemath::physics::chaos::metrics::lorenz_lyapunov;
 use oxidizemath::pure_math::analysis::ode::{RungeKutta4, SolverExt};

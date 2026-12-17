@@ -10,7 +10,7 @@ use oxidizemath::ai::gaussian_splatting::projection::{
     project_scene_lensed_into, LensedProjectionOutcome, LensedSplatImageSpec, SplatCameraProjection,
 };
 use oxidizemath::constants::{C, G, SOLAR_MASS};
-use oxidizemath::engine_linalg::nalgebra::{Point2, Vector2, Vector3};
+use oxidizemath::engine_linalg::{Point2, Vec2 as Vector2, Vec3 as Vector3};
 use oxidizemath::physics::astrophysics::{
     compute_splat_beaming_weight_rs as compute_splat_beaming_weight_kernel,
     halo_lens_deflection_and_jacobian, schwarzschild_thin_lens_images_rs,
@@ -386,7 +386,7 @@ pub fn evaluate_lens_mode_outcome(
         SplatLensMode::Off => LensedProjectionOutcome {
             primary: Some(LensedSplatImageSpec {
                 mean: beta_pt,
-                lens_jacobian: oxidizemath::engine_linalg::nalgebra::Matrix2::identity(),
+                lens_jacobian: oxidizemath::engine_linalg::Mat2::identity(),
                 radiance_weight: 1.0,
                 opacity_weight: 1.0,
             }),
@@ -457,7 +457,7 @@ fn populate_ellipse_overlays(ws: &mut VolumetricSplatWorkspace, max_rings: usize
         if ws.splat_centers.len() < ws.splat_centers.capacity() {
             ws.splat_centers.push([splat.mean.x, splat.mean.y]);
         }
-        let neg_two_conic = -2.0 * splat.conic;
+        let neg_two_conic = splat.conic * -2.0;
         if let Some(cov2d) = neg_two_conic.try_inverse() {
             ws.ellipse_rings.push((
                 covariance_ellipse_ring(splat.mean, &cov2d),

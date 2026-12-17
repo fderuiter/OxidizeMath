@@ -6,7 +6,7 @@ use super::PortfolioCopulaWorkbenchTool;
 use crate::accessibility::{announce_live_assertive_status, announce_live_status};
 use crate::web_io::{spawn_open_file_dialog, strip_utf8_bom, OpenDialogConfig};
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 use oxidizemath::pure_math::statistics::copula::CorrelationMatrix;
 
 pub const MAX_IMPORT_BYTES: usize = 2 * 1024 * 1024;

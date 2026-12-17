@@ -3,7 +3,7 @@
 //!
 //! Implements basic Reynolds-Averaged Navier-Stokes (RANS) concepts.
 
-use engine_linalg::nalgebra::Matrix3;
+use engine_linalg::Mat3 as Matrix3;
 
 /// Reynolds Decomposition of a variable.
 ///

@@ -1,7 +1,7 @@
 use domain_physics::physics::fluid_dynamics::potential_flow::{PotentialFlowField, Vortex};
 use domain_physics::physics::fluid_dynamics::solver::PotentialTracerSystem;
+use engine_linalg::Vec2 as Vector2;
 use math_commons::primitives::UnitInterval;
-use nalgebra::Vector2;
 use pure_math::pure_math::analysis::ode::TimeStepper;
 use pure_math::pure_math::hyperbolic::{BilliardDomainKind, DiskPoint, TwinBilliardSystem};
 use pure_math::pure_math::statistics::calibration::{

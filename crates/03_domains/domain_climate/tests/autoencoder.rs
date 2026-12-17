@@ -101,7 +101,7 @@ fn test_autoencoder_gradient_finite_difference() {
 #[verified_engine::verified]
 fn test_conv_layer_analytical_gradient() {
     use domain_climate::climate::autoencoder::ConvLayer;
-    use engine_linalg::nalgebra::DMatrix;
+    use engine_linalg::DenseMatrix as DMatrix;
 
     let mut layer = ConvLayer::new(2, 3);
     layer.kernel.fill(0.2);
@@ -121,7 +121,7 @@ fn test_conv_layer_analytical_gradient() {
     assert_eq!(grad_input.nrows(), 2);
     assert_eq!(grad_input.ncols(), 2);
     let expected_grad_in = &loss_grad * &initial_kernel;
-    assert!((&grad_input - expected_grad_in).norm() < 1e-5);
+    assert!((&grad_input - &expected_grad_in).norm() < 1e-5);
 
     assert_ne!(layer.kernel, initial_kernel);
     assert_ne!(layer.bias, initial_bias);
@@ -136,7 +136,7 @@ fn test_conv_layer_analytical_gradient() {
 #[verified_engine::verified]
 fn test_conv_layer_edge_cases() {
     use domain_climate::climate::autoencoder::ConvLayer;
-    use engine_linalg::nalgebra::DMatrix;
+    use engine_linalg::DenseMatrix as DMatrix;
 
     let mut layer = ConvLayer::new(2, 3);
     let initial_kernel = layer.kernel.clone();

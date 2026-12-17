@@ -295,7 +295,7 @@ fn test_generate_custom_ode_and_complex_screenshots() {
         let mut pts = Vec::with_capacity(resolution);
         for j in 0..resolution {
             let y = grid_min + (grid_max - grid_min) * (j as f64) / (resolution as f64 - 1.0);
-            let z = num_complex::Complex64::new(x, y);
+            let z = oxidizemath::math_scalars::Complex64::new(x, y);
             let w = expr.eval_complex_z(z);
             if w.re.is_finite() && w.im.is_finite() && w.norm() < 20.0 {
                 pts.push([w.re, w.im]);

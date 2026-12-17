@@ -7,7 +7,7 @@ mod cholesky;
 use crate::error::KellyError;
 pub(crate) use cholesky::cholesky_into_flat;
 use cholesky::{cholesky_solve_flat, verify_covariance_positive_definite};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
 
 const PG_CONVERGENCE_TOL: f64 = 1e-10;
@@ -100,7 +100,7 @@ impl PortfolioKellyWorkspace {
 
 pub(crate) fn validate_covariance_inputs(
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     risk_free_rate: f64,
 ) -> Result<usize, KellyError> {
     let n = expected_returns.len();
@@ -143,7 +143,7 @@ pub(crate) fn validate_covariance_inputs(
 pub fn evaluate_portfolio_kelly_metrics(
     weights: &[f64],
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     risk_free_rate: f64,
 ) -> Result<PortfolioKellyMetrics, KellyError> {
     let n = validate_covariance_inputs(expected_returns, covariance, risk_free_rate)?;
@@ -165,7 +165,7 @@ pub fn evaluate_portfolio_kelly_metrics(
 pub(crate) fn compute_metrics_checked(
     weights: &[f64],
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     risk_free_rate: f64,
 ) -> Result<PortfolioKellyMetrics, KellyError> {
     let (mut gross_leverage, mut net_leverage) = (0.0, 0.0);
@@ -200,7 +200,7 @@ pub(crate) fn compute_metrics_checked(
 #[verified_engine::verified]
 pub fn solve_unconstrained_kelly_into(
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     risk_free_rate: f64,
     out_weights: &mut [f64],
     workspace: &mut PortfolioKellyWorkspace,
@@ -232,7 +232,7 @@ pub fn solve_unconstrained_kelly_into(
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn unconstrained_covariance_kelly(
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     risk_free_rate: f64,
 ) -> Result<PortfolioKellySolution, KellyError> {
     let n = expected_returns.len();
@@ -253,7 +253,7 @@ pub fn unconstrained_covariance_kelly(
 #[verified_engine::verified]
 pub fn independent_kelly_into(
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     risk_free_rate: f64,
     out_weights: &mut [f64],
     workspace: &mut PortfolioKellyWorkspace,
@@ -286,7 +286,7 @@ pub fn independent_kelly_into(
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn independent_kelly_weights(
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     risk_free_rate: f64,
 ) -> Result<PortfolioKellySolution, KellyError> {
     let n = expected_returns.len();
@@ -344,7 +344,7 @@ fn project_nonneg_capped_simplex(
 }
 
 fn run_projected_gradient_loop(
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     n: usize,
     max_gross_leverage: Option<f64>,
     out_weights: &mut [f64],
@@ -398,7 +398,7 @@ fn run_projected_gradient_loop(
 #[verified_engine::verified]
 pub fn solve_long_only_kelly_into(
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     risk_free_rate: f64,
     max_gross_leverage: Option<f64>,
     out_weights: &mut [f64],
@@ -438,7 +438,7 @@ pub fn solve_long_only_kelly_into(
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn long_only_kelly_projected_gradient(
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     risk_free_rate: f64,
     max_gross_leverage: Option<f64>,
 ) -> Result<PortfolioKellySolution, KellyError> {

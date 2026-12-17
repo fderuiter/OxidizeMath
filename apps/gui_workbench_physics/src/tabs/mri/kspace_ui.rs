@@ -320,7 +320,10 @@ impl MriKSpaceTool {
                 "Selected voxel ({}, {}), |M_xy| = {:.3}",
                 self.config.selected_voxel[0],
                 self.config.selected_voxel[1],
-                self.latest.selected_net_m.xy().norm()
+                self.latest
+                    .selected_net_m
+                    .x
+                    .hypot(self.latest.selected_net_m.y)
             );
             register_canvas_accessibility(
                 ui,

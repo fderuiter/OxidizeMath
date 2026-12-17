@@ -94,7 +94,7 @@ fn wasm_scoped_controller_divergence_and_webgl_epoch_guard() {
 #[cfg(all(feature = "physics", feature = "engineering"))]
 #[wasm_bindgen_test]
 fn wasm_mri_kspace_and_60ghz_radar_sonification_lifecycle() {
-    use oxidizemath::engine_linalg::nalgebra::Vector3;
+    use oxidizemath::engine_linalg::Vec3 as Vector3;
     use oxidizemath::physics::medical::radar_gating::BeamState;
 
     use gui_workbench_physics::audio_mappings::{medical_radar_frame, RadarDopplerAudioInput};

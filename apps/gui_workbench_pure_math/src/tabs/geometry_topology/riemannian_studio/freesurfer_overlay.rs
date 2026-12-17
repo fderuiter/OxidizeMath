@@ -4,7 +4,7 @@
 
 use super::mesh_gen::{cortical_shell_point_and_thickness, ManifoldGeometry};
 use super::state::{FreeSurferOverlayKind, ManifoldKind, RiemannianStudioConfig};
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector};
+use oxidizemath::engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidizemath::medicine::freesurfer::{
     bayesian_classification, cortical_thickness, cortical_thickness_batch, estimate_beta,
     evolve_surface, external_energy, internal_energy, t_statistic, Surface,
@@ -212,7 +212,7 @@ fn compute_cohort_glm(geom: &ManifoldGeometry, thickness_mm: &[f64]) -> (Vec<f64
         }
         let y_vec = DVector::from_vec(y_vals);
         let (beta_val, t_val) = if let Ok(beta_vec) = estimate_beta(&design, &y_vec) {
-            let resid = &y_vec - &design * &beta_vec;
+            let resid = &y_vec - &(&design * &beta_vec);
             let dof = (n_subj - 2) as f64;
             let sigma_sq = (resid.dot(&resid) / dof).max(1e-12);
             let b1 = beta_vec.get(1).copied().unwrap_or(0.0);

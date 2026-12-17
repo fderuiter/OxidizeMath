@@ -7,7 +7,7 @@ use super::{
 };
 use crate::app::SemanticPalette;
 use eframe::egui;
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 use std::hash::{Hash, Hasher};
 
 /// Exact raster dimensions (`160x120`) for the live Mandelbrot `J_c` Julia inset.

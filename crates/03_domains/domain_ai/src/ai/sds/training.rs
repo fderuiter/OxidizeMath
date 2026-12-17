@@ -1,6 +1,6 @@
 use crate::ai::sds::rendering::{NeRFModel, RayBundle};
 use crate::error::AIError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use math_commons::primitives::{PositiveFloat, UnitInterval};
 use pure_math::pure_math::analysis::optimization::{Adam, AdamState, Optimizer as CoreOptimizer};
 use std::collections::HashMap;
@@ -167,16 +167,8 @@ impl Optimizer for AdamOptimizer {
             name: "v".to_string(),
         })?;
 
-        use engine_linalg::nalgebra_interop::{FromNalgebra, IntoNalgebra};
         let mut states = HashMap::with_capacity(1);
-        states.insert(
-            (),
-            AdamState {
-                m: engine_linalg::DenseMatrix::from_nalgebra(&m),
-                v: engine_linalg::DenseMatrix::from_nalgebra(&v),
-                t: t_i32,
-            },
-        );
+        states.insert((), AdamState { m, v, t: t_i32 });
         let mut core_adam = Adam {
             learning_rate: self.learning_rate.value(),
             beta1: self.beta1.value(),
@@ -185,21 +177,20 @@ impl Optimizer for AdamOptimizer {
             states,
         };
 
-        let mut updated_dense = engine_linalg::DenseMatrix::from_nalgebra(params);
-        let grads_dense = engine_linalg::DenseMatrix::from_nalgebra(grads);
+        let mut updated_dense = params.clone();
         let update_res =
-            CoreOptimizer::update_matrix(&mut core_adam, (), &mut updated_dense, &grads_dense);
+            CoreOptimizer::update_matrix(&mut core_adam, (), &mut updated_dense, grads);
 
         if let Some(state) = core_adam.states.remove(&()) {
-            self.m = Some(state.m.into_nalgebra());
-            self.v = Some(state.v.into_nalgebra());
+            self.m = Some(state.m);
+            self.v = Some(state.v);
             if let Ok(next_t) = usize::try_from(state.t) {
                 self.t = next_t;
             }
         }
 
         update_res.map_err(|_| AIError::OptimizationDivergence)?;
-        Ok(updated_dense.into_nalgebra())
+        Ok(updated_dense)
     }
 }
 
@@ -263,10 +254,10 @@ impl Optimizer for SgdOptimizer {
         // Note: Some implementations use v_{t+1} = momentum * v_t - lr * g_t.
         // We stick to the additive accumulation of gradients, then subtract.
         // v = mu * v + g
-        *v = &*v * self.momentum.value() + grads;
+        *v = &(&*v * self.momentum.value()) + grads;
 
         // Update parameters: theta = theta - lr * v
-        Ok(params - &*v * self.learning_rate.value())
+        Ok(params - &(&*v * self.learning_rate.value()))
     }
 }
 

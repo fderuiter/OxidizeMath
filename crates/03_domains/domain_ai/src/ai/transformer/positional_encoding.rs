@@ -1,7 +1,7 @@
 // Implementation of Positional Encoding and Rotary Positional Embeddings (RoPE).
 
 use crate::error::AIError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
 
@@ -201,7 +201,12 @@ mod tests {
             assert_relative_eq!(rotated[(0, c)], x[(0, c)], epsilon = 1e-12);
         }
         // Position 1 preserves Euclidean norm of each row.
-        assert_relative_eq!(rotated.row(1).norm(), x.row(1).norm(), epsilon = 1e-12);
+        let row_norm = |s: &[f64]| s.iter().map(|&v| v * v).sum::<f64>().sqrt();
+        assert_relative_eq!(
+            row_norm(rotated.row(1)),
+            row_norm(x.row(1)),
+            epsilon = 1e-12
+        );
         assert!(rope.apply(&DMatrix::zeros(2, 6), 0).is_err());
     }
 }

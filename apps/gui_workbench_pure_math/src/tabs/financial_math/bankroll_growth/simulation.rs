@@ -7,6 +7,7 @@ use super::BankrollGrowthTool;
 use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use crate::web_io::PlatformInstant;
 use egui_plot::PlotPoint;
+use oxidizemath::math_rng::sample_closed_open;
 use oxidizemath::pure_math::statistics::kelly::{
     drawdown_constrained_kelly, drawdown_constrained_push_kelly,
     drawdown_constrained_quarter_line_kelly, expected_growth_rate, expected_value, kelly_fraction,
@@ -17,7 +18,6 @@ use oxidizemath::pure_math::statistics::kelly::{
     SlateWager, UnitInterval,
 };
 use oxidizemath::pure_math::statistics::ruin::kelly_barrier_risk;
-use rand::Rng;
 
 #[derive(Clone, Copy)]
 struct PathWealths {
@@ -281,7 +281,7 @@ impl BankrollGrowthTool {
         self.push_trajectory_point(0.0, w);
 
         for i in 1..=self.num_bets {
-            let win = rng.r#gen::<f64>() < p.value();
+            let win = sample_closed_open::<f64, _>(&mut rng) < p.value();
             w.fk = settle_bet(w.fk, &fk, net_b, win);
             w.hk = settle_bet(w.hk, &hk, net_b, win);
             w.qk = settle_bet(w.qk, &qk, net_b, win);
@@ -298,7 +298,7 @@ impl BankrollGrowthTool {
         self.push_trajectory_point(0.0, w);
 
         for i in 1..=self.num_bets {
-            let outcome = wager.sample_outcome(rng.r#gen::<f64>());
+            let outcome = wager.sample_outcome(sample_closed_open::<f64, _>(&mut rng));
             w.fk = settle_push_step(w.fk, fk, net_b, outcome);
             w.hk = settle_push_step(w.hk, 0.5 * fk, net_b, outcome);
             w.qk = settle_push_step(w.qk, 0.25 * fk, net_b, outcome);
@@ -353,7 +353,7 @@ impl BankrollGrowthTool {
         self.push_trajectory_point(0.0, w);
 
         for i in 1..=self.num_bets {
-            let outcome = wager.sample_outcome(rng.r#gen::<f64>());
+            let outcome = wager.sample_outcome(sample_closed_open::<f64, _>(&mut rng));
             w.fk = settle_quarter_step(w.fk, fk, net_b, outcome);
             w.hk = settle_quarter_step(w.hk, 0.5 * fk, net_b, outcome);
             w.qk = settle_quarter_step(w.qk, 0.25 * fk, net_b, outcome);
@@ -417,7 +417,7 @@ impl BankrollGrowthTool {
         for i in 1..=self.num_bets {
             let mut sum_x = 0.0;
             for _ in 0..k {
-                sum_x += sw.sample_net_return(rng.r#gen::<f64>());
+                sum_x += sw.sample_net_return(sample_closed_open::<f64, _>(&mut rng));
             }
             w.fk = (w.fk * (1.0 + fk_game * sum_x)).max(0.0);
             w.hk = (w.hk * (1.0 + 0.5 * fk_game * sum_x)).max(0.0);

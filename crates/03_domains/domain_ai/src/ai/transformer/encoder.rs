@@ -2,7 +2,7 @@ use super::attention::MultiHeadAttention;
 use super::feed_forward::FeedForward;
 use super::layer_norm::LayerNorm;
 use crate::ai::transformer::traits::{AttentionMechanism, FeedForwardNetwork, NormalizationLayer};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 
 /// A single Encoder layer, containing self-attention and a feed-forward network,
 /// with residual connections and layer normalization.
@@ -69,11 +69,11 @@ impl<A: AttentionMechanism, F: FeedForwardNetwork, N: NormalizationLayer> Encode
     #[verified_engine::verified]
     pub fn forward(&self, x: &DMatrix<f64>, mask: Option<&DMatrix<f64>>) -> DMatrix<f64> {
         let attn_output = self.self_attn.forward(x, x, x, mask);
-        let x_plus_attn = x + attn_output;
+        let x_plus_attn = x + &attn_output;
         let normed_attn = self.norm1.forward(&x_plus_attn);
 
         let ff_output = self.feed_forward.forward(&normed_attn);
-        let normed_attn_plus_ff = &normed_attn + ff_output;
+        let normed_attn_plus_ff = &normed_attn + &ff_output;
         self.norm2.forward(&normed_attn_plus_ff)
     }
 }

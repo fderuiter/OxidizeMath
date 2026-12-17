@@ -10,10 +10,10 @@ mod evolution;
 
 use super::KB;
 use math_commons::error::MathError;
+use math_rng::RngCore;
 use math_scalars::CsrGraph;
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
-use rand::Rng;
 use verified_engine::Theory;
 
 /// Maximum supported node count for [`GraphSpinSystem::try_from_csr`] topologies.
@@ -104,7 +104,7 @@ impl GraphSpinSystem {
     pub fn new(num_nodes: usize, edges: &[(usize, usize, f64)], seed: Option<u64>) -> Self {
         let mut rng = seed.map_or_else(OxidizeRng::default, OxidizeRng::new);
         let spins: Vec<i8> = (0..num_nodes)
-            .map(|_| if rng.gen_bool(0.5) { 1 } else { -1 })
+            .map(|_| if (rng.next_u32() as i32) < 0 { 1 } else { -1 })
             .collect();
         let graph = build_csr(num_nodes, edges);
         let (local_fields, coop_weight_sum, pos_weight_sum) = Self::build_cached_fields(
@@ -181,7 +181,7 @@ impl GraphSpinSystem {
         };
         let mut spins = Vec::with_capacity(n_nodes);
         for _ in 0..n_nodes {
-            spins.push(if rng.r#gen::<bool>() { 1 } else { -1 });
+            spins.push(if (rng.next_u32() as i32) < 0 { 1 } else { -1 });
         }
         let (local_fields, coop_weight_sum, pos_weight_sum) =
             Self::build_cached_fields(n_nodes, &spins, &row_ptr, &col_idx, &weights);
@@ -321,7 +321,11 @@ impl GraphSpinSystem {
     #[verified_engine::verified]
     pub fn randomize(&mut self) {
         for s in &mut self.spins {
-            *s = if self.rng.r#gen::<bool>() { 1 } else { -1 };
+            *s = if (self.rng.next_u32() as i32) < 0 {
+                1
+            } else {
+                -1
+            };
         }
         self.recompute_cached_fields();
     }

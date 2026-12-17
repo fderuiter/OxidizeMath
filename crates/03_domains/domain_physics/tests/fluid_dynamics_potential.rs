@@ -2,7 +2,7 @@
 use domain_physics::physics::fluid_dynamics::potential_flow::{
     Doublet, FlowElement, PotentialFlowField, UniformFlow,
 };
-use engine_linalg::nalgebra::Vector2;
+use engine_linalg::Vec2 as Vector2;
 use std::f64::consts::PI;
 
 #[test]

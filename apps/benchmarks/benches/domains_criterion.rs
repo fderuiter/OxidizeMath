@@ -11,7 +11,6 @@ use oxidizemath::climate::cera::Cera;
 use oxidizemath::climate::config::CeraConfig;
 use oxidizemath::cs::algorithms::sorting::linear::radix_sort;
 use oxidizemath::economics::game_theory::evolutionary::ReplicatorDynamics;
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
 use oxidizemath::engineering::uart::{BaudRate, DataBits, TotalBits, calculate_uart_throughput};
 use oxidizemath::epidemiology::SIRModel;
 use oxidizemath::finance::black_scholes::{BlackScholesParams, black_scholes_merton};
@@ -70,7 +69,7 @@ fn bench_domains_systems(c: &mut Criterion) {
     });
 
     let enc = Encoder::new(1, 8, 2, 16);
-    let ai_in = DMatrix::from_element(4, 8, 0.5_f64);
+    let ai_in = DenseMatrix::from_element(4, 8, 0.5_f64);
     group.bench_function("domain_ai_transformer_enc", |b| {
         b.iter(|| black_box(enc.forward(black_box(ai_in.clone()), None).nrows()))
     });

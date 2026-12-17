@@ -3,8 +3,8 @@ mod common;
 use oxidizemath::climate::cera::Cera;
 use oxidizemath::climate::config::CeraConfig;
 use oxidizemath::climate::training::CeraTrainer;
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
-use oxidizemath::rand::Rng;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
+use oxidizemath::math_rng::sample_closed_open;
 use oxidizemath::rng::OxidizeRng;
 
 fn main() {
@@ -28,9 +28,10 @@ fn main() {
     let mut trainer = CeraTrainer::new(&mut model);
 
     // 3. Train on synthetic data (Batch Size * Num Levels, Channels)
-    let inputs = DMatrix::<f32>::from_fn(20, 2, |_, _| OxidizeRng::default().r#gen());
-    let targets = DMatrix::<f32>::from_fn(2, 5, |_, _| OxidizeRng::default().r#gen());
-    let warm_inputs = DMatrix::<f32>::from_fn(20, 2, |_, _| OxidizeRng::default().r#gen());
+    let mut rng = OxidizeRng::default();
+    let inputs = DMatrix::<f32>::from_fn(20, 2, |_, _| sample_closed_open(&mut rng));
+    let targets = DMatrix::<f32>::from_fn(2, 5, |_, _| sample_closed_open(&mut rng));
+    let warm_inputs = DMatrix::<f32>::from_fn(20, 2, |_, _| sample_closed_open(&mut rng));
 
     trainer.train(&inputs, &targets, &warm_inputs);
     io.finish("cera_demo", serde_json::json!({ "status": "ok" }));

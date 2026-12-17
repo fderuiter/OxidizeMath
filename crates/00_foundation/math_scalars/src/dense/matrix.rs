@@ -3,7 +3,7 @@
 
 use crate::dense::vector::DenseVector;
 use crate::linalg_error::{LinalgError, mat_idx};
-use crate::traits::{RealField, Ring};
+use crate::traits::{ComplexField, Ring};
 use alloc::vec;
 use alloc::vec::Vec;
 use core::ops::{Index, IndexMut};
@@ -439,12 +439,16 @@ impl<T: Ring + Copy> DenseMatrix<T> {
     }
 }
 
-impl<T: RealField + Copy> DenseMatrix<T> {
+impl<T: ComplexField + Copy> DenseMatrix<T> {
     /// Frobenius norm $\|A\|_F$.
     #[inline]
     #[must_use]
-    pub fn norm(&self) -> T {
-        self.norm_squared().sqrt()
+    pub fn norm(&self) -> T::Real {
+        let mut sum = T::Real::zero();
+        for &v in &self.data {
+            sum += v.norm_sqr();
+        }
+        sum.sqrt()
     }
 }
 

@@ -11,7 +11,7 @@ use crate::tabs::{
     solid_state::crystal_viewer::CrystalViewer,
 };
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 
 fn run_tool_and_capture_3d(tool: &mut dyn InteractiveTool) -> Vec<(String, Vec<[f64; 3]>)> {
     let ctx = egui::Context::default();

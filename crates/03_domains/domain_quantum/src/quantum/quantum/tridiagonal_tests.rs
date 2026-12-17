@@ -9,7 +9,7 @@ fn test_crank_nicolson_unitarity_and_dense_parity() {
     let n = 48;
     let dx = 0.15;
     let x_grid: Vec<f64> = (0..n).map(|i| -3.5 + i as f64 * dx).collect();
-    let potential = DVector::from_fn(n, |i, _| 0.5 * x_grid[i] * x_grid[i]);
+    let potential = DVector::from_fn(n, |i| 0.5 * x_grid[i] * x_grid[i]);
     let tri_h = TridiagonalHamiltonian1D::from_potential(&potential, dx, 1.0, 1.0);
     let dense_h = construct_1d_hamiltonian(&potential, dx, 1.0, 1.0);
 

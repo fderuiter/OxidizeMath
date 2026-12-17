@@ -9,7 +9,7 @@ use domain_climate::climate::loss::{
 use domain_climate::climate::training::CeraTrainer;
 use domain_climate::climate::workspace::{CeraTrainerWorkspace, CeraWorkspace};
 use domain_climate::error::ClimateError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 

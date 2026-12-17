@@ -228,7 +228,7 @@ mod biology_shell {
         let tool = MriTool::default();
         let mut runner = MriRunner::new(
             std::sync::Arc::clone(&tool.params),
-            oxidizemath::engine_linalg::nalgebra::Vector3::new(1.0, 0.0, 0.0),
+            oxidizemath::engine_linalg::Vec3::new(1.0, 0.0, 0.0),
             1.0,
         );
         runner.step_once();

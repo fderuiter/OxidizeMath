@@ -9,7 +9,7 @@ use crate::async_sim::atlas::{AtlasRenderRequest, AtlasRunner, AtlasTeleportEven
 use crate::async_sim::SimulationRunner;
 use crate::framework::InteractiveToolExt;
 use crate::web_io::PlatformInstant;
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};

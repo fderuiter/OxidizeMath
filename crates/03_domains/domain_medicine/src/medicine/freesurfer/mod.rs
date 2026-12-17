@@ -129,7 +129,7 @@ theory_verification!(
     },
     test = {
         use approx::assert_relative_eq;
-        use engine_linalg::nalgebra::{DMatrix, DVector};
+        use engine_linalg::{DenseMatrix, DenseVector};
 
         // 1. Deformable surface energy descent on triangulated mesh + MRI boundary volume
         let mut surf = Surface::new(
@@ -206,15 +206,15 @@ theory_verification!(
         );
 
         // 4. Vertex-wise GLM OLS and contrast t-statistic
-        let x = DMatrix::from_row_slice(
+        let x = DenseMatrix::from_row_slice(
             6,
             2,
             &[1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
         );
-        let y = DVector::from_vec(vec![2.9, 3.0, 3.1, 2.2, 2.3, 2.4]);
+        let y = DenseVector::from_vec(vec![2.9, 3.0, 3.1, 2.2, 2.3, 2.4]);
         let beta = estimate_beta(&x, &y).expect("invertible two-group design");
-        let c = DVector::from_vec(vec![0.0, -1.0]);
-        let res = &y - &x * &beta;
+        let c = DenseVector::from_vec(vec![0.0, -1.0]);
+        let res = &y - &(&x * &beta);
         let sigma2 = res.norm_squared() / 4.0;
         let t_val = t_statistic(&c, &beta, &x, sigma2).expect("defined t-statistic");
         assert!(t_val > 8.0);

@@ -4,7 +4,7 @@
 mod psd_cholesky;
 
 use crate::error::CopulaError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
 use math_commons::registry::TOLERANCE_HIGH;
@@ -76,13 +76,13 @@ impl Correlation {
 /// A validated symmetric positive-semidefinite correlation matrix with cached lower-triangular factor.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CorrelationMatrix {
-    matrix: DMatrix<f64>,
-    cholesky: DMatrix<f64>,
+    matrix: DenseMatrix<f64>,
+    cholesky: DenseMatrix<f64>,
 }
 
 #[verified_engine::verified]
 fn validate_and_fill_sym_row(
-    matrix: &DMatrix<f64>,
+    matrix: &DenseMatrix<f64>,
     sym_row: &mut [f64],
 ) -> Result<(), CopulaError> {
     let n = matrix.nrows();
@@ -145,8 +145,8 @@ impl CorrelationMatrix {
     /// Validates `matrix` and factors its positive-semidefinite Cholesky root into `cholesky_buf` using `workspace` (`0` heap allocations).
     #[verified_engine::verified]
     pub fn new_with_workspace(
-        matrix: DMatrix<f64>,
-        mut cholesky_buf: DMatrix<f64>,
+        matrix: DenseMatrix<f64>,
+        mut cholesky_buf: DenseMatrix<f64>,
         workspace: &mut (impl SolverWorkspace + ?Sized),
     ) -> Result<Self, CopulaError> {
         let n = matrix.nrows();
@@ -193,7 +193,7 @@ impl CorrelationMatrix {
     /// Creates a validated symmetric positive-semidefinite correlation matrix and caches its
     /// lower-triangular Cholesky factor.
     #[verified_engine::verified(alloc_ok = "constructor")]
-    pub fn new(matrix: DMatrix<f64>) -> Result<Self, CopulaError> {
+    pub fn new(matrix: DenseMatrix<f64>) -> Result<Self, CopulaError> {
         let n = matrix.nrows();
         if n != matrix.ncols() {
             return Err(CopulaError::Math(MathError::DimensionMismatch {
@@ -207,7 +207,7 @@ impl CorrelationMatrix {
                 actual: Dimension(0),
             }));
         }
-        let cholesky_buf = DMatrix::zeros(n, n);
+        let cholesky_buf = DenseMatrix::zeros(n, n);
         let mut ws = OwnedByteArena::with_capacity(Self::workspace_bytes(n));
         Self::new_with_workspace(matrix, cholesky_buf, &mut ws)
     }
@@ -222,7 +222,8 @@ impl CorrelationMatrix {
             }));
         }
         let r = rho.value();
-        let matrix = DMatrix::from_fn(dimension, dimension, |i, j| if i == j { 1.0 } else { r });
+        let matrix =
+            DenseMatrix::from_fn(dimension, dimension, |i, j| if i == j { 1.0 } else { r });
         Self::new(matrix)
     }
 
@@ -241,19 +242,19 @@ impl CorrelationMatrix {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn bivariate(rho: Correlation) -> Result<Self, CopulaError> {
         let r = rho.value();
-        let matrix = DMatrix::from_row_slice(2, 2, &[1.0, r, r, 1.0]);
+        let matrix = DenseMatrix::from_row_slice(2, 2, &[1.0, r, r, 1.0]);
         Self::new(matrix)
     }
 
     /// Returns the underlying correlation matrix.
     #[verified_engine::verified]
-    pub fn matrix(&self) -> &DMatrix<f64> {
+    pub fn matrix(&self) -> &DenseMatrix<f64> {
         &self.matrix
     }
 
     /// Returns the cached lower-triangular Cholesky factor `L` satisfying `L * L^T = Sigma`.
     #[verified_engine::verified]
-    pub fn cholesky_factor(&self) -> &DMatrix<f64> {
+    pub fn cholesky_factor(&self) -> &DenseMatrix<f64> {
         &self.cholesky
     }
 
@@ -320,29 +321,30 @@ mod tests {
     #[verified_engine::verified]
     fn test_correlation_matrix_rejects_indefinite_and_malformed() {
         let indefinite =
-            DMatrix::from_row_slice(3, 3, &[1.0, 0.9, 0.9, 0.9, 1.0, -0.9, 0.9, -0.9, 1.0]);
+            DenseMatrix::from_row_slice(3, 3, &[1.0, 0.9, 0.9, 0.9, 1.0, -0.9, 0.9, -0.9, 1.0]);
         assert_eq!(
             CorrelationMatrix::new(indefinite),
             Err(CopulaError::NotPositiveDefinite)
         );
 
         let near_indefinite =
-            DMatrix::from_row_slice(3, 3, &[1.0, 0.8, 0.8, 0.8, 1.0, -0.3, 0.8, -0.3, 1.0]);
+            DenseMatrix::from_row_slice(3, 3, &[1.0, 0.8, 0.8, 0.8, 1.0, -0.3, 0.8, -0.3, 1.0]);
         assert_eq!(
             CorrelationMatrix::new(near_indefinite),
             Err(CopulaError::NotPositiveDefinite)
         );
 
-        assert!(CorrelationMatrix::new(DMatrix::zeros(0, 0)).is_err());
+        assert!(CorrelationMatrix::new(DenseMatrix::zeros(0, 0)).is_err());
         assert!(
-            CorrelationMatrix::new(DMatrix::from_row_slice(2, 2, &[0.5, 0.3, 0.3, 1.0])).is_err()
+            CorrelationMatrix::new(DenseMatrix::from_row_slice(2, 2, &[0.5, 0.3, 0.3, 1.0]))
+                .is_err()
         );
         assert_eq!(
-            CorrelationMatrix::new(DMatrix::from_row_slice(2, 2, &[1.0, 0.3, 0.5, 1.0])),
+            CorrelationMatrix::new(DenseMatrix::from_row_slice(2, 2, &[1.0, 0.3, 0.5, 1.0])),
             Err(CopulaError::NotSymmetric)
         );
         assert!(
-            CorrelationMatrix::new(DMatrix::from_row_slice(
+            CorrelationMatrix::new(DenseMatrix::from_row_slice(
                 2,
                 2,
                 &[1.0, f64::NAN, f64::NAN, 1.0]
@@ -355,21 +357,22 @@ mod tests {
     #[verified_engine::verified]
     fn test_correlation_matrix_rejects_indefinite_3x3_min_eigenvalue_minus_0_8() {
         let indefinite_frustrated =
-            DMatrix::from_row_slice(3, 3, &[1.0, 0.9, -0.9, 0.9, 1.0, 0.9, -0.9, 0.9, 1.0]);
+            DenseMatrix::from_row_slice(3, 3, &[1.0, 0.9, -0.9, 0.9, 1.0, 0.9, -0.9, 0.9, 1.0]);
         assert_eq!(
             CorrelationMatrix::new(indefinite_frustrated),
             Err(CopulaError::NotPositiveDefinite)
         );
 
         let indefinite_equicorr =
-            DMatrix::from_row_slice(3, 3, &[1.0, -0.9, -0.9, -0.9, 1.0, -0.9, -0.9, -0.9, 1.0]);
+            DenseMatrix::from_row_slice(3, 3, &[1.0, -0.9, -0.9, -0.9, 1.0, -0.9, -0.9, -0.9, 1.0]);
         assert_eq!(
             CorrelationMatrix::new(indefinite_equicorr),
             Err(CopulaError::NotPositiveDefinite)
         );
 
-        let valid3 = DMatrix::from_row_slice(3, 3, &[1.0, 0.4, 0.2, 0.4, 1.0, 0.3, 0.2, 0.3, 1.0]);
-        let chol_buf = DMatrix::zeros(3, 3);
+        let valid3 =
+            DenseMatrix::from_row_slice(3, 3, &[1.0, 0.4, 0.2, 0.4, 1.0, 0.3, 0.2, 0.3, 1.0]);
+        let chol_buf = DenseMatrix::zeros(3, 3);
         let mut ws = OwnedByteArena::with_capacity(CorrelationMatrix::workspace_bytes(3));
         let (cm, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
             CorrelationMatrix::new_with_workspace(valid3, chol_buf, &mut ws).unwrap()
@@ -383,8 +386,9 @@ mod tests {
         let delta = 5.0e-13_f64;
         let c01 = 1.0 - delta;
         let c12 = (2.0 * delta - delta * delta).sqrt();
-        let sigma = DMatrix::from_row_slice(3, 3, &[1.0, c01, 0.0, c01, 1.0, c12, 0.0, c12, 1.0]);
-        let chol_buf = DMatrix::zeros(3, 3);
+        let sigma =
+            DenseMatrix::from_row_slice(3, 3, &[1.0, c01, 0.0, c01, 1.0, c12, 0.0, c12, 1.0]);
+        let chol_buf = DenseMatrix::zeros(3, 3);
         let mut ws = OwnedByteArena::with_capacity(CorrelationMatrix::workspace_bytes(3));
         let u = [
             Probability::new(0.5).unwrap(),

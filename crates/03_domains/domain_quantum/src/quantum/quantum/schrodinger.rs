@@ -15,9 +15,9 @@
 
 use crate::quantum::quantum::QuantumError;
 use crate::quantum::quantum::types::{QuantumOperator, QuantumState};
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_commons::error::MathError;
-use num_complex::Complex;
+use math_scalars::Complex;
 
 #[verified_engine::verified]
 fn write_closed_form_2x2_hermitian(
@@ -111,7 +111,7 @@ fn try_extract_real_symmetric(matrix: &DMatrix<Complex<f64>>) -> Option<DMatrix<
         }
     }
     let real_vec: Vec<f64> = src.iter().map(|c| c.re).collect();
-    Some(DMatrix::from_vec(n, n, real_vec))
+    DMatrix::try_from_row_vec(n, n, real_vec).ok()
 }
 
 #[verified_engine::verified]
@@ -167,7 +167,7 @@ fn real_symmetric_propagator(real_h: DMatrix<f64>, omega: f64) -> Option<Quantum
     }
     for c in 0..n {
         for r in 0..c {
-            u_matrix[(c, r)] = u_matrix[(r, c)];
+            u_matrix[(r, c)] = u_matrix[(c, r)];
         }
     }
     Some(QuantumOperator::new(u_matrix))
@@ -250,7 +250,7 @@ pub fn try_time_evolution_operator(
 /// # use domain_quantum::__doctest_facade as math_explorer;
 /// use math_explorer::physics::quantum::{time_evolution_operator, sigma_z};
 /// use std::f64::consts::PI;
-/// use math_explorer::num_complex::Complex;
+/// use math_explorer::math_scalars::Complex;
 ///
 /// let h_hat = sigma_z();
 /// let u_matrix = time_evolution_operator(&h_hat, PI, 1.0).matrix;
@@ -297,8 +297,8 @@ pub fn time_evolution_operator(
 /// # use domain_quantum::__doctest_facade as math_explorer;
 /// use math_explorer::physics::quantum::schrodinger::evolve_state;
 /// use math_explorer::physics::quantum::types::{QuantumState, QuantumOperator};
-/// use math_explorer::nalgebra::{DMatrix, DVector};
-/// use math_explorer::num_complex::Complex;
+/// use math_explorer::prelude::{DenseMatrix as DMatrix, DenseVector as DVector};
+/// use math_explorer::math_scalars::Complex;
 ///
 /// let h_bar = 1.0;
 /// let omega = 2.0;
@@ -383,8 +383,8 @@ pub fn try_evolve_state_in_place(
 /// use math_explorer::physics::quantum::{
 ///     evolve_state_in_place, sigma_x, time_evolution_operator, QuantumState,
 /// };
-/// use math_explorer::nalgebra::DVector;
-/// use math_explorer::num_complex::Complex;
+/// use math_explorer::prelude::DenseVector as DVector;
+/// use math_explorer::math_scalars::Complex;
 ///
 /// let h_hat = sigma_x();
 /// let dt = std::f64::consts::PI / 2.0;

@@ -5,7 +5,7 @@ use crate::quantum::quantum::hamiltonian::construct_1d_hamiltonian;
 #[verified_engine::verified]
 fn test_real_symmetric_spectral_propagator_parity_and_complex_fallback() {
     let n = 24;
-    let potential = DVector::from_fn(n, |i, _| {
+    let potential = DVector::from_fn(n, |i| {
         let x = -2.0 + i as f64 * 0.18;
         0.4 * x * x + if (7..=10).contains(&i) { 9.5 } else { 0.0 }
     });
@@ -93,8 +93,8 @@ mod proptest_suite {
                 let u12 = time_evolution_operator(&h, t1 + t2, 1.0);
                 let id = DMatrix::<Complex<f64>>::identity(2, 2);
 
-                prop_assert!((u1.matrix.adjoint() * &u1.matrix - &id).norm() < 1e-11);
-                prop_assert!((&u1.matrix * &u2.matrix - &u12.matrix).norm() < 1e-11);
+                prop_assert!((u1.matrix.adjoint() * &u1.matrix - id).norm() < 1e-11);
+                prop_assert!((&u1.matrix * &u2.matrix - u12.matrix).norm() < 1e-11);
 
                 let psi0 = QuantumState::new(DVector::from_vec(vec![
                     Complex::new(0.6, -0.2),

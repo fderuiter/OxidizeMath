@@ -8,7 +8,7 @@ use crate::finance::implied_vol::{
 };
 use engine_pde::error::PdeError;
 use engine_pde::fft::try_fft_1d_inplace;
-use num_complex::Complex64;
+use math_scalars::Complex64;
 use std::f64::consts::PI;
 use thiserror::Error;
 

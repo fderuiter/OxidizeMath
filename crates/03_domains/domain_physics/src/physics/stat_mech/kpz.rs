@@ -10,7 +10,7 @@ use engine_pde::{
 };
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::{Dimension, ScalarWorkspace, StepSize};
-use rand_core::RngCore;
+use math_rng::RngCore;
 
 /// 1D Kardar-Parisi-Zhang (KPZ) nonlinear interface growth solver evolving
 /// $\partial_t h = \nu \partial_{xx} h + \frac{\lambda}{2}(\partial_x h)^2 + \eta(x, t)$.

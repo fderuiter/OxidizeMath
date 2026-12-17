@@ -4,12 +4,12 @@ use super::state::{KSpaceMaskFilter, KSpaceTrajectory, MriKSpaceScannerState};
 use super::{DEFAULT_FOV_METERS, KSPACE_CENTER, KSPACE_DIM, KSPACE_LEN};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use crate::oxidize_core::rng::OxidizeRng;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
+use oxidizemath::math_rng::sample_closed_open;
 #[cfg(feature = "physics")]
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use oxidizemath::physics::mri::proton::GYROMAGNETIC_RATIO;
 use oxidizemath::physics::mri::scanner::{accumulated_phase, k_space_coordinate};
-use rand::Rng;
 use std::f64::consts::PI;
 
 /// Physical k-space coordinate and nuclear spin phase readout for a centered `(row, col)` bin.
@@ -243,7 +243,7 @@ fn apply_mask_filter(mask: &mut [bool], state: &MriKSpaceScannerState) {
             let mut rng = OxidizeRng::new(state.rng_seed);
             let keep = state.random_keep_ratio.clamp(0.05, 1.0);
             for active in mask.iter_mut() {
-                if *active && rng.gen_range(0.0_f64..1.0_f64) > keep {
+                if *active && sample_closed_open::<f64, _>(&mut rng) > keep {
                     *active = false;
                 }
             }

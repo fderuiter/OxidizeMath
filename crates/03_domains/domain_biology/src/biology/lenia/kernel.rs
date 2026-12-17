@@ -4,7 +4,7 @@
 use super::{MAX_KERNEL_RADIUS, MAX_KERNEL_RINGS, MIN_KERNEL_RADIUS};
 use math_commons::ast::CompiledExpr;
 use math_commons::math_kernel::types::flatten_2d_index;
-use num_complex::Complex;
+use math_scalars::Complex;
 use verified_engine::Theory;
 
 /// Maximum number of free scalar parameters stored inline for custom Lenia AST rules.

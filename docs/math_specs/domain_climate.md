@@ -29,7 +29,7 @@ Requires positive channel/level counts ($C_{\text{in}}, C_{\text{latent}}, C_{\t
 ```rust
 use math_explorer::climate::cera::Cera;
 use math_explorer::climate::config::CeraConfig;
-use math_explorer::nalgebra::DMatrix;
+use math_explorer::engine_linalg::DenseMatrix;
 
 let cfg = CeraConfig {
     learning_rate: 1e-3,
@@ -44,6 +44,6 @@ let cfg = CeraConfig {
     output_size: 2,
 };
 let cera = Cera::new(cfg).unwrap();
-let input = DMatrix::from_element(8, 2, 0.25_f32);
+let input = DenseMatrix::from_element(8, 2, 0.25_f32);
 assert_eq!(cera.predict(&input).shape(), (2, 2));
 ```

@@ -3,19 +3,19 @@
   "apis": {
     "domain_medical_physics:src/medical_physics/mri/bloch.rs": [
       {
-        "signature": "impl BlochSimulator { pub fn advance_isochromat_grid < const K : usize > (& mut self , _ : & mut [[Vector3 < f64 > ; K]] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 ,) }"
+        "signature": "impl BlochSimulator { pub fn advance_isochromat_grid < const K : usize > (& mut self , _ : & mut [[Vec3 < f64 > ; K]] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 ,) }"
       },
       {
-        "signature": "impl BlochSimulator { pub fn new (_ : Vector3 < f64 > , _ : f64) -> Self }"
+        "signature": "impl BlochSimulator { pub fn new (_ : Vec3 < f64 > , _ : f64) -> Self }"
       },
       {
-        "signature": "impl BlochSimulator { pub fn set_b_field (& mut self , _ : Vector3 < f64 >) }"
+        "signature": "impl BlochSimulator { pub fn set_b_field (& mut self , _ : Vec3 < f64 >) }"
       },
       {
         "signature": "impl BlochSimulator { pub fn set_relaxation (& mut self , _ : f64 , _ : f64) }"
       },
       {
-        "signature": "pub fn rotating_frame_effective_field (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Vector3 < f64 >"
+        "signature": "pub fn rotating_frame_effective_field (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Vec3 < f64 >"
       },
       {
         "signature": "pub struct BlochSimulator"
@@ -71,19 +71,19 @@
         "signature": "impl Fft2dWorkspace { pub fn cols (& self) -> usize }"
       },
       {
-        "signature": "impl Fft2dWorkspace { pub fn filter_kspace_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & [f64] , _ : & [Complex < f64 >] , _ : bool , _ : & mut [Complex < f64 >] , _ : & mut DMatrix < Complex < f64 > > ,) }"
+        "signature": "impl Fft2dWorkspace { pub fn filter_kspace_2d_into (& mut self , _ : & DenseMatrix < Complex < f64 > > , _ : & [f64] , _ : & [Complex < f64 >] , _ : bool , _ : & mut [Complex < f64 >] , _ : & mut DenseMatrix < Complex < f64 > > ,) }"
       },
       {
-        "signature": "impl Fft2dWorkspace { pub fn forward_transposed_in_place (& mut self , _ : & mut DMatrix < Complex < f64 > > , _ : & mut [Complex < f64 >] ,) }"
+        "signature": "impl Fft2dWorkspace { pub fn forward_transposed_in_place (& mut self , _ : & mut DenseMatrix < Complex < f64 > > , _ : & mut [Complex < f64 >] ,) }"
       },
       {
-        "signature": "impl Fft2dWorkspace { pub fn inverse_dft_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) }"
+        "signature": "impl Fft2dWorkspace { pub fn inverse_dft_2d_into (& mut self , _ : & DenseMatrix < Complex < f64 > > , _ : & mut DenseMatrix < Complex < f64 > > ,) }"
       },
       {
         "signature": "impl Fft2dWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
       },
       {
-        "signature": "impl Fft2dWorkspace { pub fn reconstruct_normalized_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) }"
+        "signature": "impl Fft2dWorkspace { pub fn reconstruct_normalized_2d_into (& mut self , _ : & DenseMatrix < Complex < f64 > > , _ : & mut DenseMatrix < Complex < f64 > > ,) }"
       },
       {
         "signature": "impl Fft2dWorkspace { pub fn resize (& mut self , _ : usize , _ : usize) }"
@@ -92,34 +92,34 @@
         "signature": "impl Fft2dWorkspace { pub fn rows (& self) -> usize }"
       },
       {
-        "signature": "impl Fft2dWorkspace { pub fn simulate_signal_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) }"
+        "signature": "impl Fft2dWorkspace { pub fn simulate_signal_2d_into (& mut self , _ : & DenseMatrix < Complex < f64 > > , _ : & mut DenseMatrix < Complex < f64 > > ,) }"
       },
       {
-        "signature": "impl Fft2dWorkspace { pub fn try_filter_kspace_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & [f64] , _ : & [Complex < f64 >] , _ : bool , _ : & mut [Complex < f64 >] , _ : & mut DMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError > }"
+        "signature": "impl Fft2dWorkspace { pub fn try_filter_kspace_2d_into (& mut self , _ : & DenseMatrix < Complex < f64 > > , _ : & [f64] , _ : & [Complex < f64 >] , _ : bool , _ : & mut [Complex < f64 >] , _ : & mut DenseMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError > }"
       },
       {
-        "signature": "impl Fft2dWorkspace { pub fn try_forward_transposed_in_place (& mut self , _ : & mut DMatrix < Complex < f64 > > , _ : & mut [Complex < f64 >] ,) -> Result < () , math_commons :: error :: MathError > }"
+        "signature": "impl Fft2dWorkspace { pub fn try_forward_transposed_in_place (& mut self , _ : & mut DenseMatrix < Complex < f64 > > , _ : & mut [Complex < f64 >] ,) -> Result < () , math_commons :: error :: MathError > }"
       },
       {
         "signature": "impl Fft2dWorkspace { pub fn try_new (_ : usize , _ : usize) -> Result < Self , math_memory :: ArenaError > }"
       },
       {
-        "signature": "pub fn fftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > >)"
+        "signature": "pub fn fftshift_2d_into (_ : & DenseMatrix < Complex < f64 > > , _ : & mut DenseMatrix < Complex < f64 > >)"
       },
       {
-        "signature": "pub fn ifftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > >)"
+        "signature": "pub fn ifftshift_2d_into (_ : & DenseMatrix < Complex < f64 > > , _ : & mut DenseMatrix < Complex < f64 > >)"
       },
       {
-        "signature": "pub fn inverse_dft_2d (_ : & DMatrix < Complex < f64 > >) -> DMatrix < Complex < f64 > >"
+        "signature": "pub fn inverse_dft_2d (_ : & DenseMatrix < Complex < f64 > >) -> DenseMatrix < Complex < f64 > >"
       },
       {
-        "signature": "pub fn simulate_signal_2d (_ : & DMatrix < Complex < f64 > >) -> DMatrix < Complex < f64 > >"
+        "signature": "pub fn simulate_signal_2d (_ : & DenseMatrix < Complex < f64 > >) -> DenseMatrix < Complex < f64 > >"
       },
       {
-        "signature": "pub fn try_fftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError >"
+        "signature": "pub fn try_fftshift_2d_into (_ : & DenseMatrix < Complex < f64 > > , _ : & mut DenseMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError >"
       },
       {
-        "signature": "pub fn try_ifftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError >"
+        "signature": "pub fn try_ifftshift_2d_into (_ : & DenseMatrix < Complex < f64 > > , _ : & mut DenseMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError >"
       },
       {
         "signature": "pub struct Fft2dWorkspace"
@@ -130,10 +130,10 @@
     ],
     "domain_medical_physics:src/medical_physics/mri/scanner.rs": [
       {
-        "signature": "pub fn accumulated_phase (_ : Vector3 < f64 > , _ : Vector3 < f64 >) -> f64"
+        "signature": "pub fn accumulated_phase (_ : Vec3 < f64 > , _ : Vec3 < f64 >) -> f64"
       },
       {
-        "signature": "pub fn k_space_coordinate (_ : Vector3 < f64 >) -> Vector3 < f64 >"
+        "signature": "pub fn k_space_coordinate (_ : Vec3 < f64 >) -> Vec3 < f64 >"
       }
     ]
   }

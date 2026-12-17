@@ -4,7 +4,7 @@
 use super::super::simulate_optimal_revenue_with_rng;
 use super::{AuctionDistEval, AuctionRuleMode};
 use crate::economics::game_theory::equilibrium::{ScalarBestResponse, is_fixed_point};
-use engine_linalg::nalgebra::DVector;
+use engine_linalg::DenseVector as DVector;
 use oxidize_core::rng::OxidizeRng;
 
 /// Summary metrics computed by [`AuctionEvalWorkspace`] with zero dynamic heap allocations.

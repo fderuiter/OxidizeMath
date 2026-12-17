@@ -3,25 +3,28 @@
 use crate::ai::activations::softmax_row_wise;
 use crate::ai::transformer::traits::AttentionMechanism;
 use crate::error::AIError;
-use engine_linalg::nalgebra::{DMatrix, DMatrixView};
+use engine_linalg::DenseMatrix as DMatrix;
 use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
 
-/// Computes the Scaled Dot-Product Attention from strided matrix views.
+/// Computes the Scaled Dot-Product Attention from matrix references.
 #[verified_engine::verified]
 fn scaled_dot_product_attention_view(
-    q: DMatrixView<'_, f64>,
-    k: DMatrixView<'_, f64>,
-    v: DMatrixView<'_, f64>,
+    q: &DMatrix<f64>,
+    k: &DMatrix<f64>,
+    v: &DMatrix<f64>,
     mask: Option<&DMatrix<f64>>,
 ) -> (DMatrix<f64>, DMatrix<f64>) {
     let d_k = q.ncols() as f64;
 
     // 1. Calculate scores: Q * K^T
-    let mut scores = q * k.transpose();
+    let mut scores = q * &k.transpose();
 
     // 2. Scale scores
     if d_k > 0.0 {
-        scores /= d_k.sqrt();
+        let inv_sqrt = 1.0 / d_k.sqrt();
+        for val in scores.iter_mut() {
+            *val *= inv_sqrt;
+        }
     }
 
     // 3. Apply mask if provided
@@ -59,7 +62,7 @@ pub fn scaled_dot_product_attention(
     v: &DMatrix<f64>,
     mask: Option<&DMatrix<f64>>,
 ) -> (DMatrix<f64>, DMatrix<f64>) {
-    scaled_dot_product_attention_view(q.as_view(), k.as_view(), v.as_view(), mask)
+    scaled_dot_product_attention_view(q, k, v, mask)
 }
 
 /// Multi-Head Attention mechanism with fused batch linear projections.
@@ -185,15 +188,13 @@ impl MultiHeadAttention {
             validate_head_matrix(i, "w_v", expected_head, v_i)?;
 
             let start_col = i * d_k;
-            fused_q
-                .view_mut((0, start_col), expected_head)
-                .copy_from(q_i);
-            fused_k
-                .view_mut((0, start_col), expected_head)
-                .copy_from(k_i);
-            fused_v
-                .view_mut((0, start_col), expected_head)
-                .copy_from(v_i);
+            for r in 0..d_model {
+                for c in 0..d_k {
+                    fused_q[(r, start_col + c)] = q_i[(r, c)];
+                    fused_k[(r, start_col + c)] = k_i[(r, c)];
+                    fused_v[(r, start_col + c)] = v_i[(r, c)];
+                }
+            }
         }
 
         Ok(Self {
@@ -219,21 +220,15 @@ impl MultiHeadAttention {
 
         for i in 0..self.h {
             let start_col = i * self.d_k;
-            w_q.push(
-                self.w_q
-                    .view((0, start_col), (self.d_model, self.d_k))
-                    .into_owned(),
-            );
-            w_k.push(
-                self.w_k
-                    .view((0, start_col), (self.d_model, self.d_k))
-                    .into_owned(),
-            );
-            w_v.push(
-                self.w_v
-                    .view((0, start_col), (self.d_model, self.d_k))
-                    .into_owned(),
-            );
+            w_q.push(DMatrix::from_fn(self.d_model, self.d_k, |r, c| {
+                self.w_q[(r, start_col + c)]
+            }));
+            w_k.push(DMatrix::from_fn(self.d_model, self.d_k, |r, c| {
+                self.w_k[(r, start_col + c)]
+            }));
+            w_v.push(DMatrix::from_fn(self.d_model, self.d_k, |r, c| {
+                self.w_v[(r, start_col + c)]
+            }));
         }
 
         (w_q, w_k, w_v)
@@ -278,16 +273,23 @@ impl MultiHeadAttention {
 
         for i in 0..self.h {
             let start_col = i * self.d_k;
-            let q_head = q_proj.view((0, start_col), (sequence_length, self.d_k));
-            let k_head = k_proj.view((0, start_col), (kv_sequence_length, self.d_k));
-            let v_head = v_proj.view((0, start_col), (kv_sequence_length, self.d_k));
+            let q_head =
+                DMatrix::from_fn(sequence_length, self.d_k, |r, c| q_proj[(r, start_col + c)]);
+            let k_head = DMatrix::from_fn(kv_sequence_length, self.d_k, |r, c| {
+                k_proj[(r, start_col + c)]
+            });
+            let v_head = DMatrix::from_fn(kv_sequence_length, self.d_k, |r, c| {
+                v_proj[(r, start_col + c)]
+            });
 
             let (head_output, attention_weights) =
-                scaled_dot_product_attention_view(q_head, k_head, v_head, mask);
+                scaled_dot_product_attention_view(&q_head, &k_head, &v_head, mask);
 
-            concatenated_output
-                .view_mut((0, start_col), (sequence_length, self.d_k))
-                .copy_from(&head_output);
+            for r in 0..sequence_length {
+                for c in 0..self.d_k {
+                    concatenated_output[(r, start_col + c)] = head_output[(r, c)];
+                }
+            }
 
             if let Some(sink) = weights_sink.as_deref_mut() {
                 sink.push(attention_weights);

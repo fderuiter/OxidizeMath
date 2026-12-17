@@ -97,16 +97,16 @@
         "signature": "pub fn random_walk_1d_with_rng < R : Rng + ? Sized > (_ : usize , _ : & mut R) -> f64"
       },
       {
-        "signature": "pub fn step_overdamped_brownian_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> f64"
+        "signature": "pub fn step_overdamped_brownian_1d < R : math_rng :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> f64"
       },
       {
-        "signature": "pub fn step_underdamped_langevin_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> (f64 , f64)"
+        "signature": "pub fn step_underdamped_langevin_1d < R : math_rng :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> (f64 , f64)"
       },
       {
-        "signature": "pub fn try_step_overdamped_brownian_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < f64 , StatMechError >"
+        "signature": "pub fn try_step_overdamped_brownian_1d < R : math_rng :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < f64 , StatMechError >"
       },
       {
-        "signature": "pub fn try_step_underdamped_langevin_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < (f64 , f64) , StatMechError >"
+        "signature": "pub fn try_step_underdamped_langevin_1d < R : math_rng :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < (f64 , f64) , StatMechError >"
       }
     ],
     "domain_physics:src/physics/stat_mech/edwards_wilkinson.rs": [

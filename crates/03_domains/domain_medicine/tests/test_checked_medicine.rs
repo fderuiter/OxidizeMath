@@ -3,13 +3,13 @@
 use domain_medicine::error::EngineeringError;
 use domain_medicine::medicine::freesurfer::glm::{estimate_beta, t_statistic};
 use domain_medicine::medicine::freesurfer::surface::MriVolume;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix, DenseVector};
 
 #[test]
 fn glm_estimators_return_typed_engineering_errors() {
-    let singular_x = DMatrix::from_row_slice(2, 2, &[1.0, 2.0, 2.0, 4.0]);
-    let y2 = DVector::from_vec(vec![1.0, 2.0]);
-    let y3 = DVector::from_vec(vec![1.0, 2.0, 3.0]);
+    let singular_x = DenseMatrix::from_row_slice(2, 2, &[1.0, 2.0, 2.0, 4.0]);
+    let y2 = DenseVector::from_vec(vec![1.0, 2.0]);
+    let y3 = DenseVector::from_vec(vec![1.0, 2.0, 3.0]);
 
     assert!(matches!(
         estimate_beta(&singular_x, &y3),
@@ -24,9 +24,9 @@ fn glm_estimators_return_typed_engineering_errors() {
         Err(EngineeringError::SingularDesignMatrix)
     );
 
-    let x = DMatrix::from_row_slice(3, 2, &[1.0, 0.0, 1.0, 1.0, 1.0, 2.0]);
-    let beta = DVector::from_vec(vec![1.0, 0.5]);
-    let c = DVector::from_vec(vec![0.0, 1.0]);
+    let x = DenseMatrix::from_row_slice(3, 2, &[1.0, 0.0, 1.0, 1.0, 1.0, 2.0]);
+    let beta = DenseVector::from_vec(vec![1.0, 0.5]);
+    let c = DenseVector::from_vec(vec![0.0, 1.0]);
     assert_eq!(
         t_statistic(&c, &beta, &x, 0.0),
         Err(EngineeringError::ZeroContrastVariance)

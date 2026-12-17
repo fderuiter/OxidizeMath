@@ -1,7 +1,7 @@
 //! Fractal Dimension (Correlation Dimension) and Generation
 
-use engine_linalg::nalgebra::Vector3;
-use num_complex::Complex;
+use engine_linalg::Vec3 as Vector3;
+use math_scalars::Complex;
 
 /// Squared escape radius ($R^2 = 16^2 = 256$) used for smooth Douady-Hubbard escape renormalization.
 pub const SMOOTH_ESCAPE_RADIUS_SQR: f64 = 256.0;
@@ -130,7 +130,7 @@ pub fn escape_time_julia(z: Complex<f64>, c: Complex<f64>, max_iter: u32) -> u32
 /// # Example
 /// ```
 /// # use domain_physics::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::Vector3;
+/// use math_explorer::engine_linalg::Vec3 as Vector3;
 /// use math_explorer::physics::chaos::fractals::correlation_dimension_in_place;
 ///
 /// let mut scratch = [

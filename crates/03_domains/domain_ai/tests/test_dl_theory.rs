@@ -2,7 +2,7 @@
 use domain_ai::ai::deep_learning_theory::cycle::TrainingLoop;
 use domain_ai::ai::deep_learning_theory::model::TwoLayerMLP;
 use domain_ai::ai::optimization::SGD;
-use engine_linalg::nalgebra::DVector;
+use engine_linalg::DenseVector as DVector;
 
 #[test]
 #[verified_engine::verified]
@@ -85,9 +85,8 @@ fn test_linear_algebra_basics() {
 }
 
 fn sample_standard_normal_pair(rng: &mut oxidize_core::rng::OxidizeRng) -> (f64, f64) {
-    use rand::Rng;
-    let u1 = rng.r#gen::<f64>().clamp(1.0e-12, 1.0 - 1.0e-12);
-    let u2 = rng.r#gen::<f64>();
+    let u1 = math_rng::sample_closed_open::<f64, _>(rng).clamp(1.0e-12, 1.0 - 1.0e-12);
+    let u2 = math_rng::sample_closed_open::<f64, _>(rng);
     let mag = (-2.0 * u1.ln()).sqrt();
     let angle = std::f64::consts::TAU * u2;
     (mag * angle.cos(), mag * angle.sin())

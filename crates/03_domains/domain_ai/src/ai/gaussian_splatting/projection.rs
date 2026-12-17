@@ -1,6 +1,6 @@
 // [cite:gaussian_splatting]
 use super::structs::{Gaussian2D, Gaussian3D, Scene};
-use engine_linalg::nalgebra::{Matrix2, Matrix3, Matrix4, Point2, SMatrix, Vector3};
+use engine_linalg::{Mat2 as Matrix2, Mat3 as Matrix3, Mat4 as Matrix4, Point2, Vec3 as Vector3};
 
 /// Near-plane camera-space depth threshold ($z_{\text{cam}} > 0.2$) per Kerbl et al. (2023).
 pub const NEAR_PLANE_Z: f64 = 0.2;
@@ -42,7 +42,7 @@ pub struct LensedProjectionOutcome {
 ///   0, f_y/z, -(f_y * y) / z^2
 /// ]
 #[verified_engine::verified]
-pub fn compute_jacobian(t: &Vector3<f64>, focal_x: f64, focal_y: f64) -> SMatrix<f64, 2, 3> {
+pub fn compute_jacobian(t: &Vector3<f64>, focal_x: f64, focal_y: f64) -> [[f64; 3]; 2] {
     if !t.iter().all(|v| v.is_finite())
         || !focal_x.is_finite()
         || !focal_y.is_finite()
@@ -50,7 +50,7 @@ pub fn compute_jacobian(t: &Vector3<f64>, focal_x: f64, focal_y: f64) -> SMatrix
         || focal_x <= 0.0
         || focal_y <= 0.0
     {
-        return SMatrix::<f64, 2, 3>::zeros();
+        return [[0.0; 3]; 2];
     }
 
     let x = t.x;
@@ -58,11 +58,11 @@ pub fn compute_jacobian(t: &Vector3<f64>, focal_x: f64, focal_y: f64) -> SMatrix
     let z = t.z;
     let z2 = z * z;
 
-    let mut j = SMatrix::<f64, 2, 3>::zeros();
-    j[(0, 0)] = focal_x / z;
-    j[(0, 2)] = -(focal_x * x) / z2;
-    j[(1, 1)] = focal_y / z;
-    j[(1, 2)] = -(focal_y * y) / z2;
+    let mut j = [[0.0; 3]; 2];
+    j[0][0] = focal_x / z;
+    j[0][2] = -(focal_x * x) / z2;
+    j[1][1] = focal_y / z;
+    j[1][2] = -(focal_y * y) / z2;
     j
 }
 
@@ -119,6 +119,34 @@ pub fn invert_covariance_2d(cov2d: &Matrix2<f64>) -> Option<Matrix2<f64>> {
     }
 }
 
+#[inline]
+pub(crate) fn view_rotation_translation(view: &Matrix4<f64>) -> (Matrix3<f64>, Vector3<f64>) {
+    let rot = Matrix3::new(
+        view[(0, 0)],
+        view[(0, 1)],
+        view[(0, 2)],
+        view[(1, 0)],
+        view[(1, 1)],
+        view[(1, 2)],
+        view[(2, 0)],
+        view[(2, 1)],
+        view[(2, 2)],
+    );
+    let trans = Vector3::new(view[(0, 3)], view[(1, 3)], view[(2, 3)]);
+    (rot, trans)
+}
+
+#[inline]
+pub(crate) fn mat2x3_mul_mat3(a: &[[f64; 3]; 2], b: &Matrix3<f64>) -> [[f64; 3]; 2] {
+    let mut out = [[0.0; 3]; 2];
+    for r in 0..2 {
+        for c in 0..3 {
+            out[r][c] = a[r][0] * b[(0, c)] + a[r][1] * b[(1, c)] + a[r][2] * b[(2, c)];
+        }
+    }
+    out
+}
+
 /// Projects a 3D Covariance matrix to 2D using the viewing transformation and Jacobian.
 ///
 /// Sigma' = J * W * Sigma * W^T * J^T
@@ -126,11 +154,19 @@ pub fn invert_covariance_2d(cov2d: &Matrix2<f64>) -> Option<Matrix2<f64>> {
 pub fn project_covariance(
     cov3d: &Matrix3<f64>,
     view_matrix: &Matrix4<f64>,
-    jacobian: &SMatrix<f64, 2, 3>,
+    jacobian: &[[f64; 3]; 2],
 ) -> Matrix2<f64> {
-    let w = view_matrix.fixed_view::<3, 3>(0, 0);
-    let t = w * cov3d * w.transpose();
-    jacobian * t * jacobian.transpose()
+    let (w, _) = view_rotation_translation(view_matrix);
+    let t = w * *cov3d * w.transpose();
+    let jt = mat2x3_mul_mat3(jacobian, &t);
+    let mut m = [[0.0; 2]; 2];
+    for r in 0..2 {
+        for c in 0..2 {
+            m[r][c] =
+                jt[r][0] * jacobian[c][0] + jt[r][1] * jacobian[c][1] + jt[r][2] * jacobian[c][2];
+        }
+    }
+    Matrix2::new(m[0][0], m[0][1], m[1][0], m[1][1])
 }
 
 /// Camera pose and projection parameters for zero-allocation 3D Gaussian splat projection.
@@ -226,8 +262,7 @@ pub(crate) fn project_single_gaussian(
     {
         return None;
     }
-    let rot = cam.view_matrix.fixed_view::<3, 3>(0, 0);
-    let trans = cam.view_matrix.fixed_view::<3, 1>(0, 3);
+    let (rot, trans) = view_rotation_translation(&cam.view_matrix);
     let p_cam = rot * g.mean.coords + trans;
     if !p_cam.iter().all(|v| v.is_finite()) || p_cam.z <= NEAR_PLANE_Z {
         return None;
@@ -241,14 +276,14 @@ pub(crate) fn project_single_gaussian(
     };
     let jacobian = compute_jacobian(&p_cam, cam.focal.0, cam.focal.1);
     let cov3d = scaled.compute_covariance();
-    let cov2d = project_covariance(&cov3d, &cam.view_matrix, &jacobian) + ewa_filter;
+    let cov2d = project_covariance(&cov3d, &cam.view_matrix, &jacobian) + *ewa_filter;
     let inv_cov = invert_covariance_2d(&cov2d)?;
     Some(Gaussian2D {
         mean: Point2::new(
             cam.focal.0 * p_cam.x / p_cam.z,
             cam.focal.1 * p_cam.y / p_cam.z,
         ),
-        conic: -0.5 * inv_cov,
+        conic: inv_cov * -0.5,
         opacity: scaled.opacity,
         color,
         depth: p_cam.z,
@@ -304,8 +339,8 @@ pub fn project_lensed_covariance(
     cov2d: &Matrix2<f64>,
     lens_jacobian: &Matrix2<f64>,
 ) -> Matrix2<f64> {
-    let raw = lens_jacobian * cov2d * lens_jacobian.transpose();
-    0.5 * (raw + raw.transpose())
+    let raw = *lens_jacobian * *cov2d * lens_jacobian.transpose();
+    (raw + raw.transpose()) * 0.5
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -341,7 +376,7 @@ fn push_lensed_splat_image(
     } else {
         0.0
     };
-    let cov_lensed = project_lensed_covariance(base_cov2d, &spec.lens_jacobian) + ewa_filter;
+    let cov_lensed = project_lensed_covariance(base_cov2d, &spec.lens_jacobian) + *ewa_filter;
     let Some(inv_cov) = invert_covariance_2d(&cov_lensed) else {
         return;
     };
@@ -356,7 +391,7 @@ fn push_lensed_splat_image(
         heapified,
         Gaussian2D {
             mean: spec.mean,
-            conic: -0.5 * inv_cov,
+            conic: inv_cov * -0.5,
             opacity,
             color,
             depth,
@@ -385,8 +420,7 @@ pub fn project_scene_lensed_with_pixel_spacing_into<F>(
     {
         return;
     }
-    let rot = cam.view_matrix.fixed_view::<3, 3>(0, 0);
-    let trans = cam.view_matrix.fixed_view::<3, 1>(0, 3);
+    let (rot, trans) = view_rotation_translation(&cam.view_matrix);
     let scale_factor = sanitize_scale_multiplier(cam.scale_multiplier);
     let ewa_filter = ewa_low_pass_covariance(pixel_spacing.0, pixel_spacing.1);
     let cap = out_splats.capacity();

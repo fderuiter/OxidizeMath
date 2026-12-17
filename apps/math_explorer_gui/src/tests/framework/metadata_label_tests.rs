@@ -187,9 +187,9 @@ fn test_theory_citations_and_portal_have_no_raw_cite_tags_or_default_keys() {
     assert!(!lorenz.theory_citation().contains("[cite:"));
 
     let qstate = oxidizemath::physics::quantum::QuantumState::new(
-        oxidizemath::engine_linalg::nalgebra::DVector::from_element(
+        oxidizemath::engine_linalg::DenseVector::from_element(
             2,
-            num_complex::Complex::new(1.0, 0.0),
+            oxidizemath::math_scalars::Complex::new(1.0, 0.0),
         ),
     );
     assert!(!qstate.theory_citation().contains("[cite:"));

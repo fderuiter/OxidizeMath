@@ -44,10 +44,10 @@
 //! # use domain_medical_physics::__doctest_facade as math_explorer;
 //! use math_explorer::physics::mri::BlochSimulator;
 //! use math_explorer::pure_math::analysis::ode::TimeStepper;
-//! use math_explorer::nalgebra::Vector3;
+//! use math_explorer::prelude::Vec3;
 //!
 //! // 1. Initialize magnetization vector (M) flipped 90 degrees into the transverse plane
-//! let initial_m = Vector3::new(0.0, 1.0, 0.0);
+//! let initial_m = Vec3::new(0.0, 1.0, 0.0);
 //! let m0 = 1.0; // Equilibrium magnetization
 //! let mut bloch = BlochSimulator::new(initial_m, m0);
 //!
@@ -59,7 +59,7 @@
 //! // 3. Evolve the system forward in time (dt = 0.01s) for one T2 period (0.1s)
 //! let dt = 0.01;
 //! for _ in 0..10 {
-//!     <BlochSimulator as TimeStepper<Vector3<f64>>>::step(&mut bloch, dt);
+//!     <BlochSimulator as TimeStepper<Vec3<f64>>>::step(&mut bloch, dt);
 //! }
 //!
 //! // The transverse magnetization (My) should decay to ~36.8% (1/e) of its initial value
@@ -89,7 +89,7 @@ pub use reconstruction::Fft2dWorkspace;
 mod tests {
     use super::*;
     use approx::assert_relative_eq;
-    use engine_linalg::nalgebra::Vector3;
+    use engine_linalg::Vec3;
     use pure_math::pure_math::analysis::ode::TimeStepper;
     use std::f64::consts::PI;
 
@@ -115,14 +115,14 @@ mod tests {
     fn test_bloch_relaxation_modern() {
         // Test T2 relaxation using modern API
         // Initialize M = [0, 1, 0], B = 0 (no precession), T1 = inf, T2 = 1.0
-        let initial_m = Vector3::new(0.0, 1.0, 0.0);
+        let initial_m = Vec3::new(0.0, 1.0, 0.0);
         let m0 = 1.0;
         let mut bloch = BlochSimulator::new(initial_m, m0);
 
         let dt = 0.01;
         let t2 = 0.5; // T2 = 0.5s
         let t1 = 1e9; // Long T1
-        let b_field = Vector3::zeros(); // No B field to isolate relaxation
+        let b_field = Vec3::zeros(); // No B field to isolate relaxation
 
         bloch.set_b_field(b_field);
         bloch.set_relaxation(t1, t2);
@@ -131,7 +131,7 @@ mod tests {
         // M_y should decay to 1/e * initial
         let steps = (t2 / dt) as usize;
         for _ in 0..steps {
-            <BlochSimulator as TimeStepper<Vector3<f64>>>::step(&mut bloch, dt);
+            <BlochSimulator as TimeStepper<Vec3<f64>>>::step(&mut bloch, dt);
         }
 
         let expected_y = (-1.0_f64).exp(); // e^-1 approx 0.3678
@@ -152,14 +152,14 @@ mod tests {
     #[verified_engine::verified]
     fn test_bloch_rk4_accuracy_modern() {
         // T2 relaxation with RK4 using modern API
-        let initial_m = Vector3::new(0.0, 1.0, 0.0);
+        let initial_m = Vec3::new(0.0, 1.0, 0.0);
         let m0 = 1.0;
         let mut bloch = BlochSimulator::new(initial_m, m0);
 
         let dt = 0.1; // Large step size where Euler struggles
         let t2 = 1.0;
         let t1 = 1e9;
-        let b_field = Vector3::zeros();
+        let b_field = Vec3::zeros();
 
         bloch.set_b_field(b_field);
         bloch.set_relaxation(t1, t2);
@@ -167,7 +167,7 @@ mod tests {
         // 1 second simulation
         let steps = (1.0 / dt) as usize;
         for _ in 0..steps {
-            <BlochSimulator as TimeStepper<Vector3<f64>>>::step(&mut bloch, dt);
+            <BlochSimulator as TimeStepper<Vec3<f64>>>::step(&mut bloch, dt);
         }
 
         let expected_y = (-1.0_f64).exp();
@@ -180,7 +180,7 @@ mod tests {
     #[verified_engine::verified]
     fn test_bloch_time_stepper_api() {
         // Test new TimeStepper API
-        let initial_m = Vector3::new(0.0, 1.0, 0.0);
+        let initial_m = Vec3::new(0.0, 1.0, 0.0);
         let m0 = 1.0;
         let mut bloch = BlochSimulator::new(initial_m, m0);
 
@@ -195,7 +195,7 @@ mod tests {
         // Use TimeStepper::step which defaults to RK4
         let steps = (1.0 / dt) as usize;
         for _ in 0..steps {
-            <BlochSimulator as TimeStepper<Vector3<f64>>>::step(&mut bloch, dt);
+            <BlochSimulator as TimeStepper<Vec3<f64>>>::step(&mut bloch, dt);
         }
 
         let expected_y = (-1.0_f64).exp();

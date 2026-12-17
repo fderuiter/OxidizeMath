@@ -168,7 +168,7 @@
         "signature": "pub fn head_to_head_win_probability (_ : & GlickoPlayer , _ : & GlickoPlayer) -> f64"
       },
       {
-        "signature": "pub fn pairwise_win_matrix (_ : & [GlickoPlayer]) -> DMatrix < f64 >"
+        "signature": "pub fn pairwise_win_matrix (_ : & [GlickoPlayer]) -> DenseMatrix < f64 >"
       },
       {
         "signature": "pub fn round_robin_schedule (_ : usize) -> Result < Vec < Vec < Pairing > > , Glicko2Error >"

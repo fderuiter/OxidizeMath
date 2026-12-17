@@ -5,7 +5,7 @@
 // [cite:general_relativity_geodesics]
 
 use super::evaluate_relativistic_beaming_rs;
-use engine_linalg::nalgebra::{UnitQuaternion, Vector3};
+use engine_linalg::{Quat as UnitQuaternion, Vec3 as Vector3};
 use math_commons::constants::C;
 
 /// Normalized Schwarzschild radius $R_s$ in world units (`[-1.8, 1.8]^3`) for the accretion preset.
@@ -51,7 +51,7 @@ pub fn build_relativistic_accretion_disk_specs() -> Vec<AccretionSplatSpec> {
     let per_ring = 36usize;
     let corona_count = 32usize;
     let mut specs = Vec::with_capacity(ring_count * per_ring + corona_count);
-    let disk_tilt = UnitQuaternion::from_axis_angle(&Vector3::x_axis(), 0.24);
+    let disk_tilt = UnitQuaternion::from_axis_angle(Vector3::x(), 0.24);
 
     for ring_idx in 0..ring_count {
         let u = (ring_idx as f64) / ((ring_count - 1) as f64);
@@ -69,12 +69,11 @@ pub fn build_relativistic_accretion_disk_specs() -> Vec<AccretionSplatSpec> {
             let spiral_arm = 0.5 + 0.5 * (2.0 * (phi - spiral_twist)).cos();
             let y_warp = 0.018 * (phi * 2.0).sin() * u;
             let world_pos = disk_tilt * Vector3::new(r * cos_p, y_warp, r * sin_p);
-            let rot = disk_tilt * UnitQuaternion::from_axis_angle(&Vector3::y_axis(), -phi);
-            let q = rot.quaternion();
+            let rot = disk_tilt * UnitQuaternion::from_axis_angle(Vector3::y(), -phi);
             specs.push(AccretionSplatSpec {
                 mean: [world_pos.x, world_pos.y, world_pos.z],
                 scale: [rad_scale, thickness, tang_scale],
-                rotation_xyzw: [q.i, q.j, q.k, q.w],
+                rotation_xyzw: [rot.x, rot.y, rot.z, rot.w],
                 opacity: (0.34 + 0.48 * temp + 0.10 * spiral_arm).clamp(0.18, 0.92),
                 color: [
                     (0.98 - 0.14 * (1.0 - temp)).clamp(0.25, 1.0),
@@ -97,7 +96,7 @@ fn append_coronal_jet_specs(
     specs: &mut Vec<AccretionSplatSpec>,
 ) {
     let half = corona_count / 2;
-    let q = disk_tilt.quaternion();
+    let q = *disk_tilt;
     for idx in 0..corona_count {
         let sign = if idx < half { 1.0 } else { -1.0 };
         let k = idx % half.max(1);
@@ -106,11 +105,11 @@ fn append_coronal_jet_specs(
         let r_funnel = r_isco * (0.65 + 0.95 * frac);
         let phi = (k as f64) * 1.15;
         let (sin_p, cos_p) = phi.sin_cos();
-        let world_pos = disk_tilt * Vector3::new(r_funnel * cos_p, z_jet, r_funnel * sin_p);
+        let world_pos = q * Vector3::new(r_funnel * cos_p, z_jet, r_funnel * sin_p);
         specs.push(AccretionSplatSpec {
             mean: [world_pos.x, world_pos.y, world_pos.z],
             scale: [0.075, 0.14, 0.075],
-            rotation_xyzw: [q.i, q.j, q.k, q.w],
+            rotation_xyzw: [q.x, q.y, q.z, q.w],
             opacity: (0.42 * (1.0 - 0.55 * frac)).clamp(0.12, 0.55),
             color: [0.38, 0.72, 0.98],
             grad_magnitude: 0.19,

@@ -133,17 +133,17 @@ fn main() {
 #### `ai`
 
 ```rust
-# #[cfg(all(feature = "ai", feature = "nalgebra"))]
+# #[cfg(feature = "ai")]
 fn main() {
     use oxidizemath::ai::activations::relu;
-    use oxidizemath::nalgebra::DMatrix;
+    use oxidizemath::engine_linalg::DenseMatrix;
 
-    let mut m = DMatrix::from_vec(2, 2, vec![-1.5, 2.0, 0.0, -0.5]);
+    let mut m = DenseMatrix::try_from_row_vec(2, 2, vec![-1.5, 0.0, 2.0, -0.5]).unwrap();
     relu(&mut m);
     assert_eq!(m[(0, 0)], 0.0);
     assert_eq!(m[(1, 0)], 2.0);
 }
-# #[cfg(not(all(feature = "ai", feature = "nalgebra")))]
+# #[cfg(not(feature = "ai"))]
 # fn main() {}
 ```
 

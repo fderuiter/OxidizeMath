@@ -67,7 +67,7 @@ impl KnotBraidStudioTool {
             let mut closed = Vec::with_capacity(comp.len() + 1);
             closed.extend(
                 comp.iter()
-                    .map(|p| oxidizemath::engine_linalg::nalgebra::Point3::new(p.x, p.y, p.z)),
+                    .map(|p| oxidizemath::engine_linalg::Point3::new(p.x, p.y, p.z)),
             );
             closed.push(closed[0]);
             let color = palette.series_color(comp_idx);
@@ -120,20 +120,20 @@ impl KnotBraidStudioTool {
         {
             let step = (pts.len() / 10).max(4);
             for (pt, f) in pts.iter().zip(frames.iter()).step_by(step) {
-                let p0 = oxidizemath::engine_linalg::nalgebra::Point3::new(pt.x, pt.y, pt.z);
+                let p0 = oxidizemath::engine_linalg::Point3::new(pt.x, pt.y, pt.z);
                 let pu = pt + f.normal_u * scale;
                 let pv = pt + f.normal_v * scale;
                 self.scene_builder.add_segment(
                     "Bishop U",
                     p0,
-                    oxidizemath::engine_linalg::nalgebra::Point3::new(pu.x, pu.y, pu.z),
+                    oxidizemath::engine_linalg::Point3::new(pu.x, pu.y, pu.z),
                     Stroke::new(1.8_f32, palette.axis_x),
                     false,
                 );
                 self.scene_builder.add_segment(
                     "Bishop V",
                     p0,
-                    oxidizemath::engine_linalg::nalgebra::Point3::new(pv.x, pv.y, pv.z),
+                    oxidizemath::engine_linalg::Point3::new(pv.x, pv.y, pv.z),
                     Stroke::new(1.8_f32, palette.axis_y),
                     false,
                 );

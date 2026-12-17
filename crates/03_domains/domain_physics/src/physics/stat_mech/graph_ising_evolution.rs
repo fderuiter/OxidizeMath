@@ -1,8 +1,8 @@
 //! Metropolis-Hastings and pairwise Fermi evolutionary game kernels for [`super::GraphSpinSystem`].
 
 use super::{GraphSpinSystem, KB};
+use math_rng::{sample_bounded_usize, sample_closed_open};
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
-use rand::Rng;
 
 impl GraphSpinSystem {
     #[verified_engine::verified(alloc_ok = "constructor")]
@@ -190,7 +190,7 @@ impl GraphSpinSystem {
         };
         let symmetric = self.is_symmetric;
         for _ in 0..steps {
-            let idx = self.rng.gen_range(0..self.n_nodes);
+            let idx = sample_bounded_usize(&mut self.rng, self.n_nodes);
             let s_i = self.spins[idx];
             let nbr_sum = if symmetric {
                 self.local_fields[idx]
@@ -202,7 +202,7 @@ impl GraphSpinSystem {
                 true
             } else if inv_kbt > 0.0 {
                 let exponent = (-inv_kbt * delta_e).clamp(-500.0, 0.0);
-                self.rng.r#gen::<f64>() < exponent.exp()
+                sample_closed_open::<f64, _>(&mut self.rng) < exponent.exp()
             } else {
                 false
             };
@@ -238,13 +238,13 @@ impl GraphSpinSystem {
         let inv_temp = 1.0 / temperature.max(1e-3);
         let symmetric = self.is_symmetric;
         for _ in 0..steps {
-            let i = self.rng.gen_range(0..self.n_nodes);
+            let i = sample_bounded_usize(&mut self.rng, self.n_nodes);
             let start = self.graph.row_ptr[i];
             let end = self.graph.row_ptr[i + 1];
             if start == end {
                 continue;
             }
-            let j = self.graph.col_ind[self.rng.gen_range(start..end)];
+            let j = self.graph.col_ind[start + sample_bounded_usize(&mut self.rng, end - start)];
             let s_i = self.spins[i];
             let s_j = self.spins[j];
             if s_i != s_j {
@@ -252,7 +252,7 @@ impl GraphSpinSystem {
                 let pi_j = self.node_game_payoff(j, r, s, t, p);
                 let arg = ((pi_i - pi_j) * inv_temp).clamp(-500.0, 500.0);
                 let adopt_prob = 1.0 / (1.0 + arg.exp());
-                if self.rng.r#gen::<f64>() < adopt_prob {
+                if sample_closed_open::<f64, _>(&mut self.rng) < adopt_prob {
                     self.spins[i] = s_j;
                     if symmetric {
                         self.scatter_spin_flip(i, s_i);

@@ -3,7 +3,7 @@
 use crate::async_sim::SimWorkerState;
 use crate::framework::Camera3D;
 use eframe::egui::Color32;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

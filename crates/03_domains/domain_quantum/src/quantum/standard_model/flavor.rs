@@ -1,7 +1,7 @@
 //! Flavor Physics deals with quark mixing via the CKM matrix.
 
-use engine_linalg::nalgebra::Matrix3;
-use num_complex::Complex;
+use engine_linalg::Mat3;
+use math_scalars::Complex;
 
 /// Constructs the Cabibbo-Kobayashi-Maskawa (CKM) Matrix.
 ///
@@ -17,12 +17,7 @@ use num_complex::Complex;
 /// # Returns
 /// A 3x3 Complex Matrix representing $V_{CKM}$.
 #[verified_engine::verified]
-pub fn construct_ckm(
-    theta12: f64,
-    theta23: f64,
-    theta13: f64,
-    delta: f64,
-) -> Matrix3<Complex<f64>> {
+pub fn construct_ckm(theta12: f64, theta23: f64, theta13: f64, delta: f64) -> Mat3<Complex<f64>> {
     let c12 = theta12.cos();
     let s12 = theta12.sin();
     let c23 = theta23.cos();
@@ -52,7 +47,7 @@ pub fn construct_ckm(
     let v_ts = Complex::new(-c12 * s23, 0.0) - Complex::new(s12 * c23 * s13, 0.0) * phase_pos;
     let v_tb = Complex::new(c23 * c13, 0.0);
 
-    Matrix3::new(v_ud, v_us, v_ub, v_cd, v_cs, v_cb, v_td, v_ts, v_tb)
+    Mat3::new(v_ud, v_us, v_ub, v_cd, v_cs, v_cb, v_td, v_ts, v_tb)
 }
 
 #[cfg(test)]
@@ -69,7 +64,23 @@ mod tests {
         let delta = 1.2;
 
         let v_ckm = construct_ckm(theta12, theta23, theta13, delta);
-        let v_dag = v_ckm.adjoint();
+        let v_dag = Mat3::from_rows([
+            [
+                v_ckm[(0, 0)].conj(),
+                v_ckm[(1, 0)].conj(),
+                v_ckm[(2, 0)].conj(),
+            ],
+            [
+                v_ckm[(0, 1)].conj(),
+                v_ckm[(1, 1)].conj(),
+                v_ckm[(2, 1)].conj(),
+            ],
+            [
+                v_ckm[(0, 2)].conj(),
+                v_ckm[(1, 2)].conj(),
+                v_ckm[(2, 2)].conj(),
+            ],
+        ]);
         let identity = v_ckm * v_dag;
 
         for i in 0..3 {

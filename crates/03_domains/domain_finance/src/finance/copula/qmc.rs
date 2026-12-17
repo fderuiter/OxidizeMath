@@ -6,9 +6,9 @@ use super::core::{CorrelationMatrix, Probability};
 use super::transforms::{fast_norm_cdf, fast_norm_inv};
 use crate::error::CopulaError;
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
+use math_rng::RngCore;
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::statistics::qmc::{HaltonView, MAX_HALTON_DIM};
-use rand::RngCore;
 
 /// Maximum copula dimension handled purely on the stack with zero heap allocations.
 pub const MAX_INLINE_COPULA_LEGS: usize = 12;
@@ -77,7 +77,7 @@ fn prepare_scramble_and_shifts(shifts: &mut [f64], seed: u64) -> u64 {
 
 #[inline]
 fn conditional_leg_cdf(
-    chol_l: &engine_linalg::nalgebra::DMatrix<f64>,
+    chol_l: &engine_linalg::DenseMatrix<f64>,
     row: usize,
     z_i: f64,
     y: &[f64],
@@ -97,7 +97,7 @@ fn conditional_leg_cdf(
 }
 
 struct GenzContext<'a> {
-    chol_l: &'a engine_linalg::nalgebra::DMatrix<f64>,
+    chol_l: &'a engine_linalg::DenseMatrix<f64>,
     z_scores: &'a [f64],
     tail_shifts: &'a [f64],
     e0: f64,

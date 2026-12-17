@@ -375,8 +375,8 @@ impl<const N: usize, S: Solver<TuringState<N>>> TuringSolverStrategy<N>
 
 use engine_pde::{BoundaryCondition, inject_additive_noise_1d};
 use math_commons::math_kernel::types::ScalarWorkspace;
+use math_rng::RngCore;
 use pure_math::pure_math::analysis::evolution::{EvolutionEngine, EvolutionError};
-use rand::RngCore;
 
 /// A wrapper to use [`FusedEulerSolver`] within the unified [`EvolutionEngine`] interface,
 /// forwarding caller `rng` streams into [`engine_pde`] spatio-temporal noise when `noise_intensity > 0.0`.

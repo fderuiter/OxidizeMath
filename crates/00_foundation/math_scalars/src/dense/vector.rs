@@ -211,13 +211,6 @@ impl<T: Ring + Copy> DenseVector<T> {
         acc
     }
 
-    /// Squared Euclidean norm $\|v\|_2^2$.
-    #[inline]
-    #[must_use]
-    pub fn norm_squared(&self) -> T {
-        self.dot(self)
-    }
-
     /// Sum of all entries.
     #[inline]
     #[must_use]
@@ -275,14 +268,53 @@ impl<T: Ring + Copy> DenseVector<T> {
     }
 }
 
-impl<T: RealField + Copy> DenseVector<T> {
+impl<T: ComplexField + Copy> DenseVector<T> {
+    /// Squared Euclidean norm $\|v\|_2^2 = \sum_i |v_i|^2$.
+    #[inline]
+    #[must_use]
+    pub fn norm_squared(&self) -> T::Real {
+        let mut sum = T::Real::zero();
+        for &v in &self.data {
+            sum += v.norm_sqr();
+        }
+        sum
+    }
+
     /// Euclidean norm $\|v\|_2$.
     #[inline]
     #[must_use]
-    pub fn norm(&self) -> T {
+    pub fn norm(&self) -> T::Real {
         self.norm_squared().sqrt()
     }
 
+    /// Fallible Hermitian inner product $\langle \text{self}, \text{rhs} \rangle = \sum_i \overline{a_i} b_i$.
+    ///
+    /// Returns [`crate::linalg_error::LinalgError::DimensionMismatch`] when lengths differ.
+    #[inline]
+    pub fn try_dotc(&self, rhs: &Self) -> Result<T, crate::linalg_error::LinalgError> {
+        if self.len() != rhs.len() {
+            return Err(crate::linalg_error::LinalgError::DimensionMismatch);
+        }
+        let mut acc = T::zero();
+        for (&a, &b) in self.data.iter().zip(&rhs.data) {
+            acc += a.conj() * b;
+        }
+        Ok(acc)
+    }
+
+    /// Hermitian inner product $\langle \text{self}, \text{rhs} \rangle = \sum_i \overline{a_i} b_i$.
+    ///
+    /// # Panics
+    /// Panics if `self.len() != rhs.len()`.
+    #[inline]
+    #[must_use]
+    pub fn dotc(&self, rhs: &Self) -> T {
+        self.try_dotc(rhs)
+            .expect("DenseVector::dotc dimension mismatch")
+    }
+}
+
+impl<T: RealField + Copy> DenseVector<T> {
     /// Returns a unit vector, or `None` if `norm <= eps`.
     #[inline]
     #[must_use]

@@ -11,7 +11,7 @@
 //! ```rust
 //! # use domain_ai::__doctest_facade as math_explorer;
 //! use math_explorer::ai::calibration::{BinningStrategy, evaluate_binary_classifier};
-//! use math_explorer::nalgebra::DVector;
+//! use math_explorer::engine_linalg::DenseVector as DVector;
 //!
 //! fn main() -> Result<(), Box<dyn std::error::Error>> {
 //!     let probs = DVector::from_vec(vec![0.1, 0.25, 0.75, 0.9]);
@@ -24,7 +24,7 @@
 //! ```
 
 use bytemuck::{Pod, Zeroable};
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
 use math_commons::primitives::UnitInterval;

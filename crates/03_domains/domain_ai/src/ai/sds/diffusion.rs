@@ -1,7 +1,7 @@
 use engine_diffeq::{EulerMaruyamaSolver, SdeSystem, StochasticCalculus};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use math_commons::math_kernel::types::{ScalarWorkspace, fill_standard_normal};
-use rand::Rng;
+use math_rng::RngCore as Rng;
 
 struct VariancePreservingPixelSde {
     beta: f64,
@@ -47,7 +47,7 @@ pub fn try_sample_timestep_with_rng<R: Rng + ?Sized>(
             value: 0.0,
         });
     }
-    Ok(rng.gen_range(1..=max_timesteps))
+    Ok(1 + math_rng::sample_bounded_usize(rng, max_timesteps))
 }
 
 /// Module 2.1: Time Sampling using an injected RNG.
@@ -58,7 +58,7 @@ pub fn sample_timestep_with_rng<R: Rng + ?Sized>(max_timesteps: usize, rng: &mut
     if max_timesteps == 0 {
         return 0;
     }
-    rng.gen_range(1..=max_timesteps)
+    1 + math_rng::sample_bounded_usize(rng, max_timesteps)
 }
 
 /// Module 2.2: Noise Schedule Lookup
@@ -168,7 +168,7 @@ impl NoiseSchedule {
         let alpha_t = self.alphas[idx];
         let alpha_bar_t = self.alpha_bars[idx];
         let one_minus_ab = (1.0 - alpha_bar_t).max(1e-12);
-        let mean = (x_t - eps_pred * (beta_t / one_minus_ab.sqrt())) / alpha_t.sqrt();
+        let mean = (x_t - &(eps_pred * (beta_t / one_minus_ab.sqrt()))) / alpha_t.sqrt();
 
         if t == 1 {
             return Ok(mean);
@@ -210,7 +210,7 @@ impl NoiseSchedule {
         } else {
             self.alpha_bars[t_prev - 1]
         };
-        let x0_pred = (x_t - eps_pred * (1.0 - ab_t).max(0.0).sqrt()) / ab_t.sqrt();
+        let x0_pred = (x_t - &(eps_pred * (1.0 - ab_t).max(0.0).sqrt())) / ab_t.sqrt();
         let sigma_sq = if eta == 0.0 || t_prev == 0 {
             0.0
         } else {

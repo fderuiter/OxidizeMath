@@ -16,6 +16,7 @@ mod ui;
 use crate::framework::CalloutManager;
 use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use egui_plot::PlotPoint;
+use oxidizemath::math_rng::RngCore;
 use oxidizemath::pure_math::statistics::bootstrap::{sample_median_in_place, BootstrapWorkspace};
 use oxidizemath::pure_math::statistics::kelly::{
     drawdown_constrained_kelly, expected_growth_rate, expected_value, kelly_fraction,
@@ -28,7 +29,6 @@ use oxidizemath::pure_math::statistics::ruin::{
     kelly_barrier_risk, BankrollEnsembleWorkspace, EnsembleSolvencyReport, KellyBarrierRisk,
     ProportionalPortfolioBet,
 };
-use rand::RngCore;
 
 /// Maximum number of sequential wagers preallocated for zero-allocation evaluation.
 pub const MAX_ENSEMBLE_BETS: usize = 1000;

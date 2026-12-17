@@ -4,7 +4,7 @@
 use engine_spectral::try_fft_1d_raw_inplace;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_memory::{OwnedByteArena, SolverWorkspace};
-use num_complex::Complex;
+use math_scalars::Complex;
 use std::f64::consts::{PI, TAU};
 
 pub(super) const ACTIVE_CELL_THRESHOLD: f64 = 0.01;

@@ -5,7 +5,7 @@ use super::core::{Correlation, CorrelationMatrix, Probability};
 use super::multivariate::{evaluate_copula_cdf_with_scratch, required_scratch_len};
 use super::qmc::{CopulaQmcWorkspace, multivariate_cdf_qmc, multivariate_cdf_with_workspace};
 use crate::error::CopulaError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
 use pure_math::pure_math::analysis::integration::MultivariateIntegrator;
@@ -252,10 +252,10 @@ impl GaussianCopula {
 /// Orders active variables by ascending upper normal quantile $b_i$ and computes Cholesky factor $L$.
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn build_ordered_cholesky(
-    cov: &DMatrix<f64>,
+    cov: &DenseMatrix<f64>,
     u: &[Probability],
     active: &[usize],
-) -> Result<(DMatrix<f64>, Vec<f64>), CopulaError> {
+) -> Result<(DenseMatrix<f64>, Vec<f64>), CopulaError> {
     let mut pairs: Vec<(usize, f64)> = Vec::with_capacity(active.len());
     for &idx in active {
         pairs.push((idx, normal_inv_cdf_fast(u[idx].value())));
@@ -263,7 +263,7 @@ fn build_ordered_cholesky(
     pairs.sort_unstable_by(|a, b| a.1.total_cmp(&b.1));
 
     let m = pairs.len();
-    let mut sub_cov = DMatrix::zeros(m, m);
+    let mut sub_cov = DenseMatrix::zeros(m, m);
     let mut bounds = Vec::with_capacity(m);
     for (r, &(orig_r, b_val)) in pairs.iter().enumerate() {
         bounds.push(b_val);
@@ -271,14 +271,15 @@ fn build_ordered_cholesky(
             sub_cov[(r, c)] = cov[(orig_r, orig_c)];
         }
     }
-    let chol = sub_cov.cholesky().ok_or(CopulaError::NotPositiveDefinite)?;
-    Ok((chol.l(), bounds))
+    let chol_l = engine_linalg::cholesky_factor_dense(&sub_cov)
+        .map_err(|_| CopulaError::NotPositiveDefinite)?;
+    Ok((chol_l, bounds))
 }
 
 /// Executes Genz's $(m - 1)$-dimensional separation-of-variables integrand on `MultivariateIntegrator`.
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn integrate_genz_sobol(
-    chol_l: &DMatrix<f64>,
+    chol_l: &DenseMatrix<f64>,
     bounds: &[f64],
     n_samples: usize,
     seed: u64,

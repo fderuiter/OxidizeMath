@@ -220,7 +220,7 @@ fn test_ising_runner_offload() {
 #[test]
 fn test_mri_runner_offload() {
     use crate::tabs::mri::{MriRunner, MriSharedParams, MriSnapshot};
-    use oxidizemath::engine_linalg::nalgebra::Vector3;
+    use oxidizemath::engine_linalg::Vec3 as Vector3;
     use oxidizemath::physics::mri::bloch::BlochSimulator;
     use oxidizemath::pure_math::analysis::ode::RungeKutta4;
     use std::collections::VecDeque;
@@ -279,7 +279,7 @@ fn test_physics_and_chaos_runners_step_once() {
     };
     use crate::tabs::mri::{MriRunner, MriSharedParams};
     use crate::tabs::solid_state::ising::{IsingRunner, IsingSharedParams};
-    use oxidizemath::engine_linalg::nalgebra::Vector3;
+    use oxidizemath::engine_linalg::Vec3 as Vector3;
     use oxidizemath::physics::mri::bloch::BlochSimulator;
     use oxidizemath::physics::stat_mech::ising::SpinLattice;
     use oxidizemath::pure_math::analysis::ode::RungeKutta4;

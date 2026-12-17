@@ -7,7 +7,7 @@ use super::portfolio::{
 };
 use crate::error::KellyError;
 use crate::finance::copula::transforms::{fast_norm_cdf, fast_norm_inv};
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use math_rng::sample_open;
 use math_scalars::mat_idx;
 use oxidize_core::rng::OxidizeRng;
@@ -195,7 +195,7 @@ fn lognormal_var_cvar_at(
 pub fn parametric_lognormal_tail_risk(
     weights: &[f64],
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     spec: PortfolioHorizonSpec,
 ) -> Result<TailRiskMetrics, KellyError> {
     let valid = PortfolioHorizonSpec::new(spec.risk_free_rate, spec.bankroll, spec.horizon)?;
@@ -257,7 +257,7 @@ fn sample_antithetic_wealth_losses(
 pub fn simulate_portfolio_tail_risk_into(
     weights: &[f64],
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     spec: PortfolioHorizonSpec,
     rng: &mut OxidizeRng,
     out_losses: &mut [f64],
@@ -321,7 +321,7 @@ pub fn simulate_portfolio_tail_risk_into(
 pub fn simulated_portfolio_tail_risk_with_rng(
     weights: &[f64],
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     spec: PortfolioHorizonSpec,
     n_paths: usize,
     rng: &mut OxidizeRng,
@@ -351,7 +351,7 @@ pub fn simulated_portfolio_tail_risk_with_rng(
 pub fn simulated_portfolio_tail_risk(
     weights: &[f64],
     expected_returns: &[f64],
-    covariance: &DMatrix<f64>,
+    covariance: &DenseMatrix<f64>,
     spec: PortfolioHorizonSpec,
     n_paths: usize,
     seed: u64,

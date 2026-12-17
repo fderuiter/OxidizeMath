@@ -9,17 +9,17 @@ use super::tail_risk::{
     simulated_portfolio_tail_risk,
 };
 use crate::error::KellyError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use oxidize_core::rng::OxidizeRng;
 use verified_engine::engine::VerifiedEngine;
 
-fn three_asset_rho_060_benchmark() -> ([f64; 3], DMatrix<f64>, f64) {
+fn three_asset_rho_060_benchmark() -> ([f64; 3], DenseMatrix<f64>, f64) {
     let mu = [0.12, 0.12, 0.12];
     let sigma = 0.20;
     let rho = 0.60;
     let var = sigma * sigma;
     let cov_off = var * rho;
-    let cov = DMatrix::from_row_slice(
+    let cov = DenseMatrix::from_row_slice(
         3,
         3,
         &[
@@ -65,7 +65,7 @@ fn test_long_only_projected_gradient_eliminates_shorts_and_respects_leverage_cap
     let s0: f64 = 0.20;
     let s1: f64 = 0.20;
     let rho = 0.85;
-    let cov = DMatrix::from_row_slice(2, 2, &[s0 * s0, rho * s0 * s1, rho * s0 * s1, s1 * s1]);
+    let cov = DenseMatrix::from_row_slice(2, 2, &[s0 * s0, rho * s0 * s1, rho * s0 * s1, s1 * s1]);
 
     let unc = unconstrained_covariance_kelly(&mu, &cov, r).unwrap();
     assert!(
@@ -126,7 +126,7 @@ fn test_zero_allocation_kelly_and_tail_risk_inside_verified_engine() {
 #[test]
 #[verified_engine::verified]
 fn test_indefinite_covariance_and_invalid_empirical_slices_rejected() {
-    let bad_cov = DMatrix::from_row_slice(2, 2, &[0.04, 0.09, 0.09, 0.04]);
+    let bad_cov = DenseMatrix::from_row_slice(2, 2, &[0.04, 0.09, 0.09, 0.04]);
     let err = unconstrained_covariance_kelly(&[0.10, 0.10], &bad_cov, 0.02).unwrap_err();
     assert_eq!(err, KellyError::NotPositiveDefinite);
 

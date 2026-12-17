@@ -2,7 +2,7 @@
 
 use std::f64::consts::{PI, TAU};
 
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 
 use crate::audio::frame::{
     clamp_freq_hz, HarmonicWeights, SonificationFrame, VoiceSpec, WaveformPreset, NUM_HARMONICS,

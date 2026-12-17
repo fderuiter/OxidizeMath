@@ -147,7 +147,7 @@ pub(super) const BRIDGE_CUT_CHALLENGE_JSON: &str = r#"{
     "num_nodes": 56,
     "beta": 0.22,
     "gamma": 0.04,
-    "seed": 20261122
+    "seed": 20261123
   }
 }"#;
 

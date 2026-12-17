@@ -12,7 +12,7 @@ use crate::framework::recovery::{DiagnosticReport, RecoveryAction};
 use crate::framework::PlaybackAction;
 use crate::oxidize_core::rng::OxidizeRng;
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use std::sync::Arc;
 

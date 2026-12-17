@@ -49,7 +49,7 @@ const TILE_PIXELS: usize = SPLAT_TILE_DIM * SPLAT_TILE_DIM;
 /// use math_explorer::ai::gaussian_splatting::{
 ///     Gaussian2D, SplatRasterGrid, SplatRasterWorkspace, rasterize_gaussians_into,
 /// };
-/// use math_explorer::nalgebra::{Matrix2, Point2, Vector3};
+/// use math_explorer::engine_linalg::{Mat2 as Matrix2, Point2, Vec3 as Vector3};
 ///
 /// let splat = Gaussian2D {
 ///     mean: Point2::new(0.0, 0.0),

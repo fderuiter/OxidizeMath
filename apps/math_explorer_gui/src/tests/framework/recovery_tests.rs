@@ -127,7 +127,7 @@ fn test_lattice_boltzmann_divergence_and_recovery() {
 fn test_quantum_wave_sim_divergence_and_recovery() {
     use crate::async_sim::{SimCommand, SimulationRunner};
     use crate::tabs::quantum::wave_sim::{WavePotentialPreset, WaveRunner, WaveSimConfig};
-    use num_complex::Complex;
+    use oxidizemath::math_scalars::Complex;
     use std::sync::{Arc, RwLock};
 
     let cfg = Arc::new(RwLock::new(WaveSimConfig {
@@ -179,7 +179,7 @@ fn test_quantum_wave_sim_divergence_and_recovery() {
 fn test_quantum_wave_sim_cached_propagator_recovery_paths() {
     use crate::async_sim::{SimCommand, SimulationRunner};
     use crate::tabs::quantum::wave_sim::{WavePotentialPreset, WaveRunner, WaveSimConfig};
-    use num_complex::Complex;
+    use oxidizemath::math_scalars::Complex;
     use std::sync::{Arc, RwLock};
 
     let cfg = Arc::new(RwLock::new(WaveSimConfig {

@@ -6,7 +6,7 @@
 use std::f64::consts::{PI, TAU};
 
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Point3;
+use oxidizemath::engine_linalg::Point3;
 use oxidizemath::physics::quantum::spin;
 
 use super::SpinVisualizer;

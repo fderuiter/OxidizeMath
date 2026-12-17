@@ -6,7 +6,7 @@
 
 use super::distribution::{Continuous, ContinuousCDF, Distribution, DistributionError};
 use super::{RandDistribution, ValuationDistribution};
-use rand::Rng;
+use math_rng::RngCore as Rng;
 
 /// Two-component continuous mixture distribution $F(v) = w F_1(v) + (1 - w) F_2(v)$,
 /// commonly used to construct irregular (non-monotone virtual valuation) bimodal benchmarks.
@@ -69,7 +69,8 @@ impl<D1: RandDistribution<f64>, D2: RandDistribution<f64>> RandDistribution<f64>
     for BimodalMixture<D1, D2>
 {
     fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
-        if rng.r#gen::<f64>() < self.weight {
+        let u = ((rng.next_u64() >> 11) as f64) * (1.0 / ((1_u64 << 53) as f64));
+        if u < self.weight {
             self.first.sample(rng)
         } else {
             self.second.sample(rng)

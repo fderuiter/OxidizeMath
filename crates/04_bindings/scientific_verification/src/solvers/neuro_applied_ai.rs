@@ -12,7 +12,7 @@ use domain_economics::economics::game_theory::evolutionary::ReplicatorDynamics;
 use domain_economics::economics::game_theory::mean_field::{
     FixedPointSolver, MFGConfigBuilder, MFGSolver,
 };
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::analysis::ode::{RungeKutta4, Solver};
 use pure_math::pure_math::analysis::optimization::SGD;

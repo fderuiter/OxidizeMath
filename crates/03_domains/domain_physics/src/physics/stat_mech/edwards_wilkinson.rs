@@ -8,7 +8,7 @@ use engine_pde::{
 };
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::{Dimension, ScalarWorkspace, StepSize};
-use rand_core::RngCore;
+use math_rng::RngCore;
 
 /// Computes the spatial arithmetic mean $\bar{u} = \frac{1}{N} \sum_{i=0}^{N-1} u_i$ of a continuum field.
 #[verified_engine::verified]

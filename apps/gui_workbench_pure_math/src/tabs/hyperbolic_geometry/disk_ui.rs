@@ -9,7 +9,7 @@ use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, PaneSidePanel};
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
-use oxidizemath::num_complex::Complex64;
+use oxidizemath::math_scalars::Complex64;
 use oxidizemath::pure_math::differential_geometry::hyperbolic::{
     gauss_bonnet_triangle, project_disk_point, regular_polygon_gauss_bonnet_area,
     unproject_disk_point, GeodesicArc, HyperbolicModel, HYPERBOLIC_CURVATURE, MAX_TILING_DEPTH,

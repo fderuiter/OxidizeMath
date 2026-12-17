@@ -292,7 +292,7 @@ fn test_hyperbolic_multi_pane_and_stochastic_url_roundtrip_plus_palette() {
     use crate::tabs::hyperbolic_geometry::{
         billiards_tool::HyperbolicBilliardsTool, disk_tool::HyperbolicDiskTool,
     };
-    use oxidizemath::num_complex::Complex64;
+    use oxidizemath::math_scalars::Complex64;
     use oxidizemath::pure_math::differential_geometry::hyperbolic::HyperbolicModel;
 
     crate::test_isolation::reset_thread_local_gui_mocks();

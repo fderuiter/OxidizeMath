@@ -1,6 +1,6 @@
 use super::runner::WaveData;
 use crate::math_commons::ast::{parse_equation, Expr};
-use oxidizemath::engine_linalg::nalgebra::DVector;
+use oxidizemath::engine_linalg::DenseVector as DVector;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
@@ -248,7 +248,7 @@ pub fn evaluate_potential_grid(
         vars.insert("x".to_string(), 0.0);
     }
 
-    DVector::from_fn(x_axis.len(), |i, _| {
+    DVector::from_fn(x_axis.len(), |i| {
         let x = x_axis[i];
         let raw = match preset {
             WavePotentialPreset::InfiniteWell => 0.0,

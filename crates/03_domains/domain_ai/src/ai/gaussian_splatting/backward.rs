@@ -5,7 +5,9 @@ use super::projection::{
 };
 use super::rendering::{MAX_SPLAT_ALPHA, TRANSMITTANCE_CUTOFF};
 use super::structs::{Gaussian2D, Gaussian3D};
-use engine_linalg::nalgebra::{Matrix2, Matrix3, Point2, Quaternion, Vector2, Vector3};
+use engine_linalg::{
+    Mat2 as Matrix2, Mat3 as Matrix3, Point2, Quat as Quaternion, Vec2 as Vector2, Vec3 as Vector3,
+};
 
 /// Analytical pixel-loss gradients with respect to a projected 2D Gaussian splat.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -158,7 +160,7 @@ fn jacobian_and_mean_backward(
     p_cam: &Vector3<f64>,
     focal: (f64, f64),
     d_mean2d: &Vector2<f64>,
-    d_j: &engine_linalg::nalgebra::SMatrix<f64, 2, 3>,
+    d_j: &[[f64; 3]; 2],
 ) -> Vector3<f64> {
     let (fx, fy) = focal;
     let (x, y, z) = (p_cam.x, p_cam.y, p_cam.z);
@@ -166,19 +168,19 @@ fn jacobian_and_mean_backward(
     let inv_z2 = inv_z * inv_z;
     let inv_z3 = inv_z2 * inv_z;
 
-    let d_x = d_mean2d.x * fx * inv_z - d_j[(0, 2)] * fx * inv_z2;
-    let d_y = d_mean2d.y * fy * inv_z - d_j[(1, 2)] * fy * inv_z2;
+    let d_x = d_mean2d.x * fx * inv_z - d_j[0][2] * fx * inv_z2;
+    let d_y = d_mean2d.y * fy * inv_z - d_j[1][2] * fy * inv_z2;
     let d_z = -(d_mean2d.x * fx * x + d_mean2d.y * fy * y) * inv_z2
-        - d_j[(0, 0)] * fx * inv_z2
-        - d_j[(1, 1)] * fy * inv_z2
-        + 2.0 * d_j[(0, 2)] * fx * x * inv_z3
-        + 2.0 * d_j[(1, 2)] * fy * y * inv_z3;
+        - d_j[0][0] * fx * inv_z2
+        - d_j[1][1] * fy * inv_z2
+        + 2.0 * d_j[0][2] * fx * x * inv_z3
+        + 2.0 * d_j[1][2] * fy * y * inv_z3;
     Vector3::new(d_x, d_y, d_z)
 }
 
 #[verified_engine::verified]
 fn quat_rotation_backward(q: &Quaternion<f64>, d_r: &Matrix3<f64>) -> Quaternion<f64> {
-    let (w, x, y, z) = (q.w, q.i, q.j, q.k);
+    let (w, x, y, z) = (q.w, q.x, q.y, q.z);
     let dw = 2.0
         * (-d_r[(0, 1)] * z + d_r[(0, 2)] * y + d_r[(1, 0)] * z
             - d_r[(1, 2)] * x
@@ -208,12 +210,12 @@ fn quat_rotation_backward(q: &Quaternion<f64>, d_r: &Matrix3<f64>) -> Quaternion
             + d_r[(2, 1)] * y);
 
     let raw = Quaternion::new(dw, dx, dy, dz);
-    let dot = raw.w * w + raw.i * x + raw.j * y + raw.k * z;
+    let dot = raw.w * w + raw.x * x + raw.y * y + raw.z * z;
     Quaternion::new(
         raw.w - dot * w,
-        raw.i - dot * x,
-        raw.j - dot * y,
-        raw.k - dot * z,
+        raw.x - dot * x,
+        raw.y - dot * y,
+        raw.z - dot * z,
     )
 }
 
@@ -237,8 +239,7 @@ pub fn project_splat_backward_with_pixel_spacing(
     {
         return Gaussian3DGradient::default();
     }
-    let w_rot = cam.view_matrix.fixed_view::<3, 3>(0, 0);
-    let trans = cam.view_matrix.fixed_view::<3, 1>(0, 3);
+    let (w_rot, trans) = super::projection::view_rotation_translation(&cam.view_matrix);
     let p_cam = w_rot * g.mean.coords + trans;
     if !p_cam.iter().all(|v| v.is_finite()) || p_cam.z <= NEAR_PLANE_Z {
         return Gaussian3DGradient::default();
@@ -246,7 +247,7 @@ pub fn project_splat_backward_with_pixel_spacing(
 
     let scale_factor = sanitize_scale_multiplier(cam.scale_multiplier);
     let scaled_s = g.scale * scale_factor;
-    let r_mat = g.rotation.to_rotation_matrix().into_inner();
+    let r_mat = g.rotation.to_rotation_matrix();
     let m_mat = r_mat * Matrix3::from_diagonal(&scaled_s);
     let cov3d = m_mat * m_mat.transpose();
     let j_mat = compute_jacobian(&p_cam, cam.focal.0, cam.focal.1);
@@ -256,26 +257,59 @@ pub fn project_splat_backward_with_pixel_spacing(
         return Gaussian3DGradient::default();
     };
 
-    let d_conic_sym = 0.5 * (d_conic + d_conic.transpose());
-    let d_inv_cov = -0.5 * d_conic_sym;
-    let d_cov2d_raw = -inv_cov * d_inv_cov * inv_cov;
-    let d_cov2d = 0.5 * (d_cov2d_raw + d_cov2d_raw.transpose());
+    let d_conic_sym = (*d_conic + d_conic.transpose()) * 0.5;
+    let d_inv_cov = d_conic_sym * -0.5;
+    let d_cov2d_raw = (inv_cov * -1.0) * d_inv_cov * inv_cov;
+    let d_cov2d = (d_cov2d_raw + d_cov2d_raw.transpose()) * 0.5;
 
     let cov_cam = w_rot * cov3d * w_rot.transpose();
-    let d_j = 2.0 * d_cov2d * j_mat * cov_cam;
+    let j_cov_cam = super::projection::mat2x3_mul_mat3(&j_mat, &cov_cam);
+    let two_d_cov2d = d_cov2d * 2.0;
+    let mut d_j = [[0.0; 3]; 2];
+    for r in 0..2 {
+        for c in 0..3 {
+            d_j[r][c] =
+                two_d_cov2d[(r, 0)] * j_cov_cam[0][c] + two_d_cov2d[(r, 1)] * j_cov_cam[1][c];
+        }
+    }
     let d_p_cam = jacobian_and_mean_backward(&p_cam, cam.focal, d_mean2d, &d_j);
     let d_mean = w_rot.transpose() * d_p_cam;
 
-    let jw = j_mat * w_rot;
-    let d_cov3d = jw.transpose() * d_cov2d * jw;
-    let d_m = 2.0 * d_cov3d * m_mat;
+    let jw = super::projection::mat2x3_mul_mat3(&j_mat, &w_rot);
+    let mut d_cov2d_jw = [[0.0; 3]; 2];
+    for r in 0..2 {
+        for c in 0..3 {
+            d_cov2d_jw[r][c] = d_cov2d[(r, 0)] * jw[0][c] + d_cov2d[(r, 1)] * jw[1][c];
+        }
+    }
+    let mut d_cov3d_arr = [[0.0; 3]; 3];
+    for r in 0..3 {
+        for c in 0..3 {
+            d_cov3d_arr[r][c] = jw[0][r] * d_cov2d_jw[0][c] + jw[1][r] * d_cov2d_jw[1][c];
+        }
+    }
+    let d_cov3d = Matrix3::new(
+        d_cov3d_arr[0][0],
+        d_cov3d_arr[0][1],
+        d_cov3d_arr[0][2],
+        d_cov3d_arr[1][0],
+        d_cov3d_arr[1][1],
+        d_cov3d_arr[1][2],
+        d_cov3d_arr[2][0],
+        d_cov3d_arr[2][1],
+        d_cov3d_arr[2][2],
+    );
+    let d_m = (d_cov3d * 2.0) * m_mat;
+    let col_dot = |c: usize| {
+        r_mat[(0, c)] * d_m[(0, c)] + r_mat[(1, c)] * d_m[(1, c)] + r_mat[(2, c)] * d_m[(2, c)]
+    };
     let d_scale = Vector3::new(
-        r_mat.column(0).dot(&d_m.column(0)) * scale_factor,
-        r_mat.column(1).dot(&d_m.column(1)) * scale_factor,
-        r_mat.column(2).dot(&d_m.column(2)) * scale_factor,
+        col_dot(0) * scale_factor,
+        col_dot(1) * scale_factor,
+        col_dot(2) * scale_factor,
     );
     let d_r = d_m * Matrix3::from_diagonal(&scaled_s);
-    let d_quat = quat_rotation_backward(g.rotation.quaternion(), &d_r);
+    let d_quat = quat_rotation_backward(&g.rotation, &d_r);
 
     Gaussian3DGradient {
         d_mean,

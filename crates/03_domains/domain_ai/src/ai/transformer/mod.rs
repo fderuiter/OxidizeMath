@@ -55,7 +55,7 @@
 //! ```rust
 //! # use domain_ai::__doctest_facade as math_explorer;
 //! use math_explorer::ai::transformer::{Encoder, Decoder, Transformer};
-//! use math_explorer::nalgebra::DMatrix;
+//! use math_explorer::engine_linalg::DenseMatrix as DMatrix;
 //!
 //! // 1. Configure Model Parameters
 //! let d_model = 64;  // Embedding dimension

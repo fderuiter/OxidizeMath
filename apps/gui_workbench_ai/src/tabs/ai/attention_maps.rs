@@ -2,7 +2,7 @@
 use crate::framework::{InputMode, InteractiveTool};
 use eframe::egui;
 use oxidizemath::ai::transformer::{Decoder, Encoder, Transformer};
-use oxidizemath::engine_linalg::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 pub use crate::app::ThemeMode as ThemeContrastMode;

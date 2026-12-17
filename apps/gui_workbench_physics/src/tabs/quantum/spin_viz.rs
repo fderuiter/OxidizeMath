@@ -10,8 +10,8 @@ use std::f64::consts::{PI, TAU};
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
 use eframe::egui;
 use egui_plot::{LineStyle, MarkerShape};
-use num_complex::Complex;
-use oxidizemath::engine_linalg::nalgebra::{DMatrix, DVector, Point3};
+use oxidizemath::engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector, Point3};
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::physics::quantum::{evolve_state_in_place, spin, QuantumOperator, QuantumState};
 use spin_interaction::{b_field_visual_tip, BlochSteerTarget};
 

@@ -371,7 +371,7 @@ impl<M: Trainable<f64>> TrainingLoop<M> {
     ///
     /// ```rust
     /// # use domain_ai::__doctest_facade as math_explorer;
-    /// use math_explorer::nalgebra::DVector;
+    /// use math_explorer::engine_linalg::DenseVector as DVector;
     /// use math_explorer::ai::optimization::SGD;
     /// use math_explorer::ai::deep_learning_theory::cycle::TrainingLoop;
     ///

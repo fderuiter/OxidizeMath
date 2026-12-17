@@ -11,7 +11,6 @@ use crate::async_sim::atlas::{
 };
 use crate::framework::InteractiveTool;
 use eframe::egui;
-use num_complex::Complex;
 use oxidizemath::biology::lenia::{
     evaluate_lenia_probe_32, evaluate_lenia_probe_32_preseeded, fft_2d_forward_32,
     fft_2d_inverse_32, precompute_probe_kernel_hat_32, seed_probe_species_32, CompiledGrowthRule,
@@ -19,6 +18,7 @@ use oxidizemath::biology::lenia::{
     MAX_KERNEL_RADIUS, MAX_KERNEL_RINGS, MAX_LENIA_RULE_PARAMS, MIN_KERNEL_RADIUS, PROBE_CELLS,
     PROBE_STEPS,
 };
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 

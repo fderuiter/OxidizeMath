@@ -8,7 +8,7 @@ use crate::tabs::mri::audio_mapping::{
 use std::sync::{Arc, RwLock};
 
 use eframe::egui;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 #[cfg(feature = "engineering")]
 use oxidizemath::physics::medical::radar_gating::{BeamState, C};
 use oxidizemath::verified_engine::engine::VerifiedEngine;

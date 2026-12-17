@@ -3,7 +3,7 @@
 
 use super::ols::{CovarianceType, fit_ols, student_t_two_sided_p};
 use crate::error::EconometricsError;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Result of Two-Way Fixed-Effects Difference-in-Differences (`DiD`) estimation.
 #[derive(Debug, Clone)]
@@ -112,7 +112,7 @@ pub fn fit_twfe_did(
         0.0
     };
     let p_value = student_t_two_sided_p(t_stat, df_resid as f64);
-    let control_coefficients = ols.coefficients.rows(1, p_ctrl).into_owned();
+    let control_coefficients = ols.coefficients.rows(1, p_ctrl);
 
     Ok(DidResult {
         treatment_effect,

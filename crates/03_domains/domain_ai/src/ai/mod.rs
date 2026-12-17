@@ -51,7 +51,7 @@
 //! ```rust
 //! # use domain_ai::__doctest_facade as math_explorer;
 //! use math_explorer::ai::transformer::Encoder;
-//! use math_explorer::nalgebra::DMatrix;
+//! use math_explorer::engine_linalg::DenseMatrix as DMatrix;
 //!
 //! // 1. Configure the Architecture
 //! let num_layers = 2;
@@ -134,7 +134,7 @@ stochastic_signature_verification!(
     stochastic_test = {
         let seq_len = 10;
         let d_model = 512;
-        let x = engine_linalg::nalgebra::DMatrix::<f64>::from_fn(seq_len, d_model, |r, c| (r + c) as f64 * 0.1);
+        let x = engine_linalg::DenseMatrix::<f64>::from_fn(seq_len, d_model, |r, c| (r + c) as f64 * 0.1);
         let ffn = transformer::FeedForward::new(d_model, 2048);
         let output = ffn.forward(&x);
 

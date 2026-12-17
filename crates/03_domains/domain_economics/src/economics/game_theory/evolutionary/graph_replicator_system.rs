@@ -5,7 +5,7 @@
 //! scratch slices so numerical time-stepping performs zero heap allocations.
 
 use crate::error::GameTheoryError;
-use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use math_scalars::CsrGraph;
 use verified_engine::Theory;
 
@@ -34,7 +34,7 @@ const MAX_GRAPH_REPLICATOR_STEPS: usize = 200_000;
 /// ```
 /// # use domain_economics::__doctest_facade as math_explorer;
 /// use math_explorer::applied::game_theory::evolutionary::GraphReplicatorSystem;
-/// use math_explorer::nalgebra::DMatrix;
+/// use math_explorer::engine_linalg::DenseMatrix as DMatrix;
 ///
 /// // Prisoner's Dilemma payoff matrix: R=3, S=0, T=4, P=1
 /// let payoff = DMatrix::from_row_slice(2, 2, &[3.0, 0.0, 4.0, 1.0]);

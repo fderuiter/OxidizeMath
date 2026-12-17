@@ -1,4 +1,4 @@
-use engine_linalg::nalgebra::{DVector, RealField};
+use engine_linalg::{DenseVector as DVector, RealField};
 
 // Re-export the core trait and constrained/proximal solvers from pure_math
 pub use pure_math::pure_math::analysis::optimization::{
@@ -33,7 +33,7 @@ fn validate_mse_inputs<T: RealField + Copy>(
     if !y_pred.iter().all(|v| v.is_finite()) || !y_true.iter().all(|v| v.is_finite()) {
         return Err(AIError::NumericalInvalid("MSE loss inputs must be finite"));
     }
-    T::from_usize(y_pred.len()).ok_or(AIError::NumericalInvalid("Failed to convert usize to T"))
+    Ok(T::from_usize(y_pred.len()))
 }
 
 /// Mean Squared Error (MSE) Loss function.
@@ -68,7 +68,7 @@ pub fn mse_prime<T: RealField + Copy>(
     y_true: &DVector<T>,
 ) -> Result<DVector<T>, AIError> {
     let n = validate_mse_inputs(y_pred, y_true)?;
-    let two = T::from_f64(2.0).ok_or(AIError::NumericalInvalid("Failed to convert 2.0 to T"))?;
+    let two = T::from_f64(2.0);
     let grad = (y_pred - y_true) * (two / n);
     if !grad.iter().all(|v| v.is_finite()) {
         return Err(AIError::NumericalInvalid(
@@ -126,11 +126,9 @@ pub fn cross_entropy_loss<T: RealField + Copy>(
     validate_probability_vector(y_pred)?;
     validate_probability_vector(y_true)?;
 
-    let eps_base =
-        T::from_f64(1e-15).ok_or(AIError::NumericalInvalid("Failed to convert 1e-15 to T"))?;
-    let sixteen =
-        T::from_f64(16.0).ok_or(AIError::NumericalInvalid("Failed to convert 16.0 to T"))?;
-    let min_eps = T::default_epsilon() * sixteen;
+    let eps_base = T::from_f64(1e-15);
+    let sixteen = T::from_f64(16.0);
+    let min_eps = T::EPSILON * sixteen;
     let epsilon = if eps_base > min_eps {
         eps_base
     } else {

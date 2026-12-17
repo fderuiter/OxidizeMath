@@ -17,9 +17,9 @@ use crate::tabs::mri::runner::{MriRunner, MriSharedParams};
 #[cfg(feature = "physics")]
 use crate::tabs::solid_state::ising::{IsingRunner, IsingSharedParams};
 #[cfg(feature = "physics")]
-use num_complex::Complex;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 #[cfg(feature = "physics")]
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::math_scalars::Complex;
 #[cfg(feature = "physics")]
 use oxidizemath::physics::stat_mech::ising::SpinLattice;
 #[cfg(feature = "physics")]

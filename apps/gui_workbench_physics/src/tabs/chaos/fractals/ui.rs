@@ -10,7 +10,7 @@ use crate::framework::shader_foundry::render_shader_preview_section;
 use crate::framework::InteractiveToolExt;
 use crate::math_commons::math_kernel::colormap::ShaderPalette;
 use eframe::egui;
-use num_complex::Complex;
+use oxidizemath::math_scalars::Complex;
 use oxidizemath::scientific_metadata::theory::TheoryDescribable;
 
 impl FractalViewer {

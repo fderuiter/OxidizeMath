@@ -3,7 +3,7 @@
 use super::state::{MriKSpaceScannerState, PhantomSource};
 use super::{KSPACE_DIM, KSPACE_LEN};
 use crate::math_commons::math_kernel::types::flatten_2d_index;
-use oxidizemath::engine_linalg::nalgebra::Vector3;
+use oxidizemath::engine_linalg::Vec3 as Vector3;
 use oxidizemath::physics::mri::bloch::BlochSimulator;
 use oxidizemath::pure_math::analysis::ode::TimeStepper;
 
@@ -227,7 +227,7 @@ fn compute_turing_activator(seed: u64, steps: usize) -> Vec<f64> {
     use oxidizemath::biology::diffusion::FiniteDifference2D;
     use oxidizemath::biology::morphogenesis::{DiffusionCoeff, SchnakenbergKinetics, TuringSystem};
     use oxidizemath::math_kernel::types::{Dimension, StepSize};
-    use rand::Rng;
+    use oxidizemath::math_rng::sample_symmetric_open;
 
     let a = 0.1_f64;
     let b = 0.9_f64;
@@ -248,8 +248,8 @@ fn compute_turing_activator(seed: u64, steps: usize) -> Vec<f64> {
     let v_eq = b / (u_eq * u_eq);
     let mut rng = OxidizeRng::new(seed);
     for idx in 0..KSPACE_LEN {
-        system.u_mut()[idx] = u_eq + rng.gen_range(-0.12_f64..0.12_f64);
-        system.v_mut()[idx] = v_eq + rng.gen_range(-0.12_f64..0.12_f64);
+        system.u_mut()[idx] = u_eq + 0.12_f64 * sample_symmetric_open::<f64, _>(&mut rng);
+        system.v_mut()[idx] = v_eq + 0.12_f64 * sample_symmetric_open::<f64, _>(&mut rng);
     }
     for _ in 0..steps {
         system.step(0.04);

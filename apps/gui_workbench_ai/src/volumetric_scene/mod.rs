@@ -30,7 +30,7 @@ use oxidizemath::ai::gaussian_splatting::{
     Gaussian2D, Scene, SplatRasterGrid, SplatRasterWorkspace,
 };
 use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid};
-use oxidizemath::engine_linalg::nalgebra::UnitQuaternion;
+use oxidizemath::engine_linalg::Quat as UnitQuaternion;
 
 /// Pre-allocated buffers for zero-allocation volumetric `Gaussian3D` extraction and rasterization.
 pub struct VolumetricSplatWorkspace {
@@ -169,7 +169,7 @@ pub fn project_and_rasterize_workspace(
         if ws.splat_centers.len() < ws.splat_centers.capacity() {
             ws.splat_centers.push([splat.mean.x, splat.mean.y]);
         }
-        let neg_two_conic = -2.0 * splat.conic;
+        let neg_two_conic = splat.conic * -2.0;
         if let Some(cov2d) = neg_two_conic.try_inverse() {
             ws.ellipse_rings.push((
                 covariance_ellipse_ring(splat.mean, &cov2d),

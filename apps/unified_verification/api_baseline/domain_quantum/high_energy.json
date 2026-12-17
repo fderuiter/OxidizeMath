@@ -469,7 +469,7 @@
         "signature": "impl SchwarzschildBlackHole { pub fn isco_specific_angular_momentum (& self) -> Result < f64 , HighEnergyError > }"
       },
       {
-        "signature": "impl SchwarzschildBlackHole { pub fn killing_invariants (& self , _ : & Vector4 < f64 > , _ : & Vector4 < f64 >) -> (f64 , f64) }"
+        "signature": "impl SchwarzschildBlackHole { pub fn killing_invariants (& self , _ : & Vec4 < f64 > , _ : & Vec4 < f64 >) -> (f64 , f64) }"
       },
       {
         "signature": "impl SchwarzschildBlackHole { pub fn new (_ : f64) -> Result < Self , HighEnergyError > }"
@@ -481,7 +481,7 @@
         "signature": "impl SchwarzschildBlackHole { pub fn schwarzschild_radius (& self) -> Result < f64 , HighEnergyError > }"
       },
       {
-        "signature": "impl SchwarzschildBlackHole { pub fn step_geodesic_rk4 (& self , _ : & mut Vector4 < f64 > , _ : & mut Vector4 < f64 > , _ : f64 ,) -> GeodesicStepStatus }"
+        "signature": "impl SchwarzschildBlackHole { pub fn step_geodesic_rk4 (& self , _ : & mut Vec4 < f64 > , _ : & mut Vec4 < f64 > , _ : f64 ,) -> GeodesicStepStatus }"
       },
       {
         "signature": "pub enum GeodesicKind"

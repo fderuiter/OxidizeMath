@@ -35,7 +35,7 @@ fn test_gradient_update() {
 
 #[test]
 fn test_constrained_imrt_solver_and_pareto_frontier_tradeoff() {
-    let k = DMatrix::from_row_slice(3, 2, &[10.0, 10.0, 9.0, 11.0, 2.0, 9.0]);
+    let k = DenseMatrix::from_row_slice(3, 2, &[10.0, 10.0, 9.0, 11.0, 2.0, 9.0]);
     let tumor = [0usize, 1];
     let oar = [2usize];
     let problem = ImrtProblem {
@@ -69,7 +69,7 @@ fn test_constrained_imrt_solver_and_pareto_frontier_tradeoff() {
 
 #[test]
 fn test_imrt_pareto_sweep_deduplicates_identical_betas_and_keeps_anchors() {
-    let k = DMatrix::from_row_slice(3, 2, &[10.0, 10.0, 9.0, 11.0, 2.0, 9.0]);
+    let k = DenseMatrix::from_row_slice(3, 2, &[10.0, 10.0, 9.0, 11.0, 2.0, 9.0]);
     let tumor = [0usize, 1];
     let oar = [2usize];
     let problem = ImrtProblem {

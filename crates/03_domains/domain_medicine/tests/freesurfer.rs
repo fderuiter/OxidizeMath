@@ -1,6 +1,6 @@
 //! Integration and zero-allocation verification tests for `domain_medicine::medicine::freesurfer`.
 use domain_medicine::medicine::freesurfer::*;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix, DenseVector};
 use std::sync::Mutex;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
@@ -464,8 +464,9 @@ fn test_verified_allocator_aborts_if_grid_built_inside_run_verified() {
 #[test]
 #[verified_engine::verified]
 fn test_glm_beta_estimation() {
-    let x: DMatrix<f64> = DMatrix::from_row_slice(4, 2, &[1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0]);
-    let y: DVector<f64> = DVector::from_vec(vec![6.0, 5.0, 7.0, 10.0]);
+    let x: DenseMatrix<f64> =
+        DenseMatrix::from_row_slice(4, 2, &[1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0]);
+    let y: DenseVector<f64> = DenseVector::from_vec(vec![6.0, 5.0, 7.0, 10.0]);
 
     let beta = estimate_beta(&x, &y).unwrap();
     assert!((beta[0] - 3.5).abs() < math_commons::registry::TOLERANCE_STANDARD);
@@ -475,11 +476,12 @@ fn test_glm_beta_estimation() {
 #[test]
 #[verified_engine::verified]
 fn test_glm_t_statistic() {
-    let x: DMatrix<f64> = DMatrix::from_row_slice(4, 2, &[1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0]);
-    let y: DVector<f64> = DVector::from_vec(vec![6.0, 5.0, 7.0, 10.0]);
+    let x: DenseMatrix<f64> =
+        DenseMatrix::from_row_slice(4, 2, &[1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0]);
+    let y: DenseVector<f64> = DenseVector::from_vec(vec![6.0, 5.0, 7.0, 10.0]);
     let beta = estimate_beta(&x, &y).unwrap();
 
-    let c: DVector<f64> = DVector::from_vec(vec![0.0, 1.0]);
+    let c: DenseVector<f64> = DenseVector::from_vec(vec![0.0, 1.0]);
     let residuals = y - &x * &beta;
     let residual_variance = residuals.norm_squared() / (4.0 - 2.0);
 

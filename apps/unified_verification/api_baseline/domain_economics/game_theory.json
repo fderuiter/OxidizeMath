@@ -378,6 +378,9 @@
         "signature": "pub use distribution :: Distribution"
       },
       {
+        "signature": "pub use distribution :: RandDistribution"
+      },
+      {
         "signature": "pub use ironing :: BimodalMixture"
       },
       {
@@ -388,9 +391,6 @@
       },
       {
         "signature": "pub use quadrature :: *"
-      },
-      {
-        "signature": "pub use rand :: distributions :: Distribution as RandDistribution"
       }
     ],
     "domain_economics:src/economics/game_theory/vcg.rs": [
