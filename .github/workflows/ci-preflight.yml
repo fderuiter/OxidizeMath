@@ -126,6 +126,9 @@ jobs:
           set -euo pipefail
           command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck)
           shellcheck scripts/*.sh scripts/ci/*.sh
+      - name: Test Release Asset Staging Script
+        shell: bash
+        run: bash scripts/ci/test_prepare_release_assets.sh
 
   preflight-nostd:
     name: Pre-flight no_std & Bare-Metal
