@@ -21,11 +21,11 @@ fn normalize_receiver(sig: &syn::Signature) -> &'static str {
     let Some(syn::FnArg::Receiver(recv)) = sig.inputs.first() else {
         return "none";
     };
-    match (&recv.reference, &recv.mutability) {
-        (Some(_), Some(_)) => "&mut self",
-        (Some(_), None) => "&self",
-        (None, Some(_)) => "mut self",
-        (None, None) => "self",
+    match (&recv.kind, &recv.mutability) {
+        (syn::ReceiverKind::Reference(_, _, Some(_)), _) => "&mut self",
+        (syn::ReceiverKind::Reference(_, _, None), _) => "&self",
+        (_, Some(_)) => "mut self",
+        (_, None) => "self",
     }
 }
 
@@ -215,7 +215,7 @@ struct ImplCollector<'a> {
 
 impl<'ast> Visit<'ast> for ImplCollector<'_> {
     fn visit_item_impl(&mut self, node: &'ast syn::ItemImpl) {
-        if let Some((_, trait_path, _)) = &node.trait_
+        if let Some((trait_path, _)) = &node.trait_
             && let Some(last_seg) = trait_path.segments.last()
         {
             let trait_name = last_seg.ident.to_string();

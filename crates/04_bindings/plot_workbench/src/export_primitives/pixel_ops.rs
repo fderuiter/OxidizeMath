@@ -1,5 +1,7 @@
 //! Low-level anti-aliased segment, dot, triangle, and alpha-compositing pixel operations.
 
+use math_scalars::flatten_2d_index;
+
 pub(super) fn fill_triangle(
     pixels: &mut [egui::Color32],
     w: usize,
@@ -30,7 +32,8 @@ pub(super) fn fill_triangle(
                 w0 <= 0.0 && w1 <= 0.0 && w2 <= 0.0
             };
             if inside {
-                pixels[y * w + x] = blend_over(pixels[y * w + x], color, 1.0);
+                let idx = flatten_2d_index(x, y, w);
+                pixels[idx] = blend_over(pixels[idx], color, 1.0);
             }
         }
     }
@@ -64,7 +67,8 @@ pub(crate) fn draw_segment(
             let dist = ((px - (p0.0 + t * dx)).powi(2) + (py - (p0.1 + t * dy)).powi(2)).sqrt();
             let coverage = (radius + 0.5 - dist).clamp(0.0, 1.0);
             if coverage > 0.0 {
-                pixels[y * w + x] = blend_over(pixels[y * w + x], color, coverage);
+                let idx = flatten_2d_index(x, y, w);
+                pixels[idx] = blend_over(pixels[idx], color, coverage);
             }
         }
     }
@@ -87,7 +91,8 @@ pub(crate) fn draw_dot(
             let dist = ((x as f64 + 0.5 - p.0).powi(2) + (y as f64 + 0.5 - p.1).powi(2)).sqrt();
             let coverage = (radius + 0.5 - dist).clamp(0.0, 1.0);
             if coverage > 0.0 {
-                pixels[y * w + x] = blend_over(pixels[y * w + x], color, coverage);
+                let idx = flatten_2d_index(x, y, w);
+                pixels[idx] = blend_over(pixels[idx], color, coverage);
             }
         }
     }

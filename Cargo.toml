@@ -102,7 +102,8 @@ egui_plot = "0.34.1"
 emath = { version = "0.33.3", default-features = false }
 # Peer-locked to egui/eframe/emath/egui_glow 0.33.3; see .github/dependabot.yml ignore rules.
 epaint_default_fonts = "0.33.3"
-flate2 = { version = "1.1.9", default-features = false, features = ["rust_backend"] }
+# Peer-locked to png 0.18.1 (miniz_oxide 0.8.x); flate2 >=1.1.10 pulls miniz_oxide 0.9.x.
+flate2 = { version = ">=1.1.9, <1.1.10", default-features = false, features = ["rust_backend"] }
 futures = "0.3"
 getrandom = { version = "0.2.17", features = ["js"] }
 image = { version = "0.25", default-features = false, features = ["gif", "png"] }
@@ -133,7 +134,8 @@ syn = { version = "3.0.10", features = ["full", "fold", "visit-mut", "visit"] }
 thiserror = "2.0.18"
 toml = "1.1.2"
 ureq = { version = "3.6.0", features = ["json"] }
-walkdir = "3.1"
+# Peer-locked to criterion 0.8.2 (walkdir ^2.3) to avoid duplicate walkdir crate families.
+walkdir = "2.5.1"
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
 wasm-bindgen-test = "0.3.80"

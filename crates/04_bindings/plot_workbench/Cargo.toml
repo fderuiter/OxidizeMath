@@ -41,6 +41,7 @@ engine_opt = { path = "../../02_engines/engine_opt" }
 image = { workspace = true }
 latex_math = { path = "../../00_foundation/latex_math" }
 math_commons = { path = "../../01_pure/math_commons" }
+math_scalars = { path = "../../00_foundation/math_scalars" }
 oxidize_core = { path = "../../01_pure/oxidize_core" }
 png = { workspace = true }
 serde = { workspace = true, optional = true }

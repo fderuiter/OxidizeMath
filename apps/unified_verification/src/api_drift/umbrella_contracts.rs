@@ -168,7 +168,7 @@ pub(crate) fn audit_manual_diagnostic_domain_key(
         let syn::Item::Impl(imp) = item else {
             continue;
         };
-        let Some((_, trait_path, _)) = &imp.trait_ else {
+        let Some((trait_path, _)) = &imp.trait_ else {
             continue;
         };
         if trait_path

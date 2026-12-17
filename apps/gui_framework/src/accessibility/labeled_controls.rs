@@ -91,35 +91,4 @@ pub fn attach_accessible_alert(
 
 /// Exposes `Role::ScrollBar` on active `ScrollArea` scrollbar handles and removes `Action::Focus`
 /// from the background touch-drag area so keyboard focus never lands on unnamed `Role::Unknown` nodes.
-pub fn register_scroll_area_a11y(
-    ctx: &egui::Context,
-    scroll_id: egui::Id,
-    label: &str,
-    has_vertical: bool,
-    has_horizontal: bool,
-) {
-    if has_vertical && ctx.read_response(scroll_id.with(1usize)).is_some() {
-        let owned = format!("{label} vertical scrollbar");
-        ctx.accesskit_node_builder(scroll_id.with(1usize), |builder| {
-            builder.set_role(egui::accesskit::Role::ScrollBar);
-            builder.set_label(owned);
-            builder.set_orientation(egui::accesskit::Orientation::Vertical);
-        });
-    }
-    if has_horizontal && ctx.read_response(scroll_id.with(0usize)).is_some() {
-        let owned = format!("{label} horizontal scrollbar");
-        ctx.accesskit_node_builder(scroll_id.with(0usize), |builder| {
-            builder.set_role(egui::accesskit::Role::ScrollBar);
-            builder.set_label(owned);
-            builder.set_orientation(egui::accesskit::Orientation::Horizontal);
-        });
-    }
-    if ctx.read_response(scroll_id.with("area")).is_some() {
-        let owned = format!("{label} scroll region");
-        ctx.accesskit_node_builder(scroll_id.with("area"), |builder| {
-            builder.set_role(egui::accesskit::Role::ScrollView);
-            builder.set_label(owned);
-            builder.remove_action(egui::accesskit::Action::Focus);
-        });
-    }
-}
+pub use plot_workbench::a11y::register_scroll_area_a11y;

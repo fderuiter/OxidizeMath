@@ -128,13 +128,13 @@ impl VisitMut for BranchBlockWrapper {
     fn visit_expr_match_mut(&mut self, node: &mut syn::ExprMatch) {
         self.visit_expr_mut(&mut node.expr);
         for arm in &mut node.arms {
-            if let Some((_, ref mut guard_expr)) = arm.guard {
-                self.visit_expr_mut(guard_expr);
-                if !matches!(**guard_expr, syn::Expr::Block(_))
-                    && !contains_expr_let(guard_expr)
-                    && expr_has_instrumentable_ops(guard_expr)
+            if let syn::Pat::Guard(ref mut pat_guard) = arm.pat {
+                self.visit_expr_mut(&mut pat_guard.guard);
+                if !matches!(*pat_guard.guard, syn::Expr::Block(_))
+                    && !contains_expr_let(&pat_guard.guard)
+                    && expr_has_instrumentable_ops(&pat_guard.guard)
                 {
-                    wrap_expr_in_block(guard_expr);
+                    wrap_expr_in_block(&mut pat_guard.guard);
                 }
             }
             if !matches!(*arm.body, syn::Expr::Block(_)) && expr_has_instrumentable_ops(&arm.body) {

@@ -248,7 +248,7 @@ impl ModuleContractAnalyzer<'_> {
         let Some(self_ty) = impl_base_ident(&item_impl.self_ty) else {
             return;
         };
-        if let Some((_, trait_path, _)) = &item_impl.trait_ {
+        if let Some((trait_path, _)) = &item_impl.trait_ {
             self.inspect_trait_impl(item_impl, trait_path, &self_ty);
         } else {
             self.inspect_inherent_impl(item_impl, &self_ty);

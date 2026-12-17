@@ -223,8 +223,9 @@ fn blit_image(
         for x in x_start..x_end {
             let u = (((x as f64 + 0.5) - rx0) / dst_w).clamp(0.0, 0.999_999);
             let sx = (u * sw as f64) as usize;
-            let color = src.pixels[sy * sw + sx];
-            pixels[y * w + x] = blend_over(pixels[y * w + x], color, 1.0);
+            let color = src.pixels[math_scalars::flatten_2d_index(sx, sy, sw)];
+            let dst_idx = math_scalars::flatten_2d_index(x, y, w);
+            pixels[dst_idx] = blend_over(pixels[dst_idx], color, 1.0);
         }
     }
 }
@@ -402,7 +403,8 @@ fn draw_rect(pixels: &mut [egui::Color32], w: usize, h: usize, spec: &RectRaster
     let y1 = (bottom.ceil() as isize).clamp(0, h as isize - 1) as usize;
     for y in y0..y1 {
         for x in x0..x1 {
-            pixels[y * w + x] = blend_over(pixels[y * w + x], spec.fill, 1.0);
+            let idx = math_scalars::flatten_2d_index(x, y, w);
+            pixels[idx] = blend_over(pixels[idx], spec.fill, 1.0);
         }
     }
     let r = (spec.stroke_width * 0.5).max(0.6);

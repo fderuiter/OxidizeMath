@@ -26,9 +26,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
-    # Prevent standalone major bumps for crates strictly peer-locked to parent
+    # Prevent standalone bumps for crates strictly peer-locked to parent
     # ecosystems (rand 0.8 / rand_chacha 0.3 -> rand_core 0.6; egui 0.33 ->
-    # accesskit 0.21 / accesskit_consumer 0.31 & epaint_default_fonts 0.33).
+    # accesskit 0.21 / accesskit_consumer 0.31 & epaint_default_fonts 0.33;
+    # criterion 0.8 -> walkdir 2.x; png 0.18 / miniz_oxide 0.8 -> flate2 1.1.9).
     ignore:
       - dependency-name: "rand_core"
         update-types: ["version-update:semver-major"]
@@ -36,6 +37,10 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "epaint_default_fonts"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "walkdir"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "flate2"
+        versions: [">= 1.1.10"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
