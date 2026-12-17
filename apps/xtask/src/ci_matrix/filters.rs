@@ -127,6 +127,7 @@ const WASM_PREFIXES: &[&str] = &[
     ".cargo/",
     ".github/actions/cargo-cache/",
     ".github/actions/ci-tool-cache/",
+    ".github/actions/setup-playwright/",
     ".github/actions/setup-rust-env/",
     ".github/actions/setup-wasm-web/",
     ".github/actions/verify-sha256sums/",

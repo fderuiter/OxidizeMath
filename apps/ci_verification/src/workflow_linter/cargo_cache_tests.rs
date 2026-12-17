@@ -360,6 +360,7 @@ fn test_ci_workflow_shares_feature_matrix_cache_and_caches_pinned_tools() {
         "tool: trunk",
         "tool: wasm-bindgen-cli",
         "path: ~/.cache/trunk",
+        "uses: ./.github/actions/setup-playwright",
     ] {
         assert!(
             wasm_action.contains(expected),

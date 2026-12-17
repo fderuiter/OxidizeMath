@@ -36,23 +36,7 @@ runs:
         key: ${{ runner.os }}-${{ runner.arch }}-trunk-cache-${{ hashFiles('Cargo.lock', 'apps/math_explorer_gui/Trunk.toml') }}
         restore-keys: ${{ runner.os }}-${{ runner.arch }}-trunk-cache-
 
-    - name: Install Playwright Headless Chromium
-      shell: bash
-      env:
-        INSTALL_PILLOW: ${{ inputs.install-pillow }}
-      run: |
-        set -euo pipefail
-        install_pillow="${INSTALL_PILLOW:-false}"
-        case "$install_pillow" in
-          true|false) ;;
-          *)
-            echo "::error::Invalid install-pillow value '${install_pillow}' (expected 'true' or 'false')" >&2
-            exit 1
-            ;;
-        esac
-        pkgs=("playwright==1.65.2")
-        if [ "$install_pillow" = "true" ]; then
-          pkgs+=("pillow==13.0.0")
-        fi
-        python3 -m pip install --user "${pkgs[@]}" || python3 -m pip install --break-system-packages "${pkgs[@]}"
-        python3 -m playwright install --with-deps chromium
+    - name: Set up Playwright Headless Chromium
+      uses: ./.github/actions/setup-playwright
+      with:
+        install-pillow: ${{ inputs.install-pillow }}
