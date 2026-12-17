@@ -5,7 +5,8 @@
     feature = "ai",
     feature = "biology",
     feature = "cs",
-    feature = "physics"
+    feature = "physics",
+    feature = "quantum"
 ))]
 pub mod volumetric_scene;
 pub use gui_framework::{

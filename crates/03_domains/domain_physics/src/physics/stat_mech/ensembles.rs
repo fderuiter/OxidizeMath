@@ -1,6 +1,7 @@
 use super::KB;
 use crate::error::StatMechError;
-use crate::physics::solid_state::types::{ELEMENTARY_CHARGE_C, ElectronVolts, Kelvin};
+use math_commons::constants::ELEMENTARY_CHARGE_C;
+use math_commons::units::{ElectronVolts, Kelvin};
 
 /// Canonical ensemble thermodynamic potentials $(Z, F, U, S)$ evaluated from [`ElectronVolts`] levels.
 #[derive(Debug, Clone, Copy, PartialEq)]

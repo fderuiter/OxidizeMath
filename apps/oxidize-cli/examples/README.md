@@ -9,8 +9,8 @@ Run any example using Cargo by passing its required domain feature flag:
 
 ```bash
 # Quickstart Quantum Mechanics and mmWave radiotherapy examples
-cargo run --package oxidize-cli --features physics --example hello_world
-cargo run --package oxidize-cli --features engineering,physics --example mmwave_setup
+cargo run --package oxidize-cli --features quantum --example hello_world
+cargo run --package oxidize-cli --features engineering,medical_physics --example mmwave_setup
 
 # Hodgkin-Huxley neuron simulation
 cargo run --package oxidize-cli --features biology --example hodgkin_huxley_demo
@@ -50,7 +50,7 @@ cargo run -p xtask -- smoke-examples
 
 ### ⚙️ Engineering (`--features engineering`)
 - `bench_music`: MUSIC super-resolution radar spectrum estimation benchmark (`--features engineering,physics`).
-- `mmwave_setup`: Verified FMCW mmWave radiotherapy radar displacement pipeline (`--features engineering,physics`).
+- `mmwave_setup`: Verified FMCW mmWave radiotherapy radar displacement pipeline (`--features engineering,medical_physics`).
 
 ### 🦠 Epidemiology (`--features epidemiology`)
 - `bench_stochastic`: Zero-allocation Gillespie stochastic SIR simulation benchmark.
@@ -62,9 +62,11 @@ cargo run -p xtask -- smoke-examples
 ### 🔬 Physics (`--features physics`)
 - `bench_ising_custom`: Ising model spin lattice phase transition benchmark.
 - `bench_lbm_custom`: D2Q9 Lattice Boltzmann Method fluid dynamics benchmark.
-- `hello_world`: Quantum Mechanics Clebsch-Gordan coefficient calculation.
 - `lorenz_chaos`: Lorenz chaotic attractor simulation and trajectory divergence.
 - `security_repro_lbm`: Lattice Boltzmann state encapsulation and invariant verification.
+
+### ⚛️ Quantum (`--features quantum`)
+- `hello_world`: Quantum Mechanics Clebsch-Gordan coefficient calculation.
 
 ### 📐 Pure Math (`--features pure_math`)
 - `algebra_demo`: Finite fields and polynomial arithmetic.

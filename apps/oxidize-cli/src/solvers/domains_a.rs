@@ -17,9 +17,9 @@ pub(crate) fn domain_descriptors_a() -> Vec<SolverDescriptor> {
     vec![
         mk(
             "physics_quantum_cg",
-            "domain_physics",
-            "physics",
-            cfg!(feature = "physics"),
+            "domain_quantum",
+            "quantum",
+            cfg!(feature = "quantum"),
             "json,csv",
             "Quantum angular-momentum Clebsch-Gordan coefficient",
         ),
@@ -78,12 +78,12 @@ pub(crate) fn try_run_domain_a(id: &str, payload: &Value) -> Option<Result<Solve
     }
 }
 
-#[cfg(not(feature = "physics"))]
+#[cfg(not(feature = "quantum"))]
 fn run_physics_cg(_payload: &Value) -> Result<SolverOutput, String> {
-    Err("Solver `physics_quantum_cg` requires `--features physics`".to_string())
+    Err("Solver `physics_quantum_cg` requires `--features quantum`".to_string())
 }
 
-#[cfg(feature = "physics")]
+#[cfg(feature = "quantum")]
 fn run_physics_cg(payload: &Value) -> Result<SolverOutput, String> {
     use crate::io::check_finite;
     use oxidizemath::physics::quantum::clebsch_gordan;

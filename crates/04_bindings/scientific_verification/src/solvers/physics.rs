@@ -1,4 +1,5 @@
 use crate::mms::{SolverCertificate, ols_convergence_order};
+use domain_medical_physics::medical_physics::mri::bloch::BlochSimulator;
 use domain_physics::physics::astrophysics::nbody::FigureEightThreeBody;
 use domain_physics::physics::astrophysics::{
     DwarfMorphology, GalacticDiskSystem, HaloProfile, Mpc, OrbitPopulationConfig,
@@ -14,23 +15,40 @@ use domain_physics::physics::fluid_dynamics::solver::FluidParticleSystem;
 use domain_physics::physics::fluid_dynamics::types::{
     FlowState, FluidProperties, SpatialGradients,
 };
-use domain_physics::physics::high_energy::general_relativity::SchwarzschildGeodesicBundle;
-use domain_physics::physics::mri::bloch::BlochSimulator;
 use domain_physics::physics::optics::{
     EikonalRaySystem, GrinMedium, HamiltonianRayTracer, OpticalMediumConfig, OpticsPreset,
 };
-use domain_physics::physics::quantum::schrodinger::time_evolution_operator;
-use domain_physics::physics::quantum::tridiagonal::{
+use domain_quantum::quantum::high_energy::general_relativity::SchwarzschildGeodesicBundle;
+use domain_quantum::quantum::quantum::schrodinger::time_evolution_operator;
+use domain_quantum::quantum::quantum::tridiagonal::{
     CrankNicolsonPropagator1D, TridiagonalHamiltonian1D,
 };
-use domain_physics::physics::quantum::types::{QuantumOperator, QuantumState};
-use domain_physics::physics::solid_state::bcs::{BcsGapSolver, IsotropicBCSModel};
-use domain_physics::physics::solid_state::types::ElectronVolts;
+use domain_quantum::quantum::quantum::types::{QuantumOperator, QuantumState};
+use domain_quantum::quantum::solid_state::bcs::{BcsGapSolver, IsotropicBCSModel};
+use domain_quantum::quantum::solid_state::types::ElectronVolts;
 use nalgebra::{DMatrix, DVector, Matrix3, Vector3};
 use num_complex::Complex;
 use pure_math::pure_math::analysis::ode::symplectic::Yoshida4;
 use pure_math::pure_math::analysis::ode::{ArrayState, RungeKutta4, Solver, TimeStepper};
 use std::f64::consts::PI;
+
+fn crate_cert(
+    name: &'static str,
+    crate_name: &'static str,
+    min_p: f64,
+    hs: &[f64],
+    errs: &[f64],
+    max_err: f64,
+) -> SolverCertificate {
+    SolverCertificate::evaluate(
+        name,
+        crate_name,
+        min_p,
+        ols_convergence_order(hs, errs),
+        errs[2],
+        max_err,
+    )
+}
 
 fn phys_cert(
     name: &'static str,
@@ -39,14 +57,7 @@ fn phys_cert(
     errs: &[f64],
     max_err: f64,
 ) -> SolverCertificate {
-    SolverCertificate::evaluate(
-        name,
-        "domain_physics",
-        min_p,
-        ols_convergence_order(hs, errs),
-        errs[2],
-        max_err,
-    )
+    crate_cert(name, "domain_physics", min_p, hs, errs, max_err)
 }
 
 fn certify_astrophysics() -> Vec<SolverCertificate> {
@@ -116,7 +127,14 @@ fn certify_schwarzschild_bundle() -> SolverCertificate {
             .norm()
             .max((nw[0] - ref_nw[0]).hypot(nw[1] - ref_nw[1]))
     });
-    phys_cert("SchwarzschildGeodesicBundle", 3.85, &hs_gr, &err_gr, 1e-6)
+    crate_cert(
+        "SchwarzschildGeodesicBundle",
+        "domain_quantum",
+        3.85,
+        &hs_gr,
+        &err_gr,
+        1e-6,
+    )
 }
 
 fn certify_chaos_solvers() -> Vec<SolverCertificate> {
@@ -309,8 +327,22 @@ fn certify_mri_and_quantum() -> Vec<SolverCertificate> {
         (&st.vector - &psi_exact).norm()
     });
     vec![
-        phys_cert("BlochSimulator", 3.85, &hs_bl, &err_bl, 1e-7),
-        phys_cert("CrankNicolsonPropagator1D", 1.95, &hs_cn, &err_cn, 5e-3),
+        crate_cert(
+            "BlochSimulator",
+            "domain_medical_physics",
+            3.85,
+            &hs_bl,
+            &err_bl,
+            1e-7,
+        ),
+        crate_cert(
+            "CrankNicolsonPropagator1D",
+            "domain_quantum",
+            1.95,
+            &hs_cn,
+            &err_cn,
+            5e-3,
+        ),
     ]
 }
 
@@ -331,10 +363,17 @@ fn certify_bcs() -> Result<SolverCertificate, String> {
             .unwrap();
         ((g - g_ref).abs() / ElectronVolts::new(1.0)).max(1e-16)
     });
-    Ok(phys_cert("BcsGapSolver", 0.85, &tols, &err_bcs, 1e-7))
+    Ok(crate_cert(
+        "BcsGapSolver",
+        "domain_quantum",
+        0.85,
+        &tols,
+        &err_bcs,
+        1e-7,
+    ))
 }
 
-/// Certifies all 13 astrophysics, GR, chaos, optics, fluid, MRI, quantum, and solid-state solvers in `domain_physics`.
+/// Certifies all 13 astrophysics, GR, chaos, optics, fluid, MRI, quantum, and solid-state solvers across `domain_physics`, `domain_quantum`, and `domain_medical_physics`.
 pub fn certify_physics_solvers() -> Result<Vec<SolverCertificate>, String> {
     let mut out = certify_astrophysics();
     out.extend(certify_chaos_solvers());

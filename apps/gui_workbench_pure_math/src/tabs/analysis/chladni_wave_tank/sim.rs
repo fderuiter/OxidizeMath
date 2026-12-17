@@ -88,7 +88,7 @@ impl ChladniWaveTankTool {
         if self.state.lens_enabled {
             self.apply_active_lens_mask();
         }
-        #[cfg(feature = "physics")]
+        #[cfg(feature = "quantum")]
         self.metamaterial.apply_ast_to_wave_speed_mask(
             &mut self.solver.wave_speed_mask,
             GRID_SIZE,
@@ -188,12 +188,12 @@ impl ChladniWaveTankTool {
         super::challenge::set_chladni_challenge(self, challenge_id)
     }
 
-    #[cfg(all(test, feature = "physics"))]
+    #[cfg(all(test, feature = "quantum"))]
     pub(crate) fn stamp_bravais_crystal(&mut self) {
         super::metamaterial::stamp_bravais_crystal(self);
     }
 
-    #[cfg(all(test, feature = "physics"))]
+    #[cfg(all(test, feature = "quantum"))]
     pub(crate) fn stamp_ast_potential_to_sculpt(&mut self) {
         super::metamaterial::stamp_ast_potential_to_sculpt(self);
     }

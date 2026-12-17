@@ -15,7 +15,9 @@ static ALLOCATOR: oxidizemath::verified_engine::allocator::VerifiedAllocator =
     feature = "epidemiology",
     feature = "finance",
     feature = "medicine",
-    feature = "physics"
+    feature = "medical_physics",
+    feature = "physics",
+    feature = "quantum"
 ))]
 #[path = "facade_exports/umbrella_checks.rs"]
 mod umbrella_checks;
@@ -28,7 +30,7 @@ mod pure_math_checks;
 #[path = "facade_exports/engineering_checks.rs"]
 mod engineering_checks;
 
-#[cfg(feature = "physics")]
+#[cfg(all(feature = "physics", feature = "quantum", feature = "medical_physics"))]
 #[path = "facade_exports/physics_checks.rs"]
 mod physics_checks;
 
@@ -430,9 +432,7 @@ fn climate_facade_exports_error_module_and_cera_types() {
         num_levels: 5,
         output_size: 2,
     };
-    let Err(err) = Cera::new(cfg) else {
-        panic!("expected aligned_channels > latent_channels error");
-    };
+    let err = Cera::new(cfg).err().unwrap();
     let inner: InnerClimateError = err.clone();
     assert_eq!(inner.severity(), Severity::Error);
     assert!(!err.to_string().contains('{'));
@@ -453,19 +453,19 @@ fn epidemiology_facade_exports_both_errors_and_umbrella() {
     use oxidizemath::error::{
         EpidemiologyDomainError, EpidemiologyError, Error, NetworkModelError,
     };
-
     let e1 = EpidemiologyError::SingularTransitionMatrix;
     let e2 = InnerEpiError::MissingParameter {
-        name: "beta".to_string(),
+        name: "beta".into(),
     };
     let e3 = NetworkModelError::InvalidParameters;
-    assert_eq!(e1.severity(), Severity::Error);
-    assert_eq!(e2.severity(), Severity::Error);
-    assert_eq!(e3.severity(), Severity::Error);
+    assert_eq!(
+        [e1.severity(), e2.severity(), e3.severity()],
+        [Severity::Error; 3]
+    );
     let _facade: Error = EpidemiologyDomainError::from(e3).into();
 }
 
-#[cfg(feature = "physics")]
+#[cfg(all(feature = "physics", feature = "quantum", feature = "medical_physics"))]
 #[test]
 fn physics_facade_exports_all_ten_physics_errors_and_umbrella() {
     physics_checks::assert_all_physics_errors_and_umbrella();
@@ -483,7 +483,9 @@ fn physics_facade_exports_all_ten_physics_errors_and_umbrella() {
     feature = "epidemiology",
     feature = "finance",
     feature = "medicine",
-    feature = "physics"
+    feature = "medical_physics",
+    feature = "physics",
+    feature = "quantum"
 ))]
 #[test]
 fn all_fifty_three_leaf_errors_and_umbrellas_convert_and_emit_diagnostics() {

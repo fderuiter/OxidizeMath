@@ -193,20 +193,23 @@ fn test_physics_raster_tools_receive_tab_focus_and_alt_text() {
     let mut fractals = crate::tabs::chaos::fractals::FractalViewer::default();
     assert_tool_canvas_tab_focus_and_accesskit_label(&mut fractals, "Mandelbrot");
 
-    let mut ising = crate::tabs::solid_state::ising::IsingModelTool::default();
-    // Allow background Ising worker to publish its initial spin lattice snapshot.
-    for _ in 0..40 {
-        if ising.worker.latest_snapshot().is_some() {
-            break;
+    #[cfg(feature = "quantum")]
+    {
+        let mut ising = crate::tabs::solid_state::ising::IsingModelTool::default();
+        // Allow background Ising worker to publish its initial spin lattice snapshot.
+        for _ in 0..40 {
+            if ising.worker.latest_snapshot().is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
         }
-        std::thread::sleep(std::time::Duration::from_millis(5));
+        assert_tool_canvas_tab_focus_and_accesskit_label(&mut ising, "2D Ising Model spin lattice");
     }
-    assert_tool_canvas_tab_focus_and_accesskit_label(&mut ising, "2D Ising Model spin lattice");
 
     let mut optics = crate::tabs::optics_waves::OpticsWaveTool::default();
     assert_tool_canvas_tab_focus_and_accesskit_label(&mut optics, "2D Wave & Caustics Playground");
 
-    #[cfg(feature = "engineering")]
+    #[cfg(all(feature = "engineering", feature = "medical_physics"))]
     {
         let mut radar = crate::tabs::medical::radar_gating::RadarGatingTool::default();
         assert_tool_canvas_tab_focus_and_accesskit_label(

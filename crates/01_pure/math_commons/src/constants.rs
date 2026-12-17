@@ -14,6 +14,12 @@ pub const SOLAR_MASS: f64 = 1.989e30;
 /// Value derived from approx 6.6524e-25 cm^2.
 pub const SIGMA_T: f64 = 6.6524e-29;
 
+/// Exact CODATA 2018/2022 Boltzmann constant $k_B$ in Joules per Kelvin (`J / K`).
+pub const KB: f64 = 1.380649e-23;
+
+/// Exact CODATA 2018/2022 SI elementary charge $e$ in Coulombs (`J / eV`).
+pub const ELEMENTARY_CHARGE_C: f64 = 1.602_176_634e-19;
+
 /// Small epsilon for floating point comparisons.
 pub const EPSILON: f64 = 1e-10;
 

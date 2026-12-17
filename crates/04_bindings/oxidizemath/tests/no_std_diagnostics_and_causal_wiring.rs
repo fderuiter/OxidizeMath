@@ -138,15 +138,17 @@ fn root_metadata_preserved_across_engine_and_facade_wrappers() {
     feature = "climate",
     feature = "engineering",
     feature = "epidemiology",
-    feature = "physics"
+    feature = "medical_physics",
+    feature = "physics",
+    feature = "quantum"
 ))]
 mod full_domain_wiring {
     use super::*;
     use oxidizemath::error::{
         AIError, AppliedError, BatteryError, BiologyError, BraidError, ClimateError,
         EngineeringDomainError, EpidemiologyDomainError, GameTheoryError, HighEnergyError,
-        KnotError, LinearAlgebraError, PhysicsError, PureMathError, QuantumError, SandpileError,
-        Su11HyperbolicError,
+        KnotError, LinearAlgebraError, PhysicsError, PureMathError, QuantumDomainError,
+        QuantumError, SandpileError, Su11HyperbolicError,
     };
 
     #[test]
@@ -463,7 +465,7 @@ mod full_domain_wiring {
             .unwrap_err(),
         ];
         assert!(errs.iter().all(|e| e.source().is_some()));
-        let phys_err: PhysicsError = errs[0].clone().into();
+        let phys_err: QuantumDomainError = errs[0].clone().into();
         assert!(phys_err.source().is_some());
     }
 
@@ -473,7 +475,7 @@ mod full_domain_wiring {
 
         let (fields, _metrics) = VerifiedEngine::run_verified(|| {
             let q_err: QuantumError = OrbitalQuantumNumbers::new(0, 0, 0).unwrap_err();
-            let phys_err = (|| -> Result<OrbitalQuantumNumbers, PhysicsError> {
+            let phys_err = (|| -> Result<OrbitalQuantumNumbers, QuantumDomainError> {
                 Ok(OrbitalQuantumNumbers::new(3, 3, 0)?)
             })()
             .unwrap_err();

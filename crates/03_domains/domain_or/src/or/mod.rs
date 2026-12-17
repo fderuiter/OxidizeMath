@@ -93,6 +93,7 @@ pub use crate::error;
 pub mod inventory;
 /// Combinatorial network optimization (Hungarian assignment, min-cost flow, 0-1 knapsack, facility location).
 pub mod network;
+pub(crate) mod numerics;
 /// Vehicle routing solvers (Held-Karp TSP, Clarke-Wright CVRP, Solomon VRPTW, 2-opt/relocate).
 pub mod routing;
 /// Deterministic shop and project scheduling (Johnson's rule, CPM, disjunctive job-shop, serial RCPSP).
