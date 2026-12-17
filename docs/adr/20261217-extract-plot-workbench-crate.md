@@ -1,8 +1,8 @@
 # ADR-20261217: Extract `plot_workbench` Crate from Vendored `egui_plot`
 
-- **Date**: 2026-12-17
-- **Status**: Accepted (Part 1 of 2)
-- **Related**: Solution `e050c8ae-beb7-596f-ae1e-60e79e7d5bf6`
+## Status
+
+Accepted (Part 1 of 2) — 2026-12-17 (Related: Solution `e050c8ae-beb7-596f-ae1e-60e79e7d5bf6`)
 
 ## Context
 

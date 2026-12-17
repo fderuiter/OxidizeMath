@@ -2,7 +2,7 @@
 
 #![cfg(not(target_arch = "wasm32"))]
 
-use criterion::{Criterion, black_box, criterion_group, criterion_main};
+use criterion::{Criterion, criterion_group, criterion_main};
 use oxidizemath::engine_diffeq::{OdeSystem, Rk4Stepper};
 use oxidizemath::engine_linalg::{lu_factor_in_place, lu_solve_factored};
 use oxidizemath::engine_pde::{BoundaryCondition, CrankNicolsonStepper};
@@ -11,6 +11,7 @@ use oxidizemath::engine_symbolic::{poly_derivative_into, poly_eval_horner};
 use oxidizemath::fit::{FitModel, fit_model};
 use oxidizemath::math_memory::OwnedByteArena;
 use oxidizemath::registry::TOLERANCE_STANDARD;
+use std::hint::black_box;
 
 struct Harmonic;
 
