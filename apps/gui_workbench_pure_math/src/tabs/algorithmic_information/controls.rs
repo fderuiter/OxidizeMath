@@ -245,7 +245,7 @@ impl FractranMachineTool {
             .trajectory
             .last()
             .map_or((0.0, 0.0), |pt| (pt.bdm_bits, pt.lz76_bits));
-        crate::audio::mappings::fractran_register_frame(
+        crate::audio_mappings::fractran_register_frame(
             &FIRST_64_PRIMES,
             &self.live.exponents,
             pow2_hit,

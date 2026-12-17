@@ -7,7 +7,7 @@
     feature = "cs",
     feature = "physics"
 ))]
-pub use gui_framework::volumetric_scene;
+pub mod volumetric_scene;
 pub use gui_framework::{
     accessibility, app, async_sim, audio, camera, command_palette, csv_reader, framework, handoffs,
     macros, math_commons, oxidize_core, plot3d_viewport, presets, reflective_ui, sensitivity,
@@ -20,6 +20,7 @@ pub use oxidizemath::{
     engine_symbolic, scientific_metadata, verified_engine,
 };
 
+pub mod audio_mappings;
 pub mod tabs;
 
 /// Anchor function invoked by `math_explorer_gui` so linkers retain all `inventory::submit!`

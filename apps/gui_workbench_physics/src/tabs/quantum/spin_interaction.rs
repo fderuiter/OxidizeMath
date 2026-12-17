@@ -198,7 +198,7 @@ impl SpinVisualizer {
                 tool.camera.ui(ui);
 
                 ui.separator();
-                let frame = crate::audio::mappings::zeeman_bloch_frame([ex, ey, ez], tool.b_field);
+                let frame = crate::audio_mappings::zeeman_bloch_frame([ex, ey, ez], tool.b_field);
                 let is_paused = tool.paused && tool.active_drag.is_none();
                 crate::audio::render_sonification_panel(ui, "spin_viz", &frame, is_paused);
 

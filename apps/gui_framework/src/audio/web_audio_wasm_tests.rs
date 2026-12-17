@@ -4,8 +4,7 @@ use web_sys::AudioContextState;
 use super::{create_periodic_wave, WebAudioNodeBackend};
 use crate::audio::backend::{MuteReason, SonificationBackend};
 use crate::audio::fourier::compute_preset_harmonics;
-use crate::audio::frame::{WaveformPreset, LIMITER_CEILING_DBFS};
-use crate::audio::mappings::{hodgkin_huxley_frame, prime_chord_frame};
+use crate::audio::frame::{SonificationFrame, VoiceSpec, WaveformPreset, LIMITER_CEILING_DBFS};
 
 #[wasm_bindgen_test]
 fn wasm_web_audio_backend_starts_muted_without_creating_audio_context() {
@@ -27,13 +26,39 @@ fn wasm_web_audio_backend_unlocks_applies_fourier_waves_and_suspends_on_faults()
     assert!(backend.has_audio_context());
     assert_eq!(backend.analyser_bin_count(), Some(128));
 
-    let hh_frame = hodgkin_huxley_frame(28.0, -5.0, 0.85, 0.45, 0.35, 12.0);
-    backend.apply_frame(&hh_frame);
+    let mut frame = SonificationFrame::silent();
+    frame.waveform = WaveformPreset::FourierWarm;
+    frame.active_voices = 1;
+    frame.master_gain = 0.7;
+    frame.voices[0] = VoiceSpec {
+        freq_hz: 440.0,
+        gain: 0.8,
+        pan: 0.0,
+        fm_mod_hz: 5.0,
+        fm_index: 0.3,
+        filter_cutoff_hz: 4_000.0,
+        transient_impulse: 0.1,
+    };
+    backend.apply_frame(&frame);
     let meter = backend.meter_reading();
     assert!(meter.peak_dbfs <= LIMITER_CEILING_DBFS);
     assert!(meter.dominant_hz >= 20.0 && meter.dominant_hz <= 8000.0);
 
-    let chord = prime_chord_frame(&[(2, 2), (3, 2), (5, 1)], WaveformPreset::JustHarmonic);
+    let mut chord = SonificationFrame::silent();
+    chord.waveform = WaveformPreset::JustHarmonic;
+    chord.active_voices = 3;
+    chord.master_gain = 0.7;
+    for (idx, freq) in [220.0_f32, 330.0, 440.0].into_iter().enumerate() {
+        chord.voices[idx] = VoiceSpec {
+            freq_hz: freq,
+            gain: 0.5,
+            pan: 0.0,
+            fm_mod_hz: 0.0,
+            fm_index: 0.0,
+            filter_cutoff_hz: 5_000.0,
+            transient_impulse: 0.0,
+        };
+    }
     backend.apply_frame(&chord);
     assert_eq!(backend.meter_reading().active_voices, 3);
 

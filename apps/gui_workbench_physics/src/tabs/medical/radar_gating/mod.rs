@@ -125,19 +125,17 @@ impl RadarGatingTool {
     /// Extracts a stack-allocated 60 GHz Doppler and MUSIC [`crate::audio::SonificationFrame`].
     #[must_use]
     pub fn sonification_frame(&self) -> crate::audio::SonificationFrame {
-        crate::audio::mappings::medical_radar_frame(
-            &crate::audio::mappings::RadarDopplerAudioInput {
-                velocity_m_s: self.pipeline.fast_kalman.state[1],
-                amplitude_m: self.pipeline.fast_kalman.state[0],
-                bandwidth_ghz: self.state.bandwidth_ghz,
-                coarse_peak_count: self.pipeline.spectra.coarse_peak_count,
-                music_peak_count: self.pipeline.spectra.music_peak_count,
-                primary_beam_gain: self.pipeline.spectra.primary_beam_gain,
-                secondary_beam_gain: self.pipeline.spectra.secondary_beam_gain,
-                cough_timer_s: self.pipeline.cough_timer_s,
-                beam_state: self.pipeline.gating.state(),
-            },
-        )
+        crate::audio_mappings::medical_radar_frame(&crate::audio_mappings::RadarDopplerAudioInput {
+            velocity_m_s: self.pipeline.fast_kalman.state[1],
+            amplitude_m: self.pipeline.fast_kalman.state[0],
+            bandwidth_ghz: self.state.bandwidth_ghz,
+            coarse_peak_count: self.pipeline.spectra.coarse_peak_count,
+            music_peak_count: self.pipeline.spectra.music_peak_count,
+            primary_beam_gain: self.pipeline.spectra.primary_beam_gain,
+            secondary_beam_gain: self.pipeline.spectra.secondary_beam_gain,
+            cough_timer_s: self.pipeline.cough_timer_s,
+            beam_state: self.pipeline.gating.state(),
+        })
     }
 }
 

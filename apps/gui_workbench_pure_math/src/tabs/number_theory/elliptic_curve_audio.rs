@@ -5,8 +5,8 @@
 use eframe::egui;
 
 use super::elliptic_curve_playground::EllipticCurvePlayground;
-use crate::audio::mappings::{elliptic_torsion_frame, EllipticTorsionSample};
 use crate::audio::{render_sonification_panel, SonificationFrame};
+use crate::audio_mappings::{elliptic_torsion_frame, EllipticTorsionSample};
 
 impl EllipticCurvePlayground {
     /// Extracts the current stateless torsion `SonificationFrame` (`SonificationFrame::silent()` when singular).

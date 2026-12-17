@@ -24,7 +24,7 @@ const PLATE_CONCERT_SCALE_HZ: f64 = 1_920.0;
 /// # Example
 ///
 /// ```rust,ignore
-/// use crate::audio::mappings::chladni_plate_frame;
+/// use crate::audio_mappings::chladni_plate_frame;
 /// use oxidizemath::pure_math::analysis::pde::wave_2d::{
 ///     SpectralPeak2D, Wave2DMedium, WaveProbeSample,
 /// };

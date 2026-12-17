@@ -7,8 +7,8 @@ use super::{
     MorphogenesisKineticsKind, PulseBrushAction, SurfaceMorphogenesisTool, SurfaceOverlayMode,
     ViewportInteractionMode, MAX_SURFACE_MORPHO_RES, MIN_SURFACE_MORPHO_RES,
 };
-use crate::audio::mappings::surface_morphogenesis_frame;
 use crate::audio::render_sonification_panel;
+use crate::audio_mappings::surface_morphogenesis_frame;
 use crate::framework::playback::{PlaybackAction, PlaybackTransport};
 use crate::framework::{Plot3DViewport, CAMERA_3D_HELPER_TEXT};
 use crate::tabs::geometry_topology::custom_surface::SurfaceType;

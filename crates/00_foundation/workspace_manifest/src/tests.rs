@@ -267,8 +267,9 @@ fn discovers_all_eight_workspace_gui_crates_with_accurate_features() {
         .expect("gui_framework");
     assert_eq!(framework.package_name, "gui_framework");
     assert!(framework.has_lib && !framework.has_bins);
-    assert!(framework.declares_feature("physics"));
-    assert!(framework.declares_feature("climate"));
+    assert!(!framework.declares_feature("physics"));
+    assert!(!framework.declares_feature("climate"));
+    assert!(framework.declares_feature("test-support"));
 
     let climate = gui_crates
         .iter()

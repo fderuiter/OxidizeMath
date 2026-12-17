@@ -1,12 +1,9 @@
-//! Multi-step guided story tours (`PresetStoryMetadata`) and live `crate::math_commons::ast`
-//! (`CompiledExpr`) playable challenges (`GoalChallengeMetadata`) for all four paradox labs.
+#![cfg(feature = "applied")]
+//! Domain-scoped guided story tours (`PresetStoryMetadata`) and playable AST challenges (`GoalChallengeMetadata`).
 
-#[cfg(any(feature = "pure_math", feature = "applied"))]
-use super::{GoalChallengeMetadata, PresetStoryMetadata, StoryStep};
-#[cfg(any(feature = "pure_math", feature = "applied"))]
 use crate::framework::CalloutSpec;
+use crate::starter_gallery::{GoalChallengeMetadata, PresetStoryMetadata, StoryStep};
 
-#[cfg(any(feature = "pure_math", feature = "applied"))]
 #[oxidizemath::verified_engine::verified]
 const fn pin(
     tag: &'static str,
@@ -22,92 +19,6 @@ const fn pin(
     }
 }
 
-#[cfg(feature = "pure_math")]
-mod parrondo_kelly_packs {
-    use super::*;
-
-    const KELLY_DEEP_LOSS: &str = r#"{"metadata":{"schema_version":"1.0","title":"Deep Bias Collapse","domain":"financial_math","timestamp":"2026-11-23T00:00:00Z"},"config":{"p_a_base":0.5,"p_b0_base":0.1,"p_b1_base":0.75,"epsilon":0.038,"modulus":3,"schedule":"ABB","num_walkers":512,"num_steps":240,"seed":42,"view_mode":"SplitOverview"}}"#;
-    const KELLY_WEDGE: &str = r#"{"metadata":{"schema_version":"1.0","title":"Harmer-Abbott Paradox Wedge","domain":"financial_math","timestamp":"2026-11-23T00:00:00Z"},"config":{"p_a_base":0.5,"p_b0_base":0.1,"p_b1_base":0.75,"epsilon":0.005,"modulus":3,"schedule":"ABB","num_walkers":512,"num_steps":240,"seed":42,"view_mode":"SplitOverview"}}"#;
-    const KELLY_AABB: &str = r#"{"metadata":{"schema_version":"1.0","title":"AABB Ratchet Schedule","domain":"financial_math","timestamp":"2026-11-23T00:00:00Z"},"config":{"p_a_base":0.5,"p_b0_base":0.1,"p_b1_base":0.75,"epsilon":0.004,"modulus":3,"schedule":"AABB","num_walkers":512,"num_steps":240,"seed":42,"view_mode":"SplitOverview"}}"#;
-
-    const KELLY_RATCHET_STEPS: &[StoryStep] = &[
-        StoryStep {
-            title: "Excessive Bias Crushes Every Schedule",
-            narrative: "At bias ε = 0.038, standalone Game A (E[ΔW_A] = -0.076) and Game B (E[ΔW_B] < -0.06) drag down even the ABB ratchet: every Kelly badge reports NoEdge.",
-            preset_generator: || KELLY_DEEP_LOSS,
-            callouts: &[pin(
-                "parrondo_kelly_step",
-                [180.0, -9.0],
-                [-24.0, 22.0],
-                "ε = 0.038: ABB ratchet overwhelmed",
-            )],
-            focus_observables: &["gain_a", "gain_b", "gain_mix", "gain_schedule"],
-        },
-        StoryStep {
-            title: "Entering the Harmer-Abbott Paradox Wedge",
-            narrative: "Lowering bias to ε = 0.005 keeps Game A (-0.010) and Game B (-0.0087) individually losing, yet Game A agitates walkers out of the W mod 3 = 0 trap so ABB compounds at +0.0176/step!",
-            preset_generator: || KELLY_WEDGE,
-            callouts: &[pin(
-                "parrondo_kelly_step",
-                [180.0, 3.2],
-                [-28.0, -24.0],
-                "ABB synthesizes Kelly f* > 0 from two NoEdge games",
-            )],
-            focus_observables: &["gain_a", "gain_b", "gain_mix", "gain_schedule"],
-        },
-        StoryStep {
-            title: "Comparing Periodic Schedules (AABB vs ABB)",
-            narrative: "Switching to AABB at ε = 0.004 reshapes stationary modulo-3 occupancy π_sched, demonstrating how non-commuting Markov operators P_A and P_B rectify asymmetric traps.",
-            preset_generator: || KELLY_AABB,
-            callouts: &[pin(
-                "parrondo_kelly_step",
-                [180.0, 3.6],
-                [-28.0, -24.0],
-                "Broken detailed balance rectifies Z/3Z trap",
-            )],
-            focus_observables: &["gain_a", "gain_b", "gain_mix", "gain_schedule"],
-        },
-    ];
-
-    inventory::submit! {
-        PresetStoryMetadata {
-            id: "parrondo_kelly_ratchet_tour",
-            title: "Parrondo's Kelly Ratchet Tour",
-            description: "Discover how alternating two Kelly-NoEdge games breaks detailed balance on Z/3Z to synthesize positive stationary drift.",
-            category: "Guided Story",
-            icon: "📖",
-            domain: "financial_math",
-            tool_name: "ParrondoParadoxTool",
-            steps: KELLY_RATCHET_STEPS,
-        }
-    }
-
-    inventory::submit! {
-        GoalChallengeMetadata {
-            id: "parrondo_kelly_wedge_hunt",
-            title: "Unlock the Parrondo Kelly Wedge",
-            description: "Keep standalone Game A and Game B strictly losing while tuning into the modulo-M paradox wedge where both random mixing and periodic scheduling win.",
-            category: "Challenge",
-            icon: "🎯",
-            domain: "financial_math",
-            tool_name: "ParrondoParadoxTool",
-            initial_preset_generator: || KELLY_DEEP_LOSS,
-            goal_summary: "Keep Game A and Game B losing (gain_a < -0.002, gain_b < -0.002) while achieving gain_mix > 0.008 and gain_schedule > 0.012.",
-            predicate_expr: "gain_a < -0.002 && gain_b < -0.002 && gain_mix > 0.008 && gain_schedule > 0.012",
-            hint: "Open the 2D Regime Atlas on (p_a_base, epsilon) and teleport into the 'Full Paradox Wedge' near p_A = 0.50, ε ≈ 0.005.",
-            win_message: "Challenge solved! Standalone Game A and Game B remain losing (Kelly NoEdge), yet broken detailed balance yields positive ratchet growth.",
-            callouts: &[pin(
-                "parrondo_kelly_challenge",
-                [160.0, 0.0],
-                [16.0, -22.0],
-                "Break-even threshold E[ΔW] = 0",
-            )],
-            focus_observables: &["gain_a", "gain_b", "gain_mix", "gain_schedule"],
-        }
-    }
-}
-
-#[cfg(feature = "applied")]
 mod parrondo_jump_packs {
     use super::*;
 
@@ -192,7 +103,6 @@ mod parrondo_jump_packs {
     }
 }
 
-#[cfg(feature = "applied")]
 mod braess_and_simpson_packs {
     use super::*;
 
@@ -354,6 +264,134 @@ mod braess_and_simpson_packs {
                 "Null threshold RR = 1.0",
             )],
             focus_observables: &["mild_rr", "severe_rr", "pooled_rr", "simpson_reversal"],
+        }
+    }
+}
+
+#[cfg(feature = "economics")]
+mod replicator_packs {
+    use super::*;
+
+    const PD_COOP: &str = r#"{"metadata":{"schema_version":"1.0","title":"Prisoner's Dilemma Collapse","domain":"game_theory","timestamp":"2026-11-21T00:00:00Z"},"config":{"payoff_matrix":[[3.0,0.0],[5.0,1.0]],"initial_population":[0.9,0.1],"time_horizon":10.0,"dt":0.05,"strategy_names":["Cooperate","Defect"]}}"#;
+    const STAG_LOW: &str = r#"{"metadata":{"schema_version":"1.0","title":"Stag Hunt Below Threshold","domain":"game_theory","timestamp":"2026-11-21T00:00:00Z"},"config":{"payoff_matrix":[[4.0,0.0],[3.0,2.0]],"initial_population":[0.55,0.45],"time_horizon":12.0,"dt":0.05,"strategy_names":["Stag","Hare"]}}"#;
+    const STAG_HIGH: &str = r#"{"metadata":{"schema_version":"1.0","title":"Stag Hunt Coordination","domain":"game_theory","timestamp":"2026-11-21T00:00:00Z"},"config":{"payoff_matrix":[[4.0,0.0],[3.0,2.0]],"initial_population":[0.75,0.25],"time_horizon":12.0,"dt":0.05,"strategy_names":["Stag","Hare"]}}"#;
+    const PD_INIT: &str = r#"{"metadata":{"schema_version":"1.0","title":"Mild Harmony Baseline","domain":"game_theory","timestamp":"2026-11-21T00:00:00Z"},"config":{"payoff_matrix":[[3.0,2.0],[2.5,1.5]],"initial_population":[0.9,0.1],"time_horizon":10.0,"dt":0.05,"strategy_names":["Cooperate","Defect"]}}"#;
+    const RPS_NEUTRAL: &str = r#"{"metadata":{"schema_version":"1.0","title":"Neutral RPS Cycle","domain":"game_theory","timestamp":"2026-11-21T00:00:00Z"},"config":{"payoff_matrix":[[0.0,-1.0,1.0],[1.0,0.0,-1.0],[-1.0,1.0,0.0]],"initial_population":[0.5,0.3,0.2],"time_horizon":40.0,"dt":0.05,"strategy_names":["Rock","Paper","Scissors"]}}"#;
+    const RPS_INWARD: &str = r#"{"metadata":{"schema_version":"1.0","title":"Damped Spiral RPS","domain":"game_theory","timestamp":"2026-11-21T00:00:00Z"},"config":{"payoff_matrix":[[0.0,-0.7,1.0],[1.0,0.0,-0.7],[-0.7,1.0,0.0]],"initial_population":[0.55,0.25,0.2],"time_horizon":40.0,"dt":0.05,"strategy_names":["Rock","Paper","Scissors"]}}"#;
+    const RPS_OUTWARD: &str = r#"{"metadata":{"schema_version":"1.0","title":"Heteroclinic Spiral RPS","domain":"game_theory","timestamp":"2026-11-21T00:00:00Z"},"config":{"payoff_matrix":[[0.0,-1.3,1.0],[1.0,0.0,-1.3],[-1.3,1.0,0.0]],"initial_population":[0.4,0.32,0.28],"time_horizon":45.0,"dt":0.05,"strategy_names":["Rock","Paper","Scissors"]}}"#;
+
+    const DILEMMA_STEPS: &[StoryStep] = &[
+        StoryStep {
+            title: "Prisoner's Dilemma Fitness Collapse",
+            narrative: "Starting with 90% Cooperators gives high mean fitness xᵀAx = 2.89, yet individual selection favors Defectors until xᵀAx plunges to 1.00.",
+            preset_generator: || PD_COOP,
+            callouts: &[
+                pin("pd_start", [0.3, 2.89], [36.0, -18.0], "Initial xᵀAx = 2.89"),
+                pin("pd_end", [7.5, 1.0], [-24.0, -26.0], "Defection lowers xᵀAx to 1.00"),
+            ],
+            focus_observables: &["initial_mean_fitness", "final_mean_fitness", "fitness_change"],
+        },
+        StoryStep {
+            title: "Stag Hunt Trust Breakdown",
+            narrative: "In Stag Hunt, when initial Stag trust (55%) sits below the unstable 2/3 invasion threshold, risk-dominant Hare wins (xᵀAx = 2.0).",
+            preset_generator: || STAG_LOW,
+            callouts: &[pin("stag_low", [6.0, 2.0], [10.0, -24.0], "Below x* = 2/3: Hare basin (xᵀAx = 2.0)")],
+            focus_observables: &["x0_initial", "x0_final", "final_mean_fitness"],
+        },
+        StoryStep {
+            title: "Stag Hunt Cooperative Escape",
+            narrative: "Crossing x₀ = 0.75 > 2/3 flips the replicator vector field into the payoff-dominant Stag basin, doubling mean fitness to 4.0.",
+            preset_generator: || STAG_HIGH,
+            callouts: &[pin("stag_high", [6.0, 4.0], [10.0, -24.0], "Above x* = 2/3: Stag optimum (xᵀAx = 4.0)")],
+            focus_observables: &["x0_initial", "x0_final", "final_mean_fitness"],
+        },
+    ];
+
+    const SPIRAL_RPS_STEPS: &[StoryStep] = &[
+        StoryStep {
+            title: "Zero-Sum Neutral Cycle",
+            narrative: "Symmetric zero-sum Rock-Paper-Scissors conserves a Hamiltonian invariant, locking strategies into closed periodic orbits with xᵀAx = 0.",
+            preset_generator: || RPS_NEUTRAL,
+            callouts: &[pin("rps_step", [20.0, 0.33], [12.0, -24.0], "Closed neutral oscillations around 1/3")],
+            focus_observables: &["final_mean_fitness", "oscillation_span"],
+        },
+        StoryStep {
+            title: "Positive-Sum Inward Spiral",
+            narrative: "Softening loss penalties to -0.7 makes coexistence (1/3, 1/3, 1/3) a stable spiral attractor with positive mean fitness (+0.10).",
+            preset_generator: || RPS_INWARD,
+            callouts: &[pin("rps_step", [30.0, 0.33], [12.0, -24.0], "Damped spiral converges to coexistence")],
+            focus_observables: &["final_mean_fitness", "oscillation_span"],
+        },
+        StoryStep {
+            title: "Negative-Sum Heteroclinic Spiral",
+            narrative: "Harsher loss penalties (-1.3) destabilize coexistence, flinging the population outward toward boundary dominance eras.",
+            preset_generator: || RPS_OUTWARD,
+            callouts: &[pin("rps_step", [35.0, 0.90], [-20.0, -24.0], "Expanding heteroclinic boundary waves")],
+            focus_observables: &["final_mean_fitness", "oscillation_span"],
+        },
+    ];
+
+    inventory::submit! {
+        PresetStoryMetadata {
+            id: "prisoners_dilemma_tragedy",
+            title: "Social Dilemma Fitness Paradox",
+            description: "Watch natural selection lower population fitness xᵀAx in Prisoner's Dilemma and cross the Stag Hunt tipping point.",
+            category: "Guided Story",
+            icon: "🤝",
+            domain: "game_theory",
+            tool_name: "ReplicatorDynamicsTool",
+            steps: DILEMMA_STEPS,
+        }
+    }
+
+    inventory::submit! {
+        PresetStoryMetadata {
+            id: "spiral_rps_tour",
+            title: "Rock-Paper-Scissors Spiral Regimes",
+            description: "Compare neutral Hamiltonian cycles, damped coexistence spirals, and outward heteroclinic waves.",
+            category: "Guided Story",
+            icon: "🌀",
+            domain: "game_theory",
+            tool_name: "ReplicatorDynamicsTool",
+            steps: SPIRAL_RPS_STEPS,
+        }
+    }
+
+    inventory::submit! {
+        GoalChallengeMetadata {
+            id: "prisoners_dilemma_fitness_drop",
+            title: "Trigger Fitness Decline",
+            description: "Construct a Prisoner's Dilemma payoff matrix where Defectors win yet population mean fitness xᵀAx drops by over 1.0.",
+            category: "Challenge",
+            icon: "🎯",
+            domain: "game_theory",
+            tool_name: "ReplicatorDynamicsTool",
+            initial_preset_generator: || PD_INIT,
+            goal_summary: "Click 'Prisoner's Dilemma' or edit payoffs (and click 'Run Simulation') so Defectors fixate (x1_final > 0.95) and fitness_change < -1.0.",
+            predicate_expr: "x1_final > 0.95 && fitness_change < -1.0",
+            hint: "Set Defect-vs-Cooperate > Cooperate-vs-Cooperate (5 > 3) and Defect-vs-Defect > Cooperate-vs-Defect (1 > 0), or click 'Prisoner's Dilemma'.",
+            win_message: "Challenge solved: Frequency-dependent selection drove Defectors to fixation while slashing mean population fitness!",
+            callouts: &[pin("pd_goal", [5.0, 1.5], [12.0, -22.0], "Drive Mean Fitness (xᵀAx) down while Defect -> 1.0")],
+            focus_observables: &["initial_mean_fitness", "final_mean_fitness", "fitness_change", "x1_final"],
+        }
+    }
+
+    inventory::submit! {
+        GoalChallengeMetadata {
+            id: "stag_hunt_tipping_point",
+            title: "Escape the Hare Basin",
+            description: "Cross the unstable Stag Hunt invasion threshold to reach full cooperative Stag coordination.",
+            category: "Challenge",
+            icon: "🦌",
+            domain: "game_theory",
+            tool_name: "ReplicatorDynamicsTool",
+            initial_preset_generator: || STAG_LOW,
+            goal_summary: "Raise initial Stag share above the 2/3 threshold and click 'Run Simulation' so x0_final > 0.95 and final_mean_fitness > 3.8.",
+            predicate_expr: "x0_final > 0.95 && final_mean_fitness > 3.8",
+            hint: "Raise Stag's initial slider above 0.70 (with Hare below 0.30) and click '▶ Run Simulation'.",
+            win_message: "Challenge solved: Stag trust cleared the 2/3 separatrix and converged to the payoff-dominant equilibrium!",
+            callouts: &[pin("stag_threshold", [0.2, 0.67], [36.0, -18.0], "Unstable Stag tipping threshold x* = 2/3")],
+            focus_observables: &["x0_initial", "x0_final", "final_mean_fitness"],
         }
     }
 }

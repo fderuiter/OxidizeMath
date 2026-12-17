@@ -62,7 +62,7 @@ fn test_chladni_workbench_1000_steps_verified_zero_alloc() {
             let probe = solver.sample_probe(0.66, 0.52);
             fft.compute_spectrum(solver.displacement());
             n_peaks = fft.top_peaks(&mut peaks);
-            audio = crate::audio::mappings::chladni_plate_frame(
+            audio = crate::audio_mappings::chladni_plate_frame(
                 &peaks[..n_peaks],
                 probe,
                 params.medium,

@@ -8,10 +8,10 @@
 use super::canvas::gantry_handle_pos_cm;
 use super::{CanvasKeyTarget, DoseCalculationTool, DoseDisplayMode};
 use crate::audio::backend::{MuteReason, SonificationBackend};
-use crate::audio::mappings::imrt_delivery_frame;
-#[cfg(feature = "engineering")]
-use crate::audio::mappings::radar_linac_frame;
 use crate::audio::synth::OfflinePcmSynthesizer;
+use crate::audio_mappings::imrt_delivery_frame;
+#[cfg(feature = "engineering")]
+use crate::audio_mappings::radar_linac_frame;
 #[cfg(feature = "engineering")]
 use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
