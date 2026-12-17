@@ -28,7 +28,7 @@ const HUB_SEED: u64 = 20261121;
 const BRIDGE_NODES: usize = 56;
 const BRIDGE_BETA: f64 = 0.22;
 const BRIDGE_GAMMA: f64 = 0.04;
-const BRIDGE_SEED: u64 = 20261122;
+const BRIDGE_SEED: u64 = 20261123;
 
 /// Counts cumulative ever-infected vertices (`Infected` + `Recovered`) with zero heap allocations.
 #[must_use]
@@ -376,7 +376,7 @@ inventory::submit! {
         icon: "✂️",
         domain: "epidemiology",
         tool_name: "NetworkPropagationTool",
-        locked_inputs: "N = 56, β = 0.22, γ = 0.04, seed = 20261122, budget = 5 (edge quarantines only)",
+        locked_inputs: "N = 56, β = 0.22, γ = 0.04, seed = 20261123, budget = 5 (edge quarantines only)",
         tunable_budget: "Up to 5 undirected contact-edge quarantines",
         target_summary: "Avert >= 10 cumulative infections against the lockstep unmitigated twin",
         baseline_state_generator: generate_bridge_baseline,
