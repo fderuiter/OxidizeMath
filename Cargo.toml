@@ -98,7 +98,7 @@ egui = { version = "0.33.3", default-features = false, features = ["accesskit"] 
 egui_glow = { version = "0.33.3", default-features = false }
 egui_plot = "0.34.1"
 emath = { version = "0.33.3", default-features = false }
-epaint_default_fonts = "0.33.3"
+epaint_default_fonts = "0.38.0"
 flate2 = { version = "1.1.9", default-features = false, features = ["rust_backend"] }
 futures = "0.3"
 getrandom = { version = "0.2.17", features = ["js"] }
