@@ -35,27 +35,32 @@ impl PlotUi3DExt for PlotUi<'_> {
     }
 
     fn sidecar_3d_mut(&mut self) -> &mut Plot3DSeriesSidecar {
-        let slot = self.sidecar_3d_slot_mut();
-        let needs_init = slot
-            .as_deref()
-            .and_then(|any| any.downcast_ref::<Plot3DSeriesSidecar>())
-            .is_none();
-        if needs_init {
-            *slot = Some(Arc::new(Plot3DSeriesSidecar::default()));
-        }
-        let arc = slot.as_mut().expect("sidecar slot initialized above");
-        if Arc::get_mut(arc).is_none() {
-            let cloned = arc
-                .downcast_ref::<Plot3DSeriesSidecar>()
-                .cloned()
-                .unwrap_or_default();
-            *arc = Arc::new(cloned);
-        }
-        Arc::get_mut(arc)
-            .expect("sidecar uniquely owned")
-            .downcast_mut::<Plot3DSeriesSidecar>()
-            .expect("sidecar type verified")
+        ensure_sidecar_3d_mut(self.sidecar_3d_slot_mut())
     }
+}
+
+fn ensure_sidecar_3d_mut(
+    slot: &mut Option<Arc<dyn std::any::Any + Send + Sync>>,
+) -> &mut Plot3DSeriesSidecar {
+    let needs_init = slot
+        .as_deref()
+        .and_then(|any| any.downcast_ref::<Plot3DSeriesSidecar>())
+        .is_none();
+    if needs_init {
+        *slot = Some(Arc::new(Plot3DSeriesSidecar::default()));
+    }
+    let arc = slot.as_mut().expect("sidecar slot initialized above");
+    if Arc::get_mut(arc).is_none() {
+        let cloned = arc
+            .downcast_ref::<Plot3DSeriesSidecar>()
+            .cloned()
+            .unwrap_or_default();
+        *arc = Arc::new(cloned);
+    }
+    Arc::get_mut(arc)
+        .expect("sidecar uniquely owned")
+        .downcast_mut::<Plot3DSeriesSidecar>()
+        .expect("sidecar type verified")
 }
 
 /// A logical 3D series pairing projected 2D canvas points with immutable world `(x, y, z)` coordinates.

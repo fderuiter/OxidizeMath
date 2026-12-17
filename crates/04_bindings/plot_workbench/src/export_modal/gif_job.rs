@@ -254,7 +254,7 @@ fn run_native_modal_gif_worker(
     let mut encoder = match StreamingGifEncoder::new(task.fps) {
         Ok(enc) => enc,
         Err(err) => {
-            let _ = tx.send(ModalGifEvent::Finished(Err(err)));
+            let _ = tx.send(ModalGifEvent::Finished(Err(err.into())));
             ctx.request_repaint();
             return;
         }
@@ -266,7 +266,7 @@ fn run_native_modal_gif_worker(
         let img = match export_custom_image_with_bounds(&frame, &task.options, task.bounds) {
             Ok(img) => img,
             Err(err) => {
-                let _ = tx.send(ModalGifEvent::Finished(Err(err)));
+                let _ = tx.send(ModalGifEvent::Finished(Err(err.into())));
                 ctx.request_repaint();
                 return;
             }
@@ -275,7 +275,7 @@ fn run_native_modal_gif_worker(
             return;
         }
         if let Err(err) = encoder.encode_color_image(img) {
-            let _ = tx.send(ModalGifEvent::Finished(Err(err)));
+            let _ = tx.send(ModalGifEvent::Finished(Err(err.into())));
             ctx.request_repaint();
             return;
         }
@@ -288,7 +288,9 @@ fn run_native_modal_gif_worker(
     if cancel.load(Ordering::Relaxed) {
         return;
     }
-    let _ = tx.send(ModalGifEvent::Finished(encoder.finish()));
+    let _ = tx.send(ModalGifEvent::Finished(
+        encoder.finish().map_err(String::from),
+    ));
     ctx.request_repaint();
 }
 
@@ -354,15 +356,15 @@ fn step_wasm_job(
             .encoder
             .take()
             .ok_or_else(|| "GIF encoder missing".to_string());
-        return Some(enc.and_then(StreamingGifEncoder::finish));
+        return Some(enc.and_then(|e| e.finish().map_err(String::from)));
     };
     let img = match export_custom_image_with_bounds(&frame, &job.options, job.custom_bounds) {
         Ok(img) => img,
-        Err(err) => return Some(Err(err)),
+        Err(err) => return Some(Err(err.into())),
     };
     if let Some(enc) = job.encoder.as_mut() {
         if let Err(err) = enc.encode_color_image(img) {
-            return Some(Err(err));
+            return Some(Err(err.into()));
         }
     } else {
         return Some(Err("GIF encoder already finalized".to_string()));
@@ -373,7 +375,7 @@ fn step_wasm_job(
             .encoder
             .take()
             .ok_or_else(|| "GIF encoder missing".to_string());
-        return Some(enc.and_then(StreamingGifEncoder::finish));
+        return Some(enc.and_then(|e| e.finish().map_err(String::from)));
     }
     *status_message = Some(format!(
         "Encoding GIF frame {}/{}...",

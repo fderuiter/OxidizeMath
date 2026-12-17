@@ -9,6 +9,8 @@ mod callout_interaction;
 pub mod csv_import;
 /// Accessible keyboard-navigable tabular view for 2D/3D datasets and critical points.
 pub mod data_table;
+/// Typed domain error enum for `plot_workbench` operations.
+pub mod error;
 /// Cross-platform dataset and canvas snapshot export utilities.
 pub mod export;
 /// Shared high-resolution plot and animation export modal UI.
@@ -46,6 +48,7 @@ pub use a11y::{
     labeled_text_edit, set_accesskit_bounds, set_live_region_announcer, step_tablist_on_arrow_keys,
 };
 pub use data_table::DataTableState;
+pub use error::PlotWorkbenchError;
 pub use export::{
     AspectRatioOption, DatasetFrame, EXPORT_PALETTE, ExportDataset, ExportOptions, ImportedDataset,
     MAX_EXPORT_DIMENSION, StreamingGifEncoder, color32_image_to_png,

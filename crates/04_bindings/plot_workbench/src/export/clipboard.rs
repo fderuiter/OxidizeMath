@@ -68,7 +68,7 @@ where
 }
 
 /// Copy an `egui::ColorImage` to the system clipboard.
-pub fn copy_image_to_clipboard(image: &egui::ColorImage) -> Result<(), String> {
+pub fn copy_image_to_clipboard(image: &egui::ColorImage) -> Result<(), crate::PlotWorkbenchError> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rgba = pack_color_image_rgba(image);
@@ -82,6 +82,7 @@ pub fn copy_image_to_clipboard(image: &egui::ColorImage) -> Result<(), String> {
             };
             clipboard.set_image(img_data)
         })
+        .map_err(crate::PlotWorkbenchError::Clipboard)
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -94,20 +95,21 @@ pub fn copy_image_to_clipboard(image: &egui::ColorImage) -> Result<(), String> {
 pub fn copy_image_to_clipboard_with_callback<F>(
     image: &egui::ColorImage,
     on_complete: F,
-) -> Result<(), String>
+) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnOnce(Result<(), String>) + 'static,
 {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let res = copy_image_to_clipboard(image);
-        on_complete(res.clone());
+        on_complete(res.clone().map_err(String::from));
         res
     }
 
     #[cfg(target_arch = "wasm32")]
     {
         copy_image_to_clipboard_wasm(image, on_complete)
+            .map_err(crate::PlotWorkbenchError::Clipboard)
     }
 }
 
@@ -193,10 +195,11 @@ where
 }
 
 /// Copy UTF-8 text (such as serialized CSV or JSON datasets) to the system clipboard.
-pub fn copy_text_to_clipboard(text: &str) -> Result<(), String> {
+pub fn copy_text_to_clipboard(text: &str) -> Result<(), crate::PlotWorkbenchError> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         with_native_clipboard(|clipboard| clipboard.set_text(text.to_owned()))
+            .map_err(crate::PlotWorkbenchError::Clipboard)
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -206,20 +209,23 @@ pub fn copy_text_to_clipboard(text: &str) -> Result<(), String> {
 }
 
 /// Copy UTF-8 text to the system clipboard, invoking `on_complete` upon resolution.
-pub fn copy_text_to_clipboard_with_callback<F>(text: &str, on_complete: F) -> Result<(), String>
+pub fn copy_text_to_clipboard_with_callback<F>(
+    text: &str,
+    on_complete: F,
+) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnOnce(Result<(), String>) + 'static,
 {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let res = copy_text_to_clipboard(text);
-        on_complete(res.clone());
+        on_complete(res.clone().map_err(String::from));
         res
     }
 
     #[cfg(target_arch = "wasm32")]
     {
-        copy_text_to_clipboard_wasm(text, on_complete)
+        copy_text_to_clipboard_wasm(text, on_complete).map_err(crate::PlotWorkbenchError::Clipboard)
     }
 }
 
@@ -270,14 +276,19 @@ fn validate_clipboard_payload_size(text: String) -> Result<String, String> {
 }
 
 /// Read UTF-8 text from the system clipboard, enforcing [`MAX_CSV_IMPORT_BYTES`] and invoking `on_complete`.
-pub fn read_text_from_clipboard_with_callback<F>(on_complete: F) -> Result<(), String>
+pub fn read_text_from_clipboard_with_callback<F>(
+    on_complete: F,
+) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnOnce(Result<String, String>) + 'static,
 {
     #[cfg(test)]
     if let Some(mock_text) = TEST_CLIPBOARD_READ_OVERRIDE.with(|slot| slot.borrow().clone()) {
         let checked = validate_clipboard_payload_size(mock_text);
-        let outcome = checked.as_ref().map(|_| ()).map_err(Clone::clone);
+        let outcome = checked
+            .as_ref()
+            .map(|_| ())
+            .map_err(|e| crate::PlotWorkbenchError::Clipboard(e.clone()));
         on_complete(checked);
         return outcome;
     }
@@ -293,14 +304,17 @@ where
             Ok(()) => validate_clipboard_payload_size(out_text),
             Err(err) => Err(format!("Clipboard read failed: {err}")),
         };
-        let outcome = checked.as_ref().map(|_| ()).map_err(Clone::clone);
+        let outcome = checked
+            .as_ref()
+            .map(|_| ())
+            .map_err(|e| crate::PlotWorkbenchError::Clipboard(e.clone()));
         on_complete(checked);
         outcome
     }
 
     #[cfg(target_arch = "wasm32")]
     {
-        read_text_from_clipboard_wasm(on_complete)
+        read_text_from_clipboard_wasm(on_complete).map_err(crate::PlotWorkbenchError::Clipboard)
     }
 }
 

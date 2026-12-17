@@ -43,19 +43,26 @@ struct PolylineSvgSpec<'a> {
 pub fn export_primitives_svg(
     primitives: &[ExportPrimitive],
     options: &ExportOptions,
-) -> Result<String, String> {
+) -> Result<String, crate::PlotWorkbenchError> {
     if !has_drawable_primitives(primitives) {
-        return Err("No drawable plot primitives available for SVG export".to_string());
+        return Err(crate::PlotWorkbenchError::Export(
+            "No drawable plot primitives available for SVG export".to_string(),
+        ));
     }
-    let (width, height) = resolve_canvas_dimensions(options)?;
-    let bounds = compute_primitive_bounds_for_options(primitives, options)
-        .ok_or_else(|| "Unable to compute finite plot bounds for SVG export".to_string())?;
+    let (width, height) =
+        resolve_canvas_dimensions(options).map_err(crate::PlotWorkbenchError::Export)?;
+    let bounds = compute_primitive_bounds_for_options(primitives, options).ok_or_else(|| {
+        crate::PlotWorkbenchError::Export(
+            "Unable to compute finite plot bounds for SVG export".to_string(),
+        )
+    })?;
     let layout = PrimitiveCanvasLayout::new(width, height, bounds, options);
 
     let mut svg = svg_document_header(width, height, options);
 
     for (idx, primitive) in primitives.iter().enumerate() {
-        write_primitive_svg(&mut svg, &layout, primitive, idx)?;
+        write_primitive_svg(&mut svg, &layout, primitive, idx)
+            .map_err(crate::PlotWorkbenchError::Export)?;
     }
 
     svg.push_str("</svg>\n");
@@ -83,9 +90,11 @@ pub(crate) fn svg_document_header(width: usize, height: usize, options: &ExportO
 pub fn export_raster_svg(
     raster: &egui::ColorImage,
     options: &ExportOptions,
-) -> Result<String, String> {
+) -> Result<String, crate::PlotWorkbenchError> {
     if raster.width() == 0 || raster.height() == 0 || raster.pixels.is_empty() {
-        return Err("Raster image is empty".to_string());
+        return Err(crate::PlotWorkbenchError::Export(
+            "Raster image is empty".to_string(),
+        ));
     }
     let min_c = if options.log_x || options.log_y {
         1.0

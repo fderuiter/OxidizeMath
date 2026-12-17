@@ -143,14 +143,18 @@ pub fn fit_custom_with_registered_callback(
     formula: &str,
     initial_seeds: &[f64],
     dataset_name: &str,
-) -> Result<FitResult, String> {
+) -> Result<FitResult, crate::PlotWorkbenchError> {
     let cb = ctx
         .data(|d| {
             d.get_temp::<CustomFitServiceSlot>(egui::Id::new(CUSTOM_FIT_CALLBACK_KEY))
                 .and_then(|slot| slot.callback)
         })
-        .ok_or_else(|| "No custom regression callback registered".to_owned())?;
-    let evaluator = cb(formula)?;
+        .ok_or_else(|| {
+            crate::PlotWorkbenchError::CurveFit(
+                "No custom regression callback registered".to_owned(),
+            )
+        })?;
+    let evaluator = cb(formula).map_err(crate::PlotWorkbenchError::CurveFit)?;
     fit_custom_evaluator(points, evaluator, formula, initial_seeds, dataset_name)
 }
 
@@ -183,7 +187,7 @@ pub(crate) fn solve_custom_fit(
     seeds_text: &str,
 ) -> Result<FitResult, String> {
     let seeds = parse_seed_list(seeds_text)?;
-    fit_custom_with_registered_callback(ctx, ds_pts, formula, &seeds, ds_name)
+    fit_custom_with_registered_callback(ctx, ds_pts, formula, &seeds, ds_name).map_err(String::from)
 }
 
 /// Inputs required to evaluate and inject the active curve fit series into a plot frame.

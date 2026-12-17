@@ -20,13 +20,13 @@
         "signature": "pub fn datasets_to_primitives (_ : & [(String , Vec < [f64 ; 2] >)]) -> Vec < ExportPrimitive >"
       },
       {
-        "signature": "pub fn decode_png_rgba (_ : & [u8]) -> Result < (usize , usize , Vec < [u8 ; 4] >) , String >"
+        "signature": "pub fn decode_png_rgba (_ : & [u8] ,) -> Result < (usize , usize , Vec < [u8 ; 4] >) , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn export_primitives_png (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < Vec < u8 > , String >"
+        "signature": "pub fn export_primitives_png (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < Vec < u8 > , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn export_raster_gif (_ : & [egui :: ColorImage] , _ : & ExportOptions , _ : u32 ,) -> Result < Vec < u8 > , String >"
+        "signature": "pub fn export_raster_gif (_ : & [egui :: ColorImage] , _ : & ExportOptions , _ : u32 ,) -> Result < Vec < u8 > , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub fn get_last_plot_primitives (_ : & Context) -> Vec < ExportPrimitive >"
@@ -85,10 +85,10 @@
     ],
     "plot_workbench:src/export_primitives/raster.rs": [
       {
-        "signature": "pub fn render_primitives_image (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < egui :: ColorImage , String >"
+        "signature": "pub fn render_primitives_image (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < egui :: ColorImage , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn render_primitives_image_with_bounds (_ : & [ExportPrimitive] , _ : & ExportOptions , _ : Option < [f64 ; 4] > ,) -> Result < egui :: ColorImage , String >"
+        "signature": "pub fn render_primitives_image_with_bounds (_ : & [ExportPrimitive] , _ : & ExportOptions , _ : Option < [f64 ; 4] > ,) -> Result < egui :: ColorImage , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub fn scale_color_image (_ : & egui :: ColorImage , _ : usize , _ : usize , _ : & ExportOptions ,) -> egui :: ColorImage"
@@ -96,10 +96,10 @@
     ],
     "plot_workbench:src/export_primitives/svg.rs": [
       {
-        "signature": "pub fn export_primitives_svg (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < String , String >"
+        "signature": "pub fn export_primitives_svg (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < String , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn export_raster_svg (_ : & egui :: ColorImage , _ : & ExportOptions ,) -> Result < String , String >"
+        "signature": "pub fn export_raster_svg (_ : & egui :: ColorImage , _ : & ExportOptions ,) -> Result < String , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub use super :: svg_encoding :: encode_base64"

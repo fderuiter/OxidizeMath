@@ -116,7 +116,7 @@ pub fn trigger_import_csv_for_plot(ctx: &egui::Context, plot_id: egui::Id) {
                 .pick_file()
             {
                 let name = sanitize_download_filename(&path.to_string_lossy(), "dataset.csv");
-                let res = read_bounded_csv_path(&path, &name);
+                let res = read_bounded_csv_path(&path, &name).map_err(String::from);
                 process_plot_csv_import(&ctx_clone, plot_id, res);
             }
         });
@@ -176,17 +176,19 @@ pub fn save_file_dialog(filename: &str, content: &[u8], _filter_name: &str, _fil
 pub fn read_bounded_csv_path(
     path: &std::path::Path,
     display_name: &str,
-) -> Result<(String, String), String> {
-    let meta = std::fs::metadata(path).map_err(|e| format!("Failed to inspect CSV file: {e}"))?;
+) -> Result<(String, String), crate::PlotWorkbenchError> {
+    let meta = std::fs::metadata(path).map_err(|e| {
+        crate::PlotWorkbenchError::FileIo(format!("Failed to inspect CSV file: {e}"))
+    })?;
     if meta.len() > crate::csv_import::MAX_CSV_IMPORT_BYTES as u64 {
-        return Err(format!(
+        return Err(crate::PlotWorkbenchError::FileIo(format!(
             "CSV file {display_name} ({:.2} MiB) exceeds maximum allowed size of 2.0 MiB.",
             meta.len() as f64 / (1024.0 * 1024.0)
-        ));
+        )));
     }
     std::fs::read_to_string(path)
         .map(|content| (display_name.to_owned(), content))
-        .map_err(|e| format!("Failed to read CSV file: {e}"))
+        .map_err(|e| crate::PlotWorkbenchError::FileIo(format!("Failed to read CSV file: {e}")))
 }
 
 #[cfg(test)]

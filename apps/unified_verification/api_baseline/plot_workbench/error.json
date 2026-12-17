@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/error.rs": [
+      {
+        "signature": "impl PlotWorkbenchError { pub fn as_str (& self) -> & str }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn contains (& self , _ : & str) -> bool }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "pub enum PlotWorkbenchError"
+      }
+    ]
+  }
+}

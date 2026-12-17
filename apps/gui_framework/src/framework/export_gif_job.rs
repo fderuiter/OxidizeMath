@@ -62,6 +62,7 @@ impl GifFrameCursor {
             GifJobPayload::Datasets { frames, bounds } => {
                 let frame = std::mem::take(&mut frames[idx]);
                 export_custom_image_with_bounds(&frame, &self.options, *bounds)
+                    .map_err(String::from)
             }
             GifJobPayload::ProgressivePrimitives {
                 primitives,
@@ -81,6 +82,7 @@ impl GifFrameCursor {
                     &self.options,
                     *bounds,
                 )
+                .map_err(String::from)
             }
         };
         Some(res)
@@ -144,7 +146,7 @@ fn run_desktop_gif_worker(
     let mut encoder = match StreamingGifEncoder::new(fps) {
         Ok(enc) => enc,
         Err(err) => {
-            let _ = tx.send(GifWorkerEvent::Finished(Err(err)));
+            let _ = tx.send(GifWorkerEvent::Finished(Err(err.into())));
             if let Some(c) = ctx {
                 c.request_repaint();
             }
@@ -159,7 +161,12 @@ fn run_desktop_gif_worker(
         if cancel.load(Ordering::Relaxed) {
             return;
         }
-        let step_res = frame_res.and_then(|img| encoder.encode_color_image(img).map(|_| ()));
+        let step_res = frame_res.and_then(|img| {
+            encoder
+                .encode_color_image(img)
+                .map(|_| ())
+                .map_err(String::from)
+        });
         if let Err(err) = step_res {
             let _ = tx.send(GifWorkerEvent::Finished(Err(err)));
             if let Some(c) = ctx {
@@ -178,7 +185,9 @@ fn run_desktop_gif_worker(
     if cancel.load(Ordering::Relaxed) {
         return;
     }
-    let _ = tx.send(GifWorkerEvent::Finished(encoder.finish()));
+    let _ = tx.send(GifWorkerEvent::Finished(
+        encoder.finish().map_err(String::from),
+    ));
     if let Some(c) = ctx {
         c.request_repaint();
     }
@@ -379,7 +388,7 @@ pub(in crate::framework) fn step_wasm_gif_export(
     let _elapsed = job.started_at.elapsed();
     if let Some(frame_res) = job.cursor.render_next_frame() {
         let step_err = match (frame_res, job.encoder.as_mut()) {
-            (Ok(img), Some(enc)) => enc.encode_color_image(img).err(),
+            (Ok(img), Some(enc)) => enc.encode_color_image(img).err().map(String::from),
             (Err(err), _) => Some(err),
             (Ok(_), None) => Some("GIF encoder already finalized".to_string()),
         };
@@ -397,7 +406,7 @@ pub(in crate::framework) fn step_wasm_gif_export(
             .encoder
             .take()
             .ok_or_else(|| "GIF encoder missing".to_string())
-            .and_then(StreamingGifEncoder::finish);
+            .and_then(|e| e.finish().map_err(String::from));
         finish_gif_export_result(fw, &done_job.filename, res);
         ctx.request_repaint();
         return;

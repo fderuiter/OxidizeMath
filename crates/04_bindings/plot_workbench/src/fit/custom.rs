@@ -72,7 +72,7 @@ pub fn fit_custom_evaluator(
     raw_formula: &str,
     initial_seeds: &[f64],
     dataset_name: &str,
-) -> Result<FitResult, String> {
+) -> Result<FitResult, crate::PlotWorkbenchError> {
     let valid: Vec<[f64; 2]> = points
         .iter()
         .copied()
@@ -80,17 +80,18 @@ pub fn fit_custom_evaluator(
         .collect();
     let k = evaluator.param_names().len();
     if k > MAX_FIT_PARAMS {
-        return Err(format!(
+        return Err(crate::PlotWorkbenchError::CurveFit(format!(
             "Custom regression supports at most {MAX_FIT_PARAMS} parameters (got {k})"
-        ));
+        )));
     }
     let min_pts = k.max(2);
     if valid.len() < min_pts {
-        return Err(format!(
+        return Err(crate::PlotWorkbenchError::CurveFit(format!(
             "Custom regression requires at least {min_pts} finite points"
-        ));
+        )));
     }
-    let coeffs = solve_custom_parameters(&valid, evaluator.as_ref(), initial_seeds, k)?;
+    let coeffs = solve_custom_parameters(&valid, evaluator.as_ref(), initial_seeds, k)
+        .map_err(crate::PlotWorkbenchError::CurveFit)?;
     let (r_squared, rmse, residuals) = compute_custom_metrics(&valid, evaluator.as_ref(), &coeffs);
     Ok(FitResult {
         fit_type: FitType::Custom,

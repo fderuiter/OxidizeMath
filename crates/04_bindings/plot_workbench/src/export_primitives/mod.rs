@@ -155,16 +155,21 @@ pub fn export_raster_gif(
     frames: &[egui::ColorImage],
     options: &ExportOptions,
     fps: u32,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, crate::PlotWorkbenchError> {
     if frames.is_empty() {
-        return Err("No raster frames provided for GIF export".to_string());
+        return Err(crate::PlotWorkbenchError::Export(
+            "No raster frames provided for GIF export".to_string(),
+        ));
     }
-    let (width, height) = bounds::resolve_canvas_dimensions(options)?;
+    let (width, height) =
+        bounds::resolve_canvas_dimensions(options).map_err(crate::PlotWorkbenchError::Export)?;
     if !frames
         .iter()
         .any(|img| img.width() > 0 && img.height() > 0 && !img.pixels.is_empty())
     {
-        return Err("All raster frames were empty".to_string());
+        return Err(crate::PlotWorkbenchError::Export(
+            "All raster frames were empty".to_string(),
+        ));
     }
     let mut encoder = StreamingGifEncoder::new(fps)?;
     for img in frames {
@@ -180,15 +185,17 @@ pub fn export_raster_gif(
 pub fn export_primitives_png(
     primitives: &[ExportPrimitive],
     options: &ExportOptions,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, crate::PlotWorkbenchError> {
     let image = render_primitives_image(primitives, options)?;
     color32_image_to_png(&image)
 }
 
 /// Decodes PNG bytes into `(width, height, rgba_pixels)` for offscreen verification.
-pub fn decode_png_rgba(png_bytes: &[u8]) -> Result<(usize, usize, Vec<[u8; 4]>), String> {
+pub fn decode_png_rgba(
+    png_bytes: &[u8],
+) -> Result<(usize, usize, Vec<[u8; 4]>), crate::PlotWorkbenchError> {
     let img = image::load_from_memory_with_format(png_bytes, image::ImageFormat::Png)
-        .map_err(|e| format!("Failed to decode PNG: {e}"))?
+        .map_err(|e| crate::PlotWorkbenchError::Export(format!("Failed to decode PNG: {e}")))?
         .to_rgba8();
     let (w, h) = img.dimensions();
     let pixels = img.pixels().map(|p| p.0).collect();

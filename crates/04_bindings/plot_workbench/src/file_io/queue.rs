@@ -82,7 +82,7 @@ pub fn parse_immediate_csv_overlay(
     ctx: &egui::Context,
     source: &str,
     content: &str,
-) -> Result<(Vec<ImportedDataset>, String), String> {
+) -> Result<(Vec<ImportedDataset>, String), crate::PlotWorkbenchError> {
     match parse_csv_bounded(content) {
         Ok(outcome) => {
             let msg = format_import_outcome_message(source, &outcome);
@@ -101,14 +101,14 @@ pub fn parse_immediate_csv_overlay(
             );
             crate::a11y::emit_plot_live_message(ctx, msg.clone(), true);
             ctx.request_repaint();
-            Err(msg)
+            Err(crate::PlotWorkbenchError::FileIo(msg))
         }
         Err(CsvImportError::NoValidData) => {
             let msg =
                 format!("Invalid or empty CSV file: no numeric data points found in {source}");
             crate::a11y::emit_plot_live_message(ctx, msg.clone(), true);
             ctx.request_repaint();
-            Err(msg)
+            Err(crate::PlotWorkbenchError::FileIo(msg))
         }
     }
 }
@@ -131,12 +131,13 @@ pub fn enqueue_csv_text_import(
             (msg, false)
         }
         Err(err) => {
+            let msg = err.to_string();
             ctx.data_mut(|d| {
                 let queues =
                     d.get_temp_mut_or_default::<PendingImportQueues>(Id::new(PENDING_IMPORTS_KEY));
-                push_bounded(&mut queues.statuses, (plot_id, err.clone(), true));
+                push_bounded(&mut queues.statuses, (plot_id, msg.clone(), true));
             });
-            (err, true)
+            (msg, true)
         }
     }
 }

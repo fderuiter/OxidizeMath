@@ -118,8 +118,9 @@ fn flush_svg_segment(
 pub fn export_custom_svg(
     datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
-) -> Result<String, String> {
-    let (width, height) = resolve_canvas_dimensions(options)?;
+) -> Result<String, crate::PlotWorkbenchError> {
+    let (width, height) =
+        resolve_canvas_dimensions(options).map_err(crate::PlotWorkbenchError::Export)?;
     let projected = compute_export_bounds(datasets, options, None);
     let layout = PrimitiveCanvasLayout::from_projected_bounds(width, height, projected, options);
 
@@ -172,7 +173,7 @@ pub fn export_custom_svg(
 pub fn export_custom_image(
     datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
-) -> Result<egui::ColorImage, String> {
+) -> Result<egui::ColorImage, crate::PlotWorkbenchError> {
     export_custom_image_with_bounds(datasets, options, None)
 }
 
@@ -181,8 +182,9 @@ pub fn export_custom_image_with_bounds(
     datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
     custom_bounds: Option<[f64; 4]>,
-) -> Result<egui::ColorImage, String> {
-    let (width, height) = resolve_canvas_dimensions(options)?;
+) -> Result<egui::ColorImage, crate::PlotWorkbenchError> {
+    let (width, height) =
+        resolve_canvas_dimensions(options).map_err(crate::PlotWorkbenchError::Export)?;
     let mut pixels = vec![background_pixel(options); width * height];
     let projected = compute_export_bounds(datasets, options, custom_bounds);
     let layout = PrimitiveCanvasLayout::from_projected_bounds(width, height, projected, options);
@@ -214,7 +216,10 @@ pub fn export_custom_image_with_bounds(
 }
 
 /// Convert a sequence of `egui::ColorImage` frames into an animated GIF byte stream.
-pub fn color32_images_to_gif(images: &[egui::ColorImage], fps: u32) -> Result<Vec<u8>, String> {
+pub fn color32_images_to_gif(
+    images: &[egui::ColorImage],
+    fps: u32,
+) -> Result<Vec<u8>, crate::PlotWorkbenchError> {
     color32_images_to_gif_with_speed(images, fps, DEFAULT_GIF_SPEED)
 }
 
@@ -274,9 +279,11 @@ pub fn export_custom_gif(
     frames: &[DatasetFrame],
     options: &ExportOptions,
     fps: u32,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, crate::PlotWorkbenchError> {
     if frames.is_empty() {
-        return Err("No dataset frames provided for GIF export".to_string());
+        return Err(crate::PlotWorkbenchError::Export(
+            "No dataset frames provided for GIF export".to_string(),
+        ));
     }
 
     let custom_bounds = compute_dataset_frames_bounds(frames, options);
@@ -292,25 +299,29 @@ pub fn export_custom_gif(
 pub fn export_custom_png(
     datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, crate::PlotWorkbenchError> {
     let image = export_custom_image(datasets, options)?;
     color32_image_to_png(&image)
 }
 
 /// Convert an `egui::ColorImage` into PNG encoded bytes.
-pub fn color32_image_to_png(image: &egui::ColorImage) -> Result<Vec<u8>, String> {
+pub fn color32_image_to_png(
+    image: &egui::ColorImage,
+) -> Result<Vec<u8>, crate::PlotWorkbenchError> {
     let width = image.width() as u32;
     let height = image.height() as u32;
     let mut bytes = Vec::new();
     let mut encoder = png::Encoder::new(&mut bytes, width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
+    let mut writer = encoder
+        .write_header()
+        .map_err(|e| crate::PlotWorkbenchError::Export(e.to_string()))?;
 
     let raw_rgba = pack_color_image_rgba(image);
     writer
         .write_image_data(&raw_rgba)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| crate::PlotWorkbenchError::Export(e.to_string()))?;
     drop(writer);
     Ok(bytes)
 }

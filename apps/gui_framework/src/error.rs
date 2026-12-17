@@ -98,6 +98,13 @@ impl From<String> for GuiError {
     }
 }
 
+impl From<plot_workbench::PlotWorkbenchError> for GuiError {
+    #[oxidizemath::verified_engine::verified]
+    fn from(value: plot_workbench::PlotWorkbenchError) -> Self {
+        Self::Message(String::from(value))
+    }
+}
+
 impl From<&str> for GuiError {
     #[oxidizemath::verified_engine::verified(alloc_ok = "formatter")]
     fn from(value: &str) -> Self {

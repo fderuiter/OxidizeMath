@@ -317,7 +317,9 @@ fn send_browser_download<T, F>(
 ) where
     F: FnOnce(String) -> T,
 {
-    let res = download_browser_file(&filename, content.as_bytes()).map(|()| map_filename(filename));
+    let res = download_browser_file(&filename, content.as_bytes())
+        .map(|()| map_filename(filename))
+        .map_err(String::from);
     let _ = tx.send(res);
     request_browser_repaint();
 }
@@ -398,7 +400,9 @@ fn spawn_save_binary_file_dialog_impl(
     default_name: String,
     bytes: Vec<u8>,
 ) {
-    let res = download_browser_file(&default_name, &bytes).map(|()| PathBuf::from(default_name));
+    let res = download_browser_file(&default_name, &bytes)
+        .map(|()| PathBuf::from(default_name))
+        .map_err(String::from);
     let _ = tx.send(res);
     request_browser_repaint();
 }

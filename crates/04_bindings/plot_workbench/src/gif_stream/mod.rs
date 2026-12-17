@@ -66,19 +66,23 @@ impl std::fmt::Debug for StreamingGifEncoder {
 
 impl StreamingGifEncoder {
     /// Construct a streaming GIF encoder at `fps` using [`DEFAULT_GIF_SPEED`] (`10`).
-    pub fn new(fps: u32) -> Result<Self, String> {
+    pub fn new(fps: u32) -> Result<Self, crate::PlotWorkbenchError> {
         Self::new_with_speed(fps, DEFAULT_GIF_SPEED)
     }
 
     /// Construct a streaming GIF encoder at `fps` with `speed` clamped to `1..=30`.
-    pub fn new_with_speed(fps: u32, speed: i32) -> Result<Self, String> {
+    pub fn new_with_speed(fps: u32, speed: i32) -> Result<Self, crate::PlotWorkbenchError> {
         let clamped_speed = clamp_gif_speed(speed);
         let buffer = Arc::new(Mutex::new(Vec::new()));
         let writer = SharedByteWriter(Arc::clone(&buffer));
         let mut encoder = image::codecs::gif::GifEncoder::new_with_speed(writer, clamped_speed);
         encoder
             .set_repeat(image::codecs::gif::Repeat::Infinite)
-            .map_err(|e| format!("Failed to set GIF repeat mode: {e}"))?;
+            .map_err(|e| {
+                crate::PlotWorkbenchError::GifEncoding(format!(
+                    "Failed to set GIF repeat mode: {e}"
+                ))
+            })?;
         Ok(Self {
             encoder: Some(encoder),
             buffer,
@@ -103,7 +107,10 @@ impl StreamingGifEncoder {
     /// Pack an owned [`egui::ColorImage`], drop it, and stream the frame into the GIF output.
     ///
     /// Returns `Ok(false)` when `image` has zero width or height and was skipped.
-    pub fn encode_color_image(&mut self, image: egui::ColorImage) -> Result<bool, String> {
+    pub fn encode_color_image(
+        &mut self,
+        image: egui::ColorImage,
+    ) -> Result<bool, crate::PlotWorkbenchError> {
         let width = image.width() as u32;
         let height = image.height() as u32;
         if width == 0 || height == 0 {
@@ -116,7 +123,10 @@ impl StreamingGifEncoder {
     }
 
     /// Pack a borrowed [`egui::ColorImage`] slice entry and stream the frame into the GIF output.
-    pub fn encode_color_image_ref(&mut self, image: &egui::ColorImage) -> Result<bool, String> {
+    pub fn encode_color_image_ref(
+        &mut self,
+        image: &egui::ColorImage,
+    ) -> Result<bool, crate::PlotWorkbenchError> {
         let width = image.width() as u32;
         let height = image.height() as u32;
         if width == 0 || height == 0 {
@@ -132,32 +142,39 @@ impl StreamingGifEncoder {
         width: u32,
         height: u32,
         rgba_buf: Vec<u8>,
-    ) -> Result<(), String> {
-        let rgba_img = image::RgbaImage::from_raw(width, height, rgba_buf)
-            .ok_or_else(|| "Failed to construct RGBA buffer for GIF frame".to_string())?;
+    ) -> Result<(), crate::PlotWorkbenchError> {
+        let rgba_img = image::RgbaImage::from_raw(width, height, rgba_buf).ok_or_else(|| {
+            crate::PlotWorkbenchError::GifEncoding(
+                "Failed to construct RGBA buffer for GIF frame".to_string(),
+            )
+        })?;
         let frame = image::Frame::from_parts(rgba_img, 0, 0, self.delay);
-        let enc = self
-            .encoder
-            .as_mut()
-            .ok_or_else(|| "GIF encoder already finalized".to_string())?;
-        enc.encode_frame(frame)
-            .map_err(|e| format!("Failed to encode GIF frame: {e}"))?;
+        let enc = self.encoder.as_mut().ok_or_else(|| {
+            crate::PlotWorkbenchError::GifEncoding("GIF encoder already finalized".to_string())
+        })?;
+        enc.encode_frame(frame).map_err(|e| {
+            crate::PlotWorkbenchError::GifEncoding(format!("Failed to encode GIF frame: {e}"))
+        })?;
         self.frames_encoded += 1;
         Ok(())
     }
 
     /// Finalize the GIF trailer (`0x3B`) and extract the encoded GIF byte vector.
-    pub fn finish(mut self) -> Result<Vec<u8>, String> {
+    pub fn finish(mut self) -> Result<Vec<u8>, crate::PlotWorkbenchError> {
         drop(self.encoder.take());
         if self.frames_encoded == 0 {
-            return Err("GIF encoding produced empty byte stream".to_string());
+            return Err(crate::PlotWorkbenchError::GifEncoding(
+                "GIF encoding produced empty byte stream".to_string(),
+            ));
         }
         let gif_bytes = match Arc::try_unwrap(self.buffer) {
             Ok(mutex) => mutex.into_inner().unwrap_or_else(|p| p.into_inner()),
             Err(arc) => std::mem::take(&mut *arc.lock().unwrap_or_else(|p| p.into_inner())),
         };
         if gif_bytes.is_empty() {
-            return Err("GIF encoding produced empty byte stream".to_string());
+            return Err(crate::PlotWorkbenchError::GifEncoding(
+                "GIF encoding produced empty byte stream".to_string(),
+            ));
         }
         Ok(gif_bytes)
     }
@@ -176,9 +193,11 @@ pub fn color32_images_to_gif_with_speed(
     images: &[egui::ColorImage],
     fps: u32,
     speed: i32,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, crate::PlotWorkbenchError> {
     if images.is_empty() {
-        return Err("No frames provided for GIF encoding".to_string());
+        return Err(crate::PlotWorkbenchError::GifEncoding(
+            "No frames provided for GIF encoding".to_string(),
+        ));
     }
     let mut encoder = StreamingGifEncoder::new_with_speed(fps, speed)?;
     for img in images {
@@ -205,25 +224,30 @@ pub struct GifAnimationSummary {
 }
 
 /// Decode an animated GIF byte stream to verify dimensions, frame count, loop mode, and frame delay.
-pub fn decode_gif_animation_summary(gif_bytes: &[u8]) -> Result<GifAnimationSummary, String> {
+pub fn decode_gif_animation_summary(
+    gif_bytes: &[u8],
+) -> Result<GifAnimationSummary, crate::PlotWorkbenchError> {
     use image::AnimationDecoder as _;
 
     if !gif_bytes.starts_with(b"GIF89a") {
-        return Err("Missing GIF89a header".to_string());
+        return Err(crate::PlotWorkbenchError::GifEncoding(
+            "Missing GIF89a header".to_string(),
+        ));
     }
     const LOOP_MARKER: &[u8] = b"NETSCAPE2.0\x03\x01\x00\x00\x00";
     let infinite_repeat = gif_bytes
         .windows(LOOP_MARKER.len())
         .any(|w| w == LOOP_MARKER);
-    let decoder = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(gif_bytes))
-        .map_err(|e| format!("Failed to parse GIF stream: {e}"))?;
-    let frames = decoder
-        .into_frames()
-        .collect_frames()
-        .map_err(|e| format!("Failed to decode GIF frames: {e}"))?;
-    let first = frames
-        .first()
-        .ok_or_else(|| "Decoded GIF contained zero frames".to_string())?;
+    let decoder =
+        image::codecs::gif::GifDecoder::new(std::io::Cursor::new(gif_bytes)).map_err(|e| {
+            crate::PlotWorkbenchError::GifEncoding(format!("Failed to parse GIF stream: {e}"))
+        })?;
+    let frames = decoder.into_frames().collect_frames().map_err(|e| {
+        crate::PlotWorkbenchError::GifEncoding(format!("Failed to decode GIF frames: {e}"))
+    })?;
+    let first = frames.first().ok_or_else(|| {
+        crate::PlotWorkbenchError::GifEncoding("Decoded GIF contained zero frames".to_string())
+    })?;
     let (width, height) = first.buffer().dimensions();
     let (numer, denom) = first.delay().numer_denom_ms();
     let first_delay_ms = numer / denom.max(1);

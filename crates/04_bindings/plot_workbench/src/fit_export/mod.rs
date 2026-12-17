@@ -59,12 +59,16 @@ impl FitResult {
             && custom_ok
     }
 
-    fn validate_exportable(&self) -> Result<(), String> {
+    fn validate_exportable(&self) -> Result<(), crate::PlotWorkbenchError> {
         if self.coefficients.len() < required_coeff_count(self.fit_type) {
-            return Err("FitResult contains insufficient model coefficients.".to_string());
+            return Err(crate::PlotWorkbenchError::CurveFit(
+                "FitResult contains insufficient model coefficients.".to_string(),
+            ));
         }
         if !self.has_finite_coefficients() {
-            return Err("FitResult contains non-finite coefficients or R².".to_string());
+            return Err(crate::PlotWorkbenchError::CurveFit(
+                "FitResult contains non-finite coefficients or R².".to_string(),
+            ));
         }
         Ok(())
     }
@@ -73,7 +77,7 @@ impl FitResult {
     ///
     /// # Errors
     /// Returns an error if the fit has non-finite or missing coefficients.
-    pub fn to_latex(&self) -> Result<String, String> {
+    pub fn to_latex(&self) -> Result<String, crate::PlotWorkbenchError> {
         self.validate_exportable()?;
         let eq_line = match self.fit_type {
             ft if is_polynomial_fit(ft) => {
@@ -95,7 +99,9 @@ impl FitResult {
                     .as_ref()
                     .and_then(|h| h.0.export_latex(&self.coefficients))
                     .ok_or_else(|| {
-                        "Custom FitResult evaluator does not provide LaTeX export.".to_string()
+                        crate::PlotWorkbenchError::CurveFit(
+                            "Custom FitResult evaluator does not provide LaTeX export.".to_string(),
+                        )
                     })?
             ),
             _ => format!(
@@ -113,7 +119,7 @@ impl FitResult {
     ///
     /// # Errors
     /// Returns an error if the fit has non-finite or missing coefficients.
-    pub fn to_rust_fn(&self) -> Result<String, String> {
+    pub fn to_rust_fn(&self) -> Result<String, crate::PlotWorkbenchError> {
         self.validate_exportable()?;
         let exp_shift = (self.fit_type == FitType::Exponential)
             .then(|| self.coefficients.get(2).copied().unwrap_or(0.0))
@@ -132,7 +138,9 @@ impl FitResult {
                 .as_ref()
                 .and_then(|h| h.0.export_rust_body(&self.coefficients))
                 .ok_or_else(|| {
-                    "Custom FitResult evaluator does not provide Rust export.".to_string()
+                    crate::PlotWorkbenchError::CurveFit(
+                        "Custom FitResult evaluator does not provide Rust export.".to_string(),
+                    )
                 })?,
             _ => format_nonlinear_rust_body(self.fit_type, &self.coefficients),
         };
@@ -151,7 +159,7 @@ impl FitResult {
     ///
     /// # Errors
     /// Returns an error if the fit has non-finite or missing coefficients.
-    pub fn to_python_fn(&self) -> Result<String, String> {
+    pub fn to_python_fn(&self) -> Result<String, crate::PlotWorkbenchError> {
         self.validate_exportable()?;
         let exp_shift = (self.fit_type == FitType::Exponential)
             .then(|| self.coefficients.get(2).copied().unwrap_or(0.0))
@@ -170,7 +178,9 @@ impl FitResult {
                 .as_ref()
                 .and_then(|h| h.0.export_python_body(&self.coefficients))
                 .ok_or_else(|| {
-                    "Custom FitResult evaluator does not provide Python export.".to_string()
+                    crate::PlotWorkbenchError::CurveFit(
+                        "Custom FitResult evaluator does not provide Python export.".to_string(),
+                    )
                 })?,
             _ => format_nonlinear_python_body(self.fit_type, &self.coefficients),
         };

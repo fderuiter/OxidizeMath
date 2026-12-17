@@ -9,7 +9,7 @@
         "signature": "pub fn dispatch_plot_ui_action (_ : & egui :: Context , _ : DispatchedPlotUiAction)"
       },
       {
-        "signature": "pub fn fit_custom_with_registered_callback (_ : & egui :: Context , _ : & [[f64 ; 2]] , _ : & str , _ : & [f64] , _ : & str ,) -> Result < FitResult , String >"
+        "signature": "pub fn fit_custom_with_registered_callback (_ : & egui :: Context , _ : & [[f64 ; 2]] , _ : & str , _ : & [f64] , _ : & str ,) -> Result < FitResult , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub fn has_custom_fit_callback (_ : & egui :: Context) -> bool"

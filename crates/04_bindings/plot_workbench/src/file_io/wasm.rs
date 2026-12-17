@@ -104,11 +104,15 @@ fn schedule_url_revocation(url: String) {
 ///
 /// Defers `Url::revoke_object_url` via a self-dropping timer callback so asynchronous browser
 /// download managers reliably read the `Blob` before object URL cleanup.
-pub fn download_browser_file(filename: &str, content: &[u8]) -> Result<(), String> {
+pub fn download_browser_file(
+    filename: &str,
+    content: &[u8],
+) -> Result<(), crate::PlotWorkbenchError> {
     let safe_name = sanitize_download_filename(filename, "download.bin");
     let mime_type = infer_mime_type(&safe_name);
-    let document = browser_document()?;
-    let url = create_blob_object_url(content, mime_type)?;
+    let document = browser_document().map_err(crate::PlotWorkbenchError::FileIo)?;
+    let url =
+        create_blob_object_url(content, mime_type).map_err(crate::PlotWorkbenchError::FileIo)?;
 
     let anchor = match document
         .create_element("a")
@@ -120,7 +124,7 @@ pub fn download_browser_file(filename: &str, content: &[u8]) -> Result<(), Strin
         Ok(a) => a,
         Err(err) => {
             let _ = Url::revoke_object_url(&url);
-            return Err(err);
+            return Err(crate::PlotWorkbenchError::FileIo(err));
         }
     };
 

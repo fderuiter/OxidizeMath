@@ -131,7 +131,7 @@ graph TD
     pkg_gui_workbench_ai --> pkg_egui_plot & pkg_gui_framework & pkg_oxidizemath & pkg_plot_workbench
     pkg_gui_workbench_applied --> pkg_egui_plot & pkg_federated_registry & pkg_gui_framework & pkg_oxidizemath & pkg_plot_workbench
     pkg_gui_workbench_biology --> pkg_egui_plot & pkg_gui_framework & pkg_oxidizemath & pkg_plot_workbench
-    pkg_gui_workbench_climate --> pkg_egui_plot & pkg_gui_framework & pkg_oxidizemath & pkg_plot_workbench
+    pkg_gui_workbench_climate --> pkg_egui_plot & pkg_gui_framework & pkg_oxidizemath
     pkg_gui_workbench_physics --> pkg_egui_plot & pkg_gui_framework & pkg_oxidizemath & pkg_plot_workbench
     pkg_gui_workbench_pure_math --> pkg_egui_plot & pkg_federated_registry & pkg_gui_framework & pkg_oxidizemath & pkg_plot_workbench
     pkg_math_explorer_gui --> pkg_egui_plot & pkg_federated_registry & pkg_gui_framework & pkg_gui_workbench_ai & pkg_gui_workbench_applied & pkg_gui_workbench_biology & pkg_gui_workbench_climate & pkg_gui_workbench_physics & pkg_gui_workbench_pure_math & pkg_oxidize_traceability & pkg_oxidizemath & pkg_plot_workbench
