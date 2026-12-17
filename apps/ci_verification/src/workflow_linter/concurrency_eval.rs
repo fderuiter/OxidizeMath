@@ -121,6 +121,10 @@ impl ExprRefs {
     }
 }
 
+pub(super) trait EvalContext {
+    fn resolve(&self, segments: &[String]) -> Result<GhaVal, ()>;
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(super) enum SimEvent<'a> {
     PushBranch(&'a str),
@@ -186,6 +190,9 @@ impl<'a> PushSimContext<'a> {
             .map(|(_, v)| GhaVal::Str((*v).to_string()))
             .ok_or(())
     }
+}
+
+impl EvalContext for PushSimContext<'_> {
     fn resolve(&self, segments: &[String]) -> Result<GhaVal, ()> {
         let [root, prop, rest @ ..] = segments else {
             return Err(());
@@ -370,23 +377,11 @@ fn pop_and_apply_op(ops: &mut Vec<OpItem>, vals: &mut Vec<GhaVal>) -> Result<(),
         }
         OpItem::Binary(op) => {
             let (rhs, lhs) = (vals.pop().ok_or(())?, vals.pop().ok_or(())?);
-            let out = match op {
-                BinOp::Eq => GhaVal::Bool(lhs.gha_eq(&rhs)),
-                BinOp::Ne => GhaVal::Bool(!lhs.gha_eq(&rhs)),
-                BinOp::And => {
-                    if lhs.is_truthy() {
-                        rhs
-                    } else {
-                        lhs
-                    }
-                }
-                BinOp::Or => {
-                    if lhs.is_truthy() {
-                        lhs
-                    } else {
-                        rhs
-                    }
-                }
+            let out = match (op, lhs.is_truthy()) {
+                (BinOp::Eq, _) => GhaVal::Bool(lhs.gha_eq(&rhs)),
+                (BinOp::Ne, _) => GhaVal::Bool(!lhs.gha_eq(&rhs)),
+                (BinOp::And, true) | (BinOp::Or, false) => rhs,
+                (BinOp::And, false) | (BinOp::Or, true) => lhs,
             };
             vals.push(out);
             Ok(())
@@ -424,7 +419,7 @@ fn step_eval_token(
     expect_operand: &mut bool,
     ops: &mut Vec<OpItem>,
     vals: &mut Vec<GhaVal>,
-    ctx: &PushSimContext<'_>,
+    ctx: &dyn EvalContext,
 ) -> Result<(), ()> {
     match (&tokens[*idx], *expect_operand) {
         (Token::Val(v), true) => {
@@ -469,7 +464,7 @@ fn step_eval_token(
     Ok(())
 }
 
-pub(super) fn eval_tokens(tokens: &[Token], ctx: &PushSimContext<'_>) -> Result<GhaVal, ()> {
+pub(super) fn eval_tokens(tokens: &[Token], ctx: &dyn EvalContext) -> Result<GhaVal, ()> {
     if tokens.is_empty() {
         return Err(());
     }

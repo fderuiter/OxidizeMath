@@ -468,6 +468,9 @@ mod build_script_rerun_tests;
 #[cfg(test)]
 #[path = "workflow_linter/cargo_cache_tests.rs"]
 mod cargo_cache_tests;
+#[cfg(test)]
+#[path = "workflow_linter/closed_pr_cancel_tests.rs"]
+mod closed_pr_cancel_tests;
 mod concurrency;
 mod concurrency_eval;
 #[cfg(test)]

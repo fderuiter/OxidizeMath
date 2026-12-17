@@ -1,0 +1,32 @@
+name: Cancel README Maintenance
+
+permissions: {}
+
+concurrency:
+  group: README Maintenance-${{ format('pr-{0}', github.event.pull_request.number || github.ref) }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main, master]
+    paths:
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+      - "docs/assets/**"
+      - "scripts/check_readme_humanization.py"
+      - "scripts/capture_readme_assets.py"
+      - "crates/04_bindings/oxidizemath/Cargo.toml"
+      - ".github/actions/setup-wasm-web/action.yml"
+      - ".github/workflows/readme-maintenance.yml"
+
+jobs:
+  cancel:
+    name: Cancel In-Progress Run
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: No-op
+        run: ":"
