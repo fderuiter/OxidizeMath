@@ -13,6 +13,7 @@ pub use oxidizemath::{
     engine_symbolic, scientific_metadata, verified_engine,
 };
 
+mod starter_packs;
 pub mod tabs;
 
 /// Anchor function invoked by `math_explorer_gui` so linkers retain all `inventory::submit!`

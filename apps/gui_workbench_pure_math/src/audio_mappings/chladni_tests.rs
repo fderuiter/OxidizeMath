@@ -2,40 +2,11 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::backend::SonificationBackend;
-use super::frame::{SonificationFrame, LIMITER_CEILING_LINEAR, MAX_FREQ_HZ, MIN_FREQ_HZ};
-use super::mappings::chladni_wave_tank_frame;
-use super::synth::OfflinePcmSynthesizer;
-use super::wav::synthesize_frames_to_wav;
-
-pub(super) fn sample_chladni_step_frame(
-    phase: f64,
-    det: &[f64],
-    strike: bool,
-) -> SonificationFrame {
-    use oxidizemath::pure_math::analysis::pde::wave_2d::{SpectralMode2D, Wave2DParams};
-    let modes = [
-        SpectralMode2D {
-            kx: 2,
-            ky: 1,
-            k_radial: 5.0_f64.sqrt(),
-            magnitude: 0.04,
-            phase,
-        },
-        SpectralMode2D {
-            kx: -3,
-            ky: 2,
-            k_radial: 13.0_f64.sqrt(),
-            magnitude: 0.025,
-            phase: -0.5 * phase,
-        },
-    ];
-    let params = Wave2DParams {
-        plate_stiffness: 0.0004,
-        ..Wave2DParams::default()
-    };
-    chladni_wave_tank_frame(&modes, &params, 1.0, det, if strike { 0.9 } else { 0.0 })
-}
+use super::chladni_wave_tank_frame;
+use crate::audio::backend::SonificationBackend;
+use crate::audio::frame::{SonificationFrame, LIMITER_CEILING_LINEAR, MAX_FREQ_HZ, MIN_FREQ_HZ};
+use crate::audio::synth::OfflinePcmSynthesizer;
+use crate::audio::wav::synthesize_frames_to_wav;
 
 fn build_free_and_pinned_plate_solvers(
     n: usize,

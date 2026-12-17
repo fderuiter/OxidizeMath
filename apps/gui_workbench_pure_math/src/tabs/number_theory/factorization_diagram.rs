@@ -57,7 +57,7 @@ fn format_factor_summary(data: &PrimeDiagramData, selected_idx: usize) -> String
     let kind = if data.is_prime { "prime" } else { "composite" };
     if let Some(&(p, exp)) = data.factors.get(selected_idx) {
         let power = p.saturating_pow(exp);
-        let ratio = crate::audio::mappings::just_intonation_ratio(p);
+        let ratio = crate::audio_mappings::just_intonation_ratio(p);
         format!(
             "n = {} ({kind}); selected factor {p}^{exp} = {power} (ratio {ratio:.3}x, {}/{})",
             data.num,
@@ -206,7 +206,7 @@ fn paint_factor_bars(
     }
 
     if let Some(&(p, exp)) = factors.get(selected_idx) {
-        let ratio = crate::audio::mappings::just_intonation_ratio(p);
+        let ratio = crate::audio_mappings::just_intonation_ratio(p);
         painter.text(
             Pos2::new(rect.left() + 12.0, rect.bottom() - 11.0),
             Align2::LEFT_CENTER,

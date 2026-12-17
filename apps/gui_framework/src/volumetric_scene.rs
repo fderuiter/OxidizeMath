@@ -1,31 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-//! Shared zero-allocation volumetric `Gaussian3D` extraction, EWA projection, and rasterization
-//! shared across `QuantumTab`, `AiTab`, and `MorphogenesisTab`.
-// [cite:gaussian_splatting]
-// [cite:isosurface_extraction]
+//! Domain-agnostic volumetric Gaussian splat constants, color-image recycling, covariance ellipse
+//! geometry, and deterministic 2D/3D field seeding helpers shared across GUI workbenches.
 
-#[path = "volumetric_scene_lensing.rs"]
-pub mod lensing;
-#[path = "volumetric_scene_presets.rs"]
-pub mod presets;
-
-use crate::camera::Camera3D;
 use crate::math_commons::geometry::covariance_ellipse_ring_points;
+use crate::math_commons::math_kernel::types::{flatten_2d_index, flatten_3d_index};
 use eframe::egui;
-pub use oxidizemath::ai::gaussian_splatting::volumetric::VolumeCutFilter;
-use oxidizemath::ai::gaussian_splatting::{
-    optimization::{determine_density_action, DensityAction},
-    projection::{project_scene_with_pixel_spacing_into, SplatCameraProjection},
-    rasterize_gaussians_into,
-    volumetric::{
-        extract_voxel_splats_into as extract_voxel_splats_kernel,
-        rotation_from_normal as rotation_from_normal_kernel, VolumetricExtractParams,
-        VoxelGridView,
-    },
-    Gaussian2D, Scene, SplatRasterGrid, SplatRasterWorkspace,
-};
-use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid};
-use oxidizemath::engine_linalg::nalgebra::{Matrix2, Point2, UnitQuaternion, Vector3};
+use oxidizemath::engine_linalg::nalgebra::{Matrix2, Point2, Vector3};
 use std::sync::Arc;
 
 /// Raster resolution for real-time CPU/WASM Gaussian splat alpha compositing.
@@ -37,12 +17,14 @@ const ELLIPSE_SEGMENTS: usize = 24;
 /// Number of polyline vertices per closed covariance ellipse ring.
 pub const ELLIPSE_POINTS: usize = ELLIPSE_SEGMENTS + 1;
 const ELLIPSE_SIGMA: f64 = 1.5;
-/// Positional gradient threshold for `determine_density_action`.
+/// Positional gradient threshold for adaptive Gaussian density control.
 pub const GRAD_THRESHOLD: f64 = 0.10;
-/// World-space scale threshold for `determine_density_action`.
+/// World-space scale threshold for adaptive Gaussian density control.
 pub const SCALE_THRESHOLD: f64 = 0.45;
-/// Minimum opacity threshold before `determine_density_action` prunes a splat.
+/// Minimum opacity threshold before adaptive Gaussian density control prunes a splat.
 pub const OPACITY_THRESHOLD: f64 = 0.05;
+/// Number of vertices in a closed gravitational caustic / critical-curve ring polyline.
+pub const CAUSTIC_RING_POINTS: usize = 65;
 
 /// Summary counts of adaptive Gaussian density control decisions across a 3D scene.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -57,158 +39,46 @@ pub struct DensityActionCounts {
     pub prune: usize,
 }
 
-/// Pre-allocated buffers for zero-allocation volumetric `Gaussian3D` extraction and rasterization.
-pub struct VolumetricSplatWorkspace {
-    /// Active 3D Gaussian scene populated in-place up to `MAX_DYNAMIC_SPLATS`.
-    pub scene: Scene,
-    /// Per-splat scalar field gradient magnitudes paired with `scene.gaussians`.
-    pub grad_magnitudes: Vec<f64>,
-    /// Depth-sorted 2D projected splats.
-    pub projected_splats: Vec<Gaussian2D>,
-    /// Optional `1.5σ` covariance ellipse rings for top-opacity splats.
-    pub ellipse_rings: Vec<([[f64; 2]; ELLIPSE_POINTS], egui::Color32)>,
-    /// Projected 2D splat centers.
-    pub splat_centers: Vec<[f64; 2]>,
-    /// Pre-allocated RGBA raster buffer (`SPLAT_GRID_SIZE * SPLAT_GRID_SIZE`).
-    pub pixel_buffer: Vec<egui::Color32>,
-    /// Pre-allocated single-arena 16x16 CSR tile rasterization workspace.
-    pub raster_ws: SplatRasterWorkspace,
-    /// Latest adaptive density control summary counts.
-    pub density_counts: DensityActionCounts,
+/// Deterministic PCG-style PRNG used to seed reproducible initial perturbations across 2D/3D grids.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SimpleRng {
+    state: u64,
 }
 
-impl VolumetricSplatWorkspace {
-    /// Pre-allocates all vectors for up to `max_splats` with zero runtime reallocation.
-    pub fn with_capacity(max_splats: usize) -> Self {
-        let cap = max_splats.max(16);
-        let dual_cap = cap.saturating_mul(2);
-        Self {
-            scene: Scene {
-                gaussians: Vec::with_capacity(cap),
-            },
-            grad_magnitudes: Vec::with_capacity(cap),
-            projected_splats: Vec::with_capacity(dual_cap),
-            ellipse_rings: Vec::with_capacity(dual_cap),
-            splat_centers: Vec::with_capacity(dual_cap),
-            pixel_buffer: vec![egui::Color32::TRANSPARENT; SPLAT_GRID_SIZE * SPLAT_GRID_SIZE],
-            raster_ws: SplatRasterWorkspace::new(SPLAT_GRID_SIZE, SPLAT_GRID_SIZE, dual_cap),
-            density_counts: DensityActionCounts::default(),
-        }
+impl SimpleRng {
+    /// Creates a new deterministic PRNG seeded with `seed`.
+    pub const fn new(seed: u64) -> Self {
+        Self { state: seed }
     }
 
-    /// Evaluates `determine_density_action` across `self.scene` and `self.grad_magnitudes` in-place.
-    pub fn recompute_density_counts(&mut self, scale_multiplier: f64) -> DensityActionCounts {
-        let safe_scale = if scale_multiplier.is_finite() {
-            scale_multiplier.clamp(0.1, 10.0)
-        } else {
-            1.0
-        };
-        let mut counts = DensityActionCounts::default();
-        let len = self.scene.gaussians.len().min(self.grad_magnitudes.len());
-        for (g, &grad) in self.scene.gaussians[..len]
-            .iter()
-            .zip(&self.grad_magnitudes[..len])
-        {
-            let max_s = g.scale.x.max(g.scale.y).max(g.scale.z) * safe_scale;
-            match determine_density_action(
-                grad,
-                max_s,
-                g.opacity,
-                GRAD_THRESHOLD,
-                SCALE_THRESHOLD,
-                OPACITY_THRESHOLD,
-            ) {
-                DensityAction::Split => counts.split += 1,
-                DensityAction::Clone => counts.clone += 1,
-                DensityAction::Keep => counts.keep += 1,
-                DensityAction::Prune => counts.prune += 1,
-            }
-        }
-        self.density_counts = counts;
-        counts
+    /// Samples a uniform `f64` in `[0.0, 1.0]`.
+    pub fn next_f64(&mut self) -> f64 {
+        self.state = self.state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let x = self.state;
+        let x = x ^ (x >> 18);
+        let rot = (x >> 27) as u32;
+        let val = (x as u32).rotate_right(rot);
+        (val as f64) / (u32::MAX as f64)
+    }
+
+    /// Samples a uniform `f64` in `[min, max]`.
+    pub fn range(&mut self, min: f64, max: f64) -> f64 {
+        min + self.next_f64() * (max - min)
     }
 }
 
-/// Aligns a local Z-axis to a unit surface normal `n` for tangentially flattened splat disks.
-pub fn rotation_from_normal(normal: Point3D) -> UnitQuaternion<f64> {
-    rotation_from_normal_kernel([normal.x as f64, normal.y as f64, normal.z as f64])
-}
-
-/// Extracts gradient-aligned `Gaussian3D` splats from `grid` into `ws` with zero heap allocations.
-pub fn extract_voxel_splats_into(
-    grid: &VoxelGrid,
-    min_abs_value: f32,
-    signed_palette: bool,
-    cut: Option<VolumeCutFilter>,
-    ws: &mut VolumetricSplatWorkspace,
-) {
-    let orig = grid.origin();
-    let vs = grid.voxel_size();
-    let view = VoxelGridView {
-        dims: [grid.width(), grid.height(), grid.depth()],
-        origin: [orig.x, orig.y, orig.z],
-        voxel_size: [vs.x, vs.y, vs.z],
-        data: grid.data(),
-    };
-    extract_voxel_splats_kernel(
-        &view,
-        VolumetricExtractParams {
-            min_abs_value,
-            signed_palette,
-            cut,
-        },
-        &mut ws.scene.gaussians,
-        &mut ws.grad_magnitudes,
-    );
-}
-
-/// Projects `ws.scene` and rasterizes alpha-blended radiance pixels in-place with zero heap allocations.
-pub fn project_and_rasterize_workspace(
-    ws: &mut VolumetricSplatWorkspace,
-    camera: &Camera3D,
-    camera_distance: f64,
-    viewport_half_extent: f64,
-    scale_multiplier: f64,
-    max_rings: usize,
-) {
-    let view_matrix = camera.view_matrix(camera_distance);
-    let focal = camera_distance * (camera.zoom as f64);
-    let proj = SplatCameraProjection {
-        view_matrix,
-        focal: (focal, focal),
-        scale_multiplier,
-    };
-    let pixel_size = (2.0 * viewport_half_extent) / (SPLAT_GRID_SIZE as f64);
-    project_scene_with_pixel_spacing_into(
-        &ws.scene,
-        &proj,
-        (pixel_size, pixel_size),
-        &mut ws.projected_splats,
-    );
-    ws.ellipse_rings.clear();
-    ws.splat_centers.clear();
-    let ring_limit = max_rings
-        .min(ws.ellipse_rings.capacity())
-        .min(ws.projected_splats.len());
-    for splat in ws.projected_splats.iter().take(ring_limit) {
-        if ws.splat_centers.len() < ws.splat_centers.capacity() {
-            ws.splat_centers.push([splat.mean.x, splat.mean.y]);
-        }
-        let neg_two_conic = -2.0 * splat.conic;
-        if let Some(cov2d) = neg_two_conic.try_inverse() {
-            ws.ellipse_rings.push((
-                covariance_ellipse_ring(splat.mean, &cov2d),
-                splat_stroke_color(&splat.color, splat.opacity),
-            ));
-        }
+/// Builds a closed `CAUSTIC_RING_POINTS` polyline circle centered at `center` with `radius`.
+#[must_use]
+pub fn build_circle_ring(center: [f64; 2], radius: f64) -> [[f64; 2]; CAUSTIC_RING_POINTS] {
+    let r = radius.max(0.0);
+    let mut pts = [[0.0_f64; 2]; CAUSTIC_RING_POINTS];
+    let segs = (CAUSTIC_RING_POINTS - 1) as f64;
+    for (idx, slot) in pts.iter_mut().enumerate() {
+        let theta = (idx as f64) * std::f64::consts::TAU / segs;
+        let (sin_t, cos_t) = theta.sin_cos();
+        *slot = [center[0] + r * cos_t, center[1] + r * sin_t];
     }
-    rasterize_splats_with_workspace_into(
-        &ws.projected_splats,
-        [viewport_half_extent; 2],
-        [0.0, 0.0],
-        &mut ws.raster_ws,
-        &mut ws.pixel_buffer,
-    );
+    pts
 }
 
 /// Computes a `1.5σ` 2D covariance contour polyline around `mean`.
@@ -232,6 +102,89 @@ pub fn splat_stroke_color(rgb: &Vector3<f64>, opacity: f64) -> egui::Color32 {
     let g = (rgb.y as f32).clamp(0.0, 1.0) * a;
     let b = (rgb.z as f32).clamp(0.0, 1.0) * a;
     egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, a))
+}
+
+/// Clamps viewport half-extents to finite positive bounds for splat rasterization.
+#[must_use]
+pub fn safe_viewport_half_extents(half_extents: [f64; 2]) -> (f64, f64) {
+    let safe_x = if half_extents[0].is_finite() && half_extents[0] > 0.1 {
+        half_extents[0]
+    } else {
+        4.5
+    };
+    let safe_y = if half_extents[1].is_finite() && half_extents[1] > 0.1 {
+        half_extents[1]
+    } else {
+        4.5
+    };
+    (safe_x, safe_y)
+}
+
+/// Converts linear `f64` RGBA radiance pixels into premultiplied `egui::Color32` pixels in-place.
+pub fn rgba_f64_to_color32_into(src: &[[f64; 4]], dst: &mut [egui::Color32]) {
+    for (out, px) in dst.iter_mut().zip(src.iter()) {
+        let r = (px[0] as f32).clamp(0.0, 1.0);
+        let g = (px[1] as f32).clamp(0.0, 1.0);
+        let b = (px[2] as f32).clamp(0.0, 1.0);
+        let alpha = (px[3] as f32).clamp(0.0, 1.0).max(r).max(g).max(b);
+        *out = egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, alpha));
+    }
+}
+
+/// Fills 3D `(u, v)` grids with deterministic triply-periodic gyroid harmonics around the
+/// Schnakenberg steady state `(a + b, b / (a + b)^2)`.
+pub fn fill_3d_turing_gyroid_slices(
+    u: &mut [f64],
+    v: &mut [f64],
+    dim: usize,
+    a: f64,
+    b: f64,
+    seed: u64,
+) {
+    let u_ss = (a + b).max(0.05);
+    let v_ss = b / (u_ss * u_ss);
+    let mut rng = SimpleRng::new(seed);
+    let k = 2.0 * std::f64::consts::TAU / (dim.max(2) as f64);
+    for z in 0..dim {
+        let kz = (z as f64) * k;
+        for y in 0..dim {
+            let ky = (y as f64) * k;
+            for x in 0..dim {
+                let kx = (x as f64) * k;
+                let idx = flatten_3d_index(x, y, z, dim, dim);
+                let gyroid = kx.sin() * ky.cos() + ky.sin() * kz.cos() + kz.sin() * kx.cos();
+                let jitter = (rng.next_f64() - 0.5) * 0.04;
+                u[idx] = (u_ss + 0.22 * gyroid + jitter).max(0.02);
+                v[idx] = (v_ss - 0.12 * gyroid - 0.5 * jitter).max(0.02);
+            }
+        }
+    }
+}
+
+/// Extrudes a 2D mean-centered scalar slice into a 3D Gaussian-enveloped voxel buffer of depth `depth`.
+#[must_use]
+pub fn extrude_2d_slice_to_3d_voxels(
+    u_slice: &[f64],
+    width: usize,
+    height: usize,
+    depth: usize,
+) -> Vec<f32> {
+    let n2d = width * height;
+    let mean = u_slice.iter().take(n2d).sum::<f64>() / (n2d as f64);
+    let center_z = ((depth.saturating_sub(1)) as f32) * 0.5;
+    let mut data = vec![0.0_f32; n2d * depth];
+    for z in 0..depth {
+        let z_env = (-0.6 * ((z as f32) - center_z).powi(2)).exp();
+        for y in 0..height {
+            for x in 0..width {
+                let idx_2d = flatten_2d_index(x, y, width);
+                let idx_3d = flatten_3d_index(x, y, z, width, height);
+                let delta = (u_slice[idx_2d] - mean) as f32;
+                data[idx_3d] = delta * z_env;
+            }
+        }
+    }
+    data
 }
 
 /// Double-buffered `Arc<egui::ColorImage>` pair recycled via `Arc::make_mut` during texture uploads.
@@ -289,38 +242,5 @@ impl RecycledColorImagePair {
             *texture = Some(ctx.load_texture(name, image_data, egui::TextureOptions::LINEAR));
         }
         self.active_slot = slot ^ 1;
-    }
-}
-
-/// Rasterizes depth-sorted 2D Gaussians into `pixels` using a pre-allocated [`SplatRasterWorkspace`].
-pub fn rasterize_splats_with_workspace_into(
-    splats: &[Gaussian2D],
-    half_extents: [f64; 2],
-    pan: [f64; 2],
-    raster_ws: &mut SplatRasterWorkspace,
-    pixels: &mut [egui::Color32],
-) {
-    let grid_dim = (pixels.len() as f64).sqrt() as usize;
-    if grid_dim == 0 || grid_dim * grid_dim != pixels.len() {
-        return;
-    }
-    let safe_x = if half_extents[0].is_finite() && half_extents[0] > 0.1 {
-        half_extents[0]
-    } else {
-        4.5
-    };
-    let safe_y = if half_extents[1].is_finite() && half_extents[1] > 0.1 {
-        half_extents[1]
-    } else {
-        4.5
-    };
-    let grid = SplatRasterGrid::centered_viewport(grid_dim, grid_dim, safe_x, safe_y, pan);
-    rasterize_gaussians_into(splats, grid, raster_ws);
-    for (dst, src) in pixels.iter_mut().zip(raster_ws.rgba_pixels().iter()) {
-        let r = (src[0] as f32).clamp(0.0, 1.0);
-        let g = (src[1] as f32).clamp(0.0, 1.0);
-        let b = (src[2] as f32).clamp(0.0, 1.0);
-        let alpha = (src[3] as f32).clamp(0.0, 1.0).max(r).max(g).max(b);
-        *dst = egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, alpha));
     }
 }

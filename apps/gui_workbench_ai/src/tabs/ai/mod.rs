@@ -20,7 +20,9 @@ pub mod closed_loop_control;
     feature = "ai",
     feature = "applied",
     feature = "biology",
-    feature = "physics"
+    feature = "cs",
+    feature = "physics",
+    feature = "quantum"
 ))]
 /// `gaussian_splatting` (a module).
 pub mod gaussian_splatting;

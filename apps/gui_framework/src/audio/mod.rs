@@ -6,7 +6,6 @@ pub mod controller;
 pub mod fourier;
 pub mod frame;
 pub mod limiter;
-pub mod mappings;
 pub mod settings;
 pub mod synth;
 pub mod ui;
@@ -67,7 +66,7 @@ struct AudioController {
     history_head: usize,
     history_len: usize,
     latest_frame: SonificationFrame,
-    #[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
+    #[cfg(any(test, feature = "test-support"))]
     last_exported_wav: Option<(String, Vec<u8>)>,
 }
 
@@ -87,7 +86,7 @@ impl AudioController {
             history_head: 0,
             history_len: 0,
             latest_frame: SonificationFrame::silent(),
-            #[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
+            #[cfg(any(test, feature = "test-support"))]
             last_exported_wav: None,
         }
     }
@@ -325,12 +324,10 @@ pub fn export_current_tool_wav(tool_id: &'static str) {
         master_vol,
     );
     let filename = format!("{tool_id}_sonification.wav");
-    #[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
+    #[cfg(any(test, feature = "test-support"))]
     AUDIO_CONTROLLER.with(|cell| {
         cell.borrow_mut().last_exported_wav = Some((filename.clone(), wav_bytes.clone()));
     });
-    #[cfg(all(test, not(feature = "physics"), not(target_arch = "wasm32")))]
-    let _ = &wav_bytes;
     #[cfg(not(all(test, not(target_arch = "wasm32"))))]
     {
         let config = SaveAsDialogConfig {
@@ -346,7 +343,7 @@ pub fn export_current_tool_wav(tool_id: &'static str) {
 }
 
 /// Takes and returns the most recently exported WAV filename and bytes (for tests).
-#[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
+#[cfg(any(test, feature = "test-support"))]
 pub fn take_last_exported_wav() -> Option<(String, Vec<u8>)> {
     AUDIO_CONTROLLER.with(|cell| cell.borrow_mut().last_exported_wav.take())
 }
@@ -410,20 +407,7 @@ pub fn notify_tool_switched(new_tool_id: &'static str) {
 }
 
 #[cfg(test)]
-mod medical_tests;
-#[cfg(test)]
-mod number_theory_tests;
-#[cfg(test)]
-mod rl_tests;
-#[cfg(test)]
-mod spin_resonance_tests;
-#[cfg(test)]
 mod tests;
-
-#[cfg(all(test, feature = "pure_math"))]
-mod acoustics_tests;
-#[cfg(all(test, feature = "pure_math"))]
-mod chladni_tests;
 
 #[cfg(all(test, target_arch = "wasm32"))]
 mod wasm_tests {

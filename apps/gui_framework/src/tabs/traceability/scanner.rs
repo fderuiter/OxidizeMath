@@ -342,8 +342,7 @@ impl VirtualFileSystem for RootedVfs {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn compiled_gui_enabled_features() -> std::collections::BTreeSet<String> {
-    option_env!("OXIDIZE_GUI_ENABLED_FEATURES")
-        .unwrap_or("")
+    super::web_snapshot::resolve_enabled_features_csv()
         .split(',')
         .map(str::trim)
         .filter(|s| !s.is_empty())

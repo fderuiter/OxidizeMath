@@ -59,12 +59,6 @@ pub mod tab_metadata;
 pub mod tabs;
 pub mod telemetry;
 pub mod url_state;
-#[cfg(all(
-    feature = "ai",
-    feature = "biology",
-    feature = "cs",
-    feature = "physics"
-))]
 pub mod volumetric_scene;
 pub mod web_io;
 pub mod web_shell_contract;

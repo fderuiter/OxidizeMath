@@ -283,7 +283,7 @@ mod tests {
             "clippy --no-deps -p math_explorer_gui --lib --bins --tests --no-default-features --features physics -- -D warnings"
         )));
         assert!(physics_cmds.contains(&words(
-            "clippy --no-deps -p gui_framework --lib --tests --no-default-features --features physics -- -D warnings"
+            "clippy --no-deps -p gui_framework --lib --tests --no-default-features -- -D warnings"
         )));
         assert!(physics_cmds.contains(&words(
             "clippy --no-deps -p gui_workbench_physics --lib --tests --no-default-features --features physics -- -D warnings"
@@ -342,7 +342,7 @@ mod tests {
             "clippy --no-deps -p math_explorer_gui --lib --bins --tests --no-default-features --features biology,climate -- -D warnings"
         )));
         assert!(cmds.contains(&words(
-            "clippy --no-deps -p gui_framework --lib --tests --no-default-features --features biology,climate -- -D warnings"
+            "clippy --no-deps -p gui_framework --lib --tests --no-default-features -- -D warnings"
         )));
         assert!(cmds.contains(&words(
             "clippy --no-deps -p gui_workbench_biology --lib --tests --no-default-features --features biology -- -D warnings"
