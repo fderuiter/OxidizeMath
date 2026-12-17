@@ -140,7 +140,7 @@ web-sys = { version = "0.3.107", features = ["Window", "Document", "History", "L
 egui_plot = { path = "crates/04_bindings/egui_plot" }
 
 [workspace.dependencies.criterion]
-version = "0.5.1"
+version = "0.8.2"
 default-features = false
 features = ["html_reports"]
 
