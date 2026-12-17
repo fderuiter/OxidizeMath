@@ -84,7 +84,7 @@ result_unit_err = "deny"
 broken_intra_doc_links = "warn"
 
 [workspace.dependencies]
-accesskit_consumer = "0.39.3"
+accesskit_consumer = "0.31.0"
 ahash = { version = "0.8.11", default-features = false, features = ["no-rng", "std"] }
 approx = "0.5.1"
 arboard = "3.4"
@@ -98,7 +98,7 @@ egui = { version = "0.33.3", default-features = false, features = ["accesskit"] 
 egui_glow = { version = "0.33.3", default-features = false }
 egui_plot = "0.34.1"
 emath = { version = "0.33.3", default-features = false }
-epaint_default_fonts = "0.38.0"
+epaint_default_fonts = "0.33.3"
 flate2 = { version = "1.1.9", default-features = false, features = ["rust_backend"] }
 futures = "0.3"
 getrandom = { version = "0.2.17", features = ["js"] }
@@ -119,7 +119,7 @@ pyo3 = { version = "0.30.1", features = ["abi3-py310"] }
 quote = "1.0.45"
 rand = { version = "0.8.6", default-features = false, features = ["std", "alloc"] }
 rand_chacha = { version = "0.3.1", default-features = false }
-rand_core = { version = "0.10.1", default-features = false }
+rand_core = { version = "0.6.4", default-features = false }
 regex = "1.10"
 rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
 serde = { version = "1.0.228", default-features = false, features = ["derive"] }
@@ -129,7 +129,7 @@ syn = { version = "2.0.117", features = ["full", "fold", "visit-mut", "visit"] }
 thiserror = "2.0.18"
 toml = "1.1.2"
 ureq = { version = "3.6.0", features = ["json"] }
-walkdir = "3.1"
+walkdir = "2.4"
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
 wasm-bindgen-test = "0.3.80"
