@@ -36,17 +36,14 @@ fn non_empty_lines(raw: &str) -> Vec<&str> {
 
 fn assert_cargo_cache_inputs_and_env(yaml: &Value, steps: &[Value]) {
     let inputs = yaml.get("inputs").expect("cargo-cache must define inputs");
-    assert!(
-        inputs.get("restore-only").is_some(),
-        "missing restore-only input"
-    );
+    assert!(inputs.get("restore-only").is_some(), "missing restore-only");
     assert_eq!(inputs["allow-pr-save"]["default"].as_str(), Some("false"));
     let default_raw = inputs["manifest-files"]["default"]
         .as_str()
         .expect("manifest-files input must define a default");
     assert_eq!(
         non_empty_lines(default_raw),
-        vec!["Cargo.toml", "**/Cargo.toml"]
+        ["Cargo.toml", "**/Cargo.toml"]
     );
 
     let env_map = steps[0]
@@ -92,11 +89,7 @@ fn assert_target_restore_keys_fallback(step: &Value) {
         .as_str()
         .expect("target cache step must define restore-keys");
     let prefixes = non_empty_lines(restore_keys);
-    assert_eq!(
-        prefixes.len(),
-        2,
-        "expected 2 restore-keys, got: {prefixes:?}"
-    );
+    assert_eq!(prefixes.len(), 2, "expected 2 restore-keys: {prefixes:?}");
     assert!(prefixes[0].ends_with("-${{ steps.cache-meta.outputs.compiler-hash }}-"));
     assert!(
         prefixes[1].ends_with("-${{ steps.cache-meta.outputs.target }}-")
@@ -106,11 +99,7 @@ fn assert_target_restore_keys_fallback(step: &Value) {
 
 fn assert_cargo_cache_uses_steps(steps: &[Value]) {
     let uses_steps: Vec<&Value> = steps.iter().filter(|s| s.get("uses").is_some()).collect();
-    assert_eq!(
-        uses_steps.len(),
-        4,
-        "Expected read-write and restore-only steps for registry and target caches"
-    );
+    assert_eq!(uses_steps.len(), 4, "expected 4 cache steps");
     let mut target_step_count = 0usize;
     for step in uses_steps {
         let uses_str = step.get("uses").and_then(Value::as_str).unwrap_or_default();
@@ -130,10 +119,7 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
         };
         assert!(step_if.contains(expected), "unexpected if expr: {step_if}");
         let cache_paths = step["with"]["path"].as_str().unwrap_or_default();
-        assert!(
-            !cache_paths.contains(".cargo/bin"),
-            "must never cache ~/.cargo/bin"
-        );
+        assert!(!cache_paths.contains(".cargo/bin"), "no ~/.cargo/bin");
         if cache_paths.contains("target/") {
             target_step_count += 1;
             let lines: Vec<&str> = cache_paths.lines().map(str::trim).collect();
@@ -247,6 +233,10 @@ fn find_job_setup_rust_step<'a>(workflows: &'a [(&str, Value)], job: &str) -> &'
 }
 
 fn assert_feature_matrix_cache_seeding(workflows: &[(&str, Value)], ci_yaml: &Value) {
+    let seed_if = ci_yaml["jobs"]["feature-matrix-seed"]["if"]
+        .as_str()
+        .expect("feature-matrix-seed must define if");
+    assert_eq!(seed_if.trim(), "github.event_name != 'pull_request'");
     let seed = find_job_setup_rust_step(workflows, "feature-matrix-seed");
     assert_eq!(seed["id"].as_str(), Some("rust-env"));
     assert_eq!(
@@ -278,6 +268,17 @@ fn assert_feature_matrix_cache_seeding(workflows: &[(&str, Value)], ci_yaml: &Va
         assert!(!seed_run.contains(bad), "forbidden seed cmd: {bad}");
     }
 
+    let fm_if = ci_yaml["jobs"]["feature-matrix"]["if"]
+        .as_str()
+        .expect("feature-matrix must define if");
+    for tok in [
+        "!cancelled()",
+        "needs.detect-changes.result == 'success'",
+        "needs.feature-matrix-seed.result == 'success'",
+        "needs.feature-matrix-seed.result == 'skipped'",
+    ] {
+        assert!(fm_if.contains(tok), "feature-matrix if missing {tok}");
+    }
     let fm = find_job_setup_rust_step(workflows, "feature-matrix");
     assert_eq!(fm["with"]["cache-scope"].as_str(), Some("features-shared"));
     assert_eq!(fm["with"]["cache-profile"].as_str(), Some("dev"));

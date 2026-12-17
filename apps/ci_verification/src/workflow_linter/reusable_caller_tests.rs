@@ -391,6 +391,8 @@ fn test_ci_gate_validates_scope_outputs_and_job_results() {
         .expect("ci-gate script");
 
     assert!(run_ci_gate_script(script, &[]));
+    assert!(run_ci_gate_script(script, &[("RES_SEED", "skipped")]));
+    assert!(!run_ci_gate_script(script, &[("RES_SEED", "failure")]));
     assert!(!run_ci_gate_script(script, &[("RES_PACKAGE", "skipped")]));
     assert!(!run_ci_gate_script(script, &[("RUST_CHANGED", "")]));
     assert!(!run_ci_gate_script(script, &[("DOCS_ONLY", "maybe")]));
@@ -418,10 +420,11 @@ fn test_ci_gate_validates_scope_outputs_and_job_results() {
         ("RES_BINDINGS", "success"),
     ];
     assert!(run_ci_gate_script(script, &merge_ok));
-    assert!(!run_ci_gate_script(
-        script,
-        &[("EVENT_NAME", "merge_group"), ("RES_PAPERS", "skipped")]
-    ));
+    let merge_skip_papers = [("EVENT_NAME", "merge_group"), ("RES_PAPERS", "skipped")];
+    assert!(!run_ci_gate_script(script, &merge_skip_papers));
+    let mut merge_skip_seed = merge_ok.to_vec();
+    merge_skip_seed.push(("RES_SEED", "skipped"));
+    assert!(!run_ci_gate_script(script, &merge_skip_seed));
 }
 
 #[test]
@@ -491,8 +494,6 @@ fn test_owner_approval_workflow_contract() {
     assert_eq!(on["pull_request_review"]["types"], serde_json::json!(rev));
     assert_eq!(wf["permissions"], serde_json::json!({}));
     assert_eq!(job["name"], "Owner Approval");
-    assert_eq!(
-        job["permissions"],
-        serde_json::json!({"pull-requests": "read"})
-    );
+    let pr_read = serde_json::json!({"pull-requests": "read"});
+    assert_eq!(job["permissions"], pr_read);
 }
