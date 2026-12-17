@@ -1,9 +1,10 @@
 //! Benchmark suite for sorting benchmark.
-use criterion::{Criterion, black_box, criterion_group, criterion_main};
+use criterion::{Criterion, criterion_group, criterion_main};
 use math_explorer::cs::algorithms::sorting::divide_conquer::{merge_sort, quick_sort};
 use math_explorer::cs::algorithms::sorting::linear::radix_sort;
 use math_explorer::rand::Rng;
 use math_explorer::rng::OxidizeRng;
+use std::hint::black_box;
 
 fn criterion_benchmark(c: &mut Criterion) {
     let mut group = c.benchmark_group("Sorting");

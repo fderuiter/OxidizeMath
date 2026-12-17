@@ -2,7 +2,7 @@
 
 #![cfg(not(target_arch = "wasm32"))]
 
-use criterion::{Criterion, black_box, criterion_group, criterion_main};
+use criterion::{Criterion, criterion_group, criterion_main};
 use oxidizemath::actuarial::mortality::{GompertzMakeham, LifeTable};
 use oxidizemath::ai::transformer::Encoder;
 use oxidizemath::analytics::music_theory::roughness::{Partial, plomp_levelt_pair_roughness};
@@ -18,6 +18,7 @@ use oxidizemath::medicine::pharmacokinetics::{PKParameters, concentration_batema
 use oxidizemath::or::inventory::solve_eoq;
 use oxidizemath::physics::quantum::clebsch_gordan;
 use oxidizemath::{DenseMatrix, DenseVector};
+use std::hint::black_box;
 
 fn bench_domains_science(c: &mut Criterion) {
     let mut group = c.benchmark_group("tier3_domains_science");
