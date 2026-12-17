@@ -7,7 +7,9 @@
     feature = "applied",
     feature = "biology",
     feature = "medicine",
-    feature = "physics"
+    feature = "medical_physics",
+    feature = "physics",
+    feature = "quantum"
 ))]
 
 use std::sync::Mutex;

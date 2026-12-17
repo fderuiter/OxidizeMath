@@ -164,6 +164,18 @@
         "signature": "pub use domain_finance :: error :: YieldCurveError"
       },
       {
+        "signature": "pub use domain_medical_physics :: error :: DoseFluenceError"
+      },
+      {
+        "signature": "pub use domain_medical_physics :: error :: GatingError"
+      },
+      {
+        "signature": "pub use domain_medical_physics :: error :: MedicalPhysicsError"
+      },
+      {
+        "signature": "pub use domain_medical_physics :: error :: MriError"
+      },
+      {
         "signature": "pub use domain_medicine :: error :: ClinicalTrialError"
       },
       {
@@ -194,37 +206,34 @@
         "signature": "pub use domain_physics :: error :: ChaosError"
       },
       {
-        "signature": "pub use domain_physics :: error :: DoseFluenceError"
-      },
-      {
         "signature": "pub use domain_physics :: error :: FluidError"
-      },
-      {
-        "signature": "pub use domain_physics :: error :: GatingError"
-      },
-      {
-        "signature": "pub use domain_physics :: error :: HighEnergyError"
-      },
-      {
-        "signature": "pub use domain_physics :: error :: NuclearError"
       },
       {
         "signature": "pub use domain_physics :: error :: PhysicsError"
       },
       {
-        "signature": "pub use domain_physics :: error :: QuantumError"
-      },
-      {
         "signature": "pub use domain_physics :: error :: SandpileError"
       },
       {
-        "signature": "pub use domain_physics :: error :: SolidStateError"
-      },
-      {
-        "signature": "pub use domain_physics :: error :: StandardModelError"
-      },
-      {
         "signature": "pub use domain_physics :: error :: StatMechError"
+      },
+      {
+        "signature": "pub use domain_quantum :: error :: HighEnergyError"
+      },
+      {
+        "signature": "pub use domain_quantum :: error :: NuclearError"
+      },
+      {
+        "signature": "pub use domain_quantum :: error :: QuantumDomainError"
+      },
+      {
+        "signature": "pub use domain_quantum :: error :: QuantumError"
+      },
+      {
+        "signature": "pub use domain_quantum :: error :: SolidStateError"
+      },
+      {
+        "signature": "pub use domain_quantum :: error :: StandardModelError"
       },
       {
         "signature": "pub use engine_diffeq :: DiffeqError"

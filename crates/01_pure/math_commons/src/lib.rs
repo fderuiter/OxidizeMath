@@ -32,6 +32,8 @@ pub mod special_functions;
 pub mod stochastic;
 /// Shared `#![no_std]` discrete spectral transform traits and error diagnostics.
 pub mod transforms;
+/// `#![no_std]` CODATA SI energy (`ElectronVolts`) and temperature (`Kelvin`) unit bridges.
+pub mod units;
 /// Quantum angular-momentum coupling and Wigner $3j$ / Clebsch-Gordan coefficients.
 pub mod wigner;
 

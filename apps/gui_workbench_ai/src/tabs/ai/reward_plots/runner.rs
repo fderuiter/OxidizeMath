@@ -1,7 +1,8 @@
 //! Background episodic RL simulation runner for [`super::RewardPlotsTool`].
 
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
-use crate::audio::{mappings::rl_td_surprise_frame, SonificationFrame};
+use crate::audio::SonificationFrame;
+use crate::audio_mappings::rl_td_surprise_frame;
 use crate::math_commons::primitives::UnitInterval;
 use crate::tabs::ai::rl_sculpt::{
     apply_rl_brush_stroke, apply_rl_sculpt_payload, mean_bellman_residual, RlSolverMode,

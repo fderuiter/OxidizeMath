@@ -1,5 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
-#![cfg(feature = "physics")]
+#![cfg(feature = "quantum")]
 
 // [cite:graph_parameters_rust]
 
@@ -62,7 +62,7 @@ fn test_chladni_workbench_1000_steps_verified_zero_alloc() {
             let probe = solver.sample_probe(0.66, 0.52);
             fft.compute_spectrum(solver.displacement());
             n_peaks = fft.top_peaks(&mut peaks);
-            audio = crate::audio::mappings::chladni_plate_frame(
+            audio = crate::audio_mappings::chladni_plate_frame(
                 &peaks[..n_peaks],
                 probe,
                 params.medium,
@@ -244,7 +244,7 @@ fn test_chladni_accesskit_sculpt_reticle_space_stamp_meter_and_tab_exit() {
     crate::audio::notify_playback_paused();
 }
 
-#[cfg(feature = "physics")]
+#[cfg(feature = "quantum")]
 #[test]
 fn test_phononic_bravais_crystal_ast_potential_and_dispersion_mashup() {
     use oxidizemath::physics::solid_state::phonons::{

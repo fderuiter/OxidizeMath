@@ -15,7 +15,7 @@ doctest_floor_exempt_crates = [
 "docs/architecture/interactive_tool_walkthrough.md" = 6
 "math_explorer_gui:README.md" = 3
 "math_explorer_gui:src/app/viewport/sash.rs" = 1
-"gui_framework:src/audio/mappings/acoustics.rs" = 1
+"gui_workbench_pure_math:src/audio_mappings/acoustics.rs" = 1
 "math_explorer_gui:src/tabs/mod.rs" = 1
 
 [entropy_guard]

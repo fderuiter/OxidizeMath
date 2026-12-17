@@ -6,11 +6,11 @@ use eframe::egui;
 use oxidizemath::pure_math::analysis::pde::wave_2d::SpectralMode2D;
 
 use super::{ChladniWaveTankTool, GRID_SIZE};
-use crate::audio::mappings::{
+use crate::audio::{render_sonification_panel, SonificationFrame};
+use crate::audio_mappings::{
     chladni_plate_frame,
     wave_plate::{chladni_wave_tank_frame, MAX_CHLADNI_MODES},
 };
-use crate::audio::{render_sonification_panel, SonificationFrame};
 
 pub(crate) const SONIFICATION_TOOL_ID: &str = "chladni_wave_tank";
 pub(crate) const MAX_CUSTOM_CLAMPS: usize = 16;

@@ -4,24 +4,10 @@ use eframe::egui;
 
 pub mod slider;
 pub use slider::AnimatedSlider;
-#[cfg(all(any(test, feature = "test-support"), feature = "physics"))]
+#[cfg(any(test, feature = "test-support"))]
 pub use slider::AnimatedSliderState;
-#[cfg(all(
-    feature = "ai",
-    feature = "applied",
-    feature = "biology",
-    feature = "physics"
-))]
 pub use slider::SweepMode;
 
-#[cfg(any(
-    feature = "applied",
-    feature = "engineering",
-    feature = "epidemiology",
-    feature = "medicine",
-    feature = "physics",
-    feature = "pure_math"
-))]
 fn format_metric_label(label: &str, value: &str) -> String {
     if label.is_empty() {
         value.to_string()
@@ -33,14 +19,6 @@ fn format_metric_label(label: &str, value: &str) -> String {
 }
 
 /// Renders a formatted metric label and value alongside an inline copy button and context menu.
-#[cfg(any(
-    feature = "applied",
-    feature = "engineering",
-    feature = "epidemiology",
-    feature = "medicine",
-    feature = "physics",
-    feature = "pure_math"
-))]
 pub fn render_copyable_metric(ui: &mut egui::Ui, label: &str, value: &str) -> egui::Response {
     let response = ui
         .horizontal(|ui| {
@@ -69,7 +47,6 @@ pub fn render_copyable_metric(ui: &mut egui::Ui, label: &str, value: &str) -> eg
     response
 }
 
-#[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
 fn copy_formula_text(ui: &egui::Ui, text: &str, status: &str) {
     ui.ctx().copy_text(text.to_string());
     #[cfg(not(any(test, feature = "test-support")))]
@@ -77,7 +54,6 @@ fn copy_formula_text(ui: &egui::Ui, text: &str, status: &str) {
     crate::accessibility::announce_live_status(ui.ctx(), status);
 }
 
-#[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
 fn save_formula_tex(ctx: &egui::Context, latex_str: &str) {
     #[cfg(any(test, feature = "test-support"))]
     let _ = latex_str;
@@ -92,7 +68,6 @@ fn save_formula_tex(ctx: &egui::Context, latex_str: &str) {
 }
 
 /// Renders a mathematical formula (LaTeX with optional plain text) alongside inline export buttons and a right-click context menu.
-#[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
 pub fn render_formula_with_export(
     ui: &mut egui::Ui,
     latex_str: &str,
@@ -137,7 +112,6 @@ pub fn render_formula_with_export(
     attach_formula_context_menu(response, latex_str, plain_text)
 }
 
-#[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
 fn attach_formula_context_menu(
     response: egui::Response,
     latex_str: &str,

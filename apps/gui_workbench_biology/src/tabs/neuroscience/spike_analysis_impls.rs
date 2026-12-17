@@ -197,7 +197,7 @@ impl SpikeAnalysisTool {
         } else {
             cur_v
         };
-        self.sonification = crate::audio::mappings::spike_analysis_frame(
+        self.sonification = crate::audio_mappings::spike_analysis_frame(
             ref_cur,
             ref_prev,
             self.spike_threshold,

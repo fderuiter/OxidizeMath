@@ -8,8 +8,10 @@ mod tests {
         feature = "climate",
         feature = "engineering",
         feature = "epidemiology",
+        feature = "medical_physics",
         feature = "physics",
-        feature = "pure_math"
+        feature = "pure_math",
+        feature = "quantum"
     ))]
     fn check_one<T: crate::framework::InteractiveTool + Default>(ctx: &eframe::egui::Context) {
         let mut tool = T::default();
@@ -40,21 +42,18 @@ mod tests {
     fn check_math_and_applied_tools(ctx: &eframe::egui::Context) {
         #[cfg(feature = "pure_math")]
         {
+            use crate::tabs::{geometry_topology as gt, number_theory as nt};
             #[cfg(feature = "finance")]
             check_finance_tools(ctx);
             check_one::<crate::tabs::graph_theory::network_metrics::NetworkMetricsTool>(ctx);
-            check_one::<crate::tabs::geometry_topology::vietoris_rips::VietorisRipsTool>(ctx);
-            check_one::<crate::tabs::geometry_topology::hyperbolic_geometry::HyperbolicGeometryTool>(
-                ctx,
-            );
-            check_one::<crate::tabs::geometry_topology::knot_braid_studio::KnotBraidStudioTool>(
-                ctx,
-            );
+            check_one::<gt::vietoris_rips::VietorisRipsTool>(ctx);
+            check_one::<gt::hyperbolic_geometry::HyperbolicGeometryTool>(ctx);
+            check_one::<gt::knot_braid_studio::KnotBraidStudioTool>(ctx);
             check_one::<crate::tabs::algorithmic_information::state::FractranMachineTool>(ctx);
-            check_one::<crate::tabs::number_theory::fractran_machine::FractranMachineTool>(ctx);
-            check_one::<crate::tabs::number_theory::ualbf_widget::UalbfWidget>(ctx);
-            check_one::<crate::tabs::number_theory::partitions_widget::PartitionsWidget>(ctx);
-            check_one::<crate::tabs::number_theory::prime_spiral::PrimeSpiralWidget>(ctx);
+            check_one::<nt::fractran_machine::FractranMachineTool>(ctx);
+            check_one::<nt::ualbf_widget::UalbfWidget>(ctx);
+            check_one::<nt::partitions_widget::PartitionsWidget>(ctx);
+            check_one::<nt::prime_spiral::PrimeSpiralWidget>(ctx);
         }
         #[cfg(all(feature = "applied", feature = "economics"))]
         {
@@ -83,96 +82,86 @@ mod tests {
         }
     }
 
-    #[cfg(any(
-        feature = "ai",
-        feature = "biology",
-        feature = "climate",
-        feature = "epidemiology",
-        feature = "physics"
-    ))]
-    fn check_science_and_ai_tools(ctx: &eframe::egui::Context) {
-        #[cfg(feature = "ai")]
-        {
-            check_one::<crate::tabs::ai::q_table_inspector::QTableInspectorTool>(ctx);
-            check_one::<crate::tabs::ai::calibration_workbench::CalibrationWorkbenchTool>(ctx);
-            check_one::<crate::tabs::ai::attention_maps::AttentionMapsTool>(ctx);
-            check_one::<crate::tabs::ai::tokenization::TokenizationTool>(ctx);
-            check_one::<crate::tabs::ai::activation_functions::ActivationFunctionsTool>(ctx);
-            #[cfg(all(feature = "applied", feature = "biology", feature = "physics"))]
-            check_one::<crate::tabs::ai::gaussian_splatting::GaussianSplattingTool>(ctx);
-            check_one::<crate::tabs::ai::training_monitor::TrainingMonitorTool>(ctx);
-            #[cfg(all(feature = "applied", feature = "physics"))]
-            check_one::<crate::tabs::ai::loss_landscape::LossLandscapeTool>(ctx);
-            check_one::<crate::tabs::ai::grid_world::GridWorldTool>(ctx);
-            #[cfg(all(feature = "applied", feature = "epidemiology", feature = "physics"))]
-            check_one::<crate::tabs::ai::closed_loop_control::ClosedLoopControlTool>(ctx);
-        }
-        #[cfg(feature = "physics")]
+    #[cfg(any(feature = "medical_physics", feature = "physics", feature = "quantum"))]
+    fn check_physics_family_tools(ctx: &eframe::egui::Context) {
+        #[cfg(feature = "quantum")]
         {
             check_one::<crate::tabs::solid_state::band_structure::BandStructureTool>(ctx);
             check_one::<crate::tabs::solid_state::bcs::BcsSuperconductivityTool>(ctx);
+            check_one::<crate::tabs::quantum::clebsch::ClebschGordanTool>(ctx);
+        }
+        #[cfg(all(feature = "physics", feature = "quantum"))]
+        {
             check_one::<crate::tabs::solid_state::ising::IsingModelTool>(ctx);
             check_one::<crate::tabs::solid_state::quantum_stats::QuantumStatsPhononTool>(ctx);
+        }
+        #[cfg(feature = "physics")]
+        {
             check_one::<crate::tabs::solid_state::sandpile::AbelianSandpileStudio>(ctx);
-            check_one::<crate::tabs::quantum::clebsch::ClebschGordanTool>(ctx);
             check_one::<crate::tabs::fluid_dynamics::potential_flow::PotentialFlowTool>(ctx);
             check_one::<crate::tabs::fluid_dynamics::turbulence::TurbulenceTool>(ctx);
-            check_one::<crate::tabs::medical::beam_profiling::BeamProfilingTool>(ctx);
-            check_one::<crate::tabs::medical::dose::DoseCalculationTool>(ctx);
-            #[cfg(feature = "applied")]
-            check_one::<crate::tabs::medical::pharmacokinetic_regimen::PharmacokineticRegimenTool>(
-                ctx,
-            );
-            #[cfg(feature = "engineering")]
-            check_one::<crate::tabs::medical::radar_gating::RadarGatingTool>(ctx);
             check_one::<crate::tabs::chaos::hamiltonian::HamiltonianChaosLab>(ctx);
         }
+        #[cfg(feature = "medical_physics")]
+        {
+            use crate::tabs::medical as med;
+            check_one::<med::beam_profiling::BeamProfilingTool>(ctx);
+            check_one::<med::dose::DoseCalculationTool>(ctx);
+            #[cfg(feature = "applied")]
+            check_one::<med::pharmacokinetic_regimen::PharmacokineticRegimenTool>(ctx);
+            #[cfg(feature = "engineering")]
+            check_one::<med::radar_gating::RadarGatingTool>(ctx);
+        }
+    }
+
+    fn check_science_and_ai_tools(ctx: &eframe::egui::Context) {
+        let _ = ctx;
+        #[cfg(feature = "ai")]
+        {
+            use crate::tabs::ai;
+            check_one::<ai::q_table_inspector::QTableInspectorTool>(ctx);
+            check_one::<ai::calibration_workbench::CalibrationWorkbenchTool>(ctx);
+            check_one::<ai::attention_maps::AttentionMapsTool>(ctx);
+            check_one::<ai::tokenization::TokenizationTool>(ctx);
+            check_one::<ai::activation_functions::ActivationFunctionsTool>(ctx);
+            #[cfg(all(feature = "applied", feature = "biology", feature = "physics"))]
+            check_one::<ai::gaussian_splatting::GaussianSplattingTool>(ctx);
+            check_one::<ai::training_monitor::TrainingMonitorTool>(ctx);
+            #[cfg(all(feature = "applied", feature = "physics"))]
+            check_one::<ai::loss_landscape::LossLandscapeTool>(ctx);
+            check_one::<ai::grid_world::GridWorldTool>(ctx);
+            #[cfg(all(feature = "applied", feature = "epidemiology", feature = "physics"))]
+            check_one::<ai::closed_loop_control::ClosedLoopControlTool>(ctx);
+        }
+        #[cfg(any(feature = "medical_physics", feature = "physics", feature = "quantum"))]
+        check_physics_family_tools(ctx);
         #[cfg(feature = "climate")]
         {
-            check_one::<crate::tabs::climate::cera::CeraTool>(ctx);
-            check_one::<crate::tabs::climate::co2_projections::Co2ProjectionsTool>(ctx);
-            check_one::<crate::tabs::climate::temperature::TemperatureAnomaliesTool>(ctx);
+            use crate::tabs::climate as cl;
+            check_one::<cl::cera::CeraTool>(ctx);
+            check_one::<cl::co2_projections::Co2ProjectionsTool>(ctx);
+            check_one::<cl::temperature::TemperatureAnomaliesTool>(ctx);
         }
         #[cfg(feature = "epidemiology")]
         check_one::<crate::tabs::epidemiology::network_propagation::NetworkPropagationTool>(ctx);
         #[cfg(feature = "biology")]
         {
+            use crate::tabs::{geometry_topology::surface_morphogenesis as sm, neuroscience as ns};
             check_one::<crate::tabs::morphogenesis::lenia::LeniaTool>(ctx);
-            check_one::<crate::tabs::neuroscience::spike_analysis::SpikeAnalysisTool>(ctx);
-            check_one::<crate::tabs::neuroscience::neural_network_viz::NeuralNetworkVizTool>(ctx);
+            check_one::<ns::spike_analysis::SpikeAnalysisTool>(ctx);
+            check_one::<ns::neural_network_viz::NeuralNetworkVizTool>(ctx);
             #[cfg(feature = "applied")]
-            check_one::<crate::tabs::neuroscience::cortical_morphometry::CorticalMorphometryTool>(
-                ctx,
-            );
+            check_one::<ns::cortical_morphometry::CorticalMorphometryTool>(ctx);
             #[cfg(feature = "pure_math")]
-            check_one::<
-                crate::tabs::geometry_topology::surface_morphogenesis::SurfaceMorphogenesisTool,
-            >(ctx);
+            check_one::<sm::SurfaceMorphogenesisTool>(ctx);
         }
     }
 
-    #[cfg(any(
-        feature = "ai",
-        feature = "applied",
-        feature = "biology",
-        feature = "climate",
-        feature = "engineering",
-        feature = "epidemiology",
-        feature = "physics",
-        feature = "pure_math"
-    ))]
     #[test]
     fn test_additional_interactive_tools() {
         let ctx = eframe::egui::Context::default();
         #[cfg(any(feature = "applied", feature = "engineering", feature = "pure_math"))]
         check_math_and_applied_tools(&ctx);
-        #[cfg(any(
-            feature = "ai",
-            feature = "biology",
-            feature = "climate",
-            feature = "epidemiology",
-            feature = "physics"
-        ))]
         check_science_and_ai_tools(&ctx);
     }
 
@@ -400,7 +389,8 @@ mod tests {
         feature = "applied",
         feature = "epidemiology",
         feature = "finance",
-        feature = "physics"
+        feature = "physics",
+        feature = "quantum"
     ))]
     fn test_hoisted_domain_tools_state_roundtrip_part_2() {
         assert_tool_roundtrip(

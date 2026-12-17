@@ -4,6 +4,7 @@
 use super::{VrptwSolution, validate_distance_matrix};
 use crate::error::RoutingError;
 use crate::or::OrScratch;
+use crate::or::numerics::rel_tol;
 use math_commons::math_kernel::types::flatten_2d_index;
 
 /// Customer (or depot at index `0`) specification for VRPTW.
@@ -28,6 +29,12 @@ pub struct VrptwSummary {
     pub num_routes: usize,
     /// Number of entries written into the flat `0`-delimited `routes_out` buffer.
     pub written_len: usize,
+}
+
+#[inline]
+#[verified_engine::verified]
+fn time_tol(c: VrptwCustomer) -> f64 {
+    rel_tol(c.due_time.abs().max(c.ready_time.abs()))
 }
 
 #[verified_engine::verified]
@@ -70,7 +77,9 @@ fn validate_vrptw_inputs(
             }
             let earliest_arr = (customers[0].ready_time + dist[idx]).max(c.ready_time);
             let return_time = earliest_arr + c.service_time + dist[idx * n];
-            if earliest_arr > c.due_time + 1e-12 || return_time > customers[0].due_time + 1e-12 {
+            if earliest_arr - c.due_time > time_tol(*c)
+                || return_time - customers[0].due_time > time_tol(customers[0])
+            {
                 return Err(RoutingError::Infeasible {
                     reason: "customer time window unreachable from depot",
                 });
@@ -98,7 +107,7 @@ fn evaluate_insertion(
     };
     let arr_cand = prev_depart + dist[flatten_2d_index(cand, prev, n)];
     let start_cand = arr_cand.max(customers[cand].ready_time);
-    if start_cand > customers[cand].due_time + 1e-12 {
+    if start_cand - customers[cand].due_time > time_tol(customers[cand]) {
         return None;
     }
     let mut curr_node = cand;
@@ -108,7 +117,7 @@ fn evaluate_insertion(
         let nxt = route[idx];
         let start_nxt = (curr_depart + dist[flatten_2d_index(nxt, curr_node, n)])
             .max(customers[nxt].ready_time);
-        if start_nxt > customers[nxt].due_time + 1e-12 {
+        if start_nxt - customers[nxt].due_time > time_tol(customers[nxt]) {
             return None;
         }
         if idx == pos {
@@ -117,7 +126,7 @@ fn evaluate_insertion(
         curr_node = nxt;
         curr_depart = start_nxt + customers[nxt].service_time;
     }
-    if curr_depart + dist[curr_node * n] > customers[0].due_time + 1e-12 {
+    if curr_depart + dist[curr_node * n] - customers[0].due_time > time_tol(customers[0]) {
         return None;
     }
     let next = if pos == route.len() { 0 } else { route[pos] };
@@ -222,8 +231,9 @@ pub fn solve_vrptw_solomon_in_place(
             let mut best_u = 0usize;
             let mut best_pos = 0usize;
             let mut best_c2 = f64::NEG_INFINITY;
+            let cap_tol = rel_tol(vehicle_capacity);
             for u in 1..n {
-                if visited[u] != 0 || load + customers[u].demand > vehicle_capacity + 1e-12 {
+                if visited[u] != 0 || load + customers[u].demand - vehicle_capacity > cap_tol {
                     continue;
                 }
                 let mut best_c1 = f64::INFINITY;

@@ -75,7 +75,6 @@ fn wave_just_harmonic(x: f64) -> f64 {
         + 0.12 * (6.0 * x).sin()
 }
 
-#[cfg(feature = "pure_math")]
 fn integrate_waveform(wave_fn: fn(f64) -> f64) -> HarmonicWeights {
     use oxidizemath::pure_math::analysis::integration::ClenshawCurtis;
     use oxidizemath::pure_math::analysis::transforms::fourier::continuous::calculate_fourier_coefficients_real;
@@ -92,25 +91,6 @@ fn integrate_waveform(wave_fn: fn(f64) -> f64) -> HarmonicWeights {
     for i in 0..NUM_HARMONICS {
         cos_a[i] = an.get(i).copied().unwrap_or(0.0) as f32;
         sin_b[i] = bn.get(i).copied().unwrap_or(0.0) as f32;
-    }
-    HarmonicWeights { cos_a, sin_b }.normalized()
-}
-
-#[cfg(not(feature = "pure_math"))]
-fn integrate_waveform(wave_fn: fn(f64) -> f64) -> HarmonicWeights {
-    const SAMPLES: usize = 64;
-    let inv_half = 2.0 / (SAMPLES as f64);
-    let mut cos_a = [0.0_f32; NUM_HARMONICS];
-    let mut sin_b = [0.0_f32; NUM_HARMONICS];
-    for s in 0..SAMPLES {
-        let theta = -std::f64::consts::PI
-            + (2.0 * std::f64::consts::PI * ((s as f64) + 0.5)) / (SAMPLES as f64);
-        let y = wave_fn(theta);
-        for n in 0..NUM_HARMONICS {
-            let k = (n + 1) as f64;
-            cos_a[n] += (y * (k * theta).cos() * inv_half) as f32;
-            sin_b[n] += (y * (k * theta).sin() * inv_half) as f32;
-        }
     }
     HarmonicWeights { cos_a, sin_b }.normalized()
 }

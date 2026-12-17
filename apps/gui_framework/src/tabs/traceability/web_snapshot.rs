@@ -122,6 +122,8 @@ pub fn load_local_certificate(base_dir: &str) -> Option<VerificationCertificate>
 pub struct TraceabilityManifestProvider {
     /// Precomputed `traceability_manifest.json` payload embedded by the leaf application crate.
     pub json: &'static str,
+    /// Comma-separated list of Cargo features enabled on the leaf GUI application crate.
+    pub enabled_features_csv: &'static str,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -129,6 +131,9 @@ inventory::collect!(TraceabilityManifestProvider);
 
 #[cfg(not(target_arch = "wasm32"))]
 static REGISTERED_MANIFEST_JSON: OnceLock<&'static str> = OnceLock::new();
+
+#[cfg(not(target_arch = "wasm32"))]
+static REGISTERED_ENABLED_FEATURES_CSV: OnceLock<&'static str> = OnceLock::new();
 
 /// Lightweight fallback manifest used when `gui_framework` is tested standalone without a
 /// registered application manifest provider.
@@ -140,6 +145,24 @@ const FALLBACK_MANIFEST_JSON: &str =
 #[cfg(not(target_arch = "wasm32"))]
 pub fn register_embedded_manifest_json(json: &'static str) {
     let _ = REGISTERED_MANIFEST_JSON.set(json);
+}
+
+/// Registers the comma-separated enabled GUI features list at application startup.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn register_enabled_features_csv(csv: &'static str) {
+    let _ = REGISTERED_ENABLED_FEATURES_CSV.set(csv);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn resolve_enabled_features_csv() -> &'static str {
+    if let Some(&csv) = REGISTERED_ENABLED_FEATURES_CSV.get() {
+        return csv;
+    }
+    inventory::iter::<TraceabilityManifestProvider>
+        .into_iter()
+        .next()
+        .map(|provider| provider.enabled_features_csv)
+        .unwrap_or("")
 }
 
 #[cfg(not(target_arch = "wasm32"))]

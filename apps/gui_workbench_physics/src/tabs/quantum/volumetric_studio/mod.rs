@@ -14,6 +14,7 @@ mod hud;
 pub mod implicit;
 pub mod presets;
 mod render;
+pub(super) mod splat_ws;
 pub mod state;
 mod ui;
 pub mod webgpu_runner;

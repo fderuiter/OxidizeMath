@@ -6,6 +6,9 @@
         "signature": "pub const C : f64"
       },
       {
+        "signature": "pub const ELEMENTARY_CHARGE_C : f64"
+      },
+      {
         "signature": "pub const EPSILON : f64"
       },
       {
@@ -16,6 +19,9 @@
       },
       {
         "signature": "pub const HBAR_C : f64"
+      },
+      {
+        "signature": "pub const KB : f64"
       },
       {
         "signature": "pub const LIGHT_SPEED : f64"

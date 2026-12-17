@@ -2,8 +2,6 @@
 //! dimensions, `NaN`/`±Inf` rejection, and IEEE-754 subnormal stability under `VerifiedEngine::run_verified`.
 
 use domain_physics::physics::fluid_dynamics::lattice_boltzmann::LatticeBoltzmannD2Q9;
-use domain_physics::physics::quantum::spin::set_spin_bloch_angles_in_place;
-use domain_physics::physics::quantum::types::QuantumState;
 use domain_physics::physics::stat_mech::cahn_hilliard::CahnHilliard2D;
 use engine_pde::BoundaryCondition;
 use verified_engine::allocator::VerifiedAllocator;
@@ -51,14 +49,6 @@ fn security_nan_and_infinity_rejected_or_sanitized() {
                 .is_err()
         );
     }
-
-    let mut spin = QuantumState::spin_zero();
-    set_spin_bloch_angles_in_place(&mut spin, f64::NAN, f64::INFINITY);
-    assert!(
-        spin.vector
-            .iter()
-            .all(|c| c.re.is_finite() && c.im.is_finite())
-    );
 }
 
 #[test]
@@ -68,15 +58,12 @@ fn security_subnormal_stability_and_zero_heap_allocations() {
     assert!(sub > 0.0 && !sub.is_normal());
 
     let mut lbm = LatticeBoltzmannD2Q9::new(4, 4, 0.8);
-    let mut spin = QuantumState::spin_zero();
-
-    let (spin_norm_sq, metrics) = VerifiedEngine::run_verified(|| {
-        set_spin_bloch_angles_in_place(&mut spin, sub, -sub);
+    let (vel, metrics) = VerifiedEngine::run_verified(|| {
         lbm.step();
-        spin.vector.norm_squared()
+        lbm.get_velocity(1, 1)
     });
 
-    assert!((spin_norm_sq - 1.0).abs() < 1e-12);
+    assert!(vel.0.is_finite() && vel.1.is_finite());
     assert_eq!(metrics.heap_allocations, 0);
     assert_eq!(metrics.allocated_bytes, 0);
 }

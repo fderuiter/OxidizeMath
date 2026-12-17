@@ -1,11 +1,5 @@
 use super::*;
 
-#[cfg(any(
-    feature = "applied",
-    feature = "epidemiology",
-    feature = "physics",
-    feature = "pure_math"
-))]
 #[test]
 fn test_render_copyable_metric() {
     let ctx = egui::Context::default();
@@ -23,7 +17,6 @@ fn test_render_copyable_metric() {
     });
 }
 
-#[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
 #[test]
 fn test_render_formula_with_export() {
     let ctx = egui::Context::default();
@@ -220,12 +213,6 @@ fn test_reflective_copy_controls_announce_and_dismiss_on_escape() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
 
-    #[cfg(any(
-        feature = "applied",
-        feature = "epidemiology",
-        feature = "physics",
-        feature = "pure_math"
-    ))]
     verify_reflective_hover_and_escape(
         &ctx,
         |ui| {
@@ -235,7 +222,6 @@ fn test_reflective_copy_controls_announce_and_dismiss_on_escape() {
         "Copy value",
     );
 
-    #[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
     for (btn, tooltip) in [
         ("📋 LaTeX", "Copy LaTeX formula"),
         ("📋 Text", "Copy plain text formula"),

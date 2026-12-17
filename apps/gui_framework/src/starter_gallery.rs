@@ -386,14 +386,10 @@ pub use fluid_presets::*;
 pub mod challenges;
 #[path = "starter_gallery/filter_ui.rs"]
 pub mod filter_ui;
-#[path = "starter_gallery/paradox_packs.rs"]
-mod paradox_packs;
 #[path = "starter_gallery/root_host.rs"]
 mod root_host;
 #[path = "starter_gallery/stories.rs"]
 pub mod stories;
-#[path = "starter_gallery/story_packs.rs"]
-mod story_packs;
 pub use challenges::{
     challenge_matches_domain, find_challenge_metadata, get_all_challenge_cards,
     get_challenge_cards_for_domain, ChallengeCard, ChallengeMetadata, GallerySelection,

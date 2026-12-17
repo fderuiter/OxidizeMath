@@ -1,7 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+#[cfg(feature = "quantum")]
 use super::black_hole_geodesic_tool::{BlackHoleGeodesicWorkbench, GeodesicWorkbenchMode};
 use super::galactic_orbits_tool::GalacticOrbitSimulator;
+#[cfg(feature = "quantum")]
 use super::relativistic_jet_tool::RelativisticJetBeamingLab;
 use super::rotation_curve_tool::RotationCurveExplorer;
 use super::*;
@@ -25,7 +27,9 @@ fn test_astrophysics_tab_domain_slug_and_tools() {
     for id in [
         "RotationCurveExplorer",
         "GalacticOrbitSimulator",
+        #[cfg(feature = "quantum")]
         "BlackHoleGeodesicWorkbench",
+        #[cfg(feature = "quantum")]
         "RelativisticJetBeamingLab",
     ] {
         assert!(tab.select_tool_by_name(id), "missing tool {id}");
@@ -89,6 +93,7 @@ fn test_galactic_orbits_verified_zero_allocation_and_state_guard() {
     assert_eq!(sim.cfg.halo_kind, HaloKindChoice::BurkertCore);
 }
 
+#[cfg(feature = "quantum")]
 #[test]
 fn test_black_hole_workbench_64_ray_verified_zero_alloc_and_benchmarks() {
     let mut wb = BlackHoleGeodesicWorkbench::default();
@@ -120,6 +125,7 @@ fn test_black_hole_workbench_64_ray_verified_zero_alloc_and_benchmarks() {
     assert!(wb.has_finite_parameters());
 }
 
+#[cfg(feature = "quantum")]
 #[test]
 fn test_relativistic_jet_lab_verified_zero_alloc_and_beaming_benchmarks() {
     let mut lab = RelativisticJetBeamingLab::default();
@@ -365,14 +371,17 @@ fn wasm_astrophysics_tab_url_roundtrip_and_symplectic_stepping() {
     let ds = orbits.export_datasets();
     assert_valid_dataset_and_figure_exports(&ds);
 
-    let mut bh = BlackHoleGeodesicWorkbench::default();
-    bh.step_simulation();
-    assert!(bh.has_finite_parameters());
-    assert!(!bh.export_datasets().is_empty());
+    #[cfg(feature = "quantum")]
+    {
+        let mut bh = BlackHoleGeodesicWorkbench::default();
+        bh.step_simulation();
+        assert!(bh.has_finite_parameters());
+        assert!(!bh.export_datasets().is_empty());
 
-    let jet = RelativisticJetBeamingLab::default();
-    let jet_json = jet.export_preset_json().expect("jet preset json");
-    tab.import_url_preset_json(Some("RelativisticJetBeamingLab"), Some(&jet_json))
-        .expect("import jet preset");
-    assert!(!jet.export_datasets().is_empty());
+        let jet = RelativisticJetBeamingLab::default();
+        let jet_json = jet.export_preset_json().expect("jet preset json");
+        tab.import_url_preset_json(Some("RelativisticJetBeamingLab"), Some(&jet_json))
+            .expect("import jet preset");
+        assert!(!jet.export_datasets().is_empty());
+    }
 }

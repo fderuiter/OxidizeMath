@@ -23,7 +23,7 @@ pub(crate) mod challenge;
 mod eigenmodes;
 mod export;
 pub(crate) mod lock_in;
-#[cfg(feature = "physics")]
+#[cfg(feature = "quantum")]
 mod metamaterial;
 mod presets;
 #[doc(hidden)]
@@ -213,7 +213,7 @@ pub struct ChladniWaveTankTool {
     #[doc(hidden)]
     pub solver: Wave2DSolver,
     sand: ChladniSandSystem,
-    #[cfg(feature = "physics")]
+    #[cfg(feature = "quantum")]
     metamaterial: metamaterial::MetamaterialWorkbench,
     atlas: ParameterAtlasController,
     sculpt: ChladniSculptState,
@@ -242,7 +242,7 @@ impl Default for ChladniWaveTankTool {
             audio: sonification::ChladniSonificationState::default(),
             solver,
             sand,
-            #[cfg(feature = "physics")]
+            #[cfg(feature = "quantum")]
             metamaterial: metamaterial::MetamaterialWorkbench::default(),
             atlas: ParameterAtlasController::new(atlas::CHLADNI_ATLAS_AXIS_PAIRS.to_vec()),
             sculpt: ChladniSculptState {

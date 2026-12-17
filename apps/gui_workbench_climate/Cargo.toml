@@ -30,8 +30,8 @@ security_required = false
 
 [features]
 default = []
-climate = ["oxidizemath/climate", "gui_framework/climate"]
-pure_math = ["gui_framework/pure_math"]
+climate = ["oxidizemath/climate"]
+pure_math = []
 
 [dependencies]
 eframe = { workspace = true }

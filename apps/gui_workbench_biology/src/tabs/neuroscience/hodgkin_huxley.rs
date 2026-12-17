@@ -128,7 +128,7 @@ impl HodgkinHuxleyUnified {
         } else {
             self.state.v
         };
-        crate::audio::mappings::hodgkin_huxley_frame(
+        crate::audio_mappings::hodgkin_huxley_frame(
             ref_cur_v,
             ref_prev_v,
             self.state.m,

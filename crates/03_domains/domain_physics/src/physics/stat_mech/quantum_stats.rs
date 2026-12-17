@@ -1,6 +1,6 @@
 use super::KB;
 use crate::error::StatMechError;
-use crate::physics::solid_state::types::{ElectronVolts, Kelvin};
+use math_commons::units::{ElectronVolts, Kelvin};
 
 // --- Strategy Pattern Implementation ---
 

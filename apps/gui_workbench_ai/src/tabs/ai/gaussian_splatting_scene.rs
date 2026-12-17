@@ -20,12 +20,11 @@ use oxidizemath::ai::gaussian_splatting::{
     optimization::{determine_density_action, DensityAction},
     projection, Gaussian2D, Gaussian3D, Scene,
 };
-use oxidizemath::constants::SOLAR_MASS;
+use oxidizemath::constants::{C, G, SOLAR_MASS};
 use oxidizemath::engine_linalg::nalgebra::{Matrix2x3, Point2, Point3, Vector2, Vector3};
 use oxidizemath::physics::astrophysics::{
-    tangential_critical_radius_kpc, validate_christoffel_radial_connection, HaloProfile,
+    tangential_critical_radius_kpc, validate_christoffel_radial_connection_rs, HaloProfile,
 };
-use oxidizemath::physics::high_energy::general_relativity::SchwarzschildBlackHole;
 
 pub(super) type ProjectedSplatRing = (
     [[f64; 2]; ELLIPSE_POINTS],
@@ -194,7 +193,6 @@ pub(super) fn project_single_splat(
 fn run_lensed_scene_projection(
     tool: &super::GaussianSplattingTool,
     cam_proj: &projection::SplatCameraProjection,
-    bh: &SchwarzschildBlackHole,
     cam_forward: &Vector3<f64>,
     (nfw_halo, burk_halo, sigma_crit): (&HaloProfile, &HaloProfile, f64),
     out_splats: &mut Vec<Gaussian2D>,
@@ -212,10 +210,9 @@ fn run_lensed_scene_projection(
         pixel_spacing,
         |_idx, g, _cam_vec, _raw_beta| {
             let [mx, my] = tool.project_splat_point(g.mean);
-            let rad_w = compute_splat_beaming_weight(bh, &g.mean.coords, cam_forward, &tool.lens);
+            let rad_w = compute_splat_beaming_weight(&g.mean.coords, cam_forward, &tool.lens);
             max_boost = max_boost.max(rad_w);
             evaluate_lens_mode_outcome(
-                bh,
                 &tool.lens,
                 lens_center,
                 nfw_halo,
@@ -252,7 +249,7 @@ pub(super) fn project_lensed_into(
         focal: (focal, focal),
         scale_multiplier: tool.scale,
     };
-    let bh = SchwarzschildBlackHole::new(1.0e8 * SOLAR_MASS).expect("valid black hole");
+    let rs_m = (2.0 * G * 1.0e8 * SOLAR_MASS) / (C * C);
     let cam_forward = Vector3::new(
         view_matrix[(2, 0)],
         view_matrix[(2, 1)],
@@ -262,7 +259,6 @@ pub(super) fn project_lensed_into(
     let (masked_rays, max_boost) = run_lensed_scene_projection(
         tool,
         &cam_proj,
-        &bh,
         &cam_forward,
         (&nfw_halo, &burk_halo, sigma_crit),
         out_splats,
@@ -278,7 +274,7 @@ pub(super) fn project_lensed_into(
         out_centers,
     );
     build_lensed_telemetry(
-        &bh,
+        rs_m,
         &tool.lens,
         (&nfw_halo, &burk_halo, sigma_crit),
         (out_splats.len(), masked_rays, max_boost),
@@ -286,7 +282,7 @@ pub(super) fn project_lensed_into(
 }
 
 fn build_lensed_telemetry(
-    bh: &SchwarzschildBlackHole,
+    rs_m: f64,
     lens: &SplatLensConfig,
     (nfw_halo, burk_halo, sigma_crit): (&HaloProfile, &HaloProfile, f64),
     (emitted_images, shadow_masked_rays, max_radiance_boost): (usize, usize, f64),
@@ -297,7 +293,7 @@ fn build_lensed_telemetry(
         0.0
     };
     let (christoffel_gamma_r00, _) =
-        validate_christoffel_radial_connection(bh, 6.0).unwrap_or((0.0, 0.0));
+        validate_christoffel_radial_connection_rs(rs_m, 6.0).unwrap_or((0.0, 0.0));
     LensedFrameTelemetry {
         emitted_images,
         shadow_masked_rays,

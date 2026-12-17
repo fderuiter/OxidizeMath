@@ -1,0 +1,58 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_medical_physics:src/lib.rs": [
+      {
+        "signature": "pub mod __doctest_facade"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: FitError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use engine_opt :: fit :: FitModel } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: medical_physics as physics }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use engine_linalg :: nalgebra }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use engine_linalg }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use engine_opt :: fit }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: * }"
+      },
+      {
+        "signature": "pub mod prelude"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: error :: * }"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: medical_physics :: * }"
+      }
+    ]
+  }
+}

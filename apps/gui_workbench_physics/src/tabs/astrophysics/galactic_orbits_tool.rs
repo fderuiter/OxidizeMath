@@ -5,7 +5,7 @@ use super::galactic_orbits_relativity::{
 };
 use super::{clamp_finite, HaloKindChoice};
 use crate::audio::frame::SonificationFrame;
-use crate::audio::mappings::galactic_orbits_frame;
+use crate::audio_mappings::galactic_orbits_frame;
 use crate::framework::InteractiveToolExt;
 use crate::framework::{
     BrushInteractionMode, BrushMode, ExportCapabilities, FiniteStateGuard, InteractionContext,
