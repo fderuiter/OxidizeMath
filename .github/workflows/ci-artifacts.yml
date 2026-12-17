@@ -3,7 +3,7 @@ name: CI Papers & Packaging
 permissions: {}
 
 concurrency:
-  group: ci-artifacts-${{ inputs.mode }}-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  group: ci-artifacts-${{ inputs.mode }}-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || format('{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
@@ -86,7 +86,7 @@ jobs:
     timeout-minutes: 20
     permissions: { contents: read }
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         include: >-
           ${{ fromJSON(inputs.all_targets == 'true' && '[{"os":"ubuntu-latest","target":"deb"},{"os":"macos-latest","target":"dmg"},{"os":"windows-latest","target":"wix"}]' || '[{"os":"ubuntu-latest","target":"deb"}]') }}

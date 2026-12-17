@@ -3,7 +3,7 @@ name: CI Pre-flight
 permissions: {}
 
 concurrency:
-  group: ci-preflight-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || github.run_id }}
+  group: ci-preflight-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number || github.ref) || format('{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
@@ -126,6 +126,9 @@ jobs:
           set -euo pipefail
           command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck)
           shellcheck scripts/*.sh scripts/ci/*.sh
+      - name: Test Release Asset Staging Script
+        shell: bash
+        run: bash scripts/ci/test_prepare_release_assets.sh
 
   preflight-nostd:
     name: Pre-flight no_std & Bare-Metal

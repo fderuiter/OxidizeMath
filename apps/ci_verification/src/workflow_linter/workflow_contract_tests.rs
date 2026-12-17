@@ -304,7 +304,10 @@ fn assert_gate_and_deployment_dag(ci_yaml: &Value) {
     let wf = ".github/workflows/ci.yml";
     let ci_gate = job_map(ci_yaml, wf, "ci-gate");
     assert_eq!(ci_gate.get("name").and_then(Value::as_str), Some("CI Gate"));
-    assert_eq!(ci_gate.get("if").and_then(Value::as_str), Some("always()"));
+    assert_eq!(
+        ci_gate.get("if").and_then(Value::as_str),
+        Some("${{ !cancelled() }}")
+    );
 
     let deploy = job_map(ci_yaml, wf, "deploy-pages");
     assert_eq!(
@@ -353,4 +356,56 @@ fn test_modular_ci_workflow_contracts_via_parsed_yaml_maps() {
     assert_feature_matrix_dynamic(ci_yaml);
     assert_parallel_caller_jobs(ci_yaml);
     assert_gate_and_deployment_dag(ci_yaml);
+    assert_pr_matrix_fail_fast_contracts(&root);
+}
+
+fn load_workflow_yaml(root: &Path, rel: &str) -> Value {
+    let raw = fs::read_to_string(root.join(rel))
+        .unwrap_or_else(|e| panic!("failed to read {rel}: {e}"))
+        .replace("\r\n", "\n");
+    serde_saphyr::from_str(&raw).unwrap_or_else(|e| panic!("failed to parse {rel} as YAML: {e}"))
+}
+
+fn assert_pr_matrix_fail_fast_contracts(root: &Path) {
+    let expected = "${{ github.event_name == 'pull_request' }}";
+    for (wf_rel, job_id) in [
+        (".github/workflows/ci.yml", "feature-matrix"),
+        (".github/workflows/codeql.yml", "analyze"),
+        (".github/workflows/bindings.yml", "build-c-ffi"),
+        (".github/workflows/bindings.yml", "build-python-wheels"),
+        (".github/workflows/ci-artifacts.yml", "package"),
+    ] {
+        let yaml = load_workflow_yaml(root, wf_rel);
+        let job = job_map(&yaml, wf_rel, job_id);
+        let fail_fast = job
+            .get("strategy")
+            .and_then(|s| s.get("fail-fast"))
+            .and_then(Value::as_str);
+        assert_eq!(
+            fail_fast,
+            Some(expected),
+            "{wf_rel} job '{job_id}' must use conditional PR fail-fast"
+        );
+    }
+
+    let native_yaml = load_workflow_yaml(root, ".github/workflows/ci-native.yml");
+    let desktop = job_map(
+        &native_yaml,
+        ".github/workflows/ci-native.yml",
+        "build-desktop",
+    );
+    assert_eq!(
+        desktop
+            .get("strategy")
+            .and_then(|s| s.get("fail-fast"))
+            .and_then(Value::as_bool),
+        Some(false),
+        "ci-native.yml build-desktop must retain fail-fast: false on non-PR runs"
+    );
+    let desktop_if = desktop.get("if").and_then(Value::as_str).unwrap_or("");
+    assert!(
+        desktop_if.contains("github.event_name != 'pull_request'")
+            && desktop_if.contains("github.event_name != 'merge_group'"),
+        "ci-native.yml build-desktop must exclude pull_request and merge_group: {desktop_if}"
+    );
 }

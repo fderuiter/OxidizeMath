@@ -32,14 +32,10 @@ impl GhaVal {
             Self::Null | Self::Bool(false) => 0.0,
             Self::Bool(true) => 1.0,
             Self::Num(n) => *n as f64,
-            Self::Str(s) => {
-                let t = s.trim();
-                if t.is_empty() {
-                    0.0
-                } else {
-                    t.parse::<f64>().unwrap_or(f64::NAN)
-                }
-            }
+            Self::Str(s) => match s.trim() {
+                "" => 0.0,
+                t => t.parse::<f64>().unwrap_or(f64::NAN),
+            },
         }
     }
 
@@ -103,78 +99,128 @@ enum OpItem {
 
 #[derive(Default, Clone, Copy, Debug)]
 pub(super) struct ExprRefs {
-    pub(super) uses_branch_ref: bool,
-    pub(super) uses_unique_run_key: bool,
     pub(super) uses_pr_only_key: bool,
 }
 
 impl ExprRefs {
     pub(super) fn merge(&mut self, other: Self) {
-        self.uses_branch_ref |= other.uses_branch_ref;
-        self.uses_unique_run_key |= other.uses_unique_run_key;
         self.uses_pr_only_key |= other.uses_pr_only_key;
     }
 
     pub(super) fn record_context_path(&mut self, segments: &[String]) {
-        if !segments
-            .first()
-            .is_some_and(|r| r.eq_ignore_ascii_case("github"))
-        {
-            return;
-        }
-        let Some(prop) = segments.get(1).map(String::as_str) else {
+        let [root, prop, rest @ ..] = segments else {
             return;
         };
-        if segments.len() == 2
-            && (prop.eq_ignore_ascii_case("ref") || prop.eq_ignore_ascii_case("ref_name"))
-        {
-            self.uses_branch_ref = true;
-        } else if segments.len() == 2
-            && (prop.eq_ignore_ascii_case("run_id") || prop.eq_ignore_ascii_case("sha"))
-        {
-            self.uses_unique_run_key = true;
-        } else if prop.eq_ignore_ascii_case("head_ref")
-            || (prop.eq_ignore_ascii_case("event")
-                && segments
-                    .get(2)
-                    .is_some_and(|s| s.eq_ignore_ascii_case("pull_request")))
-        {
-            self.uses_pr_only_key = true;
+        if root.eq_ignore_ascii_case("github") {
+            self.uses_pr_only_key |= prop.eq_ignore_ascii_case("head_ref")
+                || (prop.eq_ignore_ascii_case("event")
+                    && rest
+                        .first()
+                        .is_some_and(|s| s.eq_ignore_ascii_case("pull_request")));
         }
     }
 }
 
-pub(super) struct PushSimContext<'a> {
-    pub(super) branch: &'a str,
-    pub(super) run_id: &'a str,
-    pub(super) sha: &'a str,
+pub(super) trait EvalContext {
+    fn resolve(&self, segments: &[String]) -> Result<GhaVal, ()>;
 }
 
-impl PushSimContext<'_> {
+#[derive(Clone, Copy, Debug)]
+pub(super) enum SimEvent<'a> {
+    PushBranch(&'a str),
+    PushTag(&'a str),
+    PullRequest(&'a str),
+    MergeGroup(&'a str),
+    Schedule(&'a str),
+    WorkflowDispatch(&'a str),
+}
+
+impl SimEvent<'_> {
+    fn fields(self, sha: &str) -> (&'static str, String, String, &'static str) {
+        let (ev, b) = match self {
+            Self::PushTag(t) => return ("push", format!("refs/tags/{t}"), t.to_string(), "tag"),
+            Self::MergeGroup(b) => {
+                let n = format!("gh-readonly-queue/{b}/pr-1-{}", &sha[..7.min(sha.len())]);
+                return ("merge_group", format!("refs/heads/{n}"), n, "branch");
+            }
+            Self::PushBranch(b) => ("push", b),
+            Self::PullRequest(b) => ("pull_request", b),
+            Self::Schedule(b) => ("schedule", b),
+            Self::WorkflowDispatch(b) => ("workflow_dispatch", b),
+        };
+        (ev, format!("refs/heads/{b}"), b.to_string(), "branch")
+    }
+}
+
+pub(super) struct PushSimContext<'a> {
+    pub(super) event: SimEvent<'a>,
+    pub(super) run_id: &'a str,
+    pub(super) sha: &'a str,
+    #[cfg(test)]
+    pub(super) inputs: &'a [(&'a str, &'a str)],
+}
+
+impl<'a> PushSimContext<'a> {
+    pub(super) fn for_event(event: SimEvent<'a>) -> Self {
+        Self {
+            event,
+            run_id: "1001",
+            sha: "1111111111111111111111111111111111111111",
+            #[cfg(test)]
+            inputs: &[],
+        }
+    }
+
+    pub(super) fn with_run(mut self, run_id: &'a str, sha: &'a str) -> Self {
+        (self.run_id, self.sha) = (run_id, sha);
+        self
+    }
+
+    #[cfg(test)]
+    pub(super) fn with_inputs(mut self, inputs: &'a [(&'a str, &'a str)]) -> Self {
+        self.inputs = inputs;
+        self
+    }
+
+    #[cfg(test)]
+    fn resolve_input(&self, prop: &str) -> Result<GhaVal, ()> {
+        self.inputs
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(prop))
+            .map(|(_, v)| GhaVal::Str((*v).to_string()))
+            .ok_or(())
+    }
+}
+
+impl EvalContext for PushSimContext<'_> {
     fn resolve(&self, segments: &[String]) -> Result<GhaVal, ()> {
-        if !segments
-            .first()
-            .is_some_and(|r| r.eq_ignore_ascii_case("github"))
-        {
+        let [root, prop, rest @ ..] = segments else {
+            return Err(());
+        };
+        #[cfg(test)]
+        if root.eq_ignore_ascii_case("inputs") && rest.is_empty() {
+            return self.resolve_input(prop);
+        }
+        if !root.eq_ignore_ascii_case("github") {
             return Err(());
         }
-        let prop = segments.get(1).ok_or(())?.to_ascii_lowercase();
+        let prop = prop.to_ascii_lowercase();
         if prop == "event" {
-            return match segments.get(2).map(|s| s.to_ascii_lowercase()).as_deref() {
+            return match rest.first().map(|s| s.to_ascii_lowercase()).as_deref() {
                 Some("pull_request") => Ok(GhaVal::Null),
                 Some("before") => Ok(GhaVal::Str("0".repeat(40))),
                 _ => Err(()),
             };
-        }
-        if segments.len() != 2 {
+        } else if !rest.is_empty() {
             return Err(());
         }
+        let (event_name, full_ref, ref_name, ref_type) = self.event.fields(self.sha);
         match prop.as_str() {
             "workflow" => Ok(GhaVal::Str("CI".to_string())),
-            "event_name" => Ok(GhaVal::Str("push".to_string())),
-            "ref" => Ok(GhaVal::Str(format!("refs/heads/{}", self.branch))),
-            "ref_name" => Ok(GhaVal::Str(self.branch.to_string())),
-            "ref_type" => Ok(GhaVal::Str("branch".to_string())),
+            "event_name" => Ok(GhaVal::Str(event_name.to_string())),
+            "ref" => Ok(GhaVal::Str(full_ref)),
+            "ref_name" => Ok(GhaVal::Str(ref_name)),
+            "ref_type" => Ok(GhaVal::Str(ref_type.to_string())),
             "head_ref" | "base_ref" => Ok(GhaVal::Str(String::new())),
             "run_id" | "run_number" => Ok(GhaVal::Str(self.run_id.to_string())),
             "sha" => Ok(GhaVal::Str(self.sha.to_string())),
@@ -307,18 +353,19 @@ fn apply_func(kind: FuncKind, args: &[GhaVal]) -> Result<GhaVal, ()> {
         }
         return Ok(GhaVal::Str(rendered));
     }
-    if args.len() != 2 {
+    let [a, b] = args else {
         return Err(());
-    }
-    let hay = args[0].as_gha_str().to_ascii_lowercase();
-    let needle = args[1].as_gha_str().to_ascii_lowercase();
-    let matched = match kind {
+    };
+    let (hay, needle) = (
+        a.as_gha_str().to_ascii_lowercase(),
+        b.as_gha_str().to_ascii_lowercase(),
+    );
+    Ok(GhaVal::Bool(match kind {
         FuncKind::StartsWith => hay.starts_with(&needle),
         FuncKind::EndsWith => hay.ends_with(&needle),
         FuncKind::Contains => hay.contains(&needle),
         FuncKind::Format => false,
-    };
-    Ok(GhaVal::Bool(matched))
+    }))
 }
 
 fn pop_and_apply_op(ops: &mut Vec<OpItem>, vals: &mut Vec<GhaVal>) -> Result<(), ()> {
@@ -330,23 +377,11 @@ fn pop_and_apply_op(ops: &mut Vec<OpItem>, vals: &mut Vec<GhaVal>) -> Result<(),
         }
         OpItem::Binary(op) => {
             let (rhs, lhs) = (vals.pop().ok_or(())?, vals.pop().ok_or(())?);
-            let out = match op {
-                BinOp::Eq => GhaVal::Bool(lhs.gha_eq(&rhs)),
-                BinOp::Ne => GhaVal::Bool(!lhs.gha_eq(&rhs)),
-                BinOp::And => {
-                    if lhs.is_truthy() {
-                        rhs
-                    } else {
-                        lhs
-                    }
-                }
-                BinOp::Or => {
-                    if lhs.is_truthy() {
-                        lhs
-                    } else {
-                        rhs
-                    }
-                }
+            let out = match (op, lhs.is_truthy()) {
+                (BinOp::Eq, _) => GhaVal::Bool(lhs.gha_eq(&rhs)),
+                (BinOp::Ne, _) => GhaVal::Bool(!lhs.gha_eq(&rhs)),
+                (BinOp::And, true) | (BinOp::Or, false) => rhs,
+                (BinOp::And, false) | (BinOp::Or, true) => lhs,
             };
             vals.push(out);
             Ok(())
@@ -384,7 +419,7 @@ fn step_eval_token(
     expect_operand: &mut bool,
     ops: &mut Vec<OpItem>,
     vals: &mut Vec<GhaVal>,
-    ctx: &PushSimContext<'_>,
+    ctx: &dyn EvalContext,
 ) -> Result<(), ()> {
     match (&tokens[*idx], *expect_operand) {
         (Token::Val(v), true) => {
@@ -429,7 +464,7 @@ fn step_eval_token(
     Ok(())
 }
 
-pub(super) fn eval_tokens(tokens: &[Token], ctx: &PushSimContext<'_>) -> Result<GhaVal, ()> {
+pub(super) fn eval_tokens(tokens: &[Token], ctx: &dyn EvalContext) -> Result<GhaVal, ()> {
     if tokens.is_empty() {
         return Err(());
     }
@@ -445,13 +480,10 @@ pub(super) fn eval_tokens(tokens: &[Token], ctx: &PushSimContext<'_>) -> Result<
         )?;
         idx += 1;
     }
-    if expect_operand {
-        return Err(());
-    }
-    while !ops.is_empty() {
+    while !expect_operand && !ops.is_empty() {
         pop_and_apply_op(&mut ops, &mut vals)?;
     }
-    (vals.len() == 1)
+    (!expect_operand && vals.len() == 1)
         .then(|| vals.pop().unwrap_or(GhaVal::Null))
         .ok_or(())
 }

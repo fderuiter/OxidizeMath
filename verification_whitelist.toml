@@ -40,6 +40,8 @@ allowlist = [
 
 [workflow_linter]
 min_dependabot_cooldown_days = 7
+max_dependabot_open_prs_per_ecosystem = 4
+max_dependabot_open_prs_per_slot = 4
 
 [[workflow_linter.required_dependabot_ecosystems]]
 ecosystem = "cargo"
@@ -65,11 +67,21 @@ action_prefix = "github/codeql-action/"
 workflow = ".github/workflows/dependency-review.yml"
 action_prefix = "actions/dependency-review-action"
 
+[[workflow_linter.required_release_policies]]
+workflow = ".github/workflows/ci-release.yml"
+job = "publish-release"
+require_environment = true
+required_action_prefixes = [
+    "anchore/sbom-action@",
+    "actions/attest-build-provenance@",
+    "actions/attest-sbom@",
+]
+
 [[workflow_linter.exceptions]]
 workflow = ".github/workflows/ci.yml"
 job = "publish-release"
-allow_write = ["contents"]
-reason = "Publishing GitHub Releases on version tags requires contents: write"
+allow_write = ["contents", "id-token", "attestations"]
+reason = "Publishing GitHub Releases with OIDC SLSA provenance and SBOM attestations on version tags requires contents: write, id-token: write, and attestations: write"
 
 [[workflow_linter.exceptions]]
 workflow = ".github/workflows/ci.yml"
@@ -80,8 +92,8 @@ reason = "Deploying to GitHub Pages requires pages: write and id-token: write"
 [[workflow_linter.exceptions]]
 workflow = ".github/workflows/ci-release.yml"
 job = "publish-release"
-allow_write = ["contents"]
-reason = "Reusable publish-release job publishes GitHub Releases on version tags and requires contents: write"
+allow_write = ["contents", "id-token", "attestations"]
+reason = "Reusable publish-release job publishes GitHub Releases with OIDC SLSA provenance and SBOM attestations on version tags and requires contents: write, id-token: write, and attestations: write"
 
 [[workflow_linter.exceptions]]
 workflow = ".github/workflows/ci-pages.yml"
