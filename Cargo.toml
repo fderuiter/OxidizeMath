@@ -95,7 +95,7 @@ dashu = { version = "0.6.3", features = ["num-traits_v02"] }
 document-features = "0.2.10"
 eframe = { version = "0.33.3", default-features = false, features = ["accesskit", "glow"] }
 egui = { version = "0.33.3", default-features = false, features = ["accesskit"] }
-egui_glow = { version = "0.33.3", default-features = false }
+egui_glow = { version = "0.38.0", default-features = false }
 egui_plot = "0.34.1"
 emath = { version = "0.33.3", default-features = false }
 epaint_default_fonts = "0.38.0"
