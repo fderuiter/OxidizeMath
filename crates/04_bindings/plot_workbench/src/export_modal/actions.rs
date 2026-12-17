@@ -279,3 +279,16 @@ pub(super) fn render_action_buttons(
     });
     close_requested
 }
+
+#[cfg(all(test, target_arch = "wasm32"))]
+mod wasm_tests {
+    use super::INITIAL_CLIPBOARD_STATUS;
+
+    #[wasm_bindgen_test::wasm_bindgen_test]
+    fn wasm_export_modal_uses_async_clipboard_initial_status() {
+        assert_eq!(
+            INITIAL_CLIPBOARD_STATUS,
+            "Copying plot image to clipboard..."
+        );
+    }
+}

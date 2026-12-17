@@ -382,3 +382,31 @@ fn step_wasm_job(
     ctx.request_repaint();
     None
 }
+
+#[cfg(all(test, target_arch = "wasm32"))]
+mod wasm_tests {
+    use super::ModalGifJobHandle;
+    use crate::export::ExportOptions;
+
+    #[wasm_bindgen_test::wasm_bindgen_test]
+    fn wasm_modal_gif_job_handle_steps_incrementally_and_cancels() {
+        let ctx = egui::Context::default();
+        let mut handle = ModalGifJobHandle::default();
+        let mut status = None;
+        let opts = ExportOptions {
+            width: 120,
+            height: 90,
+            ..Default::default()
+        };
+        let frames = crate::export::sample_progressive_frames(
+            &[("W".to_string(), vec![[0.0, 0.0], [1.0, 1.0], [2.0, 0.5]])],
+            3,
+        );
+        handle.start(&ctx, frames, &opts, 15, &mut status);
+        assert_eq!(handle.progress(), Some((0, 3)));
+        handle.poll(&ctx, "w.gif", &mut status);
+        assert_eq!(handle.progress(), Some((1, 3)));
+        assert!(handle.cancel());
+        assert_eq!(handle.progress(), None);
+    }
+}

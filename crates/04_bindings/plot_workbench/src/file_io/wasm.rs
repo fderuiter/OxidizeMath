@@ -296,3 +296,7 @@ where
 
     input.click();
 }
+
+#[cfg(all(test, target_arch = "wasm32"))]
+#[path = "wasm_tests.rs"]
+mod wasm_tests;

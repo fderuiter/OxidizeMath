@@ -218,3 +218,11 @@ pub fn export_json(datasets: &[(String, Vec<[f64; 2]>)]) {
     let json = format_json(datasets);
     save_file_dialog("export.json", json.as_bytes(), "JSON File", &["json"]);
 }
+
+#[cfg(all(test, target_arch = "wasm32"))]
+mod wasm_tests {
+    #[wasm_bindgen_test::wasm_bindgen_test]
+    fn wasm_export_reexports_browser_repaint() {
+        super::request_browser_repaint();
+    }
+}

@@ -210,3 +210,60 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(test, target_arch = "wasm32"))]
+mod wasm_tests {
+    use super::{
+        PickerOutcome, drain_import_status, drain_imported_datasets, open_browser_file_picker,
+        trigger_import_csv_for_plot,
+    };
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use wasm_bindgen::JsCast as _;
+    use wasm_bindgen_test::wasm_bindgen_test;
+    use web_sys::{Event, HtmlInputElement};
+
+    #[wasm_bindgen_test]
+    fn wasm_file_picker_cancel_and_trigger_import_cleanup() {
+        let doc = web_sys::window()
+            .expect("browser window must exist")
+            .document()
+            .expect("browser document must exist");
+        let cancel_slot: Rc<RefCell<Option<PickerOutcome>>> = Rc::new(RefCell::new(None));
+        let slot_for_cancel = Rc::clone(&cancel_slot);
+        open_browser_file_picker(".tsv", move |outcome| {
+            *slot_for_cancel.borrow_mut() = Some(outcome);
+        });
+
+        let cancel_input = doc
+            .query_selector("input[type='file'][accept*='.tsv']")
+            .expect("query_selector")
+            .expect("hidden file input")
+            .dyn_into::<HtmlInputElement>()
+            .expect("HtmlInputElement");
+        let cancel_evt = Event::new("cancel").expect("cancel event");
+        cancel_input
+            .dispatch_event(&cancel_evt)
+            .expect("dispatch cancel event");
+
+        assert_eq!(*cancel_slot.borrow(), Some(None));
+        assert!(
+            doc.query_selector("input[type='file'][accept='.tsv']")
+                .expect("query_selector")
+                .is_none()
+        );
+
+        let ctx = egui::Context::default();
+        let plot_id = egui::Id::new("wasm_browser_csv_import_plot");
+        let _ = drain_imported_datasets(plot_id);
+        let _ = drain_import_status(plot_id);
+        trigger_import_csv_for_plot(&ctx, plot_id);
+        if let Some(plot_input) = doc
+            .query_selector("input[type='file'][accept*='text/csv']")
+            .expect("query_selector")
+            .and_then(|el| el.dyn_into::<HtmlInputElement>().ok())
+        {
+            let _ = plot_input.dispatch_event(&Event::new("cancel").expect("cancel event"));
+        }
+    }
+}
