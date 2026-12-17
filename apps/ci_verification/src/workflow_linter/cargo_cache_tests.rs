@@ -40,6 +40,7 @@ fn assert_cargo_cache_inputs_and_env(yaml: &Value, steps: &[Value]) {
         inputs.get("restore-only").is_some(),
         "missing restore-only input"
     );
+    assert_eq!(inputs["allow-pr-save"]["default"].as_str(), Some("false"));
     let default_raw = inputs["manifest-files"]["default"]
         .as_str()
         .expect("manifest-files input must define a default");
@@ -121,6 +122,13 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
             ),
             "Unexpected action pin in cargo-cache: {uses_str}"
         );
+        let step_if = step.get("if").and_then(Value::as_str).unwrap_or_default();
+        let expected = if uses_str.starts_with("actions/cache/restore@") {
+            "github.event_name == 'pull_request' && inputs.allow-pr-save != 'true'"
+        } else {
+            "github.event_name != 'pull_request' || inputs.allow-pr-save == 'true'"
+        };
+        assert!(step_if.contains(expected), "unexpected if expr: {step_if}");
         let cache_paths = step["with"]["path"].as_str().unwrap_or_default();
         assert!(
             !cache_paths.contains(".cargo/bin"),
@@ -312,6 +320,10 @@ fn assert_ci_cache_scoping_and_seeding(workflows: &[(&str, Value)], ci_yaml: &Va
         ]
     );
     assert_feature_matrix_cache_seeding(workflows, ci_yaml);
+    let pf = &find_job_setup_rust_step(workflows, "preflight-static")["with"];
+    assert_eq!(pf["cache-restore-only"].as_str(), Some("true"));
+    let lb = &find_job_setup_rust_step(workflows, "native-lint-bench")["with"];
+    assert!(!is_truthy_yaml_flag(lb.get("cache-restore-only")));
 }
 
 #[test]
