@@ -127,6 +127,7 @@ pub fn check_scripts(args: &[String]) {
 fn ensure_cargo_machete_available(root: &Path) -> Result<(), String> {
     let output = Command::new("cargo")
         .current_dir(root)
+        .env_remove("CARGO_PKG_NAME")
         .args(["machete", "--version"])
         .output()
         .map_err(|e| format!("Failed to probe `cargo machete`: {e}"))?;
@@ -145,12 +146,36 @@ pub fn check_machete(args: &[String]) {
     run_or_exit(ensure_cargo_machete_available(&root));
     let mut cmd_args = vec!["machete"];
     cmd_args.extend(args.iter().map(String::as_str));
-    run_or_exit(run_external_tool(
-        &root,
-        "cargo",
-        &cmd_args,
-        MACHETE_INSTALL_HINT,
-    ));
+    println!(
+        "Running (in {}): cargo {}",
+        root.display(),
+        cmd_args.join(" ")
+    );
+    let status = Command::new("cargo")
+        .current_dir(&root)
+        .env_remove("CARGO_PKG_NAME")
+        .args(&cmd_args)
+        .status()
+        .map_err(|e| {
+            if e.kind() == ErrorKind::NotFound {
+                format!(
+                    "Required tool `cargo` was not found in PATH.\nInstall hint: {MACHETE_INSTALL_HINT}"
+                )
+            } else {
+                format!("Failed to execute `cargo {}`: {e}", cmd_args.join(" "))
+            }
+        })
+        .and_then(|status| {
+            if status.success() {
+                Ok(())
+            } else {
+                Err(format!(
+                    "Command `cargo {}` failed with status {status}",
+                    cmd_args.join(" ")
+                ))
+            }
+        });
+    run_or_exit(status);
 }
 
 pub fn check_package_dry_run(args: &[String]) {

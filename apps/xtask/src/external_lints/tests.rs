@@ -48,3 +48,16 @@ fn test_external_lint_subcommands_in_help_and_ci_preflight_parity() {
     assert!(ci_yaml.contains("run: cargo run -p xtask -- check-package-dry-run"));
     assert!(ci_yaml.contains("run: cargo run -p xtask -- check-scripts"));
 }
+
+#[test]
+fn test_cargo_machete_probe_succeeds_under_cargo_env() {
+    if Command::new("cargo-machete")
+        .arg("--version")
+        .output()
+        .is_ok_and(|out| out.status.success())
+    {
+        let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        ensure_cargo_machete_available(&ws_root)
+            .expect("ensure_cargo_machete_available must succeed even when CARGO_PKG_NAME is set");
+    }
+}
