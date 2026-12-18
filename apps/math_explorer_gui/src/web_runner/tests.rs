@@ -1,7 +1,10 @@
 use super::WebRunner;
 use crate::app::MathExplorerApp;
 use eframe::egui;
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::Duration;
+use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen_test::wasm_bindgen_test;
@@ -287,5 +290,143 @@ async fn wasm_runner_finite_repaint_timer_schedules_wakes_and_cleans_up() {
     runner.destroy();
     assert!(runner.core.borrow().is_none());
     sleep_ms(40).await;
+    canvas.remove();
+}
+
+struct WindowSchedulerSpy {
+    orig_raf: JsValue,
+    orig_timeout: JsValue,
+    raf_callbacks: Rc<RefCell<Vec<JsValue>>>,
+    timeout_callbacks: Rc<RefCell<Vec<JsValue>>>,
+    _raf_spy: Closure<dyn FnMut(JsValue) -> JsValue>,
+    _timeout_spy: Closure<dyn FnMut(JsValue, JsValue) -> JsValue>,
+}
+
+impl WindowSchedulerSpy {
+    fn install() -> Self {
+        let win = web_sys::window().expect("window");
+        let orig_raf =
+            js_sys::Reflect::get(win.as_ref(), &"requestAnimationFrame".into()).expect("raf");
+        let orig_timeout =
+            js_sys::Reflect::get(win.as_ref(), &"setTimeout".into()).expect("setTimeout");
+
+        let raf_callbacks = Rc::new(RefCell::new(Vec::new()));
+        let raf_log = Rc::clone(&raf_callbacks);
+        let orig_raf_fn: js_sys::Function = orig_raf.clone().unchecked_into();
+        let win_raf = win.clone();
+        let raf_spy = Closure::wrap(Box::new(move |cb: JsValue| {
+            raf_log.borrow_mut().push(cb.clone());
+            orig_raf_fn
+                .call1(win_raf.as_ref(), &cb)
+                .unwrap_or(JsValue::from_f64(0.0))
+        }) as Box<dyn FnMut(JsValue) -> JsValue>);
+
+        let timeout_callbacks = Rc::new(RefCell::new(Vec::new()));
+        let timeout_log = Rc::clone(&timeout_callbacks);
+        let orig_timeout_fn: js_sys::Function = orig_timeout.clone().unchecked_into();
+        let win_to = win.clone();
+        let timeout_spy = Closure::wrap(Box::new(move |cb: JsValue, delay: JsValue| {
+            timeout_log.borrow_mut().push(cb.clone());
+            orig_timeout_fn
+                .call2(win_to.as_ref(), &cb, &delay)
+                .unwrap_or(JsValue::from_f64(0.0))
+        }) as Box<dyn FnMut(JsValue, JsValue) -> JsValue>);
+
+        set_prop(
+            win.unchecked_ref(),
+            "requestAnimationFrame",
+            raf_spy.as_ref(),
+        );
+        set_prop(win.unchecked_ref(), "setTimeout", timeout_spy.as_ref());
+
+        Self {
+            orig_raf,
+            orig_timeout,
+            raf_callbacks,
+            timeout_callbacks,
+            _raf_spy: raf_spy,
+            _timeout_spy: timeout_spy,
+        }
+    }
+}
+
+impl Drop for WindowSchedulerSpy {
+    fn drop(&mut self) {
+        if let Some(win) = web_sys::window() {
+            set_prop(win.unchecked_ref(), "requestAnimationFrame", &self.orig_raf);
+            set_prop(win.unchecked_ref(), "setTimeout", &self.orig_timeout);
+        }
+    }
+}
+
+fn core_closures(runner: &WebRunner) -> (JsValue, JsValue) {
+    let guard = runner.core.borrow();
+    let core = guard.as_ref().expect("core");
+    (
+        core.raf_closure.as_ref().clone(),
+        core.timeout_closure.as_ref().clone(),
+    )
+}
+
+#[wasm_bindgen_test]
+async fn wasm_runner_reuses_closures_across_repaints_and_restarts_cleanly() {
+    let (runner, canvas, _input) = start_test_runner().await;
+    clear_pending_raf(&runner);
+    let (first_raf_fn, first_timeout_fn) = core_closures(&runner);
+
+    {
+        let spy = WindowSchedulerSpy::install();
+        for _ in 0..3 {
+            runner
+                .core
+                .borrow_mut()
+                .as_mut()
+                .expect("core")
+                .request_repaint();
+            clear_pending_raf(&runner);
+        }
+        {
+            let mut guard = runner.core.borrow_mut();
+            let core = guard.as_mut().expect("core");
+            core.request_repaint_after(Duration::from_millis(400));
+            core.request_repaint_after(Duration::from_millis(200));
+            core.request_repaint_after(Duration::from_millis(100));
+            core.cancel_timeout();
+        }
+        let raf_cbs = spy.raf_callbacks.borrow();
+        assert_eq!(raf_cbs.len(), 3, "expected 3 RAF schedules");
+        assert!(raf_cbs
+            .iter()
+            .all(|cb| js_sys::Object::is(cb, &first_raf_fn)));
+        let timeout_cbs = spy.timeout_callbacks.borrow();
+        assert_eq!(timeout_cbs.len(), 3, "expected 3 timeout schedules");
+        assert!(timeout_cbs
+            .iter()
+            .all(|cb| js_sys::Object::is(cb, &first_timeout_fn)));
+    }
+
+    {
+        let mut guard = runner.core.borrow_mut();
+        let core = guard.as_mut().expect("core");
+        core.request_repaint_after(Duration::from_millis(20));
+        core.request_repaint();
+    }
+    runner.destroy();
+    assert!(runner.core.borrow().is_none());
+    sleep_ms(50).await;
+
+    runner
+        .start(canvas.clone(), MathExplorerApp::new)
+        .await
+        .expect("WebRunner::start after destroy should succeed");
+    let (restarted_raf_fn, _) = core_closures(&runner);
+    assert!(
+        !js_sys::Object::is(&first_raf_fn, &restarted_raf_fn),
+        "restarted session must allocate a fresh RAF closure"
+    );
+    sleep_ms(50).await;
+    assert!(!runner.has_panicked());
+
+    runner.destroy();
     canvas.remove();
 }
