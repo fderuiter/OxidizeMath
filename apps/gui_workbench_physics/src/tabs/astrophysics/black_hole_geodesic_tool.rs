@@ -388,7 +388,13 @@ impl crate::framework::ToolExporter for BlackHoleGeodesicWorkbench {
         ExportCapabilities::plot()
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
+        self.collect_geodesic_datasets()
+    }
+    fn export_datasets_with_ctx(
+        &self,
+        ctx: &eframe::egui::Context,
+    ) -> Vec<(String, Vec<[f64; 2]>)> {
+        let datasets = egui_plot::get_last_plot_datasets(ctx);
         if datasets.is_empty() {
             self.collect_geodesic_datasets()
         } else {

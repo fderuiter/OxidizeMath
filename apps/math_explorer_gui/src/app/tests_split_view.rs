@@ -443,7 +443,7 @@ fn test_same_domain_per_pane_fallback_plot_exports() {
         ));
     }
     run_split_frames(&ctx, &mut app, 2);
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_datasets(&ctx);
     let r0 = app
         .pane_tab(0)
         .unwrap()

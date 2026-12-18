@@ -5,6 +5,8 @@
 /// WCAG 2.2 AA accessibility helpers, focus rings, tooltips, and axis zoom controls.
 pub mod a11y;
 mod callout_interaction;
+/// `egui::Context`-scoped workbench frame capture and host services.
+pub mod context_state;
 /// Bounded, quote-aware CSV/TSV parser for plot dataset imports.
 pub mod csv_import;
 /// Accessible keyboard-navigable tabular view for 2D/3D datasets and critical points.
@@ -47,6 +49,7 @@ pub use a11y::{
     focus_ring_stroke, focusable_tab_button, labeled_combo_box, labeled_drag_value,
     labeled_text_edit, set_accesskit_bounds, set_live_region_announcer, step_tablist_on_arrow_keys,
 };
+pub use context_state::{PlotFrameCapture, PlotHostServices};
 pub use data_table::DataTableState;
 pub use error::PlotWorkbenchError;
 pub use export::{

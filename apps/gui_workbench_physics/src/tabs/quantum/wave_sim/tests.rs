@@ -269,16 +269,18 @@ fn test_zero_allocation_hot_path_propagator_cache_and_state_guard_rollback() {
     assert!((&runner.psi.vector - &expected_psi.vector).norm() < 5e-3);
 
     // Verify SimulationFramework state_guard rollback and parameter clamping
+    let ctx = egui::Context::default();
     let mut fw = SimulationFramework::new("quantum");
+    fw.attach_context(&ctx);
     assert!(fw.select_tool_by_name("WaveSimulator"));
     fw.cache_valid_snapshot();
     let baseline = fw.active_tool.as_ref().unwrap().save_state();
 
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[(
-        "Probability |ψ|²".to_string(),
-        vec![[0.0, f64::NAN]],
-    )]);
+    egui_plot::clear_last_plot_datasets(&ctx);
+    egui_plot::append_last_plot_datasets(
+        &ctx,
+        &[("Probability |ψ|²".to_string(), vec![[0.0, f64::NAN]])],
+    );
     assert!(fw.inspect_runtime_state().is_err());
     assert!(fw.is_diverged());
     assert!(fw.rollback_step_back());

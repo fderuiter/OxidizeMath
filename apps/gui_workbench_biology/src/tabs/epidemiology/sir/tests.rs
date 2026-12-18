@@ -228,7 +228,7 @@ fn test_sir_100k_steps_decimates_display_polylines_and_preserves_peak_and_export
 
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
-    let plot_datasets = egui_plot::get_last_plot_datasets();
+    let plot_datasets = egui_plot::get_last_plot_datasets(&ctx);
     assert!(plot_datasets
         .iter()
         .all(|(_, pts)| pts.len() <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS));
@@ -256,7 +256,7 @@ fn test_sir_forked_100k_steps_decimates_both_branches_and_exports_full_series() 
 
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
-    let plot_datasets = egui_plot::get_last_plot_datasets();
+    let plot_datasets = egui_plot::get_last_plot_datasets(&ctx);
     assert_eq!(plot_datasets.len(), 6);
     assert!(plot_datasets.iter().all(|(_, pts)| pts.len() <= cap));
 

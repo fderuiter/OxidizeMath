@@ -124,9 +124,9 @@ pub(in crate::framework) fn run_active_tool_with_state_guard(
                 &mut fw.recovery.last_announced_fault,
             );
             if let Some(ref snapshot) = fw.recovery.last_valid_snapshot {
-                egui_plot::clear_last_plot_datasets();
-                plot_workbench::clear_last_plot_primitives();
-                egui_plot::append_last_plot_shared_datasets(&snapshot.plot_datasets);
+                egui_plot::clear_last_plot_datasets(ctx);
+                plot_workbench::clear_last_plot_primitives(ctx);
+                egui_plot::append_last_plot_shared_datasets(ctx, &snapshot.plot_datasets);
             }
         } else {
             announce_passive_recovery(ctx, &mut fw.recovery.last_announced_fault);

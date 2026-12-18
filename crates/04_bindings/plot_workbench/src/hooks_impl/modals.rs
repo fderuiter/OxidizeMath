@@ -159,6 +159,7 @@ pub(crate) fn show_add_callout_modal(
             access_state.new_callout_point,
         );
         push_pending_callout(
+            ui.ctx(),
             plot_id,
             CanvasCallout {
                 target_point: access_state.new_callout_point,

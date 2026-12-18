@@ -7,16 +7,13 @@ mod menu;
 pub(crate) use badge::{FitOverlayLayout, paint_fit_status_overlay};
 pub(crate) use menu::render_fit_curve_menu;
 
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
 use egui::{Color32, Ui};
 use egui_plot::{Line, LineStyle, MarkerShape, PlotItem, PlotTransform, Points, SharedPoints};
 
 use crate::{
-    fit::{
-        CustomFitCallback, CustomFitEvaluator, FitResult, FitType, MAX_FIT_PARAMS,
-        fit_custom_evaluator,
-    },
+    fit::{CustomFitEvaluator, FitResult, FitType, MAX_FIT_PARAMS, fit_custom_evaluator},
     runtime_cache::{CachedItemSeries, FitRequest, PlotRuntimeCache},
     state::AccessState,
 };
@@ -94,51 +91,44 @@ impl FitOverlayStatus {
     }
 }
 
-static CUSTOM_FIT_CALLBACK: RwLock<Option<CustomFitCallback>> = RwLock::new(None);
-
-/// Registers an application-level custom formula compiler callback for `FitType::Custom` overlays.
+/// Registers an application-level custom formula compiler callback on `ctx` for `FitType::Custom` overlays.
 pub fn register_custom_fit_callback(
+    ctx: &egui::Context,
     callback: impl Fn(&str) -> Result<Arc<dyn CustomFitEvaluator>, String> + Send + Sync + 'static,
 ) {
-    if let Ok(mut slot) = CUSTOM_FIT_CALLBACK.write() {
-        *slot = Some(Arc::new(callback));
-    }
+    crate::context_state::PlotHostServices::with_mut(ctx, |services| {
+        services.custom_fit_callback = Some(Arc::new(callback));
+    });
 }
 
-/// Returns `true` when an application-level custom regression callback has been registered.
+/// Returns `true` when an application-level custom regression callback has been registered on `ctx`.
 #[must_use]
-pub fn has_custom_fit_callback() -> bool {
-    CUSTOM_FIT_CALLBACK
-        .read()
-        .ok()
-        .is_some_and(|slot| slot.is_some())
+pub fn has_custom_fit_callback(ctx: &egui::Context) -> bool {
+    crate::context_state::PlotHostServices::load(ctx)
+        .custom_fit_callback
+        .is_some()
 }
 
-pub(crate) fn custom_fit_callback_ptr() -> usize {
-    CUSTOM_FIT_CALLBACK
-        .read()
-        .ok()
-        .and_then(|slot| {
-            slot.as_ref()
-                .map(|cb| Arc::as_ptr(cb) as *const () as usize)
-        })
-        .unwrap_or(0)
+pub(crate) fn custom_fit_callback_ptr(ctx: &egui::Context) -> usize {
+    crate::context_state::PlotHostServices::load(ctx)
+        .custom_fit_callback
+        .as_ref()
+        .map_or(0, |cb| Arc::as_ptr(cb) as *const () as usize)
 }
 
-/// Compiles `formula` via the registered callback and fits it to `points` using 6-parameter LM.
+/// Compiles `formula` via the callback registered on `ctx` and fits it to `points` using 6-parameter LM.
 ///
 /// # Errors
-/// Returns an error if no callback is registered, the formula fails to compile, or the fit fails.
+/// Returns an error if no callback is registered on `ctx`, the formula fails to compile, or the fit fails.
 pub fn fit_custom_with_registered_callback(
+    ctx: &egui::Context,
     points: &[[f64; 2]],
     formula: &str,
     initial_seeds: &[f64],
     dataset_name: &str,
 ) -> Result<FitResult, crate::PlotWorkbenchError> {
-    let cb = CUSTOM_FIT_CALLBACK
-        .read()
-        .ok()
-        .and_then(|slot| slot.clone())
+    let cb = crate::context_state::PlotHostServices::load(ctx)
+        .custom_fit_callback
         .ok_or_else(|| {
             crate::PlotWorkbenchError::fit("No custom regression callback registered")
         })?;
@@ -168,13 +158,15 @@ fn parse_seed_list(raw: &str) -> Result<Vec<f64>, String> {
 }
 
 pub(crate) fn solve_custom_fit(
+    ctx: &egui::Context,
     ds_pts: &[[f64; 2]],
     ds_name: &str,
     formula: &str,
     seeds_text: &str,
 ) -> Result<FitResult, String> {
     let seeds = parse_seed_list(seeds_text)?;
-    fit_custom_with_registered_callback(ds_pts, formula, &seeds, ds_name).map_err(|e| e.to_string())
+    fit_custom_with_registered_callback(ctx, ds_pts, formula, &seeds, ds_name)
+        .map_err(|e| e.to_string())
 }
 
 /// Inputs required to evaluate and inject the active curve fit series into a plot frame.
@@ -230,6 +222,7 @@ pub(crate) fn compute_and_inject_fit_items<'a>(
     };
     let disp_name = display_dataset_name(&target.name, access_state.fit_dataset_idx);
     let (fit_opt, curve_pts, custom_err) = resolve_fit_for_target(
+        ui.ctx(),
         target,
         &disp_name,
         fit_type,
@@ -269,6 +262,7 @@ pub(crate) fn compute_and_inject_fit_items<'a>(
 }
 
 fn resolve_fit_for_target(
+    egui_ctx: &egui::Context,
     target: &CachedItemSeries,
     disp_name: &str,
     fit_type: FitType,
@@ -282,11 +276,12 @@ fn resolve_fit_for_target(
 ) {
     let log_mode = access_state.fit_log_mode && fit_type.supports_log_mode();
     let cb_ptr = if fit_type == FitType::Custom {
-        custom_fit_callback_ptr()
+        custom_fit_callback_ptr(egui_ctx)
     } else {
         0
     };
     runtime_cache.resolve_fit_and_curve(&FitRequest {
+        egui_ctx,
         ds_pts: &target.points,
         ds_name: disp_name,
         fit_type,

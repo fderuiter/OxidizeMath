@@ -1,0 +1,61 @@
+{
+  "format_version": 3,
+  "apis": {
+    "egui_plot:src/commands.rs": [
+      {
+        "signature": "impl CommandRegistryData { pub fn check_callout_navigation_step (_ : & Context , _ : & Ui) -> Option < isize > }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn check_clear_all_callouts (_ : & Context , _ : & Ui) -> bool }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn check_import_csv_shortcut (_ : & Context , _ : & Ui) -> bool }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn check_poi_navigation_step (_ : & Context , _ : & Ui) -> Option < isize > }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn check_unmodified_a11y_key (_ : & Context , _ : & Ui , _ : & str , _ : Key) -> bool }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn dispatch (_ : & Context , _ : impl Into < String > , _ : impl Into < String >) }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn has_pending_dispatch (_ : & Context , _ : & str) -> bool }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn register (_ : & Context , _ : & str , _ : & str , _ : CommandTrigger , _ : bool , _ : & str ,) }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn register_and_check (_ : & Context , _ : & str , _ : & str , _ : CommandTrigger , _ : bool , _ : & str , _ : Option < & Ui > , _ : Option < & Response > ,) -> bool }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn register_callout_commands (_ : & Context , _ : bool , _ : bool) }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn register_csv_import_commands (_ : & Context) }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn register_poi_navigation (_ : & Context) }"
+      },
+      {
+        "signature": "impl CommandRegistryData { pub fn take_dispatched (_ : & Context , _ : & str , _ : & str) -> bool }"
+      },
+      {
+        "signature": "impl CommandTrigger { pub fn display_label (& self) -> String }"
+      },
+      {
+        "signature": "pub enum CommandTrigger"
+      },
+      {
+        "signature": "pub struct CommandMetadata"
+      },
+      {
+        "signature": "pub struct CommandRegistryData"
+      },
+      {
+        "signature": "pub struct DispatchedCommand"
+      }
+    ]
+  }
+}

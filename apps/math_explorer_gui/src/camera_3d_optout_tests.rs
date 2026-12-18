@@ -47,6 +47,7 @@ fn plot_3d_viewport_suppresses_pois_hover_snapping_and_callouts() {
         mem.store(&ctx, plot_id);
     }
     egui_plot::push_pending_callout(
+        &ctx,
         plot_id,
         CanvasCallout {
             target_point: [0.0, 2.0],

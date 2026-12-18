@@ -47,7 +47,9 @@ fn drained_telemetry_contains(needle: &str) -> bool {
 
 #[test]
 fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
+    let ctx = eframe::egui::Context::default();
     let mut fw = SimulationFramework::new("chaos");
+    fw.attach_context(&ctx);
     assert!(fw.select_tool_by_name("AttractorPlotter"));
     let unstable = r#"{"sigma":250.0,"rho":800.0,"beta":25.0,"dt":0.25,"simulation_speed":5,"execution_state":{"Diverged":{"invalid_vec":["NaN","Infinity","-Infinity"],"diverged_at_step":10}},"show_annotations":true}"#;
     load_active(&mut fw, unstable);
@@ -55,8 +57,11 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
     fw.recovery.current_valid_plot_datasets = shared_ds(&saved_plot);
     fw.cache_valid_snapshot();
 
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[("Trajectory".to_string(), vec![[0.0, f64::NAN]])]);
+    egui_plot::clear_last_plot_datasets(&ctx);
+    egui_plot::append_last_plot_datasets(
+        &ctx,
+        &[("Trajectory".to_string(), vec![[0.0, f64::NAN]])],
+    );
     assert!(fw.inspect_runtime_state().is_err());
 
     {
@@ -71,7 +76,7 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
             &mut fw,
             "Clamped snapshot JSON",
         );
-        assert_eq!(egui_plot::get_last_plot_datasets(), saved_plot);
+        assert_eq!(egui_plot::get_last_plot_datasets(&ctx), saved_plot);
     }
     assert!(!fw.is_diverged() && fw.diagnostic_report().is_none());
 
@@ -108,7 +113,9 @@ fn set_unstable_cera(fw: &mut SimulationFramework) {
 
 #[test]
 fn test_clamp_parameters_dispatches_domain_hooks_and_restores_datasets() {
+    let ctx = eframe::egui::Context::default();
     let mut cera_fw = SimulationFramework::new("climate");
+    cera_fw.attach_context(&ctx);
     assert!(cera_fw.select_tool_by_name("CeraTool"));
     set_unstable_cera(&mut cera_fw);
     let plots = vec![("CERA".to_string(), vec![[0.0, 0.4], [1.0, 0.8]])];
@@ -126,7 +133,7 @@ fn test_clamp_parameters_dispatches_domain_hooks_and_restores_datasets() {
             &mut cera_fw,
             "domain hook",
         );
-        assert_eq!(egui_plot::get_last_plot_datasets(), plots);
+        assert_eq!(egui_plot::get_last_plot_datasets(&ctx), plots);
     }
     let cera_val = active_json(&cera_fw);
     assert_eq!(cera_val["in_channels"].as_u64(), Some(10));

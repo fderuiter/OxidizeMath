@@ -5,14 +5,18 @@
 use super::*;
 
 /// Resolves export datasets for the active tool, falling back to `current_valid_plot_datasets`
-/// when thread-local plot datasets were cleared prior to modal rendering or across panes.
+/// when `egui::Context`-scoped plot captures were cleared prior to modal rendering or across panes.
 pub(in crate::framework) fn export_datasets_with_fallback(
     fw: &SimulationFramework,
 ) -> Vec<(String, Vec<[f64; 2]>)> {
     let Some(tool) = &fw.active_tool else {
         return Vec::new();
     };
-    let datasets = tool.export_datasets();
+    let datasets = if let Some(ctx) = fw.session.last_ctx.as_ref() {
+        tool.export_datasets_with_ctx(ctx)
+    } else {
+        tool.export_datasets()
+    };
     if datasets.is_empty()
         && fw.url_sync.sync_state.datasets_owner_tool == Some(tool.name())
         && !fw.recovery.current_valid_plot_datasets.is_empty()
@@ -29,7 +33,11 @@ pub(in crate::framework) fn export_datasets_3d_with_fallback(
     let Some(tool) = &fw.active_tool else {
         return Vec::new();
     };
-    let datasets = tool.export_datasets_3d();
+    let datasets = if let Some(ctx) = fw.session.last_ctx.as_ref() {
+        tool.export_datasets_3d_with_ctx(ctx)
+    } else {
+        tool.export_datasets_3d()
+    };
     if datasets.is_empty()
         && fw.url_sync.sync_state.datasets_owner_tool == Some(tool.name())
         && !fw.recovery.current_valid_plot_datasets_3d.is_empty()

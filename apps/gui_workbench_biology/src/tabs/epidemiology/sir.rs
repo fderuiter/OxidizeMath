@@ -449,7 +449,14 @@ impl crate::framework::ToolExporter for SirTool {
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_sir_export_datasets()
+        self.collect_sir_export_datasets(None)
+    }
+
+    fn export_datasets_with_ctx(
+        &self,
+        ctx: &eframe::egui::Context,
+    ) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_sir_export_datasets(Some(ctx))
     }
 }
 

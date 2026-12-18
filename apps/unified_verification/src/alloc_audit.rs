@@ -15,11 +15,7 @@ use std::path::{Path, PathBuf};
 use syn::visit::{self, Visit};
 
 const MAX_MODULES_PER_CRATE: usize = 10_000;
-const SKIPPED_ALLOC_AUDIT_CRATES: &[&str] = &[
-    "egui_plot",
-    "math_diagnostics_derive",
-    "verified_engine_macros",
-];
+const SKIPPED_ALLOC_AUDIT_CRATES: &[&str] = &["math_diagnostics_derive", "verified_engine_macros"];
 
 #[derive(Default)]
 struct TargetAllocatorScanner {
@@ -251,7 +247,8 @@ fn audit_crate_verified_heap_allocs(
             if attrs_require_cfg_test(&ast.attrs) {
                 continue;
             }
-            let file_exempt = parse_verified_attr_flags(&ast.attrs).is_exempt;
+            let file_exempt = parse_verified_attr_flags(&ast.attrs).is_exempt
+                || crate::whitelist::is_vendored_file_in_root(workspace_root, &file_path);
             scan_non_test_module_items(
                 &ast.items,
                 &rel,

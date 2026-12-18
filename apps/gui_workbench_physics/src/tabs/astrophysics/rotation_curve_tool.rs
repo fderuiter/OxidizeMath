@@ -358,11 +358,18 @@ impl crate::framework::ToolChallengeHost for RotationCurveExplorer {
 }
 
 impl crate::framework::ToolExporter for RotationCurveExplorer {
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
-        if !datasets.is_empty() {
-            return datasets;
+    fn export_datasets_with_ctx(
+        &self,
+        ctx: &eframe::egui::Context,
+    ) -> Vec<(String, Vec<[f64; 2]>)> {
+        let datasets = egui_plot::get_last_plot_datasets(ctx);
+        if datasets.is_empty() {
+            crate::framework::ToolExporter::export_datasets(self)
+        } else {
+            datasets
         }
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let mut out = vec![
             (
                 "Total v_circ (km/s)".into(),

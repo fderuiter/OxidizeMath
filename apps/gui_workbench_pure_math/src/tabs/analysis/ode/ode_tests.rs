@@ -442,9 +442,9 @@ fn test_ode_200k_steps_decimates_display_polyline_and_preserves_full_exports() {
     assert!((disp_max - full_max).abs() < 1e-12);
 
     let ctx = egui::Context::default();
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_datasets(&ctx);
     let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
-    let plot_datasets = egui_plot::get_last_plot_datasets();
+    let plot_datasets = egui_plot::get_last_plot_datasets(&ctx);
     assert!(plot_datasets[0].1.len() <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS);
 
     let exported = tool.export_datasets();

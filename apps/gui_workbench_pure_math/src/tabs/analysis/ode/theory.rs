@@ -360,8 +360,11 @@ impl super::OdeSolverTool {
     pub fn build_current_trace_series(&self) -> Vec<crate::framework::TraceSeries> {
         super::series_cache::build_current_trace_series(self)
     }
-    pub(crate) fn build_full_export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        super::series_cache::build_full_export_datasets(self)
+    pub(crate) fn build_full_export_datasets(
+        &self,
+        ctx: Option<&eframe::egui::Context>,
+    ) -> Vec<(String, Vec<[f64; 2]>)> {
+        super::series_cache::build_full_export_datasets(self, ctx)
     }
     #[cfg(test)]
     pub(crate) fn apply_atlas_teleport(&mut self, ev: crate::async_sim::atlas::AtlasTeleportEvent) {
@@ -455,5 +458,26 @@ impl super::OdeSolverTool {
     #[cfg(test)]
     pub(crate) fn rhs_instruction_cost(&self) -> usize {
         super::budget::rhs_instruction_cost(self)
+    }
+}
+
+impl crate::framework::ToolExporter for OdeSolverTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot_with_code().with_compute_shader()
+    }
+    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
+        (self.build_ode_compute_wgsl()).map_err(crate::GuiError::from)
+    }
+    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
+        self.build_code_artifact()
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_full_export_datasets(None)
+    }
+    fn export_datasets_with_ctx(
+        &self,
+        ctx: &eframe::egui::Context,
+    ) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_full_export_datasets(Some(ctx))
     }
 }

@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/context_state.rs": [
+      {
+        "signature": "impl PlotFrameCapture { pub fn dataset_3d_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl PlotFrameCapture { pub fn load (_ : & Context) -> Self }"
+      },
+      {
+        "signature": "impl PlotFrameCapture { pub fn primitive_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl PlotFrameCapture { pub fn with_mut < R > (_ : & Context , _ : impl FnOnce (& mut Self) -> R) -> R }"
+      },
+      {
+        "signature": "impl PlotHostServices { pub fn load (_ : & Context) -> Self }"
+      },
+      {
+        "signature": "impl PlotHostServices { pub fn with_mut < R > (_ : & Context , _ : impl FnOnce (& mut Self) -> R) -> R }"
+      },
+      {
+        "signature": "pub struct PlotFrameCapture"
+      },
+      {
+        "signature": "pub struct PlotHostServices"
+      }
+    ]
+  }
+}

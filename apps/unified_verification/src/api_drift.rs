@@ -97,12 +97,7 @@ fn collect_filtered_crate_roots(
         let mut roots: Vec<PathBuf> = model
             .packages_by_name
             .values()
-            .filter(|pkg| {
-                pkg.has_lib
-                    && pkg.effective_release_role
-                        != Some(oxidize_traceability::workspace::ReleaseRole::Vendored)
-                    && include(pkg)
-            })
+            .filter(|pkg| pkg.has_lib && include(pkg))
             .map(|pkg| workspace_root.join(&pkg.member_dir).join("src/lib.rs"))
             .filter(|p| p.is_file())
             .collect();

@@ -383,7 +383,9 @@ pub(crate) fn traverse_crate_root_with_cache(
             visitor.visit_module_ast(ast, &active_filter, &mod_dir)
         };
 
-        if !visitor.items.is_empty() {
+        if !visitor.items.is_empty()
+            && !crate::whitelist::is_vendored_file_in_root(workspace_root, &file_path)
+        {
             let mut items = visitor.items;
             items.sort();
             items.dedup();

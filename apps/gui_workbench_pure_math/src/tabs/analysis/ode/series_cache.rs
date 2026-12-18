@@ -207,6 +207,7 @@ pub(crate) fn build_current_trace_series(
 
 pub(crate) fn build_full_export_datasets(
     tool: &super::OdeSolverTool,
+    ctx: Option<&eframe::egui::Context>,
 ) -> Vec<(String, Vec<[f64; 2]>)> {
     let (t1_lbl, t2_lbl, px_lbl, py_lbl) = tool.active_state_labels();
     let mut datasets = Vec::new();
@@ -255,9 +256,11 @@ pub(crate) fn build_full_export_datasets(
         }
     }
     datasets.extend(tool.snapshot_manager.export_datasets());
-    for (name, pts) in egui_plot::get_last_plot_datasets() {
-        if !datasets.iter().any(|(existing, _)| existing == &name) {
-            datasets.push((name, pts));
+    if let Some(ctx) = ctx {
+        for (name, pts) in egui_plot::get_last_plot_datasets(ctx) {
+            if !datasets.iter().any(|(existing, _)| existing == &name) {
+                datasets.push((name, pts));
+            }
         }
     }
     datasets

@@ -55,13 +55,13 @@
         "signature": "pub fn set_accesskit_bounds (_ : & Context , _ : Id , _ : Rect)"
       },
       {
-        "signature": "pub fn set_live_region_announcer (_ : PlotLiveRegionAnnouncer)"
+        "signature": "pub fn set_live_region_announcer (_ : & Context , _ : PlotLiveRegionAnnouncer)"
       },
       {
         "signature": "pub fn step_tablist_on_arrow_keys (_ : & Ui , _ : & [Response]) -> Option < usize >"
       },
       {
-        "signature": "pub type PlotLiveRegionAnnouncer = fn (& Context , & str , bool)"
+        "signature": "pub type PlotLiveRegionAnnouncer = egui_plot :: PlotLiveRegionAnnouncer"
       },
       {
         "signature": "pub use self :: axis_zoom :: PlotAxisInteractionConfig"

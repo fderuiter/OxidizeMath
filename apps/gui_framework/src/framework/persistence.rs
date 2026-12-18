@@ -203,41 +203,19 @@ pub fn framework_json_semantically_eq(a: &str, b: &str) -> bool {
             .all(|(k, va)| db.tool_states.get(k).is_some_and(|vb| tool_json_eq(va, vb)))
 }
 
-fn with_isolated_plot_globals<R>(f: impl FnOnce() -> R) -> R {
-    let prev = egui_plot::get_last_plot_shared_datasets();
-    let prev_3d = plot_workbench::get_last_plot_datasets_3d();
-    let prev_prims = plot_workbench::get_last_plot_primitives();
-    egui_plot::clear_last_plot_datasets();
-    plot_workbench::clear_last_plot_primitives();
-    let out = f();
-    egui_plot::clear_last_plot_datasets();
-    if !prev.is_empty() {
-        egui_plot::append_last_plot_shared_datasets(&prev);
-    }
-    if !prev_3d.is_empty() {
-        plot_workbench::append_last_plot_datasets_3d(&prev_3d);
-    }
-    if !prev_prims.is_empty() {
-        plot_workbench::append_last_plot_primitives(&prev_prims);
-    }
-    out
-}
-
 pub(super) fn capture_isolated_tool_datasets(
     tool: &dyn InteractiveTool,
 ) -> Vec<(String, egui_plot::SharedPoints)> {
-    with_isolated_plot_globals(|| {
-        tool.export_datasets()
-            .into_iter()
-            .map(|(name, pts)| (name, egui_plot::SharedPoints::from(pts)))
-            .collect()
-    })
+    tool.export_datasets()
+        .into_iter()
+        .map(|(name, pts)| (name, egui_plot::SharedPoints::from(pts)))
+        .collect()
 }
 
 pub(super) fn capture_isolated_tool_datasets_3d(
     tool: &dyn InteractiveTool,
 ) -> Vec<(String, Vec<[f64; 3]>)> {
-    with_isolated_plot_globals(|| tool.export_datasets_3d())
+    tool.export_datasets_3d()
 }
 
 impl SimulationFramework {
