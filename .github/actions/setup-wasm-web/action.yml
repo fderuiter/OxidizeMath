@@ -10,11 +10,15 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install Compression Utilities
+    - name: Cache Brotli Python wheel environment
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.cache/ci-tools/brotli-venv
+        key: ${{ runner.os }}-${{ runner.arch }}-brotli-venv-${{ hashFiles('scripts/ci/requirements-brotli.txt', 'scripts/ci/brotli_cli.py') }}
+
+    - name: Install Compression Utilities (Hash-Verified Brotli)
       shell: bash
-      run: |
-        set -euo pipefail
-        command -v brotli >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends brotli)
+      run: bash scripts/ci/install_brotli_cli.sh
 
     - name: Install trunk
       uses: ./.github/actions/ci-tool-cache

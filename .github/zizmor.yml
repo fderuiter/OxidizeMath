@@ -1,0 +1,5 @@
+# Zizmor configuration for OxidizeMath workflows and composite actions.
+rules:
+  # OxidizeMath's workflow_linter requires './.github/...' local action and reusable workflow paths.
+  self-repository:
+    disable: true

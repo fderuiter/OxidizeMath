@@ -114,7 +114,7 @@ pub fn check_scripts(args: &[String]) {
     run_or_exit(run_external_tool(
         &root,
         "ruff",
-        &["check", "scripts"],
+        &["check", "scripts", "crates/04_bindings/oxidize_py"],
         RUFF_INSTALL_HINT,
     ));
     let targets = collect_shellcheck_targets(&root).unwrap_or_else(|err| {

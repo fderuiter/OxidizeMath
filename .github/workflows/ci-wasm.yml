@@ -37,6 +37,12 @@ jobs:
       - name: Build and Package oxidize_wasm JS/TS SDK (250 KB Budget)
         shell: bash
         run: bash scripts/ci/package_wasm_sdk.sh
+      - name: Install biome
+        uses: ./.github/actions/ci-binary-cache
+        with: { tool: biome, version: "2.6.11" }
+      - name: Validate oxidize_wasm JS/TS Artifacts (biome)
+        shell: bash
+        run: bash scripts/ci/lint_wasm_sdk_js.sh
       - name: Verify npm Package Dry-Run
         working-directory: target/wasm-sdk-pkg
         run: npm pack --dry-run

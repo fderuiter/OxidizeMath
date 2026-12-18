@@ -43,9 +43,8 @@ runs:
       uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
         path: ~/.cache/pip
-        key: ${{ runner.os }}-${{ runner.arch }}-playwright-pip-${{ steps.meta.outputs.pip-key-suffix }}
+        key: ${{ runner.os }}-${{ runner.arch }}-playwright-pip-${{ hashFiles('scripts/ci/requirements-playwright.txt') }}
         restore-keys: |
-          ${{ runner.os }}-${{ runner.arch }}-playwright-pip-1.65.2
           ${{ runner.os }}-${{ runner.arch }}-playwright-pip-
 
     - name: Cache Playwright browsers
@@ -55,17 +54,9 @@ runs:
         path: ~/.cache/ms-playwright
         key: ${{ runner.os }}-${{ runner.arch }}-ms-playwright-1.65.2
 
-    - name: Install Playwright Python packages
+    - name: Install Playwright Python packages (Hash-Verified)
       shell: bash
-      env:
-        INSTALL_PILLOW: ${{ steps.meta.outputs.install-pillow }}
-      run: |
-        set -euo pipefail
-        pkgs=("playwright==1.65.2")
-        if [ "${INSTALL_PILLOW:-false}" = "true" ]; then
-          pkgs+=("pillow==13.0.0")
-        fi
-        python3 -m pip install --user "${pkgs[@]}" || python3 -m pip install --break-system-packages "${pkgs[@]}"
+      run: bash scripts/ci/pip_install_locked.sh scripts/ci/requirements-playwright.txt
 
     - name: Install Playwright Chromium or OS dependencies
       shell: bash

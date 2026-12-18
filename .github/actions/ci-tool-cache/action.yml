@@ -32,7 +32,7 @@ runs:
         INPUT_VERSION: ${{ inputs.version }}
         INPUT_BINARY: ${{ inputs.binary }}
         RUNNER_OS_NAME: ${{ runner.os }}
-      run: |
+      run: | # zizmor: ignore[github-env]
         set -euo pipefail
 
         tool_name="$(printf '%s' "${INPUT_TOOL:-}" | tr -d '\r')"

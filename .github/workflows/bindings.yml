@@ -124,7 +124,17 @@ jobs:
           cache: 'pip'
           cache-dependency-path: |
             scripts/ci/package_python_wheel.sh
+            scripts/ci/requirements-wheel.txt
+            scripts/ci/requirements-lint.txt
             crates/04_bindings/oxidize_py/pyproject.toml
+      - name: Lint Python Bindings (ruff)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ci/pip_install_locked.sh scripts/ci/requirements-lint.txt
+          export PATH="${HOME}/.local/bin:${PATH}"
+          ruff check crates/04_bindings/oxidize_py
       - name: Build abi3 Wheel, Run Pytest, Mypy, and Stubtest
         shell: bash
         run: bash scripts/ci/package_python_wheel.sh

@@ -1,11 +1,11 @@
 """Integration tests for zero-copy NumPy borrowing, GIL release, and diagnostic exceptions."""
 
-from concurrent.futures import ThreadPoolExecutor
 import math
-import numpy as np
-import pytest
+from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
 import oxidize_py
+import pytest
 
 
 def test_lu_solve_f64_and_f32_zero_copy_inplace() -> None:

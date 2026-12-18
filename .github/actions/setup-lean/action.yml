@@ -26,7 +26,7 @@ runs:
         RUNNER_OS_NAME: ${{ runner.os }}
         TOOLCHAIN_FILE: ${{ inputs.toolchain-file }}
         BUILD_PROOFS: ${{ inputs.build-proofs }}
-      run: |
+      run: | # zizmor: ignore[github-env]
         set -euo pipefail
         TOOLCHAIN="$(tr -d '\r\n' < "$TOOLCHAIN_FILE")"
         if [ -z "$TOOLCHAIN" ] || ! [[ "$TOOLCHAIN" =~ ^[a-zA-Z0-9._:/-]+$ ]]; then

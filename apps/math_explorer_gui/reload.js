@@ -200,7 +200,7 @@
         if (isUnloading) {
             return;
         }
-        const resolvedCategory = Object.prototype.hasOwnProperty.call(errors.ERROR_CATEGORIES, category)
+        const resolvedCategory = Object.hasOwn(errors.ERROR_CATEGORIES, category)
             ? category
             : 'network';
         if (errorBoundaryActive || (!bootCompleted && !webglController.hasContextLostOccurred() && isBootFailed())) {

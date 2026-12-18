@@ -35,9 +35,9 @@ else
 fi
 export PATH="$VENV_BIN:$PATH"
 
-"$VENV_PY" -m pip install --quiet "pip==26.3.1"
 "$VENV_PY" -m pip install --quiet \
-  "maturin==1.16.0" "mypy==2.5.0" "numpy==2.5.5" "pytest==9.2.0" "twine==7.0.0"
+  --require-hashes --only-binary=:all: \
+  -r scripts/ci/requirements-wheel.txt
 
 maturin build --release \
   --manifest-path crates/04_bindings/oxidize_py/Cargo.toml \
@@ -51,7 +51,7 @@ if [ "${#wheels[@]}" -eq 0 ]; then
   exit 1
 fi
 
-"$VENV_PY" -m pip install --force-reinstall "${wheels[0]}"
+"$VENV_PY" -m pip install --force-reinstall --no-deps "${wheels[0]}"
 "$VENV_PY" -m pytest -v crates/04_bindings/oxidize_py/tests/test_oxidize_py.py
 "$VENV_PY" -m mypy --strict crates/04_bindings/oxidize_py/python/oxidize_py/__init__.pyi
 "$VENV_PY" -m mypy.stubtest oxidize_py
