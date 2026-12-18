@@ -6,13 +6,13 @@
         "signature": "impl FitResult { pub fn has_finite_coefficients (& self) -> bool }"
       },
       {
-        "signature": "impl FitResult { pub fn to_latex (& self) -> Result < String , String > }"
+        "signature": "impl FitResult { pub fn to_latex (& self) -> Result < String , crate :: PlotWorkbenchError > }"
       },
       {
-        "signature": "impl FitResult { pub fn to_python_fn (& self) -> Result < String , String > }"
+        "signature": "impl FitResult { pub fn to_python_fn (& self) -> Result < String , crate :: PlotWorkbenchError > }"
       },
       {
-        "signature": "impl FitResult { pub fn to_rust_fn (& self) -> Result < String , String > }"
+        "signature": "impl FitResult { pub fn to_rust_fn (& self) -> Result < String , crate :: PlotWorkbenchError > }"
       }
     ]
   }

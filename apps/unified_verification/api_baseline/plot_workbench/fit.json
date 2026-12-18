@@ -3,7 +3,7 @@
   "apis": {
     "plot_workbench:src/fit/custom.rs": [
       {
-        "signature": "pub fn fit_custom_evaluator (_ : & [[f64 ; 2]] , _ : Arc < dyn CustomFitEvaluator > , _ : & str , _ : & [f64] , _ : & str ,) -> Result < FitResult , String >"
+        "signature": "pub fn fit_custom_evaluator (_ : & [[f64 ; 2]] , _ : Arc < dyn CustomFitEvaluator > , _ : & str , _ : & [f64] , _ : & str ,) -> Result < FitResult , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub struct CustomEvaluatorHandle"

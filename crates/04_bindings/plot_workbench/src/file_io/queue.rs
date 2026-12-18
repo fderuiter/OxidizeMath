@@ -81,11 +81,14 @@ pub fn drain_import_status(plot_id: egui::Id) -> Option<(String, bool)> {
 }
 
 /// Parses CSV text immediately for a plot overlay and emits a live-region status announcement.
+///
+/// # Errors
+/// Returns [`crate::PlotWorkbenchError::Validation`] if the payload exceeds size limits or has no numeric rows.
 pub fn parse_immediate_csv_overlay(
     ctx: &egui::Context,
     source: &str,
     content: &str,
-) -> Result<(Vec<ImportedDataset>, String), String> {
+) -> Result<(Vec<ImportedDataset>, String), crate::PlotWorkbenchError> {
     match parse_csv_bounded(content) {
         Ok(outcome) => {
             let msg = format_import_outcome_message(source, &outcome);
@@ -104,14 +107,14 @@ pub fn parse_immediate_csv_overlay(
             );
             crate::a11y::emit_plot_live_message(ctx, msg.clone(), true);
             ctx.request_repaint();
-            Err(msg)
+            Err(crate::PlotWorkbenchError::validation(msg))
         }
         Err(CsvImportError::NoValidData) => {
             let msg =
                 format!("Invalid or empty CSV file: no numeric data points found in {source}");
             crate::a11y::emit_plot_live_message(ctx, msg.clone(), true);
             ctx.request_repaint();
-            Err(msg)
+            Err(crate::PlotWorkbenchError::validation(msg))
         }
     }
 }
@@ -130,8 +133,9 @@ pub fn enqueue_csv_text_import(
             (msg, false)
         }
         Err(err) => {
-            push_bounded(pending_status_queue(), (plot_id, err.clone(), true));
-            (err, true)
+            let msg = err.to_string();
+            push_bounded(pending_status_queue(), (plot_id, msg.clone(), true));
+            (msg, true)
         }
     }
 }

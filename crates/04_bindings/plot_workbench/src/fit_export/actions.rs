@@ -145,7 +145,7 @@ fn render_save_row(
 
 fn handle_fit_copy(
     ui: &Ui,
-    payload: Result<String, String>,
+    payload: Result<String, crate::PlotWorkbenchError>,
     label: &str,
     toast: &mut Option<(String, bool)>,
 ) {
@@ -159,15 +159,16 @@ fn handle_fit_copy(
             crate::a11y::emit_plot_live_message(ui.ctx(), msg, false);
         }
         Err(err) => {
-            *toast = Some((err.clone(), true));
-            crate::a11y::emit_plot_live_message(ui.ctx(), err, true);
+            let msg = err.to_string();
+            *toast = Some((msg.clone(), true));
+            crate::a11y::emit_plot_live_message(ui.ctx(), msg, true);
         }
     }
 }
 
 fn handle_fit_save(
     ui: &Ui,
-    payload: Result<String, String>,
+    payload: Result<String, crate::PlotWorkbenchError>,
     filename: &str,
     filter_name: &str,
     ext: &str,
@@ -184,8 +185,9 @@ fn handle_fit_save(
             crate::a11y::emit_plot_live_message(ui.ctx(), msg, false);
         }
         Err(err) => {
-            *toast = Some((err.clone(), true));
-            crate::a11y::emit_plot_live_message(ui.ctx(), err, true);
+            let msg = err.to_string();
+            *toast = Some((msg.clone(), true));
+            crate::a11y::emit_plot_live_message(ui.ctx(), msg, true);
         }
     }
 }

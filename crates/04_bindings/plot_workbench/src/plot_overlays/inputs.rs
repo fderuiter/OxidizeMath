@@ -49,7 +49,7 @@ fn read_dropped_csv_payload(
     }
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(ref path) = dropped.path {
-        return crate::file_io::read_bounded_csv_path(path, name);
+        return crate::file_io::read_bounded_csv_path(path, name).map_err(|e| e.to_string());
     }
     Err(format!("Dropped file {name} contained no readable bytes."))
 }
@@ -118,7 +118,7 @@ fn handle_focused_plot_paste(ui: &mut Ui, mem: &mut PlotMemory, access_state: &m
                 access_state.import_toast = Some((msg, false));
             }
             Err(err) => {
-                access_state.import_toast = Some((err, true));
+                access_state.import_toast = Some((err.to_string(), true));
             }
         }
     }
@@ -145,7 +145,7 @@ fn handle_hovered_plot_drops(ui: &mut Ui, mem: &mut PlotMemory, access_state: &m
                     access_state.import_toast = Some((msg, false));
                 }
                 Err(err) => {
-                    access_state.import_toast = Some((err, true));
+                    access_state.import_toast = Some((err.to_string(), true));
                 }
             },
             Err(err) => {
