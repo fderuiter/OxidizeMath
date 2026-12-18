@@ -1,0 +1,5 @@
+name: "CodeQL Rust (crates: foundation, pure, engines)"
+paths:
+  - crates/00_foundation
+  - crates/01_pure
+  - crates/02_engines

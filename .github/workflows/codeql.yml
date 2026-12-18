@@ -37,10 +37,14 @@ jobs:
           - name: python
             language: python
             category: /language:python
-          - name: rust-crates
+          - name: rust-crates-core
             language: rust
-            category: /language:rust-crates
-            config-file: ./.github/codeql/rust-crates.yml
+            category: /language:rust-crates-core
+            config-file: ./.github/codeql/rust-crates-core.yml
+          - name: rust-crates-domains
+            language: rust
+            category: /language:rust-crates-domains
+            config-file: ./.github/codeql/rust-crates-domains.yml
           - name: rust-apps
             language: rust
             category: /language:rust-apps
