@@ -5,9 +5,11 @@ pub use verify_suite::OptOutAllowEntry;
 pub use verify_suite::VerifySuiteConfig;
 
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+use std::time::SystemTime;
 
 pub(crate) mod crate_debt;
 pub(crate) mod debt;
@@ -334,11 +336,41 @@ pub(crate) struct PathMatchOptions {
     pub match_file_name: bool,
 }
 
+type PkgCacheKey = (PathBuf, Option<SystemTime>);
+
+fn cached_package_member_path(ws_root: &Path, package_name: &str) -> Option<String> {
+    static CACHE: OnceLock<Mutex<HashMap<PkgCacheKey, HashMap<String, String>>>> = OnceLock::new();
+    let mtime = fs::metadata(ws_root.join("Cargo.toml"))
+        .and_then(|m| m.modified())
+        .ok();
+    let key = (ws_root.to_path_buf(), mtime);
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(guard) = cache.lock()
+        && let Some(map) = guard.get(&key)
+    {
+        return map.get(package_name).cloned();
+    }
+    let Ok(pkgs) = oxidize_traceability::workspace::discover_workspace_packages_std(ws_root) else {
+        return oxidize_traceability::workspace::find_package_member_path_std(
+            ws_root,
+            package_name,
+        );
+    };
+    let map: HashMap<String, String> = pkgs
+        .into_iter()
+        .map(|p| (p.package_name, p.member_path))
+        .collect();
+    let result = map.get(package_name).cloned();
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(key, map);
+    }
+    result
+}
+
 /// Resolves `<package_name>:<crate_rel_path>` or bare `<package_name>` to a workspace-relative slash path.
 pub(crate) fn expand_package_pattern_in_ws(ws_root: &Path, pattern: &str) -> Option<String> {
     if let Some((pkg, rel)) = pattern.split_once(':') {
-        let member_dir =
-            oxidize_traceability::workspace::find_package_member_path_std(ws_root, pkg.trim())?;
+        let member_dir = cached_package_member_path(ws_root, pkg.trim())?;
         let clean_rel = rel.trim().trim_start_matches("./").trim_start_matches('/');
         if clean_rel.is_empty() {
             return Some(member_dir);
@@ -346,10 +378,7 @@ pub(crate) fn expand_package_pattern_in_ws(ws_root: &Path, pattern: &str) -> Opt
         return Some(format!("{member_dir}/{clean_rel}"));
     }
     if !pattern.contains('/') && !pattern.contains('.') && !pattern.trim().is_empty() {
-        return oxidize_traceability::workspace::find_package_member_path_std(
-            ws_root,
-            pattern.trim(),
-        );
+        return cached_package_member_path(ws_root, pattern.trim());
     }
     None
 }
@@ -401,6 +430,10 @@ pub(crate) fn path_matches_lossy(path: &Path, pattern: &str, opts: PathMatchOpti
         return true;
     }
 
+    if !norm_expected.contains(':') && (norm_expected.contains('/') || norm_expected.contains('.'))
+    {
+        return false;
+    }
     let ws_root = oxidize_traceability::workspace::find_workspace_root_from(path)
         .unwrap_or_else(crate::manifest_cache::workspace_root_dir);
     if let Some(expanded) = expand_package_pattern_in_ws(&ws_root, norm_expected)

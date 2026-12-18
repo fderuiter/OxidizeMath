@@ -42,6 +42,9 @@
         "signature": "pub use data_table :: DataTableState"
       },
       {
+        "signature": "pub use error :: PlotWorkbenchError"
+      },
+      {
         "signature": "pub use export :: AspectRatioOption"
       },
       {

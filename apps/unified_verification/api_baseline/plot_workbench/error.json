@@ -1,0 +1,43 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/error.rs": [
+      {
+        "signature": "impl PlotWorkbenchError { pub fn as_str (& self) -> & str }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn clipboard (_ : impl Into < String >) -> Self }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn contains (& self , _ : & str) -> bool }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn export (_ : impl Into < String >) -> Self }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn fit (_ : impl Into < String >) -> Self }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn io (_ : impl Into < String >) -> Self }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn message (_ : impl Into < String >) -> Self }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn to_ascii_lowercase (& self) -> String }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn to_lowercase (& self) -> String }"
+      },
+      {
+        "signature": "impl PlotWorkbenchError { pub fn validation (_ : impl Into < String >) -> Self }"
+      },
+      {
+        "signature": "pub enum PlotWorkbenchError"
+      }
+    ]
+  }
+}

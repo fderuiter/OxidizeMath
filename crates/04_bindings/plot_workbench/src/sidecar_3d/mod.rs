@@ -22,7 +22,7 @@ pub trait PlotUi3DExt {
     fn sidecar_3d(&self) -> Option<&Plot3DSeriesSidecar>;
 
     /// Returns a mutable reference to the 3D series sidecar, initializing an empty one if needed.
-    fn sidecar_3d_mut(&mut self) -> &mut Plot3DSeriesSidecar;
+    fn sidecar_3d_mut(&mut self) -> Option<&mut Plot3DSeriesSidecar>;
 }
 
 impl PlotUi3DExt for PlotUi<'_> {
@@ -35,16 +35,17 @@ impl PlotUi3DExt for PlotUi<'_> {
             .and_then(|any| any.downcast_ref::<Plot3DSeriesSidecar>())
     }
 
-    fn sidecar_3d_mut(&mut self) -> &mut Plot3DSeriesSidecar {
+    fn sidecar_3d_mut(&mut self) -> Option<&mut Plot3DSeriesSidecar> {
         let slot = self.sidecar_3d_slot_mut();
         let needs_init = slot
             .as_deref()
             .and_then(|any| any.downcast_ref::<Plot3DSeriesSidecar>())
             .is_none();
-        if needs_init {
-            *slot = Some(Arc::new(Plot3DSeriesSidecar::default()));
-        }
-        let arc = slot.as_mut().expect("sidecar slot initialized above");
+        let arc = if needs_init {
+            slot.insert(Arc::new(Plot3DSeriesSidecar::default()))
+        } else {
+            slot.get_or_insert_with(|| Arc::new(Plot3DSeriesSidecar::default()))
+        };
         if Arc::get_mut(arc).is_none() {
             let cloned = arc
                 .downcast_ref::<Plot3DSeriesSidecar>()
@@ -52,10 +53,7 @@ impl PlotUi3DExt for PlotUi<'_> {
                 .unwrap_or_default();
             *arc = Arc::new(cloned);
         }
-        Arc::get_mut(arc)
-            .expect("sidecar uniquely owned")
-            .downcast_mut::<Plot3DSeriesSidecar>()
-            .expect("sidecar type verified")
+        Arc::get_mut(arc).and_then(|any| any.downcast_mut::<Plot3DSeriesSidecar>())
     }
 }
 

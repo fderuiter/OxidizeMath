@@ -137,6 +137,19 @@ impl From<oxidizemath::export::TabularError> for GuiError {
     }
 }
 
+impl From<plot_workbench::PlotWorkbenchError> for GuiError {
+    fn from(value: plot_workbench::PlotWorkbenchError) -> Self {
+        match value {
+            plot_workbench::PlotWorkbenchError::Validation(s) => Self::Validation(s),
+            plot_workbench::PlotWorkbenchError::Io(s)
+            | plot_workbench::PlotWorkbenchError::Export(s)
+            | plot_workbench::PlotWorkbenchError::Clipboard(s) => Self::Io(s),
+            plot_workbench::PlotWorkbenchError::Fit(s)
+            | plot_workbench::PlotWorkbenchError::Message(s) => Self::Message(s),
+        }
+    }
+}
+
 impl PartialEq<&str> for GuiError {
     #[oxidizemath::verified_engine::verified]
     fn eq(&self, other: &&str) -> bool {

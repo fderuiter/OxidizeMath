@@ -165,7 +165,7 @@ impl GaussianSplattingTool {
             ..Default::default()
         };
         let image = render_primitives_image(&prims, &opts)?;
-        color32_image_to_png(&image)
+        color32_image_to_png(&image).map_err(|e| e.to_string())
     }
 
     /// Exports the rasterized lensed radiance field overlaid with vector covariance ellipses and
@@ -176,7 +176,7 @@ impl GaussianSplattingTool {
             background_color: egui::Visuals::dark().extreme_bg_color,
             ..Default::default()
         };
-        export_primitives_svg(&prims, &opts)
+        export_primitives_svg(&prims, &opts).map_err(|e| e.to_string())
     }
 
     pub(super) fn build_lensed_figure_primitives(&self) -> Vec<ExportPrimitive> {

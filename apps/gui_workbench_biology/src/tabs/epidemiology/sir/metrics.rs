@@ -188,10 +188,25 @@ impl SirTool {
     }
 }
 
+struct PlotPointSlice<'a>(&'a [PlotPoint]);
+
+impl oxidizemath::prelude::PointSeries for PlotPointSlice<'_> {
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    fn x_at(&self, index: usize) -> f64 {
+        self.0[index].x
+    }
+
+    fn y_at(&self, index: usize) -> f64 {
+        self.0[index].y
+    }
+}
+
 /// Computes interpolated `(peak_day, peak_infected)` from simulated `Infected` points.
 pub(crate) fn compute_epidemic_peak(i_points: &[PlotPoint]) -> Option<(f64, f64)> {
-    let pairs: Vec<[f64; 2]> = i_points.iter().map(|p| [p.x, p.y]).collect();
-    oxidizemath::poi::peak_extremum(&pairs).map(|[day, peak]| (day, peak))
+    oxidizemath::poi::peak_extremum(&PlotPointSlice(i_points)).map(|[day, peak]| (day, peak))
 }
 
 /// Renders copyable epidemic summary metrics (`R₀`, `Peak Infected`, and `Peak Day`).

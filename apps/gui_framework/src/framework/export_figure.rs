@@ -104,7 +104,7 @@ fn render_tool_color_image_with_fallback(
             tool.name()
         ));
     }
-    render_primitives_image(&primitives, options)
+    render_primitives_image(&primitives, options).map_err(|e| e.to_string())
 }
 
 fn render_tool_png_with_fallback(
@@ -113,7 +113,7 @@ fn render_tool_png_with_fallback(
     options: &ExportOptions,
 ) -> Result<Vec<u8>, String> {
     let image = render_tool_color_image_with_fallback(tool, fallback_datasets, options)?;
-    color32_image_to_png(&image)
+    color32_image_to_png(&image).map_err(|e| e.to_string())
 }
 
 fn render_tool_svg_with_fallback(
@@ -125,7 +125,7 @@ fn render_tool_svg_with_fallback(
     if let Some(raster) = valid_raster_image(tool) {
         let plot_prims = tool.export_plot_primitives();
         if !has_drawable_primitives(&plot_prims) {
-            return export_raster_svg(&raster, options);
+            return export_raster_svg(&raster, options).map_err(|e| e.to_string());
         }
         preloaded_prims = Some(plot_prims);
     }
@@ -137,7 +137,7 @@ fn render_tool_svg_with_fallback(
             tool.name()
         ));
     }
-    export_primitives_svg(&primitives, options)
+    export_primitives_svg(&primitives, options).map_err(|e| e.to_string())
 }
 
 pub(super) fn has_non_polyline_primitives(primitives: &[ExportPrimitive]) -> bool {
