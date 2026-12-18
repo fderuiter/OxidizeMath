@@ -1701,8 +1701,6 @@ dependencies = [
  "egui",
  "emath",
  "serde",
- "serde_json",
- "wasm-bindgen-test",
 ]
 
 [[package]]

@@ -365,7 +365,6 @@ fn wasm_astrophysics_tab_url_roundtrip_and_symplectic_stepping() {
         .export_glsl_shader(crate::framework::ShaderDialect::WebGl2Es300)
         .unwrap()
         .starts_with("#version 300 es"));
-    egui_plot::clear_last_plot_datasets(&ctx);
     let ds = orbits.export_datasets();
     assert_valid_dataset_and_figure_exports(&ds);
 
