@@ -1,0 +1,73 @@
+name: Release Cut
+
+permissions: {}
+
+concurrency:
+  group: release-cut-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Target SemVer release version without leading 'v' (e.g. 0.5.2)"
+        required: true
+        type: string
+      mode:
+        description: "Release cut action: open a version-bump PR or tag a verified main commit"
+        required: true
+        default: prepare-pr
+        type: choice
+        options:
+          - prepare-pr
+          - tag-release
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  prepare-release-pr:
+    name: Prepare Release Version-Bump PR
+    if: ${{ inputs.mode == 'prepare-pr' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: write, pull-requests: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { cache-scope: linux-dev, cache-profile: dev, cache-restore-only: "true" }
+      - name: Prepare Release Version-Bump PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_REF: ${{ github.ref }}
+          RELEASE_MODE: prepare-pr
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: bash scripts/ci/release_cut.sh
+
+  tag-release:
+    name: Tag Verified Release Commit
+    if: ${{ inputs.mode == 'tag-release' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: { name: release }
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Set up Rust environment
+        uses: ./.github/actions/setup-rust-env
+        with: { cache-scope: linux-dev, cache-profile: dev, cache-restore-only: "true" }
+      - name: Verify Parity and Push Release Tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_REF: ${{ github.ref }}
+          RELEASE_MODE: tag-release
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: bash scripts/ci/release_cut.sh

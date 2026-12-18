@@ -186,4 +186,18 @@ printf '0000000000000000000000000000000000000000000000000000000000000000  paper_
   > "${case_dir}/artifacts/papers-release-bundle/SHA256SUMS"
 assert_fails "papers SHA256SUMS missing papers-bundle.tar.gz entry" "$case_dir" "missing required entry for papers-bundle.tar.gz"
 
+# Case 9: Zero-byte payload file
+case_dir="${WORK_DIR}/empty-payload"
+mkdir -p "$case_dir"
+create_valid_fixture "$case_dir"
+: > "${case_dir}/artifacts/math_explorer-deb/math-explorer_0.4.0_amd64.deb"
+assert_fails "zero-byte payload file" "$case_dir" "Payload file is empty: artifacts/math_explorer-deb/math-explorer_0.4.0_amd64.deb"
+
+# Case 10: Missing Windows installer class
+case_dir="${WORK_DIR}/missing-windows-installer"
+mkdir -p "$case_dir"
+create_valid_fixture "$case_dir"
+rm -rf "${case_dir}/artifacts/math_explorer-wix"
+assert_fails "missing Windows installer bundle" "$case_dir" "Missing required artifact bundle directory: artifacts/math_explorer-wix"
+
 echo "All prepare_release_assets.sh tests passed."

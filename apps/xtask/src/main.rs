@@ -9,6 +9,7 @@ mod no_std;
 mod overview;
 mod papers;
 mod pyramid;
+mod release;
 mod setup;
 mod smoke;
 mod staged;
@@ -75,6 +76,7 @@ fn dispatch_command(cmd: &str, rest: &[String]) {
         "test-policy-audit" => gates::test_policy_audit(),
         "test-wasm" => gates::test_wasm(rest),
         "lint-workflows" => gates::lint_workflows(),
+        "prepare-release" => release::prepare_release(rest),
         "generate-overview" => overview::generate_overview(rest),
         "regenerate-baseline" => gates::regenerate_baseline(rest),
         other => {
@@ -154,6 +156,9 @@ fn print_workflow_gates_help() {
     );
     println!("  lint-staged              - Run fast scoped pre-commit checks on staged files only");
     println!("  lint-workflows           - Lint CI workflow definitions");
+    println!(
+        "  prepare-release          - Atomically synchronize workspace, polyglot, and README versions (--version <X.Y.Z>, --check supported)"
+    );
     println!(
         "  smoke-examples           - Build and run all registered math_explorer examples with MATH_EXPLORER_SMOKE=1"
     );

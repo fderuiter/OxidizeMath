@@ -184,7 +184,7 @@ fn setup_mock_publish_repo() -> (TempTestDir, String) {
     let gh_mock = bin_dir.join("gh");
     fs::write(
         &gh_mock,
-        "#!/usr/bin/env bash\nset -euo pipefail\necho \"$*\" >> \"$GH_LOG\"\nif [ \"$1\" = \"release\" ] && [ \"$2\" = \"view\" ]; then\n  [ \"${MOCK_RELEASE_EXISTS:-0}\" = \"1\" ]\n  exit $?\nfi\n",
+        "#!/usr/bin/env bash\nset -euo pipefail\necho \"$*\" >> \"$GH_LOG\"\nif [ \"$1\" = \"release\" ] && [ \"$2\" = \"view\" ]; then\n  if [[ \" $* \" == *\" --json \"* ]]; then\n    printf '{\"assets\":[{\"name\":\"math-explorer.deb\",\"size\":9},{\"name\":\"SHA256SUMS\",\"size\":9}]}\\n'\n    exit 0\n  fi\n  [ \"${MOCK_RELEASE_EXISTS:-0}\" = \"1\" ]\n  exit $?\nfi\n",
     )
     .unwrap();
     let mut perms = fs::metadata(&gh_mock).unwrap().permissions();

@@ -122,6 +122,9 @@ jobs:
       - name: Test Release Asset Staging Script
         shell: bash
         run: bash scripts/ci/test_prepare_release_assets.sh
+      - name: Test GitHub Release Publication Script
+        shell: bash
+        run: bash scripts/ci/test_publish_github_release.sh
 
   preflight-nostd:
     name: Pre-flight no_std & Bare-Metal
