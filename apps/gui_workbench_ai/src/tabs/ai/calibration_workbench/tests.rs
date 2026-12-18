@@ -40,8 +40,8 @@ fn test_all_views_render_and_populate_plot_exports() {
             "View {:?} must register GraphicsDocument accessibility node",
             view
         );
-        let has_series =
-            !tool.export_datasets().is_empty() || !tool.export_plot_primitives().is_empty();
+        let has_series = !tool.export_datasets_with_ctx(&ctx).is_empty()
+            || !tool.export_plot_primitives_with_ctx(&ctx).is_empty();
         assert!(has_series, "View {:?} must populate plot export data", view);
     }
 }
