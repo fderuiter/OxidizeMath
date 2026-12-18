@@ -11,10 +11,10 @@
     ],
     "plot_workbench:src/export_primitives/mod.rs": [
       {
-        "signature": "pub fn append_last_plot_primitives (_ : & [ExportPrimitive])"
+        "signature": "pub fn append_last_plot_primitives (_ : & egui :: Context , _ : & [ExportPrimitive])"
       },
       {
-        "signature": "pub fn clear_last_plot_primitives ()"
+        "signature": "pub fn clear_last_plot_primitives (_ : & egui :: Context)"
       },
       {
         "signature": "pub fn datasets_to_primitives (_ : & [(String , Vec < [f64 ; 2] >)]) -> Vec < ExportPrimitive >"
@@ -29,7 +29,7 @@
         "signature": "pub fn export_raster_gif (_ : & [egui :: ColorImage] , _ : & ExportOptions , _ : u32 ,) -> Result < Vec < u8 > , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn get_last_plot_primitives () -> Vec < ExportPrimitive >"
+        "signature": "pub fn get_last_plot_primitives (_ : & egui :: Context) -> Vec < ExportPrimitive >"
       },
       {
         "signature": "pub fn has_drawable_primitives (_ : & [ExportPrimitive]) -> bool"

@@ -53,6 +53,7 @@ pub(crate) struct CachedFitEntry {
 }
 
 pub(crate) struct FitRequest<'a> {
+    pub(crate) egui_ctx: &'a egui::Context,
     pub(crate) ds_pts: &'a SharedPoints,
     pub(crate) ds_name: &'a str,
     pub(crate) fit_type: FitType,
@@ -375,6 +376,7 @@ fn fit_entry_matches(cached: &CachedFitEntry, req: &FitRequest<'_>) -> bool {
 fn compute_requested_fit(req: &FitRequest<'_>) -> (Option<Arc<FitResult>>, Option<String>) {
     if req.fit_type == FitType::Custom {
         match fit_overlay::solve_custom_fit(
+            req.egui_ctx,
             req.ds_pts,
             req.ds_name,
             req.custom_formula,

@@ -55,7 +55,7 @@ fn run_export_frame(framework: &mut SimulationFramework, format: ExportFormat) {
         ..Default::default()
     };
     let _ = ctx.run(raw_input, |ctx| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::clear_last_plot_datasets(ctx);
         framework.export.show_modal = true;
         framework.queue_export(format);
         framework.show(ctx, "financial_math_test");

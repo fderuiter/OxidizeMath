@@ -14,12 +14,14 @@ use std::time::SystemTime;
 pub(crate) mod crate_debt;
 pub(crate) mod debt;
 pub(crate) mod index_guard;
+mod vendored_files;
 pub use ci_verification::config::{
     SecurityConfig, WorkflowLinterConfig, validate_security_config, validate_workflow_linter_config,
 };
 pub use crate_debt::CRATE_DEBT_FILE_NAME;
 pub(crate) use debt::VerificationDebtConfig;
 pub(crate) use index_guard::{IndexGuardConfig, IndexGuardExemption};
+pub(crate) use vendored_files::{is_vendored_file_for_path, is_vendored_file_in_root};
 
 pub const WHITELIST_FILE_NAME: &str = "verification_whitelist.toml";
 
@@ -54,6 +56,8 @@ pub(crate) struct VerificationWhitelist {
     pub workflow_linter: Option<WorkflowLinterConfig>,
     #[serde(default)]
     pub verify_suite: Option<VerifySuiteConfig>,
+    #[serde(default)]
+    pub vendored_files: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub dead_code: Vec<DeadCodeEntry>,
     #[serde(default)]
@@ -296,6 +300,7 @@ fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String
     if let Some(cfg) = &parsed.index_guard {
         index_guard::validate_index_guard_config(cfg, path)?;
     }
+    vendored_files::validate_vendored_files_config(&parsed.vendored_files, path)?;
     Ok(parsed)
 }
 

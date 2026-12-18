@@ -1,0 +1,91 @@
+{
+  "format_version": 3,
+  "apis": {
+    "egui_plot:src/context_state.rs": [
+      {
+        "signature": "impl PlotFrameCapture { pub const fn capture_hash (& self) -> u64 }"
+      },
+      {
+        "signature": "impl PlotFrameCapture { pub fn dataset_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl PlotFrameCapture { pub fn load (_ : & Context) -> Self }"
+      },
+      {
+        "signature": "impl PlotFrameCapture { pub fn pending_callout_plot_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl PlotFrameCapture { pub fn with_mut < R > (_ : & Context , _ : impl FnOnce (& mut Self) -> R) -> R }"
+      },
+      {
+        "signature": "impl PlotHostServices { pub fn load (_ : & Context) -> Self }"
+      },
+      {
+        "signature": "impl PlotHostServices { pub fn with_mut < R > (_ : & Context , _ : impl FnOnce (& mut Self) -> R) -> R }"
+      },
+      {
+        "signature": "pub fn append_deferred_plot_datasets (_ : & Context , _ : Vec < DeferredDatasetEntry > , _ : u64 ,)"
+      },
+      {
+        "signature": "pub fn append_last_plot_datasets (_ : & Context , _ : & [(String , Vec < [f64 ; 2] >)])"
+      },
+      {
+        "signature": "pub fn append_last_plot_shared_datasets (_ : & Context , _ : & [(String , SharedPoints)])"
+      },
+      {
+        "signature": "pub fn check_last_plot_datasets_finite (_ : & Context) -> Result < bool , (String , char , usize , f64) >"
+      },
+      {
+        "signature": "pub fn check_last_plot_datasets_finite_skipping (_ : & Context , _ : & [(String , SharedPoints)] ,) -> Result < bool , (String , char , usize , f64) >"
+      },
+      {
+        "signature": "pub fn clear_last_plot_datasets (_ : & Context)"
+      },
+      {
+        "signature": "pub fn clear_pending_callouts (_ : & Context)"
+      },
+      {
+        "signature": "pub fn drain_pending_callouts (_ : & Context , _ : Id) -> Vec < CanvasCallout >"
+      },
+      {
+        "signature": "pub fn emit_plot_live_message (_ : & Context , _ : String , _ : bool)"
+      },
+      {
+        "signature": "pub fn emit_plot_tooltip_message (_ : & Context , _ : String)"
+      },
+      {
+        "signature": "pub fn get_last_plot_datasets (_ : & Context) -> Vec < (String , Vec < [f64 ; 2] >) >"
+      },
+      {
+        "signature": "pub fn get_last_plot_shared_datasets (_ : & Context) -> Vec < (String , SharedPoints) >"
+      },
+      {
+        "signature": "pub fn is_action_announcement_active (_ : & Context) -> bool"
+      },
+      {
+        "signature": "pub fn last_plot_capture_hash (_ : & Context) -> u64"
+      },
+      {
+        "signature": "pub fn live_region_announcer (_ : & Context) -> Option < PlotLiveRegionAnnouncer >"
+      },
+      {
+        "signature": "pub fn push_pending_callout (_ : & Context , _ : Id , _ : CanvasCallout)"
+      },
+      {
+        "signature": "pub fn set_action_announcement_active (_ : & Context , _ : bool)"
+      },
+      {
+        "signature": "pub fn set_live_region_announcer (_ : & Context , _ : PlotLiveRegionAnnouncer)"
+      },
+      {
+        "signature": "pub struct PlotFrameCapture"
+      },
+      {
+        "signature": "pub struct PlotHostServices"
+      },
+      {
+        "signature": "pub type PlotLiveRegionAnnouncer = fn (& Context , & str , bool)"
+      }
+    ]
+  }
+}

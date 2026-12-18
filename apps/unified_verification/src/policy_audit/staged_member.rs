@@ -124,7 +124,8 @@ fn audit_staged_file_full(
         inherited.as_deref(),
     );
 
-    if ctx.check_missing_docs {
+    let is_vendored_file = ctx.whitelist.is_vendored_file(path);
+    if ctx.check_missing_docs && !is_vendored_file {
         ok &= missing_docs::audit_file_missing_docs(
             ast,
             file_path,
@@ -134,7 +135,7 @@ fn audit_staged_file_full(
         );
     }
 
-    if ctx.check_clippy_bypasses {
+    if ctx.check_clippy_bypasses && !is_vendored_file {
         let mut clippy_visitor =
             lint_policy::ClippyBypassVisitor::new(file_path.to_string(), ctx.max_fn_lines);
         clippy_visitor.visit_file(ast);
@@ -267,7 +268,7 @@ fn audit_single_member_scoped(
         member_dir: &member_dir,
         package_name,
         whitelist,
-        check_clippy_bypasses: !lint_policy::is_vendored_egui_plot_exempt(member, &parsed),
+        check_clippy_bypasses: true,
         check_missing_docs: !missing_docs::is_vendored_missing_docs_exempt(
             member, &parsed, whitelist,
         ),

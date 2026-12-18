@@ -42,7 +42,10 @@ pub(super) fn validate_sir_fork_descriptor(
 
 impl SirTool {
     #[oxidizemath::verified_engine::verified]
-    pub(super) fn collect_sir_export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+    pub(super) fn collect_sir_export_datasets(
+        &self,
+        ctx: Option<&egui::Context>,
+    ) -> Vec<(String, Vec<[f64; 2]>)> {
         let mut datasets = Vec::new();
         if !self.s_points.is_empty() {
             let to_pairs = |pts: &[PlotPoint]| pts.iter().map(|p| [p.x, p.y]).collect::<Vec<_>>();
@@ -72,9 +75,11 @@ impl SirTool {
             }
         }
         datasets.extend(self.snapshot_manager.export_datasets());
-        for (name, pts) in egui_plot::get_last_plot_datasets() {
-            if !datasets.iter().any(|(existing, _)| existing == &name) {
-                datasets.push((name, pts));
+        if let Some(ctx) = ctx {
+            for (name, pts) in egui_plot::get_last_plot_datasets(ctx) {
+                if !datasets.iter().any(|(existing, _)| existing == &name) {
+                    datasets.push((name, pts));
+                }
             }
         }
         datasets

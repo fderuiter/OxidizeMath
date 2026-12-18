@@ -19,7 +19,7 @@ impl plot_workbench::export_modal::ExportDataSource for FrameworkExportSource<'_
         let Some(tool) = self.active_tool.as_ref() else {
             return Vec::new();
         };
-        let datasets = tool.export_datasets();
+        let datasets = tool.export_datasets_with_ctx(&self.ctx);
         if datasets.is_empty()
             && self.cached_tool_name == Some(tool.name())
             && !self.cached_plot_datasets.is_empty()

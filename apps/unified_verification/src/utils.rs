@@ -74,8 +74,7 @@ pub const FILE_LENGTH_WARN_LINES: usize = 450;
 pub const FILE_LENGTH_MAX_LINES: usize = 500;
 pub const INLINE_TEST_MAX_LINES: usize = 400;
 pub const FILE_LENGTH_EXTENSIONS: &[&str] = &["rs", "js", "mjs", "html", "css", "py", "sh"];
-pub const FILE_LENGTH_EXCLUDED_DIRS: &[&str] =
-    &["target", "egui_plot", "dist", "node_modules", "__pycache__"];
+pub const FILE_LENGTH_EXCLUDED_DIRS: &[&str] = &["target", "dist", "node_modules", "__pycache__"];
 
 pub fn is_file_length_tracked_path(path: &str) -> bool {
     Path::new(path)
@@ -202,6 +201,9 @@ pub(crate) fn check_file_lengths_with_warnings_and_cache(
     for path in
         collect_files_by_extensions(members, FILE_LENGTH_EXTENSIONS, FILE_LENGTH_EXCLUDED_DIRS)
     {
+        if crate::whitelist::is_vendored_file_for_path(&path) {
+            continue;
+        }
         if path.extension().and_then(|s| s.to_str()) == Some("rs") {
             check_single_rs_file_length(
                 &path,

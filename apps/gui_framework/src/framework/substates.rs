@@ -132,6 +132,7 @@ pub struct FrameworkSessionState {
     #[doc(hidden)]
     pub atlas_host: FrameworkAtlasHost,
     pub(in crate::framework) suspended: bool,
+    pub(in crate::framework) last_ctx: Option<egui::Context>,
 }
 
 impl FrameworkSessionState {
@@ -148,6 +149,7 @@ impl FrameworkSessionState {
             instance_id,
             atlas_host: FrameworkAtlasHost::default(),
             suspended: false,
+            last_ctx: None,
         }
     }
 }

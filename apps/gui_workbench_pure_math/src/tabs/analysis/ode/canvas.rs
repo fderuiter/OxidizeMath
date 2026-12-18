@@ -135,24 +135,6 @@ impl crate::framework::ToolPersistence for OdeSolverTool {
     }
 }
 
-impl crate::framework::ToolExporter for OdeSolverTool {
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot_with_code().with_compute_shader()
-    }
-
-    fn export_compute_shader_wgsl(&self) -> Result<String, crate::GuiError> {
-        (self.build_ode_compute_wgsl()).map_err(crate::GuiError::from)
-    }
-
-    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
-        self.build_code_artifact()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_full_export_datasets()
-    }
-}
-
 impl crate::framework::ToolStepping for OdeSolverTool {
     fn set_suspended(&mut self, suspended: bool) {
         self.atlas.set_suspended(suspended);

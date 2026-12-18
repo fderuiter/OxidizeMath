@@ -211,8 +211,6 @@ pub struct MathExplorerApp {
 impl Default for MathExplorerApp {
     #[allow(clippy::vec_init_then_push)]
     fn default() -> Self {
-        crate::accessibility::ensure_plot_live_bridge();
-        crate::framework::ensure_custom_fit_bridge();
         let tabs: Vec<Box<dyn ExplorerTab>> = crate::tabs::instantiate_tabs();
 
         let mut app = Self {
@@ -358,7 +356,8 @@ impl MathExplorerApp {
         });
 
         theme::sync_frame_theme(self, ctx, frame);
-        crate::accessibility::ensure_plot_live_bridge();
+        crate::accessibility::ensure_plot_live_bridge(ctx);
+        crate::framework::ensure_custom_fit_bridge(ctx);
         crate::accessibility::sync_context_live_messages(ctx, true);
         crate::audio::sync_browser_speech_option(ctx);
         if ctx.input(|i| {

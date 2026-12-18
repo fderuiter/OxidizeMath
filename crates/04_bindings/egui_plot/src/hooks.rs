@@ -165,6 +165,22 @@ pub struct AfterPlotPaintedParams<'a> {
     pub allow_axis_zoom_drag: Vec2b,
 }
 
+/// Parameters passed to [`PlotChromeHooks::hover_poi`].
+pub struct HoverPoiParams<'a> {
+    /// Plot area widget response.
+    pub plot_area_response: &'a Response,
+    /// Current pointer position in screen coordinates.
+    pub pointer: Pos2,
+    /// Active plot transform.
+    pub transform: &'a PlotTransform,
+    /// Squared cursor snap distance in UI points.
+    pub snap_dist_sq: f32,
+    /// Whether X coordinates are shown in tooltips.
+    pub show_x: bool,
+    /// Whether Y coordinates are shown in tooltips.
+    pub show_y: bool,
+}
+
 /// Return payload for [`PlotChromeHooks::hover_poi`]: active cursors, matched item id, snapped point, and POI index.
 pub type HoveredPoiResult = (Vec<Cursor>, Option<Id>, Option<PlotPoint>, usize);
 
@@ -336,17 +352,11 @@ pub trait PlotChromeHooks: Send + Sync + 'static {
     }
 
     /// Tests whether `pointer` hovers a critical point and renders its active highlight/tooltip.
-    #[allow(clippy::too_many_arguments)]
     fn hover_poi(
         &self,
         _ui: &Ui,
         _session: &dyn Any,
-        _plot_area_response: &Response,
-        _pointer: Pos2,
-        _transform: &PlotTransform,
-        _snap_dist_sq: f32,
-        _show_x: bool,
-        _show_y: bool,
+        _params: &HoverPoiParams<'_>,
         _shapes: &mut Vec<Shape>,
     ) -> Option<HoveredPoiResult> {
         None
@@ -377,12 +387,12 @@ pub trait PlotChromeHooks: Send + Sync + 'static {
     ) {
     }
 
+    /// Clears workbench-owned `egui::Context`-scoped frame captures (3D sidecar, primitives).
+    fn clear_frame_captures(&self, _ctx: &Context) {}
+
     /// Runs post-paint workbench chrome: CSV inputs, fit status badge, top toolbar, axis keyboard
     /// interactions, data table modal, export modal, settings/callout modals, context menu,
     /// deferred export capture, persistence sync, and screenshot event handling.
-    /// Clears workbench-owned thread-local frame captures (3D sidecar, primitives).
-    fn clear_frame_captures(&self) {}
-
     fn after_plot_painted(
         &self,
         _ui: &mut Ui,

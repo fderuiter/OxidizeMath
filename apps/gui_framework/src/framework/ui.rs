@@ -258,6 +258,12 @@ impl SimulationFramework {
         self.apply_starter_gallery_selection(ctx, id_source, is_open, selected);
     }
 
+    /// Binds an `egui::Context` to the framework session so headless callers and tests
+    /// can inspect or reset `egui::Context`-scoped plot captures before the first frame.
+    pub fn attach_context(&mut self, ctx: &egui::Context) {
+        self.session.last_ctx = Some(ctx.clone());
+    }
+
     #[allow(missing_docs)]
     pub fn show(&mut self, ctx: &egui::Context, id_source: &str) {
         egui::CentralPanel::default()
@@ -270,8 +276,15 @@ impl SimulationFramework {
     #[allow(missing_docs, clippy::too_many_lines)]
     pub fn show_inside(&mut self, ui: &mut egui::Ui, id_source: &str) {
         let ctx = ui.ctx().clone();
-        egui_plot::clear_last_plot_datasets();
-        plot_workbench::clear_last_plot_primitives();
+        self.session.last_ctx = Some(ctx.clone());
+        if egui_plot::live_region_announcer(&ctx).is_none() {
+            crate::accessibility::ensure_plot_live_bridge(&ctx);
+        }
+        if !plot_workbench::has_custom_fit_callback(&ctx) {
+            crate::framework::ensure_custom_fit_bridge(&ctx);
+        }
+        egui_plot::clear_last_plot_datasets(&ctx);
+        plot_workbench::clear_last_plot_primitives(&ctx);
         let interactive_input = has_interactive_ui_input(&ctx);
         if interactive_input {
             self.url_sync.rev_cache.untracked_tool_revision = self

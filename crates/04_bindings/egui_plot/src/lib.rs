@@ -11,6 +11,7 @@
 
 mod axis;
 pub mod commands;
+pub mod context_state;
 pub mod export_types;
 pub mod format;
 pub mod hooks;
@@ -32,9 +33,19 @@ use emath::Float as _;
 
 pub use crate::{
     axis::{Axis, AxisHints, HPlacement, Placement, VPlacement},
+    context_state::{
+        PlotFrameCapture, PlotHostServices, PlotLiveRegionAnnouncer, append_deferred_plot_datasets,
+        append_last_plot_datasets, append_last_plot_shared_datasets,
+        check_last_plot_datasets_finite, check_last_plot_datasets_finite_skipping,
+        clear_last_plot_datasets, clear_pending_callouts, drain_pending_callouts,
+        emit_plot_live_message, emit_plot_tooltip_message, get_last_plot_datasets,
+        get_last_plot_shared_datasets, is_action_announcement_active, last_plot_capture_hash,
+        live_region_announcer, push_pending_callout, set_action_announcement_active,
+        set_live_region_announcer,
+    },
     export_types::{DeferredPlotPrimitive, ExportPrimitive, ImportedDataset, LazyPlotPrimitives},
     hooks::{
-        FocusedPlotPoint, NoopPlotChromeHooks, PlotChromeHooks, plot_chrome_hooks,
+        FocusedPlotPoint, HoverPoiParams, NoopPlotChromeHooks, PlotChromeHooks, plot_chrome_hooks,
         register_plot_chrome_hooks,
     },
     items::{
@@ -52,63 +63,6 @@ pub use crate::{
 use axis::AxisWidget;
 use items::{horizontal_line, rulers_color, vertical_line};
 use legend::LegendWidget;
-
-/// Callback signature invoked whenever `egui_plot` dispatches a polite or assertive live announcement.
-pub type PlotLiveRegionAnnouncer = fn(&egui::Context, &str, bool);
-
-static PLOT_LIVE_ANNOUNCER: std::sync::RwLock<Option<PlotLiveRegionAnnouncer>> =
-    std::sync::RwLock::new(None);
-
-/// Registers an application-level live-region announcer callback for `egui_plot` announcements.
-pub fn set_live_region_announcer(announcer: PlotLiveRegionAnnouncer) {
-    if let Ok(mut slot) = PLOT_LIVE_ANNOUNCER.write() {
-        *slot = Some(announcer);
-    }
-}
-
-const ACTION_ANNOUNCEMENT_ACTIVE_KEY: &str = "PLOT_ACTION_ANNOUNCEMENT_ACTIVE";
-
-/// Marks whether an explicit plot action live announcement was emitted in the current frame.
-pub fn set_action_announcement_active(ctx: &egui::Context, active: bool) {
-    ctx.data_mut(|d| d.insert_temp(Id::new(ACTION_ANNOUNCEMENT_ACTIVE_KEY), active));
-}
-
-/// Returns `true` if an explicit plot action live announcement is active in the current frame.
-#[must_use]
-pub fn is_action_announcement_active(ctx: &egui::Context) -> bool {
-    ctx.data(|d| {
-        d.get_temp::<bool>(Id::new(ACTION_ANNOUNCEMENT_ACTIVE_KEY))
-            .unwrap_or(false)
-    })
-}
-
-/// Dispatches a polite (`assertive = false`) or assertive (`assertive = true`) plot live message.
-pub fn emit_plot_live_message(ctx: &egui::Context, message: String, assertive: bool) {
-    set_action_announcement_active(ctx, true);
-    let announcer = PLOT_LIVE_ANNOUNCER.read().ok().and_then(|slot| *slot);
-    if let Some(callback) = announcer {
-        callback(ctx, &message, assertive);
-    } else {
-        let key = if assertive {
-            "aria_live_assertive_message"
-        } else {
-            "aria_live_message"
-        };
-        ctx.data_mut(|d| d.insert_temp(Id::new(key), message));
-    }
-}
-
-/// Dispatches a polite tooltip live announcement without clobbering the action-announcement flag.
-pub fn emit_plot_tooltip_message(ctx: &egui::Context, message: String) {
-    let prev = is_action_announcement_active(ctx);
-    let announcer = PLOT_LIVE_ANNOUNCER.read().ok().and_then(|slot| *slot);
-    if let Some(callback) = announcer {
-        callback(ctx, &message, false);
-    } else {
-        ctx.data_mut(|d| d.insert_temp(Id::new("aria_live_message"), message));
-    }
-    set_action_announcement_active(ctx, prev);
-}
 
 type LabelFormatterFn<'a> = dyn Fn(&str, &PlotPoint) -> String + 'a;
 pub type LabelFormatter<'a> = Option<Box<LabelFormatterFn<'a>>>;
@@ -1412,7 +1366,7 @@ impl<'a> Plot<'a> {
         }
 
         // Drain any remaining canvas callouts not consumed by a custom CalloutManager
-        let newly_added_callouts = drain_pending_callouts(plot_id);
+        let newly_added_callouts = drain_pending_callouts(ui.ctx(), plot_id);
         let allow_2d_analysis = allow_2d_analysis && plot_ui.sidecar_3d.is_none();
         if allow_2d_analysis {
             if !newly_added_callouts.is_empty() {
@@ -3626,12 +3580,14 @@ impl<'b> PreparedPlot<'_, 'b> {
         if let Some((cursors, item_id, pt, poi_idx)) = self.hooks.hover_poi(
             ui,
             self.session,
-            self.plot_area_response,
-            pointer,
-            &self.transform,
-            snap_dist_sq,
-            self.show_x,
-            self.show_y,
+            &hooks::HoverPoiParams {
+                plot_area_response: self.plot_area_response,
+                pointer,
+                transform: &self.transform,
+                snap_dist_sq,
+                show_x: self.show_x,
+                show_y: self.show_y,
+            },
             shapes,
         ) {
             return (cursors, item_id, pt, Some(poi_idx));
@@ -3899,7 +3855,7 @@ pub enum DeferredDatasetEntry {
 }
 
 impl DeferredDatasetEntry {
-    fn materialize(&self) -> (String, Vec<[f64; 2]>) {
+    pub(crate) fn materialize(&self) -> (String, Vec<[f64; 2]>) {
         match self {
             Self::SharedCoords { name, points } => (name.clone(), points.to_vec()),
             Self::SharedPoints { name, points } => {
@@ -3929,7 +3885,7 @@ impl DeferredDatasetEntry {
         }
     }
 
-    fn materialize_shared(&self) -> (String, SharedPoints) {
+    pub(crate) fn materialize_shared(&self) -> (String, SharedPoints) {
         match self {
             Self::SharedCoords { name, points } => (name.clone(), points.clone()),
             Self::SharedPoints { name, points } => {
@@ -3959,7 +3915,7 @@ impl DeferredDatasetEntry {
         }
     }
 
-    fn check_finite(&self) -> Result<(), (&str, char, usize, f64)> {
+    pub(crate) fn check_finite(&self) -> Result<(), (&str, char, usize, f64)> {
         match self {
             Self::SharedCoords { name, points } => {
                 for (idx, pt) in points.iter().enumerate() {
@@ -4017,194 +3973,6 @@ fn check_xy_finite(name: &str, idx: usize, x: f64, y: f64) -> Result<(), (&str, 
     } else {
         Ok(())
     }
-}
-
-thread_local! {
-    static LAST_PLOT_DATASETS: std::cell::RefCell<(Vec<DeferredDatasetEntry>, u64)> =
-        const { std::cell::RefCell::new((Vec::new(), 0)) };
-}
-
-/// Clears thread-local record of plot datasets from the current frame.
-pub fn clear_last_plot_datasets() {
-    LAST_PLOT_DATASETS.with(|d| {
-        let mut guard = d.borrow_mut();
-        guard.0.clear();
-        guard.1 = 0;
-    });
-    hooks::plot_chrome_hooks().clear_frame_captures();
-}
-
-/// Appends shared datasets captured from an `egui_plot::Plot` widget without cloning coordinate slices.
-pub fn append_last_plot_shared_datasets(datasets: &[(String, SharedPoints)]) {
-    if datasets.is_empty() {
-        return;
-    }
-    LAST_PLOT_DATASETS.with(|d| {
-        use std::hash::{Hash as _, Hasher as _};
-        let mut guard = d.borrow_mut();
-        let mut hasher = ahash::AHasher::default();
-        guard.1.hash(&mut hasher);
-        for (name, pts) in datasets {
-            name.hash(&mut hasher);
-            pts.len().hash(&mut hasher);
-            (pts.as_slice().as_ptr() as usize).hash(&mut hasher);
-            if let Some(first) = pts.first() {
-                first[0].to_bits().hash(&mut hasher);
-                first[1].to_bits().hash(&mut hasher);
-            }
-            if let Some(last) = pts.last() {
-                last[0].to_bits().hash(&mut hasher);
-                last[1].to_bits().hash(&mut hasher);
-            }
-            guard.0.push(DeferredDatasetEntry::SharedCoords {
-                name: name.clone(),
-                points: pts.clone(),
-            });
-        }
-        guard.1 = hasher.finish().max(1);
-    });
-}
-
-/// Appends datasets captured from an `egui_plot::Plot` widget.
-pub fn append_last_plot_datasets(datasets: &[(String, Vec<[f64; 2]>)]) {
-    if datasets.is_empty() {
-        return;
-    }
-    LAST_PLOT_DATASETS.with(|d| {
-        use std::hash::{Hash as _, Hasher as _};
-        let mut guard = d.borrow_mut();
-        let mut hasher = ahash::AHasher::default();
-        guard.1.hash(&mut hasher);
-        for (name, pts) in datasets {
-            let shared = SharedPoints::from_slice(pts);
-            name.hash(&mut hasher);
-            pts.len().hash(&mut hasher);
-            (shared.as_slice().as_ptr() as usize).hash(&mut hasher);
-            if let Some(first) = pts.first() {
-                first[0].to_bits().hash(&mut hasher);
-                first[1].to_bits().hash(&mut hasher);
-            }
-            if let Some(last) = pts.last() {
-                last[0].to_bits().hash(&mut hasher);
-                last[1].to_bits().hash(&mut hasher);
-            }
-            guard.0.push(DeferredDatasetEntry::SharedCoords {
-                name: name.clone(),
-                points: shared,
-            });
-        }
-        guard.1 = hasher.finish().max(1);
-    });
-}
-
-#[doc(hidden)]
-pub fn append_deferred_plot_datasets(entries: Vec<DeferredDatasetEntry>, hash_mix: u64) {
-    if entries.is_empty() {
-        return;
-    }
-    LAST_PLOT_DATASETS.with(|d| {
-        use std::hash::{Hash as _, Hasher as _};
-        let mut guard = d.borrow_mut();
-        let mut hasher = ahash::AHasher::default();
-        guard.1.hash(&mut hasher);
-        hash_mix.hash(&mut hasher);
-        entries.len().hash(&mut hasher);
-        guard.0.extend(entries);
-        guard.1 = hasher.finish().max(1);
-    });
-}
-
-/// Returns a non-zero fingerprint when datasets were captured in the active frame (`0` if empty).
-pub fn last_plot_capture_hash() -> u64 {
-    LAST_PLOT_DATASETS.with(|d| d.borrow().1)
-}
-
-/// Checks captured plot datasets for non-finite coordinates without cloning point buffers.
-///
-/// Returns `Ok(true)` if at least one dataset was captured and all points are finite,
-/// `Ok(false)` if no datasets were captured, or `Err((series_name, axis, index, bad_value))` on `NaN`/`Inf`.
-pub fn check_last_plot_datasets_finite() -> Result<bool, (String, char, usize, f64)> {
-    check_last_plot_datasets_finite_skipping(&[])
-}
-
-/// Checks captured plot datasets for non-finite coordinates without cloning point buffers,
-/// skipping any [`SharedPoints`] entry whose underlying `Arc` pointer matches `already_verified`.
-pub fn check_last_plot_datasets_finite_skipping(
-    already_verified: &[(String, SharedPoints)],
-) -> Result<bool, (String, char, usize, f64)> {
-    LAST_PLOT_DATASETS.with(|d| {
-        let guard = d.borrow();
-        if guard.0.is_empty() {
-            return Ok(false);
-        }
-        for entry in &guard.0 {
-            if let DeferredDatasetEntry::SharedCoords { points, .. } = entry
-                && already_verified
-                    .iter()
-                    .any(|(_, valid)| points.ptr_eq(valid))
-            {
-                continue;
-            }
-            if let Err((name, axis, idx, bad)) = entry.check_finite() {
-                return Err((name.to_owned(), axis, idx, bad));
-            }
-        }
-        Ok(true)
-    })
-}
-
-/// Retrieves all shared plot datasets captured across `egui_plot::Plot` widgets rendered in the active session.
-pub fn get_last_plot_shared_datasets() -> Vec<(String, SharedPoints)> {
-    LAST_PLOT_DATASETS.with(|d| {
-        let guard = d.borrow();
-        guard
-            .0
-            .iter()
-            .map(DeferredDatasetEntry::materialize_shared)
-            .collect()
-    })
-}
-
-/// Retrieves all plot datasets captured across `egui_plot::Plot` widgets rendered in the active session.
-pub fn get_last_plot_datasets() -> Vec<(String, Vec<[f64; 2]>)> {
-    LAST_PLOT_DATASETS.with(|d| {
-        let guard = d.borrow();
-        guard
-            .0
-            .iter()
-            .map(DeferredDatasetEntry::materialize)
-            .collect()
-    })
-}
-
-thread_local! {
-    static PENDING_CANVAS_CALLOUTS: std::cell::RefCell<
-        std::collections::HashMap<Id, Vec<CanvasCallout>>,
-    > = std::cell::RefCell::new(std::collections::HashMap::new());
-}
-
-/// Queue a callout created from canvas interactions for a specific plot.
-pub fn push_pending_callout(plot_id: Id, callout: CanvasCallout) {
-    PENDING_CANVAS_CALLOUTS.with(|pending| {
-        pending
-            .borrow_mut()
-            .entry(plot_id)
-            .or_default()
-            .push(callout);
-    });
-}
-
-/// Drains any pending canvas callouts created for a specific plot.
-pub fn drain_pending_callouts(plot_id: Id) -> Vec<CanvasCallout> {
-    PENDING_CANVAS_CALLOUTS
-        .with(|pending| pending.borrow_mut().remove(&plot_id).unwrap_or_default())
-}
-
-/// Clears all thread-local pending canvas callouts for the current thread.
-pub fn clear_pending_callouts() {
-    PENDING_CANVAS_CALLOUTS.with(|pending| {
-        pending.borrow_mut().clear();
-    });
 }
 
 #[test]
@@ -4292,44 +4060,45 @@ fn test_plot_memory_grid_settings_persistence() {
 
 #[test]
 fn test_canvas_callout_queue_and_drain() {
+    let ctx = egui::Context::default();
     let id = Id::new("test_callout_plot_id");
     let callout = CanvasCallout {
         target_point: [2.5, 4.0],
         label_offset: [15.0, -20.0],
         text: "Test Point".to_string(),
     };
-    push_pending_callout(id, callout.clone());
-    let drained = drain_pending_callouts(id);
+    push_pending_callout(&ctx, id, callout.clone());
+    let drained = drain_pending_callouts(&ctx, id);
     assert_eq!(drained.len(), 1);
     assert_eq!(drained[0].target_point, [2.5, 4.0]);
     assert_eq!(drained[0].label_offset, [15.0, -20.0]);
     assert_eq!(drained[0].text, "Test Point");
 
     // Second drain should be empty
-    assert!(drain_pending_callouts(id).is_empty());
+    assert!(drain_pending_callouts(&ctx, id).is_empty());
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn test_canvas_callout_queue_is_thread_local_isolated() {
+fn test_canvas_callout_queue_is_context_isolated() {
+    let ctx_a = egui::Context::default();
+    let ctx_b = egui::Context::default();
     let id = Id::new("sir_plot_shared_id_collision_guard");
-    clear_pending_callouts();
+    clear_pending_callouts(&ctx_a);
     let callout = CanvasCallout {
         target_point: [1.0, 2.0],
         label_offset: [30.0, -30.0],
         text: "Peak! A".to_string(),
     };
-    push_pending_callout(id, callout);
+    push_pending_callout(&ctx_a, id, callout);
 
-    let other_thread_drained = std::thread::spawn(move || drain_pending_callouts(id))
-        .join()
-        .expect("worker thread must not panic");
+    let other_ctx_drained = drain_pending_callouts(&ctx_b, id);
     assert!(
-        other_thread_drained.is_empty(),
-        "another thread rendering the same plot_id must not steal pending callouts"
+        other_ctx_drained.is_empty(),
+        "another egui::Context rendering the same plot_id must not steal pending callouts"
     );
 
-    let own_drained = drain_pending_callouts(id);
+    let own_drained = drain_pending_callouts(&ctx_a, id);
     assert_eq!(own_drained.len(), 1);
     assert_eq!(own_drained[0].text, "Peak! A");
 }

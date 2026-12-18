@@ -235,9 +235,9 @@ fn is_clone_detector_candidate(path_str: &str) -> bool {
         || rel.starts_with("math_explorer_gui/");
     in_first_party
         && !rel.contains("/target/")
-        && !rel.contains("/egui_plot/")
         && !rel.contains("unified_verification")
         && !rel.contains("colormap.rs")
+        && !crate::whitelist::is_vendored_file_for_path(Path::new(path_str))
 }
 
 pub(crate) fn run_clone_detector_for_files_with_cache(
@@ -295,11 +295,13 @@ pub fn run_clone_detector_with_cache(
         .map(|dir| crate::manifest_cache::resolve_workspace_path_from(&ws_root, dir))
         .collect();
     let scan_paths: Vec<PathBuf> =
-        crate::utils::collect_rs_files_filtered(&first_party_dirs, &["target", "egui_plot"])
+        crate::utils::collect_rs_files_filtered(&first_party_dirs, &["target"])
             .into_iter()
             .filter(|path| {
                 let path_str = crate::whitelist::lossy_slash_path(path);
-                !path_str.contains("unified_verification") && !path_str.contains("colormap.rs")
+                !path_str.contains("unified_verification")
+                    && !path_str.contains("colormap.rs")
+                    && !crate::whitelist::is_vendored_file_in_root(&ws_root, path)
             })
             .collect();
     cache.preload_sources(&scan_paths);

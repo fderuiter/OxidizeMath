@@ -179,7 +179,7 @@ mod tests {
             .active_tool
             .as_ref()
             .expect("active tool must be present")
-            .export_datasets();
+            .export_datasets_with_ctx(&ctx);
 
         assert!(
             !active_datasets.is_empty(),
@@ -285,11 +285,9 @@ mod tests {
         // When clear_last_plot_datasets is called at the beginning of the frame,
         // querying tool.export_datasets() immediately during action bar rendering
         // yields empty datasets because tool.show(ctx) has not yet run.
-        egui_plot::clear_last_plot_datasets();
-
         let mut framework = SimulationFramework::new("analysis");
         framework.export.queue.custom_writer = Some(Arc::new(|_, _| {}));
-        // Select RiemannIntegrationTool (which relies on default egui_plot::get_last_plot_datasets())
+        // Select RiemannIntegrationTool (which relies on default egui_plot::get_last_plot_datasets(&ctx))
         framework.select_tool(2);
 
         // 1. Immediate export (the old behavior before the fix):
@@ -412,7 +410,11 @@ mod tests {
         let clips = captured_clipboard.lock().unwrap();
         assert_eq!(clips.len(), 1);
         let expected_csv = plot_workbench::export::format_csv(
-            &framework.active_tool.as_ref().unwrap().export_datasets(),
+            &framework
+                .active_tool
+                .as_ref()
+                .unwrap()
+                .export_datasets_with_ctx(&ctx),
         );
         assert_eq!(clips[0], expected_csv);
         assert!(clips[0].starts_with("Dataset,X,Y\n"));

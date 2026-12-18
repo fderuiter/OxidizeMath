@@ -269,12 +269,14 @@ pub(in crate::framework) fn start_gif_export(
         fw.export.export_gif_fps,
         fw.export.options.clone(),
     );
+    let last_ctx = fw.session.last_ctx.clone();
+    let effective_ctx = ctx.or(last_ctx.as_ref());
     let tool = fw
         .active_tool
         .as_mut()
         .expect("verified active tool")
         .as_mut();
-    let payload = match sample_tool_gif_payload(tool, &fallback, &opts, frames) {
+    let payload = match sample_tool_gif_payload(tool, &fallback, &opts, frames, effective_ctx) {
         Ok(payload) => payload,
         Err(err) => {
             fw.set_export_status(

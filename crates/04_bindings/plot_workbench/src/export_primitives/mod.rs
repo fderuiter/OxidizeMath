@@ -6,8 +6,6 @@ pub(crate) mod raster;
 pub(crate) mod svg;
 mod svg_encoding;
 
-use std::cell::RefCell;
-
 use egui_plot::SharedPoints;
 
 use crate::export::{EXPORT_PALETTE, ExportOptions, StreamingGifEncoder, color32_image_to_png};
@@ -32,47 +30,47 @@ pub fn reset_materialized_export_primitives_call_count() {
     MATERIALIZED_EXPORT_PRIMITIVES_COUNT.with(|c| c.set(0));
 }
 
-thread_local! {
-    static LAST_PLOT_PRIMITIVES: RefCell<Vec<DeferredPlotPrimitive>> =
-        const { RefCell::new(Vec::new()) };
+/// Clears `egui::Context`-scoped offscreen plot primitives captured during the current frame.
+pub fn clear_last_plot_primitives(ctx: &egui::Context) {
+    crate::context_state::PlotFrameCapture::with_mut(ctx, |capture| {
+        capture.primitives.clear();
+    });
 }
 
-/// Clears thread-local offscreen plot primitives captured during the current frame.
-pub fn clear_last_plot_primitives() {
-    LAST_PLOT_PRIMITIVES.with(|p| p.borrow_mut().clear());
-}
-
-/// Appends offscreen plot primitives captured from a rendered [`egui_plot::Plot`] widget.
-pub fn append_last_plot_primitives(primitives: &[ExportPrimitive]) {
+/// Appends offscreen plot primitives captured from a rendered [`egui_plot::Plot`] widget onto `ctx`.
+pub fn append_last_plot_primitives(ctx: &egui::Context, primitives: &[ExportPrimitive]) {
     if primitives.is_empty() {
         return;
     }
-    LAST_PLOT_PRIMITIVES.with(|p| {
-        p.borrow_mut()
+    crate::context_state::PlotFrameCapture::with_mut(ctx, |capture| {
+        capture
+            .primitives
             .push(DeferredPlotPrimitive::Eager(primitives.to_vec()));
     });
 }
 
-pub(crate) fn append_deferred_plot_primitives(primitives: Vec<DeferredPlotPrimitive>) {
+pub(crate) fn append_deferred_plot_primitives(
+    ctx: &egui::Context,
+    primitives: Vec<DeferredPlotPrimitive>,
+) {
     if primitives.is_empty() {
         return;
     }
-    LAST_PLOT_PRIMITIVES.with(|p| {
-        p.borrow_mut().extend(primitives);
+    crate::context_state::PlotFrameCapture::with_mut(ctx, |capture| {
+        capture.primitives.extend(primitives);
     });
 }
 
-/// Returns all offscreen plot primitives captured across [`egui_plot::Plot`] widgets in the current frame.
-pub fn get_last_plot_primitives() -> Vec<ExportPrimitive> {
+/// Returns all offscreen plot primitives captured across [`egui_plot::Plot`] widgets on `ctx`.
+#[must_use]
+pub fn get_last_plot_primitives(ctx: &egui::Context) -> Vec<ExportPrimitive> {
     MATERIALIZED_EXPORT_PRIMITIVES_COUNT.with(|c| c.set(c.get() + 1));
-    LAST_PLOT_PRIMITIVES.with(|p| {
-        let borrowed = p.borrow();
-        let mut out = Vec::with_capacity(borrowed.len());
-        for entry in borrowed.iter() {
-            entry.materialize_into(&mut out);
-        }
-        out
-    })
+    let capture = crate::context_state::PlotFrameCapture::load(ctx);
+    let mut out = Vec::with_capacity(capture.primitives.len());
+    for entry in &capture.primitives {
+        entry.materialize_into(&mut out);
+    }
+    out
 }
 
 /// Returns `true` if `datasets` contains at least one finite `[x, y]` coordinate pair.

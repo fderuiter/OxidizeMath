@@ -414,7 +414,7 @@ fn export_tool_png(tool: Box<dyn InteractiveTool>, path: &str) {
         ..Default::default()
     };
     let _ = ctx.run(raw, |ctx| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::clear_last_plot_datasets(ctx);
         fw.export.show_modal = true;
         fw.queue_export(crate::framework::export_queue::ExportFormat::Png);
         fw.show(ctx, "brush_export_fw");

@@ -386,3 +386,36 @@ fn test_index_guard_config_validation_and_unknown_field_rejection() {
     .unwrap();
     assert!(load_whitelist_strict(Some(&unknown_field), &[] as &[&Path]).is_err());
 }
+
+#[test]
+fn test_vendored_files_manifest_rejects_unmanifested_oversized_egui_plot_file() {
+    let dir = TempTestDir::new("vendored_files_oversized");
+    let egui_plot_src = dir.join("crates/04_bindings/egui_plot/src");
+    fs::create_dir_all(&egui_plot_src).unwrap();
+    fs::write(
+        dir.join("verification_whitelist.toml"),
+        "[vendored_files]\negui_plot = [\"src/lib.rs\"]\n",
+    )
+    .unwrap();
+    let big_src: String = (0..505)
+        .map(|i| format!("pub const LINE_{i}: usize = {i};\n"))
+        .collect();
+    fs::write(egui_plot_src.join("lib.rs"), &big_src).unwrap();
+    fs::write(egui_plot_src.join("oversized_first_party.rs"), &big_src).unwrap();
+
+    let target = dir
+        .join("crates/04_bindings/egui_plot")
+        .to_string_lossy()
+        .into_owned();
+    let violations = crate::utils::check_file_lengths(&[target]);
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("oversized_first_party.rs")),
+        "Unmanifested oversized file inside crates/04_bindings/egui_plot must fail: {violations:?}"
+    );
+    assert!(
+        !violations.iter().any(|v| v.contains("lib.rs")),
+        "Manifested vendored file src/lib.rs must be exempt: {violations:?}"
+    );
+}

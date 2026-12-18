@@ -1,0 +1,124 @@
+{
+  "format_version": 3,
+  "apis": {
+    "egui_plot:src/hooks.rs": [
+      {
+        "signature": "pub fn noop_plot_chrome_hooks () -> & 'static dyn PlotChromeHooks"
+      },
+      {
+        "signature": "pub fn plot_chrome_hooks () -> Arc < dyn PlotChromeHooks >"
+      },
+      {
+        "signature": "pub fn register_plot_chrome_hooks (_ : Arc < dyn PlotChromeHooks >)"
+      },
+      {
+        "signature": "pub struct AfterLegendParams < 'a >"
+      },
+      {
+        "signature": "pub struct AfterPlotPaintedParams < 'a >"
+      },
+      {
+        "signature": "pub struct BeforeShowParams < 'a >"
+      },
+      {
+        "signature": "pub struct FocusedPlotPoint"
+      },
+      {
+        "signature": "pub struct HoverPoiParams < 'a >"
+      },
+      {
+        "signature": "pub struct NoopPlotChromeHooks"
+      },
+      {
+        "signature": "pub struct PrepareItemsParams < 'a >"
+      },
+      {
+        "signature": "pub struct PreparedSessionOutput"
+      },
+      {
+        "signature": "pub struct SnappedPointTooltipArgs < 'a >"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks : Send + Sync + 'static"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn accessible_marker_color (& self , _ : & egui :: Visuals , _ : Color32 , _ : Color32 ,) -> Color32 }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn after_legend_filter (& self , _ : & mut Ui , _ : & mut dyn Any , _ : & AfterLegendParams < '_ > , _ : & mut PlotMemory , _ : & [Box < dyn PlotItem + '_ >] ,) -> Option < FocusedPlotPoint > }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn after_plot_painted (& self , _ : & mut Ui , _ : Box < dyn Any > , _ : & AfterPlotPaintedParams < '_ > , _ : & Response , _ : & mut PlotMemory , _ : & mut [Box < dyn PlotItem + '_ >] ,) }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn allocate_axis_response (& self , _ : & mut Ui , _ : Rect , _ : bool , _ : bool , _ : & str ,) -> Response }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn attach_accessible_tooltip (& self , _ : Response , _ : & str) -> Response }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn before_show (& self , _ : & Context , _ : & BeforeShowParams < '_ > , _ : & mut PlotMemory) }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn clear_frame_captures (& self , _ : & Context) }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn focus_ring_stroke (& self , _ : & egui :: Visuals , _ : Color32) -> Stroke }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn focusable_action_button (& self , _ : & mut Ui , _ : bool , _ : egui :: Button < '_ > , _ : Option < & str > ,) -> Response }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn format_math_for_speech (& self , _ : & str) -> String }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn hover_poi (& self , _ : & Ui , _ : & dyn Any , _ : & HoverPoiParams < '_ > , _ : & mut Vec < Shape > ,) -> Option < HoveredPoiResult > }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn layout_label (& self , _ : & str , _ : TextStyle , _ : & Ui , _ : Color32) -> LayoutJob }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn layout_label_with_font (& self , _ : & str , _ : FontId , _ : Color32) -> LayoutJob }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn lookup_sidecar_3d_world_point (& self , _ : & (dyn Any + Send + Sync) , _ : Id , _ : usize , _ : [f64 ; 2] ,) -> Option < [f64 ; 3] > }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn paint_focused_callout_highlight (& self , _ : & Ui , _ : & dyn Any , _ : Rect , _ : & PlotTransform , _ : & PlotMemory ,) }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn paint_poi_markers (& self , _ : & Ui , _ : & dyn Any , _ : & PlotTransform , _ : & mut Vec < Shape > ,) }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn peek_cached_item_bounds (& self , _ : & PlotMemory , _ : & [Box < dyn PlotItem + '_ >] ,) -> Option < Vec < PlotBounds > > }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn prepare_items < 'a > (& self , _ : & mut Ui , _ : & PrepareItemsParams < '_ > , _ : & mut PlotMemory , _ : & mut Vec < Box < dyn PlotItem + 'a > > ,) -> PreparedSessionOutput }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn register_scroll_area_a11y (& self , _ : & Context , _ : Id , _ : & str , _ : bool , _ : bool ,) }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn render_focused_poi (& self , _ : & Ui , _ : & dyn Any , _ : & Response , _ : & PlotTransform , _ : bool , _ : bool , _ : & mut Vec < Shape > ,) -> Option < (Vec < Cursor > , Option < Id > , Option < PlotPoint >) > }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn render_imported_overlays (& self , _ : & mut PlotUi < '_ > , _ : & [ImportedDataset]) }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn render_persisted_tooltip (& self , _ : & dyn Any , _ : & Response , _ : bool , _ : bool , _ : bool ,) -> Option < (Vec < Cursor > , Option < Id > , Option < PlotPoint >) > }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn retain_session_items (& self , _ : & mut dyn Any , _ : & [usize]) }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn show_snapped_point_tooltip (& self , _ : & Response , _ : SnappedPointTooltipArgs < '_ > ,) }"
+      },
+      {
+        "signature": "pub trait PlotChromeHooks { fn trigger_import_csv_for_plot (& self , _ : & Context , _ : Id) }"
+      },
+      {
+        "signature": "pub type HoveredPoiResult = (Vec < Cursor > , Option < Id > , Option < PlotPoint > , usize)"
+      }
+    ]
+  }
+}

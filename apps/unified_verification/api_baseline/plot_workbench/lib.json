@@ -39,6 +39,12 @@
         "signature": "pub use a11y :: step_tablist_on_arrow_keys"
       },
       {
+        "signature": "pub use context_state :: PlotFrameCapture"
+      },
+      {
+        "signature": "pub use context_state :: PlotHostServices"
+      },
+      {
         "signature": "pub use data_table :: DataTableState"
       },
       {

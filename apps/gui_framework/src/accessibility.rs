@@ -180,7 +180,6 @@ pub fn init_accessibility_bridge() {
             );
         }
     }
-    ensure_plot_live_bridge();
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -189,15 +188,13 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// Initializes the `egui_plot` live-region announcer bridge on native targets.
+/// Initializes the accessibility bridge on native targets (plot live announcer is installed per `egui::Context`).
 #[cfg(not(target_arch = "wasm32"))]
-pub fn init_accessibility_bridge() {
-    ensure_plot_live_bridge();
-}
+pub fn init_accessibility_bridge() {}
 
-/// Ensures `egui_plot` live messages route directly into [`TwinSlotLiveRegion`] and root `ctx` data.
-pub fn ensure_plot_live_bridge() {
-    egui_plot::set_live_region_announcer(|ctx, message, assertive| {
+/// Ensures `egui_plot` live messages on `ctx` route directly into [`TwinSlotLiveRegion`] and root `ctx` data.
+pub fn ensure_plot_live_bridge(ctx: &eframe::egui::Context) {
+    egui_plot::set_live_region_announcer(ctx, |ctx, message, assertive| {
         if assertive {
             announce_live_assertive_status(ctx, message);
         } else {

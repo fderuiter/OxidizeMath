@@ -220,7 +220,9 @@ fn test_reset_parameters_synchronizes_saved_states_across_tool_switches() {
 
 #[test]
 fn test_reset_parameters_rebuilds_from_factory_when_baseline_missing() {
+    let ctx = eframe::egui::Context::default();
     let mut framework = SimulationFramework::new("analysis");
+    framework.attach_context(&ctx);
     let ode_idx = find_ode_tool_index(&framework);
     framework.select_tool(ode_idx);
 
@@ -237,10 +239,10 @@ fn test_reset_parameters_rebuilds_from_factory_when_baseline_missing() {
 
     // Simulate missing baseline state and active plot buffers
     *framework.baseline_tool_state_mut() = None;
-    egui_plot::append_last_plot_datasets(&[(
-        "Stale Series".to_string(),
-        vec![[0.0, 1.0], [1.0, 2.0]],
-    )]);
+    egui_plot::append_last_plot_datasets(
+        &ctx,
+        &[("Stale Series".to_string(), vec![[0.0, 1.0], [1.0, 2.0]])],
+    );
     *framework.current_valid_plot_datasets_mut() = vec![(
         "Stale Series".to_string(),
         egui_plot::SharedPoints::from(vec![[0.0, 1.0], [1.0, 2.0]]),
@@ -257,6 +259,6 @@ fn test_reset_parameters_rebuilds_from_factory_when_baseline_missing() {
         framework.baseline_tool_state().as_ref(),
         Some(&factory_baseline)
     );
-    assert!(egui_plot::get_last_plot_datasets().is_empty());
+    assert!(egui_plot::get_last_plot_datasets(&ctx).is_empty());
     assert!(framework.current_valid_plot_datasets_mut().is_empty());
 }

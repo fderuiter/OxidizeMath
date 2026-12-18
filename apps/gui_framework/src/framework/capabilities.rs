@@ -182,15 +182,45 @@ pub trait ToolExporter {
     }
     /// Optional hook to export 2D tool datasets.
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        egui_plot::get_last_plot_datasets()
+        Vec::new()
+    }
+    /// Context-aware hook to export 2D tool datasets, falling back to `egui::Context`-scoped captures.
+    fn export_datasets_with_ctx(&self, ctx: &egui::Context) -> Vec<(String, Vec<[f64; 2]>)> {
+        let datasets = self.export_datasets();
+        if datasets.is_empty() {
+            egui_plot::get_last_plot_datasets(ctx)
+        } else {
+            datasets
+        }
     }
     /// Optional hook to export 3D world-coordinate `(X, Y, Z)` datasets.
     fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        plot_workbench::get_last_plot_datasets_3d()
+        Vec::new()
+    }
+    /// Context-aware hook to export 3D world-coordinate datasets, falling back to `egui::Context`-scoped captures.
+    fn export_datasets_3d_with_ctx(&self, ctx: &egui::Context) -> Vec<(String, Vec<[f64; 3]>)> {
+        let datasets = self.export_datasets_3d();
+        if datasets.is_empty() {
+            plot_workbench::get_last_plot_datasets_3d(ctx)
+        } else {
+            datasets
+        }
     }
     /// Optional hook to extract offscreen drawable plot primitives.
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        plot_workbench::get_last_plot_primitives()
+        Vec::new()
+    }
+    /// Context-aware hook to extract offscreen drawable plot primitives, falling back to `egui::Context`-scoped captures.
+    fn export_plot_primitives_with_ctx(
+        &self,
+        ctx: &egui::Context,
+    ) -> Vec<egui_plot::ExportPrimitive> {
+        let primitives = self.export_plot_primitives();
+        if primitives.is_empty() {
+            plot_workbench::get_last_plot_primitives(ctx)
+        } else {
+            primitives
+        }
     }
     /// Optional hook for texture-backed tools to expose their rendered 2D raster field.
     fn export_raster_image(&self) -> Option<egui::ColorImage> {

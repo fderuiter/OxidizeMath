@@ -45,3 +45,24 @@ impl InteractiveTool for LossLandscapeTool {
         Some(self)
     }
 }
+
+impl crate::framework::ToolExporter for LossLandscapeTool {
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.resolve_export_datasets_2d(None)
+    }
+    fn export_datasets_with_ctx(
+        &self,
+        ctx: &eframe::egui::Context,
+    ) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.resolve_export_datasets_2d(Some(ctx))
+    }
+    fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
+        self.resolve_export_datasets_3d(None)
+    }
+    fn export_datasets_3d_with_ctx(
+        &self,
+        ctx: &eframe::egui::Context,
+    ) -> Vec<(String, Vec<[f64; 3]>)> {
+        self.resolve_export_datasets_3d(Some(ctx))
+    }
+}

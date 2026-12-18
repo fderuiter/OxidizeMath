@@ -215,14 +215,15 @@ fn test_framework_save_state_embeds_raw_value_without_inner_escaping() {
 }
 
 fn assert_post_idle_divergence_detection(
+    ctx: &eframe::egui::Context,
     framework: &mut SimulationFramework,
     save_calls: &Arc<AtomicUsize>,
 ) {
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[(
-        "y(t)".to_string(),
-        vec![[0.0, 1.0], [0.05, f64::INFINITY]],
-    )]);
+    egui_plot::clear_last_plot_datasets(ctx);
+    egui_plot::append_last_plot_datasets(
+        ctx,
+        &[("y(t)".to_string(), vec![[0.0, 1.0], [0.05, f64::INFINITY]])],
+    );
     assert!(framework.inspect_runtime_state().is_err());
     assert!(framework.is_diverged());
     assert!(framework.rollback_step_back());
@@ -249,21 +250,26 @@ fn test_inspect_runtime_state_under_1ms_with_15_runs_without_save_state() {
     assert_eq!(ode.snapshot_manager.len(), 10);
     assert_eq!(ode.snapshot_manager.history_len(), 5);
 
+    let ctx = eframe::egui::Context::default();
     let save_calls = Arc::new(AtomicUsize::new(0));
     let mut framework = SimulationFramework::new("analysis");
+    framework.attach_context(&ctx);
     framework.active_tool = Some(Box::new(SaveStateTrapTool {
         inner: ode,
         save_calls: Arc::clone(&save_calls),
         finite_override: None,
     }));
 
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[(
-        "y(t)".to_string(),
-        (0..400_002)
-            .map(|i| [i as f64 * 0.000025, (i as f64 * 0.001).cos()])
-            .collect(),
-    )]);
+    egui_plot::clear_last_plot_datasets(&ctx);
+    egui_plot::append_last_plot_datasets(
+        &ctx,
+        &[(
+            "y(t)".to_string(),
+            (0..400_002)
+                .map(|i| [i as f64 * 0.000025, (i as f64 * 0.001).cos()])
+                .collect(),
+        )],
+    );
 
     assert!(framework.inspect_runtime_state().is_ok());
     framework.cache_valid_snapshot();
@@ -288,16 +294,18 @@ fn test_inspect_runtime_state_under_1ms_with_15_runs_without_save_state() {
         0,
         "inspect_runtime_state must never call InteractiveTool::save_state"
     );
-    assert_post_idle_divergence_detection(&mut framework, &save_calls);
+    assert_post_idle_divergence_detection(&ctx, &mut framework, &save_calls);
 }
 
 #[test]
 fn test_snapshot_under_2mb_and_pinned_baselines_survive_rollbacks() {
     crate::test_isolation::reset_thread_local_gui_mocks();
+    let ctx = eframe::egui::Context::default();
     let ode = populate_ode_with_runs(10, 5, 2_500);
     let expected_callouts = ode.callout_manager.len();
     let ode_json = ode.save_state().expect("full ode save_state");
     let mut framework = SimulationFramework::new("analysis");
+    framework.attach_context(&ctx);
     if let Some(pos) = framework
         .available_tools
         .iter()
@@ -310,7 +318,7 @@ fn test_snapshot_under_2mb_and_pinned_baselines_survive_rollbacks() {
         .as_mut()
         .unwrap()
         .load_state(&ode_json);
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_datasets(&ctx);
     framework.cache_valid_snapshot();
 
     let snap = framework.last_valid_snapshot().expect("cached snapshot");
@@ -322,11 +330,11 @@ fn test_snapshot_under_2mb_and_pinned_baselines_survive_rollbacks() {
 
     // Diverge, then verify Step Back, Auto-scale dt, and Clamp preserve all 10 pinned runs
     for mode in 0..3 {
-        egui_plot::clear_last_plot_datasets();
-        egui_plot::append_last_plot_datasets(&[(
-            "y(t)".to_string(),
-            vec![[0.0, 1.0], [0.05, f64::INFINITY]],
-        )]);
+        egui_plot::clear_last_plot_datasets(&ctx);
+        egui_plot::append_last_plot_datasets(
+            &ctx,
+            &[("y(t)".to_string(), vec![[0.0, 1.0], [0.05, f64::INFINITY]])],
+        );
         assert!(framework.inspect_runtime_state().is_err());
         match mode {
             0 => assert!(framework.rollback_step_back()),
@@ -367,16 +375,16 @@ fn test_temperature_omits_static_series_and_heavy_tools_roundtrip() {
         default_json, "{}",
         "Default TemperatureAnomaliesTool must omit static climate series from save_state"
     );
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_datasets(&ctx);
     let _ = ctx.run(egui::RawInput::default(), |ctx| temp.show(ctx));
-    let rendered = egui_plot::get_last_plot_datasets();
+    let rendered = egui_plot::get_last_plot_datasets(&ctx);
     assert!(!rendered.is_empty() && rendered[0].1.len() > 50);
 
     let mut custom_temp = TemperatureAnomaliesTool::default();
     custom_temp.load_state(r#"{"time_series":[[2020.0,1.25],[2021.0,1.31]]}"#);
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_datasets(&ctx);
     let _ = ctx.run(egui::RawInput::default(), |ctx| custom_temp.show(ctx));
-    assert_eq!(egui_plot::get_last_plot_datasets()[0].1.len(), 2);
+    assert_eq!(egui_plot::get_last_plot_datasets(&ctx)[0].1.len(), 2);
 
     let mut vr = VietorisRipsTool::default();
     let vr_input = r#"{"radius":1.5,"points":[[0.0,1.0],[2.0,3.5],[4.25,1.75]]}"#;
@@ -440,10 +448,10 @@ fn test_all_registered_tools_snapshot_memory_within_2mb_and_export_pngs() {
 
     let ctx = egui::Context::default();
     let mut temp = TemperatureAnomaliesTool::default();
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_datasets(&ctx);
     let _ = ctx.run(egui::RawInput::default(), |ctx| temp.show(ctx));
     if let Ok(png) =
-        plot_workbench::export::export_custom_png(&egui_plot::get_last_plot_datasets(), &opts)
+        plot_workbench::export::export_custom_png(&egui_plot::get_last_plot_datasets(&ctx), &opts)
     {
         let _ = std::fs::write(
             crate::test_isolation::unique_temp_artifact_path(

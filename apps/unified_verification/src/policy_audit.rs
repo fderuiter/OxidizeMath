@@ -271,7 +271,7 @@ fn audit_single_member(
     };
 
     let mut success = manifest_cache.check_manifest_lints_once(member, &cargo_toml_path, &parsed);
-    let check_clippy_bypasses = !lint_policy::is_vendored_egui_plot_exempt(member, &parsed);
+    let check_clippy_bypasses = true;
     let check_missing_docs =
         !missing_docs::is_vendored_missing_docs_exempt(member, &parsed, whitelist);
     let reject_item_level_missing_docs =

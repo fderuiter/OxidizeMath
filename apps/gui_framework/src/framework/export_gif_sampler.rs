@@ -79,6 +79,7 @@ pub(in crate::framework) fn sample_tool_gif_payload(
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
     frame_count: usize,
+    ctx: Option<&egui::Context>,
 ) -> Result<GifJobPayload, String> {
     let (target_w, target_h) = resolve_gif_canvas_dimensions(options)?;
     let count = frame_count.max(1);
@@ -92,7 +93,7 @@ pub(in crate::framework) fn sample_tool_gif_payload(
             target_h,
         ))
     } else {
-        sample_plot_or_primitive_payload(tool, fallback_datasets, options, count)
+        sample_plot_or_primitive_payload(tool, fallback_datasets, options, count, ctx)
     };
     if let Some(state_json) = saved_state {
         tool.load_state(&state_json);
@@ -127,6 +128,7 @@ fn sample_stepped_primitive_frames(
     initial_prims: Vec<ExportPrimitive>,
     options: &ExportOptions,
     count: usize,
+    ctx: Option<&egui::Context>,
 ) -> Option<GifJobPayload> {
     if count <= 1 {
         return None;
@@ -138,7 +140,10 @@ fn sample_stepped_primitive_frames(
     for _ in 1..count {
         tool.step_simulation();
         mutated |= tool.state_revision() != rev0;
-        let next_prims = tool.export_plot_primitives();
+        let next_prims = ctx.map_or_else(
+            || tool.export_plot_primitives(),
+            |c| tool.export_plot_primitives_with_ctx(c),
+        );
         if has_drawable_primitives(&next_prims) {
             frames.push(next_prims);
         }
@@ -156,11 +161,12 @@ fn sample_plot_or_primitive_payload(
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
     count: usize,
+    ctx: Option<&egui::Context>,
 ) -> Result<GifJobPayload, String> {
-    let initial_prims = resolve_tool_primitives_with_fallback(tool, fallback_datasets, None);
+    let initial_prims = resolve_tool_primitives_with_fallback(tool, fallback_datasets, None, ctx);
     if has_non_polyline_primitives(&initial_prims) && has_drawable_primitives(&initial_prims) {
         if let Some(stepped) =
-            sample_stepped_primitive_frames(tool, initial_prims.clone(), options, count)
+            sample_stepped_primitive_frames(tool, initial_prims.clone(), options, count, ctx)
         {
             return Ok(stepped);
         }

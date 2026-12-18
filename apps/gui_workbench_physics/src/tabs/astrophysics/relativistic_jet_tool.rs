@@ -369,10 +369,6 @@ impl crate::framework::ToolExporter for RelativisticJetBeamingLab {
         ExportCapabilities::plot()
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
-        if !datasets.is_empty() {
-            return datasets;
-        }
         match self.cfg.plot_mode {
             JetPlotMode::PolarTwinJetLobe => vec![
                 ("Approaching Jet Lobe".into(), self.approaching_lobe.clone()),
@@ -385,6 +381,17 @@ impl crate::framework::ToolExporter for RelativisticJetBeamingLab {
                 "Accretion Ring Beaming I_nu / I_0".into(),
                 self.ring_profile.clone(),
             )],
+        }
+    }
+    fn export_datasets_with_ctx(
+        &self,
+        ctx: &eframe::egui::Context,
+    ) -> Vec<(String, Vec<[f64; 2]>)> {
+        let datasets = egui_plot::get_last_plot_datasets(ctx);
+        if datasets.is_empty() {
+            crate::framework::ToolExporter::export_datasets(self)
+        } else {
+            datasets
         }
     }
 }

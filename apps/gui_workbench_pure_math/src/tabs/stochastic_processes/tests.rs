@@ -149,7 +149,7 @@ fn test_stochastic_workbenches_deferred_exports() {
         fw.export.options.height = 320;
         for fmt in [ExportFormat::Png, ExportFormat::Svg, ExportFormat::Csv] {
             let _ = ctx.run(test_raw_input(), |c| {
-                egui_plot::clear_last_plot_datasets();
+                egui_plot::clear_last_plot_datasets(&ctx);
                 fw.export.show_modal = true;
                 fw.queue_export(fmt);
                 fw.show(c, "stochastic_export_test");

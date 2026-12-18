@@ -28,39 +28,31 @@ pub trait InteractiveToolExt: InteractiveTool {
 
     /// Forwards `on_hover` through the active capability provider.
     fn on_hover(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self
+        let _ = self
             .capabilities_mut()
             .and_then(ToolCapabilitiesMut::input_mut)
-        {
-            t.on_hover(ctx);
-        }
+            .map(|t| t.on_hover(ctx));
     }
     /// Forwards `on_drag` through the active capability provider.
     fn on_drag(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self
+        let _ = self
             .capabilities_mut()
             .and_then(ToolCapabilitiesMut::input_mut)
-        {
-            t.on_drag(ctx);
-        }
+            .map(|t| t.on_drag(ctx));
     }
     /// Forwards `on_click` through the active capability provider.
     fn on_click(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self
+        let _ = self
             .capabilities_mut()
             .and_then(ToolCapabilitiesMut::input_mut)
-        {
-            t.on_click(ctx);
-        }
+            .map(|t| t.on_click(ctx));
     }
     /// Forwards `on_brush` through the active capability provider.
     fn on_brush(&mut self, ctx: &InteractionContext) {
-        if let Some(t) = self
+        let _ = self
             .capabilities_mut()
             .and_then(ToolCapabilitiesMut::input_mut)
-        {
-            t.on_brush(ctx);
-        }
+            .map(|t| t.on_brush(ctx));
     }
     /// Forwards `on_gesture` through the active capability provider.
     fn on_gesture(&mut self, ctx: &InteractionContext) {
@@ -327,23 +319,44 @@ pub trait InteractiveToolExt: InteractiveTool {
     }
     /// Forwards `export_datasets` through the active capability provider.
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.capabilities().exporter.map_or_else(
-            egui_plot::get_last_plot_datasets,
-            ToolExporter::export_datasets,
-        )
+        self.capabilities()
+            .exporter
+            .map_or_else(Vec::new, ToolExporter::export_datasets)
+    }
+    /// Forwards `export_datasets_with_ctx` through the active capability provider.
+    fn export_datasets_with_ctx(&self, ctx: &egui::Context) -> Vec<(String, Vec<[f64; 2]>)> {
+        let Some(e) = self.capabilities().exporter else {
+            return egui_plot::get_last_plot_datasets(ctx);
+        };
+        e.export_datasets_with_ctx(ctx)
     }
     /// Forwards `export_datasets_3d` through the active capability provider.
     fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        self.capabilities().exporter.map_or_else(
-            plot_workbench::get_last_plot_datasets_3d,
-            ToolExporter::export_datasets_3d,
-        )
+        self.capabilities()
+            .exporter
+            .map_or_else(Vec::new, ToolExporter::export_datasets_3d)
+    }
+    /// Forwards `export_datasets_3d_with_ctx` through the active capability provider.
+    fn export_datasets_3d_with_ctx(&self, ctx: &egui::Context) -> Vec<(String, Vec<[f64; 3]>)> {
+        let Some(e) = self.capabilities().exporter else {
+            return plot_workbench::get_last_plot_datasets_3d(ctx);
+        };
+        e.export_datasets_3d_with_ctx(ctx)
     }
     /// Forwards `export_plot_primitives` through the active capability provider.
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.capabilities()
+            .exporter
+            .map_or_else(Vec::new, ToolExporter::export_plot_primitives)
+    }
+    /// Forwards `export_plot_primitives_with_ctx` through the active capability provider.
+    fn export_plot_primitives_with_ctx(
+        &self,
+        ctx: &egui::Context,
+    ) -> Vec<egui_plot::ExportPrimitive> {
         self.capabilities().exporter.map_or_else(
-            plot_workbench::get_last_plot_primitives,
-            ToolExporter::export_plot_primitives,
+            || plot_workbench::get_last_plot_primitives(ctx),
+            |e| e.export_plot_primitives_with_ctx(ctx),
         )
     }
     /// Forwards `export_raster_image` through the active capability provider.
@@ -470,7 +483,6 @@ pub trait InteractiveToolExt: InteractiveTool {
         }
         audio_sync::sample_tool_sonification_frames(self, num_frames)
     }
-
     /// Forwards `as_any` through the active capability provider.
     fn as_any(&self) -> Option<&dyn Any> {
         self.capabilities().any
@@ -481,5 +493,4 @@ pub trait InteractiveToolExt: InteractiveTool {
             .and_then(ToolCapabilitiesMut::any_mut)
     }
 }
-
 impl<T: InteractiveTool + ?Sized> InteractiveToolExt for T {}

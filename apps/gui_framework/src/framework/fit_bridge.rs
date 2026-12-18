@@ -116,9 +116,9 @@ pub fn compile_custom_fit_expr(
     }))
 }
 
-/// Registers the `CompiledExpr`-backed custom regression compiler with `egui_plot`.
-pub fn ensure_custom_fit_bridge() {
-    plot_workbench::register_custom_fit_callback(|expr| {
+/// Registers the `CompiledExpr`-backed custom regression compiler with `plot_workbench` on `ctx`.
+pub fn ensure_custom_fit_bridge(ctx: &eframe::egui::Context) {
+    plot_workbench::register_custom_fit_callback(ctx, |expr| {
         compile_custom_fit_expr(expr).map_err(String::from)
     });
 }
@@ -131,8 +131,9 @@ mod tests {
 
     #[test]
     fn test_compiled_custom_fit_bridge_six_params_and_zero_alloc() {
-        ensure_custom_fit_bridge();
-        assert!(plot_workbench::has_custom_fit_callback());
+        let ctx = eframe::egui::Context::default();
+        ensure_custom_fit_bridge(&ctx);
+        assert!(plot_workbench::has_custom_fit_callback(&ctx));
 
         // 6-parameter custom regression through crate::math_commons::ast::CompiledExpr
         let formula = "a + b * x + c * exp(-d * x) + f * cos(w * x)";
@@ -145,9 +146,10 @@ mod tests {
             .collect();
 
         let seeds = [0.5, 0.2, 1.8, 0.4, 0.5, 1.3];
-        let fit =
-            plot_workbench::fit_custom_with_registered_callback(&pts, formula, &seeds, "Wave6")
-                .expect("6-param custom regression should converge");
+        let fit = plot_workbench::fit_custom_with_registered_callback(
+            &ctx, &pts, formula, &seeds, "Wave6",
+        )
+        .expect("6-param custom regression should converge");
         assert_eq!(fit.coefficients.len(), 6);
         assert!(fit.r_squared >= 0.9999, "R² = {}", fit.r_squared);
         assert!(fit.rmse < 1e-4, "RMSE = {}", fit.rmse);

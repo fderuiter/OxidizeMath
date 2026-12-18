@@ -226,11 +226,11 @@ impl CalloutManager {
     #[allow(clippy::too_many_lines)]
     pub fn render_on_plot(&mut self, plot_ui: &mut PlotUi) {
         // Drain context menu canvas creations for this plot
-        for pending in egui_plot::drain_pending_callouts(plot_ui.plot_id()) {
+        let ctx = plot_ui.ctx().clone();
+        for pending in egui_plot::drain_pending_callouts(&ctx, plot_ui.plot_id()) {
             self.add_callout(pending.target_point, pending.text, pending.label_offset);
         }
 
-        let ctx = plot_ui.ctx().clone();
         let pointer_down = ctx.input(|i| i.pointer.primary_down());
         let pointer_pos = ctx.input(|i| i.pointer.latest_pos());
         let drag_delta = ctx.input(|i| i.pointer.delta());

@@ -65,12 +65,12 @@ fn test_2d_contours_batches_raster_image_eight_contours_and_shared_x_loss_slices
     tool.resolution = 50;
     tool.view_mode = LandscapeViewMode::Contour2D;
 
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_datasets(&ctx);
     let _ = ctx.run(raw_frame(), |c| tool.show(c));
     assert!(tool.cache.last_2d_has_plot_image);
     assert_eq!(tool.cache.last_2d_contour_item_count, 8);
 
-    let prims = plot_workbench::get_last_plot_primitives();
+    let prims = plot_workbench::get_last_plot_primitives(&ctx);
     let raster_count = prims
         .iter()
         .filter(|p| matches!(p, ExportPrimitive::RasterImage { .. }))
@@ -187,7 +187,7 @@ fn test_loss_landscape_2d_and_3d_data_table_modals_render_aligned_loss_values() 
     let mut tool = LossLandscapeTool::default();
     tool.apply_surface_preset(LandscapeSurface::Rosenbrock);
     tool.view_mode = LandscapeViewMode::Contour2D;
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_datasets(&ctx);
     click_text_in_tool(&ctx, &mut tool, "Table View");
     let modal_2d = ctx.run(raw_frame(), |c| tool.show(c));
     let texts_2d: Vec<String> = collect_shape_texts(&modal_2d)

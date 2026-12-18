@@ -52,7 +52,8 @@ fn audit_member_file(
         ctx.package_name,
         inherited.as_deref(),
     );
-    if ctx.check_missing_docs {
+    let is_vendored_file = ctx.whitelist.is_vendored_file(path);
+    if ctx.check_missing_docs && !is_vendored_file {
         ok &= missing_docs::audit_file_missing_docs(
             ast,
             &file_path,
@@ -61,7 +62,7 @@ fn audit_member_file(
             &mut accum.matched_missing_docs_keys,
         );
     }
-    if ctx.check_clippy_bypasses {
+    if ctx.check_clippy_bypasses && !is_vendored_file {
         let mut clippy_visitor =
             lint_policy::ClippyBypassVisitor::new(file_path.clone(), ctx.max_fn_lines);
         clippy_visitor.visit_file(ast);

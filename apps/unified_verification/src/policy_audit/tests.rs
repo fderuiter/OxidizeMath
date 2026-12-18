@@ -293,15 +293,27 @@ fn test_missing_or_custom_lints_table_rejected_for_first_party_crates() {
 fn test_vendored_egui_plot_lints_exemption_conditions() {
     let dir = TempTestDir::new("policy_audit_egui_plot");
     let whitelist_file = dir.join("verification_whitelist.toml");
-
     let vendored = write_member_crate(
         &dir,
-        "egui_plot",
+        "crates/04_bindings/egui_plot",
         "#![allow(clippy::too_many_lines, clippy::cognitive_complexity)]\npub fn plot() {}\n",
     );
     fs::write(
-        dir.join("egui_plot/Cargo.toml"),
-        "[package]\nname = \"egui_plot\"\nversion = \"0.34.0\"\n\n[lints.rust]\nmissing_docs = \"warn\"\n[lints.clippy]\ntoo_many_lines = \"deny\"\n",
+        dir.join("crates/04_bindings/egui_plot/Cargo.toml"),
+        "[package]\nname = \"egui_plot\"\nversion = \"0.34.1\"\n\n[lints.rust]\nmissing_docs = \"warn\"\n[lints.clippy]\ntoo_many_lines = \"deny\"\n",
+    )
+    .unwrap();
+    fs::write(&whitelist_file, "").unwrap();
+    // Unmanifested vendored file must NOT receive a blanket Clippy exemption
+    assert!(!run_policy_audit_with_whitelist(
+        &[vendored.as_str()],
+        &whitelist_file
+    ));
+
+    // Manifesting src/lib.rs under [vendored_files] allows it
+    fs::write(
+        &whitelist_file,
+        "[vendored_files]\negui_plot = [\"src/lib.rs\"]\n",
     )
     .unwrap();
     assert!(run_policy_audit_with_whitelist(
@@ -309,10 +321,23 @@ fn test_vendored_egui_plot_lints_exemption_conditions() {
         &whitelist_file
     ));
 
-    // Missing [lints.clippy] revokes the vendored egui_plot exemption
+    // An unmanifested first-party file inside crates/04_bindings/egui_plot with a Clippy bypass fails
+    let bypass_file = dir.join("crates/04_bindings/egui_plot/src/first_party_bypass.rs");
     fs::write(
-        dir.join("egui_plot/Cargo.toml"),
-        "[package]\nname = \"egui_plot\"\nversion = \"0.34.0\"\n\n[lints.rust]\nmissing_docs = \"warn\"\n",
+        &bypass_file,
+        "#![allow(clippy::too_many_lines)]\npub fn extra() {}\n",
+    )
+    .unwrap();
+    assert!(!run_policy_audit_with_whitelist(
+        &[vendored.as_str()],
+        &whitelist_file
+    ));
+    fs::remove_file(&bypass_file).unwrap();
+
+    // Missing [lints.clippy] revokes the manifest lints policy
+    fs::write(
+        dir.join("crates/04_bindings/egui_plot/Cargo.toml"),
+        "[package]\nname = \"egui_plot\"\nversion = \"0.34.1\"\n\n[lints.rust]\nmissing_docs = \"warn\"\n",
     )
     .unwrap();
     assert!(!run_policy_audit_with_whitelist(

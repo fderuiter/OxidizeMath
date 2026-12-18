@@ -256,11 +256,27 @@ gui_tool_scopes = [
     "math_explorer_gui",
 ]
 
-[missing_docs]
-# Only vendored crates may use crate-level #![allow(missing_docs)]
-vendored_crates = [
-    "egui_plot",
+[vendored_files]
+# Explicit per-file manifest of upstream vendored files exempt from first-party file-length,
+# Clippy/cohesion, missing_docs, clone-detector, alloc_audit, and API-drift gates.
+# First-party files inside crates/04_bindings/egui_plot are NOT listed here and are enforced.
+egui_plot = [
+    "src/lib.rs",
+    "src/axis.rs",
+    "src/legend.rs",
+    "src/memory.rs",
+    "src/plot_ui.rs",
+    "src/transform.rs",
+    "src/items/mod.rs",
+    "src/items/bar.rs",
+    "src/items/box_elem.rs",
+    "src/items/rect_elem.rs",
+    "src/items/values.rs",
 ]
+
+[missing_docs]
+# Blanket crate-level exemptions are deprecated in favor of per-file [vendored_files] manifests.
+vendored_crates = []
 
 [security]
 allowed_sources = [
