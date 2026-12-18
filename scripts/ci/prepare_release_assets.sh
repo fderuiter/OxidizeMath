@@ -150,3 +150,57 @@ stage_checksummed_bundle "artifacts/oxidize-cli-wix" "SHA256SUMS-cli-windows" ""
 
 # Stage signed/attested Verification_Certificate.json for offline air-gapped CLI verification
 stage_required_file "artifacts/verification-certificate-linux_artifact/Verification_Certificate.json" "Verification_Certificate.json"
+
+require_staged_class() {
+  local class_label="$1"
+  shift
+  local find_expr=()
+  local pat
+  for pat in "$@"; do
+    if [ "${#find_expr[@]}" -gt 0 ]; then
+      find_expr+=(-o)
+    fi
+    find_expr+=(-name "$pat")
+  done
+  local found=()
+  local f
+  while IFS= read -r -d '' f; do
+    if [ -s "$f" ]; then
+      found+=("$f")
+    fi
+  done < <(find release-assets -maxdepth 1 -type f \( "${find_expr[@]}" \) -print0)
+  if [ "${#found[@]}" -eq 0 ]; then
+    echo "Error: Missing required staged release asset class: ${class_label}" >&2
+    exit 1
+  fi
+}
+
+require_staged_class "Linux .deb installer" "*.deb"
+require_staged_class "macOS .dmg installer" "*.dmg"
+require_staged_class "Windows installer" "*.msi" "*.exe" "*.wix"
+require_staged_class "CLI archives" "oxidize-cli-*.tar.gz" "oxidize-cli-*.zip"
+require_staged_class "Python wheels" "*.whl"
+require_staged_class "C FFI archives" "oxidize-ffi-*.tar.gz"
+require_staged_class "WASM SDK" "oxidize-wasm-npm-sdk.tar.gz"
+require_staged_class "Academic papers bundle" "papers-bundle.tar.gz"
+require_staged_class "Verification certificate" "Verification_Certificate.json"
+for sums_name in \
+  SHA256SUMS-deb \
+  SHA256SUMS-dmg \
+  SHA256SUMS-wix \
+  SHA256SUMS-papers \
+  SHA256SUMS-wasm-sdk \
+  SHA256SUMS-oxidize-py-wheels-linux-x86_64 \
+  SHA256SUMS-oxidize-py-wheels-macos-arm64 \
+  SHA256SUMS-oxidize-py-wheels-windows-x86_64 \
+  SHA256SUMS-oxidize-ffi-linux-x86_64 \
+  SHA256SUMS-oxidize-ffi-macos-arm64 \
+  SHA256SUMS-oxidize-ffi-windows-x86_64 \
+  SHA256SUMS-cli-linux \
+  SHA256SUMS-cli-macos \
+  SHA256SUMS-cli-windows; do
+  require_staged_class "Component checksum manifest (${sums_name})" "$sums_name"
+done
+
+staged_files=(release-assets/*)
+echo "Verified and staged ${#staged_files[@]} required release asset files in release-assets/."

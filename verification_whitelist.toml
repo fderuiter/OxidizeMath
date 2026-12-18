@@ -107,6 +107,18 @@ job = "analyze"
 allow_write = ["security-events"]
 reason = "CodeQL static analysis uploads SARIF findings to GitHub Code Scanning and requires security-events: write"
 
+[[workflow_linter.exceptions]]
+workflow = ".github/workflows/release-cut.yml"
+job = "prepare-release-pr"
+allow_write = ["contents", "pull-requests"]
+reason = "Automated workflow_dispatch release preparation pushes a release branch and opens a version-bump pull request"
+
+[[workflow_linter.exceptions]]
+workflow = ".github/workflows/release-cut.yml"
+job = "tag-release"
+allow_write = ["contents"]
+reason = "Automated workflow_dispatch release tagging pushes a verified annotated v* release tag from main"
+
 [verify_suite]
 min_native_execution_coverage_pct = 80.0
 min_wasm_path_coverage_pct = 70.0
