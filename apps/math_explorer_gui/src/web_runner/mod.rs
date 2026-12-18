@@ -89,7 +89,8 @@ pub(crate) struct RunnerCore {
     raf_pending: bool,
     timeout_id: Option<i32>,
     timeout_deadline_sec: Option<f64>,
-    core_weak: Weak<RefCell<Option<RunnerCore>>>,
+    raf_closure: Closure<dyn FnMut()>,
+    timeout_closure: Closure<dyn FnMut()>,
 }
 
 impl RunnerCore {
@@ -103,8 +104,10 @@ impl RunnerCore {
     pub(crate) fn request_repaint(&mut self) {
         self.cancel_timeout();
         if !self.raf_pending {
-            self.raf_pending = true;
-            self.raf_id = schedule_raf(self.core_weak.clone());
+            if let Some(id) = schedule_raf(&self.raf_closure) {
+                self.raf_pending = true;
+                self.raf_id = Some(id);
+            }
         }
     }
 
@@ -128,7 +131,7 @@ impl RunnerCore {
             return;
         }
         self.cancel_timeout();
-        if let Some(id) = schedule_timeout(self.core_weak.clone(), delay_ms) {
+        if let Some(id) = schedule_timeout(&self.timeout_closure, delay_ms) {
             self.timeout_id = Some(id);
             self.timeout_deadline_sec = Some(deadline);
         }
@@ -198,6 +201,16 @@ impl RunnerCore {
     }
 }
 
+impl Drop for RunnerCore {
+    fn drop(&mut self) {
+        self.cancel_timeout();
+        self.raf_pending = false;
+        if let (Some(win), Some(id)) = (web_sys::window(), self.raf_id.take()) {
+            let _ = win.cancel_animation_frame(id);
+        }
+    }
+}
+
 /// Custom WebAssembly session runner owning `egui_glow`, DOM listeners, IME, and Shadow DOM A11y.
 #[derive(Clone)]
 pub(crate) struct WebRunner {
@@ -251,6 +264,7 @@ impl WebRunner {
 
         install_repaint_hook(&self.core, &egui_ctx);
 
+        let core_weak = Rc::downgrade(&self.core);
         let core_instance = RunnerCore {
             egui_ctx,
             app,
@@ -266,7 +280,8 @@ impl WebRunner {
             raf_pending: false,
             timeout_id: None,
             timeout_deadline_sec: None,
-            core_weak: Rc::downgrade(&self.core),
+            raf_closure: make_raf_closure(core_weak.clone()),
+            timeout_closure: make_timeout_closure(core_weak),
         };
         *self.core.borrow_mut() = Some(core_instance);
 
@@ -356,9 +371,8 @@ pub(crate) fn push_event_and_repaint(core: &Rc<RefCell<Option<RunnerCore>>>, eve
     }
 }
 
-fn schedule_raf(core: Weak<RefCell<Option<RunnerCore>>>) -> Option<i32> {
-    let win = web_sys::window()?;
-    let cb = Closure::once(move || {
+fn make_raf_closure(core: Weak<RefCell<Option<RunnerCore>>>) -> Closure<dyn FnMut()> {
+    Closure::wrap(Box::new(move || {
         if let Some(core_rc) = core.upgrade() {
             if let Ok(mut guard) = core_rc.try_borrow_mut() {
                 if let Some(runner) = guard.as_mut() {
@@ -366,17 +380,11 @@ fn schedule_raf(core: Weak<RefCell<Option<RunnerCore>>>) -> Option<i32> {
                 }
             }
         }
-    });
-    let id = win
-        .request_animation_frame(cb.as_ref().unchecked_ref())
-        .ok()?;
-    cb.forget();
-    Some(id)
+    }) as Box<dyn FnMut()>)
 }
 
-fn schedule_timeout(core: Weak<RefCell<Option<RunnerCore>>>, delay_ms: i32) -> Option<i32> {
-    let win = web_sys::window()?;
-    let cb = Closure::once(move || {
+fn make_timeout_closure(core: Weak<RefCell<Option<RunnerCore>>>) -> Closure<dyn FnMut()> {
+    Closure::wrap(Box::new(move || {
         if let Some(core_rc) = core.upgrade() {
             if let Ok(mut guard) = core_rc.try_borrow_mut() {
                 if let Some(runner) = guard.as_mut() {
@@ -386,15 +394,19 @@ fn schedule_timeout(core: Weak<RefCell<Option<RunnerCore>>>, delay_ms: i32) -> O
                 }
             }
         }
-    });
-    let id = win
-        .set_timeout_with_callback_and_timeout_and_arguments_0(
-            cb.as_ref().unchecked_ref(),
-            delay_ms,
-        )
-        .ok()?;
-    cb.forget();
-    Some(id)
+    }) as Box<dyn FnMut()>)
+}
+
+fn schedule_raf(cb: &Closure<dyn FnMut()>) -> Option<i32> {
+    let win = web_sys::window()?;
+    win.request_animation_frame(cb.as_ref().unchecked_ref())
+        .ok()
+}
+
+fn schedule_timeout(cb: &Closure<dyn FnMut()>, delay_ms: i32) -> Option<i32> {
+    let win = web_sys::window()?;
+    win.set_timeout_with_callback_and_timeout_and_arguments_0(cb.as_ref().unchecked_ref(), delay_ms)
+        .ok()
 }
 
 fn now_sec() -> f64 {
