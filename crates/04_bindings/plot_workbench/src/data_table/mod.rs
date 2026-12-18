@@ -134,8 +134,9 @@ pub(super) fn paste_from_clipboard_into_table(ctx: &Context, plot_id: Id, st: &m
         }
         Err(err) => {
             let _ = ctx.data_mut(|d| d.remove_temp::<(String, bool)>(status_id));
-            emit_plot_live_message(ctx, err.clone(), true);
-            st.status_message = Some((err, true));
+            let msg = err.to_string();
+            emit_plot_live_message(ctx, msg.clone(), true);
+            st.status_message = Some((msg, true));
         }
     }
 }

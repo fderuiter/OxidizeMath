@@ -6,7 +6,7 @@
         "signature": "pub fn infer_mime_type (_ : & str) -> & 'static str"
       },
       {
-        "signature": "pub fn read_bounded_csv_path (_ : & std :: path :: Path , _ : & str ,) -> Result < (String , String) , String >"
+        "signature": "pub fn read_bounded_csv_path (_ : & std :: path :: Path , _ : & str ,) -> Result < (String , String) , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub fn sanitize_download_filename (_ : & str , _ : & str) -> String"
@@ -59,7 +59,7 @@
         "signature": "pub fn enqueue_csv_text_import (_ : & egui :: Context , _ : egui :: Id , _ : & str , _ : & str ,) -> (String , bool)"
       },
       {
-        "signature": "pub fn parse_immediate_csv_overlay (_ : & egui :: Context , _ : & str , _ : & str ,) -> Result < (Vec < ImportedDataset > , String) , String >"
+        "signature": "pub fn parse_immediate_csv_overlay (_ : & egui :: Context , _ : & str , _ : & str ,) -> Result < (Vec < ImportedDataset > , String) , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub fn process_plot_csv_import (_ : & egui :: Context , _ : egui :: Id , _ : Result < (String , String) , String > ,)"
@@ -67,7 +67,7 @@
     ],
     "plot_workbench:src/file_io/wasm.rs": [
       {
-        "signature": "pub fn download_browser_file (_ : & str , _ : & [u8]) -> Result < () , String >"
+        "signature": "pub fn download_browser_file (_ : & str , _ : & [u8] ,) -> Result < () , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub fn open_browser_file_picker < F > (_ : & str , _ : F) where F : FnOnce (PickerOutcome) + 'static ,"

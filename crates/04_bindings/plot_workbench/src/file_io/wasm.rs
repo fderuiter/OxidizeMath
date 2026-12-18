@@ -104,18 +104,27 @@ fn schedule_url_revocation(url: String) {
 ///
 /// Defers `Url::revoke_object_url` via a self-dropping timer callback so asynchronous browser
 /// download managers reliably read the `Blob` before object URL cleanup.
-pub fn download_browser_file(filename: &str, content: &[u8]) -> Result<(), String> {
+///
+/// # Errors
+/// Returns [`crate::PlotWorkbenchError::Io`] if browser DOM, Blob, or anchor creation fails.
+pub fn download_browser_file(
+    filename: &str,
+    content: &[u8],
+) -> Result<(), crate::PlotWorkbenchError> {
     let safe_name = sanitize_download_filename(filename, "download.bin");
     let mime_type = infer_mime_type(&safe_name);
-    let document = browser_document()?;
-    let url = create_blob_object_url(content, mime_type)?;
+    let document = browser_document().map_err(crate::PlotWorkbenchError::io)?;
+    let url = create_blob_object_url(content, mime_type).map_err(crate::PlotWorkbenchError::io)?;
 
     let anchor = match document
         .create_element("a")
-        .map_err(|e| format!("Failed to create anchor element: {e:?}"))
+        .map_err(|e| {
+            crate::PlotWorkbenchError::io(format!("Failed to create anchor element: {e:?}"))
+        })
         .and_then(|el| {
-            el.dyn_into::<HtmlAnchorElement>()
-                .map_err(|_| "Created element is not an HtmlAnchorElement".to_string())
+            el.dyn_into::<HtmlAnchorElement>().map_err(|_| {
+                crate::PlotWorkbenchError::io("Created element is not an HtmlAnchorElement")
+            })
         }) {
         Ok(a) => a,
         Err(err) => {

@@ -1,0 +1,7 @@
+name: "CodeQL Rust (crates: domains, bindings)"
+paths:
+  - crates
+paths-ignore:
+  - crates/00_foundation
+  - crates/01_pure
+  - crates/02_engines

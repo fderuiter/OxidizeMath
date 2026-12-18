@@ -418,7 +418,7 @@ fn test_global_shortcuts_ctrl_z_f6_and_ctrl_shift_d_preserve_status_under_active
     };
 
     let _ = run_app_shortcut_frame(&ctx, &mut app, &mut frame, None, Vec::new());
-    app.split_ratio = 0.65;
+    app.split_ratio = 0.52;
     let out_ready = run_app_shortcut_frame(&ctx, &mut app, &mut frame, None, Vec::new());
     assert!(app.can_undo());
 

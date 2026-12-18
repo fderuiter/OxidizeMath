@@ -21,7 +21,7 @@ struct RectRasterSpec {
 pub fn render_primitives_image(
     primitives: &[ExportPrimitive],
     options: &ExportOptions,
-) -> Result<egui::ColorImage, String> {
+) -> Result<egui::ColorImage, crate::PlotWorkbenchError> {
     render_primitives_image_with_bounds(primitives, options, None)
 }
 
@@ -30,14 +30,20 @@ pub fn render_primitives_image_with_bounds(
     primitives: &[ExportPrimitive],
     options: &ExportOptions,
     custom_bounds: Option<[f64; 4]>,
-) -> Result<egui::ColorImage, String> {
+) -> Result<egui::ColorImage, crate::PlotWorkbenchError> {
     if !has_drawable_primitives(primitives) {
-        return Err("No drawable plot primitives available for image export".to_string());
+        return Err(crate::PlotWorkbenchError::export(
+            "No drawable plot primitives available for image export",
+        ));
     }
     let (width, height) = resolve_canvas_dimensions(options)?;
     let bounds = custom_bounds
         .or_else(|| compute_primitive_bounds_for_options(primitives, options))
-        .ok_or_else(|| "Unable to compute finite plot bounds for image export".to_string())?;
+        .ok_or_else(|| {
+            crate::PlotWorkbenchError::export(
+                "Unable to compute finite plot bounds for image export",
+            )
+        })?;
     let tf = PrimitiveCanvasLayout::new(width, height, bounds, options);
     let bg = background_pixel(options);
     let mut pixels = vec![bg; width * height];

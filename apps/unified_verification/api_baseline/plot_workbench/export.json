@@ -3,45 +3,45 @@
   "apis": {
     "plot_workbench:src/export/clipboard.rs": [
       {
-        "signature": "pub fn copy_image_to_clipboard (_ : & egui :: ColorImage) -> Result < () , String >"
+        "signature": "pub fn copy_image_to_clipboard (_ : & egui :: ColorImage) -> Result < () , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn copy_image_to_clipboard_with_callback < F > (_ : & egui :: ColorImage , _ : F ,) -> Result < () , String > where F : FnOnce (Result < () , String >) + 'static ,"
+        "signature": "pub fn copy_image_to_clipboard_with_callback < F > (_ : & egui :: ColorImage , _ : F ,) -> Result < () , crate :: PlotWorkbenchError > where F : FnOnce (Result < () , String >) + 'static ,"
       },
       {
-        "signature": "pub fn copy_text_to_clipboard (_ : & str) -> Result < () , String >"
+        "signature": "pub fn copy_text_to_clipboard (_ : & str) -> Result < () , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn copy_text_to_clipboard_with_callback < F > (_ : & str , _ : F) -> Result < () , String > where F : FnOnce (Result < () , String >) + 'static ,"
+        "signature": "pub fn copy_text_to_clipboard_with_callback < F > (_ : & str , _ : F ,) -> Result < () , crate :: PlotWorkbenchError > where F : FnOnce (Result < () , String >) + 'static ,"
       },
       {
-        "signature": "pub fn read_text_from_clipboard_with_callback < F > (_ : F) -> Result < () , String > where F : FnOnce (Result < String , String >) + 'static ,"
+        "signature": "pub fn read_text_from_clipboard_with_callback < F > (_ : F ,) -> Result < () , crate :: PlotWorkbenchError > where F : FnOnce (Result < String , String >) + 'static ,"
       }
     ],
     "plot_workbench:src/export/image.rs": [
       {
-        "signature": "pub fn color32_image_to_png (_ : & egui :: ColorImage) -> Result < Vec < u8 > , String >"
+        "signature": "pub fn color32_image_to_png (_ : & egui :: ColorImage ,) -> Result < Vec < u8 > , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn color32_images_to_gif (_ : & [egui :: ColorImage] , _ : u32) -> Result < Vec < u8 > , String >"
+        "signature": "pub fn color32_images_to_gif (_ : & [egui :: ColorImage] , _ : u32 ,) -> Result < Vec < u8 > , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub fn compute_dataset_frames_bounds (_ : & [DatasetFrame] , _ : & ExportOptions ,) -> Option < [f64 ; 4] >"
       },
       {
-        "signature": "pub fn export_custom_gif (_ : & [DatasetFrame] , _ : & ExportOptions , _ : u32 ,) -> Result < Vec < u8 > , String >"
+        "signature": "pub fn export_custom_gif (_ : & [DatasetFrame] , _ : & ExportOptions , _ : u32 ,) -> Result < Vec < u8 > , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn export_custom_image (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions ,) -> Result < egui :: ColorImage , String >"
+        "signature": "pub fn export_custom_image (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions ,) -> Result < egui :: ColorImage , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn export_custom_image_with_bounds (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions , _ : Option < [f64 ; 4] > ,) -> Result < egui :: ColorImage , String >"
+        "signature": "pub fn export_custom_image_with_bounds (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions , _ : Option < [f64 ; 4] > ,) -> Result < egui :: ColorImage , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn export_custom_png (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions ,) -> Result < Vec < u8 > , String >"
+        "signature": "pub fn export_custom_png (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions ,) -> Result < Vec < u8 > , crate :: PlotWorkbenchError >"
       },
       {
-        "signature": "pub fn export_custom_svg (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions ,) -> Result < String , String >"
+        "signature": "pub fn export_custom_svg (_ : & [(String , Vec < [f64 ; 2] >)] , _ : & ExportOptions ,) -> Result < String , crate :: PlotWorkbenchError >"
       },
       {
         "signature": "pub fn sample_progressive_frames (_ : & [ExportDataset] , _ : usize ,) -> Vec < DatasetFrame >"

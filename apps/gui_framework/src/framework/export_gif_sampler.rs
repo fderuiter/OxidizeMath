@@ -209,6 +209,7 @@ pub(in crate::framework) fn render_progressive_primitive_slice(
         return Ok(egui::ColorImage::new([0, 0], Vec::new()));
     }
     plot_workbench::export_primitives::render_primitives_image_with_bounds(slice, options, bounds)
+        .map_err(|e| e.to_string())
 }
 
 /// Encodes a sequence of progressive primitive frames into a GIF byte payload for tests.
@@ -227,7 +228,7 @@ pub fn encode_progressive_primitive_gif(
             render_progressive_primitive_slice(primitives, bounds, step, total_steps, options)?;
         encoder.encode_color_image(img)?;
     }
-    encoder.finish()
+    encoder.finish().map_err(|e| e.to_string())
 }
 
 pub(in crate::framework) fn sample_tool_animation_frames<T: InteractiveTool + ?Sized>(

@@ -287,6 +287,8 @@ pub(super) fn render_default_tool_root<T: InteractiveTool + ?Sized>(
     tool: &mut T,
     ctx: &egui::Context,
 ) {
+    static HOOKS_INSTALLED: std::sync::Once = std::sync::Once::new();
+    HOOKS_INSTALLED.call_once(plot_workbench::install_plot_chrome_hooks);
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE)
         .show(ctx, |ui| {

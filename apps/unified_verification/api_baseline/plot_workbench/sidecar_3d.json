@@ -75,7 +75,7 @@
         "signature": "pub trait PlotUi3DExt { fn sidecar_3d (& self) -> Option < & Plot3DSeriesSidecar > }"
       },
       {
-        "signature": "pub trait PlotUi3DExt { fn sidecar_3d_mut (& mut self) -> & mut Plot3DSeriesSidecar }"
+        "signature": "pub trait PlotUi3DExt { fn sidecar_3d_mut (& mut self) -> Option < & mut Plot3DSeriesSidecar > }"
       },
       {
         "signature": "pub use egui_plot :: format :: format_world_coord"

@@ -29,7 +29,7 @@ pub(crate) fn has_native_display_clipboard() -> bool {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn with_native_clipboard<F>(mut op: F) -> Result<(), String>
+fn with_native_clipboard<F>(mut op: F) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnMut(&mut arboard::Clipboard) -> Result<(), arboard::Error>,
 {
@@ -64,11 +64,13 @@ where
             }
         }
     }
-    Err(last_err.unwrap_or_else(|| "Clipboard write failed".to_string()))
+    Err(crate::PlotWorkbenchError::clipboard(
+        last_err.unwrap_or_else(|| "Clipboard write failed".to_string()),
+    ))
 }
 
 /// Copy an `egui::ColorImage` to the system clipboard.
-pub fn copy_image_to_clipboard(image: &egui::ColorImage) -> Result<(), String> {
+pub fn copy_image_to_clipboard(image: &egui::ColorImage) -> Result<(), crate::PlotWorkbenchError> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rgba = pack_color_image_rgba(image);
@@ -94,14 +96,14 @@ pub fn copy_image_to_clipboard(image: &egui::ColorImage) -> Result<(), String> {
 pub fn copy_image_to_clipboard_with_callback<F>(
     image: &egui::ColorImage,
     on_complete: F,
-) -> Result<(), String>
+) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnOnce(Result<(), String>) + 'static,
 {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let res = copy_image_to_clipboard(image);
-        on_complete(res.clone());
+        on_complete(res.as_ref().copied().map_err(ToString::to_string));
         res
     }
 
@@ -112,19 +114,22 @@ where
 }
 
 #[cfg(target_arch = "wasm32")]
-fn browser_clipboard(fallback_hint: &str) -> Result<web_sys::Clipboard, String> {
-    let window = web_sys::window()
-        .ok_or_else(|| format!("Clipboard API unavailable (no window object). {fallback_hint}"))?;
+fn browser_clipboard(fallback_hint: &str) -> Result<web_sys::Clipboard, crate::PlotWorkbenchError> {
+    let window = web_sys::window().ok_or_else(|| {
+        crate::PlotWorkbenchError::clipboard(format!(
+            "Clipboard API unavailable (no window object). {fallback_hint}"
+        ))
+    })?;
     if !window.is_secure_context() {
-        return Err(format!(
+        return Err(crate::PlotWorkbenchError::clipboard(format!(
             "Clipboard API unavailable in insecure context. {fallback_hint}"
-        ));
+        )));
     }
     let clipboard = window.navigator().clipboard();
     if clipboard.is_undefined() || clipboard.is_null() {
-        return Err(format!(
+        return Err(crate::PlotWorkbenchError::clipboard(format!(
             "Clipboard API is not supported in this browser. {fallback_hint}"
-        ));
+        )));
     }
     Ok(clipboard)
 }
@@ -141,7 +146,7 @@ fn js_error_message(err: &wasm_bindgen::JsValue, fallback: &str) -> String {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn build_png_clipboard_items(png_bytes: &[u8]) -> Result<js_sys::Array, String> {
+fn build_png_clipboard_items(png_bytes: &[u8]) -> Result<js_sys::Array, crate::PlotWorkbenchError> {
     use web_sys::{Blob, BlobPropertyBag, ClipboardItem};
 
     let uint8_array = js_sys::Uint8Array::from(png_bytes);
@@ -149,8 +154,9 @@ fn build_png_clipboard_items(png_bytes: &[u8]) -> Result<js_sys::Array, String> 
     array.push(&uint8_array);
     let blob_props = BlobPropertyBag::new();
     blob_props.set_type("image/png");
-    let blob = Blob::new_with_u8_array_sequence_and_options(&array, &blob_props)
-        .map_err(|e| format!("Failed to create PNG blob: {e:?}"))?;
+    let blob = Blob::new_with_u8_array_sequence_and_options(&array, &blob_props).map_err(|e| {
+        crate::PlotWorkbenchError::clipboard(format!("Failed to create PNG blob: {e:?}"))
+    })?;
 
     let item_record = js_sys::Object::new();
     js_sys::Reflect::set(
@@ -158,10 +164,14 @@ fn build_png_clipboard_items(png_bytes: &[u8]) -> Result<js_sys::Array, String> 
         &wasm_bindgen::JsValue::from_str("image/png"),
         &blob,
     )
-    .map_err(|e| format!("Failed to set ClipboardItem property: {e:?}"))?;
+    .map_err(|e| {
+        crate::PlotWorkbenchError::clipboard(format!("Failed to set ClipboardItem property: {e:?}"))
+    })?;
 
     let clipboard_item = ClipboardItem::new_with_record_from_str_to_blob_promise(&item_record)
-        .map_err(|e| format!("Failed to create ClipboardItem: {e:?}"))?;
+        .map_err(|e| {
+            crate::PlotWorkbenchError::clipboard(format!("Failed to create ClipboardItem: {e:?}"))
+        })?;
 
     let items = js_sys::Array::new();
     items.push(&clipboard_item);
@@ -169,12 +179,16 @@ fn build_png_clipboard_items(png_bytes: &[u8]) -> Result<js_sys::Array, String> 
 }
 
 #[cfg(target_arch = "wasm32")]
-fn copy_image_to_clipboard_wasm<F>(image: &egui::ColorImage, on_complete: F) -> Result<(), String>
+fn copy_image_to_clipboard_wasm<F>(
+    image: &egui::ColorImage,
+    on_complete: F,
+) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnOnce(Result<(), String>) + 'static,
 {
     let clipboard = browser_clipboard("Please use direct file download (Save PNG).")?;
-    let png_bytes = color32_image_to_png(image).map_err(|e| format!("PNG encoding failed: {e}"))?;
+    let png_bytes = color32_image_to_png(image)
+        .map_err(|e| crate::PlotWorkbenchError::clipboard(format!("PNG encoding failed: {e}")))?;
     let items = build_png_clipboard_items(&png_bytes)?;
     let promise = clipboard.write(&items);
 
@@ -193,7 +207,7 @@ where
 }
 
 /// Copy UTF-8 text (such as serialized CSV or JSON datasets) to the system clipboard.
-pub fn copy_text_to_clipboard(text: &str) -> Result<(), String> {
+pub fn copy_text_to_clipboard(text: &str) -> Result<(), crate::PlotWorkbenchError> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         with_native_clipboard(|clipboard| clipboard.set_text(text.to_owned()))
@@ -206,14 +220,17 @@ pub fn copy_text_to_clipboard(text: &str) -> Result<(), String> {
 }
 
 /// Copy UTF-8 text to the system clipboard, invoking `on_complete` upon resolution.
-pub fn copy_text_to_clipboard_with_callback<F>(text: &str, on_complete: F) -> Result<(), String>
+pub fn copy_text_to_clipboard_with_callback<F>(
+    text: &str,
+    on_complete: F,
+) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnOnce(Result<(), String>) + 'static,
 {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let res = copy_text_to_clipboard(text);
-        on_complete(res.clone());
+        on_complete(res.as_ref().copied().map_err(ToString::to_string));
         res
     }
 
@@ -224,7 +241,10 @@ where
 }
 
 #[cfg(target_arch = "wasm32")]
-fn copy_text_to_clipboard_wasm<F>(text: &str, on_complete: F) -> Result<(), String>
+fn copy_text_to_clipboard_wasm<F>(
+    text: &str,
+    on_complete: F,
+) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnOnce(Result<(), String>) + 'static,
 {
@@ -270,14 +290,19 @@ fn validate_clipboard_payload_size(text: String) -> Result<String, String> {
 }
 
 /// Read UTF-8 text from the system clipboard, enforcing [`MAX_CSV_IMPORT_BYTES`] and invoking `on_complete`.
-pub fn read_text_from_clipboard_with_callback<F>(on_complete: F) -> Result<(), String>
+pub fn read_text_from_clipboard_with_callback<F>(
+    on_complete: F,
+) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnOnce(Result<String, String>) + 'static,
 {
     #[cfg(test)]
     if let Some(mock_text) = TEST_CLIPBOARD_READ_OVERRIDE.with(|slot| slot.borrow().clone()) {
         let checked = validate_clipboard_payload_size(mock_text);
-        let outcome = checked.as_ref().map(|_| ()).map_err(Clone::clone);
+        let outcome = checked
+            .as_ref()
+            .map(|_| ())
+            .map_err(|e| crate::PlotWorkbenchError::clipboard(e.clone()));
         on_complete(checked);
         return outcome;
     }
@@ -293,7 +318,10 @@ where
             Ok(()) => validate_clipboard_payload_size(out_text),
             Err(err) => Err(format!("Clipboard read failed: {err}")),
         };
-        let outcome = checked.as_ref().map(|_| ()).map_err(Clone::clone);
+        let outcome = checked
+            .as_ref()
+            .map(|_| ())
+            .map_err(|e| crate::PlotWorkbenchError::clipboard(e.clone()));
         on_complete(checked);
         outcome
     }
@@ -305,7 +333,7 @@ where
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_text_from_clipboard_wasm<F>(on_complete: F) -> Result<(), String>
+fn read_text_from_clipboard_wasm<F>(on_complete: F) -> Result<(), crate::PlotWorkbenchError>
 where
     F: FnOnce(Result<String, String>) + 'static,
 {

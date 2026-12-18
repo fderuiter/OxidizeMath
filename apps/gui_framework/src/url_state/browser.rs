@@ -402,7 +402,7 @@ pub fn copy_share_url_to_clipboard(
             });
         if let Err(err) = sync_res {
             if let Some(cb) = cb_cell.borrow_mut().take() {
-                cb(Err(err));
+                cb(Err(err.to_string()));
             }
             ctx.request_repaint();
         }
