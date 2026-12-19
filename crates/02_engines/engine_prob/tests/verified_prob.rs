@@ -475,3 +475,25 @@ fn test_vehtari_diagnostics_edge_cases_and_unmixed_modes() {
         assert!(stuck_diag.ess < 5.0);
     });
 }
+
+#[test]
+fn test_tail_quantiles_and_evt_weibull_variance_stability() {
+    VerifiedEngine::run_verified(|| {
+        let pois = Poisson::new(100.0).unwrap();
+        let q = pois.quantile(1e-20).unwrap();
+        assert!(q > 0 && pois.cdf(q) >= 1e-20 && pois.cdf(q - 1) < 1e-20);
+
+        let gev = Gev::new(0.0, 1.0, 1.5e-8).unwrap();
+        let gv = gev.variance().unwrap();
+        assert!(gv > 1.64 && gv < 1.65 && gev.std_dev().unwrap().is_finite());
+        let g_lo = Gev::new(0.0, 1.0, 9.99e-5).unwrap().variance().unwrap();
+        let g_hi = Gev::new(0.0, 1.0, 1.01e-4).unwrap().variance().unwrap();
+        assert!((g_hi - g_lo).abs() < 1e-4);
+
+        let weib = Weibull::new(2.5e8, 1.0).unwrap();
+        let wv = weib.variance().unwrap();
+        let expected = (core::f64::consts::PI * core::f64::consts::PI / 6.0) / (2.5e8_f64).powi(2);
+        assert!(wv > 0.0 && (wv - expected).abs() / expected < 1e-6);
+        assert!(weib.std_dev().unwrap().is_finite());
+    });
+}

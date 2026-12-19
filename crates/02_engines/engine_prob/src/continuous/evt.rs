@@ -2,9 +2,10 @@
 //! Extreme Value Theory continuous distributions: Generalized Pareto (`Gpd`) and
 //! Generalized Extreme Value (`Gev`).
 
+use crate::continuous::gamma_variance_ratio;
 use crate::error::ProbError;
 use crate::traits::{ContinuousDistribution, LogDensity, Quantile, SeededSampler};
-use core::f64::consts::{EULER_GAMMA, PI};
+use core::f64::consts::EULER_GAMMA;
 use libm::{exp, expm1, log, log1p, pow};
 use math_commons::math_kernel::types::sample_open_unit;
 use math_commons::special_functions::gamma_function;
@@ -309,8 +310,8 @@ impl ContinuousDistribution for Gev {
         if self.xi >= 0.5 {
             return None;
         }
-        if self.xi.abs() < 1e-8 {
-            Some(self.sigma * self.sigma * PI * PI / 6.0)
+        if self.xi.abs() < 1e-4 {
+            Some(self.sigma * self.sigma * gamma_variance_ratio(-self.xi))
         } else {
             let g1 = gamma_function(1.0 - self.xi);
             let g2 = gamma_function(1.0 - 2.0 * self.xi);

@@ -42,6 +42,8 @@ pub use math_scalars::advance_sample2d_plateau;
 
 #[cfg(test)]
 mod serde_tests;
+#[cfg(test)]
+mod special_functions_tests;
 
 #[cfg(all(test, feature = "std"))]
 #[global_allocator]
