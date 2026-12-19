@@ -103,6 +103,7 @@ fn test_security_config_validation_enforces_audited_advisories() {
             "required_security_crates = [\"pure_math\"]\n",
             "[[security.ignored_advisories]]\n",
             "id = \"RUSTSEC-2024-0436\"\ncrate = \"paste\"\nreason = \"unmaintained transitive\"\n",
+            "review_by = \"2099-06-30\"\nexpires_on = \"2099-12-31\"\n",
         ),
     )
     .unwrap();
@@ -114,10 +115,18 @@ fn test_security_config_validation_enforces_audited_advisories() {
     let bad_advisory = dir.join("sec_bad.toml");
     fs::write(
         &bad_advisory,
-        "[[security.ignored_advisories]]\nid = \"RUSTSEC-2024-0436\"\ncrate = \"paste\"\nreason = \" \"\n",
+        "[[security.ignored_advisories]]\nid = \"RUSTSEC-2024-0436\"\ncrate = \"paste\"\nreason = \" \"\nexpires_on = \"2099-12-31\"\n",
     )
     .unwrap();
     assert!(load_whitelist_strict(Some(&bad_advisory), &[] as &[&Path]).is_err());
+
+    let expired_advisory = dir.join("sec_expired.toml");
+    fs::write(
+        &expired_advisory,
+        "[[security.ignored_advisories]]\nid = \"RUSTSEC-2024-0436\"\ncrate = \"paste\"\nreason = \"unmaintained transitive\"\nexpires_on = \"2020-01-01\"\n",
+    )
+    .unwrap();
+    assert!(load_whitelist_strict(Some(&expired_advisory), &[] as &[&Path]).is_err());
 }
 
 #[test]

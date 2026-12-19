@@ -2,7 +2,7 @@
 name = "oxidize_py"
 version.workspace = true
 edition = "2024"
-description = "Zero-copy PyO3 (abi3-py310) and NumPy Python bindings for OxidizeMath solvers"
+description = "Zero-copy PyO3 (abi3-py311) and NumPy Python bindings for OxidizeMath solvers"
 license.workspace = true
 readme = "README.md"
 repository.workspace = true

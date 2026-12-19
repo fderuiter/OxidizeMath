@@ -1,4 +1,6 @@
 pub(crate) mod lockfile;
+/// OSV vulnerability detail parsing, CISA KEV, and FIRST EPSS risk triage.
+pub mod triage;
 
 #[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
 use crate::config::{
@@ -54,25 +56,27 @@ pub(crate) fn load_ignored_advisories_from_whitelist(
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
 fn build_osv_queries(
-    packages: &[(String, String)],
-) -> (Vec<serde_json::Value>, Vec<(String, String)>) {
+    packages: &[triage::ActiveCratesIoPackage],
+) -> (Vec<serde_json::Value>, Vec<triage::ActiveCratesIoPackage>) {
     let mut queries = Vec::with_capacity(packages.len());
-    let mut pkg_names = Vec::with_capacity(packages.len());
-    for (name, version) in packages {
+    let mut pkg_list = Vec::with_capacity(packages.len());
+    for pkg in packages {
         queries.push(serde_json::json!({
             "package": {
-                "name": name,
+                "name": pkg.name,
                 "ecosystem": "crates.io"
             },
-            "version": version
+            "version": pkg.version
         }));
-        pkg_names.push((name.clone(), version.clone()));
+        pkg_list.push(pkg.clone());
     }
-    (queries, pkg_names)
+    (queries, pkg_list)
 }
 
 #[cfg(all(test, not(target_arch = "wasm32"), feature = "advisories"))]
-fn extract_crates_io_packages(parsed: &Value) -> (Vec<serde_json::Value>, Vec<(String, String)>) {
+fn extract_crates_io_packages(
+    parsed: &Value,
+) -> (Vec<serde_json::Value>, Vec<triage::ActiveCratesIoPackage>) {
     let mut pkgs = Vec::new();
 
     if let Some(packages) = parsed.get("package").and_then(|p| p.as_array()) {
@@ -83,7 +87,11 @@ fn extract_crates_io_packages(parsed: &Value) -> (Vec<serde_json::Value>, Vec<(S
             ) {
                 let source = pkg.get("source").and_then(|s| s.as_str()).unwrap_or("");
                 if source.contains("crates.io") {
-                    pkgs.push((name.to_string(), version.to_string()));
+                    pkgs.push(triage::ActiveCratesIoPackage {
+                        name: name.to_string(),
+                        version: version.to_string(),
+                        scopes: triage::DependencyScopes::runtime_only(),
+                    });
                 }
             }
         }
@@ -211,12 +219,58 @@ fn query_osv_batch(
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
-fn execute_osv_batches(
+fn collect_unignored_from_batch(
+    res_json: &serde_json::Value,
+    pkg_chunk: &[triage::ActiveCratesIoPackage],
+    allowlist: &[IgnoredAdvisoryEntry],
+    unignored: &mut Vec<(String, String, String, triage::DependencyScopes)>,
+) {
+    let Some(results) = res_json.get("results").and_then(|r| r.as_array()) else {
+        return;
+    };
+    for (i, result) in results.iter().enumerate() {
+        let Some(vulns) = result.get("vulns").and_then(|v| v.as_array()) else {
+            continue;
+        };
+        let (pkg_name, pkg_version, scopes) = pkg_chunk
+            .get(i)
+            .map(|p| (p.name.as_str(), p.version.as_str(), p.scopes))
+            .unwrap_or(("unknown", "unknown", triage::DependencyScopes::default()));
+        for vuln in vulns {
+            let vuln_id = vuln.get("id").and_then(|id| id.as_str()).unwrap_or("");
+            if let Some(entry) = allowlist
+                .iter()
+                .find(|entry| entry.id == vuln_id && entry.krate == pkg_name)
+            {
+                println!(
+                    "[-] Ignoring audited advisory for {} {} [scope={}]: {} ({}; expires {})",
+                    pkg_name,
+                    pkg_version,
+                    scopes.label(),
+                    vuln_id,
+                    entry.reason,
+                    entry.expires_on
+                );
+                continue;
+            }
+            unignored.push((
+                pkg_name.to_string(),
+                pkg_version.to_string(),
+                vuln_id.to_string(),
+                scopes,
+            ));
+        }
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
+pub(crate) fn execute_osv_batches_with_endpoints(
     queries: &[serde_json::Value],
-    pkg_names: &[(String, String)],
+    pkg_list: &[triage::ActiveCratesIoPackage],
     osv_url: &str,
     timeout: Duration,
     allowlist: &[IgnoredAdvisoryEntry],
+    endpoints: Option<&triage::TriageEndpoints>,
 ) -> bool {
     if queries.is_empty() {
         return true;
@@ -226,19 +280,43 @@ fn execute_osv_batches(
         .http_status_as_error(false)
         .build();
     let agent: ureq::Agent = config.into();
-    let mut all_passed = true;
+    let mut unignored = Vec::new();
 
-    for (query_chunk, pkg_chunk) in queries.chunks(BATCH_SIZE).zip(pkg_names.chunks(BATCH_SIZE)) {
+    for (query_chunk, pkg_chunk) in queries.chunks(BATCH_SIZE).zip(pkg_list.chunks(BATCH_SIZE)) {
         let Some(res_json) = query_osv_batch(&agent, osv_url, query_chunk) else {
             return false;
         };
-
-        if !parse_advisories_with_allowlist(&res_json, pkg_chunk, allowlist) {
-            all_passed = false;
-        }
+        collect_unignored_from_batch(&res_json, pkg_chunk, allowlist, &mut unignored);
     }
 
-    all_passed
+    if unignored.is_empty() {
+        return true;
+    }
+
+    let findings = triage::enrich_unignored_findings(&unignored, endpoints, timeout);
+    for finding in &findings {
+        println!("{}", finding.format_line());
+    }
+    false
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
+fn execute_osv_batches(
+    queries: &[serde_json::Value],
+    pkg_list: &[triage::ActiveCratesIoPackage],
+    osv_url: &str,
+    timeout: Duration,
+    allowlist: &[IgnoredAdvisoryEntry],
+) -> bool {
+    let endpoints = triage::TriageEndpoints::for_osv_batch_url(osv_url);
+    execute_osv_batches_with_endpoints(
+        queries,
+        pkg_list,
+        osv_url,
+        timeout,
+        allowlist,
+        endpoints.as_ref(),
+    )
 }
 
 /// Checks active workspace crates.io dependencies in `ws_root` against `osv_url`.
@@ -370,5 +448,63 @@ pub fn check_osv_vulnerabilities_in_workspace(_ws_root: &std::path::Path, _osv_u
     true
 }
 
+#[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
+pub(crate) fn classify_active_crates_io_packages(
+    lock_content: &str,
+    runtime_pkgs: &std::collections::BTreeSet<(String, String)>,
+    runtime_and_build_pkgs: &std::collections::BTreeSet<(String, String)>,
+    all_pkgs: &std::collections::BTreeSet<(String, String)>,
+) -> Result<Vec<triage::ActiveCratesIoPackage>, String> {
+    let parsed: toml::Value =
+        toml::from_str(lock_content).map_err(|e| format!("[!] Failed to parse Cargo.lock: {e}"))?;
+    let mut by_pkg: std::collections::BTreeMap<(String, String), triage::DependencyScopes> =
+        std::collections::BTreeMap::new();
+    for pkg in parsed
+        .get("package")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let source = pkg
+            .get("source")
+            .and_then(toml::Value::as_str)
+            .unwrap_or("");
+        if !source.contains("crates.io") {
+            continue;
+        }
+        let (Some(name), Some(ver)) = (
+            pkg.get("name").and_then(toml::Value::as_str),
+            pkg.get("version").and_then(toml::Value::as_str),
+        ) else {
+            continue;
+        };
+        let key = (name.to_string(), ver.to_string());
+        if !all_pkgs.contains(&key) {
+            continue;
+        }
+        let runtime = runtime_pkgs.contains(&key);
+        let build = !runtime && runtime_and_build_pkgs.contains(&key);
+        let dev = !runtime && !build;
+        by_pkg.insert(
+            key,
+            triage::DependencyScopes {
+                runtime,
+                build,
+                dev,
+            },
+        );
+    }
+    Ok(by_pkg
+        .into_iter()
+        .map(|((name, version), scopes)| triage::ActiveCratesIoPackage {
+            name,
+            version,
+            scopes,
+        })
+        .collect())
+}
+
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod triage_tests;

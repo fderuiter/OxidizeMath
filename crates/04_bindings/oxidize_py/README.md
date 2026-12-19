@@ -4,7 +4,7 @@
 ![Language](https://img.shields.io/badge/language-Rust%20%2F%20Python-orange.svg)
 ![Maturity](https://img.shields.io/badge/maturity-Validated-0969da.svg)
 
-Native PyO3 (`abi3-py310`) and NumPy extension module exposing OxidizeMath's verified numerical engines (`engine_linalg`, `engine_opt`, `engine_diffeq`, and `engine_pde`) to Python researchers with zero-copy contiguous array borrowing, GIL detachment, and structured diagnostic exceptions.
+Native PyO3 (`abi3-py311`) and NumPy extension module exposing OxidizeMath's verified numerical engines (`engine_linalg`, `engine_opt`, `engine_diffeq`, and `engine_pde`) to Python researchers with zero-copy contiguous array borrowing, GIL detachment, and structured diagnostic exceptions.
 
 > **Note:** For the full workspace overview, see the [Project Root README](../../../README.md).
 

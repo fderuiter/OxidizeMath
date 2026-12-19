@@ -1,4 +1,6 @@
+use crate::date::{SimpleDate, current_utc_date, parse_iso_date};
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -121,9 +123,33 @@ pub struct SecurityConfig {
     /// Math crates required to maintain `tests/security_*.rs` numerical boundary suites.
     #[serde(default)]
     pub required_security_crates: Vec<String>,
-    /// Audited advisory exemptions with mandatory crate binding and human-readable justification.
+    /// Audited advisory exemptions with mandatory crate binding, reason, and UTC expiry date.
     #[serde(default)]
     pub ignored_advisories: Vec<IgnoredAdvisoryEntry>,
+    /// Offline runtime and toolchain end-of-life (EOL) policy table.
+    #[serde(default)]
+    pub toolchain_eol: Option<ToolchainEolConfig>,
+}
+
+/// Offline runtime and toolchain end-of-life (EOL) policy loaded from `[security.toolchain_eol]`.
+#[derive(Deserialize, Debug, Clone, Default, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ToolchainEolConfig {
+    /// Minimum supported Rust channel version (e.g., `"1.90.0"`).
+    #[serde(default)]
+    pub min_rust: Option<String>,
+    /// Minimum supported Lean 4 version (e.g., `"4.14.0"`).
+    #[serde(default)]
+    pub min_lean: Option<String>,
+    /// Minimum supported Python version (e.g., `"3.11"`).
+    #[serde(default)]
+    pub min_python: Option<String>,
+    /// Minimum supported Node.js version (e.g., `"22.0.0"`).
+    #[serde(default)]
+    pub min_node: Option<String>,
+    /// Explicit EOL dates (`YYYY-MM-DD`) keyed by `"<runtime>:<version>"` (e.g., `"python:3.10"`).
+    #[serde(default)]
+    pub eol_dates: BTreeMap<String, String>,
 }
 
 /// Audited advisory exception loaded from `[[security.ignored_advisories]]`.
@@ -137,12 +163,112 @@ pub struct IgnoredAdvisoryEntry {
     pub krate: String,
     /// Mandatory documented justification explaining why the advisory is safe to ignore.
     pub reason: String,
+    /// Mandatory UTC expiration date (`YYYY-MM-DD`) after which the exemption fails closed.
+    pub expires_on: String,
+    /// Optional UTC review reminder date (`YYYY-MM-DD`, must be `<= expires_on`).
+    #[serde(default)]
+    pub review_by: Option<String>,
 }
 
-/// Validates `[security]` entries from `verification_whitelist.toml`.
-pub fn validate_security_config(
+fn validate_ignored_advisories(
+    entries: &[IgnoredAdvisoryEntry],
+    path: &Path,
+    today: SimpleDate,
+) -> Result<(), crate::CiVerificationError> {
+    for entry in entries {
+        let id = entry.id.trim();
+        let valid_prefix = id.starts_with("RUSTSEC-") || id.starts_with("GHSA-");
+        if !valid_prefix || entry.krate.trim().is_empty() || entry.reason.trim().is_empty() {
+            return Err(crate::CiVerificationError::InvalidConfig(format!(
+                "Invalid [[security.ignored_advisories]] entry `{id}` in {}: id must start with RUSTSEC-/GHSA- and crate and reason must be non-empty",
+                path.display()
+            )));
+        }
+        let expires_on = parse_iso_date(&entry.expires_on).map_err(|err| {
+            crate::CiVerificationError::InvalidConfig(format!(
+                "Invalid expires_on on [[security.ignored_advisories]] entry `{id}` in {}: {err}",
+                path.display()
+            ))
+        })?;
+        if today > expires_on {
+            return Err(crate::CiVerificationError::InvalidConfig(format!(
+                "Advisory exemption `{id}` for crate `{}` in {} expired on {expires_on} (today is {today} UTC); upgrade the dependency or renew with a documented review",
+                entry.krate,
+                path.display()
+            )));
+        }
+        if let Some(raw_review) = entry.review_by.as_deref() {
+            let review_by = parse_iso_date(raw_review).map_err(|err| {
+                crate::CiVerificationError::InvalidConfig(format!(
+                    "Invalid review_by on [[security.ignored_advisories]] entry `{id}` in {}: {err}",
+                    path.display()
+                ))
+            })?;
+            if review_by > expires_on {
+                return Err(crate::CiVerificationError::InvalidConfig(format!(
+                    "Invalid [[security.ignored_advisories]] entry `{id}` in {}: review_by ({review_by}) must be <= expires_on ({expires_on})",
+                    path.display()
+                )));
+            }
+            if today >= review_by {
+                eprintln!(
+                    "[!] Advisory exemption `{id}` for crate `{}` is due for review (review_by={review_by}, expires_on={expires_on})",
+                    entry.krate
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_toolchain_eol_config(
+    eol: &ToolchainEolConfig,
+    path: &Path,
+) -> Result<(), crate::CiVerificationError> {
+    for (field, value) in [
+        ("min_rust", eol.min_rust.as_deref()),
+        ("min_lean", eol.min_lean.as_deref()),
+        ("min_python", eol.min_python.as_deref()),
+        ("min_node", eol.min_node.as_deref()),
+    ] {
+        if let Some(raw) = value
+            && (raw.trim().is_empty()
+                || !raw.trim().bytes().all(|b| b.is_ascii_digit() || b == b'.'))
+        {
+            return Err(crate::CiVerificationError::InvalidConfig(format!(
+                "Invalid [security.toolchain_eol] {field} `{raw}` in {}: expected dotted numeric version",
+                path.display()
+            )));
+        }
+    }
+    for (key, date_str) in &eol.eol_dates {
+        let Some((runtime, version)) = key.split_once(':') else {
+            return Err(crate::CiVerificationError::InvalidConfig(format!(
+                "Invalid [security.toolchain_eol.eol_dates] key `{key}` in {}: expected `<runtime>:<version>`",
+                path.display()
+            )));
+        };
+        if runtime.trim().is_empty() || version.trim().is_empty() {
+            return Err(crate::CiVerificationError::InvalidConfig(format!(
+                "Invalid [security.toolchain_eol.eol_dates] key `{key}` in {}: runtime and version must be non-empty",
+                path.display()
+            )));
+        }
+        parse_iso_date(date_str).map_err(|err| {
+            crate::CiVerificationError::InvalidConfig(format!(
+                "Invalid [security.toolchain_eol.eol_dates] date for `{key}` in {}: {err}",
+                path.display()
+            ))
+        })?;
+    }
+    Ok(())
+}
+
+/// Validates `[security]` entries from `verification_whitelist.toml` against a specific UTC date.
+pub fn validate_security_config_on_date(
     cfg: &SecurityConfig,
     path: &Path,
+    today: SimpleDate,
 ) -> Result<(), crate::CiVerificationError> {
     if cfg.allowed_sources.iter().any(|s| s.trim().is_empty()) {
         return Err(crate::CiVerificationError::InvalidConfig(format!(
@@ -166,17 +292,19 @@ pub fn validate_security_config(
             path.display()
         )));
     }
-    for entry in &cfg.ignored_advisories {
-        let id = entry.id.trim();
-        let valid_prefix = id.starts_with("RUSTSEC-") || id.starts_with("GHSA-");
-        if !valid_prefix || entry.krate.trim().is_empty() || entry.reason.trim().is_empty() {
-            return Err(crate::CiVerificationError::InvalidConfig(format!(
-                "Invalid [[security.ignored_advisories]] entry `{id}` in {}: id must start with RUSTSEC-/GHSA- and crate and reason must be non-empty",
-                path.display()
-            )));
-        }
+    validate_ignored_advisories(&cfg.ignored_advisories, path, today)?;
+    if let Some(eol) = &cfg.toolchain_eol {
+        validate_toolchain_eol_config(eol, path)?;
     }
     Ok(())
+}
+
+/// Validates `[security]` entries from `verification_whitelist.toml` against the current UTC date.
+pub fn validate_security_config(
+    cfg: &SecurityConfig,
+    path: &Path,
+) -> Result<(), crate::CiVerificationError> {
+    validate_security_config_on_date(cfg, path, current_utc_date())
 }
 
 fn validate_required_release_policies(
@@ -345,102 +473,4 @@ pub(crate) fn workflow_path_matches_normalized(path: &Path, configured: &str) ->
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_workflow_linter_supply_chain_config_parsing_and_validation() {
-        let raw = r#"
-[workflow_linter]
-min_dependabot_cooldown_days = 7
-max_dependabot_open_prs_per_ecosystem = 4
-max_dependabot_open_prs_per_slot = 4
-
-[[workflow_linter.required_dependabot_ecosystems]]
-ecosystem = "cargo"
-directory = "/"
-
-[[workflow_linter.required_security_workflows]]
-workflow = ".github/workflows/codeql.yml"
-action_prefix = "github/codeql-action/"
-
-[[workflow_linter.required_release_policies]]
-workflow = ".github/workflows/ci-release.yml"
-job = "publish-release"
-require_environment = true
-required_action_prefixes = ["anchore/sbom-action@", "actions/attest-build-provenance@"]
-"#;
-        let parsed: CiWhitelistSections = toml::from_str(raw).expect("valid config");
-        let cfg = parsed.workflow_linter.expect("workflow_linter section");
-        assert!(cfg.has_supply_chain_policy());
-        assert_eq!(cfg.min_dependabot_cooldown_days, Some(7));
-        assert_eq!(cfg.max_dependabot_open_prs_per_ecosystem, Some(4));
-        assert_eq!(cfg.max_dependabot_open_prs_per_slot, Some(4));
-        assert_eq!(cfg.required_dependabot_ecosystems.len(), 1);
-        assert_eq!(cfg.required_security_workflows.len(), 1);
-        assert_eq!(cfg.required_release_policies.len(), 1);
-        assert!(validate_workflow_linter_config(&cfg, Path::new("test.toml")).is_ok());
-
-        let eco_cap_only = WorkflowLinterConfig {
-            max_dependabot_open_prs_per_ecosystem: Some(4),
-            ..Default::default()
-        };
-        assert!(eco_cap_only.has_supply_chain_policy());
-
-        let slot_cap_only = WorkflowLinterConfig {
-            max_dependabot_open_prs_per_slot: Some(4),
-            ..Default::default()
-        };
-        assert!(slot_cap_only.has_supply_chain_policy());
-    }
-
-    #[test]
-    fn test_workflow_linter_config_rejects_invalid_supply_chain_fields() {
-        let zero_cooldown = WorkflowLinterConfig {
-            min_dependabot_cooldown_days: Some(0),
-            ..Default::default()
-        };
-        assert!(validate_workflow_linter_config(&zero_cooldown, Path::new("t.toml")).is_err());
-
-        let zero_per_eco = WorkflowLinterConfig {
-            max_dependabot_open_prs_per_ecosystem: Some(0),
-            ..Default::default()
-        };
-        assert!(validate_workflow_linter_config(&zero_per_eco, Path::new("t.toml")).is_err());
-
-        let zero_per_slot = WorkflowLinterConfig {
-            max_dependabot_open_prs_per_slot: Some(0),
-            ..Default::default()
-        };
-        assert!(validate_workflow_linter_config(&zero_per_slot, Path::new("t.toml")).is_err());
-
-        let bad_dir = WorkflowLinterConfig {
-            required_dependabot_ecosystems: vec![RequiredDependabotEcosystem {
-                ecosystem: "pip".to_string(),
-                directory: "crates/04_bindings/oxidize_py".to_string(),
-            }],
-            ..Default::default()
-        };
-        assert!(validate_workflow_linter_config(&bad_dir, Path::new("t.toml")).is_err());
-
-        let empty_action = WorkflowLinterConfig {
-            required_security_workflows: vec![RequiredSecurityWorkflow {
-                workflow: ".github/workflows/codeql.yml".to_string(),
-                action_prefix: "   ".to_string(),
-            }],
-            ..Default::default()
-        };
-        assert!(validate_workflow_linter_config(&empty_action, Path::new("t.toml")).is_err());
-
-        let noop_release = WorkflowLinterConfig {
-            required_release_policies: vec![RequiredReleasePolicy {
-                workflow: ".github/workflows/ci-release.yml".to_string(),
-                job: "publish-release".to_string(),
-                require_environment: false,
-                required_action_prefixes: vec![],
-            }],
-            ..Default::default()
-        };
-        assert!(validate_workflow_linter_config(&noop_release, Path::new("t.toml")).is_err());
-    }
-}
+mod tests;

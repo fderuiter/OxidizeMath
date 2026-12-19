@@ -27,6 +27,14 @@ jobs:
         with: { targets: wasm32-unknown-unknown, cache-scope: wasm-mixed, cache-profile: mixed, cache-target: wasm32-unknown-unknown }
       - name: Run Clippy (WASM)
         run: cargo clippy --workspace --lib --bins --tests --target wasm32-unknown-unknown --all-features -- -D warnings
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22"
       - name: Set up WebAssembly and Playwright tooling
         uses: ./.github/actions/setup-wasm-web
       - name: Build Web Application

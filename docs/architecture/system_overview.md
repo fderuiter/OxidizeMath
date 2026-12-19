@@ -240,7 +240,7 @@ The workspace contains all member crates declared in `Cargo.toml`:
 | `crates/04_bindings/markdown_tests` | Workspace-wide markdown test harness validating code blocks across all documentation manuals | [markdown_tests](../../crates/04_bindings/markdown_tests/README.md) |
 | `crates/04_bindings/math_explorer` | Transitional compatibility facade crate re-exporting the primary oxidizemath library namespace. | [math_explorer](../../crates/04_bindings/math_explorer/README.md) |
 | `crates/04_bindings/oxidize_ffi` | C99/C++ ABI bindings (cdylib/staticlib) with cbindgen header and stack diagnostic buffers for OxidizeMath solvers | [oxidize_ffi](../../crates/04_bindings/oxidize_ffi/README.md) |
-| `crates/04_bindings/oxidize_py` | Zero-copy PyO3 (abi3-py310) and NumPy Python bindings for OxidizeMath solvers | [oxidize_py](../../crates/04_bindings/oxidize_py/README.md) |
+| `crates/04_bindings/oxidize_py` | Zero-copy PyO3 (abi3-py311) and NumPy Python bindings for OxidizeMath solvers | [oxidize_py](../../crates/04_bindings/oxidize_py/README.md) |
 | `crates/04_bindings/oxidize_wasm` | Standalone zero-allocation WebAssembly and TypeScript numerical SDK for OxidizeMath engines | [oxidize_wasm](../../crates/04_bindings/oxidize_wasm/README.md) |
 | `crates/04_bindings/oxidizemath` | Unified public facade crate re-exporting verified no_std mathematical engines and feature-gated scientific domains. | [oxidizemath](../../crates/04_bindings/oxidizemath/README.md) |
 | `crates/04_bindings/plot_workbench` | First-party scientific plotting workbench chrome, LaTeX math layout, curve fitting, critical-point analysis, data tables, accessibility, and multi-format export extensions for egui_plot. | [plot_workbench](../../crates/04_bindings/plot_workbench/README.md) |

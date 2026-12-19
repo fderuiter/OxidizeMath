@@ -245,6 +245,8 @@ fn test_whitelisted_advisories_enforce_crate_binding_and_documented_reasons() {
         id: "RUSTSEC-2099-0001".to_string(),
         krate: "demo-crate".to_string(),
         reason: "Audited test fixture".to_string(),
+        expires_on: "2099-12-31".to_string(),
+        review_by: Some("2099-06-30".to_string()),
     }];
     let custom_json =
         serde_json::json!({ "results": [{ "vulns": [{ "id": "RUSTSEC-2099-0001" }] }] });
@@ -301,6 +303,7 @@ fn test_lockfile_source_checksum_and_duplicate_ceilings() {
         max_host_duplicate_crate_families: None,
         required_security_crates: vec!["pure_math".to_string()],
         ignored_advisories: Vec::new(),
+        toolchain_eol: None,
     };
 
     let ok_lock = TempLockFile::new(&format!(
