@@ -12,6 +12,21 @@
         "signature": "pub use diagnostics :: populate_diagnostic"
       },
       {
+        "signature": "pub use graph_solvers :: oxidize_graph_bipartite_matching"
+      },
+      {
+        "signature": "pub use graph_solvers :: oxidize_graph_brandes_betweenness_f64"
+      },
+      {
+        "signature": "pub use graph_solvers :: oxidize_graph_dijkstra_f64"
+      },
+      {
+        "signature": "pub use graph_solvers :: oxidize_graph_dinic_max_flow_f64"
+      },
+      {
+        "signature": "pub use graph_solvers :: oxidize_graph_tarjan_scc"
+      },
+      {
         "signature": "pub use solvers :: oxidize_diagnostic_clear"
       },
       {
@@ -60,10 +75,16 @@
         "signature": "pub use types :: OxidizeMutSliceF64"
       },
       {
+        "signature": "pub use types :: OxidizeMutSliceUsize"
+      },
+      {
         "signature": "pub use types :: OxidizeSliceF32"
       },
       {
         "signature": "pub use types :: OxidizeSliceF64"
+      },
+      {
+        "signature": "pub use types :: OxidizeSliceUsize"
       },
       {
         "signature": "pub use types :: OxidizeStatus"

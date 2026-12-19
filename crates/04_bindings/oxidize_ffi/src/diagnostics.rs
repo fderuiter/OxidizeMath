@@ -2,6 +2,7 @@
 // [cite:engine_linalg]
 // [cite:engine_opt]
 // [cite:engine_diffeq]
+// [cite:engine_graph]
 // [cite:engine_pde]
 // [cite:math_commons]
 
@@ -9,7 +10,7 @@ use crate::types::{OxidizeDiagnosticBuffer, OxidizeStatus};
 use core::ffi::c_char;
 use core::fmt::{self, Write};
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
-use oxidizemath::error::{DiffeqError, Error, FitError, LinalgError, PdeError};
+use oxidizemath::error::{DiffeqError, Error, FitError, GraphError, LinalgError, PdeError};
 
 struct FixedCStringWriter<'a, const N: usize> {
     buf: &'a mut [c_char; N],
@@ -95,6 +96,21 @@ pub fn map_error_to_status(err: &Error) -> OxidizeStatus {
             PdeError::InvalidParameter { .. } => OxidizeStatus::InvalidParameter,
             PdeError::ConvergenceFailed { .. } => OxidizeStatus::ConvergenceFailure,
             _ => OxidizeStatus::InternalError,
+        },
+        Error::Graph(inner) => match inner {
+            GraphError::InvalidCsr(_) | GraphError::DimensionMismatch { .. } => {
+                OxidizeStatus::InvalidDimension
+            }
+            GraphError::InsufficientWorkspace(_) | GraphError::InsufficientOutput { .. } => {
+                OxidizeStatus::BufferTooSmall
+            }
+            GraphError::InvalidVertex { .. }
+            | GraphError::NegativeWeight { .. }
+            | GraphError::NegativeCycle
+            | GraphError::CycleDetected
+            | GraphError::InvalidParameter { .. } => OxidizeStatus::InvalidParameter,
+            GraphError::NumericalInstability { .. } => OxidizeStatus::NonFiniteInput,
+            GraphError::ConvergenceFailure { .. } => OxidizeStatus::ConvergenceFailure,
         },
         _ => OxidizeStatus::InternalError,
     }

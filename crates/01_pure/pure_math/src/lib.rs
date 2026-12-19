@@ -59,6 +59,8 @@ pub mod __doctest_facade {
     pub use crate::pure_math::statistics::{bootstrap, monte_carlo, qmc};
     pub use crate::{math_types, pure_math};
     pub use diagnostics;
+    #[cfg(feature = "discrete")]
+    pub use engine_graph;
     pub use math_commons::{
         ast, constants, geometry, math_kernel, poi, primitives, registry, series, stochastic,
         wigner,
@@ -71,8 +73,6 @@ pub mod __doctest_facade {
     pub use nalgebra;
     pub use num_complex;
     pub use oxidize_core::{boundary, export, mesh, rng};
-    #[cfg(feature = "discrete")]
-    pub use petgraph;
     pub use rand;
 }
 

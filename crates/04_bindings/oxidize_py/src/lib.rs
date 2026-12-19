@@ -2,11 +2,15 @@
 // [cite:engine_linalg]
 // [cite:engine_opt]
 // [cite:engine_diffeq]
+// [cite:engine_graph]
 // [cite:engine_pde]
 
 #[cfg(not(target_arch = "wasm32"))]
 /// Typed Python exception hierarchy carrying [`math_diagnostics::Diagnostic`] metadata.
 pub mod errors;
+#[cfg(not(target_arch = "wasm32"))]
+/// Zero-copy NumPy PyO3 CSR graph solver entrypoints with GIL detachment.
+pub mod graph_solvers;
 #[cfg(not(target_arch = "wasm32"))]
 /// Zero-copy NumPy PyO3 solver entrypoints with GIL detachment.
 pub mod solvers;
@@ -105,6 +109,7 @@ fn _oxidize_py(
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     errors::register_exceptions(py, m)?;
     solvers::register_functions(m)?;
+    graph_solvers::register_graph_functions(m)?;
     Ok(())
 }
 

@@ -108,7 +108,8 @@ impl NetworkEpidemicModelBuilder {
         self
     }
 
-    /// Populates the contact network adjacency list from CSR `(row_ptr, col_idx)` slices.
+    /// Populates the contact network adjacency list from CSR `(row_ptr, col_idx)` slices
+    /// via `engine_graph::CsrStructureView` and `engine_graph::CsrGraph`.
     ///
     /// # Errors
     /// Returns [`NetworkModelError::AdjacencyMismatch`] if CSR indices or row bounds are invalid.
@@ -119,16 +120,24 @@ impl NetworkEpidemicModelBuilder {
         col_idx: &[usize],
     ) -> Result<Self, NetworkModelError> {
         let num_nodes = self.num_nodes.ok_or(NetworkModelError::InvalidNodeCount)?;
-        math_scalars::validate_csr_structure(num_nodes, num_nodes, row_ptr, col_idx)
+        let view = engine_graph::CsrStructureView::try_new(num_nodes, num_nodes, row_ptr, col_idx)
             .map_err(|_| NetworkModelError::AdjacencyMismatch)?;
-        let mut adj = vec![Vec::new(); num_nodes];
-        for (u, row) in adj.iter_mut().enumerate() {
-            for &v in &col_idx[row_ptr[u]..row_ptr[u + 1]] {
-                if u != v && !row.contains(&v) {
-                    row.push(v);
+        let mut edges = Vec::with_capacity(col_idx.len());
+        for u in 0..num_nodes {
+            for &v in view.row_cols(u) {
+                if u != v {
+                    edges.push((u, v));
                 }
             }
         }
+        edges.sort_unstable();
+        edges.dedup();
+        let csr: engine_graph::CsrGraph<f64> =
+            engine_graph::build_unweighted_csr(num_nodes, &edges, false)
+                .map_err(|_| NetworkModelError::AdjacencyMismatch)?;
+        let adj = (0..num_nodes)
+            .map(|u| csr.as_structure_view().row_cols(u).to_vec())
+            .collect();
         Ok(self.adjacency(adj))
     }
 

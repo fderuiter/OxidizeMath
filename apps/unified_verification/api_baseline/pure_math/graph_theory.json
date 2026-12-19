@@ -22,16 +22,172 @@
     ],
     "pure_math:src/pure_math/graph_theory/graph.rs": [
       {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn add_edge (& mut self , _ : NodeIndex , _ : NodeIndex , _ : E) -> EdgeIndex }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn add_node (& mut self , _ : N) -> NodeIndex }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn contains_edge (& self , _ : NodeIndex , _ : NodeIndex) -> bool }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn csr_structure_view (& self) -> CsrStructureView < '_ > }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn edge_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn edge_references (& self) -> EdgeReferencesIter < '_ , E > }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn edges (& self , _ : NodeIndex) -> OutgoingEdgesIter < '_ , E > }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn neighbors (& self , _ : NodeIndex) -> impl Iterator < Item = NodeIndex > + '_ }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn new_undirected () -> Self }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn node_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn node_indices (& self) -> impl Iterator < Item = NodeIndex > + '_ }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn node_weight (& self , _ : NodeIndex) -> Option < & N > }"
+      },
+      {
+        "signature": "impl < N , E , const DIRECTED : bool > AdjGraph < N , E , DIRECTED > { pub fn node_weight_mut (& mut self , _ : NodeIndex) -> Option < & mut N > }"
+      },
+      {
         "signature": "impl < N , E > Graph < N , E > { pub fn add_edge (& mut self , _ : NodeIndex , _ : NodeIndex , _ : E) }"
       },
       {
         "signature": "impl < N , E > Graph < N , E > { pub fn add_node (& mut self , _ : N) -> NodeIndex }"
       },
       {
+        "signature": "impl < N , E > Graph < N , E > { pub fn csr_structure_view (& self) -> CsrStructureView < '_ > }"
+      },
+      {
         "signature": "impl < N , E > Graph < N , E > { pub fn new () -> Self }"
       },
       {
+        "signature": "impl EdgeIndex { pub const fn index (self) -> usize }"
+      },
+      {
+        "signature": "impl EdgeIndex { pub const fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl NodeIndex { pub const fn index (self) -> usize }"
+      },
+      {
+        "signature": "impl NodeIndex { pub const fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct AdjGraph < N , E , const DIRECTED : bool >"
+      },
+      {
+        "signature": "pub struct Directed"
+      },
+      {
+        "signature": "pub struct EdgeIndex"
+      },
+      {
+        "signature": "pub struct EdgeReference < 'a , E >"
+      },
+      {
+        "signature": "pub struct EdgeReferencesIter < 'a , E >"
+      },
+      {
         "signature": "pub struct Graph < N , E >"
+      },
+      {
+        "signature": "pub struct NodeIndex"
+      },
+      {
+        "signature": "pub struct OutgoingEdgesIter < 'a , E >"
+      },
+      {
+        "signature": "pub struct Undirected"
+      },
+      {
+        "signature": "pub trait Data"
+      },
+      {
+        "signature": "pub trait Data { type EdgeWeight }"
+      },
+      {
+        "signature": "pub trait Data { type NodeWeight }"
+      },
+      {
+        "signature": "pub trait EdgeRef : Copy"
+      },
+      {
+        "signature": "pub trait EdgeRef { fn id (& self) -> Self :: EdgeId }"
+      },
+      {
+        "signature": "pub trait EdgeRef { fn source (& self) -> Self :: NodeId }"
+      },
+      {
+        "signature": "pub trait EdgeRef { fn target (& self) -> Self :: NodeId }"
+      },
+      {
+        "signature": "pub trait EdgeRef { fn weight (& self) -> & Self :: Weight }"
+      },
+      {
+        "signature": "pub trait EdgeRef { type EdgeId : Copy + Eq }"
+      },
+      {
+        "signature": "pub trait EdgeRef { type NodeId : Copy + Eq }"
+      },
+      {
+        "signature": "pub trait EdgeRef { type Weight }"
+      },
+      {
+        "signature": "pub trait IntoEdgeReferences : Data + Visitable"
+      },
+      {
+        "signature": "pub trait IntoEdgeReferences { fn edge_references (self) -> Self :: EdgeReferences }"
+      },
+      {
+        "signature": "pub trait IntoEdgeReferences { type EdgeRef : EdgeRef < NodeId = Self :: NodeId , Weight = Self :: EdgeWeight > }"
+      },
+      {
+        "signature": "pub trait IntoEdgeReferences { type EdgeReferences : Iterator < Item = Self :: EdgeRef > }"
+      },
+      {
+        "signature": "pub trait IntoEdges : IntoEdgeReferences"
+      },
+      {
+        "signature": "pub trait IntoEdges { fn edges (self , _ : Self :: NodeId) -> Self :: Edges }"
+      },
+      {
+        "signature": "pub trait IntoEdges { type Edges : Iterator < Item = Self :: EdgeRef > }"
+      },
+      {
+        "signature": "pub trait IntoNodeIdentifiers : Visitable"
+      },
+      {
+        "signature": "pub trait IntoNodeIdentifiers { fn node_identifiers (self) -> Self :: NodeIdentifiers }"
+      },
+      {
+        "signature": "pub trait IntoNodeIdentifiers { type NodeIdentifiers : Iterator < Item = Self :: NodeId > }"
+      },
+      {
+        "signature": "pub trait Visitable : Copy"
+      },
+      {
+        "signature": "pub trait Visitable { type NodeId : Copy + Eq }"
+      },
+      {
+        "signature": "pub type DiGraph < N , E > = AdjGraph < N , E , true >"
+      },
+      {
+        "signature": "pub type UnGraph < N , E > = AdjGraph < N , E , false >"
       }
     ],
     "pure_math:src/pure_math/graph_theory/interchange/csv.rs": [

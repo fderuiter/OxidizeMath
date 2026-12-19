@@ -1,11 +1,10 @@
 //! Integration tests for test dijkstra.
 #[cfg(test)]
 mod tests {
-    use petgraph::graph::Graph;
-    use petgraph::{Directed, Undirected};
     use pure_math::pure_math::graph_theory::{
         GraphTheoryError,
         dijkstra::{bellman_ford, dijkstra, try_dijkstra},
+        graph::{DiGraph, UnGraph},
     };
 
     #[test]
@@ -22,7 +21,7 @@ mod tests {
         //            v
         //            (4)
 
-        let mut graph = Graph::<(), i32, Directed>::new();
+        let mut graph = DiGraph::<(), i32>::new();
         let n0 = graph.add_node(());
         let n1 = graph.add_node(());
         let n2 = graph.add_node(());
@@ -65,7 +64,7 @@ mod tests {
         //  |         |
         // (3) --1-- (4)
 
-        let mut graph = Graph::<(), i32, Undirected>::new_undirected();
+        let mut graph = UnGraph::<(), i32>::new_undirected();
         let n0 = graph.add_node(());
         let n1 = graph.add_node(());
         let n2 = graph.add_node(());
@@ -102,7 +101,7 @@ mod tests {
         // |
         // \-- 1.2 --> (2)
 
-        let mut graph = Graph::<(), f64, Directed>::new();
+        let mut graph = DiGraph::<(), f64>::new();
         let n0 = graph.add_node(());
         let n1 = graph.add_node(());
         let n2 = graph.add_node(());
@@ -126,7 +125,7 @@ mod tests {
     #[test]
     #[verified_engine::verified]
     fn test_try_dijkstra_rejects_negative_and_non_finite_weights() {
-        let mut dir = Graph::<(), f64, Directed>::new();
+        let mut dir = DiGraph::<(), f64>::new();
         let a = dir.add_node(());
         let b = dir.add_node(());
         dir.add_edge(a, b, -0.25);
@@ -135,7 +134,7 @@ mod tests {
             Err(GraphTheoryError::InvalidWeight { .. })
         ));
 
-        let mut nan_g = Graph::<(), f64, Directed>::new();
+        let mut nan_g = DiGraph::<(), f64>::new();
         let u = nan_g.add_node(());
         let v = nan_g.add_node(());
         nan_g.add_edge(u, v, f64::NAN);
@@ -146,7 +145,7 @@ mod tests {
         let res = dijkstra(&nan_g, u);
         assert_eq!(res.distances.len(), 1);
 
-        let mut undir = Graph::<(), f64, Undirected>::new_undirected();
+        let mut undir = UnGraph::<(), f64>::new_undirected();
         let x = undir.add_node(());
         let y = undir.add_node(());
         undir.add_edge(x, y, -1.0);
@@ -159,7 +158,7 @@ mod tests {
     #[test]
     #[verified_engine::verified]
     fn test_dijkstra_settles_once_and_bellman_ford_solves_exponential_negative_dag() {
-        let mut dag = Graph::<(), f64, Directed>::new();
+        let mut dag = DiGraph::<(), f64>::new();
         let mut cur = dag.add_node(());
         let start = cur;
         for level in 0..22_u32 {
@@ -182,7 +181,7 @@ mod tests {
     #[test]
     #[verified_engine::verified]
     fn test_bellman_ford_detects_reachable_negative_cycle_only() {
-        let mut g = Graph::<(), f64, Directed>::new();
+        let mut g = DiGraph::<(), f64>::new();
         let n0 = g.add_node(());
         let n1 = g.add_node(());
         let n2 = g.add_node(());

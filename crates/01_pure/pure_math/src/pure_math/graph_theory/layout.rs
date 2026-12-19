@@ -1,7 +1,5 @@
 use crate::pure_math::graph_theory::error::GraphTheoryError;
-use crate::pure_math::graph_theory::graph::Graph;
-use petgraph::graph::NodeIndex;
-use petgraph::visit::EdgeRef;
+use crate::pure_math::graph_theory::graph::{EdgeRef, Graph, NodeIndex};
 use std::collections::HashMap;
 
 /// Bounding box representation: (min_x, min_y, max_x, max_y)

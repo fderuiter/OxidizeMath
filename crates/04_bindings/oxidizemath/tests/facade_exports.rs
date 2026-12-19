@@ -175,8 +175,8 @@ fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_erro
     use oxidizemath::math_types::{Float, IBig, Integer, Rational};
     use oxidizemath::mesh::{Mesh, Point3D};
     use oxidizemath::num_complex::Complex;
-    use oxidizemath::petgraph::Graph;
     use oxidizemath::prelude::{Integer as PreludeInteger, Mesh as PreludeMesh, OxidizeRng};
+    use oxidizemath::pure_math::graph_theory::graph::DiGraph;
     use oxidizemath::pure_math::statistics::markov::ToPrimitive;
     use oxidizemath::rand::RngCore;
 
@@ -208,7 +208,7 @@ fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_erro
     }
     assert_eq!(Complex::new(2.0_f64, 3.0_f64).im, 3.0);
 
-    let mut g: Graph<&str, f64> = Graph::new();
+    let mut g: DiGraph<&str, f64> = DiGraph::new();
     let (a, b) = (g.add_node("a"), g.add_node("b"));
     g.add_edge(a, b, 1.0);
     assert_eq!(g.node_count(), 2);

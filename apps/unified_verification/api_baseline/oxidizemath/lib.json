@@ -336,9 +336,6 @@
         "signature": "pub use oxidize_core :: rng"
       },
       {
-        "signature": "pub use petgraph"
-      },
-      {
         "signature": "pub use pure_math :: math_types"
       },
       {

@@ -11,9 +11,9 @@
 
 // Structured status codes returned by all `oxidize_ffi` C ABI entrypoints.
 enum OxidizeStatus
-#ifdef __cplusplus
+#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
   : int32_t
-#endif // __cplusplus
+#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
  {
   // Operation completed successfully.
   OXIDIZE_STATUS_OK = 0,
@@ -39,14 +39,18 @@ enum OxidizeStatus
   OXIDIZE_STATUS_INTERNAL_ERROR = 99,
 };
 #ifndef __cplusplus
+#if __STDC_VERSION__ >= 202311L
+typedef enum OxidizeStatus OxidizeStatus;
+#else
 typedef int32_t OxidizeStatus;
+#endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
 
 // Canonical curve-fitting model selector matching `engine_opt::fit::FitModel`.
 enum OxidizeFitModel
-#ifdef __cplusplus
+#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
   : int32_t
-#endif // __cplusplus
+#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
  {
   // Degree-1 polynomial ($y = c_0 + c_1 x$).
   OXIDIZE_FIT_MODEL_LINEAR = 0,
@@ -68,14 +72,18 @@ enum OxidizeFitModel
   OXIDIZE_FIT_MODEL_SINUSOIDAL = 8,
 };
 #ifndef __cplusplus
+#if __STDC_VERSION__ >= 202311L
+typedef enum OxidizeFitModel OxidizeFitModel;
+#else
 typedef int32_t OxidizeFitModel;
+#endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
 
 // 1D PDE boundary condition tag matching `engine_pde::BoundaryCondition`.
 enum OxidizeBoundaryCondition
-#ifdef __cplusplus
+#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
   : int32_t
-#endif // __cplusplus
+#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
  {
   // Periodic wrap-around boundary.
   OXIDIZE_BOUNDARY_CONDITION_PERIODIC = 0,
@@ -85,8 +93,44 @@ enum OxidizeBoundaryCondition
   OXIDIZE_BOUNDARY_CONDITION_DIRICHLET = 2,
 };
 #ifndef __cplusplus
+#if __STDC_VERSION__ >= 202311L
+typedef enum OxidizeBoundaryCondition OxidizeBoundaryCondition;
+#else
 typedef int32_t OxidizeBoundaryCondition;
+#endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
+
+// Immutable C ABI view over a contiguous `size_t` (`usize`) index buffer.
+typedef struct OxidizeSliceUsize {
+  // Pointer to the first `usize` element (must be non-null and `usize`-aligned when `len > 0`).
+  const size_t *ptr;
+  // Number of `usize` elements.
+  size_t len;
+} OxidizeSliceUsize;
+
+// Immutable C ABI view over a contiguous `double` (`f64`) buffer.
+typedef struct OxidizeSliceF64 {
+  // Pointer to the first `f64` element (must be non-null and 8-byte aligned when `len > 0`).
+  const double *ptr;
+  // Number of `f64` elements.
+  size_t len;
+} OxidizeSliceF64;
+
+// Mutable C ABI view over a contiguous `double` (`f64`) buffer.
+typedef struct OxidizeMutSliceF64 {
+  // Pointer to the first `f64` element (must be non-null and 8-byte aligned when `len > 0`).
+  double *ptr;
+  // Number of `f64` elements.
+  size_t len;
+} OxidizeMutSliceF64;
+
+// Mutable C ABI view over a contiguous `size_t` (`usize`) index buffer.
+typedef struct OxidizeMutSliceUsize {
+  // Pointer to the first `usize` element (must be non-null and `usize`-aligned when `len > 0`).
+  size_t *ptr;
+  // Number of `usize` elements.
+  size_t len;
+} OxidizeMutSliceUsize;
 
 // Stack-allocated C ABI diagnostic buffer populated on solver errors without heap allocation.
 typedef struct OxidizeDiagnosticBuffer {
@@ -105,22 +149,6 @@ typedef struct OxidizeDiagnosticBuffer {
   // NUL-terminated semicolon-delimited `key=value` diagnostic metadata pairs.
   char fields[256];
 } OxidizeDiagnosticBuffer;
-
-// Immutable C ABI view over a contiguous `double` (`f64`) buffer.
-typedef struct OxidizeSliceF64 {
-  // Pointer to the first `f64` element (must be non-null and 8-byte aligned when `len > 0`).
-  const double *ptr;
-  // Number of `f64` elements.
-  size_t len;
-} OxidizeSliceF64;
-
-// Mutable C ABI view over a contiguous `double` (`f64`) buffer.
-typedef struct OxidizeMutSliceF64 {
-  // Pointer to the first `f64` element (must be non-null and 8-byte aligned when `len > 0`).
-  double *ptr;
-  // Number of `f64` elements.
-  size_t len;
-} OxidizeMutSliceF64;
 
 // Immutable C ABI view over a contiguous `float` (`f32`) buffer.
 typedef struct OxidizeSliceF32 {
@@ -157,6 +185,73 @@ typedef struct OxidizeFitResult {
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
+
+// Computes single-source shortest paths on a non-negative weighted CSR graph via Dijkstra.
+//
+// # Safety
+// All slice views must reference valid contiguous buffers for their declared lengths, output
+// slices must not alias input slices, and `diag_out` must either be null or writable.
+OxidizeStatus oxidize_graph_dijkstra_f64(size_t num_nodes,
+                                         struct OxidizeSliceUsize row_ptr,
+                                         struct OxidizeSliceUsize col_ind,
+                                         struct OxidizeSliceF64 weights,
+                                         size_t source,
+                                         struct OxidizeMutSliceF64 dist_out,
+                                         struct OxidizeMutSliceUsize parent_out,
+                                         struct OxidizeDiagnosticBuffer *diag_out);
+
+// Computes maximum $s$-$t$ flow on a directed capacity CSR graph via Dinic's algorithm.
+//
+// # Safety
+// All slice views must reference valid contiguous buffers, `flow_out` must be a valid writable
+// pointer, and `diag_out` must either be null or writable.
+OxidizeStatus oxidize_graph_dinic_max_flow_f64(size_t num_nodes,
+                                               struct OxidizeSliceUsize row_ptr,
+                                               struct OxidizeSliceUsize col_ind,
+                                               struct OxidizeSliceF64 capacities,
+                                               size_t source,
+                                               size_t sink,
+                                               double *flow_out,
+                                               struct OxidizeDiagnosticBuffer *diag_out);
+
+// Computes strongly connected components in $O(|V| + |E|)$ time via sparse Tarjan SCC.
+//
+// # Safety
+// All slice views must reference valid contiguous buffers, `comp_out` must not alias inputs,
+// `count_out` must be writable, and `diag_out` must either be null or writable.
+OxidizeStatus oxidize_graph_tarjan_scc(size_t num_nodes,
+                                       struct OxidizeSliceUsize row_ptr,
+                                       struct OxidizeSliceUsize col_ind,
+                                       struct OxidizeMutSliceUsize comp_out,
+                                       size_t *count_out,
+                                       struct OxidizeDiagnosticBuffer *diag_out);
+
+// Computes maximum cardinality bipartite matching via Hopcroft-Karp.
+//
+// # Safety
+// All slice views must reference valid contiguous buffers, output slices must be disjoint from
+// inputs and each other, `matched_out` must be writable, and `diag_out` must be null or writable.
+OxidizeStatus oxidize_graph_bipartite_matching(size_t n_left,
+                                               size_t n_right,
+                                               struct OxidizeSliceUsize row_ptr,
+                                               struct OxidizeSliceUsize col_ind,
+                                               struct OxidizeMutSliceUsize match_left_out,
+                                               struct OxidizeMutSliceUsize match_right_out,
+                                               size_t *matched_out,
+                                               struct OxidizeDiagnosticBuffer *diag_out);
+
+// Computes exact unweighted Brandes betweenness centrality in $O(|V||E|)$ time.
+//
+// # Safety
+// All slice views must reference valid contiguous buffers, and `diag_out` must either be null or
+// point to a valid writable `OxidizeDiagnosticBuffer`.
+OxidizeStatus oxidize_graph_brandes_betweenness_f64(size_t num_nodes,
+                                                    struct OxidizeSliceUsize row_ptr,
+                                                    struct OxidizeSliceUsize col_ind,
+                                                    bool undirected,
+                                                    bool normalized,
+                                                    struct OxidizeMutSliceF64 out_centrality,
+                                                    struct OxidizeDiagnosticBuffer *diag_out);
 
 // Returns a static NUL-terminated ASCII string containing the `oxidize_ffi` crate version.
 const char *oxidize_ffi_version(void);

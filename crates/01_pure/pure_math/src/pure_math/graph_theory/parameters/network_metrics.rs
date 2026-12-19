@@ -1,7 +1,11 @@
-use crate::pure_math::graph_theory::graph::Graph;
-use petgraph::algo::dijkstra;
-use petgraph::graph::NodeIndex;
+use crate::pure_math::graph_theory::graph::{Graph, NodeIndex};
+use engine_graph::{
+    closeness_centrality_into, closeness_diameter_workspace_bytes, graph_diameter_into,
+};
+use math_memory::{AlignedBytes, ByteArena, OwnedByteArena};
 use std::collections::HashMap;
+
+const STACK_METRIC_ARENA_BYTES: usize = 4096;
 
 #[verified_engine::verified(alloc_ok = "output_container")]
 fn unique_simple_neighbors<N, E>(g: &Graph<N, E>, node: NodeIndex) -> Vec<NodeIndex> {
@@ -35,13 +39,12 @@ pub fn degree_centrality<N, E>(g: &Graph<N, E>) -> HashMap<NodeIndex, f64> {
 
 /// Calculates Wasserman-Faust component-normalized closeness centrality for each node.
 ///
-/// Uses unweighted shortest-path distances ($w = 1$) and scales disconnected components of size
-/// $r + 1$ by $\frac{r}{|V|-1} \cdot \frac{r}{\sum_{v \neq u} d(u, v)} \in [0, 1]$.
+/// Uses unweighted shortest-path distances ($w = 1$) via `engine_graph::closeness_centrality_into`
+/// and scales disconnected components of size $r + 1$ by $\frac{r}{|V|-1} \cdot \frac{r}{\sum_{v \neq u} d(u, v)} \in [0, 1]$.
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn closeness_centrality<N, E>(g: &Graph<N, E>) -> HashMap<NodeIndex, f64> {
-    let mut centrality = HashMap::new();
     let node_count = g.graph.node_count();
-
+    let mut centrality = HashMap::with_capacity(node_count);
     if node_count <= 1 {
         for node in g.graph.node_indices() {
             centrality.insert(node, 0.0);
@@ -49,25 +52,23 @@ pub fn closeness_centrality<N, E>(g: &Graph<N, E>) -> HashMap<NodeIndex, f64> {
         return centrality;
     }
 
-    let total_others = (node_count - 1) as f64;
-    for node in g.graph.node_indices() {
-        let dists = dijkstra(&g.graph, node, None, |_| 1usize);
-        let reachable_others = dists.len().saturating_sub(1);
-        let sum_dist: usize = dists
-            .iter()
-            .filter_map(|(&v, &d)| (v != node).then_some(d))
-            .sum();
-
-        let c = if reachable_others > 0 && sum_dist > 0 {
-            let r = reachable_others as f64;
-            ((r / total_others) * (r / (sum_dist as f64))).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        centrality.insert(node, c);
+    let view = g.csr_structure_view();
+    let mut out = vec![0.0_f64; node_count];
+    let needed = closeness_diameter_workspace_bytes(node_count);
+    let mut arena = OwnedByteArena::with_capacity(needed.max(64));
+    let _ = closeness_centrality_into(view, &mut out, &mut arena);
+    for (idx, val) in out.into_iter().enumerate() {
+        centrality.insert(NodeIndex::new(idx), val);
     }
-
     centrality
+}
+
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+fn checked_diameter_heap<N, E>(g: &Graph<N, E>, needed: usize) -> Option<usize> {
+    let mut arena = OwnedByteArena::with_capacity(needed.max(64));
+    graph_diameter_into(g.csr_structure_view(), &mut arena)
+        .ok()
+        .flatten()
 }
 
 /// Computes the exact unweighted geodesic diameter when `g` is connected, or `None` if disconnected.
@@ -78,8 +79,8 @@ pub fn closeness_centrality<N, E>(g: &Graph<N, E>) -> HashMap<NodeIndex, f64> {
 /// (`DOI: 10.1093/acprof:oso/9780199206650.001.0001`).
 ///
 /// # Stability
-/// Executes exact unit-weight breadth-first shortest-path sweeps from each vertex in $O(|V|(|V| + |E|))$
-/// integer arithmetic without floating-point accumulation error.
+/// Executes exact unit-weight breadth-first shortest-path sweeps via `engine_graph::graph_diameter_into`
+/// with zero heap allocations on stack-sized graphs (`|V| <= 64`).
 ///
 /// # Domain of Validity
 /// Returns `Some(0)` on empty or 1-vertex graphs, `Some(max_dist)` on finite connected graphs, and
@@ -105,19 +106,58 @@ pub fn checked_diameter<N, E>(g: &Graph<N, E>) -> Option<usize> {
     if node_count <= 1 {
         return Some(0);
     }
+    let needed = closeness_diameter_workspace_bytes(node_count);
+    if needed <= STACK_METRIC_ARENA_BYTES {
+        let mut buf = AlignedBytes::<STACK_METRIC_ARENA_BYTES>::zeroed();
+        let mut arena = ByteArena::new(buf.as_mut_slice());
+        graph_diameter_into(g.csr_structure_view(), &mut arena)
+            .ok()
+            .flatten()
+    } else {
+        checked_diameter_heap(g, needed)
+    }
+}
+
+#[verified_engine::verified]
+fn max_finite_bfs_distance<W: math_memory::SolverWorkspace>(
+    view: engine_graph::CsrStructureView<'_>,
+    arena: &mut W,
+) -> usize {
+    let n = view.nrows();
+    let mut sub = arena.reborrow();
+    let mut cur = sub.cursor();
+    let (Ok(dist), Ok(queue)) = (cur.alloc_slice::<usize>(n), cur.alloc_slice::<usize>(n)) else {
+        return 0;
+    };
     let mut max_dist = 0usize;
-    for node in g.graph.node_indices() {
-        let dists = dijkstra(&g.graph, node, None, |_| 1usize);
-        if dists.len() < node_count {
-            return None;
-        }
-        for &d in dists.values() {
-            if d > max_dist {
-                max_dist = d;
+    for s in 0..n {
+        dist.fill(engine_graph::NO_VERTEX);
+        dist[s] = 0;
+        queue[0] = s;
+        let (mut qh, mut qt) = (0usize, 1usize);
+        while qh < qt {
+            let u = queue[qh];
+            qh += 1;
+            let du = dist[u];
+            if du > max_dist {
+                max_dist = du;
+            }
+            for &v in view.row_cols(u) {
+                if dist[v] == engine_graph::NO_VERTEX {
+                    dist[v] = du + 1;
+                    queue[qt] = v;
+                    qt += 1;
+                }
             }
         }
     }
-    Some(max_dist)
+    max_dist
+}
+
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+fn diameter_heap<N, E>(g: &Graph<N, E>, needed: usize) -> usize {
+    let mut arena = OwnedByteArena::with_capacity(needed.max(64));
+    max_finite_bfs_distance(g.csr_structure_view(), &mut arena)
 }
 
 /// Calculates the maximum finite geodesic distance across reachable pairs in `g`.
@@ -125,16 +165,18 @@ pub fn checked_diameter<N, E>(g: &Graph<N, E>) -> Option<usize> {
 /// Prefer [`checked_diameter`] to distinguish disconnected graphs (`None`) from connected diameters.
 #[verified_engine::verified]
 pub fn diameter<N, E>(g: &Graph<N, E>) -> usize {
-    let mut max_dist = 0;
-    for node in g.graph.node_indices() {
-        let dists = dijkstra(&g.graph, node, None, |_| 1);
-        for &d in dists.values() {
-            if d > max_dist {
-                max_dist = d;
-            }
-        }
+    if let Some(d) = checked_diameter(g) {
+        return d;
     }
-    max_dist
+    let n = g.graph.node_count();
+    let needed = closeness_diameter_workspace_bytes(n);
+    if needed <= STACK_METRIC_ARENA_BYTES {
+        let mut buf = AlignedBytes::<STACK_METRIC_ARENA_BYTES>::zeroed();
+        let mut arena = ByteArena::new(buf.as_mut_slice());
+        max_finite_bfs_distance(g.csr_structure_view(), &mut arena)
+    } else {
+        diameter_heap(g, needed)
+    }
 }
 
 /// Calculates the local Watts-Strogatz simple clustering coefficient $C_u \in [0, 1]$ for each node.

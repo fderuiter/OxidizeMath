@@ -159,3 +159,10 @@ impl From<engine_opt::OptError> for PureMathError {
         Self::Optimization(OptimizationError::from(err))
     }
 }
+
+#[cfg(feature = "discrete")]
+impl From<engine_graph::GraphError> for PureMathError {
+    fn from(err: engine_graph::GraphError) -> Self {
+        Self::GraphTheory(GraphTheoryError::from(err))
+    }
+}

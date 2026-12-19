@@ -2,6 +2,7 @@
 // [cite:engine_linalg]
 // [cite:engine_opt]
 // [cite:engine_diffeq]
+// [cite:engine_graph]
 // [cite:engine_pde]
 // [cite:math_commons]
 
@@ -44,6 +45,12 @@ create_exception!(
 );
 create_exception!(
     oxidize_py,
+    GraphError,
+    OxidizeMathError,
+    "Raised when a CSR graph solver encounters invalid structure, weights, or cycle constraints."
+);
+create_exception!(
+    oxidize_py,
     DomainValidationError,
     OxidizeMathError,
     "Raised when a NumPy array violates contiguity, shape, or domain invariants."
@@ -56,6 +63,7 @@ pub fn register_exceptions(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<
     m.add("OptError", py.get_type::<OptError>())?;
     m.add("DiffeqError", py.get_type::<DiffeqError>())?;
     m.add("PdeError", py.get_type::<PdeError>())?;
+    m.add("GraphError", py.get_type::<GraphError>())?;
     m.add(
         "DomainValidationError",
         py.get_type::<DomainValidationError>(),
@@ -95,6 +103,7 @@ pub fn to_py_err(py: Python<'_>, err: &Error) -> PyErr {
         Error::Fit(_) | Error::Opt(_) => OptError::new_err(msg),
         Error::Diffeq(_) | Error::Kalman(_) => DiffeqError::new_err(msg),
         Error::Pde(_) | Error::Spectral(_) => PdeError::new_err(msg),
+        Error::Graph(_) => GraphError::new_err(msg),
         _ => OxidizeMathError::new_err(msg),
     };
     attach_diagnostic_attrs(py, py_err, &error_type, &severity, &metadata)

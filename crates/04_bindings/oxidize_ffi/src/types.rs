@@ -2,6 +2,7 @@
 // [cite:engine_linalg]
 // [cite:engine_opt]
 // [cite:engine_diffeq]
+// [cite:engine_graph]
 // [cite:engine_pde]
 
 use core::ffi::c_char;
@@ -171,6 +172,26 @@ pub struct OxidizeMutSliceF32 {
     /// Pointer to the first `f32` element (must be non-null and 4-byte aligned when `len > 0`).
     pub ptr: *mut f32,
     /// Number of `f32` elements.
+    pub len: usize,
+}
+
+/// Immutable C ABI view over a contiguous `size_t` (`usize`) index buffer.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct OxidizeSliceUsize {
+    /// Pointer to the first `usize` element (must be non-null and `usize`-aligned when `len > 0`).
+    pub ptr: *const usize,
+    /// Number of `usize` elements.
+    pub len: usize,
+}
+
+/// Mutable C ABI view over a contiguous `size_t` (`usize`) index buffer.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct OxidizeMutSliceUsize {
+    /// Pointer to the first `usize` element (must be non-null and `usize`-aligned when `len > 0`).
+    pub ptr: *mut usize,
+    /// Number of `usize` elements.
     pub len: usize,
 }
 

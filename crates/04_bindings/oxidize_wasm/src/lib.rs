@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 // [cite:engine_linalg]
 // [cite:engine_diffeq]
+// [cite:engine_graph]
 // [cite:engine_opt]
 // [cite:engine_pde]
 // [cite:engine_spectral]
@@ -37,6 +38,19 @@ pub mod diffeq;
 pub mod diffeq_stiff;
 /// Typed [`Diagnostic`](math_diagnostics::Diagnostic) to JavaScript `Error` conversion.
 pub mod error;
+/// Pre-allocated zero-allocation CSR graph solver workspace handles.
+///
+/// # Example
+///
+/// ```rust
+/// use oxidize_wasm::WasmGraphWorkspace;
+///
+/// let mut ws = WasmGraphWorkspace::try_new(8, 32).expect("graph workspace");
+/// let row_ptr = [0, 1, 3, 4];
+/// let col_ind = [1, 0, 2, 1];
+/// assert_eq!(ws.graph_diameter(3, &row_ptr, &col_ind).expect("diameter"), Some(2));
+/// ```
+pub mod graph;
 /// Zero-allocation Constant-Velocity and Extended Kalman Filter workspace handles.
 pub mod kalman;
 /// Pre-allocated dense and sparse numerical linear algebra workspace handles.
@@ -100,6 +114,7 @@ pub use diffeq::{MAX_SDE_DIM, WasmOdeWorkspace, WasmSdeWorkspace};
 #[cfg(feature = "stiff-ode")]
 pub use diffeq_stiff::WasmStiffOdeWorkspace;
 pub use error::{DiagnosticField, WasmSdkError, WasmSdkResult};
+pub use graph::{MAX_GRAPH_EDGES, MAX_GRAPH_NODES, WasmGraphWorkspace};
 pub use kalman::WasmKalmanWorkspace;
 pub use linalg::{MAX_LINALG_DIM, WasmLinalgWorkspace};
 pub use memory::{MAX_WASM_F32_BUFFER_LEN, MAX_WASM_F64_BUFFER_LEN, WasmF32Buffer, WasmF64Buffer};

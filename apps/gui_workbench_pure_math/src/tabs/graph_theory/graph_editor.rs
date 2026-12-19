@@ -5,10 +5,9 @@ use crate::framework::{InteractionContext, InteractiveTool};
 use eframe::egui;
 use eframe::egui::Pos2;
 use oxidizemath::pure_math::graph_theory::{
-    graph::Graph,
+    graph::{Graph, NodeIndex},
     layout::{circular_layout, force_directed_layout, grid_layout},
 };
-use petgraph::graph::NodeIndex;
 use std::collections::{BTreeMap, HashMap};
 
 pub mod braess;

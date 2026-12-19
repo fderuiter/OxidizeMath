@@ -326,6 +326,7 @@ fn rust_type_to_julia(rust_ty: &str, enum_names: &BTreeSet<&str>) -> Result<Stri
     let mapped = match ty {
         "*const f64" | "*mut f64" => "Ptr{Float64}",
         "*const f32" | "*mut f32" => "Ptr{Float32}",
+        "*const usize" | "*mut usize" => "Ptr{Csize_t}",
         "usize" => "Csize_t",
         "f64" => "Float64",
         "f32" => "Float32",

@@ -5,8 +5,7 @@ use crate::app::bus::{SharedGraphSnapshot, TopologySource};
 use crate::framework::InteractiveTool;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
 use eframe::egui::{self, Pos2};
-use oxidizemath::pure_math::graph_theory::graph::Graph;
-use petgraph::graph::NodeIndex;
+use oxidizemath::pure_math::graph_theory::graph::{Graph, NodeIndex};
 use std::collections::HashMap;
 use std::sync::Arc;
 

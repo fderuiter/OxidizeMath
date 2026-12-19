@@ -100,4 +100,35 @@ pub enum GraphTheoryError {
     },
 }
 
+impl From<engine_graph::GraphError> for GraphTheoryError {
+    fn from(err: engine_graph::GraphError) -> Self {
+        match err {
+            engine_graph::GraphError::InvalidVertex { vertex, num_nodes } => {
+                Self::InvalidTerminal {
+                    node: vertex,
+                    vertex_count: num_nodes,
+                }
+            }
+            engine_graph::GraphError::NegativeWeight { weight } => {
+                Self::InvalidWeight { value: weight }
+            }
+            engine_graph::GraphError::NegativeCycle => Self::NegativeCycle,
+            engine_graph::GraphError::DimensionMismatch { expected, actual } => {
+                Self::ScratchBufferMismatch { expected, actual }
+            }
+            engine_graph::GraphError::InsufficientOutput {
+                required,
+                available,
+            } => Self::ScratchBufferMismatch {
+                expected: required,
+                actual: available,
+            },
+            other => Self::ParseError {
+                format: "CSR",
+                message: other.to_string(),
+            },
+        }
+    }
+}
+
 // [cite:graph_parameters_rust]

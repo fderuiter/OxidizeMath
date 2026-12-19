@@ -152,3 +152,48 @@ def test_crank_nicolson_nonzero_and_nonfinite_dirichlet() -> None:
             bc="dirichlet",
             dirichlet_value=float("inf"),
         )
+
+
+def test_csr_graph_solvers_and_graph_error() -> None:
+    rp = np.array([0, 2, 3, 3], dtype=np.uintp)
+    ci = np.array([1, 2, 2], dtype=np.uintp)
+    w = np.array([1.5, 5.0, 2.0], dtype=np.float64)
+    dist, parent = oxidize_py.graph_dijkstra(3, rp, ci, w, 0)
+    np.testing.assert_allclose(dist, [0.0, 1.5, 3.5], atol=1e-12)
+    assert int(parent[2]) == 1
+
+    dist_bf, _ = oxidize_py.graph_bellman_ford(3, rp, ci, w, 0)
+    np.testing.assert_allclose(dist_bf, [0.0, 1.5, 3.5], atol=1e-12)
+
+    f_rp = np.array([0, 2, 4, 5, 5], dtype=np.uintp)
+    f_ci = np.array([1, 2, 2, 3, 3], dtype=np.uintp)
+    f_cap = np.array([3.0, 2.0, 1.0, 2.0, 3.0], dtype=np.float64)
+    assert abs(oxidize_py.graph_dinic_max_flow(4, f_rp, f_ci, f_cap, 0, 3) - 5.0) < 1e-12
+
+    b_rp = np.array([0, 2, 3], dtype=np.uintp)
+    b_ci = np.array([0, 1, 0], dtype=np.uintp)
+    card, ml, mr = oxidize_py.graph_bipartite_matching(2, 2, b_rp, b_ci)
+    assert card == 2
+    assert len(ml) == 2 and len(mr) == 2
+
+    s_rp = np.array([0, 1, 3, 3], dtype=np.uintp)
+    s_ci = np.array([1, 0, 2], dtype=np.uintp)
+    n_scc, comp = oxidize_py.graph_tarjan_scc(3, s_rp, s_ci)
+    assert n_scc == 2
+    assert comp[0] == comp[1] and comp[0] != comp[2]
+
+    p_rp = np.array([0, 1, 3, 4], dtype=np.uintp)
+    p_ci = np.array([1, 0, 2, 1], dtype=np.uintp)
+    bc = oxidize_py.graph_brandes_betweenness(3, p_rp, p_ci, undirected=True, normalized=False)
+    np.testing.assert_allclose(bc, [0.0, 1.0, 0.0], atol=1e-12)
+
+    c_rp = np.array([0, 1, 2, 3], dtype=np.uintp)
+    c_ci = np.array([1, 2, 0], dtype=np.uintp)
+    ranks, iters, converged = oxidize_py.graph_pagerank(3, c_rp, c_ci)
+    assert converged and iters >= 1
+    np.testing.assert_allclose(ranks, [1.0 / 3.0] * 3, atol=1e-6)
+
+    with pytest.raises(oxidize_py.GraphError) as g_exc:
+        oxidize_py.graph_dijkstra(3, rp, ci, np.array([-1.0, 5.0, 2.0], dtype=np.float64), 0)
+    assert isinstance(g_exc.value, oxidize_py.OxidizeMathError)
+    assert g_exc.value.severity == "ERROR"

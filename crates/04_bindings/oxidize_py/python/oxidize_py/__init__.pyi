@@ -11,6 +11,7 @@ __all__ = [
     "OptError",
     "DiffeqError",
     "PdeError",
+    "GraphError",
     "DomainValidationError",
     "CurveFitResult",
     "lu_solve_f64",
@@ -23,6 +24,13 @@ __all__ = [
     "rk4_linear_inplace_f64",
     "crank_nicolson_1d_inplace_f64",
     "fft_1d_inplace",
+    "graph_dijkstra",
+    "graph_bellman_ford",
+    "graph_dinic_max_flow",
+    "graph_bipartite_matching",
+    "graph_tarjan_scc",
+    "graph_brandes_betweenness",
+    "graph_pagerank",
 ]
 
 class OxidizeMathError(Exception):
@@ -34,6 +42,7 @@ class LinalgError(OxidizeMathError): ...
 class OptError(OxidizeMathError): ...
 class DiffeqError(OxidizeMathError): ...
 class PdeError(OxidizeMathError): ...
+class GraphError(OxidizeMathError): ...
 class DomainValidationError(OxidizeMathError): ...
 
 class CurveFitResult(TypedDict):
@@ -78,3 +87,51 @@ def crank_nicolson_1d_inplace_f64(
     dirichlet_value: float = 0.0,
 ) -> None: ...
 def fft_1d_inplace(interleaved: NDArray[np.float64], inverse: bool = False) -> None: ...
+def graph_dijkstra(
+    num_nodes: int,
+    row_ptr: NDArray[np.uintp],
+    col_ind: NDArray[np.uintp],
+    weights: NDArray[np.float64],
+    source: int,
+) -> tuple[NDArray[np.float64], NDArray[np.uintp]]: ...
+def graph_bellman_ford(
+    num_nodes: int,
+    row_ptr: NDArray[np.uintp],
+    col_ind: NDArray[np.uintp],
+    weights: NDArray[np.float64],
+    source: int,
+) -> tuple[NDArray[np.float64], NDArray[np.uintp]]: ...
+def graph_dinic_max_flow(
+    num_nodes: int,
+    row_ptr: NDArray[np.uintp],
+    col_ind: NDArray[np.uintp],
+    capacities: NDArray[np.float64],
+    source: int,
+    sink: int,
+) -> float: ...
+def graph_bipartite_matching(
+    n_left: int,
+    n_right: int,
+    row_ptr: NDArray[np.uintp],
+    col_ind: NDArray[np.uintp],
+) -> tuple[int, NDArray[np.uintp], NDArray[np.uintp]]: ...
+def graph_tarjan_scc(
+    num_nodes: int,
+    row_ptr: NDArray[np.uintp],
+    col_ind: NDArray[np.uintp],
+) -> tuple[int, NDArray[np.uintp]]: ...
+def graph_brandes_betweenness(
+    num_nodes: int,
+    row_ptr: NDArray[np.uintp],
+    col_ind: NDArray[np.uintp],
+    undirected: bool = False,
+    normalized: bool = False,
+) -> NDArray[np.float64]: ...
+def graph_pagerank(
+    num_nodes: int,
+    row_ptr: NDArray[np.uintp],
+    col_ind: NDArray[np.uintp],
+    damping: float = 0.85,
+    tol: float = 1e-9,
+    max_iters: int = 200,
+) -> tuple[NDArray[np.float64], int, bool]: ...

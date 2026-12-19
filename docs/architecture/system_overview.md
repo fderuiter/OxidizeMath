@@ -143,7 +143,7 @@ graph TD
     pkg_math_explorer --> pkg_oxidizemath
     pkg_oxidize_ffi --> pkg_math_diagnostics & pkg_oxidizemath
     pkg_oxidize_py --> pkg_math_diagnostics & pkg_oxidizemath
-    pkg_oxidize_wasm --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_scalars
+    pkg_oxidize_wasm --> pkg_engine_diffeq & pkg_engine_graph & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars
     pkg_oxidizemath --> pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medical_physics & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_domain_quantum & pkg_engine_diffeq & pkg_engine_graph & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine
     pkg_plot_workbench --> pkg_egui_plot & pkg_engine_opt & pkg_latex_math & pkg_math_commons & pkg_math_scalars & pkg_oxidize_core
     pkg_scientific_verification -.-> pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medical_physics & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_domain_quantum & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_math_commons & pkg_oxidize_core & pkg_oxidize_traceability & pkg_pure_math & pkg_verified_engine
@@ -155,7 +155,7 @@ graph TD
     pkg_domain_cs --> pkg_engine_linalg & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_ed25519 & pkg_pure_math & pkg_verified_engine
     pkg_domain_economics --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_prob & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
     pkg_domain_engineering --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_pure_math & pkg_verified_engine
-    pkg_domain_epidemiology --> pkg_engine_diffeq & pkg_engine_linalg & pkg_math_commons & pkg_math_diagnostics & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_epidemiology --> pkg_engine_diffeq & pkg_engine_graph & pkg_engine_linalg & pkg_math_commons & pkg_math_diagnostics & pkg_math_rng & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
     pkg_domain_finance --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
     pkg_domain_medical_physics --> pkg_engine_linalg & pkg_engine_opt & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_pure_math & pkg_verified_engine
     pkg_domain_medicine --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_prob & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
@@ -175,7 +175,7 @@ graph TD
     pkg_math_commons --> pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine
     pkg_oxidize_core --> pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine & pkg_workspace_manifest
     pkg_oxidize_traceability --> pkg_oxidize_ed25519 & pkg_scientific_metadata & pkg_workspace_manifest
-    pkg_pure_math --> pkg_diagnostics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_scientific_metadata & pkg_verified_engine
+    pkg_pure_math --> pkg_diagnostics & pkg_engine_diffeq & pkg_engine_graph & pkg_engine_linalg & pkg_engine_opt & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_scientific_metadata & pkg_verified_engine
     pkg_math_diagnostics --> pkg_math_diagnostics_derive
     pkg_math_memory --> pkg_math_diagnostics
     pkg_math_rng --> pkg_math_diagnostics & pkg_math_scalars

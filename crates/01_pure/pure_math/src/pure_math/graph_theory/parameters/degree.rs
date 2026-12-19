@@ -1,6 +1,4 @@
-use crate::pure_math::graph_theory::graph::Graph;
-use petgraph::graph::NodeIndex;
-use petgraph::visit::EdgeRef;
+use crate::pure_math::graph_theory::graph::{EdgeRef, Graph, NodeIndex};
 use std::collections::HashMap;
 
 /// Computes the induced-subgraph degeneracy $k(G) = \max_{H \subseteq G} \delta(H)$ of simple underlying graph `g`.

@@ -201,7 +201,7 @@ mod tests {
         fs::write(me.join("prelude.rs"), "pub use crate::error::*;\n").unwrap();
         fs::write(
             me.join("lib.rs"),
-            "pub mod error;\npub mod prelude;\npub use diagnostics;\npub use nalgebra;\npub use num_complex;\npub use oxidize_core::{mesh, rng};\npub use petgraph;\npub use ::pure_math::{math_types, pure_math};\npub use rand;\n",
+            "pub mod error;\npub mod prelude;\npub use diagnostics;\npub use nalgebra;\npub use num_complex;\npub use oxidize_core::{mesh, rng};\npub use ::pure_math::{math_types, pure_math};\npub use rand;\n",
         )
         .unwrap();
         write_stub_pkg(

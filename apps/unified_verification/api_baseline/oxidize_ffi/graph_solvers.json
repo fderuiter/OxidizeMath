@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ffi:src/graph_solvers.rs": [
+      {
+        "signature": "pub unsafe extern \"C\" fn oxidize_graph_bipartite_matching (_ : usize , _ : usize , _ : OxidizeSliceUsize , _ : OxidizeSliceUsize , _ : OxidizeMutSliceUsize , _ : OxidizeMutSliceUsize , _ : * mut usize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+      },
+      {
+        "signature": "pub unsafe extern \"C\" fn oxidize_graph_brandes_betweenness_f64 (_ : usize , _ : OxidizeSliceUsize , _ : OxidizeSliceUsize , _ : bool , _ : bool , _ : OxidizeMutSliceF64 , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+      },
+      {
+        "signature": "pub unsafe extern \"C\" fn oxidize_graph_dijkstra_f64 (_ : usize , _ : OxidizeSliceUsize , _ : OxidizeSliceUsize , _ : OxidizeSliceF64 , _ : usize , _ : OxidizeMutSliceF64 , _ : OxidizeMutSliceUsize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+      },
+      {
+        "signature": "pub unsafe extern \"C\" fn oxidize_graph_dinic_max_flow_f64 (_ : usize , _ : OxidizeSliceUsize , _ : OxidizeSliceUsize , _ : OxidizeSliceF64 , _ : usize , _ : usize , _ : * mut f64 , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+      },
+      {
+        "signature": "pub unsafe extern \"C\" fn oxidize_graph_tarjan_scc (_ : usize , _ : OxidizeSliceUsize , _ : OxidizeSliceUsize , _ : OxidizeMutSliceUsize , _ : * mut usize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+      }
+    ]
+  }
+}

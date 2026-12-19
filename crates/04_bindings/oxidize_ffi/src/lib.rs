@@ -2,11 +2,14 @@
 // [cite:engine_linalg]
 // [cite:engine_opt]
 // [cite:engine_diffeq]
+// [cite:engine_graph]
 // [cite:engine_pde]
 
 /// Zero-allocation stack [`math_diagnostics::DiagnosticVisitor`] filling C diagnostic buffers.
 pub mod diagnostics;
 mod ffi_safety;
+/// C99/C++ ABI CSR graph solver entrypoints (`oxidize_graph_*`).
+pub mod graph_solvers;
 /// C99/C++ ABI solver entrypoints (`oxidize_linalg_*`, `oxidize_opt_*`, `oxidize_diffeq_*`, `oxidize_pde_*`).
 ///
 /// # Example
@@ -48,6 +51,10 @@ pub mod solvers;
 pub mod types;
 
 pub use diagnostics::{map_error_to_status, populate_boundary_error, populate_diagnostic};
+pub use graph_solvers::{
+    oxidize_graph_bipartite_matching, oxidize_graph_brandes_betweenness_f64,
+    oxidize_graph_dijkstra_f64, oxidize_graph_dinic_max_flow_f64, oxidize_graph_tarjan_scc,
+};
 pub use solvers::{
     oxidize_diagnostic_clear, oxidize_diffeq_rk4_linear_f64, oxidize_ffi_version,
     oxidize_linalg_cholesky_solve_f64, oxidize_linalg_lu_solve_f32, oxidize_linalg_lu_solve_f64,
@@ -56,7 +63,8 @@ pub use solvers::{
 };
 pub use types::{
     OxidizeBoundaryCondition, OxidizeDiagnosticBuffer, OxidizeFitModel, OxidizeFitResult,
-    OxidizeMutSliceF32, OxidizeMutSliceF64, OxidizeSliceF32, OxidizeSliceF64, OxidizeStatus,
+    OxidizeMutSliceF32, OxidizeMutSliceF64, OxidizeMutSliceUsize, OxidizeSliceF32, OxidizeSliceF64,
+    OxidizeSliceUsize, OxidizeStatus,
 };
 
 #[cfg(test)]

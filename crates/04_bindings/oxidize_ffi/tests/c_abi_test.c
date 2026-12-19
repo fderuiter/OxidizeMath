@@ -187,6 +187,68 @@ int main(void) {
     st = oxidize_pde_fft_1d_inplace_f64(fft_bad_view, false, &diag);
     assert(st == OXIDIZE_STATUS_INVALID_DIMENSION);
 
+    /* 12. CSR graph solvers: Dijkstra, Dinic max-flow, Tarjan SCC, bipartite matching, Brandes */
+    size_t g_rp[4] = {0, 2, 3, 3};
+    size_t g_ci[3] = {1, 2, 2};
+    double g_w[3] = {1.5, 5.0, 2.0};
+    double g_dist[3] = {0.0, 0.0, 0.0};
+    size_t g_parent[3] = {0, 0, 0};
+    OxidizeSliceUsize g_rp_v = {g_rp, 4};
+    OxidizeSliceUsize g_ci_v = {g_ci, 3};
+    OxidizeSliceF64 g_w_v = {g_w, 3};
+    OxidizeMutSliceF64 g_dist_v = {g_dist, 3};
+    OxidizeMutSliceUsize g_parent_v = {g_parent, 3};
+    st = oxidize_graph_dijkstra_f64(3, g_rp_v, g_ci_v, g_w_v, 0, g_dist_v, g_parent_v, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    assert(fabs(g_dist[2] - 3.5) < 1e-12);
+    assert(g_parent[2] == 1);
+
+    size_t f_rp[5] = {0, 2, 4, 5, 5};
+    size_t f_ci[5] = {1, 2, 2, 3, 3};
+    double f_cap[5] = {3.0, 2.0, 1.0, 2.0, 3.0};
+    double flow = 0.0;
+    OxidizeSliceUsize f_rp_v = {f_rp, 5};
+    OxidizeSliceUsize f_ci_v = {f_ci, 5};
+    OxidizeSliceF64 f_cap_v = {f_cap, 5};
+    st = oxidize_graph_dinic_max_flow_f64(4, f_rp_v, f_ci_v, f_cap_v, 0, 3, &flow, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    assert(fabs(flow - 5.0) < 1e-12);
+
+    size_t s_rp[4] = {0, 1, 3, 3};
+    size_t s_ci[3] = {1, 0, 2};
+    size_t s_comp[3] = {0, 0, 0};
+    size_t n_scc = 0;
+    OxidizeSliceUsize s_rp_v = {s_rp, 4};
+    OxidizeSliceUsize s_ci_v = {s_ci, 3};
+    OxidizeMutSliceUsize s_comp_v = {s_comp, 3};
+    st = oxidize_graph_tarjan_scc(3, s_rp_v, s_ci_v, s_comp_v, &n_scc, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    assert(n_scc == 2);
+    assert(s_comp[0] == s_comp[1] && s_comp[0] != s_comp[2]);
+
+    size_t b_rp[3] = {0, 2, 3};
+    size_t b_ci[3] = {0, 1, 0};
+    size_t ml[2] = {0, 0};
+    size_t mr[2] = {0, 0};
+    size_t matched = 0;
+    OxidizeSliceUsize b_rp_v = {b_rp, 3};
+    OxidizeSliceUsize b_ci_v = {b_ci, 3};
+    OxidizeMutSliceUsize ml_v = {ml, 2};
+    OxidizeMutSliceUsize mr_v = {mr, 2};
+    st = oxidize_graph_bipartite_matching(2, 2, b_rp_v, b_ci_v, ml_v, mr_v, &matched, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    assert(matched == 2);
+
+    size_t p_rp[4] = {0, 1, 3, 4};
+    size_t p_ci[4] = {1, 0, 2, 1};
+    double bc[3] = {0.0, 0.0, 0.0};
+    OxidizeSliceUsize p_rp_v = {p_rp, 4};
+    OxidizeSliceUsize p_ci_v = {p_ci, 4};
+    OxidizeMutSliceF64 bc_v = {bc, 3};
+    st = oxidize_graph_brandes_betweenness_f64(3, p_rp_v, p_ci_v, true, false, bc_v, &diag);
+    assert(st == OXIDIZE_STATUS_OK);
+    assert(fabs(bc[1] - 1.0) < 1e-12);
+
     printf("c_abi_test passed (oxidize_ffi %s)\n", ver);
     return 0;
 }
