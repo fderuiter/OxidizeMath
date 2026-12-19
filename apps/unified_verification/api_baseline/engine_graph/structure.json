@@ -1,0 +1,93 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_graph:src/structure/mod.rs": [
+      {
+        "signature": "pub use mst :: MstResult"
+      },
+      {
+        "signature": "pub use mst :: kruskal_mst_into"
+      },
+      {
+        "signature": "pub use mst :: kruskal_workspace_bytes"
+      },
+      {
+        "signature": "pub use planarity :: is_planar_into"
+      },
+      {
+        "signature": "pub use planarity :: planarity_workspace_bytes"
+      },
+      {
+        "signature": "pub use scc :: condensation_dag_into"
+      },
+      {
+        "signature": "pub use scc :: condensation_dag_workspace_bytes"
+      },
+      {
+        "signature": "pub use scc :: sparse_tarjan_scc_into"
+      },
+      {
+        "signature": "pub use scc :: sparse_tarjan_scc_workspace_bytes"
+      },
+      {
+        "signature": "pub use topo_bridges :: bridges_workspace_bytes"
+      },
+      {
+        "signature": "pub use topo_bridges :: find_bridges_into"
+      },
+      {
+        "signature": "pub use topo_bridges :: topological_sort_into"
+      },
+      {
+        "signature": "pub use topo_bridges :: topological_sort_workspace_bytes"
+      }
+    ],
+    "engine_graph:src/structure/mst.rs": [
+      {
+        "signature": "pub fn kruskal_mst_into (_ : CsrView < '_ , f64 > , _ : & mut [(usize , usize , f64)] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < MstResult , GraphError >"
+      },
+      {
+        "signature": "pub fn kruskal_workspace_bytes (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct MstResult"
+      }
+    ],
+    "engine_graph:src/structure/planarity.rs": [
+      {
+        "signature": "pub fn is_planar_into (_ : CsrStructureView < '_ > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < bool , GraphError >"
+      },
+      {
+        "signature": "pub fn planarity_workspace_bytes (_ : usize , _ : usize) -> usize"
+      }
+    ],
+    "engine_graph:src/structure/scc.rs": [
+      {
+        "signature": "pub fn condensation_dag_into (_ : CsrStructureView < '_ > , _ : & [usize] , _ : usize , _ : & mut [usize] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , GraphError >"
+      },
+      {
+        "signature": "pub fn condensation_dag_workspace_bytes (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn sparse_tarjan_scc_into (_ : CsrStructureView < '_ > , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , GraphError >"
+      },
+      {
+        "signature": "pub fn sparse_tarjan_scc_workspace_bytes (_ : usize) -> usize"
+      }
+    ],
+    "engine_graph:src/structure/topo_bridges.rs": [
+      {
+        "signature": "pub fn bridges_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn find_bridges_into (_ : CsrStructureView < '_ > , _ : & mut [(usize , usize)] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , GraphError >"
+      },
+      {
+        "signature": "pub fn topological_sort_into (_ : CsrStructureView < '_ > , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , GraphError >"
+      },
+      {
+        "signature": "pub fn topological_sort_workspace_bytes (_ : usize) -> usize"
+      }
+    ]
+  }
+}

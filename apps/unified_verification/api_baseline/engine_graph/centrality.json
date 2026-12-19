@@ -1,0 +1,93 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_graph:src/centrality/brandes.rs": [
+      {
+        "signature": "pub fn brandes_betweenness_unweighted_into (_ : CsrStructureView < '_ > , _ : bool , _ : bool , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , GraphError >"
+      },
+      {
+        "signature": "pub fn brandes_betweenness_weighted_into (_ : CsrView < '_ , f64 > , _ : bool , _ : bool , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , GraphError >"
+      },
+      {
+        "signature": "pub fn brandes_unweighted_workspace_bytes (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn brandes_weighted_workspace_bytes (_ : usize , _ : usize) -> usize"
+      }
+    ],
+    "engine_graph:src/centrality/closeness.rs": [
+      {
+        "signature": "pub fn closeness_centrality_into (_ : CsrStructureView < '_ > , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , GraphError >"
+      },
+      {
+        "signature": "pub fn closeness_diameter_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn graph_diameter_into (_ : CsrStructureView < '_ > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Option < usize > , GraphError >"
+      }
+    ],
+    "engine_graph:src/centrality/mod.rs": [
+      {
+        "signature": "pub use brandes :: brandes_betweenness_unweighted_into"
+      },
+      {
+        "signature": "pub use brandes :: brandes_betweenness_weighted_into"
+      },
+      {
+        "signature": "pub use brandes :: brandes_unweighted_workspace_bytes"
+      },
+      {
+        "signature": "pub use brandes :: brandes_weighted_workspace_bytes"
+      },
+      {
+        "signature": "pub use closeness :: closeness_centrality_into"
+      },
+      {
+        "signature": "pub use closeness :: closeness_diameter_workspace_bytes"
+      },
+      {
+        "signature": "pub use closeness :: graph_diameter_into"
+      },
+      {
+        "signature": "pub use pagerank :: PageRankReport"
+      },
+      {
+        "signature": "pub use pagerank :: pagerank_into"
+      },
+      {
+        "signature": "pub use pagerank :: pagerank_workspace_bytes"
+      },
+      {
+        "signature": "pub use spectral :: FiedlerResult"
+      },
+      {
+        "signature": "pub use spectral :: laplacian_fiedler_into"
+      },
+      {
+        "signature": "pub use spectral :: laplacian_spectral_workspace_bytes"
+      }
+    ],
+    "engine_graph:src/centrality/pagerank.rs": [
+      {
+        "signature": "pub fn pagerank_into (_ : CsrStructureView < '_ > , _ : f64 , _ : f64 , _ : usize , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < PageRankReport , GraphError >"
+      },
+      {
+        "signature": "pub fn pagerank_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct PageRankReport"
+      }
+    ],
+    "engine_graph:src/centrality/spectral.rs": [
+      {
+        "signature": "pub fn laplacian_fiedler_into (_ : CsrView < '_ , f64 > , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < FiedlerResult , GraphError >"
+      },
+      {
+        "signature": "pub fn laplacian_spectral_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct FiedlerResult"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_graph:src/traversal.rs": [
+      {
+        "signature": "pub fn bfs_into (_ : CsrStructureView < '_ > , _ : usize , _ : & mut [usize] , _ : & mut [usize] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , GraphError >"
+      },
+      {
+        "signature": "pub fn bfs_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn dfs_into (_ : CsrStructureView < '_ > , _ : usize , _ : & mut [usize] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , GraphError >"
+      },
+      {
+        "signature": "pub fn dfs_workspace_bytes (_ : usize) -> usize"
+      }
+    ]
+  }
+}

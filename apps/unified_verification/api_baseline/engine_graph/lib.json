@@ -1,0 +1,184 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_graph:src/lib.rs": [
+      {
+        "signature": "pub use centrality :: FiedlerResult"
+      },
+      {
+        "signature": "pub use centrality :: PageRankReport"
+      },
+      {
+        "signature": "pub use centrality :: brandes_betweenness_unweighted_into"
+      },
+      {
+        "signature": "pub use centrality :: brandes_betweenness_weighted_into"
+      },
+      {
+        "signature": "pub use centrality :: brandes_unweighted_workspace_bytes"
+      },
+      {
+        "signature": "pub use centrality :: brandes_weighted_workspace_bytes"
+      },
+      {
+        "signature": "pub use centrality :: closeness_centrality_into"
+      },
+      {
+        "signature": "pub use centrality :: closeness_diameter_workspace_bytes"
+      },
+      {
+        "signature": "pub use centrality :: graph_diameter_into"
+      },
+      {
+        "signature": "pub use centrality :: laplacian_fiedler_into"
+      },
+      {
+        "signature": "pub use centrality :: laplacian_spectral_workspace_bytes"
+      },
+      {
+        "signature": "pub use centrality :: pagerank_into"
+      },
+      {
+        "signature": "pub use centrality :: pagerank_workspace_bytes"
+      },
+      {
+        "signature": "pub use csr :: CsrError"
+      },
+      {
+        "signature": "pub use csr :: CsrGraph"
+      },
+      {
+        "signature": "pub use csr :: CsrStructureView"
+      },
+      {
+        "signature": "pub use csr :: CsrView"
+      },
+      {
+        "signature": "pub use csr :: NO_VERTEX"
+      },
+      {
+        "signature": "pub use csr :: build_directed_csr"
+      },
+      {
+        "signature": "pub use csr :: build_undirected_csr_last_wins"
+      },
+      {
+        "signature": "pub use csr :: build_unweighted_csr"
+      },
+      {
+        "signature": "pub use csr :: coalesce_directed_csr_sum"
+      },
+      {
+        "signature": "pub use csr :: validate_csr_slices"
+      },
+      {
+        "signature": "pub use csr :: validate_csr_structure"
+      },
+      {
+        "signature": "pub use error :: GraphError"
+      },
+      {
+        "signature": "pub use flow :: MinCostFlowResult"
+      },
+      {
+        "signature": "pub use flow :: bipartite_matching_into"
+      },
+      {
+        "signature": "pub use flow :: bipartite_matching_workspace_bytes"
+      },
+      {
+        "signature": "pub use flow :: dinic_max_flow_into"
+      },
+      {
+        "signature": "pub use flow :: dinic_workspace_bytes"
+      },
+      {
+        "signature": "pub use flow :: min_cost_flow_workspace_bytes"
+      },
+      {
+        "signature": "pub use flow :: min_cost_max_flow_into"
+      },
+      {
+        "signature": "pub use shortest_path :: apsp_dijkstra_into"
+      },
+      {
+        "signature": "pub use shortest_path :: apsp_dijkstra_workspace_bytes"
+      },
+      {
+        "signature": "pub use shortest_path :: apsp_floyd_warshall_into"
+      },
+      {
+        "signature": "pub use shortest_path :: apsp_floyd_warshall_workspace_bytes"
+      },
+      {
+        "signature": "pub use shortest_path :: astar_into"
+      },
+      {
+        "signature": "pub use shortest_path :: astar_workspace_bytes"
+      },
+      {
+        "signature": "pub use shortest_path :: bellman_ford_into"
+      },
+      {
+        "signature": "pub use shortest_path :: bellman_ford_workspace_bytes"
+      },
+      {
+        "signature": "pub use shortest_path :: dijkstra_into"
+      },
+      {
+        "signature": "pub use shortest_path :: dijkstra_workspace_bytes"
+      },
+      {
+        "signature": "pub use structure :: MstResult"
+      },
+      {
+        "signature": "pub use structure :: bridges_workspace_bytes"
+      },
+      {
+        "signature": "pub use structure :: condensation_dag_into"
+      },
+      {
+        "signature": "pub use structure :: condensation_dag_workspace_bytes"
+      },
+      {
+        "signature": "pub use structure :: find_bridges_into"
+      },
+      {
+        "signature": "pub use structure :: is_planar_into"
+      },
+      {
+        "signature": "pub use structure :: kruskal_mst_into"
+      },
+      {
+        "signature": "pub use structure :: kruskal_workspace_bytes"
+      },
+      {
+        "signature": "pub use structure :: planarity_workspace_bytes"
+      },
+      {
+        "signature": "pub use structure :: sparse_tarjan_scc_into"
+      },
+      {
+        "signature": "pub use structure :: sparse_tarjan_scc_workspace_bytes"
+      },
+      {
+        "signature": "pub use structure :: topological_sort_into"
+      },
+      {
+        "signature": "pub use structure :: topological_sort_workspace_bytes"
+      },
+      {
+        "signature": "pub use traversal :: bfs_into"
+      },
+      {
+        "signature": "pub use traversal :: bfs_workspace_bytes"
+      },
+      {
+        "signature": "pub use traversal :: dfs_into"
+      },
+      {
+        "signature": "pub use traversal :: dfs_workspace_bytes"
+      }
+    ]
+  }
+}

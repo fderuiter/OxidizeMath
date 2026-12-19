@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_graph:src/error.rs": [
+      {
+        "signature": "impl GraphError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum GraphError"
+      }
+    ]
+  }
+}

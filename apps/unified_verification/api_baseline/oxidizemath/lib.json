@@ -216,6 +216,9 @@
         "signature": "pub use engine_diffeq"
       },
       {
+        "signature": "pub use engine_graph"
+      },
+      {
         "signature": "pub use engine_linalg"
       },
       {

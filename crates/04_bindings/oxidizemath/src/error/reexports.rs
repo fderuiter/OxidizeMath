@@ -2,6 +2,7 @@
 
 pub use diagnostics::DiagnosticError;
 pub use engine_diffeq::{DiffeqError, KalmanError};
+pub use engine_graph::GraphError;
 pub use engine_linalg::LinalgError;
 pub use engine_opt::error::{FitError, OptError};
 pub use engine_pde::PdeError;

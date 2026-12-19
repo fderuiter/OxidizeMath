@@ -1,0 +1,75 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_graph:src/shortest_path/apsp.rs": [
+      {
+        "signature": "pub const fn apsp_floyd_warshall_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn apsp_dijkstra_into (_ : CsrView < '_ , f64 > , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , GraphError >"
+      },
+      {
+        "signature": "pub fn apsp_dijkstra_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn apsp_floyd_warshall_into (_ : CsrView < '_ , f64 > , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , GraphError >"
+      }
+    ],
+    "engine_graph:src/shortest_path/astar.rs": [
+      {
+        "signature": "pub fn astar_into < H > (_ : CsrView < '_ , f64 > , _ : usize , _ : usize , _ : H , _ : & mut [f64] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Option < f64 > , GraphError > where H : FnMut (usize) -> f64 ,"
+      },
+      {
+        "signature": "pub fn astar_workspace_bytes (_ : usize) -> usize"
+      }
+    ],
+    "engine_graph:src/shortest_path/bellman_ford.rs": [
+      {
+        "signature": "pub const fn bellman_ford_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn bellman_ford_into (_ : CsrView < '_ , f64 > , _ : usize , _ : & mut [f64] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , GraphError >"
+      }
+    ],
+    "engine_graph:src/shortest_path/dijkstra.rs": [
+      {
+        "signature": "pub fn dijkstra_into (_ : CsrView < '_ , f64 > , _ : usize , _ : & mut [f64] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , GraphError >"
+      },
+      {
+        "signature": "pub fn dijkstra_workspace_bytes (_ : usize) -> usize"
+      }
+    ],
+    "engine_graph:src/shortest_path/mod.rs": [
+      {
+        "signature": "pub use apsp :: apsp_dijkstra_into"
+      },
+      {
+        "signature": "pub use apsp :: apsp_dijkstra_workspace_bytes"
+      },
+      {
+        "signature": "pub use apsp :: apsp_floyd_warshall_into"
+      },
+      {
+        "signature": "pub use apsp :: apsp_floyd_warshall_workspace_bytes"
+      },
+      {
+        "signature": "pub use astar :: astar_into"
+      },
+      {
+        "signature": "pub use astar :: astar_workspace_bytes"
+      },
+      {
+        "signature": "pub use bellman_ford :: bellman_ford_into"
+      },
+      {
+        "signature": "pub use bellman_ford :: bellman_ford_workspace_bytes"
+      },
+      {
+        "signature": "pub use dijkstra :: dijkstra_into"
+      },
+      {
+        "signature": "pub use dijkstra :: dijkstra_workspace_bytes"
+      }
+    ]
+  }
+}

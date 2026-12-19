@@ -36,6 +36,7 @@ pub mod solvers;
 
 pub use diagnostics;
 pub use engine_diffeq;
+pub use engine_graph;
 pub use engine_linalg;
 pub use engine_opt;
 pub use engine_opt::fit;

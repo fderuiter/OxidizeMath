@@ -242,6 +242,9 @@
         "signature": "pub use engine_diffeq :: KalmanError"
       },
       {
+        "signature": "pub use engine_graph :: GraphError"
+      },
+      {
         "signature": "pub use engine_linalg :: LinalgError"
       },
       {
