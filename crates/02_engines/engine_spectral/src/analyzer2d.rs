@@ -8,7 +8,7 @@ use core::fmt;
 
 use crate::analyzer2d_helpers::{
     build_hann_weights, compute_finite_mean, ensure_eq_math, ensure_math, insert_ranked_mode,
-    insert_sorted_peak,
+    insert_sorted_peak, is_canonical_half_plane,
 };
 use crate::fft2d::{fft_2d_workspace_bytes, try_fft_2d_inplace};
 use crate::shift::{fftshift_index, ifftshift_index};
@@ -254,8 +254,9 @@ impl SpectralAnalyzer2D {
         top[0]
     }
 
-    /// Populates `out` with up to `out.len()` strongest distinct non-DC upper-half-plane local
-    /// maxima in descending `magnitude` order with zero heap allocations, returning the active count.
+    /// Populates `out` with up to `out.len()` strongest distinct non-DC local maxima in the
+    /// canonical Hermitian half-plane (including even-grid Nyquist bins) in descending `magnitude`
+    /// order with zero heap allocations, returning the active count.
     #[verified_engine::verified]
     pub fn top_peaks(&self, out: &mut [SpectralPeak2D]) -> usize {
         out.fill(SpectralPeak2D::default());
@@ -269,7 +270,8 @@ impl SpectralAnalyzer2D {
             let ky = (y as isize) - cy;
             for x in 0..w {
                 let kx = (x as isize) - cx;
-                if kx * kx + ky * ky <= self.dc_exclusion_radius_sq || ky < 0 || (ky == 0 && kx < 0)
+                if kx * kx + ky * ky <= self.dc_exclusion_radius_sq
+                    || !is_canonical_half_plane(x, y, w, h, kx, ky)
                 {
                     continue;
                 }
@@ -314,8 +316,9 @@ impl SpectralAnalyzer2D {
         true
     }
 
-    /// Extracts up to `out.len()` strongest upper-half-plane local-maximum 2D Fourier modes
-    /// (sorted by descending `magnitude`) with complex phases and zero heap allocations.
+    /// Extracts up to `out.len()` strongest local-maximum 2D Fourier modes in the canonical
+    /// Hermitian half-plane (including even-grid Nyquist bins, sorted by descending `magnitude`)
+    /// with complex phases and zero heap allocations.
     #[verified_engine::verified]
     pub fn extract_top_modes(&self, out: &mut [SpectralMode2D]) -> usize {
         out.fill(SpectralMode2D::default());
@@ -330,8 +333,7 @@ impl SpectralAnalyzer2D {
             for sx in 0..w {
                 let kx = (sx as isize) - cx;
                 if kx * kx + ky * ky <= self.dc_exclusion_radius_sq
-                    || ky < 0
-                    || (ky == 0 && kx <= 0)
+                    || !is_canonical_half_plane(sx, sy, w, h, kx, ky)
                 {
                     continue;
                 }
