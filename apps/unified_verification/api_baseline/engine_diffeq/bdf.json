@@ -1,0 +1,46 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_diffeq:src/bdf.rs": [
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub const fn history_len (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub const fn max_order (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub const fn order (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub fn try_init_history < S : OdeSystem < T > + ? Sized > (& mut self , _ : & S , _ : T , _ : T , _ : & [T] , _ : & mut [T] ,) -> Result < () , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub fn try_new (_ : usize , _ : T , _ : usize) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub fn try_set_initialized (& mut self , _ : usize , _ : T) -> Result < () , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& mut self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub fn try_step_with_jacobian < S : OdeJacobian < T > + ? Sized > (& mut self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > BdfStepper < T > { pub fn with_error_tolerances (self , _ : T , _ : T) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "pub const MAX_BDF_ORDER : usize"
+      },
+      {
+        "signature": "pub struct BdfStepper < T >"
+      }
+    ]
+  }
+}

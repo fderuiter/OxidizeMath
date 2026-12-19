@@ -32,6 +32,9 @@ pub mod ast_eval;
 /// assert!(state[0].is_finite() && state[1].is_finite());
 /// ```
 pub mod diffeq;
+/// Optional feature-gated (`stiff-ode`) stiff BDF and Hermite/Brent event detection workspace.
+#[cfg(feature = "stiff-ode")]
+pub mod diffeq_stiff;
 /// Typed [`Diagnostic`](math_diagnostics::Diagnostic) to JavaScript `Error` conversion.
 pub mod error;
 /// Zero-allocation Constant-Velocity and Extended Kalman Filter workspace handles.
@@ -91,6 +94,8 @@ pub mod spectral;
 
 pub use ast_eval::WasmAstKernel;
 pub use diffeq::{MAX_SDE_DIM, WasmOdeWorkspace, WasmSdeWorkspace};
+#[cfg(feature = "stiff-ode")]
+pub use diffeq_stiff::WasmStiffOdeWorkspace;
 pub use error::{DiagnosticField, WasmSdkError, WasmSdkResult};
 pub use kalman::WasmKalmanWorkspace;
 pub use linalg::{MAX_LINALG_DIM, WasmLinalgWorkspace};

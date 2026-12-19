@@ -4,8 +4,9 @@
 // dC/dt = K(N) * N - mu_C(N, C) * C
 
 use super::death_rate::sanitize_density;
+use engine_diffeq::{OdeSystem as EngineOdeSystem, Rk4Stepper, ScalarWorkspace};
 use engine_linalg::Vec2;
-use pure_math::pure_math::analysis::ode::{OdeSystem, RungeKutta4, Solver};
+use pure_math::pure_math::analysis::ode::OdeSystem;
 
 /// Two-compartment ordinary differential equation model for normal ($N$) and cannibalistic ($C$) cohorts.
 ///
@@ -52,16 +53,31 @@ impl CannibalismModel {
         }
     }
 
-    /// Advances `(N(t), C(t))` by one 4th-order [`RungeKutta4`] step with non-negative population clamping.
+    /// Advances `(N(t), C(t))` by one 4th-order [`Rk4Stepper`] step with non-negative population clamping.
     #[verified_engine::verified]
     pub fn step_rk4(&self, t: f64, state: &Vec2<f64>, dt: f64) -> Vec2<f64> {
-        let mut clamped = Vec2::new(sanitize_density(state[0]), sanitize_density(state[1]));
-        if !dt.is_finite() || dt <= 0.0 || (clamped[0] == 0.0 && clamped[1] == 0.0) {
-            return clamped;
+        let mut y = [sanitize_density(state[0]), sanitize_density(state[1])];
+        if !dt.is_finite() || dt <= 0.0 || (y[0] == 0.0 && y[1] == 0.0) {
+            return Vec2::new(y[0], y[1]);
         }
-        let mut rk4 = RungeKutta4::new(&clamped);
-        rk4.step(self, t, &mut clamped, dt);
-        Vec2::new(sanitize_density(clamped[0]), sanitize_density(clamped[1]))
+        let mut scratch = [0.0_f64; Rk4Stepper::scratch_len(2)];
+        let mut ws = ScalarWorkspace::new(&mut scratch);
+        let _ = Rk4Stepper::new().try_step(self, t, dt, &mut y, &mut ws);
+        Vec2::new(sanitize_density(y[0]), sanitize_density(y[1]))
+    }
+}
+
+impl EngineOdeSystem<f64> for CannibalismModel {
+    fn state_dim(&self) -> usize {
+        2
+    }
+
+    #[verified_engine::verified]
+    fn rhs(&self, _t: f64, y: &[f64], out: &mut [f64]) {
+        let n = y[0];
+        let c = y[1];
+        out[0] = self.beta_n * n + self.beta_c * c - self.k_n * n - self.phi_n_c - self.mu_n * n;
+        out[1] = self.k_n * n - self.mu_c * c;
     }
 }
 

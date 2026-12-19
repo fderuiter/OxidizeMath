@@ -64,7 +64,7 @@ pub(crate) fn inf_norm<T: Scalar>(v: &[T]) -> T {
 }
 
 #[verified_engine::verified]
-fn build_linear_system<T: Scalar>(jac: &[T], coeff: T, d: usize, mat: &mut [T]) {
+pub(crate) fn build_linear_system<T: Scalar>(jac: &[T], coeff: T, d: usize, mat: &mut [T]) {
     for i in 0..d {
         for j in 0..d {
             let idx = mat_idx(i, j, d);

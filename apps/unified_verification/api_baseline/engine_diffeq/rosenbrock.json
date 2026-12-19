@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_diffeq:src/rosenbrock.rs": [
+      {
+        "signature": "impl < T : Scalar > RosenbrockW2Stepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > RosenbrockW2Stepper < T > { pub fn try_new (_ : T , _ : T) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > RosenbrockW2Stepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > RosenbrockW2Stepper < T > { pub fn try_step_with_jacobian < S : OdeJacobian < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "pub struct RosenbrockW2Stepper < T >"
+      }
+    ]
+  }
+}

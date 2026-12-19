@@ -23,11 +23,22 @@ extern crate alloc;
 /// assert!(BaoabLangevinSolver::<f64>::scratch_len(3) >= 3);
 /// ```
 pub mod baoab;
+/// Zero-allocation stiff Backward Differentiation Formula (`BDF1`–`BDF5`) ODE stepper.
+#[cfg(feature = "linalg")]
+pub mod bdf;
+/// Zero-allocation two-point Boundary Value Problem (`BVP`) shooting and collocation solver.
+#[cfg(feature = "linalg")]
+pub mod bvp;
 /// Positivity-preserving exact CIR and Andersen (2008) Quadratic-Exponential (QE) variance steppers.
 pub mod cir_qe;
 mod cir_sampling;
 /// Shared `#![no_std]` closed-loop plant telemetry and actuation-shaping primitives.
 pub mod control;
+/// Zero-allocation index-1 mass-matrix Differential-Algebraic Equation (`DAE`) solver.
+#[cfg(feature = "linalg")]
+pub mod dae;
+#[cfg(feature = "linalg")]
+mod dae_kernels;
 /// Zero-allocation embedded 5(4) Dormand-Prince (`DOPRI5`) adaptive ODE stepper.
 pub mod dopri5;
 /// Zero-allocation `#![no_std]` stack Extended Kalman Filter (`FastEkf`) and RK4 variational tangent integrator.
@@ -37,6 +48,8 @@ pub mod ekf;
 pub mod error;
 /// Multivariate Itô and Stratonovich Euler-Maruyama / Euler-Heun SDE solver.
 pub mod euler_maruyama;
+/// Zero-allocation Brent root-finding event detector over cubic Hermite dense output.
+pub mod event;
 /// Zero-allocation 2-state Constant-Velocity scalar Kalman filter (`FastCvKalman`).
 pub mod fast_cv;
 /// Zero-allocation 2-stage 4th-order Newton-converged symplectic Gauss-Legendre (`GL4`) stepper.
@@ -68,21 +81,31 @@ pub mod ode_explicit;
 pub mod ode_implicit;
 /// History-aware Ogata (1981) modified thinning solver for self-exciting Hawkes point processes.
 pub mod ogata;
+/// Zero-allocation 2-stage 2nd-order L-stable Rosenbrock-W (`ROS2`) stiff ODE stepper.
+#[cfg(feature = "linalg")]
+pub mod rosenbrock;
 /// Derivative-free strong-order-1.5 Stochastic Runge-Kutta (`SRIW1`) SDE solver.
 pub mod sriw1;
 /// Multivariate ODE, SDE, and Langevin system traits and calculus definitions.
 pub mod system;
 
 pub use baoab::{BaoabLangevinSolver, BaoabParams};
+#[cfg(feature = "linalg")]
+pub use bdf::{BdfStepper, MAX_BDF_ORDER};
+#[cfg(feature = "linalg")]
+pub use bvp::{BvpReport, BvpSolver, BvpSystem};
 pub use cir_qe::{
     AndersenQeParams, AndersenQeStepper, CirExactStepper, CirParams, DEFAULT_QE_PSI_CRITICAL,
     HestonState,
 };
+#[cfg(feature = "linalg")]
+pub use dae::{DaeJacobian, DaeSolver, DaeSystem};
 pub use dopri5::Dopri5Stepper;
 #[cfg(feature = "linalg")]
 pub use ekf::{FastEkf, MIN_COV_DIAG, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian};
 pub use error::{DiffeqError, KalmanError};
 pub use euler_maruyama::EulerMaruyamaSolver;
+pub use event::{EventDetector, EventDirection, EventFunction, EventLocation};
 pub use fast_cv::FastCvKalman;
 #[cfg(feature = "linalg")]
 pub use gl4::GaussLegendre4Stepper;
@@ -99,6 +122,8 @@ pub use ode_explicit::{EulerStepper, HeunStepper, Rk4Stepper, try_hermite_interp
 #[cfg(feature = "linalg")]
 pub use ode_implicit::{ImplicitMidpointStepper, Sdirk2Stepper};
 pub use ogata::{HawkesEvent, HawkesParams, OgataThinningSolver};
+#[cfg(feature = "linalg")]
+pub use rosenbrock::RosenbrockW2Stepper;
 pub use sriw1::{CorrelatedWienerIncrement, Sriw1Solver};
 pub use system::{
     LangevinSystem, OdeJacobian, OdeSystem, SdeSystem, StepOutcome, StochasticCalculus,

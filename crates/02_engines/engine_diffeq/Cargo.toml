@@ -78,6 +78,10 @@ name = "ode_engines_verification"
 required-features = ["std", "linalg"]
 
 [[test]]
+name = "stiff_dae_bvp_event_verification"
+required-features = ["std", "linalg"]
+
+[[test]]
 name = "test_checked_diffeq"
 required-features = ["std"]
 

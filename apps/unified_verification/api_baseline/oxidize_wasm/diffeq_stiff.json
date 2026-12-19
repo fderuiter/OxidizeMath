@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_wasm:src/diffeq_stiff.rs": [
+      {
+        "signature": "impl WasmStiffOdeWorkspace { pub fn active_order (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmStiffOdeWorkspace { pub fn detect_threshold_event (& mut self , _ : f64 , _ : f64 , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : usize , _ : f64 , _ : f64 , _ : & mut [f64] ,) -> Result < Option < f64 > , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmStiffOdeWorkspace { pub fn dim (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmStiffOdeWorkspace { pub fn reset_history (& mut self) }"
+      },
+      {
+        "signature": "impl WasmStiffOdeWorkspace { pub fn step_bdf_decay (& mut self , _ : f64 , _ : f64 , _ : f64 , _ : & mut [f64] ,) -> Result < f64 , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmStiffOdeWorkspace { pub fn try_new (_ : usize , _ : usize) -> Result < Self , WasmSdkError > }"
+      },
+      {
+        "signature": "pub struct WasmStiffOdeWorkspace"
+      }
+    ]
+  }
+}

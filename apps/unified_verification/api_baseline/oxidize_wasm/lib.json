@@ -21,6 +21,9 @@
         "signature": "pub use diffeq :: WasmSdeWorkspace"
       },
       {
+        "signature": "pub use diffeq_stiff :: WasmStiffOdeWorkspace"
+      },
+      {
         "signature": "pub use error :: DiagnosticField"
       },
       {

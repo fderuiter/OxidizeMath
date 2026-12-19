@@ -290,3 +290,43 @@ fn test_wasm_ode_workspace_and_pde_poisson_wave_extensions() {
         .expect("wave 2d");
     assert!(pde.u_slice().iter().all(|v| v.is_finite()));
 }
+
+#[cfg(feature = "stiff-ode")]
+#[test]
+fn test_wasm_stiff_ode_bdf_and_event_detector() {
+    let mut stiff = WasmStiffOdeWorkspace::try_new(2, 3).expect("stiff ode ws");
+    assert_eq!(stiff.dim(), 2);
+    assert_eq!(stiff.active_order(), 1);
+
+    let mut y = [1.0_f64, 0.5];
+    for step in 0..5 {
+        let err = stiff
+            .step_bdf_decay(100.0, (step as f64) * 0.02, 0.02, &mut y)
+            .expect("bdf decay step");
+        assert!(err.is_finite());
+    }
+    assert_eq!(stiff.active_order(), 3);
+    assert!(y[0].abs() < 0.05 && y[1].abs() < 0.05);
+    stiff.reset_history();
+    assert_eq!(stiff.active_order(), 1);
+
+    // Linear crossing from +1.0 to -1.0 over [0.0, 1.0] hits 0.0 at t = 0.5
+    let mut out_state = [0.0_f64; 1];
+    let t_ev = stiff
+        .detect_threshold_event(
+            0.0,
+            1.0,
+            &[1.0],
+            &[-2.0],
+            &[-1.0],
+            &[-2.0],
+            0,
+            0.0,
+            1e-12,
+            &mut out_state,
+        )
+        .expect("event detection")
+        .expect("crossing must be found");
+    assert_abs_diff_eq!(t_ev, 0.5, epsilon = 1e-10);
+    assert_abs_diff_eq!(out_state[0], 0.0, epsilon = 1e-10);
+}
