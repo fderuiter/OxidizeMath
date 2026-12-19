@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_pde:src/fem.rs": [
+      {
+        "signature": "impl CotangentFemSolver { pub const fn max_csr_nnz (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl CotangentFemSolver { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl CotangentFemSolver { pub fn assemble_cotangent_poisson (_ : & [[f64 ; 2]] , _ : & [[usize ; 3]] , _ : & [f64] , _ : & [bool] , _ : & [f64] , _ : & mut [usize] , _ : & mut [usize] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < usize , PdeError > }"
+      },
+      {
+        "signature": "impl CotangentFemSolver { pub fn solve_csr (& self , _ : & CsrMatrixView < '_ , f64 > , _ : & [f64] , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < PoissonReport , PdeError > }"
+      },
+      {
+        "signature": "impl CotangentFemSolver { pub fn solve_poisson_mesh (& self , _ : & [[f64 ; 2]] , _ : & [[usize ; 3]] , _ : & [f64] , _ : & [bool] , _ : & [f64] , _ : & mut [f64] , _ : & mut [usize] , _ : & mut [usize] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < PoissonReport , PdeError > }"
+      },
+      {
+        "signature": "impl CotangentFemSolver { pub fn try_new (_ : f64 , _ : usize) -> Result < Self , PdeError > }"
+      },
+      {
+        "signature": "pub struct CotangentFemSolver"
+      }
+    ]
+  }
+}

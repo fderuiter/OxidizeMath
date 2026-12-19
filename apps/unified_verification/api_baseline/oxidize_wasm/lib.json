@@ -66,6 +66,9 @@
         "signature": "pub use pde :: WasmPdeWorkspace"
       },
       {
+        "signature": "pub use pde_multigrid :: WasmMultigridWorkspace"
+      },
+      {
         "signature": "pub use spectral :: MAX_SPECTRAL_SAMPLES"
       },
       {

@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_wasm:src/pde_multigrid.rs": [
+      {
+        "signature": "impl WasmMultigridWorkspace { pub fn clear_solution (& mut self) }"
+      },
+      {
+        "signature": "impl WasmMultigridWorkspace { pub fn grid_len (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmMultigridWorkspace { pub fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmMultigridWorkspace { pub fn last_residual (& self) -> f64 }"
+      },
+      {
+        "signature": "impl WasmMultigridWorkspace { pub fn solve_poisson_2d (& mut self , _ : & [f64] , _ : bool , _ : f64 , _ : usize ,) -> Result < usize , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmMultigridWorkspace { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64) -> Result < Self , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmMultigridWorkspace { pub fn u_ptr (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmMultigridWorkspace { pub fn u_slice (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl WasmMultigridWorkspace { pub fn width (& self) -> usize }"
+      },
+      {
+        "signature": "pub struct WasmMultigridWorkspace"
+      }
+    ]
+  }
+}

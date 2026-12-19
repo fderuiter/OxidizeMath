@@ -9,6 +9,12 @@
         "signature": "pub use boundary :: BoundaryCondition"
       },
       {
+        "signature": "pub use cayley_1d :: factor_cayley_tridiagonal_1d"
+      },
+      {
+        "signature": "pub use cayley_1d :: sweep_cayley_tridiagonal_1d"
+      },
+      {
         "signature": "pub use crank_nicolson :: CrankNicolsonStepper"
       },
       {
@@ -16,6 +22,9 @@
       },
       {
         "signature": "pub use error :: SpectralError"
+      },
+      {
+        "signature": "pub use fem :: CotangentFemSolver"
       },
       {
         "signature": "pub use fft :: dealias_1d_spectrum"
@@ -46,6 +55,48 @@
       },
       {
         "signature": "pub use fused_stepper :: FusedStencilStepper"
+      },
+      {
+        "signature": "pub use fvm :: FluxLimiter"
+      },
+      {
+        "signature": "pub use fvm :: FvmConservationStepper"
+      },
+      {
+        "signature": "pub use lbm :: D2Q9BgkStepper"
+      },
+      {
+        "signature": "pub use lbm :: D2Q9_CX"
+      },
+      {
+        "signature": "pub use lbm :: D2Q9_CY"
+      },
+      {
+        "signature": "pub use lbm :: D2Q9_OPPOSITE"
+      },
+      {
+        "signature": "pub use lbm :: D2Q9_WEIGHTS"
+      },
+      {
+        "signature": "pub use lbm :: LbmBoundaryY"
+      },
+      {
+        "signature": "pub use lbm :: LbmStepReport"
+      },
+      {
+        "signature": "pub use lbm :: bgk_relax"
+      },
+      {
+        "signature": "pub use lbm :: d2q9_bgk_collide"
+      },
+      {
+        "signature": "pub use lbm :: d2q9_bgk_collide_with_forcing"
+      },
+      {
+        "signature": "pub use lbm :: d2q9_equilibrium"
+      },
+      {
+        "signature": "pub use lbm :: d2q9_macroscopic"
       },
       {
         "signature": "pub use math_memory :: ArenaCheckpoint"
@@ -79,6 +130,9 @@
       },
       {
         "signature": "pub use math_scalars :: ScalarWorkspace"
+      },
+      {
+        "signature": "pub use multigrid :: MultigridPoissonSolver"
       },
       {
         "signature": "pub use poisson :: PoissonMethod"

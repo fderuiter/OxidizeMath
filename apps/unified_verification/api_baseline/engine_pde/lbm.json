@@ -1,0 +1,67 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_pde:src/lbm.rs": [
+      {
+        "signature": "impl D2Q9BgkStepper { pub const fn scratch_len (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl D2Q9BgkStepper { pub const fn tau (& self) -> f64 }"
+      },
+      {
+        "signature": "impl D2Q9BgkStepper { pub const fn viscosity (& self) -> f64 }"
+      },
+      {
+        "signature": "impl D2Q9BgkStepper { pub fn init_equilibrium (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : & mut [f64] ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "impl D2Q9BgkStepper { pub fn step_in_place (& self , _ : usize , _ : usize , _ : & mut [f64] , _ : Option < & [bool] > , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < LbmStepReport , PdeError > }"
+      },
+      {
+        "signature": "impl D2Q9BgkStepper { pub fn step_soa (& self , _ : usize , _ : usize , _ : & [f64] , _ : & mut [f64] , _ : Option < & [bool] > , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < LbmStepReport , PdeError > }"
+      },
+      {
+        "signature": "impl D2Q9BgkStepper { pub fn try_new (_ : f64 , _ : LbmBoundaryY) -> Result < Self , PdeError > }"
+      },
+      {
+        "signature": "impl D2Q9BgkStepper { pub fn try_new_with_forcing (_ : f64 , _ : f64 , _ : f64 , _ : LbmBoundaryY ,) -> Result < Self , PdeError > }"
+      },
+      {
+        "signature": "pub const D2Q9_CX : [i32 ; 9]"
+      },
+      {
+        "signature": "pub const D2Q9_CY : [i32 ; 9]"
+      },
+      {
+        "signature": "pub const D2Q9_OPPOSITE : [usize ; 9]"
+      },
+      {
+        "signature": "pub const D2Q9_WEIGHTS : [f64 ; 9]"
+      },
+      {
+        "signature": "pub enum LbmBoundaryY"
+      },
+      {
+        "signature": "pub fn bgk_relax < const Q : usize > (_ : & mut [f64 ; Q] , _ : & [f64 ; Q] , _ : f64)"
+      },
+      {
+        "signature": "pub fn d2q9_bgk_collide (_ : & mut [f64 ; 9] , _ : f64) -> (f64 , f64 , f64)"
+      },
+      {
+        "signature": "pub fn d2q9_bgk_collide_with_forcing (_ : & mut [f64 ; 9] , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64 , f64)"
+      },
+      {
+        "signature": "pub fn d2q9_equilibrium (_ : f64 , _ : f64 , _ : f64) -> [f64 ; 9]"
+      },
+      {
+        "signature": "pub fn d2q9_macroscopic (_ : & [f64 ; 9]) -> (f64 , f64 , f64)"
+      },
+      {
+        "signature": "pub struct D2Q9BgkStepper"
+      },
+      {
+        "signature": "pub struct LbmStepReport"
+      }
+    ]
+  }
+}

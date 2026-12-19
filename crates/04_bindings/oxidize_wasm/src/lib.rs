@@ -89,6 +89,9 @@ pub mod opt;
 /// assert_eq!(pde.grid_len(), 64);
 /// ```
 pub mod pde;
+/// Optional feature-gated (`multigrid`) geometric V-cycle 2D Poisson multigrid workspace.
+#[cfg(feature = "multigrid")]
+pub mod pde_multigrid;
 /// Arbitrary-length 1D/2D Bluestein FFT, RFFT, CZT, STFT, and wavelet workspace handles.
 pub mod spectral;
 
@@ -102,6 +105,8 @@ pub use linalg::{MAX_LINALG_DIM, WasmLinalgWorkspace};
 pub use memory::{MAX_WASM_F32_BUFFER_LEN, MAX_WASM_F64_BUFFER_LEN, WasmF32Buffer, WasmF64Buffer};
 pub use opt::{MAX_OPT_DIM, WasmOptWorkspace};
 pub use pde::{MAX_PDE_CELLS, WasmPdeWorkspace};
+#[cfg(feature = "multigrid")]
+pub use pde_multigrid::WasmMultigridWorkspace;
 pub use spectral::{MAX_SPECTRAL_SAMPLES, WasmSpectralWorkspace};
 
 use wasm_bindgen::prelude::*;

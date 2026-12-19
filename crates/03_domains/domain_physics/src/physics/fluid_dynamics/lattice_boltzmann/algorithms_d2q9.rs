@@ -10,16 +10,7 @@ fn collide_d2q9_cell<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>>(
     collision_model: &C,
     p: [f64; 9],
 ) -> ([f64; 9], f64, f64, f64) {
-    let local_rho = p[0] + p[1] + p[2] + p[3] + p[4] + p[5] + p[6] + p[7] + p[8];
-    let local_jx = (p[1] + p[5] + p[8]) - (p[3] + p[6] + p[7]);
-    let local_jy = (p[2] + p[5] + p[6]) - (p[4] + p[7] + p[8]);
-    let inv_rho = if local_rho > 0.0 {
-        1.0 / local_rho
-    } else {
-        0.0
-    };
-    let local_ux = local_jx * inv_rho;
-    let local_uy = local_jy * inv_rho;
+    let (local_rho, local_ux, local_uy) = engine_pde::lbm::d2q9_macroscopic(&p);
     let mut cell = [0.0; Q];
     cell[..9].copy_from_slice(&p);
     collision_model.apply(&mut cell, local_rho, local_ux, local_uy);

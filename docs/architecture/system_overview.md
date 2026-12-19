@@ -160,11 +160,11 @@ graph TD
     pkg_domain_medicine --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_prob & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
     pkg_domain_or --> pkg_engine_opt & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_pure_math & pkg_verified_engine
     pkg_domain_physics --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine
-    pkg_domain_quantum --> pkg_engine_linalg & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine
+    pkg_domain_quantum --> pkg_engine_linalg & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine
     pkg_engine_diffeq --> pkg_engine_linalg & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine
     pkg_engine_linalg --> pkg_math_memory & pkg_math_scalars
     pkg_engine_opt --> pkg_engine_linalg & pkg_engine_pde & pkg_math_diagnostics & pkg_math_scalars & pkg_scientific_metadata & pkg_verified_engine
-    pkg_engine_pde --> pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine
+    pkg_engine_pde --> pkg_engine_linalg & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine
     pkg_engine_prob --> pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_verified_engine
     pkg_engine_spectral --> pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_verified_engine
     pkg_engine_symbolic --> pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars

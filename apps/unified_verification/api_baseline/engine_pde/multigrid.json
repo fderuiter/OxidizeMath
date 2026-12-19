@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_pde:src/multigrid.rs": [
+      {
+        "signature": "impl MultigridPoissonSolver { pub const fn max_cycles (& self) -> usize }"
+      },
+      {
+        "signature": "impl MultigridPoissonSolver { pub const fn scratch_len_2d (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl MultigridPoissonSolver { pub const fn tol (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MultigridPoissonSolver { pub fn solve_2d (& self , _ : & [f64] , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : GridBoundary < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < PoissonReport , PdeError > }"
+      },
+      {
+        "signature": "impl MultigridPoissonSolver { pub fn try_new (_ : f64 , _ : usize , _ : usize , _ : usize ,) -> Result < Self , PdeError > }"
+      },
+      {
+        "signature": "pub struct MultigridPoissonSolver"
+      }
+    ]
+  }
+}
