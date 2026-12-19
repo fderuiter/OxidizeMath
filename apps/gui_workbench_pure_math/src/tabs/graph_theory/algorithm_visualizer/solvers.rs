@@ -6,7 +6,7 @@ use oxidizemath::engine_graph::{
     build_directed_csr, build_unweighted_csr, dfs_into, dfs_workspace_bytes, dijkstra_into,
     dijkstra_workspace_bytes, NO_VERTEX,
 };
-use oxidizemath::math_memory::OwnedByteArena;
+use oxidizemath::math_memory::{OwnedByteArena, SolverWorkspace};
 use oxidizemath::pure_math::graph_theory::{
     graph::NodeIndex,
     max_flow_min_cut::{max_flow_min_cut, AugmentingPathStep},
@@ -52,29 +52,25 @@ impl AlgorithmVisualizerTool {
             .and_then(|(msg, is_err, _)| (*is_err).then_some(msg.as_str()))
     }
 
-    pub(super) fn run_dijkstra_solver(&mut self, start_id: usize, _start_idx: NodeIndex) {
-        let (sorted_ids, id_to_dense) = self.dense_node_mapping();
-        let Some(&start_dense) = id_to_dense.get(&start_id) else {
-            return;
-        };
-        let n = sorted_ids.len();
+    fn build_weighted_dense_edges(
+        &mut self,
+        id_to_dense: &HashMap<usize, usize>,
+    ) -> Option<Vec<(usize, usize, f64)>> {
         let mut dense_edges =
             Vec::with_capacity(self.edges.len() * if self.directed { 1 } else { 2 });
         for &(u, v, w) in &self.edges {
             if let (Some(&du), Some(&dv)) = (id_to_dense.get(&u), id_to_dense.get(&v)) {
                 if !w.is_finite() || (!self.directed && w < 0.0) {
+                    let kind = if self.directed {
+                        "directed"
+                    } else {
+                        "undirected"
+                    };
                     self.file_io.set_status(
-                        format!(
-                            "Shortest path rejected on {} graph: invalid edge weight {w}",
-                            if self.directed {
-                                "directed"
-                            } else {
-                                "undirected"
-                            }
-                        ),
+                        format!("Shortest path rejected on {kind} graph: invalid edge weight {w}"),
                         true,
                     );
-                    return;
+                    return None;
                 }
                 dense_edges.push((du, dv, w));
                 if !self.directed && du != dv {
@@ -82,6 +78,18 @@ impl AlgorithmVisualizerTool {
                 }
             }
         }
+        Some(dense_edges)
+    }
+
+    pub(super) fn run_dijkstra_solver(&mut self, start_id: usize, _start_idx: NodeIndex) {
+        let (sorted_ids, id_to_dense) = self.dense_node_mapping();
+        let Some(&start_dense) = id_to_dense.get(&start_id) else {
+            return;
+        };
+        let Some(dense_edges) = self.build_weighted_dense_edges(&id_to_dense) else {
+            return;
+        };
+        let n = sorted_ids.len();
         let Ok(csr) = build_directed_csr(n, &dense_edges) else {
             self.file_io.set_status(
                 "Shortest path rejected: invalid CSR topology".to_string(),
@@ -187,17 +195,17 @@ impl AlgorithmVisualizerTool {
         let mut arena = OwnedByteArena::with_capacity(ws_bytes.max(64));
         let visited_count = if is_bfs {
             bfs_into(
-                csr.structure_view(),
+                csr.as_structure_view(),
                 start_dense,
-                &mut order,
-                &mut parent,
                 &mut dist,
+                &mut parent,
+                &mut order,
                 &mut arena,
             )
             .unwrap_or(0)
         } else {
             dfs_into(
-                csr.structure_view(),
+                csr.as_structure_view(),
                 start_dense,
                 &mut order,
                 &mut parent,

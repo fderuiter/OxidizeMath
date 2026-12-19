@@ -66,3 +66,28 @@ fn wasm_graph_workspace_solves_shortest_paths_flow_scc_matching_and_centrality()
     assert!(iters >= 1);
     assert!((ranks[0] - 1.0 / 3.0).abs() < 1e-6);
 }
+
+#[test]
+fn wasm_graph_workspace_bfs_populates_order_parent_and_dist() {
+    let mut ws = WasmGraphWorkspace::try_new(8, 16).expect("workspace");
+    // 3-cycle 0 -> 1 -> 2 -> 0 starting at vertex 1:
+    // order = [1, 2, 0], dist = [2, 0, 1], parent = [2, NO_VERTEX, 1]
+    let c_rp = [0, 1, 2, 3];
+    let c_ci = [1, 2, 0];
+    let (mut order, mut bfs_parent, mut bfs_dist) = ([0; 3], [0; 3], [0; 3]);
+    let visited = ws
+        .bfs(
+            3,
+            &c_rp,
+            &c_ci,
+            1,
+            &mut order,
+            &mut bfs_parent,
+            &mut bfs_dist,
+        )
+        .expect("bfs");
+    assert_eq!(visited, 3);
+    assert_eq!(order, [1, 2, 0]);
+    assert_eq!(bfs_dist, [2, 0, 1]);
+    assert_eq!(bfs_parent, [2, NO_VERTEX, 1]);
+}

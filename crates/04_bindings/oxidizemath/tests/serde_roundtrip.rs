@@ -124,7 +124,7 @@ fn facade_fit_poi_ast_and_errors_roundtrip_json() {
 #[cfg(all(feature = "serde", feature = "pure_math"))]
 #[test]
 fn facade_pure_math_and_external_reexports_roundtrip_json() {
-    use oxidizemath::engine_graph::GraphError;
+    use oxidizemath::engine_graph::PageRankReport;
     use oxidizemath::math_types::{Float, Integer, Rational};
     use oxidizemath::num_complex::Complex64;
     use oxidizemath::rand::distributions::Uniform;
@@ -146,13 +146,14 @@ fn facade_pure_math_and_external_reexports_roundtrip_json() {
         z
     );
 
-    let g_err = GraphError::InvalidVertex {
-        vertex: 5,
-        num_nodes: 4,
+    let report = PageRankReport {
+        iterations: 12,
+        l1_residual: 1e-9,
+        converged: true,
     };
-    let g_decoded: GraphError =
-        serde_json::from_str(&serde_json::to_string(&g_err).unwrap()).unwrap();
-    assert_eq!(g_decoded, g_err);
+    let decoded_report: PageRankReport =
+        serde_json::from_str(&serde_json::to_string(&report).unwrap()).unwrap();
+    assert_eq!(decoded_report, report);
 
     let big_int = Integer::from(123_456_789_i64);
     assert_eq!(

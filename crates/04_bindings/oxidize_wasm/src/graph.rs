@@ -91,9 +91,9 @@ impl WasmGraphWorkspace {
         Ok(bfs_into(
             view,
             source,
-            out_order,
-            out_parent,
             out_dist,
+            out_parent,
+            out_order,
             &mut self.arena,
         )?)
     }
