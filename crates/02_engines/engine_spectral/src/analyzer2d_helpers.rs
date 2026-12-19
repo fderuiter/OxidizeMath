@@ -6,6 +6,22 @@ use alloc::vec::Vec;
 use crate::analyzer2d::{SpectralMode2D, SpectralPeak2D};
 use crate::windows::hann_weight;
 
+#[inline]
+#[must_use]
+#[verified_engine::verified]
+pub(crate) const fn is_canonical_half_plane(
+    x: usize,
+    y: usize,
+    w: usize,
+    h: usize,
+    kx: isize,
+    ky: isize,
+) -> bool {
+    ky > 0
+        || ((ky == 0 || (h.is_multiple_of(2) && y == 0))
+            && (kx >= 0 || (w.is_multiple_of(2) && x == 0)))
+}
+
 #[verified_engine::verified]
 pub(crate) fn insert_sorted_peak(
     out: &mut [SpectralPeak2D],

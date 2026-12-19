@@ -349,29 +349,7 @@ fn spectral_analyzer_2d_detects_fundamental_modes_on_small_grids_zero_alloc() {
         analyzer.set_hann_window(false);
         let mut peaks = [SpectralPeak2D::default(); 2];
         let mut modes = [SpectralMode2D::default(); 2];
-
-        let (p_count, m_count) = {
-            #[cfg(feature = "std")]
-            {
-                use verified_engine::engine::VerifiedEngine;
-                let (counts, _) = VerifiedEngine::run_verified(|| {
-                    analyzer.compute_spectrum(&field);
-                    (
-                        analyzer.top_peaks(&mut peaks),
-                        analyzer.extract_top_modes(&mut modes),
-                    )
-                });
-                counts
-            }
-            #[cfg(not(feature = "std"))]
-            {
-                analyzer.compute_spectrum(&field);
-                (
-                    analyzer.top_peaks(&mut peaks),
-                    analyzer.extract_top_modes(&mut modes),
-                )
-            }
-        };
+        let (_, p_count, m_count) = run_2d_verified(&mut analyzer, &field, &mut peaks, &mut modes);
         assert!(p_count >= 1, "expected peak for ({target_kx}, {target_ky})");
         assert!(m_count >= 1, "expected mode for ({target_kx}, {target_ky})");
         assert_eq!((peaks[0].kx, peaks[0].ky), (target_kx, target_ky));
@@ -396,4 +374,125 @@ fn spectral_analyzer_2d_detects_fundamental_modes_on_small_grids_zero_alloc() {
         (analyzer.dominant_peak().kx, analyzer.dominant_peak().ky),
         (2, 0)
     );
+}
+
+#[cfg(feature = "alloc")]
+fn run_2d_verified(
+    analyzer: &mut crate::SpectralAnalyzer2D,
+    field: &[f64],
+    peaks: &mut [crate::SpectralPeak2D],
+    modes: &mut [crate::SpectralMode2D],
+) -> (crate::SpectralPeak2D, usize, usize) {
+    let run = |a: &mut crate::SpectralAnalyzer2D,
+               p: &mut [crate::SpectralPeak2D],
+               m: &mut [crate::SpectralMode2D]| {
+        a.compute_spectrum(field);
+        (a.dominant_peak(), a.top_peaks(p), a.extract_top_modes(m))
+    };
+    #[cfg(feature = "std")]
+    {
+        verified_engine::engine::VerifiedEngine::run_verified(|| run(analyzer, peaks, modes)).0
+    }
+    #[cfg(not(feature = "std"))]
+    {
+        run(analyzer, peaks, modes)
+    }
+}
+
+#[cfg(feature = "alloc")]
+#[test]
+fn spectral_analyzer_2d_retains_even_nyquist_modes_zero_alloc() {
+    use crate::{SpectralAnalyzer2D, SpectralMode2D, SpectralPeak2D};
+    use math_commons::math_kernel::types::flatten_2d_index;
+
+    let mut peaks = [SpectralPeak2D::default(); 4];
+    let mut modes = [SpectralMode2D::default(); 4];
+    let sign = |k: usize| if k.is_multiple_of(2) { 1.0 } else { -1.0 };
+    for n in [16_usize, 2_usize] {
+        let nyq = -((n / 2) as isize);
+        for (kind, exp) in [(0_u8, (nyq, 0)), (1, (0, nyq)), (2, (nyq, nyq))] {
+            let mut field = std::vec![0.0_f64; n * n];
+            for y in 0..n {
+                for x in 0..n {
+                    let k = if kind == 0 {
+                        x
+                    } else if kind == 1 {
+                        y
+                    } else {
+                        x + y
+                    };
+                    field[flatten_2d_index(x, y, n)] = sign(k);
+                }
+            }
+            let mut analyzer = SpectralAnalyzer2D::new(n, n);
+            analyzer.set_hann_window(false);
+            let (dom, pc, mc) = run_2d_verified(&mut analyzer, &field, &mut peaks, &mut modes);
+            assert_eq!((pc, mc), (1, 1));
+            assert_eq!(((dom.kx, dom.ky), (peaks[0].kx, peaks[0].ky)), (exp, exp));
+            assert_eq!((modes[0].kx, modes[0].ky), exp);
+            assert!((peaks[0].magnitude - 1.0).abs() < 1.0e-12);
+            assert!((modes[0].magnitude - 1.0).abs() < 1.0e-12);
+        }
+    }
+}
+
+#[cfg(feature = "alloc")]
+#[test]
+fn spectral_analyzer_2d_nyquist_dedup_odd_grids_and_dc_radius() {
+    use crate::{SpectralAnalyzer2D, SpectralMode2D, SpectralPeak2D};
+    use math_commons::math_kernel::types::flatten_2d_index;
+
+    let mut peaks = [SpectralPeak2D::default(); 4];
+    let mut modes = [SpectralMode2D::default(); 4];
+    let (w, h) = (16_usize, 16_usize);
+    let (mut mixed, mut sum_nyq) = (std::vec![0.0_f64; w * h], std::vec![0.0_f64; w * h]);
+    for y in 0..h {
+        let sy = if y.is_multiple_of(2) { 1.0 } else { -1.0 };
+        for x in 0..w {
+            let idx = flatten_2d_index(x, y, w);
+            mixed[idx] = (core::f64::consts::TAU * 3.0 * (x as f64) / (w as f64)).cos() * sy;
+            let hx = if x.is_multiple_of(2) { 1.0 } else { -1.0 };
+            sum_nyq[idx] = hx + 0.5 * hx * sy;
+        }
+    }
+    let mut analyzer = SpectralAnalyzer2D::new(w, h);
+    analyzer.set_hann_window(false);
+    // Conjugate pairs (3, -8) and (-3, -8) along ky = -H/2 deduplicate to (3, -8).
+    let (_, pc, mc) = run_2d_verified(&mut analyzer, &mixed, &mut peaks, &mut modes);
+    assert_eq!(mc, 1);
+    assert!(pc >= 1 && peaks[1..pc].iter().all(|p| p.magnitude < 1.0e-12));
+    assert!(peaks[..pc].iter().all(|p| (p.kx, p.ky) != (-3, -8)));
+    assert_eq!((peaks[0].kx, peaks[0].ky), (3, -8));
+    assert_eq!((modes[0].kx, modes[0].ky), (3, -8));
+    // Custom DC exclusion radius filters (-8, 0) (r^2=64) while keeping (-8, -8) (r^2=128).
+    analyzer.set_dc_exclusion_radius_sq(64);
+    let (_, pc, mc) = run_2d_verified(&mut analyzer, &sum_nyq, &mut peaks, &mut modes);
+    assert_eq!((pc, mc), (1, 1));
+    assert_eq!((peaks[0].kx, peaks[0].ky), (-8, -8));
+    assert_eq!((modes[0].kx, modes[0].ky), (-8, -8));
+    // Mixed even-by-odd (8x7, 7x8) and odd-by-odd (9x9) grids guard Nyquist bins by parity.
+    for (gw, gh, kx_in, ky_in, exp) in [
+        (8_usize, 7_usize, 4_isize, 0_isize, (-4_isize, 0_isize)),
+        (8, 7, 0, 3, (0, 3)),
+        (7, 8, 0, 4, (0, -4)),
+        (7, 8, 3, 0, (3, 0)),
+        (9, 9, 4, 4, (4, 4)),
+    ] {
+        let mut f = std::vec![0.0_f64; gw * gh];
+        for y in 0..gh {
+            for x in 0..gw {
+                let ph = core::f64::consts::TAU
+                    * ((kx_in as f64) * (x as f64) / (gw as f64)
+                        + (ky_in as f64) * (y as f64) / (gh as f64));
+                f[flatten_2d_index(x, y, gw)] = ph.cos();
+            }
+        }
+        let mut a = SpectralAnalyzer2D::new(gw, gh);
+        a.set_hann_window(false);
+        let (_, pc, mc) = run_2d_verified(&mut a, &f, &mut peaks, &mut modes);
+        assert_eq!(mc, 1);
+        assert!(pc >= 1 && peaks[1..pc].iter().all(|p| p.magnitude < 1.0e-12));
+        assert_eq!((peaks[0].kx, peaks[0].ky), exp);
+        assert_eq!((modes[0].kx, modes[0].ky), exp);
+    }
 }
