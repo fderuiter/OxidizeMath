@@ -158,3 +158,62 @@ fn pde_error_roundtrips_no_std() {
         assert_eq!(decoded, sample);
     }
 }
+
+#[cfg(feature = "serde")]
+#[test]
+fn pde_multigrid_fvm_fem_lbm_roundtrip_no_std() {
+    use crate::{
+        D2Q9BgkStepper, FluxLimiter, FvmConservationStepper, LbmBoundaryY, LbmStepReport,
+        MultigridPoissonSolver,
+    };
+
+    let mg = MultigridPoissonSolver::try_new(1e-9, 25, 2, 2).unwrap();
+    let mg_json = serde_json::to_string(&mg).unwrap();
+    assert_eq!(
+        serde_json::from_str::<MultigridPoissonSolver>(&mg_json).unwrap(),
+        mg
+    );
+
+    for limiter in [
+        FluxLimiter::None,
+        FluxLimiter::Minmod,
+        FluxLimiter::VanLeer,
+        FluxLimiter::Superbee,
+    ] {
+        let fvm = FvmConservationStepper::new(limiter);
+        let fvm_json = serde_json::to_string(&fvm).unwrap();
+        assert_eq!(
+            serde_json::from_str::<FvmConservationStepper>(&fvm_json).unwrap(),
+            fvm
+        );
+    }
+
+    let lbm =
+        D2Q9BgkStepper::try_new_with_forcing(0.8, 1e-5, 0.0, LbmBoundaryY::BounceBack).unwrap();
+    let lbm_json = serde_json::to_string(&lbm).unwrap();
+    assert_eq!(
+        serde_json::from_str::<D2Q9BgkStepper>(&lbm_json).unwrap(),
+        lbm
+    );
+
+    let rep = LbmStepReport {
+        drag_force: 0.125,
+        lift_force: -0.05,
+        all_finite: true,
+    };
+    let rep_json = serde_json::to_string(&rep).unwrap();
+    assert_eq!(
+        serde_json::from_str::<LbmStepReport>(&rep_json).unwrap(),
+        rep
+    );
+
+    #[cfg(feature = "linalg")]
+    {
+        let fem = crate::CotangentFemSolver::try_new(1e-11, 400).unwrap();
+        let fem_json = serde_json::to_string(&fem).unwrap();
+        assert_eq!(
+            serde_json::from_str::<crate::CotangentFemSolver>(&fem_json).unwrap(),
+            fem
+        );
+    }
+}

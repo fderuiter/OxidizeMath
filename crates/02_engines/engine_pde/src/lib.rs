@@ -21,10 +21,15 @@ pub mod advection_2d;
 /// assert_eq!((left, center, right), (4.0, 1.0, 2.0));
 /// ```
 pub mod boundary;
+/// `#![no_std]` zero-allocation 1D unitary complex Cayley Crank-Nicolson tridiagonal kernels.
+pub mod cayley_1d;
 /// `#![no_std]` zero-allocation 1D and 2D Crank-Nicolson parabolic diffusion steppers.
 pub mod crank_nicolson;
 /// Stack-allocated `#![no_std]` error types for continuum PDE and SPDE solvers.
 pub mod error;
+/// `#![no_std]` zero-allocation P1 cotangent-weight triangular FEM solver over `engine_linalg::CsrMatrixView`.
+#[cfg(feature = "linalg")]
+pub mod fem;
 /// `#![no_std]` zero-allocation radix-2 1D/2D Cooley-Tukey FFT and Orszag 2/3-rule dealiasing.
 ///
 /// # Example
@@ -44,6 +49,13 @@ mod fourier_kernels;
 pub mod fourier_stepper;
 /// Deterministic coupled 1D, 2D, and 3D fused finite-difference stencil steppers.
 pub mod fused_stepper;
+/// `#![no_std]` zero-allocation 1D and 2D conservative Finite Volume Method (FVM) steppers.
+pub mod fvm;
+/// `#![no_std]` zero-allocation D2Q9 BGK Lattice Boltzmann collision and streaming kernels.
+pub mod lbm;
+/// `#![no_std]` zero-allocation geometric V-cycle multigrid 2D Poisson solver.
+pub mod multigrid;
+mod multigrid_kernels;
 /// `#![no_std]` zero-allocation 2D and 3D elliptic Poisson solver (CG and radix-2 spectral).
 pub mod poisson;
 mod poisson_kernels;
@@ -69,19 +81,28 @@ pub mod wave_verlet;
 
 pub use adi::AdiParabolicStepper;
 pub use boundary::BoundaryCondition;
+pub use cayley_1d::{factor_cayley_tridiagonal_1d, sweep_cayley_tridiagonal_1d};
 pub use crank_nicolson::CrankNicolsonStepper;
 pub use error::{PdeError, SpectralError};
+#[cfg(feature = "linalg")]
+pub use fem::CotangentFemSolver;
 pub use fft::{
     dealias_1d_spectrum, dealias_2d_spectrum, fft_1d_inplace, fft_2d_inplace,
     try_dealias_1d_spectrum, try_dealias_2d_spectrum, try_fft_1d_inplace, try_fft_2d_inplace,
 };
 pub use fourier_stepper::SemiImplicitFourierStepper;
 pub use fused_stepper::FusedStencilStepper;
+pub use fvm::{FluxLimiter, FvmConservationStepper};
+pub use lbm::{
+    D2Q9_CX, D2Q9_CY, D2Q9_OPPOSITE, D2Q9_WEIGHTS, D2Q9BgkStepper, LbmBoundaryY, LbmStepReport,
+    bgk_relax, d2q9_bgk_collide, d2q9_bgk_collide_with_forcing, d2q9_equilibrium, d2q9_macroscopic,
+};
 #[cfg(feature = "alloc")]
 pub use math_memory::OwnedByteArena;
 pub use math_memory::{ArenaCheckpoint, ArenaError, ByteArena, ByteCursor, SolverWorkspace};
 pub use math_rng::{BASE_SEED, OxidizeRng};
 pub use math_scalars::{GridBoundary, RealField, ScalarWorkspace};
+pub use multigrid::MultigridPoissonSolver;
 pub use poisson::{PoissonMethod, PoissonReport, PoissonSolver};
 pub use spde_noise::{
     SpdeNoiseKind, inject_additive_noise_1d, inject_additive_noise_2d,

@@ -163,6 +163,33 @@ impl From<SpectralError> for PdeError {
     }
 }
 
+#[cfg(feature = "linalg")]
+impl From<engine_linalg::LinalgError> for PdeError {
+    #[inline]
+    fn from(err: engine_linalg::LinalgError) -> Self {
+        match err {
+            engine_linalg::LinalgError::NonConvergence => Self::ConvergenceFailed { iterations: 0 },
+            engine_linalg::LinalgError::WorkspaceTooSmall {
+                required,
+                available,
+            } => Self::Math(MathError::WorkspaceTooSmall {
+                required,
+                available,
+            }),
+            engine_linalg::LinalgError::DimensionMismatch => Self::InvalidParameter {
+                parameter: "dimension",
+            },
+            engine_linalg::LinalgError::SingularMatrix
+            | engine_linalg::LinalgError::NotPositiveDefinite => {
+                Self::Math(MathError::NumericalError { reason: "singular" })
+            }
+            engine_linalg::LinalgError::InvalidInput => Self::InvalidParameter {
+                parameter: "parameter",
+            },
+        }
+    }
+}
+
 /// Carves `count` zeroed `f64` elements from `cur`, mapping byte exhaustion to scalar counts.
 #[inline]
 #[verified_engine::verified]
@@ -254,6 +281,17 @@ mod pde_serde {
         "laplacian",
         "src",
         "dst",
+        "f_src",
+        "f_dst",
+        "rho",
+        "ux",
+        "uy",
+        "obstacles",
+        "row_ptr",
+        "col_ind",
+        "values",
+        "dirichlet_mask",
+        "dirichlet_values",
         "buffer",
     ];
     const KNOWN_PARAMETERS: &[&str] = &[
@@ -263,6 +301,13 @@ mod pde_serde {
         "dt",
         "prev_dt",
         "tol",
+        "max_iters",
+        "max_cycles",
+        "tau",
+        "fx",
+        "fy",
+        "dimension",
+        "triangle",
         "wave_speed",
         "damping",
         "mobility",

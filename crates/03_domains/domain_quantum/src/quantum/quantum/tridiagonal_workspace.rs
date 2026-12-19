@@ -1,11 +1,9 @@
 // [cite:quantum_mechanics]
 //! Preallocated complex Thomas-sweep workspace for 1D Crank-Nicolson Cayley propagators.
 
+use engine_pde::{factor_cayley_tridiagonal_1d, sweep_cayley_tridiagonal_1d};
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
 use math_scalars::Complex;
-use pure_math::pure_math::analysis::pde::tridiagonal::{
-    apply_tridiagonal, factor_tridiagonal, solve_tridiagonal_factored_in_place,
-};
 
 /// Preallocated complex band and Thomas-sweep scratch buffers for zero-allocation 1D Cayley stepping.
 #[derive(Clone, Debug)]
@@ -19,7 +17,6 @@ pub struct TridiagonalWorkspace {
     c_prime: ArenaRegion<Complex<f64>>,
     inv_denom: ArenaRegion<Complex<f64>>,
     rhs_vec: ArenaRegion<Complex<f64>>,
-    sweep_scratch: ArenaRegion<Complex<f64>>,
 }
 
 impl TridiagonalWorkspace {
@@ -50,9 +47,6 @@ impl TridiagonalWorkspace {
         let rhs_vec = layout
             .reserve::<Complex<f64>>(max_points)
             .expect("rhs_vec layout");
-        let sweep_scratch = layout
-            .reserve::<Complex<f64>>(max_points)
-            .expect("sweep_scratch layout");
         Self {
             arena: OwnedByteArena::from_layout(&layout),
             max_points,
@@ -63,7 +57,6 @@ impl TridiagonalWorkspace {
             c_prime,
             inv_denom,
             rhs_vec,
-            sweep_scratch,
         }
     }
 
@@ -105,10 +98,6 @@ impl TridiagonalWorkspace {
             return true;
         }
         let n_off = n - 1;
-        if off.len() != n_off || !alpha.is_finite() {
-            self.poison(n);
-            return false;
-        }
         let ok = {
             let mut cur = self.arena.raw_cursor();
             let lhs_off = &mut cur.region_mut(self.lhs_off)[..n_off];
@@ -117,33 +106,14 @@ impl TridiagonalWorkspace {
             let rhs_main = &mut cur.region_mut(self.rhs_main)[..n];
             let c_prime = &mut cur.region_mut(self.c_prime)[..n_off];
             let inv_denom = &mut cur.region_mut(self.inv_denom)[..n];
-            for (i, &d) in diag.iter().enumerate() {
-                if !d.is_finite() {
-                    return self.poison_false(n);
-                }
-                lhs_main[i] = Complex::new(1.0, alpha * d);
-                rhs_main[i] = Complex::new(1.0, -alpha * d);
-            }
-            for (i, &e) in off.iter().enumerate() {
-                if !e.is_finite() {
-                    return self.poison_false(n);
-                }
-                lhs_off[i] = Complex::new(0.0, alpha * e);
-                rhs_off[i] = Complex::new(0.0, -alpha * e);
-            }
-            factor_tridiagonal(lhs_off, lhs_main, lhs_off, c_prime, inv_denom)
+            factor_cayley_tridiagonal_1d(
+                diag, off, alpha, lhs_off, lhs_main, rhs_off, rhs_main, c_prime, inv_denom,
+            )
         };
         if !ok {
             self.poison(n);
         }
         ok
-    }
-
-    #[inline]
-    #[verified_engine::verified]
-    fn poison_false(&mut self, n: usize) -> bool {
-        self.poison(n);
-        false
     }
 
     #[verified_engine::verified]
@@ -154,43 +124,14 @@ impl TridiagonalWorkspace {
         if n == 0 {
             return true;
         }
-        let mut cur = self.arena.raw_cursor();
-        let lhs_off = cur.region_mut(self.lhs_off);
-        let _lhs_main = cur.region_mut(self.lhs_main);
-        let rhs_off = cur.region_mut(self.rhs_off);
-        let rhs_main = cur.region_mut(self.rhs_main);
-        let c_prime = cur.region_mut(self.c_prime);
-        let inv_denom = cur.region_mut(self.inv_denom);
-        let rhs_vec = cur.region_mut(self.rhs_vec);
-        let sweep_scratch = cur.region_mut(self.sweep_scratch);
-        if n == 1 {
-            let next = (rhs_main[0] * psi[0]) * inv_denom[0];
-            if !next.re.is_finite() || !next.im.is_finite() {
-                return false;
-            }
-            psi[0] = next;
-            return true;
-        }
         let n_off = n - 1;
-        if !apply_tridiagonal(
-            &rhs_off[..n_off],
-            &rhs_main[..n],
-            &rhs_off[..n_off],
-            psi,
-            &mut rhs_vec[..n],
-        ) {
-            return false;
-        }
-        let ok = solve_tridiagonal_factored_in_place(
-            &lhs_off[..n_off],
-            &c_prime[..n_off],
-            &inv_denom[..n],
-            &mut rhs_vec[..n],
-            &mut sweep_scratch[..n],
-        );
-        if ok {
-            psi.copy_from_slice(&rhs_vec[..n]);
-        }
-        ok
+        let mut cur = self.arena.raw_cursor();
+        let lhs_off = &cur.region_mut(self.lhs_off)[..n_off];
+        let rhs_off = &cur.region_mut(self.rhs_off)[..n_off];
+        let rhs_main = &cur.region_mut(self.rhs_main)[..n];
+        let c_prime = &cur.region_mut(self.c_prime)[..n_off];
+        let inv_denom = &cur.region_mut(self.inv_denom)[..n];
+        let rhs_vec = &mut cur.region_mut(self.rhs_vec)[..n];
+        sweep_cayley_tridiagonal_1d(lhs_off, rhs_off, rhs_main, c_prime, inv_denom, rhs_vec, psi)
     }
 }

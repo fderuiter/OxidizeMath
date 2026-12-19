@@ -116,28 +116,8 @@ impl crate::biology::reaction_diffusion::DiffusionModel for FiniteDifference2D {
         for (s, coeff) in coeffs.iter().enumerate().take(n_species) {
             let src = state.species(s);
             let dst = out.species_mut(s);
-            let coeff = *coeff;
-
-            let inv_dx_sq = 1.0 / (*self.geometry.dx() * *self.geometry.dx());
-            let inv_dy_sq = 1.0 / (*self.geometry.dy() * *self.geometry.dy());
-            let cx = coeff * inv_dx_sq;
-            let cy = coeff * inv_dy_sq;
-            let c_center = -2.0 * (cx + cy);
-
-            self.iteration.iterate(
-                &self.geometry,
-                &self.boundary,
-                |idx, idx_l, idx_r, idx_u, idx_d| {
-                    let u_curr = src[*idx];
-                    let u_l = src[*idx_l];
-                    let u_r = src[*idx_r];
-                    let u_u = src[*idx_u];
-                    let u_d = src[*idx_d];
-
-                    let diff = (u_r + u_l) * cx + (u_d + u_u) * cy + u_curr * c_center;
-                    dst[*idx] = diff;
-                },
-            );
+            self.iteration
+                .apply_diffusion_2d(&self.geometry, &self.boundary, src, dst, *coeff);
         }
     }
 }
@@ -202,18 +182,7 @@ impl<const N: usize> SpatialDiffusion<N> for FiniteDifference2D {
             panic!("Buffer size mismatch in FiniteDifference2D");
         }
 
-        let inv_dx_sq = 1.0 / (*self.geometry.dx() * *self.geometry.dx());
-        let inv_dy_sq = 1.0 / (*self.geometry.dy() * *self.geometry.dy());
-
-        let mut cx = [0.0; N];
-        let mut cy = [0.0; N];
-        let mut c_center = [0.0; N];
-
-        for (s, coeff) in coeffs.iter().enumerate().take(N) {
-            cx[s] = coeff * inv_dx_sq;
-            cy[s] = coeff * inv_dy_sq;
-            c_center[s] = -2.0 * (cx[s] + cy[s]);
-        }
+        let ops = engine_pde::StencilOperators::new_2d(self.geometry.dx, self.geometry.dy);
 
         for (s, buffer) in state.iter().enumerate().take(N) {
             assert!(
@@ -233,15 +202,10 @@ impl<const N: usize> SpatialDiffusion<N> for FiniteDifference2D {
                 for s in 0..N {
                     let u = state[s];
                     let u_curr = u[*idx];
-                    let u_l = u[*idx_l];
-                    let u_r = u[*idx_r];
-                    let u_u = u[*idx_u];
-                    let u_d = u[*idx_d];
-
-                    let diff = (u_r + u_l) * cx[s] + (u_d + u_u) * cy[s] + u_curr * c_center[s];
-
+                    let lap =
+                        ops.central_diff_2nd_2d(u_curr, u[*idx_l], u[*idx_r], u[*idx_u], u[*idx_d]);
                     current_vals[s] = u_curr;
-                    diff_vals[s] = diff;
+                    diff_vals[s] = coeffs[s] * lap;
                 }
                 op(*idx, current_vals, diff_vals);
             },

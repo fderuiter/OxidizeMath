@@ -330,3 +330,41 @@ fn test_wasm_stiff_ode_bdf_and_event_detector() {
     assert_abs_diff_eq!(t_ev, 0.5, epsilon = 1e-10);
     assert_abs_diff_eq!(out_state[0], 0.0, epsilon = 1e-10);
 }
+
+#[cfg(feature = "multigrid")]
+#[test]
+fn test_wasm_multigrid_poisson_2d() {
+    let n = 17_usize;
+    let h = 1.0 / ((n - 1) as f64);
+    let mut mg = WasmMultigridWorkspace::try_new(n, n, h, h).expect("multigrid ws");
+    assert_eq!(mg.width(), n);
+    assert_eq!(mg.height(), n);
+    assert_eq!(mg.grid_len(), n * n);
+    assert!(mg.u_ptr() != 0);
+
+    let mut rhs = vec![0.0_f64; n * n];
+    let mut exact = vec![0.0_f64; n * n];
+    for y in 0..n {
+        for x in 0..n {
+            let val = (core::f64::consts::PI * (x as f64) * h).sin()
+                * (core::f64::consts::PI * (y as f64) * h).sin();
+            let idx = math_scalars::flatten_2d_index(x, y, n);
+            exact[idx] = val;
+            rhs[idx] = -2.0 * core::f64::consts::PI * core::f64::consts::PI * val;
+        }
+    }
+    let cycles = mg
+        .solve_poisson_2d(&rhs, false, 1e-10, 30)
+        .expect("multigrid solve");
+    assert!(cycles > 0 && cycles <= 15);
+    assert!(mg.last_residual() < 1e-8);
+    let max_err = mg
+        .u_slice()
+        .iter()
+        .zip(exact.iter())
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0_f64, f64::max);
+    assert!(max_err < 5e-3, "WASM multigrid max_err={max_err}");
+    mg.clear_solution();
+    assert_eq!(mg.last_residual(), 0.0);
+}
