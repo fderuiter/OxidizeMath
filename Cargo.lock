@@ -1316,6 +1316,7 @@ name = "domain_biology"
 version = "0.5.0"
 dependencies = [
  "diagnostics",
+ "engine_diffeq",
  "engine_linalg",
  "engine_pde",
  "engine_spectral",

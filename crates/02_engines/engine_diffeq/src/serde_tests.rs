@@ -159,3 +159,72 @@ fn diffeq_error_roundtrips_no_std() {
         assert_eq!(decoded, sample);
     }
 }
+
+#[cfg(feature = "serde")]
+#[test]
+fn diffeq_event_and_stiff_solvers_roundtrip_no_std() {
+    use crate::{EventDetector, EventDirection, EventLocation};
+
+    let det = EventDetector::try_new(1e-10_f64, 32, EventDirection::Rising).unwrap();
+    let det_json = serde_json::to_string(&det).unwrap();
+    assert_eq!(
+        serde_json::from_str::<EventDetector<f64>>(&det_json).unwrap(),
+        det
+    );
+
+    let loc = EventLocation {
+        t: 1.5_f64,
+        theta: 0.5,
+        value: 1e-13,
+        iterations: 4,
+    };
+    let loc_json = serde_json::to_string(&loc).unwrap();
+    assert_eq!(
+        serde_json::from_str::<EventLocation<f64>>(&loc_json).unwrap(),
+        loc
+    );
+
+    #[cfg(feature = "linalg")]
+    {
+        use crate::{BdfStepper, BvpReport, BvpSolver, DaeSolver, RosenbrockW2Stepper};
+
+        let bdf = BdfStepper::try_new(4, 1e-10_f64, 12).unwrap();
+        let bdf_json = serde_json::to_string(&bdf).unwrap();
+        assert_eq!(
+            serde_json::from_str::<BdfStepper<f64>>(&bdf_json).unwrap(),
+            bdf
+        );
+
+        let ros = RosenbrockW2Stepper::try_new(1e-6_f64, 1e-9).unwrap();
+        let ros_json = serde_json::to_string(&ros).unwrap();
+        assert_eq!(
+            serde_json::from_str::<RosenbrockW2Stepper<f64>>(&ros_json).unwrap(),
+            ros
+        );
+
+        let dae = DaeSolver::try_new(3, 1e-10_f64, 12).unwrap();
+        let dae_json = serde_json::to_string(&dae).unwrap();
+        assert_eq!(
+            serde_json::from_str::<DaeSolver<f64>>(&dae_json).unwrap(),
+            dae
+        );
+
+        let bvp = BvpSolver::try_new(1e-10_f64, 15).unwrap();
+        let bvp_json = serde_json::to_string(&bvp).unwrap();
+        assert_eq!(
+            serde_json::from_str::<BvpSolver<f64>>(&bvp_json).unwrap(),
+            bvp
+        );
+
+        let rep = BvpReport {
+            iterations: 5,
+            residual_norm: 1e-12_f64,
+            converged: true,
+        };
+        let rep_json = serde_json::to_string(&rep).unwrap();
+        assert_eq!(
+            serde_json::from_str::<BvpReport<f64>>(&rep_json).unwrap(),
+            rep
+        );
+    }
+}

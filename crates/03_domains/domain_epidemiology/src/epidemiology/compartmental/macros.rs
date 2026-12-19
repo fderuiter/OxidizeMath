@@ -51,36 +51,6 @@ macro_rules! impl_compartmental_ops {
             fn copy_from_scaled(&mut self, source: &Self, other: &Self, scale: f64) {
                 $(self.$field = source.$field + other.$field * scale;)+
             }
-
-            #[verified_engine::verified]
-            fn rk4_stage1_init(
-                &mut self,
-                y_n: &Self,
-                k: &Self,
-                acc_scale: f64,
-                stage_out: &mut Self,
-                stage_scale: f64,
-            ) {
-                $(
-                    self.$field = y_n.$field + k.$field * acc_scale;
-                    stage_out.$field = y_n.$field + k.$field * stage_scale;
-                )+
-            }
-
-            #[verified_engine::verified]
-            fn rk4_stage_accum_prepare(
-                &mut self,
-                y_n: &Self,
-                k: &Self,
-                acc_scale: f64,
-                stage_out: &mut Self,
-                stage_scale: f64,
-            ) {
-                $(
-                    self.$field += k.$field * acc_scale;
-                    stage_out.$field = y_n.$field + k.$field * stage_scale;
-                )+
-            }
         }
     };
 }

@@ -1,0 +1,58 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_diffeq:src/dae.rs": [
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub const fn history_len (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub const fn order (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub fn try_init_history < S : DaeSystem < T > + ? Sized > (& mut self , _ : & S , _ : T , _ : & [T] , _ : & mut [T] ,) -> Result < () , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub fn try_initialize_consistent < S : DaeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub fn try_initialize_consistent_with_jacobian < S : DaeJacobian < T > + ? Sized > (& self , _ : & S , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub fn try_new (_ : usize , _ : T , _ : usize) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub fn try_step < S : DaeSystem < T > + ? Sized > (& mut self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > DaeSolver < T > { pub fn try_step_with_jacobian < S : DaeJacobian < T > + ? Sized > (& mut self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "pub struct DaeSolver < T >"
+      },
+      {
+        "signature": "pub trait DaeJacobian < T : Scalar > : DaeSystem < T >"
+      },
+      {
+        "signature": "pub trait DaeJacobian < T : Scalar > { fn jacobian (& self , _ : T , _ : & [T] , _ : & mut [T]) }"
+      },
+      {
+        "signature": "pub trait DaeSystem < T : Scalar >"
+      },
+      {
+        "signature": "pub trait DaeSystem < T : Scalar > { fn mass_matrix (& self , _ : & mut [T]) }"
+      },
+      {
+        "signature": "pub trait DaeSystem < T : Scalar > { fn rhs (& self , _ : T , _ : & [T] , _ : & mut [T]) }"
+      },
+      {
+        "signature": "pub trait DaeSystem < T : Scalar > { fn state_dim (& self) -> usize }"
+      }
+    ]
+  }
+}

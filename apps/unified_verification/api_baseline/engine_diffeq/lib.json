@@ -9,6 +9,21 @@
         "signature": "pub use baoab :: BaoabParams"
       },
       {
+        "signature": "pub use bdf :: BdfStepper"
+      },
+      {
+        "signature": "pub use bdf :: MAX_BDF_ORDER"
+      },
+      {
+        "signature": "pub use bvp :: BvpReport"
+      },
+      {
+        "signature": "pub use bvp :: BvpSolver"
+      },
+      {
+        "signature": "pub use bvp :: BvpSystem"
+      },
+      {
         "signature": "pub use cir_qe :: AndersenQeParams"
       },
       {
@@ -25,6 +40,15 @@
       },
       {
         "signature": "pub use cir_qe :: HestonState"
+      },
+      {
+        "signature": "pub use dae :: DaeJacobian"
+      },
+      {
+        "signature": "pub use dae :: DaeSolver"
+      },
+      {
+        "signature": "pub use dae :: DaeSystem"
       },
       {
         "signature": "pub use dopri5 :: Dopri5Stepper"
@@ -49,6 +73,18 @@
       },
       {
         "signature": "pub use euler_maruyama :: EulerMaruyamaSolver"
+      },
+      {
+        "signature": "pub use event :: EventDetector"
+      },
+      {
+        "signature": "pub use event :: EventDirection"
+      },
+      {
+        "signature": "pub use event :: EventFunction"
+      },
+      {
+        "signature": "pub use event :: EventLocation"
       },
       {
         "signature": "pub use fast_cv :: FastCvKalman"
@@ -130,6 +166,9 @@
       },
       {
         "signature": "pub use ogata :: OgataThinningSolver"
+      },
+      {
+        "signature": "pub use rosenbrock :: RosenbrockW2Stepper"
       },
       {
         "signature": "pub use sriw1 :: CorrelatedWienerIncrement"

@@ -33,6 +33,7 @@ math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnos
 math_memory = { version = "0.5.0", path = "../../00_foundation/math_memory", features = ["std"] }
 math_rng = { version = "0.5.0", path = "../../00_foundation/math_rng", features = ["alloc"] }
 math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", features = ["std"] }
+engine_diffeq = { version = "0.5.0", path = "../../02_engines/engine_diffeq", features = ["std"] }
 engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg", features = ["std"] }
 engine_pde = { version = "0.5.0", path = "../../02_engines/engine_pde", features = ["std"] }
 engine_spectral = { version = "0.5.0", path = "../../02_engines/engine_spectral", features = ["std"] }
