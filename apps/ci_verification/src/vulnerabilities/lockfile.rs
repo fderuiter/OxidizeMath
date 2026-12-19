@@ -389,13 +389,14 @@ pub(crate) fn parse_cargo_tree_external_packages(stdout: &str) -> BTreeSet<(Stri
 
 fn run_cargo_tree_external(
     workspace_root: &Path,
+    edges: &str,
     all_targets: bool,
 ) -> Result<BTreeSet<(String, String)>, String> {
     let mut args = vec![
         "tree",
         "--workspace",
         "--edges",
-        "normal,build,dev",
+        edges,
         "--format",
         "{p}",
         "--prefix",
@@ -403,8 +404,7 @@ fn run_cargo_tree_external(
         "--locked",
     ];
     if all_targets {
-        args.push("--target");
-        args.push("all");
+        args.extend(["--target", "all"]);
     }
     let output = Command::new("cargo")
         .current_dir(workspace_root)
@@ -412,11 +412,14 @@ fn run_cargo_tree_external(
         .output()
         .map_err(|e| format!("[!] Failed to spawn `cargo tree`: {e}"))?;
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("[!] `cargo tree` failed: {}", stderr.trim()));
+        return Err(format!(
+            "[!] `cargo tree` failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
     }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    Ok(parse_cargo_tree_external_packages(&stdout))
+    Ok(parse_cargo_tree_external_packages(
+        &String::from_utf8_lossy(&output.stdout),
+    ))
 }
 
 /// Counts duplicate crate families in the compiled host graph and enforces `max_host_duplicates`.
@@ -424,7 +427,8 @@ pub(crate) fn check_host_duplicate_crate_families(
     workspace_root: &Path,
     max_host_duplicates: usize,
 ) -> Result<usize, Vec<String>> {
-    let external = run_cargo_tree_external(workspace_root, false).map_err(|e| vec![e])?;
+    let external =
+        run_cargo_tree_external(workspace_root, "normal,build,dev", false).map_err(|e| vec![e])?;
     let mut versions_by_crate: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (name, version) in external {
         versions_by_crate.entry(name).or_default().insert(version);
@@ -441,34 +445,19 @@ pub(crate) fn check_host_duplicate_crate_families(
     Ok(duplicate_families)
 }
 
-/// Collects active crates.io `(name, version)` pairs across all workspace targets, excluding unactivated `Cargo.lock` entries.
-#[cfg(all(not(target_arch = "wasm32"), feature = "advisories"))]
+#[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
+pub(crate) use super::classify_active_crates_io_packages;
+
+/// Collects active crates.io packages with `runtime`, `build`, and `dev` scopes across all targets.
+#[cfg(all(not(target_arch = "wasm32"), any(feature = "advisories", test)))]
 pub(crate) fn collect_active_crates_io_packages(
     workspace_root: &Path,
-) -> Result<Vec<(String, String)>, String> {
-    let active_external = run_cargo_tree_external(workspace_root, true)?;
+) -> Result<Vec<super::triage::ActiveCratesIoPackage>, String> {
+    let runtime_pkgs = run_cargo_tree_external(workspace_root, "normal", true)?;
+    let runtime_and_build_pkgs = run_cargo_tree_external(workspace_root, "normal,build", true)?;
+    let all_pkgs = run_cargo_tree_external(workspace_root, "normal,build,dev", true)?;
     let lock_path = workspace_root.join("Cargo.lock");
     let content = fs::read_to_string(&lock_path)
         .map_err(|e| format!("[!] Failed to read {}: {e}", lock_path.display()))?;
-    let parsed: Value = toml::from_str(&content)
-        .map_err(|e| format!("[!] Failed to parse {}: {e}", lock_path.display()))?;
-    let mut crates_io_set = BTreeSet::new();
-    if let Some(packages) = parsed.get("package").and_then(Value::as_array) {
-        for pkg in packages {
-            let source = pkg.get("source").and_then(Value::as_str).unwrap_or("");
-            if !source.contains("crates.io") {
-                continue;
-            }
-            if let (Some(name), Some(version)) = (
-                pkg.get("name").and_then(Value::as_str),
-                pkg.get("version").and_then(Value::as_str),
-            ) {
-                let key = (name.to_string(), version.to_string());
-                if active_external.contains(&key) {
-                    crates_io_set.insert(key);
-                }
-            }
-        }
-    }
-    Ok(crates_io_set.into_iter().collect())
+    classify_active_crates_io_packages(&content, &runtime_pkgs, &runtime_and_build_pkgs, &all_pkgs)
 }

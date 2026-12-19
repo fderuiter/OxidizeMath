@@ -7,7 +7,7 @@ name = "oxidize-py"
 version = "0.5.0"
 description = "Zero-copy PyO3 and NumPy bindings for OxidizeMath verified numerical solvers"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "AGPL-3.0-or-later" }
 dependencies = ["numpy>=1.26"]
 keywords = ["mathematics", "scientific-computing", "numerical", "rust", "pyo3", "numpy"]
@@ -18,7 +18,6 @@ classifiers = [
     "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
     "Programming Language :: Rust",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering :: Mathematics",

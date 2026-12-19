@@ -1,3 +1,5 @@
+mod toolchain_eol;
+
 use crate::config::{SecurityConfig, WHITELIST_FILE_NAME, load_ci_whitelist_strict};
 use crate::vulnerabilities;
 use std::fs;
@@ -210,6 +212,26 @@ fn check_lockfile_and_licenses(ws_root: &Path, lock_path: &Path, cfg: &SecurityC
     ok
 }
 
+fn check_toolchain_eol_gate(ws_root: &Path, cfg: &SecurityConfig) -> bool {
+    let Some(ref eol_policy) = cfg.toolchain_eol else {
+        return true;
+    };
+    match toolchain_eol::check_toolchain_eol(ws_root, eol_policy) {
+        Ok(count) => {
+            println!(
+                "[OK] Verified {count} toolchain, binding manifest, and workflow runtime pins against [security.toolchain_eol]."
+            );
+            true
+        }
+        Err(errs) => {
+            for err in errs {
+                eprintln!("{err}");
+            }
+            false
+        }
+    }
+}
+
 pub(crate) fn run_check_security_in_workspace(ws_root: &Path, opts: &SecurityGateOptions) -> bool {
     if !opts.skip_network && !cfg!(any(target_arch = "wasm32", feature = "advisories")) {
         eprintln!(
@@ -229,6 +251,9 @@ pub(crate) fn run_check_security_in_workspace(ws_root: &Path, opts: &SecurityGat
 
     let lock_path = ws_root.join("Cargo.lock");
     let mut all_passed = check_lockfile_and_licenses(ws_root, &lock_path, &cfg);
+    if !check_toolchain_eol_gate(ws_root, &cfg) {
+        all_passed = false;
+    }
 
     let suites = match discover_crate_security_suites(ws_root, &cfg.required_security_crates) {
         Ok(suites) => {
@@ -282,3 +307,5 @@ pub fn run_check_security_cli(args: &[String]) -> bool {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod toolchain_eol_tests;

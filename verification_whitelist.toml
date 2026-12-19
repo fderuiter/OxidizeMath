@@ -34,6 +34,7 @@ scan_paths = [
 ]
 target_extensions = ["rs", "toml", "yml", "yaml", "json", "sh", "js", "html"]
 allowlist = [
+    "ci_verification:src/date.rs",
     "unified_verification:src/entropy_guard/tests.rs",
     "unified_verification:api_baseline/",
 ]
@@ -319,46 +320,79 @@ max_host_duplicate_crate_families = 12
 id = "RUSTSEC-2024-0436"
 crate = "paste"
 reason = "Informational unmaintained notice; transitive dependency required by nalgebra with no security vulnerability"
+review_by = "2027-05-01"
+expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2024-0370"
 crate = "proc-macro-error"
 reason = "Informational unmaintained notice; compile-time proc-macro helper with no runtime or security impact"
+review_by = "2027-05-01"
+expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2026-0192"
 crate = "ttf-parser"
 reason = "Informational unmaintained notice; transitive font parser required by egui and ab_glyph"
+review_by = "2027-05-01"
+expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2026-0370"
 crate = "zvariant"
 reason = "Informational unmaintained notice; standalone crate merged upstream into zbus workspace"
+review_by = "2027-05-01"
+expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2026-0371"
 crate = "zbus_names"
 reason = "Informational unmaintained notice; standalone crate merged upstream into zbus workspace"
+review_by = "2027-05-01"
+expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2026-0372"
 crate = "zvariant_derive"
 reason = "Informational unmaintained notice; standalone proc-macro crate merged upstream into zbus workspace"
+review_by = "2027-05-01"
+expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2026-0543"
 crate = "chrono"
 reason = "Informational maintenance notice tracked upstream; used only in CLI and verification tooling"
+review_by = "2027-05-01"
+expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2025-0141"
 crate = "bincode"
 reason = "Informational unmaintained notice; transitive dev-dependency of Linux-only iai-callgrind benchmark harness"
+review_by = "2027-05-01"
+expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2026-0173"
 crate = "proc-macro-error2"
 reason = "Informational unmaintained notice; compile-time proc-macro dev-dependency of Linux-only iai-callgrind benchmark harness"
+review_by = "2027-05-01"
+expires_on = "2027-06-30"
+
+[security.toolchain_eol]
+min_rust = "1.90.0"
+min_lean = "4.14.0"
+min_python = "3.11"
+min_node = "22.0.0"
+
+[security.toolchain_eol.eol_dates]
+"python:3.10" = "2026-10-31"
+"python:3.11" = "2027-10-31"
+"python:3.12" = "2028-10-31"
+"python:3.13" = "2029-10-31"
+"node:20" = "2026-04-30"
+"node:22" = "2027-04-30"
+"node:24" = "2028-04-30"
 
 
 [cohesion]
