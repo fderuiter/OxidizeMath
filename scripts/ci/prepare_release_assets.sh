@@ -48,7 +48,7 @@ verify_bundle_checksums() {
     fi
   else
     sums_to_check="$normalized_sums"
-    if ! printf '%s\n' "$sums_to_check" | grep -q '[^[:space:]]'; then
+    if ! grep -q '[^[:space:]]' <<< "$sums_to_check"; then
       echo "Error: Checksum manifest contains no checksum entries: $sums_file" >&2
       exit 1
     fi

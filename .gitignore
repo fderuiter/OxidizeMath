@@ -11,6 +11,7 @@ proofs/.lake/
 *.orig
 *.obj
 *.txt
+!scripts/ci/requirements-*.txt
 
 # IDE / Editor
 .idea/

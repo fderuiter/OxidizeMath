@@ -1,6 +1,7 @@
 """Zero-copy PyO3 and NumPy bindings for OxidizeMath verified numerical solvers."""
 
 from typing import TypedDict
+
 import numpy as np
 from numpy.typing import NDArray
 

@@ -26,4 +26,35 @@ jobs:
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
-          allow-licenses: "0BSD, AGPL-3.0-or-later, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, BSL-1.0, CC0-1.0, CDLA-Permissive-2.0, ISC, MIT, OFL-1.1, Ubuntu-font-1.0, Unicode-3.0, Unlicense, Zlib"
+          allow-licenses: "0BSD, AGPL-3.0-or-later, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, BSL-1.0, CC0-1.0, CDLA-Permissive-2.0, ISC, MIT, MIT-0, MIT-CMU, MPL-2.0, OFL-1.1, PSF-2.0, Python-2.0, Ubuntu-font-1.0, Unicode-3.0, Unlicense, Zlib"
+          # Audited CI-only Python lockfile dependencies (scripts/ci/requirements-*.txt)
+          # whose GitHub Dependency Graph / Licensee metadata reports NOASSERTION, null,
+          # or non-SPDX strings despite permissive/AGPL-compatible upstream licenses.
+          # Vulnerability checks (fail-on-severity: moderate) remain fully enforced.
+          allow-dependencies-licenses: >-
+            pkg:pypi/ast-serialize,
+            pkg:pypi/certifi,
+            pkg:pypi/cffi,
+            pkg:pypi/cryptography,
+            pkg:pypi/docutils,
+            pkg:pypi/greenlet,
+            pkg:pypi/jaraco.classes,
+            pkg:pypi/jaraco-classes,
+            pkg:pypi/jaraco.context,
+            pkg:pypi/jaraco-context,
+            pkg:pypi/jaraco.functools,
+            pkg:pypi/jaraco-functools,
+            pkg:pypi/jeepney,
+            pkg:pypi/keyring,
+            pkg:pypi/librt,
+            pkg:pypi/mdurl,
+            pkg:pypi/mypy,
+            pkg:pypi/mypy-extensions,
+            pkg:pypi/numpy,
+            pkg:pypi/packaging,
+            pkg:pypi/pillow,
+            pkg:pypi/pycparser,
+            pkg:pypi/pywin32-ctypes,
+            pkg:pypi/requests-toolbelt,
+            pkg:pypi/rfc3986,
+            pkg:pypi/typing-extensions

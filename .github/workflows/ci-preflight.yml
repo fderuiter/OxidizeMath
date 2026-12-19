@@ -110,15 +110,29 @@ jobs:
         run: cargo run -p xtask -- check-markdown-links
       - name: Check System Overview Freshness
         run: cargo run -p xtask -- generate-overview --check
-      - name: Install Script Linters (ruff & shellcheck)
+      - name: Install ruff (Hash-Verified)
         shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --user ruff==0.17.6 || python3 -m pip install --break-system-packages ruff==0.17.6
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck)
+        run: bash scripts/ci/pip_install_locked.sh scripts/ci/requirements-lint.txt
+      - name: Install shellcheck
+        uses: ./.github/actions/ci-binary-cache
+        with: { tool: shellcheck, version: "0.12.0" }
+      - name: Install biome
+        uses: ./.github/actions/ci-binary-cache
+        with: { tool: biome, version: "2.6.11" }
+      - name: Install actionlint
+        uses: ./.github/actions/ci-binary-cache
+        with: { tool: actionlint, version: "1.7.12" }
+      - name: Install zizmor
+        uses: ./.github/actions/ci-binary-cache
+        with: { tool: zizmor, version: "1.33.1" }
       - name: Lint Scripts (ruff & shellcheck)
         run: cargo run -p xtask -- check-scripts
+      - name: Lint Browser & Contract JavaScript (biome)
+        shell: bash
+        run: bash scripts/ci/lint_js.sh
+      - name: Lint GitHub Workflows & Actions (actionlint & zizmor)
+        shell: bash
+        run: bash scripts/ci/lint_workflows_external.sh
       - name: Test Release Asset Staging Script
         shell: bash
         run: bash scripts/ci/test_prepare_release_assets.sh

@@ -1,0 +1,73 @@
+name: CI Binary Cache
+description: Restore, download, SHA-256 verify, and cache pinned standalone CI binaries (biome, actionlint, zizmor, shellcheck).
+
+inputs:
+  tool:
+    description: Standalone CI binary tool name (biome, actionlint, zizmor, or shellcheck).
+    required: true
+  version:
+    description: Explicit pinned semantic version matching .github/actions/ci-binary-cache/checksums.sha256.
+    required: true
+  binary:
+    description: Executable stem to verify after restore or install (defaults to inputs.tool).
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Validate inputs and configure isolated binary path
+      id: bin-meta
+      shell: bash
+      env:
+        INPUT_TOOL: ${{ inputs.tool }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_BINARY: ${{ inputs.binary }}
+      run: | # zizmor: ignore[github-env]
+        set -euo pipefail
+        tool_name="$(printf '%s' "${INPUT_TOOL:-}" | tr -d '\r')"
+        tool_version="$(printf '%s' "${INPUT_VERSION:-}" | tr -d '\r')"
+        binary_name="$(printf '%s' "${INPUT_BINARY:-}" | tr -d '\r')"
+        [[ "$tool_name" =~ ^(biome|actionlint|zizmor|shellcheck)$ ]] || { echo "Error: Invalid tool '${tool_name}'" >&2; exit 1; }
+        [[ "$tool_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Error: Invalid version '${tool_version}'" >&2; exit 1; }
+        binary_name="${binary_name:-$tool_name}"
+        [[ "$binary_name" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Error: Invalid binary '${binary_name}'" >&2; exit 1; }
+        cache_slug="${tool_name}-${tool_version}"
+        bin_dir="${HOME}/.cache/ci-binaries/${cache_slug}/bin"
+        mkdir -p "$bin_dir"
+        printf '%s\n' "$bin_dir" >> "$GITHUB_PATH"
+        printf 'cache-slug=%s\nbinary=%s\nbin-dir=%s\n' "$cache_slug" "$binary_name" "$bin_dir" >> "$GITHUB_OUTPUT"
+
+    - name: Cache pinned binary directory
+      id: bin-cache
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.cache/ci-binaries/${{ steps.bin-meta.outputs.cache-slug }}
+        key: ${{ runner.os }}-${{ runner.arch }}-ci-binary-${{ steps.bin-meta.outputs.cache-slug }}-${{ hashFiles('.github/actions/ci-binary-cache/checksums.sha256') }}
+
+    - name: Download, verify SHA-256, and install binary on cache miss
+      if: steps.bin-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        TOOL_NAME: ${{ inputs.tool }}
+        TOOL_VERSION: ${{ inputs.version }}
+        BIN_DIR: ${{ steps.bin-meta.outputs.bin-dir }}
+      run: bash scripts/ci/install_pinned_binary.sh
+
+    - name: Verify cached or installed binary
+      shell: bash
+      env:
+        BIN_DIR: ${{ steps.bin-meta.outputs.bin-dir }}
+        BIN_NAME: ${{ steps.bin-meta.outputs.binary }}
+      run: |
+        set -euo pipefail
+        bin_path="${BIN_DIR}/${BIN_NAME}"
+        if [ ! -x "$bin_path" ]; then
+          echo "Error: Expected executable '${bin_path}'" >&2
+          exit 1
+        fi
+        if [ "$BIN_NAME" = "actionlint" ]; then
+          "$bin_path" -version
+        else
+          "$bin_path" --version
+        fi
