@@ -451,3 +451,44 @@ fn test_crank_nicolson_2d_symmetric_neumann_accuracy_and_mass() {
         }
     }
 }
+
+#[test]
+fn test_crank_nicolson_2d_dirichlet_symmetry_and_edge_cases() {
+    let cn = CrankNicolsonStepper::try_new(1e-12, 500).unwrap();
+    let bc = BoundaryCondition::Dirichlet(1.0);
+    let mut u = [0.0_f64; 16];
+    let mut scratch = [0.0_f64; CrankNicolsonStepper::scratch_len_2d(4, 4)];
+    let (iters, metrics) = VerifiedEngine::run_verified(|| {
+        let mut ws = ScalarWorkspace::new(&mut scratch);
+        cn.step_2d(&mut u, 4, 4, 0.25, 0.25, 0.1, 0.05, bc, &mut ws)
+            .unwrap()
+    });
+    assert_eq!(metrics.heap_allocations, 0);
+    assert!(iters > 0);
+    for y in 0..4 {
+        for x in 0..4 {
+            let v = u[flatten_2d_index(x, y, 4)];
+            if x == 0 || x == 3 || y == 0 || y == 3 {
+                assert!((v - 1.0).abs() < 1e-12);
+            } else {
+                assert!(v > 0.0 && v < 1.0);
+                assert!((v - u[flatten_2d_index(1, 1, 4)]).abs() < 1e-12);
+                assert!((v - u[flatten_2d_index(3 - x, y, 4)]).abs() < 1e-12);
+                assert!((v - u[flatten_2d_index(x, 3 - y, 4)]).abs() < 1e-12);
+                assert!((v - u[flatten_2d_index(y, x, 4)]).abs() < 1e-12);
+            }
+        }
+    }
+    let mut u2 = [0.0_f64; 4];
+    let mut ws = ScalarWorkspace::new(&mut scratch);
+    let bc2 = BoundaryCondition::Dirichlet(2.5);
+    let it2 = cn.step_2d(&mut u2, 2, 2, 0.5, 0.5, 0.1, 0.05, bc2, &mut ws);
+    assert_eq!(it2.unwrap(), 0);
+    assert!(u2.iter().all(|&v| (v - 2.5).abs() < 1e-12));
+    let mut u0 = [0.25_f64; 18];
+    (u0[16], u0[17]) = (42.0, -7.0);
+    let it0 = cn.step_2d(&mut u0, 4, 4, 0.25, 0.25, 0.0, 0.05, bc, &mut ws);
+    assert_eq!(it0.unwrap(), 0);
+    assert!((u0[0] - 1.0).abs() < 1e-12 && (u0[flatten_2d_index(1, 1, 4)] - 0.25).abs() < 1e-12);
+    assert_eq!((u0[16], u0[17]), (42.0, -7.0));
+}

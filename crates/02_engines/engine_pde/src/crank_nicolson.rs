@@ -163,13 +163,15 @@ impl CrankNicolsonStepper {
                 if let Some(val) = dirichlet_val
                     && (x == 0 || x + 1 == width || y == 0 || y + 1 == height)
                 {
-                    u[idx] = val;
                     b[idx] = val;
                 } else {
                     let (c, l, ri, up, dn) = bc.sample_2d(u, width, height, x, y);
                     b[idx] = c + half_d_dt * ops.central_diff_2nd_2d(c, l, ri, up, dn);
                 }
             }
+        }
+        if let Some(val) = dirichlet_val {
+            pin_dirichlet_boundary_2d(&mut u[..cells], width, height, val);
         }
         let weighting = if bc == BoundaryCondition::SymmetricNeumann {
             CgWeighting::Trapezoidal2D { width, height }
@@ -217,6 +219,18 @@ pub(crate) fn validate_parabolic_params(
         return Err(PdeError::InvalidParameter { parameter: "dt" });
     }
     Ok(())
+}
+
+#[verified_engine::verified]
+fn pin_dirichlet_boundary_2d(u: &mut [f64], width: usize, height: usize, val: f64) {
+    for x in 0..width {
+        u[flatten_2d_index(x, 0, width)] = val;
+        u[flatten_2d_index(x, height - 1, width)] = val;
+    }
+    for y in 1..height.saturating_sub(1) {
+        u[flatten_2d_index(0, y, width)] = val;
+        u[flatten_2d_index(width - 1, y, width)] = val;
+    }
 }
 
 #[verified_engine::verified]
