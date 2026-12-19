@@ -35,6 +35,7 @@ math_memory = { path = "../../00_foundation/math_memory", features = ["std", "se
 math_rng = { path = "../../00_foundation/math_rng", features = ["alloc", "serde"] }
 math_scalars = { path = "../../00_foundation/math_scalars" }
 engine_linalg = { path = "../../02_engines/engine_linalg" }
+engine_graph = { path = "../../02_engines/engine_graph", features = ["std", "serde", "linalg"] }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_diffeq = { path = "../../02_engines/engine_diffeq" }
 engine_pde = { path = "../../02_engines/engine_pde" }

@@ -1767,6 +1767,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "engine_graph"
+version = "0.5.0"
+dependencies = [
+ "engine_linalg",
+ "math_diagnostics",
+ "math_memory",
+ "math_scalars",
+ "serde",
+ "verified_engine",
+]
+
+[[package]]
 name = "engine_linalg"
 version = "0.5.0"
 dependencies = [
@@ -3022,6 +3034,7 @@ dependencies = [
  "domain_physics",
  "domain_quantum",
  "engine_diffeq",
+ "engine_graph",
  "engine_linalg",
  "engine_opt",
  "engine_pde",
@@ -3949,6 +3962,7 @@ dependencies = [
  "domain_physics",
  "domain_quantum",
  "engine_diffeq",
+ "engine_graph",
  "engine_linalg",
  "engine_opt",
  "engine_pde",

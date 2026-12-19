@@ -1,0 +1,55 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_graph:src/flow/dinic.rs": [
+      {
+        "signature": "pub fn dinic_max_flow_into (_ : CsrView < '_ , f64 > , _ : usize , _ : usize , _ : Option < & mut [f64] > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < f64 , GraphError >"
+      },
+      {
+        "signature": "pub fn dinic_workspace_bytes (_ : usize , _ : usize) -> usize"
+      }
+    ],
+    "engine_graph:src/flow/matching.rs": [
+      {
+        "signature": "pub fn bipartite_matching_into (_ : CsrStructureView < '_ > , _ : & mut [usize] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , GraphError >"
+      },
+      {
+        "signature": "pub fn bipartite_matching_workspace_bytes (_ : usize) -> usize"
+      }
+    ],
+    "engine_graph:src/flow/min_cost_flow.rs": [
+      {
+        "signature": "pub fn min_cost_flow_workspace_bytes (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn min_cost_max_flow_into (_ : CsrView < '_ , f64 > , _ : & [f64] , _ : usize , _ : usize , _ : Option < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < MinCostFlowResult , GraphError >"
+      },
+      {
+        "signature": "pub struct MinCostFlowResult"
+      }
+    ],
+    "engine_graph:src/flow/mod.rs": [
+      {
+        "signature": "pub use dinic :: dinic_max_flow_into"
+      },
+      {
+        "signature": "pub use dinic :: dinic_workspace_bytes"
+      },
+      {
+        "signature": "pub use matching :: bipartite_matching_into"
+      },
+      {
+        "signature": "pub use matching :: bipartite_matching_workspace_bytes"
+      },
+      {
+        "signature": "pub use min_cost_flow :: MinCostFlowResult"
+      },
+      {
+        "signature": "pub use min_cost_flow :: min_cost_flow_workspace_bytes"
+      },
+      {
+        "signature": "pub use min_cost_flow :: min_cost_max_flow_into"
+      }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "format_version": 3,
+  "apis": {
+    "engine_graph:src/csr.rs": [
+      {
+        "signature": "pub const NO_VERTEX : usize"
+      },
+      {
+        "signature": "pub fn build_directed_csr (_ : usize , _ : & [(usize , usize , f64)] ,) -> Result < CsrGraph < f64 > , GraphError >"
+      },
+      {
+        "signature": "pub fn build_unweighted_csr (_ : usize , _ : & [(usize , usize)] , _ : bool ,) -> Result < CsrGraph < f64 > , GraphError >"
+      },
+      {
+        "signature": "pub use math_scalars :: csr :: CsrError"
+      },
+      {
+        "signature": "pub use math_scalars :: csr :: CsrGraph"
+      },
+      {
+        "signature": "pub use math_scalars :: csr :: CsrStructureView"
+      },
+      {
+        "signature": "pub use math_scalars :: csr :: CsrView"
+      },
+      {
+        "signature": "pub use math_scalars :: csr :: build_undirected_csr_last_wins"
+      },
+      {
+        "signature": "pub use math_scalars :: csr :: coalesce_directed_csr_sum"
+      },
+      {
+        "signature": "pub use math_scalars :: csr :: validate_csr_slices"
+      },
+      {
+        "signature": "pub use math_scalars :: csr :: validate_csr_structure"
+      }
+    ]
+  }
+}

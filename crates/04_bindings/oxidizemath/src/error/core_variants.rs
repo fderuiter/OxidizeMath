@@ -23,6 +23,8 @@ macro_rules! with_core_error_variants {
                 Fit(FitError),
                 /// Zero-allocation optimal-control, DP, MFG, and Nash solver error.
                 Opt(OptError),
+                /// Foundational `#![no_std]` graph algorithms engine error.
+                Graph(GraphError),
                 /// AST-to-GLSL transpilation error.
                 Glsl(GlslError),
                 /// Exact integer Bareiss determinant error.
