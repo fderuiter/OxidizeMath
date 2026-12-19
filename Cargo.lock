@@ -3034,6 +3034,7 @@ dependencies = [
  "domain_physics",
  "domain_quantum",
  "engine_diffeq",
+ "engine_graph",
  "engine_linalg",
  "engine_opt",
  "engine_pde",

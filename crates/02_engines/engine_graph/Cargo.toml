@@ -59,5 +59,13 @@ verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engi
 [dev-dependencies]
 verified_engine = { path = "../../00_foundation/verified_engine", features = ["std"] }
 
+[[test]]
+name = "alloc_and_edge_cases"
+required-features = ["alloc"]
+
+[[test]]
+name = "verified_graph"
+required-features = ["alloc"]
+
 [lints]
 workspace = true
