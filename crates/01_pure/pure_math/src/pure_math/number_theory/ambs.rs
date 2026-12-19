@@ -276,43 +276,9 @@ impl AmbsDsp {
         Self::tonelli_refine_root(s, c, t, r, p)
     }
 
-    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    #[verified_engine::verified]
     fn hensels_lifting(a: &Integer, p: &Integer, k: u32) -> Result<Vec<Integer>, AmbsError> {
-        let roots_mod_p = Self::tonelli_shanks(a, p)?;
-        let mut final_roots = Vec::new();
-
-        let p_k = p.clone().pow(k);
-
-        for r1 in roots_mod_p {
-            let mut x_n = r1.clone();
-            let mut p_n = p.clone();
-
-            for _ in 1..k {
-                let f_x_n = (&x_n * &x_n) - a.clone();
-                let f_prime_x_n = &x_n * Integer::from(2);
-
-                let f_prime_inv_opt = modular_inverse(&f_prime_x_n, p);
-                if let Some(f_prime_inv) = f_prime_inv_opt {
-                    let term = (f_x_n / &p_n) * f_prime_inv;
-                    let term_mod = term.rem_euc(p);
-                    x_n -= term_mod * &p_n;
-                    p_n *= p;
-                    x_n = x_n.rem_euc(&p_n);
-                } else {
-                    break;
-                }
-            }
-
-            let check = Integer::from(&x_n * &x_n).rem_euc(&p_k);
-            let a_mod = a.clone().rem_euc(&p_k);
-            if check == a_mod {
-                final_roots.push(x_n);
-            }
-        }
-
-        final_roots.sort();
-        final_roots.dedup();
-        Ok(final_roots)
+        lifting::lift_prime_power_roots(a, p, k)
     }
 
     #[verified_engine::verified]
@@ -390,6 +356,8 @@ impl AmbsDsp {
             }
         }
 
+        final_roots.sort();
+        final_roots.dedup();
         Ok(final_roots)
     }
 
@@ -480,6 +448,8 @@ pub fn solve_quasiperfect_modularity(
         Ok("None".to_string())
     }
 }
+
+mod lifting;
 
 #[cfg(test)]
 mod tests;
