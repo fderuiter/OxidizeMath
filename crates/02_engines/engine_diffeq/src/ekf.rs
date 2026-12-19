@@ -214,30 +214,42 @@ impl<const N: usize> FastEkf<N> {
         self.cov = next_cov;
     }
 
-    /// Updates state and covariance from scalar observation $z_k = x_{\text{obs}} + v_k$ on the stack.
+    /// Updates state and covariance from scalar observation $z_k = x_{\text{obs}} + v_k$ on the stack
+    /// using the symmetric PSD Bucy-Joseph covariance form.
     #[verified_engine::verified]
     pub fn update_unit_obs(&mut self, obs_idx: usize, z_meas: f64, r_var: f64) {
         debug_assert!(obs_idx < N);
-        if obs_idx >= N {
+        if obs_idx >= N || !z_meas.is_finite() || !r_var.is_finite() {
             return;
         }
         let r_safe = r_var.max(MIN_MEASUREMENT_VARIANCE);
         let y = z_meas - self.state[obs_idx];
-        let s = (self.cov[obs_idx][obs_idx] + r_safe).max(MIN_COV_DIAG);
+        let s_raw = self.cov[obs_idx][obs_idx] + r_safe;
+        if !y.is_finite() || !s_raw.is_finite() {
+            return;
+        }
+        let s = s_raw.max(MIN_COV_DIAG);
         let mut k_gain = [0.0; N];
-        for (k_slot, cov_row) in k_gain.iter_mut().zip(self.cov.iter()) {
-            *k_slot = cov_row[obs_idx] / s;
-        }
-        for (st_slot, &kg) in self.state.iter_mut().zip(k_gain.iter()) {
-            *st_slot += kg * y;
-        }
-        let obs_row = self.cov[obs_idx];
-        for (cov_row, &kg) in self.cov.iter_mut().zip(k_gain.iter()) {
-            for (c_slot, &obs_c) in cov_row.iter_mut().zip(obs_row.iter()) {
-                *c_slot -= kg * obs_c;
+        let mut next_state = self.state;
+        for i in 0..N {
+            let kg = self.cov[i][obs_idx] / s;
+            let st = self.state[i] + kg * y;
+            if !kg.is_finite() || !st.is_finite() {
+                return;
             }
+            k_gain[i] = kg;
+            next_state[i] = st;
         }
-        symmetrize_cov(&mut self.cov, true);
+        let mut next_cov = bucy_joseph_unit_cov(&self.cov, &k_gain, obs_idx, r_safe, s);
+        if !all_finite_mat_array(&next_cov) {
+            return;
+        }
+        symmetrize_cov(&mut next_cov, true);
+        if !all_finite_mat_array(&next_cov) {
+            return;
+        }
+        self.state = next_state;
+        self.cov = next_cov;
         self.last_innovation = y;
         self.last_innovation_var = s;
     }
@@ -253,6 +265,41 @@ impl<const N: usize> FastEkf<N> {
             0.0
         }
     }
+}
+
+#[verified_engine::verified]
+fn bucy_joseph_unit_cov<const N: usize>(
+    cov: &[[f64; N]; N],
+    k_gain: &[f64; N],
+    obs_idx: usize,
+    r_safe: f64,
+    s: f64,
+) -> [[f64; N]; N] {
+    let mut i_kh = identity_array::<f64, N>();
+    for (i, (row, &kg)) in i_kh.iter_mut().zip(k_gain.iter()).enumerate() {
+        row[obs_idx] = if i == obs_idx { r_safe / s } else { -kg };
+    }
+    let i_kh_p = mat_mul_array(&i_kh, cov);
+    let mut next_cov = mat_mul_transpose_right_array(&i_kh_p, &i_kh);
+    for (row, &ki) in next_cov.iter_mut().zip(k_gain.iter()) {
+        let r_ki = r_safe * ki;
+        for (slot, &kj) in row.iter_mut().zip(k_gain.iter()) {
+            *slot += r_ki * kj;
+        }
+    }
+    next_cov
+}
+
+#[verified_engine::verified]
+fn all_finite_mat_array<const N: usize>(mat: &[[f64; N]; N]) -> bool {
+    for row in mat {
+        for &val in row {
+            if !val.is_finite() {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 #[verified_engine::verified]
@@ -316,3 +363,7 @@ pub fn scalar_obs_dvec_dmat<const N: usize>(
     }
     (DenseVector::from_element(1, val), h)
 }
+
+#[cfg(test)]
+#[path = "ekf_tests.rs"]
+mod tests;

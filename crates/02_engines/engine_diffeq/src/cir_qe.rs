@@ -2,6 +2,7 @@
 //! Positivity-preserving Cox-Ingersoll-Ross (CIR) exact transitions and Andersen (2008)
 //! Quadratic-Exponential (QE) Heston stochastic-volatility steppers.
 
+use crate::cir_sampling::{sample_cir_transition, sample_standard_normal};
 use crate::error::DiffeqError;
 use math_rng::RngScalar;
 use math_scalars::{ComplexField, RealField};
@@ -136,14 +137,27 @@ impl CirExactStepper {
             return Ok(det.max(0.0));
         }
         let one_minus_exp = -RealField::expm1(-self.params.kappa * dt);
-        let c = (self.params.xi * self.params.xi * one_minus_exp) / (4.0 * self.params.kappa);
-        if c <= 0.0 {
-            return Ok(v_current.max(0.0));
+        let xi2 = self.params.xi * self.params.xi;
+        let c = (xi2 * one_minus_exp) / (4.0 * self.params.kappa);
+        if !c.is_finite() || c <= 0.0 {
+            let det = self.params.theta + (v_current - self.params.theta) * exp_kdt;
+            return Ok(if det.is_finite() {
+                det.max(0.0)
+            } else {
+                v_current.max(0.0)
+            });
         }
-        let df = (4.0 * self.params.kappa * self.params.theta) / (self.params.xi * self.params.xi);
-        let ncp = (v_current * exp_kdt) / c;
-        let chi2 = sample_noncentral_chi2(df, ncp, rng);
-        Ok((c * chi2).max(0.0))
+        let df = (4.0 * self.params.kappa * self.params.theta) / xi2;
+        if !df.is_finite() {
+            let det = self.params.theta + (v_current - self.params.theta) * exp_kdt;
+            return Ok(if det.is_finite() {
+                det.max(0.0)
+            } else {
+                v_current.max(0.0)
+            });
+        }
+        let v_decay = (v_current * exp_kdt).max(0.0);
+        Ok(sample_cir_transition(df, c, v_decay, rng))
     }
 
     /// Simulates an exact CIR trajectory into caller-provided `out` (`out[0] = v0`), zero allocations.
@@ -417,78 +431,6 @@ fn qe_log_spot_update<R: RngCore + ?Sized>(
     let k4 = gamma2 * dt * (1.0 - p.rho * p.rho);
     let diff_var = (k3 * v_curr + k4 * v_next).max(0.0);
     log_spot + drift + k0 + k1 * v_curr + k2 * v_next + ComplexField::sqrt(diff_var) * z
-}
-
-#[verified_engine::verified]
-fn sample_standard_normal<R: RngCore + ?Sized>(rng: &mut R) -> f64 {
-    let u1 = f64::sample_open(rng);
-    let u2 = f64::sample_closed_open(rng);
-    let r = ComplexField::sqrt(-2.0 * ComplexField::ln(u1));
-    r * ComplexField::cos(core::f64::consts::TAU * u2)
-}
-
-#[verified_engine::verified]
-fn sample_gamma<R: RngCore + ?Sized>(shape: f64, rng: &mut R) -> f64 {
-    if shape <= 0.0 {
-        return 0.0;
-    }
-    let (eff_shape, boost) = if shape < 1.0 {
-        let u = f64::sample_open(rng);
-        (shape + 1.0, ComplexField::powf(u, 1.0 / shape))
-    } else {
-        (shape, 1.0)
-    };
-    let d = eff_shape - (1.0 / 3.0);
-    let c = 1.0 / ComplexField::sqrt(9.0 * d);
-    for _ in 0..256 {
-        let x = sample_standard_normal(rng);
-        let v_base = 1.0 + c * x;
-        if v_base <= 0.0 {
-            continue;
-        }
-        let v = v_base * v_base * v_base;
-        let u = f64::sample_open(rng);
-        let x2 = x * x;
-        if u < 1.0 - 0.0331 * x2 * x2
-            || ComplexField::ln(u) < 0.5 * x2 + d * (1.0 - v + ComplexField::ln(v))
-        {
-            return d * v * boost;
-        }
-    }
-    d * boost
-}
-
-#[verified_engine::verified]
-fn sample_poisson<R: RngCore + ?Sized>(lambda: f64, rng: &mut R) -> u64 {
-    if lambda <= 0.0 {
-        return 0;
-    }
-    if lambda > 30.0 {
-        let z = sample_standard_normal(rng);
-        let approx = (lambda + ComplexField::sqrt(lambda) * z + 0.5).max(0.0);
-        return approx as u64;
-    }
-    let limit = ComplexField::exp(-lambda);
-    let mut k = 0_u64;
-    let mut prod = 1.0;
-    for _ in 0..256 {
-        prod *= f64::sample_open(rng);
-        if prod <= limit {
-            return k;
-        }
-        k += 1;
-    }
-    k
-}
-
-#[verified_engine::verified]
-fn sample_noncentral_chi2<R: RngCore + ?Sized>(df: f64, ncp: f64, rng: &mut R) -> f64 {
-    if ncp <= 1e-15 {
-        return 2.0 * sample_gamma(0.5 * df, rng);
-    }
-    let n = sample_poisson(0.5 * ncp, rng);
-    let total_df = df + 2.0 * (n as f64);
-    2.0 * sample_gamma(0.5 * total_df, rng)
 }
 
 #[cfg(test)]
