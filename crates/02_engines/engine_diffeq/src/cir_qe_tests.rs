@@ -109,3 +109,145 @@ fn test_cir_and_qe_zero_allocation_verified() {
     });
     assert_eq!(metrics.heap_allocations, 0);
 }
+
+fn cir_exact_mean_var(params: CirParams, v0: f64, dt: f64) -> (f64, f64) {
+    let e = (-params.kappa * dt).exp();
+    let one_m_e = -(-params.kappa * dt).exp_m1();
+    let mean = params.theta + (v0 - params.theta) * e;
+    let xi2 = params.xi * params.xi;
+    let var = (v0 * xi2 * e / params.kappa) * one_m_e
+        + (params.theta * xi2 / (2.0 * params.kappa)) * one_m_e * one_m_e;
+    (mean, var)
+}
+
+fn sample_mean_var(stepper: CirExactStepper, v0: f64, dt: f64, n: usize, seed: u64) -> (f64, f64) {
+    let mut rng = OxidizeRng::new(seed);
+    let mut mean = 0.0;
+    let mut m2 = 0.0;
+    for i in 1..=n {
+        let v1 = stepper.try_step(v0, dt, &mut rng).expect("valid CIR step");
+        assert!(
+            v1.is_finite() && v1 >= 0.0,
+            "non-finite or negative v1={v1}"
+        );
+        let delta = v1 - mean;
+        mean += delta / (i as f64);
+        let delta2 = v1 - mean;
+        m2 += delta * delta2;
+    }
+    (mean, m2 / ((n - 1) as f64))
+}
+
+#[test]
+fn test_cir_exact_small_dt_and_xi_exceeds_u64_max_lambda() {
+    // df > 1.0 regime with tiny xi and dt -> lambda = v0 * e^(-k*dt) / (2c) >> u64::MAX (~1.84e19)
+    let params_gt1 = CirParams::try_new(2.0, 0.05, 1.0e-8).expect("valid CIR");
+    let stepper_gt1 = CirExactStepper::new(params_gt1);
+    let v0 = 0.04;
+    let dt = 1.0e-6;
+    let (exp_m, exp_v) = cir_exact_mean_var(params_gt1, v0, dt);
+    let (emp_m, emp_v) = sample_mean_var(stepper_gt1, v0, dt, 4000, 10_001);
+    assert!((emp_m - exp_m).abs() < 1.0e-12);
+    assert!((emp_v - exp_v).abs() <= 0.12 * exp_v + 1.0e-30);
+
+    // df <= 1.0 regime with tiny dt -> lambda >> u64::MAX (~1.84e19), triggers variance-space fallback
+    let params_le1 = CirParams::try_new(1.0, 0.01, 0.5).expect("valid Feller-violating CIR");
+    assert!(4.0 * params_le1.kappa * params_le1.theta / (params_le1.xi * params_le1.xi) <= 1.0);
+    let stepper_le1 = CirExactStepper::new(params_le1);
+    let dt_tiny = 1.0e-22;
+    let (exp_m2, exp_v2) = cir_exact_mean_var(params_le1, 0.04, dt_tiny);
+    let (emp_m2, emp_v2) = sample_mean_var(stepper_le1, 0.04, dt_tiny, 4000, 10_002);
+    assert!((emp_m2 - exp_m2).abs() < 5.0 * exp_v2.sqrt());
+    assert!((emp_v2 - exp_v2).abs() <= 0.12 * exp_v2 + 1.0e-30);
+}
+
+#[test]
+fn test_cir_exact_daily_step_lambda_near_224_moments() {
+    // kappa=2.0, theta=0.04, xi=0.30, v0=0.04, dt=1/252 => df=3.556, lambda ~= 222.2
+    let params = CirParams::try_new(2.0, 0.04, 0.30).expect("valid CIR");
+    let stepper = CirExactStepper::new(params);
+    let v0 = 0.04;
+    let dt = 1.0 / 252.0;
+    let (exp_m, exp_v) = cir_exact_mean_var(params, v0, dt);
+    let (emp_m, emp_v) = sample_mean_var(stepper, v0, dt, 16_000, 20_260);
+    assert!((emp_m - exp_m).abs() < 4.0 * (exp_v / 16_000.0).sqrt());
+    assert!((emp_v - exp_v).abs() / exp_v < 0.08);
+}
+
+#[test]
+fn test_cir_exact_feller_violating_ptrs_and_knuth_moments() {
+    // df = 4 * 1.0 * 0.04 / 0.64 = 0.25 <= 1.0
+    let params = CirParams::try_new(1.0, 0.04, 0.80).expect("valid Feller-violating CIR");
+    let stepper = CirExactStepper::new(params);
+
+    // PTRS regime: lambda ~= 1.0 / (2 * 0.64 * (1/252) / 4) ~= 31.5 > 10.0
+    let (exp_m1, exp_v1) = cir_exact_mean_var(params, 0.04, 1.0 / 252.0);
+    let (emp_m1, emp_v1) = sample_mean_var(stepper, 0.04, 1.0 / 252.0, 16_000, 30_001);
+    assert!((emp_m1 - exp_m1).abs() < 4.0 * (exp_v1 / 16_000.0).sqrt());
+    assert!((emp_v1 - exp_v1).abs() / exp_v1 < 0.10);
+
+    // Knuth regime: dt = 0.5 => lambda ~= 0.31 <= 10.0
+    let (exp_m2, exp_v2) = cir_exact_mean_var(params, 0.04, 0.5);
+    let (emp_m2, emp_v2) = sample_mean_var(stepper, 0.04, 0.5, 16_000, 30_002);
+    assert!((emp_m2 - exp_m2).abs() < 4.0 * (exp_v2 / 16_000.0).sqrt());
+    assert!((emp_v2 - exp_v2).abs() / exp_v2 < 0.12);
+}
+
+#[test]
+fn test_cir_exact_edge_regimes_finite_non_negative() {
+    let mut rng = OxidizeRng::new(40_001);
+    let cases = [
+        (
+            CirParams::try_new(1.0, 0.25, 1.0).expect("df == 1.0"),
+            0.04,
+            0.01,
+        ),
+        (
+            CirParams::try_new(1.0, 0.25 + 1.0e-12, 1.0).expect("df > 1.0"),
+            0.04,
+            0.01,
+        ),
+        (
+            CirParams::try_new(1.0, 0.25 - 1.0e-12, 1.0).expect("df < 1.0"),
+            0.04,
+            0.01,
+        ),
+        (
+            CirParams::try_new(1.0, 0.0, 0.5).expect("df == 0.0"),
+            0.0,
+            0.1,
+        ),
+        (
+            CirParams::try_new(1.0, 0.0, 0.5).expect("df == 0.0"),
+            0.04,
+            0.1,
+        ),
+        (
+            CirParams::try_new(1.0, 0.04, 0.5).expect("v0 == 0"),
+            0.0,
+            0.1,
+        ),
+        (
+            CirParams::try_new(1.0, 0.04, 0.5).expect("dt == 0"),
+            0.04,
+            0.0,
+        ),
+        (
+            CirParams::try_new(1.0, 0.04, 1.0e-200).expect("tiny xi"),
+            0.04,
+            0.1,
+        ),
+        (
+            CirParams::try_new(1.0, 0.04, 0.5).expect("tiny dt"),
+            0.04,
+            1.0e-320,
+        ),
+    ];
+    for (params, v0, dt) in cases {
+        let stepper = CirExactStepper::new(params);
+        for _ in 0..32 {
+            let v1 = stepper.try_step(v0, dt, &mut rng).expect("valid edge step");
+            assert!(v1.is_finite() && v1 >= 0.0, "invalid edge output v1={v1}");
+        }
+    }
+}

@@ -25,6 +25,7 @@ extern crate alloc;
 pub mod baoab;
 /// Positivity-preserving exact CIR and Andersen (2008) Quadratic-Exponential (QE) variance steppers.
 pub mod cir_qe;
+mod cir_sampling;
 /// Shared `#![no_std]` closed-loop plant telemetry and actuation-shaping primitives.
 pub mod control;
 /// Zero-allocation embedded 5(4) Dormand-Prince (`DOPRI5`) adaptive ODE stepper.
