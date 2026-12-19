@@ -365,6 +365,34 @@ pub(super) fn apply_m_step<T: RealField + Copy + ToPrimitive + Pod>(
     }
 }
 
+fn dirichlet_log_prior<T: RealField + Copy + ToPrimitive>(
+    hmm: &HiddenMarkovModel<T>,
+    dirichlet_alpha: T,
+    has_transitions: bool,
+) -> T {
+    let zero = T::zero();
+    if dirichlet_alpha <= zero {
+        return zero;
+    }
+    let neg_inf = T::from_f64(f64::NEG_INFINITY);
+    let mut log_sum = zero;
+    for &p in hmm.initial.iter().chain(hmm.emissions.iter()) {
+        if p <= zero {
+            return neg_inf;
+        }
+        log_sum += p.ln();
+    }
+    if has_transitions {
+        for &p in hmm.transitions.iter() {
+            if p <= zero {
+                return neg_inf;
+            }
+            log_sum += p.ln();
+        }
+    }
+    dirichlet_alpha * log_sum
+}
+
 impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
     /// Fits `(initial, transitions, emissions)` via Baum-Welch EM in-place using preallocated
     /// [`BaumWelchWorkspace`] buffers with zero heap allocations.
@@ -395,7 +423,9 @@ impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
         accumulate_backward_stats(self, observations, workspace);
 
         let has_transitions = observations.len() > 1;
+        let alpha = config.dirichlet_alpha;
         let mut prev_ll = initial_ll;
+        let mut prev_obj = initial_ll + dirichlet_log_prior(self, alpha, has_transitions);
         let mut iterations = 0;
         let mut converged = false;
 
@@ -405,9 +435,10 @@ impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
             .take(config.max_iterations)
         {
             snapshot_parameters(self, workspace);
-            apply_m_step(self, workspace, config.dirichlet_alpha, has_transitions);
+            apply_m_step(self, workspace, alpha, has_transitions);
             let new_ll = run_forward_into(self, observations, workspace);
-            if !new_ll.is_finite() || new_ll < prev_ll {
+            let new_obj = new_ll + dirichlet_log_prior(self, alpha, has_transitions);
+            if !new_ll.is_finite() || !new_obj.is_finite() || new_obj < prev_obj {
                 restore_parameters(self, workspace);
                 *hist_slot = prev_ll;
                 iterations = iter + 1;
@@ -415,8 +446,9 @@ impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
                 break;
             }
             *hist_slot = new_ll;
-            let delta = new_ll - prev_ll;
+            let delta = new_obj - prev_obj;
             prev_ll = new_ll;
+            prev_obj = new_obj;
             iterations = iter + 1;
             if delta <= config.tolerance {
                 converged = true;

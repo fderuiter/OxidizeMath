@@ -65,46 +65,62 @@ fn validate_pava_inputs(
     Ok(())
 }
 
+fn validate_pava_obs(x: f64, y: f64, w: f64) -> MathResult<()> {
+    if !x.is_finite() || !y.is_finite() || !(0.0..=1.0).contains(&y) || !w.is_finite() || w <= 0.0 {
+        return Err(MathError::NumericalError {
+            reason: "PAVA requires finite scores, targets in [0, 1], and positive weights",
+        });
+    }
+    Ok(())
+}
+
 fn pool_pava_core(
     sorted_scores: &[f64],
     sorted_targets: &[f64],
     weights: Option<&[f64]>,
     blocks: &mut [PavaBlock],
 ) -> MathResult<usize> {
+    let n = sorted_scores.len();
     let mut top = 0_usize;
-    for i in 0..sorted_scores.len() {
+    let mut i = 0_usize;
+    while i < n {
         let x = sorted_scores[i];
-        let y = sorted_targets[i];
-        let w = weights.map_or(1.0, |ws| ws[i]);
-        if !x.is_finite()
-            || !y.is_finite()
-            || !(0.0..=1.0).contains(&y)
-            || !w.is_finite()
-            || w <= 0.0
-        {
-            return Err(MathError::NumericalError {
-                reason: "PAVA requires finite scores, targets in [0, 1], and positive weights",
-            });
-        }
+        let y0 = sorted_targets[i];
+        let w0 = weights.map_or(1.0, |ws| ws[i]);
+        validate_pava_obs(x, y0, w0)?;
         if i > 0 && x < sorted_scores[i - 1] {
             return Err(MathError::NumericalError {
                 reason: "fit_pava_sorted_into requires non-decreasing sorted_scores",
             });
         }
-        if top > 0 && blocks[top - 1].max_x.to_bits() == x.to_bits() {
-            let prev = &mut blocks[top - 1];
-            let total_w = prev.weight + w;
-            prev.value = ((prev.weight * prev.value + w * y) / total_w).clamp(0.0, 1.0);
-            prev.weight = total_w;
-        } else {
-            blocks[top] = PavaBlock {
-                min_x: x,
-                max_x: x,
-                value: y.clamp(0.0, 1.0),
-                weight: w,
-            };
-            top += 1;
+        let mut group_w = w0;
+        let mut group_wy = w0 * y0;
+        i += 1;
+        while i < n {
+            let xi = sorted_scores[i];
+            if !xi.is_finite() {
+                return Err(MathError::NumericalError {
+                    reason: "PAVA requires finite scores, targets in [0, 1], and positive weights",
+                });
+            }
+            if xi != x {
+                break;
+            }
+            let yi = sorted_targets[i];
+            let wi = weights.map_or(1.0, |ws| ws[i]);
+            validate_pava_obs(xi, yi, wi)?;
+            group_w += wi;
+            group_wy += wi * yi;
+            i += 1;
         }
+        let block_x = if x == 0.0 { 0.0 } else { x };
+        blocks[top] = PavaBlock {
+            min_x: block_x,
+            max_x: block_x,
+            value: (group_wy / group_w).clamp(0.0, 1.0),
+            weight: group_w,
+        };
+        top += 1;
         while top >= 2 && blocks[top - 2].value >= blocks[top - 1].value {
             let right = blocks[top - 1];
             let left = &mut blocks[top - 2];

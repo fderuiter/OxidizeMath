@@ -65,7 +65,7 @@ pub(super) fn build_bca_estimate(
 fn bca_adjusted_prob(z0: f64, accel: f64, z_alpha: f64) -> f64 {
     let numer = z0 + z_alpha;
     let denom = 1.0 - accel * numer;
-    if denom.abs() <= 1e-12 {
+    if denom <= 1e-12 {
         return if numer >= 0.0 { 1.0 } else { 0.0 };
     }
     normal_cdf_fast(z0 + numer / denom).clamp(0.0, 1.0)
