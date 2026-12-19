@@ -1,6 +1,7 @@
 // [cite:engine_prob]
 //! Continuous Uniform and Weibull `#![no_std]` probability distributions.
 
+use crate::continuous::gamma_variance_ratio;
 use crate::error::ProbError;
 use crate::traits::{ContinuousDistribution, LogDensity, Quantile, SeededSampler};
 use libm::{expm1, log, log1p, pow};
@@ -193,8 +194,14 @@ impl ContinuousDistribution for Weibull {
     }
 
     fn variance(&self) -> Option<f64> {
-        let g1 = gamma_function(1.0 + 1.0 / self.shape);
-        let g2 = gamma_function(1.0 + 2.0 / self.shape);
-        Some(self.scale * self.scale * (g2 - g1 * g1))
+        if self.shape > 1e4 {
+            let e = 1.0 / self.shape;
+            let s = self.scale * e;
+            Some(s * s * gamma_variance_ratio(e))
+        } else {
+            let g1 = gamma_function(1.0 + 1.0 / self.shape);
+            let g2 = gamma_function(1.0 + 2.0 / self.shape);
+            Some(self.scale * self.scale * (g2 - g1 * g1))
+        }
     }
 }

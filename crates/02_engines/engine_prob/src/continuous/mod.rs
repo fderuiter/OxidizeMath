@@ -28,3 +28,21 @@ pub(crate) fn bisect_cdf<F: Fn(f64) -> f64>(cdf: F, target: f64, mut lo: f64, mu
     }
     0.5 * (lo + hi)
 }
+
+/// Evaluates $V(e) = (\Gamma(1 + 2e) - \Gamma(1 + e)^2) / e^2$ for $|e| < 10^{-4}$ via the
+/// cumulant series of $\ln\Gamma(1 + 2e) - 2\ln\Gamma(1 + e)$ without catastrophic cancellation.
+#[must_use]
+pub(crate) fn gamma_variance_ratio(e: f64) -> f64 {
+    const ZETA_2: f64 = core::f64::consts::PI * core::f64::consts::PI / 6.0;
+    const ZETA_3: f64 = 1.202_056_903_159_594_2;
+    const ZETA_4: f64 = 1.082_323_233_711_138_1;
+    const ZETA_5: f64 = 1.036_927_755_143_37;
+    const ZETA_6: f64 = 1.017_343_061_984_449;
+
+    let s = ZETA_2
+        + e * (-2.0 * ZETA_3
+            + e * (3.5 * ZETA_4 + e * (-6.0 * ZETA_5 + e * (31.0 / 3.0) * ZETA_6)));
+    let delta = e * e * s;
+    let g1 = math_commons::special_functions::gamma_function(1.0 + e);
+    g1 * g1 * s * (1.0 + 0.5 * delta + (delta * delta) / 6.0)
+}

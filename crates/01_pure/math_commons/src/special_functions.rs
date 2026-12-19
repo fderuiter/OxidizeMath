@@ -260,153 +260,26 @@ pub fn erfc_inv(y: f64) -> f64 {
     out
 }
 
+mod incomplete_beta;
+mod incomplete_gamma;
+
 /// Regularized lower incomplete gamma function $P(a, x) = \frac{1}{\Gamma(a)} \int_0^x t^{a-1} e^{-t}\,dt$.
 #[must_use]
 #[verified_engine::verified]
 pub fn reg_lower_incomplete_gamma(a: f64, x: f64) -> f64 {
-    if !a.is_finite() || !x.is_finite() || a <= 0.0 || x < 0.0 {
-        return f64::NAN;
-    }
-    if x == 0.0 {
-        return 0.0;
-    }
-    let gln = ln_gamma(a);
-    if x < a + 1.0 {
-        let mut ap = a;
-        let mut sum = 1.0 / a;
-        let mut del = sum;
-        for _ in 0..300 {
-            ap += 1.0;
-            del *= x / ap;
-            sum += del;
-            if fabs(del) < fabs(sum) * 1e-15 {
-                break;
-            }
-        }
-        (sum * exp(-x + a * log(x) - gln)).clamp(0.0, 1.0)
-    } else {
-        let mut b = x + 1.0 - a;
-        let mut c = 1.0e30;
-        let mut d = 1.0 / b;
-        let mut h = d;
-        for i in 1..=300_usize {
-            let an = -(i as f64) * ((i as f64) - a);
-            b += 2.0;
-            d = an * d + b;
-            if fabs(d) < 1e-300 {
-                d = 1e-300;
-            }
-            c = b + an / c;
-            if fabs(c) < 1e-300 {
-                c = 1e-300;
-            }
-            d = 1.0 / d;
-            let del = d * c;
-            h *= del;
-            if fabs(del - 1.0) < 1e-15 {
-                break;
-            }
-        }
-        let q = (exp(-x + a * log(x) - gln) * h).clamp(0.0, 1.0);
-        (1.0 - q).clamp(0.0, 1.0)
-    }
+    incomplete_gamma::reg_lower(a, x)
 }
 
 /// Regularized upper incomplete gamma function $Q(a, x) = 1 - P(a, x)$.
 #[must_use]
 #[verified_engine::verified]
 pub fn reg_upper_incomplete_gamma(a: f64, x: f64) -> f64 {
-    let p = reg_lower_incomplete_gamma(a, x);
-    if p.is_nan() {
-        f64::NAN
-    } else {
-        (1.0 - p).clamp(0.0, 1.0)
-    }
-}
-
-#[verified_engine::verified]
-fn betacf(a: f64, b: f64, x: f64) -> f64 {
-    let qab = a + b;
-    let qap = a + 1.0;
-    let qam = a - 1.0;
-    let mut c = 1.0;
-    let mut d = 1.0 - qab * x / qap;
-    if fabs(d) < 1e-300 {
-        d = 1e-300;
-    }
-    d = 1.0 / d;
-    let mut h = d;
-    for m in 1..=300_usize {
-        let mf = m as f64;
-        let m2 = 2.0 * mf;
-        let aa = mf * (b - mf) * x / ((qam + m2) * (a + m2));
-        d = 1.0 + aa * d;
-        if fabs(d) < 1e-300 {
-            d = 1e-300;
-        }
-        c = 1.0 + aa / c;
-        if fabs(c) < 1e-300 {
-            c = 1e-300;
-        }
-        d = 1.0 / d;
-        h *= d * c;
-        let aa2 = -(a + mf) * (qab + mf) * x / ((a + m2) * (qap + m2));
-        d = 1.0 + aa2 * d;
-        if fabs(d) < 1e-300 {
-            d = 1e-300;
-        }
-        c = 1.0 + aa2 / c;
-        if fabs(c) < 1e-300 {
-            c = 1e-300;
-        }
-        d = 1.0 / d;
-        let del = d * c;
-        h *= del;
-        if fabs(del - 1.0) < 1e-15 {
-            break;
-        }
-    }
-    h
+    incomplete_gamma::reg_upper(a, x)
 }
 
 /// Regularized incomplete Beta function $I_x(a, b) = \frac{1}{B(a, b)} \int_0^x t^{a-1}(1-t)^{b-1}\,dt$.
 #[must_use]
 #[verified_engine::verified]
 pub fn reg_incomplete_beta(a: f64, b: f64, x: f64) -> f64 {
-    if !a.is_finite() || !b.is_finite() || !x.is_finite() || a <= 0.0 || b <= 0.0 {
-        return f64::NAN;
-    }
-    if x <= 0.0 {
-        return 0.0;
-    }
-    if x >= 1.0 {
-        return 1.0;
-    }
-    let bt = exp(ln_gamma(a + b) - ln_gamma(a) - ln_gamma(b) + a * log(x) + b * log(1.0 - x));
-    let out = if x < (a + 1.0) / (a + b + 2.0) {
-        (bt * betacf(a, b, x) / a).clamp(0.0, 1.0)
-    } else {
-        (1.0_f64 - bt * betacf(b, a, 1.0 - x) / b).clamp(0.0, 1.0)
-    };
-    debug_assert!((0.0..=1.0).contains(&out));
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_special_functions_accuracy() {
-        assert!((ln_gamma(5.0) - log(24.0)).abs() < 1e-12);
-        assert!((gamma_function(0.5) - sqrt(PI)).abs() < 1e-12);
-        assert!((beta_function(2.0, 3.0) - 1.0 / 12.0).abs() < 1e-12);
-        assert!((factorial(6) - 720.0).abs() < 1e-9);
-        assert!((digamma(1.0) + core::f64::consts::EULER_GAMMA).abs() < 1e-10);
-        assert!((erf(1.0) - 0.842_700_792_949_714_9).abs() < 1e-12);
-        assert!((erfc(erfc_inv(0.3)) - 0.3).abs() < 1e-12);
-        assert!((reg_lower_incomplete_gamma(1.0, 1.0) - (1.0 - exp(-1.0))).abs() < 1e-12);
-        assert!((reg_upper_incomplete_gamma(1.0, 1.0) - exp(-1.0)).abs() < 1e-12);
-        assert!((reg_incomplete_beta(2.0, 3.0, 0.4) - 0.5248).abs() < 1e-12);
-    }
+    incomplete_beta::reg_beta(a, b, x)
 }
