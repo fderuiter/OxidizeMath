@@ -405,4 +405,69 @@ mod tests {
         let nan_raw = r#"{"initial":[NaN,0.5],"transitions":[[0.5,0.5],[0.5,0.5]],"emissions":[[0.5,0.5],[0.5,0.5]]}"#;
         assert!(serde_json::from_str::<HiddenMarkovModel<f64>>(nan_raw).is_err());
     }
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_baum_welch_map_accepts_updates_and_converges() {
+        use super::super::BaumWelchConfig;
+
+        let initial_emission_00 = 0.99_f64;
+        let mut model = HiddenMarkovModel::new(
+            DVector::from_vec(vec![0.98_f64, 0.02]),
+            DMatrix::from_row_slice(2, 2, &[0.95, 0.05, 0.05, 0.95]),
+            DMatrix::from_row_slice(2, 2, &[initial_emission_00, 0.01, 0.01, 0.99]),
+        )
+        .unwrap();
+        let observations = [0, 0, 0, 0, 0, 1, 0, 0];
+        let alpha = 0.5_f64;
+        let config = BaumWelchConfig::new(200, 1e-9, alpha).unwrap();
+
+        let prior_before: f64 = alpha
+            * (model.initial().iter().map(|p| p.ln()).sum::<f64>()
+                + model.transitions().iter().map(|p| p.ln()).sum::<f64>()
+                + model.emissions().iter().map(|p| p.ln()).sum::<f64>());
+        let ll_before = model.forward_log_likelihood(&observations).unwrap();
+        let map_before = ll_before + prior_before;
+
+        let (report, history) = model.fit_baum_welch(&observations, &config).unwrap();
+        assert!(report.converged);
+        assert!(report.iterations >= 1);
+        assert_eq!(history.len(), report.iterations);
+        // MAP update must not roll back when Dirichlet prior pulls sharp parameters inward.
+        assert!(
+            (model.emissions()[(0, 0)] - initial_emission_00).abs() > 1e-3,
+            "MAP update was unexpectedly rolled back"
+        );
+
+        let prior_after: f64 = alpha
+            * (model.initial().iter().map(|p| p.ln()).sum::<f64>()
+                + model.transitions().iter().map(|p| p.ln()).sum::<f64>()
+                + model.emissions().iter().map(|p| p.ln()).sum::<f64>());
+        let map_after = report.final_log_likelihood + prior_after;
+        assert!(map_after >= map_before - 1e-12);
+    }
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_baum_welch_map_accepts_first_step_from_zero_initial_params() {
+        use super::super::BaumWelchConfig;
+
+        let mut model = HiddenMarkovModel::new(
+            DVector::from_vec(vec![1.0_f64, 0.0]),
+            DMatrix::from_row_slice(2, 2, &[0.8, 0.2, 0.2, 0.8]),
+            DMatrix::from_row_slice(2, 3, &[0.8, 0.2, 0.0, 0.1, 0.2, 0.7]),
+        )
+        .unwrap();
+        let observations = [0, 0, 1, 0, 0];
+        let config = BaumWelchConfig::new(200, 1e-9, 0.25_f64).unwrap();
+
+        let (report, history) = model.fit_baum_welch(&observations, &config).unwrap();
+        assert!(report.iterations >= 1);
+        assert!(report.converged);
+        assert!(report.final_log_likelihood.is_finite());
+        assert_eq!(history.len(), report.iterations);
+        assert!(model.initial().iter().all(|&p| p > 0.0));
+        assert!(model.transitions().iter().all(|&p| p > 0.0));
+        assert!(model.emissions().iter().all(|&p| p > 0.0));
+    }
 }

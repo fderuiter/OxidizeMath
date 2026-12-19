@@ -286,3 +286,79 @@ fn test_pava_piecewise_linear_interpolation_and_invalid_inputs() {
     assert!(PlattScaler::fit(&[f64::NAN, 1.0], &[false, true]).is_err());
     assert!(TemperatureScaler::fit_binary(&[0.5, f64::NAN], &[false, true]).is_err());
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_pava_tied_scores_pooled_before_merge_and_signed_zero() {
+    // Tied scores [0.0, 1.0, 1.0] with targets [0.4, 0.0, 1.0]:
+    // Tie group at x = 1.0 has mean 0.5 >= 0.4, so no merge with x = 0.0 may occur.
+    let mut blocks_a = [PavaBlock::default(); 3];
+    let m_a = fit_pava_sorted_into(&[0.0, 1.0, 1.0], &[0.4, 0.0, 1.0], None, &mut blocks_a)
+        .expect("pava tie fit");
+    assert_eq!(m_a, 2);
+    assert_relative_eq!(blocks_a[0].value, 0.4, epsilon = TOLERANCE_STANDARD);
+    assert_relative_eq!(blocks_a[0].weight, 1.0, epsilon = TOLERANCE_STANDARD);
+    assert_relative_eq!(blocks_a[1].value, 0.5, epsilon = TOLERANCE_STANDARD);
+    assert_relative_eq!(blocks_a[1].weight, 2.0, epsilon = TOLERANCE_STANDARD);
+
+    // Reordering targets within the tie group yields identical blocks.
+    let mut blocks_b = [PavaBlock::default(); 3];
+    let m_b = fit_pava_sorted_into(&[0.0, 1.0, 1.0], &[0.4, 1.0, 0.0], None, &mut blocks_b)
+        .expect("pava reordered tie fit");
+    assert_eq!(m_b, m_a);
+    assert_eq!(&blocks_b[..m_b], &blocks_a[..m_a]);
+
+    // Weighted tie group: (1*0.0 + 3*1.0)/4 = 0.75.
+    let mut w_blocks = [PavaBlock::default(); 3];
+    let m_w = fit_pava_sorted_into(
+        &[0.0, 1.0, 1.0],
+        &[0.4, 0.0, 1.0],
+        Some(&[1.0, 1.0, 3.0]),
+        &mut w_blocks,
+    )
+    .expect("weighted tie fit");
+    assert_eq!(m_w, 2);
+    assert_relative_eq!(w_blocks[1].value, 0.75, epsilon = TOLERANCE_STANDARD);
+    assert_relative_eq!(w_blocks[1].weight, 4.0, epsilon = TOLERANCE_STANDARD);
+
+    // Signed zero ties (-0.0 and +0.0) pool into a single block.
+    let mut z_blocks = [PavaBlock::default(); 3];
+    let m_z = fit_pava_sorted_into(&[-0.0, 0.0, 1.0], &[0.0, 1.0, 0.8], None, &mut z_blocks)
+        .expect("signed zero tie fit");
+    assert_eq!(m_z, 2);
+    assert_relative_eq!(z_blocks[0].value, 0.5, epsilon = TOLERANCE_STANDARD);
+    assert_relative_eq!(z_blocks[0].weight, 2.0, epsilon = TOLERANCE_STANDARD);
+    assert_eq!(z_blocks[0].min_x.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(z_blocks[0].max_x.to_bits(), 0.0_f64.to_bits());
+
+    // Invalid targets or NaN scores inside a tie group are rejected.
+    let mut err_blocks = [PavaBlock::default(); 2];
+    assert!(fit_pava_sorted_into(&[1.0, 1.0], &[0.5, 1.5], None, &mut err_blocks).is_err());
+    assert!(fit_pava_sorted_into(&[1.0, f64::NAN], &[0.5, 0.5], None, &mut err_blocks).is_err());
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_isotonic_calibrator_permutation_invariance_on_tied_scores() {
+    let base_scores = [-0.0, 0.0, 1.0, 1.0, 1.0, 2.0];
+    let base_outcomes = [false, true, false, true, true, true];
+    let perm_scores = [1.0, 2.0, 0.0, 1.0, -0.0, 1.0];
+    let perm_outcomes = [true, true, true, false, false, true];
+
+    let fit_a = IsotonicCalibrator::fit(&base_scores, &base_outcomes).expect("base fit");
+    let fit_b = IsotonicCalibrator::fit(&perm_scores, &perm_outcomes).expect("perm fit");
+    assert_eq!(fit_a.blocks().len(), fit_b.blocks().len());
+    for (ba, bb) in fit_a.blocks().iter().zip(fit_b.blocks().iter()) {
+        assert_relative_eq!(ba.min_x, bb.min_x, epsilon = TOLERANCE_STANDARD);
+        assert_relative_eq!(ba.max_x, bb.max_x, epsilon = TOLERANCE_STANDARD);
+        assert_relative_eq!(ba.value, bb.value, epsilon = TOLERANCE_STANDARD);
+        assert_relative_eq!(ba.weight, bb.weight, epsilon = TOLERANCE_STANDARD);
+    }
+    for &q in &[-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 3.0] {
+        assert_relative_eq!(
+            fit_a.predict(q).unwrap().value(),
+            fit_b.predict(q).unwrap().value(),
+            epsilon = TOLERANCE_STANDARD
+        );
+    }
+}
