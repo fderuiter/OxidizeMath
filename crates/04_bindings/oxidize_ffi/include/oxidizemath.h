@@ -11,9 +11,9 @@
 
 // Structured status codes returned by all `oxidize_ffi` C ABI entrypoints.
 enum OxidizeStatus
-#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+#ifdef __cplusplus
   : int32_t
-#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+#endif // __cplusplus
  {
   // Operation completed successfully.
   OXIDIZE_STATUS_OK = 0,
@@ -39,18 +39,14 @@ enum OxidizeStatus
   OXIDIZE_STATUS_INTERNAL_ERROR = 99,
 };
 #ifndef __cplusplus
-#if __STDC_VERSION__ >= 202311L
-typedef enum OxidizeStatus OxidizeStatus;
-#else
 typedef int32_t OxidizeStatus;
-#endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
 
 // Canonical curve-fitting model selector matching `engine_opt::fit::FitModel`.
 enum OxidizeFitModel
-#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+#ifdef __cplusplus
   : int32_t
-#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+#endif // __cplusplus
  {
   // Degree-1 polynomial ($y = c_0 + c_1 x$).
   OXIDIZE_FIT_MODEL_LINEAR = 0,
@@ -72,18 +68,14 @@ enum OxidizeFitModel
   OXIDIZE_FIT_MODEL_SINUSOIDAL = 8,
 };
 #ifndef __cplusplus
-#if __STDC_VERSION__ >= 202311L
-typedef enum OxidizeFitModel OxidizeFitModel;
-#else
 typedef int32_t OxidizeFitModel;
-#endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
 
 // 1D PDE boundary condition tag matching `engine_pde::BoundaryCondition`.
 enum OxidizeBoundaryCondition
-#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+#ifdef __cplusplus
   : int32_t
-#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+#endif // __cplusplus
  {
   // Periodic wrap-around boundary.
   OXIDIZE_BOUNDARY_CONDITION_PERIODIC = 0,
@@ -93,11 +85,7 @@ enum OxidizeBoundaryCondition
   OXIDIZE_BOUNDARY_CONDITION_DIRICHLET = 2,
 };
 #ifndef __cplusplus
-#if __STDC_VERSION__ >= 202311L
-typedef enum OxidizeBoundaryCondition OxidizeBoundaryCondition;
-#else
 typedef int32_t OxidizeBoundaryCondition;
-#endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
 
 // Immutable C ABI view over a contiguous `size_t` (`usize`) index buffer.
