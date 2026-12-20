@@ -272,7 +272,7 @@ fn nuts_transition<M: LogDensityGrad>(
         if sub.diverged {
             return (depth_reached, true);
         }
-        if sub.u_turn || check_u_turn(buf.q_minus, buf.q_plus, buf.p_minus, buf.p_plus) {
+        if sub.u_turn {
             break;
         }
         let new_log_weight_sum = log_sum_exp(log_weight_sum, sub.log_weight);
@@ -282,6 +282,9 @@ fn nuts_transition<M: LogDensityGrad>(
             *lp_cur = sub.lp_prop;
         }
         log_weight_sum = new_log_weight_sum;
+        if check_u_turn(buf.q_minus, buf.q_plus, buf.p_minus, buf.p_plus) {
+            break;
+        }
     }
     (depth_reached, false)
 }
