@@ -47,10 +47,16 @@ fn discovers_all_workspace_no_std_crates_and_feature_capabilities() {
                 ws_crate.package_name
             );
         }
-        if ws_crate.metadata.facade_role == workspace_manifest::FacadeRole::Engine {
+        if matches!(
+            ws_crate.metadata.facade_role,
+            workspace_manifest::FacadeRole::Engine
+                | workspace_manifest::FacadeRole::Facade
+                | workspace_manifest::FacadeRole::CompatFacade
+        ) {
             assert!(
                 names.contains(ws_crate.package_name.as_str()),
-                "Expected engine crate `{}` to be discovered as #![no_std]",
+                "Expected {:?} crate `{}` to be discovered as #![no_std]",
+                ws_crate.metadata.facade_role,
                 ws_crate.package_name
             );
         }
@@ -76,6 +82,27 @@ fn discovers_all_workspace_no_std_crates_and_feature_capabilities() {
         .find(|c| c.package_name == "verified_engine")
         .unwrap();
     assert!(!ve.has_alloc && !ve.has_serde && ve.has_std && ve.default_has_std);
+}
+
+#[test]
+fn discovers_facade_and_compat_facade_no_std_capabilities() {
+    let ws_root = workspace_root();
+    let crates = discover_no_std_crates(&ws_root).expect("discover workspace #![no_std] crates");
+    for facade_pkg in ["oxidizemath", "math_explorer"] {
+        let facade = crates
+            .iter()
+            .find(|c| c.package_name == facade_pkg)
+            .unwrap_or_else(|| panic!("Expected facade `{facade_pkg}` to be discovered"));
+        assert!(
+            facade.has_alloc
+                && facade.has_serde
+                && facade.has_std
+                && !facade.default_has_std
+                && facade.default_is_empty
+                && !facade.has_bins,
+            "Unexpected #![no_std] capabilities for `{facade_pkg}`: {facade:?}"
+        );
+    }
 }
 
 #[test]

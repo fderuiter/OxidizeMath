@@ -6,7 +6,7 @@ mod reexports;
 pub use reexports::*;
 
 /// Unified result alias defaulting to [`Error`] across active `math_explorer` features.
-pub type Result<T, E = Error> = std::result::Result<T, E>;
+pub type Result<T, E = Error> = core::result::Result<T, E>;
 
 #[macro_use]
 mod impls;

@@ -4,48 +4,60 @@
 ![Language](https://img.shields.io/badge/language-Rust-orange.svg)
 ![Maturity](https://img.shields.io/badge/maturity-Validated%20%2F%20Certified%20Kernels-2ea44f.svg)
 
-Unified public facade crate re-exporting verified mathematical kernels, `#![no_std]` Tier 2 numerical engines, runtime verification primitives, and domain simulation modules.
+Unified public facade crate re-exporting verified mathematical kernels, `#![no_std]` Tier 2 numerical engines, runtime verification primitives, and feature-gated scientific domain modules.
 
 > **Note:** This is the primary library facade crate. For the full repository context, see the [Project Root README](../../../README.md).
 
 ## 1. Overview & Architecture
 
-The `oxidizemath` crate serves as the primary library entrypoint for downstream Rust consumers, CLI demonstrations (`oxidize-cli`), benchmarks, and the compatibility `math_explorer` crate. It unifies foundational primitives (`diagnostics`, `math_commons`, `scientific_metadata`, `verified_engine`) and Tier 2 engines (`engine_linalg`, `engine_opt`, `engine_diffeq`, `engine_pde`, `engine_symbolic`) with feature-gated scientific domains under a minimal `default = []` public namespace.
+The `oxidizemath` crate serves as the primary library entrypoint for downstream Rust consumers, CLI demonstrations (`oxidize-cli`), benchmarks, and the compatibility `math_explorer` crate. It is conditionally `#![no_std]` (`#![cfg_attr(not(feature = "std"), no_std)]`) with `default = []`, unifying `#![no_std]` foundational primitives (`math_commons`, `math_diagnostics`, `math_memory`, `math_rng`, `math_scalars`, `scientific_metadata`, `verified_engine`) and all 7 Tier 2 engines (`engine_diffeq`, `engine_graph`, `engine_linalg`, `engine_opt`, `engine_pde`, `engine_prob`, `engine_spectral`, `engine_symbolic`) with explicit `alloc`, `std`, and 15 domain feature flags.
 
 ### Module Structure
 
-- **Core Always-On Modules**:
-  - `error` & `prelude`: Unified `MathError`, `MathResult`, `LinalgError`, `OptError`, `DiffeqError`, `PdeError`, `SymbolicError`, bounded numeric primitives (`PositiveFloat`, `NonNegativeFloat`, `UnitInterval`), and `Diagnostic` traits.
-  - `ast`, `constants`, `fit`, `math_kernel`, `poi`, `primitives`, `registry`, `series`, `stochastic`, `wigner`: Expression parsing/compilation, zero-allocation curve fitting and critical-point solvers, physical constants, tolerances, and Clebsch-Gordan coefficients.
-  - `engine_linalg`, `engine_opt`, `engine_diffeq`, `engine_pde`, `engine_spectral`, `engine_symbolic`: `#![no_std]` numerical linear algebra, nonlinear optimization, stochastic differential equation steppers, continuum PDE/SPDE solvers, arbitrary-length spectral transforms, and arena-backed symbolic DAG / Wengert reverse-AD tape.
-  - `math_memory`, `math_rng`, `math_scalars`: `#![no_std]` bump arenas, deterministic ChaCha8 & 64D QMC streams, compensated accumulators, and forward-mode dual numbers.
+- **Core Always-On (`default = []`, `#![no_std]` Bare-Metal Safe)**:
+  - `error` & `prelude`: Unified `core::error::Error` umbrella `Error` and `Result`, `MathError`, `MathResult`, `LinalgError`, `OptError`, `DiffeqError`, `PdeError`, `ProbError`, `SpectralError`, `SymbolicError`, `GraphError`, bounded numeric primitives (`PositiveFloat`, `NonNegativeFloat`, `UnitInterval`), `math_rng` (`rng`), and `math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity}`.
+  - `constants`, `fit`, `geometry`, `math_kernel`, `poi`, `primitives`, `registry`, `series`, `stochastic`, `wigner`: Zero-allocation curve fitting, critical-point solvers, physical constants, tolerances, and Clebsch-Gordan coefficients.
+  - `engine_diffeq`, `engine_graph`, `engine_linalg`, `engine_opt`, `engine_pde`, `engine_prob`, `engine_spectral`, `engine_symbolic`: `#![no_std]` numerical linear algebra, graph algorithms, nonlinear optimization, differential equation steppers, PDE/SPDE solvers, probability/Bayesian inference, spectral transforms, and arena-backed symbolic DAG / Wengert reverse-AD tape.
+  - `math_diagnostics`, `math_memory`, `math_rng` (also aliased as `rng`), `math_scalars`: `#![no_std]` zero-alloc diagnostic visitor traits, bump arenas, deterministic ChaCha8 & 64D QMC streams, compensated accumulators, and forward-mode dual numbers.
   - `verified_engine` & `scientific_metadata`: Zero-allocation runtime verification harness (`VerifiedEngine`), `#[verified]`, `#[derive(Theory)]`, and `#[embed_theory]`.
-- **Feature-Gated Domain Modules**:
-  - **`ai`**: Artificial Intelligence primitives, including Transformer components (Attention, Encoder/Decoder), Reinforcement Learning, NeRF-Diffusion, and Self-Calibration loops.
-  - **`applied`**: Applied mathematical models including **Clinical Trials** (Win Ratio, Kaplan-Meier survival & bootstrap confidence bands), **Game Theory** (mechanism design revenue simulation), **Pharmacokinetics**, **Favoritism**, and **Isosurface Extraction** (also re-exports `applied::battery_degradation` when both `applied` and `engineering` are enabled).
-  - **`biology`**: Biological modeling, including **Neuroscience** (Hodgkin-Huxley) and **Morphogenesis** (Turing Reaction-Diffusion).
-  - **`climate`**: Climate modeling tools featuring the **CERA** representation-alignment autoencoder framework.
-  - **`engineering`**: Engineering physics and embedded calculators, including **Battery Degradation** (`engineering::battery_degradation`), **FMCW Radar**, **CNC Machining**, and **UART Throughput**.
-  - **`epidemiology`**: Disease transmission modeling across **SIR/SEIR** compartmental ODEs, stochastic Gillespie processes, and contact networks.
-  - **`physics`**: Physical simulations spanning **Quantum Mechanics**, **Fluid Dynamics**, **Solid State** (BCS Superconductivity, Ising), **Chaos Theory** (Lorenz System), and **MRI Physics**.
-  - **`pure_math`**: Foundational mathematics covering **Abstract Algebra**, **Number Theory** (Partitions, Q-Series), **Graph Theory**, **Analysis** (`MultivariateIntegrator`), **Statistics** (`monte_carlo`, `qmc`, `bootstrap`, Multivariate Copulas, Glicko-2, Markov, TDA), and **Differential Geometry**.
-  - **`serde`**: Opt-in `serde` serialization across foundational primitives, Tier 2 engines (including `engine_graph`), and active external math re-exports (`nalgebra`, `num_complex`, `rand`, `dashu`).
+  - `solvers`: Fallible slice-based boundary helpers (`fit_curve_f64`, `fft_1d_inplace_f64` always-on; heap-workspace helpers enabled by `alloc`).
+- **Capability & Runtime Features**:
+  - **`alloc`**: Enables heap-backed containers and solvers across core crates (`ast`, `DenseMatrix`, `DenseVector`, `OwnedByteArena`, heap-workspace `solvers::*`, and `domain_actuarial/alloc` when `actuarial` is active) without pulling `std`.
+  - **`std`**: Implies `alloc` and unlocks host `diagnostics` (`DiagnosticBus`, `DiagnosticError`), `oxidize_core::{boundary, export, mesh}`, `TheoryDescribable`, and `error::Error::Io(std::io::Error)` without pulling `pure_math` or `nalgebra`.
+  - **`serde`**: Opt-in `#![no_std]`-compatible `serde` serialization across foundational primitives, Tier 2 engines, `domain_actuarial` (when enabled), and active `std` re-exports (`pure_math`, `nalgebra`, `num_complex`, `rand`).
+  - **`nalgebra`**: Enables `nalgebra` re-exports and `engine_linalg`/`engine_diffeq`/`pure_math` interoperability.
+  - **`runtime-metrics`**: Enables `verified_engine/runtime-metrics` hardware-counter and allocation telemetry instrumentation.
+- **Feature-Gated Domain Modules (15 Domains + `pure_math` + `applied`)**:
+  - **`actuarial`** *(bare-metal `#![no_std]` compatible; decoupled from `pure_math`)*: Actuarial science, reserving, ruin theory, mortality tables, and Extreme Value Theory (`GpdDistribution`).
+  - **`ai`** *(implies `std` / `pure_math`)*: Artificial Intelligence primitives, including Transformer components, Reinforcement Learning, GRPO, LoRAHub, and NeRF-Diffusion.
+  - **`analytics`** *(implies `std` / `pure_math`)*: Multi-competitor rankings (Plackett-Luce, Elo, Glicko-2), demography, psychometrics, market pricing, music theory, and stylometry.
+  - **`applied`** *(implies `std` / `pure_math`)*: Compatibility namespace exposing `applied::algorithms::kalman`, `applied::error::AppliedError`, and cross-domain shims when peer features are active.
+  - **`biology`** *(implies `std` / `pure_math`)*: Computational biology, including **Neuroscience** (Hodgkin-Huxley), enzyme kinetics, and **Morphogenesis** (Turing Reaction-Diffusion).
+  - **`climate`** *(implies `std` / `pure_math`)*: Experimental climate modeling featuring the **CERA** representation-alignment autoencoder framework.
+  - **`cs`** *(implies `std` / `pure_math`)*: Computer science primitives including error-correcting codes, post-quantum cryptography, DSP, formal verification, streaming sketches (`HyperLogLog`), sorting, computer vision, and isosurface extraction.
+  - **`economics`** *(implies `std` / `pure_math`)*: Econometrics, macroeconomics, time series, social choice, and mechanism design / evolutionary game theory.
+  - **`engineering`** *(implies `std` / `pure_math`)*: Engineering physics and embedded calculators, including **Battery Degradation**, **FMCW Radar**, **CNC Machining**, and **UART Throughput**.
+  - **`epidemiology`** *(implies `std` / `pure_math`)*: Disease transmission modeling across **SIR/SEIR** compartmental ODEs, stochastic Gillespie processes, and contact networks.
+  - **`finance`** *(implies `std` / `pure_math`)*: Quantitative finance including Kelly sizing, Black-Scholes-Merton, implied volatility, rough volatility, copulas, yield curves, microstructure, and Markowitz portfolios.
+  - **`medical_physics`** *(implies `std` / `pure_math`)*: MRI Bloch spin dynamics, radiation dose-fluence, and clinical respiratory beam gating (exposed under `physics::*`).
+  - **`medicine`** *(implies `std` / `pure_math`)*: Clinical biostatistics including **Clinical Trials**, **Win Ratio**, **Pharmacokinetics**, and FreeSurfer cortical metrics.
+  - **`or`** *(implies `std` / `pure_math`)*: Operations Research including vehicle routing (TSP/CVRP), network flow, scheduling (Johnson's rule), and inventory control.
+  - **`physics`** *(implies `std` / `pure_math`)*: Classical physics spanning **Chaos Theory** (Lorenz), **Astrophysics**, **Fluid Dynamics**, **Optics**, and **Statistical Mechanics**.
+  - **`pure_math`** *(implies `std`)*: Foundational mathematics covering **Abstract Algebra**, **Number Theory**, **Graph Theory**, **Analysis**, **Statistics** (`monte_carlo`, `qmc`, `bootstrap`), **Topology/TDA**, and **Differential Geometry**.
+  - **`quantum`** *(implies `std` / `pure_math`)*: Quantum mechanics, high-energy general relativity, nuclear physics, solid-state BCS superconductivity, and Standard Model kernels (exposed under `physics::*`).
 
 ### Maturity Tiers & Module Matrix
 
 | Facade Namespace | Default Tier | Promoted / Submodule Highlights | Verification & SemVer Contract |
 | :--- | :--- | :--- | :--- |
-| `fit`, `poi`, `ast`, `math_kernel`, `wigner` | `[CERT] Certified` | `FitModel`, Hermite/Lagrange `poi`, stack bytecode `CompiledExpr` | Non-vacuous `theory_verification!`, `VerifiedAllocator` zero-alloc proofs, SemVer-locked |
-| `engine_linalg`, `engine_opt`, `engine_diffeq`, `engine_pde`, `engine_spectral`, `engine_symbolic` | `[VAL] Validated` | `#![no_std]` QR/SVD/tridiagonal solvers, SDE/Langevin steppers, 1D/2D/3D PDE stencils, Bluestein FFT, arena symbolic DAG & `ReverseTape` | `#![no_std]` & `wasm32` verified; `LinalgError`, `OptError`, `DiffeqError`, `PdeError`, `SymbolicError` unified in `error` |
-| `math_memory`, `math_rng`, `math_scalars` | `[VAL] Validated` | `ByteArena`, `OxidizeRng`, `HaltonView`, `CompensatedSum`, `Dual` | `#![no_std]` bare-metal & `wasm32` verified |
-| `scientific_metadata`, `verified_engine` | `[CERT] Certified` | `MaturityTier`, `TheoryDescribable`, `VerifiedEngine::run_verified` | Deterministic metadata & zero-allocation runtime harness, SemVer-locked |
-| `pure_math` | `[VAL] Validated` | `[CERT]` `analysis::ode` (`OdeModel`), `roots`, `wave_2d`, `algebra`, `number_theory`, `elliptic_curves`; `[EXP]` `algorithmic_info` | `Certified` solvers SemVer-locked; `Validated` modules seeded & golden-tested |
-| `physics` | `[VAL] Validated` | `[CERT]` `quantum`, `chaos`, `stat_mech::sandpile`; `[EXP]` `nuclear`, `solid_state` | Symplectic & conservation invariants verified |
-| `biology` | `[VAL] Validated` | `[CERT]` `neuroscience` (Hodgkin-Huxley), `kinetics`, `morphogenesis` | Deterministic ODE/PDE spike & pattern benchmarks |
-| `engineering` | `[VAL] Validated` | `[VAL]` `battery_degradation`, `radar`, `cnc`, `uart` | Electrochemical, RF/FMCW, and machining invariants verified |
-| `epidemiology` | `[VAL] Validated` | `[VAL]` `compartmental` (`SIRModel`, `SEIRModel`), `networks`, `stochastic` | Seeded `OxidizeRng` & conservation assertions |
-| `applied` | `[VAL] Validated` | `[CERT]` `clinical_trials`, `pharmacokinetics`; `[VAL]` `win_ratio`, `applied::battery_degradation` (with `engineering`); `[EXP]` `favoritism`, `lorahub`, `grpo` | Clinical & ADME solvers SemVer-locked; `favoritism` fluid `Experimental` |
-| `ai` | `[VAL] Validated` | `[VAL]` `transformer`, `activations`, `reinforcement_learning`; `[EXP]` `gaussian_splatting`, `sds` | Seeded matrix & Bellman convergence tests |
+| `fit`, `poi`, `math_kernel`, `wigner` | `[CERT] Certified` | `FitModel`, Hermite/Lagrange `poi`, Clebsch-Gordan | Non-vacuous `theory_verification!`, `VerifiedAllocator` zero-alloc proofs, SemVer-locked |
+| `engine_diffeq`, `engine_graph`, `engine_linalg`, `engine_opt`, `engine_pde`, `engine_prob`, `engine_spectral`, `engine_symbolic` | `[VAL] Validated` | `#![no_std]` QR/SVD, CSR graphs, SDE steppers, PDE stencils, Bayesian/MCMC, Bluestein FFT, arena symbolic DAG | `#![no_std]` bare-metal & `wasm32` verified; errors unified in `error::Error` |
+| `math_diagnostics`, `math_memory`, `math_rng`, `math_scalars` | `[VAL] Validated` | `DiagnosticVisitor`, `ByteArena`, `OxidizeRng`, `HaltonView`, `CompensatedSum`, `Dual` | `#![no_std]` bare-metal & `wasm32` verified |
+| `scientific_metadata`, `verified_engine` | `[CERT] Certified` | `MaturityTier`, `TheoryDescribable` (`std`), `VerifiedEngine::run_verified` | Deterministic metadata & zero-allocation runtime harness, SemVer-locked |
+| `pure_math` | `[VAL] Validated` | `[CERT]` `analysis::ode`, `roots`, `wave_2d`, `algebra`, `number_theory`, `elliptic_curves` | `Certified` solvers SemVer-locked; `Validated` modules seeded & golden-tested |
+| `actuarial` | `[VAL] Validated` | `#![no_std]` `evt` (`GpdDistribution`), `mortality`, `reserving`, `ruin` | Bare-metal `#![no_std]` verified without `pure_math` or `std` |
+| `ai`, `analytics`, `biology`, `cs`, `economics`, `engineering`, `epidemiology`, `finance`, `medical_physics`, `medicine`, `or`, `physics`, `quantum` | `[VAL] Validated` | Domain-specific solvers with single-domain DAG isolation | Deterministic seeded reference fixtures & unified `Diagnostic` errors |
+| `applied` | `[VAL] Validated` | Compatibility shims (`applied::algorithms::kalman`, `applied::error::AppliedError`) | Preserves legacy paths without cross-domain feature leakage |
 | `climate` | `[EXP] Experimental` | `[EXP]` `cera` (`Cera` representation-alignment autoencoder) | Exploratory research prototype; fluid API evolution |
 
 ---
@@ -54,23 +66,24 @@ The `oxidizemath` crate serves as the primary library entrypoint for downstream 
 
 ### Installation & Feature Selection
 
-Add `oxidizemath` to your `Cargo.toml` and enable only the domain features required by your application (`default = []` keeps the core minimal and CLI-free):
+Add `oxidizemath` to your `Cargo.toml`. With `default = []`, `oxidizemath` compiles in `#![no_std]` bare-metal environments (e.g., `thumbv7em-none-eabihf`) with zero `std` or `alloc` dependencies:
 
 ```toml
 [dependencies]
-oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", features = ["biology", "physics", "pure_math", "ai"] }
+# Host application with std diagnostics/meshes and selected domains:
+oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", features = ["std", "biology", "physics", "pure_math", "ai"] }
+
+# Bare-metal / embedded (#![no_std], zero heap allocation — omit `features` for core engines only, or add `actuarial`/`serde`):
+# oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", default-features = false, features = ["actuarial", "serde"] }
 ```
 
-### Example: Zero-Allocation Curve Fitting & Critical Points (Default Features)
+### Example: Zero-Allocation Curve Fitting & Critical Points (Default Features, `#![no_std]`)
 
-Fit polynomial or nonlinear models, query their `MaturityTier`, and locate sub-segment crossings without enabling any domain or GUI features:
+Fit polynomial or nonlinear models and locate sub-segment crossings without enabling `std`, `alloc`, or any domain features:
 
 ```rust
 use oxidizemath::fit::{FitModel, fit_model};
-use oxidizemath::poi::{closest_threshold_crossing, intersect_polylines};
-use oxidizemath::prelude::{MaturityTier, TheoryDescribable};
-
-assert_eq!(FitModel::Exponential.maturity_tier(), MaturityTier::Validated);
+use oxidizemath::poi::{closest_threshold_crossing, intersect_polylines_into};
 
 let xs = [0.0, 1.0, 2.0, 3.0, 4.0];
 let ys = [1.0, 2.7182818, 7.3890561, 20.085537, 54.59815];
@@ -83,23 +96,39 @@ let root_x = closest_threshold_crossing(&series, 10.0, 2.0).expect("threshold ro
 assert!((root_x - 10.0_f64.ln()).abs() < 0.02);
 
 let ref_line = [[0.0, 15.0], [4.0, 15.0]];
-let hits = intersect_polylines(&series, &ref_line, [0.0, 4.0]);
-assert_eq!(hits.len(), 1);
+let mut hits = [[0.0_f64; 2]; 4];
+let count = intersect_polylines_into(&series, &ref_line, [0.0, 4.0], &mut hits);
+assert_eq!(count, 1);
 ```
 
-### Example: Deterministic RNG Streams (`math_rng`, Default Features)
+### Example: Deterministic RNG Streams (`rng` / `math_rng`, Default Features)
 
 ```rust
-use oxidizemath::math_rng::{BASE_SEED, OxidizeRng, sample_closed_open};
+use oxidizemath::rng::{BASE_SEED, OxidizeRng, sample_closed_open};
 
 let mut rng = OxidizeRng::new(BASE_SEED);
 let u: f64 = sample_closed_open(&mut rng);
 assert!((0.0..1.0).contains(&u));
 ```
 
-### Feature-Gated Domain Examples (All 8 Domains)
+### Feature-Gated Domain Examples (All 15 Domains + `pure_math` + `applied`)
 
-Every domain feature can be enabled independently (`--no-default-features --features <domain>`):
+Every feature can be enabled independently (`--no-default-features --features <feature>`):
+
+#### `actuarial` (`#![no_std]` compatible)
+
+```rust
+# #[cfg(feature = "actuarial")]
+fn main() {
+    use oxidizemath::actuarial::evt::GpdDistribution;
+
+    let gpd = GpdDistribution::new(8.0, 0.40).unwrap();
+    let scr_995 = gpd.var_at(10.0, 0.20, 0.995).unwrap();
+    assert!((scr_995 - 77.47).abs() < 0.10);
+}
+# #[cfg(not(feature = "actuarial"))]
+# fn main() {}
+```
 
 #### `pure_math`
 
@@ -119,14 +148,15 @@ fn main() {
 #### `applied`
 
 ```rust
-# #[cfg(all(feature = "applied", feature = "medicine"))]
+# #[cfg(feature = "applied")]
 fn main() {
-    use oxidizemath::applied::win_ratio::pair_comparison::CensoredOutcome;
+    use oxidizemath::applied::algorithms::kalman::FastCvKalman;
 
-    assert!(CensoredOutcome::new(5.0, false).is_ok());
-    assert!(CensoredOutcome::new(-1.0, false).is_err());
+    let mut kf = FastCvKalman::with_unit_covariance(0.0, 0.025, 3.0e-4, 2.0e-5);
+    kf.predict();
+    assert!(kf.predict_ahead(0.1).is_finite());
 }
-# #[cfg(not(all(feature = "applied", feature = "medicine")))]
+# #[cfg(not(feature = "applied"))]
 # fn main() {}
 ```
 
@@ -147,6 +177,21 @@ fn main() {
 # fn main() {}
 ```
 
+#### `analytics`
+
+```rust
+# #[cfg(feature = "analytics")]
+fn main() {
+    use oxidizemath::analytics::rankings::plackett_luce_order_probability;
+
+    let worths = [4.0, 2.0, 1.2, 0.8];
+    let prob = plackett_luce_order_probability(&worths, &[0, 1, 2, 3]).unwrap();
+    assert!((prob - 0.15).abs() < 1e-12);
+}
+# #[cfg(not(feature = "analytics"))]
+# fn main() {}
+```
+
 #### `biology` (Neuroscience)
 
 Simulate a neuron's membrane potential using the Hodgkin-Huxley model via `oxidize-cli`:
@@ -155,22 +200,17 @@ Simulate a neuron's membrane potential using the Hodgkin-Huxley model via `oxidi
 cargo run --release --package oxidize-cli --features biology --example hodgkin_huxley_demo
 ```
 
-*(See `apps/oxidize-cli/examples/hodgkin_huxley_demo.rs` for implementation details)*
-
 ```rust
 # #[cfg(feature = "biology")]
-use oxidizemath::biology::neuroscience::HodgkinHuxleyNeuron;
-
-# #[cfg(feature = "biology")]
 fn main() {
+    use oxidizemath::biology::neuroscience::HodgkinHuxleyNeuron;
+
     let mut neuron = HodgkinHuxleyNeuron::new(-65.0);
     let dt = 0.01;
-    for step in 0..1000 {
+    for _ in 0..100 {
         neuron.update(dt, 10.0);
-        if step % 100 == 0 {
-            println!("t={:.2}ms, V={:.2}mV", step as f64 * dt, neuron.v());
-        }
     }
+    assert!(neuron.v().is_finite());
 }
 # #[cfg(not(feature = "biology"))]
 # fn main() {}
@@ -201,7 +241,36 @@ fn main() {
 # fn main() {}
 ```
 
-#### `engineering` (and `applied::battery_degradation`)
+#### `cs`
+
+```rust
+# #[cfg(feature = "cs")]
+fn main() {
+    use oxidizemath::cs::coding::crc32_ieee;
+
+    assert_eq!(crc32_ieee(b"123456789"), 0xCBF4_3926);
+}
+# #[cfg(not(feature = "cs"))]
+# fn main() {}
+```
+
+#### `economics`
+
+```rust
+# #[cfg(feature = "economics")]
+fn main() {
+    use oxidizemath::economics::game_theory::mechanism_design::distribution::Uniform;
+    use oxidizemath::economics::game_theory::mechanism_design::optimal_reserve_price;
+
+    let dist = Uniform::new(0.0, 100.0).unwrap();
+    let r_star = optimal_reserve_price(&dist, 0.0, 100.0);
+    assert!((r_star - 50.0).abs() < 1e-4);
+}
+# #[cfg(not(feature = "economics"))]
+# fn main() {}
+```
+
+#### `engineering`
 
 ```rust
 # #[cfg(feature = "engineering")]
@@ -232,6 +301,80 @@ fn main() {
 # fn main() {}
 ```
 
+#### `finance`
+
+```rust
+# #[cfg(feature = "finance")]
+fn main() {
+    use oxidizemath::finance::kelly::{Odds, UnitInterval, kelly_fraction};
+
+    let prob = UnitInterval::new(0.55).unwrap();
+    let odds = Odds::new(2.0).unwrap();
+    let f = kelly_fraction(&prob, &odds).unwrap().value();
+    assert!((f - 0.10).abs() < 1e-12);
+}
+# #[cfg(not(feature = "finance"))]
+# fn main() {}
+```
+
+#### `medical_physics`
+
+```rust
+# #[cfg(feature = "medical_physics")]
+fn main() {
+    use oxidizemath::engine_linalg::Vec3;
+    use oxidizemath::physics::mri::bloch::BlochSimulator;
+    use oxidizemath::pure_math::analysis::ode::TimeStepper;
+
+    let mut bloch = BlochSimulator::new(Vec3::new(1.0, 0.0, 0.0), 1.0);
+    bloch.set_b_field(Vec3::new(0.0, 0.0, 1.5));
+    bloch.set_relaxation(0.8, 0.1);
+    bloch.step(1e-4);
+    assert!(bloch.magnetization.as_slice().iter().all(|v| v.is_finite()));
+}
+# #[cfg(not(feature = "medical_physics"))]
+# fn main() {}
+```
+
+#### `medicine` (Clinical Trials & Win Ratio)
+
+```rust
+# #[cfg(feature = "medicine")]
+fn main() {
+    use oxidizemath::medicine::clinical_trials::sample_size::calculate_sample_size_means;
+    use oxidizemath::medicine::win_ratio::pair_comparison::CensoredOutcome;
+
+    assert!(CensoredOutcome::new(5.0, false).is_ok());
+    assert!(CensoredOutcome::new(-1.0, false).is_err());
+    let n_per_group = calculate_sample_size_means(0.05, 0.80, 0.5, 1.0).unwrap();
+    assert!(n_per_group >= 60);
+}
+# #[cfg(not(feature = "medicine"))]
+# fn main() {}
+```
+
+#### `or`
+
+```rust
+# #[cfg(feature = "or")]
+fn main() {
+    use oxidizemath::or::OrScratch;
+    use oxidizemath::or::routing::solve_tsp_held_karp;
+
+    let mut scratch = OrScratch::with_capacity(64 * 1024);
+    let dist = [
+        0.0, 10.0, 15.0, 20.0,
+        10.0, 0.0, 35.0, 25.0,
+        15.0, 35.0, 0.0, 30.0,
+        20.0, 25.0, 30.0, 0.0,
+    ];
+    let tsp = solve_tsp_held_karp(4, &dist, &mut scratch).unwrap();
+    assert!((tsp.total_cost - 80.0).abs() < 1e-12);
+}
+# #[cfg(not(feature = "or"))]
+# fn main() {}
+```
+
 #### `physics`
 
 ```rust
@@ -249,6 +392,20 @@ fn main() {
     assert!(lorenz.state.vec.x.is_finite());
 }
 # #[cfg(not(feature = "physics"))]
+# fn main() {}
+```
+
+#### `quantum`
+
+```rust
+# #[cfg(feature = "quantum")]
+fn main() {
+    use oxidizemath::physics::quantum::clebsch_gordan;
+
+    let cg = clebsch_gordan(1.5, -0.5, 1.0, 1.0, 2.5, 0.5);
+    assert!((cg - 0.3_f64.sqrt()).abs() < 1e-9);
+}
+# #[cfg(not(feature = "quantum"))]
 # fn main() {}
 ```
 

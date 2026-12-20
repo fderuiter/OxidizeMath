@@ -3,7 +3,7 @@
   "apis": {
     "oxidizemath:src/error.rs": [
       {
-        "signature": "pub type Result < T , E = Error > = std :: result :: Result < T , E >"
+        "signature": "pub type Result < T , E = Error > = core :: result :: Result < T , E >"
       },
       {
         "signature": "pub use reexports :: *"

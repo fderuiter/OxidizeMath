@@ -1,13 +1,13 @@
-use diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 
-pub(super) trait FacadeInnerError: std::error::Error + Diagnostic + 'static {
-    fn as_std_error(&self) -> &(dyn std::error::Error + 'static);
+pub(super) trait FacadeInnerError: core::error::Error + Diagnostic + 'static {
+    fn as_core_error(&self) -> &(dyn core::error::Error + 'static);
     fn as_diagnostic(&self) -> &dyn Diagnostic;
 }
 
-impl<T: std::error::Error + Diagnostic + 'static> FacadeInnerError for T {
+impl<T: core::error::Error + Diagnostic + 'static> FacadeInnerError for T {
     #[verified_engine::verified]
-    fn as_std_error(&self) -> &(dyn std::error::Error + 'static) {
+    fn as_core_error(&self) -> &(dyn core::error::Error + 'static) {
         self
     }
 
@@ -19,22 +19,27 @@ impl<T: std::error::Error + Diagnostic + 'static> FacadeInnerError for T {
 
 pub(super) enum InnerErrorRef<'a> {
     Domain(&'a dyn FacadeInnerError),
+    #[cfg(feature = "std")]
     Io(&'a std::io::Error),
 }
 
 pub(super) fn fmt_inner(
     inner: InnerErrorRef<'_>,
-    f: &mut std::fmt::Formatter<'_>,
-) -> std::fmt::Result {
+    f: &mut core::fmt::Formatter<'_>,
+) -> core::fmt::Result {
     match inner {
-        InnerErrorRef::Domain(err) => std::fmt::Display::fmt(err.as_std_error(), f),
-        InnerErrorRef::Io(err) => std::fmt::Display::fmt(err, f),
+        InnerErrorRef::Domain(err) => core::fmt::Display::fmt(err.as_core_error(), f),
+        #[cfg(feature = "std")]
+        InnerErrorRef::Io(err) => core::fmt::Display::fmt(err, f),
     }
 }
 
-pub(super) fn source_inner(inner: InnerErrorRef<'_>) -> Option<&(dyn std::error::Error + 'static)> {
+pub(super) fn source_inner(
+    inner: InnerErrorRef<'_>,
+) -> Option<&(dyn core::error::Error + 'static)> {
     match inner {
-        InnerErrorRef::Domain(err) => Some(err.as_std_error()),
+        InnerErrorRef::Domain(err) => Some(err.as_core_error()),
+        #[cfg(feature = "std")]
         InnerErrorRef::Io(err) => Some(err),
     }
 }
@@ -42,6 +47,7 @@ pub(super) fn source_inner(inner: InnerErrorRef<'_>) -> Option<&(dyn std::error:
 pub(super) fn severity_inner(inner: InnerErrorRef<'_>) -> Severity {
     match inner {
         InnerErrorRef::Domain(err) => err.as_diagnostic().severity(),
+        #[cfg(feature = "std")]
         InnerErrorRef::Io(_) => Severity::Error,
     }
 }
@@ -49,6 +55,7 @@ pub(super) fn severity_inner(inner: InnerErrorRef<'_>) -> Severity {
 pub(super) fn visit_fields_inner(inner: InnerErrorRef<'_>, visitor: &mut dyn DiagnosticVisitor) {
     match inner {
         InnerErrorRef::Domain(err) => err.as_diagnostic().visit_fields(visitor),
+        #[cfg(feature = "std")]
         InnerErrorRef::Io(err) => {
             visitor.record_str("error_type", "IoError");
             visitor.record_display("description", err);
@@ -76,6 +83,7 @@ macro_rules! define_facade_error {
         #[derive(Debug)]
         pub enum Error {
             $(#[doc = $io_doc])*
+            #[cfg(feature = "std")]
             $io_variant($io_ty),
             $(
                 $(#[doc = $doc])*
@@ -88,6 +96,7 @@ macro_rules! define_facade_error {
             #[verified_engine::verified]
             fn classify(&self) -> $crate::error::impls::InnerErrorRef<'_> {
                 match self {
+                    #[cfg(feature = "std")]
                     Self::$io_variant(err) => $crate::error::impls::InnerErrorRef::Io(err),
                     $(
                         $(#[cfg($($cfg)*)])?
@@ -97,6 +106,7 @@ macro_rules! define_facade_error {
             }
         }
 
+        #[cfg(feature = "std")]
         impl From<$io_ty> for Error {
             #[verified_engine::verified]
             fn from(err: $io_ty) -> Self {
@@ -114,28 +124,28 @@ macro_rules! define_facade_error {
             }
         )*
 
-        impl std::fmt::Display for Error {
+        impl core::fmt::Display for Error {
             #[verified_engine::verified]
-            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
                 $crate::error::impls::fmt_inner(self.classify(), f)
             }
         }
 
-        impl std::error::Error for Error {
+        impl core::error::Error for Error {
             #[verified_engine::verified]
-            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+            fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
                 $crate::error::impls::source_inner(self.classify())
             }
         }
 
-        impl diagnostics::Diagnostic for Error {
+        impl math_diagnostics::Diagnostic for Error {
             #[verified_engine::verified]
-            fn severity(&self) -> diagnostics::Severity {
+            fn severity(&self) -> math_diagnostics::Severity {
                 $crate::error::impls::severity_inner(self.classify())
             }
 
             #[verified_engine::verified]
-            fn visit_fields(&self, visitor: &mut dyn diagnostics::DiagnosticVisitor) {
+            fn visit_fields(&self, visitor: &mut dyn math_diagnostics::DiagnosticVisitor) {
                 $crate::error::impls::visit_fields_inner(self.classify(), visitor);
             }
         }

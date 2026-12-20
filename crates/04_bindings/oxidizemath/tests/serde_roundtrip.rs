@@ -82,7 +82,6 @@ fn facade_primitives_and_grid_types_roundtrip_json() {
 #[cfg(feature = "serde")]
 #[test]
 fn facade_fit_poi_ast_and_errors_roundtrip_json() {
-    use oxidizemath::ast::{CompiledExpr, parse};
     use oxidizemath::error::MathError;
     use oxidizemath::fit::{CurveFit, FitModel, fit_model};
     use oxidizemath::poi::LocalExtremum;
@@ -95,11 +94,15 @@ fn facade_fit_poi_ast_and_errors_roundtrip_json() {
         curve
     );
 
-    let expr = parse("cos(x) + k").expect("parse expr");
-    let compiled = CompiledExpr::compile_with_vars(&expr, &["x"]).expect("compile expr");
-    let compiled_json = serde_json::to_string(&compiled).unwrap();
-    let decoded_compiled: CompiledExpr = serde_json::from_str(&compiled_json).unwrap();
-    assert_eq!(decoded_compiled, compiled);
+    #[cfg(feature = "alloc")]
+    {
+        use oxidizemath::ast::{CompiledExpr, parse};
+        let expr = parse("cos(x) + k").expect("parse expr");
+        let compiled = CompiledExpr::compile_with_vars(&expr, &["x"]).expect("compile expr");
+        let compiled_json = serde_json::to_string(&compiled).unwrap();
+        let decoded_compiled: CompiledExpr = serde_json::from_str(&compiled_json).unwrap();
+        assert_eq!(decoded_compiled, compiled);
+    }
 
     let ext = LocalExtremum {
         point: [0.5, 2.0],

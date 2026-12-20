@@ -6,6 +6,7 @@ macro_rules! with_core_error_variants {
                 /// Foundational `#![no_std]` byte-arena error.
                 Arena(ArenaError),
                 /// Diagnostic bus emission error.
+                #[cfg(feature = "std")]
                 Diagnostic(DiagnosticError),
                 /// Differential-equation and stochastic integrator engine error.
                 Diffeq(DiffeqError),
@@ -18,6 +19,7 @@ macro_rules! with_core_error_variants {
                 /// Foundational `#![no_std]` spectral and wavelet transform engine error.
                 Spectral(SpectralError),
                 /// AST evaluation error.
+                #[cfg(feature = "alloc")]
                 Eval(EvalError),
                 /// Zero-allocation curve-fitting solver error.
                 Fit(FitError),
@@ -26,10 +28,12 @@ macro_rules! with_core_error_variants {
                 /// Foundational `#![no_std]` graph algorithms engine error.
                 Graph(GraphError),
                 /// AST-to-GLSL transpilation error.
+                #[cfg(feature = "alloc")]
                 Glsl(GlslError),
                 /// Exact integer Bareiss determinant error.
                 IntBareiss(IntBareissError),
                 /// AST lexer error.
+                #[cfg(feature = "alloc")]
                 Lex(LexError),
                 /// Foundational `#![no_std]` linear algebra engine error.
                 Linalg(LinalgError),
@@ -42,12 +46,14 @@ macro_rules! with_core_error_variants {
                 /// Foundational `math_scalars` error.
                 Scalar(ScalarError),
                 /// AST parser error.
+                #[cfg(feature = "alloc")]
                 Parse(ParseError),
                 /// Quasi-Monte Carlo sequence configuration or slice length error.
                 Qmc(QmcError),
                 /// Bounded or scalar PRNG sampling error.
                 Rng(RngError),
                 /// AST-to-WGSL/GLSL shader emission error.
+                #[cfg(feature = "alloc")]
                 ShaderEmit(ShaderEmitError),
                 /// Foundational `#![no_std]` symbolic DAG, polynomial, and reverse-AD engine error.
                 Symbolic(SymbolicError),

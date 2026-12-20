@@ -98,7 +98,12 @@ oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.
 ```
 
 > [!NOTE]
-> `oxidizemath` enables no domain features by default so downstream builds stay small. Enable domains explicitly through Cargo feature flags.
+> `oxidizemath` enables no features by default (`default = []`) and is `#![no_std]`-compatible out of the box for bare-metal / embedded targets such as `thumbv7em-none-eabihf`. Enable `alloc`, `std`, `serde`, `actuarial`, or host domain features explicitly:
+>
+> ```toml
+> [dependencies]
+> oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", default-features = false }
+> ```
 
 Or clone the repository and run a verified Quantum Mechanics example in under a minute:
 
