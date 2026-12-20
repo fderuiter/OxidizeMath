@@ -219,14 +219,16 @@ pub fn apply_outflow_right_boundary<C: CollisionModel<9, D2Q9>>(
     if width < 3 {
         return;
     }
+    let cells = solver.state.cells();
     let src_x = width - 2;
     let dst_x = width - 1;
     for y in 0..height {
         let src_idx = solver.state.cell_index(src_x, y);
         let dst_idx = solver.state.cell_index(dst_x, y);
         if !solver.state.obstacles[dst_idx] && !solver.state.obstacles[src_idx] {
-            for plane in &mut solver.state.f {
-                plane[dst_idx] = plane[src_idx];
+            for k in 0..9 {
+                let base = k * cells;
+                solver.state.f[base + dst_idx] = solver.state.f[base + src_idx];
             }
             solver.state.rho[dst_idx] = solver.state.rho[src_idx];
             solver.state.ux[dst_idx] = solver.state.ux[src_idx];
@@ -334,6 +336,7 @@ pub fn compute_aerodynamic_coefficients<C: CollisionModel<9, D2Q9>>(
     let mut fx = 0.0;
     let mut fy = 0.0;
 
+    let cells = solver.state.cells();
     let y_start = y_margin.max(1);
     let y_end = height.saturating_sub(y_margin.max(1));
 
@@ -357,7 +360,7 @@ pub fn compute_aerodynamic_coefficients<C: CollisionModel<9, D2Q9>>(
                     && nb_y < y_end
                     && solver.state.obstacles[flatten_2d_index(nb_x, nb_y, width)]
                 {
-                    let impulse = 2.0 * solver.state.f[k][idx];
+                    let impulse = 2.0 * solver.state.f[flatten_2d_index(idx, k, cells)];
                     fx += impulse * CX_F[k];
                     fy += impulse * CY_F[k];
                 }

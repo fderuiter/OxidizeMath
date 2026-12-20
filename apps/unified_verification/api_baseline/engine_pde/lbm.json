@@ -48,6 +48,9 @@
         "signature": "pub fn d2q9_bgk_collide (_ : & mut [f64 ; 9] , _ : f64) -> (f64 , f64 , f64)"
       },
       {
+        "signature": "pub fn d2q9_bgk_collide_omega (_ : & mut [f64 ; 9] , _ : f64) -> (f64 , f64 , f64)"
+      },
+      {
         "signature": "pub fn d2q9_bgk_collide_with_forcing (_ : & mut [f64 ; 9] , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64 , f64)"
       },
       {
@@ -55,6 +58,9 @@
       },
       {
         "signature": "pub fn d2q9_macroscopic (_ : & [f64 ; 9]) -> (f64 , f64 , f64)"
+      },
+      {
+        "signature": "pub fn d2q9_macroscopic_branchless (_ : & [f64 ; 9]) -> (f64 , f64 , f64)"
       },
       {
         "signature": "pub struct D2Q9BgkStepper"

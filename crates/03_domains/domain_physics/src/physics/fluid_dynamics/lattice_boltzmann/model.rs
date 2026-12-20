@@ -78,6 +78,14 @@ pub trait CollisionModel<const Q: usize, L: Lattice2D<Q>> {
     /// Applies the collision operator to the distribution function `f`.
     #[verified_engine::verified]
     fn apply(&self, f: &mut [f64; Q], rho: f64, ux: f64, uy: f64);
+
+    /// Returns the BGK relaxation time $\tau$ when this model is standard single-relaxation-time
+    /// BGK, enabling fused precomputed-$\omega$ kernels while preserving custom models.
+    #[inline(always)]
+    #[verified_engine::verified]
+    fn bgk_tau(&self) -> Option<f64> {
+        None
+    }
 }
 
 /// Bhatnagar-Gross-Krook (BGK) single-relaxation-time collision operator:
@@ -110,6 +118,12 @@ impl<const Q: usize, L: Lattice2D<Q>> CollisionModel<Q, L> for BgkCollision {
     fn apply(&self, f: &mut [f64; Q], rho: f64, ux: f64, uy: f64) {
         let eq = L::equilibrium(rho, ux, uy);
         engine_pde::lbm::bgk_relax(f, &eq, self.tau);
+    }
+
+    #[inline(always)]
+    #[verified_engine::verified]
+    fn bgk_tau(&self) -> Option<f64> {
+        Some(self.tau)
     }
 }
 

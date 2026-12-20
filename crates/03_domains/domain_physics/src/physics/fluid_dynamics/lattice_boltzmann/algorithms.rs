@@ -117,20 +117,17 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
         if required_len == 0 {
             return;
         }
-        for plane in &self.state.f {
-            assert_eq!(
-                plane.len(),
-                required_len,
-                "LatticeState invariant violated: f plane len != width * height"
-            );
-        }
-        for plane in &self.state.f_new {
-            assert_eq!(
-                plane.len(),
-                required_len,
-                "LatticeState invariant violated: f_new plane len != width * height"
-            );
-        }
+        let required_f_len = required_len * Q;
+        assert_eq!(
+            self.state.f.len(),
+            required_f_len,
+            "LatticeState invariant violated: f.len() != Q * width * height"
+        );
+        assert_eq!(
+            self.state.f_new.len(),
+            required_f_len,
+            "LatticeState invariant violated: f_new.len() != Q * width * height"
+        );
 
         let (f_drag, f_lift, all_finite) = if Q == 9 && TypeId::of::<L>() == TypeId::of::<D2Q9>() {
             step_d2q9::step_d2q9_fused(&mut self.state, &self.collision_model)

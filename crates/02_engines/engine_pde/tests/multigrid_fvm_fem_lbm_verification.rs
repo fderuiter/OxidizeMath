@@ -402,3 +402,30 @@ fn test_fem_and_lbm_zero_heap_allocations_under_verified_allocator() {
     });
     assert_eq!(metrics.heap_allocations, 0);
 }
+
+#[test]
+fn test_lbm_branchless_macroscopic_non_positive_and_non_finite_report() {
+    let (r0, ux0, uy0) = engine_pde::lbm::d2q9_macroscopic_branchless(&[0.0; 9]);
+    assert_eq!((r0, ux0, uy0), (0.0, 0.0, 0.0));
+    assert!(r0.is_finite() && ux0.is_finite() && uy0.is_finite());
+
+    let neg = [-1.0, 0.2, -0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    let (rn, uxn, uyn) = engine_pde::lbm::d2q9_macroscopic_branchless(&neg);
+    assert_eq!((rn, uxn, uyn), (0.0, 0.0, 0.0));
+    assert!(rn.is_finite() && uxn.is_finite() && uyn.is_finite());
+
+    let (w, h) = (4_usize, 4_usize);
+    let cells = w * h;
+    let mut f_src = vec![0.0_f64; 9 * cells];
+    let mut f_dst = vec![0.0_f64; 9 * cells];
+    let mut rho = vec![1.0_f64; cells];
+    let mut ux = vec![0.0_f64; cells];
+    let mut uy = vec![0.0_f64; cells];
+    D2Q9BgkStepper::init_equilibrium(w, h, 1.0, 0.0, 0.0, &mut f_src).unwrap();
+    f_src[5] = f64::NAN;
+    let stepper = D2Q9BgkStepper::try_new(0.8, LbmBoundaryY::BounceBack).unwrap();
+    let rep = stepper
+        .step_soa(w, h, &f_src, &mut f_dst, None, &mut rho, &mut ux, &mut uy)
+        .unwrap();
+    assert!(!rep.all_finite);
+}
