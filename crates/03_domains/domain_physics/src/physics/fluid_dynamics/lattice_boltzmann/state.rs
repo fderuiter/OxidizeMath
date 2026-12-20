@@ -11,10 +11,10 @@ use pure_math::pure_math::analysis::evolution::DoubleBufferedState;
 pub struct LatticeState<const Q: usize> {
     pub(crate) width: usize,
     pub(crate) height: usize,
-    /// Distribution functions stored as `Q` contiguous row-major directional planes.
-    pub(crate) f: [Vec<f64>; Q],
-    /// Secondary double-buffer for fused streaming and collision.
-    pub(crate) f_new: [Vec<f64>; Q],
+    /// Distribution functions stored as `Q` contiguous row-major directional planes (`Q * cells`).
+    pub(crate) f: Vec<f64>,
+    /// Secondary double-buffer for fused streaming and collision (`Q * cells`).
+    pub(crate) f_new: Vec<f64>,
     /// Macroscopic density in row-major order.
     pub(crate) rho: Vec<f64>,
     /// Macroscopic velocity X in row-major order.
@@ -52,6 +52,9 @@ impl<const Q: usize> LatticeState<Q> {
         let Some(cells) = width.checked_mul(height) else {
             return Err(FluidError::GridDimensionsOverflow { width, height });
         };
+        let Some(total_f) = cells.checked_mul(Q) else {
+            return Err(FluidError::GridDimensionsOverflow { width, height });
+        };
         let valid_capacity = cells
             .checked_mul(cell_bytes)
             .is_some_and(|bytes| bytes <= isize::MAX as usize);
@@ -61,8 +64,8 @@ impl<const Q: usize> LatticeState<Q> {
         Ok(Self {
             width,
             height,
-            f: std::array::from_fn(|_| vec![0.0; cells]),
-            f_new: std::array::from_fn(|_| vec![0.0; cells]),
+            f: vec![0.0; total_f],
+            f_new: vec![0.0; total_f],
             rho: vec![1.0; cells],
             ux: vec![0.0; cells],
             uy: vec![0.0; cells],
@@ -96,33 +99,50 @@ impl<const Q: usize> LatticeState<Q> {
 
     #[inline]
     #[verified_engine::verified]
+    pub(crate) fn cells(&self) -> usize {
+        self.width * self.height
+    }
+
+    #[inline]
+    #[verified_engine::verified]
     pub(crate) fn cell_index(&self, x: usize, y: usize) -> usize {
         flatten_2d_index(x, y, self.width)
     }
 
     #[inline]
     #[verified_engine::verified]
+    pub(crate) fn f_index(&self, k: usize, idx: usize) -> usize {
+        flatten_2d_index(idx, k, self.cells())
+    }
+
+    #[inline]
+    #[verified_engine::verified]
     pub(crate) fn set_f(&mut self, idx: usize, values: [f64; Q]) {
-        for (plane, val) in self.f.iter_mut().zip(values) {
-            plane[idx] = val;
+        let cells = self.cells();
+        for (k, val) in values.into_iter().enumerate() {
+            self.f[flatten_2d_index(idx, k, cells)] = val;
         }
     }
 
     #[inline]
     #[verified_engine::verified]
     pub(crate) fn set_f_both(&mut self, idx: usize, values: [f64; Q]) {
-        for ((plane, plane_new), val) in self.f.iter_mut().zip(self.f_new.iter_mut()).zip(values) {
-            plane[idx] = val;
-            plane_new[idx] = val;
+        let cells = self.cells();
+        for (k, val) in values.into_iter().enumerate() {
+            let off = flatten_2d_index(idx, k, cells);
+            self.f[off] = val;
+            self.f_new[off] = val;
         }
     }
 
     #[inline]
     #[verified_engine::verified]
     pub(crate) fn fill_f(&mut self, values: [f64; Q]) {
-        for ((plane, plane_new), val) in self.f.iter_mut().zip(self.f_new.iter_mut()).zip(values) {
-            plane.fill(val);
-            plane_new.fill(val);
+        let cells = self.cells();
+        for (k, val) in values.into_iter().enumerate() {
+            let range = k * cells..(k + 1) * cells;
+            self.f[range.clone()].fill(val);
+            self.f_new[range].fill(val);
         }
     }
 

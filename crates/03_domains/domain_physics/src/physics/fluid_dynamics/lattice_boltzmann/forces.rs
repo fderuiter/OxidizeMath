@@ -25,6 +25,7 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
     pub fn compute_bounce_back_forces(&self) -> (f64, f64) {
         let width = self.state.width;
         let height = self.state.height;
+        let cells = self.state.cells();
         let cx = L::directions_x();
         let cy = L::directions_y();
         let cx_f: [f64; Q] = std::array::from_fn(|k| f64::from(cx[k]));
@@ -57,7 +58,7 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
                         && (ny as usize) < height
                         && self.state.obstacles[flatten_2d_index(nx as usize, ny as usize, width)]
                     {
-                        let two_f = 2.0 * self.state.f[k][idx];
+                        let two_f = 2.0 * self.state.f[flatten_2d_index(idx, k, cells)];
                         f_drag += two_f * cx_f[k];
                         f_lift += two_f * cy_f[k];
                     }

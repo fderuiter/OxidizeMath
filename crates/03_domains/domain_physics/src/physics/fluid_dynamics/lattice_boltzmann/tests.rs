@@ -123,6 +123,64 @@ mod tests {
         assert!(!solver.is_obstacle(5, 3));
         assert!((solver.get_density(5, 3) - 1.0).abs() < 1e-12);
     }
+
+    #[test]
+    fn test_branchless_macroscopic_non_positive_and_non_finite_detection() {
+        let zero_pop = [0.0; Q];
+        let (r0, ux0, uy0) = engine_pde::lbm::d2q9_macroscopic_branchless(&zero_pop);
+        assert_eq!((r0, ux0, uy0), (0.0, 0.0, 0.0));
+        assert!(r0.is_finite() && ux0.is_finite() && uy0.is_finite());
+
+        let neg_pop = [-0.5, 0.1, -0.2, -0.3, 0.0, 0.05, -0.05, 0.0, 0.0];
+        let (rn, uxn, uyn) = engine_pde::lbm::d2q9_macroscopic_branchless(&neg_pop);
+        assert_eq!((rn, uxn, uyn), (0.0, 0.0, 0.0));
+        assert!(rn.is_finite() && uxn.is_finite() && uyn.is_finite());
+
+        let mut solver = LatticeBoltzmannD2Q9::new(6, 6, 0.8);
+        let idx = solver.state.cell_index(3, 3);
+        let mut bad = D2Q9::equilibrium(1.0, 0.0, 0.0);
+        bad[0] = f64::NAN;
+        solver.state.set_f(idx, bad);
+        solver.step();
+        assert!(!solver.state.is_finite);
+
+        let mut solver_inf = LatticeBoltzmannD2Q9::new(6, 6, 0.8);
+        let mut inf_pop = D2Q9::equilibrium(1.0, 0.0, 0.0);
+        inf_pop[0] = f64::NEG_INFINITY;
+        solver_inf.state.set_f(idx, inf_pop);
+        solver_inf.step();
+        assert!(!solver_inf.state.is_finite);
+    }
+
+    #[test]
+    fn test_custom_collision_model_fallback_matches_bgk() {
+        struct CustomBgk {
+            tau: f64,
+        }
+        impl CollisionModel<9, D2Q9> for CustomBgk {
+            fn apply(&self, f: &mut [f64; 9], rho: f64, ux: f64, uy: f64) {
+                let eq = D2Q9::equilibrium(rho, ux, uy);
+                engine_pde::lbm::bgk_relax(f, &eq, self.tau);
+            }
+        }
+
+        let mut bgk_solver = LatticeBoltzmannD2Q9::new(8, 8, 0.75);
+        let mut custom_solver = LatticeBoltzmannD2Q9::new_with_model(8, 8, CustomBgk { tau: 0.75 });
+        bgk_solver.set_inlet(0, 2, 1, 4, 0.08, 0.01);
+        custom_solver.set_inlet(0, 2, 1, 4, 0.08, 0.01);
+        for _ in 0..5 {
+            bgk_solver.step();
+            custom_solver.step();
+        }
+        for (a, b) in bgk_solver
+            .state
+            .density()
+            .iter()
+            .zip(custom_solver.state.density())
+        {
+            assert!((a - b).abs() < 1e-13);
+        }
+    }
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -136,8 +194,8 @@ mod proptest_suite {
         let mut sum = 0.0;
         for (idx, &obs) in s.state.obstacles.iter().enumerate() {
             if !obs {
-                for plane in &s.state.f {
-                    sum += plane[idx];
+                for k in 0..9 {
+                    sum += s.state.f[s.state.f_index(k, idx)];
                 }
             }
         }

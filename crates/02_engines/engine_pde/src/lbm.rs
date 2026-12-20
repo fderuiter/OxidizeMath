@@ -62,26 +62,45 @@ pub fn d2q9_equilibrium(rho: f64, ux: f64, uy: f64) -> [f64; 9] {
     let rho_wd = rho * (1.0 / 36.0);
     let ux3 = 3.0 * ux;
     let uy3 = 3.0 * uy;
-    let ux2 = 4.5 * ux * ux;
-    let uy2 = 4.5 * uy * uy;
+    let e13 = u2_term + 4.5 * ux * ux;
+    let e24 = u2_term + 4.5 * uy * uy;
     let d5 = ux + uy;
     let d6 = uy - ux;
     let d5_3 = 3.0 * d5;
     let d6_3 = 3.0 * d6;
-    let d5_sq = 4.5 * d5 * d5;
-    let d6_sq = 4.5 * d6 * d6;
+    let e57 = u2_term + 4.5 * d5 * d5;
+    let e68 = u2_term + 4.5 * d6 * d6;
 
     [
         rho_w0 * u2_term,
-        rho_ws * (u2_term + ux3 + ux2),
-        rho_ws * (u2_term + uy3 + uy2),
-        rho_ws * (u2_term - ux3 + ux2),
-        rho_ws * (u2_term - uy3 + uy2),
-        rho_wd * (u2_term + d5_3 + d5_sq),
-        rho_wd * (u2_term + d6_3 + d6_sq),
-        rho_wd * (u2_term - d5_3 + d5_sq),
-        rho_wd * (u2_term - d6_3 + d6_sq),
+        rho_ws * (e13 + ux3),
+        rho_ws * (e24 + uy3),
+        rho_ws * (e13 - ux3),
+        rho_ws * (e24 - uy3),
+        rho_wd * (e57 + d5_3),
+        rho_wd * (e68 + d6_3),
+        rho_wd * (e57 - d5_3),
+        rho_wd * (e68 - d6_3),
     ]
+}
+
+/// Computes macroscopic density and velocity $(\rho, u_x, u_y)$ branchlessly, returning
+/// `(0.0, 0.0, 0.0)` when $\rho \le 0$ without producing `NaN`.
+#[inline(always)]
+#[verified_engine::verified]
+#[must_use]
+pub fn d2q9_macroscopic_branchless(f: &[f64; 9]) -> (f64, f64, f64) {
+    let rho = f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] + f[8];
+    let jx = (f[1] + f[5] + f[8]) - (f[3] + f[6] + f[7]);
+    let jy = (f[2] + f[5] + f[6]) - (f[4] + f[7] + f[8]);
+    let positive = if rho > 0.0 { 1.0 } else { 0.0 };
+    let safe_rho = if rho > f64::MIN_POSITIVE {
+        rho
+    } else {
+        f64::MIN_POSITIVE
+    };
+    let inv_rho = positive / safe_rho;
+    (rho * positive, jx * inv_rho, jy * inv_rho)
 }
 
 /// Computes macroscopic density and velocity $(\rho, u_x, u_y)$ from 9 local D2Q9 populations.
@@ -89,11 +108,7 @@ pub fn d2q9_equilibrium(rho: f64, ux: f64, uy: f64) -> [f64; 9] {
 #[verified_engine::verified]
 #[must_use]
 pub fn d2q9_macroscopic(f: &[f64; 9]) -> (f64, f64, f64) {
-    let rho = f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] + f[8];
-    let jx = (f[1] + f[5] + f[8]) - (f[3] + f[6] + f[7]);
-    let jy = (f[2] + f[5] + f[6]) - (f[4] + f[7] + f[8]);
-    let inv_rho = if rho > 0.0 { 1.0 / rho } else { 0.0 };
-    (rho, jx * inv_rho, jy * inv_rho)
+    d2q9_macroscopic_branchless(f)
 }
 
 /// Applies single-relaxation-time BGK relaxation $f_k \leftarrow (1 - \omega) f_k + \omega f_k^{\text{eq}}$
@@ -108,14 +123,25 @@ pub fn bgk_relax<const Q: usize>(f: &mut [f64; Q], eq: &[f64; Q], tau: f64) {
     }
 }
 
+/// Performs fused branchless D2Q9 BGK collision in place using precomputed $\omega = 1 / \tau$
+/// and returns $(\rho, u_x, u_y)$.
+#[inline(always)]
+#[verified_engine::verified]
+pub fn d2q9_bgk_collide_omega(f: &mut [f64; 9], omega: f64) -> (f64, f64, f64) {
+    let (rho, ux, uy) = d2q9_macroscopic_branchless(f);
+    let one_minus_omega = 1.0 - omega;
+    let omega_eq = d2q9_equilibrium(rho * omega, ux, uy);
+    for k in 0..9 {
+        f[k] = one_minus_omega * f[k] + omega_eq[k];
+    }
+    (rho, ux, uy)
+}
+
 /// Performs local D2Q9 BGK collision in place and returns $(\rho, u_x, u_y)$.
 #[inline(always)]
 #[verified_engine::verified]
 pub fn d2q9_bgk_collide(f: &mut [f64; 9], tau: f64) -> (f64, f64, f64) {
-    let (rho, ux, uy) = d2q9_macroscopic(f);
-    let eq = d2q9_equilibrium(rho, ux, uy);
-    bgk_relax(f, &eq, tau);
-    (rho, ux, uy)
+    d2q9_bgk_collide_omega(f, 1.0 / tau)
 }
 
 /// Performs local D2Q9 BGK collision with Guo (2002) body-force scheme $(F_x, F_y)$ in place
@@ -277,11 +303,13 @@ impl D2Q9BgkStepper {
             uy_out.len(),
         )?;
         let has_forcing = self.fx != 0.0 || self.fy != 0.0;
+        let omega = 1.0 / self.tau;
         let mut drag = 0.0;
         let mut lift = 0.0;
         let mut all_finite = true;
 
         for y in 0..height {
+            let mut row_finite_acc = 0.0;
             for x in 0..width {
                 let idx = flatten_2d_index(x, y, width);
                 if obstacles.is_some_and(|obs| obs[idx]) {
@@ -304,16 +332,17 @@ impl D2Q9BgkStepper {
                 let (rho, ux, uy) = if has_forcing {
                     d2q9_bgk_collide_with_forcing(&mut p, self.tau, self.fx, self.fy)
                 } else {
-                    d2q9_bgk_collide(&mut p, self.tau)
+                    d2q9_bgk_collide_omega(&mut p, omega)
                 };
                 rho_out[idx] = rho;
                 ux_out[idx] = ux;
                 uy_out[idx] = uy;
-                all_finite &= (rho + ux + uy).is_finite();
+                row_finite_acc += rho + ux + uy;
                 for (k, &val) in p.iter().enumerate() {
                     f_dst[flatten_2d_index(idx, k, cells)] = val;
                 }
             }
+            all_finite &= row_finite_acc.is_finite();
         }
         Ok(LbmStepReport {
             drag_force: drag,

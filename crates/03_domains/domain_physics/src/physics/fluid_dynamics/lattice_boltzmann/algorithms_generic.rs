@@ -54,8 +54,9 @@ fn collide_and_store_generic<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<
     state.ux[idx] = local_ux;
     state.uy[idx] = local_uy;
     collision_model.apply(&mut cell, local_rho, local_ux, local_uy);
-    for (plane, val) in state.f_new.iter_mut().zip(cell) {
-        plane[idx] = val;
+    let cells = state.cells();
+    for (k, val) in cell.into_iter().enumerate() {
+        state.f_new[flatten_2d_index(idx, k, cells)] = val;
     }
     local_rho + local_ux + local_uy
 }
@@ -68,6 +69,7 @@ fn step_generic_interior_row<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<
     y: usize,
 ) -> (f64, f64, bool) {
     let width = state.width;
+    let cells = state.cells();
     let row = flatten_2d_index(0, y, width);
     let clean = !state.row_has_obstacle[y - 1]
         && !state.row_has_obstacle[y]
@@ -90,12 +92,12 @@ fn step_generic_interior_row<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<
             let src_idx = flatten_2d_index(px, py, width);
             if !clean && state.obstacles[src_idx] {
                 let out_k = stencil.opp[k];
-                let bounce = state.f[out_k][idx];
+                let bounce = state.f[flatten_2d_index(idx, out_k, cells)];
                 *slot = bounce;
                 f_drag += 2.0 * bounce * stencil.cx_f[out_k];
                 f_lift += 2.0 * bounce * stencil.cy_f[out_k];
             } else {
-                *slot = state.f[k][src_idx];
+                *slot = state.f[flatten_2d_index(src_idx, k, cells)];
             }
         }
         finite_acc += collide_and_store_generic(state, collision_model, stencil, idx, cell);
@@ -113,6 +115,7 @@ fn step_generic_boundary_cell<const Q: usize, L: Lattice2D<Q>, C: CollisionModel
 ) -> bool {
     let width = state.width;
     let height = state.height;
+    let cells = state.cells();
     let idx = flatten_2d_index(x, y, width);
     if state.obstacles[idx] {
         state.ux[idx] = 0.0;
@@ -129,13 +132,13 @@ fn step_generic_boundary_cell<const Q: usize, L: Lattice2D<Q>, C: CollisionModel
             src_x -= width as isize;
         }
         if src_y < 0 || src_y >= height as isize {
-            *slot = state.f[stencil.opp[k]][idx];
+            *slot = state.f[flatten_2d_index(idx, stencil.opp[k], cells)];
         } else {
             let src_idx = flatten_2d_index(src_x as usize, src_y as usize, width);
             *slot = if state.obstacles[src_idx] {
-                state.f[stencil.opp[k]][idx]
+                state.f[flatten_2d_index(idx, stencil.opp[k], cells)]
             } else {
-                state.f[k][src_idx]
+                state.f[flatten_2d_index(src_idx, k, cells)]
             };
         }
     }

@@ -90,6 +90,9 @@
         "signature": "pub use lbm :: d2q9_bgk_collide"
       },
       {
+        "signature": "pub use lbm :: d2q9_bgk_collide_omega"
+      },
+      {
         "signature": "pub use lbm :: d2q9_bgk_collide_with_forcing"
       },
       {
@@ -97,6 +100,9 @@
       },
       {
         "signature": "pub use lbm :: d2q9_macroscopic"
+      },
+      {
+        "signature": "pub use lbm :: d2q9_macroscopic_branchless"
       },
       {
         "signature": "pub use math_memory :: ArenaCheckpoint"

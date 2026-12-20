@@ -95,7 +95,8 @@ pub use fused_stepper::FusedStencilStepper;
 pub use fvm::{FluxLimiter, FvmConservationStepper};
 pub use lbm::{
     D2Q9_CX, D2Q9_CY, D2Q9_OPPOSITE, D2Q9_WEIGHTS, D2Q9BgkStepper, LbmBoundaryY, LbmStepReport,
-    bgk_relax, d2q9_bgk_collide, d2q9_bgk_collide_with_forcing, d2q9_equilibrium, d2q9_macroscopic,
+    bgk_relax, d2q9_bgk_collide, d2q9_bgk_collide_omega, d2q9_bgk_collide_with_forcing,
+    d2q9_equilibrium, d2q9_macroscopic, d2q9_macroscopic_branchless,
 };
 #[cfg(feature = "alloc")]
 pub use math_memory::OwnedByteArena;

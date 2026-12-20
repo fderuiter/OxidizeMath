@@ -171,6 +171,9 @@
         "signature": "pub trait CollisionModel < const Q : usize , L : Lattice2D < Q > > { fn apply (& self , _ : & mut [f64 ; Q] , _ : f64 , _ : f64 , _ : f64) }"
       },
       {
+        "signature": "pub trait CollisionModel < const Q : usize , L : Lattice2D < Q > > { fn bgk_tau (& self) -> Option < f64 > }"
+      },
+      {
         "signature": "pub trait Lattice2D < const Q : usize > : Copy + Clone + Send + Sync + 'static"
       },
       {
