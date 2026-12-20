@@ -2,6 +2,7 @@
 
 // [cite:knot_braid_topology]
 
+use super::reidemeister_ii::point_to_seg_dist;
 use crate::pure_math::knot_theory::KnotError;
 use crate::pure_math::knot_theory::diagram::{Crossing, DiagramSegment, Endpoint, PlanarDiagram};
 
@@ -200,7 +201,15 @@ fn execute_riii_slide(
         (bot_2, 0, 2),
         (bot_1, 0, 2),
     );
-    reflect_triangle_positions(diagram, [c_tb, c_tm, c_mb]);
+    let ext_segs = [
+        ext_top_in,
+        ext_top_out,
+        ext_mid_in,
+        ext_mid_out,
+        ext_bot_in,
+        ext_bot_out,
+    ];
+    reflect_triangle_positions(diagram, [c_tb, c_tm, c_mb], ext_segs);
 }
 
 #[verified_engine::verified]
@@ -249,14 +258,59 @@ fn rewire_strand_pair(
 }
 
 #[verified_engine::verified]
-fn reflect_triangle_positions(diagram: &mut PlanarDiagram, ids: [usize; 3]) {
+fn reflect_triangle_positions(diagram: &mut PlanarDiagram, ids: [usize; 3], ext_segs: [usize; 6]) {
     let pa = diagram.crossings[ids[0]].position;
     let pb = diagram.crossings[ids[1]].position;
     let pc = diagram.crossings[ids[2]].position;
-    let cx = (pa[0] + pb[0] + pc[0]) / 3.0;
-    let cy = (pa[1] + pb[1] + pc[1]) / 3.0;
+    let center = [(pa[0] + pb[0] + pc[0]) / 3.0, (pa[1] + pb[1] + pc[1]) / 3.0];
+    let r_tri = [pa, pb, pc]
+        .into_iter()
+        .map(|p| (p[0] - center[0]).hypot(p[1] - center[1]))
+        .fold(0.0_f64, f64::max);
+    let r_clear = triangle_clearance_radius(diagram, ids, center);
+    let scale = if r_tri > 1e-9 {
+        (0.45 * r_clear / r_tri).min(1.0)
+    } else {
+        1.0
+    };
     for cid in ids {
         let p = diagram.crossings[cid].position;
-        diagram.crossings[cid].position = [2.0 * cx - p[0], 2.0 * cy - p[1]];
+        diagram.crossings[cid].position = [
+            center[0] - scale * (p[0] - center[0]),
+            center[1] - scale * (p[1] - center[1]),
+        ];
+    }
+    let trim_r = (scale * r_tri * 1.15).max(0.02);
+    for seg_id in ext_segs {
+        diagram.segments[seg_id]
+            .waypoints
+            .retain(|wp| (wp[0] - center[0]).hypot(wp[1] - center[1]) > trim_r);
+    }
+}
+
+#[verified_engine::verified]
+fn triangle_clearance_radius(diagram: &PlanarDiagram, ids: [usize; 3], center: [f64; 2]) -> f64 {
+    let mut min_d = f64::INFINITY;
+    for (ci, cr) in diagram.crossings.iter().enumerate() {
+        if !ids.contains(&ci) {
+            min_d = min_d.min((cr.position[0] - center[0]).hypot(cr.position[1] - center[1]));
+        }
+    }
+    for seg in &diagram.segments {
+        if ids.contains(&seg.tail.crossing) || ids.contains(&seg.head.crossing) {
+            continue;
+        }
+        let mut prev = diagram.crossings[seg.tail.crossing].position;
+        for &wp in &seg.waypoints {
+            min_d = min_d.min(point_to_seg_dist(center, prev, wp));
+            prev = wp;
+        }
+        let end = diagram.crossings[seg.head.crossing].position;
+        min_d = min_d.min(point_to_seg_dist(center, prev, end));
+    }
+    if min_d.is_finite() {
+        min_d.max(0.02)
+    } else {
+        1.0
     }
 }

@@ -264,3 +264,127 @@ fn reidemeister_iii_multi_slot_triangles_and_three_twist_lissajous_5_2() {
     assert_eq!(alex_5_2, LaurentPolynomial::new(-1, vec![2_i64, -3, 2]));
     assert_eq!(alex_5_2.eval_with_inverse(-1_i64, -1_i64).abs(), 7);
 }
+
+#[test]
+fn reidemeister_ii_trefoil_and_hopf_link_3d_lift_roundtrips() {
+    // R-II add on trefoil must preserve Alexander and Jones polynomials through 3D lift -> project.
+    let base_tref = PlanarDiagram::trefoil(true);
+    let tref_alex = alexander_polynomial_fox(&base_tref).unwrap();
+    let tref_jones = jones_polynomial(&base_tref).unwrap();
+    let mut tref_rii_tested = 0_usize;
+    for s_o in 0..base_tref.segments.len() {
+        for s_u in 0..base_tref.segments.len() {
+            if s_o == s_u {
+                continue;
+            }
+            let mut diag = base_tref.clone();
+            if diag.apply_reidemeister_ii_add(s_o, s_u).is_ok() {
+                let lifted = diag.lift_to_3d_link(10).expect("lift R-II trefoil");
+                let proj = PlanarDiagram::from_3d_link(&lifted).expect("project R-II trefoil");
+                assert_eq!(alexander_polynomial_fox(&proj).unwrap(), tref_alex);
+                assert_eq!(jones_polynomial(&proj).unwrap(), tref_jones);
+                tref_rii_tested += 1;
+                if tref_rii_tested >= 4 {
+                    break;
+                }
+            }
+        }
+        if tref_rii_tested >= 4 {
+            break;
+        }
+    }
+    assert!(tref_rii_tested >= 2, "expected R-II moves on trefoil");
+
+    // R-II add on Hopf link must preserve linking number +-1 and Jones polynomial in 3D.
+    for positive in [true, false] {
+        let base_hopf = PlanarDiagram::hopf_link(positive);
+        let expected_lk = if positive { 1 } else { -1 };
+        let hopf_jones = jones_polynomial(&base_hopf).unwrap();
+        let mut diag = base_hopf.clone();
+        let mut applied = false;
+        for s_o in 0..base_hopf.segments.len() {
+            for s_u in 0..base_hopf.segments.len() {
+                if s_o != s_u && diag.apply_reidemeister_ii_add(s_o, s_u).is_ok() {
+                    applied = true;
+                    break;
+                }
+            }
+            if applied {
+                break;
+            }
+        }
+        assert!(applied, "expected R-II move on Hopf link");
+        let lifted = diag.lift_to_3d_link(10).expect("lift R-II Hopf");
+        assert_eq!(
+            pairwise_linking_matrix(&lifted).unwrap(),
+            vec![vec![0, expected_lk], vec![expected_lk, 0]]
+        );
+        let proj = PlanarDiagram::from_3d_link(&lifted).expect("project R-II Hopf");
+        assert_eq!(jones_polynomial(&proj).unwrap(), hopf_jones);
+    }
+}
+
+#[test]
+fn reidemeister_iii_torus_8_19_five_strand_tutte_fallback_and_braid_spacing() {
+    // R-III slide on 8_19 torus knot [1, 2, 1, 2, 1, 2, 1, 2] preserves invariants after 3D lift.
+    let braid_8_19 = BraidWord::new(3, vec![1, 2, 1, 2, 1, 2, 1, 2]).unwrap();
+    let mut diag_8_19 = PlanarDiagram::from_braid(&braid_8_19);
+    let alex_8_19 = alexander_polynomial_fox(&diag_8_19).unwrap();
+    let jones_8_19 = jones_polynomial(&diag_8_19).unwrap();
+    let tris = diag_8_19.find_reidemeister_iii_triangles();
+    assert!(!tris.is_empty(), "8_19 must admit R-III slide");
+    diag_8_19
+        .apply_reidemeister_iii(tris[0].c_top_bot, tris[0].c_top_mid, tris[0].c_mid_bot)
+        .unwrap();
+    let lifted_8_19 = diag_8_19.lift_to_3d_link(10).expect("lift R-III 8_19");
+    let proj_8_19 = PlanarDiagram::from_3d_link(&lifted_8_19).expect("project R-III 8_19");
+    assert_eq!(alexander_polynomial_fox(&proj_8_19).unwrap(), alex_8_19);
+    assert_eq!(jones_polynomial(&proj_8_19).unwrap(), jones_8_19);
+
+    // 5-strand braid with R-III slide preserves Alexander polynomial through 3D lift.
+    let braid_5 = BraidWord::new(5, vec![1, 2, 1, 3, 4, 3]).unwrap();
+    let mut diag_5 = PlanarDiagram::from_braid(&braid_5);
+    let alex_5 = alexander_polynomial_fox(&diag_5).unwrap();
+    let tris_5 = diag_5.find_reidemeister_iii_triangles();
+    assert!(!tris_5.is_empty());
+    diag_5
+        .apply_reidemeister_iii(
+            tris_5[0].c_top_bot,
+            tris_5[0].c_top_mid,
+            tris_5[0].c_mid_bot,
+        )
+        .unwrap();
+    let lifted_5 = diag_5.lift_to_3d_link(10).expect("lift 5-strand R-III");
+    let proj_5 = PlanarDiagram::from_3d_link(&lifted_5).expect("project 5-strand R-III");
+    assert_eq!(alexander_polynomial_fox(&proj_5).unwrap(), alex_5);
+
+    // Deliberately overlapping 2D coordinates trigger Tutte planar fallback without corrupting invariants.
+    let mut scrambled = PlanarDiagram::trefoil(true);
+    for cr in &mut scrambled.crossings {
+        cr.position = [0.0, 0.0];
+    }
+    for seg in &mut scrambled.segments {
+        seg.waypoints.clear();
+    }
+    let lifted_tutte = scrambled.lift_to_3d_link(10).expect("Tutte fallback lift");
+    let proj_tutte = PlanarDiagram::from_3d_link(&lifted_tutte).expect("project Tutte lift");
+    assert_eq!(
+        jones_polynomial(&proj_tutte).unwrap(),
+        jones_polynomial(&PlanarDiagram::trefoil(true)).unwrap()
+    );
+
+    // Non-positive or non-finite strand_spacing is rejected by ClosedLink3D::from_braid_closure.
+    let tref_braid = BraidWord::new(2, vec![1, 1, 1]).unwrap();
+    assert!(matches!(
+        ClosedLink3D::from_braid_closure(&tref_braid, 2.0, 0.0, 32),
+        Err(KnotError::InvalidParameters { .. })
+    ));
+    assert!(matches!(
+        ClosedLink3D::from_braid_closure(&tref_braid, 2.0, -0.25, 32),
+        Err(KnotError::InvalidParameters { .. })
+    ));
+    assert!(matches!(
+        ClosedLink3D::from_braid_closure(&tref_braid, 2.0, f64::NAN, 32),
+        Err(KnotError::InvalidParameters { .. })
+    ));
+}

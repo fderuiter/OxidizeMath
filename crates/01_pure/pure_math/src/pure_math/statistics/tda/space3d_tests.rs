@@ -89,3 +89,33 @@ fn test_takens_delay_embedding_3d_coordinates_and_errors() {
     assert_eq!(cloud.points[1], Point3D::new(60.0, 40.0, 20.0));
     assert_eq!(cloud.points[2], Point3D::new(70.0, 50.0, 30.0));
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_point_cloud_3d_and_takens_enforce_max_tda_points() {
+    let at_cap: Vec<Point3D> = (0..MAX_TDA_POINTS)
+        .map(|i| Point3D::new(i as f64, 0.0, 0.0))
+        .collect();
+    assert!(PointCloud3D::new(at_cap).is_ok());
+
+    let over_cap: Vec<Point3D> = (0..=MAX_TDA_POINTS)
+        .map(|i| Point3D::new(i as f64, 0.0, 0.0))
+        .collect();
+    assert!(matches!(
+        PointCloud3D::new(over_cap),
+        Err(TdaError::MatrixError { .. })
+    ));
+
+    let lag = 4;
+    let ok_series: Vec<f64> = (0..(MAX_TDA_POINTS + 2 * lag)).map(|i| i as f64).collect();
+    assert_eq!(
+        takens_delay_embedding_3d(&ok_series, lag).unwrap().size(),
+        MAX_TDA_POINTS
+    );
+
+    let over_series: Vec<f64> = (0..=(MAX_TDA_POINTS + 2 * lag)).map(|i| i as f64).collect();
+    assert!(matches!(
+        takens_delay_embedding_3d(&over_series, lag),
+        Err(TdaError::MatrixError { .. })
+    ));
+}

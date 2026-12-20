@@ -18,8 +18,8 @@ pub(super) struct TdaRegions {
     pub(super) pivot_for_row: ArenaRegion<usize>,
     pub(super) basis_words: ArenaRegion<u64>,
     pub(super) col_scratch: ArenaRegion<u64>,
-    pub(super) component_births: ArenaRegion<f64>,
-    pub(super) hole_births: ArenaRegion<f64>,
+    pub(super) tree_edge_words: ArenaRegion<u64>,
+    pub(super) row_death_diam: ArenaRegion<f64>,
     pub(super) radii_scratch: ArenaRegion<f64>,
 }
 
@@ -72,12 +72,12 @@ pub(super) fn allocate_tda_arena(max_points: usize) -> AllocatedTdaArena {
     let col_scratch = layout
         .reserve::<u64>(max_edge_words)
         .expect("tda col_scratch layout");
-    let component_births = layout
-        .reserve::<f64>(cap)
-        .expect("tda component_births layout");
-    let hole_births = layout
+    let tree_edge_words = layout
+        .reserve::<u64>(max_edge_words)
+        .expect("tda tree_edge_words layout");
+    let row_death_diam = layout
         .reserve::<f64>(edge_slots)
-        .expect("tda hole_births layout");
+        .expect("tda row_death_diam layout");
     let radii_scratch = layout
         .reserve::<f64>(DEFAULT_RADII_SCRATCH_CAP)
         .expect("tda radii_scratch layout");
@@ -90,6 +90,8 @@ pub(super) fn allocate_tda_arena(max_points: usize) -> AllocatedTdaArena {
         let _ = uf_reset_slices(uf_p, uf_r, cap);
         cur.region_mut(edge_lookup).fill(usize::MAX);
         cur.region_mut(pivot_for_row).fill(usize::MAX);
+        cur.region_mut(tree_edge_words).fill(0);
+        cur.region_mut(row_death_diam).fill(f64::INFINITY);
     }
 
     AllocatedTdaArena {
@@ -109,8 +111,8 @@ pub(super) fn allocate_tda_arena(max_points: usize) -> AllocatedTdaArena {
             pivot_for_row,
             basis_words,
             col_scratch,
-            component_births,
-            hole_births,
+            tree_edge_words,
+            row_death_diam,
             radii_scratch,
         },
     }
@@ -128,7 +130,7 @@ pub(super) fn reduce_incremental_triangle(
     pivot_for_row: &mut [usize],
     basis_words: &mut [u64],
     basis_rank: &mut usize,
-) {
+) -> Option<usize> {
     if pivot_for_row[e_max] == usize::MAX {
         let slot = *basis_rank;
         pivot_for_row[e_max] = slot;
@@ -139,7 +141,7 @@ pub(super) fn reduce_incremental_triangle(
         row_words[e1 >> 6] ^= 1_u64 << (e1 & 63);
         row_words[e_max >> 6] ^= 1_u64 << (e_max & 63);
         *basis_rank += 1;
-        return;
+        return Some(e_max);
     }
 
     let cur_words = (e_max >> 6) + 1;
@@ -148,7 +150,7 @@ pub(super) fn reduce_incremental_triangle(
     col_scratch[e1 >> 6] ^= 1_u64 << (e1 & 63);
     col_scratch[e_max >> 6] ^= 1_u64 << (e_max & 63);
 
-    if reduce_scratch_words(
+    let pivot = reduce_scratch_words(
         cur_words,
         edge_words,
         basis_stride,
@@ -156,9 +158,11 @@ pub(super) fn reduce_incremental_triangle(
         col_scratch,
         pivot_for_row,
         basis_words,
-    ) {
+    );
+    if pivot.is_some() {
         *basis_rank += 1;
     }
+    pivot
 }
 
 #[verified_engine::verified]
@@ -170,7 +174,7 @@ fn reduce_scratch_words(
     col_scratch: &mut [u64],
     pivot_for_row: &mut [usize],
     basis_words: &mut [u64],
-) -> bool {
+) -> Option<usize> {
     for wi in (0..cur_words).rev() {
         while col_scratch[wi] != 0 {
             let bit = 63 - col_scratch[wi].leading_zeros() as usize;
@@ -184,7 +188,7 @@ fn reduce_scratch_words(
                 if cur_words < edge_words {
                     dst[cur_words..edge_words].fill(0);
                 }
-                return true;
+                return Some(pivot_row);
             }
             let ex_off = existing * basis_stride;
             let existing_words = &basis_words[ex_off..ex_off + edge_words];
@@ -193,7 +197,7 @@ fn reduce_scratch_words(
             }
         }
     }
-    false
+    None
 }
 
 // [cite:clinical_trials_statistics]

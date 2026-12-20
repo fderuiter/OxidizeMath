@@ -296,3 +296,62 @@ fn test_triangle_cap_sets_truncated_flag() {
     let res = compute_rips_persistence_bounded(&dist, 5).unwrap();
     assert!(res.truncated_triangles);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_workspace_elder_rule_simultaneous_transitions_and_large_unsorted_radii() {
+    let bridged = bridged_loops_cloud();
+    let radii: Vec<f64> = (0..=50).map(|k| k as f64 * 0.05).collect();
+    let mut ws = TdaFiltrationWorkspace::with_capacity(16);
+    let mut intervals = Vec::with_capacity(64);
+    ws.load_points_2d(&bridged.points).unwrap();
+    ws.compute_persistence_into(bridged.size(), &radii, &mut intervals)
+        .unwrap();
+    let mut ws_h1: Vec<PersistenceInterval> = intervals
+        .iter()
+        .copied()
+        .filter(|iv| iv.dimension == 1)
+        .collect();
+    ws_h1.sort_by(|a, b| a.birth.total_cmp(&b.birth));
+    assert_eq!(ws_h1.len(), 2);
+    assert!((ws_h1[0].birth - 1.05).abs() < 1e-12);
+    assert!((ws_h1[0].death - 1.40).abs() < 1e-12);
+    assert!((ws_h1[1].birth - 1.25).abs() < 1e-12);
+    assert!((ws_h1[1].death - 2.15).abs() < 1e-12);
+
+    // Simultaneous birth-death on coarse grid must not fuse into a single interval.
+    let two_squares = PointCloud::new(vec![
+        Point2D::new(0.0, 0.0),
+        Point2D::new(0.8, 0.0),
+        Point2D::new(0.8, 0.8),
+        Point2D::new(0.0, 0.8),
+        Point2D::new(10.0, 0.0),
+        Point2D::new(11.3, 0.0),
+        Point2D::new(11.3, 1.3),
+        Point2D::new(10.0, 1.3),
+    ])
+    .unwrap();
+    let coarse = [0.0, 0.5, 1.0, 1.5, 2.0];
+    ws.load_points_2d(&two_squares.points).unwrap();
+    ws.compute_persistence_into(two_squares.size(), &coarse, &mut intervals)
+        .unwrap();
+    let mut sim_h1: Vec<(f64, f64)> = intervals
+        .iter()
+        .filter(|iv| iv.dimension == 1)
+        .map(|iv| (iv.birth, iv.death))
+        .collect();
+    sim_h1.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert_eq!(sim_h1, vec![(1.0, 1.5), (1.5, 2.0)]);
+
+    // Unsorted radii exceeding DEFAULT_RADII_SCRATCH_CAP (512) must match sorted radii.
+    let large_sorted: Vec<f64> = (0..600).map(|k| k as f64 * 0.005).collect();
+    let mut large_unsorted = large_sorted.clone();
+    large_unsorted.reverse();
+    let mut sorted_out = Vec::with_capacity(64);
+    let mut unsorted_out = Vec::with_capacity(64);
+    ws.compute_persistence_into(two_squares.size(), &large_sorted, &mut sorted_out)
+        .unwrap();
+    ws.compute_persistence_into(two_squares.size(), &large_unsorted, &mut unsorted_out)
+        .unwrap();
+    assert_eq!(sorted_out, unsorted_out);
+}

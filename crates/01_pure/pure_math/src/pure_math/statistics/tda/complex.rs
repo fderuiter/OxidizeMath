@@ -284,6 +284,7 @@ pub fn vietoris_rips_from_distances(
 
 #[verified_engine::verified]
 pub(crate) fn validate_distance_matrix(dist: &[Vec<f64>]) -> Result<(), TdaError> {
+    const METRIC_TOL: f64 = 1e-12;
     let n = dist.len();
     if n == 0 {
         return Err(TdaError::EmptyPointCloud);
@@ -303,6 +304,26 @@ pub(crate) fn validate_distance_matrix(dist: &[Vec<f64>]) -> Result<(), TdaError
             return Err(TdaError::MatrixError {
                 reason: "distance matrix entries must be non-negative and finite".to_string(),
             });
+        }
+    }
+    for (i, row) in dist.iter().enumerate() {
+        if row[i].abs() > METRIC_TOL {
+            return Err(TdaError::MatrixError {
+                reason: format!(
+                    "distance matrix diagonal entry ({i}, {i}) = {} exceeds 1e-12 tolerance",
+                    row[i]
+                ),
+            });
+        }
+        for (j, &d_ij) in row.iter().enumerate().skip(i + 1) {
+            if (d_ij - dist[j][i]).abs() > METRIC_TOL {
+                return Err(TdaError::MatrixError {
+                    reason: format!(
+                        "distance matrix entry ({i}, {j}) = {d_ij} differs from ({j}, {i}) = {} beyond 1e-12 tolerance",
+                        dist[j][i]
+                    ),
+                });
+            }
         }
     }
     Ok(())

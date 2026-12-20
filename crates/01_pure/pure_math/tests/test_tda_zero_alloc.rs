@@ -134,3 +134,46 @@ fn test_tda_workspace_distance_and_triangle_reduction_with_oversized_stride() {
         .expect("filled radius");
     assert_eq!(filled_step.beta1, 0);
 }
+
+#[test]
+fn test_tda_workspace_elder_rule_h1_pairing_zero_alloc() {
+    let a = 0.70_f64;
+    let b = (1.05_f64 * 1.05 - a * a).sqrt();
+    let h = 1.075_f64;
+    let dx = (1.25_f64 * 1.25 - h * h).sqrt();
+    let w = 0.60 + dx;
+    let center_x = a + 0.90 + w;
+    let pts = [
+        Point2D::new(a, 0.0),
+        Point2D::new(0.0, b),
+        Point2D::new(-a, 0.0),
+        Point2D::new(0.0, -b),
+        Point2D::new(center_x - w, 0.0),
+        Point2D::new(center_x - 0.60, h),
+        Point2D::new(center_x + 0.60, h),
+        Point2D::new(center_x + w, 0.0),
+        Point2D::new(center_x + 0.60, -h),
+        Point2D::new(center_x - 0.60, -h),
+    ];
+    let radii: [f64; 51] = std::array::from_fn(|k| k as f64 * 0.05);
+    let mut workspace = TdaFiltrationWorkspace::with_capacity(16);
+    let mut intervals = Vec::with_capacity(64);
+
+    let ((), _metrics) = VerifiedEngine::run_verified(|| {
+        workspace.load_points_2d(&pts).expect("load bridged loops");
+        workspace
+            .compute_persistence_into(pts.len(), &radii, &mut intervals)
+            .expect("zero-alloc Elder-Rule persistence");
+    });
+
+    let mut h1: Vec<PersistenceInterval> = intervals
+        .into_iter()
+        .filter(|iv| iv.dimension == 1)
+        .collect();
+    h1.sort_by(|x, y| x.birth.total_cmp(&y.birth));
+    assert_eq!(h1.len(), 2);
+    assert!((h1[0].birth - 1.05).abs() < 1e-12);
+    assert!((h1[0].death - 1.40).abs() < 1e-12);
+    assert!((h1[1].birth - 1.25).abs() < 1e-12);
+    assert!((h1[1].death - 2.15).abs() < 1e-12);
+}

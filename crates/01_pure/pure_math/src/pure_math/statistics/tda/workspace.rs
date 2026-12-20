@@ -5,7 +5,7 @@ use super::filtration::{
     IncrementalReductionCtx, append_edge_triangles_and_reduce, prepare_sorted_workspace_edges,
 };
 use super::homology::{betti_1_from_counts, uf_reset_slices, uf_union_slices};
-use super::persistence::{PersistenceInterval, flush_essential_births, update_births_and_deaths};
+use super::persistence::PersistenceInterval;
 use super::space3d::Point3D;
 use super::workspace_layout::{TdaRegions, allocate_tda_arena};
 use crate::error::TdaError;
@@ -30,23 +30,20 @@ pub struct FiltrationStepSummary {
 /// Vietoris-Rips filtration sweeps and `ℤ₂` boundary-matrix column reduction up to `max_points`.
 #[derive(Debug, Clone)]
 pub struct TdaFiltrationWorkspace {
-    max_points: usize,
+    pub(super) max_points: usize,
     max_vertex_words: usize,
     max_edge_words: usize,
-    arena: OwnedByteArena,
-    regions: TdaRegions,
+    pub(super) arena: OwnedByteArena,
+    pub(super) regions: TdaRegions,
     sorted_edges_len: usize,
-    edges_len: usize,
+    pub(super) edges_len: usize,
     triangles_len: usize,
-    uf_components: usize,
-    comp_births_len: usize,
-    hole_births_len: usize,
-    radii_scratch_len: usize,
+    pub(super) uf_components: usize,
     active_n: usize,
     edges_prepared: bool,
     edge_cursor: usize,
     basis_rank: usize,
-    prev_radius: Option<f64>,
+    pub(super) prev_radius: Option<f64>,
 }
 
 impl TdaFiltrationWorkspace {
@@ -82,9 +79,6 @@ impl TdaFiltrationWorkspace {
             edges_len: 0,
             triangles_len: 0,
             uf_components: alloc.cap,
-            comp_births_len: 0,
-            hole_births_len: 0,
-            radii_scratch_len: 0,
             active_n: 0,
             edges_prepared: false,
             edge_cursor: 0,
@@ -251,6 +245,7 @@ impl TdaFiltrationWorkspace {
         let n_words = n.div_ceil(64).max(1);
         let adj_stride = self.max_vertex_words;
         let total_edges = n.saturating_mul(n.saturating_sub(1)) / 2;
+        let edge_words = total_edges.div_ceil(64).max(1);
         let r = self.regions;
         let mut cur = self.arena.raw_cursor();
         let adj_words = cur.region_mut(r.adj_words);
@@ -260,8 +255,9 @@ impl TdaFiltrationWorkspace {
         let uf_p = cur.region_mut(r.uf_parent);
         let uf_r = cur.region_mut(r.uf_rank);
         self.uf_components = uf_reset_slices(uf_p, uf_r, n);
-        let pivot_for_row = cur.region_mut(r.pivot_for_row);
-        pivot_for_row[..total_edges.max(1)].fill(usize::MAX);
+        cur.region_mut(r.pivot_for_row)[..total_edges.max(1)].fill(usize::MAX);
+        cur.region_mut(r.tree_edge_words)[..edge_words].fill(0);
+        cur.region_mut(r.row_death_diam)[..total_edges.max(1)].fill(f64::INFINITY);
         self.edges_len = 0;
         self.triangles_len = 0;
         self.edge_cursor = 0;
@@ -289,10 +285,13 @@ impl TdaFiltrationWorkspace {
         let pivot_for_row = cur.region_mut(r.pivot_for_row);
         let basis_words = cur.region_mut(r.basis_words);
         let col_scratch = cur.region_mut(r.col_scratch);
+        let tree_edge_words = cur.region_mut(r.tree_edge_words);
+        let row_death_diam = cur.region_mut(r.row_death_diam);
 
         while self.edge_cursor < sorted_edges.len() {
             let [diam_bits, uv_packed] = sorted_edges[self.edge_cursor];
-            if f64::from_bits(diam_bits) > radius {
+            let edge_diam = f64::from_bits(diam_bits);
+            if edge_diam > radius {
                 break;
             }
             self.edge_cursor += 1;
@@ -307,7 +306,9 @@ impl TdaFiltrationWorkspace {
                 e_uv;
 
             let merged = uf_union_slices(uf_parent, uf_rank, &mut self.uf_components, u, v);
-            if !merged {
+            if merged {
+                tree_edge_words[e_uv >> 6] |= 1_u64 << (e_uv & 63);
+            } else {
                 let curr_cycles = betti_1_from_counts(n, self.edges_len, self.uf_components, 0);
                 let mut ctx = IncrementalReductionCtx {
                     n_words,
@@ -322,22 +323,25 @@ impl TdaFiltrationWorkspace {
                     triangles_len: &mut self.triangles_len,
                     col_scratch,
                     pivot_for_row,
+                    row_death_diam,
                     basis_words,
                     basis_rank: &mut self.basis_rank,
                 };
-                append_edge_triangles_and_reduce(u, v, e_uv, &mut ctx);
+                append_edge_triangles_and_reduce(u, v, e_uv, edge_diam, &mut ctx);
             }
             adj_words[u * adj_stride + (v >> 6)] |= 1_u64 << (v & 63);
             adj_words[v * adj_stride + (u >> 6)] |= 1_u64 << (u & 63);
         }
     }
 
-    /// Sweeps `radii` and writes `PersistenceInterval`s into `out` with zero heap allocations
-    /// when `out` has pre-reserved capacity.
+    /// Sweeps `radii` and writes exact $\mathbb{Z}_2$ `PersistenceInterval`s into `out` with
+    /// zero heap allocations when `out` has pre-reserved capacity and `radii` is sorted (or
+    /// within the workspace scratch capacity).
     ///
     /// # Errors
     ///
-    /// Returns [`TdaError::InvalidRadius`] if `radii` is empty or contains invalid values.
+    /// Returns [`TdaError::InvalidRadius`] if `radii` is empty or contains negative/non-finite
+    /// values, or [`TdaError::EmptyPointCloud`] if `n == 0` or `n > self.capacity()`.
     #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn compute_persistence_into(
         &mut self,
@@ -362,100 +366,21 @@ impl TdaFiltrationWorkspace {
         }
 
         out.clear();
-        self.comp_births_len = 0;
-        self.hole_births_len = 0;
         self.prev_radius = None;
 
         if sorted {
-            self.sweep_monotonic_radii(n, radii, out)
+            self.collect_persistence_for_sorted_radii(n, radii, out)
         } else if radii.len() <= self.regions.radii_scratch.len() {
             let len = radii.len();
             let scratch = &mut self.arena.region_slice_mut(self.regions.radii_scratch)[..len];
             scratch.copy_from_slice(radii);
             scratch.sort_unstable_by(f64::total_cmp);
-            self.radii_scratch_len = len;
-            self.sweep_scratch_radii(n, out)
+            self.collect_persistence_for_scratch_radii(n, len, out)
         } else {
             let mut owned = radii.to_vec();
             owned.sort_unstable_by(f64::total_cmp);
-            self.sweep_monotonic_radii(n, &owned, out)
+            self.collect_persistence_for_sorted_radii(n, &owned, out)
         }
-    }
-
-    #[verified_engine::verified]
-    fn record_step_births_deaths(
-        &mut self,
-        prev_b0: usize,
-        prev_b1: usize,
-        step: FiltrationStepSummary,
-        r: f64,
-        out: &mut Vec<PersistenceInterval>,
-    ) -> Result<(), TdaError> {
-        let cb_reg = self.regions.component_births;
-        let hb_reg = self.regions.hole_births;
-        let mut cur = self.arena.raw_cursor();
-        let comp_births = cur.region_mut(cb_reg);
-        let hole_births = cur.region_mut(hb_reg);
-        update_births_and_deaths(
-            comp_births,
-            &mut self.comp_births_len,
-            prev_b0,
-            step.beta0,
-            r,
-            0,
-            out,
-        )?;
-        update_births_and_deaths(
-            hole_births,
-            &mut self.hole_births_len,
-            prev_b1,
-            step.beta1,
-            r,
-            1,
-            out,
-        )
-    }
-
-    #[verified_engine::verified]
-    fn sweep_monotonic_radii(
-        &mut self,
-        n: usize,
-        radii: &[f64],
-        out: &mut Vec<PersistenceInterval>,
-    ) -> Result<(), TdaError> {
-        let mut prev_b0 = 0usize;
-        let mut prev_b1 = 0usize;
-        for &r in radii {
-            let step = self.evaluate_radius(n, r)?;
-            self.record_step_births_deaths(prev_b0, prev_b1, step, r, out)?;
-            prev_b0 = step.beta0;
-            prev_b1 = step.beta1;
-        }
-        let comp = &self.arena.region_slice(self.regions.component_births)[..self.comp_births_len];
-        let hole = &self.arena.region_slice(self.regions.hole_births)[..self.hole_births_len];
-        flush_essential_births(comp, hole, radii[radii.len() - 1], out)
-    }
-
-    #[verified_engine::verified]
-    fn sweep_scratch_radii(
-        &mut self,
-        n: usize,
-        out: &mut Vec<PersistenceInterval>,
-    ) -> Result<(), TdaError> {
-        let len = self.radii_scratch_len;
-        let mut prev_b0 = 0usize;
-        let mut prev_b1 = 0usize;
-        for idx in 0..len {
-            let r = self.arena.region_slice(self.regions.radii_scratch)[idx];
-            let step = self.evaluate_radius(n, r)?;
-            self.record_step_births_deaths(prev_b0, prev_b1, step, r, out)?;
-            prev_b0 = step.beta0;
-            prev_b1 = step.beta1;
-        }
-        let final_r = self.arena.region_slice(self.regions.radii_scratch)[len - 1];
-        let comp = &self.arena.region_slice(self.regions.component_births)[..self.comp_births_len];
-        let hole = &self.arena.region_slice(self.regions.hole_births)[..self.hole_births_len];
-        flush_essential_births(comp, hole, final_r, out)
     }
 }
 

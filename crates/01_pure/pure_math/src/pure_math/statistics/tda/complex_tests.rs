@@ -138,3 +138,26 @@ fn test_vietoris_rips_from_distances_and_nd_reuse() {
     assert!(was_truncated);
     assert_eq!(capped.count_simplices(2), 2);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_distance_matrix_symmetry_and_zero_diagonal_validation() {
+    let asymmetric = vec![
+        vec![0.0, 1.0, 2.0],
+        vec![1.0 + 1e-6, 0.0, 1.0],
+        vec![2.0, 1.0, 0.0],
+    ];
+    assert!(matches!(
+        vietoris_rips_from_distances(&asymmetric, 1.5),
+        Err(TdaError::MatrixError { .. })
+    ));
+
+    let nonzero_diag = vec![vec![1e-6, 1.0], vec![1.0, 0.0]];
+    assert!(matches!(
+        vietoris_rips_from_distances(&nonzero_diag, 1.5),
+        Err(TdaError::MatrixError { .. })
+    ));
+
+    let sub_tol = vec![vec![1e-13, 1.0], vec![1.0 + 5e-13, 0.0]];
+    assert!(vietoris_rips_from_distances(&sub_tol, 1.5).is_ok());
+}

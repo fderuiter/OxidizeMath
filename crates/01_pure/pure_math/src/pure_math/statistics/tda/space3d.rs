@@ -1,5 +1,6 @@
 //! 3D point clouds, farthest-point landmarking, and Takens delay embeddings.
 
+use super::core::MAX_TDA_POINTS;
 use crate::error::TdaError;
 
 /// A point in 3D Euclidean space.
@@ -64,8 +65,8 @@ impl PointCloud3D {
     ///
     /// # Errors
     ///
-    /// Returns [`TdaError::EmptyPointCloud`] if `points` is empty or
-    /// [`TdaError::MatrixError`] if any coordinate is non-finite.
+    /// Returns [`TdaError::EmptyPointCloud`] if `points` is empty, or
+    /// [`TdaError::MatrixError`] if `points.len() > MAX_TDA_POINTS` or any coordinate is non-finite.
     ///
     /// # Example
     ///
@@ -83,6 +84,14 @@ impl PointCloud3D {
     pub fn new(points: Vec<Point3D>) -> Result<Self, TdaError> {
         if points.is_empty() {
             return Err(TdaError::EmptyPointCloud);
+        }
+        if points.len() > MAX_TDA_POINTS {
+            return Err(TdaError::MatrixError {
+                reason: format!(
+                    "3D point cloud size {} exceeds MAX_TDA_POINTS ({MAX_TDA_POINTS})",
+                    points.len()
+                ),
+            });
         }
         if !points.iter().all(Point3D::is_finite) {
             return Err(TdaError::MatrixError {
@@ -248,7 +257,8 @@ pub fn farthest_point_landmarks_into(
 /// # Errors
 ///
 /// Returns [`TdaError::InvalidDimension`] if `lag == 0`, [`TdaError::InsufficientPoints`]
-/// if `series.len() <= 2 * lag`, or [`TdaError::MatrixError`] if `series` contains non-finite values.
+/// if `series.len() <= 2 * lag`, or [`TdaError::MatrixError`] if `series` contains non-finite values
+/// or if the embedded cloud size exceeds [`MAX_TDA_POINTS`].
 ///
 /// # Example
 ///
@@ -280,12 +290,20 @@ pub fn takens_delay_embedding_3d(series: &[f64], lag: usize) -> Result<PointClou
             actual: series.len(),
         });
     }
+    let embedded_len = series.len() - span;
+    if embedded_len > MAX_TDA_POINTS {
+        return Err(TdaError::MatrixError {
+            reason: format!(
+                "Takens embedded cloud size {embedded_len} exceeds MAX_TDA_POINTS ({MAX_TDA_POINTS})"
+            ),
+        });
+    }
     if !series.iter().all(|v| v.is_finite()) {
         return Err(TdaError::MatrixError {
             reason: "Takens time series contains non-finite observations".to_string(),
         });
     }
-    let mut embedded = Vec::with_capacity(series.len() - span);
+    let mut embedded = Vec::with_capacity(embedded_len);
     for t in span..series.len() {
         embedded.push(Point3D::new(series[t], series[t - lag], series[t - span]));
     }
