@@ -139,12 +139,19 @@ pub(super) struct PreparedSplat {
     pub(super) color_b: f64,
     pub(super) inv_a: f64,
     pub(super) det_over_a: f64,
+    pub(super) ddp_x: f64,
+    pub(super) ddp_y: f64,
+    pub(super) ddp_xy: f64,
+    pub(super) r_x: f64,
+    pub(super) r_y: f64,
+    pub(super) r_xy: f64,
+    pub(super) w_cutoff: f64,
     pub(super) px_x0: u32,
     pub(super) px_x1: u32,
     pub(super) px_y0: u32,
     pub(super) px_y1: u32,
     pub(super) is_neg_def: u32,
-    pub(super) _pad: u32,
+    pub(super) can_recur: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
