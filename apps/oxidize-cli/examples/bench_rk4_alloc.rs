@@ -7,6 +7,7 @@ use std::time::Instant;
 struct BenchmarkSystem;
 
 impl SliceOdeSystem for BenchmarkSystem {
+    #[inline]
     fn derivative_slice(&self, _t: f64, _offset: usize, state: &[f64], out: &mut [f64]) {
         for (o, &i) in out.iter_mut().zip(state.iter()) {
             *o = -i;
