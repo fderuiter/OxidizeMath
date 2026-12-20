@@ -9,6 +9,8 @@ use alloc::vec::Vec;
 use math_scalars::{DenseMatrix, DenseVector};
 
 mod kkt;
+#[cfg(all(test, feature = "std"))]
+mod tests;
 mod validation;
 use kkt::{
     compute_blocking_step, evaluate_qp_objective, solve_active_kkt, step_curvature_and_slope,
@@ -172,7 +174,8 @@ pub struct QpRef<'a> {
 ///
 /// # Stability
 /// Solves each equality-constrained KKT subproblem via `engine_linalg::lu_factor_in_place` and
-/// `lu_solve_factored` with Tikhonov dual regularization on rank-deficient active sets.
+/// `lu_solve_factored`, falling back to symmetric primal-dual Tikhonov regularization (`+reg` on
+/// primal diagonal entries and `-reg` on dual diagonal entries) on singular KKT subproblems.
 ///
 /// # Domain of Validity
 /// Requires symmetric positive semidefinite Hessian $Q \in \mathbb{R}^{n \times n}$ ($n \ge 1$)
