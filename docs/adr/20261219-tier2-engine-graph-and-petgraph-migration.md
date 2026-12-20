@@ -5,7 +5,7 @@
 Accepted
 
 - **Date**: 2026-12-19
-- **Scope**: Part 1 of 2 — Introduce Tier 2 `#![no_std]` `engine_graph` crate and full zero-allocation CSR graph solver suite; re-export from `oxidizemath` while preserving existing `petgraph` compatibility until Part 2 of 2.
+- **Scope**: Part 1 of 2 (PR #2155, completed) — Tier 2 `#![no_std]` `engine_graph` crate and zero-allocation CSR solver suite. Part 2 of 2 (completed) — Consumer migrations (`pure_math::graph_theory`, `gui_workbench_pure_math`, `domain_epidemiology`, `domain_biology`), workspace-wide `petgraph` removal and DAG policy ban, and polyglot bindings (`oxidize_wasm`, `oxidize_py`, `oxidize_ffi`).
 
 ## Context
 
@@ -26,12 +26,12 @@ We split the consolidation into two clean, independently verifiable parts:
    - Register `engine_graph` in root `Cargo.toml`, `traceability.toml`, and `docs/math_specs/engine_graph.md`, and re-export `engine_graph` and `GraphError` from `crates/04_bindings/oxidizemath` while leaving existing `petgraph` re-exports intact until Part 2.
    - Preserve `[workspace.package].version` and `[semver_lock].certified_baseline_version` at `0.5.0` with strictly additive public APIs.
 
-2. **Part 2 of 2 (Follow-Up PR) — Migrate Consumers, Ban `petgraph`, and Expose Polyglot Bindings**:
-   - Migrate `pure_math::graph_theory`, `gui_workbench_pure_math`, `domain_epidemiology`, and `domain_biology` onto `engine_graph` and `math_scalars::csr_views`.
-   - Remove `petgraph` from workspace manifests and `oxidizemath`, and add `petgraph` to `FORBIDDEN_EXTERNAL_DEPS` in `apps/unified_verification/src/dag_gate_dep_policy.rs`.
-   - Expose zero-copy CSR graph solvers across `oxidize_wasm` (`WasmGraphWorkspace`), `oxidize_py`, and `oxidize_ffi` (`oxidize_graph_*`).
+2. **Part 2 of 2 (Completed) — Migrate Consumers, Ban `petgraph`, and Expose Polyglot Bindings**:
+   - Migrated `pure_math::graph_theory` onto `engine_graph` with native zero-copy CSR-backed graph containers preserving 100% of `0.5.0` `Certified` public signatures and zero-allocation `checked_diameter`/`diameter` on small graphs.
+   - Migrated `gui_workbench_pure_math` onto `engine_graph` (preserving GUI layout on native and `wasm32`), consolidated `domain_epidemiology::networks::builder` onto `engine_graph::CsrGraph` / `CsrStructureView`, and unified `domain_biology::neuroscience::synaptic_csr` onto `math_scalars::CsrView` with no manual slice fallback.
+   - Removed `petgraph` from all workspace manifests, `oxidizemath`, and `Cargo.lock` (0 `petgraph` packages), and added `"petgraph"` to `FORBIDDEN_EXTERNAL_DEPS` in `apps/unified_verification/src/dag_gate_dep_policy.rs`.
+   - Exposed zero-copy CSR graph solvers across `oxidize_wasm` (`WasmGraphWorkspace`), `oxidize_py` (`graph_*` NumPy entrypoints + `GraphError` + `.pyi` stubs), and `oxidize_ffi` (`oxidize_graph_*` C99/Julia ABI + `OxidizeSliceUsize`/`OxidizeMutSliceUsize`).
 
 ## Consequences
 
-- **Positive**: Completes the eight-engine `#![no_std]` Tier 2 architecture with verified zero-allocation graph solvers ready for bare-metal, desktop, and WebAssembly targets without breaking any `0.5.0` `Certified` APIs.
-- **Follow-Up**: Downstream consumer migrations, `petgraph` removal/ban, and polyglot bindings are cleanly decoupled into Part 2 of 2.
+- **Positive**: Completes the eight-engine `#![no_std]` Tier 2 architecture with verified zero-allocation graph solvers across native, bare-metal, desktop GUI, WebAssembly, Python/NumPy, C99, and Julia without breaking any `0.5.0` `Certified` APIs, and eliminates `petgraph` workspace-wide under DAG dependency policy enforcement.

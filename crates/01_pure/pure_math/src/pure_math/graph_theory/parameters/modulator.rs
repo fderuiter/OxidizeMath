@@ -1,6 +1,4 @@
-use crate::pure_math::graph_theory::graph::Graph;
-use petgraph::graph::NodeIndex;
-use petgraph::visit::EdgeRef;
+use crate::pure_math::graph_theory::graph::{EdgeRef, Graph, NodeIndex};
 use std::collections::HashSet;
 
 /// Computes an approximate vertex cover of a graph using a 2-approximation algorithm.

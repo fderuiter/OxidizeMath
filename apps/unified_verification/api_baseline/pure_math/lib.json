@@ -252,6 +252,9 @@
         "signature": "pub mod __doctest_facade { pub use diagnostics }"
       },
       {
+        "signature": "pub mod __doctest_facade { pub use engine_graph }"
+      },
+      {
         "signature": "pub mod __doctest_facade { pub use math_commons :: ast }"
       },
       {
@@ -310,9 +313,6 @@
       },
       {
         "signature": "pub mod __doctest_facade { pub use oxidize_core :: rng }"
-      },
-      {
-        "signature": "pub mod __doctest_facade { pub use petgraph }"
       },
       {
         "signature": "pub mod __doctest_facade { pub use rand }"

@@ -1,9 +1,7 @@
 //! Integration tests for graph theory.
-use petgraph::graph::NodeIndex;
-use petgraph::visit::EdgeRef;
 use pure_math::pure_math::graph_theory::{
     GraphTheoryError,
-    graph::Graph,
+    graph::{EdgeRef, Graph, NodeIndex},
     layout::{circular_layout, force_directed_layout, grid_layout, try_force_directed_layout},
     parameters::{
         degree::degeneracy,
@@ -409,4 +407,20 @@ fn test_disconnected_multigraph_invariants_and_checked_diameter() {
     assert!((close_cent[&n[0]] - 0.4).abs() < 1e-12);
     assert!((close_cent[&n[3]] - 0.2).abs() < 1e-12);
     assert_eq!(close_cent[&n[5]], 0.0);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_checked_diameter_and_diameter_zero_allocation_64_nodes() {
+    use verified_engine::engine::VerifiedEngine;
+
+    let mut path: Graph<(), ()> = Graph::new();
+    let nodes: Vec<NodeIndex> = (0..64).map(|_| path.add_node(())).collect();
+    for i in 0..63 {
+        path.add_edge(nodes[i], nodes[i + 1], ());
+    }
+    let (cd, _) = VerifiedEngine::run_verified(|| checked_diameter(&path));
+    assert_eq!(cd, Some(63));
+    let (d, _) = VerifiedEngine::run_verified(|| diameter(&path));
+    assert_eq!(d, 63);
 }

@@ -317,6 +317,4 @@ pub use oxidize_core::export;
 #[cfg(feature = "pure_math")]
 pub use oxidize_core::{boundary, mesh, rng};
 #[cfg(feature = "pure_math")]
-pub use petgraph;
-#[cfg(feature = "pure_math")]
 pub use rand;

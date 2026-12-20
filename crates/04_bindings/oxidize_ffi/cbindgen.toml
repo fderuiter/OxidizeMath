@@ -16,6 +16,8 @@ include = [
     "OxidizeMutSliceF64",
     "OxidizeSliceF32",
     "OxidizeMutSliceF32",
+    "OxidizeSliceUsize",
+    "OxidizeMutSliceUsize",
     "OxidizeFitResult",
     "OxidizeDiagnosticBuffer",
 ]

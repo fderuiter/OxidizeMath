@@ -1,8 +1,7 @@
 //! Preallocated min-fill upper-bound elimination solver for graphs with `|V| > 24`.
 
 use super::TreewidthScratch;
-use crate::pure_math::graph_theory::graph::Graph;
-use petgraph::visit::EdgeRef;
+use crate::pure_math::graph_theory::graph::{EdgeRef, Graph};
 
 #[verified_engine::verified]
 pub(super) fn min_fill_large_in_place<N, E>(

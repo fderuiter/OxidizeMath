@@ -30,10 +30,16 @@
         "signature": "pub struct OxidizeMutSliceF64"
       },
       {
+        "signature": "pub struct OxidizeMutSliceUsize"
+      },
+      {
         "signature": "pub struct OxidizeSliceF32"
       },
       {
         "signature": "pub struct OxidizeSliceF64"
+      },
+      {
+        "signature": "pub struct OxidizeSliceUsize"
       }
     ]
   }

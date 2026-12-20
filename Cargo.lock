@@ -1418,11 +1418,11 @@ version = "0.5.0"
 dependencies = [
  "diagnostics",
  "engine_diffeq",
+ "engine_graph",
  "engine_linalg",
  "math_commons",
  "math_diagnostics",
  "math_rng",
- "math_scalars",
  "oxidize_core",
  "pure_math",
  "thiserror 2.0.21",
@@ -1999,12 +1999,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 
 [[package]]
-name = "fixedbitset"
-version = "0.5.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5905ec755cc8386d7928353e4d356d2be3e89e81e5ca01fe630a1ca4d08dc175"
-
-[[package]]
 name = "flate2"
 version = "1.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2521,7 +2515,6 @@ dependencies = [
  "gui_framework",
  "inventory",
  "oxidizemath",
- "petgraph",
  "plot_workbench",
  "serde",
  "serde_json",
@@ -3926,6 +3919,7 @@ version = "0.5.0"
 dependencies = [
  "approx",
  "engine_diffeq",
+ "engine_graph",
  "engine_linalg",
  "engine_opt",
  "engine_pde",
@@ -3934,6 +3928,7 @@ dependencies = [
  "js-sys",
  "math_commons",
  "math_diagnostics",
+ "math_memory",
  "math_scalars",
  "thiserror 2.0.21",
  "wasm-bindgen",
@@ -3977,7 +3972,6 @@ dependencies = [
  "nalgebra",
  "num-complex",
  "oxidize_core",
- "petgraph",
  "pure_math",
  "rand 0.8.8",
  "scientific_metadata",
@@ -4041,19 +4035,6 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
-
-[[package]]
-name = "petgraph"
-version = "0.8.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8701b58ea97060d5e5b155d383a69952a60943f0e6dfe30b04c287beb0b27455"
-dependencies = [
- "fixedbitset",
- "hashbrown 0.15.5",
- "indexmap",
- "serde",
- "serde_derive",
-]
 
 [[package]]
 name = "pin-project"
@@ -4282,6 +4263,7 @@ dependencies = [
  "dashu",
  "diagnostics",
  "engine_diffeq",
+ "engine_graph",
  "engine_linalg",
  "engine_opt",
  "engine_symbolic",
@@ -4294,7 +4276,6 @@ dependencies = [
  "num-complex",
  "num-traits",
  "oxidize_core",
- "petgraph",
  "proptest",
  "rand 0.8.8",
  "scientific_metadata",

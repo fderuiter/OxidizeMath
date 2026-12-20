@@ -12,7 +12,7 @@ use crate::app::bus::{
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use eframe::egui::Pos2;
-use oxidizemath::pure_math::graph_theory::graph::Graph;
+use oxidizemath::pure_math::graph_theory::graph::{Graph, NodeIndex};
 use oxidizemath::pure_math::graph_theory::parameters::{
     degree::degeneracy,
     modulator::vertex_cover,
@@ -22,7 +22,6 @@ use oxidizemath::pure_math::graph_theory::parameters::{
     },
     treewidth::{treewidth_in_place, TreewidthScratch},
 };
-use petgraph::graph::NodeIndex;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 

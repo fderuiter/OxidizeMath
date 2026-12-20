@@ -124,9 +124,9 @@ fn facade_fit_poi_ast_and_errors_roundtrip_json() {
 #[cfg(all(feature = "serde", feature = "pure_math"))]
 #[test]
 fn facade_pure_math_and_external_reexports_roundtrip_json() {
+    use oxidizemath::engine_graph::PageRankReport;
     use oxidizemath::math_types::{Float, Integer, Rational};
     use oxidizemath::num_complex::Complex64;
-    use oxidizemath::petgraph::graph::Graph;
     use oxidizemath::rand::distributions::Uniform;
 
     #[cfg(feature = "nalgebra")]
@@ -146,14 +146,14 @@ fn facade_pure_math_and_external_reexports_roundtrip_json() {
         z
     );
 
-    let mut graph = Graph::<u32, f64>::new();
-    let n0 = graph.add_node(10);
-    let n1 = graph.add_node(20);
-    graph.add_edge(n0, n1, 0.5);
-    let g_decoded: Graph<u32, f64> =
-        serde_json::from_str(&serde_json::to_string(&graph).unwrap()).unwrap();
-    assert_eq!(g_decoded.node_count(), 2);
-    assert_eq!(g_decoded.edge_count(), 1);
+    let report = PageRankReport {
+        iterations: 12,
+        l1_residual: 1e-9,
+        converged: true,
+    };
+    let decoded_report: PageRankReport =
+        serde_json::from_str(&serde_json::to_string(&report).unwrap()).unwrap();
+    assert_eq!(decoded_report, report);
 
     let big_int = Integer::from(123_456_789_i64);
     assert_eq!(

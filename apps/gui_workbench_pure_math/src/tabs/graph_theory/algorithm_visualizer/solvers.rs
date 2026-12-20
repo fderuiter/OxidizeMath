@@ -1,13 +1,18 @@
 //! Predecessor-tree, Edmonds-Karp max-flow/min-cut, and Kruskal MST solvers for `AlgorithmVisualizerTool`.
 
 use super::{Algorithm, AlgorithmVisualizerTool};
+use oxidizemath::engine_graph::{
+    bellman_ford_into, bellman_ford_workspace_bytes, bfs_into, bfs_workspace_bytes,
+    build_directed_csr, build_unweighted_csr, dfs_into, dfs_workspace_bytes, dijkstra_into,
+    dijkstra_workspace_bytes, NO_VERTEX,
+};
+use oxidizemath::math_memory::{OwnedByteArena, SolverWorkspace};
 use oxidizemath::pure_math::graph_theory::{
-    dijkstra::{bellman_ford, try_dijkstra, DijkstraResult},
+    graph::NodeIndex,
     max_flow_min_cut::{max_flow_min_cut, AugmentingPathStep},
     minimum_spanning_tree::{minimum_spanning_tree, MstResult},
 };
-use petgraph::graph::{DiGraph, NodeIndex};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 
 /// Cached visualization data for stepped Edmonds-Karp max-flow and `s-t` min-cut.
 #[derive(Clone, Debug, Default)]
@@ -47,74 +52,96 @@ impl AlgorithmVisualizerTool {
             .and_then(|(msg, is_err, _)| (*is_err).then_some(msg.as_str()))
     }
 
-    pub(super) fn run_dijkstra_solver(&mut self, start_id: usize, start_idx: NodeIndex) {
-        if self.directed {
-            self.run_directed_dijkstra(start_id);
-            return;
-        }
-        let result = match try_dijkstra(&self.graph.graph, start_idx) {
-            Ok(res) => res,
-            Err(err) => {
-                self.file_io.set_status(
-                    format!("Shortest path rejected on undirected graph: {err}"),
-                    true,
-                );
-                return;
-            }
-        };
-        let idx_to_id: HashMap<NodeIndex, usize> = self
-            .node_indices
-            .iter()
-            .map(|(&id, &ni)| (ni, id))
-            .collect();
-        self.record_shortest_path_result(&self.node_indices.clone(), &idx_to_id, &result);
-    }
-
-    fn run_directed_dijkstra(&mut self, start_id: usize) {
-        let mut dig: DiGraph<(), f64> = DiGraph::new();
-        let mut id_to_di = HashMap::new();
-        let mut di_to_id = HashMap::new();
-        let mut sorted_ids: Vec<usize> = self.node_positions.keys().copied().collect();
-        sorted_ids.sort_unstable();
-        for id in sorted_ids {
-            let ni = dig.add_node(());
-            id_to_di.insert(id, ni);
-            di_to_id.insert(ni, id);
-        }
-        for &(u, v, w) in &self.edges {
-            if let (Some(&ui), Some(&vi)) = (id_to_di.get(&u), id_to_di.get(&v)) {
-                dig.add_edge(ui, vi, w);
-            }
-        }
-        let Some(&s_di) = id_to_di.get(&start_id) else {
-            return;
-        };
-        let result = match try_dijkstra(&dig, s_di).or_else(|_| bellman_ford(&dig, s_di)) {
-            Ok(res) => res,
-            Err(err) => {
-                self.file_io
-                    .set_status(format!("Directed shortest path rejected: {err}"), true);
-                return;
-            }
-        };
-        self.record_shortest_path_result(&id_to_di, &di_to_id, &result);
-    }
-
-    fn record_shortest_path_result(
+    fn build_weighted_dense_edges(
         &mut self,
-        id_to_ni: &HashMap<usize, NodeIndex>,
-        ni_to_id: &HashMap<NodeIndex, usize>,
-        result: &DijkstraResult<f64>,
-    ) {
-        let mut dist_vec = Vec::new();
-        for (&id, &ni) in id_to_ni {
-            if let Some(&dist) = result.distances.get(&ni) {
-                self.distances.insert(id, dist);
-                dist_vec.push((id, dist));
+        id_to_dense: &HashMap<usize, usize>,
+    ) -> Option<Vec<(usize, usize, f64)>> {
+        let mut dense_edges =
+            Vec::with_capacity(self.edges.len() * if self.directed { 1 } else { 2 });
+        for &(u, v, w) in &self.edges {
+            if let (Some(&du), Some(&dv)) = (id_to_dense.get(&u), id_to_dense.get(&v)) {
+                if !w.is_finite() || (!self.directed && w < 0.0) {
+                    let kind = if self.directed {
+                        "directed"
+                    } else {
+                        "undirected"
+                    };
+                    self.file_io.set_status(
+                        format!("Shortest path rejected on {kind} graph: invalid edge weight {w}"),
+                        true,
+                    );
+                    return None;
+                }
+                dense_edges.push((du, dv, w));
+                if !self.directed && du != dv {
+                    dense_edges.push((dv, du, w));
+                }
             }
-            if let Some(&pred_ni) = result.predecessors.get(&ni) {
-                if let Some(&pred_id) = ni_to_id.get(&pred_ni) {
-                    self.predecessors.insert(id, pred_id);
+        }
+        Some(dense_edges)
+    }
+
+    pub(super) fn run_dijkstra_solver(&mut self, start_id: usize, _start_idx: NodeIndex) {
+        let (sorted_ids, id_to_dense) = self.dense_node_mapping();
+        let Some(&start_dense) = id_to_dense.get(&start_id) else {
+            return;
+        };
+        let Some(dense_edges) = self.build_weighted_dense_edges(&id_to_dense) else {
+            return;
+        };
+        let n = sorted_ids.len();
+        let Ok(csr) = build_directed_csr(n, &dense_edges) else {
+            self.file_io.set_status(
+                "Shortest path rejected: invalid CSR topology".to_string(),
+                true,
+            );
+            return;
+        };
+        let mut dist = vec![f64::INFINITY; n];
+        let mut parent = vec![NO_VERTEX; n];
+        let ws_bytes = dijkstra_workspace_bytes(n)
+            .max(bellman_ford_workspace_bytes(n))
+            .max(64);
+        let mut arena = OwnedByteArena::with_capacity(ws_bytes);
+        let solved = dijkstra_into(
+            csr.as_view(),
+            start_dense,
+            &mut dist,
+            &mut parent,
+            &mut arena,
+        )
+        .or_else(|err| {
+            if self.directed {
+                arena.reset();
+                bellman_ford_into(
+                    csr.as_view(),
+                    start_dense,
+                    &mut dist,
+                    &mut parent,
+                    &mut arena,
+                )
+            } else {
+                Err(err)
+            }
+        });
+        if let Err(err) = solved {
+            self.file_io
+                .set_status(format!("Shortest path rejected: {err}"), true);
+            return;
+        }
+        self.record_csr_shortest_path(&sorted_ids, &dist, &parent);
+    }
+
+    fn record_csr_shortest_path(&mut self, sorted_ids: &[usize], dist: &[f64], parent: &[usize]) {
+        let mut dist_vec = Vec::new();
+        for (dense_i, &id) in sorted_ids.iter().enumerate() {
+            let d = dist[dense_i];
+            if d.is_finite() {
+                self.distances.insert(id, d);
+                dist_vec.push((id, d));
+                let p = parent[dense_i];
+                if p != NO_VERTEX {
+                    self.predecessors.insert(id, sorted_ids[p]);
                 }
             }
         }
@@ -128,63 +155,72 @@ impl AlgorithmVisualizerTool {
     }
 
     pub(super) fn run_bfs_solver(&mut self, start_id: usize) {
-        let adj = self.build_sorted_adjacency();
-        let mut visited = HashSet::new();
-        let mut queue = VecDeque::new();
-        visited.insert(start_id);
-        queue.push_back(start_id);
-        while let Some(u) = queue.pop_front() {
-            self.visit_order.push(u);
-            if let Some(nbrs) = adj.get(&u) {
-                for &(v, _) in nbrs {
-                    if visited.insert(v) {
-                        self.predecessors.insert(v, u);
-                        queue.push_back(v);
-                    }
-                }
-            }
-        }
-        self.populate_tree_edge_steps();
+        self.run_csr_traversal(start_id, true);
     }
 
     pub(super) fn run_dfs_solver(&mut self, start_id: usize) {
-        let adj = self.build_sorted_adjacency();
-        let mut visited = HashSet::new();
-        let mut stack = vec![(start_id, None::<usize>)];
-        while let Some((u, parent)) = stack.pop() {
-            if !visited.insert(u) {
-                continue;
-            }
-            if let Some(p) = parent {
-                self.predecessors.insert(u, p);
-            }
-            self.visit_order.push(u);
-            if let Some(nbrs) = adj.get(&u) {
-                for &(v, _) in nbrs.iter().rev() {
-                    if !visited.contains(&v) {
-                        stack.push((v, Some(u)));
+        self.run_csr_traversal(start_id, false);
+    }
+
+    fn run_csr_traversal(&mut self, start_id: usize, is_bfs: bool) {
+        let (sorted_ids, id_to_dense) = self.dense_node_mapping();
+        let Some(&start_dense) = id_to_dense.get(&start_id) else {
+            return;
+        };
+        let n = sorted_ids.len();
+        let mut dense_edges: Vec<(usize, usize)> = Vec::new();
+        for &(u, v, _) in &self.edges {
+            if u != v {
+                if let (Some(&du), Some(&dv)) = (id_to_dense.get(&u), id_to_dense.get(&v)) {
+                    dense_edges.push((du, dv));
+                    if !self.directed {
+                        dense_edges.push((dv, du));
                     }
                 }
             }
         }
+        dense_edges.sort_unstable();
+        dense_edges.dedup();
+        let Ok(csr) = build_unweighted_csr(n, &dense_edges, false) else {
+            return;
+        };
+        let mut order = vec![0usize; n];
+        let mut parent = vec![NO_VERTEX; n];
+        let mut dist = vec![NO_VERTEX; n];
+        let ws_bytes = if is_bfs {
+            bfs_workspace_bytes(n)
+        } else {
+            dfs_workspace_bytes(n)
+        };
+        let mut arena = OwnedByteArena::with_capacity(ws_bytes.max(64));
+        let visited_count = if is_bfs {
+            bfs_into(
+                csr.as_structure_view(),
+                start_dense,
+                &mut dist,
+                &mut parent,
+                &mut order,
+                &mut arena,
+            )
+            .unwrap_or(0)
+        } else {
+            dfs_into(
+                csr.as_structure_view(),
+                start_dense,
+                &mut order,
+                &mut parent,
+                &mut arena,
+            )
+            .unwrap_or(0)
+        };
+        for &dense_u in &order[..visited_count] {
+            let id = sorted_ids[dense_u];
+            self.visit_order.push(id);
+            if parent[dense_u] != NO_VERTEX {
+                self.predecessors.insert(id, sorted_ids[parent[dense_u]]);
+            }
+        }
         self.populate_tree_edge_steps();
-    }
-
-    fn build_sorted_adjacency(&self) -> HashMap<usize, Vec<(usize, usize)>> {
-        let mut adj: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
-        for (idx, &(u, v, _)) in self.edges.iter().enumerate() {
-            if u == v {
-                continue;
-            }
-            adj.entry(u).or_default().push((v, idx));
-            if !self.directed {
-                adj.entry(v).or_default().push((u, idx));
-            }
-        }
-        for list in adj.values_mut() {
-            list.sort_by_key(|&(nbr, idx)| (nbr, idx));
-        }
-        adj
     }
 
     pub(super) fn populate_tree_edge_steps(&mut self) {

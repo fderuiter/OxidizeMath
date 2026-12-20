@@ -1,8 +1,7 @@
 // [cite:dijkstra]
 use super::error::GraphTheoryError;
-use petgraph::graph::NodeIndex;
-use petgraph::visit::{
-    Data, EdgeRef, IntoEdgeReferences, IntoEdges, IntoNodeIdentifiers, Visitable,
+use super::graph::{
+    Data, EdgeRef, IntoEdgeReferences, IntoEdges, IntoNodeIdentifiers, NodeIndex, Visitable,
 };
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap, HashSet};
@@ -84,9 +83,9 @@ impl<W: PartialOrd> PartialOrd for State<W> {
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
 /// use math_explorer::pure_math::graph_theory::dijkstra::dijkstra;
-/// use math_explorer::petgraph::graph::Graph;
+/// use math_explorer::pure_math::graph_theory::graph::DiGraph;
 ///
-/// let mut graph = Graph::<(), f64>::new();
+/// let mut graph = DiGraph::<(), f64>::new();
 /// let n0 = graph.add_node(());
 /// let n1 = graph.add_node(());
 /// let n2 = graph.add_node(());
@@ -184,8 +183,8 @@ where
 /// # Examples
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::petgraph::graph::DiGraph;
 /// use math_explorer::pure_math::graph_theory::dijkstra::try_dijkstra;
+/// use math_explorer::pure_math::graph_theory::graph::DiGraph;
 ///
 /// let mut g = DiGraph::<(), f64>::new();
 /// let a = g.add_node(());
@@ -228,8 +227,8 @@ where
 /// # Examples
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::petgraph::graph::DiGraph;
 /// use math_explorer::pure_math::graph_theory::dijkstra::bellman_ford;
+/// use math_explorer::pure_math::graph_theory::graph::DiGraph;
 ///
 /// let mut dag = DiGraph::<(), f64>::new();
 /// let s = dag.add_node(());
@@ -251,48 +250,62 @@ where
         + Data<EdgeWeight = f64>,
     G::NodeId: Eq + Hash,
 {
-    let mut node_count = 0usize;
-    let mut has_start = false;
-    for nid in graph.node_identifiers() {
-        node_count += 1;
-        if nid == start {
-            has_start = true;
-        }
+    let nodes: Vec<NodeIndex> = graph.node_identifiers().collect();
+    let mut id_map = HashMap::with_capacity(nodes.len());
+    for (dense, &nid) in nodes.iter().enumerate() {
+        id_map.insert(nid, dense);
     }
-    let mut edges: Vec<(NodeIndex, NodeIndex, f64)> = Vec::new();
+    let Some(&start_dense) = id_map.get(&start) else {
+        return Ok(DijkstraResult {
+            distances: HashMap::new(),
+            predecessors: HashMap::new(),
+        });
+    };
+    let mut edges = Vec::new();
     for edge in graph.edge_references() {
         let w = *edge.weight();
         if !w.is_finite() {
             return Err(GraphTheoryError::InvalidWeight { value: w });
         }
-        edges.push((edge.source(), edge.target(), w));
-    }
-
-    let mut distances: HashMap<NodeIndex, f64> = HashMap::new();
-    let mut predecessors: HashMap<NodeIndex, NodeIndex> = HashMap::new();
-    if !has_start {
-        return Ok(DijkstraResult {
-            distances,
-            predecessors,
-        });
-    }
-    distances.insert(start, 0.0);
-
-    for _ in 0..node_count.saturating_sub(1) {
-        if !relax_bellman_ford_round(&edges, &mut distances, &mut predecessors)? {
-            break;
+        if let (Some(&u), Some(&v)) = (id_map.get(&edge.source()), id_map.get(&edge.target())) {
+            edges.push((u, v, w));
         }
     }
-    for &(u, v, w) in &edges {
-        if let Some(&d_u) = distances.get(&u) {
-            let cand = d_u + w;
-            if !cand.is_finite() {
-                return Err(GraphTheoryError::InvalidWeight { value: cand });
-            }
-            if let Some(&d_v) = distances.get(&v)
-                && cand < d_v - 1e-15 * d_v.abs().max(1.0)
-            {
-                return Err(GraphTheoryError::NegativeCycle);
+    solve_bellman_ford_via_engine(&nodes, &edges, start_dense)
+}
+
+fn solve_bellman_ford_via_engine(
+    nodes: &[NodeIndex],
+    edges: &[(usize, usize, f64)],
+    start_dense: usize,
+) -> Result<DijkstraResult<f64>, GraphTheoryError> {
+    let n = nodes.len();
+    let csr = engine_graph::build_directed_csr(n, edges)
+        .map_err(|_| GraphTheoryError::InvalidWeight { value: f64::NAN })?;
+    let mut dist = vec![f64::INFINITY; n];
+    let mut parent = vec![engine_graph::NO_VERTEX; n];
+    let needed = engine_graph::bellman_ford_workspace_bytes(n).max(64);
+    let mut arena = math_memory::OwnedByteArena::with_capacity(needed);
+    match engine_graph::bellman_ford_into(
+        csr.as_view(),
+        start_dense,
+        &mut dist,
+        &mut parent,
+        &mut arena,
+    ) {
+        Ok(()) => {}
+        Err(engine_graph::GraphError::NegativeCycle) => {
+            return Err(GraphTheoryError::NegativeCycle);
+        }
+        Err(_) => return Err(GraphTheoryError::InvalidWeight { value: f64::NAN }),
+    }
+    let mut distances = HashMap::with_capacity(n);
+    let mut predecessors = HashMap::with_capacity(n);
+    for (i, &d) in dist.iter().enumerate() {
+        if d.is_finite() {
+            distances.insert(nodes[i], d);
+            if parent[i] != engine_graph::NO_VERTEX {
+                predecessors.insert(nodes[i], nodes[parent[i]]);
             }
         }
     }
@@ -300,28 +313,4 @@ where
         distances,
         predecessors,
     })
-}
-
-#[verified_engine::verified]
-fn relax_bellman_ford_round(
-    edges: &[(NodeIndex, NodeIndex, f64)],
-    distances: &mut HashMap<NodeIndex, f64>,
-    predecessors: &mut HashMap<NodeIndex, NodeIndex>,
-) -> Result<bool, GraphTheoryError> {
-    let mut updated = false;
-    for &(u, v, w) in edges {
-        let Some(&d_u) = distances.get(&u) else {
-            continue;
-        };
-        let cand = d_u + w;
-        if !cand.is_finite() {
-            return Err(GraphTheoryError::InvalidWeight { value: cand });
-        }
-        if distances.get(&v).is_none_or(|&d_v| cand < d_v) {
-            distances.insert(v, cand);
-            predecessors.insert(v, u);
-            updated = true;
-        }
-    }
-    Ok(updated)
 }

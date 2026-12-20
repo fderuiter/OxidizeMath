@@ -1,7 +1,6 @@
 //! Exact bitmask branch-and-bound (`|V| <= 24`) and min-fill (`|V| > 24`) treewidth solvers.
 
-use crate::pure_math::graph_theory::graph::Graph;
-use petgraph::visit::EdgeRef;
+use crate::pure_math::graph_theory::graph::{EdgeRef, Graph};
 
 /// Maximum vertex count solved via exact bitmask branch-and-bound elimination ordering.
 pub const MAX_EXACT_TREEWIDTH_VERTICES: usize = 24;

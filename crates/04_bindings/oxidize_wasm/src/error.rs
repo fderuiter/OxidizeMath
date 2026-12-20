@@ -1,12 +1,14 @@
 //! Structured diagnostic error conversion from OxidizeMath engines into typed JS `Error` exceptions.
 // [cite:engine_linalg]
 // [cite:engine_diffeq]
+// [cite:engine_graph]
 // [cite:engine_opt]
 // [cite:engine_pde]
 // [cite:engine_symbolic]
 // [cite:math_commons]
 
 use engine_diffeq::DiffeqError;
+use engine_graph::GraphError;
 use engine_linalg::{ArenaError, LinalgError};
 use engine_opt::OptError;
 use engine_pde::PdeError;
@@ -244,6 +246,12 @@ impl From<OptError> for WasmSdkError {
 impl From<SymbolicError> for WasmSdkError {
     fn from(err: SymbolicError) -> Self {
         Self::from_diagnostic("E_SYMBOLIC", "SymbolicError", &err)
+    }
+}
+
+impl From<GraphError> for WasmSdkError {
+    fn from(err: GraphError) -> Self {
+        Self::from_diagnostic(err.code(), "GraphError", &err)
     }
 }
 

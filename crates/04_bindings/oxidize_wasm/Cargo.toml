@@ -31,6 +31,7 @@ stiff-ode = []
 
 [dependencies]
 engine_diffeq = { version = "0.5.0", path = "../../02_engines/engine_diffeq", default-features = false, features = ["alloc", "linalg"] }
+engine_graph = { workspace = true, default-features = false, features = ["alloc"] }
 engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg", default-features = false, features = ["alloc"] }
 engine_opt = { version = "0.5.0", path = "../../02_engines/engine_opt", default-features = false, features = ["alloc"] }
 engine_pde = { version = "0.5.0", path = "../../02_engines/engine_pde", default-features = false, features = ["alloc"] }
@@ -38,6 +39,7 @@ engine_spectral = { version = "0.5.0", path = "../../02_engines/engine_spectral"
 engine_symbolic = { version = "0.5.0", path = "../../02_engines/engine_symbolic", default-features = false, features = ["alloc"] }
 math_commons = { version = "0.5.0", path = "../../01_pure/math_commons", default-features = false, features = ["alloc"] }
 math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics", default-features = false }
+math_memory = { version = "0.5.0", path = "../../00_foundation/math_memory", default-features = false, features = ["alloc"] }
 math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", default-features = false, features = ["alloc"] }
 thiserror = { workspace = true }
 wasm-bindgen = { workspace = true }

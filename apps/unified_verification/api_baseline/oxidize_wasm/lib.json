@@ -33,6 +33,15 @@
         "signature": "pub use error :: WasmSdkResult"
       },
       {
+        "signature": "pub use graph :: MAX_GRAPH_EDGES"
+      },
+      {
+        "signature": "pub use graph :: MAX_GRAPH_NODES"
+      },
+      {
+        "signature": "pub use graph :: WasmGraphWorkspace"
+      },
+      {
         "signature": "pub use kalman :: WasmKalmanWorkspace"
       },
       {

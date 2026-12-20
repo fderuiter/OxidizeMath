@@ -29,6 +29,10 @@ const FORBIDDEN_EXTERNAL_DEPS: &[(&str, &str)] = &[
         "rand_distr",
         "Use `math_commons::math_kernel::types` (`sample_standard_normal`, `sample_categorical_index`) or Tier 2 `engine_prob` instead of depending directly on `rand_distr`.",
     ),
+    (
+        "petgraph",
+        "Use Tier 2 `engine_graph` (`CsrStructureView`, `CsrView`, `CsrGraph`, and zero-allocation CSR solvers) or `pure_math::graph_theory` instead of depending directly on `petgraph`.",
+    ),
 ];
 
 const FORBIDDEN_DOMAIN_AND_APP_DEPS: &[(&str, &str)] = &[

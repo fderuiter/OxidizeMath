@@ -73,6 +73,16 @@ struct OxidizeMutSliceF32
     len::Csize_t
 end
 
+struct OxidizeSliceUsize
+    ptr::Ptr{Csize_t}
+    len::Csize_t
+end
+
+struct OxidizeMutSliceUsize
+    ptr::Ptr{Csize_t}
+    len::Csize_t
+end
+
 struct OxidizeFitResult
     coeffs::NTuple{5,Float64}
     coeff_len::Csize_t

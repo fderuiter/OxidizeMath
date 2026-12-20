@@ -134,7 +134,7 @@ Most multi-tool domain tabs wrap `SimulationFramework::new("<domain>")` and disc
 #### 5. Design Principles
 - **Separation of Concerns**: Keep mathematical solvers and domain physics inside `math_explorer`; keep GUI code focused on visualization and input handling.
 - **Immediate Mode & Frame-Budget Safety**: `show_inside()` runs every frame. Avoid heavy synchronous PDE/FFT work in `Default::default()` or `show_inside()`; offload expensive sweeps via `async_sim`.
-- **Deterministic Seeded Randomness & Dependency Reuse**: Reuse workspace crates declared in `math_explorer_gui/Cargo.toml` (including `rand` paired with explicit `oxidize_core::rng::OxidizeRng` seeds so `check-entropy` remains deterministic, `nalgebra`, and `petgraph`) rather than introducing unseeded RNG calls or duplicate dependencies.
+- **Deterministic Seeded Randomness & Dependency Reuse**: Reuse workspace crates declared in `math_explorer_gui/Cargo.toml` (including `rand` paired with explicit `oxidize_core::rng::OxidizeRng` seeds so `check-entropy` remains deterministic, `nalgebra`, and `engine_graph`) rather than introducing unseeded RNG calls or duplicate dependencies.
 
 ---
 

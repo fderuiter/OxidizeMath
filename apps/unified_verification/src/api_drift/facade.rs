@@ -32,7 +32,6 @@ const REQUIRED_ROOT_EXPORTS: &[&str] = &[
     "mesh",
     "nalgebra",
     "num_complex",
-    "petgraph",
     "poi",
     "primitives",
     "pure_math",
@@ -60,7 +59,7 @@ const STD_AND_REEXPORTED_TYPES: &[&str] = &[
     "RwLock", "Seek", "Self", "Send", "Serialize", "Serializer", "Sized", "SliceIndex", "String",
     "Sub", "SubAssign", "Sum", "Sync", "SystemTime", "ToOwned", "ToString", "TryFrom", "TryInto",
     "TypeId", "UpperExp", "Vec", "VecDeque", "Write",
-    // Re-exported crate types (nalgebra, num_complex, petgraph, rand)
+    // Re-exported crate types (nalgebra, num_complex, rand)
     "Allocator", "Cholesky", "Complex", "Complex32", "Complex64", "ComplexField", "Const",
     "CsMatrix", "DMatrix", "DMatrixSlice", "DMatrixView", "DMatrixViewMut", "DVector",
     "DVectorSlice", "DVectorView", "DVectorViewMut", "Data", "DefaultAllocator", "DiGraph", "Dim",

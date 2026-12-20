@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_py:src/graph_solvers.rs": [
+      {
+        "signature": "pub fn graph_bellman_ford < 'py > (_ : Python < 'py > , _ : usize , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , f64 > , _ : usize ,) -> PyResult < ShortestPathResult < 'py > >"
+      },
+      {
+        "signature": "pub fn graph_bipartite_matching < 'py > (_ : Python < 'py > , _ : usize , _ : usize , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , usize > ,) -> PyResult < BipartiteMatchingResult < 'py > >"
+      },
+      {
+        "signature": "pub fn graph_brandes_betweenness < 'py > (_ : Python < 'py > , _ : usize , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , usize > , _ : bool , _ : bool ,) -> PyResult < Bound < 'py , PyArray1 < f64 > > >"
+      },
+      {
+        "signature": "pub fn graph_dijkstra < 'py > (_ : Python < 'py > , _ : usize , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , f64 > , _ : usize ,) -> PyResult < ShortestPathResult < 'py > >"
+      },
+      {
+        "signature": "pub fn graph_dinic_max_flow < 'py > (_ : Python < 'py > , _ : usize , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , f64 > , _ : usize , _ : usize ,) -> PyResult < f64 >"
+      },
+      {
+        "signature": "pub fn graph_pagerank < 'py > (_ : Python < 'py > , _ : usize , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , usize > , _ : f64 , _ : f64 , _ : usize ,) -> PyResult < (Bound < 'py , PyArray1 < f64 > > , usize , bool) >"
+      },
+      {
+        "signature": "pub fn graph_tarjan_scc < 'py > (_ : Python < 'py > , _ : usize , _ : PyReadonlyArray1 < 'py , usize > , _ : PyReadonlyArray1 < 'py , usize > ,) -> PyResult < (usize , Bound < 'py , PyArray1 < usize > >) >"
+      },
+      {
+        "signature": "pub fn register_graph_functions (_ : & Bound < '_ , PyModule >) -> PyResult < () >"
+      }
+    ]
+  }
+}
