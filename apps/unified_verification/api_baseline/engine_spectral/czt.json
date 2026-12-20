@@ -10,6 +10,18 @@
       },
       {
         "signature": "pub fn try_czt_zoom_band < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [Complex < T >] , _ : T , _ : T , _ : T , _ : & mut [Complex < T >] , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub use crate :: czt_plan :: CztPlan"
+      },
+      {
+        "signature": "pub use crate :: czt_plan :: CztPlanRef"
+      },
+      {
+        "signature": "pub use crate :: czt_plan :: czt_plan_storage_len"
+      },
+      {
+        "signature": "pub use crate :: czt_plan :: czt_plan_workspace_bytes"
       }
     ]
   }
