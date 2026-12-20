@@ -293,7 +293,8 @@ impl MusicEstimator {
             }
         }
 
-        let (autocorr_dc, autocorr) = compute_projection_autocorr(&basis_t);
+        let mut autocorr = vec![Complex::new(0.0, 0.0); n];
+        let autocorr_dc = compute_projection_autocorr(&basis_t, &mut autocorr);
 
         Ok(CompactSubspace {
             basis_t,

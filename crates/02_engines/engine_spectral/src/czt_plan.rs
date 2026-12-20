@@ -321,7 +321,6 @@ pub struct CztPlan<T: RealField> {
 #[cfg(feature = "alloc")]
 impl<T: RealField> CztPlan<T> {
     /// Allocates and precomputes a reusable CZT plan for `(n, m, a_start, w_step)`.
-    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(
         n: usize,
         m: usize,

@@ -10,15 +10,17 @@ use std::sync::Mutex;
 /// Minimum range-sweep bin count above which Bluestein CZT fast convolution is used.
 const DIRECT_SWEEP_MAX_BINS: usize = 16;
 
-/// Precomputes the DC trace $c_0 = \sum_{j,p} |u_{j,p}|^2$ and length-$N$ Hermitian projection
-/// autocorrelation vector $\tilde{c}$ ($\tilde{c}_0 = 0$, $\tilde{c}_d = 2 \sum_j \sum_{p=d}^{N-1} u_{j,p} \overline{u_{j,p-d}}$)
-/// so $c_0 + \operatorname{Re}(\sum_{d=1}^{N-1} \tilde{c}_d e^{-i\alpha d}) = \sum_j |u_j^H a(\alpha)|^2$.
-#[verified_engine::verified(alloc_ok = "batch_alloc")]
+/// Precomputes the DC trace $c_0 = \sum_{j,p} |u_{j,p}|^2$ and fills the length-$N$ Hermitian
+/// projection autocorrelation vector $\tilde{c}$ ($\tilde{c}_0 = 0$, $\tilde{c}_d = 2 \sum_j \sum_{p=d}^{N-1} u_{j,p} \overline{u_{j,p-d}}$)
+/// in place so $c_0 + \operatorname{Re}(\sum_{d=1}^{N-1} \tilde{c}_d e^{-i\alpha d}) = \sum_j |u_j^H a(\alpha)|^2$.
+#[verified_engine::verified]
 pub(super) fn compute_projection_autocorr(
     basis_t: &DenseMatrix<Complex<f64>>,
-) -> (f64, Vec<Complex<f64>>) {
+    autocorr: &mut [Complex<f64>],
+) -> f64 {
     let n = basis_t.ncols();
-    let mut autocorr = vec![Complex::new(0.0, 0.0); n];
+    debug_assert_eq!(autocorr.len(), n);
+    autocorr.fill(Complex::new(0.0, 0.0));
     let mut c0 = 0.0_f64;
     for row_idx in 0..basis_t.nrows() {
         let Some(u) = basis_t.row_slice(row_idx) else {
@@ -35,7 +37,7 @@ pub(super) fn compute_projection_autocorr(
             autocorr[lag] += sum * 2.0;
         }
     }
-    (c0, autocorr)
+    c0
 }
 
 /// Grid parameters uniquely identifying a cached Bluestein CZT plan.
