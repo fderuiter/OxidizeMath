@@ -97,7 +97,11 @@ pub fn contains_tall_math(node: &MathNode, depth: usize, max_depth: usize) -> bo
         return false;
     }
     match node {
-        MathNode::Fraction { .. } | MathNode::Root { .. } => true,
+        MathNode::Fraction { .. } | MathNode::Binom { .. } | MathNode::Root { .. } => true,
+        MathNode::Overset { over, base } => {
+            contains_tall_math(over, depth + 1, max_depth)
+                || contains_tall_math(base, depth + 1, max_depth)
+        }
         MathNode::Row(children) => children
             .iter()
             .any(|c| contains_tall_math(c, depth + 1, max_depth)),

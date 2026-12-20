@@ -66,14 +66,16 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../graph_parameters_rust.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/graph_parameters_rust.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/graph_parameters_rust.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">A Rust Implementation of Graph Parameter Algorithms for Parameterized Complexity Analysis</h1>
       <div class="paper-meta">By Jules &bull; <code>papers/graph_parameters_rust.tex</code></div>
     </header>
     <main id="paper-main">
-      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper details a Rust implementation of several graph parameter algorithms, inspired by the work of Komusiewicz et al. 2025parameter. We provide robust and efficient implementations for key parameters such as degeneracy and vertex cover, leveraging the petgraph library for graph data structures. This work serves as a practical, open-source companion to the theoretical analysis presented in the source paper, enabling further empirical studies in parameterized complexity.</p></section>
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper details a Rust implementation of several graph parameter algorithms, inspired by the work of Komusiewicz et al. <a class="cite-ref" href="#ref-2">[2]</a>. We provide robust and efficient implementations for key parameters such as degeneracy and vertex cover, leveraging the <code>petgraph</code> library for graph data structures. This work serves as a practical, open-source companion to the theoretical analysis presented in the source paper, enabling further empirical studies in parameterized complexity.</p></section>
       <article>
 <h2>Introduction</h2>
 <p>Parameterized algorithmics provides a framework for designing efficient algorithms for NP-hard problems by isolating the problem&#39;s hardness to a specific parameter <a class="cite-ref" href="#ref-1">[1]</a>. The choice of parameter is crucial, and the work of Komusiewicz et al. <a class="cite-ref" href="#ref-2">[2]</a> provides a data-driven analysis of various graph parameters on real-world graphs. Motivated by their findings, this paper presents a Rust implementation of some of the key parameters discussed in their study. Our goal is to provide a high-quality, open-source library that can be used for further research and experimentation in this area.</p>
@@ -108,12 +110,12 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
 <h2>Conclusion</h2>
 <p>This paper documents a Rust implementation of key graph parameters for parameterized complexity analysis. By providing a clean, well-tested, and open-source library, we hope to facilitate further research in this field. Future work could involve implementing more of the parameters from the source paper and integrating with external solvers for the NP-hard problems.</p>
 
-<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="graph_theory" data-tool="NetworkMetricsTool" data-preset="default" data-state="" data-app-base="..">
   <div class="sim-header">
     <div>
       <span class="sim-badge">Interactive WebAssembly Simulation</span>
-      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
-      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+      <h3 class="sim-title">Interactive Graph Parameters &amp; Network Metrics Lab</h3>
+      <div class="sim-meta">Tab: <code>graph_theory</code> &bull; Tool: <code>NetworkMetricsTool</code> &bull; Preset: <code>default</code></div>
     </div>
     <div class="sim-controls">
       <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
@@ -123,7 +125,7 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
   <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
     <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
   </div>
-  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+  <figcaption class="sim-caption">Inspect degeneracy, connectivity, centrality, and structural graph invariants.</figcaption>
 </figure>
 
 <section id="references"><h2>References</h2><ol class="references-list">

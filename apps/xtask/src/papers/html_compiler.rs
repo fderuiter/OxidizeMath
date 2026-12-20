@@ -9,8 +9,11 @@ use super::html_inline::{
     CompileState, render_inline, render_references_section, take_balanced_until_brace,
 };
 use super::index_html::{
-    encode_uri_component, escape_html, extract_latex_command, extract_latex_environment,
+    encode_uri_component, escape_html, extract_latex_command, extract_latex_environment_raw,
     format_title_from_stem,
+};
+use super::latex_macros::{
+    expand_zero_arg_macros, extract_document_body, parse_zero_arg_newcommands, strip_latex_comments,
 };
 use super::latex_math::render_mathml;
 use super::paper_embed_js::{PAPER_CSS, PAPER_EMBED_JS};
@@ -75,11 +78,13 @@ pub(super) fn compile_tex_to_html(
     let author = extract_latex_command(&stripped, "\\author")
         .unwrap_or_else(|| "OxidizeMath Project".to_string());
     let date = extract_latex_command(&stripped, "\\date").unwrap_or_default();
-    let abstract_raw = extract_latex_environment(&stripped, "abstract");
+    let preamble_macros = parse_zero_arg_newcommands(&stripped);
+    let abstract_raw = extract_latex_environment_raw(&stripped, "abstract")
+        .map(|raw| expand_zero_arg_macros(&raw, &preamble_macros));
 
-    let body_src = extract_document_body(&stripped);
+    let body_src = expand_zero_arg_macros(extract_document_body(&stripped), &preamble_macros);
     let mut state = CompileState::new(bib);
-    let body_html = render_body_blocks(body_src, &mut state);
+    let body_html = render_body_blocks(&body_src, &mut state);
 
     let fallback_sim_html = if state.sim_count == 0 {
         state.sim_count += 1;
@@ -148,7 +153,9 @@ fn assemble_html_document(
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../{enc_stem}.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/{enc_stem}.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/{enc_stem}.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">{esc_title}</h1>
@@ -170,41 +177,6 @@ fn assemble_html_document(
 </html>
 "##
     )
-}
-
-fn strip_latex_comments(src: &str) -> String {
-    let mut out = String::with_capacity(src.len());
-    for line in src.lines() {
-        let mut escaped = false;
-        let mut cut = line.len();
-        for (i, ch) in line.char_indices() {
-            if escaped {
-                escaped = false;
-                continue;
-            }
-            if ch == '\\' {
-                escaped = true;
-            } else if ch == '%' {
-                cut = i;
-                break;
-            }
-        }
-        out.push_str(&line[..cut]);
-        out.push('\n');
-    }
-    out
-}
-
-fn extract_document_body(src: &str) -> &str {
-    let start = src
-        .find("\\begin{document}")
-        .map(|i| i + "\\begin{document}".len())
-        .unwrap_or(0);
-    let end = src[start..]
-        .find("\\end{document}")
-        .map(|i| start + i)
-        .unwrap_or(src.len());
-    &src[start..end]
 }
 
 fn render_body_blocks(body: &str, state: &mut CompileState<'_>) -> String {

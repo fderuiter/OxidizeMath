@@ -331,6 +331,20 @@ pub enum MathNode {
         /// Denominator subtree.
         denominator: Box<MathNode>,
     },
+    /// Overset expression (`\overset{over}{base}`).
+    Overset {
+        /// Expression placed above `base`.
+        over: Box<MathNode>,
+        /// Base expression.
+        base: Box<MathNode>,
+    },
+    /// Binomial coefficient (`\binom`, `\dbinom`, `\tbinom`).
+    Binom {
+        /// Upper expression.
+        top: Box<MathNode>,
+        /// Lower expression.
+        bottom: Box<MathNode>,
+    },
     /// Radical root (`\sqrt{x}` or `\sqrt[n]{x}`).
     Root {
         /// Optional root index (`Some(n)` for `\sqrt[n]{x}`).

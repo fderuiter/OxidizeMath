@@ -66,7 +66,9 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../gaussian_splatting.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/gaussian_splatting.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/gaussian_splatting.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">Mathematical Foundations of 3D Gaussian Splatting</h1>
@@ -105,12 +107,12 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
 <h2>Conclusion</h2>
 <p>We have implemented the core mathematical components of 3D Gaussian Splatting, including the covariance parameterization, projective math, and rasterization logic, providing a foundation for high-performance neural rendering in Rust.</p>
 
-<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="ai" data-tool="Gaussian Splatting" data-preset="default" data-state="" data-app-base="..">
   <div class="sim-header">
     <div>
       <span class="sim-badge">Interactive WebAssembly Simulation</span>
-      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
-      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+      <h3 class="sim-title">Interactive 3D Gaussian Splatting Radiance Field Lab</h3>
+      <div class="sim-meta">Tab: <code>ai</code> &bull; Tool: <code>Gaussian Splatting</code> &bull; Preset: <code>default</code></div>
     </div>
     <div class="sim-controls">
       <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
@@ -120,7 +122,7 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
   <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
     <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
   </div>
-  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+  <figcaption class="sim-caption">Explore EWA covariance projection, anisotropic splats, and alpha compositing.</figcaption>
 </figure>
 
 

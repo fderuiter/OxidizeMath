@@ -66,20 +66,22 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../mmwave_radiotherapy_setup.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/mmwave_radiotherapy_setup.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/mmwave_radiotherapy_setup.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">Verified Mathematical Framework for mmWave Radiotherapy Setup</h1>
       <div class="paper-meta">By Analysis of Bressler et al. (Med. Phys. 2024) &bull; <code>papers/mmwave_radiotherapy_setup.tex</code></div>
     </header>
     <main id="paper-main">
-      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This document provides a verified breakdown of the mathematical models used in Millimeter wave-based patient setup verification and motion tracking during radiotherapy. The formulas have been cross-referenced with standard radar theory to correct typographical errors found in the original manuscript&#39;s text extraction.</p></section>
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This document provides a verified breakdown of the mathematical models used in <em>Millimeter wave-based patient setup verification and motion tracking during radiotherapy</em>. The formulas have been cross-referenced with standard radar theory to correct typographical errors found in the original manuscript&#39;s text extraction.</p></section>
       <article>
 <h2>Core Radar Principles</h2>
 <h3>FMCW Range Estimation</h3>
 <p>The fundamental operation of Frequency-Modulated Continuous Wave (FMCW) radar relies on mixing the transmitted &ldquo;chirp&rdquo; with the received reflection. The resulting Intermediate Frequency (IF) signal contains a beat frequency <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mi>f</mi><mo>^</mo></mover><mrow><mi>F</mi><mi>F</mi><mi>T</mi></mrow></msub></mrow></math> proportional to the target range <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math>.</p>
 <p><strong>Equation (1): Verified</strong></p>
-<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><msub><mover accent="true"><mi>f</mi><mo>^</mo></mover><mrow><mi>F</mi><mi>F</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>B</mi><mi>R</mi></mrow><mrow><mi>c</mi><mi>T</mi></mrow></mfrac><mtext>\label</mtext><mrow><mrow><mi>e</mi><mi>q</mi></mrow><mo>:</mo><mrow><mi>r</mi><mi>a</mi><mi>n</mi><mi>g</mi><mi>e</mi></mrow></mrow></mrow></mrow></math></div>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><msub><mover accent="true"><mi>f</mi><mo>^</mo></mover><mrow><mi>F</mi><mi>F</mi><mi>T</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>B</mi><mi>R</mi></mrow><mrow><mi>c</mi><mi>T</mi></mrow></mfrac></mrow></mrow></math></div>
 <p><strong>Definitions:</strong></p>
 <ul>
   <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi></mrow></math>: Bandwidth of the chirp (4 GHz).</li>
@@ -95,7 +97,7 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
 <h3>Correction of Manuscript Equation (2)</h3>
 <p>The manuscript&#39;s text contains typographical errors in Equation (2), specifically regarding the indices (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>s</mi></msub></mrow></math> vs <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>n</mi></msub></mrow></math>) and the frequency stepping term (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>K</mi><mo>/</mo><mi>K</mi></mrow></mrow></math> vs <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>k</mi><mo>/</mo><mi>K</mi></mrow></mrow></math>). The corrected mathematical formulation is presented below.</p>
 <p><strong>Equation (2): Corrected &amp; Verified</strong></p>
-<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><msub><mi>X</mi><mrow><mi>k</mi><mo>,</mo><mrow><mi>C</mi><mi>Z</mi><mi>T</mi></mrow></mrow></msub><mo>=</mo><msubsup><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>N</mi><mo>-</mo><mn>1</mn></mrow></msubsup><msub><mi>x</mi><mi>n</mi></msub><msup><mi>e</mi><mrow><mo>-</mo><mi>i</mi><mn>2</mn><mi>&#x3C0;</mi><mi>n</mi><mrow><mo stretchy="true">(</mo><mrow><mfrac><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>+</mo><mi>B</mi><mfrac><mi>k</mi><mi>K</mi></mfrac></mrow><msub><mi>f</mi><mi>s</mi></msub></mfrac></mrow><mo stretchy="true">)</mo></mrow></mrow></msup><mtext>\label</mtext><mrow><mrow><mi>e</mi><mi>q</mi></mrow><mo>:</mo><mrow><mi>c</mi><mi>z</mi><mi>t</mi></mrow></mrow></mrow></mrow></math></div>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><msub><mi>X</mi><mrow><mi>k</mi><mo>,</mo><mrow><mi>C</mi><mi>Z</mi><mi>T</mi></mrow></mrow></msub><mo>=</mo><msubsup><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>N</mi><mo>-</mo><mn>1</mn></mrow></msubsup><msub><mi>x</mi><mi>n</mi></msub><msup><mi>e</mi><mrow><mo>-</mo><mi>i</mi><mn>2</mn><mi>&#x3C0;</mi><mi>n</mi><mrow><mo stretchy="true">(</mo><mrow><mfrac><mrow><msub><mi>f</mi><mn>0</mn></msub><mo>+</mo><mi>B</mi><mfrac><mi>k</mi><mi>K</mi></mfrac></mrow><msub><mi>f</mi><mi>s</mi></msub></mfrac></mrow><mo stretchy="true">)</mo></mrow></mrow></msup></mrow></mrow></math></div>
 <p><strong>Correction Notes:</strong></p>
 <ul>
   <li><strong>Input Signal:</strong> Changed <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>s</mi></msub></mrow></math> (typo) to <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>n</mi></msub></mrow></math>, representing the <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math>-th sample of the time-domain IF signal.</li>
@@ -110,7 +112,7 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
 <h3>Phase Extraction</h3>
 <p>The phase <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C6;</mi></mrow></math> is extracted directly from the complex output of the CZT at the peak frequency index.</p>
 <p><strong>Equation (4): Verified</strong></p>
-<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mi>&#x3C6;</mi><mo>=</mo><mtext>\angle</mtext><mi mathvariant="normal">max</mi><mrow><mo stretchy="true">(</mo><mrow><msub><mi>X</mi><mrow><mi>k</mi><mo>,</mo><mrow><mi>C</mi><mi>Z</mi><mi>T</mi></mrow></mrow></msub></mrow><mo stretchy="true">)</mo></mrow></mrow></mrow></math></div>
+<div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mi>&#x3C6;</mi><mo>=</mo><mo>&#x2220;</mo><mi mathvariant="normal">max</mi><mrow><mo stretchy="true">(</mo><mrow><msub><mi>X</mi><mrow><mi>k</mi><mo>,</mo><mrow><mi>C</mi><mi>Z</mi><mi>T</mi></mrow></mrow></msub></mrow><mo stretchy="true">)</mo></mrow></mrow></mrow></math></div>
 <h3>Displacement Calculation</h3>
 <p>Small displacements cause phase shifts in the reflected signal. The relationship between phase change <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>&#x394;</mi><mi>&#x3C6;</mi></mrow></mrow></math> and physical displacement <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi></mrow></math> is derived from the Doppler principle.</p>
 <p><strong>Equation (5): Verified</strong></p>
@@ -128,12 +130,12 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
   <li><strong>Displacement:</strong> Extract phase from the final CZT peak and unwrap it over time to track motion <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi></mrow></math>.</li>
 </ol>
 
-<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="medical" data-tool="RadarGatingTool" data-preset="default" data-state="" data-app-base="..">
   <div class="sim-header">
     <div>
       <span class="sim-badge">Interactive WebAssembly Simulation</span>
-      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
-      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+      <h3 class="sim-title">Interactive mmWave Radiotherapy Radar Gating Lab</h3>
+      <div class="sim-meta">Tab: <code>medical</code> &bull; Tool: <code>RadarGatingTool</code> &bull; Preset: <code>default</code></div>
     </div>
     <div class="sim-controls">
       <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
@@ -143,7 +145,7 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
   <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
     <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
   </div>
-  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+  <figcaption class="sim-caption">Simulate respiratory phase tracking and millimeter-wave setup verification.</figcaption>
 </figure>
 
 

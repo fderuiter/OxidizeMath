@@ -66,7 +66,8 @@ pub(super) fn render_index_header(target: IndexTarget) -> String {
     format!(
         r#"{INDEX_HTML_HEAD}        <a class="btn" href="{bundle_href}">{bundle_label}</a>
         <a class="btn" href="{checksums_href}">🔒 Checksum Manifest (SHA256)</a>
-        <a class="btn" href="https://github.com/fderuiter/OxidizeMath">💻 GitHub Repository</a>
+        <a class="btn" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">💻 GitHub Repository</a>
+        <a class="btn" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">🚀 Quick Start</a>
       </div>
     </header>
     <main class="grid">
@@ -150,7 +151,7 @@ pub(super) fn extract_latex_command(content: &str, cmd: &str) -> Option<String> 
     }
 }
 
-pub(super) fn extract_latex_environment(content: &str, env: &str) -> Option<String> {
+pub(super) fn extract_latex_environment_raw(content: &str, env: &str) -> Option<String> {
     let begin_tag = format!("\\begin{{{}}}", env);
     let end_tag = format!("\\end{{{}}}", env);
 
@@ -158,7 +159,11 @@ pub(super) fn extract_latex_environment(content: &str, env: &str) -> Option<Stri
     let after_begin = &content[start_idx + begin_tag.len()..];
     let end_idx = after_begin.find(&end_tag)?;
 
-    Some(clean_latex(&after_begin[..end_idx]))
+    Some(after_begin[..end_idx].trim().to_string())
+}
+
+pub(super) fn extract_latex_environment(content: &str, env: &str) -> Option<String> {
+    extract_latex_environment_raw(content, env).map(|raw| clean_latex(&raw))
 }
 
 fn clean_latex(s: &str) -> String {

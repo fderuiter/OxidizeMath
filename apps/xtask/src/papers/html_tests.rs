@@ -135,7 +135,58 @@ fn test_compile_all_repo_papers_html_is_deterministic_and_complete() {
             h1.contains("paper-embed.js"),
             "missing paper-embed.js in {stem}"
         );
+        assert!(
+            !h1.contains("<mtext>\\"),
+            "raw LaTeX command leaked into <mtext> in compiled paper {stem}"
+        );
+        assert!(
+            h1.contains(r#"href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>"#),
+            "missing GitHub Repository .top-nav link in {stem}"
+        );
+        assert!(
+            h1.contains(r#"href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>"#),
+            "missing Quick Start .top-nav link in {stem}"
+        );
     }
 
+    let quasiperfect = fs::read_to_string(out1.join("html/quasiperfect_alcf.html")).unwrap();
+    assert!(
+        quasiperfect.contains("<msup><mn>10</mn><mn>50</mn></msup>"),
+        "quasiperfect_alcf abstract must preserve braces in 10^{{50}}"
+    );
+    assert!(
+        !quasiperfect.contains("\\mathcalO") && !quasiperfect.contains("\\mathcalP"),
+        "quasiperfect_alcf abstract must not strip braces from \\mathcal{{O}} / \\mathcal{{P}}"
+    );
+
     let _ = fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn test_paper_embed_js_sandbox_focus_escape_and_docs_sync() {
+    assert!(
+        PAPER_EMBED_JS.contains("allow-scripts allow-same-origin allow-downloads"),
+        "paper-embed.js must include allow-downloads in iframe sandbox"
+    );
+    assert!(
+        PAPER_EMBED_JS.contains("referrerpolicy', 'no-referrer'"),
+        "paper-embed.js must preserve no-referrer guard"
+    );
+    assert!(
+        PAPER_EMBED_JS.contains("launchBtn.focus()"),
+        "paper-embed.js closeFigure must restore keyboard focus to .sim-launch-btn"
+    );
+    assert!(
+        PAPER_EMBED_JS.contains("event.key === 'Escape'"),
+        "paper-embed.js wireFigures must bind an Escape key handler"
+    );
+
+    let repo_docs_js =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/papers/paper-embed.js");
+    let committed_js =
+        fs::read_to_string(&repo_docs_js).expect("docs/papers/paper-embed.js must exist");
+    assert_eq!(
+        committed_js, PAPER_EMBED_JS,
+        "docs/papers/paper-embed.js must stay in sync with PAPER_EMBED_JS"
+    );
 }

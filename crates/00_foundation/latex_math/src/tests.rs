@@ -201,3 +201,49 @@ fn test_styles_delimiters_negation_and_linebreaks() {
         matches!(lb, MathNode::Row(ref v) if v.contains(&MathNode::Space(MathSpace::LineBreak)))
     );
 }
+
+#[test]
+fn test_paper_symbols_label_displaystyle_overset_and_binom() {
+    for (cmd, expected_glyph, expected_cat) in [
+        ("nmid", "∤", SymbolCategory::Operator),
+        ("parallel", "∥", SymbolCategory::Operator),
+        ("rightleftharpoons", "⇌", SymbolCategory::Operator),
+        ("emptyset", "∅", SymbolCategory::Identifier),
+        ("gg", "≫", SymbolCategory::Operator),
+        ("setminus", "∖", SymbolCategory::Operator),
+        ("doteq", "≐", SymbolCategory::Operator),
+        ("angle", "∠", SymbolCategory::Operator),
+    ] {
+        let entry = lookup_symbol(cmd).unwrap_or_else(|| panic!("missing symbol {cmd}"));
+        assert_eq!(entry.unicode, expected_glyph, "wrong glyph for {cmd}");
+        assert_eq!(entry.category, expected_cat, "wrong category for {cmd}");
+    }
+
+    let labeled = parse_latex(r"x = 1 \label{eq:one}").unwrap();
+    let plain = parse_latex(r"x = 1 ").unwrap();
+    assert_eq!(labeled, plain);
+
+    let display = parse_latex(r"\displaystyle \int_0^1 x \, dx").unwrap();
+    assert!(
+        !format!("{display:?}").contains("UnknownCommand"),
+        "displaystyle should be a no-op directive, got {display:?}"
+    );
+
+    let overset = parse_latex(r"\overset{d}{=}").unwrap();
+    assert_eq!(
+        overset,
+        MathNode::Overset {
+            over: Box::new(MathNode::Ident("d".into())),
+            base: Box::new(MathNode::Operator("=".into())),
+        }
+    );
+
+    let binom = parse_latex(r"\binom{n}{k}").unwrap();
+    assert_eq!(
+        binom,
+        MathNode::Binom {
+            top: Box::new(MathNode::Ident("n".into())),
+            bottom: Box::new(MathNode::Ident("k".into())),
+        }
+    );
+}

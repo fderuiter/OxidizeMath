@@ -3,6 +3,7 @@ mod bundle;
 mod html_compiler;
 mod html_inline;
 mod index_html;
+mod latex_macros;
 mod latex_math;
 mod paper_embed_js;
 mod sim_embeds;
