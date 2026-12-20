@@ -152,3 +152,52 @@ fn deferred_exports_and_visual_artifacts_succeed() {
         .expect("SVG generated");
     assert!(svg.contains("<rect"));
 }
+
+#[test]
+fn sandpile_uploader_skips_idle_frames_and_uploads_on_step_view_and_colormap_changes() {
+    let mut studio = AbelianSandpileStudio {
+        paused: true,
+        ..Default::default()
+    };
+    let ctx = egui::Context::default();
+    let run_frame = |ctx: &egui::Context, studio: &mut AbelianSandpileStudio| {
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                studio.show_inside(ui);
+            });
+        });
+    };
+
+    run_frame(&ctx, &mut studio);
+    assert_eq!(studio.texture_uploader.upload_count(), 1);
+    assert!(studio.texture.is_some());
+
+    // Idle paused frames skip pixel rebuilds and TextureHandle::set uploads.
+    run_frame(&ctx, &mut studio);
+    run_frame(&ctx, &mut studio);
+    assert_eq!(studio.texture_uploader.upload_count(), 1);
+
+    // Simulation step triggers one fresh upload.
+    studio.advance_simulation_step();
+    run_frame(&ctx, &mut studio);
+    assert_eq!(studio.texture_uploader.upload_count(), 2);
+
+    // View mode change triggers one fresh upload.
+    studio.state.view_mode = SandpileViewMode::DharBurningWaves;
+    run_frame(&ctx, &mut studio);
+    assert_eq!(studio.texture_uploader.upload_count(), 3);
+
+    // Colormap change triggers one fresh upload.
+    studio.state.colormap = SandpileColormap::BurningWavePhase;
+    run_frame(&ctx, &mut studio);
+    assert_eq!(studio.texture_uploader.upload_count(), 4);
+
+    // Idle frame again skips upload, while export builder still works regardless of clean state.
+    run_frame(&ctx, &mut studio);
+    assert_eq!(studio.texture_uploader.upload_count(), 4);
+    let export_img = studio.build_export_color_image();
+    assert_eq!(
+        export_img.size,
+        [studio.state.grid_size, studio.state.grid_size]
+    );
+}

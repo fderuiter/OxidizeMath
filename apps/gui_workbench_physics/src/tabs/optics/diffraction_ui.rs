@@ -4,7 +4,7 @@
 
 // [cite:optics]
 
-use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, TextureOptions, Vec2};
+use eframe::egui::{self, Color32, Pos2, Rect, Sense, Vec2};
 use egui_plot::{Line, Plot, PlotPoints, Points, VLine};
 use oxidizemath::physics::optics::{CriticalPointKind, AIRY_FIRST_ZERO_J1};
 
@@ -233,17 +233,13 @@ impl FraunhoferDiffractionTool {
     }
 
     fn upload_screen_texture(&mut self, ctx: &egui::Context) {
-        let img = ColorImage {
-            size: [SCREEN_SIDE, SCREEN_SIDE],
-            pixels: self.screen_pixels.clone(),
-            ..Default::default()
-        };
-        if let Some(tex) = &mut self.texture {
-            tex.set(img, TextureOptions::LINEAR);
-        } else {
-            self.texture =
-                Some(ctx.load_texture("optics_fraunhofer_screen", img, TextureOptions::LINEAR));
-        }
+        self.screen_uploader.upload_if_dirty(
+            ctx,
+            "optics_fraunhofer_screen",
+            [SCREEN_SIDE, SCREEN_SIDE],
+            &self.screen_pixels,
+            &mut self.texture,
+        );
     }
 
     fn draw_screen_canvas(&mut self, ui: &mut egui::Ui) {

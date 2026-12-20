@@ -3,7 +3,10 @@
 //! and watertight millimeter-scaled 3D solid mesh export for [`super::VolumetricEngine`].
 // [cite:isosurface_extraction]
 
-use super::super::state::{FieldSourceMode, VolumetricStudioConfig, STUDIO_VIEWPORT_EXTENT};
+use super::super::splat_ws::project_and_rasterize_workspace;
+use super::super::state::{
+    FieldSourceMode, VolumetricStudioConfig, STUDIO_CAMERA_DISTANCE, STUDIO_VIEWPORT_EXTENT,
+};
 use super::{is_signed_field, VolumetricEngine};
 use crate::camera::Camera3D;
 #[cfg(test)]
@@ -382,6 +385,32 @@ impl VolumetricEngine {
             &cfg.camera,
             &mut self.projected_facets,
         );
+    }
+
+    /// Re-projects already extracted meshes and/or Gaussian splats for a new camera pose
+    /// with zero heap allocations, skipping voxel finiteness scans, `MarchingCubes`, splat
+    /// extraction, density recounting, and slice contour tracing.
+    pub fn reproject_camera_zero_alloc(&mut self, cfg: &VolumetricStudioConfig) {
+        if cfg.render_mode.uses_mesh() {
+            project_meshes_into(
+                &self.pos_mesh,
+                &self.neg_mesh,
+                is_signed_field(cfg),
+                cfg.active_cut_filter(),
+                &cfg.camera,
+                &mut self.projected_facets,
+            );
+        }
+        if cfg.render_mode.uses_splats() {
+            project_and_rasterize_workspace(
+                &mut self.splat_ws,
+                &cfg.camera,
+                STUDIO_CAMERA_DISTANCE,
+                STUDIO_VIEWPORT_EXTENT,
+                cfg.splat_scale,
+                64,
+            );
+        }
     }
 }
 

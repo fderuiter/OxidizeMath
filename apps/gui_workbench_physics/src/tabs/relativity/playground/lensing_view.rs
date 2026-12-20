@@ -55,6 +55,7 @@ impl GeodesicPlaygroundTool {
                 }
             }
         }
+        self.lensing_uploader.mark_dirty();
     }
 
     /// Clones the pre-rendered lensed raster buffer into an [`egui::ColorImage`] for PNG/SVG export,
@@ -228,15 +229,13 @@ impl GeodesicPlaygroundTool {
             self.high_contrast = is_hc;
             self.refresh_lensing_pixels_in_place();
         }
-        let img = self.build_lensing_color_image();
-        let tex = self.lensing_texture.get_or_insert_with(|| {
-            ui.ctx().load_texture(
-                "relativity_lensing_cam",
-                img.clone(),
-                egui::TextureOptions::LINEAR,
-            )
-        });
-        tex.set(img, egui::TextureOptions::LINEAR);
+        self.lensing_uploader.upload_if_dirty(
+            ui.ctx(),
+            "relativity_lensing_cam",
+            [LENSING_WIDTH, LENSING_HEIGHT],
+            &self.lensing_pixels,
+            &mut self.lensing_texture,
+        );
 
         let avail = ui.available_size();
         let target_w = avail.x.max(180.0);
@@ -251,12 +250,14 @@ impl GeodesicPlaygroundTool {
         }
         self.focused_canvas = response.has_focus().then_some(response.id);
 
-        ui.painter().image(
-            tex.id(),
-            rect,
-            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
-            egui::Color32::WHITE,
-        );
+        if let Some(tex) = &self.lensing_texture {
+            ui.painter().image(
+                tex.id(),
+                rect,
+                egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                egui::Color32::WHITE,
+            );
+        }
         let palette = SemanticPalette::from_visuals(ui.visuals());
         self.paint_lensing_critical_overlays(ui, rect, &palette);
         self.interact_lensing_2d_drag(ui, rect, &response, &palette);

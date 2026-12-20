@@ -46,18 +46,16 @@ use crate::async_sim::webgpu::{
 };
 use crate::web_io::PlatformInstant;
 use oxidizemath::cs::geometry::isosurface::VoxelGrid;
-use oxidizemath::physics::quantum::{
-    HydrogenicSuperposition3D, OrbitalQuantumNumbers, QuantumFieldObservable,
-};
+use oxidizemath::physics::quantum::HydrogenicSuperposition3D;
 use webgpu_buffers::{
     apply_pulse_to_uv_slices, build_turing_pulse_spec, enqueue_bounded_pulse,
-    hash_quantum_basis_key, SeedRevisionTracker,
+    hash_quantum_basis_key, HighResFinitenessCache, SeedRevisionTracker,
 };
 pub use webgpu_buffers::{
     probe_webgpu_adapter_status, ComputeBackend, ViewportNavMode, WebGpuAdapterStatus,
 };
 pub use webgpu_dispatch::downsample_or_copy;
-use webgpu_dispatch::{interleave_uv_into, seed_gyroid_buffers_f32, step_and_origin};
+use webgpu_dispatch::{reconfigure_extract_grid, seed_gyroid_buffers_f32, step_and_origin};
 
 /// Lazily allocated high-resolution (`<= 128^3`) volumetric compute & worker runner.
 pub struct WebGpuVolumetricRunner {
@@ -86,6 +84,7 @@ pub struct WebGpuVolumetricRunner {
     turing_seeded_dim: usize,
     quantum_hi: Option<HydrogenicSuperposition3D>,
     quantum_key: ([u32; 4], [i32; 2], usize, u64),
+    high_res_finiteness: HighResFinitenessCache,
 }
 
 impl Default for WebGpuVolumetricRunner {
@@ -111,6 +110,7 @@ impl Default for WebGpuVolumetricRunner {
             turing_seeded_dim: 0,
             quantum_hi: None,
             quantum_key: ([0; 4], [0; 2], 0, 0),
+            high_res_finiteness: HighResFinitenessCache::default(),
         }
     }
 }
@@ -128,12 +128,28 @@ impl WebGpuVolumetricRunner {
         hash_quantum_basis_key(&self.quantum_key)
     }
 
-    /// Returns `true` when `high_res_grid` is active and holds finite values.
+    /// Returns cached finiteness for `high_res_grid` in O(1) without scanning voxels on unchanged frames.
     #[must_use]
-    pub fn is_finite(&self) -> bool {
-        self.high_res_grid
-            .as_ref()
-            .is_none_or(|g| g.data().iter().all(|v| v.is_finite()))
+    pub const fn is_finite(&self) -> bool {
+        self.high_res_finiteness.is_finite()
+    }
+
+    /// Monotonic write generation stamped whenever `high_res_grid` is allocated, populated, or reset.
+    #[must_use]
+    pub const fn high_res_grid_generation(&self) -> u64 {
+        self.high_res_finiteness.generation()
+    }
+
+    /// Rescans `high_res_grid` after a direct write and updates the generation-stamped finiteness cache.
+    pub fn refresh_high_res_finiteness(&mut self) -> bool {
+        self.high_res_finiteness
+            .recompute_from_grid(self.high_res_grid.as_ref())
+    }
+
+    #[cfg(test)]
+    #[must_use]
+    pub(crate) const fn finiteness_scan_count(&self) -> u64 {
+        self.high_res_finiteness.scan_count()
     }
 
     /// Pre-allocates `high_res_grid` and fallback buffers up to `max_dim^3` (`<= 128^3`).
@@ -161,6 +177,7 @@ impl WebGpuVolumetricRunner {
                 .origin(orig)
                 .build()
                 .ok();
+            self.high_res_finiteness.record_known(true);
         }
     }
 
@@ -169,6 +186,10 @@ impl WebGpuVolumetricRunner {
         self.turing_seeded_dim = 0;
         self.pending_pulses.clear();
         self.seed_tracker.on_reset();
+        if let Some(hi) = &mut self.high_res_grid {
+            hi.data_mut().fill(0.0);
+        }
+        self.high_res_finiteness.record_known(true);
         if let Some(q) = &mut self.quantum_hi {
             q.set_superposition(0.5, 0.0);
         }
@@ -249,6 +270,7 @@ impl WebGpuVolumetricRunner {
     }
 
     /// Evaluates or advances the `WebGpuCompute` field (`16^3..=128^3`) and populates `engine.voxel_grid` (`<= 48^3`).
+    /// Returns `true` when `engine.voxel_grid` was synchronously updated on this call.
     pub fn evaluate_and_sync(
         &mut self,
         cfg: &VolumetricStudioConfig,
@@ -256,7 +278,7 @@ impl WebGpuVolumetricRunner {
         drag_preview: bool,
         async_playback: bool,
         engine: &mut VolumetricEngine,
-    ) {
+    ) -> bool {
         let t0 = PlatformInstant::now();
         let target_dim = if drag_preview {
             PREVIEW_DRAG_GRID
@@ -275,41 +297,54 @@ impl WebGpuVolumetricRunner {
             let _ = hi.reconfigure_in_place((target_dim, target_dim, target_dim), step, orig);
         }
         let ext_dim = target_dim.min(MAX_VOLUMETRIC_GRID);
-        match cfg.source {
-            FieldSourceMode::TuringMorphogenesis => {
-                self.eval_turing_mode(
-                    cfg,
-                    target_dim,
-                    ext_dim,
-                    advance_time,
-                    async_playback,
-                    engine,
-                );
-            }
+        let synced = match cfg.source {
+            FieldSourceMode::TuringMorphogenesis => self.eval_turing_mode(
+                cfg,
+                target_dim,
+                ext_dim,
+                advance_time,
+                async_playback,
+                engine,
+            ),
             FieldSourceMode::QuantumSuperposition => {
-                self.eval_quantum_mode(cfg, target_dim, ext_dim, advance_time, engine);
+                self.eval_quantum_mode(cfg, target_dim, ext_dim, advance_time, engine)
             }
             FieldSourceMode::CustomImplicit => {
                 engine.implicit_eval.sync_zero_alloc(cfg);
-                if !self.try_dispatch_formula_gpu(cfg, target_dim, ext_dim) {
-                    if let Some(hi) = &mut self.high_res_grid {
-                        engine.implicit_eval.populate_grid_in_place(cfg, hi);
-                        reconfigure_extract_grid(&mut engine.voxel_grid, ext_dim, half_ext);
-                        downsample_or_copy(hi, &mut engine.voxel_grid);
-                    }
-                }
+                self.eval_formula_mode(cfg, target_dim, ext_dim, half_ext, engine, true)
             }
             FieldSourceMode::CustomImplicitAst => {
-                if !self.try_dispatch_formula_gpu(cfg, target_dim, ext_dim) {
-                    if let Some(hi) = &mut self.high_res_grid {
-                        engine.ast_kernel.populate_voxel_grid_in_place(hi);
-                        reconfigure_extract_grid(&mut engine.voxel_grid, ext_dim, half_ext);
-                        downsample_or_copy(hi, &mut engine.voxel_grid);
-                    }
-                }
+                self.eval_formula_mode(cfg, target_dim, ext_dim, half_ext, engine, false)
             }
-        }
+        };
         self.last_step_ms = (t0.elapsed().as_secs_f64() * 1_000.0).max(0.05);
+        synced
+    }
+
+    fn eval_formula_mode(
+        &mut self,
+        cfg: &VolumetricStudioConfig,
+        dim: usize,
+        ext_dim: usize,
+        half_ext: [f64; 3],
+        engine: &mut VolumetricEngine,
+        is_implicit: bool,
+    ) -> bool {
+        if self.try_dispatch_formula_gpu(cfg, dim, ext_dim) {
+            return false;
+        }
+        let Some(hi) = &mut self.high_res_grid else {
+            return false;
+        };
+        if is_implicit {
+            engine.implicit_eval.populate_grid_in_place(cfg, hi);
+        } else {
+            engine.ast_kernel.populate_voxel_grid_in_place(hi);
+        }
+        reconfigure_extract_grid(&mut engine.voxel_grid, ext_dim, half_ext);
+        downsample_or_copy(hi, &mut engine.voxel_grid);
+        self.refresh_high_res_finiteness();
+        true
     }
 
     fn ensure_turing_seeded(&mut self, cfg: &VolumetricStudioConfig, dim: usize) -> bool {
@@ -341,13 +376,14 @@ impl WebGpuVolumetricRunner {
         advance_time: bool,
         async_playback: bool,
         engine: &mut VolumetricEngine,
-    ) {
+    ) -> bool {
         let freshly_seeded = self.ensure_turing_seeded(cfg, dim);
         if self.try_dispatch_turing_gpu(cfg, dim, ext_dim, advance_time) {
             if freshly_seeded {
                 self.write_turing_to_grids(cfg, &mut engine.voxel_grid);
+                return true;
             }
-            return;
+            return false;
         }
         if advance_time {
             let job = VolumetricStepJob {
@@ -363,6 +399,9 @@ impl WebGpuVolumetricRunner {
                 let _ = self
                     .worker
                     .submit_turing_step(job, &self.u_buf, &self.v_buf);
+                if !freshly_seeded {
+                    return false;
+                }
             } else {
                 step_schnakenberg_3d_f32(
                     job,
@@ -374,6 +413,7 @@ impl WebGpuVolumetricRunner {
             }
         }
         self.write_turing_to_grids(cfg, &mut engine.voxel_grid);
+        true
     }
 
     fn write_turing_to_grids(
@@ -387,9 +427,13 @@ impl WebGpuVolumetricRunner {
         let ext_dim = hi.width().min(MAX_VOLUMETRIC_GRID);
         reconfigure_extract_grid(extract_grid, ext_dim, cfg.viewport_half_extents());
         let u_ss = (cfg.turing_a + cfg.turing_b) as f32;
+        let mut all_finite = true;
         for (dst_slot, &u_val) in hi.data_mut().iter_mut().zip(self.u_buf.iter()) {
-            *dst_slot = u_val - u_ss;
+            let v = u_val - u_ss;
+            all_finite &= v.is_finite();
+            *dst_slot = v;
         }
+        self.high_res_finiteness.record_known(all_finite);
         downsample_or_copy(hi, extract_grid);
     }
 
@@ -400,89 +444,32 @@ impl WebGpuVolumetricRunner {
         ext_dim: usize,
         advance_time: bool,
         engine: &mut VolumetricEngine,
-    ) {
+    ) -> bool {
         let (fresh_basis, elapsed) = self.sync_and_step_quantum_basis(cfg, dim, advance_time);
         if self.try_dispatch_quantum_gpu(cfg, dim, ext_dim, elapsed) {
             if fresh_basis {
-                if let (Some(q), Some(hi)) = (&self.quantum_hi, &mut self.high_res_grid) {
-                    q.write_field_into(cfg.observable.to_physics(), hi.data_mut());
-                    reconfigure_extract_grid(
-                        &mut engine.voxel_grid,
-                        ext_dim,
-                        cfg.viewport_half_extents(),
-                    );
-                    downsample_or_copy(hi, &mut engine.voxel_grid);
-                }
+                return self.write_quantum_to_grids(cfg, ext_dim, &mut engine.voxel_grid);
             }
-            return;
+            return false;
         }
-        if let (Some(q), Some(hi)) = (&self.quantum_hi, &mut self.high_res_grid) {
-            q.write_field_into(cfg.observable.to_physics(), hi.data_mut());
-            reconfigure_extract_grid(&mut engine.voxel_grid, ext_dim, cfg.viewport_half_extents());
-            downsample_or_copy(hi, &mut engine.voxel_grid);
-        }
+        self.write_quantum_to_grids(cfg, ext_dim, &mut engine.voxel_grid)
     }
 
-    fn sync_and_step_quantum_basis(
+    fn write_quantum_to_grids(
         &mut self,
         cfg: &VolumetricStudioConfig,
-        dim: usize,
-        advance_time: bool,
-    ) -> (bool, f64) {
-        let key = (
-            [cfg.n1, cfg.l1, cfg.n2, cfg.l2],
-            [cfg.m1, cfg.m2],
-            dim,
-            cfg.quantum_dt.to_bits(),
-        );
-        let mut rebuilt = false;
-        if self.quantum_hi.is_none() || self.quantum_key != key {
-            let q1 = OrbitalQuantumNumbers::clamped(cfg.n1, cfg.l1, cfg.m1);
-            let q2 = OrbitalQuantumNumbers::clamped(cfg.n2, cfg.l2, cfg.m2);
-            let mut q = HydrogenicSuperposition3D::new(
-                q1,
-                q2,
-                dim,
-                dim,
-                cfg.physical_quantum_extent(),
-                cfg.quantum_dt,
-            );
-            let total = dim * dim * dim;
-            self.u_scratch.resize(total, 0.0);
-            self.v_scratch.resize(total, 0.0);
-            self.quantum_basis_uv.resize(total * 2, 0.0);
-            q.set_superposition(0.0, 0.0);
-            q.write_field_into(
-                QuantumFieldObservable::SignedRealWavefunction,
-                &mut self.u_scratch,
-            );
-            q.set_superposition(1.0, 0.0);
-            q.write_field_into(
-                QuantumFieldObservable::SignedRealWavefunction,
-                &mut self.v_scratch,
-            );
-            interleave_uv_into(&self.u_scratch, &self.v_scratch, &mut self.quantum_basis_uv);
-            q.set_superposition(cfg.superposition_mix, cfg.relative_phase);
-            self.quantum_hi = Some(q);
-            self.quantum_key = key;
-            rebuilt = true;
-        }
-        let mut elapsed = 0.0;
-        if let Some(q) = &mut self.quantum_hi {
-            if !advance_time {
-                q.set_superposition(cfg.superposition_mix, cfg.relative_phase);
-            } else {
-                q.step_in_place();
-            }
-            elapsed = q.elapsed_time();
-        }
-        (rebuilt, elapsed)
+        ext_dim: usize,
+        extract_grid: &mut VoxelGrid,
+    ) -> bool {
+        let (Some(q), Some(hi)) = (&self.quantum_hi, &mut self.high_res_grid) else {
+            return false;
+        };
+        q.write_field_into(cfg.observable.to_physics(), hi.data_mut());
+        reconfigure_extract_grid(extract_grid, ext_dim, cfg.viewport_half_extents());
+        downsample_or_copy(hi, extract_grid);
+        self.refresh_high_res_finiteness();
+        true
     }
-}
-
-fn reconfigure_extract_grid(extract_grid: &mut VoxelGrid, ext_dim: usize, half_ext: [f64; 3]) {
-    let (ext_step, ext_orig) = step_and_origin(ext_dim, half_ext);
-    let _ = extract_grid.reconfigure_in_place((ext_dim, ext_dim, ext_dim), ext_step, ext_orig);
 }
 
 #[cfg(test)]

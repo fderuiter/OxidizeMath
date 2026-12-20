@@ -128,6 +128,8 @@ pub struct AbelianSandpileStudio {
     pub(crate) group_status: String,
     pub(crate) subgroup_summary: String,
     pub(crate) rgba_pixels: Vec<egui::Color32>,
+    pub(crate) texture_uploader: crate::volumetric_scene::DirtyGatedTextureUploader,
+    pub(crate) last_texture_visual_key: Option<(usize, SandpileViewMode, SandpileColormap)>,
     pub(crate) texture: Option<egui::TextureHandle>,
     /// `paused` (a struct field).
     pub paused: bool,
@@ -154,6 +156,11 @@ impl Default for AbelianSandpileStudio {
             group_status: String::new(),
             subgroup_summary: String::new(),
             rgba_pixels: vec![egui::Color32::BLACK; n * n],
+            texture_uploader: crate::volumetric_scene::DirtyGatedTextureUploader::new(
+                [n, n],
+                egui::TextureOptions::NEAREST,
+            ),
+            last_texture_visual_key: None,
             texture: None,
             paused: false,
             last_reduced_motion: false,
@@ -184,6 +191,8 @@ impl AbelianSandpileStudio {
         self.identity_cache.resize(n * n, 0);
         self.register_r.resize(n * n, 0);
         self.texture = None;
+        self.last_texture_visual_key = None;
+        self.texture_uploader.mark_dirty();
 
         // Warm up critical avalanche statistics first so every preset has immediate PowerLaw plots.
         self.seed_critical_attractor_warmup();
@@ -320,6 +329,7 @@ impl AbelianSandpileStudio {
             self.state.grid_size * self.state.grid_size,
             slope,
         );
+        self.texture_uploader.mark_dirty();
     }
 }
 
@@ -395,6 +405,7 @@ impl crate::framework::ToolPersistence for AbelianSandpileStudio {
     fn clamp_parameters(&mut self) -> bool {
         presets::clamp_state_fields(&mut self.state);
         self.state_rev = self.state_rev.wrapping_add(1);
+        self.texture_uploader.mark_dirty();
         true
     }
 

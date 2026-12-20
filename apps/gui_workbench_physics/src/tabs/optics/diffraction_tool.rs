@@ -73,6 +73,7 @@ pub struct FraunhoferDiffractionTool {
     pub state: FraunhoferDiffractionState,
     pub(crate) profile: FraunhoferProfileBuffer,
     pub(super) screen_pixels: Vec<Color32>,
+    pub(super) screen_uploader: crate::volumetric_scene::DirtyGatedTextureUploader,
     pub(super) texture: Option<egui::TextureHandle>,
     pub(super) revision: u64,
 }
@@ -83,6 +84,10 @@ impl Default for FraunhoferDiffractionTool {
             state: FraunhoferDiffractionState::default(),
             profile: FraunhoferProfileBuffer::new(PROFILE_SAMPLES, 36),
             screen_pixels: vec![Color32::BLACK; SCREEN_SIDE * SCREEN_SIDE],
+            screen_uploader: crate::volumetric_scene::DirtyGatedTextureUploader::new(
+                [SCREEN_SIDE, SCREEN_SIDE],
+                egui::TextureOptions::LINEAR,
+            ),
             texture: None,
             revision: 1,
         };
@@ -111,6 +116,7 @@ impl FraunhoferDiffractionTool {
         let cfg = self.fraunhofer_config();
         sample_fraunhofer_profile(&cfg, PROFILE_SAMPLES, &mut self.profile);
         self.render_screen_pixels(&cfg);
+        self.screen_uploader.mark_dirty();
     }
 
     fn render_screen_pixels(&mut self, cfg: &FraunhoferConfig) {
@@ -241,6 +247,7 @@ impl FiniteStateGuard for FraunhoferDiffractionTool {
     fn auto_scale_step_size(&mut self) {
         self.state.half_angle_rad = (self.state.half_angle_rad * 0.85).clamp(0.01, 0.60);
         self.revision = self.revision.wrapping_add(1).max(1);
+        self.screen_uploader.mark_dirty();
     }
 
     fn clamp_parameters(&mut self) {

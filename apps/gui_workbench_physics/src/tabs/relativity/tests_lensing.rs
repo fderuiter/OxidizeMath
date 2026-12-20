@@ -183,3 +183,58 @@ fn flagship_galactic_slingshot_png_export_has_distinct_palette() {
         gal_png,
     );
 }
+
+#[test]
+fn lensing_uploader_skips_idle_frames_and_uploads_on_mutations_and_contrast_changes() {
+    use super::playground::{LENSING_HEIGHT, LENSING_WIDTH};
+    use crate::framework::InteractiveTool;
+
+    let mut tool = GeodesicPlaygroundTool::default();
+    tool.state.view_mode = ViewportViewMode::LensingCamera2D;
+    tool.state.is_playing = false;
+
+    let ctx = egui::Context::default();
+    let run_frame = |ctx: &egui::Context, tool: &mut GeodesicPlaygroundTool| {
+        let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                tool.show_inside(ui);
+            });
+        });
+    };
+
+    run_frame(&ctx, &mut tool);
+    assert_eq!(tool.lensing_uploader.upload_count(), 1);
+    assert!(tool.lensing_texture.is_some());
+
+    // Idle frames perform zero uploads.
+    run_frame(&ctx, &mut tool);
+    run_frame(&ctx, &mut tool);
+    assert_eq!(tool.lensing_uploader.upload_count(), 1);
+
+    // Parameter / deflection-table mutation triggers one fresh upload.
+    tool.state.scale_radius = 2.6;
+    tool.lensing_dirty = true;
+    run_frame(&ctx, &mut tool);
+    assert_eq!(tool.lensing_uploader.upload_count(), 2);
+    run_frame(&ctx, &mut tool);
+    assert_eq!(tool.lensing_uploader.upload_count(), 2);
+
+    // Simulation step triggers one fresh upload.
+    tool.step_lensing_backgrounds();
+    run_frame(&ctx, &mut tool);
+    assert_eq!(tool.lensing_uploader.upload_count(), 3);
+
+    // High-contrast theme switch triggers one fresh upload.
+    let mut hc_visuals = egui::Visuals::dark();
+    hc_visuals.override_text_color = Some(egui::Color32::WHITE);
+    hc_visuals.extreme_bg_color = egui::Color32::BLACK;
+    ctx.set_visuals(hc_visuals);
+    run_frame(&ctx, &mut tool);
+    assert_eq!(tool.lensing_uploader.upload_count(), 4);
+    run_frame(&ctx, &mut tool);
+    assert_eq!(tool.lensing_uploader.upload_count(), 4);
+
+    // Export builder still returns valid image regardless of clean state.
+    let exported = tool.build_lensing_color_image();
+    assert_eq!(exported.size, [LENSING_WIDTH, LENSING_HEIGHT]);
+}
