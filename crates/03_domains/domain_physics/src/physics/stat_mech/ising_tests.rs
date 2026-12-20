@@ -300,3 +300,93 @@ fn test_spin_lattice_rectangular_addressing_exact_row_major() {
     assert_eq!(lattice.get(1, 3), 1);
     assert!(!lattice.is_pinned(1, 3));
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_width_divisor_exact_and_edge_cases() {
+    assert_eq!(WidthDivisor::new(0).decode_xy(0, 0), (0, 0));
+    assert_eq!(WidthDivisor::new(1).decode_xy(7, 8), (0, 7));
+
+    for &w in &[2_usize, 3, 7, 16, 100, 101] {
+        let div = WidthDivisor::new(w);
+        let count = w * 13;
+        for idx in 0..count {
+            assert_eq!(div.decode_xy(idx, count), (idx % w, idx / w));
+        }
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    {
+        let w = 101_usize;
+        let div = WidthDivisor::new(w);
+        let big_count = (u32::MAX as usize) + 1_000;
+        let big_idx = (u32::MAX as usize) + 37;
+        assert_eq!(
+            div.decode_xy(big_idx, big_count),
+            (big_idx % w, big_idx / w)
+        );
+    }
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_unpinned_ising_evolve_and_metropolis_step_zero_allocations() {
+    let j = 1.0;
+    let temp = 2.0 * j / KB;
+    let mut lattice = SpinLattice::new(66, 10, Some(2026));
+
+    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let (mag, metrics) = VerifiedEngine::run_verified(|| {
+        lattice.evolve(66 * 10 * 4 + 19, temp, j, 0.0);
+        for _ in 0..256 {
+            lattice.metropolis_step(temp, j, 0.0);
+        }
+        lattice.magnetization()
+    });
+    drop(_guard);
+
+    assert!(metrics.function_calls > 0);
+    assert!(mag.abs() <= 660);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_ising_canonical_magnetization_even_odd_and_sweep_boundaries() {
+    let j = 1.0;
+    let t_cold = 1.0 * j / KB;
+    for &(w, h) in &[(12_usize, 12_usize), (11, 11)] {
+        let mut lat = SpinLattice::new(w, h, Some((w * 17 + h) as u64));
+        lat.evolve(w * h * 4_000, t_cold, j, 0.0);
+        let mag_ratio = (lat.magnetization() as f64).abs() / ((w * h) as f64);
+        assert!(
+            mag_ratio > 0.8,
+            "{w}x{h} grid did not magnetize: ratio={mag_ratio:.3}"
+        );
+    }
+
+    // Exercise thresh == 0 (never flip) and thresh == u32::MAX (always flip) across even & odd widths.
+    for &(w, h) in &[(2_usize, 2_usize), (3, 3), (5, 4), (66, 4)] {
+        let mut lat = SpinLattice::new(w, h, Some(99));
+        lat.reset_uniform_with_seed(1, 99);
+        let zero_lut = [[0_u32; 5]; 2];
+        lat.sweep_red_black_unpinned(0, &zero_lut);
+        lat.sweep_red_black_unpinned(1, &zero_lut);
+        assert!(lat.spins().iter().all(|&s| s == 1));
+
+        let max_lut = [[u32::MAX; 5]; 2];
+        lat.sweep_red_black_unpinned(0, &max_lut);
+        lat.sweep_red_black_unpinned(1, &max_lut);
+        assert!(lat.spins().iter().all(|&s| s == -1));
+    }
+
+    // Degenerate dimensions must be no-ops in sweep_red_black_unpinned and evolve safely.
+    for &(w, h) in &[(0_usize, 0_usize), (1, 1), (1, 8), (8, 1)] {
+        let mut lat = SpinLattice::new(w, h, Some(5));
+        let max_lut = [[u32::MAX; 5]; 2];
+        lat.sweep_red_black_unpinned(0, &max_lut);
+        lat.evolve(32, t_cold, j, 0.0);
+        lat.metropolis_step(t_cold, j, 0.0);
+    }
+}

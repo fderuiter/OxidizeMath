@@ -441,3 +441,56 @@ fn test_rng_and_qmc_errors_visit_diagnostic_fields_with_zero_allocations() {
     assert_eq!(qmc_variants[2].code(), "QMC-003");
     assert_eq!(qmc_variants[3].code(), "QMC-004");
 }
+
+struct SliceWordRng<'a>(&'a [u64], usize);
+impl RngCore for SliceWordRng<'_> {
+    fn next_u32(&mut self) -> u32 {
+        self.next_u64() as u32
+    }
+    fn next_u64(&mut self) -> u64 {
+        let v = self.0[self.1 % self.0.len()];
+        self.1 += 1;
+        v
+    }
+    fn fill_bytes(&mut self, dest: &mut [u8]) {
+        dest.fill(0);
+    }
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
+        self.fill_bytes(dest);
+        Ok(())
+    }
+}
+
+fn eager_lemire_u64<R: RngCore + ?Sized>(rng: &mut R, upper: u64) -> u64 {
+    if upper == 1 {
+        return 0;
+    }
+    let thresh = upper.wrapping_neg() % upper;
+    loop {
+        let p = (rng.next_u64() as u128) * (upper as u128);
+        if (p as u64) >= thresh {
+            return (p >> 64) as u64;
+        }
+    }
+}
+
+#[test]
+fn test_try_sample_bounded_u64_lazy_lemire_bit_exact_across_edge_bounds() {
+    use crate::try_sample_bounded_u64 as lazy;
+    let bounds = [1_u64, 2, 3, 7, 100, 10_000, 1 << 32, u64::MAX - 1, u64::MAX];
+    for &u in &bounds {
+        let (mut a, mut b) = (OxidizeRng::new(0xCAFE ^ u), OxidizeRng::new(0xCAFE ^ u));
+        for _ in 0..256 {
+            assert_eq!(lazy(&mut a, u), Ok(eager_lemire_u64(&mut b, u)));
+            assert_eq!(a.word_pos(), b.word_pos());
+        }
+    }
+    let words = [0_u64, 1, u64::MAX, (1_u64 << 63) + 1, 42, u64::MAX - 7];
+    for &u in &[3_u64, 7, 10_000, u64::MAX - 1, u64::MAX] {
+        let (mut a, mut b) = (SliceWordRng(&words, 0), SliceWordRng(&words, 0));
+        for _ in 0..8 {
+            assert_eq!(lazy(&mut a, u), Ok(eager_lemire_u64(&mut b, u)));
+            assert_eq!(a.1, b.1);
+        }
+    }
+}

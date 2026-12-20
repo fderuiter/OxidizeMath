@@ -12,11 +12,45 @@
 //! - **$T > T_c$**: Paramagnetic phase (Disordered spins).
 
 mod evolution;
+mod sweep;
 
 use super::KB;
 pub use super::graph_ising::GraphSpinSystem;
 use math_rng::RngCore;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
+
+/// Precomputed multiply-shift divisor for fast row-major `(x, y)` decoding.
+#[derive(Clone, Copy)]
+pub(super) struct WidthDivisor {
+    width: usize,
+    recip_u64: u64,
+}
+
+impl WidthDivisor {
+    #[inline]
+    pub(super) const fn new(width: usize) -> Self {
+        let recip_u64 = if width >= 2 && (width as u64) <= (u32::MAX as u64) {
+            (u64::MAX / (width as u64)) + 1
+        } else {
+            0
+        };
+        Self { width, recip_u64 }
+    }
+
+    #[inline]
+    pub(super) fn decode_xy(self, idx: usize, count: usize) -> (usize, usize) {
+        if self.width <= 1 {
+            return (0, idx);
+        }
+        if (count as u64) <= u64::from(u32::MAX) && self.recip_u64 != 0 {
+            let y = ((u128::from(idx as u32) * u128::from(self.recip_u64)) >> 64) as usize;
+            let x = idx - y * self.width;
+            (x, y)
+        } else {
+            (idx % self.width, idx / self.width)
+        }
+    }
+}
 
 /// A 2D Spin Lattice for the Ising Model.
 ///
@@ -37,13 +71,14 @@ use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
 pub struct SpinLattice {
     pub(super) width: usize,
     pub(super) height: usize,
+    pub(super) width_div: WidthDivisor,
     pub(super) degree: usize,
     pub(super) spins: Vec<i8>,    // Flattened 2D grid
     pub(super) pinned: Vec<bool>, // Preallocated pin mask (true = held fixed during sweeps)
     pub(super) pinned_count: usize,
     pub(super) rng: oxidize_core::rng::OxidizeRng,
     pub(super) metropolis_cache_key: Option<(u64, u64, u64)>,
-    pub(super) metropolis_lut: [[u64; 5]; 2],
+    pub(super) metropolis_lut_u32: [[u32; 5]; 2],
     pub(super) fermi_cache_key: Option<(u64, u64, u64, u64, u64)>,
     pub(super) fermi_lut: [[[u64; 5]; 5]; 2],
 }
@@ -94,13 +129,14 @@ impl SpinLattice {
         SpinLattice {
             width,
             height,
+            width_div: WidthDivisor::new(width),
             degree,
             spins,
             pinned,
             pinned_count: 0,
             rng,
             metropolis_cache_key: None,
-            metropolis_lut: [[0; 5]; 2],
+            metropolis_lut_u32: [[0; 5]; 2],
             fermi_cache_key: None,
             fermi_lut: [[[0; 5]; 5]; 2],
         }
@@ -258,17 +294,11 @@ impl SpinLattice {
         if self.pinned_count > 0 && self.pinned[idx] {
             return;
         }
-        let (x, y) = if count <= u32::MAX as usize {
-            let w32 = self.width as u32;
-            let i32_idx = idx as u32;
-            ((i32_idx % w32) as usize, (i32_idx / w32) as usize)
-        } else {
-            (idx % self.width, idx / self.width)
-        };
+        let (x, y) = self.width_div.decode_xy(idx, count);
         let s = self.spins[idx];
         let sum_idx = self.neighbor_cooperators_xy(x, y, idx);
-        let thresh = self.metropolis_lut[usize::from(s > 0)][sum_idx];
-        if thresh == u64::MAX || (thresh > 0 && self.rng.next_u64() < thresh) {
+        let thresh = self.metropolis_lut_u32[usize::from(s > 0)][sum_idx];
+        if thresh == u32::MAX || (thresh > 0 && self.rng.next_u32() < thresh) {
             self.spins[idx] = s.wrapping_neg();
         }
     }
