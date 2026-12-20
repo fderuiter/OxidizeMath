@@ -26,7 +26,7 @@ security_required = false
 
 [dependencies]
 math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics" }
-oxidizemath = { version = "0.5.0", path = "../oxidizemath" }
+oxidizemath = { version = "0.5.0", path = "../oxidizemath", features = ["std"] }
 
 [lints]
 workspace = true

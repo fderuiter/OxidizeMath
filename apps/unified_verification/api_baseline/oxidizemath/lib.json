@@ -282,6 +282,9 @@
         "signature": "pub use math_rng"
       },
       {
+        "signature": "pub use math_rng as rng"
+      },
+      {
         "signature": "pub use math_scalars"
       },
       {
@@ -331,9 +334,6 @@
       },
       {
         "signature": "pub use oxidize_core :: mesh"
-      },
-      {
-        "signature": "pub use oxidize_core :: rng"
       },
       {
         "signature": "pub use pure_math :: math_types"

@@ -22,22 +22,22 @@ theory_verified = false
 security_required = false
 
 [dependencies]
-math_commons = { version = "0.5.0", path = "../../01_pure/math_commons" }
-math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics" }
-math_memory = { version = "0.5.0", path = "../../00_foundation/math_memory", features = ["std"] }
-math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars" }
-diagnostics = { version = "0.1.0", path = "../../01_pure/diagnostics" }
-engine_diffeq = { version = "0.5.0", path = "../../02_engines/engine_diffeq", features = ["linalg"] }
-engine_graph = { workspace = true, features = ["std", "linalg"] }
-engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg" }
-engine_opt = { version = "0.5.0", path = "../../02_engines/engine_opt" }
-engine_pde = { version = "0.5.0", path = "../../02_engines/engine_pde" }
-engine_prob = { version = "0.5.0", path = "../../02_engines/engine_prob", features = ["std"] }
-engine_spectral = { version = "0.5.0", path = "../../02_engines/engine_spectral" }
-engine_symbolic = { version = "0.5.0", path = "../../02_engines/engine_symbolic", features = ["std"] }
-math_rng = { version = "0.5.0", path = "../../00_foundation/math_rng", features = ["std"] }
+math_commons = { version = "0.5.0", path = "../../01_pure/math_commons", default-features = false }
+math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics", default-features = false }
+math_memory = { version = "0.5.0", path = "../../00_foundation/math_memory", default-features = false }
+math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", default-features = false }
+diagnostics = { version = "0.1.0", path = "../../01_pure/diagnostics", optional = true }
+engine_diffeq = { version = "0.5.0", path = "../../02_engines/engine_diffeq", default-features = false, features = ["linalg"] }
+engine_graph = { workspace = true, features = ["linalg"] }
+engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg", default-features = false }
+engine_opt = { version = "0.5.0", path = "../../02_engines/engine_opt", default-features = false }
+engine_pde = { version = "0.5.0", path = "../../02_engines/engine_pde", default-features = false }
+engine_prob = { version = "0.5.0", path = "../../02_engines/engine_prob", default-features = false }
+engine_spectral = { version = "0.5.0", path = "../../02_engines/engine_spectral", default-features = false }
+engine_symbolic = { version = "0.5.0", path = "../../02_engines/engine_symbolic", default-features = false }
+math_rng = { version = "0.5.0", path = "../../00_foundation/math_rng", default-features = false }
 pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", optional = true }
-domain_actuarial = { version = "0.5.0", path = "../../03_domains/domain_actuarial", optional = true }
+domain_actuarial = { version = "0.5.0", path = "../../03_domains/domain_actuarial", default-features = false, optional = true }
 domain_ai = { version = "0.5.0", path = "../../03_domains/domain_ai", optional = true }
 domain_analytics = { version = "0.5.0", path = "../../03_domains/domain_analytics", optional = true }
 domain_physics = { version = "0.5.0", path = "../../03_domains/domain_physics", optional = true }
@@ -54,13 +54,49 @@ domain_or = { version = "0.5.0", path = "../../03_domains/domain_or", optional =
 domain_quantum = { version = "0.5.0", path = "../../03_domains/domain_quantum", optional = true }
 nalgebra = { workspace = true, optional = true }
 num-complex = { workspace = true, optional = true }
-oxidize_core = { version = "0.1.0", path = "../../01_pure/oxidize_core" }
+oxidize_core = { version = "0.1.0", path = "../../01_pure/oxidize_core", optional = true }
 rand = { workspace = true, optional = true }
-scientific_metadata = { version = "0.5.0", path = "../../00_foundation/scientific_metadata" }
-verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engine" }
+scientific_metadata = { version = "0.5.0", path = "../../00_foundation/scientific_metadata", default-features = false }
+verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engine", default-features = false }
 
 [features]
 default = []
+alloc = [
+    "math_commons/alloc",
+    "math_memory/alloc",
+    "math_rng/alloc",
+    "math_scalars/alloc",
+    "engine_diffeq/alloc",
+    "engine_graph/alloc",
+    "engine_linalg/alloc",
+    "engine_opt/alloc",
+    "engine_pde/alloc",
+    "engine_prob/alloc",
+    "engine_spectral/alloc",
+    "engine_symbolic/alloc",
+    "domain_actuarial?/alloc",
+]
+std = [
+    "alloc",
+    "dep:diagnostics",
+    "dep:oxidize_core",
+    "math_commons/std",
+    "math_diagnostics/std",
+    "math_memory/std",
+    "math_rng/std",
+    "math_scalars/std",
+    "scientific_metadata/std",
+    "verified_engine/std",
+    "engine_diffeq/std",
+    "engine_graph/std",
+    "engine_linalg/std",
+    "engine_opt/std",
+    "engine_pde/std",
+    "engine_prob/std",
+    "engine_spectral/std",
+    "engine_symbolic/std",
+    "domain_actuarial?/std",
+]
 runtime-metrics = ["verified_engine/runtime-metrics"]
 nalgebra = [
     "dep:nalgebra",
@@ -69,11 +105,12 @@ nalgebra = [
     "pure_math?/nalgebra",
 ]
 pure_math = [
+    "std",
     "dep:pure_math",
     "dep:num-complex",
     "dep:rand",
 ]
-actuarial = ["pure_math", "dep:domain_actuarial"]
+actuarial = ["dep:domain_actuarial"]
 applied = ["pure_math"]
 ai = ["pure_math", "dep:domain_ai"]
 analytics = ["pure_math", "dep:domain_analytics"]
@@ -99,6 +136,7 @@ serde = [
     "engine_spectral/serde",
     "engine_symbolic/serde",
     "math_commons/serde",
+    "math_diagnostics/serde",
     "math_memory/serde",
     "math_rng/serde",
     "math_scalars/serde",
@@ -113,6 +151,14 @@ serde = [
 approx = { workspace = true }
 serde_json = { workspace = true }
 verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
+
+[[test]]
+name = "facade_exports"
+required-features = ["std"]
+
+[[test]]
+name = "no_std_diagnostics_and_causal_wiring"
+required-features = ["std"]
 
 [lints]
 workspace = true

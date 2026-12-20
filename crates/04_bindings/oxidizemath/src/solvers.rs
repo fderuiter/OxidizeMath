@@ -6,16 +6,26 @@
 // [cite:engine_diffeq]
 // [cite:engine_pde]
 
-use crate::error::{DiffeqError, FitError, LinalgError, PdeError, Result};
+#[cfg(feature = "alloc")]
+use crate::error::{DiffeqError, LinalgError};
+use crate::error::{FitError, PdeError, Result};
+#[cfg(feature = "alloc")]
+use alloc::vec;
+#[cfg(feature = "alloc")]
 use engine_diffeq::{OdeSystem, Rk4Stepper};
+#[cfg(feature = "alloc")]
 use engine_linalg::{
     cholesky_solve, cholesky_workspace_len, lu_solve, lu_workspace_len,
     qr_least_squares_workspace_len, qr_solve_least_squares,
 };
 use engine_opt::fit::{CurveFit, FitModel, fit_model};
-use engine_pde::{BoundaryCondition, CrankNicolsonStepper, try_fft_1d_inplace};
+use engine_pde::try_fft_1d_inplace;
+#[cfg(feature = "alloc")]
+use engine_pde::{BoundaryCondition, CrankNicolsonStepper};
+#[cfg(feature = "alloc")]
 use math_scalars::ScalarWorkspace;
 
+#[cfg(feature = "alloc")]
 fn ensure_all_finite_f64(values: &[f64]) -> Result<()> {
     if values.iter().all(|v| v.is_finite()) {
         Ok(())
@@ -24,6 +34,7 @@ fn ensure_all_finite_f64(values: &[f64]) -> Result<()> {
     }
 }
 
+#[cfg(feature = "alloc")]
 fn ensure_all_finite_f32(values: &[f32]) -> Result<()> {
     if values.iter().all(|v| v.is_finite()) {
         Ok(())
@@ -49,6 +60,7 @@ fn ensure_all_finite_f32(values: &[f32]) -> Result<()> {
 /// assert!((x[0] - 1.0).abs() < 1e-12);
 /// assert!((x[1] - 1.0).abs() < 1e-12);
 /// ```
+#[cfg(feature = "alloc")]
 pub fn solve_lu_f64(a: &[f64], b: &[f64], x: &mut [f64], n: usize) -> Result<()> {
     if n == 0 || n.checked_mul(n) != Some(a.len()) || b.len() != n || x.len() != n {
         return Err(LinalgError::DimensionMismatch.into());
@@ -79,6 +91,7 @@ pub fn solve_lu_f64(a: &[f64], b: &[f64], x: &mut [f64], n: usize) -> Result<()>
 /// assert!((x[0] - 1.0).abs() < 1e-5);
 /// assert!((x[1] - 1.0).abs() < 1e-5);
 /// ```
+#[cfg(feature = "alloc")]
 pub fn solve_lu_f32(a: &[f32], b: &[f32], x: &mut [f32], n: usize) -> Result<()> {
     if n == 0 || n.checked_mul(n) != Some(a.len()) || b.len() != n || x.len() != n {
         return Err(LinalgError::DimensionMismatch.into());
@@ -106,6 +119,7 @@ pub fn solve_lu_f32(a: &[f32], b: &[f32], x: &mut [f32], n: usize) -> Result<()>
 /// assert!((4.0 * x[0] + x[1] - 1.0).abs() < 1e-12);
 /// assert!((x[0] + 3.0 * x[1] - 2.0).abs() < 1e-12);
 /// ```
+#[cfg(feature = "alloc")]
 pub fn solve_cholesky_f64(a: &[f64], b: &[f64], x: &mut [f64], n: usize) -> Result<()> {
     if n == 0 || n.checked_mul(n) != Some(a.len()) || b.len() != n || x.len() != n {
         return Err(LinalgError::DimensionMismatch.into());
@@ -134,6 +148,7 @@ pub fn solve_cholesky_f64(a: &[f64], b: &[f64], x: &mut [f64], n: usize) -> Resu
 /// assert!((x[0] - 1.0).abs() < 1e-12);
 /// assert!((x[1] - 2.0).abs() < 1e-12);
 /// ```
+#[cfg(feature = "alloc")]
 pub fn solve_qr_least_squares_f64(
     a: &[f64],
     m: usize,
@@ -191,12 +206,14 @@ pub fn fit_curve_f64(xs: &[f64], ys: &[f64], model: FitModel, log_mode: bool) ->
     Ok(result)
 }
 
+#[cfg(feature = "alloc")]
 struct AffineOdeSystem<'a> {
     dim: usize,
     a: &'a [f64],
     b: &'a [f64],
 }
 
+#[cfg(feature = "alloc")]
 impl OdeSystem<f64> for AffineOdeSystem<'_> {
     fn state_dim(&self) -> usize {
         self.dim
@@ -228,6 +245,7 @@ impl OdeSystem<f64> for AffineOdeSystem<'_> {
 /// integrate_linear_ode_rk4_f64(&a, &b, &mut y, 1, 0.0, 0.01, 100).expect("RK4 decay");
 /// assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-8);
 /// ```
+#[cfg(feature = "alloc")]
 pub fn integrate_linear_ode_rk4_f64(
     a: &[f64],
     b: &[f64],
@@ -285,6 +303,7 @@ pub fn integrate_linear_ode_rk4_f64(
 ///     .expect("Crank-Nicolson 1D step");
 /// assert!((u[8] - (-0.005_f64).exp()).abs() < 1e-3);
 /// ```
+#[cfg(feature = "alloc")]
 pub fn step_crank_nicolson_1d_f64(
     u: &mut [f64],
     dx: f64,

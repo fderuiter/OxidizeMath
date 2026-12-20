@@ -157,6 +157,14 @@ pub(crate) fn cargo_invocations_for_selector_with_gui(
     ];
     lib_test.extend(selector.oxidizemath_test_feature_flags());
 
+    let mut oxidizemath_docs = vec![
+        "test".to_string(),
+        "--doc".to_string(),
+        "-p".to_string(),
+        "oxidizemath".to_string(),
+    ];
+    oxidizemath_docs.extend(flags.iter().cloned());
+
     let mut lib_docs = vec![
         "test".to_string(),
         "--doc".to_string(),
@@ -173,7 +181,7 @@ pub(crate) fn cargo_invocations_for_selector_with_gui(
     ];
     lib_benches.extend(flags);
 
-    let mut invocations = vec![lib_test, lib_docs, lib_benches];
+    let mut invocations = vec![lib_test, oxidizemath_docs, lib_docs, lib_benches];
     for spec in gui_crates {
         let Some(feat_flags) = gui_feature_flags(selector, spec) else {
             continue;
@@ -234,17 +242,21 @@ mod tests {
             let selectors = parse_selectors(&raw);
             assert_eq!(selectors, vec![FeatureSelector::CoreOnly]);
             let cmds = cargo_invocations_for_selector(&selectors[0]);
-            assert_eq!(cmds.len(), 3 + gui_crates.len());
+            assert_eq!(cmds.len(), 4 + gui_crates.len());
             assert_eq!(
                 cmds[0],
                 words("test -p oxidizemath --no-default-features --features runtime-metrics")
             );
             assert_eq!(
                 cmds[1],
-                words("test --doc -p math_explorer --no-default-features")
+                words("test --doc -p oxidizemath --no-default-features")
             );
             assert_eq!(
                 cmds[2],
+                words("test --doc -p math_explorer --no-default-features")
+            );
+            assert_eq!(
+                cmds[3],
                 words("test -p math_explorer --benches --no-default-features")
             );
             assert!(
@@ -362,11 +374,12 @@ mod tests {
             let selectors = parse_selectors(&raw);
             assert_eq!(selectors, vec![FeatureSelector::AllFeatures]);
             let cmds = cargo_invocations_for_selector(&selectors[0]);
-            assert_eq!(cmds.len(), 3 + gui_crates.len());
+            assert_eq!(cmds.len(), 4 + gui_crates.len());
             assert_eq!(cmds[0], words("test -p oxidizemath --all-features"));
-            assert_eq!(cmds[1], words("test --doc -p math_explorer --all-features"));
+            assert_eq!(cmds[1], words("test --doc -p oxidizemath --all-features"));
+            assert_eq!(cmds[2], words("test --doc -p math_explorer --all-features"));
             assert_eq!(
-                cmds[2],
+                cmds[3],
                 words("test -p math_explorer --benches --all-features")
             );
             assert!(

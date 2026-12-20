@@ -2,6 +2,17 @@
 
 Welcome to the OxidizeMath documentation directory.
 
+## `#![no_std]` & Bare-Metal Quick Start
+
+The primary [`oxidizemath`](../crates/04_bindings/oxidizemath/README.md) facade ships with `default = []` and compiles without `std` or a heap allocator on bare-metal targets (such as `thumbv7em-none-eabihf`):
+
+```toml
+[dependencies]
+oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", default-features = false }
+```
+
+Enable `alloc`, `serde`, or `actuarial` on `#![no_std]` targets, or enable `std` and any host domain feature for desktop/server builds.
+
 ## Architecture Guides
 
 The [Architecture Guide Suite](architecture/README.md) provides centralized blueprints, diagrams, and developer walkthroughs:

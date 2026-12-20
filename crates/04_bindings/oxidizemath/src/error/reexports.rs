@@ -1,5 +1,6 @@
 //! Feature-gated error type re-exports aggregated under `oxidizemath::error`.
 
+#[cfg(feature = "std")]
 pub use diagnostics::DiagnosticError;
 pub use engine_diffeq::{DiffeqError, KalmanError};
 pub use engine_graph::GraphError;
@@ -9,10 +10,9 @@ pub use engine_pde::PdeError;
 pub use engine_prob::ProbError;
 pub use engine_spectral::SpectralError;
 pub use engine_symbolic::SymbolicError;
-pub use math_commons::error::{
-    EvalError, GlslError, IntBareissError, LexError, MathCommonsError, MathError, MathResult,
-    ParseError, ShaderEmitError,
-};
+#[cfg(feature = "alloc")]
+pub use math_commons::error::{EvalError, GlslError, LexError, ParseError, ShaderEmitError};
+pub use math_commons::error::{IntBareissError, MathCommonsError, MathError, MathResult};
 pub use math_memory::ArenaError;
 pub use math_rng::{QmcError, RngError};
 pub use math_scalars::{CsrError, ScalarError};

@@ -1,6 +1,10 @@
+#![cfg_attr(not(feature = "std"), no_std)]
 #![doc = include_str!("../README.md")]
 
-#[cfg(test)]
+#[cfg(feature = "alloc")]
+extern crate alloc;
+
+#[cfg(all(test, feature = "std"))]
 #[global_allocator]
 static TEST_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
     verified_engine::allocator::VerifiedAllocator;
@@ -34,6 +38,7 @@ pub mod prelude;
 /// Fallible slice-based boundary helpers wrapping `engine_linalg`, `engine_opt`, `engine_diffeq`, and `engine_pde`.
 pub mod solvers;
 
+#[cfg(feature = "std")]
 pub use diagnostics;
 pub use engine_diffeq;
 pub use engine_graph;
@@ -45,12 +50,15 @@ pub use engine_prob;
 pub use engine_spectral;
 pub use engine_symbolic;
 pub use math_commons;
+#[cfg(feature = "alloc")]
+pub use math_commons::ast;
 pub use math_commons::{
-    ast, constants, geometry, math_kernel, poi, primitives, registry, series, stochastic, wigner,
+    constants, geometry, math_kernel, poi, primitives, registry, series, stochastic, wigner,
 };
 pub use math_diagnostics;
 pub use math_memory;
 pub use math_rng;
+pub use math_rng as rng;
 pub use math_scalars;
 pub use scientific_metadata;
 pub use verified_engine;
@@ -306,15 +314,14 @@ pub use ::pure_math::pure_math::statistics::{bootstrap, monte_carlo, qmc};
 #[cfg(feature = "pure_math")]
 #[path = "pure_math_facade.rs"]
 pub mod pure_math;
-pub use ::math_scalars::{
-    DenseMatrix, DenseVector, Mat2, Mat3, Mat4, Point2, Point3, Quat, Vec2, Vec3, Vec4,
-};
+#[cfg(feature = "alloc")]
+pub use ::math_scalars::{DenseMatrix, DenseVector};
+pub use ::math_scalars::{Mat2, Mat3, Mat4, Point2, Point3, Quat, Vec2, Vec3, Vec4};
 #[cfg(feature = "nalgebra")]
 pub use nalgebra;
 #[cfg(feature = "pure_math")]
 pub use num_complex;
-pub use oxidize_core::export;
-#[cfg(feature = "pure_math")]
-pub use oxidize_core::{boundary, mesh, rng};
+#[cfg(feature = "std")]
+pub use oxidize_core::{boundary, export, mesh};
 #[cfg(feature = "pure_math")]
 pub use rand;

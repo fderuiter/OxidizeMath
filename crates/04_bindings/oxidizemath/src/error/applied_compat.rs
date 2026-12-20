@@ -8,7 +8,7 @@ use super::{
     MonteCarloError, OptError, OptimizationError, ParseError, PdeError, PureMathError, RiskError,
     ShaderEmitError, SpectralError, StochasticError, TensorError, WardropError,
 };
-use diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 
 /// Extensible compatibility umbrella error for `oxidizemath::applied` shims and upstream math errors.
 #[non_exhaustive]
@@ -54,16 +54,16 @@ impl AppliedError {
     }
 }
 
-impl std::fmt::Display for AppliedError {
+impl core::fmt::Display for AppliedError {
     #[verified_engine::verified]
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         fmt_inner(InnerErrorRef::Domain(self.as_inner()), f)
     }
 }
 
-impl std::error::Error for AppliedError {
+impl core::error::Error for AppliedError {
     #[verified_engine::verified]
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         source_inner(InnerErrorRef::Domain(self.as_inner()))
     }
 }

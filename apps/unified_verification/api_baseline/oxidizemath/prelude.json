@@ -6,15 +6,6 @@
         "signature": "pub use crate :: error :: *"
       },
       {
-        "signature": "pub use diagnostics :: Diagnostic"
-      },
-      {
-        "signature": "pub use diagnostics :: DiagnosticVisitor"
-      },
-      {
-        "signature": "pub use diagnostics :: Severity"
-      },
-      {
         "signature": "pub use domain_biology :: biology :: diffusion :: CotangentMeshDiffusion"
       },
       {
@@ -51,6 +42,15 @@
         "signature": "pub use math_commons :: series :: Sample2D"
       },
       {
+        "signature": "pub use math_diagnostics :: Diagnostic"
+      },
+      {
+        "signature": "pub use math_diagnostics :: DiagnosticVisitor"
+      },
+      {
+        "signature": "pub use math_diagnostics :: Severity"
+      },
+      {
         "signature": "pub use math_memory :: ArenaCheckpoint"
       },
       {
@@ -67,6 +67,24 @@
       },
       {
         "signature": "pub use math_memory :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use math_rng :: BASE_SEED"
+      },
+      {
+        "signature": "pub use math_rng :: HaltonView"
+      },
+      {
+        "signature": "pub use math_rng :: NiederreiterView"
+      },
+      {
+        "signature": "pub use math_rng :: OxidizeRng"
+      },
+      {
+        "signature": "pub use math_rng :: RngScalar"
+      },
+      {
+        "signature": "pub use math_rng :: SobolView"
       },
       {
         "signature": "pub use math_scalars :: ComplexField"
@@ -145,24 +163,6 @@
       },
       {
         "signature": "pub use oxidize_core :: mesh :: cortical_thickness_batch"
-      },
-      {
-        "signature": "pub use oxidize_core :: rng :: BASE_SEED"
-      },
-      {
-        "signature": "pub use oxidize_core :: rng :: HaltonView"
-      },
-      {
-        "signature": "pub use oxidize_core :: rng :: NiederreiterView"
-      },
-      {
-        "signature": "pub use oxidize_core :: rng :: OxidizeRng"
-      },
-      {
-        "signature": "pub use oxidize_core :: rng :: RngScalar"
-      },
-      {
-        "signature": "pub use oxidize_core :: rng :: SobolView"
       },
       {
         "signature": "pub use pure_math :: math_types :: Float"

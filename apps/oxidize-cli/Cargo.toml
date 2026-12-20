@@ -27,7 +27,7 @@ bench = false
 
 [dependencies]
 oxidize_traceability = { version = "0.1.0", path = "../../crates/01_pure/oxidize_traceability" }
-oxidizemath = { version = "0.5.0", path = "../../crates/04_bindings/oxidizemath", default-features = false }
+oxidizemath = { version = "0.5.0", path = "../../crates/04_bindings/oxidizemath", default-features = false, features = ["std"] }
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 

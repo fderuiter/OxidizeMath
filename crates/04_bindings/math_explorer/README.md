@@ -4,16 +4,16 @@
 ![Language](https://img.shields.io/badge/language-Rust-orange.svg)
 ![Crate](https://img.shields.io/crates/v/math_explorer.svg)
 
-Transitional compatibility facade crate re-exporting the primary [`oxidizemath`](../oxidizemath/README.md) library namespace with identical `default = []` feature flags.
+Transitional compatibility facade crate re-exporting the primary [`oxidizemath`](../oxidizemath/README.md) library namespace with identical `#![no_std]` `default = []` feature flags.
 
 > **Note:** New downstream integrations should depend directly on `oxidizemath` (`crates/04_bindings/oxidizemath`). CLI demonstrations live in [`oxidize-cli`](../../../apps/oxidize-cli/README.md). For full repository context, see the [Project Root README](../../../README.md).
 
 ## 1. Overview & Architecture
 
-`math_explorer` preserves source and feature-flag compatibility for existing consumers (`math_explorer_gui`, benchmarks, and external callers) by forwarding every domain feature (`pure_math`, `applied`, `ai`, `biology`, `climate`, `epidemiology`, `physics`, and `serde`) to `oxidizemath` and re-exporting `pub use oxidizemath::*;`.
+`math_explorer` preserves source and feature-flag compatibility for existing consumers (`math_explorer_gui`, benchmarks, and external callers) by forwarding every capability and domain feature (`alloc`, `std`, `serde`, `nalgebra`, `runtime-metrics`, `pure_math`, `applied`, `actuarial`, `ai`, `analytics`, `biology`, `climate`, `cs`, `economics`, `engineering`, `epidemiology`, `finance`, `medical_physics`, `medicine`, `or`, `physics`, and `quantum`) to `oxidizemath` and re-exporting `pub use oxidizemath::*;`.
 
 - **Zero CLI Target Bloat**: All 32 runnable domain examples reside in `apps/oxidize-cli`, keeping library builds minimal.
-- **Exact Feature Parity**: `default = []` compiles only core primitives and `#![no_std]` Tier 2 engines; enabling any domain feature activates the corresponding `oxidizemath` namespace.
+- **Exact `#![no_std]` Feature Parity**: `default = []` compiles cleanly on bare-metal targets (`thumbv7em-none-eabihf`) with only core primitives and `#![no_std]` Tier 2 engines; `actuarial` and `serde` remain `#![no_std]`-compatible, while `alloc`, `std`, `runtime-metrics`, and host domain features activate the matching `oxidizemath` capabilities.
 
 ## 2. Developer Instructions
 
@@ -21,10 +21,14 @@ Transitional compatibility facade crate re-exporting the primary [`oxidizemath`]
 
 ```toml
 [dependencies]
-math_explorer = { path = "path/to/math_explorer", features = ["applied", "physics"] }
+# Bare-metal #![no_std] default:
+math_explorer = { path = "path/to/math_explorer", default-features = false }
+
+# Host domains:
+# math_explorer = { path = "path/to/math_explorer", features = ["applied", "physics"] }
 ```
 
-### Example: Re-Exported Curve Fitting (`default = []`)
+### Example: Re-Exported Curve Fitting (`default = []`, `#![no_std]`)
 
 ```rust
 use math_explorer::fit::{FitModel, fit_model};
