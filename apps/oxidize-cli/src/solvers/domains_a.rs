@@ -415,39 +415,54 @@ fn run_ai_transformer(_payload: &Value) -> Result<SolverOutput, String> {
 }
 
 #[cfg(feature = "ai")]
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TransformerInput {
+    #[serde(default = "ai_seq")]
+    seq_len: usize,
+    #[serde(default = "ai_d_model")]
+    d_model: usize,
+    #[serde(default = "ai_heads")]
+    heads: usize,
+}
+#[cfg(feature = "ai")]
+fn ai_seq() -> usize {
+    4
+}
+#[cfg(feature = "ai")]
+fn ai_d_model() -> usize {
+    8
+}
+#[cfg(feature = "ai")]
+fn ai_heads() -> usize {
+    2
+}
+
+#[cfg(feature = "ai")]
 fn run_ai_transformer(payload: &Value) -> Result<SolverOutput, String> {
-    use crate::io::check_grid_size;
     use oxidizemath::ai::transformer::Encoder;
     use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
-    use serde::Deserialize;
     use serde_json::{Map, json};
 
-    #[derive(Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Input {
-        #[serde(default = "d_seq")]
-        seq_len: usize,
-        #[serde(default = "d_model")]
-        d_model: usize,
-        #[serde(default = "d_heads")]
-        heads: usize,
-    }
-    fn d_seq() -> usize {
-        4
-    }
-    fn d_model() -> usize {
-        8
-    }
-    fn d_heads() -> usize {
-        2
-    }
-
-    let cfg: Input =
+    let cfg: TransformerInput =
         serde_json::from_value(payload.clone()).map_err(|e| format!("Invalid input: {e}"))?;
-    let seq_len = check_grid_size("seq_len", cfg.seq_len, 1)?.min(64);
-    let d_model = check_grid_size("d_model", cfg.d_model, 2)?.min(128);
-    let enc = Encoder::new(1, d_model, cfg.heads.max(1), d_model * 2);
-    let input = DMatrix::from_element(seq_len, d_model, 0.5_f64);
+    if !(1..=64).contains(&cfg.seq_len) {
+        return Err(format!("`seq_len`={} out of bounds [1, 64]", cfg.seq_len));
+    }
+    if !(2..=128).contains(&cfg.d_model) {
+        return Err(format!("`d_model`={} out of bounds [2, 128]", cfg.d_model));
+    }
+    if cfg.heads == 0 {
+        return Err("`heads` must be >= 1 (got 0)".to_string());
+    }
+    if !cfg.d_model.is_multiple_of(cfg.heads) {
+        return Err(format!(
+            "`d_model` ({}) must be divisible by `heads` ({})",
+            cfg.d_model, cfg.heads
+        ));
+    }
+    let enc = Encoder::new(1, cfg.d_model, cfg.heads, cfg.d_model * 2);
+    let input = DMatrix::from_element(cfg.seq_len, cfg.d_model, 0.5_f64);
     let out = enc.forward(input, None);
     let mut metrics = Map::new();
     metrics.insert("rows".to_string(), json!(out.nrows()));

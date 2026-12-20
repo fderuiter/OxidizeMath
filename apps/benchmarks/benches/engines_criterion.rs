@@ -2,7 +2,7 @@
 
 #![cfg(not(target_arch = "wasm32"))]
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 use oxidizemath::engine_diffeq::{OdeSystem, Rk4Stepper};
 use oxidizemath::engine_linalg::{lu_factor_in_place, lu_solve_factored};
 use oxidizemath::engine_pde::{BoundaryCondition, CrankNicolsonStepper};
@@ -80,19 +80,22 @@ fn bench_diffeq_pde_spectral_symbolic(c: &mut Criterion) {
         .map(|i| ((i as f64) * std::f64::consts::PI / 31.0).sin())
         .collect();
     group.bench_function("engine_pde_heat_1d_32", |b| {
-        b.iter(|| {
-            let mut u = black_box(init_u.clone());
-            cn.step_1d(
-                &mut u,
-                0.1,
-                0.1,
-                0.01,
-                BoundaryCondition::Dirichlet(0.0),
-                &mut pde_ws,
-            )
-            .unwrap();
-            black_box(u[16])
-        })
+        b.iter_batched(
+            || init_u.clone(),
+            |mut u| {
+                cn.step_1d(
+                    black_box(&mut u),
+                    0.1,
+                    0.1,
+                    0.01,
+                    BoundaryCondition::Dirichlet(0.0),
+                    &mut pde_ws,
+                )
+                .unwrap();
+                black_box(u[16])
+            },
+            BatchSize::SmallInput,
+        )
     });
 
     let mut fft_orig = vec![0.0_f64; 128];
@@ -100,11 +103,14 @@ fn bench_diffeq_pde_spectral_symbolic(c: &mut Criterion) {
         fft_orig[2 * i] = ((i as f64) * 0.25).sin();
     }
     group.bench_function("engine_spectral_fft_64", |b| {
-        b.iter(|| {
-            let mut buf = black_box(fft_orig.clone());
-            try_fft_radix2_interleaved_inplace(&mut buf, 64, false).unwrap();
-            black_box(buf[0])
-        })
+        b.iter_batched(
+            || fft_orig.clone(),
+            |mut buf| {
+                try_fft_radix2_interleaved_inplace(black_box(&mut buf), 64, false).unwrap();
+                black_box(buf[0])
+            },
+            BatchSize::SmallInput,
+        )
     });
 
     let poly = [1.0_f64, -2.0, 3.0, -4.0, 5.0, 1.5];

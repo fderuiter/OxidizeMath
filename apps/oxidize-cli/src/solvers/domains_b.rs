@@ -56,7 +56,7 @@ pub(crate) fn domain_descriptors_b() -> Vec<SolverDescriptor> {
             "domain_climate",
             "climate",
             cfg!(feature = "climate"),
-            "CERA climate-invariant encoder forward configuration check",
+            "CERA climate-invariant encoder forward inference",
         ),
     ]);
     list
@@ -276,18 +276,22 @@ fn run_actuarial(payload: &Value) -> Result<SolverOutput, String> {
 
     let cfg: Input =
         serde_json::from_value(payload.clone()).map_err(|e| format!("Invalid input: {e}"))?;
+    if cfg.age > 95 {
+        return Err(format!("`age`={} out of bounds [0, 95]", cfg.age));
+    }
     let law = GompertzMakeham::new(0.00022, 2.7e-6, 1.124)
         .map_err(|e| format!("Invalid mortality law: {e}"))?;
     let table = LifeTable::from_gompertz_makeham(&law, 0, 100, 100_000.0)
         .map_err(|e| format!("Life table build failed: {e}"))?;
     let rate = check_finite("interest_rate", cfg.interest_rate)?;
     let nsp = table
-        .whole_life_nsp(cfg.age.min(95), rate)
+        .whole_life_nsp(cfg.age, rate)
         .map_err(|e| format!("NSP computation failed: {e}"))?;
     let annuity = table
-        .annuity_due(cfg.age.min(95), rate)
+        .annuity_due(cfg.age, rate)
         .map_err(|e| format!("Annuity computation failed: {e}"))?;
     let mut metrics = Map::new();
+    metrics.insert("age".to_string(), json!(cfg.age));
     metrics.insert("whole_life_nsp".to_string(), json!(nsp));
     metrics.insert("annuity_due".to_string(), json!(annuity));
     Ok(SolverOutput {
@@ -355,37 +359,87 @@ fn run_climate_cera(_payload: &Value) -> Result<SolverOutput, String> {
 }
 
 #[cfg(feature = "climate")]
-fn run_climate_cera(payload: &Value) -> Result<SolverOutput, String> {
-    use oxidizemath::climate::cera::Cera;
-    use oxidizemath::climate::config::CeraConfig;
-    use serde::Deserialize;
-    use serde_json::{Map, json};
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClimateCeraInput {
+    #[serde(default = "cera_levels")]
+    num_levels: usize,
+}
+#[cfg(feature = "climate")]
+fn cera_levels() -> usize {
+    6
+}
 
-    #[derive(Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Input {
-        #[serde(default = "d_levels")]
-        num_levels: usize,
-    }
-    fn d_levels() -> usize {
-        6
-    }
+#[cfg(feature = "climate")]
+fn build_cera_profile(
+    batch_size: usize,
+    num_levels: usize,
+    in_channels: usize,
+) -> oxidizemath::engine_linalg::DenseMatrix<f32> {
+    use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
+    let rows = batch_size * num_levels;
+    let denom = (num_levels.saturating_sub(1).max(1)) as f32;
+    DMatrix::<f32>::from_fn(rows, in_channels, |row, col| {
+        let batch = (row / num_levels) as f32;
+        let level_frac = (row % num_levels) as f32 / denom;
+        if col == 0 {
+            1.0 - 0.35 * level_frac + 0.05 * batch
+        } else {
+            0.2 + 0.6 * (1.0 - level_frac) * (1.0 + 0.1 * batch)
+        }
+    })
+}
 
-    let cfg: Input =
-        serde_json::from_value(payload.clone()).map_err(|e| format!("Invalid input: {e}"))?;
-    let cera_cfg = CeraConfig {
+#[cfg(feature = "climate")]
+fn cera_default_config(num_levels: usize) -> oxidizemath::climate::config::CeraConfig {
+    oxidizemath::climate::config::CeraConfig {
         in_channels: 2,
         latent_channels: 4,
         aligned_channels: 2,
-        num_levels: cfg.num_levels.clamp(2, 32),
+        num_levels,
         output_size: 3,
         epochs: 1,
         batch_size: 2,
         learning_rate: 0.01,
         lambda_pred: 1.0,
         lambda_emd: 0.1,
-    };
-    let model = Cera::new(cera_cfg).map_err(|e| format!("CERA init failed: {e}"))?;
+    }
+}
+
+#[cfg(feature = "climate")]
+fn run_climate_cera(payload: &Value) -> Result<SolverOutput, String> {
+    use crate::io::check_finite;
+    use oxidizemath::climate::cera::Cera;
+    use serde_json::{Map, json};
+
+    let cfg: ClimateCeraInput =
+        serde_json::from_value(payload.clone()).map_err(|e| format!("Invalid input: {e}"))?;
+    if !(2..=32).contains(&cfg.num_levels) {
+        return Err(format!(
+            "`num_levels`={} out of bounds [2, 32]",
+            cfg.num_levels
+        ));
+    }
+    let model = Cera::new(cera_default_config(cfg.num_levels))
+        .map_err(|e| format!("CERA init failed: {e}"))?;
+    let profile = build_cera_profile(
+        model.config.batch_size,
+        model.config.num_levels,
+        model.config.in_channels,
+    );
+    let preds = model
+        .try_predict(&profile)
+        .map_err(|e| format!("CERA prediction failed: {e}"))?;
+    let n = preds.len().max(1) as f64;
+    let sum: f64 = preds.iter().map(|&v| f64::from(v)).sum();
+    let sum_sq: f64 = preds.iter().map(|&v| f64::from(v) * f64::from(v)).sum();
+    let pred_mean = check_finite("pred_mean", sum / n)?;
+    let pred_l2_norm = check_finite("pred_l2_norm", sum_sq.sqrt())?;
+    let series: Vec<[f64; 2]> = preds
+        .iter()
+        .enumerate()
+        .map(|(idx, &v)| [idx as f64, f64::from(v)])
+        .collect();
     let mut metrics = Map::new();
     metrics.insert("num_levels".to_string(), json!(model.config.num_levels));
     metrics.insert(
@@ -396,10 +450,14 @@ fn run_climate_cera(payload: &Value) -> Result<SolverOutput, String> {
         "aligned_channels".to_string(),
         json!(model.config.aligned_channels),
     );
+    metrics.insert("pred_rows".to_string(), json!(preds.nrows()));
+    metrics.insert("pred_cols".to_string(), json!(preds.ncols()));
+    metrics.insert("pred_mean".to_string(), json!(pred_mean));
+    metrics.insert("pred_l2_norm".to_string(), json!(pred_l2_norm));
     Ok(SolverOutput {
         solver: "climate_cera",
         metrics,
-        series: Vec::new(),
+        series,
         obj_mesh: None,
     })
 }
