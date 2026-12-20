@@ -201,10 +201,8 @@ pub(super) fn solve_active_kkt(
             1e-10
         };
         assemble_active_kkt(qp, x, ws, c_scale, reg);
-        if dim == n {
-            for i in 0..n {
-                ws.lu_mat[mat_idx(i, i, dim)] += reg;
-            }
+        for i in 0..n {
+            ws.lu_mat[mat_idx(i, i, dim)] += reg;
         }
         solved = solve_kkt_lu_in_place(ws, dim, f64::MIN_POSITIVE);
     }
