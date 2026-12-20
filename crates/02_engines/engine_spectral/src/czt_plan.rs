@@ -26,7 +26,7 @@ pub fn czt_plan_storage_len(n: usize, m: usize) -> Result<usize, SpectralError> 
 }
 
 /// Minimum byte capacity required in [`SolverWorkspace`] to execute a [`CztPlanRef`] (or
-/// [`CztPlan`]) for `n` input samples and `m` output bins.
+/// `CztPlan` when the `alloc` feature is enabled) for `n` input samples and `m` output bins.
 #[must_use]
 #[verified_engine::verified]
 pub fn czt_plan_workspace_bytes<T: RealField>(n: usize, m: usize) -> usize {
