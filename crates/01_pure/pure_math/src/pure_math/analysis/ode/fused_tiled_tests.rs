@@ -183,7 +183,7 @@ fn test_rk4_step_and_step_from_execute_8_passes_and_heun_executes_4() {
 
 #[test]
 fn test_tiled_rk4_matches_fused_rk4_within_1e_14_and_zero_alloc() {
-    for &len in &[0usize, 7, 1024, 2053] {
+    for &len in &[0usize, 7, 255, 256, 257, 512, 513, 1024, 2053] {
         let init: Vec<f64> = (0..len).map(|i| 1.0 + 0.01 * (i as f64)).collect();
         let mut ref_state = VecState(init.clone());
         let mut tiled_state = init;
@@ -202,11 +202,59 @@ fn test_tiled_rk4_matches_fused_rk4_within_1e_14_and_zero_alloc() {
         for (&a, &b) in ref_state.0.iter().zip(tiled_state.iter()) {
             assert!(
                 (a - b).abs() <= 1e-14,
-                "Tiled vs fused RK4 drift exceeded 1e-14: {} vs {}",
+                "Tiled vs fused RK4 drift exceeded 1e-14 for len={}: {} vs {}",
+                len,
                 a,
                 b
             );
         }
+    }
+}
+
+#[test]
+fn test_tiled_rk4_passes_exact_tile_and_tail_offsets() {
+    assert_eq!(TiledRungeKutta4::TILE, 256);
+
+    struct OffsetRecorder {
+        calls: std::cell::RefCell<Vec<(usize, usize)>>,
+    }
+
+    impl SliceOdeSystem for OffsetRecorder {
+        fn derivative_slice(&self, _t: f64, offset: usize, state: &[f64], out: &mut [f64]) {
+            self.calls.borrow_mut().push((offset, state.len()));
+            for (o, &y) in out.iter_mut().zip(state.iter()) {
+                *o = -y;
+            }
+        }
+    }
+
+    let solver = TiledRungeKutta4::new();
+    let cases: &[(usize, &[(usize, usize)])] = &[
+        (0, &[]),
+        (7, &[(0, 7)]),
+        (255, &[(0, 255)]),
+        (256, &[(0, 256)]),
+        (257, &[(0, 256), (256, 1)]),
+        (512, &[(0, 256), (256, 256)]),
+        (513, &[(0, 256), (256, 256), (512, 1)]),
+    ];
+
+    for &(len, expected_tiles) in cases {
+        let recorder = OffsetRecorder {
+            calls: std::cell::RefCell::new(Vec::new()),
+        };
+        let mut state = vec![1.0_f64; len];
+        solver.step_slice(&recorder, 0.0, &mut state, 0.01);
+
+        let expected: Vec<(usize, usize)> = expected_tiles
+            .iter()
+            .flat_map(|&pair| std::iter::repeat_n(pair, 4))
+            .collect();
+        assert_eq!(
+            *recorder.calls.borrow(),
+            expected,
+            "Unexpected (offset, len) sequence for len={len}"
+        );
     }
 }
 
