@@ -1,6 +1,6 @@
 //! Discretized 3D manifold mesh builders (`<= 4,096` vertices) producing welded polar,
 //! periodic, folded cortical, and open/Klein surfaces paired with [`CotangentLaplacian`]
-//! and [`DiscreteSurface`].
+//! and [`crate::pure_math::differential_geometry::mean_curvature_flow::DiscreteSurface`].
 // [cite:graph_parameters_rust]
 
 use crate::pure_math::differential_geometry::CotangentLaplacian;

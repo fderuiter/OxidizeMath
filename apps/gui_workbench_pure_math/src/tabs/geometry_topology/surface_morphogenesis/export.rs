@@ -31,7 +31,6 @@ fn make_buckled_surface<'a>(
 }
 
 impl SurfaceMorphogenesisTool {
-    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub(super) fn build_buckled_mesh_3d(&self) -> Result<Mesh, String> {
         let base = self.create_base_surface();
         let fallback_eng;
@@ -51,7 +50,6 @@ impl SurfaceMorphogenesisTool {
         .map_err(|e| e.to_string())
     }
 
-    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub(super) fn build_buckled_colored_mesh_3d(&self) -> Result<ColoredMesh, String> {
         let base = self.create_base_surface();
         let fallback_eng;

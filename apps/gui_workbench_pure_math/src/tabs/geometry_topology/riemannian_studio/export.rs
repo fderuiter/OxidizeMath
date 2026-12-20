@@ -5,38 +5,14 @@ use super::super::custom_surface::CustomSurfaceSandbox;
 use super::super::export_utils::{extrude_surface_wall_shell, DEFAULT_WALL_THICKNESS};
 use super::mesh_gen::ManifoldGeometry;
 use super::state::{ManifoldKind, RiemannianStudioConfig};
-use crate::math_commons::math_kernel::colormap::mapped_gradient;
 use crate::oxidize_core::mesh::{ColoredMesh, Mesh, Point3D, VertexColor};
+use oxidizemath::pure_math::differential_geometry::buckled_export::map_scalars_to_vertex_colors;
 use oxidizemath::pure_math::differential_geometry::surface::KleinBottle;
 
 /// Maps a finite vertex scalar field onto RGB [`VertexColor`] entries.
 #[must_use]
-#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn map_scalar_field_to_colors(values: &[f64]) -> Vec<VertexColor> {
-    let mut min_v = f64::INFINITY;
-    let mut max_v = f64::NEG_INFINITY;
-    for &v in values {
-        if v.is_finite() {
-            min_v = min_v.min(v);
-            max_v = max_v.max(v);
-        }
-    }
-    if !min_v.is_finite() || !max_v.is_finite() {
-        min_v = 0.0;
-        max_v = 1.0;
-    }
-    let span = max_v - min_v;
-    values
-        .iter()
-        .map(|&v| {
-            let rgb = if !v.is_finite() || span.abs() < 1e-10 {
-                mapped_gradient(0.5, 0.0, 1.0)
-            } else {
-                mapped_gradient(v, min_v, max_v)
-            };
-            VertexColor::new(rgb[0], rgb[1], rgb[2])
-        })
-        .collect()
+    map_scalars_to_vertex_colors(values)
 }
 
 /// Builds a strictly closed, outward-oriented, watertight [`ColoredMesh`] for any studio manifold.
@@ -216,6 +192,7 @@ fn build_rim_stitched_slab_indices(nu: usize, nv: usize) -> Vec<usize> {
     indices
 }
 
+#[oxidizemath::verified_engine::verified]
 fn compute_mesh_signed_volume(mesh: &Mesh) -> f64 {
     let mut vol6 = 0.0_f64;
     for tri in mesh.indices.as_chunks::<3>().0 {

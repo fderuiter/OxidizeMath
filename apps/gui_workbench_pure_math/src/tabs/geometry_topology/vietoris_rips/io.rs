@@ -14,13 +14,11 @@ pub use core_tda_io::{
 };
 
 /// Parses a `.csv`, `.tsv`, or `.json` point-cloud payload strictly within safety bounds.
-#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn parse_point_cloud_text(filename: &str, raw: &str) -> Result<ImportedCloud, crate::GuiError> {
     core_tda_io::parse_point_cloud_text(filename, raw).map_err(crate::GuiError::from)
 }
 
 /// Formats persistence intervals as a structured `.json` document.
-#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn format_intervals_json(result: &RipsPersistenceResult) -> Result<String, crate::GuiError> {
     core_tda_io::format_intervals_json(result).map_err(crate::GuiError::from)
 }
@@ -34,7 +32,6 @@ pub struct PendingIoTasks {
 
 impl PendingIoTasks {
     /// Launches a local `.csv`, `.tsv`, or `.json` file picker via [`spawn_open_file_dialog`].
-    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn trigger_point_cloud_open(&mut self) {
         let cfg = OpenDialogConfig {
             filter_name: "Point Cloud (*.csv, *.tsv, *.json)",
@@ -50,7 +47,6 @@ impl PendingIoTasks {
     }
 
     /// Triggers a `.csv` download/save dialog for `result` via [`spawn_save_as_file_dialog`].
-    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn trigger_intervals_csv_save(&mut self, result: &RipsPersistenceResult) {
         let cfg = SaveAsDialogConfig {
             filter_name: "Persistence Intervals CSV (*.csv)",
@@ -69,7 +65,6 @@ impl PendingIoTasks {
     }
 
     /// Triggers a `.json` download/save dialog for `result` via [`spawn_save_as_file_dialog`].
-    #[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn trigger_intervals_json_save(
         &mut self,
         result: &RipsPersistenceResult,
@@ -104,7 +99,6 @@ impl PendingIoTasks {
     }
 }
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub(super) fn poll_tool_io(tool: &mut super::VietorisRipsTool) {
     if let Some(open_res) = tool.io_tasks.poll_open() {
         match open_res {

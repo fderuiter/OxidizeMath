@@ -7,41 +7,14 @@ use super::super::export_utils::{
     DEFAULT_WALL_THICKNESS,
 };
 use super::{CurvatureHeatmap, CurvatureType, SurfaceType};
-use crate::math_commons::math_kernel::colormap::mapped_gradient;
-use crate::oxidize_core::mesh::{ColoredMesh, VertexColor};
+use crate::oxidize_core::mesh::ColoredMesh;
+use oxidizemath::pure_math::differential_geometry::buckled_export::map_scalars_to_vertex_colors;
 use oxidizemath::pure_math::differential_geometry::surface::{
     KleinBottle, ParametricSurface, Sphere, SurfaceAnalysis, Torus,
 };
 use std::f64::consts::{PI, TAU};
 
-#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
-fn map_curvatures_to_colors(values: &[f64]) -> Vec<VertexColor> {
-    let mut min_c = f64::INFINITY;
-    let mut max_c = f64::NEG_INFINITY;
-    for &c in values {
-        if c.is_finite() {
-            min_c = min_c.min(c);
-            max_c = max_c.max(c);
-        }
-    }
-    if !min_c.is_finite() || !max_c.is_finite() {
-        min_c = 0.0;
-        max_c = 1.0;
-    }
-    let span = max_c - min_c;
-    values
-        .iter()
-        .map(|&c| {
-            let rgb = if !c.is_finite() || span.abs() < 1e-10 {
-                mapped_gradient(0.5, 0.0, 1.0)
-            } else {
-                mapped_gradient(c, min_c, max_c)
-            };
-            VertexColor::new(rgb[0], rgb[1], rgb[2])
-        })
-        .collect()
-}
-
+#[oxidizemath::verified_engine::verified]
 fn eval_curvature<S: SurfaceAnalysis>(
     surface: &S,
     curvature_type: CurvatureType,
@@ -151,7 +124,7 @@ impl CurvatureHeatmap {
         }
         Ok(ColoredMesh::new(
             mesh,
-            map_curvatures_to_colors(&curvatures),
+            map_scalars_to_vertex_colors(&curvatures),
         ))
     }
 
@@ -172,7 +145,7 @@ impl CurvatureHeatmap {
         }
         Ok(ColoredMesh::new(
             mesh,
-            map_curvatures_to_colors(&curvatures),
+            map_scalars_to_vertex_colors(&curvatures),
         ))
     }
 
@@ -199,7 +172,7 @@ impl CurvatureHeatmap {
         let mut all = Vec::with_capacity(2 * sheet.len());
         all.extend_from_slice(&sheet);
         all.extend_from_slice(&sheet);
-        Ok(ColoredMesh::new(mesh, map_curvatures_to_colors(&all)))
+        Ok(ColoredMesh::new(mesh, map_scalars_to_vertex_colors(&all)))
     }
 
     fn build_open_patch_colored_mesh<S: ParametricSurface>(
@@ -231,7 +204,7 @@ impl CurvatureHeatmap {
         let mut all = Vec::with_capacity(2 * sheet.len());
         all.extend_from_slice(&sheet);
         all.extend_from_slice(&sheet);
-        Ok(ColoredMesh::new(mesh, map_curvatures_to_colors(&all)))
+        Ok(ColoredMesh::new(mesh, map_scalars_to_vertex_colors(&all)))
     }
 }
 
