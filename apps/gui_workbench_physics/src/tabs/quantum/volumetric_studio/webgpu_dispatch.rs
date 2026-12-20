@@ -10,6 +10,9 @@ use crate::async_sim::webgpu::{
 };
 use crate::math_commons::math_kernel::types::flatten_3d_index;
 use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid};
+use oxidizemath::physics::quantum::{
+    HydrogenicSuperposition3D, OrbitalQuantumNumbers, QuantumFieldObservable,
+};
 
 /// Packs the 32-byte `TuringParams` uniform block matching `emit_turing_3d_compute_wgsl`.
 #[must_use]
@@ -257,6 +260,62 @@ impl WebGpuVolumetricRunner {
         }
         ok
     }
+
+    pub(super) fn sync_and_step_quantum_basis(
+        &mut self,
+        cfg: &VolumetricStudioConfig,
+        dim: usize,
+        advance_time: bool,
+    ) -> (bool, f64) {
+        let key = (
+            [cfg.n1, cfg.l1, cfg.n2, cfg.l2],
+            [cfg.m1, cfg.m2],
+            dim,
+            cfg.quantum_dt.to_bits(),
+        );
+        let mut rebuilt = false;
+        if self.quantum_hi.is_none() || self.quantum_key != key {
+            let q1 = OrbitalQuantumNumbers::clamped(cfg.n1, cfg.l1, cfg.m1);
+            let q2 = OrbitalQuantumNumbers::clamped(cfg.n2, cfg.l2, cfg.m2);
+            let mut q = HydrogenicSuperposition3D::new(
+                q1,
+                q2,
+                dim,
+                dim,
+                cfg.physical_quantum_extent(),
+                cfg.quantum_dt,
+            );
+            let total = dim * dim * dim;
+            self.u_scratch.resize(total, 0.0);
+            self.v_scratch.resize(total, 0.0);
+            self.quantum_basis_uv.resize(total * 2, 0.0);
+            q.set_superposition(0.0, 0.0);
+            q.write_field_into(
+                QuantumFieldObservable::SignedRealWavefunction,
+                &mut self.u_scratch,
+            );
+            q.set_superposition(1.0, 0.0);
+            q.write_field_into(
+                QuantumFieldObservable::SignedRealWavefunction,
+                &mut self.v_scratch,
+            );
+            interleave_uv_into(&self.u_scratch, &self.v_scratch, &mut self.quantum_basis_uv);
+            q.set_superposition(cfg.superposition_mix, cfg.relative_phase);
+            self.quantum_hi = Some(q);
+            self.quantum_key = key;
+            rebuilt = true;
+        }
+        let mut elapsed = 0.0;
+        if let Some(q) = &mut self.quantum_hi {
+            if !advance_time {
+                q.set_superposition(cfg.superposition_mix, cfg.relative_phase);
+            } else {
+                q.step_in_place();
+            }
+            elapsed = q.elapsed_time();
+        }
+        (rebuilt, elapsed)
+    }
 }
 
 pub(super) fn seed_gyroid_buffers_f32(dim: usize, a: f32, b: f32, u: &mut [f32], v: &mut [f32]) {
@@ -316,4 +375,13 @@ pub(super) fn step_and_origin(dim: usize, ext: [f64; 3]) -> (Point3D, Point3D) {
     );
     let orig = Point3D::new(-(ext[0] as f32), -(ext[1] as f32), -(ext[2] as f32));
     (step, orig)
+}
+
+pub(super) fn reconfigure_extract_grid(
+    extract_grid: &mut VoxelGrid,
+    ext_dim: usize,
+    half_ext: [f64; 3],
+) {
+    let (ext_step, ext_orig) = step_and_origin(ext_dim, half_ext);
+    let _ = extract_grid.reconfigure_in_place((ext_dim, ext_dim, ext_dim), ext_step, ext_orig);
 }

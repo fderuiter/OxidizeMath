@@ -61,8 +61,10 @@ impl VolumetricFieldStudioTool {
             self.config.camera = camera;
             cam_changed |= draw_viewport_hud_overlays(ui, response.rect, self, &palette);
             if cam_changed {
-                self.engine.extract_current_grid_zero_alloc(&self.config);
-                self.splat_dirty = true;
+                self.engine.reproject_camera_zero_alloc(&self.config);
+                if self.config.render_mode.uses_splats() {
+                    self.splat_dirty = true;
+                }
                 ui.ctx().request_repaint();
             }
             if response.clicked() && !response.dragged() {
@@ -293,4 +295,37 @@ pub(super) fn unproject_click_to_world(
         w[1].clamp(-ext[1], ext[1]),
         w[2].clamp(-ext[2], ext[2]),
     ]
+}
+
+pub(super) fn draw_orbital_triple(
+    ui: &mut egui::Ui,
+    label: &str,
+    n: &mut u32,
+    l: &mut u32,
+    m: &mut i32,
+) -> bool {
+    let prev = (*n, *l, *m);
+    ui.horizontal(|ui| {
+        let lbl = crate::accessibility::attach_accessible_label;
+        ui.label(label);
+        lbl(
+            ui.add(egui::DragValue::new(n).range(1..=6).prefix("n=")),
+            format!("{label} n"),
+        );
+        let max_l = n.saturating_sub(1);
+        *l = (*l).min(max_l);
+        lbl(
+            ui.add(egui::DragValue::new(l).range(0..=max_l).prefix("l=")),
+            format!("{label} l"),
+        );
+        let ml = *l as i32;
+        *m = (*m).clamp(-ml, ml);
+        lbl(
+            ui.add(egui::DragValue::new(m).range(-ml..=ml).prefix("m=")),
+            format!("{label} m"),
+        );
+    });
+    let c = oxidizemath::physics::quantum::OrbitalQuantumNumbers::clamped(*n, *l, *m);
+    (*n, *l, *m) = (c.n, c.l, c.m);
+    (*n, *l, *m) != prev
 }

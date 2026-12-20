@@ -248,8 +248,15 @@ impl WebGpuComputeDispatcher {
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let _ = self;
-            false
+            #[cfg(any(test, feature = "test-support"))]
+            {
+                self.host.completed_readback.is_some()
+            }
+            #[cfg(not(any(test, feature = "test-support")))]
+            {
+                let _ = self;
+                false
+            }
         }
     }
 
@@ -318,6 +325,21 @@ impl WebGpuComputeDispatcher {
         }
     }
 
+    /// Enables simulated async GPU dispatch acceptance on the host dispatcher for unit tests.
+    #[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
+    #[oxidizemath::verified_engine::verified]
+    pub fn enable_async_dispatch_for_test(&mut self) {
+        self.force_ready_for_test();
+        self.host.accept_async_submit = true;
+    }
+
+    /// Stages a simulated completed `MAP_READ` payload on the host dispatcher for unit tests.
+    #[cfg(all(any(test, feature = "test-support"), not(target_arch = "wasm32")))]
+    #[oxidizemath::verified_engine::verified]
+    pub fn complete_readback_for_test(&mut self, values: Vec<f32>, elapsed_ms: f64) {
+        self.host.completed_readback = Some((values, elapsed_ms));
+    }
+
     /// Polls any completed `MAP_READ` staging buffer into `dst`, returning elapsed milliseconds.
     pub fn poll_readback(&mut self, dst: &mut [f32]) -> Option<f64> {
         #[cfg(target_arch = "wasm32")]
@@ -326,8 +348,18 @@ impl WebGpuComputeDispatcher {
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let _ = dst;
-            None
+            #[cfg(any(test, feature = "test-support"))]
+            {
+                let (vals, ms) = self.host.completed_readback.take()?;
+                let n = dst.len().min(vals.len());
+                dst[..n].copy_from_slice(&vals[..n]);
+                Some(ms)
+            }
+            #[cfg(not(any(test, feature = "test-support")))]
+            {
+                let _ = dst;
+                None
+            }
         }
     }
 }
@@ -341,6 +373,10 @@ struct HostWebGpuStub {
     fault_reason: Option<String>,
     retired_from_ready: bool,
     pending_retirement_announcement: Option<String>,
+    #[cfg(any(test, feature = "test-support"))]
+    accept_async_submit: bool,
+    #[cfg(any(test, feature = "test-support"))]
+    completed_readback: Option<(Vec<f32>, f64)>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -359,6 +395,10 @@ impl HostWebGpuStub {
             fault_reason: None,
             retired_from_ready: false,
             pending_retirement_announcement: None,
+            #[cfg(any(test, feature = "test-support"))]
+            accept_async_submit: false,
+            #[cfg(any(test, feature = "test-support"))]
+            completed_readback: None,
         }
     }
 
@@ -399,7 +439,14 @@ impl HostWebGpuStub {
         if self.state == WebGpuDispatcherState::Uninitialized {
             self.state = WebGpuDispatcherState::Unavailable;
         }
-        false
+        #[cfg(any(test, feature = "test-support"))]
+        {
+            self.accept_async_submit && self.state == WebGpuDispatcherState::Ready
+        }
+        #[cfg(not(any(test, feature = "test-support")))]
+        {
+            false
+        }
     }
 }
 

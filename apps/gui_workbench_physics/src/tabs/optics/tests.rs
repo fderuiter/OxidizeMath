@@ -209,3 +209,43 @@ fn optics_canvases_handle_keyboard_controls_without_focus_trap() {
         }
     }
 }
+
+#[test]
+fn diffraction_uploader_skips_idle_frames_and_uploads_on_parameter_and_colormap_changes() {
+    use super::presets::{ApertureChoice, OpticsColormap};
+
+    let mut tool = FraunhoferDiffractionTool::default();
+    let ctx = egui::Context::default();
+    let raw = || egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(960.0, 640.0),
+        )),
+        ..Default::default()
+    };
+
+    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    assert_eq!(tool.screen_uploader.upload_count(), 1);
+    assert!(tool.texture.is_some());
+
+    // Idle frames skip pixel clones and TextureHandle::set uploads.
+    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    assert_eq!(tool.screen_uploader.upload_count(), 1);
+
+    // Parameter / colormap / aperture recomputes trigger fresh uploads.
+    tool.state.wavelength_nm = 633.0;
+    tool.recompute();
+    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    assert_eq!(tool.screen_uploader.upload_count(), 2);
+
+    tool.state.colormap = OpticsColormap::WcagHighContrast;
+    tool.state.aperture = ApertureChoice::SingleSlit;
+    tool.recompute();
+    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    assert_eq!(tool.screen_uploader.upload_count(), 3);
+
+    // Subsequent idle frame skips upload again.
+    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    assert_eq!(tool.screen_uploader.upload_count(), 3);
+}

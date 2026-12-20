@@ -116,6 +116,67 @@ pub(super) struct SeedRevisionTracker {
     last_target_dim: usize,
 }
 
+/// Generation-stamped finiteness cache for `WebGpuVolumetricRunner::high_res_grid`.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct HighResFinitenessCache {
+    high_res_grid_finite: bool,
+    generation: u64,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    scan_count: u64,
+}
+
+impl Default for HighResFinitenessCache {
+    fn default() -> Self {
+        Self {
+            high_res_grid_finite: true,
+            generation: 0,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            scan_count: 0,
+        }
+    }
+}
+
+impl HighResFinitenessCache {
+    #[must_use]
+    pub(super) const fn is_finite(&self) -> bool {
+        self.high_res_grid_finite
+    }
+
+    #[must_use]
+    pub(super) const fn generation(&self) -> u64 {
+        self.generation
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    #[must_use]
+    pub(super) const fn scan_count(&self) -> u64 {
+        self.scan_count
+    }
+
+    pub(super) fn record_known(&mut self, finite: bool) {
+        self.high_res_grid_finite = finite;
+        self.generation = self.generation.wrapping_add(1).max(1);
+    }
+
+    pub(super) fn recompute_from_grid(
+        &mut self,
+        grid: Option<&oxidizemath::cs::geometry::isosurface::VoxelGrid>,
+    ) -> bool {
+        let finite = match grid {
+            Some(g) => {
+                #[cfg(all(test, not(target_arch = "wasm32")))]
+                {
+                    self.scan_count = self.scan_count.saturating_add(1);
+                }
+                g.data().iter().all(|v| v.is_finite())
+            }
+            None => true,
+        };
+        self.record_known(finite);
+        finite
+    }
+}
+
 impl SeedRevisionTracker {
     #[must_use]
     pub(super) const fn revision(&self) -> u64 {

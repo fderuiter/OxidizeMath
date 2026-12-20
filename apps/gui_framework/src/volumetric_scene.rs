@@ -199,11 +199,18 @@ impl RecycledColorImagePair {
     /// Pre-allocates two transparent `grid_size × grid_size` `ColorImage` slots.
     #[must_use]
     pub fn new(grid_size: usize) -> Self {
+        Self::new_with_size([grid_size, grid_size])
+    }
+
+    /// Pre-allocates two transparent `size[0] × size[1]` `ColorImage` slots.
+    #[must_use]
+    pub fn new_with_size(size: [usize; 2]) -> Self {
+        let len = size[0].saturating_mul(size[1]);
         let make = || {
             Arc::new(egui::ColorImage {
-                size: [grid_size, grid_size],
-                source_size: egui::vec2(grid_size as f32, grid_size as f32),
-                pixels: vec![egui::Color32::TRANSPARENT; grid_size * grid_size],
+                size,
+                source_size: egui::vec2(size[0] as f32, size[1] as f32),
+                pixels: vec![egui::Color32::TRANSPARENT; len],
             })
         };
         Self {
@@ -212,12 +219,34 @@ impl RecycledColorImagePair {
         }
     }
 
-    /// Copies `src_pixels` into an unshared `Arc<egui::ColorImage>` slot and uploads it to `texture`.
+    /// Copies `src_pixels` into an unshared `Arc<egui::ColorImage>` slot and uploads it to `texture`
+    /// using [`egui::TextureOptions::LINEAR`].
     pub fn upload(
         &mut self,
         ctx: &egui::Context,
         name: &str,
         grid_size: usize,
+        src_pixels: &[egui::Color32],
+        texture: &mut Option<egui::TextureHandle>,
+    ) {
+        self.upload_with_options(
+            ctx,
+            name,
+            [grid_size, grid_size],
+            egui::TextureOptions::LINEAR,
+            src_pixels,
+            texture,
+        );
+    }
+
+    /// Copies `src_pixels` into an unshared `Arc<egui::ColorImage>` slot of arbitrary `size`
+    /// and uploads it to `texture` with explicit `options`.
+    pub fn upload_with_options(
+        &mut self,
+        ctx: &egui::Context,
+        name: &str,
+        size: [usize; 2],
+        options: egui::TextureOptions,
         src_pixels: &[egui::Color32],
         texture: &mut Option<egui::TextureHandle>,
     ) {
@@ -227,8 +256,8 @@ impl RecycledColorImagePair {
             self.active_slot ^ 1
         };
         let img = Arc::make_mut(&mut self.buffers[slot]);
-        img.size = [grid_size, grid_size];
-        img.source_size = egui::vec2(grid_size as f32, grid_size as f32);
+        img.size = size;
+        img.source_size = egui::vec2(size[0] as f32, size[1] as f32);
         if img.pixels.len() == src_pixels.len() {
             img.pixels.copy_from_slice(src_pixels);
         } else {
@@ -237,10 +266,166 @@ impl RecycledColorImagePair {
         }
         let image_data = egui::ImageData::Color(Arc::clone(&self.buffers[slot]));
         if let Some(tex) = texture {
-            tex.set(image_data, egui::TextureOptions::LINEAR);
+            tex.set(image_data, options);
         } else {
-            *texture = Some(ctx.load_texture(name, image_data, egui::TextureOptions::LINEAR));
+            *texture = Some(ctx.load_texture(name, image_data, options));
         }
         self.active_slot = slot ^ 1;
+    }
+}
+
+/// Dirty-gated double-buffered 2D texture uploader backed by [`RecycledColorImagePair`].
+///
+/// Skips pixel copies, optional pixel rebuilds, and `TextureHandle::set` uploads on clean frames
+/// once a texture handle has been allocated.
+pub struct DirtyGatedTextureUploader {
+    image_pair: RecycledColorImagePair,
+    options: egui::TextureOptions,
+    dirty: bool,
+    upload_count: u64,
+}
+
+impl DirtyGatedTextureUploader {
+    /// Creates a dirty-gated uploader pre-allocated for `size[0] × size[1]` pixels with `options`.
+    #[must_use]
+    pub fn new(size: [usize; 2], options: egui::TextureOptions) -> Self {
+        Self {
+            image_pair: RecycledColorImagePair::new_with_size(size),
+            options,
+            dirty: true,
+            upload_count: 0,
+        }
+    }
+
+    /// Marks the texture dirty so the next paint uploads fresh pixels.
+    pub fn mark_dirty(&mut self) {
+        self.dirty = true;
+    }
+
+    /// Updates the [`egui::TextureOptions`] used for subsequent uploads and marks dirty.
+    pub fn set_options(&mut self, options: egui::TextureOptions) {
+        if self.options != options {
+            self.options = options;
+            self.dirty = true;
+        }
+    }
+
+    /// Returns `true` when pixel changes are pending upload.
+    #[must_use]
+    pub const fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+
+    /// Total number of texture creations/updates executed by this uploader.
+    #[must_use]
+    pub const fn upload_count(&self) -> u64 {
+        self.upload_count
+    }
+
+    /// Uploads `src_pixels` only when dirty or when `texture` is `None`.
+    /// Returns `true` if a texture upload occurred.
+    pub fn upload_if_dirty(
+        &mut self,
+        ctx: &egui::Context,
+        name: &str,
+        size: [usize; 2],
+        src_pixels: &[egui::Color32],
+        texture: &mut Option<egui::TextureHandle>,
+    ) -> bool {
+        if !self.dirty && texture.is_some() {
+            return false;
+        }
+        self.image_pair
+            .upload_with_options(ctx, name, size, self.options, src_pixels, texture);
+        self.dirty = false;
+        self.upload_count = self.upload_count.saturating_add(1);
+        true
+    }
+
+    /// Invokes `fill_pixels` and uploads into `texture` only when dirty or when `texture` is `None`.
+    /// Returns `true` if pixels were rebuilt and uploaded.
+    pub fn upload_or_rebuild_if_dirty<F>(
+        &mut self,
+        ctx: &egui::Context,
+        name: &str,
+        size: [usize; 2],
+        pixels: &mut Vec<egui::Color32>,
+        texture: &mut Option<egui::TextureHandle>,
+        fill_pixels: F,
+    ) -> bool
+    where
+        F: FnOnce(&mut [egui::Color32]),
+    {
+        if !self.dirty && texture.is_some() {
+            return false;
+        }
+        let target_len = size[0].saturating_mul(size[1]);
+        if pixels.len() != target_len {
+            pixels.resize(target_len, egui::Color32::BLACK);
+        }
+        fill_pixels(pixels.as_mut_slice());
+        self.image_pair
+            .upload_with_options(ctx, name, size, self.options, pixels, texture);
+        self.dirty = false;
+        self.upload_count = self.upload_count.saturating_add(1);
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dirty_gated_uploader_uploads_once_on_creation_and_skips_clean_frames() {
+        let ctx = egui::Context::default();
+        let mut uploader = DirtyGatedTextureUploader::new([4, 3], egui::TextureOptions::LINEAR);
+        let mut pixels = vec![egui::Color32::RED; 12];
+        let mut texture: Option<egui::TextureHandle> = None;
+
+        assert!(uploader.is_dirty());
+        assert_eq!(uploader.upload_count(), 0);
+        assert!(uploader.upload_if_dirty(&ctx, "test_rect_tex", [4, 3], &pixels, &mut texture));
+        assert!(texture.is_some());
+        assert!(!uploader.is_dirty());
+        assert_eq!(uploader.upload_count(), 1);
+
+        // Clean frames skip upload completely.
+        assert!(!uploader.upload_if_dirty(&ctx, "test_rect_tex", [4, 3], &pixels, &mut texture));
+        assert_eq!(uploader.upload_count(), 1);
+
+        // Marking dirty or changing texture options triggers a single fresh upload.
+        pixels[0] = egui::Color32::GREEN;
+        uploader.set_options(egui::TextureOptions::NEAREST);
+        assert!(uploader.upload_if_dirty(&ctx, "test_rect_tex", [4, 3], &pixels, &mut texture));
+        assert_eq!(uploader.upload_count(), 2);
+        assert!(!uploader.is_dirty());
+
+        // Dropping the handle forces a re-upload even when clean.
+        texture = None;
+        let mut rebuilt = 0usize;
+        assert!(uploader.upload_or_rebuild_if_dirty(
+            &ctx,
+            "test_rect_tex",
+            [4, 3],
+            &mut pixels,
+            &mut texture,
+            |buf| {
+                rebuilt += 1;
+                buf.fill(egui::Color32::BLUE);
+            },
+        ));
+        assert_eq!(rebuilt, 1);
+        assert_eq!(uploader.upload_count(), 3);
+        assert!(!uploader.upload_or_rebuild_if_dirty(
+            &ctx,
+            "test_rect_tex",
+            [4, 3],
+            &mut pixels,
+            &mut texture,
+            |_| rebuilt += 1,
+        ));
+        assert_eq!(rebuilt, 1);
+        assert_eq!(uploader.upload_count(), 3);
     }
 }

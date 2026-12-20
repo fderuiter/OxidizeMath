@@ -17,7 +17,6 @@ use crate::framework::{scoped_panel_id, PaneSidePanel, PlaybackAction, PlaybackT
 use crate::volumetric_scene::OPACITY_THRESHOLD;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
-use oxidizemath::physics::quantum::OrbitalQuantumNumbers;
 use std::time::Duration;
 
 const FRAME_STEP_INTERVAL: Duration = Duration::from_millis(28);
@@ -113,8 +112,10 @@ impl VolumetricFieldStudioTool {
                 let prev_cam = self.config.camera;
                 self.config.camera.ui(ui);
                 if self.config.camera != prev_cam {
-                    self.engine.extract_current_grid_zero_alloc(&self.config);
-                    self.splat_dirty = true;
+                    self.engine.reproject_camera_zero_alloc(&self.config);
+                    if self.config.render_mode.uses_splats() {
+                        self.splat_dirty = true;
+                    }
                 }
             });
     }
@@ -215,14 +216,14 @@ impl VolumetricFieldStudioTool {
 
     fn draw_quantum_controls(&mut self, ui: &mut egui::Ui) -> bool {
         let mut c = self.draw_quick_orbital_buttons(ui);
-        c |= draw_orbital_triple(
+        c |= super::render::draw_orbital_triple(
             ui,
             "State 1",
             &mut self.config.n1,
             &mut self.config.l1,
             &mut self.config.m1,
         );
-        c |= draw_orbital_triple(
+        c |= super::render::draw_orbital_triple(
             ui,
             "State 2",
             &mut self.config.n2,
@@ -246,13 +247,14 @@ impl VolumetricFieldStudioTool {
             .changed();
         let prev_obs = self.config.observable;
         ui.horizontal(|ui| {
+            let obs = &mut self.config.observable;
             ui.selectable_value(
-                &mut self.config.observable,
+                obs,
                 QuantumObservableChoice::SignedWavefunction,
                 "Re Ψ (± Lobes)",
             );
             ui.selectable_value(
-                &mut self.config.observable,
+                obs,
                 QuantumObservableChoice::ProbabilityDensity,
                 "|Ψ|² Density",
             );
@@ -464,37 +466,4 @@ impl VolumetricFieldStudioTool {
         }
         false
     }
-}
-
-fn draw_orbital_triple(
-    ui: &mut egui::Ui,
-    label: &str,
-    n: &mut u32,
-    l: &mut u32,
-    m: &mut i32,
-) -> bool {
-    let prev = (*n, *l, *m);
-    ui.horizontal(|ui| {
-        let lbl = crate::accessibility::attach_accessible_label;
-        ui.label(label);
-        let r = ui.add(egui::DragValue::new(n).range(1..=6).prefix("n="));
-        lbl(r, format!("{label} n"));
-        *l = (*l).min(n.saturating_sub(1));
-        let r = ui.add(
-            egui::DragValue::new(l)
-                .range(0..=n.saturating_sub(1))
-                .prefix("l="),
-        );
-        lbl(r, format!("{label} l"));
-        *m = (*m).clamp(-(*l as i32), *l as i32);
-        let r = ui.add(
-            egui::DragValue::new(m)
-                .range(-(*l as i32)..=*l as i32)
-                .prefix("m="),
-        );
-        lbl(r, format!("{label} m"));
-    });
-    let c = OrbitalQuantumNumbers::clamped(*n, *l, *m);
-    (*n, *l, *m) = (c.n, c.l, c.m);
-    (*n, *l, *m) != prev
 }

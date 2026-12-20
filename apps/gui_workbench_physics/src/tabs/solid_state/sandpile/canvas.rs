@@ -3,7 +3,7 @@
 //! 2D lattice crystal renderer, AccessKit keyboard steering, log-log `FitModel::PowerLaw` plot,
 //! and raster/vector/CSV export builders for `AbelianSandpileStudio`.
 
-use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke, TextureOptions, Vec2};
+use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke, Vec2};
 use egui_plot::{ExportPrimitive, Line, Plot, PlotPoints, Points};
 use oxidizemath::fit::FitModel;
 use oxidizemath::math_kernel::colormap::{
@@ -238,24 +238,30 @@ impl AbelianSandpileStudio {
     }
 
     fn upload_crystal_texture(&mut self, ctx: &egui::Context) {
-        populate_sandpile_pixels(
-            &self.grid,
-            &self.burning_result.max_wave_depth,
+        let visual_key = (
+            self.state.grid_size,
             self.state.view_mode,
             self.state.colormap,
-            &mut self.rgba_pixels,
         );
+        if self.last_texture_visual_key != Some(visual_key) {
+            self.texture_uploader.mark_dirty();
+        }
         let n = self.state.grid_size;
-        let image = ColorImage {
-            size: [n, n],
-            pixels: self.rgba_pixels.clone(),
-            ..Default::default()
-        };
-        if let Some(tex) = &mut self.texture {
-            tex.set(image, TextureOptions::NEAREST);
-        } else {
-            self.texture =
-                Some(ctx.load_texture("abelian_sandpile_tex", image, TextureOptions::NEAREST));
+        let grid = &self.grid;
+        let max_wave_depth = &self.burning_result.max_wave_depth;
+        let view_mode = self.state.view_mode;
+        let colormap = self.state.colormap;
+        if self.texture_uploader.upload_or_rebuild_if_dirty(
+            ctx,
+            "abelian_sandpile_tex",
+            [n, n],
+            &mut self.rgba_pixels,
+            &mut self.texture,
+            |pixels| {
+                populate_sandpile_pixels(grid, max_wave_depth, view_mode, colormap, pixels);
+            },
+        ) {
+            self.last_texture_visual_key = Some(visual_key);
         }
     }
 

@@ -258,6 +258,7 @@ impl AbelianSandpileStudio {
             if ui.button("🔥 Dhar Burn Test").clicked() {
                 self.burning_result = self.grid.dhar_burning_test();
                 self.state.view_mode = SandpileViewMode::DharBurningWaves;
+                self.texture_uploader.mark_dirty();
             }
         });
         if !self.group_status.is_empty() {

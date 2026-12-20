@@ -201,6 +201,7 @@ pub struct GeodesicPlaygroundTool {
     pub(crate) deflection_table: DeflectionTable,
     pub(crate) lensing_dirty: bool,
     pub(crate) lensing_pixels: Vec<egui::Color32>,
+    pub(crate) lensing_uploader: crate::volumetric_scene::DirtyGatedTextureUploader,
     pub(crate) lensing_texture: Option<egui::TextureHandle>,
     pub(crate) lensing_galaxy: GalacticDiskSystem,
     #[cfg(feature = "biology")]
@@ -245,6 +246,10 @@ impl Default for GeodesicPlaygroundTool {
             deflection_table,
             lensing_dirty: true,
             lensing_pixels: vec![egui::Color32::BLACK; LENSING_WIDTH * LENSING_HEIGHT],
+            lensing_uploader: crate::volumetric_scene::DirtyGatedTextureUploader::new(
+                [LENSING_WIDTH, LENSING_HEIGHT],
+                egui::TextureOptions::LINEAR,
+            ),
             lensing_texture: None,
             lensing_galaxy: build_default_lensing_galaxy(),
             #[cfg(feature = "biology")]
@@ -415,39 +420,6 @@ impl crate::framework::ToolChallengeHost for GeodesicPlaygroundTool {
 
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.callouts.sync_specs(callouts);
-    }
-}
-
-impl crate::framework::ToolStepping for GeodesicPlaygroundTool {
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
-    }
-
-    fn step_simulation(&mut self) {
-        self.advance_steps(self.state.steps_per_frame.clamp(1, 32));
-    }
-}
-
-impl crate::framework::ToolSonifier for GeodesicPlaygroundTool {
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        Some(if self.has_finite_parameters() {
-            self.build_audio_frame()
-        } else {
-            crate::audio::SonificationFrame::silent()
-        })
-    }
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.state.audio
-    }
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.state.audio = settings.sanitized();
-        self.revision = self.revision.wrapping_add(1);
-    }
-    fn sample_sonification_frames(
-        &mut self,
-        num_frames: usize,
-    ) -> Vec<crate::audio::SonificationFrame> {
-        sim_integrators::sample_geodesic_wav_frames(self, num_frames)
     }
 }
 

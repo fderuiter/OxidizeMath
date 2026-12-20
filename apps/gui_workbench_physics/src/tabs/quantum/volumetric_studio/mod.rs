@@ -120,17 +120,20 @@ impl VolumetricFieldStudioTool {
             self.engine.diverged = false;
             self.engine.diagnostic_report = None;
         }
-        if self.config.compute_backend == ComputeBackend::WebGpuCompute {
+        let synced = if self.config.compute_backend == ComputeBackend::WebGpuCompute {
             let preview = drag_preview && self.config.source == FieldSourceMode::CustomImplicitAst;
             self.engine.preview_drag_active = preview;
-            self.webgpu_runner.evaluate_and_sync(
+            let updated = self.webgpu_runner.evaluate_and_sync(
                 &self.config,
                 advance_time,
                 preview,
                 async_playback,
                 &mut self.engine,
             );
-            self.engine.extract_current_grid_zero_alloc(&self.config);
+            if updated {
+                self.engine.extract_current_grid_zero_alloc(&self.config);
+            }
+            updated
         } else {
             let t0 = PlatformInstant::now();
             if !advance_time {
@@ -140,8 +143,11 @@ impl VolumetricFieldStudioTool {
             self.engine
                 .step_and_extract_zero_alloc(&self.config, advance_time);
             self.webgpu_runner.last_step_ms = (t0.elapsed().as_secs_f64() * 1_000.0).max(0.05);
+            true
+        };
+        if synced {
+            self.splat_dirty = true;
         }
-        self.splat_dirty = true;
     }
 
     /// Compiles and applies a new 3D custom implicit AST expression.
