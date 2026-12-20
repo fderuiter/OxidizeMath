@@ -21,11 +21,11 @@ Transitional compatibility facade crate re-exporting the primary [`oxidizemath`]
 
 ```toml
 [dependencies]
-# Bare-metal #![no_std] default:
-math_explorer = { path = "path/to/math_explorer", default-features = false }
-
 # Host domains:
-# math_explorer = { path = "path/to/math_explorer", features = ["applied", "physics"] }
+math_explorer = { path = "path/to/math_explorer", features = ["applied", "physics"] }
+
+# Bare-metal #![no_std] (omit `features` for core engines only, or add `actuarial`/`serde`):
+# math_explorer = { path = "path/to/math_explorer", default-features = false, features = ["actuarial", "serde"] }
 ```
 
 ### Example: Re-Exported Curve Fitting (`default = []`, `#![no_std]`)

@@ -8,7 +8,8 @@ The primary [`oxidizemath`](../crates/04_bindings/oxidizemath/README.md) facade 
 
 ```toml
 [dependencies]
-oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", default-features = false }
+# Bare-metal #![no_std] with zero-alloc actuarial kernels and serde (omit `features` for core engines only):
+oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", default-features = false, features = ["actuarial", "serde"] }
 ```
 
 Enable `alloc`, `serde`, or `actuarial` on `#![no_std]` targets, or enable `std` and any host domain feature for desktop/server builds.

@@ -70,14 +70,11 @@ Add `oxidizemath` to your `Cargo.toml`. With `default = []`, `oxidizemath` compi
 
 ```toml
 [dependencies]
-# Bare-metal / embedded (#![no_std], zero heap allocation):
-oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", default-features = false }
-
-# Bare-metal with #![no_std] actuarial kernels + serde:
-# oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", default-features = false, features = ["actuarial", "serde"] }
-
 # Host application with std diagnostics/meshes and selected domains:
-# oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", features = ["std", "biology", "physics", "pure_math", "ai"] }
+oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", features = ["std", "biology", "physics", "pure_math", "ai"] }
+
+# Bare-metal / embedded (#![no_std], zero heap allocation — omit `features` for core engines only, or add `actuarial`/`serde`):
+# oxidizemath = { git = "https://github.com/fderuiter/OxidizeMath.git", tag = "v0.5.0", default-features = false, features = ["actuarial", "serde"] }
 ```
 
 ### Example: Zero-Allocation Curve Fitting & Critical Points (Default Features, `#![no_std]`)
