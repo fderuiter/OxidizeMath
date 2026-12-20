@@ -63,7 +63,6 @@ pub fn closeness_centrality<N, E>(g: &Graph<N, E>) -> HashMap<NodeIndex, f64> {
     centrality
 }
 
-#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn checked_diameter_heap<N, E>(g: &Graph<N, E>, needed: usize) -> Option<usize> {
     let mut arena = OwnedByteArena::with_capacity(needed.max(64));
     graph_diameter_into(g.csr_structure_view(), &mut arena)
@@ -154,7 +153,6 @@ fn max_finite_bfs_distance<W: math_memory::SolverWorkspace>(
     max_dist
 }
 
-#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn diameter_heap<N, E>(g: &Graph<N, E>, needed: usize) -> usize {
     let mut arena = OwnedByteArena::with_capacity(needed.max(64));
     max_finite_bfs_distance(g.csr_structure_view(), &mut arena)

@@ -1,3 +1,4 @@
+// [cite:engine_graph]
 use super::*;
 use engine_graph::NO_VERTEX;
 

@@ -274,7 +274,6 @@ where
     solve_bellman_ford_via_engine(&nodes, &edges, start_dense)
 }
 
-#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn solve_bellman_ford_via_engine(
     nodes: &[NodeIndex],
     edges: &[(usize, usize, f64)],

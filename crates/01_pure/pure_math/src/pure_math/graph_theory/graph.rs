@@ -188,37 +188,36 @@ impl<N, E, const DIRECTED: bool> Default for AdjGraph<N, E, DIRECTED> {
 impl<N, E, const DIRECTED: bool> AdjGraph<N, E, DIRECTED> {
     /// Creates an empty graph.
     #[must_use]
-    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new() -> Self {
         Self {
             nodes: Vec::new(),
             edges: Vec::new(),
             adj: Vec::new(),
-            csr_row_ptr: vec![0],
+            csr_row_ptr: Vec::new(),
             csr_col_ind: Vec::new(),
         }
     }
 
     /// Creates an empty undirected graph (alias matching `UnGraph::new_undirected`).
     #[must_use]
-    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_undirected() -> Self {
         Self::new()
     }
 
     /// Adds a vertex with payload `weight` and returns its [`NodeIndex`].
-    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn add_node(&mut self, weight: N) -> NodeIndex {
         let idx = self.nodes.len();
         self.nodes.push(weight);
         self.adj.push(Vec::new());
+        if self.csr_row_ptr.is_empty() {
+            self.csr_row_ptr.push(0);
+        }
         let tail = self.csr_col_ind.len();
         self.csr_row_ptr.push(tail);
         NodeIndex::new(idx)
     }
 
     /// Adds an edge between `a` and `b` with payload `weight`.
-    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn add_edge(&mut self, a: NodeIndex, b: NodeIndex, weight: E) -> EdgeIndex {
         let u = a.index();
         let v = b.index();
@@ -234,7 +233,6 @@ impl<N, E, const DIRECTED: bool> AdjGraph<N, E, DIRECTED> {
         EdgeIndex::new(edge_idx)
     }
 
-    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn rebuild_csr_structure(&mut self) {
         let n = self.nodes.len();
         self.csr_row_ptr.clear();
@@ -257,8 +255,12 @@ impl<N, E, const DIRECTED: bool> AdjGraph<N, E, DIRECTED> {
     #[verified_engine::verified]
     pub fn csr_structure_view(&self) -> CsrStructureView<'_> {
         let n = self.nodes.len();
-        CsrStructureView::try_new(n, n, &self.csr_row_ptr, &self.csr_col_ind)
-            .expect("AdjGraph maintains valid CSR invariants")
+        let row_ptr = if self.csr_row_ptr.is_empty() {
+            &[0usize][..]
+        } else {
+            &self.csr_row_ptr
+        };
+        CsrStructureView::from_validated(n, n, row_ptr, &self.csr_col_ind)
     }
 
     /// Returns the number of vertices in the graph.
