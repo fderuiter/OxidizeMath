@@ -1,0 +1,55 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_core:src/webgpu/mod.rs": [
+      {
+        "signature": "impl GpuExtractSpec { pub const fn output_bytes (self) -> usize }"
+      },
+      {
+        "signature": "impl GpuExtractSpec { pub const fn output_scalars (self) -> usize }"
+      },
+      {
+        "signature": "impl GpuExtractSpec { pub const fn workgroups (self) -> [u32 ; 3] }"
+      },
+      {
+        "signature": "impl GpuExtractSpec { pub fn to_uniform_bytes (self) -> [u8 ; 32] }"
+      },
+      {
+        "signature": "impl GpuPulseSpec { pub const fn workgroups (self) -> [u32 ; 3] }"
+      },
+      {
+        "signature": "impl GpuPulseSpec { pub fn to_uniform_bytes (self) -> [u8 ; 32] }"
+      },
+      {
+        "signature": "pub const EXTRACT_DOWNSAMPLE_WGSL : & str"
+      },
+      {
+        "signature": "pub const PULSE_COMPUTE_WGSL : & str"
+      },
+      {
+        "signature": "pub const fn compute_workgroup_counts (_ : [u32 ; 3] , _ : [u32 ; 3]) -> [u32 ; 3]"
+      },
+      {
+        "signature": "pub enum WebGpuDispatcherState"
+      },
+      {
+        "signature": "pub struct GpuExtractSpec"
+      },
+      {
+        "signature": "pub struct GpuPulseSpec"
+      },
+      {
+        "signature": "pub struct WebGpuDispatchSpec < 'a >"
+      },
+      {
+        "signature": "pub struct WebGpuFormulaStepSpec < 'a >"
+      },
+      {
+        "signature": "pub struct WebGpuQuantumStepSpec < 'a >"
+      },
+      {
+        "signature": "pub struct WebGpuTuringStepSpec < 'a >"
+      }
+    ]
+  }
+}

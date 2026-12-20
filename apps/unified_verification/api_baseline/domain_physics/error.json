@@ -15,6 +15,12 @@
         "signature": "pub use crate :: physics :: stat_mech :: sandpile :: SandpileError"
       },
       {
+        "signature": "pub use crate :: physics :: volumetric :: VolumetricMeshError"
+      },
+      {
+        "signature": "pub use crate :: physics :: volumetric :: VolumetricWgslError"
+      },
+      {
         "signature": "pub use umbrella :: PhysicsError"
       }
     ],

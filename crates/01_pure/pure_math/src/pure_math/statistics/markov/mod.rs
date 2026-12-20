@@ -315,6 +315,8 @@ pub mod ctmc;
 pub mod dtmc;
 /// Submodule providing `hmm` types, traits, and algorithms.
 pub mod hmm;
+/// Bounded UTF-8/BOM CSV and JSON sequence/matrix parsers for Markov chains and HMMs.
+pub mod io;
 pub mod parrondo;
 pub mod tensor;
 /// Submodule providing `time_index` types, traits, and algorithms.
@@ -331,6 +333,11 @@ pub type Result<T> = std::result::Result<T, MarkovError>;
 pub use hmm::{
     BaumWelchConfig, BaumWelchReport, BaumWelchResult, BaumWelchWorkspace, HiddenMarkovModel,
     ViterbiWorkspace,
+};
+pub use io::{
+    MAX_MARKOV_IMPORT_BYTES, MAX_OBSERVATION_SEQUENCE_LEN, MarkovImportData, MarkovImportMode,
+    MarkovIoError, import_file_str, parse_hmm_observations_csv, parse_hmm_observations_json,
+    parse_numeric_matrix_csv, resolve_symbol_token,
 };
 pub use math_commons::stochastic::StochasticWorkspace;
 pub use num_traits::ToPrimitive;

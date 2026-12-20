@@ -141,6 +141,7 @@ serde = [
     "math_rng/serde",
     "math_scalars/serde",
     "domain_actuarial?/serde",
+    "oxidize_core?/serde",
     "pure_math?/serde",
     "nalgebra?/serde-serialize",
     "num-complex?/serde",

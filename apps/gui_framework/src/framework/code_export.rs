@@ -5,52 +5,7 @@
 use super::*;
 use eframe::egui;
 
-/// Self-contained LaTeX, Rust, and Python representations calibrated to an [`InteractiveTool`]'s active state.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CodeArtifact {
-    /// Symbolic governing equation(s) in display LaTeX (`\begin{aligned} ... \end{aligned}` or inline display math).
-    pub symbolic_latex: String,
-    /// Parameter-calibrated governing equation(s) with active finite slider values substituted.
-    pub calibrated_latex: String,
-    /// Standalone Rust 2024 source file (`rustc --edition 2024` compatible with zero external crates).
-    pub rust_source: String,
-    /// Standalone Python 3 (`numpy` / `scipy`) reproducible numerical script.
-    pub python_source: String,
-}
-
-impl CodeArtifact {
-    /// Validates that every generated representation is non-empty and free of raw `NaN` / `inf` tokens.
-    pub fn validate(&self) -> Result<(), crate::GuiError> {
-        for (label, text) in [
-            ("symbolic LaTeX", &self.symbolic_latex),
-            ("calibrated LaTeX", &self.calibrated_latex),
-            ("Rust source", &self.rust_source),
-            ("Python source", &self.python_source),
-        ] {
-            if text.trim().is_empty() {
-                return Err(crate::GuiError::from(format!(
-                    "Generated {label} payload is empty."
-                )));
-            }
-        }
-        Ok(())
-    }
-
-    /// Formats a standalone `.tex` snippet containing both symbolic and parameter-calibrated equations.
-    #[must_use]
-    pub fn to_tex_document(&self, tool_name: &str) -> String {
-        format!(
-            "% OxidizeMath Reproducible Model Export: {tool_name}\n\
-             % Requires: \\usepackage{{amsmath}}\n\n\
-             % Symbolic governing model:\n\
-             \\[\n{}\n\\]\n\n\
-             % Calibrated governing model (active parameters):\n\
-             \\[\n{}\n\\]\n",
-            self.symbolic_latex.trim(),
-            self.calibrated_latex.trim()
-        )
-    }
-}
+pub use oxidizemath::export::CodeArtifact;
 
 /// Dispatches a deferred `.tex`, `.rs`, or `.py` code export request on the cold export path.
 pub(in crate::framework) fn dispatch_code_export(
@@ -89,7 +44,7 @@ pub(in crate::framework) fn dispatch_code_export(
         return;
     };
     if let Err(err) = artifact.validate() {
-        fw.set_export_status(ExportStatusSeverity::Error, err);
+        fw.set_export_status(ExportStatusSeverity::Error, err.to_string());
         return;
     }
 

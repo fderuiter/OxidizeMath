@@ -235,7 +235,9 @@ pub use crate::pure_math::analysis::{
     roots::AnalysisError, stochastic::StochasticError, transforms::TransformError,
 };
 #[cfg(feature = "geometry")]
-pub use crate::pure_math::differential_geometry::hyperbolic::Su11HyperbolicError;
+pub use crate::pure_math::differential_geometry::{
+    hyperbolic::Su11HyperbolicError, mesh_export::MeshExportError,
+};
 #[cfg(feature = "algebra")]
 pub use crate::pure_math::elliptic_curves::EllipticCurveError;
 #[cfg(feature = "discrete")]
@@ -248,7 +250,8 @@ pub use crate::pure_math::knot_theory::KnotError;
 pub use crate::pure_math::number_theory::ambs::AmbsError;
 #[cfg(feature = "statistics")]
 pub use crate::pure_math::statistics::{
-    monte_carlo::MonteCarloError, poisson::PoissonError, queueing::QueueingError, risk::RiskError,
+    markov::MarkovIoError, monte_carlo::MonteCarloError, poisson::PoissonError,
+    queueing::QueueingError, risk::RiskError, tda::PointCloudIoError,
 };
 #[cfg(feature = "geometry")]
 pub use crate::pure_math::tensor::types::TensorError;

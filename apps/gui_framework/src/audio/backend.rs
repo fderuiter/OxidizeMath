@@ -2,44 +2,7 @@
 
 use super::frame::{MeterReading, SonificationFrame};
 
-/// Lifecycle event explaining why audio output is muted or suspended.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MuteReason {
-    /// Initial application startup state before any explicit user gesture.
-    InitialDefault,
-    /// Explicit mute action triggered by the user in the UI.
-    UserMuted,
-    /// Simulation paused via `PlaybackAction::Pause` or tool pause toggle.
-    Paused,
-    /// Simulation reset to initial conditions.
-    Reset,
-    /// Numerical solver diverged (`NaN`/`Inf` or state guard trip).
-    SolverDiverged,
-    /// Browser WebGL rendering context lost (`webglcontextlost`).
-    WebGlContextLost,
-    /// Browser tab or desktop window lost focus (`WindowFocused(false)`).
-    WindowBlurred,
-    /// Active workspace tab switched to a different tool.
-    ToolSwitched,
-}
-
-impl MuteReason {
-    /// Polite ARIA live status message announced via `accessibility.rs` on state transition.
-    #[must_use]
-    #[oxidizemath::verified_engine::verified]
-    pub const fn aria_announcement(self) -> &'static str {
-        match self {
-            Self::InitialDefault => "Sonification muted by default until enabled.",
-            Self::UserMuted => "Sonification muted.",
-            Self::Paused => "Simulation paused; sonification muted.",
-            Self::Reset => "Simulation reset; sonification silenced.",
-            Self::SolverDiverged => "Solver diverged; sonification suspended cleanly.",
-            Self::WebGlContextLost => "Graphics context lost; Web Audio suspended cleanly.",
-            Self::WindowBlurred => "Window unfocused; sonification suspended.",
-            Self::ToolSwitched => "Switched tool; previous sonification silenced.",
-        }
-    }
-}
+pub use oxidizemath::audio::MuteReason;
 
 /// Unified interface shared by `WebAudioNodeBackend` (`wasm32`) and `OfflinePcmSynthesizer`.
 pub trait SonificationBackend {
@@ -66,4 +29,54 @@ pub trait SonificationBackend {
 
     /// Reads the latest peak `dBFS` and dominant `Hz` meter state.
     fn meter_reading(&self) -> MeterReading;
+}
+
+impl SonificationBackend for oxidizemath::audio::OfflinePcmSynthesizer {
+    #[oxidizemath::verified_engine::verified(
+        allow_recursion = "trait delegation to inherent OfflinePcmSynthesizer method"
+    )]
+    fn is_muted(&self) -> bool {
+        self.is_muted()
+    }
+
+    #[oxidizemath::verified_engine::verified]
+    fn set_muted_from_user_gesture(&mut self, muted: bool) -> Result<(), crate::GuiError> {
+        self.set_muted(muted);
+        Ok(())
+    }
+
+    #[oxidizemath::verified_engine::verified(
+        allow_recursion = "trait delegation to inherent OfflinePcmSynthesizer method"
+    )]
+    fn mute_and_suspend(&mut self, reason: MuteReason) {
+        self.mute_and_suspend(reason);
+    }
+
+    #[oxidizemath::verified_engine::verified(
+        allow_recursion = "trait delegation to inherent OfflinePcmSynthesizer method"
+    )]
+    fn apply_frame(&mut self, frame: &SonificationFrame) {
+        self.apply_frame(frame);
+    }
+
+    #[oxidizemath::verified_engine::verified(
+        allow_recursion = "trait delegation to inherent OfflinePcmSynthesizer method"
+    )]
+    fn set_master_volume(&mut self, volume: f32) {
+        self.set_master_volume(volume);
+    }
+
+    #[oxidizemath::verified_engine::verified(
+        allow_recursion = "trait delegation to inherent OfflinePcmSynthesizer method"
+    )]
+    fn master_volume(&self) -> f32 {
+        self.master_volume()
+    }
+
+    #[oxidizemath::verified_engine::verified(
+        allow_recursion = "trait delegation to inherent OfflinePcmSynthesizer method"
+    )]
+    fn meter_reading(&self) -> MeterReading {
+        self.meter_reading()
+    }
 }

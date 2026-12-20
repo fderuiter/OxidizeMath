@@ -327,6 +327,9 @@
         "signature": "pub use num_complex"
       },
       {
+        "signature": "pub use oxidize_core :: audio"
+      },
+      {
         "signature": "pub use oxidize_core :: boundary"
       },
       {
@@ -334,6 +337,9 @@
       },
       {
         "signature": "pub use oxidize_core :: mesh"
+      },
+      {
+        "signature": "pub use oxidize_core :: webgpu"
       },
       {
         "signature": "pub use pure_math :: math_types"

@@ -1,7 +1,9 @@
 #![doc = include_str!("../README.md")]
+/// Headless polyphonic PCM audio synthesis and RIFF `WAVE` (`PCM16` stereo) encoding.
+pub mod audio;
 /// Discrete 2D grid boundary-condition index resolvers.
 pub mod boundary;
-/// Headless CSV/JSON escaping, bounded delimited parsing, and typed table export utilities.
+/// Headless CSV/JSON escaping, bounded delimited parsing, typed tables, capabilities, and code artifacts.
 pub mod export;
 /// Zero-allocation interior/boundary split iteration helpers for 2D grids.
 pub mod iteration;
@@ -9,6 +11,8 @@ pub mod iteration;
 pub mod mesh;
 /// Deterministic `ChaCha8Rng` random-number generator enforcing the No-Entropy policy.
 pub mod rng;
+/// Headless WebGPU `@compute` WGSL pulse/extraction kernels and dispatch specs.
+pub mod webgpu;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn is_module_in_registry_links(registry_content: &str, module_name: &str) -> bool {

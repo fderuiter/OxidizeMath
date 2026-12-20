@@ -625,6 +625,38 @@
         "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
       }
     ],
+    "pure_math:src/pure_math/statistics/markov/io.rs": [
+      {
+        "signature": "pub const MAX_MARKOV_IMPORT_BYTES : usize"
+      },
+      {
+        "signature": "pub const MAX_OBSERVATION_SEQUENCE_LEN : usize"
+      },
+      {
+        "signature": "pub enum MarkovImportData"
+      },
+      {
+        "signature": "pub enum MarkovImportMode"
+      },
+      {
+        "signature": "pub enum MarkovIoError"
+      },
+      {
+        "signature": "pub fn import_file_str (_ : & str , _ : MarkovImportMode , _ : & [String] ,) -> Result < MarkovImportData , MarkovIoError >"
+      },
+      {
+        "signature": "pub fn parse_hmm_observations_csv (_ : & str , _ : & [String] ,) -> Result < Vec < usize > , MarkovIoError >"
+      },
+      {
+        "signature": "pub fn parse_hmm_observations_json (_ : & str , _ : & [String] ,) -> Result < Vec < usize > , MarkovIoError >"
+      },
+      {
+        "signature": "pub fn parse_numeric_matrix_csv (_ : & str) -> Result < Vec < Vec < f64 > > , MarkovIoError >"
+      },
+      {
+        "signature": "pub fn resolve_symbol_token (_ : & str , _ : & [String]) -> Result < usize , MarkovIoError >"
+      }
+    ],
     "pure_math:src/pure_math/statistics/markov/mod.rs": [
       {
         "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
@@ -661,6 +693,36 @@
       },
       {
         "signature": "pub use hmm :: ViterbiWorkspace"
+      },
+      {
+        "signature": "pub use io :: MAX_MARKOV_IMPORT_BYTES"
+      },
+      {
+        "signature": "pub use io :: MAX_OBSERVATION_SEQUENCE_LEN"
+      },
+      {
+        "signature": "pub use io :: MarkovImportData"
+      },
+      {
+        "signature": "pub use io :: MarkovImportMode"
+      },
+      {
+        "signature": "pub use io :: MarkovIoError"
+      },
+      {
+        "signature": "pub use io :: import_file_str"
+      },
+      {
+        "signature": "pub use io :: parse_hmm_observations_csv"
+      },
+      {
+        "signature": "pub use io :: parse_hmm_observations_json"
+      },
+      {
+        "signature": "pub use io :: parse_numeric_matrix_csv"
+      },
+      {
+        "signature": "pub use io :: resolve_symbol_token"
       },
       {
         "signature": "pub use math_commons :: stochastic :: StochasticWorkspace"
@@ -2049,6 +2111,38 @@
         "signature": "pub fn betti_numbers (_ : & SimplicialComplex) -> Result < (usize , usize) , TdaError >"
       }
     ],
+    "pure_math:src/pure_math/statistics/tda/io.rs": [
+      {
+        "signature": "pub const MAX_IMPORT_BYTES : usize"
+      },
+      {
+        "signature": "pub const MAX_URL_CUSTOM_POINTS_2D : usize"
+      },
+      {
+        "signature": "pub const MAX_VIETORIS_RIPS_POINTS : usize"
+      },
+      {
+        "signature": "pub enum ImportedCloud"
+      },
+      {
+        "signature": "pub enum PointCloudIoError"
+      },
+      {
+        "signature": "pub fn format_intervals_csv (_ : & RipsPersistenceResult) -> String"
+      },
+      {
+        "signature": "pub fn format_intervals_json (_ : & RipsPersistenceResult) -> Result < String , PointCloudIoError >"
+      },
+      {
+        "signature": "pub fn parse_point_cloud_text (_ : & str , _ : & str ,) -> Result < ImportedCloud , PointCloudIoError >"
+      },
+      {
+        "signature": "pub fn quantize_url_coord (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct IntervalExportRow"
+      }
+    ],
     "pure_math:src/pure_math/statistics/tda/mod.rs": [
       {
         "signature": "pub use boundary :: Z2BoundaryWorkspace"
@@ -2103,6 +2197,36 @@
       },
       {
         "signature": "pub use homology :: betti_numbers"
+      },
+      {
+        "signature": "pub use io :: ImportedCloud"
+      },
+      {
+        "signature": "pub use io :: IntervalExportRow"
+      },
+      {
+        "signature": "pub use io :: MAX_IMPORT_BYTES"
+      },
+      {
+        "signature": "pub use io :: MAX_URL_CUSTOM_POINTS_2D"
+      },
+      {
+        "signature": "pub use io :: MAX_VIETORIS_RIPS_POINTS"
+      },
+      {
+        "signature": "pub use io :: PointCloudIoError"
+      },
+      {
+        "signature": "pub use io :: format_intervals_csv"
+      },
+      {
+        "signature": "pub use io :: format_intervals_json"
+      },
+      {
+        "signature": "pub use io :: parse_point_cloud_text"
+      },
+      {
+        "signature": "pub use io :: quantize_url_coord"
       },
       {
         "signature": "pub use persistence :: PersistenceBarcode"

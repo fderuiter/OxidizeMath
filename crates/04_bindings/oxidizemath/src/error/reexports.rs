@@ -81,7 +81,8 @@ pub use domain_or::error::{
 
 #[cfg(feature = "physics")]
 pub use domain_physics::error::{
-    ChaosError, FluidError, PhysicsError, SandpileError, StatMechError,
+    ChaosError, FluidError, PhysicsError, SandpileError, StatMechError, VolumetricMeshError,
+    VolumetricWgslError,
 };
 
 #[cfg(feature = "quantum")]
@@ -94,7 +95,8 @@ pub use domain_quantum::error::{
 pub use pure_math::error::{
     AmbsError, AnalysisError, BraidError, EllipticCurveError, EvolutionError, FractranError,
     GameTheoryError, GraphTheoryError, HyperbolicError, KellyError, KnotError, LaurentError,
-    LinearAlgebraError, MarkovError, MonteCarloError, NumberTheoryError, OptimizationError,
-    OuError, PoissonError, PureMathError, QueueingError, RiskError, StochasticError,
-    Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError, ZipError,
+    LinearAlgebraError, MarkovError, MarkovIoError, MeshExportError, MonteCarloError,
+    NumberTheoryError, OptimizationError, OuError, PointCloudIoError, PoissonError, PureMathError,
+    QueueingError, RiskError, StochasticError, Su11HyperbolicError, TdaError, TensorError,
+    TransformError, WardropError, ZipError,
 };

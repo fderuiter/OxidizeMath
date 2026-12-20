@@ -1,0 +1,179 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_physics:src/physics/volumetric/mesh_ops.rs": [
+      {
+        "signature": "pub const IMPLICIT_HIGH_RGB : [u8 ; 3]"
+      },
+      {
+        "signature": "pub const IMPLICIT_LOW_RGB : [u8 ; 3]"
+      },
+      {
+        "signature": "pub const NEG_HIGH_RGB : [u8 ; 3]"
+      },
+      {
+        "signature": "pub const NEG_LOW_RGB : [u8 ; 3]"
+      },
+      {
+        "signature": "pub const POS_HIGH_RGB : [u8 ; 3]"
+      },
+      {
+        "signature": "pub const POS_LOW_RGB : [u8 ; 3]"
+      },
+      {
+        "signature": "pub enum VolumetricMeshError"
+      },
+      {
+        "signature": "pub fn append_colored_mesh_component (_ : & Mesh , _ : [u8 ; 3] , _ : [u8 ; 3] , _ : f32 , _ : & mut Mesh , _ : & mut Vec < VertexColor > ,)"
+      },
+      {
+        "signature": "pub fn append_mesh_component (_ : & Mesh , _ : & mut Mesh)"
+      },
+      {
+        "signature": "pub fn count_radial_nodes_1d (_ : & [f32] , _ : f32) -> usize"
+      },
+      {
+        "signature": "pub fn sanitize_mesh_point (_ : Point3D) -> Point3D"
+      },
+      {
+        "signature": "pub fn sanitize_unit_normal (_ : Point3D) -> Point3D"
+      },
+      {
+        "signature": "pub fn scale_volumetric_mesh_mm (_ : & mut Mesh , _ : f32 ,) -> Result < () , VolumetricMeshError >"
+      }
+    ],
+    "domain_physics:src/physics/volumetric/mod.rs": [
+      {
+        "signature": "pub use mesh_ops :: IMPLICIT_HIGH_RGB"
+      },
+      {
+        "signature": "pub use mesh_ops :: IMPLICIT_LOW_RGB"
+      },
+      {
+        "signature": "pub use mesh_ops :: NEG_HIGH_RGB"
+      },
+      {
+        "signature": "pub use mesh_ops :: NEG_LOW_RGB"
+      },
+      {
+        "signature": "pub use mesh_ops :: POS_HIGH_RGB"
+      },
+      {
+        "signature": "pub use mesh_ops :: POS_LOW_RGB"
+      },
+      {
+        "signature": "pub use mesh_ops :: VolumetricMeshError"
+      },
+      {
+        "signature": "pub use mesh_ops :: append_colored_mesh_component"
+      },
+      {
+        "signature": "pub use mesh_ops :: append_mesh_component"
+      },
+      {
+        "signature": "pub use mesh_ops :: count_radial_nodes_1d"
+      },
+      {
+        "signature": "pub use mesh_ops :: sanitize_mesh_point"
+      },
+      {
+        "signature": "pub use mesh_ops :: sanitize_unit_normal"
+      },
+      {
+        "signature": "pub use mesh_ops :: scale_volumetric_mesh_mm"
+      },
+      {
+        "signature": "pub use wgsl :: CustomAst3DComputeSpec"
+      },
+      {
+        "signature": "pub use wgsl :: ImplicitCadComputeSpec"
+      },
+      {
+        "signature": "pub use wgsl :: Quantum3DComputeSpec"
+      },
+      {
+        "signature": "pub use wgsl :: Turing3DComputeSpec"
+      },
+      {
+        "signature": "pub use wgsl :: VOLUMETRIC_STUDIO_VIEWPORT_EXTENT"
+      },
+      {
+        "signature": "pub use wgsl :: VolumetricClosureMode"
+      },
+      {
+        "signature": "pub use wgsl :: VolumetricComputeSpec"
+      },
+      {
+        "signature": "pub use wgsl :: VolumetricFragmentSpec"
+      },
+      {
+        "signature": "pub use wgsl :: VolumetricWgslError"
+      },
+      {
+        "signature": "pub use wgsl :: build_volumetric_compute_wgsl"
+      },
+      {
+        "signature": "pub use wgsl :: build_volumetric_fragment_wgsl"
+      },
+      {
+        "signature": "pub use wgsl :: emit_custom_ast_compute_wgsl"
+      },
+      {
+        "signature": "pub use wgsl :: emit_implicit_cad_compute_wgsl"
+      },
+      {
+        "signature": "pub use wgsl :: emit_quantum_3d_compute_wgsl"
+      },
+      {
+        "signature": "pub use wgsl :: emit_turing_3d_compute_wgsl"
+      }
+    ],
+    "domain_physics:src/physics/volumetric/wgsl.rs": [
+      {
+        "signature": "pub const VOLUMETRIC_STUDIO_VIEWPORT_EXTENT : f64"
+      },
+      {
+        "signature": "pub enum VolumetricClosureMode"
+      },
+      {
+        "signature": "pub enum VolumetricComputeSpec < 'a >"
+      },
+      {
+        "signature": "pub enum VolumetricWgslError"
+      },
+      {
+        "signature": "pub fn build_volumetric_compute_wgsl (_ : & VolumetricComputeSpec < '_ > ,) -> Result < String , VolumetricWgslError >"
+      },
+      {
+        "signature": "pub fn build_volumetric_fragment_wgsl (_ : & VolumetricFragmentSpec < '_ >) -> String"
+      },
+      {
+        "signature": "pub fn emit_custom_ast_compute_wgsl (_ : & CustomAst3DComputeSpec < '_ > ,) -> Result < String , VolumetricWgslError >"
+      },
+      {
+        "signature": "pub fn emit_implicit_cad_compute_wgsl (_ : & ImplicitCadComputeSpec < '_ > ,) -> Result < String , VolumetricWgslError >"
+      },
+      {
+        "signature": "pub fn emit_quantum_3d_compute_wgsl (_ : & Quantum3DComputeSpec) -> String"
+      },
+      {
+        "signature": "pub fn emit_turing_3d_compute_wgsl (_ : & Turing3DComputeSpec) -> String"
+      },
+      {
+        "signature": "pub struct CustomAst3DComputeSpec < 'a >"
+      },
+      {
+        "signature": "pub struct ImplicitCadComputeSpec < 'a >"
+      },
+      {
+        "signature": "pub struct Quantum3DComputeSpec"
+      },
+      {
+        "signature": "pub struct Turing3DComputeSpec"
+      },
+      {
+        "signature": "pub struct VolumetricFragmentSpec < 'a >"
+      }
+    ]
+  }
+}

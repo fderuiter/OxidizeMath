@@ -11,7 +11,7 @@ use super::{is_signed_field, VolumetricEngine};
 use crate::camera::Camera3D;
 #[cfg(test)]
 use crate::oxidize_core::mesh::export_mesh_to_obj_string;
-use crate::oxidize_core::mesh::{scale_mesh_to_millimeters, Mesh, Point3D as CorePoint3D};
+use crate::oxidize_core::mesh::{Mesh, Point3D as CorePoint3D};
 use eframe::egui;
 use egui_plot::PlotPoint;
 use oxidizemath::ai::gaussian_splatting::volumetric::VolumeCutFilter;
@@ -21,6 +21,7 @@ use oxidizemath::cs::geometry::isosurface::{
     extract_capped_isosurface, extract_capped_isosurface_into, CutPlaneCap, VoxelGrid,
 };
 use oxidizemath::math_kernel::types::flatten_3d_index;
+use oxidizemath::physics::volumetric::{append_mesh_component, scale_volumetric_mesh_mm};
 
 /// Maximum painter facets emitted per frame to keep `egui_plot::Polygon` crisp at 60 FPS.
 pub const MAX_RENDERED_FACETS: usize = 2_400;
@@ -300,11 +301,8 @@ impl VolumetricEngine {
         if combined.indices.is_empty() && cut_cap.is_some() {
             combined = self.build_capped_export_mesh(cfg, signed, None)?;
         }
-        if combined.indices.is_empty() {
-            return Err("No solid volume at current level / iso_threshold to export.".into());
-        }
-        scale_mesh_to_millimeters(&mut combined, cfg.export_size_mm as f32)
-            .map_err(|e| format!("Millimeter mesh scaling error: {e}"))?;
+        scale_volumetric_mesh_mm(&mut combined, cfg.export_size_mm as f32)
+            .map_err(|e| e.to_string())?;
         Ok(combined)
     }
 
@@ -419,17 +417,6 @@ pub(crate) fn to_cut_plane_cap(c: VolumeCutFilter) -> CutPlaneCap {
         axis: c.axis.min(2),
         max_coord: c.max_coord as f32,
     }
-}
-
-fn append_mesh_component(src: &Mesh, dst: &mut Mesh) {
-    if src.indices.is_empty() {
-        return;
-    }
-    let offset = dst.vertices.len();
-    dst.vertices.extend_from_slice(&src.vertices);
-    dst.normals.extend_from_slice(&src.normals);
-    dst.indices
-        .extend(src.indices.iter().map(|&idx| offset + idx));
 }
 
 pub(crate) fn sample_voxel_nearest(grid: &VoxelGrid, world_pt: [f64; 3]) -> f32 {

@@ -1517,6 +1517,7 @@ dependencies = [
  "engine_linalg",
  "engine_opt",
  "engine_pde",
+ "engine_symbolic",
  "math_commons",
  "math_diagnostics",
  "math_memory",
@@ -3867,6 +3868,7 @@ dependencies = [
  "math_memory",
  "math_rng",
  "math_scalars",
+ "serde",
  "verified_engine",
  "workspace_manifest",
 ]

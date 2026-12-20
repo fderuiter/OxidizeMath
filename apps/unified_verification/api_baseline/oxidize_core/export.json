@@ -1,6 +1,85 @@
 {
   "format_version": 3,
   "apis": {
+    "oxidize_core:src/export/capabilities.rs": [
+      {
+        "signature": "impl ExportCapabilities { pub const fn dataset_only () -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn has_3d_export (& self) -> bool }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn none () -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn plot () -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn plot_with_code () -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn plot_with_shader () -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn raster_only () -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn raster_with_shader () -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn splat_ply_only () -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn with_3d_solid (self) -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn with_3d_splat_ply (self) -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn with_audio (self) -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn with_code (self) -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn with_compute_shader (self) -> Self }"
+      },
+      {
+        "signature": "impl ExportCapabilities { pub const fn with_shader (self) -> Self }"
+      },
+      {
+        "signature": "impl ShaderDialect { pub const fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl ShaderExportFormat { pub const fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "pub const DEFAULT_AUDIO_DISABLED_REASON : & str"
+      },
+      {
+        "signature": "pub enum ShaderDialect"
+      },
+      {
+        "signature": "pub enum ShaderExportFormat"
+      },
+      {
+        "signature": "pub struct ExportCapabilities"
+      }
+    ],
+    "oxidize_core:src/export/code_artifact.rs": [
+      {
+        "signature": "impl CodeArtifact { pub fn to_tex_document (& self , _ : & str) -> String }"
+      },
+      {
+        "signature": "impl CodeArtifact { pub fn validate (& self) -> Result < () , CodeArtifactError > }"
+      },
+      {
+        "signature": "pub enum CodeArtifactError"
+      },
+      {
+        "signature": "pub struct CodeArtifact"
+      }
+    ],
     "oxidize_core:src/export/escape.rs": [
       {
         "signature": "pub fn escape_csv_field (_ : & str) -> String"
@@ -13,6 +92,24 @@
       }
     ],
     "oxidize_core:src/export/mod.rs": [
+      {
+        "signature": "pub use capabilities :: DEFAULT_AUDIO_DISABLED_REASON"
+      },
+      {
+        "signature": "pub use capabilities :: ExportCapabilities"
+      },
+      {
+        "signature": "pub use capabilities :: ShaderDialect"
+      },
+      {
+        "signature": "pub use capabilities :: ShaderExportFormat"
+      },
+      {
+        "signature": "pub use code_artifact :: CodeArtifact"
+      },
+      {
+        "signature": "pub use code_artifact :: CodeArtifactError"
+      },
       {
         "signature": "pub use escape :: escape_csv_field"
       },

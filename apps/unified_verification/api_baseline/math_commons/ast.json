@@ -429,6 +429,51 @@
         "signature": "pub use shader :: format_shader_f32"
       },
       {
+        "signature": "pub use shader_foundry :: ShaderUniformDefaults"
+      },
+      {
+        "signature": "pub use shader_foundry :: emit_domain_coloring_shader"
+      },
+      {
+        "signature": "pub use shader_foundry :: emit_fractal_shader"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: MonteCarloComputeSpec"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: MonteCarloPayoffKind"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: OdeRolloutComputeSpec"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: PdeComputeKinetics"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: PdeStencilComputeSpec"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: QuantumWaveComputeSpec"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: emit_monte_carlo_compute_wgsl"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: emit_ode_rollout_compute_wgsl"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: emit_pde_stencil_compute_wgsl"
+      },
+      {
+        "signature": "pub use shader_foundry_compute :: emit_quantum_wave_compute_wgsl"
+      },
+      {
+        "signature": "pub use shader_params :: bind_complex_shader_params"
+      },
+      {
+        "signature": "pub use shader_params :: validate_complex_shader_vars"
+      },
+      {
         "signature": "pub use shader_preludes :: ShaderTarget"
       },
       {
@@ -494,6 +539,57 @@
       },
       {
         "signature": "pub fn format_shader_f32 (_ : f64) -> Result < String , ShaderEmitError >"
+      }
+    ],
+    "math_commons:src/ast/shader_foundry.rs": [
+      {
+        "signature": "pub fn emit_domain_coloring_shader (_ : ShaderTarget , _ : & Expr , _ : & ShaderUniformDefaults ,) -> Result < String , ShaderEmitError >"
+      },
+      {
+        "signature": "pub fn emit_fractal_shader (_ : ShaderTarget , _ : & Expr , _ : bool , _ : & ShaderUniformDefaults ,) -> Result < String , ShaderEmitError >"
+      },
+      {
+        "signature": "pub struct ShaderUniformDefaults"
+      }
+    ],
+    "math_commons:src/ast/shader_foundry_compute.rs": [
+      {
+        "signature": "pub enum MonteCarloPayoffKind"
+      },
+      {
+        "signature": "pub enum PdeComputeKinetics"
+      },
+      {
+        "signature": "pub fn emit_monte_carlo_compute_wgsl (_ : & MonteCarloComputeSpec ,) -> Result < String , ShaderEmitError >"
+      },
+      {
+        "signature": "pub fn emit_ode_rollout_compute_wgsl (_ : & OdeRolloutComputeSpec < '_ > ,) -> Result < String , ShaderEmitError >"
+      },
+      {
+        "signature": "pub fn emit_pde_stencil_compute_wgsl (_ : & PdeStencilComputeSpec ,) -> Result < String , ShaderEmitError >"
+      },
+      {
+        "signature": "pub fn emit_quantum_wave_compute_wgsl (_ : & QuantumWaveComputeSpec < '_ > ,) -> Result < String , ShaderEmitError >"
+      },
+      {
+        "signature": "pub struct MonteCarloComputeSpec"
+      },
+      {
+        "signature": "pub struct OdeRolloutComputeSpec < 'a >"
+      },
+      {
+        "signature": "pub struct PdeStencilComputeSpec"
+      },
+      {
+        "signature": "pub struct QuantumWaveComputeSpec < 'a >"
+      }
+    ],
+    "math_commons:src/ast/shader_params.rs": [
+      {
+        "signature": "pub fn bind_complex_shader_params (_ : & Expr , _ : & BTreeMap < String , f64 > , _ : & [& str] ,) -> Result < Expr , ShaderEmitError >"
+      },
+      {
+        "signature": "pub fn validate_complex_shader_vars (_ : & Expr) -> Result < () , ShaderEmitError >"
       }
     ],
     "math_commons:src/ast/shader_preludes.rs": [

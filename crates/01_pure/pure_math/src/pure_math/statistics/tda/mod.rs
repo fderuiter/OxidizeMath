@@ -262,6 +262,9 @@ pub mod complex;
 pub mod core;
 mod filtration;
 pub mod homology;
+/// Bounded `.csv`, `.tsv`, and `.json` point-cloud import and persistence interval export.
+pub mod io;
+mod io_json;
 pub mod persistence;
 pub mod space3d;
 pub mod workspace;
@@ -276,6 +279,11 @@ pub use complex::{
 };
 pub use core::{MAX_TDA_DIMENSION, MAX_TDA_POINTS, NdPointCloud, Point2D, PointCloud, Simplex};
 pub use homology::{betti_number_0, betti_number_1, betti_numbers};
+pub use io::{
+    ImportedCloud, IntervalExportRow, MAX_IMPORT_BYTES, MAX_URL_CUSTOM_POINTS_2D,
+    MAX_VIETORIS_RIPS_POINTS, PointCloudIoError, format_intervals_csv, format_intervals_json,
+    parse_point_cloud_text, quantize_url_coord,
+};
 pub use persistence::{
     PersistenceBarcode, PersistenceInterval, RipsInterval, RipsPersistenceResult,
     compute_persistence, compute_persistence_from_distances, compute_rips_persistence,

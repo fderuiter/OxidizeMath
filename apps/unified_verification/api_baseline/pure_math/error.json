@@ -42,6 +42,9 @@
         "signature": "pub use crate :: pure_math :: differential_geometry :: hyperbolic :: Su11HyperbolicError"
       },
       {
+        "signature": "pub use crate :: pure_math :: differential_geometry :: mesh_export :: MeshExportError"
+      },
+      {
         "signature": "pub use crate :: pure_math :: elliptic_curves :: EllipticCurveError"
       },
       {
@@ -60,6 +63,9 @@
         "signature": "pub use crate :: pure_math :: number_theory :: ambs :: AmbsError"
       },
       {
+        "signature": "pub use crate :: pure_math :: statistics :: markov :: MarkovIoError"
+      },
+      {
         "signature": "pub use crate :: pure_math :: statistics :: monte_carlo :: MonteCarloError"
       },
       {
@@ -70,6 +76,9 @@
       },
       {
         "signature": "pub use crate :: pure_math :: statistics :: risk :: RiskError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: statistics :: tda :: PointCloudIoError"
       },
       {
         "signature": "pub use crate :: pure_math :: tensor :: types :: TensorError"
