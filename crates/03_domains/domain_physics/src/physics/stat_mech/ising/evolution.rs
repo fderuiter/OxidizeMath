@@ -1,5 +1,6 @@
 //! Metropolis-Hastings red-black stencil sweeps and Fermi evolutionary game kernels for [`super::SpinLattice`].
 
+use super::sweep::{prob_to_u32_threshold, sweep_row_unpinned, try_flip_site_4};
 use super::{KB, SpinLattice};
 use math_rng::RngCore;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
@@ -25,24 +26,24 @@ fn build_metropolis_lut(
     temperature: f64,
     j_coupling: f64,
     h_field: f64,
-) -> [[u64; 5]; 2] {
+) -> [[u32; 5]; 2] {
     let kbt = KB * temperature;
     let inv_kbt = if kbt > 0.0 && kbt.is_finite() {
         1.0 / kbt
     } else {
         0.0
     };
-    let mut lut = [[0_u64; 5]; 2];
+    let mut lut = [[0_u32; 5]; 2];
     for (s_idx, lut_row) in lut.iter_mut().enumerate() {
         let s_val = if s_idx == 0 { -1.0 } else { 1.0 };
         for (sum_idx, entry) in lut_row.iter_mut().enumerate().take(degree + 1) {
             let sum_val = (sum_idx as f64 * 2.0) - (degree as f64);
             let delta_e = 2.0 * s_val * (j_coupling * sum_val + h_field);
             *entry = if delta_e <= 0.0 {
-                u64::MAX
+                u32::MAX
             } else if inv_kbt > 0.0 {
                 let prob = (-inv_kbt * delta_e).clamp(-500.0, 0.0).exp();
-                prob_to_u64_threshold(prob)
+                prob_to_u32_threshold(prob)
             } else {
                 0
             };
@@ -73,26 +74,6 @@ fn build_fermi_lut(r: f64, s: f64, t: f64, p: f64, inv_temp: f64) -> [[[u64; 5];
     lut
 }
 
-#[inline]
-fn try_flip_site_4(
-    spins: &mut [i8],
-    rng: &mut oxidize_core::rng::OxidizeRng,
-    lut: &[[u64; 5]; 2],
-    idx: usize,
-    nbrs: [usize; 4],
-) {
-    let s = spins[idx];
-    let nbr_sum = i32::from(spins[nbrs[0]])
-        .wrapping_add(i32::from(spins[nbrs[1]]))
-        .wrapping_add(i32::from(spins[nbrs[2]]))
-        .wrapping_add(i32::from(spins[nbrs[3]]));
-    let sum_idx = ((nbr_sum.wrapping_add(4)) >> 1).clamp(0, 4) as usize;
-    let thresh = lut[usize::from(s > 0)][sum_idx];
-    if thresh == u64::MAX || (thresh > 0 && rng.next_u64() < thresh) {
-        spins[idx] = s.wrapping_neg();
-    }
-}
-
 impl SpinLattice {
     #[inline]
     pub(super) fn ensure_metropolis_lut(
@@ -107,7 +88,7 @@ impl SpinLattice {
             h_field.to_bits(),
         );
         if self.metropolis_cache_key != Some(key) {
-            self.metropolis_lut =
+            self.metropolis_lut_u32 =
                 build_metropolis_lut(self.degree, temperature, j_coupling, h_field);
             self.metropolis_cache_key = Some(key);
         }
@@ -224,11 +205,11 @@ impl SpinLattice {
     }
 
     #[verified_engine::verified]
-    fn sweep_red_black_unpinned(&mut self, parity: usize, lut: &[[u64; 5]; 2]) {
+    pub(super) fn sweep_red_black_unpinned(&mut self, parity: usize, lut: &[[u32; 5]; 2]) {
         let w = self.width;
         let h = self.height;
         let spins = &mut self.spins;
-        if spins.len() < h * w {
+        if w <= 1 || h <= 1 || spins.len() < h * w {
             return;
         }
         let rng = &mut self.rng;
@@ -236,7 +217,33 @@ impl SpinLattice {
             let row = y * w;
             let up_row = if y == 0 { (h - 1) * w } else { row - w };
             let down_row = if y + 1 == h { 0 } else { row + w };
-            if ((y ^ parity) & 1) == 0 {
+            sweep_row_unpinned(
+                spins,
+                rng,
+                lut,
+                [row, up_row, down_row],
+                w,
+                (y ^ parity) & 1,
+            );
+        }
+    }
+
+    #[verified_engine::verified]
+    fn sweep_red_black_pinned(&mut self, parity: usize, lut: &[[u32; 5]; 2]) {
+        let w = self.width;
+        let h = self.height;
+        let spins = &mut self.spins;
+        let pinned = &self.pinned;
+        if w <= 1 || h <= 1 || spins.len() < h * w || pinned.len() < h * w {
+            return;
+        }
+        let rng = &mut self.rng;
+        for y in 0..h {
+            let row = y * w;
+            let up_row = if y == 0 { (h - 1) * w } else { row - w };
+            let down_row = if y + 1 == h { 0 } else { row + w };
+            let start_x = (y ^ parity) & 1;
+            if start_x == 0 && !pinned[row] {
                 try_flip_site_4(
                     spins,
                     rng,
@@ -244,94 +251,22 @@ impl SpinLattice {
                     row,
                     [row + w - 1, row + 1, up_row, down_row],
                 );
-                let mut x = 2;
-                while x < w {
-                    let idx = row + x;
-                    try_flip_site_4(
-                        spins,
-                        rng,
-                        lut,
-                        idx,
-                        [idx - 1, idx + 1, up_row + x, down_row + x],
-                    );
-                    x += 2;
-                }
-            } else {
-                let mut x = 1;
-                while x + 1 < w {
-                    let idx = row + x;
-                    try_flip_site_4(
-                        spins,
-                        rng,
-                        lut,
-                        idx,
-                        [idx - 1, idx + 1, up_row + x, down_row + x],
-                    );
-                    x += 2;
-                }
-                let last = w - 1;
-                let last_idx = row + last;
-                try_flip_site_4(
-                    spins,
-                    rng,
-                    lut,
-                    last_idx,
-                    [last_idx - 1, row, up_row + last, down_row + last],
-                );
             }
-        }
-    }
-
-    #[verified_engine::verified]
-    fn sweep_red_black_pinned(&mut self, parity: usize, lut: &[[u64; 5]; 2]) {
-        let w = self.width;
-        let h = self.height;
-        let spins = &mut self.spins;
-        let pinned = &self.pinned;
-        let rng = &mut self.rng;
-        for y in 0..h {
-            let row = y * w;
-            let up_row = if y == 0 { (h - 1) * w } else { row - w };
-            let down_row = if y + 1 == h { 0 } else { row + w };
-            if ((y ^ parity) & 1) == 0 {
-                if !pinned[row] {
+            let mut x = if start_x == 0 { 2 } else { 1 };
+            while x + 1 < w {
+                let idx = row + x;
+                if !pinned[idx] {
                     try_flip_site_4(
                         spins,
                         rng,
                         lut,
-                        row,
-                        [row + w - 1, row + 1, up_row, down_row],
+                        idx,
+                        [idx - 1, idx + 1, up_row + x, down_row + x],
                     );
                 }
-                let mut x = 2;
-                while x < w {
-                    let idx = row + x;
-                    if !pinned[idx] {
-                        try_flip_site_4(
-                            spins,
-                            rng,
-                            lut,
-                            idx,
-                            [idx - 1, idx + 1, up_row + x, down_row + x],
-                        );
-                    }
-                    x += 2;
-                }
-            } else {
-                let mut x = 1;
-                while x + 1 < w {
-                    let idx = row + x;
-                    if !pinned[idx] {
-                        try_flip_site_4(
-                            spins,
-                            rng,
-                            lut,
-                            idx,
-                            [idx - 1, idx + 1, up_row + x, down_row + x],
-                        );
-                    }
-                    x += 2;
-                }
+                x += 2;
+            }
+            if (w & 1) != start_x {
                 let last = w - 1;
                 let last_idx = row + last;
                 if !pinned[last_idx] {
@@ -349,7 +284,7 @@ impl SpinLattice {
 
     #[inline]
     #[verified_engine::verified]
-    fn sweep_red_black_parity(&mut self, parity: usize, lut: &[[u64; 5]; 2]) {
+    fn sweep_red_black_parity(&mut self, parity: usize, lut: &[[u32; 5]; 2]) {
         if self.pinned_count == 0 {
             self.sweep_red_black_unpinned(parity, lut);
         } else {
@@ -358,20 +293,19 @@ impl SpinLattice {
     }
 
     #[verified_engine::verified]
-    fn evolve_random_sites(&mut self, steps: usize, lut: &[[u64; 5]; 2]) {
+    fn evolve_random_sites(&mut self, steps: usize, lut: &[[u32; 5]; 2]) {
         let count = self.spins.len();
-        let w = self.width;
+        let width_div = self.width_div;
         for _ in 0..steps {
             let idx = self.rng.bounded_usize(count);
-            if self.pinned[idx] {
+            if self.pinned_count > 0 && self.pinned[idx] {
                 continue;
             }
-            let x = idx % w;
-            let y = idx / w;
+            let (x, y) = width_div.decode_xy(idx, count);
             let s = self.spins[idx];
             let sum_idx = self.neighbor_cooperators_xy(x, y, idx);
             let thresh = lut[usize::from(s > 0)][sum_idx];
-            if thresh == u64::MAX || (thresh > 0 && self.rng.next_u64() < thresh) {
+            if thresh == u32::MAX || (thresh > 0 && self.rng.next_u32() < thresh) {
                 self.spins[idx] = s.wrapping_neg();
             }
         }
@@ -394,7 +328,7 @@ impl SpinLattice {
             return;
         }
         self.ensure_metropolis_lut(temperature, j_coupling, h_field);
-        let lut = self.metropolis_lut;
+        let lut = self.metropolis_lut_u32;
         let count = self.spins.len();
         let even_2d =
             self.width >= 2 && self.height >= 2 && (self.width & 1) == 0 && (self.height & 1) == 0;

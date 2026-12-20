@@ -151,16 +151,18 @@ pub fn try_sample_bounded_u64<R: RngCore + ?Sized>(
     if upper == 1 {
         return Ok(0);
     }
-    let threshold = upper.wrapping_neg() % upper;
-    loop {
-        let r = rng.next_u64();
-        let prod = (r as u128) * (upper as u128);
-        if (prod as u64) >= threshold {
-            let idx = (prod >> 64) as u64;
-            debug_assert!(idx < upper);
-            return Ok(idx);
+    let mut prod = (rng.next_u64() as u128) * (upper as u128);
+    let mut low = prod as u64;
+    if low < upper {
+        let threshold = upper.wrapping_neg() % upper;
+        while low < threshold {
+            prod = (rng.next_u64() as u128) * (upper as u128);
+            low = prod as u64;
         }
     }
+    let idx = (prod >> 64) as u64;
+    debug_assert!(idx < upper);
+    Ok(idx)
 }
 
 /// Samples an unbiased `u64` in `0..upper` via rejection sampling (`upper >= 1`).
