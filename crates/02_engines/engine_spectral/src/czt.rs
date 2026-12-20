@@ -7,8 +7,12 @@ use crate::radix2::try_fft_radix2_interleaved_raw_inplace;
 use math_memory::SolverWorkspace;
 use math_scalars::{Complex, RealField};
 
+#[cfg(feature = "alloc")]
+pub use crate::czt_plan::CztPlan;
+pub use crate::czt_plan::{CztPlanRef, czt_plan_storage_len, czt_plan_workspace_bytes};
+
 #[inline]
-fn czt_conv_len(n: usize, m: usize) -> Result<usize, SpectralError> {
+pub(crate) fn czt_conv_len(n: usize, m: usize) -> Result<usize, SpectralError> {
     n.checked_add(m)
         .and_then(|s| s.checked_sub(1))
         .and_then(usize::checked_next_power_of_two)
@@ -123,7 +127,12 @@ impl<T: RealField> UnitLinearRecurrence<T> {
 
 #[inline]
 #[verified_engine::verified]
-fn spiral_chirp_half_power<T: RealField>(r: T, phi: T, p: usize, invert: bool) -> (T, T) {
+pub(crate) fn spiral_chirp_half_power<T: RealField>(
+    r: T,
+    phi: T,
+    p: usize,
+    invert: bool,
+) -> (T, T) {
     debug_assert!(r > T::ZERO);
     let half_p2 = T::from_f64(0.5) * T::from_usize(p) * T::from_usize(p);
     let mag = if (r - T::ONE).abs() <= T::EPSILON {

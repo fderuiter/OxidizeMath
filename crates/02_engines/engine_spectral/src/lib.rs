@@ -19,6 +19,7 @@ pub mod bluestein;
 pub mod correlation;
 /// Arbitrary-spiral and unit-circle zoom-band Bluestein Chirp Z-Transforms (CZT).
 pub mod czt;
+mod czt_plan;
 /// Stack-allocated `#![no_std]` [`SpectralError`] diagnostics.
 pub mod error;
 /// Arbitrary-length row-major 2D Discrete Fourier Transforms (`width x height`).
@@ -55,7 +56,12 @@ pub use correlation::{
     cross_correlate_padded_len, cross_correlate_workspace_bytes, try_cross_correlate_real,
     try_estimate_time_delay,
 };
-pub use czt::{czt_workspace_bytes, try_czt, try_czt_zoom_band};
+#[cfg(feature = "alloc")]
+pub use czt::CztPlan;
+pub use czt::{
+    CztPlanRef, czt_plan_storage_len, czt_plan_workspace_bytes, czt_workspace_bytes, try_czt,
+    try_czt_zoom_band,
+};
 #[cfg(feature = "alloc")]
 pub use discrete_fft::FastFourierTransform;
 pub use error::SpectralError;
@@ -93,3 +99,5 @@ pub use windows::{
 mod tests;
 #[cfg(test)]
 mod tests_advanced;
+#[cfg(test)]
+mod tests_czt_plan;

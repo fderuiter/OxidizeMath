@@ -10,14 +10,12 @@ use engine_linalg::{
     DenseMatrix, LinalgError, LinalgWorkspace, MatrixViewMut, RowCol, hermitian_eigen_jacobi,
     hermitian_eigen_workspace_len, mat_idx,
 };
-use engine_spectral::{czt_workspace_bytes, try_czt};
-use math_memory::OwnedByteArena;
 use math_scalars::Complex;
-use std::f64::consts::PI;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
-/// Minimum range-sweep bin count above which Bluestein CZT fast convolution is used.
-const DIRECT_SWEEP_MAX_BINS: usize = 16;
+mod sweep;
+
+use sweep::{CachedCztSweep, CompactSubspace, RangeSweepParams, compute_projection_autocorr};
 
 /// Implements the MUSIC algorithm for high-resolution range estimation.
 pub struct MusicEstimator {
@@ -37,6 +35,8 @@ pub struct MusicEstimator {
     covariance_sum: Vec<Complex<f64>>,
     /// Cached compact orthonormal subspace basis invalidated on snapshot mutation.
     cached_subspace: OnceLock<CompactSubspace>,
+    /// Cached Bluestein CZT plan and scratch buffers reused across repeated sweeps.
+    cached_czt: Mutex<Option<CachedCztSweep>>,
 }
 
 impl MusicEstimator {
@@ -92,6 +92,7 @@ impl MusicEstimator {
             snapshot_head: 0,
             covariance_sum: vec![Complex::new(0.0, 0.0); cov_len],
             cached_subspace: OnceLock::new(),
+            cached_czt: Mutex::new(None),
         })
     }
 
@@ -229,12 +230,12 @@ impl MusicEstimator {
         };
         if let Some(subspace) = self.cached_subspace.get() {
             debug_assert!(subspace.basis_t.nrows() <= self.samples_per_chirp / 2);
-            return Ok(subspace.evaluate_range_sweep(&params));
+            return Ok(subspace.evaluate_range_sweep(&params, &self.cached_czt));
         }
 
         let subspace = self.extract_compact_subspace()?;
         debug_assert!(subspace.basis_t.nrows() <= self.samples_per_chirp / 2);
-        let spectrum = subspace.evaluate_range_sweep(&params);
+        let spectrum = subspace.evaluate_range_sweep(&params, &self.cached_czt);
         let _ = self.cached_subspace.set(subspace);
         Ok(spectrum)
     }
@@ -292,8 +293,12 @@ impl MusicEstimator {
             }
         }
 
+        let (autocorr_dc, autocorr) = compute_projection_autocorr(&basis_t);
+
         Ok(CompactSubspace {
             basis_t,
+            autocorr_dc,
+            autocorr,
             use_signal_complement,
         })
     }
@@ -322,177 +327,6 @@ fn accumulate_hermitian_outer(sum: &mut [Complex<f64>], vec: &[Complex<f64>], si
     }
 }
 
-/// Compact transposed orthonormal eigenvector basis of shape $\min(P, N - P) \times N$
-/// so each basis vector is stored contiguously as a row slice of length $N$.
-struct CompactSubspace {
-    basis_t: DenseMatrix<Complex<f64>>,
-    use_signal_complement: bool,
-}
-
-/// Range sweep configuration for evaluating the MUSIC pseudospectrum.
-struct RangeSweepParams {
-    start_range: f64,
-    end_range: f64,
-    step_range: f64,
-    bandwidth: f64,
-    c: f64,
-}
-
-impl CompactSubspace {
-    /// Evaluates $P(R) = (d(R) + 10^{-12})^{-1}$ across the uniform range grid.
-    #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn evaluate_range_sweep(&self, params: &RangeSweepParams) -> Vec<(f64, f64)> {
-        let n = self.basis_t.ncols();
-        debug_assert!(n > 0 && params.step_range > 0.0);
-
-        let steps = ((params.end_range - params.start_range) / params.step_range).round() as usize;
-        let num_bins = steps + 1;
-        let constant_factor = (4.0 * PI * params.bandwidth) / (params.c * n as f64);
-
-        if num_bins > DIRECT_SWEEP_MAX_BINS
-            && constant_factor.is_finite()
-            && params.start_range.is_finite()
-            && params.step_range.is_finite()
-            && let Some(spectrum) =
-                self.evaluate_range_sweep_bluestein(params, num_bins, constant_factor)
-        {
-            return spectrum;
-        }
-        self.evaluate_range_sweep_direct(params, steps, constant_factor)
-    }
-
-    /// Evaluates a uniform range sweep via Bluestein CZT convolution in $O(r (N + K) \log(N + K))$.
-    #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn evaluate_range_sweep_bluestein(
-        &self,
-        params: &RangeSweepParams,
-        num_bins: usize,
-        constant_factor: f64,
-    ) -> Option<Vec<(f64, f64)>> {
-        let n = self.basis_t.ncols();
-        let ws_bytes = czt_workspace_bytes::<f64>(n, num_bins);
-        if ws_bytes == usize::MAX {
-            return None;
-        }
-        let mut arena = OwnedByteArena::try_with_capacity(ws_bytes).ok()?;
-        let (s0, c0) = (constant_factor * params.start_range).sin_cos();
-        let (sd, cd) = (-(constant_factor * params.step_range)).sin_cos();
-        let a_start = Complex::new(c0, s0);
-        let w_step = Complex::new(cd, sd);
-
-        let mut proj_norm_sq = vec![0.0_f64; num_bins];
-        let mut col_czt = vec![Complex::new(0.0, 0.0); num_bins];
-        for col_idx in 0..self.basis_t.nrows() {
-            let col = self.basis_t.row_slice(col_idx)?;
-            try_czt(col, a_start, w_step, &mut col_czt, &mut arena).ok()?;
-            for (acc, val) in proj_norm_sq.iter_mut().zip(col_czt.iter()) {
-                *acc += val.norm_sqr();
-            }
-        }
-
-        let n_f64 = n as f64;
-        let mut spectrum = Vec::with_capacity(num_bins);
-        let mut r = params.start_range;
-        for proj_sq in proj_norm_sq {
-            let den = if self.use_signal_complement {
-                (n_f64 - proj_sq).max(0.0)
-            } else {
-                proj_sq.max(0.0)
-            };
-            spectrum.push((r, 1.0 / (den + 1e-12)));
-            r += params.step_range;
-        }
-        debug_assert_eq!(spectrum.len(), num_bins);
-        Some(spectrum)
-    }
-
-    /// Direct phasor recurrence sweep retained for tiny grids ($\le 16$ bins) or fallback.
-    #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn evaluate_range_sweep_direct(
-        &self,
-        params: &RangeSweepParams,
-        steps: usize,
-        constant_factor: f64,
-    ) -> Vec<(f64, f64)> {
-        let n = self.basis_t.ncols();
-        let n_f64 = n as f64;
-        let mut spectrum = Vec::with_capacity(steps + 1);
-        let mut a_vec = vec![Complex::new(0.0, 0.0); n];
-        let mut r = params.start_range;
-
-        for _ in 0..=steps {
-            let (sin_alpha, cos_alpha) = (constant_factor * r).sin_cos();
-            let step_phasor = Complex::new(cos_alpha, sin_alpha);
-            a_vec[0] = Complex::new(1.0, 0.0);
-            for k in 1..n {
-                a_vec[k] = a_vec[k - 1] * step_phasor;
-            }
-            let mut proj_norm_sq = 0.0;
-            for col_idx in 0..self.basis_t.nrows() {
-                let Some(col) = self.basis_t.row_slice(col_idx) else {
-                    continue;
-                };
-                let dot: Complex<f64> = col
-                    .iter()
-                    .zip(a_vec.iter())
-                    .map(|(&c, &a)| c.conj() * a)
-                    .sum();
-                proj_norm_sq += dot.norm_sqr();
-            }
-            let den = if self.use_signal_complement {
-                (n_f64 - proj_norm_sq).max(0.0)
-            } else {
-                proj_norm_sq.max(0.0)
-            };
-            spectrum.push((r, 1.0 / (den + 1e-12)));
-            r += params.step_range;
-        }
-        debug_assert_eq!(spectrum.len(), steps + 1);
-        spectrum
-    }
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_music_estimator_caches_and_invalidates_subspace() {
-        fn assert_send_sync<T: Send + Sync>() {}
-        assert_send_sync::<MusicEstimator>();
-
-        let (n, m, p) = (16, 6, 2);
-        let mut est = MusicEstimator::new(n, m, p).unwrap();
-        let factor = (4.0 * PI * 4.0e9) / (3.0e8 * n as f64);
-        for snap_idx in 0..m {
-            let chirp: Vec<Complex<f64>> = (0..n)
-                .map(|k| {
-                    let ph1 = factor * 0.75 * k as f64 + 0.4 * snap_idx as f64;
-                    let ph2 = factor * 1.45 * k as f64 + 0.9 * snap_idx as f64;
-                    Complex::new(ph1.cos() + ph2.cos(), ph1.sin() + ph2.sin())
-                })
-                .collect();
-            est.add_snapshot(&chirp).unwrap();
-        }
-        assert!(est.cached_subspace.get().is_none());
-
-        let s1 = est.compute_spectrum(0.2, 2.0, 0.05, 4.0e9, 3.0e8).unwrap();
-        let ptr1 = est.cached_subspace.get().unwrap() as *const CompactSubspace;
-        let s2 = est.compute_spectrum(0.2, 2.0, 0.05, 4.0e9, 3.0e8).unwrap();
-        let ptr2 = est.cached_subspace.get().unwrap() as *const CompactSubspace;
-        assert_eq!(ptr1, ptr2);
-        assert_eq!(s1, s2);
-
-        let new_chirp: Vec<Complex<f64>> = (0..n)
-            .map(|k| {
-                let ph = factor * 1.10 * k as f64;
-                Complex::new(ph.cos(), ph.sin())
-            })
-            .collect();
-        est.add_snapshot(&new_chirp).unwrap();
-        assert!(est.cached_subspace.get().is_none());
-        let _ = est.compute_spectrum(0.2, 2.0, 0.05, 4.0e9, 3.0e8).unwrap();
-        assert!(est.cached_subspace.get().is_some());
-    }
-}
+#[path = "super_resolution_tests.rs"]
+mod tests;

@@ -42,6 +42,18 @@
         "signature": "pub use correlation :: try_estimate_time_delay"
       },
       {
+        "signature": "pub use czt :: CztPlan"
+      },
+      {
+        "signature": "pub use czt :: CztPlanRef"
+      },
+      {
+        "signature": "pub use czt :: czt_plan_storage_len"
+      },
+      {
+        "signature": "pub use czt :: czt_plan_workspace_bytes"
+      },
+      {
         "signature": "pub use czt :: czt_workspace_bytes"
       },
       {
