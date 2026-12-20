@@ -121,7 +121,7 @@ pub(super) struct SeedRevisionTracker {
 pub(super) struct HighResFinitenessCache {
     high_res_grid_finite: bool,
     generation: u64,
-    #[cfg(test)]
+    #[cfg(all(test, not(target_arch = "wasm32")))]
     scan_count: u64,
 }
 
@@ -130,7 +130,7 @@ impl Default for HighResFinitenessCache {
         Self {
             high_res_grid_finite: true,
             generation: 0,
-            #[cfg(test)]
+            #[cfg(all(test, not(target_arch = "wasm32")))]
             scan_count: 0,
         }
     }
@@ -147,7 +147,7 @@ impl HighResFinitenessCache {
         self.generation
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, not(target_arch = "wasm32")))]
     #[must_use]
     pub(super) const fn scan_count(&self) -> u64 {
         self.scan_count
@@ -164,7 +164,7 @@ impl HighResFinitenessCache {
     ) -> bool {
         let finite = match grid {
             Some(g) => {
-                #[cfg(test)]
+                #[cfg(all(test, not(target_arch = "wasm32")))]
                 {
                     self.scan_count = self.scan_count.saturating_add(1);
                 }

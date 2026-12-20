@@ -146,7 +146,7 @@ impl WebGpuVolumetricRunner {
             .recompute_from_grid(self.high_res_grid.as_ref())
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, not(target_arch = "wasm32")))]
     #[must_use]
     pub(crate) const fn finiteness_scan_count(&self) -> u64 {
         self.high_res_finiteness.scan_count()
