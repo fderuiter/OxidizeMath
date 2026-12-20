@@ -2,7 +2,7 @@
 
 // [cite:knot_braid_topology]
 
-use super::lift_tiers::compute_segment_z_tiers;
+use super::lift_tiers::{has_planar_overlap, tutte_planar_embedding};
 use crate::pure_math::knot_theory::KnotError;
 use crate::pure_math::knot_theory::curves::ClosedLink3D;
 use crate::pure_math::knot_theory::diagram::{Endpoint, PlanarDiagram};
@@ -11,7 +11,6 @@ use std::f64::consts::TAU;
 
 const SCALE_XY: f64 = 1.85;
 const Z_BRIDGE: f64 = 0.28;
-const TIER_STEP_Z: f64 = 0.30;
 
 #[derive(Clone, Copy)]
 pub(super) struct CrossingFrame {
@@ -27,11 +26,19 @@ pub(super) fn lift_diagram_to_3d(
     samples_per_segment: usize,
 ) -> Result<ClosedLink3D, KnotError> {
     debug_assert!(samples_per_segment >= 4);
-    let m = diagram.segments.len();
-    let frames = build_crossing_frames(diagram);
-    let polylines_2d = build_segment_polylines_2d(diagram, &frames);
-    let z_tiers = compute_segment_z_tiers(diagram, &polylines_2d, &frames);
+    let mut frames = build_crossing_frames(diagram);
+    let mut polylines_2d = build_segment_polylines_2d(diagram, &frames);
+    let fallback;
+    let active = if has_planar_overlap(diagram, &polylines_2d, &frames) {
+        fallback = tutte_planar_embedding(diagram);
+        frames = build_crossing_frames(&fallback);
+        polylines_2d = build_segment_polylines_2d(&fallback, &frames);
+        &fallback
+    } else {
+        diagram
+    };
 
+    let m = active.segments.len();
     let mut visited = vec![false; m];
     let mut components: Vec<Vec<Point3<f64>>> = Vec::new();
     for start in 0..m {
@@ -43,23 +50,23 @@ pub(super) fn lift_diagram_to_3d(
         while !visited[cur] {
             visited[cur] = true;
             cycle.push(cur);
-            let head = diagram.segments[cur].head;
-            let c = &diagram.crossings[head.crossing];
+            let head = active.segments[cur].head;
+            let c = &active.crossings[head.crossing];
             cur = if head.slot == 0 {
                 c.under_out()
             } else {
                 c.over_out()
             };
         }
-        let knots = build_cycle_knots(diagram, &cycle, &frames, &polylines_2d, &z_tiers);
+        let knots = build_cycle_knots(active, &cycle, &frames, &polylines_2d);
         components.push(eval_periodic_centripetal_catmull_rom(
             &knots,
             samples_per_segment,
         ));
     }
 
-    append_detached_free_loops(&mut components, diagram.free_loops, samples_per_segment);
-    debug_assert_eq!(components.len(), diagram.component_count());
+    append_detached_free_loops(&mut components, active.free_loops, samples_per_segment);
+    debug_assert_eq!(components.len(), active.component_count());
     ClosedLink3D::new(components)
 }
 
@@ -248,11 +255,9 @@ fn build_cycle_knots(
     cycle: &[usize],
     frames: &[CrossingFrame],
     polylines: &[Vec<[f64; 2]>],
-    z_tiers: &[usize],
 ) -> Vec<Point3<f64>> {
     debug_assert!(!cycle.is_empty());
-    let m_total = diagram.segments.len().max(1) as f64;
-    let mut knots = Vec::with_capacity(cycle.len() * 6);
+    let mut knots = Vec::with_capacity(cycle.len() * 8);
     for &seg_id in cycle {
         let seg = &diagram.segments[seg_id];
         let z_tail = if seg.tail.slot == 2 {
@@ -267,29 +272,28 @@ fn build_cycle_knots(
         };
         let ft = &frames[seg.tail.crossing];
         let poly = &polylines[seg_id];
+        let last = poly.len() - 1;
         push_unique_knot(&mut knots, Point3::new(ft.pos[0], ft.pos[1], z_tail));
         push_unique_knot(&mut knots, Point3::new(poly[0][0], poly[0][1], z_tail));
-        if z_tiers[seg_id] >= 1 {
-            let z_flat = Z_BRIDGE + TIER_STEP_Z * (z_tiers[seg_id] as f64);
-            for frac in [0.08, 0.28, 0.50, 0.72, 0.92] {
-                let xy = sample_polyline_at(poly, frac);
-                push_unique_knot(&mut knots, Point3::new(xy[0], xy[1], z_flat));
-            }
-        } else {
-            let z_bias = 0.02 * (((seg_id as f64) / m_total) - 0.5);
-            let inner = &poly[1..poly.len() - 1];
-            let denom = (inner.len() + 1) as f64;
-            for (idx, wp) in inner.iter().enumerate() {
-                let a = ((idx + 1) as f64) / denom;
-                let z = (1.0 - a) * z_tail + a * z_head + z_bias;
-                push_unique_knot(&mut knots, Point3::new(wp[0], wp[1], z));
-            }
+        let guard_start = lerp_xy(poly[0], poly[1], 0.25);
+        push_unique_knot(&mut knots, Point3::new(guard_start[0], guard_start[1], 0.0));
+        for wp in &poly[1..last] {
+            push_unique_knot(&mut knots, Point3::new(wp[0], wp[1], 0.0));
         }
-        let end = poly[poly.len() - 1];
-        push_unique_knot(&mut knots, Point3::new(end[0], end[1], z_head));
+        let guard_end = lerp_xy(poly[last - 1], poly[last], 0.75);
+        push_unique_knot(&mut knots, Point3::new(guard_end[0], guard_end[1], 0.0));
+        push_unique_knot(
+            &mut knots,
+            Point3::new(poly[last][0], poly[last][1], z_head),
+        );
     }
     debug_assert!(knots.len() >= 3);
     knots
+}
+
+#[verified_engine::verified]
+fn lerp_xy(a: [f64; 2], b: [f64; 2], t: f64) -> [f64; 2] {
+    [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
 }
 
 #[verified_engine::verified]
@@ -301,32 +305,6 @@ fn push_unique_knot(knots: &mut Vec<Point3<f64>>, p: Point3<f64>) {
     {
         knots.push(p);
     }
-}
-
-#[verified_engine::verified]
-fn sample_polyline_at(poly: &[[f64; 2]], frac: f64) -> [f64; 2] {
-    debug_assert!(!poly.is_empty());
-    let mut total = 0.0;
-    for w in poly.windows(2) {
-        total += (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
-    }
-    if total <= 1e-12 {
-        return poly[0];
-    }
-    let target = frac.clamp(0.0, 1.0) * total;
-    let mut acc = 0.0;
-    for w in poly.windows(2) {
-        let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
-        if acc + len >= target && len > 1e-12 {
-            let u = (target - acc) / len;
-            return [
-                w[0][0] + u * (w[1][0] - w[0][0]),
-                w[0][1] + u * (w[1][1] - w[0][1]),
-            ];
-        }
-        acc += len;
-    }
-    poly[poly.len() - 1]
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]

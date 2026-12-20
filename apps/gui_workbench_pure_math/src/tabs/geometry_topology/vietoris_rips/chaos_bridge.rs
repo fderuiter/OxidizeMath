@@ -1,9 +1,7 @@
 use super::state::{VrChaosConfig, VrSourceMode};
 use super::MAX_CHAOS_LANDMARKS;
 use crate::web_io::PlatformInstant;
-use oxidizemath::pure_math::statistics::tda::{
-    farthest_point_landmarks_into, takens_delay_embedding_3d, Point3D,
-};
+use oxidizemath::pure_math::statistics::tda::{farthest_point_landmarks_into, Point3D};
 
 const WARMUP_STEPS: usize = 600;
 const TRACE_LEN: usize = 1600;
@@ -31,6 +29,7 @@ pub struct VrChaosState {
     current_state: Point3D,
     trajectory_buf: Vec<Point3D>,
     scalar_trace: Vec<f64>,
+    takens_buf: Vec<Point3D>,
     min_dist_sq: Vec<f64>,
     landmark_buf: Vec<Point3D>,
     #[cfg(feature = "physics")]
@@ -56,6 +55,7 @@ impl Default for VrChaosState {
             current_state: Point3D::new(1.0, 1.0, 1.0),
             trajectory_buf: Vec::with_capacity(TRACE_LEN),
             scalar_trace: Vec::with_capacity(TRACE_LEN),
+            takens_buf: Vec::with_capacity(TRACE_LEN),
             min_dist_sq: vec![f64::INFINITY; TRACE_LEN],
             landmark_buf: vec![Point3D::new(0.0, 0.0, 0.0); MAX_CHAOS_LANDMARKS],
             #[cfg(feature = "physics")]
@@ -181,14 +181,31 @@ impl VrChaosState {
         match mode {
             VrSourceMode::Takens3D => {
                 let lag = self.takens_lag.clamp(1, 50);
-                let embedded = takens_delay_embedding_3d(&self.scalar_trace, lag)
-                    .map_err(|e| format!("Takens embedding error: {e:?}"))?;
-                if self.min_dist_sq.len() < embedded.points.len() {
+                let span = 2 * lag;
+                if self.scalar_trace.len() <= span {
+                    return Err(crate::GuiError::from(
+                        "Takens embedding error: insufficient scalar trace points",
+                    ));
+                }
+                if !self.scalar_trace.iter().all(|v| v.is_finite()) {
+                    return Err(crate::GuiError::from(
+                        "Takens embedding error: non-finite scalar trace value",
+                    ));
+                }
+                self.takens_buf.clear();
+                for t in span..self.scalar_trace.len() {
+                    self.takens_buf.push(Point3D::new(
+                        self.scalar_trace[t],
+                        self.scalar_trace[t - lag],
+                        self.scalar_trace[t - span],
+                    ));
+                }
+                if self.min_dist_sq.len() < self.takens_buf.len() {
                     self.min_dist_sq
-                        .resize(embedded.points.len(), f64::INFINITY);
+                        .resize(self.takens_buf.len(), f64::INFINITY);
                 }
                 let written = farthest_point_landmarks_into(
-                    &embedded.points,
+                    &self.takens_buf,
                     count,
                     &mut self.min_dist_sq,
                     &mut self.landmark_buf,

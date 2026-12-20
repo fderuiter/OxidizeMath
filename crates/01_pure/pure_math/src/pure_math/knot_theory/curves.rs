@@ -51,7 +51,11 @@ impl ClosedLink3D {
         strand_spacing: f64,
         samples_per_turn: usize,
     ) -> Result<Self, KnotError> {
-        if !major_radius.is_finite() || major_radius <= 0.1 || !strand_spacing.is_finite() {
+        if !major_radius.is_finite()
+            || major_radius <= 0.1
+            || !strand_spacing.is_finite()
+            || strand_spacing <= 0.0
+        {
             return Err(KnotError::InvalidParameters {
                 reason: "braid closure radii must be finite and positive",
             });

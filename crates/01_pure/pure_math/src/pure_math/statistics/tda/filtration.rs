@@ -231,6 +231,7 @@ pub(super) struct IncrementalReductionCtx<'a> {
     pub(super) triangles_len: &'a mut usize,
     pub(super) col_scratch: &'a mut [u64],
     pub(super) pivot_for_row: &'a mut [usize],
+    pub(super) row_death_diam: &'a mut [f64],
     pub(super) basis_words: &'a mut [u64],
     pub(super) basis_rank: &'a mut usize,
 }
@@ -240,6 +241,7 @@ pub(super) fn append_edge_triangles_and_reduce(
     u: usize,
     v: usize,
     e_uv: usize,
+    edge_diam: f64,
     ctx: &mut IncrementalReductionCtx<'_>,
 ) {
     let bits_u = &ctx.adj_words[u * ctx.adj_stride..u * ctx.adj_stride + ctx.n_words];
@@ -258,7 +260,7 @@ pub(super) fn append_edge_triangles_and_reduce(
             {
                 let e_uw = ctx.edge_lookup[math_scalars::mat_idx(u, w, ctx.lookup_stride)];
                 let e_vw = ctx.edge_lookup[math_scalars::mat_idx(v, w, ctx.lookup_stride)];
-                reduce_incremental_triangle(
+                if let Some(pivot_row) = reduce_incremental_triangle(
                     e_uw,
                     e_vw,
                     e_uv,
@@ -268,7 +270,9 @@ pub(super) fn append_edge_triangles_and_reduce(
                     ctx.pivot_for_row,
                     ctx.basis_words,
                     ctx.basis_rank,
-                );
+                ) {
+                    ctx.row_death_diam[pivot_row] = edge_diam;
+                }
             }
         }
     }

@@ -133,7 +133,14 @@ pub(super) fn insert_rii_bigon(
     })
 }
 
-#[verified_engine::verified]
+struct SplitSegment {
+    before: Vec<[f64; 2]>,
+    mid: [f64; 2],
+    after: Vec<[f64; 2]>,
+    tangent: [f64; 2],
+}
+
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn insert_rii_bigon_oriented(
     diagram: &mut PlanarDiagram,
     over_seg: usize,
@@ -143,9 +150,17 @@ fn insert_rii_bigon_oriented(
 ) -> (usize, usize) {
     let head_o = diagram.segments[over_seg].head;
     let head_u = diagram.segments[under_seg].head;
-    let p_o = segment_midpoint(diagram, over_seg);
-    let p_u = segment_midpoint(diagram, under_seg);
-    let center = [0.5 * (p_o[0] + p_u[0]), 0.5 * (p_o[1] + p_u[1])];
+    let split_o = split_segment_at_midpoint(diagram, over_seg);
+    let split_u = split_segment_at_midpoint(diagram, under_seg);
+    let center = [
+        0.5 * (split_o.mid[0] + split_u.mid[0]),
+        0.5 * (split_o.mid[1] + split_u.mid[1]),
+    ];
+    let clear = local_corridor_clearance(diagram, center, [over_seg, under_seg]);
+    let half = 0.35 * clear;
+    let t_u = split_u.tangent;
+    let dir = if parallel { t_u } else { [-t_u[0], -t_u[1]] };
+    let perp = [-t_u[1], t_u[0]];
     let second_sign = first_sign.flipped();
     let m = diagram.segments.len();
     let (c_a, c_b) = (diagram.crossings.len(), diagram.crossings.len() + 1);
@@ -167,39 +182,44 @@ fn insert_rii_bigon_oriented(
     diagram.crossings.push(Crossing {
         sign: first_sign,
         slots: slots_a,
-        position: [center[0] - 0.11, center[1] - 0.08],
+        position: [center[0] - half * dir[0], center[1] - half * dir[1]],
     });
     diagram.crossings.push(Crossing {
         sign: second_sign,
         slots: slots_b,
-        position: [center[0] + 0.11, center[1] + 0.08],
+        position: [center[0] + half * dir[0], center[1] + half * dir[1]],
     });
+    diagram.segments[over_seg].waypoints = split_o.before;
+    diagram.segments[under_seg].waypoints = split_u.before;
     append_rii_bigon_segments(
         diagram,
         (over_seg, under_seg),
         (c_a, c_b),
         (first_sign, second_sign, parallel),
         (head_o, head_u),
-        center,
+        (center, perp, 0.28 * clear),
+        (split_o.after, split_u.after),
     );
     diagram.crossings[head_o.crossing].slots[head_o.slot as usize] = s_after_o;
     diagram.crossings[head_u.crossing].slots[head_u.slot as usize] = s_after_u;
     (c_a, c_b)
 }
 
-#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn append_rii_bigon_segments(
     diagram: &mut PlanarDiagram,
     segs: (usize, usize),
     pair: (usize, usize),
     orient: (CrossingSign, CrossingSign, bool),
     heads: (Endpoint, Endpoint),
-    center: [f64; 2],
+    bow: ([f64; 2], [f64; 2], f64),
+    after_wps: (Vec<[f64; 2]>, Vec<[f64; 2]>),
 ) {
     let (over_seg, under_seg) = segs;
     let (c_a, c_b) = pair;
     let (first_sign, second_sign, parallel) = orient;
     let (head_o, head_u) = heads;
+    let (center, perp, bow_dist) = bow;
+    let (o_after, u_after) = after_wps;
     let (u_entry_c, u_exit_c) = if parallel { (c_a, c_b) } else { (c_b, c_a) };
     diagram.segments[over_seg].head = Endpoint {
         crossing: c_a,
@@ -215,23 +235,29 @@ fn append_rii_bigon_segments(
             first_sign.over_out_slot(),
             c_b,
             second_sign.over_in_slot(),
-            vec![[center[0] - 0.07, center[1] + 0.07]],
+            vec![[
+                center[0] + bow_dist * perp[0],
+                center[1] + bow_dist * perp[1],
+            ]],
         ),
         (
             u_entry_c,
             2,
             u_exit_c,
             0,
-            vec![[center[0] + 0.07, center[1] - 0.07]],
+            vec![[
+                center[0] - bow_dist * perp[0],
+                center[1] - bow_dist * perp[1],
+            ]],
         ),
         (
             c_b,
             second_sign.over_out_slot(),
             head_o.crossing,
             head_o.slot,
-            Vec::new(),
+            o_after,
         ),
-        (u_exit_c, 2, head_u.crossing, head_u.slot, Vec::new()),
+        (u_exit_c, 2, head_u.crossing, head_u.slot, u_after),
     ] {
         diagram.segments.push(DiagramSegment {
             tail: Endpoint {
@@ -245,6 +271,85 @@ fn append_rii_bigon_segments(
             waypoints: wps,
         });
     }
+}
+
+fn split_segment_at_midpoint(diagram: &PlanarDiagram, seg_id: usize) -> SplitSegment {
+    let seg = &diagram.segments[seg_id];
+    let p_tail = diagram.crossings[seg.tail.crossing].position;
+    let p_head = diagram.crossings[seg.head.crossing].position;
+    let mut pts = Vec::with_capacity(seg.waypoints.len() + 2);
+    pts.push(p_tail);
+    pts.extend_from_slice(&seg.waypoints);
+    pts.push(p_head);
+    let total: f64 = pts
+        .windows(2)
+        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
+        .sum();
+    let half = 0.5 * total;
+    let mut acc = 0.0;
+    let mut split_idx = 0_usize;
+    let mut mid = [0.5 * (p_tail[0] + p_head[0]), 0.5 * (p_tail[1] + p_head[1])];
+    let mut tangent = [1.0, 0.0];
+    for (idx, w) in pts.windows(2).enumerate() {
+        let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
+        let len = dx.hypot(dy);
+        if acc + len >= half && len > 1e-12 {
+            let u = ((half - acc) / len).clamp(0.0, 1.0);
+            mid = [w[0][0] + u * dx, w[0][1] + u * dy];
+            tangent = [dx / len, dy / len];
+            split_idx = idx;
+            break;
+        }
+        acc += len;
+    }
+    let before = seg.waypoints[..split_idx.min(seg.waypoints.len())].to_vec();
+    let after = seg.waypoints[split_idx.min(seg.waypoints.len())..].to_vec();
+    SplitSegment {
+        before,
+        mid,
+        after,
+        tangent,
+    }
+}
+
+#[verified_engine::verified]
+fn local_corridor_clearance(
+    diagram: &PlanarDiagram,
+    center: [f64; 2],
+    ignore_segs: [usize; 2],
+) -> f64 {
+    let mut min_d = 0.14_f64;
+    for cr in &diagram.crossings {
+        let d = (cr.position[0] - center[0]).hypot(cr.position[1] - center[1]);
+        if d > 1e-6 {
+            min_d = min_d.min(0.65 * d);
+        }
+    }
+    for (sid, seg) in diagram.segments.iter().enumerate() {
+        if sid == ignore_segs[0] || sid == ignore_segs[1] {
+            continue;
+        }
+        let mut prev = diagram.crossings[seg.tail.crossing].position;
+        for &wp in &seg.waypoints {
+            min_d = min_d.min(point_to_seg_dist(center, prev, wp));
+            prev = wp;
+        }
+        let end = diagram.crossings[seg.head.crossing].position;
+        min_d = min_d.min(point_to_seg_dist(center, prev, end));
+    }
+    min_d.clamp(0.015, 0.14)
+}
+
+#[verified_engine::verified]
+pub(super) fn point_to_seg_dist(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> f64 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let l2 = dx * dx + dy * dy;
+    let u = if l2 <= 1e-24 {
+        0.0
+    } else {
+        (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2).clamp(0.0, 1.0)
+    };
+    (a[0] + u * dx - p[0]).hypot(a[1] + u * dy - p[1])
 }
 
 #[verified_engine::verified]

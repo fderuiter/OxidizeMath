@@ -61,8 +61,9 @@ impl PlanarDiagram {
     }
 
     /// Lifts `self` into a smooth 3D [`ClosedLink3D`] via periodic centripetal Catmull-Rom
-    /// splines interpolating exact `[x, y, +-z_bridge]` crossing bridges and routing any
-    /// non-crossing 2D overlaps onto disjoint $z$ tiers.
+    /// splines interpolating exact `[x, y, +-z_bridge]` crossing bridges and flat `z = 0`
+    /// segment interiors, falling back to a crossing-free Tutte planar embedding if the 2D
+    /// layout has non-crossing polyline overlaps.
     ///
     /// # Errors
     /// Returns [`KnotError`] if `samples_per_segment < 4` or `self.validate()` fails.
