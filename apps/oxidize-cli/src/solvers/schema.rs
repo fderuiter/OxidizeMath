@@ -24,6 +24,7 @@ pub(crate) struct SolverSchema {
     pub(crate) outputs: &'static str,
     pub(crate) description: &'static str,
     pub(crate) parameters: &'static [SolverParamSchema],
+    pub(crate) example_json: String,
 }
 
 const fn p(
@@ -195,7 +196,7 @@ const ANALYTICS_GLICKO2_PARAMS: &[SolverParamSchema] = &[
     p(
         "matches",
         "{opponent_rating, opponent_rd?, score}[]",
-        "[{opponent_rating:1700,opponent_rd:300,score:1.0}]",
+        "[{\"opponent_rating\":1700,\"opponent_rd\":300,\"score\":1.0}]",
         "Rating-period match outcomes (score in {0.0, 0.5, 1.0})",
     ),
 ];
@@ -283,6 +284,14 @@ fn lookup_params(id: &str) -> Option<&'static [SolverParamSchema]> {
     }
 }
 
+fn build_example_json(params: &[SolverParamSchema]) -> String {
+    let entries: Vec<String> = params
+        .iter()
+        .map(|param| format!("\"{}\":{}", param.name, param.default))
+        .collect();
+    format!("{{{}}}", entries.join(","))
+}
+
 /// Returns the metadata and input parameter schema for a registered solver.
 pub(crate) fn describe_solver(id: &str) -> Result<SolverSchema, String> {
     let catalog = solver_catalog();
@@ -293,6 +302,7 @@ pub(crate) fn describe_solver(id: &str) -> Result<SolverSchema, String> {
     })?;
     let parameters = lookup_params(entry.id)
         .ok_or_else(|| format!("No parameter schema registered for `{}`", entry.id))?;
+    let example_json = build_example_json(parameters);
     Ok(SolverSchema {
         id: entry.id,
         tier: entry.tier,
@@ -302,5 +312,6 @@ pub(crate) fn describe_solver(id: &str) -> Result<SolverSchema, String> {
         outputs: entry.outputs,
         description: entry.description,
         parameters,
+        example_json,
     })
 }

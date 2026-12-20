@@ -2,7 +2,7 @@
 
 #![cfg(not(target_arch = "wasm32"))]
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 use oxidizemath::actuarial::mortality::{GompertzMakeham, LifeTable};
 use oxidizemath::ai::transformer::Encoder;
 use oxidizemath::analytics::music_theory::roughness::{Partial, plomp_levelt_pair_roughness};
@@ -72,7 +72,11 @@ fn bench_domains_systems(c: &mut Criterion) {
     let enc = Encoder::new(1, 8, 2, 16);
     let ai_in = DenseMatrix::from_element(4, 8, 0.5_f64);
     group.bench_function("domain_ai_transformer_enc", |b| {
-        b.iter(|| black_box(enc.forward(black_box(ai_in.clone()), None).nrows()))
+        b.iter_batched(
+            || ai_in.clone(),
+            |input| black_box(enc.forward(black_box(input), None).nrows()),
+            BatchSize::SmallInput,
+        )
     });
 
     let cera_cfg = CeraConfig {
@@ -88,14 +92,11 @@ fn bench_domains_systems(c: &mut Criterion) {
         lambda_emd: 0.1,
     };
     group.bench_function("domain_climate_cera_init", |b| {
-        b.iter(|| {
-            black_box(
-                Cera::new(black_box(cera_cfg.clone()))
-                    .unwrap()
-                    .config
-                    .num_levels,
-            )
-        })
+        b.iter_batched(
+            || cera_cfg.clone(),
+            |cfg| black_box(Cera::new(black_box(cfg)).unwrap().config.num_levels),
+            BatchSize::SmallInput,
+        )
     });
 
     group.finish();
@@ -113,9 +114,9 @@ fn bench_domains_quant(c: &mut Criterion) {
     let payoff = DenseMatrix::from_row_slice(2, 2, &[3.0, 0.0, 5.0, 1.0]);
     let rep = ReplicatorDynamics::new(payoff).unwrap();
     let state = DenseVector::from_vec(vec![0.4, 0.6]);
+    let mut deriv = DenseVector::zeros(2);
     group.bench_function("domain_economics_replicator", |b| {
         b.iter(|| {
-            let mut deriv = DenseVector::zeros(2);
             rep.derivative_in_place(black_box(&state), &mut deriv);
             black_box(deriv[0])
         })

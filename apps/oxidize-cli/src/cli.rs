@@ -105,6 +105,9 @@ fn parse_describe(args: &[String]) -> Result<CliCommand, String> {
             "--solver" | "-s" => solver = Some(next_value(args, &mut idx, "--solver")?.to_string()),
             "--format" | "-f" => format = parse_format(next_value(args, &mut idx, "--format")?)?,
             "-h" | "--help" => return Ok(CliCommand::Help),
+            other if !other.starts_with('-') && solver.is_none() => {
+                solver = Some(other.to_string());
+            }
             other => return Err(format!("Unexpected flag `{other}` for `describe`")),
         }
         idx += 1;
@@ -112,7 +115,8 @@ fn parse_describe(args: &[String]) -> Result<CliCommand, String> {
     if !matches!(format, OutputFormat::Text | OutputFormat::Json) {
         return Err("`describe` only supports `--format text` or `--format json`".to_string());
     }
-    let solver = solver.ok_or_else(|| "Missing required `--solver <id>` flag".to_string())?;
+    let solver =
+        solver.ok_or_else(|| "Missing required `<solver>` or `--solver <id>`".to_string())?;
     Ok(CliCommand::Describe { solver, format })
 }
 
@@ -213,7 +217,7 @@ pub(crate) fn usage_text() -> &'static str {
     "Usage: oxidize-cli <command> [options]\n\n\
      Commands:\n\
        list-solvers [--format text|json]\n\
-       describe --solver <id> [--format text|json]\n\
+       describe [--solver] <id> [--format text|json]\n\
        run --solver <id> [--input <file.json|file.csv|->] [--output <file>] [--format json|csv|obj]\n\
        check-fixtures [--dir <fixtures_dir>] [--solver <id>]\n\
        verify-certificate [--cert <Verification_Certificate.json>] [--manifest <traceability_manifest.json>] [--sums <SHA256SUMS>] [--base-dir <dir>] [--public-key <64-hex>]\n\

@@ -126,8 +126,10 @@ cargo run --release --package math_explorer_gui
 Or evaluate every Tier 2 numerical engine and Tier 3 domain solver directly from the command line via [`oxidize-cli`](apps/oxidize-cli/README.md) (all domain solvers enabled by default):
 
 ```bash
+cargo run --package oxidize-cli -- --version
 cargo run --package oxidize-cli -- list-solvers
-cargo run --package oxidize-cli -- describe --solver analytics_glicko2
+cargo run --package oxidize-cli -- describe analytics_glicko2
+printf '{"num_levels":6}\n' | cargo run --package oxidize-cli -- run --solver climate_cera --input -
 cargo run --package oxidize-cli -- run --solver opt_linear_fit --format csv
 cargo run --package oxidize-cli -- check-fixtures
 cargo run --package oxidize-cli -- verify-certificate --cert Verification_Certificate.json --sums SHA256SUMS

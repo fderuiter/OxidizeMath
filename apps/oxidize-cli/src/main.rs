@@ -7,6 +7,8 @@ mod solvers;
 mod verify;
 
 #[cfg(test)]
+mod contract_tests;
+#[cfg(test)]
 mod tests;
 
 use cli::{CliCommand, OutputFormat, parse_args, usage_text};
@@ -140,6 +142,10 @@ fn handle_describe(solver: &str, format: OutputFormat) -> Result<(), String> {
             param.name, param.param_type, param.default, param.description
         );
     }
+    println!(
+        "\nExample:\n  printf '%s\\n' '{}' | oxidize-cli run --solver {} --input -",
+        schema.example_json, schema.id
+    );
     Ok(())
 }
 
