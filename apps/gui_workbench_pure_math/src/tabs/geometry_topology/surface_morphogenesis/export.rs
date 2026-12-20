@@ -10,9 +10,6 @@ use oxidizemath::pure_math::differential_geometry::buckled_export::{
 };
 use oxidizemath::pure_math::differential_geometry::surface::ParametricSurface;
 
-#[cfg(test)]
-pub(super) use oxidizemath::pure_math::differential_geometry::buckled_export::map_scalars_to_vertex_colors;
-
 #[oxidizemath::verified_engine::verified]
 fn make_buckled_surface<'a>(
     base: &'a dyn ParametricSurface,
