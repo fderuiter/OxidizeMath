@@ -31,8 +31,10 @@
     return cleanBase + '/index.html#' + params.join('&');
   }
 
-  function closeFigure(figure) {
+  function closeFigure(figure, options) {
     if (!figure) return;
+    const wasActive = activeFigure === figure;
+    const shouldRestoreFocus = !(options && options.restoreFocus === false);
     const viewport = figure.querySelector('[data-sim-viewport]');
     const launchBtn = figure.querySelector('.sim-launch-btn');
     const closeBtn = figure.querySelector('.sim-close-btn');
@@ -54,14 +56,17 @@
       closeBtn.hidden = true;
     }
     figure.removeAttribute('data-sim-active');
-    if (activeFigure === figure) {
+    if (wasActive) {
       activeFigure = null;
+      if (shouldRestoreFocus && launchBtn && typeof launchBtn.focus === 'function') {
+        launchBtn.focus();
+      }
     }
   }
 
   function launchFigure(figure) {
     if (activeFigure && activeFigure !== figure) {
-      closeFigure(activeFigure);
+      closeFigure(activeFigure, { restoreFocus: false });
     }
     const viewport = figure.querySelector('[data-sim-viewport]');
     const launchBtn = figure.querySelector('.sim-launch-btn');
@@ -76,7 +81,7 @@
     iframe.src = url;
     iframe.title = figure.querySelector('.sim-title')?.textContent || 'OxidizeMath Simulation';
     iframe.loading = 'lazy';
-    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-downloads');
     iframe.setAttribute('referrerpolicy', 'no-referrer');
     viewport.appendChild(iframe);
 
@@ -106,6 +111,12 @@
           closeFigure(figure);
           announce('Closed active simulation sandbox.');
         });
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && activeFigure) {
+        closeFigure(activeFigure);
+        announce('Closed active simulation sandbox.');
       }
     });
   }

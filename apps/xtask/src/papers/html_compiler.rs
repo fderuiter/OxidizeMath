@@ -9,7 +9,7 @@ use super::html_inline::{
     CompileState, render_inline, render_references_section, take_balanced_until_brace,
 };
 use super::index_html::{
-    encode_uri_component, escape_html, extract_latex_command, extract_latex_environment,
+    encode_uri_component, escape_html, extract_latex_command, extract_latex_environment_raw,
     format_title_from_stem,
 };
 use super::latex_math::render_mathml;
@@ -75,11 +75,13 @@ pub(super) fn compile_tex_to_html(
     let author = extract_latex_command(&stripped, "\\author")
         .unwrap_or_else(|| "OxidizeMath Project".to_string());
     let date = extract_latex_command(&stripped, "\\date").unwrap_or_default();
-    let abstract_raw = extract_latex_environment(&stripped, "abstract");
+    let preamble_macros = parse_zero_arg_newcommands(&stripped);
+    let abstract_raw = extract_latex_environment_raw(&stripped, "abstract")
+        .map(|raw| expand_zero_arg_macros(&raw, &preamble_macros));
 
-    let body_src = extract_document_body(&stripped);
+    let body_src = expand_zero_arg_macros(extract_document_body(&stripped), &preamble_macros);
     let mut state = CompileState::new(bib);
-    let body_html = render_body_blocks(body_src, &mut state);
+    let body_html = render_body_blocks(&body_src, &mut state);
 
     let fallback_sim_html = if state.sim_count == 0 {
         state.sim_count += 1;
@@ -148,7 +150,9 @@ fn assemble_html_document(
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../{enc_stem}.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/{enc_stem}.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/{enc_stem}.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">{esc_title}</h1>
@@ -205,6 +209,84 @@ fn extract_document_body(src: &str) -> &str {
         .map(|i| start + i)
         .unwrap_or(src.len());
     &src[start..end]
+}
+
+fn parse_zero_arg_newcommands(src: &str) -> BTreeMap<String, String> {
+    let preamble = src
+        .find("\\begin{document}")
+        .map(|i| &src[..i])
+        .unwrap_or("");
+    let mut macros = BTreeMap::new();
+    for line in preamble.lines() {
+        let trimmed = line.trim();
+        let rest = trimmed
+            .strip_prefix("\\newcommand*")
+            .or_else(|| trimmed.strip_prefix("\\newcommand"))
+            .or_else(|| trimmed.strip_prefix("\\renewcommand*"))
+            .or_else(|| trimmed.strip_prefix("\\renewcommand"));
+        let Some(rest) = rest else {
+            continue;
+        };
+        let rest = rest.trim_start();
+        let Some(after_open) = rest.strip_prefix('{') else {
+            continue;
+        };
+        let (name_raw, used_name) = take_balanced_until_brace(after_open);
+        let Some(cmd_name) = name_raw.trim().strip_prefix('\\') else {
+            continue;
+        };
+        if cmd_name.is_empty() || !cmd_name.chars().all(|c| c.is_ascii_alphabetic()) {
+            continue;
+        }
+        let after_name = after_open[used_name..].trim_start();
+        // Only expand zero-argument macros (skip `[1]`, `[2]`, etc. except `[0]`).
+        let after_argc = if let Some(opt) = after_name.strip_prefix('[') {
+            let Some((argc, tail)) = opt.split_once(']') else {
+                continue;
+            };
+            if argc.trim() != "0" {
+                continue;
+            }
+            tail.trim_start()
+        } else {
+            after_name
+        };
+        let Some(after_body_open) = after_argc.strip_prefix('{') else {
+            continue;
+        };
+        let (body, _) = take_balanced_until_brace(after_body_open);
+        macros.insert(cmd_name.to_string(), body.to_string());
+    }
+    macros
+}
+
+fn expand_zero_arg_macros(src: &str, macros: &BTreeMap<String, String>) -> String {
+    if macros.is_empty() {
+        return src.to_string();
+    }
+    let mut out = String::with_capacity(src.len());
+    let mut pos = 0usize;
+    let bytes = src.as_bytes();
+    while pos < bytes.len() {
+        if bytes[pos] == b'\\' {
+            let after_slash = &src[pos + 1..];
+            let name_len = after_slash
+                .find(|c: char| !c.is_ascii_alphabetic())
+                .unwrap_or(after_slash.len());
+            if name_len > 0 {
+                let name = &after_slash[..name_len];
+                if let Some(expansion) = macros.get(name) {
+                    out.push_str(expansion);
+                    pos += 1 + name_len;
+                    continue;
+                }
+            }
+        }
+        let ch = src[pos..].chars().next().unwrap();
+        out.push(ch);
+        pos += ch.len_utf8();
+    }
+    out
 }
 
 fn render_body_blocks(body: &str, state: &mut CompileState<'_>) -> String {

@@ -212,6 +212,20 @@ fn emit_node(node: &MathNode, depth: usize, out: &mut String) {
     }
 }
 
+fn emit_overset(over: &MathNode, base: &MathNode, depth: usize, out: &mut String) {
+    out.push_str("<mover>");
+    emit_node(base, depth + 1, out);
+    emit_node(over, depth + 1, out);
+    out.push_str("</mover>");
+}
+
+fn emit_binom(top: &MathNode, bottom: &MathNode, depth: usize, out: &mut String) {
+    out.push_str("<mrow><mo stretchy=\"true\">(</mo><mfrac linethickness=\"0\">");
+    emit_node(top, depth + 1, out);
+    emit_node(bottom, depth + 1, out);
+    out.push_str("</mfrac><mo stretchy=\"true\">)</mo></mrow>");
+}
+
 fn emit_compound_node(node: &MathNode, depth: usize, out: &mut String) {
     match node {
         MathNode::Fraction {
@@ -223,6 +237,8 @@ fn emit_compound_node(node: &MathNode, depth: usize, out: &mut String) {
             emit_node(denominator, depth + 1, out);
             out.push_str("</mfrac>");
         }
+        MathNode::Overset { over, base } => emit_overset(over, base, depth, out),
+        MathNode::Binom { top, bottom } => emit_binom(top, bottom, depth, out),
         MathNode::Root { index, radicand } => match index {
             Some(idx) => {
                 out.push_str("<mroot>");

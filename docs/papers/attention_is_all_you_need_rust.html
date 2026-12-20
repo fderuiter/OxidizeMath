@@ -66,14 +66,16 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../attention_is_all_you_need_rust.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/attention_is_all_you_need_rust.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/attention_is_all_you_need_rust.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">A Rust Implementation of the Transformer Model</h1>
       <div class="paper-meta">By Jules &bull; <code>papers/attention_is_all_you_need_rust.tex</code></div>
     </header>
     <main id="paper-main">
-      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>The Transformer architecture, introduced in &quot;Attention Is All You Need&quot;, has become the foundation of modern natural language processing. This paper presents a from-scratch implementation of the core components of the Transformer model in the Rust programming language. The implementation focuses on providing a clear, correct, and idiomatic representation of the mathematical concepts using the nalgebra library for linear algebra operations. We detail the implementation of Scaled Dot-Product Attention, Multi-Head Attention, Positional Encoding, and the overall Encoder-Decoder structure, accompanied by a suite of unit tests to verify correctness.</p></section>
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>The Transformer architecture, introduced in &quot;Attention Is All You Need&quot;, has become the foundation of modern natural language processing. This paper presents a from-scratch implementation of the core components of the Transformer model in the Rust programming language. The implementation focuses on providing a clear, correct, and idiomatic representation of the mathematical concepts using the <code>nalgebra</code> library for linear algebra operations. We detail the implementation of Scaled Dot-Product Attention, Multi-Head Attention, Positional Encoding, and the overall Encoder-Decoder structure, accompanied by a suite of unit tests to verify correctness.</p></section>
       <article>
 <h2>Introduction</h2>
 <p>The Transformer model, proposed by Vaswani et al. <a class="cite-ref" href="#ref-1">[1]</a>, represented a paradigm shift in sequence transduction models by dispensing with recurrence and convolutions entirely, relying solely on attention mechanisms. This design allows for significantly more parallelization and has led to state-of-the-art performance in a wide range of tasks.</p>

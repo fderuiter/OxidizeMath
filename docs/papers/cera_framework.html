@@ -66,14 +66,16 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../cera_framework.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/cera_framework.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/cera_framework.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">A Rust-Based Implementation and Analysis of the CERA Framework for Climate Model Generalization</h1>
       <div class="paper-meta">By Jules &bull; <code>papers/cera_framework.tex</code></div>
     </header>
     <main id="paper-main">
-      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper presents a Rust-based implementation of the CERA (Climate-invariant Encoding through Representation Alignment) framework, a novel machine learning approach designed to improve the generalization of climate models. We detail the architecture of the CERA model, including its autoencoder with 1D convolutional layers and a predictor MLP, and the use of Earth Mover&#39;s Distance (EMD) for latent space alignment. The implementation is developed within the math_explorer crate. The end-to-end architecture is verified with tests that confirm the integrity of the data flow and the correctness of component shapes. This work provides a foundation for further research, which would require the integration of a full backpropagation algorithm to enable model training and validation on climate data.</p></section>
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper presents a Rust-based implementation of the CERA (Climate-invariant Encoding through Representation Alignment) framework, a novel machine learning approach designed to improve the generalization of climate models. We detail the architecture of the CERA model, including its autoencoder with 1D convolutional layers and a predictor MLP, and the use of Earth Mover&#39;s Distance (EMD) for latent space alignment. The implementation is developed within the <code>math_explorer</code> crate. The end-to-end architecture is verified with tests that confirm the integrity of the data flow and the correctness of component shapes. This work provides a foundation for further research, which would require the integration of a full backpropagation algorithm to enable model training and validation on climate data.</p></section>
       <article>
 <h2>Introduction</h2>
 <p>Machine learning has shown great promise in advancing climate science, but a major challenge remains in ensuring that models can generalize to out-of-distribution conditions, such as those encountered in a changing climate. The CERA framework, introduced by Liu et al. (2025), offers a solution by learning climate-invariant representations from data. This paper provides a comprehensive Rust implementation of the CERA framework&#39;s architecture and validates its structural integrity.</p>

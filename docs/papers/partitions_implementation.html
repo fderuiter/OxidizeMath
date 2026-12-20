@@ -66,7 +66,9 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../partitions_implementation.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/partitions_implementation.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/partitions_implementation.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">A Rust Implementation and Verification of Partition Function Congruences</h1>
@@ -150,12 +152,12 @@ pub struct QSeries {
 <p>The correctness of our implementation is supported by a rigorous test suite that verifies several of the key theorems and congruences from the source paper. The successful verification of these properties gives us high confidence in the fidelity of our library. The performance of the implementation is excellent for series of moderate precision, and the use of efficient algorithms like exponentiation by squaring ensures that the library is practical for research purposes.</p>
 <p>There are several promising avenues for future work. The current implementation is focused on elementary q-series manipulations. A natural extension would be to implement more advanced algorithms, such as Radu&#39;s algorithm for discovering and proving Ramanujan-type congruences, which would significantly expand the capabilities of the library. Furthermore, the library could be extended to support other types of partition functions and related combinatorial objects. Finally, publishing the library as an open-source crate would make it available to the wider mathematical community, fostering further research and collaboration.</p>
 
-<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="number_theory" data-tool="PartitionsWidget" data-preset="default" data-state="" data-app-base="..">
   <div class="sim-header">
     <div>
       <span class="sim-badge">Interactive WebAssembly Simulation</span>
-      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
-      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+      <h3 class="sim-title">Interactive Integer Partitions &amp; Pentagonal Recurrence Lab</h3>
+      <div class="sim-meta">Tab: <code>number_theory</code> &bull; Tool: <code>PartitionsWidget</code> &bull; Preset: <code>default</code></div>
     </div>
     <div class="sim-controls">
       <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
@@ -165,7 +167,7 @@ pub struct QSeries {
   <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
     <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
   </div>
-  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+  <figcaption class="sim-caption">Compute exact partition counts, Ferrers diagrams, and asymptotic growth.</figcaption>
 </figure>
 
 <section id="references"><h2>References</h2><ol class="references-list">

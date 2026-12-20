@@ -486,11 +486,39 @@ inventory::submit! {
         id: "traceability",
         display_name: "Traceability Portal",
         academic_domain: crate::app::AcademicDomain::AppliedMath,
-        legacy_aliases: &[],
+        legacy_aliases: &["TraceabilityTab"],
         module_tokens: &[],
         paper_tokens: &[],
         order: 34,
         build: || Box::new(TraceabilityTab::default()),
+    }
+}
+
+#[cfg(test)]
+mod traceability_alias_tests {
+    use super::*;
+
+    #[test]
+    fn test_traceability_tab_accepts_canonical_and_legacy_alias_in_url_preset_import() {
+        let mut tab = TraceabilityTab::default();
+        assert!(tab.import_url_preset_json(None, None).is_ok());
+        assert!(tab
+            .import_url_preset_json(Some("traceability"), None)
+            .is_ok());
+        assert!(tab
+            .import_url_preset_json(Some("Traceability Portal"), None)
+            .is_ok());
+        assert!(
+            tab.import_url_preset_json(Some("TraceabilityTab"), None)
+                .is_ok(),
+            "TraceabilityTab legacy alias must be accepted for backward compatibility"
+        );
+        assert!(tab
+            .import_workspace_url_preset_json(Some("TraceabilityTab"), None)
+            .is_ok());
+        assert!(tab
+            .import_url_preset_json(Some("NonExistentTool"), None)
+            .is_err());
     }
 }
 

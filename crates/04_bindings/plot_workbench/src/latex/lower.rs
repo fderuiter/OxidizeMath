@@ -75,6 +75,8 @@ fn count_math_nodes(node: &MathNode) -> usize {
             numerator,
             denominator,
         } => 1 + count_math_nodes(numerator) + count_math_nodes(denominator),
+        MathNode::Overset { over, base } => 1 + count_math_nodes(over) + count_math_nodes(base),
+        MathNode::Binom { top, bottom } => 1 + count_math_nodes(top) + count_math_nodes(bottom),
         MathNode::Root { index, radicand } => {
             1 + index.as_deref().map_or(0, count_math_nodes) + count_math_nodes(radicand)
         }
@@ -123,6 +125,8 @@ fn lower_math_node(node: &MathNode, style: LowerStyle<'_>) -> MathBox {
             numerator: Box::new(lower_math_node(numerator, style)),
             denominator: Box::new(lower_math_node(denominator, style)),
         },
+        MathNode::Overset { over, base } => lower_overset_node(over, base, style),
+        MathNode::Binom { top, bottom } => lower_binom_node(top, bottom, style),
         MathNode::Root { index, radicand } => lower_root_node(index.as_deref(), radicand, style),
         MathNode::Script { base, sup, sub } => {
             lower_script_node(base.as_deref(), sup.as_deref(), sub.as_deref(), style)
@@ -184,6 +188,34 @@ fn lower_leaf_node(node: &MathNode, style: LowerStyle<'_>) -> MathBox {
             style.plain_text(text.to_string())
         }
         _ => style.plain_text(String::new()),
+    }
+}
+
+fn lower_overset_node(over: &MathNode, base: &MathNode, style: LowerStyle<'_>) -> MathBox {
+    let script_font = FontId::new(
+        (style.font_id.size * 0.75).max(8.0),
+        style.font_id.family.clone(),
+    );
+    let over_style = LowerStyle {
+        font_id: &script_font,
+        ..style
+    };
+    MathBox::Aligned(vec![
+        vec![lower_math_node(over, over_style)],
+        vec![lower_math_node(base, style)],
+    ])
+}
+
+fn lower_binom_node(top: &MathNode, bottom: &MathNode, style: LowerStyle<'_>) -> MathBox {
+    MathBox::Delimited {
+        open: latex_math::MathDelimiter::ParenOpen,
+        body: Box::new(MathBox::Aligned(vec![
+            vec![lower_math_node(top, style)],
+            vec![lower_math_node(bottom, style)],
+        ])),
+        close: latex_math::MathDelimiter::ParenClose,
+        font_id: style.font_id.clone(),
+        color: style.color,
     }
 }
 

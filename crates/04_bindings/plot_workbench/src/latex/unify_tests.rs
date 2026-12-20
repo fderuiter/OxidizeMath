@@ -360,3 +360,38 @@ fn test_matrix_environments_and_unified_commands_render_in_egui_plot() {
     assert!(job.text.contains("tr"));
     assert!(!job.text.contains('\\'));
 }
+
+#[test]
+fn test_overset_binom_label_displaystyle_and_paper_symbols_lower_cleanly() {
+    let font = test_font();
+    let overset = parse_latex_to_box(r"\overset{d}{=}", &font, Color32::WHITE).unwrap();
+    assert!(matches!(overset, MathBox::Aligned(ref rows) if rows.len() == 2));
+
+    let binom = parse_latex_to_box(r"\binom{n}{k}", &font, Color32::WHITE).unwrap();
+    assert!(matches!(
+        binom,
+        MathBox::Delimited {
+            open: MathDelimiter::ParenOpen,
+            close: MathDelimiter::ParenClose,
+            ..
+        }
+    ));
+
+    let job = parse_latex_with_font(
+        r"\displaystyle A \setminus B \doteq \emptyset \parallel p \nmid q \gg 1 \angle \theta \rightleftharpoons x \label{eq:test}",
+        font,
+        Color32::WHITE,
+    );
+    for expected in ['∖', '≐', '∅', '∥', '∤', '≫', '∠', '⇌'] {
+        assert!(
+            job.text.contains(expected),
+            "Missing symbol '{expected}' in rendered job: {}",
+            job.text
+        );
+    }
+    assert!(
+        !job.text.contains('\\') && !job.text.contains("eq:test"),
+        "Leaked command or label in rendered job: {}",
+        job.text
+    );
+}

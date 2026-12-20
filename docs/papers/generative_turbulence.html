@@ -66,14 +66,16 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../generative_turbulence.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/generative_turbulence.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/generative_turbulence.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">Learning Turbulent Flows with Generative Models: A Rust-Based Implementation and Analysis</h1>
       <div class="paper-meta">By Jules, Software Engineer &bull; <code>papers/generative_turbulence.tex</code></div>
     </header>
     <main id="paper-main">
-      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper presents a comprehensive Rust implementation and analysis of the mathematical framework proposed in &quot;Learning Turbulent Flows with Generative Models: Super-resolution, Forecasting, and Sparse Flow Reconstruction&quot; by Oommen et al. We explore the use of adversarially trained neural operators (adv-NO) and other generative models to mitigate spectral bias in turbulence simulations. Our implementation, developed within the math_explorer ecosystem, validates the original paper&#39;s findings and provides a robust, efficient, and open-source tool for the scientific machine learning community. We detail the model architectures, training procedures, and loss functions, and replicate the key experiments in spatio-temporal super-resolution, forecasting, and sparse flow reconstruction.</p></section>
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper presents a comprehensive Rust implementation and analysis of the mathematical framework proposed in &quot;Learning Turbulent Flows with Generative Models: Super-resolution, Forecasting, and Sparse Flow Reconstruction&quot; by Oommen et al. We explore the use of adversarially trained neural operators (adv-NO) and other generative models to mitigate spectral bias in turbulence simulations. Our implementation, developed within the <code>math_explorer</code> ecosystem, validates the original paper&#39;s findings and provides a robust, efficient, and open-source tool for the scientific machine learning community. We detail the model architectures, training procedures, and loss functions, and replicate the key experiments in spatio-temporal super-resolution, forecasting, and sparse flow reconstruction.</p></section>
       <article>
 <h2>Introduction</h2>
 <p>The study of turbulent flows is a cornerstone of fluid mechanics, yet it remains one of the great challenges in classical physics due to its chaotic, multi-scale nature. Direct Numerical Simulation (DNS) provides high-fidelity solutions to the Navier-Stokes equations, but its computational cost is prohibitive for many practical applications <a class="cite-ref" href="#ref-1">[1]</a>. For decades, the field has sought efficient and accurate surrogate models.</p>
@@ -126,12 +128,12 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
 <p>We have successfully developed a comprehensive Rust implementation of the generative modeling framework for turbulence simulation proposed by Oommen et al. The core components, including a time-conditioned U-Net with a super-resolution upsampling path and the associated adversarial and perceptual loss functions, have been implemented and validated through an end-to-end integration test.</p>
 <p>This work confirms that complex scientific machine learning models can be effectively implemented in Rust, benefiting from its performance, safety, and modern tooling. The resulting open-source codebase serves as a validation of the original paper&#39;s framework and provides a valuable resource for researchers and practitioners seeking to explore and extend these methods for turbulence modeling and other scientific domains.</p>
 
-<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="fluid_dynamics" data-tool="TurbulenceTool" data-preset="default" data-state="" data-app-base="..">
   <div class="sim-header">
     <div>
       <span class="sim-badge">Interactive WebAssembly Simulation</span>
-      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
-      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+      <h3 class="sim-title">Interactive Turbulence &amp; Fluid Cascade Simulator</h3>
+      <div class="sim-meta">Tab: <code>fluid_dynamics</code> &bull; Tool: <code>TurbulenceTool</code> &bull; Preset: <code>default</code></div>
     </div>
     <div class="sim-controls">
       <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
@@ -141,7 +143,7 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
   <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
     <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
   </div>
-  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+  <figcaption class="sim-caption">Inspect vorticity evolution, energy spectra, and multi-scale flow fields.</figcaption>
 </figure>
 
 <section id="references"><h2>References</h2><ol class="references-list">

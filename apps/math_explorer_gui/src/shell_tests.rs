@@ -12,6 +12,8 @@ mod export_gif_job_tests;
 mod export_queue_tests;
 mod maturity_badge_tests;
 mod panel_splitter_tests;
+#[cfg(not(target_arch = "wasm32"))]
+mod paper_embed_registry_tests;
 mod persistence_extras_tests;
 mod plot_persistence_session_tests;
 mod state_guard_tests;

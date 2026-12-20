@@ -263,6 +263,10 @@ impl Parser {
             "left" => self.process_left(chars, i, depth, nodes),
             "right" => self.process_stray_right(chars, i, nodes),
             "frac" | "dfrac" | "tfrac" => self.process_frac(chars, i, depth, nodes),
+            "overset" => self.process_overset(chars, i, depth, nodes),
+            "binom" | "dbinom" | "tbinom" => self.process_binom(chars, i, depth, nodes),
+            "label" => self.process_label(chars, i),
+            "displaystyle" => Ok(()),
             "pmod" => self.process_pmod(chars, i, depth, nodes),
             "not" => self.process_not(chars, i, nodes),
             "quad" => self.push_space(MathSpace::Quad, nodes),
@@ -335,6 +339,43 @@ impl Parser {
             numerator,
             denominator,
         });
+        Ok(())
+    }
+
+    fn process_overset(
+        &mut self,
+        chars: &[char],
+        i: &mut usize,
+        depth: usize,
+        nodes: &mut Vec<MathNode>,
+    ) -> Result<(), LatexParseError> {
+        let over_str = read_required_group_or_atom(chars, i)?;
+        let base_str = read_required_group_or_atom(chars, i)?;
+        let over = Box::new(self.parse_bounded(&over_str, depth + 1)?);
+        let base = Box::new(self.parse_bounded(&base_str, depth + 1)?);
+        self.consume_node()?;
+        nodes.push(MathNode::Overset { over, base });
+        Ok(())
+    }
+
+    fn process_binom(
+        &mut self,
+        chars: &[char],
+        i: &mut usize,
+        depth: usize,
+        nodes: &mut Vec<MathNode>,
+    ) -> Result<(), LatexParseError> {
+        let top_str = read_required_group_or_atom(chars, i)?;
+        let bottom_str = read_required_group_or_atom(chars, i)?;
+        let top = Box::new(self.parse_bounded(&top_str, depth + 1)?);
+        let bottom = Box::new(self.parse_bounded(&bottom_str, depth + 1)?);
+        self.consume_node()?;
+        nodes.push(MathNode::Binom { top, bottom });
+        Ok(())
+    }
+
+    fn process_label(&mut self, chars: &[char], i: &mut usize) -> Result<(), LatexParseError> {
+        let _ = read_required_group_or_atom(chars, i)?;
         Ok(())
     }
 

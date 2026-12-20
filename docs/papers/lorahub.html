@@ -66,14 +66,16 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../lorahub.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/lorahub.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/lorahub.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">Rust Implementation of LoraHub&#39;s Mathematical Core</h1>
       <div class="paper-meta">By Frederick de Ruiter &bull; <code>papers/lorahub.tex</code></div>
     </header>
     <main id="paper-main">
-      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper details the Rust implementation of the core mathematical principles behind LoraHub, a framework for the dynamic composition of Low-Rank Adaptation (LoRA) modules. We translate the mathematical concepts from the original LoraHub paper into a robust and efficient Rust implementation, leveraging the nalgebra library for linear algebra operations. The focus is on the two primary components: the weighted combination of LoRA tensors and the formulation of the objective function used for optimization.</p></section>
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>This paper details the Rust implementation of the core mathematical principles behind LoraHub, a framework for the dynamic composition of Low-Rank Adaptation (LoRA) modules. We translate the mathematical concepts from the original LoraHub paper into a robust and efficient Rust implementation, leveraging the <code>nalgebra</code> library for linear algebra operations. The focus is on the two primary components: the weighted combination of LoRA tensors and the formulation of the objective function used for optimization.</p></section>
       <article>
 <h2>Introduction</h2>
 <p>Low-Rank Adaptation (LoRA) has emerged as an efficient technique for fine-tuning large pre-trained models. LoraHub extends this by proposing a method to combine multiple specialized LoRA modules to achieve generalization on new, unseen tasks without additional training <a class="cite-ref" href="#ref-1">[1]</a>. The central idea is to find an optimal linear combination of the weights of existing LoRA modules.</p>
@@ -141,12 +143,12 @@ pub fn calculate_objective_score(weights: &amp;[f64], mock_loss: f64, alpha: f64
 <h2>Conclusion</h2>
 <p>We have successfully implemented the mathematical core of the LoraHub framework in Rust. This implementation provides a foundation for building a full LoraHub-style model composition system in Rust. The code is modular, tested, and integrated into the <code>math_explorer</code> project, aligning with its goal of providing a library of mathematical algorithms. The next steps would involve integrating this mathematical core with a machine learning framework in Rust to replicate the full behavior of LoraHub.</p>
 
-<figure id="sim-figure-1" class="sim-sandbox" data-tab="traceability" data-tool="TraceabilityTab" data-preset="default" data-state="" data-app-base="..">
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="ai" data-tool="TrainingMonitorTool" data-preset="default" data-state="" data-app-base="..">
   <div class="sim-header">
     <div>
       <span class="sim-badge">Interactive WebAssembly Simulation</span>
-      <h3 class="sim-title">Interactive OxidizeMath Verification &amp; Simulation Explorer</h3>
-      <div class="sim-meta">Tab: <code>traceability</code> &bull; Tool: <code>TraceabilityTab</code> &bull; Preset: <code>default</code></div>
+      <h3 class="sim-title">Interactive LoRA Composition &amp; Training Monitor Lab</h3>
+      <div class="sim-meta">Tab: <code>ai</code> &bull; Tool: <code>TrainingMonitorTool</code> &bull; Preset: <code>default</code></div>
     </div>
     <div class="sim-controls">
       <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
@@ -156,7 +158,7 @@ pub fn calculate_objective_score(weights: &amp;[f64], mock_loss: f64, alpha: f64
   <div id="sim-figure-1-viewport" class="sim-viewport" data-sim-viewport="true">
     <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
   </div>
-  <figcaption class="sim-caption">Launch the verified WebAssembly solver inline.</figcaption>
+  <figcaption class="sim-caption">Track low-rank adaptation weights, loss trajectories, and convergence dynamics.</figcaption>
 </figure>
 
 <section id="references"><h2>References</h2><ol class="references-list">

@@ -66,14 +66,22 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
       <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
       <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
       <a class="nav-link" href="../ualbf_quasiperfect.pdf" target="_blank" rel="noopener">Download PDF</a>
-      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/ualbf_quasiperfect.tex" target="_blank" rel="noopener">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/ualbf_quasiperfect.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>
     </nav>
     <header class="paper-header">
       <h1 class="paper-title">The Unified Algebraic-Lattice Bipartition Framework \large A Synthesis of ALCF and AMBS for Quasiperfect Number Search</h1>
       <div class="paper-meta">By math\_explorer Project &bull; <code>papers/ualbf_quasiperfect.tex</code></div>
     </header>
     <main id="paper-main">
-      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>We present the Unified Algebraic-Lattice Bipartition Framework (UALBF), a four-phase computational sieve that combines the Algebraic-Lattice Convergence Framework (ALCF) and the Algebraic-Modular Bipartition Sieve (AMBS) to search for quasiperfect numbers. A quasiperfect number <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> satisfies <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn></mrow></mrow></math>, where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi></mrow></math> denotes the sum-of-divisors function. No quasiperfect number is currently known; UALBF provides a structured pipeline to establish lower bounds and explore the algebraic constraints governing their possible existence.</p></section>
+      <section class="abstract-box" aria-label="Abstract"><h2>Abstract</h2><p>We present the Unified Algebraic-Lattice Bipartition Framework (UALBF), a
+four-phase computational sieve that combines the Algebraic-Lattice Convergence
+Framework (ALCF) and the Algebraic-Modular Bipartition Sieve (AMBS) to search
+for quasiperfect numbers. A quasiperfect number <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> satisfies <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn></mrow></mrow></math>,
+where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x3C3;</mi></mrow></math> denotes the sum-of-divisors function. No quasiperfect number is
+currently known; UALBF provides a structured pipeline to establish lower bounds
+and explore the algebraic constraints governing their possible existence.</p></section>
       <article>
 <h2>Introduction</h2>
 <p>A <em>perfect number</em> <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> satisfies <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi></mrow></mrow></math>. Relaxing this identity by one yields a <em>quasiperfect number</em>: an integer <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math> with <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn></mrow></mrow></math>. Despite extensive computational searches, no quasiperfect number has ever been found <a class="cite-ref" href="#ref-1">[1]</a>. It is known that any quasiperfect number must be an odd perfect square exceeding <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>10</mn><mn>35</mn></msup></mrow></math> <a class="cite-ref" href="#ref-2">[2]</a>.</p>
@@ -101,7 +109,7 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
 <h3>Phase 3: Lattice Oracle</h3>
 <p>For each prefix <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mo>(</mo><msub><mi>N</mi><mi>L</mi></msub><mo>,</mo><msub><mi>S</mi><mi>L</mi></msub><mo>)</mo></mrow></mrow></math>, a necessary condition for extension to a quasiperfect number is the existence of an integer <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>L</mi></msub></mrow></math> satisfying</p>
 <div class="math-display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mo>-</mo><mn>2</mn><msub><mi>N</mi><mi>L</mi></msub><mo>&#xB7;</mo><msub><mi>x</mi><mi>L</mi></msub><mo>&#x2261;</mo><mn>1</mn><mrow><mspace width="0.5em"/><mo>(</mo><mi mathvariant="normal">mod</mi><mspace width="0.25em"/><msub><mi>S</mi><mi>L</mi></msub><mo>)</mo></mrow><mo>.</mo></mrow></mrow></math></div>
-<p>If <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi mathvariant="normal">gcd</mi><mo>(</mo><mn>2</mn><msub><mi>N</mi><mi>L</mi></msub><mo>,</mo><msub><mi>S</mi><mi>L</mi></msub><mo>)</mo><mtext>\nmid</mtext><mn>1</mn></mrow></mrow></math>, no such <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>L</mi></msub></mrow></math> exists and the prefix is <em>rejected</em>.</p>
+<p>If <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi mathvariant="normal">gcd</mi><mo>(</mo><mn>2</mn><msub><mi>N</mi><mi>L</mi></msub><mo>,</mo><msub><mi>S</mi><mi>L</mi></msub><mo>)</mo><mo>&#x2224;</mo><mn>1</mn></mrow></mrow></math>, no such <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>L</mi></msub></mrow></math> exists and the prefix is <em>rejected</em>.</p>
 <h3>Phase 4: Exact Ray Casting</h3>
 <p>For surviving prefixes, we write <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>N</mi><mo>=</mo><msub><mi>N</mi><mi>L</mi></msub><mo>&#xB7;</mo><msup><mi>z</mi><mn>2</mn></msup></mrow></mrow></math> and require <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><msub><mi>S</mi><mi>L</mi></msub><mo>&#xB7;</mo><mi>&#x3C3;</mi><mo>(</mo><msup><mi>z</mi><mn>2</mn></msup><mo>)</mo><mo>=</mo><mn>2</mn><msub><mi>N</mi><mi>L</mi></msub><msup><mi>z</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></mrow></math>. Setting <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><msub><mi>x</mi><mi>L</mi></msub><mo>&#x2261;</mo><mo>(</mo><mo>-</mo><mn>2</mn><msub><mi>N</mi><mi>L</mi></msub><msup><mo>)</mo><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mspace width="0.5em"/><mo>(</mo><mi mathvariant="normal">mod</mi><mspace width="0.25em"/><msub><mi>S</mi><mi>L</mi></msub><mo>)</mo></mrow></mrow></mrow></math>, we compute modular square roots of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>L</mi></msub></mrow></math> modulo <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>L</mi></msub></mrow></math> via the AMBS and enumerate candidate values of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>z</mi></mrow></math>, checking whether <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>&#x3C3;</mi><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>N</mi><mo>+</mo><mn>1</mn></mrow></mrow></math> exactly.</p>
 <h2>Implementation</h2>
@@ -117,12 +125,12 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--bor
 <h2>Conclusion</h2>
 <p>UALBF provides a unified, modular, and extensible framework for the computational study of quasiperfect numbers. Future work includes parallelising the prefix enumeration, extending the sieve with additional congruence conditions, and integrating with certified arithmetic libraries for rigorous lower-bound proofs.</p>
 
-<figure id="sim-figure-1" class="sim-sandbox" data-tab="number_theory" data-tool="QuasiperfectExplorerTool" data-preset="default" data-state="" data-app-base="..">
+<figure id="sim-figure-1" class="sim-sandbox" data-tab="number_theory" data-tool="UalbfWidget" data-preset="default" data-state="" data-app-base="..">
   <div class="sim-header">
     <div>
       <span class="sim-badge">Interactive WebAssembly Simulation</span>
       <h3 class="sim-title">Interactive Quasiperfect Number &amp; UALBF Search Lab</h3>
-      <div class="sim-meta">Tab: <code>number_theory</code> &bull; Tool: <code>QuasiperfectExplorerTool</code> &bull; Preset: <code>default</code></div>
+      <div class="sim-meta">Tab: <code>number_theory</code> &bull; Tool: <code>UalbfWidget</code> &bull; Preset: <code>default</code></div>
     </div>
     <div class="sim-controls">
       <button type="button" class="sim-btn sim-launch-btn" aria-expanded="false" aria-controls="sim-figure-1-viewport">Launch Simulation</button>
