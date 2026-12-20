@@ -107,13 +107,15 @@ pub fn rasterize_gaussians_into(
     }
 
     build_csr_bins(
+        grid,
         &prepared[..prepared_count],
-        tile_cols,
-        tile_count,
+        (tile_cols, tile_count),
         &tile_counts[..tile_count],
-        &mut tile_offsets[..=tile_count],
-        &mut tile_cursors[..tile_count],
-        tile_indices,
+        (
+            &mut tile_offsets[..=tile_count],
+            &mut tile_cursors[..tile_count],
+            tile_indices,
+        ),
     );
 
     rasterize_all_tiles(
@@ -151,6 +153,26 @@ fn axis_pixel_range(
     (lo <= hi).then_some((lo as u32, hi as u32))
 }
 
+#[inline]
+fn recurrence_factors(
+    a: f64,
+    b: f64,
+    c: f64,
+    grid: SplatRasterGrid,
+    is_neg_def: bool,
+) -> (f64, f64, f64, f64, f64, f64, u32) {
+    let ddp_x = 2.0 * a * grid.step_x * grid.step_x;
+    let ddp_y = 2.0 * c * grid.step_y * grid.step_y;
+    let ddp_xy = 2.0 * b * grid.step_x * grid.step_y;
+    let can_recur = is_neg_def && ddp_x > -32.0 && ddp_y > -32.0 && ddp_xy.abs() < 32.0;
+    let (r_x, r_y, r_xy) = if can_recur {
+        (ddp_x.exp(), ddp_y.exp(), ddp_xy.exp())
+    } else {
+        (0.0, 0.0, 0.0)
+    };
+    (ddp_x, ddp_y, ddp_xy, r_x, r_y, r_xy, u32::from(can_recur))
+}
+
 fn prepare_single_splat(g: &Gaussian2D, grid: SplatRasterGrid) -> Option<PreparedSplat> {
     if !g.mean.x.is_finite()
         || !g.mean.y.is_finite()
@@ -160,9 +182,7 @@ fn prepare_single_splat(g: &Gaussian2D, grid: SplatRasterGrid) -> Option<Prepare
     {
         return None;
     }
-    let a = g.conic[(0, 0)];
-    let b = g.conic[(0, 1)];
-    let c = g.conic[(1, 1)];
+    let (a, b, c) = (g.conic[(0, 0)], g.conic[(0, 1)], g.conic[(1, 1)]);
     if !a.is_finite() || !b.is_finite() || !c.is_finite() {
         return None;
     }
@@ -183,6 +203,9 @@ fn prepare_single_splat(g: &Gaussian2D, grid: SplatRasterGrid) -> Option<Prepare
             0.0,
         )
     };
+    let (ddp_x, ddp_y, ddp_xy, r_x, r_y, r_xy, can_recur) =
+        recurrence_factors(a, b, c, grid, is_neg_def);
+    let w_cutoff = g.opacity * POWER_CUTOFF.exp();
 
     Some(PreparedSplat {
         mean_x: g.mean.x,
@@ -196,13 +219,63 @@ fn prepare_single_splat(g: &Gaussian2D, grid: SplatRasterGrid) -> Option<Prepare
         color_b: g.color.z,
         inv_a,
         det_over_a,
+        ddp_x,
+        ddp_y,
+        ddp_xy,
+        r_x,
+        r_y,
+        r_xy,
+        w_cutoff,
         px_x0,
         px_x1,
         px_y0,
         px_y1,
         is_neg_def: u32::from(is_neg_def),
-        _pad: 0,
+        can_recur,
     })
+}
+
+#[inline]
+fn tile_intersects_splat_ellipse(
+    s: &PreparedSplat,
+    grid: SplatRasterGrid,
+    tx: usize,
+    ty: usize,
+) -> bool {
+    if s.is_neg_def == 0 {
+        return true;
+    }
+    let x0 = tx * SPLAT_TILE_DIM;
+    let x1 = (x0 + SPLAT_TILE_DIM).min(grid.width) - 1;
+    let y0 = ty * SPLAT_TILE_DIM;
+    let y1 = (y0 + SPLAT_TILE_DIM).min(grid.height) - 1;
+
+    let dx_a = (grid.origin_x + (x0 as f64) * grid.step_x) - s.mean_x;
+    let dx_b = (grid.origin_x + (x1 as f64) * grid.step_x) - s.mean_x;
+    let dx_min = dx_a.min(dx_b);
+    let dx_max = dx_a.max(dx_b);
+
+    let dy_a = (grid.origin_y + (y0 as f64) * grid.step_y) - s.mean_y;
+    let dy_b = (grid.origin_y + (y1 as f64) * grid.step_y) - s.mean_y;
+    let dy_min = dy_a.min(dy_b);
+    let dy_max = dy_a.max(dy_b);
+
+    if dx_min <= 0.0 && dx_max >= 0.0 && dy_min <= 0.0 && dy_max >= 0.0 {
+        return true;
+    }
+
+    let inv_c = 1.0 / s.c;
+    let eval_q = |dx: f64, dy: f64| s.a * dx * dx + 2.0 * s.b * dx * dy + s.c * dy * dy;
+    let dx_top = (-s.b * s.inv_a * dy_min).clamp(dx_min, dx_max);
+    let dx_bot = (-s.b * s.inv_a * dy_max).clamp(dx_min, dx_max);
+    let dy_left = (-s.b * inv_c * dx_min).clamp(dy_min, dy_max);
+    let dy_right = (-s.b * inv_c * dx_max).clamp(dy_min, dy_max);
+
+    let q_max = eval_q(dx_top, dy_min)
+        .max(eval_q(dx_bot, dy_max))
+        .max(eval_q(dx_min, dy_left))
+        .max(eval_q(dx_max, dy_right));
+    q_max >= POWER_CUTOFF - BOUND_EPS
 }
 
 fn prepare_and_count_tiles(
@@ -221,25 +294,29 @@ fn prepare_and_count_tiles(
         let tx1 = (rec.px_x1 as usize) / SPLAT_TILE_DIM;
         let ty0 = (rec.px_y0 as usize) / SPLAT_TILE_DIM;
         let ty1 = (rec.px_y1 as usize) / SPLAT_TILE_DIM;
+        let mut tile_hits = 0u32;
         for ty in ty0..=ty1 {
             for tx in tx0..=tx1 {
-                tile_counts[flatten_2d_index(tx, ty, tile_cols)] += 1;
+                if tile_intersects_splat_ellipse(&rec, grid, tx, ty) {
+                    tile_counts[flatten_2d_index(tx, ty, tile_cols)] += 1;
+                    tile_hits += 1;
+                }
             }
         }
-        prepared[count] = rec;
-        count += 1;
+        if tile_hits > 0 {
+            prepared[count] = rec;
+            count += 1;
+        }
     }
     count
 }
 
 fn build_csr_bins(
+    grid: SplatRasterGrid,
     prepared: &[PreparedSplat],
-    tile_cols: usize,
-    tile_count: usize,
+    (tile_cols, tile_count): (usize, usize),
     tile_counts: &[u32],
-    tile_offsets: &mut [u32],
-    tile_cursors: &mut [u32],
-    tile_indices: &mut [u32],
+    (tile_offsets, tile_cursors, tile_indices): (&mut [u32], &mut [u32], &mut [u32]),
 ) {
     let mut running = 0u32;
     for t in 0..tile_count {
@@ -257,6 +334,9 @@ fn build_csr_bins(
         let splat_id = idx as u32;
         for ty in ty0..=ty1 {
             for tx in tx0..=tx1 {
+                if !tile_intersects_splat_ellipse(rec, grid, tx, ty) {
+                    continue;
+                }
                 let tile_id = flatten_2d_index(tx, ty, tile_cols);
                 let pos = tile_cursors[tile_id] as usize;
                 tile_indices[pos] = splat_id;

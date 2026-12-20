@@ -116,24 +116,18 @@ fn accumulate_splat_in_tile(
         return;
     }
 
-    let ddp_x = 2.0 * s.a * grid.step_x * grid.step_x;
-    let ddp_y = 2.0 * s.c * grid.step_y * grid.step_y;
-    let ddp_xy = 2.0 * s.b * grid.step_x * grid.step_y;
     let dx0 = (grid.origin_x + (col_start as f64) * grid.step_x) - s.mean_x;
     let dy0 = (grid.origin_y + (row_start as f64) * grid.step_y) - s.mean_y;
     let p0 = s.a * dx0 * dx0 + 2.0 * s.b * dx0 * dy0 + s.c * dy0 * dy0;
 
-    if s.is_neg_def != 0 && p0 > -500.0 && ddp_x > -32.0 && ddp_y > -32.0 && ddp_xy.abs() < 32.0 {
+    if s.can_recur != 0 && p0 > -500.0 {
+        let dpx0 = (2.0 * s.a * dx0 + 2.0 * s.b * dy0 + s.a * grid.step_x) * grid.step_x;
+        let dpy0 = (2.0 * s.b * dx0 + 2.0 * s.c * dy0 + s.c * grid.step_y) * grid.step_y;
         accumulate_splat_2d_recurrence(
             s,
             (col_start - x0, col_end - x0, row_start - y0, row_end - y0),
             tile_w,
-            (
-                p0,
-                (2.0 * s.a * dx0 + 2.0 * s.b * dy0 + s.a * grid.step_x) * grid.step_x,
-                (2.0 * s.b * dx0 + 2.0 * s.c * dy0 + s.c * grid.step_y) * grid.step_y,
-            ),
-            (ddp_x, ddp_y, ddp_xy),
+            (p0, dpx0, dpy0),
             acc,
         );
     } else {
@@ -142,64 +136,87 @@ fn accumulate_splat_in_tile(
             s,
             (x0, x1, y0, row_start, row_end),
             tile_w,
-            ddp_x,
+            s.ddp_x,
             acc,
         );
     }
+}
+
+#[inline(always)]
+fn composite_recurrence_row(
+    s: &PreparedSplat,
+    w_col0: f64,
+    hx: &[f64],
+    start: usize,
+    acc: &mut TileAccumulators<'_>,
+) -> u8 {
+    let span_len = hx.len();
+    let end = start + span_len;
+    let row_r = &mut acc.r[start..end];
+    let row_g = &mut acc.g[start..end];
+    let row_b = &mut acc.b[start..end];
+    let row_t = &mut acc.t[start..end];
+    let mut terminated = 0u8;
+    for i in 0..span_len {
+        let t = row_t[i];
+        let w = w_col0 * hx[i];
+        let active = t >= TRANSMITTANCE_CUTOFF && w >= s.w_cutoff;
+        let alpha = if active { w.min(MAX_SPLAT_ALPHA) } else { 0.0 };
+        let contrib = alpha * t;
+        row_r[i] += s.color_r * contrib;
+        row_g[i] += s.color_g * contrib;
+        row_b[i] += s.color_b * contrib;
+        let next_t = t * (1.0 - alpha);
+        row_t[i] = next_t;
+        let just_terminated = active && next_t < TRANSMITTANCE_CUTOFF;
+        terminated = terminated.wrapping_add(u8::from(just_terminated));
+    }
+    terminated
 }
 
 fn accumulate_splat_2d_recurrence(
     s: &PreparedSplat,
     (lx0, lx1, ly0, ly1): (usize, usize, usize, usize),
     tile_w: usize,
-    (mut p_col0, mut dpx_col0, mut dpy_col0): (f64, f64, f64),
-    (ddp_x, ddp_y, ddp_xy): (f64, f64, f64),
+    (p_col0, dpx_col0, dpy_col0): (f64, f64, f64),
     acc: &mut TileAccumulators<'_>,
 ) {
-    let r_x = ddp_x.exp();
-    let r_y = ddp_y.exp();
-    let r_xy = ddp_xy.exp();
-    let mut w_col0 = s.opacity * p_col0.exp();
-    let mut mx_col0 = dpx_col0.exp();
-    let mut my_col0 = dpy_col0.exp();
     let span_len = lx1 - lx0 + 1;
+    let mut hx = [0.0_f64; SPLAT_TILE_DIM];
+    let mut h = 1.0;
+    let mut mx = dpx_col0.exp();
+    for slot in &mut hx[..span_len] {
+        *slot = h;
+        h *= mx;
+        mx *= s.r_x;
+    }
 
+    let mut r_xy_pow = [1.0_f64; SPLAT_TILE_DIM];
+    let has_cross = s.b != 0.0;
+    if has_cross {
+        let mut r_pow = 1.0;
+        for slot in &mut r_xy_pow[..span_len] {
+            *slot = r_pow;
+            r_pow *= s.r_xy;
+        }
+    }
+
+    let mut w_col0 = s.opacity * p_col0.exp();
+    let mut my_col0 = dpy_col0.exp();
     for ly in ly0..=ly1 {
         if acc.row_active[ly] > 0 {
-            let start = ly * tile_w + lx0;
-            let end = start + span_len;
-            let (mut p, mut dp, mut w, mut m) = (p_col0, dpx_col0, w_col0, mx_col0);
-            let row_r = &mut acc.r[start..end];
-            let row_g = &mut acc.g[start..end];
-            let row_b = &mut acc.b[start..end];
-            let row_t = &mut acc.t[start..end];
-            for i in 0..span_len {
-                let t = row_t[i];
-                if t >= TRANSMITTANCE_CUTOFF && p >= POWER_CUTOFF {
-                    let alpha = w.min(MAX_SPLAT_ALPHA);
-                    let contrib = alpha * t;
-                    row_r[i] += s.color_r * contrib;
-                    row_g[i] += s.color_g * contrib;
-                    row_b[i] += s.color_b * contrib;
-                    let next_t = (t * (1.0 - alpha)).clamp(0.0, 1.0);
-                    row_t[i] = next_t;
-                    if next_t < TRANSMITTANCE_CUTOFF {
-                        acc.row_active[ly] -= 1;
-                        acc.active_pixels -= 1;
-                    }
-                }
-                p += dp;
-                dp += ddp_x;
-                w *= m;
-                m *= r_x;
+            let start = flatten_2d_index(lx0, ly, tile_w);
+            let terminated = composite_recurrence_row(s, w_col0, &hx[..span_len], start, acc);
+            acc.row_active[ly] = acc.row_active[ly].saturating_sub(terminated);
+            acc.active_pixels = acc.active_pixels.saturating_sub(usize::from(terminated));
+        }
+        w_col0 *= my_col0;
+        my_col0 *= s.r_y;
+        if has_cross {
+            for (h_slot, &r_slot) in hx[..span_len].iter_mut().zip(&r_xy_pow[..span_len]) {
+                *h_slot *= r_slot;
             }
         }
-        p_col0 += dpy_col0;
-        dpy_col0 += ddp_y;
-        dpx_col0 += ddp_xy;
-        w_col0 *= my_col0;
-        my_col0 *= r_y;
-        mx_col0 *= r_xy;
     }
 }
 
