@@ -4,6 +4,14 @@
 //! `scientific_verification` `[dependencies]`, and emitted Tier 1 `SolverCertificate` crate names
 //! so no Tier 3 domain crate can escape automated certification.
 
+#[cfg(any(all(not(target_arch = "wasm32"), feature = "scientific"), test))]
+mod pyramid_ratchet;
+#[cfg(test)]
+mod pyramid_ratchet_tests;
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]
+pub use pyramid_ratchet::check_pyramid_coverage_in_dir;
+
 #[cfg(any(not(target_arch = "wasm32"), test))]
 use crate::doc_audit::manifest_model::WorkspaceManifestModel;
 #[cfg(any(not(target_arch = "wasm32"), test))]

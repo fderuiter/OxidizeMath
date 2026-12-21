@@ -129,11 +129,23 @@ fn verify_copula_parlay_moments() -> Result<(), String> {
 }
 
 /// Runs Tier 4 deterministic ChaCha-seeded statistical moment and confidence-interval checks,
+/// returning deterministic per-crate certified ensemble counts.
+pub(crate) fn verify_stochastic_moments_by_crate()
+-> Result<std::collections::BTreeMap<String, usize>, String> {
+    let mut counts = std::collections::BTreeMap::new();
+    verify_ou_stationary_moments()?;
+    *counts.entry("pure_math".to_string()).or_insert(0) += 1;
+    verify_exact_ou_large_step_moments()?;
+    *counts.entry("pure_math".to_string()).or_insert(0) += 1;
+    verify_poisson_and_mm1_steady_state()?;
+    *counts.entry("pure_math".to_string()).or_insert(0) += 1;
+    verify_copula_parlay_moments()?;
+    *counts.entry("domain_finance".to_string()).or_insert(0) += 1;
+    Ok(counts)
+}
+
+/// Runs Tier 4 deterministic ChaCha-seeded statistical moment and confidence-interval checks,
 /// returning the number of certified stochastic ensembles.
 pub fn verify_stochastic_moments() -> Result<usize, String> {
-    verify_ou_stationary_moments()?;
-    verify_exact_ou_large_step_moments()?;
-    verify_poisson_and_mm1_steady_state()?;
-    verify_copula_parlay_moments()?;
-    Ok(4)
+    Ok(verify_stochastic_moments_by_crate()?.values().sum())
 }

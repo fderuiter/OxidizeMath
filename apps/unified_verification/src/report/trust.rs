@@ -385,6 +385,8 @@ pub(crate) fn verify_or_update_declarative_trust_in_dir(
         certified_solvers: report.certified_solvers,
         max_interval_width: report.max_interval_width,
         tier_counts: report.tier_counts.clone(),
+        #[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]
+        tier_crate_counts: BTreeMap::new(),
         interval_bounds: report.interval_bounds.clone(),
         lean4_proof_digests: report.lean4_proof_digests.clone(),
         lean4_proof_bindings: report.lean4_proof_bindings.clone(),

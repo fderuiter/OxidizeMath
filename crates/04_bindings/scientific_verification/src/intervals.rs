@@ -9,6 +9,8 @@ pub struct IntervalCertification {
     pub max_width: f64,
     /// Deterministic map of certified kernel names to `[lo, hi]` enclosures.
     pub bounds: BTreeMap<String, [f64; 2]>,
+    /// Deterministic per-crate count of certified interval enclosures (`crate_name -> count`).
+    pub crate_checks: BTreeMap<String, usize>,
 }
 
 fn enclosure_bessel_j0(x: Interval) -> Result<Interval, String> {
@@ -28,6 +30,7 @@ fn enclosure_bessel_j0(x: Interval) -> Result<Interval, String> {
 
 fn record_special_and_elementary_enclosures(
     bounds: &mut BTreeMap<String, [f64; 2]>,
+    crate_checks: &mut BTreeMap<String, usize>,
 ) -> Result<(), String> {
     let one = Interval::point(1.0).map_err(|e| format!("{e:?}"))?;
     let j0_1_iv = enclosure_bessel_j0(one)?;
@@ -38,6 +41,7 @@ fn record_special_and_elementary_enclosures(
         ));
     }
     bounds.insert("bessel_j0_at_1".to_string(), [j0_1_iv.lo(), j0_1_iv.hi()]);
+    *crate_checks.entry("pure_math".to_string()).or_insert(0) += 1;
 
     let theta = Interval::point(0.7).map_err(|e| format!("{e:?}"))?;
     let pythag = theta.sin().sqr() + theta.cos().sqr();
@@ -50,6 +54,7 @@ fn record_special_and_elementary_enclosures(
         "pythagorean_unit_at_0_7".to_string(),
         [pythag.lo(), pythag.hi()],
     );
+    *crate_checks.entry("math_commons".to_string()).or_insert(0) += 1;
 
     let pos = PositiveFloat::new(2.5).map_err(|e| format!("{e:?}"))?;
     let exp_ln = pos
@@ -67,11 +72,13 @@ fn record_special_and_elementary_enclosures(
         "exp_ln_roundtrip_2_5".to_string(),
         [exp_ln.lo(), exp_ln.hi()],
     );
+    *crate_checks.entry("math_commons".to_string()).or_insert(0) += 1;
     Ok(())
 }
 
 fn record_domain_conservation_enclosures(
     bounds: &mut BTreeMap<String, [f64; 2]>,
+    crate_checks: &mut BTreeMap<String, usize>,
 ) -> Result<(), String> {
     let one = Interval::point(1.0).map_err(|e| format!("{e:?}"))?;
     let u = UnitInterval::new(0.5)
@@ -88,6 +95,7 @@ fn record_domain_conservation_enclosures(
         "logistic_peak_at_0_5".to_string(),
         [logistic.lo(), logistic.hi()],
     );
+    *crate_checks.entry("math_commons".to_string()).or_insert(0) += 1;
 
     let s0 = NonNegativeFloat::new(990.0)
         .map_err(|e| format!("{e:?}"))?
@@ -118,6 +126,7 @@ fn record_domain_conservation_enclosures(
         "sir_total_population_step".to_string(),
         [total_sir.lo(), total_sir.hi()],
     );
+    *crate_checks.entry("math_commons".to_string()).or_insert(0) += 1;
     Ok(())
 }
 
@@ -125,8 +134,9 @@ fn record_domain_conservation_enclosures(
 /// ensuring every exact/high-precision reference lies strictly inside `[lo, hi]`.
 pub fn compute_certified_interval_enclosures() -> Result<IntervalCertification, String> {
     let mut bounds = BTreeMap::new();
-    record_special_and_elementary_enclosures(&mut bounds)?;
-    record_domain_conservation_enclosures(&mut bounds)?;
+    let mut crate_checks = BTreeMap::new();
+    record_special_and_elementary_enclosures(&mut bounds, &mut crate_checks)?;
+    record_domain_conservation_enclosures(&mut bounds, &mut crate_checks)?;
 
     let max_width = bounds
         .values()
@@ -137,5 +147,9 @@ pub fn compute_certified_interval_enclosures() -> Result<IntervalCertification, 
             "Max interval width {max_width:.3e} exceeded 1e-11 budget"
         ));
     }
-    Ok(IntervalCertification { max_width, bounds })
+    Ok(IntervalCertification {
+        max_width,
+        bounds,
+        crate_checks,
+    })
 }
