@@ -53,7 +53,7 @@ impl WasmGraphWorkspace {
         Ok(Self {
             max_nodes,
             max_edges,
-            arena: OwnedByteArena::with_capacity(capacity),
+            arena: OwnedByteArena::try_with_capacity(capacity)?,
         })
     }
 

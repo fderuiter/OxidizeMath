@@ -10,6 +10,36 @@ pub const MAX_WASM_F64_BUFFER_LEN: usize = 16_777_216;
 /// Maximum single `WasmF32Buffer` scalar capacity (`33,554,432` `f32` elements = `128 MiB`).
 pub const MAX_WASM_F32_BUFFER_LEN: usize = 33_554_432;
 
+pub(crate) fn try_alloc_vec<T: Clone>(
+    len: usize,
+    fill: T,
+    code: &'static str,
+    message: &'static str,
+) -> Result<Vec<T>, WasmSdkError> {
+    let mut data = Vec::new();
+    data.try_reserve_exact(len)
+        .map_err(|_| WasmSdkError::invalid_argument(code, message, len, 0))?;
+    data.resize(len, fill);
+    Ok(data)
+}
+
+pub(crate) fn try_resize_vec<T: Clone>(
+    buf: &mut Vec<T>,
+    new_len: usize,
+    fill: T,
+    code: &'static str,
+    message: &'static str,
+) -> Result<(), WasmSdkError> {
+    if let Some(additional) = new_len.checked_sub(buf.len())
+        && additional > 0
+    {
+        buf.try_reserve_exact(additional)
+            .map_err(|_| WasmSdkError::invalid_argument(code, message, new_len, buf.len()))?;
+        buf.resize(new_len, fill);
+    }
+    Ok(())
+}
+
 /// Pre-allocated contiguous `f32` buffer residing in WebAssembly linear memory.
 ///
 /// JavaScript callers can construct a zero-copy typed array view over this buffer via
@@ -34,16 +64,12 @@ impl WasmF32Buffer {
                 len,
             ));
         }
-        let mut data = Vec::new();
-        data.try_reserve_exact(len).map_err(|_| {
-            WasmSdkError::invalid_argument(
-                "E_BUFFER_ALLOC",
-                "Failed to reserve contiguous f32 buffer in WASM linear memory",
-                len,
-                0,
-            )
-        })?;
-        data.resize(len, 0.0);
+        let data = try_alloc_vec(
+            len,
+            0.0_f32,
+            "E_BUFFER_ALLOC",
+            "Failed to reserve contiguous f32 buffer in WASM linear memory",
+        )?;
         Ok(Self { data })
     }
 
@@ -58,6 +84,13 @@ impl WasmF32Buffer {
     #[must_use]
     pub fn len(&self) -> usize {
         self.data.len()
+    }
+
+    /// Returns a typed `LinearMemoryF32View` descriptor `{ byteOffset, length }` for zero-copy views.
+    #[wasm_bindgen(js_name = memoryView, unchecked_return_type = "LinearMemoryF32View")]
+    #[must_use]
+    pub fn memory_view(&self) -> JsValue {
+        crate::make_memory_view_js(self.byte_offset(), self.len())
     }
 
     /// Returns `true` when this buffer has zero elements.
@@ -140,16 +173,12 @@ impl WasmF64Buffer {
                 len,
             ));
         }
-        let mut data = Vec::new();
-        data.try_reserve_exact(len).map_err(|_| {
-            WasmSdkError::invalid_argument(
-                "E_BUFFER_ALLOC",
-                "Failed to reserve contiguous f64 buffer in WASM linear memory",
-                len,
-                0,
-            )
-        })?;
-        data.resize(len, 0.0);
+        let data = try_alloc_vec(
+            len,
+            0.0_f64,
+            "E_BUFFER_ALLOC",
+            "Failed to reserve contiguous f64 buffer in WASM linear memory",
+        )?;
         Ok(Self { data })
     }
 
@@ -164,6 +193,13 @@ impl WasmF64Buffer {
     #[must_use]
     pub fn len(&self) -> usize {
         self.data.len()
+    }
+
+    /// Returns a typed `LinearMemoryF64View` descriptor `{ byteOffset, length }` for zero-copy views.
+    #[wasm_bindgen(js_name = memoryView, unchecked_return_type = "LinearMemoryF64View")]
+    #[must_use]
+    pub fn memory_view(&self) -> JsValue {
+        crate::make_memory_view_js(self.byte_offset(), self.len())
     }
 
     /// Returns `true` when this buffer has zero elements.

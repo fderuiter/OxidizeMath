@@ -12,6 +12,9 @@
         "signature": "impl WasmSdkError { pub fn invalid_argument (_ : & 'static str , _ : impl Into < String > , _ : usize , _ : usize ,) -> Self }"
       },
       {
+        "signature": "impl WasmSdkError { pub fn to_diagnostic_summary (& self) -> String }"
+      },
+      {
         "signature": "pub struct DiagnosticField"
       },
       {

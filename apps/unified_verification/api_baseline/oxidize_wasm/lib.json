@@ -3,6 +3,15 @@
   "apis": {
     "oxidize_wasm:src/lib.rs": [
       {
+        "signature": "pub fn is_linear_memory_f32_view (_ : & JsValue ,) -> bool"
+      },
+      {
+        "signature": "pub fn is_linear_memory_f64_view (_ : & JsValue ,) -> bool"
+      },
+      {
+        "signature": "pub fn is_oxidize_diagnostic_error (_ : & JsValue ,) -> bool"
+      },
+      {
         "signature": "pub fn sdk_version () -> String"
       },
       {
@@ -10,6 +19,9 @@
       },
       {
         "signature": "pub use ast_eval :: WasmAstKernel"
+      },
+      {
+        "signature": "pub use ast_eval :: wgsl_real_prelude"
       },
       {
         "signature": "pub use diffeq :: MAX_SDE_DIM"

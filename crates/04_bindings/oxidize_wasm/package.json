@@ -18,7 +18,8 @@
     "oxidize_wasm_bg.wasm.d.ts",
     "oxidize_wasm.js",
     "oxidize_wasm.d.ts",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "engines": {

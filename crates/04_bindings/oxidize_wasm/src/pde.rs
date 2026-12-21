@@ -2,6 +2,7 @@
 // [cite:engine_pde]
 
 use crate::error::WasmSdkError;
+use crate::memory::{try_alloc_vec, try_resize_vec};
 use engine_pde::{
     BoundaryCondition, FusedStencilStepper, OwnedByteArena, PdeError, PoissonMethod, PoissonSolver,
     StencilNeighbors3D, StencilOperators, VerletWave2DStepper, try_fft_1d_inplace,
@@ -20,7 +21,7 @@ pub const MAX_PDE_CELLS: usize = 2_097_152;
 /// and Web Worker callers can step coupled reaction-diffusion systems and read [`Self::u_ptr`] /
 /// [`Self::v_ptr`] via zero-copy `Float64Array` views.
 #[wasm_bindgen]
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct WasmPdeWorkspace {
     dims: (usize, usize, usize),
     spacings: (f64, f64, f64),
@@ -79,15 +80,16 @@ impl WasmPdeWorkspace {
             .saturating_mul(std::mem::size_of::<f64>());
         let scratch = OwnedByteArena::try_with_capacity(scratch_bytes)?;
         let col_cap = ny.max(nx).saturating_mul(2);
+        let alloc = |n, msg| try_alloc_vec(n, 0.0_f64, "E_PDE_ALLOC", msg);
         Ok(Self {
             dims: (nx, ny, nz),
             spacings: (dx, dy, dz),
             stepper,
-            u_curr: vec![0.0; cells],
-            v_curr: vec![0.0; cells],
-            u_next: vec![0.0; cells],
-            v_next: vec![0.0; cells],
-            col_scratch: vec![0.0; col_cap],
+            u_curr: alloc(cells, "Failed to reserve PDE activator buffer u_curr")?,
+            v_curr: alloc(cells, "Failed to reserve PDE inhibitor buffer v_curr")?,
+            u_next: alloc(cells, "Failed to reserve PDE activator scratch u_next")?,
+            v_next: alloc(cells, "Failed to reserve PDE inhibitor scratch v_next")?,
+            col_scratch: alloc(col_cap, "Failed to reserve PDE FFT column scratch buffer")?,
             scratch,
         })
     }
@@ -269,10 +271,45 @@ impl WasmPdeWorkspace {
         interleaved: &mut [f64],
         inverse: bool,
     ) -> Result<(), WasmSdkError> {
-        let req_col = ny.saturating_mul(2);
-        if self.col_scratch.len() < req_col {
-            self.col_scratch.resize(req_col, 0.0);
+        if nx == 0 || !nx.is_power_of_two() {
+            return Err(PdeError::NonRadix2Dimension {
+                axis: "width",
+                size: nx,
+            }
+            .into());
         }
+        if ny == 0 || !ny.is_power_of_two() {
+            return Err(PdeError::NonRadix2Dimension {
+                axis: "height",
+                size: ny,
+            }
+            .into());
+        }
+        let cells = nx.checked_mul(ny).and_then(|c| c.checked_mul(2)).ok_or(
+            PdeError::InvalidGridDimension {
+                axis: "grid",
+                size: usize::MAX,
+            },
+        )?;
+        if interleaved.len() < cells {
+            return Err(PdeError::BufferTooSmall {
+                buffer: "buf",
+                required: cells,
+                actual: interleaved.len(),
+            }
+            .into());
+        }
+        let req_col = ny.checked_mul(2).ok_or(PdeError::InvalidGridDimension {
+            axis: "height",
+            size: ny,
+        })?;
+        try_resize_vec(
+            &mut self.col_scratch,
+            req_col,
+            0.0_f64,
+            "E_PDE_ALLOC",
+            "Failed to reserve PDE 2D FFT column scratch buffer",
+        )?;
         try_fft_2d_inplace(
             interleaved,
             nx,

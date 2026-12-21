@@ -31,4 +31,9 @@ cp crates/04_bindings/oxidize_wasm/package.json target/wasm-sdk-pkg/package.json
 cp crates/04_bindings/oxidize_wasm/README.md target/wasm-sdk-pkg/README.md
 cp LICENSE target/wasm-sdk-pkg/LICENSE
 bash scripts/verify_wasm_budget.sh --sdk target/wasm-sdk-pkg 256000
-tar -C target/wasm-sdk-pkg -czf target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz .
+PACKED_TGZ="$(cd target/wasm-sdk-pkg && npm pack --silent | tail -n 1)"
+mv "target/wasm-sdk-pkg/${PACKED_TGZ}" target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz
+TAR_ENTRIES="$(tar -tzf target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz)"
+grep -qx "package/package.json" <<< "$TAR_ENTRIES"
+grep -qx "package/LICENSE" <<< "$TAR_ENTRIES"
+grep -qx "package/oxidize_wasm_bg.wasm" <<< "$TAR_ENTRIES"

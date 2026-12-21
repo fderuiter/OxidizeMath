@@ -2,6 +2,7 @@
 // [cite:engine_spectral]
 
 use crate::error::WasmSdkError;
+use crate::memory::try_alloc_vec;
 use engine_spectral::{
     OwnedByteArena, SolverWorkspace, SpectralError, WaveletKind, WindowKind,
     cross_correlate_workspace_bytes, czt_workspace_bytes, fft_1d_workspace_bytes,
@@ -35,7 +36,7 @@ pub const MAX_SPECTRAL_SAMPLES: usize = 1_048_576;
 /// Unitary-scaled Cooley-Tukey and Bluestein chirp convolutions bound relative error to
 /// $\mathcal{O}(\varepsilon_{\text{mach}} \log N)$; orthogonal QMF wavelets preserve $\ell_2$ energy to machine precision.
 #[wasm_bindgen]
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct WasmSpectralWorkspace {
     max_samples: usize,
     complex_a: Vec<Complex<f64>>,
@@ -64,10 +65,22 @@ impl WasmSpectralWorkspace {
         if ws_bytes == usize::MAX {
             return Err(SpectralError::ArithmeticOverflow.into());
         }
+        let complex_a = try_alloc_vec(
+            max_samples,
+            Complex::new(0.0, 0.0),
+            "E_SPECTRAL_ALLOC",
+            "Failed to reserve primary spectral complex buffer",
+        )?;
+        let complex_b = try_alloc_vec(
+            max_samples,
+            Complex::new(0.0, 0.0),
+            "E_SPECTRAL_ALLOC",
+            "Failed to reserve secondary spectral complex buffer",
+        )?;
         Ok(Self {
             max_samples,
-            complex_a: vec![Complex::new(0.0, 0.0); max_samples],
-            complex_b: vec![Complex::new(0.0, 0.0); max_samples],
+            complex_a,
+            complex_b,
             arena: OwnedByteArena::try_with_capacity(ws_bytes.saturating_add(256))?,
         })
     }

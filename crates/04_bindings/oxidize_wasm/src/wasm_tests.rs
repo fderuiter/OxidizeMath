@@ -45,6 +45,11 @@ fn wasm_zero_copy_float64array_linear_memory_views_and_typed_js_errors() {
     view_f32.set_index(2, 9.25_f32);
     assert_eq!(buf_f32.as_slice()[2], 9.25_f32);
 
+    let f64_view_desc = buf.memory_view();
+    assert!(is_linear_memory_f64_view(&f64_view_desc));
+    let f32_view_desc = buf_f32.memory_view();
+    assert!(is_linear_memory_f32_view(&f32_view_desc));
+
     // Verify structured JS Error object emitted by WasmSdkError::into(JsValue).
     let mut linalg = WasmLinalgWorkspace::try_new(4).expect("linalg");
     let singular = [1.0, 0.0, 0.0, 0.0];
@@ -55,6 +60,8 @@ fn wasm_zero_copy_float64array_linear_memory_views_and_typed_js_errors() {
         .expect_err("singular");
     let js_val: JsValue = err.into();
     assert!(js_val.is_instance_of::<js_sys::Error>());
+    assert!(is_oxidize_diagnostic_error(&js_val));
+    assert!(!is_oxidize_diagnostic_error(&JsValue::NULL));
     let code = js_sys::Reflect::get(&js_val, &JsValue::from_str("code"))
         .expect("code prop")
         .as_string();

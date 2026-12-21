@@ -3,13 +3,16 @@
   "apis": {
     "oxidize_wasm:src/ast_eval.rs": [
       {
+        "signature": "impl WasmAstKernel { pub fn axis_count (& self) -> usize }"
+      },
+      {
         "signature": "impl WasmAstKernel { pub fn eval_1d_batch (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , WasmSdkError > }"
       },
       {
         "signature": "impl WasmAstKernel { pub fn eval_3d_grid (& self , _ : usize , _ : f64 , _ : & mut [f64] ,) -> Result < () , WasmSdkError > }"
       },
       {
-        "signature": "impl WasmAstKernel { pub fn eval_3d_point (& self , _ : f64 , _ : f64 , _ : f64) -> f64 }"
+        "signature": "impl WasmAstKernel { pub fn eval_3d_point (& self , _ : f64 , _ : f64 , _ : f64) -> Result < f64 , WasmSdkError > }"
       },
       {
         "signature": "impl WasmAstKernel { pub fn param_count (& self) -> usize }"
@@ -28,6 +31,9 @@
       },
       {
         "signature": "impl WasmAstKernel { pub fn try_compile_3d (_ : & str) -> Result < Self , WasmSdkError > }"
+      },
+      {
+        "signature": "pub fn wgsl_real_prelude () -> String"
       },
       {
         "signature": "pub struct WasmAstKernel"

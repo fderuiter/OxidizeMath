@@ -92,16 +92,17 @@ fn test_linalg_workspace_exact_engine_parity_and_zero_copy_in_place() {
     }
 
     // Verify zero-copy in-place LU solve using internal pointers/slices.
-    let mat_ptr_before = sdk.matrix_ptr();
+    let mat_ptr_before = sdk.matrix_ptr().expect("mat ptr");
     let sol_ptr_before = sdk.solution_ptr();
-    sdk.matrix_slice_mut(9).copy_from_slice(&a_spd);
+    sdk.matrix_slice_mut(9)
+        .expect("mat")
+        .copy_from_slice(&a_spd);
     sdk.rhs_slice_mut(3).copy_from_slice(&b);
     sdk.solve_lu_in_place(3).expect("in-place LU");
-    assert_eq!(sdk.matrix_ptr(), mat_ptr_before);
+    assert_eq!(sdk.matrix_ptr().expect("mat ptr"), mat_ptr_before);
     assert_eq!(sdk.solution_ptr(), sol_ptr_before);
 
-    let mut x_lu_ref = [0.0; 3];
-    let mut piv = [0usize; 3];
+    let (mut x_lu_ref, mut piv) = ([0.0; 3], [0usize; 3]);
     lu_solve(
         &a_spd,
         &b,
@@ -367,4 +368,38 @@ fn test_wasm_multigrid_poisson_2d() {
     assert!(max_err < 5e-3, "WASM multigrid max_err={max_err}");
     mg.clear_solution();
     assert_eq!(mg.last_residual(), 0.0);
+}
+
+#[test]
+fn test_fft_2d_validates_radix2_and_bounds_before_growing_scratch() {
+    let mut pde = WasmPdeWorkspace::try_new_2d(4, 4, 1.0, 1.0).expect("4x4 pde");
+    let mut small = [0.0_f64; 8];
+    let err_non_pow2 = pde
+        .fft_2d_interleaved(4, 3, &mut small, false)
+        .expect_err("non-power-of-two height must fail");
+    assert_eq!(err_non_pow2.code, "E_PDE");
+
+    let err_short = pde
+        .fft_2d_interleaved(4, 1_048_576, &mut small, false)
+        .expect_err("undersized slice must fail before resizing col_scratch");
+    assert_eq!(err_short.code, "E_PDE");
+
+    let mut grid = [0.0_f64; 32];
+    grid[0] = 1.0;
+    pde.fft_2d_interleaved(4, 4, &mut grid, false)
+        .expect("valid 4x4 forward 2D FFT");
+    pde.fft_2d_interleaved(4, 4, &mut grid, true)
+        .expect("valid 4x4 inverse 2D FFT");
+    assert_abs_diff_eq!(grid[0], 1.0, epsilon = 1e-12);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+#[should_panic(expected = "E_AST_AXIS_MISMATCH")]
+fn test_host_error_conversion_preserves_structured_diagnostic() {
+    let k1 = WasmAstKernel::try_compile_1d("x + 1").expect("1D");
+    let err = k1.eval_3d_point(1.0, 2.0, 3.0).expect_err("mismatch");
+    let summary = err.to_diagnostic_summary();
+    assert!(summary.contains("E_AST_AXIS_MISMATCH") && summary.contains("expected=3"));
+    let _js: wasm_bindgen::JsValue = err.into();
 }

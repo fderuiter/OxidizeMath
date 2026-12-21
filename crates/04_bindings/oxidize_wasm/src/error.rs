@@ -136,6 +136,29 @@ impl WasmSdkError {
             .find(|f| f.key == key)
             .map(|f| f.value.as_str())
     }
+
+    /// Formats the full structured diagnostic payload (`code`, `errorType`, `severity`, `message`, `fields`)
+    /// so host (`not(wasm32)`) callers and tests preserve diagnostic metadata without silent `undefined`.
+    #[must_use]
+    pub fn to_diagnostic_summary(&self) -> String {
+        let mut out = format!(
+            "[{}] {} ({:?}): {}",
+            self.code, self.error_type, self.severity, self.message
+        );
+        if !self.fields.is_empty() {
+            out.push_str(" {");
+            for (idx, field) in self.fields.iter().enumerate() {
+                if idx > 0 {
+                    out.push_str(", ");
+                }
+                out.push_str(&field.key);
+                out.push('=');
+                out.push_str(&field.value);
+            }
+            out.push('}');
+        }
+        out
+    }
 }
 
 impl Diagnostic for WasmSdkError {

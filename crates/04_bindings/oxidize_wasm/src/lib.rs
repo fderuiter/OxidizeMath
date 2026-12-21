@@ -111,7 +111,7 @@ pub mod pde_multigrid;
 /// Arbitrary-length 1D/2D Bluestein FFT, RFFT, CZT, STFT, and wavelet workspace handles.
 pub mod spectral;
 
-pub use ast_eval::WasmAstKernel;
+pub use ast_eval::{WasmAstKernel, wgsl_real_prelude};
 pub use diffeq::{MAX_SDE_DIM, WasmOdeWorkspace, WasmSdeWorkspace};
 #[cfg(feature = "stiff-ode")]
 pub use diffeq_stiff::WasmStiffOdeWorkspace;
@@ -157,7 +157,7 @@ export interface LinearMemoryF64View {
 
 /// Returns the active `WebAssembly.Memory` handle so JS/TS callers can construct zero-copy
 /// `new Float64Array(wasmLinearMemory().buffer, byteOffset, length)` views.
-#[wasm_bindgen(js_name = wasmLinearMemory)]
+#[wasm_bindgen(js_name = wasmLinearMemory, unchecked_return_type = "WebAssembly.Memory")]
 #[must_use]
 pub fn wasm_linear_memory() -> JsValue {
     wasm_bindgen::memory()
@@ -168,6 +168,42 @@ pub fn wasm_linear_memory() -> JsValue {
 #[must_use]
 pub fn sdk_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
+}
+
+/// Runtime TypeScript type guard checking whether `value` is a structured `OxidizeDiagnosticError`.
+#[wasm_bindgen(
+    js_name = isOxidizeDiagnosticError,
+    unchecked_return_type = "value is OxidizeDiagnosticError"
+)]
+#[must_use]
+pub fn is_oxidize_diagnostic_error(
+    #[wasm_bindgen(unchecked_param_type = "unknown")] value: &JsValue,
+) -> bool {
+    is_diagnostic_error_js(value)
+}
+
+/// Runtime TypeScript type guard checking whether `value` is a `LinearMemoryF32View` descriptor.
+#[wasm_bindgen(
+    js_name = isLinearMemoryF32View,
+    unchecked_return_type = "value is LinearMemoryF32View"
+)]
+#[must_use]
+pub fn is_linear_memory_f32_view(
+    #[wasm_bindgen(unchecked_param_type = "unknown")] value: &JsValue,
+) -> bool {
+    is_memory_view_js(value)
+}
+
+/// Runtime TypeScript type guard checking whether `value` is a `LinearMemoryF64View` descriptor.
+#[wasm_bindgen(
+    js_name = isLinearMemoryF64View,
+    unchecked_return_type = "value is LinearMemoryF64View"
+)]
+#[must_use]
+pub fn is_linear_memory_f64_view(
+    #[wasm_bindgen(unchecked_param_type = "unknown")] value: &JsValue,
+) -> bool {
+    is_memory_view_js(value)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -191,6 +227,9 @@ mod js_bridge {
         #[wasm_bindgen(constructor, js_class = "Object")]
         pub(super) fn new() -> JsObject;
 
+        #[wasm_bindgen(catch, js_namespace = Reflect, js_name = get)]
+        pub(super) fn reflect_get(target: &JsValue, key: &JsValue) -> Result<JsValue, JsValue>;
+
         #[wasm_bindgen(catch, js_namespace = Reflect, js_name = set)]
         pub(super) fn reflect_set(
             target: &JsValue,
@@ -198,6 +237,74 @@ mod js_bridge {
             val: &JsValue,
         ) -> Result<bool, JsValue>;
     }
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn make_memory_view_js(byte_offset: usize, length: usize) -> JsValue {
+    let obj: JsValue = js_bridge::JsObject::new().into();
+    let _ = js_bridge::reflect_set(
+        &obj,
+        &JsValue::from_str("byteOffset"),
+        &JsValue::from_f64(byte_offset as f64),
+    );
+    let _ = js_bridge::reflect_set(
+        &obj,
+        &JsValue::from_str("length"),
+        &JsValue::from_f64(length as f64),
+    );
+    obj
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn make_memory_view_js(_byte_offset: usize, _length: usize) -> JsValue {
+    JsValue::UNDEFINED
+}
+
+#[cfg(target_arch = "wasm32")]
+fn is_memory_view_js(value: &JsValue) -> bool {
+    if !value.is_object() || value.is_null() {
+        return false;
+    }
+    let has_offset = js_bridge::reflect_get(value, &JsValue::from_str("byteOffset"))
+        .ok()
+        .and_then(|v| v.as_f64())
+        .is_some_and(|n| n.is_finite() && n >= 0.0);
+    let has_length = js_bridge::reflect_get(value, &JsValue::from_str("length"))
+        .ok()
+        .and_then(|v| v.as_f64())
+        .is_some_and(|n| n.is_finite() && n >= 0.0);
+    has_offset && has_length
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn is_memory_view_js(_value: &JsValue) -> bool {
+    false
+}
+
+#[cfg(target_arch = "wasm32")]
+fn is_diagnostic_error_js(value: &JsValue) -> bool {
+    if !value.is_object() || value.is_null() {
+        return false;
+    }
+    let has_code = js_bridge::reflect_get(value, &JsValue::from_str("code"))
+        .ok()
+        .is_some_and(|v| v.is_string());
+    let has_type = js_bridge::reflect_get(value, &JsValue::from_str("errorType"))
+        .ok()
+        .is_some_and(|v| v.is_string());
+    let has_sev = js_bridge::reflect_get(value, &JsValue::from_str("severity"))
+        .ok()
+        .and_then(|v| v.as_string())
+        .is_some_and(|s| matches!(s.as_str(), "Info" | "Warning" | "Error" | "Fatal"));
+    let has_fields = js_bridge::reflect_get(value, &JsValue::from_str("fields"))
+        .ok()
+        .is_some_and(|v| v.is_object() && !v.is_null());
+    has_code && has_type && has_sev && has_fields
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn is_diagnostic_error_js(_value: &JsValue) -> bool {
+    false
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -239,8 +346,11 @@ pub(crate) fn error_to_js_value(err: &WasmSdkError) -> JsValue {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn error_to_js_value(_err: &WasmSdkError) -> JsValue {
-    JsValue::UNDEFINED
+pub(crate) fn error_to_js_value(err: &WasmSdkError) -> JsValue {
+    panic!(
+        "Cannot convert WasmSdkError to JsValue on non-wasm32 host: {}",
+        err.to_diagnostic_summary()
+    );
 }
 
 #[cfg(test)]
