@@ -71,10 +71,25 @@ pub(super) const PAPER_EMBED_JS: &str = r#"'use strict';
   }
 
   function buildSameOriginEmbedUrl(figure) {
-    const base = figure.getAttribute('data-app-base') || '..';
-    if (base.includes('://') || base.startsWith('//') || base.includes('\\')) {
+    const rawBase = (figure.getAttribute('data-app-base') || '..').trim();
+    if (
+      !rawBase ||
+      rawBase.startsWith('/') ||
+      rawBase.includes('//') ||
+      !/^[A-Za-z0-9._/-]+$/.test(rawBase)
+    ) {
       throw new Error('Refusing non-relative simulation base URL');
     }
+
+    const cleanBase = rawBase.replace(/\/+$/, '');
+    const resolved = new URL(cleanBase + '/index.html', window.location.href);
+    if (
+      (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') ||
+      resolved.origin !== window.location.origin
+    ) {
+      throw new Error('Refusing cross-origin or non-HTTP(S) simulation URL');
+    }
+
     const tab = (figure.getAttribute('data-tab') || '').trim();
     const tool = (figure.getAttribute('data-tool') || '').trim();
     const preset = (figure.getAttribute('data-preset') || '').trim();
@@ -86,8 +101,8 @@ pub(super) const PAPER_EMBED_JS: &str = r#"'use strict';
     if (preset && preset !== 'default') params.push('preset=' + encodeURIComponent(preset));
     if (state) params.push('state=' + encodeURIComponent(state));
 
-    const cleanBase = base.replace(/\/+$/, '');
-    return cleanBase + '/index.html#' + params.join('&');
+    resolved.hash = params.join('&');
+    return resolved.href;
   }
 
   function closeFigure(figure, options) {
