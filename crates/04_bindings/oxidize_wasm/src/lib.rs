@@ -38,6 +38,8 @@ pub mod diffeq;
 pub mod diffeq_stiff;
 /// Typed [`Diagnostic`](math_diagnostics::Diagnostic) to JavaScript `Error` conversion.
 pub mod error;
+/// Headless CSV/JSON table export, bounded CSV parsing, WGSL compute shader emission, and WAV synthesis.
+pub mod export;
 /// Pre-allocated zero-allocation CSR graph solver workspace handles.
 ///
 /// # Example
@@ -114,6 +116,10 @@ pub use diffeq::{MAX_SDE_DIM, WasmOdeWorkspace, WasmSdeWorkspace};
 #[cfg(feature = "stiff-ode")]
 pub use diffeq_stiff::WasmStiffOdeWorkspace;
 pub use error::{DiagnosticField, WasmSdkError, WasmSdkResult};
+pub use export::{
+    wasm_emit_pde_compute_wgsl, wasm_escape_csv_field, wasm_export_table_csv,
+    wasm_export_table_json, wasm_parse_bounded_csv_row_count, wasm_synthesize_sine_wav_pcm16,
+};
 pub use graph::{MAX_GRAPH_EDGES, MAX_GRAPH_NODES, WasmGraphWorkspace};
 pub use kalman::WasmKalmanWorkspace;
 pub use linalg::{MAX_LINALG_DIM, WasmLinalgWorkspace};

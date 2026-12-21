@@ -49,4 +49,18 @@ pub enum ActuarialError {
         /// Diagnostic description of the failure mode.
         reason: &'static str,
     },
+    /// Imported CSV or JSON payload exceeds the configured byte cap.
+    #[error("Actuarial import payload exceeds {max_bytes} byte limit ({actual_bytes} bytes)")]
+    PayloadTooLarge {
+        /// Maximum permitted payload size in bytes.
+        max_bytes: usize,
+        /// Actual payload size in bytes.
+        actual_bytes: usize,
+    },
+    /// Imported CSV or JSON payload is empty, malformed, or contains invalid numeric cells.
+    #[error("Invalid actuarial payload: {reason}")]
+    InvalidPayload {
+        /// Static diagnostic category of the failure.
+        reason: &'static str,
+    },
 }

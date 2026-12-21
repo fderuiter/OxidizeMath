@@ -86,6 +86,10 @@
 
 pub mod bmi;
 pub mod censoring;
+/// Two-arm censored composite cohort CSV/JSON parser and evaluator.
+pub mod cohort_io;
+/// Composite hierarchy CSV/TSV cohort parser and comparator types.
+pub mod composite_io;
 /// Matched and unmatched hierarchical pairwise outcome comparison strategies and statistics.
 pub mod pair_comparison;
 pub mod power_sweep;
@@ -93,6 +97,8 @@ pub mod probability_win_ratio;
 pub mod sample_win_ratio;
 pub mod simulation;
 pub mod u_statistic;
+/// Multi-tier cohort CSV/TSV parser and waterfall CSV/JSON formatters.
+pub mod waterfall_io;
 pub mod weibull_sampler;
 
 // [cite:win_ratio]

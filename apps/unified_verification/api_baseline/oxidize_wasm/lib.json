@@ -33,6 +33,24 @@
         "signature": "pub use error :: WasmSdkResult"
       },
       {
+        "signature": "pub use export :: wasm_emit_pde_compute_wgsl"
+      },
+      {
+        "signature": "pub use export :: wasm_escape_csv_field"
+      },
+      {
+        "signature": "pub use export :: wasm_export_table_csv"
+      },
+      {
+        "signature": "pub use export :: wasm_export_table_json"
+      },
+      {
+        "signature": "pub use export :: wasm_parse_bounded_csv_row_count"
+      },
+      {
+        "signature": "pub use export :: wasm_synthesize_sine_wav_pcm16"
+      },
+      {
         "signature": "pub use graph :: MAX_GRAPH_EDGES"
       },
       {

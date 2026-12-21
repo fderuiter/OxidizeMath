@@ -197,3 +197,58 @@ def test_csr_graph_solvers_and_graph_error() -> None:
         oxidize_py.graph_dijkstra(3, rp, ci, np.array([-1.0, 5.0, 2.0], dtype=np.float64), 0)
     assert isinstance(g_exc.value, oxidize_py.OxidizeMathError)
     assert g_exc.value.severity == "ERROR"
+
+
+def test_calibrators_survival_win_ratio_portfolio_and_validation_metadata() -> None:
+    surv_csv = (
+        "arm,time,event\n"
+        "treatment,10.0,1\n"
+        "treatment,14.0,0\n"
+        "control,5.0,1\n"
+        "control,8.0,1\n"
+    )
+    surv = oxidize_py.parse_survival_cohorts(surv_csv)
+    assert surv["arm_count"] == 2
+    assert surv["total_subjects"] == 4
+    assert surv["single_arm_n"] == 4
+
+    wr_csv = (
+        "arm,fatal_time,fatal_event,nonfatal_time,nonfatal_event\n"
+        "treatment,120.0,0,120.0,0\n"
+        "treatment,110.0,0,110.0,0\n"
+        "control,60.0,1,55.0,1\n"
+        "control,70.0,1,65.0,1\n"
+    )
+    wr = oxidize_py.calibrate_win_ratio_cohort("wr.csv", wr_csv)
+    assert wr["treatment_n"] == 2
+    assert wr["control_n"] == 2
+    assert wr["net_benefit"] > 0.0
+
+    ret_csv = (
+        "date,SPY,TLT\n"
+        "2026-01-01,0.01,-0.005\n"
+        "2026-01-02,-0.02,0.01\n"
+        "2026-01-03,0.015,-0.002\n"
+        "2026-01-04,0.005,0.003\n"
+    )
+    port = oxidize_py.calibrate_portfolio_returns("returns.csv", ret_csv, periods_per_year=252.0)
+    assert port["observations"] == 4
+    assert port["asset_count"] == 2
+    assert port["assets"] == ["SPY", "TLT"]
+
+    for bad_freq in (0.0, -12.0, float("nan"), float("inf")):
+        with pytest.raises(oxidize_py.DomainValidationError) as exc_info:
+            oxidize_py.calibrate_portfolio_returns(
+                "returns.csv", ret_csv, periods_per_year=bad_freq
+            )
+        err = exc_info.value
+        assert err.error_type == "DomainValidationError"
+        assert err.severity == "ERROR"
+        assert err.metadata.get("code") == "FIN-FREQ"
+
+    with pytest.raises(oxidize_py.DomainValidationError) as bat_exc:
+        oxidize_py.calibrate_battery_csv("cycles,soh\n0,1.0\n")
+    assert bat_exc.value.error_type == "DomainValidationError"
+    assert bat_exc.value.severity == "ERROR"
+    assert bat_exc.value.metadata.get("code") == "BAT-CSV"
+

@@ -1,8 +1,8 @@
 use oxidizemath::engine_linalg::DenseMatrix as DMatrix;
+pub use oxidizemath::finance::portfolio_io::{AssetConfig, MAX_WORKBENCH_ASSETS};
 use oxidizemath::pure_math::statistics::copula::{Correlation, CorrelationMatrix};
 
 pub const MIN_WORKBENCH_ASSETS: usize = 1;
-pub const MAX_WORKBENCH_ASSETS: usize = 12;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum CopulaFamilyOption {
@@ -75,51 +75,6 @@ impl BsmPlotMetric {
             Self::Theta => "Theta (∂V/∂t / yr)",
             Self::Rho => "Rho (∂V/∂r)",
         }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AssetConfig {
-    pub label: String,
-    pub mu: f64,
-    pub sigma: f64,
-    pub marginal_u: f64,
-}
-
-impl AssetConfig {
-    pub fn benchmark_leg(index: usize) -> Self {
-        Self {
-            label: format!("Asset {}", index + 1),
-            mu: 0.12,
-            sigma: 0.20,
-            marginal_u: 0.55,
-        }
-    }
-
-    pub fn has_finite_fields(&self) -> bool {
-        self.mu.is_finite() && self.sigma.is_finite() && self.marginal_u.is_finite()
-    }
-
-    pub fn clamp_in_place(&mut self, idx: usize) {
-        if self.label.trim().is_empty() || self.label.len() > 32 {
-            self.label = format!("Asset {}", idx + 1);
-        }
-        self.mu = if self.mu.is_finite() {
-            self.mu.clamp(-0.95, 2.50)
-        } else {
-            0.12
-        };
-        self.sigma = if self.sigma.is_finite() {
-            self.sigma.clamp(0.01, 2.50)
-        } else {
-            0.20
-        };
-        self.marginal_u = if self.marginal_u.is_finite() {
-            self.marginal_u.clamp(0.001, 0.999)
-        } else {
-            0.55
-        };
     }
 }
 

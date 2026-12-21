@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_py:src/export_calibrators.rs": [
+      {
+        "signature": "pub fn register_export_and_calibrator_functions (_ : & Bound < '_ , PyModule >) -> PyResult < () >"
+      }
+    ]
+  }
+}

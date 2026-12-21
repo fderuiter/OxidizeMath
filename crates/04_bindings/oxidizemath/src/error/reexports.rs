@@ -46,7 +46,8 @@ pub use domain_cs::error::{
 };
 #[cfg(feature = "economics")]
 pub use domain_economics::error::{
-    EconometricsError, EconomicsError, MacroeconomicsError, SocialChoiceError, TimeSeriesError,
+    EconometricsError, EconomicsError, MacroeconomicsError, MatchLogIoError, SocialChoiceError,
+    TimeSeriesError,
 };
 #[cfg(feature = "engineering")]
 pub use domain_engineering::error::{
@@ -61,7 +62,7 @@ pub use domain_epidemiology::error::{
 #[cfg(feature = "finance")]
 pub use domain_finance::error::{
     CopulaError, FinanceError, ImpliedVolError, MicrostructureError, OptionPricingError,
-    PortfolioError, RoughVolError, VolSurfaceError, YieldCurveError,
+    PortfolioError, PortfolioIoError, RoughVolError, VolSurfaceError, YieldCurveError,
 };
 
 #[cfg(feature = "medicine")]

@@ -218,6 +218,10 @@ pub(crate) fn format_solver_output(
                 out.solver
             )
         }),
+        OutputFormat::Wgsl | OutputFormat::Wav => Err(format!(
+            "Solver `{}` does not support `{format:?}` output (use `oxidize-cli export`)",
+            out.solver
+        )),
     }
 }
 

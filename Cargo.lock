@@ -1265,7 +1265,9 @@ dependencies = [
  "engine_prob",
  "libm",
  "math_diagnostics",
+ "oxidize_core",
  "serde",
+ "serde_json",
  "thiserror 2.0.21",
  "verified_engine",
 ]
@@ -1389,6 +1391,7 @@ dependencies = [
  "proptest",
  "pure_math",
  "serde",
+ "serde_json",
  "thiserror 2.0.21",
  "verified_engine",
 ]
@@ -1407,6 +1410,7 @@ dependencies = [
  "math_diagnostics",
  "math_memory",
  "math_scalars",
+ "oxidize_core",
  "pure_math",
  "thiserror 2.0.21",
  "verified_engine",
@@ -1488,6 +1492,8 @@ dependencies = [
  "oxidize_core",
  "proptest",
  "pure_math",
+ "serde",
+ "serde_json",
  "thiserror 2.0.21",
  "verified_engine",
 ]
@@ -3932,6 +3938,7 @@ dependencies = [
  "math_diagnostics",
  "math_memory",
  "math_scalars",
+ "oxidize_core",
  "thiserror 2.0.21",
  "wasm-bindgen",
  "wasm-bindgen-test",

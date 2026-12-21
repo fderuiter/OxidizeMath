@@ -92,6 +92,20 @@ struct OxidizeFitResult
     valid_points::Csize_t
 end
 
+struct OxidizeBatteryFitResult
+    row_count::Csize_t
+    fitted_n70_cycles::Float64
+    fitted_exponent_z::Float64
+    rmse::Float64
+end
+
+struct OxidizeLossTriangleResult
+    origin_years::Csize_t
+    total_paid::Float64
+    total_ibnr::Float64
+    total_ultimate::Float64
+end
+
 struct OxidizeDiagnosticBuffer
     status::Int32
     severity::Int32

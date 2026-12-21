@@ -6,8 +6,7 @@ use oxidizemath::pure_math::statistics::black_scholes::{
     black_scholes_merton, BlackScholesPair, BlackScholesParams, OptionGreeks,
 };
 use oxidizemath::pure_math::statistics::ou_process::{
-    estimate_ou_params, EulerMaruyama, MomentumType, OuAnalyzer, OuParams, PerformanceStats,
-    TimeStep,
+    EulerMaruyama, MomentumType, OuAnalyzer, OuParams, PerformanceStats, TimeStep,
 };
 use oxidizemath::rng::OxidizeRng;
 
@@ -175,14 +174,6 @@ pub fn recompute_bsm(state: &PortfolioWorkbenchState) -> BsmEngineCache {
     }
     out.pair = Some(pair);
     out
-}
-
-pub fn calibrate_ou_from_returns(returns: &[f64], dt: f64) -> Option<(f64, f64, f64)> {
-    if returns.len() < 4 {
-        return None;
-    }
-    let est = estimate_ou_params(returns, dt).ok()?;
-    Some((est.mu.value(), est.theta.value(), est.sigma.value()))
 }
 
 // [cite:clinical_trials_statistics]

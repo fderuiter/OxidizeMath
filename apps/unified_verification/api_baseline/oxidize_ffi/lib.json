@@ -12,6 +12,18 @@
         "signature": "pub use diagnostics :: populate_diagnostic"
       },
       {
+        "signature": "pub use export_calibrators :: oxidize_actuarial_mack_chain_ladder_csv"
+      },
+      {
+        "signature": "pub use export_calibrators :: oxidize_audio_synthesize_sine_wav"
+      },
+      {
+        "signature": "pub use export_calibrators :: oxidize_battery_calibrate_csv"
+      },
+      {
+        "signature": "pub use export_calibrators :: oxidize_export_escape_csv_field"
+      },
+      {
         "signature": "pub use graph_solvers :: oxidize_graph_bipartite_matching"
       },
       {
@@ -57,6 +69,9 @@
         "signature": "pub use solvers :: oxidize_pde_fft_1d_inplace_f64"
       },
       {
+        "signature": "pub use types :: OxidizeBatteryFitResult"
+      },
+      {
         "signature": "pub use types :: OxidizeBoundaryCondition"
       },
       {
@@ -67,6 +82,9 @@
       },
       {
         "signature": "pub use types :: OxidizeFitResult"
+      },
+      {
+        "signature": "pub use types :: OxidizeLossTriangleResult"
       },
       {
         "signature": "pub use types :: OxidizeMutSliceF32"

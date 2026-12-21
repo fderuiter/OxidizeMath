@@ -35,6 +35,7 @@ engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg", fe
 engine_opt = { version = "0.5.0", path = "../../02_engines/engine_opt" }
 engine_spectral = { version = "0.5.0", path = "../../02_engines/engine_spectral", features = ["std"] }
 math_commons = { version = "0.5.0", path = "../../01_pure/math_commons" }
+oxidize_core = { version = "0.1.0", path = "../../01_pure/oxidize_core" }
 pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", default-features = false, features = ["analysis"] }
 
 [dev-dependencies]

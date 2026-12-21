@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_wasm:src/export.rs": [
+      {
+        "signature": "pub fn wasm_emit_pde_compute_wgsl (_ : u32 , _ : u32 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < String , JsValue >"
+      },
+      {
+        "signature": "pub fn wasm_escape_csv_field (_ : & str) -> String"
+      },
+      {
+        "signature": "pub fn wasm_export_table_csv (_ : & str , _ : Vec < String > , _ : & [f64] , _ : usize ,) -> Result < String , JsValue >"
+      },
+      {
+        "signature": "pub fn wasm_export_table_json (_ : & str , _ : Vec < String > , _ : & [f64] , _ : usize ,) -> Result < String , JsValue >"
+      },
+      {
+        "signature": "pub fn wasm_parse_bounded_csv_row_count (_ : & str) -> Result < usize , JsValue >"
+      },
+      {
+        "signature": "pub fn wasm_synthesize_sine_wav_pcm16 (_ : f32 , _ : usize , _ : u32 ,) -> Vec < u8 >"
+      }
+    ]
+  }
+}

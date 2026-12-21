@@ -18,10 +18,16 @@
         "signature": "pub enum OxidizeStatus"
       },
       {
+        "signature": "pub struct OxidizeBatteryFitResult"
+      },
+      {
         "signature": "pub struct OxidizeDiagnosticBuffer"
       },
       {
         "signature": "pub struct OxidizeFitResult"
+      },
+      {
+        "signature": "pub struct OxidizeLossTriangleResult"
       },
       {
         "signature": "pub struct OxidizeMutSliceF32"

@@ -7,234 +7,100 @@ use super::Glicko2TournamentTool;
 use crate::framework::InteractiveTool;
 use crate::framework::InteractiveToolExt;
 use crate::presets::{
-    Glicko2MatchPreset, Glicko2PeriodPreset, Glicko2PlayerPreset, Glicko2TournamentPresetConfig,
-    MAX_TOURNAMENT_PERIODS, MAX_TOURNAMENT_PLAYERS,
+    Glicko2MatchPreset, Glicko2PairingMode as GuiPairingMode, Glicko2PeriodPreset,
+    Glicko2PlayerPreset, Glicko2TournamentPresetConfig,
 };
 use crate::web_io::strip_utf8_bom;
+use oxidizemath::economics::game_theory::glicko2_io::{
+    self, Glicko2MatchSpec, Glicko2PairingMode as DomainPairingMode, Glicko2PeriodSpec,
+    Glicko2PlayerSpec, Glicko2TournamentConfig,
+};
 use oxidizemath::pure_math::statistics::glicko2::head_to_head_win_probability;
-use serde::Deserialize;
-use std::collections::BTreeMap;
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum PlayerSelector {
-    Index(usize),
-    Name(String),
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct JsonMatchRecord {
-    #[serde(default)]
-    period: Option<usize>,
-    player_a: PlayerSelector,
-    player_b: PlayerSelector,
-    score_a: f64,
-}
-
-fn resolve_or_add_csv_player(
-    token: &str,
-    players: &mut Vec<Glicko2PlayerPreset>,
-) -> Result<usize, String> {
-    let trimmed = token.trim().trim_matches('"');
-    if trimmed.is_empty() {
-        return Err("Empty competitor identifier in match log".to_string());
-    }
-    if let Some(idx) = players
+fn to_domain_config(cfg: &Glicko2TournamentPresetConfig) -> Glicko2TournamentConfig {
+    let pairing_mode = match cfg.pairing_mode {
+        GuiPairingMode::Swiss => DomainPairingMode::Swiss,
+        GuiPairingMode::RoundRobin => DomainPairingMode::RoundRobin,
+    };
+    let players = cfg
+        .players
         .iter()
-        .position(|p| p.name.eq_ignore_ascii_case(trimmed))
-    {
-        return Ok(idx);
-    }
-    if let Ok(idx) = trimmed.parse::<usize>() {
-        return (idx < players.len()).then_some(idx).ok_or_else(|| {
-            format!(
-                "Player index {idx} out of bounds for {} players",
-                players.len()
-            )
-        });
-    }
-    if players.len() >= MAX_TOURNAMENT_PLAYERS {
-        return Err(format!(
-            "Import exceeds player cap ({MAX_TOURNAMENT_PLAYERS})"
-        ));
-    }
-    let new_idx = players.len();
-    players.push(Glicko2PlayerPreset {
-        name: trimmed.to_string(),
-        rating: 1500.0,
-        rd: 350.0,
-        volatility: 0.06,
-        inactive: false,
-    });
-    Ok(new_idx)
-}
-
-fn resolve_player_token(token: &str, names: &[String]) -> Result<usize, String> {
-    let trimmed = token.trim().trim_matches('"');
-    if trimmed.is_empty() {
-        return Err("Empty competitor identifier in match log".to_string());
-    }
-    if let Some(idx) = names.iter().position(|n| n.eq_ignore_ascii_case(trimmed)) {
-        return Ok(idx);
-    }
-    if let Ok(idx) = trimmed.parse::<usize>() {
-        return (idx < names.len()).then_some(idx).ok_or_else(|| {
-            format!(
-                "Player index {idx} out of bounds for {} players",
-                names.len()
-            )
-        });
-    }
-    Err(format!("Unknown competitor '{trimmed}' in match log"))
-}
-
-fn resolve_selector(sel: &PlayerSelector, names: &[String]) -> Result<usize, String> {
-    match sel {
-        PlayerSelector::Index(idx) => (*idx < names.len()).then_some(*idx).ok_or_else(|| {
-            format!(
-                "Player index {idx} out of bounds for {} players",
-                names.len()
-            )
-        }),
-        PlayerSelector::Name(name) => resolve_player_token(name, names),
-    }
-}
-
-fn validate_match_entry(
-    player_a: usize,
-    player_b: usize,
-    score_a: f64,
-    row_num: usize,
-) -> Result<Glicko2MatchPreset, String> {
-    if player_a == player_b {
-        return Err(format!(
-            "Row {row_num}: invalid self-match for player index {player_a}"
-        ));
-    }
-    if !score_a.is_finite() || !(0.0..=1.0).contains(&score_a) {
-        return Err(format!(
-            "Row {row_num}: score_a must be finite in [0.0, 1.0] (got {score_a})"
-        ));
-    }
-    Ok(Glicko2MatchPreset {
-        player_a,
-        player_b,
-        score_a,
-    })
-}
-
-fn is_csv_header_line(cols: &[&str]) -> bool {
-    let first = cols
-        .first()
-        .map(|s| s.trim().trim_matches('"'))
-        .unwrap_or("");
-    matches!(
-        first.to_ascii_lowercase().as_str(),
-        "period" | "round" | "player_a" | "white"
-    )
-}
-
-fn parse_csv_row<'a>(
-    cols: &[&'a str],
-    line_num: usize,
-    base_period: usize,
-) -> Result<(usize, &'a str, &'a str, &'a str), String> {
-    match cols {
-        [pa, pb, sc] => Ok((base_period + 1, *pa, *pb, *sc)),
-        [per, pa, pb, sc, ..] => {
-            let p = per
-                .trim()
-                .parse::<usize>()
-                .map_err(|_| format!("Line {line_num}: invalid period '{}'", per.trim()))?;
-            if p == 0 {
-                return Err(format!("Line {line_num}: period number must be >= 1"));
-            }
-            Ok((p, *pa, *pb, *sc))
-        }
-        _ => Err(format!(
-            "Line {line_num}: expected 3 or 4 CSV columns ([period,]player_a,player_b,score_a)"
-        )),
-    }
-}
-
-fn parse_csv_periods(
-    cleaned: &str,
-    players: &mut Vec<Glicko2PlayerPreset>,
-    base_period: usize,
-) -> Result<(Vec<Glicko2PeriodPreset>, usize), String> {
-    let rows = crate::csv_reader::BoundedDelimitedReader::new()
-        .with_max_cols(16)
-        .parse_rows(cleaned)?;
-    let mut grouped: BTreeMap<usize, Vec<Glicko2MatchPreset>> = BTreeMap::new();
-    let mut match_count = 0usize;
-    for (row_idx, row) in rows.iter().enumerate() {
-        let cols: Vec<&str> = row.fields.iter().map(String::as_str).collect();
-        if row_idx == 0 && is_csv_header_line(&cols) {
-            continue;
-        }
-        let line_num = row.line_number;
-        let (period_key, pa_raw, pb_raw, score_raw) = parse_csv_row(&cols, line_num, base_period)?;
-        let pa = resolve_or_add_csv_player(pa_raw, players)
-            .map_err(|e| format!("Line {line_num}: {e}"))?;
-        let pb = resolve_or_add_csv_player(pb_raw, players)
-            .map_err(|e| format!("Line {line_num}: {e}"))?;
-        let score_a = score_raw
-            .trim()
-            .parse::<f64>()
-            .map_err(|_| format!("Line {line_num}: malformed score '{}'", score_raw.trim()))?;
-        grouped
-            .entry(period_key)
-            .or_default()
-            .push(validate_match_entry(pa, pb, score_a, line_num)?);
-        match_count += 1;
-    }
-    if match_count == 0 {
-        return Err("CSV match log contained no match rows".to_string());
-    }
-    let periods = grouped
-        .into_values()
-        .map(|matches| Glicko2PeriodPreset {
-            matches,
-            bye_player: None,
+        .map(|p| Glicko2PlayerSpec {
+            name: p.name.clone(),
+            rating: p.rating,
+            rd: p.rd,
+            volatility: p.volatility,
+            inactive: p.inactive,
         })
         .collect();
-    Ok((periods, match_count))
-}
-
-fn parse_json_match_array(
-    cleaned: &str,
-    names: &[String],
-    base_period: usize,
-) -> Result<(Vec<Glicko2PeriodPreset>, usize), String> {
-    let records: Vec<JsonMatchRecord> =
-        serde_json::from_str(cleaned).map_err(|e| format!("Invalid JSON match log array: {e}"))?;
-    if records.is_empty() {
-        return Err("JSON match log array is empty".to_string());
-    }
-    let mut grouped: BTreeMap<usize, Vec<Glicko2MatchPreset>> = BTreeMap::new();
-    for (idx, rec) in records.iter().enumerate() {
-        let period_key = rec.period.unwrap_or(base_period + 1);
-        if period_key == 0 {
-            return Err(format!("Entry {}: period must be >= 1", idx + 1));
-        }
-        let pa = resolve_selector(&rec.player_a, names)
-            .map_err(|e| format!("Entry {}: {e}", idx + 1))?;
-        let pb = resolve_selector(&rec.player_b, names)
-            .map_err(|e| format!("Entry {}: {e}", idx + 1))?;
-        grouped
-            .entry(period_key)
-            .or_default()
-            .push(validate_match_entry(pa, pb, rec.score_a, idx + 1)?);
-    }
-    let periods = grouped
-        .into_values()
-        .map(|matches| Glicko2PeriodPreset {
-            matches,
-            bye_player: None,
+    let periods = cfg
+        .periods
+        .iter()
+        .map(|per| Glicko2PeriodSpec {
+            matches: per
+                .matches
+                .iter()
+                .map(|m| Glicko2MatchSpec {
+                    player_a: m.player_a,
+                    player_b: m.player_b,
+                    score_a: m.score_a,
+                })
+                .collect(),
+            bye_player: per.bye_player,
         })
         .collect();
-    Ok((periods, records.len()))
+    Glicko2TournamentConfig {
+        tau: cfg.tau,
+        draw_probability: cfg.draw_probability,
+        pairing_mode,
+        target_rounds: cfg.target_rounds,
+        rng_seed: cfg.rng_seed,
+        players,
+        periods,
+    }
+}
+
+fn from_domain_config(cfg: Glicko2TournamentConfig) -> Glicko2TournamentPresetConfig {
+    let pairing_mode = match cfg.pairing_mode {
+        DomainPairingMode::Swiss => GuiPairingMode::Swiss,
+        DomainPairingMode::RoundRobin => GuiPairingMode::RoundRobin,
+    };
+    let players = cfg
+        .players
+        .into_iter()
+        .map(|p| Glicko2PlayerPreset {
+            name: p.name,
+            rating: p.rating,
+            rd: p.rd,
+            volatility: p.volatility,
+            inactive: p.inactive,
+        })
+        .collect();
+    let periods = cfg
+        .periods
+        .into_iter()
+        .map(|per| Glicko2PeriodPreset {
+            matches: per
+                .matches
+                .into_iter()
+                .map(|m| Glicko2MatchPreset {
+                    player_a: m.player_a,
+                    player_b: m.player_b,
+                    score_a: m.score_a,
+                })
+                .collect(),
+            bye_player: per.bye_player,
+        })
+        .collect();
+    Glicko2TournamentPresetConfig {
+        tau: cfg.tau,
+        draw_probability: cfg.draw_probability,
+        pairing_mode,
+        target_rounds: cfg.target_rounds,
+        rng_seed: cfg.rng_seed,
+        players,
+        periods,
+    }
 }
 
 impl Glicko2TournamentTool {
@@ -293,32 +159,18 @@ impl Glicko2TournamentTool {
         if cleaned.is_empty() {
             return Err("Imported tournament file is empty".to_string());
         }
-        if cleaned.starts_with('{') {
-            if cleaned.contains("\"metadata\"") && cleaned.contains("\"config\"") {
-                self.import_preset_json(cleaned)?;
-            } else {
-                let cfg: Glicko2TournamentPresetConfig = serde_json::from_str(cleaned)
-                    .map_err(|e| format!("Invalid tournament JSON config: {e}"))?;
-                self.apply_config(cfg)?;
-            }
+        if cleaned.starts_with('{')
+            && cleaned.contains("\"metadata\"")
+            && cleaned.contains("\"config\"")
+        {
+            self.import_preset_json(cleaned)?;
             return Ok(self.completed_periods.iter().map(|p| p.matches.len()).sum());
         }
 
-        let mut candidate = self.export_config();
-        let base_period = candidate.periods.len();
-        let (new_periods, count) = if cleaned.starts_with('[') {
-            let names: Vec<String> = candidate.players.iter().map(|p| p.name.clone()).collect();
-            parse_json_match_array(cleaned, &names, base_period)?
-        } else {
-            parse_csv_periods(cleaned, &mut candidate.players, base_period)?
-        };
-
-        if candidate.periods.len() + new_periods.len() > MAX_TOURNAMENT_PERIODS {
-            return Err(format!(
-                "Import exceeds period cap ({MAX_TOURNAMENT_PERIODS})"
-            ));
-        }
-        candidate.periods.extend(new_periods);
+        let domain_cfg = to_domain_config(&self.export_config());
+        let (updated_cfg, count) =
+            glicko2_io::import_match_log_str(cleaned, &domain_cfg).map_err(|e| e.to_string())?;
+        let candidate = from_domain_config(updated_cfg);
         candidate.validate()?;
         self.apply_config(candidate)?;
         Ok(count)

@@ -9,6 +9,9 @@
 /// Typed Python exception hierarchy carrying [`math_diagnostics::Diagnostic`] metadata.
 pub mod errors;
 #[cfg(not(target_arch = "wasm32"))]
+/// Headless CSV/JSON/WGSL/WAV exporters and empirical CSV/JSON domain calibrators.
+pub mod export_calibrators;
+#[cfg(not(target_arch = "wasm32"))]
 /// Zero-copy NumPy PyO3 CSR graph solver entrypoints with GIL detachment.
 pub mod graph_solvers;
 #[cfg(not(target_arch = "wasm32"))]
@@ -110,6 +113,7 @@ fn _oxidize_py(
     errors::register_exceptions(py, m)?;
     solvers::register_functions(m)?;
     graph_solvers::register_graph_functions(m)?;
+    export_calibrators::register_export_and_calibrator_functions(m)?;
     Ok(())
 }
 

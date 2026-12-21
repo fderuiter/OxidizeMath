@@ -203,6 +203,76 @@
         "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: traits"
       }
     ],
+    "domain_economics:src/economics/game_theory/glicko2_io/mod.rs": [
+      {
+        "signature": "pub fn import_match_log_str (_ : & str , _ : & Glicko2TournamentConfig ,) -> Result < (Glicko2TournamentConfig , usize) , MatchLogIoError >"
+      },
+      {
+        "signature": "pub fn parse_glicko2_csv_periods (_ : & str , _ : & mut Vec < Glicko2PlayerSpec > , _ : usize ,) -> Result < (Vec < Glicko2PeriodSpec > , usize) , MatchLogIoError >"
+      },
+      {
+        "signature": "pub fn parse_glicko2_json_match_array (_ : & str , _ : & [String] , _ : usize ,) -> Result < (Vec < Glicko2PeriodSpec > , usize) , MatchLogIoError >"
+      },
+      {
+        "signature": "pub fn parse_match_log_str (_ : & str) -> Result < (Glicko2TournamentConfig , usize) , MatchLogIoError >"
+      },
+      {
+        "signature": "pub use types :: Glicko2MatchSpec"
+      },
+      {
+        "signature": "pub use types :: Glicko2PairingMode"
+      },
+      {
+        "signature": "pub use types :: Glicko2PeriodSpec"
+      },
+      {
+        "signature": "pub use types :: Glicko2PlayerSpec"
+      },
+      {
+        "signature": "pub use types :: Glicko2TournamentConfig"
+      },
+      {
+        "signature": "pub use types :: MAX_TOURNAMENT_PERIODS"
+      },
+      {
+        "signature": "pub use types :: MAX_TOURNAMENT_PLAYERS"
+      },
+      {
+        "signature": "pub use types :: MatchLogIoError"
+      }
+    ],
+    "domain_economics:src/economics/game_theory/glicko2_io/types.rs": [
+      {
+        "signature": "impl Glicko2PairingMode { pub const fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl Glicko2TournamentConfig { pub fn validate (& self) -> Result < () , MatchLogIoError > }"
+      },
+      {
+        "signature": "pub const MAX_TOURNAMENT_PERIODS : usize"
+      },
+      {
+        "signature": "pub const MAX_TOURNAMENT_PLAYERS : usize"
+      },
+      {
+        "signature": "pub enum Glicko2PairingMode"
+      },
+      {
+        "signature": "pub enum MatchLogIoError"
+      },
+      {
+        "signature": "pub struct Glicko2MatchSpec"
+      },
+      {
+        "signature": "pub struct Glicko2PeriodSpec"
+      },
+      {
+        "signature": "pub struct Glicko2PlayerSpec"
+      },
+      {
+        "signature": "pub struct Glicko2TournamentConfig"
+      }
+    ],
     "domain_economics:src/economics/game_theory/mean_field/mod.rs": [
       {
         "signature": "pub use physics :: Hamiltonian"

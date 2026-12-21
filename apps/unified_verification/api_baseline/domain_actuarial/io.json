@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_actuarial:src/actuarial/io.rs": [
+      {
+        "signature": "pub const MAX_IMPORT_BYTES : usize"
+      },
+      {
+        "signature": "pub fn format_actuarial_csv (_ : & ActuarialAuditSummary , _ : Option < & str >) -> String"
+      },
+      {
+        "signature": "pub fn format_actuarial_json (_ : & str , _ : & ActuarialAuditSummary) -> String"
+      },
+      {
+        "signature": "pub fn parse_loss_triangle_payload (_ : & str , _ : & str ,) -> Result < LossTriangle , ActuarialError >"
+      },
+      {
+        "signature": "pub struct ActuarialAuditSummary"
+      }
+    ]
+  }
+}

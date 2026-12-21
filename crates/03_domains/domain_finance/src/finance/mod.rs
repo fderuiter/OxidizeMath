@@ -15,6 +15,8 @@ pub mod microstructure;
 pub mod options;
 /// Constrained Markowitz mean-variance portfolio optimization.
 pub mod portfolio;
+/// Headless CSV/JSON return-series parser and SPD sample correlation calibrator.
+pub mod portfolio_io;
 /// Zero-allocation hybrid Volterra FFT convolution and Rough Bergomi ($H < 0.5$) smiles.
 pub mod rough_vol;
 /// Carr-Madan FFT Heston smiles, quadrature benchmarks, and Hagan SABR implied volatility.

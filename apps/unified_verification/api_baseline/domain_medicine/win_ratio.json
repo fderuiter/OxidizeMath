@@ -29,6 +29,67 @@
         "signature": "pub struct TierCount"
       }
     ],
+    "domain_medicine:src/medicine/win_ratio/cohort_io.rs": [
+      {
+        "signature": "pub const MAX_COHORT_FILE_BYTES : usize"
+      },
+      {
+        "signature": "pub const SAMPLE_COHORT_CSV : & str"
+      },
+      {
+        "signature": "pub fn evaluate_loaded_cohort (_ : String , _ : Vec < CohortPatient > , _ : Vec < CohortPatient > , _ : f64 , _ : Option < f64 > ,) -> Result < LoadedCohortAnalysis , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn load_and_analyze_cohort (_ : & str , _ : & str , _ : f64 , _ : Option < f64 > ,) -> Result < LoadedCohortAnalysis , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn parse_cohort_csv (_ : & str ,) -> Result < (Vec < CohortPatient > , Vec < CohortPatient >) , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn parse_cohort_json (_ : & str ,) -> Result < (Vec < CohortPatient > , Vec < CohortPatient >) , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn restore_persisted_cohort (_ : Option < PersistedUploadedCohort > , _ : f64 , _ : f64 ,) -> Result < (Option < LoadedCohortAnalysis > , bool) , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn snapshot_uploaded_cohort (_ : & LoadedCohortAnalysis , _ : bool ,) -> PersistedUploadedCohort"
+      },
+      {
+        "signature": "pub struct CohortPatient"
+      },
+      {
+        "signature": "pub struct LoadedCohortAnalysis"
+      },
+      {
+        "signature": "pub struct PersistedCohortPatient"
+      },
+      {
+        "signature": "pub struct PersistedUploadedCohort"
+      }
+    ],
+    "domain_medicine:src/medicine/win_ratio/composite_io.rs": [
+      {
+        "signature": "impl ComparatorKind { pub fn is_valid (self) -> bool }"
+      },
+      {
+        "signature": "impl ComparatorKind { pub fn label (self) -> String }"
+      },
+      {
+        "signature": "pub const DEFAULT_COHORT_CSV : & str"
+      },
+      {
+        "signature": "pub const MAX_THRESHOLD : f64"
+      },
+      {
+        "signature": "pub enum ComparatorKind"
+      },
+      {
+        "signature": "pub fn parse_composite_cohort (_ : & str , _ : bool ,) -> Result < ParsedCompositeCohort , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub struct ParsedCompositeCohort"
+      }
+    ],
     "domain_medicine:src/medicine/win_ratio/pair_comparison.rs": [
       {
         "signature": "impl < T > WinRatioAnalysis < T > { pub fn add_strategy (self , _ : Box < dyn OutcomeComparator < T > >) -> Self }"
@@ -381,6 +442,47 @@
       },
       {
         "signature": "pub struct UnmatchedWinRatioSummary"
+      }
+    ],
+    "domain_medicine:src/medicine/win_ratio/waterfall_io.rs": [
+      {
+        "signature": "impl TierComparatorKind { pub const fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl TierSpec { pub fn is_valid (& self) -> bool }"
+      },
+      {
+        "signature": "impl TierSpec { pub fn new (_ : & str , _ : TierComparatorKind , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_WIN_RATIO_TIERS : usize"
+      },
+      {
+        "signature": "pub enum PairingMode"
+      },
+      {
+        "signature": "pub enum TierComparatorKind"
+      },
+      {
+        "signature": "pub fn evaluate_cohort (_ : & ParsedCohort , _ : & [TierSpec] , _ : PairingMode ,) -> Result < CohortEvaluation , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn format_waterfall_csv (_ : & CohortEvaluation , _ : & [TierSpec]) -> String"
+      },
+      {
+        "signature": "pub fn format_waterfall_json (_ : & CohortEvaluation , _ : & [TierSpec]) -> String"
+      },
+      {
+        "signature": "pub fn parse_win_ratio_cohort (_ : & str) -> Result < ParsedCohort , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub struct CohortEvaluation"
+      },
+      {
+        "signature": "pub struct ParsedCohort"
+      },
+      {
+        "signature": "pub struct TierSpec"
       }
     ],
     "domain_medicine:src/medicine/win_ratio/weibull_sampler.rs": [
