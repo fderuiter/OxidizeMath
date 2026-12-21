@@ -9,9 +9,7 @@ use oxidizemath::ast::shader_foundry_compute::{
     PdeComputeKinetics, PdeStencilComputeSpec, emit_pde_stencil_compute_wgsl,
 };
 use oxidizemath::ast::shader_preludes::ShaderTarget;
-use oxidizemath::audio::{
-    DEFAULT_WAV_SAMPLE_RATE, SonificationFrame, VoiceSpec, synthesize_frames_to_wav,
-};
+use oxidizemath::audio::{SonificationFrame, VoiceSpec, synthesize_frames_to_wav};
 use oxidizemath::export::{
     ExportCell, ExportTable, escape_csv_field as core_escape_csv_field, format_tables_csv,
     format_tables_json,
@@ -119,7 +117,7 @@ fn emit_pde_compute_wgsl(
 
 /// Synthesizes a deterministic stereo PCM16 RIFF `WAVE` byte buffer for a pure sine tone.
 #[pyfunction]
-#[pyo3(signature = (freq_hz, samples=22050, sample_rate=DEFAULT_WAV_SAMPLE_RATE))]
+#[pyo3(signature = (freq_hz, samples=22050, sample_rate=44100))]
 fn synthesize_sine_wav<'py>(
     py: Python<'py>,
     freq_hz: f32,
