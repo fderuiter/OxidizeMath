@@ -252,3 +252,19 @@ def test_calibrators_survival_win_ratio_portfolio_and_validation_metadata() -> N
     assert bat_exc.value.severity == "ERROR"
     assert bat_exc.value.metadata.get("code") == "BAT-CSV"
 
+
+def test_csr_graph_boundary_overflow_and_vertex_cap() -> None:
+    empty_u = np.array([], dtype=np.uintp)
+    max_usize = int(np.iinfo(np.uintp).max)
+    with pytest.raises(oxidize_py.GraphError) as max_exc:
+        oxidize_py.graph_tarjan_scc(max_usize, empty_u, empty_u)
+    assert isinstance(max_exc.value, oxidize_py.OxidizeMathError)
+    assert max_exc.value.severity == "ERROR"
+
+    rp = np.array([0, 0], dtype=np.uintp)
+    with pytest.raises(oxidize_py.DomainValidationError) as cap_exc:
+        oxidize_py.graph_bipartite_matching(1, 10**9, rp, empty_u)
+    assert cap_exc.value.error_type == "DomainValidationError"
+    assert cap_exc.value.severity == "ERROR"
+    assert cap_exc.value.metadata.get("code") == "PY-002"
+

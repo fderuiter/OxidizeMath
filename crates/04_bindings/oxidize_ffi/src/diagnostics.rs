@@ -10,7 +10,9 @@ use crate::types::{OxidizeDiagnosticBuffer, OxidizeStatus};
 use core::ffi::c_char;
 use core::fmt::{self, Write};
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
-use oxidizemath::error::{DiffeqError, Error, FitError, GraphError, LinalgError, PdeError};
+use oxidizemath::error::{
+    CsrError, DiffeqError, Error, FitError, GraphError, LinalgError, PdeError,
+};
 
 struct FixedCStringWriter<'a, const N: usize> {
     buf: &'a mut [c_char; N],
@@ -98,6 +100,7 @@ pub fn map_error_to_status(err: &Error) -> OxidizeStatus {
             _ => OxidizeStatus::InternalError,
         },
         Error::Graph(inner) => match inner {
+            GraphError::InvalidCsr(CsrError::NonFiniteValue) => OxidizeStatus::NonFiniteInput,
             GraphError::InvalidCsr(_) | GraphError::DimensionMismatch { .. } => {
                 OxidizeStatus::InvalidDimension
             }

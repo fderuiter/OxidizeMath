@@ -98,7 +98,10 @@ pub fn validate_csr_structure(
     row_ptr: &[usize],
     col_ind: &[usize],
 ) -> Result<(), CsrError> {
-    if row_ptr.len() != nrows + 1 {
+    let Some(expected_len) = nrows.checked_add(1) else {
+        return Err(CsrError::DimensionMismatch);
+    };
+    if row_ptr.len() != expected_len {
         return Err(CsrError::DimensionMismatch);
     }
     if row_ptr[0] != 0 || row_ptr[nrows] != col_ind.len() {
@@ -142,7 +145,10 @@ pub fn validate_csr_slices<T: RealField>(
 #[inline]
 #[must_use]
 pub fn csr_mean_active_degree(nrows: usize, row_ptr: &[usize]) -> f64 {
-    if nrows == 0 || row_ptr.len() < nrows + 1 {
+    let Some(min_len) = nrows.checked_add(1) else {
+        return 0.0;
+    };
+    if nrows == 0 || row_ptr.len() < min_len {
         return 0.0;
     }
     let mut active_nodes = 0usize;

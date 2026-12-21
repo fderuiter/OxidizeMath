@@ -370,3 +370,61 @@ fn test_ffi_rejects_overlapping_qr_and_rk4() {
     };
     assert_eq!(st_ode, OxidizeStatus::InvalidParameter);
 }
+
+#[test]
+fn test_ffi_rejects_overlapping_rank_out_and_result_out() {
+    let mut diag = OxidizeDiagnosticBuffer::default();
+    let mut a = [1.0_f64, 0.0, 1.0, 1.0, 1.0, 2.0];
+    let b = [1.0_f64, 3.0, 5.0];
+    let mut x = [0.0_f64; 2];
+
+    let st_rank_a = unsafe {
+        oxidize_linalg_qr_least_squares_f64(
+            slice_f64(&a),
+            3,
+            2,
+            slice_f64(&b),
+            mut_slice_f64(&mut x),
+            a.as_mut_ptr().cast::<usize>(),
+            &mut diag,
+        )
+    };
+    assert_eq!(st_rank_a, OxidizeStatus::InvalidParameter);
+    assert_eq!(c_buf_to_str(&diag.code), "FFI-006");
+
+    let st_rank_x = unsafe {
+        oxidize_linalg_qr_least_squares_f64(
+            slice_f64(&a),
+            3,
+            2,
+            slice_f64(&b),
+            OxidizeMutSliceF64 {
+                ptr: x.as_mut_ptr(),
+                len: x.len(),
+            },
+            x.as_mut_ptr().cast::<usize>(),
+            &mut diag,
+        )
+    };
+    assert_eq!(st_rank_x, OxidizeStatus::InvalidParameter);
+    assert_eq!(c_buf_to_str(&diag.code), "FFI-006");
+
+    let mut fit_res = OxidizeFitResult::default();
+    let xs_aliased = OxidizeSliceF64 {
+        ptr: (&raw const fit_res).cast::<f64>(),
+        len: 4,
+    };
+    let ys = [1.0_f64, 3.0, 5.0, 7.0];
+    let st_fit = unsafe {
+        oxidize_opt_fit_model_f64(
+            xs_aliased,
+            slice_f64(&ys),
+            OxidizeFitModel::Linear as i32,
+            false,
+            &mut fit_res,
+            &mut diag,
+        )
+    };
+    assert_eq!(st_fit, OxidizeStatus::InvalidParameter);
+    assert_eq!(c_buf_to_str(&diag.code), "FFI-006");
+}
