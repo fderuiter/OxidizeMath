@@ -8,7 +8,7 @@
 // [cite:economics]
 // [cite:actuarial]
 
-use crate::errors::DomainValidationError;
+use crate::errors::validation_py_err;
 use oxidizemath::ast::shader_foundry::{
     ShaderUniformDefaults, emit_domain_coloring_shader, emit_fractal_shader,
 };
@@ -24,10 +24,6 @@ use oxidizemath::export::{
 use oxidizemath::math_commons::math_kernel::colormap::ShaderPalette;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyModule, PyModuleMethods};
-
-fn validation_err(msg: impl Into<String>) -> PyErr {
-    DomainValidationError::new_err(msg.into())
-}
 
 fn default_shader_uniforms() -> ShaderUniformDefaults {
     ShaderUniformDefaults {
@@ -49,7 +45,12 @@ fn escape_csv_field(field: &str) -> String {
 
 /// Formats a numeric table into a formula-safe CSV string.
 #[pyfunction]
-fn export_table_csv(name: &str, headers: Vec<String>, rows: Vec<Vec<f64>>) -> PyResult<String> {
+fn export_table_csv(
+    py: Python<'_>,
+    name: &str,
+    headers: Vec<String>,
+    rows: Vec<Vec<f64>>,
+) -> PyResult<String> {
     let table = ExportTable {
         name: name.to_string(),
         headers,
@@ -58,12 +59,18 @@ fn export_table_csv(name: &str, headers: Vec<String>, rows: Vec<Vec<f64>>) -> Py
             .map(|r| r.into_iter().map(ExportCell::Float).collect())
             .collect(),
     };
-    format_tables_csv(&[table]).ok_or_else(|| validation_err("empty table export"))
+    format_tables_csv(&[table])
+        .ok_or_else(|| validation_py_err(py, "EXP-CSV", "empty table export"))
 }
 
 /// Formats a numeric table into a JSON string.
 #[pyfunction]
-fn export_table_json(name: &str, headers: Vec<String>, rows: Vec<Vec<f64>>) -> PyResult<String> {
+fn export_table_json(
+    py: Python<'_>,
+    name: &str,
+    headers: Vec<String>,
+    rows: Vec<Vec<f64>>,
+) -> PyResult<String> {
     let table = ExportTable {
         name: name.to_string(),
         headers,
@@ -72,36 +79,39 @@ fn export_table_json(name: &str, headers: Vec<String>, rows: Vec<Vec<f64>>) -> P
             .map(|r| r.into_iter().map(ExportCell::Float).collect())
             .collect(),
     };
-    format_tables_json(&[table]).ok_or_else(|| validation_err("empty table export"))
+    format_tables_json(&[table])
+        .ok_or_else(|| validation_py_err(py, "EXP-JSON", "empty table export"))
 }
 
 /// Emits a standalone WebGPU `.wgsl` complex domain-coloring fragment shader.
 #[pyfunction]
-fn emit_domain_coloring_wgsl(expr: &str) -> PyResult<String> {
-    let parsed =
-        oxidizemath::ast::parser::parse(expr).map_err(|e| validation_err(e.to_string()))?;
+fn emit_domain_coloring_wgsl(py: Python<'_>, expr: &str) -> PyResult<String> {
+    let parsed = oxidizemath::ast::parser::parse(expr)
+        .map_err(|e| validation_py_err(py, "SHD-DOM", &e.to_string()))?;
     emit_domain_coloring_shader(ShaderTarget::Wgsl, &parsed, &default_shader_uniforms())
-        .map_err(|e| validation_err(e.to_string()))
+        .map_err(|e| validation_py_err(py, "SHD-DOM", &e.to_string()))
 }
 
 /// Emits a standalone WebGPU `.wgsl` fractal escape-time fragment shader.
 #[pyfunction]
 #[pyo3(signature = (expr, julia=false))]
-fn emit_fractal_wgsl(expr: &str, julia: bool) -> PyResult<String> {
-    let parsed =
-        oxidizemath::ast::parser::parse(expr).map_err(|e| validation_err(e.to_string()))?;
+fn emit_fractal_wgsl(py: Python<'_>, expr: &str, julia: bool) -> PyResult<String> {
+    let parsed = oxidizemath::ast::parser::parse(expr)
+        .map_err(|e| validation_py_err(py, "SHD-FRC", &e.to_string()))?;
     emit_fractal_shader(
         ShaderTarget::Wgsl,
         &parsed,
         julia,
         &default_shader_uniforms(),
     )
-    .map_err(|e| validation_err(e.to_string()))
+    .map_err(|e| validation_py_err(py, "SHD-FRC", &e.to_string()))
 }
 
 /// Emits a standalone 2D Gray-Scott reaction-diffusion WebGPU `@compute` WGSL kernel.
 #[pyfunction]
+#[allow(clippy::too_many_arguments)]
 fn emit_pde_compute_wgsl(
+    py: Python<'_>,
     nx: u32,
     ny: u32,
     dt: f64,
@@ -119,7 +129,8 @@ fn emit_pde_compute_wgsl(
         rate_secondary: kill,
         kinetics: PdeComputeKinetics::GrayScott,
     };
-    emit_pde_stencil_compute_wgsl(&spec).map_err(|e| validation_err(e.to_string()))
+    emit_pde_stencil_compute_wgsl(&spec)
+        .map_err(|e| validation_py_err(py, "SHD-PDE", &e.to_string()))
 }
 
 /// Synthesizes a deterministic stereo PCM16 RIFF `WAVE` byte buffer for a pure sine tone.
@@ -161,22 +172,20 @@ fn calibrate_battery_csv(
     use oxidizemath::engineering::battery_degradation::{
         ChemistryPreset, DepthOfDischarge, ElectrochemicalAgingModel, io as bat_io,
     };
-    let (row_count, fit) = py
+    let fit = py
         .detach(|| -> Result<_, String> {
-            let rows = bat_io::parse_calibration_csv(csv_payload).map_err(|e| e.to_string())?;
             let model = ElectrochemicalAgingModel::from_preset(ChemistryPreset::Nmc811);
-            let fit = bat_io::calibrate_from_csv(
+            bat_io::calibrate_from_csv(
                 &model,
                 csv_payload,
                 DepthOfDischarge::new_clamped(dod_percent),
             )
-            .map_err(|e| e.to_string())?;
-            Ok((rows.len(), fit))
+            .map_err(|e| e.to_string())
         })
-        .map_err(validation_err)?;
+        .map_err(|msg| validation_py_err(py, "BAT-CSV", &msg))?;
 
     let out = PyDict::new(py);
-    out.set_item("rows", row_count)?;
+    out.set_item("rows", fit.sample_count)?;
     out.set_item("fitted_n70_cycles", fit.fitted_n70_cycles)?;
     out.set_item("fitted_exponent_z", fit.fitted_exponent_z)?;
     out.set_item("rmse", fit.rmse)?;
@@ -194,7 +203,7 @@ fn calibrate_loss_triangle(py: Python<'_>, filename: &str, payload: &str) -> PyR
                 .map_err(|e| e.to_string())?;
             Ok((tri.size, mack))
         })
-        .map_err(validation_err)?;
+        .map_err(|msg| validation_py_err(py, "ACT-TRI", &msg))?;
 
     let out = PyDict::new(py);
     out.set_item("origin_years", size)?;
@@ -207,17 +216,16 @@ fn calibrate_loss_triangle(py: Python<'_>, filename: &str, payload: &str) -> PyR
 /// Parses a multi-arm clinical survival cohort CSV and returns arm counts.
 #[pyfunction]
 fn parse_survival_cohorts(py: Python<'_>, csv_payload: &str) -> PyResult<Py<PyDict>> {
-    let (single, arms) =
+    let (all_obs, arms) =
         oxidizemath::medicine::clinical_trials::survival_io::parse_survival_cohorts(
             csv_payload,
-            "Imported",
+            "",
         )
-        .map_err(|e| validation_err(e.to_string()))?;
+        .map_err(|e| validation_py_err(py, "MED-SRV", &e.to_string()))?;
     let out = PyDict::new(py);
-    out.set_item("single_arm_n", single.len())?;
+    out.set_item("single_arm_n", all_obs.len())?;
     out.set_item("arm_count", arms.len())?;
-    let total: usize = single.len() + arms.iter().map(|(_, obs)| obs.len()).sum::<usize>();
-    out.set_item("total_subjects", total)?;
+    out.set_item("total_subjects", all_obs.len())?;
     Ok(out.unbind())
 }
 
@@ -233,14 +241,11 @@ fn calibrate_win_ratio_cohort(
     let analysis = py
         .detach(|| {
             oxidizemath::medicine::win_ratio::cohort_io::load_and_analyze_cohort(
-                filename,
-                payload,
-                alpha,
-                Some(50.0),
+                filename, payload, alpha, None,
             )
             .map_err(|e| e.to_string())
         })
-        .map_err(validation_err)?;
+        .map_err(|msg| validation_py_err(py, "MED-WR", &msg))?;
 
     let out = PyDict::new(py);
     out.set_item("treatment_n", analysis.treatment.len())?;
@@ -260,16 +265,20 @@ fn calibrate_portfolio_returns(
     payload: &str,
     periods_per_year: f64,
 ) -> PyResult<Py<PyDict>> {
+    if !periods_per_year.is_finite() || periods_per_year <= 0.0 {
+        return Err(validation_py_err(
+            py,
+            "FIN-FREQ",
+            "periods_per_year must be finite and strictly positive",
+        ));
+    }
+    let dt = 1.0 / periods_per_year;
     let cal = py
         .detach(|| {
-            oxidizemath::finance::portfolio_io::parse_return_series_payload(
-                filename,
-                payload,
-                periods_per_year,
-            )
-            .map_err(|e| e.to_string())
+            oxidizemath::finance::portfolio_io::parse_return_series_payload(filename, payload, dt)
+                .map_err(|e| e.to_string())
         })
-        .map_err(validation_err)?;
+        .map_err(|msg| validation_py_err(py, "FIN-RET", &msg))?;
 
     let names: Vec<String> = cal.assets.iter().map(|a| a.label.clone()).collect();
     let out = PyDict::new(py);
@@ -284,7 +293,7 @@ fn calibrate_portfolio_returns(
 fn parse_glicko2_match_log(py: Python<'_>, payload: &str) -> PyResult<Py<PyDict>> {
     let (cfg, matches) =
         oxidizemath::economics::game_theory::glicko2_io::parse_match_log_str(payload)
-            .map_err(|e| validation_err(e.to_string()))?;
+            .map_err(|e| validation_py_err(py, "ECO-GLK", &e.to_string()))?;
     let out = PyDict::new(py);
     out.set_item("players", cfg.players.len())?;
     out.set_item("periods", cfg.periods.len())?;

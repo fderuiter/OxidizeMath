@@ -41,7 +41,8 @@ fn main() {
     // 3. Empirical CSV checkup parsing & Levenberg-Marquardt calibration via domain_engineering::io
     let parsed_rows = bat_io::parse_calibration_csv(EMPIRICAL_LAB_CSV)
         .expect("empirical lab CSV must parse cleanly");
-    let fit = bat_io::calibrate_from_csv(&nmc_25c, EMPIRICAL_LAB_CSV, dod)
+    let fit = nmc_25c
+        .calibrate_from_cycles(&parsed_rows, dod)
         .expect("empirical CSV calibration must converge");
     println!(
         "Calibrated Lab Cell ({} CSV rows): N70 = {:.0} cycles, z = {:.3}, RMSE = {:.4}",

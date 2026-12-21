@@ -170,10 +170,27 @@ fn export_pde_compute_shader() -> Result<String, String> {
     emit_pde_stencil_compute_wgsl(&spec).map_err(|e| e.to_string())
 }
 
+fn parse_wav_sine_freq(raw: Option<&str>) -> Result<f32, String> {
+    let Some(text) = raw else {
+        return Ok(440.0);
+    };
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err("Frequency input for `wav-sine` cannot be empty".to_string());
+    }
+    let freq = trimmed
+        .parse::<f32>()
+        .map_err(|e| format!("Invalid frequency `{trimmed}` for `wav-sine`: {e}"))?;
+    if !freq.is_finite() || freq <= 0.0 {
+        return Err(format!(
+            "Frequency for `wav-sine` must be finite and strictly positive (got {freq})"
+        ));
+    }
+    Ok(freq)
+}
+
 fn export_wav_sine(raw: Option<&str>, output: Option<&Path>) -> Result<(), String> {
-    let freq_hz = raw
-        .and_then(|s| s.trim().parse::<f32>().ok())
-        .unwrap_or(440.0);
+    let freq_hz = parse_wav_sine_freq(raw)?;
     let mut frame = SonificationFrame::silent();
     frame.active_voices = 1;
     frame.voices[0] = VoiceSpec {
@@ -274,4 +291,21 @@ fn export_waterfall(raw: Option<&str>, format: OutputFormat) -> Result<String, S
 #[cfg(not(feature = "medicine"))]
 fn export_waterfall(_raw: Option<&str>, _format: OutputFormat) -> Result<String, String> {
     Err("Export kind `waterfall` requires feature `medicine`".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_wav_sine_freq_validates_explicit_input() {
+        assert_eq!(parse_wav_sine_freq(None).unwrap(), 440.0);
+        assert_eq!(parse_wav_sine_freq(Some("880.0\n")).unwrap(), 880.0);
+        assert!(parse_wav_sine_freq(Some("")).is_err());
+        assert!(parse_wav_sine_freq(Some("not-a-number")).is_err());
+        assert!(parse_wav_sine_freq(Some("NaN")).is_err());
+        assert!(parse_wav_sine_freq(Some("inf")).is_err());
+        assert!(parse_wav_sine_freq(Some("0")).is_err());
+        assert!(parse_wav_sine_freq(Some("-440")).is_err());
+    }
 }

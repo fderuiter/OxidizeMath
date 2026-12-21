@@ -33,3 +33,4 @@ Eight domain-specific empirical CSV/JSON calibrators and actuarial formatters st
 - Every empirical CSV/JSON calibrator and headless exporter is now reusable from Rust (`oxidizemath`), CLI (`oxidize-cli`), WebAssembly (`oxidize_wasm`), Python (`oxidize_py`), and C/C++/Julia (`oxidize_ffi`).
 - `domain_actuarial` and `oxidizemath` preserve `#![no_std]` and `alloc`-only compilation guarantees.
 - `apps/gui_framework` remains domain-free and `oxidize_core` remains free of UI frameworks and `serde_json`.
+- CLI, Python, and C FFI entrypoints enforce boundary validation (positive finite frequencies and `periods_per_year`, structured `DomainValidationError` metadata via `validation_py_err`, single-pass battery CSV calibration, `None` default Win Ratio censoring horizon, `dt = 1.0 / periods_per_year`, empty CSV field escaping, and diagnostic buffer clearing on `OxidizeStatus::Ok`).

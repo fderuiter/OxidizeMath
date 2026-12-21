@@ -75,7 +75,7 @@ pub unsafe extern "C" fn oxidize_battery_calibrate_csv(
         }
     };
     let model = ElectrochemicalAgingModel::from_preset(ChemistryPreset::Nmc811);
-    match bat_io::calibrate_from_csv(&model, csv, DepthOfDischarge::new_clamped(dod_percent)) {
+    match model.calibrate_from_cycles(&rows, DepthOfDischarge::new_clamped(dod_percent)) {
         Ok(fit) => {
             *out = OxidizeBatteryFitResult {
                 row_count: rows.len(),
@@ -83,6 +83,7 @@ pub unsafe extern "C" fn oxidize_battery_calibrate_csv(
                 fitted_exponent_z: fit.fitted_exponent_z,
                 rmse: fit.rmse,
             };
+            unsafe { crate::solvers::oxidize_diagnostic_clear(diag_out) };
             OxidizeStatus::Ok
         }
         Err(e) => unsafe {
@@ -137,6 +138,7 @@ pub unsafe extern "C" fn oxidize_actuarial_mack_chain_ladder_csv(
                 total_ibnr: mack.total_ibnr,
                 total_ultimate: mack.total_ultimate,
             };
+            unsafe { crate::solvers::oxidize_diagnostic_clear(diag_out) };
             OxidizeStatus::Ok
         }
         Err(e) => unsafe {
@@ -164,12 +166,17 @@ pub unsafe extern "C" fn oxidize_export_escape_csv_field(
     out_written: *mut usize,
     diag_out: *mut OxidizeDiagnosticBuffer,
 ) -> OxidizeStatus {
-    let input = match unsafe { read_utf8_arg(input_ptr, input_len, diag_out) } {
-        Ok(s) => s,
-        Err(status) => return status,
-    };
     let written = match unsafe { validate_out_ptr(out_written, diag_out) } {
         Ok(w) => w,
+        Err(status) => return status,
+    };
+    if input_len == 0 {
+        *written = 0;
+        unsafe { crate::solvers::oxidize_diagnostic_clear(diag_out) };
+        return OxidizeStatus::Ok;
+    }
+    let input = match unsafe { read_utf8_arg(input_ptr, input_len, diag_out) } {
+        Ok(s) => s,
         Err(status) => return status,
     };
     let escaped = escape_csv_field(input);
@@ -188,6 +195,7 @@ pub unsafe extern "C" fn oxidize_export_escape_csv_field(
     // SAFETY: `out_buf` is non-null with capacity `>= bytes.len()` per caller contract.
     let dst = unsafe { slice::from_raw_parts_mut(out_buf.cast::<u8>(), bytes.len()) };
     dst.copy_from_slice(bytes);
+    unsafe { crate::solvers::oxidize_diagnostic_clear(diag_out) };
     OxidizeStatus::Ok
 }
 
@@ -248,6 +256,7 @@ pub unsafe extern "C" fn oxidize_audio_synthesize_sine_wav(
     // SAFETY: `out_buf` is non-null with capacity `>= wav.len()` per caller contract.
     let dst = unsafe { slice::from_raw_parts_mut(out_buf, wav.len()) };
     dst.copy_from_slice(&wav);
+    unsafe { crate::solvers::oxidize_diagnostic_clear(diag_out) };
     OxidizeStatus::Ok
 }
 
@@ -288,7 +297,7 @@ mod tests {
         assert!(tri_out.total_ultimate > tri_out.total_paid);
 
         let raw_cell = "=SUM(A1)";
-        let mut esc_buf = [0_i8; 64];
+        let mut esc_buf = [0 as c_char; 64];
         let mut esc_len = 0usize;
         let st_esc = unsafe {
             oxidize_export_escape_csv_field(
@@ -319,5 +328,71 @@ mod tests {
         assert_eq!(st_wav, OxidizeStatus::Ok);
         assert_eq!(&wav_buf[0..4], b"RIFF");
         assert_eq!(&wav_buf[8..12], b"WAVE");
+    }
+
+    #[test]
+    fn ffi_clears_stale_diagnostics_and_allows_empty_csv_field() {
+        let mut diag = OxidizeDiagnosticBuffer::default();
+        let mut esc_len = 99usize;
+        // Trigger a diagnostic error first (negative frequency).
+        let err_st = unsafe {
+            oxidize_audio_synthesize_sine_wav(
+                -1.0,
+                44_100,
+                128,
+                core::ptr::null_mut(),
+                0,
+                &mut esc_len,
+                &mut diag,
+            )
+        };
+        assert_eq!(err_st, OxidizeStatus::InvalidParameter);
+        assert_eq!(diag.status, OxidizeStatus::InvalidParameter);
+
+        // Empty CSV field succeeds and clears stale diagnostic buffer.
+        let ok_empty = unsafe {
+            oxidize_export_escape_csv_field(
+                core::ptr::null(),
+                0,
+                core::ptr::null_mut(),
+                0,
+                &mut esc_len,
+                &mut diag,
+            )
+        };
+        assert_eq!(ok_empty, OxidizeStatus::Ok);
+        assert_eq!(esc_len, 0);
+        assert_eq!(diag.status, OxidizeStatus::Ok);
+        assert_eq!(diag.message[0], 0);
+
+        // Re-dirty diagnostic, then verify WAV success clears it too.
+        let _ = unsafe {
+            oxidize_audio_synthesize_sine_wav(
+                f32::NAN,
+                44_100,
+                128,
+                core::ptr::null_mut(),
+                0,
+                &mut esc_len,
+                &mut diag,
+            )
+        };
+        assert_eq!(diag.status, OxidizeStatus::InvalidParameter);
+
+        let mut wav_buf = vec![0u8; 4096];
+        let ok_wav = unsafe {
+            oxidize_audio_synthesize_sine_wav(
+                440.0,
+                44_100,
+                128,
+                wav_buf.as_mut_ptr(),
+                wav_buf.len(),
+                &mut esc_len,
+                &mut diag,
+            )
+        };
+        assert_eq!(ok_wav, OxidizeStatus::Ok);
+        assert_eq!(diag.status, OxidizeStatus::Ok);
+        assert_eq!(diag.message[0], 0);
     }
 }

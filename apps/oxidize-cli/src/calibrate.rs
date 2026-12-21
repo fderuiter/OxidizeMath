@@ -87,13 +87,12 @@ fn calibrate_battery(raw: &str) -> Result<Value, String> {
     use oxidizemath::engineering::battery_degradation::{
         ChemistryPreset, DepthOfDischarge, ElectrochemicalAgingModel, io as bat_io,
     };
-    let rows = bat_io::parse_calibration_csv(raw).map_err(|e| e.to_string())?;
     let model = ElectrochemicalAgingModel::from_preset(ChemistryPreset::Nmc811);
     let fit = bat_io::calibrate_from_csv(&model, raw, DepthOfDischarge::new_clamped(60.0))
         .map_err(|e| e.to_string())?;
     Ok(json!({
         "target": "battery",
-        "rows": rows.len(),
+        "rows": fit.sample_count,
         "fitted_n70_cycles": fit.fitted_n70_cycles,
         "fitted_exponent_z": fit.fitted_exponent_z,
         "rmse": fit.rmse,
@@ -107,12 +106,10 @@ fn calibrate_battery(_raw: &str) -> Result<Value, String> {
 
 #[cfg(feature = "medicine")]
 fn calibrate_survival(raw: &str) -> Result<Value, String> {
-    let (single, arms) =
-        oxidizemath::medicine::clinical_trials::survival_io::parse_survival_cohorts(
-            raw, "Imported",
-        )
-        .map_err(|e| e.to_string())?;
-    let total_subjects: usize = single.len() + arms.iter().map(|(_, obs)| obs.len()).sum::<usize>();
+    let (all_obs, arms) =
+        oxidizemath::medicine::clinical_trials::survival_io::parse_survival_cohorts(raw, "")
+            .map_err(|e| e.to_string())?;
+    let total_subjects = all_obs.len();
     let arm_summaries: Vec<Value> = arms
         .iter()
         .map(|(name, obs)| {
@@ -122,7 +119,7 @@ fn calibrate_survival(raw: &str) -> Result<Value, String> {
         .collect();
     Ok(json!({
         "target": "survival",
-        "single_arm_n": single.len(),
+        "single_arm_n": all_obs.len(),
         "arms": arms.len(),
         "total_subjects": total_subjects,
         "arm_summaries": arm_summaries,
@@ -137,10 +134,7 @@ fn calibrate_survival(_raw: &str) -> Result<Value, String> {
 #[cfg(feature = "medicine")]
 fn calibrate_win_ratio(filename: &str, raw: &str) -> Result<Value, String> {
     let analysis = oxidizemath::medicine::win_ratio::cohort_io::load_and_analyze_cohort(
-        filename,
-        raw,
-        0.05,
-        Some(50.0),
+        filename, raw, 0.05, None,
     )
     .map_err(|e| e.to_string())?;
     Ok(json!({
@@ -178,8 +172,9 @@ fn calibrate_composite_win_ratio(_raw: &str) -> Result<Value, String> {
 
 #[cfg(feature = "finance")]
 fn calibrate_portfolio(filename: &str, raw: &str) -> Result<Value, String> {
-    let cal = oxidizemath::finance::portfolio_io::parse_return_series_payload(filename, raw, 252.0)
-        .map_err(|e| e.to_string())?;
+    let cal =
+        oxidizemath::finance::portfolio_io::parse_return_series_payload(filename, raw, 1.0 / 252.0)
+            .map_err(|e| e.to_string())?;
     let names: Vec<&str> = cal.assets.iter().map(|a| a.label.as_str()).collect();
     Ok(json!({
         "target": "portfolio",
@@ -231,4 +226,45 @@ fn calibrate_loss_triangle(filename: &str, raw: &str) -> Result<Value, String> {
 #[cfg(not(feature = "actuarial"))]
 fn calibrate_loss_triangle(_filename: &str, _raw: &str) -> Result<Value, String> {
     Err("Calibrator target `loss-triangle` requires feature `actuarial`".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(feature = "medicine")]
+    #[test]
+    fn test_calibrate_survival_does_not_double_count_subjects() {
+        let csv =
+            "arm,time,event\ntreatment,10.0,1\ntreatment,14.0,0\ncontrol,5.0,1\ncontrol,8.0,1\n";
+        let out = run_calibrator("survival", "surv.csv", csv).expect("survival calibration");
+        assert_eq!(out["arms"], 2);
+        assert_eq!(out["total_subjects"], 4);
+        assert_eq!(out["single_arm_n"], 4);
+    }
+
+    #[cfg(feature = "medicine")]
+    #[test]
+    fn test_calibrate_win_ratio_preserves_follow_up_times_above_50() {
+        let csv = concat!(
+            "arm,fatal_time,fatal_event,nonfatal_time,nonfatal_event\n",
+            "treatment,120.0,0,120.0,0\n",
+            "treatment,110.0,0,110.0,0\n",
+            "control,60.0,1,55.0,1\n",
+            "control,70.0,1,65.0,1\n",
+        );
+        let out = run_calibrator("win-ratio", "wr.csv", csv).expect("win-ratio calibration");
+        assert_eq!(out["treatment_n"], 2);
+        assert_eq!(out["control_n"], 2);
+        assert!(out["net_benefit"].as_f64().unwrap() > 0.0);
+    }
+
+    #[cfg(feature = "finance")]
+    #[test]
+    fn test_calibrate_portfolio_uses_daily_dt() {
+        let csv = "date,SPY,TLT\n2026-01-01,0.01,-0.005\n2026-01-02,-0.02,0.01\n2026-01-03,0.015,-0.002\n2026-01-04,0.005,0.003\n";
+        let out = run_calibrator("portfolio", "returns.csv", csv).expect("portfolio calibration");
+        assert_eq!(out["observations"], 4);
+        assert_eq!(out["assets"], 2);
+    }
 }
