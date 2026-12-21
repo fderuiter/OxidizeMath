@@ -282,6 +282,38 @@ impl WorkspaceManifestModel {
             .collect()
     }
 
+    /// Returns all math workspace crates across `crates/01_pure`, `crates/02_engines`, and
+    /// `crates/03_domains` in deterministic alphabetical order.
+    ///
+    /// Includes every crate in `crates/02_engines/` and `crates/03_domains/` (even if untagged)
+    /// plus non-internal math crates in `crates/01_pure/` (excluding internal infrastructure such
+    /// as `diagnostics`, `federated_registry`, `oxidize_core`, and `oxidize_traceability`).
+    #[cfg(any(all(not(target_arch = "wasm32"), feature = "scientific"), test))]
+    pub fn math_pkgs(&self) -> Vec<&PackageManifest> {
+        self.packages_by_name
+            .values()
+            .filter(|p| {
+                let in_engines = p.member_dir.starts_with("crates/02_engines/")
+                    || p.metadata.tier == Some(TierKind::Engines02)
+                    || p.effective_tier == Some(TierKind::Engines02);
+                let in_domains = p.member_dir.starts_with("crates/03_domains/")
+                    || p.metadata.tier == Some(TierKind::Domains03)
+                    || p.effective_tier == Some(TierKind::Domains03)
+                    || p.metadata.facade_role == FacadeRole::Domain;
+                let in_pure_math = (p.member_dir.starts_with("crates/01_pure/")
+                    || p.metadata.tier == Some(TierKind::Pure01)
+                    || p.effective_tier == Some(TierKind::Pure01))
+                    && (p.metadata.math_contract == Some(true)
+                        || matches!(
+                            p.metadata.facade_role,
+                            FacadeRole::Engine | FacadeRole::Domain
+                        )
+                        || p.effective_release_role != Some(ReleaseRole::Internal));
+                in_engines || in_domains || in_pure_math
+            })
+            .collect()
+    }
+
     /// Returns all Tier 2 engine crates (`FacadeRole::Engine`).
     pub fn engine_pkgs(&self) -> Vec<&PackageManifest> {
         self.packages_by_name

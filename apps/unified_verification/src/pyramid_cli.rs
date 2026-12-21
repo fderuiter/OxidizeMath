@@ -9,6 +9,9 @@ pub struct PyramidTelemetry {
     pub max_interval_width: f64,
     /// Pass counts across all 6 pyramid tiers (`Tier1_Convergence` .. `Tier6_Formal`).
     pub tier_counts: BTreeMap<String, usize>,
+    /// Deterministic per-tier, per-crate check counts (`tier_name -> (crate_name -> count)`).
+    #[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]
+    pub tier_crate_counts: BTreeMap<String, BTreeMap<String, usize>>,
     /// Certified `[lo, hi]` interval enclosures per kernel.
     pub interval_bounds: BTreeMap<String, [f64; 2]>,
     /// Deterministic SHA-256 digests of `sorry`-free Lean 4 proof modules.
@@ -118,6 +121,7 @@ mod imp {
                     certified_solvers: s.certified_solvers,
                     max_interval_width: s.max_interval_width,
                     tier_counts: s.tier_counts,
+                    tier_crate_counts: s.tier_crate_counts,
                     interval_bounds: s.interval_bounds,
                     lean4_proof_digests: s.lean4_proof_digests,
                     lean4_proof_bindings: s.lean4_proof_bindings,
@@ -165,6 +169,13 @@ mod imp {
         true
     }
 
+    fn check_pyramid_coverage_ratchet(ws_root: &std::path::Path) -> bool {
+        let Ok(summary) = cached_telemetry() else {
+            return false;
+        };
+        crate::domain_coverage::check_pyramid_coverage_in_dir(ws_root, &summary.tier_crate_counts)
+    }
+
     pub fn dispatch(cmd: &str, update_trust: bool) -> bool {
         let ws_root = crate::manifest_cache::workspace_root_dir();
         match cmd {
@@ -195,6 +206,8 @@ mod imp {
             }
             "verify-pyramid" => {
                 evaluate_pyramid_with(cached_telemetry)
+                    && crate::domain_coverage::check_domain_coverage_in_dir(&ws_root)
+                    && check_pyramid_coverage_ratchet(&ws_root)
                     && check_or_update_pyramid_trust(update_trust)
             }
             _ => false,

@@ -14,6 +14,7 @@ use std::time::SystemTime;
 pub(crate) mod crate_debt;
 pub(crate) mod debt;
 pub(crate) mod index_guard;
+pub(crate) mod pyramid_coverage;
 mod vendored_files;
 pub use ci_verification::config::{
     SecurityConfig, WorkflowLinterConfig, validate_security_config, validate_workflow_linter_config,
@@ -21,6 +22,8 @@ pub use ci_verification::config::{
 pub use crate_debt::CRATE_DEBT_FILE_NAME;
 pub(crate) use debt::VerificationDebtConfig;
 pub(crate) use index_guard::{IndexGuardConfig, IndexGuardExemption};
+#[cfg(any(all(not(target_arch = "wasm32"), feature = "scientific"), test))]
+pub(crate) use pyramid_coverage::PyramidCoverageConfig;
 pub(crate) use vendored_files::{is_vendored_file_for_path, is_vendored_file_in_root};
 
 pub const WHITELIST_FILE_NAME: &str = "verification_whitelist.toml";
@@ -48,6 +51,8 @@ pub(crate) struct VerificationWhitelist {
     pub index_guard: Option<IndexGuardConfig>,
     #[serde(default)]
     pub missing_docs: Option<MissingDocsConfig>,
+    #[serde(default)]
+    pub pyramid_coverage: Option<pyramid_coverage::PyramidCoverageConfig>,
     #[serde(default)]
     pub security: Option<SecurityConfig>,
     #[serde(default)]
@@ -284,6 +289,9 @@ fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String
     }
     if let Some(cfg) = &parsed.missing_docs {
         validate_missing_docs_config(cfg, path)?;
+    }
+    if let Some(cfg) = &parsed.pyramid_coverage {
+        pyramid_coverage::validate_pyramid_coverage_config(cfg, path)?;
     }
     if let Some(cfg) = &parsed.verification_debt {
         debt::validate_verification_debt_config(cfg, path)?;

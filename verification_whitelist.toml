@@ -397,3 +397,35 @@ min_node = "22.0.0"
 
 [cohesion]
 max_inherent_impl_files = 4
+
+[pyramid_coverage]
+# Monotonic per-crate 6-tier scientific verification pyramid coverage floor across all math crates
+# in crates/01_pure, crates/02_engines, and crates/03_domains (35/150 cells = 23.33% live baseline).
+min_covered_cells = 35
+
+[pyramid_coverage.crates]
+domain_actuarial = ["Tier1_Convergence"]
+domain_ai = ["Tier1_Convergence"]
+domain_analytics = ["Tier1_Convergence"]
+domain_biology = ["Tier1_Convergence"]
+domain_climate = ["Tier1_Convergence"]
+domain_cs = ["Tier1_Convergence"]
+domain_economics = ["Tier1_Convergence"]
+domain_engineering = ["Tier1_Convergence", "Tier2_Property"]
+domain_epidemiology = ["Tier1_Convergence", "Tier6_Formal"]
+domain_finance = ["Tier1_Convergence", "Tier2_Property", "Tier3_Golden", "Tier4_Stochastic", "Tier6_Formal"]
+domain_medical_physics = ["Tier1_Convergence"]
+domain_medicine = ["Tier1_Convergence", "Tier2_Property", "Tier6_Formal"]
+domain_or = ["Tier1_Convergence"]
+domain_physics = ["Tier1_Convergence", "Tier2_Property"]
+domain_quantum = ["Tier1_Convergence", "Tier2_Property", "Tier6_Formal"]
+engine_diffeq = []
+engine_graph = []
+engine_linalg = []
+engine_opt = []
+engine_pde = []
+engine_prob = []
+engine_spectral = []
+engine_symbolic = []
+math_commons = ["Tier1_Convergence", "Tier5_Interval", "Tier6_Formal"]
+pure_math = ["Tier1_Convergence", "Tier2_Property", "Tier3_Golden", "Tier4_Stochastic", "Tier5_Interval", "Tier6_Formal"]

@@ -139,11 +139,13 @@ fn verify_bessel_and_polys(bundle: &GoldenFixtureBundle) -> Result<usize, String
 }
 
 /// Validates all committed golden reference cases in `fixtures/special_functions_golden.json`
-/// within `1e-12`, returning the number of verified golden cases.
-pub fn verify_golden_fixtures() -> Result<usize, String> {
+/// within `1e-12`, returning deterministic per-crate verified case counts.
+pub(crate) fn verify_golden_fixtures_by_crate()
+-> Result<std::collections::BTreeMap<String, usize>, String> {
     let bundle: GoldenFixtureBundle = serde_json::from_str(GOLDEN_JSON)
         .map_err(|err| format!("Failed parsing special_functions_golden.json: {err}"))?;
-    let mut checked = verify_bessel_and_polys(&bundle)?;
+    let mut counts = std::collections::BTreeMap::new();
+    let mut pure_checked = verify_bessel_and_polys(&bundle)?;
     for c in &bundle.gamma_beta {
         let actual = if c.r#fn == "gamma" {
             gamma_function(c.a)
@@ -156,8 +158,12 @@ pub fn verify_golden_fixtures() -> Result<usize, String> {
             c.expected,
             bundle.tolerance,
         )?;
-        checked += 1;
+        pure_checked += 1;
     }
+    if pure_checked > 0 {
+        counts.insert("pure_math".to_string(), pure_checked);
+    }
+    let mut finance_checked = 0usize;
     for c in &bundle.gaussian_copula {
         let copula = GaussianCopula::bivariate(
             Correlation::new(c.rho).map_err(|e| format!("Invalid rho: {e:?}"))?,
@@ -177,7 +183,16 @@ pub fn verify_golden_fixtures() -> Result<usize, String> {
             c.expected,
             cop_tol,
         )?;
-        checked += 1;
+        finance_checked += 1;
     }
-    Ok(checked)
+    if finance_checked > 0 {
+        counts.insert("domain_finance".to_string(), finance_checked);
+    }
+    Ok(counts)
+}
+
+/// Validates all committed golden reference cases in `fixtures/special_functions_golden.json`
+/// within `1e-12`, returning the number of verified golden cases.
+pub fn verify_golden_fixtures() -> Result<usize, String> {
+    Ok(verify_golden_fixtures_by_crate()?.values().sum())
 }

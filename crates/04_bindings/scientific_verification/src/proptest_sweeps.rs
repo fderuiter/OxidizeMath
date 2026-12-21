@@ -25,6 +25,7 @@ mod host_sweeps {
     use proptest::prelude::*;
     use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
     use pure_math::pure_math::special_functions::bessel::{bessel_j, bessel_y};
+    use std::collections::BTreeMap;
     use std::f64::consts::PI;
 
     fn seeded_runner(cases: u32) -> TestRunner {
@@ -36,7 +37,9 @@ mod host_sweeps {
         TestRunner::new_with_rng(cfg, TestRng::deterministic_rng(RngAlgorithm::ChaCha))
     }
 
-    pub fn sweep_copula_and_special_functions() -> Result<usize, String> {
+    pub fn sweep_copula_and_special_functions(
+        counts: &mut BTreeMap<String, usize>,
+    ) -> Result<(), String> {
         let mut runner = seeded_runner(48);
         runner
             .run(
@@ -51,6 +54,7 @@ mod host_sweeps {
                 },
             )
             .map_err(|e| format!("Copula proptest failed: {e}"))?;
+        *counts.entry("domain_finance".to_string()).or_insert(0) += 1;
 
         let mut runner_bessel = seeded_runner(48);
         runner_bessel
@@ -62,11 +66,12 @@ mod host_sweeps {
                 Ok(())
             })
             .map_err(|e| format!("Bessel proptest failed: {e}"))?;
+        *counts.entry("pure_math".to_string()).or_insert(0) += 1;
 
-        Ok(2)
+        Ok(())
     }
 
-    fn sweep_quantum_and_lbm() -> Result<usize, String> {
+    fn sweep_quantum_and_lbm(counts: &mut BTreeMap<String, usize>) -> Result<(), String> {
         let mut q_runner = seeded_runner(48);
         q_runner
             .run(
@@ -101,6 +106,7 @@ mod host_sweeps {
                 },
             )
             .map_err(|e| format!("Quantum proptest failed: {e}"))?;
+        *counts.entry("domain_quantum".to_string()).or_insert(0) += 1;
 
         let mut lbm_runner = seeded_runner(36);
         lbm_runner
@@ -122,10 +128,11 @@ mod host_sweeps {
                 },
             )
             .map_err(|e| format!("LBM proptest failed: {e}"))?;
-        Ok(2)
+        *counts.entry("domain_physics".to_string()).or_insert(0) += 1;
+        Ok(())
     }
 
-    fn sweep_survival() -> Result<usize, String> {
+    fn sweep_survival(counts: &mut BTreeMap<String, usize>) -> Result<(), String> {
         let mut km_runner = seeded_runner(48);
         let arm = vec((0.2f64..40.0f64, any::<bool>()), 4..18);
         km_runner
@@ -157,10 +164,11 @@ mod host_sweeps {
                 Ok(())
             })
             .map_err(|e| format!("Survival proptest failed: {e}"))?;
-        Ok(1)
+        *counts.entry("domain_medicine".to_string()).or_insert(0) += 1;
+        Ok(())
     }
 
-    fn sweep_engineering() -> Result<usize, String> {
+    fn sweep_engineering(counts: &mut BTreeMap<String, usize>) -> Result<(), String> {
         let mut eng_runner = seeded_runner(48);
         eng_runner
             .run(
@@ -185,24 +193,37 @@ mod host_sweeps {
                 },
             )
             .map_err(|e| format!("Engineering proptest failed: {e}"))?;
-        Ok(1)
+        *counts.entry("domain_engineering".to_string()).or_insert(0) += 1;
+        Ok(())
     }
 
-    pub fn sweep_quantum_lbm_and_survival() -> Result<usize, String> {
-        Ok(sweep_quantum_and_lbm()? + sweep_survival()? + sweep_engineering()?)
+    pub fn sweep_quantum_lbm_and_survival(
+        counts: &mut BTreeMap<String, usize>,
+    ) -> Result<(), String> {
+        sweep_quantum_and_lbm(counts)?;
+        sweep_survival(counts)?;
+        sweep_engineering(counts)
+    }
+}
+
+/// Executes all 6 seeded deterministic Tier 2 property suites on host targets, returning
+/// deterministic per-crate check counts.
+pub(crate) fn verify_property_sweeps_by_crate()
+-> Result<std::collections::BTreeMap<String, usize>, String> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        Ok(std::collections::BTreeMap::new())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mut counts = std::collections::BTreeMap::new();
+        host_sweeps::sweep_copula_and_special_functions(&mut counts)?;
+        host_sweeps::sweep_quantum_lbm_and_survival(&mut counts)?;
+        Ok(counts)
     }
 }
 
 /// Executes all 6 seeded deterministic Tier 2 property suites on host targets, returning `6`.
 pub fn verify_property_sweeps() -> Result<usize, String> {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let a = host_sweeps::sweep_copula_and_special_functions()?;
-        let b = host_sweeps::sweep_quantum_lbm_and_survival()?;
-        Ok(a + b)
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        Ok(0)
-    }
+    Ok(verify_property_sweeps_by_crate()?.values().sum())
 }
