@@ -4,9 +4,9 @@ use super::PortfolioCopulaWorkbenchTool;
 use crate::accessibility::{announce_live_assertive_status, announce_live_status};
 use crate::web_io::{spawn_open_file_dialog, OpenDialogConfig};
 use eframe::egui;
-pub use oxidizemath::finance::portfolio_io::{
-    CalibratedReturnsData, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS,
-};
+pub use oxidizemath::finance::portfolio_io::CalibratedReturnsData;
+#[cfg(test)]
+pub use oxidizemath::finance::portfolio_io::{MAX_IMPORT_BYTES, MAX_IMPORT_ROWS};
 
 const OPEN_RETURNS_CONFIG: OpenDialogConfig = OpenDialogConfig {
     filter_name: "Return Series (*.csv, *.json)",

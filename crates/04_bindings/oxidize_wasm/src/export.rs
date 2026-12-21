@@ -1,5 +1,6 @@
 //! Headless CSV/JSON table serialization, bounded CSV parsing, WebGPU `@compute` WGSL
 //! shader emission, and stereo PCM16 WAV synthesis bindings for `@oxidizemath/wasm`.
+// [cite:math_commons]
 
 use crate::error::WasmSdkError;
 use crate::error_to_js_value;

@@ -1,8 +1,6 @@
 //! Thin GUI shim delegating composite cohort parsing to
 //! `oxidizemath::medicine::win_ratio::composite_io`, while keeping UI slider bounds and presets.
 
-#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
-
 use oxidizemath::medicine::clinical_trials::types::ClinicalTrialError;
 pub use oxidizemath::medicine::win_ratio::composite_io::{
     ComparatorKind, ParsedCompositeCohort, DEFAULT_COHORT_CSV, MAX_THRESHOLD,
@@ -61,6 +59,7 @@ pub enum WinRatioPlotMode {
 }
 
 /// Parses a comma- or tab-delimited composite cohort string, enforcing `MAX_ITERATIONS` (`5000`).
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn parse_composite_cohort(
     raw_text: &str,
     derive_bmi_tier3: bool,

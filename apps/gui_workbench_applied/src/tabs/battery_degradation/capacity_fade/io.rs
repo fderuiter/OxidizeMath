@@ -1,8 +1,6 @@
 //! Bounded lab `.csv` cycling-log parser shim and Levenberg-Marquardt calibration driver
 //! for [`super::CapacityFadeTool`].
 
-#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
-
 // [cite:battery_degradation]
 
 use super::CapacityFadeTool;
@@ -30,6 +28,7 @@ pub struct CalibratedLabSummary {
 }
 
 /// Parses up to [`MAX_CALIBRATION_CSV_ROWS`] finite `(cycles, soh_fraction)` rows after stripping any UTF-8 BOM.
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn parse_calibration_csv(raw: &str) -> Result<Vec<[f64; 2]>, crate::GuiError> {
     oxidizemath::engineering::battery_degradation::io::parse_calibration_csv(raw)
         .map_err(|e| crate::GuiError::from(e.to_string()))

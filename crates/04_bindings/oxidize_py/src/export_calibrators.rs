@@ -1,5 +1,12 @@
 //! PyO3 entrypoints exposing promoted headless exporters (CSV/JSON tables, WGSL shaders,
 //! stereo PCM16 WAV) and empirical CSV/JSON domain calibrators.
+// [cite:math_commons]
+// [cite:engineering]
+// [cite:finance]
+// [cite:clinical_trials]
+// [cite:win_ratio]
+// [cite:economics]
+// [cite:actuarial]
 
 use crate::errors::DomainValidationError;
 use oxidizemath::ast::shader_foundry::{

@@ -1,8 +1,6 @@
 //! Thin GUI shim delegating multi-tier cohort parsing and waterfall formatting to
 //! `oxidizemath::medicine::win_ratio::waterfall_io`, while keeping local file dialogs in GUI.
 
-#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
-
 use crate::web_io::{
     spawn_open_file_dialog, spawn_save_as_file_dialog, FileDialogChannel, OpenDialogConfig,
     SaveAsDialogConfig,
@@ -55,6 +53,7 @@ fn map_clinical_err(err: ClinicalTrialError) -> crate::GuiError {
 }
 
 /// Parses two-arm multi-tier CSV or TSV text into a [`ParsedCohort`].
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn parse_win_ratio_cohort(raw: &str) -> Result<ParsedCohort, crate::GuiError> {
     oxidizemath::medicine::win_ratio::waterfall_io::parse_win_ratio_cohort(raw)
         .map_err(map_clinical_err)

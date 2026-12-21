@@ -176,6 +176,4 @@ pub fn recompute_bsm(state: &PortfolioWorkbenchState) -> BsmEngineCache {
     out
 }
 
-pub use oxidizemath::finance::portfolio_io::calibrate_ou_from_returns;
-
 // [cite:clinical_trials_statistics]

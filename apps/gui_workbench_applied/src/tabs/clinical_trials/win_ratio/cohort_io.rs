@@ -1,7 +1,7 @@
 //! Thin GUI shim delegating two-arm censored cohort parsing and evaluation to
 //! `oxidizemath::medicine::win_ratio::cohort_io`.
 
-#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
+// [cite:win_ratio]
 
 use oxidizemath::medicine::clinical_trials::types::ClinicalTrialError;
 pub use oxidizemath::medicine::win_ratio::cohort_io::{
@@ -40,6 +40,7 @@ pub(crate) fn restore_persisted_cohort(
 }
 
 /// Parses a two-arm composite cohort from CSV (`arm, fatal_time, fatal_event, nonfatal_time, nonfatal_event`).
+#[oxidizemath::verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn parse_cohort_csv(
     content: &str,
 ) -> Result<(Vec<CohortPatient>, Vec<CohortPatient>), crate::GuiError> {

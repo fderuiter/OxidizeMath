@@ -13,9 +13,7 @@ use oxidizemath::pure_math::statistics::kelly::{
 };
 use oxidizemath::rng::OxidizeRng;
 
-pub use super::ou_bsm::{
-    calibrate_ou_from_returns, recompute_bsm, recompute_ou, BsmEngineCache, OuEngineCache,
-};
+pub use super::ou_bsm::{recompute_bsm, recompute_ou, BsmEngineCache, OuEngineCache};
 
 const FRONTIER_STEPS: usize = 100;
 const COPULA_SWEEP_STEPS: usize = 48;
