@@ -8,9 +8,6 @@ concurrency:
 
 on:
   workflow_call:
-    secrets:
-      OXIDIZE_SIGNING_KEY_HEX:
-        required: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -43,6 +40,15 @@ jobs:
       - name: Download Unified Verification Binary
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: unified-verification-linux, path: target/debug }
+      - name: Check Pages Signing Key
+        shell: bash
+        env:
+          OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
+        run: |
+          trimmed="${OXIDIZE_SIGNING_KEY_HEX:-}"
+          if [ -z "${trimmed//[[:space:]]/}" ]; then
+            echo "::warning::OXIDIZE_SIGNING_KEY_HEX is unset in the 'github-pages' environment; Pages deployment will fall back to local-dev signing."
+          fi
       - name: Assemble Live Manifest, Stage Papers, and Sign Certificate
         shell: bash
         env:

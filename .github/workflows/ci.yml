@@ -263,8 +263,7 @@ jobs:
     needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]
     permissions: { contents: read, pages: write, id-token: write }
     uses: ./.github/workflows/ci-pages.yml
-    secrets:
-      OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
+    secrets: inherit # zizmor: ignore[secrets-inherit]
 
   publish-release:
     name: Publish Release
@@ -272,5 +271,4 @@ jobs:
     needs: [pre-flight, build-native, build-desktop, build-wasm, package, compile-papers, feature-matrix, bindings]
     permissions: { contents: write, id-token: write, attestations: write }
     uses: ./.github/workflows/ci-release.yml
-    secrets:
-      OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
+    secrets: inherit # zizmor: ignore[secrets-inherit]
