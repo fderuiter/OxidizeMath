@@ -69,14 +69,25 @@ jobs:
         env:
           OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
         run: |
+          set -euo pipefail
           UV_BIN="artifacts/unified-verification-linux/unified_verification_scientific"
-          if [ -x "$UV_BIN" ]; then
-            "$UV_BIN" sign-certificate --cert release-assets/Verification_Certificate.json --out release-assets/Verification_Certificate.json --artifacts-dir release-assets
-            "$UV_BIN" verify-certificate --cert release-assets/Verification_Certificate.json --artifacts-dir release-assets
-          else
-            cargo run -p unified_verification -- sign-certificate --cert release-assets/Verification_Certificate.json --out release-assets/Verification_Certificate.json --artifacts-dir release-assets
-            cargo run -p unified_verification -- verify-certificate --cert release-assets/Verification_Certificate.json --artifacts-dir release-assets
-          fi
+          run_uv() {
+            if [ -x "$UV_BIN" ]; then
+              "$UV_BIN" "$@"
+            else
+              cargo run -p unified_verification -- "$@"
+            fi
+          }
+          PAPERS_STAGE="$(mktemp -d)"
+          trap 'rm -rf "$PAPERS_STAGE"' EXIT
+          tar -xzf release-assets/papers-bundle.tar.gz -C "$PAPERS_STAGE"
+          rm -f "$PAPERS_STAGE/Verification_Certificate.json"
+          run_uv sign-certificate --cert release-assets/Verification_Certificate.json --out "$PAPERS_STAGE/Verification_Certificate.json" --artifacts-dir "$PAPERS_STAGE"
+          run_uv verify-certificate --cert "$PAPERS_STAGE/Verification_Certificate.json" --artifacts-dir "$PAPERS_STAGE"
+          cargo run -p oxidize-cli -- verify-certificate --cert "$PAPERS_STAGE/Verification_Certificate.json" --base-dir "$PAPERS_STAGE"
+          bash scripts/ci/prepare_release_assets.sh --embed-papers-cert "$PAPERS_STAGE/Verification_Certificate.json"
+          run_uv sign-certificate --cert release-assets/Verification_Certificate.json --out release-assets/Verification_Certificate.json --artifacts-dir release-assets
+          run_uv verify-certificate --cert release-assets/Verification_Certificate.json --artifacts-dir release-assets
           cargo run -p oxidize-cli -- verify-certificate --cert release-assets/Verification_Certificate.json --base-dir release-assets
       - name: Generate and Verify Release Assets SHA-256 Manifest
         uses: ./.github/actions/verify-sha256sums

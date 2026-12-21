@@ -147,40 +147,29 @@ fn verify_suite_and_check_certificate_reject_invalid_flag_combinations() {
         Ok(CheckCertificateOptions::default())
     );
     assert_eq!(
-        parse_check_certificate_opts(&[
-            "--check".to_string(),
-            "--output-cert=target/verification/Verification_Certificate.json".to_string()
-        ]),
-        Ok(CheckCertificateOptions {
-            mode: ReportMode::Check,
-            output_cert: Some(PathBuf::from(
-                "target/verification/Verification_Certificate.json"
-            )),
-            update_trust: false,
-            ..CheckCertificateOptions::default()
-        })
+        parse_check_certificate_opts(&["--check".into()]),
+        Ok(CheckCertificateOptions::default())
     );
-    assert_eq!(
-        parse_check_certificate_opts(&["--write".to_string(), "--update-trust".to_string()]),
-        Ok(CheckCertificateOptions {
-            mode: ReportMode::Write,
-            output_cert: None,
-            update_trust: true,
-            ..CheckCertificateOptions::default()
-        })
-    );
-    assert_eq!(
-        parse_check_certificate_opts(&["--write-trust".to_string()]),
-        Ok(CheckCertificateOptions {
-            mode: ReportMode::Check,
-            output_cert: None,
-            update_trust: true,
-            ..CheckCertificateOptions::default()
-        })
-    );
+    for flag in ["--write-trust", "--update-trust"] {
+        assert_eq!(
+            parse_check_certificate_opts(&[flag.into()]),
+            Ok(CheckCertificateOptions {
+                update_trust: true,
+                ..CheckCertificateOptions::default()
+            })
+        );
+    }
+    for removed in [
+        vec!["--write"],
+        vec!["--output-cert", "target/verification/cert.json"],
+        vec!["--output-cert=target/verification/cert.json"],
+    ] {
+        let args: Vec<String> = removed.into_iter().map(String::from).collect();
+        let err = parse_check_certificate_opts(&args).expect_err("removed flag must fail");
+        assert!(err.contains("verify-suite --output-cert"), "got: {err}");
+    }
     assert!(parse(&["--write-trust"]).unwrap().update_trust);
-    assert!(parse_check_certificate_opts(&["--write".to_string(), "--check".to_string()]).is_err());
-    assert!(parse_check_certificate_opts(&["--bad".to_string()]).is_err());
+    assert!(parse_check_certificate_opts(&["--bad".into()]).is_err());
 }
 
 #[cfg(any(target_arch = "wasm32", feature = "scientific"))]

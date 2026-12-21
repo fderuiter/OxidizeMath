@@ -100,7 +100,7 @@ fn print_check_gates_help() {
         "  check-cargo-docs         - Verify workspace documentation builds with --all-features and zero warnings"
     );
     println!(
-        "  check-certificate        - Verify declarative verification_trust.json, [verify_suite] floors, and dynamic certificate schema"
+        "  check-certificate        - Verify declarative verification_trust.json and [verify_suite] quality floors (read-only)"
     );
     println!(
         "  check-dag                - Verify strict 5-tier DAG and isolated single-domain feature closures"

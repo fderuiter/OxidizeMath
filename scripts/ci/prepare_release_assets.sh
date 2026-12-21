@@ -3,12 +3,74 @@ set -euo pipefail
 shopt -s nullglob
 
 if command -v sha256sum >/dev/null 2>&1; then
+  SHACMD=(sha256sum)
   SHACHECK=(sha256sum -c)
 elif command -v shasum >/dev/null 2>&1; then
+  SHACMD=(shasum -a 256)
   SHACHECK=(shasum -a 256 -c)
 else
   echo "Error: Neither sha256sum nor shasum is available" >&2
   exit 1
+fi
+
+embed_papers_certificate() {
+  local papers_tar="$1"
+  local cert_path="$2"
+  local sums_dest="$3"
+
+  if [ ! -f "$papers_tar" ] || [ ! -s "$papers_tar" ]; then
+    echo "Error: Missing or empty papers bundle archive: $papers_tar" >&2
+    exit 1
+  fi
+  if [ ! -f "$cert_path" ] || [ ! -s "$cert_path" ]; then
+    echo "Error: Missing or empty verification certificate to embed: $cert_path" >&2
+    exit 1
+  fi
+
+  local stage_dir
+  stage_dir="$(mktemp -d)"
+  (
+    trap 'rm -rf "$stage_dir"' EXIT
+    tar -xzf "$papers_tar" -C "$stage_dir"
+    cp -- "$cert_path" "${stage_dir}/Verification_Certificate.json"
+
+    local files=()
+    local rel
+    while IFS= read -r rel; do
+      [ -n "$rel" ] && files+=("$rel")
+    done < <(
+      cd "$stage_dir" || exit 1
+      find . -mindepth 1 -type f ! -name 'SHA256SUMS' ! -name 'papers-bundle.tar.gz' \
+        | sed 's|^\./||' | LC_ALL=C sort
+    )
+    if [ "${#files[@]}" -eq 0 ]; then
+      echo "Error: Papers archive contains no files after extraction: $papers_tar" >&2
+      exit 1
+    fi
+
+    (
+      cd "$stage_dir" || exit 1
+      tar -czf papers-bundle.tar.gz -- "${files[@]}"
+      "${SHACMD[@]}" -- papers-bundle.tar.gz "${files[@]}" > SHA256SUMS
+      "${SHACHECK[@]}" -- SHA256SUMS >/dev/null
+    )
+
+    cp -- "${stage_dir}/papers-bundle.tar.gz" "$papers_tar"
+    cp -- "${stage_dir}/SHA256SUMS" "$sums_dest"
+  )
+}
+
+if [ "${1:-}" = "--embed-papers-cert" ]; then
+  if [ "$#" -ne 2 ] || [ -z "${2:-}" ]; then
+    echo "Usage: $0 --embed-papers-cert <certificate_path>" >&2
+    exit 1
+  fi
+  embed_papers_certificate \
+    "release-assets/papers-bundle.tar.gz" \
+    "$2" \
+    "release-assets/SHA256SUMS-papers"
+  echo "Embedded verification certificate into release-assets/papers-bundle.tar.gz and updated release-assets/SHA256SUMS-papers."
+  exit 0
 fi
 
 verify_bundle_checksums() {
@@ -150,6 +212,12 @@ stage_checksummed_bundle "artifacts/oxidize-cli-wix" "SHA256SUMS-cli-windows" ""
 
 # Stage signed/attested Verification_Certificate.json for offline air-gapped CLI verification
 stage_required_file "artifacts/verification-certificate-linux_artifact/Verification_Certificate.json" "Verification_Certificate.json"
+
+# Embed the verified verify-suite Verification_Certificate.json into papers-bundle.tar.gz
+embed_papers_certificate \
+  "release-assets/papers-bundle.tar.gz" \
+  "release-assets/Verification_Certificate.json" \
+  "release-assets/SHA256SUMS-papers"
 
 require_staged_class() {
   local class_label="$1"

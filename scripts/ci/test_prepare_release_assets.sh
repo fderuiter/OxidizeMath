@@ -47,10 +47,25 @@ create_valid_fixture() {
   write_bundle "$root" "math_explorer-dmg" "Math_Explorer_0.4.0_aarch64.dmg" "dmg-payload"
   write_bundle "$root" "math_explorer-wix" "Math_Explorer_0.4.0_x64.msi" "msi-payload" "true"
 
-  # papers-release-bundle SHA256SUMS includes unpacked paper files alongside papers-bundle.tar.gz
-  write_bundle "$root" "papers-release-bundle" "papers-bundle.tar.gz" "papers-tarball-payload"
+  # papers-release-bundle is a real tar.gz archive without Verification_Certificate.json;
+  # SHA256SUMS includes unpacked paper files alongside papers-bundle.tar.gz
+  local papers_bundle_dir="${root}/artifacts/papers-release-bundle"
+  local papers_src_dir="${root}/tmp-papers-src"
+  mkdir -p "$papers_bundle_dir" "${papers_src_dir}/html"
+  printf '%%PDF-1.4\n' > "${papers_src_dir}/paper_01.pdf"
+  printf '<html></html>\n' > "${papers_src_dir}/index.html"
+  printf '<html></html>\n' > "${papers_src_dir}/html/paper_01.html"
+  (
+    cd "$papers_src_dir" || exit 1
+    tar -czf "${papers_bundle_dir}/papers-bundle.tar.gz" -- index.html paper_01.pdf html/paper_01.html
+  )
+  rm -rf "$papers_src_dir"
+  (
+    cd "$papers_bundle_dir" || exit 1
+    "${SHACMD[@]}" -- papers-bundle.tar.gz > SHA256SUMS
+  )
   printf '0000000000000000000000000000000000000000000000000000000000000000  paper_01.pdf\n' \
-    >> "${root}/artifacts/papers-release-bundle/SHA256SUMS"
+    >> "${papers_bundle_dir}/SHA256SUMS"
 
   write_bundle "$root" "oxidize-wasm-sdk" "oxidize-wasm-npm-sdk.tar.gz" "wasm-sdk-payload"
 
@@ -134,7 +149,26 @@ for expected in "${expected_staged[@]}"; do
     exit 1
   fi
 done
-echo "PASS: complete valid fixture stages all required assets and checksum manifests"
+embedded_cert="$(tar -xOzf "${case_dir}/release-assets/papers-bundle.tar.gz" Verification_Certificate.json)"
+if [ "$embedded_cert" != '{"status":"verified"}' ]; then
+  echo "FAIL [complete]: embedded Verification_Certificate.json mismatch: ${embedded_cert}" >&2
+  exit 1
+fi
+if ! grep -q 'Verification_Certificate.json' "${case_dir}/release-assets/SHA256SUMS-papers"; then
+  echo "FAIL [complete]: SHA256SUMS-papers missing Verification_Certificate.json entry" >&2
+  exit 1
+fi
+printf '{"status":"release-signed"}\n' > "${case_dir}/signed_papers_cert.json"
+(
+  cd "$case_dir" || exit 1
+  bash "$PREPARE_SCRIPT" --embed-papers-cert "${case_dir}/signed_papers_cert.json"
+)
+reembedded_cert="$(tar -xOzf "${case_dir}/release-assets/papers-bundle.tar.gz" Verification_Certificate.json)"
+if [ "$reembedded_cert" != '{"status":"release-signed"}' ]; then
+  echo "FAIL [complete]: --embed-papers-cert did not update Verification_Certificate.json: ${reembedded_cert}" >&2
+  exit 1
+fi
+echo "PASS: complete valid fixture stages all required assets, embeds certificate, and updates checksum manifests"
 
 # Case 2: Missing required matrix bundle directory
 case_dir="${WORK_DIR}/missing-bundle"

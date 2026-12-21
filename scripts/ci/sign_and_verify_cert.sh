@@ -25,15 +25,10 @@ if [ "${RUNNER_OS:-Linux}" = "Linux" ]; then
     --allow-local-dev
 else
   if [ -n "${UNIFIED_VERIFICATION_BIN:-}" ]; then
-    "$UNIFIED_VERIFICATION_BIN" check-certificate \
-      --output-cert artifacts/Verification_Certificate.json \
-      --allow-local-dev
+    "$UNIFIED_VERIFICATION_BIN" check-certificate --check
+    "$UNIFIED_VERIFICATION_BIN" verify-pyramid
   else
-    cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- check-certificate \
-      --output-cert artifacts/Verification_Certificate.json \
-      --allow-local-dev
+    cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- check-certificate --check
+    cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- verify-pyramid
   fi
-  run_uv verify-certificate \
-    --cert artifacts/Verification_Certificate.json \
-    --allow-local-dev
 fi

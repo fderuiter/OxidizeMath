@@ -313,7 +313,7 @@ fn check_coverage_floor(label: &str, actual: f64, floor: f64, errors: &mut Vec<S
     }
 }
 
-pub(crate) fn build_gate_errors(
+pub(crate) fn build_static_gate_errors(
     report: &IntegrityReport,
     config: &VerifySuiteConfig,
 ) -> Vec<String> {
@@ -358,6 +358,14 @@ pub(crate) fn build_gate_errors(
         config.min_wasm_path_coverage_pct,
         &mut errors,
     );
+    errors
+}
+
+pub(crate) fn build_gate_errors(
+    report: &IntegrityReport,
+    config: &VerifySuiteConfig,
+) -> Vec<String> {
+    let mut errors = build_static_gate_errors(report, config);
     check_coverage_floor(
         "Native execution coverage",
         report.native_execution_coverage_pct,

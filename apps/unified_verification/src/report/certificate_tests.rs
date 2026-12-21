@@ -402,3 +402,23 @@ fn test_static_workspace_trust_check_detects_proof_digest_and_binding_drift() {
     assert!(err_digest);
     assert!(err_binding);
 }
+
+#[test]
+fn test_check_certificate_rejects_emission_flags_and_writes_no_file() {
+    let ctx = crate::WorkspaceContext::from_root(crate::manifest_cache::workspace_root_dir());
+    let tmp = TempTestDir::new("check_cert_readonly");
+    let cert_out = tmp.join("no_cert.json");
+    let out_str = cert_out.to_string_lossy().into_owned();
+    for args in [
+        vec!["uv", "check-certificate", "--output-cert", &out_str],
+        vec!["uv", "check-certificate", "--write"],
+        vec!["uv", "verify-pyramid", "--write-certificate"],
+    ] {
+        let argv: Vec<String> = args.into_iter().map(String::from).collect();
+        assert!(
+            !crate::dispatch_cli_in_workspace(&ctx, &argv),
+            "CLI must reject {argv:?}"
+        );
+    }
+    assert!(!cert_out.exists(), "check-certificate must write no file");
+}
