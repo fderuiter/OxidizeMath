@@ -47,28 +47,60 @@ runs:
         fi
         export PATH="${ELAN_BIN}:${PATH}"
         if ! command -v elan >/dev/null 2>&1; then
-          ELAN_INIT_COMMIT="36ddaff586712bd1b667caf5ee2a55137eb5a89a" # v4.5.0
-          ELAN_INIT_SHA256="a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53"
-          ELAN_INIT_TMP="$(mktemp)"
-          trap 'rm -f "$ELAN_INIT_TMP"' EXIT
-          curl -sSfL --retry 3 --retry-delay 2 --retry-connrefused \
-            "https://raw.githubusercontent.com/leanprover/elan/${ELAN_INIT_COMMIT}/elan-init.sh" \
-            -o "$ELAN_INIT_TMP"
-          if command -v sha256sum >/dev/null 2>&1; then
-            ACTUAL_SHA256="$(sha256sum "$ELAN_INIT_TMP" | awk '{print $1}' | tr -d '\r')"
-          elif command -v shasum >/dev/null 2>&1; then
-            ACTUAL_SHA256="$(shasum -a 256 "$ELAN_INIT_TMP" | awk '{print $1}' | tr -d '\r')"
+          verify_sha256() {
+            local file_path="$1"
+            local expected_sha256="$2"
+            local artifact_name="$3"
+            local actual_sha256
+            if command -v sha256sum >/dev/null 2>&1; then
+              actual_sha256="$(sha256sum "$file_path" | awk '{print $1}' | tr -d '\r')"
+            elif command -v shasum >/dev/null 2>&1; then
+              actual_sha256="$(shasum -a 256 "$file_path" | awk '{print $1}' | tr -d '\r')"
+            else
+              echo "::error::Neither sha256sum nor shasum is available to verify ${artifact_name}" >&2
+              exit 1
+            fi
+            if [ "$actual_sha256" != "$expected_sha256" ]; then
+              echo "::error::SHA-256 mismatch for ${artifact_name} (expected ${expected_sha256}, got ${actual_sha256})" >&2
+              exit 1
+            fi
+          }
+          if [ "${RUNNER_OS_NAME:-}" = "Windows" ]; then
+            ELAN_VERSION="v4.5.0"
+            ELAN_ZIP_SHA256="299606d5465efeb44be5601366c4867e668ca0bad96cf3d4e25654f8e271853c"
+            ELAN_TMP_DIR="$(mktemp -d)"
+            trap 'rm -rf "$ELAN_TMP_DIR"' EXIT
+            ELAN_ZIP_PATH="${ELAN_TMP_DIR}/elan-x86_64-pc-windows-msvc.zip"
+            curl -sSfL --retry 3 --retry-delay 2 --retry-connrefused \
+              "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-pc-windows-msvc.zip" \
+              -o "$ELAN_ZIP_PATH"
+            verify_sha256 "$ELAN_ZIP_PATH" "$ELAN_ZIP_SHA256" "elan-x86_64-pc-windows-msvc.zip"
+            ELAN_ZIP_WIN="$(cygpath -w "$ELAN_ZIP_PATH")"
+            ELAN_DIR_WIN="$(cygpath -w "$ELAN_TMP_DIR")"
+            # shellcheck disable=SC2016
+            ELAN_ZIP_WIN="$ELAN_ZIP_WIN" ELAN_DIR_WIN="$ELAN_DIR_WIN" \
+              powershell.exe -NoProfile -NonInteractive -Command \
+                'Expand-Archive -LiteralPath $env:ELAN_ZIP_WIN -DestinationPath $env:ELAN_DIR_WIN -Force'
+            if [ ! -f "$ELAN_TMP_DIR/elan-init.exe" ]; then
+              echo "::error::elan-init.exe was not found after extracting elan-x86_64-pc-windows-msvc.zip" >&2
+              exit 1
+            fi
+            "$ELAN_TMP_DIR/elan-init.exe" -y --no-modify-path --default-toolchain "$TOOLCHAIN"
+            rm -rf "$ELAN_TMP_DIR"
+            trap - EXIT
           else
-            echo "::error::Neither sha256sum nor shasum is available to verify elan-init.sh" >&2
-            exit 1
+            ELAN_INIT_COMMIT="36ddaff586712bd1b667caf5ee2a55137eb5a89a" # v4.5.0
+            ELAN_INIT_SHA256="a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53"
+            ELAN_INIT_TMP="$(mktemp)"
+            trap 'rm -f "$ELAN_INIT_TMP"' EXIT
+            curl -sSfL --retry 3 --retry-delay 2 --retry-connrefused \
+              "https://raw.githubusercontent.com/leanprover/elan/${ELAN_INIT_COMMIT}/elan-init.sh" \
+              -o "$ELAN_INIT_TMP"
+            verify_sha256 "$ELAN_INIT_TMP" "$ELAN_INIT_SHA256" "elan-init.sh"
+            sh "$ELAN_INIT_TMP" -y --no-modify-path --default-toolchain "$TOOLCHAIN"
+            rm -f "$ELAN_INIT_TMP"
+            trap - EXIT
           fi
-          if [ "$ACTUAL_SHA256" != "$ELAN_INIT_SHA256" ]; then
-            echo "::error::SHA-256 mismatch for elan-init.sh (expected ${ELAN_INIT_SHA256}, got ${ACTUAL_SHA256})" >&2
-            exit 1
-          fi
-          sh "$ELAN_INIT_TMP" -y --no-modify-path --default-toolchain "$TOOLCHAIN"
-          rm -f "$ELAN_INIT_TMP"
-          trap - EXIT
         fi
         elan toolchain install "$TOOLCHAIN"
         if [ "${RUNNER_OS_NAME:-}" = "Windows" ]; then
