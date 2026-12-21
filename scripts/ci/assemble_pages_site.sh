@@ -125,9 +125,28 @@ if [ -n "$(find pages_dist -type f \( -name '*.gz' -o -name '*.br' -o -name 'Ver
   exit 1
 fi
 
-# Sign certificate over staged pages_dist using OXIDIZE_SIGNING_KEY_HEX and verify against pinned key.
-run_uv sign-certificate --cert "$CERT_FILE" --out "$CERT_FILE" --artifacts-dir pages_dist
-run_uv verify-certificate --cert "$CERT_FILE" --artifacts-dir pages_dist
+# Sign certificate over staged pages_dist using OXIDIZE_SIGNING_KEY_HEX when configured;
+# otherwise fall back to explicit local-dev signing for GitHub Pages deployments.
+signing_key_trimmed="${OXIDIZE_SIGNING_KEY_HEX:-}"
+if [ -n "${signing_key_trimmed//[[:space:]]/}" ]; then
+  run_uv sign-certificate \
+    --cert "$CERT_FILE" \
+    --out "$CERT_FILE" \
+    --artifacts-dir pages_dist
+  run_uv verify-certificate \
+    --cert "$CERT_FILE" \
+    --artifacts-dir pages_dist
+else
+  run_uv sign-certificate \
+    --cert "$CERT_FILE" \
+    --out "$CERT_FILE" \
+    --artifacts-dir pages_dist \
+    --allow-local-dev
+  run_uv verify-certificate \
+    --cert "$CERT_FILE" \
+    --artifacts-dir pages_dist \
+    --allow-local-dev
+fi
 
 jq -c --slurpfile cert "$CERT_FILE" '
   if type != "object" or (.paper_coverage | type) != "object" then

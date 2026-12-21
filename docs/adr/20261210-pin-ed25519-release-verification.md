@@ -30,3 +30,9 @@ Native CI builds failed across Linux, Windows, and macOS because `.github/workfl
 - Cross-platform native CI builds (`build-native`), `deploy-pages`, and `publish-release` use consistent CLI flags and fail-closed Ed25519 verification.
 - Self-signed or commit-derived certificates can no longer forge release-verified status in CI, `oxidize-cli`, or the GUI.
 - Additive public API items in `oxidize_traceability` are recorded in `apps/unified_verification/api_baseline/oxidize_traceability.json`.
+
+## Amendment (2026-12-20): Inherit Environment Secrets and Pages Local-Dev Fallback
+
+- **Environment Secret Inheritance**: `.github/workflows/ci.yml` uses `secrets: inherit` on `deploy-pages` and `publish-release`, and `.github/workflows/ci-pages.yml` and `.github/workflows/ci-release.yml` omit `on.workflow_call.secrets`, so repository-scoped caller evaluation never shadows environment-scoped secrets in `github-pages` or `release` with an empty string.
+- **GitHub Pages Local-Dev Fallback Exception**: When `OXIDIZE_SIGNING_KEY_HEX` is unset in the `github-pages` environment, `.github/workflows/ci-pages.yml` emits a `::warning::` annotation and `scripts/ci/assemble_pages_site.sh` signs and verifies with `--allow-local-dev` (displayed as `"Unpinned Local Build (Not Release-Verified)"` in the GUI). As soon as `OXIDIZE_SIGNING_KEY_HEX` is configured in the `github-pages` environment, Pages deployments automatically switch to pinned Ed25519 signing without workflow edits.
+- **Required `release` Environment Setup**: `.github/workflows/ci-release.yml` remains strictly fail-closed (never passing `--allow-local-dev`) and runs a fail-fast pre-flight check immediately after checkout. Maintainers must configure the `release` GitHub Environment and set `OXIDIZE_SIGNING_KEY_HEX` before publishing tagged `v*` releases.

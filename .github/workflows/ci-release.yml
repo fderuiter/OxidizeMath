@@ -8,9 +8,6 @@ concurrency:
 
 on:
   workflow_call:
-    secrets:
-      OXIDIZE_SIGNING_KEY_HEX:
-        required: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -27,6 +24,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Verify Release Signing Key Configured
+        shell: bash
+        env:
+          OXIDIZE_SIGNING_KEY_HEX: ${{ secrets.OXIDIZE_SIGNING_KEY_HEX }}
+        run: |
+          trimmed="${OXIDIZE_SIGNING_KEY_HEX:-}"
+          if [ -z "${trimmed//[[:space:]]/}" ]; then
+            echo "::error::OXIDIZE_SIGNING_KEY_HEX is unset in the 'release' environment. Create the 'release' GitHub Environment and configure OXIDIZE_SIGNING_KEY_HEX before publishing a release." >&2
+            exit 1
+          fi
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with: { cache-scope: linux-dev, cache-profile: dev, cache-restore-only: "true" }

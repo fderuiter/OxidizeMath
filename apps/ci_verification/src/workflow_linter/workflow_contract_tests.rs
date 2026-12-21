@@ -300,8 +300,28 @@ fn assert_parallel_caller_jobs(ci_yaml: &Value) {
     );
 }
 
-fn assert_gate_and_deployment_dag(ci_yaml: &Value) {
+const DEPLOY_PAGES_NEEDS: &[&str] = &[
+    "pre-flight",
+    "build-native",
+    "build-wasm",
+    "compile-papers",
+    "feature-matrix",
+];
+
+const PUBLISH_RELEASE_NEEDS: &[&str] = &[
+    "pre-flight",
+    "build-native",
+    "build-desktop",
+    "build-wasm",
+    "package",
+    "compile-papers",
+    "feature-matrix",
+    "bindings",
+];
+
+fn assert_gate_and_deployment_dag(workflows: &BTreeMap<&'static str, (String, Value)>) {
     let wf = ".github/workflows/ci.yml";
+    let ci_yaml = &workflows[wf].1;
     let ci_gate = job_map(ci_yaml, wf, "ci-gate");
     assert_eq!(ci_gate.get("name").and_then(Value::as_str), Some("CI Gate"));
     assert_eq!(
@@ -313,40 +333,40 @@ fn assert_gate_and_deployment_dag(ci_yaml: &Value) {
         "ci-gate must depend on build-desktop"
     );
 
-    let deploy = job_map(ci_yaml, wf, "deploy-pages");
-    assert_eq!(
-        deploy.get("uses").and_then(Value::as_str),
-        Some("./.github/workflows/ci-pages.yml")
-    );
-    assert_eq!(
-        job_needs(deploy, "deploy-pages"),
-        vec![
-            "pre-flight",
-            "build-native",
-            "build-wasm",
-            "compile-papers",
-            "feature-matrix",
-        ]
-    );
-
-    let release = job_map(ci_yaml, wf, "publish-release");
-    assert_eq!(
-        release.get("uses").and_then(Value::as_str),
-        Some("./.github/workflows/ci-release.yml")
-    );
-    assert_eq!(
-        job_needs(release, "publish-release"),
-        vec![
-            "pre-flight",
-            "build-native",
-            "build-desktop",
-            "build-wasm",
-            "package",
-            "compile-papers",
-            "feature-matrix",
-            "bindings",
-        ]
-    );
+    for (name, callee_wf, expected_needs) in [
+        (
+            "deploy-pages",
+            ".github/workflows/ci-pages.yml",
+            DEPLOY_PAGES_NEEDS,
+        ),
+        (
+            "publish-release",
+            ".github/workflows/ci-release.yml",
+            PUBLISH_RELEASE_NEEDS,
+        ),
+    ] {
+        let job = job_map(ci_yaml, wf, name);
+        let expected_uses = format!("./{callee_wf}");
+        assert_eq!(
+            job.get("uses").and_then(Value::as_str),
+            Some(expected_uses.as_str())
+        );
+        assert_eq!(job_needs(job, name), expected_needs);
+        assert_eq!(
+            job.get("secrets").and_then(Value::as_str),
+            Some("inherit"),
+            "{wf} job '{name}' must declare `secrets: inherit`"
+        );
+        let callee_secrets = workflows[callee_wf]
+            .1
+            .get("on")
+            .and_then(|o| o.get("workflow_call"))
+            .and_then(|wc| wc.get("secrets"));
+        assert!(
+            callee_secrets.is_none(),
+            "{callee_wf} must not declare on.workflow_call.secrets"
+        );
+    }
 }
 
 #[test]
@@ -360,7 +380,7 @@ fn test_modular_ci_workflow_contracts_via_parsed_yaml_maps() {
     assert_artifacts_package_job(artifacts_yaml);
     assert_feature_matrix_dynamic(ci_yaml);
     assert_parallel_caller_jobs(ci_yaml);
-    assert_gate_and_deployment_dag(ci_yaml);
+    assert_gate_and_deployment_dag(&workflows);
     assert_pr_matrix_fail_fast_contracts(&root);
 }
 
