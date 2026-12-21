@@ -24,7 +24,7 @@ fn parses_all_oxidize_ffi_enums_and_structs() {
     assert_eq!(spec.enums[2].name, "OxidizeBoundaryCondition");
     assert_eq!(spec.enums[2].variants.len(), 3);
 
-    assert_eq!(spec.structs.len(), 8);
+    assert_eq!(spec.structs.len(), 10);
     let rendered = render_julia_abi(&spec).expect("render julia abi");
     assert!(rendered.contains("const OXIDIZE_STATUS_INTERNAL_ERROR = Int32(99)"));
     assert!(rendered.contains("const OXIDIZE_FIT_MODEL_SINUSOIDAL = Int32(8)"));
@@ -33,7 +33,11 @@ fn parses_all_oxidize_ffi_enums_and_structs() {
     assert!(rendered.contains("struct OxidizeMutSliceF32"));
     assert!(rendered.contains("struct OxidizeSliceUsize"));
     assert!(rendered.contains("struct OxidizeMutSliceUsize"));
+    assert!(rendered.contains("struct OxidizeBatteryFitResult"));
+    assert!(rendered.contains("struct OxidizeLossTriangleResult"));
     assert!(rendered.contains("valid_points::Csize_t"));
+    assert!(rendered.contains("row_count::Csize_t"));
+    assert!(rendered.contains("origin_years::Csize_t"));
 }
 
 #[test]
