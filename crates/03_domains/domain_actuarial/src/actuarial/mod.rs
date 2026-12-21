@@ -5,6 +5,9 @@
 pub use crate::error;
 /// Extreme value theory (`GEV`, `GPD` `POT`) and tail-dependent copulas (`Clayton`, `Gumbel`, `Student-t`).
 pub mod evt;
+/// Headless CSV/JSON loss-triangle parser and actuarial audit report formatters.
+#[cfg(feature = "std")]
+pub mod io;
 /// Mortality laws (`Gompertz-Makeham`, `Lee-Carter`), life tables, Thiele reserves, and Greenwood SE.
 pub mod mortality;
 /// Property-casualty loss reserving (`Mack Chain-Ladder`, `Bornhuetter-Ferguson`) and `Bühlmann-Straub` credibility.

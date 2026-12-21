@@ -1,0 +1,43 @@
+{
+  "format_version": 3,
+  "apis": {
+    "domain_finance:src/finance/portfolio_io.rs": [
+      {
+        "signature": "impl AssetConfig { pub fn benchmark_leg (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl AssetConfig { pub fn clamp_in_place (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl AssetConfig { pub fn has_finite_fields (& self) -> bool }"
+      },
+      {
+        "signature": "pub const MAX_IMPORT_BYTES : usize"
+      },
+      {
+        "signature": "pub const MAX_IMPORT_ROWS : usize"
+      },
+      {
+        "signature": "pub const MAX_WORKBENCH_ASSETS : usize"
+      },
+      {
+        "signature": "pub enum PortfolioIoError"
+      },
+      {
+        "signature": "pub fn calibrate_ou_from_returns (_ : & [f64] , _ : f64) -> Option < (f64 , f64 , f64) >"
+      },
+      {
+        "signature": "pub fn parse_return_series_payload (_ : & str , _ : & str , _ : f64 ,) -> Result < CalibratedReturnsData , PortfolioIoError >"
+      },
+      {
+        "signature": "pub struct AssetConfig"
+      },
+      {
+        "signature": "pub struct CalibratedReturnsData"
+      },
+      {
+        "signature": "pub struct ImportedDatasetSummary"
+      }
+    ]
+  }
+}

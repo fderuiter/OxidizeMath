@@ -4,8 +4,18 @@ mod common;
 
 use oxidizemath::applied::battery_degradation::{
     Capacity, ChemistryPreset, Cycles, DepthOfDischarge, DutySegment, ElectrochemicalAgingModel,
-    PowerLawModel, estimate_duty_lifetime,
+    PowerLawModel, estimate_duty_lifetime, io as bat_io,
 };
+
+const EMPIRICAL_LAB_CSV: &str = "\
+cycles,soh
+0,1.000
+250,0.942
+500,0.891
+750,0.854
+1000,0.821
+1500,0.762
+";
 
 fn main() {
     let io = common::ExampleIo::from_args();
@@ -28,20 +38,18 @@ fn main() {
         nmc_45c.n70(dod).as_f64(),
     );
 
-    // 3. Stack-allocated Levenberg-Marquardt calibration on synthetic lab checkups
-    let samples = [
-        [0.0, 1.0],
-        [250.0, 0.94],
-        [500.0, 0.89],
-        [1000.0, 0.82],
-        [1500.0, 0.76],
-    ];
-    if let Ok(fit) = nmc_25c.calibrate_from_cycles(&samples, dod) {
-        println!(
-            "Calibrated Lab Cell: N70 = {:.0} cycles, z = {:.3}, RMSE = {:.4}",
-            fit.fitted_n70_cycles, fit.fitted_exponent_z, fit.rmse
-        );
-    }
+    // 3. Empirical CSV checkup parsing & Levenberg-Marquardt calibration via domain_engineering::io
+    let parsed_rows = bat_io::parse_calibration_csv(EMPIRICAL_LAB_CSV)
+        .expect("empirical lab CSV must parse cleanly");
+    let fit = bat_io::calibrate_from_csv(&nmc_25c, EMPIRICAL_LAB_CSV, dod)
+        .expect("empirical CSV calibration must converge");
+    println!(
+        "Calibrated Lab Cell ({} CSV rows): N70 = {:.0} cycles, z = {:.3}, RMSE = {:.4}",
+        parsed_rows.len(),
+        fit.fitted_n70_cycles,
+        fit.fitted_exponent_z,
+        fit.rmse
+    );
 
     // 4. Multi-segment duty lifetime (commute + fast-charge + storage)
     let duty = [
@@ -56,6 +64,11 @@ fn main() {
     );
     io.finish(
         "battery_degradation_demo",
-        serde_json::json!({ "status": "ok" }),
+        serde_json::json!({
+            "status": "ok",
+            "csv_rows": parsed_rows.len(),
+            "fitted_n70_cycles": fit.fitted_n70_cycles,
+            "rmse": fit.rmse,
+        }),
     );
 }

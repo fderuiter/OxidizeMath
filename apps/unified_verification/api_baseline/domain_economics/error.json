@@ -15,6 +15,9 @@
         "signature": "pub enum TimeSeriesError"
       },
       {
+        "signature": "pub use crate :: economics :: game_theory :: glicko2_io :: MatchLogIoError"
+      },
+      {
         "signature": "pub use pure_math :: error :: GameTheoryError"
       },
       {

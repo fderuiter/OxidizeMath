@@ -22,17 +22,7 @@ const COPULA_SWEEP_STEPS: usize = 48;
 const TAIL_MC_PATHS: usize = 8_192;
 const ANNUALIZATION_PERIODS: f64 = 252.0;
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ImportedDatasetSummary {
-    pub source_name: String,
-    pub row_count: usize,
-    pub column_names: Vec<String>,
-    pub equal_weight_losses: Vec<f64>,
-    #[serde(default)]
-    pub return_rows: Vec<Vec<f64>>,
-    pub ou_calibrated: Option<(f64, f64, f64)>,
-}
+pub use oxidizemath::finance::portfolio_io::ImportedDatasetSummary;
 
 #[derive(Debug, Clone, Default)]
 pub struct KellyEngineCache {

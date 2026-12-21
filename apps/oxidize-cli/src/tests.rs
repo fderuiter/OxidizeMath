@@ -379,3 +379,69 @@ fn test_offline_certificate_manifest_and_sha256sums_verification_in_empty_dir() 
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn test_calibrate_and_export_cli_parsing_and_execution() {
+    let cal_cmd = parse_args(&[
+        "calibrate".into(),
+        "--target".into(),
+        "battery".into(),
+        "--input".into(),
+        "lab.csv".into(),
+        "--format".into(),
+        "json".into(),
+    ])
+    .expect("parse calibrate");
+    assert!(matches!(cal_cmd, CliCommand::Calibrate { .. }));
+
+    let exp_cmd = parse_args(&[
+        "export".into(),
+        "--kind".into(),
+        "shader-domain-coloring".into(),
+        "--format".into(),
+        "wgsl".into(),
+    ])
+    .expect("parse export");
+    assert!(matches!(exp_cmd, CliCommand::Export { .. }));
+
+    let wgsl = crate::export::render_text_export(
+        "shader-domain-coloring",
+        Some("z^2 + c"),
+        OutputFormat::Wgsl,
+    )
+    .expect("domain coloring wgsl");
+    assert!(wgsl.contains("@fragment"));
+
+    let pde_wgsl =
+        crate::export::render_text_export("shader-pde-compute", None, OutputFormat::Wgsl)
+            .expect("pde compute wgsl");
+    assert!(pde_wgsl.contains("@compute"));
+
+    let table_csv = crate::export::render_text_export("table", None, OutputFormat::Csv)
+        .expect("default table csv");
+    assert!(table_csv.contains("x,y"));
+
+    #[cfg(feature = "engineering")]
+    {
+        let bat = crate::calibrate::run_calibrator(
+            "battery",
+            "lab.csv",
+            "cycles,soh\n0,1.0\n250,0.94\n500,0.89\n1000,0.82\n1500,0.76\n",
+        )
+        .expect("battery calibrator");
+        assert_eq!(bat["rows"], 5);
+    }
+    #[cfg(feature = "actuarial")]
+    {
+        let tri = crate::calibrate::run_calibrator(
+            "loss-triangle",
+            "claims.csv",
+            "100,150,180\n120,175\n140\n",
+        )
+        .expect("loss triangle calibrator");
+        assert_eq!(tri["origin_years"], 3);
+        let audit = crate::export::render_text_export("actuarial-audit", None, OutputFormat::Csv)
+            .expect("actuarial audit csv");
+        assert!(audit.contains("Mack Chain-Ladder IBNR"));
+    }
+}

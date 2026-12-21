@@ -1,6 +1,7 @@
 // [cite:economics]
 use super::{
-    EconometricsError, GameTheoryError, MacroeconomicsError, SocialChoiceError, TimeSeriesError,
+    EconometricsError, GameTheoryError, MacroeconomicsError, MatchLogIoError, SocialChoiceError,
+    TimeSeriesError,
 };
 use engine_diffeq::{DiffeqError, KalmanError};
 use engine_linalg::LinalgError;
@@ -37,6 +38,9 @@ pub enum EconomicsError {
     /// Game theory and mechanism design error.
     #[error("{0}")]
     GameTheory(#[from] GameTheoryError),
+    /// Glicko-2 tournament CSV/JSON match-log import error.
+    #[error("{0}")]
+    MatchLogIo(#[from] MatchLogIoError),
     /// Foundational `#![no_std]` byte-arena workspace error.
     #[error("{0}")]
     Arena(#[from] ArenaError),

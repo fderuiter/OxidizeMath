@@ -7,6 +7,8 @@
 
 /// Zero-allocation stack [`math_diagnostics::DiagnosticVisitor`] filling C diagnostic buffers.
 pub mod diagnostics;
+/// C99/C++ ABI entrypoints for promoted empirical calibrators and headless export utilities.
+pub mod export_calibrators;
 mod ffi_safety;
 /// C99/C++ ABI CSR graph solver entrypoints (`oxidize_graph_*`).
 pub mod graph_solvers;
@@ -51,6 +53,10 @@ pub mod solvers;
 pub mod types;
 
 pub use diagnostics::{map_error_to_status, populate_boundary_error, populate_diagnostic};
+pub use export_calibrators::{
+    oxidize_actuarial_mack_chain_ladder_csv, oxidize_audio_synthesize_sine_wav,
+    oxidize_battery_calibrate_csv, oxidize_export_escape_csv_field,
+};
 pub use graph_solvers::{
     oxidize_graph_bipartite_matching, oxidize_graph_brandes_betweenness_f64,
     oxidize_graph_dijkstra_f64, oxidize_graph_dinic_max_flow_f64, oxidize_graph_tarjan_scc,
@@ -62,9 +68,9 @@ pub use solvers::{
     oxidize_pde_crank_nicolson_1d_f64, oxidize_pde_fft_1d_inplace_f64,
 };
 pub use types::{
-    OxidizeBoundaryCondition, OxidizeDiagnosticBuffer, OxidizeFitModel, OxidizeFitResult,
-    OxidizeMutSliceF32, OxidizeMutSliceF64, OxidizeMutSliceUsize, OxidizeSliceF32, OxidizeSliceF64,
-    OxidizeSliceUsize, OxidizeStatus,
+    OxidizeBatteryFitResult, OxidizeBoundaryCondition, OxidizeDiagnosticBuffer, OxidizeFitModel,
+    OxidizeFitResult, OxidizeLossTriangleResult, OxidizeMutSliceF32, OxidizeMutSliceF64,
+    OxidizeMutSliceUsize, OxidizeSliceF32, OxidizeSliceF64, OxidizeSliceUsize, OxidizeStatus,
 };
 
 #[cfg(test)]

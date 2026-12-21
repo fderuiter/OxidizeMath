@@ -213,6 +213,34 @@ pub struct OxidizeFitResult {
     pub valid_points: usize,
 }
 
+/// C ABI result structure populated by `oxidize_battery_calibrate_csv`.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default)]
+pub struct OxidizeBatteryFitResult {
+    /// Number of empirical CSV checkup rows parsed.
+    pub row_count: usize,
+    /// Fitted cycle life to 70% SOH (`N70`).
+    pub fitted_n70_cycles: f64,
+    /// Fitted power-law aging exponent `z`.
+    pub fitted_exponent_z: f64,
+    /// Root-mean-square residual of the capacity-fade fit.
+    pub rmse: f64,
+}
+
+/// C ABI result structure populated by `oxidize_actuarial_mack_chain_ladder_csv`.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default)]
+pub struct OxidizeLossTriangleResult {
+    /// Number of origin years in the parsed loss triangle.
+    pub origin_years: usize,
+    /// Mack Chain-Ladder total paid losses.
+    pub total_paid: f64,
+    /// Mack Chain-Ladder total IBNR reserve.
+    pub total_ibnr: f64,
+    /// Mack Chain-Ladder total ultimate losses.
+    pub total_ultimate: f64,
+}
+
 /// Stack-allocated C ABI diagnostic buffer populated on solver errors without heap allocation.
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]

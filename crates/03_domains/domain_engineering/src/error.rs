@@ -16,6 +16,9 @@ pub enum BatteryError {
     #[error("{0}")]
     #[diagnostic(delegate)]
     Fit(#[from] engine_opt::error::FitError),
+    /// Malformed or out-of-bounds empirical cycling CSV calibration payload.
+    #[error("{0}")]
+    InvalidCsvPayload(String),
 }
 
 /// Errors returned by CNC machining and asynchronous UART hardware calculators.

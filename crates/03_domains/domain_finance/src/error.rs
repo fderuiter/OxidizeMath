@@ -34,8 +34,8 @@ mod umbrella;
 
 pub use crate::finance::{
     black_scholes::OptionPricingError, implied_vol::ImpliedVolError,
-    microstructure::MicrostructureError, portfolio::PortfolioError, rough_vol::RoughVolError,
-    vol_surface::VolSurfaceError, yield_curves::YieldCurveError,
+    microstructure::MicrostructureError, portfolio::PortfolioError, portfolio_io::PortfolioIoError,
+    rough_vol::RoughVolError, vol_surface::VolSurfaceError, yield_curves::YieldCurveError,
 };
 pub use pure_math::error::KellyError;
 pub use umbrella::FinanceError;

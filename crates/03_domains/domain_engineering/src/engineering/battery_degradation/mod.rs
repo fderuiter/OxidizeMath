@@ -4,6 +4,8 @@
 pub mod calibration;
 /// Coupled multi-segment duty-cycle state-of-health evaluation and warranty solvers.
 pub mod duty;
+/// Bounded empirical cycling CSV parser and Levenberg-Marquardt calibration driver.
+pub mod io;
 pub mod model;
 /// Validated domain types (`DepthOfDischarge`, `Capacity`, `Cycles`) and `BatteryError`.
 pub mod types;
@@ -14,6 +16,9 @@ pub use duty::{
     MAX_DUTY_SEGMENTS, MAX_SCHEDULE_SLOTS, apply_scheduled_c_rates_into,
     duty_schedule_workspace_len, estimate_duty_lifetime, evaluate_duty_point,
     solve_duty_schedule_mpc_into,
+};
+pub use io::{
+    MAX_CALIBRATION_CSV_BYTES, MAX_CALIBRATION_CSV_ROWS, calibrate_from_csv, parse_calibration_csv,
 };
 pub use model::{
     ChemistryPreset, DegradationModel, ElectrochemicalAgingModel, MAX_C_RATE, MAX_EXPONENT_Z,

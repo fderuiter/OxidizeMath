@@ -18,6 +18,9 @@
         "signature": "pub use crate :: finance :: portfolio :: PortfolioError"
       },
       {
+        "signature": "pub use crate :: finance :: portfolio_io :: PortfolioIoError"
+      },
+      {
         "signature": "pub use crate :: finance :: rough_vol :: RoughVolError"
       },
       {

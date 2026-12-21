@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_ffi:src/export_calibrators.rs": [
+      {
+        "signature": "pub unsafe extern \"C\" fn oxidize_actuarial_mack_chain_ladder_csv (_ : * const c_char , _ : usize , _ : * mut OxidizeLossTriangleResult , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+      },
+      {
+        "signature": "pub unsafe extern \"C\" fn oxidize_audio_synthesize_sine_wav (_ : f32 , _ : u32 , _ : usize , _ : * mut u8 , _ : usize , _ : * mut usize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+      },
+      {
+        "signature": "pub unsafe extern \"C\" fn oxidize_battery_calibrate_csv (_ : * const c_char , _ : usize , _ : f64 , _ : * mut OxidizeBatteryFitResult , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+      },
+      {
+        "signature": "pub unsafe extern \"C\" fn oxidize_export_escape_csv_field (_ : * const c_char , _ : usize , _ : * mut c_char , _ : usize , _ : * mut usize , _ : * mut OxidizeDiagnosticBuffer ,) -> OxidizeStatus"
+      }
+    ]
+  }
+}

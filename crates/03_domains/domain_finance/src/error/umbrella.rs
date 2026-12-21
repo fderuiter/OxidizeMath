@@ -3,7 +3,7 @@
 
 use super::{
     CopulaError, ImpliedVolError, KellyError, MicrostructureError, OptionPricingError,
-    PortfolioError, RoughVolError, VolSurfaceError, YieldCurveError,
+    PortfolioError, PortfolioIoError, RoughVolError, VolSurfaceError, YieldCurveError,
 };
 use math_diagnostics::Diagnostic;
 use thiserror::Error;
@@ -40,6 +40,9 @@ pub enum FinanceError {
     /// Markowitz mean-variance portfolio optimization error.
     #[error("{0}")]
     Portfolio(#[from] PortfolioError),
+    /// Empirical return-series CSV/JSON import and calibration error.
+    #[error("{0}")]
+    PortfolioIo(#[from] PortfolioIoError),
     /// Pre-allocated `#![no_std]` byte-arena workspace error.
     #[error("{0}")]
     Arena(#[from] math_memory::ArenaError),

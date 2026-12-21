@@ -79,6 +79,20 @@
         "signature": "pub struct DutyScheduleConfig"
       }
     ],
+    "domain_engineering:src/engineering/battery_degradation/io.rs": [
+      {
+        "signature": "pub const MAX_CALIBRATION_CSV_BYTES : usize"
+      },
+      {
+        "signature": "pub const MAX_CALIBRATION_CSV_ROWS : usize"
+      },
+      {
+        "signature": "pub fn calibrate_from_csv (_ : & ElectrochemicalAgingModel , _ : & str , _ : DepthOfDischarge ,) -> Result < CalibratedAgingFit , BatteryError >"
+      },
+      {
+        "signature": "pub fn parse_calibration_csv (_ : & str) -> Result < Vec < [f64 ; 2] > , BatteryError >"
+      }
+    ],
     "domain_engineering:src/engineering/battery_degradation/mod.rs": [
       {
         "signature": "pub use calibration :: CalibratedAgingFit"
@@ -121,6 +135,18 @@
       },
       {
         "signature": "pub use duty :: solve_duty_schedule_mpc_into"
+      },
+      {
+        "signature": "pub use io :: MAX_CALIBRATION_CSV_BYTES"
+      },
+      {
+        "signature": "pub use io :: MAX_CALIBRATION_CSV_ROWS"
+      },
+      {
+        "signature": "pub use io :: calibrate_from_csv"
+      },
+      {
+        "signature": "pub use io :: parse_calibration_csv"
       },
       {
         "signature": "pub use model :: ChemistryPreset"

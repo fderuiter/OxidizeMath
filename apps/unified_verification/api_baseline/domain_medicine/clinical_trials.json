@@ -133,6 +133,14 @@
         "signature": "pub use greenwood :: kaplan_meier_with_greenwood"
       }
     ],
+    "domain_medicine:src/medicine/clinical_trials/survival_io.rs": [
+      {
+        "signature": "pub fn parse_survival_cohorts (_ : & str , _ : & str ,) -> Result < (Vec < Observation > , Vec < ArmBucket >) , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub type ArmBucket = (String , Vec < Observation >)"
+      }
+    ],
     "domain_medicine:src/medicine/clinical_trials/types.rs": [
       {
         "signature": "impl ContingencyTable { pub fn new (_ : u32 , _ : u32 , _ : u32 , _ : u32 ,) -> Result < Self , ClinicalTrialError > }"

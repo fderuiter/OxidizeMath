@@ -36,12 +36,12 @@ math_scalars = { version = "0.5.0", path = "../../00_foundation/math_scalars", f
 oxidize_core = { version = "0.1.0", path = "../../01_pure/oxidize_core" }
 pure_math = { version = "0.5.0", path = "../../01_pure/pure_math", default-features = false, features = ["analysis", "statistics"] }
 serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engine" }
 
 [dev-dependencies]
 approx = { workspace = true }
-serde_json = { workspace = true }
 verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]

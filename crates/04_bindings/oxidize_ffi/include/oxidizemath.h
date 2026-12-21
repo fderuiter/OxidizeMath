@@ -11,9 +11,9 @@
 
 // Structured status codes returned by all `oxidize_ffi` C ABI entrypoints.
 enum OxidizeStatus
-#ifdef __cplusplus
+#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
   : int32_t
-#endif // __cplusplus
+#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
  {
   // Operation completed successfully.
   OXIDIZE_STATUS_OK = 0,
@@ -39,14 +39,18 @@ enum OxidizeStatus
   OXIDIZE_STATUS_INTERNAL_ERROR = 99,
 };
 #ifndef __cplusplus
+#if __STDC_VERSION__ >= 202311L
+typedef enum OxidizeStatus OxidizeStatus;
+#else
 typedef int32_t OxidizeStatus;
+#endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
 
 // Canonical curve-fitting model selector matching `engine_opt::fit::FitModel`.
 enum OxidizeFitModel
-#ifdef __cplusplus
+#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
   : int32_t
-#endif // __cplusplus
+#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
  {
   // Degree-1 polynomial ($y = c_0 + c_1 x$).
   OXIDIZE_FIT_MODEL_LINEAR = 0,
@@ -68,14 +72,18 @@ enum OxidizeFitModel
   OXIDIZE_FIT_MODEL_SINUSOIDAL = 8,
 };
 #ifndef __cplusplus
+#if __STDC_VERSION__ >= 202311L
+typedef enum OxidizeFitModel OxidizeFitModel;
+#else
 typedef int32_t OxidizeFitModel;
+#endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
 
 // 1D PDE boundary condition tag matching `engine_pde::BoundaryCondition`.
 enum OxidizeBoundaryCondition
-#ifdef __cplusplus
+#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
   : int32_t
-#endif // __cplusplus
+#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
  {
   // Periodic wrap-around boundary.
   OXIDIZE_BOUNDARY_CONDITION_PERIODIC = 0,
@@ -85,8 +93,54 @@ enum OxidizeBoundaryCondition
   OXIDIZE_BOUNDARY_CONDITION_DIRICHLET = 2,
 };
 #ifndef __cplusplus
+#if __STDC_VERSION__ >= 202311L
+typedef enum OxidizeBoundaryCondition OxidizeBoundaryCondition;
+#else
 typedef int32_t OxidizeBoundaryCondition;
+#endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
+
+// C ABI result structure populated by `oxidize_battery_calibrate_csv`.
+typedef struct OxidizeBatteryFitResult {
+  // Number of empirical CSV checkup rows parsed.
+  size_t row_count;
+  // Fitted cycle life to 70% SOH (`N70`).
+  double fitted_n70_cycles;
+  // Fitted power-law aging exponent `z`.
+  double fitted_exponent_z;
+  // Root-mean-square residual of the capacity-fade fit.
+  double rmse;
+} OxidizeBatteryFitResult;
+
+// Stack-allocated C ABI diagnostic buffer populated on solver errors without heap allocation.
+typedef struct OxidizeDiagnosticBuffer {
+  // Structured status code matching the return value.
+  OxidizeStatus status;
+  // Severity level (`0 = Info`, `1 = Warning`, `2 = Error`, `3 = Fatal`).
+  int32_t severity;
+  // Number of diagnostic fields visited.
+  size_t field_count;
+  // NUL-terminated static error type identifier.
+  char error_type[64];
+  // NUL-terminated diagnostic code (when available).
+  char code[32];
+  // NUL-terminated human-readable error message.
+  char message[256];
+  // NUL-terminated semicolon-delimited `key=value` diagnostic metadata pairs.
+  char fields[256];
+} OxidizeDiagnosticBuffer;
+
+// C ABI result structure populated by `oxidize_actuarial_mack_chain_ladder_csv`.
+typedef struct OxidizeLossTriangleResult {
+  // Number of origin years in the parsed loss triangle.
+  size_t origin_years;
+  // Mack Chain-Ladder total paid losses.
+  double total_paid;
+  // Mack Chain-Ladder total IBNR reserve.
+  double total_ibnr;
+  // Mack Chain-Ladder total ultimate losses.
+  double total_ultimate;
+} OxidizeLossTriangleResult;
 
 // Immutable C ABI view over a contiguous `size_t` (`usize`) index buffer.
 typedef struct OxidizeSliceUsize {
@@ -119,24 +173,6 @@ typedef struct OxidizeMutSliceUsize {
   // Number of `usize` elements.
   size_t len;
 } OxidizeMutSliceUsize;
-
-// Stack-allocated C ABI diagnostic buffer populated on solver errors without heap allocation.
-typedef struct OxidizeDiagnosticBuffer {
-  // Structured status code matching the return value.
-  OxidizeStatus status;
-  // Severity level (`0 = Info`, `1 = Warning`, `2 = Error`, `3 = Fatal`).
-  int32_t severity;
-  // Number of diagnostic fields visited.
-  size_t field_count;
-  // NUL-terminated static error type identifier.
-  char error_type[64];
-  // NUL-terminated diagnostic code (when available).
-  char code[32];
-  // NUL-terminated human-readable error message.
-  char message[256];
-  // NUL-terminated semicolon-delimited `key=value` diagnostic metadata pairs.
-  char fields[256];
-} OxidizeDiagnosticBuffer;
 
 // Immutable C ABI view over a contiguous `float` (`f32`) buffer.
 typedef struct OxidizeSliceF32 {
@@ -173,6 +209,52 @@ typedef struct OxidizeFitResult {
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
+
+// Parses an empirical battery capacity-fade CSV payload and fits the NMC811 aging model.
+//
+// # Safety
+// `csv_ptr` must reference `csv_len` readable UTF-8 bytes, `result_out` must point to a valid
+// writable `OxidizeBatteryFitResult`, and `diag_out` must be null or writable.
+OxidizeStatus oxidize_battery_calibrate_csv(const char *csv_ptr,
+                                            size_t csv_len,
+                                            double dod_percent,
+                                            struct OxidizeBatteryFitResult *result_out,
+                                            struct OxidizeDiagnosticBuffer *diag_out);
+
+// Parses a cumulative loss triangle CSV/JSON payload and computes Mack Chain-Ladder reserves.
+//
+// # Safety
+// `payload_ptr` must reference `payload_len` readable UTF-8 bytes, `result_out` must point to a
+// valid writable `OxidizeLossTriangleResult`, and `diag_out` must be null or writable.
+OxidizeStatus oxidize_actuarial_mack_chain_ladder_csv(const char *payload_ptr,
+                                                      size_t payload_len,
+                                                      struct OxidizeLossTriangleResult *result_out,
+                                                      struct OxidizeDiagnosticBuffer *diag_out);
+
+// Escapes a CSV field per RFC 4180 + CWE-1236 into a caller-provided UTF-8 buffer.
+//
+// # Safety
+// `input_ptr` must reference `input_len` readable bytes; if `out_buf` is non-null it must have
+// capacity `out_cap`; `out_written` must be writable; `diag_out` must be null or writable.
+OxidizeStatus oxidize_export_escape_csv_field(const char *input_ptr,
+                                              size_t input_len,
+                                              char *out_buf,
+                                              size_t out_cap,
+                                              size_t *out_written,
+                                              struct OxidizeDiagnosticBuffer *diag_out);
+
+// Synthesizes a deterministic stereo PCM16 RIFF `WAVE` sine tone into a caller-provided buffer.
+//
+// # Safety
+// If `out_buf` is non-null it must have capacity `out_cap`; `out_written` must be writable;
+// `diag_out` must be null or writable.
+OxidizeStatus oxidize_audio_synthesize_sine_wav(float freq_hz,
+                                                uint32_t sample_rate,
+                                                size_t duration_samples,
+                                                uint8_t *out_buf,
+                                                size_t out_cap,
+                                                size_t *out_written,
+                                                struct OxidizeDiagnosticBuffer *diag_out);
 
 // Computes single-source shortest paths on a non-negative weighted CSR graph via Dijkstra.
 //

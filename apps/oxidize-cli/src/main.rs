@@ -1,6 +1,8 @@
 #![doc = include_str!("../README.md")]
 
+mod calibrate;
 mod cli;
+mod export;
 mod fixtures;
 mod io;
 mod solvers;
@@ -24,7 +26,7 @@ pub(crate) fn summary_banner() -> String {
     let fit_tier = oxidizemath::fit::FitModel::Linear.maturity_tier();
     format!(
         "oxidize-cli v{} (core fit kernel tier: {fit_tier:?})\n\
-         Subcommands: list-solvers | describe | run | check-fixtures | verify-certificate\n\
+         Subcommands: list-solvers | describe | run | calibrate | export | check-fixtures | verify-certificate\n\
          Run domain demos via: cargo run --package oxidize-cli --features <domain> --example <name>\n\
          See apps/oxidize-cli/examples/README.md for all 32 registered examples.",
         env!("CARGO_PKG_VERSION")
@@ -57,6 +59,18 @@ fn execute_command(cmd: CliCommand) -> Result<(), String> {
             output,
             format,
         } => handle_run(&solver, input.as_deref(), output.as_deref(), format),
+        CliCommand::Calibrate {
+            target,
+            input,
+            output,
+            format,
+        } => calibrate::handle_calibrate(&target, &input, output.as_deref(), format),
+        CliCommand::Export {
+            kind,
+            input,
+            output,
+            format,
+        } => export::handle_export(&kind, input.as_deref(), output.as_deref(), format),
         CliCommand::CheckFixtures { dir, solver } => {
             handle_check_fixtures(dir.as_deref(), solver.as_deref())
         }

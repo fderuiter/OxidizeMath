@@ -59,6 +59,9 @@ pub mod equilibrium;
 /// Population dynamics where strategies replicate based on relative fitness (Replicator Equation).
 pub mod evolutionary;
 
+/// Headless CSV/JSON match-log parser and validator for Glicko-2 tournaments.
+pub mod glicko2_io;
+
 /// Games with a continuum of players, modeled by coupled HJB (Control) and Fokker-Planck (Distribution) equations.
 pub mod mean_field;
 

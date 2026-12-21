@@ -150,4 +150,5 @@ pub enum SocialChoiceError {
 }
 
 mod umbrella;
+pub use crate::economics::game_theory::glicko2_io::MatchLogIoError;
 pub use umbrella::EconomicsError;

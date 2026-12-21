@@ -80,6 +80,8 @@ pub mod hypothesis_testing;
 pub mod sample_size;
 /// Non-parametric Kaplan-Meier survival curves and Greenwood standard errors.
 pub mod survival_analysis;
+/// Bounded single-arm and multi-arm CSV/TSV survival cohort parser.
+pub mod survival_io;
 pub mod types;
 
 pub use types::ClinicalTrialError;

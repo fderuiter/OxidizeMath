@@ -2,13 +2,15 @@
 
 use std::path::PathBuf;
 
-/// Output serialization format for `oxidize-cli run` and `list-solvers`.
+/// Output serialization format for `oxidize-cli run`, `calibrate`, `export`, and `list-solvers`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum OutputFormat {
     Json,
     Csv,
     Obj,
     Text,
+    Wgsl,
+    Wav,
 }
 
 /// Parsed top-level CLI subcommand.
@@ -26,6 +28,18 @@ pub(crate) enum CliCommand {
     },
     Run {
         solver: String,
+        input: Option<PathBuf>,
+        output: Option<PathBuf>,
+        format: OutputFormat,
+    },
+    Calibrate {
+        target: String,
+        input: PathBuf,
+        output: Option<PathBuf>,
+        format: OutputFormat,
+    },
+    Export {
+        kind: String,
         input: Option<PathBuf>,
         output: Option<PathBuf>,
         format: OutputFormat,
@@ -54,6 +68,8 @@ pub(crate) fn parse_args(args: &[String]) -> Result<CliCommand, String> {
         "list-solvers" => parse_list_solvers(&args[1..]),
         "describe" => parse_describe(&args[1..]),
         "run" => parse_run(&args[1..]),
+        "calibrate" => parse_calibrate(&args[1..]),
+        "export" => parse_export(&args[1..]),
         "check-fixtures" => parse_check_fixtures(&args[1..]),
         "verify-certificate" => parse_verify_certificate(&args[1..]),
         other => Err(format!(
@@ -76,8 +92,10 @@ fn parse_format(raw: &str) -> Result<OutputFormat, String> {
         "csv" => Ok(OutputFormat::Csv),
         "obj" => Ok(OutputFormat::Obj),
         "text" => Ok(OutputFormat::Text),
+        "wgsl" => Ok(OutputFormat::Wgsl),
+        "wav" => Ok(OutputFormat::Wav),
         other => Err(format!(
-            "Unsupported format `{other}` (expected json, csv, obj, or text)"
+            "Unsupported format `{other}` (expected json, csv, obj, text, wgsl, or wav)"
         )),
     }
 }
@@ -142,6 +160,63 @@ fn parse_run(args: &[String]) -> Result<CliCommand, String> {
     let solver = solver.ok_or_else(|| "Missing required `--solver <id>` flag".to_string())?;
     Ok(CliCommand::Run {
         solver,
+        input,
+        output,
+        format,
+    })
+}
+
+fn parse_calibrate(args: &[String]) -> Result<CliCommand, String> {
+    let mut target = None;
+    let mut input = None;
+    let mut output = None;
+    let mut format = OutputFormat::Json;
+    let mut idx = 0;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--target" | "-t" => target = Some(next_value(args, &mut idx, "--target")?.to_string()),
+            "--input" | "-i" => input = Some(PathBuf::from(next_value(args, &mut idx, "--input")?)),
+            "--output" | "-o" => {
+                output = Some(PathBuf::from(next_value(args, &mut idx, "--output")?))
+            }
+            "--format" | "-f" => format = parse_format(next_value(args, &mut idx, "--format")?)?,
+            "-h" | "--help" => return Ok(CliCommand::Help),
+            other => return Err(format!("Unexpected flag `{other}` for `calibrate`")),
+        }
+        idx += 1;
+    }
+    let target = target.ok_or_else(|| "Missing required `--target <id>` flag".to_string())?;
+    let input = input.ok_or_else(|| "Missing required `--input <file|->` flag".to_string())?;
+    Ok(CliCommand::Calibrate {
+        target,
+        input,
+        output,
+        format,
+    })
+}
+
+fn parse_export(args: &[String]) -> Result<CliCommand, String> {
+    let mut kind = None;
+    let mut input = None;
+    let mut output = None;
+    let mut format = OutputFormat::Csv;
+    let mut idx = 0;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--kind" | "-k" => kind = Some(next_value(args, &mut idx, "--kind")?.to_string()),
+            "--input" | "-i" => input = Some(PathBuf::from(next_value(args, &mut idx, "--input")?)),
+            "--output" | "-o" => {
+                output = Some(PathBuf::from(next_value(args, &mut idx, "--output")?))
+            }
+            "--format" | "-f" => format = parse_format(next_value(args, &mut idx, "--format")?)?,
+            "-h" | "--help" => return Ok(CliCommand::Help),
+            other => return Err(format!("Unexpected flag `{other}` for `export`")),
+        }
+        idx += 1;
+    }
+    let kind = kind.ok_or_else(|| "Missing required `--kind <id>` flag".to_string())?;
+    Ok(CliCommand::Export {
+        kind,
         input,
         output,
         format,
@@ -219,6 +294,8 @@ pub(crate) fn usage_text() -> &'static str {
        list-solvers [--format text|json]\n\
        describe [--solver] <id> [--format text|json]\n\
        run --solver <id> [--input <file.json|file.csv|->] [--output <file>] [--format json|csv|obj]\n\
+       calibrate --target <battery|survival|win-ratio|composite-win-ratio|portfolio|glicko2|loss-triangle> --input <file|-> [--output <file>] [--format json|csv]\n\
+       export --kind <table|shader-domain-coloring|shader-fractal|shader-pde-compute|wav-sine|actuarial-audit|waterfall> [--input <file|->] [--output <file>] [--format csv|json|wgsl|wav]\n\
        check-fixtures [--dir <fixtures_dir>] [--solver <id>]\n\
        verify-certificate [--cert <Verification_Certificate.json>] [--manifest <traceability_manifest.json>] [--sums <SHA256SUMS>] [--base-dir <dir>] [--public-key <64-hex>]\n\
        --version | -V\n\

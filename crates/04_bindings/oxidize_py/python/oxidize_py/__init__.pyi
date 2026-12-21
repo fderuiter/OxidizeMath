@@ -31,6 +31,19 @@ __all__ = [
     "graph_tarjan_scc",
     "graph_brandes_betweenness",
     "graph_pagerank",
+    "escape_csv_field",
+    "export_table_csv",
+    "export_table_json",
+    "emit_domain_coloring_wgsl",
+    "emit_fractal_wgsl",
+    "emit_pde_compute_wgsl",
+    "synthesize_sine_wav",
+    "calibrate_battery_csv",
+    "calibrate_loss_triangle",
+    "parse_survival_cohorts",
+    "calibrate_win_ratio_cohort",
+    "calibrate_portfolio_returns",
+    "parse_glicko2_match_log",
 ]
 
 class OxidizeMathError(Exception):
@@ -135,3 +148,26 @@ def graph_pagerank(
     tol: float = 1e-9,
     max_iters: int = 200,
 ) -> tuple[NDArray[np.float64], int, bool]: ...
+def escape_csv_field(field: str) -> str: ...
+def export_table_csv(name: str, headers: list[str], rows: list[list[float]]) -> str: ...
+def export_table_json(name: str, headers: list[str], rows: list[list[float]]) -> str: ...
+def emit_domain_coloring_wgsl(expr: str) -> str: ...
+def emit_fractal_wgsl(expr: str, julia: bool = False) -> str: ...
+def emit_pde_compute_wgsl(
+    nx: int, ny: int, dt: float, d_u: float, d_v: float, feed: float, kill: float
+) -> str: ...
+def synthesize_sine_wav(
+    freq_hz: float, samples: int = 22050, sample_rate: int = 44100
+) -> bytes: ...
+def calibrate_battery_csv(
+    csv_payload: str, dod_percent: float = 60.0
+) -> dict[str, int | float]: ...
+def calibrate_loss_triangle(filename: str, payload: str) -> dict[str, int | float]: ...
+def parse_survival_cohorts(csv_payload: str) -> dict[str, int]: ...
+def calibrate_win_ratio_cohort(
+    filename: str, payload: str, alpha: float = 0.05
+) -> dict[str, int | float]: ...
+def calibrate_portfolio_returns(
+    filename: str, payload: str, periods_per_year: float = 252.0
+) -> dict[str, int | list[str]]: ...
+def parse_glicko2_match_log(payload: str) -> dict[str, int]: ...
