@@ -170,7 +170,7 @@ pub fn sdk_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
-/// Runtime TypeScript type guard checking whether `value` is a structured [`OxidizeDiagnosticError`].
+/// Runtime TypeScript type guard checking whether `value` is a structured `OxidizeDiagnosticError`.
 #[wasm_bindgen(
     js_name = isOxidizeDiagnosticError,
     unchecked_return_type = "value is OxidizeDiagnosticError"
@@ -182,7 +182,7 @@ pub fn is_oxidize_diagnostic_error(
     is_diagnostic_error_js(value)
 }
 
-/// Runtime TypeScript type guard checking whether `value` is a [`LinearMemoryF32View`] descriptor.
+/// Runtime TypeScript type guard checking whether `value` is a `LinearMemoryF32View` descriptor.
 #[wasm_bindgen(
     js_name = isLinearMemoryF32View,
     unchecked_return_type = "value is LinearMemoryF32View"
@@ -194,7 +194,7 @@ pub fn is_linear_memory_f32_view(
     is_memory_view_js(value)
 }
 
-/// Runtime TypeScript type guard checking whether `value` is a [`LinearMemoryF64View`] descriptor.
+/// Runtime TypeScript type guard checking whether `value` is a `LinearMemoryF64View` descriptor.
 #[wasm_bindgen(
     js_name = isLinearMemoryF64View,
     unchecked_return_type = "value is LinearMemoryF64View"

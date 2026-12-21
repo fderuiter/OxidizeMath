@@ -33,6 +33,7 @@ cp LICENSE target/wasm-sdk-pkg/LICENSE
 bash scripts/verify_wasm_budget.sh --sdk target/wasm-sdk-pkg 256000
 PACKED_TGZ="$(cd target/wasm-sdk-pkg && npm pack --silent | tail -n 1)"
 mv "target/wasm-sdk-pkg/${PACKED_TGZ}" target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz
-tar -tzf target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz | grep -qx "package/package.json"
-tar -tzf target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz | grep -qx "package/LICENSE"
-tar -tzf target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz | grep -qx "package/oxidize_wasm_bg.wasm"
+TAR_ENTRIES="$(tar -tzf target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz)"
+grep -qx "package/package.json" <<< "$TAR_ENTRIES"
+grep -qx "package/LICENSE" <<< "$TAR_ENTRIES"
+grep -qx "package/oxidize_wasm_bg.wasm" <<< "$TAR_ENTRIES"
