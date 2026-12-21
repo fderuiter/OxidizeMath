@@ -79,6 +79,19 @@ fn test_csr_validation_degree_and_prefix_sum() {
     assert_eq!(cursors, [0, 2, 3]);
 }
 
+#[test]
+fn test_csr_usize_max_nrows_does_not_overflow() {
+    assert_eq!(
+        validate_csr_structure(usize::MAX, 0, &[], &[]),
+        Err(CsrError::DimensionMismatch)
+    );
+    assert_eq!(
+        validate_csr_slices::<f64>(usize::MAX, 0, &[], &[], &[]),
+        Err(CsrError::DimensionMismatch)
+    );
+    assert_eq!(csr_mean_active_degree(usize::MAX, &[]), 0.0);
+}
+
 #[cfg(feature = "alloc")]
 #[test]
 fn test_csr_builders_undirected_last_wins_and_directed_sum() {
