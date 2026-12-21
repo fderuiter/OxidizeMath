@@ -89,7 +89,7 @@ broken_intra_doc_links = "warn"
 # Peer-locked to egui/eframe 0.33.3 (accesskit 0.21.x); see .github/dependabot.yml ignore rules.
 accesskit_consumer = "0.31.0"
 ahash = { version = "0.8.11", default-features = false, features = ["no-rng", "std"] }
-approx = "0.5.1"
+approx = "0.7.0"
 arboard = "3.4"
 bytemuck = { version = "1.25.2", default-features = false, features = ["min_const_generics"] }
 chrono = "0.4"
