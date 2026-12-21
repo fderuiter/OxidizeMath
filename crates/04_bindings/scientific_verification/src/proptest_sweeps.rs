@@ -210,13 +210,17 @@ mod host_sweeps {
 /// deterministic per-crate check counts.
 pub(crate) fn verify_property_sweeps_by_crate()
 -> Result<std::collections::BTreeMap<String, usize>, String> {
-    let mut counts = std::collections::BTreeMap::new();
+    #[cfg(target_arch = "wasm32")]
+    {
+        Ok(std::collections::BTreeMap::new())
+    }
     #[cfg(not(target_arch = "wasm32"))]
     {
+        let mut counts = std::collections::BTreeMap::new();
         host_sweeps::sweep_copula_and_special_functions(&mut counts)?;
         host_sweeps::sweep_quantum_lbm_and_survival(&mut counts)?;
+        Ok(counts)
     }
-    Ok(counts)
 }
 
 /// Executes all 6 seeded deterministic Tier 2 property suites on host targets, returning `6`.
