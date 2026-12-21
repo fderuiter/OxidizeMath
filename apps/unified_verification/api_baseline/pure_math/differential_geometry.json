@@ -1,6 +1,29 @@
 {
   "format_version": 3,
   "apis": {
+    "pure_math:src/pure_math/differential_geometry/buckled_export.rs": [
+      {
+        "signature": "impl < 'a > BuckledParametricSurface < 'a > { pub fn interp_scalar (& self , _ : & [f64] , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl < 'a > BuckledParametricSurface < 'a > { pub fn new (_ : BuckledSurfaceSpec < 'a >) -> Self }"
+      },
+      {
+        "signature": "pub fn build_buckled_colored_mesh (_ : & BuckledParametricSurface < '_ > , _ : usize , _ : usize , _ : f64 ,) -> Result < ColoredMesh , MeshExportError >"
+      },
+      {
+        "signature": "pub fn build_buckled_mesh (_ : & BuckledParametricSurface < '_ > , _ : usize , _ : usize , _ : f64 ,) -> Result < Mesh , MeshExportError >"
+      },
+      {
+        "signature": "pub fn map_scalars_to_vertex_colors (_ : & [f64]) -> Vec < VertexColor >"
+      },
+      {
+        "signature": "pub struct BuckledParametricSurface < 'a >"
+      },
+      {
+        "signature": "pub struct BuckledSurfaceSpec < 'a >"
+      }
+    ],
     "pure_math:src/pure_math/differential_geometry/buckled_flow.rs": [
       {
         "signature": "impl BuckledSurfaceFlow { pub fn buckling_normals (& self) -> & [Vector3 < f64 >] }"
@@ -469,6 +492,29 @@
         "signature": "pub struct HyperbolicTilingBuffer"
       }
     ],
+    "pure_math:src/pure_math/differential_geometry/manifold_mesh.rs": [
+      {
+        "signature": "pub const MAX_MANIFOLD_VERTICES : usize"
+      },
+      {
+        "signature": "pub fn build_open_or_klein_manifold < S : SurfaceAnalysis + ParametricSurface > (_ : & S , _ : ((f64 , f64) , (f64 , f64)) , _ : usize , _ : usize , _ : bool ,) -> ManifoldGeometry"
+      },
+      {
+        "signature": "pub fn build_periodic_manifold < S : SurfaceAnalysis + ParametricSurface > (_ : & S , _ : usize , _ : usize ,) -> ManifoldGeometry"
+      },
+      {
+        "signature": "pub fn build_polar_manifold (_ : usize , _ : usize , _ : bool , _ : f64 ,) -> ManifoldGeometry"
+      },
+      {
+        "signature": "pub fn cortical_shell_point_and_thickness (_ : f64 , _ : f64 , _ : f64 ,) -> ([f64 ; 3] , [f64 ; 3] , f64)"
+      },
+      {
+        "signature": "pub fn recompute_vertex_normals (_ : & [[f64 ; 3]] , _ : & [[usize ; 3]] , _ : & mut [[f64 ; 3]] ,)"
+      },
+      {
+        "signature": "pub struct ManifoldGeometry"
+      }
+    ],
     "pure_math:src/pure_math/differential_geometry/mean_curvature_flow.rs": [
       {
         "signature": "impl DiscreteSurface { pub fn mean_curvature_vector (& self , _ : usize , _ : usize) -> Vector3 < f64 > }"
@@ -495,7 +541,66 @@
         "signature": "pub use super :: buckled_flow :: SurfaceTopology"
       }
     ],
+    "pure_math:src/pure_math/differential_geometry/mesh_export.rs": [
+      {
+        "signature": "pub const DEFAULT_WALL_THICKNESS : f64"
+      },
+      {
+        "signature": "pub const MAX_WALL_THICKNESS : f64"
+      },
+      {
+        "signature": "pub const MIN_WALL_THICKNESS : f64"
+      },
+      {
+        "signature": "pub enum MeshExportError"
+      },
+      {
+        "signature": "pub fn clamp_grid_res (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn extrude_open_patch_wall_shell (_ : & dyn ParametricSurface , _ : (f64 , f64) , _ : (f64 , f64) , _ : usize , _ : usize , _ : f64 ,) -> Result < Mesh , MeshExportError >"
+      },
+      {
+        "signature": "pub fn extrude_surface_wall_shell (_ : & dyn ParametricSurface , _ : usize , _ : usize , _ : f64 ,) -> Result < Mesh , MeshExportError >"
+      },
+      {
+        "signature": "pub fn has_direct_periodic_seams (_ : & dyn ParametricSurface) -> bool"
+      },
+      {
+        "signature": "pub fn has_klein_seam_topology (_ : & dyn ParametricSurface) -> bool"
+      },
+      {
+        "signature": "pub fn has_polar_singularities (_ : & dyn ParametricSurface) -> bool"
+      },
+      {
+        "signature": "pub fn is_standard_tau_domain (_ : (f64 , f64) , _ : (f64 , f64)) -> bool"
+      },
+      {
+        "signature": "pub fn periodic_surface_to_manifold_mesh (_ : & dyn ParametricSurface , _ : usize , _ : usize ,) -> Result < Mesh , MeshExportError >"
+      },
+      {
+        "signature": "pub fn polar_surface_to_manifold_mesh (_ : & dyn ParametricSurface , _ : usize , _ : usize ,) -> Result < Mesh , MeshExportError >"
+      },
+      {
+        "signature": "pub fn surface_to_mesh_with_domain_and_thickness (_ : & dyn ParametricSurface , _ : (f64 , f64) , _ : (f64 , f64) , _ : usize , _ : usize , _ : f64 ,) -> Result < Mesh , MeshExportError >"
+      }
+    ],
     "pure_math:src/pure_math/differential_geometry/mod.rs": [
+      {
+        "signature": "pub use buckled_export :: BuckledParametricSurface"
+      },
+      {
+        "signature": "pub use buckled_export :: BuckledSurfaceSpec"
+      },
+      {
+        "signature": "pub use buckled_export :: build_buckled_colored_mesh"
+      },
+      {
+        "signature": "pub use buckled_export :: build_buckled_mesh"
+      },
+      {
+        "signature": "pub use buckled_export :: map_scalars_to_vertex_colors"
+      },
       {
         "signature": "pub use cortical_mesh :: Surface"
       },
@@ -504,6 +609,69 @@
       },
       {
         "signature": "pub use cotangent_mesh :: CotangentLaplacian"
+      },
+      {
+        "signature": "pub use manifold_mesh :: MAX_MANIFOLD_VERTICES"
+      },
+      {
+        "signature": "pub use manifold_mesh :: ManifoldGeometry"
+      },
+      {
+        "signature": "pub use manifold_mesh :: build_open_or_klein_manifold"
+      },
+      {
+        "signature": "pub use manifold_mesh :: build_periodic_manifold"
+      },
+      {
+        "signature": "pub use manifold_mesh :: build_polar_manifold"
+      },
+      {
+        "signature": "pub use manifold_mesh :: cortical_shell_point_and_thickness"
+      },
+      {
+        "signature": "pub use manifold_mesh :: recompute_vertex_normals"
+      },
+      {
+        "signature": "pub use mesh_export :: DEFAULT_WALL_THICKNESS"
+      },
+      {
+        "signature": "pub use mesh_export :: MAX_WALL_THICKNESS"
+      },
+      {
+        "signature": "pub use mesh_export :: MIN_WALL_THICKNESS"
+      },
+      {
+        "signature": "pub use mesh_export :: MeshExportError"
+      },
+      {
+        "signature": "pub use mesh_export :: clamp_grid_res"
+      },
+      {
+        "signature": "pub use mesh_export :: extrude_open_patch_wall_shell"
+      },
+      {
+        "signature": "pub use mesh_export :: extrude_surface_wall_shell"
+      },
+      {
+        "signature": "pub use mesh_export :: has_direct_periodic_seams"
+      },
+      {
+        "signature": "pub use mesh_export :: has_klein_seam_topology"
+      },
+      {
+        "signature": "pub use mesh_export :: has_polar_singularities"
+      },
+      {
+        "signature": "pub use mesh_export :: is_standard_tau_domain"
+      },
+      {
+        "signature": "pub use mesh_export :: periodic_surface_to_manifold_mesh"
+      },
+      {
+        "signature": "pub use mesh_export :: polar_surface_to_manifold_mesh"
+      },
+      {
+        "signature": "pub use mesh_export :: surface_to_mesh_with_domain_and_thickness"
       },
       {
         "signature": "pub use thickness :: FlatSpatialGrid"

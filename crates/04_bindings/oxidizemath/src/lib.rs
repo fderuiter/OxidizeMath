@@ -322,6 +322,6 @@ pub use nalgebra;
 #[cfg(feature = "pure_math")]
 pub use num_complex;
 #[cfg(feature = "std")]
-pub use oxidize_core::{boundary, export, mesh};
+pub use oxidize_core::{audio, boundary, export, mesh, webgpu};
 #[cfg(feature = "pure_math")]
 pub use rand;

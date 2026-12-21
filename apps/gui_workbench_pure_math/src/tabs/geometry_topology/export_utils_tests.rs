@@ -2,10 +2,12 @@
 
 use super::*;
 use crate::math_commons::ast::{parse, CompiledExpr};
+use crate::oxidize_core::mesh::Point3D;
 use oxidizemath::pure_math::differential_geometry::surface::{
     CompiledHeightfieldSurface, CompiledParametricSurface, KleinBottle, Sphere, Torus,
 };
 use std::collections::{HashMap, HashSet};
+use std::f64::consts::TAU;
 
 /// Converts any [`ParametricSurface`] on `[0, 2*PI]^2` into a watertight 2-manifold [`Mesh`].
 pub fn surface_to_mesh(surface: &dyn ParametricSurface, u_res: usize, v_res: usize) -> Mesh {

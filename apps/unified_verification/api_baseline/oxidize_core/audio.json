@@ -1,0 +1,335 @@
+{
+  "format_version": 3,
+  "apis": {
+    "oxidize_core:src/audio/fourier.rs": [
+      {
+        "signature": "impl PresetHarmonicBank { pub const fn get (& self , _ : WaveformPreset) -> HarmonicWeights }"
+      },
+      {
+        "signature": "impl PresetHarmonicBank { pub fn new () -> Self }"
+      },
+      {
+        "signature": "pub fn compute_preset_harmonics (_ : WaveformPreset) -> HarmonicWeights"
+      },
+      {
+        "signature": "pub struct PresetHarmonicBank"
+      }
+    ],
+    "oxidize_core:src/audio/frame.rs": [
+      {
+        "signature": "impl HarmonicWeights { pub const fn pure_sine () -> Self }"
+      },
+      {
+        "signature": "impl HarmonicWeights { pub fn normalized (self) -> Self }"
+      },
+      {
+        "signature": "impl MeterReading { pub const fn silent () -> Self }"
+      },
+      {
+        "signature": "impl MuteReason { pub const fn aria_announcement (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl SonificationFrame { pub const fn silent () -> Self }"
+      },
+      {
+        "signature": "impl SonificationFrame { pub fn estimate_meter (& self , _ : f32 , _ : bool) -> MeterReading }"
+      },
+      {
+        "signature": "impl SonificationFrame { pub fn is_audible (& self) -> bool }"
+      },
+      {
+        "signature": "impl SonificationFrame { pub fn sanitize (self) -> Self }"
+      },
+      {
+        "signature": "impl SonificationFrame { pub fn with_pitch_scale (self , _ : f32) -> Self }"
+      },
+      {
+        "signature": "impl VoiceSpec { pub const fn silent () -> Self }"
+      },
+      {
+        "signature": "impl VoiceSpec { pub fn sanitize (self) -> Self }"
+      },
+      {
+        "signature": "impl WaveformPreset { pub const ALL : [Self ; 6] }"
+      },
+      {
+        "signature": "impl WaveformPreset { pub const fn index (self) -> usize }"
+      },
+      {
+        "signature": "impl WaveformPreset { pub const fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "pub const FLOOR_DBFS : f32"
+      },
+      {
+        "signature": "pub const LIMITER_CEILING_DBFS : f32"
+      },
+      {
+        "signature": "pub const LIMITER_CEILING_LINEAR : f32"
+      },
+      {
+        "signature": "pub const MAX_FREQ_HZ : f32"
+      },
+      {
+        "signature": "pub const MAX_VOICES : usize"
+      },
+      {
+        "signature": "pub const MIN_FREQ_HZ : f32"
+      },
+      {
+        "signature": "pub const MUTE_RAMP_TAU_SEC : f64"
+      },
+      {
+        "signature": "pub const NUM_HARMONICS : usize"
+      },
+      {
+        "signature": "pub const PARAM_SMOOTH_TAU_SEC : f64"
+      },
+      {
+        "signature": "pub enum MuteReason"
+      },
+      {
+        "signature": "pub enum WaveformPreset"
+      },
+      {
+        "signature": "pub fn clamp_freq_hz (_ : f32) -> f32"
+      },
+      {
+        "signature": "pub fn linear_to_dbfs (_ : f32) -> f32"
+      },
+      {
+        "signature": "pub fn sanitize_f32 (_ : f32 , _ : f32 , _ : f32 , _ : f32) -> f32"
+      },
+      {
+        "signature": "pub fn soft_limit_sample (_ : f32) -> f32"
+      },
+      {
+        "signature": "pub struct HarmonicWeights"
+      },
+      {
+        "signature": "pub struct MeterReading"
+      },
+      {
+        "signature": "pub struct SonificationFrame"
+      },
+      {
+        "signature": "pub struct VoiceSpec"
+      },
+      {
+        "signature": "pub use super :: settings :: AcousticSettings"
+      },
+      {
+        "signature": "pub use super :: settings :: AudioError"
+      },
+      {
+        "signature": "pub use super :: settings :: DEFAULT_AUDIO_GAIN"
+      },
+      {
+        "signature": "pub use super :: settings :: DEFAULT_PITCH_SCALE"
+      }
+    ],
+    "oxidize_core:src/audio/mod.rs": [
+      {
+        "signature": "pub use fourier :: PresetHarmonicBank"
+      },
+      {
+        "signature": "pub use fourier :: compute_preset_harmonics"
+      },
+      {
+        "signature": "pub use frame :: FLOOR_DBFS"
+      },
+      {
+        "signature": "pub use frame :: HarmonicWeights"
+      },
+      {
+        "signature": "pub use frame :: LIMITER_CEILING_DBFS"
+      },
+      {
+        "signature": "pub use frame :: LIMITER_CEILING_LINEAR"
+      },
+      {
+        "signature": "pub use frame :: MAX_FREQ_HZ"
+      },
+      {
+        "signature": "pub use frame :: MAX_VOICES"
+      },
+      {
+        "signature": "pub use frame :: MIN_FREQ_HZ"
+      },
+      {
+        "signature": "pub use frame :: MUTE_RAMP_TAU_SEC"
+      },
+      {
+        "signature": "pub use frame :: MeterReading"
+      },
+      {
+        "signature": "pub use frame :: MuteReason"
+      },
+      {
+        "signature": "pub use frame :: NUM_HARMONICS"
+      },
+      {
+        "signature": "pub use frame :: PARAM_SMOOTH_TAU_SEC"
+      },
+      {
+        "signature": "pub use frame :: SonificationFrame"
+      },
+      {
+        "signature": "pub use frame :: VoiceSpec"
+      },
+      {
+        "signature": "pub use frame :: WaveformPreset"
+      },
+      {
+        "signature": "pub use frame :: clamp_freq_hz"
+      },
+      {
+        "signature": "pub use frame :: linear_to_dbfs"
+      },
+      {
+        "signature": "pub use frame :: sanitize_f32"
+      },
+      {
+        "signature": "pub use frame :: soft_limit_sample"
+      },
+      {
+        "signature": "pub use settings :: AcousticSettings"
+      },
+      {
+        "signature": "pub use settings :: AudioError"
+      },
+      {
+        "signature": "pub use settings :: DEFAULT_AUDIO_GAIN"
+      },
+      {
+        "signature": "pub use settings :: DEFAULT_PITCH_SCALE"
+      },
+      {
+        "signature": "pub use synth :: OfflinePcmSynthesizer"
+      },
+      {
+        "signature": "pub use wav :: DEFAULT_WAV_DURATION_SECS"
+      },
+      {
+        "signature": "pub use wav :: DEFAULT_WAV_FRAME_COUNT"
+      },
+      {
+        "signature": "pub use wav :: DEFAULT_WAV_SAMPLE_RATE"
+      },
+      {
+        "signature": "pub use wav :: WAV_EXPORT_SAMPLE_RATE"
+      },
+      {
+        "signature": "pub use wav :: WAV_HEADER_BYTES"
+      },
+      {
+        "signature": "pub use wav :: encode_wav_stereo_pcm16"
+      },
+      {
+        "signature": "pub use wav :: synthesize_frames_to_wav"
+      },
+      {
+        "signature": "pub use wav :: synthesize_wav_16bit"
+      },
+      {
+        "signature": "pub use wav :: write_wav_header"
+      }
+    ],
+    "oxidize_core:src/audio/settings.rs": [
+      {
+        "signature": "impl AcousticSettings { pub fn is_default (& self) -> bool }"
+      },
+      {
+        "signature": "impl AcousticSettings { pub fn sanitized (self) -> Self }"
+      },
+      {
+        "signature": "impl AcousticSettings { pub fn validate (& self) -> Result < () , AudioError > }"
+      },
+      {
+        "signature": "pub const DEFAULT_AUDIO_GAIN : f32"
+      },
+      {
+        "signature": "pub const DEFAULT_PITCH_SCALE : f32"
+      },
+      {
+        "signature": "pub enum AudioError"
+      },
+      {
+        "signature": "pub struct AcousticSettings"
+      }
+    ],
+    "oxidize_core:src/audio/synth.rs": [
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub const fn is_muted (& self) -> bool }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub const fn last_mute_reason (& self) -> MuteReason }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub const fn master_volume (& self) -> f32 }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub const fn meter_reading (& self) -> MeterReading }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub const fn sample_rate (& self) -> u32 }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub fn apply_frame (& mut self , _ : & SonificationFrame) }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub fn capacity_frames (& self) -> usize }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub fn mute_and_suspend (& mut self , _ : MuteReason) }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub fn new (_ : u32 , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub fn render_frames (& mut self , _ : usize) -> & [f32] }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub fn set_master_volume (& mut self , _ : f32) }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub fn set_muted (& mut self , _ : bool) }"
+      },
+      {
+        "signature": "impl OfflinePcmSynthesizer { pub fn stereo_samples (& self) -> & [f32] }"
+      },
+      {
+        "signature": "pub struct OfflinePcmSynthesizer"
+      }
+    ],
+    "oxidize_core:src/audio/wav.rs": [
+      {
+        "signature": "pub const DEFAULT_WAV_DURATION_SECS : f32"
+      },
+      {
+        "signature": "pub const DEFAULT_WAV_FRAME_COUNT : usize"
+      },
+      {
+        "signature": "pub const DEFAULT_WAV_SAMPLE_RATE : u32"
+      },
+      {
+        "signature": "pub const WAV_EXPORT_SAMPLE_RATE : u32"
+      },
+      {
+        "signature": "pub const WAV_HEADER_BYTES : usize"
+      },
+      {
+        "signature": "pub fn encode_wav_stereo_pcm16 (_ : u32 , _ : & [f32]) -> Vec < u8 >"
+      },
+      {
+        "signature": "pub fn synthesize_frames_to_wav (_ : & [SonificationFrame] , _ : u32 , _ : usize , _ : f32 ,) -> Vec < u8 >"
+      },
+      {
+        "signature": "pub fn synthesize_wav_16bit (_ : & [SonificationFrame] , _ : AcousticSettings , _ : u32 , _ : f32 , _ : u64 ,) -> Vec < u8 >"
+      },
+      {
+        "signature": "pub fn write_wav_header (_ : u32 , _ : u32) -> [u8 ; WAV_HEADER_BYTES]"
+      }
+    ]
+  }
+}

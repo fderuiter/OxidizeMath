@@ -9,159 +9,24 @@ use super::MarkovSequenceWorkbenchTool;
 use crate::framework::{InteractiveTool, ToolStateBounds};
 use crate::presets::{
     deserialize_preset_envelope_bounded, DtmcStateKind, MarkovWorkbenchMode,
-    MarkovWorkbenchPresetConfig, MAX_OBSERVATION_SEQUENCE_LEN,
+    MarkovWorkbenchPresetConfig,
 };
 use crate::web_io::strip_utf8_bom;
+use oxidizemath::pure_math::statistics::markov::io::{
+    parse_hmm_observations_csv as core_parse_hmm_csv,
+    parse_hmm_observations_json as core_parse_hmm_json,
+    parse_numeric_matrix_csv as core_parse_matrix_csv,
+};
 use oxidizemath::pure_math::statistics::markov::{
     ContinuousMarkovChain, HiddenMarkovModel, MarkovChain, StateType,
 };
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum JsonObsToken {
-    Index(usize),
-    Label(String),
-}
-
-fn resolve_symbol_token(token: &str, symbol_names: &[String]) -> Result<usize, String> {
-    let trimmed = token.trim().trim_matches('"');
-    if trimmed.is_empty() {
-        return Err("Empty observation token".to_string());
-    }
-    if let Some(idx) = symbol_names
-        .iter()
-        .position(|s| s.eq_ignore_ascii_case(trimmed))
-    {
-        return Ok(idx);
-    }
-    let idx = trimmed
-        .parse::<usize>()
-        .map_err(|_| format!("Unknown observation symbol '{trimmed}'"))?;
-    if idx >= symbol_names.len() {
-        return Err(format!(
-            "Observation index {idx} out of bounds for {} symbols",
-            symbol_names.len()
-        ));
-    }
-    Ok(idx)
-}
-
-fn is_obs_csv_header(cols: &[&str], symbol_names: &[String]) -> bool {
-    let first = cols
-        .first()
-        .map(|s| s.trim().trim_matches('"'))
-        .unwrap_or("");
-    if resolve_symbol_token(first, symbol_names).is_ok() {
-        return false;
-    }
-    matches!(
-        first.to_ascii_lowercase().as_str(),
-        "step" | "t" | "time" | "index" | "observation" | "obs" | "symbol"
-    )
-}
-
-fn is_index_column_header(raw: &str) -> bool {
-    matches!(
-        raw.trim().trim_matches('"').to_ascii_lowercase().as_str(),
-        "step" | "t" | "time" | "index"
-    )
-}
-
-fn has_sequential_out_of_alphabet_index_col(
-    rows: &[(usize, Vec<&str>)],
-    alphabet_len: usize,
-) -> bool {
-    if rows.len() < 2 || rows.iter().any(|(_, cols)| cols.len() != 2) {
-        return false;
-    }
-    let mut prev: Option<usize> = None;
-    let mut has_out_of_alphabet = false;
-    for (_, cols) in rows {
-        let Ok(step) = cols[0].trim().trim_matches('"').parse::<usize>() else {
-            return false;
-        };
-        if let Some(p) = prev {
-            if step != p.saturating_add(1) {
-                return false;
-            }
-        }
-        prev = Some(step);
-        if step >= alphabet_len {
-            has_out_of_alphabet = true;
-        }
-    }
-    has_out_of_alphabet
-}
 
 fn parse_hmm_observations_csv(raw: &str, symbol_names: &[String]) -> Result<Vec<usize>, String> {
-    let parsed_rows = crate::csv_reader::BoundedDelimitedReader::new().parse_rows(raw)?;
-    let mut rows: Vec<(usize, Vec<&str>)> = Vec::new();
-    let mut explicit_index_header = false;
-    let mut checked_header = false;
-
-    for row in &parsed_rows {
-        let cols: Vec<&str> = row.fields.iter().map(String::as_str).collect();
-        if !checked_header {
-            checked_header = true;
-            if is_obs_csv_header(&cols, symbol_names) {
-                explicit_index_header = cols.len() == 2 && is_index_column_header(cols[0]);
-                continue;
-            }
-        }
-        rows.push((row.line_number, cols));
-    }
-
-    let skip_col0 = explicit_index_header
-        || has_sequential_out_of_alphabet_index_col(&rows, symbol_names.len());
-    let mut out = Vec::new();
-    for (line_num, cols) in rows {
-        let slice = if skip_col0 && cols.len() == 2 {
-            &cols[1..]
-        } else {
-            &cols[..]
-        };
-        for col in slice {
-            let sym = resolve_symbol_token(col, symbol_names)
-                .map_err(|e| format!("Line {line_num}: {e}"))?;
-            out.push(sym);
-            if out.len() > MAX_OBSERVATION_SEQUENCE_LEN {
-                return Err(format!(
-                    "Observation count exceeds cap ({MAX_OBSERVATION_SEQUENCE_LEN})"
-                ));
-            }
-        }
-    }
-    if out.is_empty() {
-        return Err("CSV contained no observations".to_string());
-    }
-    Ok(out)
+    core_parse_hmm_csv(raw, symbol_names).map_err(|e| e.to_string())
 }
 
 fn parse_numeric_matrix_csv(raw: &str) -> Result<Vec<Vec<f64>>, String> {
-    let parsed_rows = crate::csv_reader::BoundedDelimitedReader::new().parse_rows(raw)?;
-    let mut rows = Vec::new();
-    for (row_idx, parsed_row) in parsed_rows.iter().enumerate() {
-        let cols = &parsed_row.fields;
-        if row_idx == 0 && cols.first().is_some_and(|c| c.parse::<f64>().is_err()) {
-            continue;
-        }
-        let mut row = Vec::with_capacity(cols.len());
-        for col in cols {
-            let val = col.parse::<f64>().map_err(|_| {
-                format!(
-                    "Line {}: invalid numeric matrix entry '{}'",
-                    parsed_row.line_number, col
-                )
-            })?;
-            row.push(val);
-        }
-        rows.push(row);
-    }
-    if rows.is_empty() {
-        return Err("CSV matrix is empty".to_string());
-    }
-    Ok(rows)
+    core_parse_matrix_csv(raw).map_err(|e| e.to_string())
 }
 
 fn default_labels(prefix: &str, count: usize) -> Vec<String> {
@@ -305,27 +170,8 @@ impl MarkovSequenceWorkbenchTool {
 
     fn import_json_observations(&mut self, cleaned: &str) -> Result<String, String> {
         ToolStateBounds::DEFAULT.validate_json(cleaned)?;
-        let tokens: Vec<JsonObsToken> = serde_json::from_str(cleaned)
-            .map_err(|e| format!("Invalid JSON observation array: {e}"))?;
-        if tokens.is_empty() || tokens.len() > MAX_OBSERVATION_SEQUENCE_LEN {
-            return Err(format!(
-                "JSON observation count ({}) must be in [1, {MAX_OBSERVATION_SEQUENCE_LEN}]",
-                tokens.len()
-            ));
-        }
-        let mut obs = Vec::with_capacity(tokens.len());
-        for (idx, tok) in tokens.iter().enumerate() {
-            let sym = match tok {
-                JsonObsToken::Index(v) => {
-                    (*v < self.config.hmm.symbol_names.len())
-                        .then_some(*v)
-                        .ok_or_else(|| format!("Entry {}: symbol {v} out of bounds", idx + 1))?
-                }
-                JsonObsToken::Label(s) => resolve_symbol_token(s, &self.config.hmm.symbol_names)
-                    .map_err(|e| format!("Entry {}: {e}", idx + 1))?,
-            };
-            obs.push(sym);
-        }
+        let obs = core_parse_hmm_json(cleaned, &self.config.hmm.symbol_names)
+            .map_err(|e| e.to_string())?;
         let mut candidate = self.export_config();
         candidate.mode = MarkovWorkbenchMode::Hmm;
         candidate.hmm.observations = obs;

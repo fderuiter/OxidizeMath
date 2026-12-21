@@ -218,6 +218,12 @@
         "signature": "pub use domain_physics :: error :: StatMechError"
       },
       {
+        "signature": "pub use domain_physics :: error :: VolumetricMeshError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: VolumetricWgslError"
+      },
+      {
         "signature": "pub use domain_quantum :: error :: HighEnergyError"
       },
       {
@@ -350,6 +356,12 @@
         "signature": "pub use pure_math :: error :: MarkovError"
       },
       {
+        "signature": "pub use pure_math :: error :: MarkovIoError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: MeshExportError"
+      },
+      {
         "signature": "pub use pure_math :: error :: MonteCarloError"
       },
       {
@@ -360,6 +372,9 @@
       },
       {
         "signature": "pub use pure_math :: error :: OuError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: PointCloudIoError"
       },
       {
         "signature": "pub use pure_math :: error :: PoissonError"

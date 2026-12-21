@@ -90,6 +90,7 @@ pub enum StatMechError {
 mod umbrella;
 
 pub use crate::physics::stat_mech::sandpile::SandpileError;
+pub use crate::physics::volumetric::{VolumetricMeshError, VolumetricWgslError};
 pub use umbrella::PhysicsError;
 
 #[cfg(test)]

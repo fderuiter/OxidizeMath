@@ -100,6 +100,12 @@ macro_rules! with_domain_error_variants {
                 /// Statistical mechanics error.
                 #[cfg(feature = "physics")]
                 StatMech(StatMechError),
+                /// Volumetric solid mesh post-processing error.
+                #[cfg(feature = "physics")]
+                VolumetricMesh(VolumetricMeshError),
+                /// Volumetric WGSL compute/fragment shader emission error.
+                #[cfg(feature = "physics")]
+                VolumetricWgsl(VolumetricWgslError),
 
                 /// Quantum physics crate umbrella error.
                 #[cfg(feature = "quantum")]
@@ -171,6 +177,12 @@ macro_rules! with_domain_error_variants {
                 /// Markov process error.
                 #[cfg(feature = "pure_math")]
                 Markov(MarkovError),
+                /// Markov CSV/JSON interchange import error.
+                #[cfg(feature = "pure_math")]
+                MarkovIo(MarkovIoError),
+                /// Watertight parametric surface manifold mesh export error.
+                #[cfg(feature = "pure_math")]
+                MeshExport(MeshExportError),
                 /// Monte Carlo, quasi-Monte Carlo, and bootstrap estimation error.
                 #[cfg(feature = "pure_math")]
                 MonteCarlo(MonteCarloError),
@@ -183,6 +195,9 @@ macro_rules! with_domain_error_variants {
                 /// Ornstein-Uhlenbeck process error.
                 #[cfg(feature = "pure_math")]
                 Ou(OuError),
+                /// Point-cloud CSV/TSV/JSON import or persistence export error.
+                #[cfg(feature = "pure_math")]
+                PointCloudIo(PointCloudIoError),
                 /// Homogeneous or inhomogeneous Poisson process error.
                 #[cfg(feature = "pure_math")]
                 Poisson(PoissonError),

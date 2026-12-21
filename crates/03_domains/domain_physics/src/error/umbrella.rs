@@ -1,4 +1,6 @@
-use super::{ChaosError, FluidError, SandpileError, StatMechError};
+use super::{
+    ChaosError, FluidError, SandpileError, StatMechError, VolumetricMeshError, VolumetricWgslError,
+};
 use engine_diffeq::KalmanError;
 use engine_linalg::LinalgError;
 use engine_opt::error::{FitError, OptError};
@@ -52,6 +54,12 @@ pub enum PhysicsError {
     /// Statistical mechanics error.
     #[error("{0}")]
     StatMech(#[from] StatMechError),
+    /// Volumetric solid mesh post-processing error.
+    #[error("{0}")]
+    VolumetricMesh(#[from] VolumetricMeshError),
+    /// Volumetric WGSL compute/fragment shader emission error.
+    #[error("{0}")]
+    VolumetricWgsl(#[from] VolumetricWgslError),
     /// Foundational mathematical kernel error.
     #[error("{0}")]
     Math(#[from] MathError),

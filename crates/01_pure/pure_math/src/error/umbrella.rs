@@ -10,12 +10,14 @@ use super::{
 #[cfg(feature = "discrete")]
 use super::{FractranError, GraphTheoryError, WardropError};
 #[cfg(feature = "geometry")]
-use super::{HyperbolicError, Su11HyperbolicError, TensorError};
+use super::{HyperbolicError, MeshExportError, Su11HyperbolicError, TensorError};
 use super::{
     KellyError, LinearAlgebraError, MarkovError, NumberTheoryError, OuError, TdaError, ZipError,
 };
 #[cfg(feature = "statistics")]
-use super::{MonteCarloError, PoissonError, QueueingError, RiskError};
+use super::{
+    MarkovIoError, MonteCarloError, PointCloudIoError, PoissonError, QueueingError, RiskError,
+};
 use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
     ShaderEmitError,
@@ -46,10 +48,22 @@ pub enum PureMathError {
     /// Markov process error.
     #[error("{0}")]
     Markov(#[from] MarkovError),
+    /// Markov CSV/JSON interchange import error.
+    #[cfg(feature = "statistics")]
+    #[error("{0}")]
+    MarkovIo(#[from] MarkovIoError),
+    /// Watertight parametric surface manifold mesh export error.
+    #[cfg(feature = "geometry")]
+    #[error("{0}")]
+    MeshExport(#[from] MeshExportError),
     /// Monte Carlo, quasi-Monte Carlo, and bootstrap estimation error.
     #[cfg(feature = "statistics")]
     #[error("{0}")]
     MonteCarlo(#[from] MonteCarloError),
+    /// Point-cloud CSV/TSV/JSON import or persistence export error.
+    #[cfg(feature = "statistics")]
+    #[error("{0}")]
+    PointCloudIo(#[from] PointCloudIoError),
     /// Number theory error.
     #[error("{0}")]
     NumberTheory(#[from] NumberTheoryError),

@@ -137,6 +137,42 @@ impl From<oxidizemath::export::TabularError> for GuiError {
     }
 }
 
+impl From<oxidizemath::export::CodeArtifactError> for GuiError {
+    fn from(value: oxidizemath::export::CodeArtifactError) -> Self {
+        Self::Validation(value.to_string())
+    }
+}
+
+impl From<oxidizemath::audio::AudioError> for GuiError {
+    fn from(value: oxidizemath::audio::AudioError) -> Self {
+        Self::Validation(value.to_string())
+    }
+}
+
+impl From<oxidizemath::math_commons::ast::ShaderEmitError> for GuiError {
+    fn from(value: oxidizemath::math_commons::ast::ShaderEmitError) -> Self {
+        Self::Validation(value.to_string())
+    }
+}
+
+impl From<oxidizemath::pure_math::differential_geometry::MeshExportError> for GuiError {
+    fn from(value: oxidizemath::pure_math::differential_geometry::MeshExportError) -> Self {
+        Self::Validation(value.to_string())
+    }
+}
+
+impl From<oxidizemath::pure_math::statistics::tda::PointCloudIoError> for GuiError {
+    fn from(value: oxidizemath::pure_math::statistics::tda::PointCloudIoError) -> Self {
+        Self::Codec(value.to_string())
+    }
+}
+
+impl From<oxidizemath::pure_math::statistics::markov::MarkovIoError> for GuiError {
+    fn from(value: oxidizemath::pure_math::statistics::markov::MarkovIoError) -> Self {
+        Self::Codec(value.to_string())
+    }
+}
+
 impl From<plot_workbench::PlotWorkbenchError> for GuiError {
     fn from(value: plot_workbench::PlotWorkbenchError) -> Self {
         match value {
